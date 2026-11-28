@@ -1,4 +1,5 @@
-// alarm-kompakt-card v1.2 (28.11.2026): Schrift auf farbigen Buttons schwarz.
+// alarm-kompakt-card v1.3 (28.11.2026): Schrift auf farbigen Buttons wieder weiss (Apple-Gruen #30d158 / Apple-Rot #ff453a).
+// v1.2 (28.11.2026): Schrift auf farbigen Buttons schwarz.
 // v1.1 (28.11.2026): aktiver Modus im Schalter vollfarbig (weisse Schrift) statt transparent.
 // v1.0 (28.11.2026): kompakte Alarmsystem-Karte statt alarmo-card.
 // Kopf wie Kategorie-Ueberschriften (Symbolkaestchen, Titel in Grossbuchstaben 14px, Trennlinie), Status rechts
@@ -71,7 +72,7 @@
       if (!m) return;
       const aus = m.k === 'aus', col = aus ? this._c.farbe_aus : this._c.farbe_an;
       r.getElementById('cft').textContent = aus ? 'Deaktivieren?' : `Aktivieren · ${m.n}?`;
-      const y = r.getElementById('yes'); y.textContent = aus ? 'Deaktivieren' : 'Aktivieren'; y.style.background = col; y.style.color = '#000';
+      const y = r.getElementById('yes'); y.textContent = aus ? 'Deaktivieren' : 'Aktivieren'; y.style.background = col; y.style.color = '#fff';
       this._tm = setTimeout(() => this._ask(null), 6000);
     }
     _render() {
@@ -93,8 +94,8 @@
       const ic = r.getElementById('ic'); ic.setAttribute('icon', ICON[st] || 'mdi:shield-off'); ic.style.color = col;
       const mode = this._mode();
       r.querySelectorAll('.sg').forEach((b) => { const k = b.dataset.k;
-        if (trig && k === 'aus') { b.style.background = AN; b.style.color = '#000'; }
-        else if (k === mode) { const c = k === 'aus' ? AUS : (st === 'arming' ? OR : AN); b.style.background = c; b.style.color = '#000'; }
+        if (trig && k === 'aus') { b.style.background = AN; b.style.color = '#fff'; }
+        else if (k === mode) { const c = k === 'aus' ? AUS : (st === 'arming' ? OR : AN); b.style.background = c; b.style.color = '#fff'; }
         else { b.style.background = ''; b.style.color = ''; } });
       if (this._pend) this._ask(null);
     }
