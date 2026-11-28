@@ -1,4 +1,5 @@
-// elmo-wetter-card v1.1 (28.11.2026): Test-Wetter exklusiv (echtes Wetter wird ausgeblendet, solange ein Wetter-/Himmel-/Licht-Test aktiv ist; abschaltbar); Positions-Editor fuer Sauna-Dampf und Nikolaus je Hausbild (Tippen aufs Haus + Feinjustierung, gespeichert in input_text.elmo_positionen, gilt fuer alle Geraete).
+// elmo-wetter-card v1.2 (28.11.2026): Test-Einstellungen unter der Karte (Karte oben).
+// v1.1 (28.11.2026): Test-Wetter exklusiv (echtes Wetter wird ausgeblendet, solange ein Wetter-/Himmel-/Licht-Test aktiv ist; abschaltbar); Positions-Editor fuer Sauna-Dampf und Nikolaus je Hausbild (Tippen aufs Haus + Feinjustierung, gespeichert in input_text.elmo_positionen, gilt fuer alle Geraete).
 // v1.0 (28.11.2026): ELMO-Wetterkarte als eigene Karte (Ressource) statt button-card-Template im Dashboard.
 // Gleiche Darstellung und Logik wie bisher (Template 1:1 uebernommen), Styles aus uix.style uebernommen.
 // Vorteile: Dashboard-Konfiguration klein, eine Datei fuer Desktop und iPad (Option geraet: desktop | ipad),
@@ -2419,7 +2420,7 @@ let saunaHtml = '';
     ha-card { background:none; box-shadow:none; border:none; padding:10px 14px 10px 4px; overflow:visible; -webkit-tap-highlight-color:transparent; }
     #container { display:grid; width:100%; text-align:center; align-items:center; justify-items:stretch; }
     #grid { width:100%; min-width:0; }
-    .tst { padding:4px 4px 10px 14px; display:flex; flex-direction:column; gap:6px; font-size:11px; color:var(--secondary-text-color); }
+    .tst { padding:12px 4px 10px 14px; border-top:0.5px solid var(--divider-color, rgba(128,128,128,.3)); margin-top:6px; display:flex; flex-direction:column; gap:6px; font-size:11px; color:var(--secondary-text-color); }
     .tst .gr { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
     .tst .lb { font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--secondary-text-color); width:100%; margin-top:2px; }
     .tst button { font:inherit; font-size:11px; padding:3px 9px; border-radius:12px; border:0; background:rgba(118,118,128,.24); color:var(--primary-text-color); cursor:pointer; }
@@ -2447,7 +2448,7 @@ let saunaHtml = '';
 
     _build() {
       const r = this.shadowRoot || this.attachShadow({ mode: 'open' }); this._root = r;
-      r.innerHTML = `<style>${BASE}</style><style>${CSS}</style>${this._c.test ? '<div class="tst' + (this._tZu ? ' zu' : '') + '" id="tst"></div>' : ''}<ha-card><div id="container"><div id="grid"></div></div></ha-card>`;
+      r.innerHTML = `<style>${BASE}</style><style>${CSS}</style><ha-card><div id="container"><div id="grid"></div></div></ha-card>${this._c.test ? '<div class="tst' + (this._tZu ? ' zu' : '') + '" id="tst"></div>' : ''}`;
       this._grid = r.getElementById('grid'); this._last = null; this._sig = '';
       const card = r.querySelector('ha-card');
       // Doppeltipp -> Wetter-Doku (wie double_tap_action der button-card)
