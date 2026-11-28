@@ -1,4 +1,5 @@
-// sauna-card v1.13 (28.11.2026): 'heizt' auch, wenn die Temperatur steigt (Aufheizrate >= 0,3 °C/min, z. B. nach Holz nachlegen), nicht nur ueber binary_sensor.sauna_heizt.
+// sauna-card v1.14 (28.11.2026): Gaenge in Apple-Rot statt Orange (Kurve, Ablauf-Balken, aktueller Gang).
+// v1.13 (28.11.2026): 'heizt' auch, wenn die Temperatur steigt (Aufheizrate >= 0,3 °C/min, z. B. nach Holz nachlegen), nicht nur ueber binary_sensor.sauna_heizt.
 // v1.12 (28.11.2026): Licht-Zeilen hoeher, Plus/Minus mit Abstand zum unteren Rand.
 // v1.11 (28.11.2026): Licht-Symbole in der tatsaechlichen Lichtfarbe; Zeilen aufklappbar: Lampe mit Farbe und Helligkeit, LED-Band mit Helligkeit; Tipp aufs Symbol schaltet ein/aus.
 // v1.10 (28.11.2026): Temperatur- und Aufheiz-Symbol beim Heizen in Apple-Rot; Heiz-Pfeil naeher am Titel.
@@ -18,7 +19,7 @@
 (() => {
   const TAG = 'sauna-card';
   if (customElements.get(TAG)) return;
-  const C = { green: '#30d158', yellow: '#ffd60a', orange: '#f56300', red: '#ff453a', blue: '#0a84ff', gang: '#f56300' }; // Orange = Martins Orange #f56300
+  const C = { green: '#30d158', yellow: '#ffd60a', orange: '#f56300', red: '#ff453a', blue: '#0a84ff', gang: '#ff453a' }; // Gaenge Apple-Rot (v1.14), Orange = Martins Orange #f56300
   const DEF = {
     temp: 'sensor.saunatemp_sauna', heizt: 'binary_sensor.sauna_heizt', rate: 'sensor.sauna_aufheizrate', aufheiz: 'sensor.sauna_aufheizzeit', test: 'input_boolean.sauna_prognose_test',
     gang_aktiv: 'input_boolean.sauna_gang_aktiv', gang_start: 'input_text.sauna_aktueller_gang_start', gang_dauer: 'sensor.sauna_gang_dauer',
