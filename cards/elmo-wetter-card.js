@@ -1,4 +1,5 @@
-// elmo-wetter-card v1.2 (28.11.2026): Test-Einstellungen unter der Karte (Karte oben).
+// elmo-wetter-card v1.3 (28.11.2026): Test Schleier/Sonne funktionieren auch nachts (Sonne wird fuer den Test hoch in die Bildmitte gesetzt).
+// v1.2 (28.11.2026): Test-Einstellungen unter der Karte (Karte oben).
 // v1.1 (28.11.2026): Test-Wetter exklusiv (echtes Wetter wird ausgeblendet, solange ein Wetter-/Himmel-/Licht-Test aktiv ist; abschaltbar); Positions-Editor fuer Sauna-Dampf und Nikolaus je Hausbild (Tippen aufs Haus + Feinjustierung, gespeichert in input_text.elmo_positionen, gilt fuer alle Geraete).
 // v1.0 (28.11.2026): ELMO-Wetterkarte als eigene Karte (Ressource) statt button-card-Template im Dashboard.
 // Gleiche Darstellung und Logik wie bisher (Template 1:1 uebernommen), Styles aus uix.style uebernommen.
@@ -256,6 +257,9 @@
   const arcSunEq = arcEq(arcSunLam, 0);
   const sunArc = arcPass(arcSunEq.ra, arcSunEq.dec, -0.833);
   if (TEST_BOGEN_F !== null) sunArc.f = TEST_BOGEN_F;
+  // v1.3: Sonnen-/Schleier-Test nachts -> Sonne fuer den Test tagsueber in die Mitte setzen
+  const TDAY = (TEST.sonne || TEST.schleier || TEST.schleierdicht) && sunElevationNow < 8;
+  if (TDAY) sunArc.f = 0.5;
   // TEST.goldenestunde simuliert 5 Grad Hoehe - dann auch die passende Position
   // am Abendhorizont (rechts), sonst stuende die Sonne mittags tief hinter dem Haus.
   if (TEST.goldenestunde && TEST_BOGEN_F === null) { sunArc.f = 0.93; sunArc.east = false; }
@@ -999,14 +1003,15 @@
   if (TX) schleierStufe = '';
   if (TEST.schleier) schleierStufe = 'leicht';
   if (TEST.schleierdicht) schleierStufe = 'dicht';
-  if (sun === 'below_horizon' || showRain || showSnow || showLightning || showFog) schleierStufe = '';
+  if (TEST.schleier || TEST.schleierdicht) showSun = true;
+  if ((sun === 'below_horizon' && !TEST.schleier && !TEST.schleierdicht) || showRain || showSnow || showLightning || showFog) schleierStufe = '';
   if (schleierStufe === 'leicht' && !showSun) schleierStufe = '';
   if (schleierStufe === 'dicht') showSun = true;
   let sunHtml = '';
   let sunBackHtml = '';
   let sunLayerHtml = '';
   if (showSun) {
-    const sunElevation = TEST.goldenestunde ? 5 : ((TEST.abendrot || TEST.morgenrot) ? 0 : Number(states['sun.sun']?.attributes?.elevation ?? 45));
+    const sunElevation = TDAY ? Math.max(10, sunArc.maxAlt * 0.8) : TEST.goldenestunde ? 5 : ((TEST.abendrot || TEST.morgenrot) ? 0 : Number(states['sun.sun']?.attributes?.elevation ?? 45));
     const isGoldenHour = sunElevation < 10;
     const lerp = (a, b, t) => a + (b - a) * t;
     const t = Math.max(0, Math.min(1, (12 - sunElevation) / 12));
