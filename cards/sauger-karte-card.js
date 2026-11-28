@@ -1,4 +1,5 @@
-// sauger-karte-card v3.12 (27.11.2026): Konfig 'bild_ohne_symbole: true' – wenn in der Dreame-Integration Raumnamen/Nummern/Hindernisse/Roboter/Basis im Kartenbild ausgeblendet sind, wird nichts mehr ausgespart (vollstaendige Spuren).
+// sauger-karte-card v3.13 (29.11.2026): Hindernisse und Fahrspuren nur noch am Tag der Reinigung (und waehrend sie laeuft).
+// v3.12 (27.11.2026): Konfig 'bild_ohne_symbole: true' – wenn in der Dreame-Integration Raumnamen/Nummern/Hindernisse/Roboter/Basis im Kartenbild ausgeblendet sind, wird nichts mehr ausgespart (vollstaendige Spuren).
 // v3.11 (27.11.2026): Fahrspuren unter Raumnummer/Namenspille/Nadeln werden ergaenzt (Bahnen, die beidseits weiterlaufen, werden durchgezogen).
 // v3.10 (27.11.2026): Raumnummer als Kreis und Namenspille als Kapsel ausgespart statt als Rechteck – kein Viereck mehr in der Spur.
 // v3.9 (27.11.2026): Fahrspuren wieder wie vorher (zart); Raumbeschriftung nur noch eng um Nummernkreis und Namenspille ausgespart – vorher fiel ein grosser Kasten weg, auf dem Wohnen-Teppich fehlten dadurch Bahnen und die unteren Kreise.
@@ -249,7 +250,11 @@
       else plain();
     }
     _roomName(id, A) { const r = (A.rooms || {})[id]; return r ? (r.custom_name || r.name) : ''; }
+    // v3.13: Hindernisse und Fahrspuren nur am Tag der Reinigung (oder waehrend sie laeuft)
+    _heute() { const v = this._hass.states[this._c.entity]; if (v && ['cleaning', 'paused', 'returning'].includes(v.state)) return true;
+      const hi = this._st('cleaning_history'), d = hi ? new Date(hi.state) : null; return !!d && !isNaN(d) && d.toDateString() === new Date().toDateString(); }
     _obstacles(A) {
+      if (!this._heute()) return [];
       const O = A.obstacles || {}, P = A.obstacle_picture || {};
       const live = Object.keys(O).filter((k) => O[k].possibility != null && O[k].ignore_status !== 'Ignored').map((k) => {
         const o = O[k], pk = Object.keys(P).find((p) => p.split(':')[0].trim() === k);
@@ -455,7 +460,7 @@
       mw.style.aspectRatio = `${G.vb[2]} / ${G.vb[3]}`; mw.style.width = `min(100%, ${Math.round(280 * G.vb[2] / G.vb[3])}px)`; // Karte hoechstens 280 px hoch
       mw.innerHTML = `<svg viewBox="${G.vb.join(' ')}"><defs><pattern id="skp" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r=".8" fill="#fff" fill-opacity=".28"/></pattern></defs>` +
         G.rooms.map((r) => `<path class="rm" data-room="${r.id}" d="${r.d}" fill="#ffffff" fill-opacity=".07" stroke="rgba(235,235,245,.35)" stroke-width="1" stroke-linejoin="round"/>`).join('') +
-        `<g class="tr" style="pointer-events:none"></g><g class="ov" style="pointer-events:none"></g></svg><div class="hl"></div><div class="lb"></div>`;
+        `<g class="tr" style="pointer-events:none${this._heute() ? '' : ';display:none'}"></g><g class="ov" style="pointer-events:none"></g></svg><div class="hl"></div><div class="lb"></div>`;
     }
 
     _overlay(v, V, A) {
@@ -463,9 +468,11 @@
       const P = (x, y) => { const p = tf(x, y); return [p[0] / G.S, p[1] / G.S]; };
       const pct = (p) => `left:${f1((p[0] - G.vb[0]) / G.vb[2] * 100)}%;top:${f1((p[1] - G.vb[1]) / G.vb[3] * 100)}%`;
       const obs = this._obstacles(A), vp = A.vacuum_position, cpos = A.charger_position, run = v.state === 'cleaning';
-      const sig = JSON.stringify([obs.map((o) => [o.id, o.x, o.y, o.pic]), vp, cpos, [...this._sel], run && V.current_segment, A.rooms && Object.keys(A.rooms)]);
+      const heute = this._heute();
+      const sig = JSON.stringify([obs.map((o) => [o.id, o.x, o.y, o.pic]), vp, cpos, [...this._sel], run && V.current_segment, A.rooms && Object.keys(A.rooms), heute]);
       if (sig === this._sig) return; this._sig = sig;
       const r = this.shadowRoot;
+      { const tr = r.querySelector('.tr'); if (tr) tr.style.display = heute ? '' : 'none'; }
       r.querySelectorAll('path.rm').forEach((p) => { const id = p.dataset.room, s = this._sel.has(id), cur = run && String(V.current_segment) === id;
         p.setAttribute('fill', s ? SELC : '#ffffff'); p.setAttribute('fill-opacity', s ? '.18' : '.07'); p.setAttribute('stroke', s ? 'rgba(245,99,0,.6)' : 'rgba(235,235,245,.35)'); p.classList.toggle('cur', cur && !s); });
       let s = '';
