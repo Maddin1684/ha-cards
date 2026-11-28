@@ -304,7 +304,7 @@
             <div class="bar">${bar}</div><div class="bl">${bl}</div><div class="lg"><span>${hs ? `<span style="color:${C.orange}">●</span> ${hs} min Aufheizen · ` : ''}<span style="color:${C.gang}">●</span> ${gs} min Gang · <span style="color:${C.blue}">●</span> ${ps} min Pause</span><span>${this._on('session') || last[2] ? 'jetzt' : hhmm(new Date(blocks[blocks.length - 1][2]))}</span></div></div></div>`;
         }
         heute += this._row(E.gaenge, ico('fas:person-walking-arrow-right'), 'Saunagänge', `<div class="st">${gn}</div>`);
-        if (ok(zt) && zt !== 'nicht gestartet') heute += this._row(E.zeit, ico('mdi:timer-sand'), 'Saunazeit', `<div class="st">${esc(zt)}</div>`);
+        if (ok(zt) && zt !== 'nicht gestartet') heute += this._row(E.zeit, ico('mdi:timer-sand'), 'Saunazeit', `<div class="st">${esc(zt.replace(/,\s*/g, ' '))}</div>`);
         out.push(this._fold('heute', 'Heute', 'phu:sauna-bucket', heute));
       }
 
