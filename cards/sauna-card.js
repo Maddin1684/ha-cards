@@ -1,4 +1,5 @@
-// sauna-card v1.14 (28.11.2026): Gaenge in Apple-Rot statt Orange (Kurve, Ablauf-Balken, aktueller Gang).
+// sauna-card v1.15 (28.11.2026): Ablauf mit Aufheizphase (orange) und Dauer unter jedem Abschnitt (Aufheizen, Gang, Pause); Aufheizzeit erscheint nicht mehr, wenn heute schon 80 °C erreicht waren (Nachheizen heisst 'heizt nach').
+// v1.14 (28.11.2026): Gaenge in Apple-Rot statt Orange (Kurve, Ablauf-Balken, aktueller Gang).
 // v1.13 (28.11.2026): 'heizt' auch, wenn die Temperatur steigt (Aufheizrate >= 0,3 °C/min, z. B. nach Holz nachlegen), nicht nur ueber binary_sensor.sauna_heizt.
 // v1.12 (28.11.2026): Licht-Zeilen hoeher, Plus/Minus mit Abstand zum unteren Rand.
 // v1.11 (28.11.2026): Licht-Symbole in der tatsaechlichen Lichtfarbe; Zeilen aufklappbar: Lampe mit Farbe und Helligkeit, LED-Band mit Helligkeit; Tipp aufs Symbol schaltet ein/aus.
@@ -81,6 +82,8 @@
     .bar { display:flex; gap:2px; height:8px; border-radius:4px; overflow:hidden; margin-top:2px; }
     .bar i { display:block; height:100%; }
     .ab { flex:0 0 100%; padding:6px 0 4px; }
+    .bl { display:flex; gap:2px; margin-top:3px; font-size:10px; line-height:12px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
+    .bl span { display:block; min-width:0; overflow:hidden; white-space:nowrap; text-align:center; }
     .ab .lg { display:flex; justify-content:space-between; font-size:11px; color:var(--secondary-text-color); margin-top:5px; }
     .tl { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; padding:4px 0 10px; }
     .tl::-webkit-scrollbar { display:none; }
@@ -173,7 +176,7 @@
           card.addEventListener('pointerdown', (ev) => { const i = ev.target.closest && ev.target.closest('[data-lbr]'); if (i) i._drag = true; });
           card.addEventListener('input', (ev) => { const i = ev.target; if (!i.dataset || !i.dataset.lbr) return; i.style.setProperty('--p', i.value + '%'); const sp = i.nextElementSibling; if (sp) sp.textContent = i.value + ' %'; });
           card.addEventListener('change', (ev) => { const i = ev.target; if (!i.dataset || !i.dataset.lbr) return; i._drag = false; this._hass.callService('light', 'turn_on', { entity_id: this._e[i.dataset.lbr], brightness_pct: +i.value }); }); }
-        if (this._chartOpen()) this._hist();
+        if (this._chartOpen() || ok(this._v('ablauf')) || this._on('session')) this._hist();
         const html = this._html();
         if (html !== this._last) { const t = document.createElement('template'); t.innerHTML = html; morph(root.querySelector('ha-card'), t.content); this._last = html; }
       } catch (e) { console.error(TAG, e); (this.shadowRoot || this.attachShadow({ mode: 'open' })).innerHTML = `<ha-card style="padding:12px;color:#ff453a">${TAG} Fehler: ${esc(e && e.message || e)}</ha-card>`; }
@@ -255,7 +258,10 @@
       if (mo) jetzt += `<div class="wn">${ico('mdi:access-point-network-off')}<span><b>Präsenzmelder offline</b> · Gänge werden nicht erkannt</span></div>`;
       const az = this._v('aufheiz'), m = /^(\d+)\s*Minuten?\s*\((\d{1,2}:\d{2})\)/.exec(az);
       const reached = /erreicht/i.test(az) || (heizt && t >= num(this._c.ziel, 80));
-      const sub = reached && (heizt || t >= 40) ? 'Temperatur erreicht' : heizt ? 'heizt' : t >= 40 ? 'kühlt ab' : 'aus';
+      // heute schon einmal Zieltemperatur erreicht -> kein erneutes 'Aufheizen' (Holz nachlegen = nachheizen)
+      const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+      const done = this._on('session') || num(this._v('gaenge')) > 0 || ok(this._v('ablauf')) || (this._pts || []).some((p) => p[0] >= +d0 && p[1] >= num(this._c.ziel, 80));
+      const sub = reached && (heizt || t >= 40) ? 'Temperatur erreicht' : heizt ? (done ? 'heizt nach' : 'heizt') : t >= 40 ? 'kühlt ab' : 'aus';
       const tc = t >= 80 || heizt ? C.red : t >= 40 ? C.orange : '';
       const open = this._chartOpen();
       jetzt += this._row(E.temp, ico('mdi:thermometer', tc), `Temperatur<span class="sec"${sub === 'Temperatur erreicht' ? ` style="color:${C.green}"` : ''}>${esc(sub)}</span>`,
@@ -263,7 +269,7 @@
         open ? ' open' : '', 'data-chart="1"');
       if (open) this._chartHad = true;
       // Aufheizen: Restzeit mit animiertem Pfeil-Symbol und Fortschrittsbalken (Farbverlauf gruen - gelb - rot wie bisher)
-      if (heizt && !reached) {
+      if (heizt && !reached && !done) {
         const ziel = num(this._c.ziel, 80), pts = this._pts || [], lo = pts.length ? Math.min(...pts.filter((p) => p[0] > Date.now() - 4 * 3600000).map((p) => p[1]).concat([t])) : Math.min(t, 0);
         const pr = Math.max(0, Math.min(100, (t - lo) / Math.max(1, ziel - lo) * 100)), w = Math.max(1, pr);
         jetzt += this._row(E.aufheiz, ico('mdi:sort-clock-descending', C.red, 'a-up'), `Aufheizzeit${m ? `<span class="sec">bereit um ${m[2]}</span>` : ''}`,
@@ -279,13 +285,22 @@
       if (G.length || gn > 0 || this._on('session')) {
         let heute = '';
         if (G.length) {
-          const blocks = []; G.forEach((g, i) => { if (i > 0 && g[0] > G[i - 1][1]) blocks.push(['p', G[i - 1][1], g[0], false]); blocks.push(['g', g[0], g[1], g[2]]); });
+          const blocks = [];
+          // Aufheizphase aus dem Temperaturverlauf: ab Anstieg bis zum ersten Erreichen der Zieltemperatur, danach ggf. Wartezeit bis zum ersten Gang
+          { const ziel = num(this._c.ziel, 80), d0 = new Date(); d0.setHours(0, 0, 0, 0); const P = (this._pts || []).filter((p) => p[0] >= +d0 && p[0] <= G[0][0]);
+            if (P.length > 2) { const lo = Math.min(...P.map((p) => p[1])), rs = P.find((p) => p[1] > lo + 5), rc = rs && P.find((p) => p[0] >= rs[0] && p[1] >= ziel);
+              if (rs && rc) { const a = Math.max(+d0, rs[0] - 10 * 60000); blocks.push(['h', a, rc[0], false]); if (G[0][0] - rc[0] > 60000) blocks.push(['w', rc[0], G[0][0], false]); } } }
+          G.forEach((g, i) => { if (i > 0 && g[0] > G[i - 1][1]) blocks.push(['p', G[i - 1][1], g[0], false]); blocks.push(['g', g[0], g[1], g[2]]); });
           const last = G[G.length - 1]; if (!last[2] && this._on('session')) blocks.push(['p', last[1], Date.now(), true]);
-          let gs = 0, ps = 0; const tot = blocks.reduce((a, b) => a + Math.max(b[2] - b[1], 60000), 0);
-          const bar = blocks.map(([k, a, b, live]) => { const d = Math.max(0, Math.round((b - a) / 60000)); if (k === 'g') gs += d; else ps += d;
-            return `<i style="flex:${(Math.max(b - a, 60000) / tot * 100).toFixed(2)};background:${k === 'g' ? C.gang : C.blue};opacity:${live ? 0.55 : 1}"></i>`; }).join('');
-          heute += `<div class="r" data-more="${esc(E.ablauf)}"><div class="ab"><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px"><span>Ablauf</span><span style="font-size:12px;color:var(--secondary-text-color)">seit ${hhmm(new Date(G[0][0]))}</span></div>
-            <div class="bar">${bar}</div><div class="lg"><span><span style="color:${C.gang}">●</span> ${gs} min Gang · <span style="color:${C.blue}">●</span> ${ps} min Pause</span><span>${this._on('session') || last[2] ? 'jetzt' : hhmm(new Date(blocks[blocks.length - 1][2]))}</span></div></div></div>`;
+          let gs = 0, ps = 0, hs = 0; const tot = blocks.reduce((a, b) => a + Math.max(b[2] - b[1], 60000), 0), KC = { g: C.gang, p: C.blue, h: C.orange, w: 'rgba(118,118,128,.45)' };
+          const fl = (a, b) => (Math.max(b - a, 60000) / tot * 100).toFixed(2);
+          const bar = blocks.map(([k, a, b, live]) => { const d = Math.max(0, Math.round((b - a) / 60000)); if (k === 'g') gs += d; else if (k === 'p') ps += d; else if (k === 'h') hs += d;
+            return `<i style="flex:${fl(a, b)};background:${KC[k]};opacity:${live ? 0.55 : 1}"></i>`; }).join('');
+          // Dauer unter jedem Abschnitt (nur wenn genug Platz, ca. 7 % der Breite)
+          const bl = blocks.map(([k, a, b]) => { const d = Math.max(0, Math.round((b - a) / 60000)), f = +fl(a, b);
+            return `<span style="flex:${fl(a, b)};color:${k === 'w' ? 'var(--secondary-text-color)' : KC[k]}">${f >= 12 ? d + ' min' : f >= 6 ? d + "'" : ''}</span>`; }).join('');
+          heute += `<div class="r" data-more="${esc(E.ablauf)}"><div class="ab"><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px"><span>Ablauf</span><span style="font-size:12px;color:var(--secondary-text-color)">seit ${hhmm(new Date(blocks[0][1]))}</span></div>
+            <div class="bar">${bar}</div><div class="bl">${bl}</div><div class="lg"><span>${hs ? `<span style="color:${C.orange}">●</span> ${hs} min Aufheizen · ` : ''}<span style="color:${C.gang}">●</span> ${gs} min Gang · <span style="color:${C.blue}">●</span> ${ps} min Pause</span><span>${this._on('session') || last[2] ? 'jetzt' : hhmm(new Date(blocks[blocks.length - 1][2]))}</span></div></div></div>`;
         }
         heute += this._row(E.gaenge, ico('fas:person-walking-arrow-right'), 'Saunagänge', `<div class="st">${gn}</div>`);
         if (ok(zt) && zt !== 'nicht gestartet') heute += this._row(E.zeit, ico('mdi:timer-sand'), 'Saunazeit', `<div class="st">${esc(zt.replace(/Stunden?/, 'h').replace(/Minuten?/, 'min'))}</div>`);
