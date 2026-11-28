@@ -1,4 +1,5 @@
-// elmo-wetter-card v1.3 (28.11.2026): Test Schleier/Sonne funktionieren auch nachts (Sonne wird fuer den Test hoch in die Bildmitte gesetzt).
+// elmo-wetter-card v1.4 (28.11.2026): alle Tests jederzeit: Tageszeit wird fuer den Test simuliert (Sonne/Schleier/Regenbogen = Tag, Goldene Stunde/Abend-/Morgenrot/Glut = Daemmerung, Sterne/Mond/Polarlicht/ISS/Santa/Feuerwerk/Halloween = Nacht) und Himmel passend gesetzt (Glut/Wolkenton -> teils bewoelkt, damit Wolken gefaerbt werden).
+// v1.3 (28.11.2026): Test Schleier/Sonne funktionieren auch nachts (Sonne wird fuer den Test hoch in die Bildmitte gesetzt).
 // v1.2 (28.11.2026): Test-Einstellungen unter der Karte (Karte oben).
 // v1.1 (28.11.2026): Test-Wetter exklusiv (echtes Wetter wird ausgeblendet, solange ein Wetter-/Himmel-/Licht-Test aktiv ist; abschaltbar); Positions-Editor fuer Sauna-Dampf und Nikolaus je Hausbild (Tippen aufs Haus + Feinjustierung, gespeichert in input_text.elmo_positionen, gilt fuer alle Geraete).
 // v1.0 (28.11.2026): ELMO-Wetterkarte als eigene Karte (Ressource) statt button-card-Template im Dashboard.
@@ -258,7 +259,7 @@
   const sunArc = arcPass(arcSunEq.ra, arcSunEq.dec, -0.833);
   if (TEST_BOGEN_F !== null) sunArc.f = TEST_BOGEN_F;
   // v1.3: Sonnen-/Schleier-Test nachts -> Sonne fuer den Test tagsueber in die Mitte setzen
-  const TDAY = (TEST.sonne || TEST.schleier || TEST.schleierdicht) && sunElevationNow < 8;
+  const TDAY = (TEST.sonne || TEST.schleier || TEST.schleierdicht || TEST.regenbogen) && (sunElevationNow < 8 || sunArc.f <= 0.02 || sunArc.f >= 0.98) && !TEST.goldenestunde && !TEST.abendrot && !TEST.morgenrot;
   if (TDAY) sunArc.f = 0.5;
   // TEST.goldenestunde simuliert 5 Grad Hoehe - dann auch die passende Position
   // am Abendhorizont (rechts), sonst stuende die Sonne mittags tief hinter dem Haus.
@@ -436,6 +437,8 @@
   } else {
     condition = skyMap[sonnenklassifikation] ?? 'cloudy';
   }
+  // v1.4: Test-Himmel (von der Karte gesetzt)
+  if (TESTX && TESTX.__cond) condition = TESTX.__cond;
 
   // houseImage wird jetzt ganz am Ende gesetzt, wenn showRain final ist (inkl. Nowcast).
 
@@ -1677,7 +1680,7 @@
   const showHase = (isKarfreitag && !(sun === 'below_horizon' && sunRisingNow)) || isKarsamstag || isOstersonntag || isOstermontag || (isDienstagNachOstern && sun === 'below_horizon' && sunRisingNow) || TEST.hase;
   const haseHtml = showHase ? `<div class="hase" style="animation-delay:${haseCrossDelay}s, ${haseHopDelay}s;"></div>` : '';
   // Schleier ohne Quellwolken (25.11.2026): keine Quellwolken, der Himmel bekommt stattdessen Schleierstreifen
-  const showClouds = (!TX && (condition === 'cloudy' || condition === 'partlycloudy') && !schleierStufe) || showRain || showSnow || TEST.wolken;
+  const showClouds = ((!TX || !!(TESTX && TESTX.__cond)) && (condition === 'cloudy' || condition === 'partlycloudy') && !schleierStufe) || showRain || showSnow || TEST.wolken;
 
   // ==== WOLKEN ====
   let cloudHtml = '';
@@ -2074,7 +2077,7 @@ let saunaHtml = '';
     @keyframes elmoClkPulse{0%,100%{transform:scale(1); opacity:0.92}50%{transform:scale(1.1); opacity:1}}
   </style><span class="elmo-clk">${clkArcSvg}<span class="elmo-clk-t"><span>${hours}<span class="elmo-clk-colon" style="animation-delay:${clkBlinkDelay}s;">:</span>${minutes}</span><span class="elmo-clk-line"><span style="animation-delay:${clkFillDelay}s;"></span></span></span></span>`;
 
-  const testActiveKeys = Object.keys(TEST).filter((k) => TEST[k]);
+  const testActiveKeys = Object.keys(TEST).filter((k) => TEST[k] && k[0] !== '_');
   const testBadgeHtml = testActiveKeys.length ? `<div style="position:absolute; bottom:1px; left:2px; z-index:6; font-size:8px; line-height:1.2; color:#ff453a; background:rgba(0,0,0,0.55); padding:1px 4px; border-radius:4px; max-width:96%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">TEST: ${testActiveKeys.join(', ')}</div>` : '';
 
   return `
@@ -2517,14 +2520,39 @@ let saunaHtml = '';
     _posSave() { const txt = posText(this._posAll()); if (txt.length > 255) return; this._hass.callService('input_text', 'set_value', { entity_id: POS_ID, value: txt });
       this._pe = {}; this._dirty = false; setTimeout(() => { this._tpanel(); this._render(true); }, 600); }
 
+    /* ---------- Tageszeit/Himmel fuer Tests simulieren (v1.4) ---------- */
+    _sim() {
+      const H = this._hass, t = Object.assign({}, this._t || {});
+      if (!this._c.test || t.__echt || !Object.keys(t).some((k) => t[k] && k[0] !== '_')) return { states: H.states, t };
+      const any = (...k) => k.some((x) => t[x]);
+      // Glut/Daemmerung/Glutfarbe ohne Sonnenstand-Test -> Abendrot dazu, sonst sieht man nichts
+      if (any('glut_leicht', 'glut_kraeftig', 'glutfarbe', 'daemmerung_golden', 'daemmerung_rot', 'daemmerung_dunst') && !any('goldenestunde', 'abendrot', 'morgenrot')) t.abendrot = true;
+      let sun = null;
+      if (t.goldenestunde) sun = { state: 'above_horizon', elevation: 5, rising: false };
+      else if (t.abendrot) sun = { state: 'below_horizon', elevation: -1.5, rising: false };
+      else if (t.morgenrot) sun = { state: 'below_horizon', elevation: -1.5, rising: true };
+      else if (t.blauestunde) sun = { state: 'below_horizon', elevation: -6, rising: false };
+      else if (any('sterne', 'mond', 'mondbogen', 'sternbild', 'polarlicht', 'iss', 'santa', 'feuerwerk', 'halloween', 'bodennebel')) { sun = { state: 'below_horizon', elevation: -20, rising: false };
+        if (!any('regen', 'schnee', 'schneeschauer', 'blitz', 'wolken', 'nebel', 'bodennebel')) t.sterne = true; }
+      else if (any('sonne', 'schleier', 'schleierdicht', 'regenbogen')) { sun = { state: 'above_horizon', elevation: 25, rising: false }; if (t.regenbogen) t.sonne = true; }
+      // Himmel: gefaerbte Wolken brauchen 'teils bewoelkt'
+      if (any('glut_leicht', 'glut_kraeftig', 'glutfarbe', 'wolkenton', 'goldenestunde', 'abendrot', 'morgenrot', 'wolken')) t.__cond = 'partlycloudy';
+      else if (sun && sun.state === 'above_horizon') t.__cond = 'sunny';
+      else if (sun) t.__cond = 'clear-night';
+      if (!sun) return { states: H.states, t };
+      const s0 = H.states['sun.sun'] || { attributes: {} };
+      const states = Object.assign({}, H.states, { 'sun.sun': Object.assign({}, s0, { state: sun.state, attributes: Object.assign({}, s0.attributes, { elevation: sun.elevation, rising: sun.rising }) }) });
+      return { states, t };
+    }
+
     /* ---------- Zeichnen ---------- */
     _render(force) {
       const H = this._hass; if (!H || !this._root) return;
       const sig = TRIGGERS.concat([POS_ID]).map((id) => { const s = H.states[id]; return s ? s.state + '|' + s.last_updated : '-'; }).join(';');
       if (!force && sig === this._sig) return;
       this._sig = sig;
-      let html;
-      try { html = TPL(H, H.states, undefined, H.user || { name: '' }, { geraet: this._c.geraet || 'desktop', pos: this._posAll() }, undefined, undefined, this._t); }
+      let html; const sim = this._sim();
+      try { html = TPL(H, sim.states, undefined, H.user || { name: '' }, { geraet: this._c.geraet || 'desktop', pos: this._posAll() }, undefined, undefined, sim.t); }
       catch (e) { console.error(TAG, e); html = `<div class="err">${TAG} Fehler: ${String(e && e.message || e).replace(/[<>&]/g, '')}</div>`; }
       if (html !== this._last) { this._last = html; this._grid.innerHTML = html; if (this._c.test && this._root.getElementById('tst')) { const hk = this._houseKey(); if (hk !== this._hkLast) { this._hkLast = hk; this._tpanel(); } } }
     }
