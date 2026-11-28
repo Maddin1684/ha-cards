@@ -1,4 +1,5 @@
-// elmo-wetter-card v2.4 (28.11.2026): Lade-Animation und Tipp-Cursor nur noch mit transform/opacity animiert (laufen auch fluessig, wenn die Seite beim Laden beschaeftigt ist).
+// elmo-wetter-card v2.5 (28.11.2026): Ladeanzeige zeigt links schon das (vorgeladene) Hausbild statt der leeren Flaeche.
+// v2.4 (28.11.2026): Lade-Animation und Tipp-Cursor nur noch mit transform/opacity animiert (laufen auch fluessig, wenn die Seite beim Laden beschaeftigt ist).
 // v2.3 (28.11.2026): Option tippen_v2 (Test): Karte tippt den Wettertext selbst - flussig per requestAnimationFrame, Start erst wenn die Seite ruhig ist, Neu-Zeichnen unterbricht das Tippen nicht.
 // v2.2 (28.11.2026): Tipp-Cursor mit sanft fliessendem ELMO-Verlauf (Blau-Gruen-Cyan, nahtlos, 3 s), am Ende ohne Blinken ausblenden.
 // v2.1 (28.11.2026): Leuchtender Tipp-Cursor (schmal, Gruen-Cyan) beim Neutippen des Wettertexts.
@@ -45,9 +46,10 @@
   // v2.0: iPad-Variante sofort beim Laden der Ressource mitladen (parallel, nicht erst wenn die Karte gezeichnet wird)
   if (!window.__elmoIpadP) { window.__elmoIpadP = import(IPAD_URL); window.__elmoIpadP.catch(() => { window.__elmoIpadP = null; }); }
   // v1.9: Ladeanzeige (iPad-Variante wird nachgeladen): Kartenumriss mit Scan, ELMO-Schriftzug mit Farbverlauf, darunter 'lädt …'
-  const LOADER = `<style>
+  const LOADER = (haus) => `<style>
     .ld-c { position:relative; display:flex; gap:12px; padding:8px 10px 8px 7px; overflow:hidden; background:none; box-shadow:none; border:none; }
-    .ld-h { flex:0 0 auto; width:clamp(42px, 11vw, 100px); height:clamp(42px, 11vw, 100px); margin-top:calc(clamp(42px, 11vw, 100px) * .15); border-radius:10px; background:rgba(255,255,255,.05); }
+    .ld-h { position:relative; flex:0 0 auto; width:clamp(42px, 11vw, 100px); height:clamp(42px, 11vw, 100px); margin-top:calc(clamp(42px, 11vw, 100px) * .15); border-radius:10px; background:rgba(255,255,255,.05); }
+    .ld-h.img { background:none; } .ld-h img { position:absolute; left:-1%; top:3.5%; width:101%; height:auto; display:block; }
     .ld-d { width:1px; background:rgba(255,255,255,.2); margin:6px 10px; }
     .ld-r { flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; padding-top:5px; }
     .ld-w { position:relative; font-family:monospace; font-size:8px; font-weight:500; width:fit-content; color:rgba(255,255,255,.3); }
@@ -57,7 +59,7 @@
     .ld-s { position:absolute; top:0; bottom:0; left:0; width:40%; background:linear-gradient(90deg, transparent, rgba(48,209,88,.08), rgba(0,229,255,.15), transparent); transform:translateX(-100%); will-change:transform; animation:ld-sc 1.8s ease-in-out infinite; pointer-events:none; }
     @keyframes ld-sw { 0%, 100% { opacity:.1; } 50% { opacity:1; } }
     @keyframes ld-sc { from { transform:translateX(-100%); } to { transform:translateX(250%); } }
-  </style><ha-card class="ld-c"><div class="ld-h"></div><div class="ld-d"></div><div class="ld-r"><span class="ld-w">ELMO</span><span class="ld-t">lädt …</span><i style="width:55%;background:rgba(245,99,0,.14)"></i><i style="width:92%"></i><i style="width:85%"></i><i style="width:70%"></i></div><div class="ld-s"></div></ha-card>`;
+  </style><ha-card class="ld-c"><div class="ld-h${haus ? ' img' : ''}">${haus ? `<img src="${haus}" alt="" decoding="sync">` : ''}</div><div class="ld-d"></div><div class="ld-r"><span class="ld-w">ELMO</span><span class="ld-t">lädt …</span><i style="width:55%;background:rgba(245,99,0,.14)"></i><i style="width:92%"></i><i style="width:85%"></i><i style="width:70%"></i></div><div class="ld-s"></div></ha-card>`;
   const r1 = (v) => Math.round(v * 10) / 10;
   // Format: '<index>:<saunaTop>,<saunaLeft>,<nikolausTop>,<nikolausLeft>;...' (leere Felder = Standard)
   const posParse = (txt) => { const o = {}; String(txt || '').split(';').forEach((p) => { const m = /^(\d+):(.*)$/.exec(p.trim()); if (!m || !HAEUSER[+m[1]]) return; const v = m[2].split(',').map((x) => (x === '' ? undefined : parseFloat(x)));
@@ -2497,7 +2499,7 @@ let saunaHtml = '';
     _build() {
       const r = this.shadowRoot || this.attachShadow({ mode: 'open' }); this._root = r;
       const ip = this._ipad();
-      if (ip && !window.__ELMO_IPAD) { r.innerHTML = LOADER; if (!this._ipLoading) { this._ipLoading = true; (window.__elmoIpadP || (window.__elmoIpadP = import(IPAD_URL))).then(() => { this._ipLoading = false; this._build(); this._render(true); }).catch((e) => { r.innerHTML = `<ha-card class="err">iPad-Variante nicht ladbar: ${e && e.message}</ha-card>`; }); } return; }
+      if (ip && !window.__ELMO_IPAD) { r.innerHTML = LOADER(this._lastHaus()); if (!this._ipLoading) { this._ipLoading = true; (window.__elmoIpadP || (window.__elmoIpadP = import(IPAD_URL))).then(() => { this._ipLoading = false; this._build(); this._render(true); }).catch((e) => { r.innerHTML = `<ha-card class="err">iPad-Variante nicht ladbar: ${e && e.message}</ha-card>`; }); } return; }
       const css = ip ? window.__ELMO_IPAD.CSS : CSS, pad = ip ? '8px 10px 8px 2px' : '10px 14px 10px 4px';
       const internal = this._c.test === true;
       r.innerHTML = `<style>${BASE}</style><style>${css}</style><style>ha-card{padding:${pad}}</style><ha-card><div id="container"><div id="grid"></div></div></ha-card>${internal ? '<div class="tst' + (this._tZu ? ' zu' : '') + '" id="tst"></div>' : ''}`;
@@ -2510,6 +2512,9 @@ let saunaHtml = '';
       if (internal) this._attachPanel(r.getElementById('tst'));
       else if (this._panelEl) this._tpanel();
     }
+    // v2.5: zuletzt gezeigtes Hausbild (vorgeladen) fuer die Ladeanzeige; ohne gespeicherten Wert Tag/Nacht nach sun.sun
+    _lastHaus() { let h = ''; try { h = localStorage.getItem('elmo_haus_last') || ''; } catch (e) {}
+      if (!h) h = `/local/elmo/${this._hass && this._hass.states['sun.sun'] && this._hass.states['sun.sun'].state === 'below_horizon' ? 'haus-nacht' : 'haus-tag'}.png?v=20261103b`; return h; }
     _ipad() { return (this._c.geraet || 'desktop') === 'ipad'; }
     _posId() { return this._c.pos_entity || POS_IDS[this._ipad() ? 'ipad' : 'desktop']; }
     // Testleiste in ein Element haengen (eigene oder externe Karte)
@@ -2649,7 +2654,7 @@ let saunaHtml = '';
       else if (!this._typed && H.states['sensor.wetter_dashboard_text']) { this._typed = true; try { localStorage.removeItem('wetterki_last_text_normalized'); } catch (e) {} }
       try { html = tpl(H, sim.states, undefined, H.user || { name: '' }, { geraet: this._c.geraet || 'desktop', pos: this._posAll() }, undefined, undefined, sim.t); }
       catch (e) { console.error(TAG, e); html = `<div class="err">${TAG} Fehler: ${String(e && e.message || e).replace(/[<>&]/g, '')}</div>`; }
-      if (html !== this._last) { this._last = html; this._grid.innerHTML = html; if (this._panelEl) { const hk = this._houseKey(); if (hk !== this._hkLast) { this._hkLast = hk; this._tpanel(); } } if (T2) this._tySync(true); }
+      if (html !== this._last) { this._last = html; this._grid.innerHTML = html; if (this._panelEl) { const hk = this._houseKey(); if (hk !== this._hkLast) { this._hkLast = hk; this._tpanel(); } } if (T2) this._tySync(true); { const im = this._grid.querySelector('.house-image img'); if (im) try { localStorage.setItem('elmo_haus_last', im.getAttribute('src')); } catch (e) {} } }
       else if (T2) this._tySync(false);
     }
   }
