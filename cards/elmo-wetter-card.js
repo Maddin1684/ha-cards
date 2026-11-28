@@ -1,4 +1,5 @@
-// elmo-wetter-card v1.9 (28.11.2026): Ladeanzeige der iPad-Variante als Kartenumriss mit Scan und schimmerndem ELMO-Schriftzug statt Text 'ELMO lädt'.
+// elmo-wetter-card v2.0 (28.11.2026): iPad-Variante wird sofort beim Laden der Ressource mitgeladen (ist meist schon fertig, bevor die Karte erscheint).
+// v1.9 (28.11.2026): Ladeanzeige der iPad-Variante als Kartenumriss mit Scan und schimmerndem ELMO-Schriftzug statt Text 'ELMO lädt'.
 // v1.8 (28.11.2026): Positions-Editor speichert jede Verschiebung automatisch (kein Speichern-Knopf mehr), gilt sofort live auf allen Geraeten.
 // v1.7 (28.11.2026): Hausbilder werden direkt beim Laden der Ressource vorgeladen und dekodiert (passend zur Tageszeit zuerst), Hausbild wird synchron dekodiert angezeigt.
 // v1.6 (28.11.2026): Wettertext wird wie frueher bei jedem Laden der Karte neu getippt.
@@ -37,6 +38,8 @@
   const POS_IDS = { desktop: 'input_text.elmo_positionen', ipad: 'input_text.elmo_positionen_ipad' };
   const IPAD_URL = '/local/cards/elmo-wetter-ipad.js?v=1.1';
   window.__elmoReg = window.__elmoReg || {};
+  // v2.0: iPad-Variante sofort beim Laden der Ressource mitladen (parallel, nicht erst wenn die Karte gezeichnet wird)
+  if (!window.__elmoIpadP) { window.__elmoIpadP = import(IPAD_URL); window.__elmoIpadP.catch(() => { window.__elmoIpadP = null; }); }
   // v1.9: Ladeanzeige (iPad-Variante wird nachgeladen): Kartenumriss mit Scan, ELMO-Schriftzug mit Farbverlauf, darunter 'lädt …'
   const LOADER = `<style>
     .ld-c { position:relative; display:flex; gap:12px; padding:8px 10px 8px 7px; overflow:hidden; background:none; box-shadow:none; border:none; }
@@ -2487,7 +2490,7 @@ let saunaHtml = '';
     _build() {
       const r = this.shadowRoot || this.attachShadow({ mode: 'open' }); this._root = r;
       const ip = this._ipad();
-      if (ip && !window.__ELMO_IPAD) { r.innerHTML = LOADER; if (!this._ipLoading) { this._ipLoading = true; import(IPAD_URL).then(() => { this._ipLoading = false; this._build(); this._render(true); }).catch((e) => { r.innerHTML = `<ha-card class="err">iPad-Variante nicht ladbar: ${e && e.message}</ha-card>`; }); } return; }
+      if (ip && !window.__ELMO_IPAD) { r.innerHTML = LOADER; if (!this._ipLoading) { this._ipLoading = true; (window.__elmoIpadP || (window.__elmoIpadP = import(IPAD_URL))).then(() => { this._ipLoading = false; this._build(); this._render(true); }).catch((e) => { r.innerHTML = `<ha-card class="err">iPad-Variante nicht ladbar: ${e && e.message}</ha-card>`; }); } return; }
       const css = ip ? window.__ELMO_IPAD.CSS : CSS, pad = ip ? '8px 10px 8px 2px' : '10px 14px 10px 4px';
       const internal = this._c.test === true;
       r.innerHTML = `<style>${BASE}</style><style>${css}</style><style>ha-card{padding:${pad}}</style><ha-card><div id="container"><div id="grid"></div></div></ha-card>${internal ? '<div class="tst' + (this._tZu ? ' zu' : '') + '" id="tst"></div>' : ''}`;
