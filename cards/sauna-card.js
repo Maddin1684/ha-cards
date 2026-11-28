@@ -1,4 +1,5 @@
-// sauna-card v1.16 (28.11.2026): Saunazeit ausgeschrieben ('1 Stunde 56 Minuten' statt '1 h 56 min').
+// sauna-card v1.17 (28.11.2026): In der Aufheizphase 'Holz nachlegen!' (orange) unter Temperatur, sobald die Temperatur kaum noch steigt.
+// v1.16 (28.11.2026): Saunazeit ausgeschrieben ('1 Stunde 56 Minuten' statt '1 h 56 min').
 // v1.15 (28.11.2026): Ablauf mit Aufheizphase (orange) und Dauer unter jedem Abschnitt (Aufheizen, Gang, Pause); Aufheizzeit erscheint nicht mehr, wenn heute schon 80 °C erreicht waren (Nachheizen heisst 'heizt nach').
 // v1.14 (28.11.2026): Gaenge in Apple-Rot statt Orange (Kurve, Ablauf-Balken, aktueller Gang).
 // v1.13 (28.11.2026): 'heizt' auch, wenn die Temperatur steigt (Aufheizrate >= 0,3 °C/min, z. B. nach Holz nachlegen), nicht nur ueber binary_sensor.sauna_heizt.
@@ -262,10 +263,12 @@
       // heute schon einmal Zieltemperatur erreicht -> kein erneutes 'Aufheizen' (Holz nachlegen = nachheizen)
       const d0 = new Date(); d0.setHours(0, 0, 0, 0);
       const done = this._on('session') || num(this._v('gaenge')) > 0 || ok(this._v('ablauf')) || (this._pts || []).some((p) => p[0] >= +d0 && p[1] >= num(this._c.ziel, 80));
-      const sub = reached && (heizt || t >= 40) ? 'Temperatur erreicht' : heizt ? (done ? 'heizt nach' : 'heizt') : t >= 40 ? 'kühlt ab' : 'aus';
+      // v1.17: Aufheizphase stockt (Rate unter 0,3 °C/min zwischen 35 und 80 °C, heute noch nicht auf 80 °C) -> 'Holz nachlegen!' (wie Automation 'Sauna Holz nachlegen')
+      const holz = !reached && !done && !this._on('session') && t > 35 && t < num(this._c.ziel, 80) && ok(this._v('rate')) && num(this._v('rate')) < 0.3;
+      const sub = holz ? 'Holz nachlegen!' : reached && (heizt || t >= 40) ? 'Temperatur erreicht' : heizt ? (done ? 'heizt nach' : 'heizt') : t >= 40 ? 'kühlt ab' : 'aus';
       const tc = t >= 80 || heizt ? C.red : t >= 40 ? C.orange : '';
       const open = this._chartOpen();
-      jetzt += this._row(E.temp, ico('mdi:thermometer', tc), `Temperatur<span class="sec"${sub === 'Temperatur erreicht' ? ` style="color:${C.green}"` : ''}>${esc(sub)}</span>`,
+      jetzt += this._row(E.temp, ico('mdi:thermometer', tc), `Temperatur<span class="sec"${sub === 'Temperatur erreicht' ? ` style="color:${C.green}"` : holz ? ` style="color:${C.orange}"` : ''}>${esc(sub)}</span>`,
         `<div class="st"><span${tc ? ` style="color:${tc}"` : ''}>${fmt(t)}</span><small>°C</small>${PM}</div><div class="ex"><div>${open || this._chartHad ? this._chart() : ''}</div></div>`,
         open ? ' open' : '', 'data-chart="1"');
       if (open) this._chartHad = true;
