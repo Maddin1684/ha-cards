@@ -1,4 +1,5 @@
-// elmo-wetter-card v1.4 (28.11.2026): alle Tests jederzeit: Tageszeit wird fuer den Test simuliert (Sonne/Schleier/Regenbogen = Tag, Goldene Stunde/Abend-/Morgenrot/Glut = Daemmerung, Sterne/Mond/Polarlicht/ISS/Santa/Feuerwerk/Halloween = Nacht) und Himmel passend gesetzt (Glut/Wolkenton -> teils bewoelkt, damit Wolken gefaerbt werden).
+// elmo-wetter-card v1.5 (28.11.2026): iPad-Variante (geraet: ipad, laedt elmo-wetter-ipad.js nach, eigene Positionen in input_text.elmo_positionen_ipad); Test-Einstellungen optional als eigene Karte (test: extern + elmo-wetter-test-card mit gleicher gruppe); Wettertext-Aenderung loest sofort neu aus (Tipp-Effekt startet ohne Verzoegerung).
+// v1.4 (28.11.2026): alle Tests jederzeit: Tageszeit wird fuer den Test simuliert (Sonne/Schleier/Regenbogen = Tag, Goldene Stunde/Abend-/Morgenrot/Glut = Daemmerung, Sterne/Mond/Polarlicht/ISS/Santa/Feuerwerk/Halloween = Nacht) und Himmel passend gesetzt (Glut/Wolkenton -> teils bewoelkt, damit Wolken gefaerbt werden).
 // v1.3 (28.11.2026): Test Schleier/Sonne funktionieren auch nachts (Sonne wird fuer den Test hoch in die Bildmitte gesetzt).
 // v1.2 (28.11.2026): Test-Einstellungen unter der Karte (Karte oben).
 // v1.1 (28.11.2026): Test-Wetter exklusiv (echtes Wetter wird ausgeblendet, solange ein Wetter-/Himmel-/Licht-Test aktiv ist; abschaltbar); Positions-Editor fuer Sauna-Dampf und Nikolaus je Hausbild (Tippen aufs Haus + Feinjustierung, gespeichert in input_text.elmo_positionen, gilt fuer alle Geraete).
@@ -19,7 +20,9 @@
   const WOLKENTON = ['', 'weiß', 'hellgrau', 'grau', 'dunkelgrau', 'schiefer', 'gelblich'];
   // v1.1: Hausbilder fuer den Positions-Editor (Reihenfolge = Kurzcode im input_text)
   const HAEUSER = ['haus-tag', 'haus-bewoelkt-tag', 'haus-regen-tag', 'haus-sonnig-frost-tag', 'haus-bewoelkt-frost-tag', 'haus-sonnig-schnee-tag', 'haus-bewoelkt-schnee-tag', 'haus-nacht', 'haus-regen-nacht', 'haus-frost-nacht', 'haus-schnee-nacht'];
-  const POS_ID = 'input_text.elmo_positionen';
+  const POS_IDS = { desktop: 'input_text.elmo_positionen', ipad: 'input_text.elmo_positionen_ipad' };
+  const IPAD_URL = '/local/cards/elmo-wetter-ipad.js?v=1.0';
+  window.__elmoReg = window.__elmoReg || {};
   const r1 = (v) => Math.round(v * 10) / 10;
   // Format: '<index>:<saunaTop>,<saunaLeft>,<nikolausTop>,<nikolausLeft>;...' (leere Felder = Standard)
   const posParse = (txt) => { const o = {}; String(txt || '').split(';').forEach((p) => { const m = /^(\d+):(.*)$/.exec(p.trim()); if (!m || !HAEUSER[+m[1]]) return; const v = m[2].split(',').map((x) => (x === '' ? undefined : parseFloat(x)));
@@ -2456,14 +2459,24 @@ let saunaHtml = '';
 
     _build() {
       const r = this.shadowRoot || this.attachShadow({ mode: 'open' }); this._root = r;
-      r.innerHTML = `<style>${BASE}</style><style>${CSS}</style><ha-card><div id="container"><div id="grid"></div></div></ha-card>${this._c.test ? '<div class="tst' + (this._tZu ? ' zu' : '') + '" id="tst"></div>' : ''}`;
+      const ip = this._ipad();
+      if (ip && !window.__ELMO_IPAD) { r.innerHTML = '<ha-card style="padding:12px;opacity:.5">ELMO lädt …</ha-card>'; if (!this._ipLoading) { this._ipLoading = true; import(IPAD_URL).then(() => { this._ipLoading = false; this._build(); this._render(true); }).catch((e) => { r.innerHTML = `<ha-card class="err">iPad-Variante nicht ladbar: ${e && e.message}</ha-card>`; }); } return; }
+      const css = ip ? window.__ELMO_IPAD.CSS : CSS, pad = ip ? '8px 10px 8px 2px' : '10px 14px 10px 4px';
+      const internal = this._c.test === true;
+      r.innerHTML = `<style>${BASE}</style><style>${css}</style><style>ha-card{padding:${pad}}</style><ha-card><div id="container"><div id="grid"></div></div></ha-card>${internal ? '<div class="tst' + (this._tZu ? ' zu' : '') + '" id="tst"></div>' : ''}`;
       this._grid = r.getElementById('grid'); this._last = null; this._sig = '';
+      if (this._c.test === 'extern') window.__elmoReg[this._c.gruppe || 'standard'] = this;
       const card = r.querySelector('ha-card');
       // Doppeltipp -> Wetter-Doku (wie double_tap_action der button-card)
       let lt = 0;
       card.addEventListener('click', (ev) => { if (this._pm) { this._posClick(ev); return; } const n = Date.now(); if (n - lt < 320) { lt = 0; this._nav(); } else lt = n; });
-      if (this._c.test) { r.getElementById('tst').addEventListener('click', (ev) => this._tclick(ev)); r.getElementById('tst').addEventListener('change', (ev) => this._tchange(ev)); this._tpanel(); }
+      if (internal) this._attachPanel(r.getElementById('tst'));
+      else if (this._panelEl) this._tpanel();
     }
+    _ipad() { return (this._c.geraet || 'desktop') === 'ipad'; }
+    _posId() { return this._c.pos_entity || POS_IDS[this._ipad() ? 'ipad' : 'desktop']; }
+    // Testleiste in ein Element haengen (eigene oder externe Karte)
+    _attachPanel(el) { this._panelEl = el; el.addEventListener('click', (ev) => this._tclick(ev)); el.addEventListener('change', (ev) => this._tchange(ev)); this._tpanel(); }
     _nav() { const p = this._c.doppeltipp || '/wetter-doku/wetter-template'; if (!p) return; history.pushState(null, '', p); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }
 
     /* ---------- Test-Schalter ---------- */
@@ -2482,10 +2495,10 @@ let saunaHtml = '';
         h += `<div class="gr">Aufs Haus tippen oder fein schieben: <button class="ar" data-mv="0,-0.5">↑</button><button class="ar" data-mv="0,0.5">↓</button><button class="ar" data-mv="-0.5,0">←</button><button class="ar" data-mv="0.5,0">→</button>
           <span class="pv">oben ${e[a[0]] != null ? r1(e[a[0]]) + ' %' : 'Standard'} · links ${e[a[1]] != null ? r1(e[a[1]]) + ' %' : 'Standard'}</span></div>
           <div class="gr"><button class="sv" data-save="1">Speichern${this._dirty ? ' *' : ''}</button><button data-reset="1">Dieses Hausbild zurücksetzen</button><button data-pm="">Fertig</button></div>`; }
-      this._root.getElementById('tst').innerHTML = h;
+      if (this._panelEl) this._panelEl.innerHTML = h;
     }
     _tclick(ev) {
-      if (ev.target.closest('[data-tz]')) { this._tZu = !this._tZu; this._root.getElementById('tst').classList.toggle('zu', this._tZu); this._tpanel(); return; }
+      if (ev.target.closest('[data-tz]')) { this._tZu = !this._tZu; this._panelEl.classList.toggle('zu', this._tZu); this._tpanel(); return; }
       if (ev.target.closest('[data-clr]')) { this._t = {}; this._pm = null; this.removeAttribute('pm'); this._tpanel(); this._render(true); return; }
       if (ev.target.closest('[data-echt]')) { if (this._t.__echt) delete this._t.__echt; else this._t.__echt = true; this._tpanel(); this._render(true); return; }
       const pmb = ev.target.closest('[data-pm]'); if (pmb) { const m = pmb.dataset.pm || null; this._pm = this._pm === m ? null : m; this.toggleAttribute('pm', !!this._pm);
@@ -2504,7 +2517,7 @@ let saunaHtml = '';
     /* ---------- Positionen ---------- */
     _houseKey() { const im = this._grid && this._grid.querySelector('.house-image img'); const m = im && /\/([^/]+)\.png/.exec(im.getAttribute('src') || ''); return m ? m[1] : ''; }
     // gespeicherte Werte (input_text) plus noch nicht gespeicherte Aenderungen (null = auf Standard zuruecksetzen)
-    _posAll() { const o = posParse(this._hass && this._hass.states[POS_ID] && this._hass.states[POS_ID].state); Object.entries(this._pe || {}).forEach(([h, e]) => { const x = Object.assign({}, o[h] || {});
+    _posAll() { const o = posParse(this._hass && this._hass.states[this._posId()] && this._hass.states[this._posId()].state); Object.entries(this._pe || {}).forEach(([h, e]) => { const x = Object.assign({}, o[h] || {});
       Object.entries(e).forEach(([k, v]) => { if (v == null) delete x[k]; else x[k] = v; }); if (Object.keys(x).length) o[h] = x; else delete o[h]; }); return o; }
     _posSet(st, sl) { const hk = this._houseKey(); if (!hk) return; this._pe = this._pe || {}; const e = (this._pe[hk] = this._pe[hk] || {});
       if (this._pm === 'sauna') { e.st = r1(st); e.sl = r1(sl); } else { e.nt = r1(st); e.nl = r1(sl); } this._dirty = true; this._tpanel(); this._render(true); }
@@ -2517,13 +2530,13 @@ let saunaHtml = '';
       const cur = (k, css) => (e[k] != null ? e[k] : parseFloat(css) / (k.endsWith('t') ? par.offsetHeight : par.offsetWidth) * 100);
       const cs = getComputedStyle(el), top = cur(a[0], cs.top), left = this._pm === 'sauna' ? (e.sl != null ? e.sl : (el.offsetLeft / par.offsetWidth * 100)) : cur(a[1], cs.left);
       this._posSet(top + dy, left + dx); }
-    _posSave() { const txt = posText(this._posAll()); if (txt.length > 255) return; this._hass.callService('input_text', 'set_value', { entity_id: POS_ID, value: txt });
+    _posSave() { const txt = posText(this._posAll()); if (txt.length > 255) return; this._hass.callService('input_text', 'set_value', { entity_id: this._posId(), value: txt });
       this._pe = {}; this._dirty = false; setTimeout(() => { this._tpanel(); this._render(true); }, 600); }
 
     /* ---------- Tageszeit/Himmel fuer Tests simulieren (v1.4) ---------- */
     _sim() {
       const H = this._hass, t = Object.assign({}, this._t || {});
-      if (!this._c.test || t.__echt || !Object.keys(t).some((k) => t[k] && k[0] !== '_')) return { states: H.states, t };
+      if (!this._panelEl || t.__echt || !Object.keys(t).some((k) => t[k] && k[0] !== '_')) return { states: H.states, t };
       const any = (...k) => k.some((x) => t[x]);
       // Glut/Daemmerung/Glutfarbe ohne Sonnenstand-Test -> Abendrot dazu, sonst sieht man nichts
       if (any('glut_leicht', 'glut_kraeftig', 'glutfarbe', 'daemmerung_golden', 'daemmerung_rot', 'daemmerung_dunst') && !any('goldenestunde', 'abendrot', 'morgenrot')) t.abendrot = true;
@@ -2547,17 +2560,35 @@ let saunaHtml = '';
 
     /* ---------- Zeichnen ---------- */
     _render(force) {
-      const H = this._hass; if (!H || !this._root) return;
-      const sig = TRIGGERS.concat([POS_ID]).map((id) => { const s = H.states[id]; return s ? s.state + '|' + s.last_updated : '-'; }).join(';');
+      const H = this._hass; if (!H || !this._root || !this._grid || (this._ipad() && !window.__ELMO_IPAD)) return;
+      const sig = TRIGGERS.concat([this._posId(), 'sensor.wetter_dashboard_text']).map((id) => { const s = H.states[id]; return s ? s.state + '|' + s.last_updated : '-'; }).join(';');
       if (!force && sig === this._sig) return;
       this._sig = sig;
       let html; const sim = this._sim();
-      try { html = TPL(H, sim.states, undefined, H.user || { name: '' }, { geraet: this._c.geraet || 'desktop', pos: this._posAll() }, undefined, undefined, sim.t); }
+      const tpl = this._ipad() ? window.__ELMO_IPAD.TPL : TPL;
+      try { html = tpl(H, sim.states, undefined, H.user || { name: '' }, { geraet: this._c.geraet || 'desktop', pos: this._posAll() }, undefined, undefined, sim.t); }
       catch (e) { console.error(TAG, e); html = `<div class="err">${TAG} Fehler: ${String(e && e.message || e).replace(/[<>&]/g, '')}</div>`; }
-      if (html !== this._last) { this._last = html; this._grid.innerHTML = html; if (this._c.test && this._root.getElementById('tst')) { const hk = this._houseKey(); if (hk !== this._hkLast) { this._hkLast = hk; this._tpanel(); } } }
+      if (html !== this._last) { this._last = html; this._grid.innerHTML = html; if (this._panelEl) { const hk = this._houseKey(); if (hk !== this._hkLast) { this._hkLast = hk; this._tpanel(); } } }
     }
   }
   customElements.define(TAG, ElmoWetterCard);
+
+  // ===== Test-Einstellungen als eigene Karte (fuer das iPad-Layout neben der ELMO-Karte) =====
+  class ElmoWetterTestCard extends HTMLElement {
+    setConfig(c) { this._c = Object.assign({}, c || {}); }
+    getCardSize() { return 8; }
+    getGridOptions() { return { columns: 12, rows: 'auto' }; }
+    set hass(h) { this._hass = h; this._link(); }
+    connectedCallback() { this._link(); clearInterval(this._iv); this._iv = setInterval(() => this._link(), 1000); }
+    disconnectedCallback() { clearInterval(this._iv); }
+    _link() {
+      const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
+      if (!r.querySelector('ha-card')) r.innerHTML = `<style>${BASE} ha-card{padding:12px 6px 6px}</style><ha-card><div class="tst" id="tst"><div style="font-size:12px;opacity:.6">Warte auf ELMO-Karte …</div></div></ha-card>`;
+      const card = window.__elmoReg[this._c.gruppe || 'standard'], el = r.getElementById('tst');
+      if (card && card.isConnected && card._panelEl !== el) card._attachPanel(el);
+    }
+  }
+  if (!customElements.get('elmo-wetter-test-card')) customElements.define('elmo-wetter-test-card', ElmoWetterTestCard);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: TAG, name: 'ELMO Wetter', description: 'ELMO-Wetterkarte mit Haus, Himmel und Effekten (eigene Karte statt button-card)' });
 })();

@@ -1,0 +1,2223 @@
+// elmo-wetter-ipad v1.0 (28.11.2026): iPad-Variante der ELMO-Karte (eigene Groessen/Abstaende, aus der bisherigen iPad-button-card 1:1 uebernommen).
+// Wird von elmo-wetter-card bei geraet: ipad nachgeladen. Gleiche Test-/Positions-Erweiterungen wie die Desktop-Variante.
+window.__ELMO_IPAD = {
+  CSS: ".elmo-live-dot {\n  display: inline-block;\n  width: 1px;\n  height: 1px;\n  margin-left: 5px;\n  border-radius: 50%;\n  background: #30d158;\n  box-shadow: 0 0 2px 1px rgba(48,209,88,0.8);\n  vertical-align: middle;\n  position: relative;\n  top: -1px;\n  animation: elmo-live-dot-pulse 2.4s ease-in-out infinite;\n}\n\n.elmo-live-dot::before {\n  content: \"\";\n  position: absolute;\n  left: 50%;\n  top: 50%;\n  width: 4px;\n  height: 4px;\n  border-radius: 50%;\n  border: 1px solid rgba(70,220,130,0.85);\n  transform: translate(-50%, -50%) scale(0.3);\n  animation: elmo-dot-ring 2.4s ease-out infinite;\n  animation-delay: inherit;\n}\n\n@keyframes elmo-dot-ring {\n  0%   { transform: translate(-50%, -50%) scale(0.3); opacity: 1; }\n  80%  { transform: translate(-50%, -50%) scale(1.7); opacity: 0; }\n  100% { transform: translate(-50%, -50%) scale(1.7); opacity: 0; }\n}\n\n@keyframes elmo-live-dot-pulse {\n  0%, 100% { opacity: 0.65; transform: scale(0.9); }\n  50%      { opacity: 1; transform: scale(1.25); }\n}\n\n.ki-weather-title {\n  display:flex;\n  flex-direction:column;\n  align-items:flex-start;\n  justify-content:flex-start;\n  gap:0px;\n  color:rgba(255,255,255,0.4);\n  font-size:8px;\n  font-weight:500;\n  font-family: monospace;\n  line-height:1;\n\n  margin-top:5px;\n  margin-bottom:-1px;\n  white-space:nowrap;\n}\n\n.elmo-glow-sweep {\n  position: relative;\n  display: inline-block;\n  color: rgba(255,255,255,0.3);\n}\n\n.elmo-glow-sweep::after {\n  content: \"ELMO\";\n  position: absolute;\n  inset: 0;\n  background: linear-gradient(100deg, #2196f3 0%, #1565c0 18%, #30d158 55%, #00e5ff 100%);\n  -webkit-background-clip: text;\n  background-clip: text;\n  -webkit-text-fill-color: transparent;\n  color: transparent;\n  opacity: 0.08;\n  pointer-events: none;\n  animation: elmo-desaturate 6s ease-in-out infinite;\n  animation-delay: var(--elmo-delay, 0s);\n}\n\n@keyframes elmo-desaturate {\n  0%, 45%  { opacity: 0.08; }\n  60%, 75% { opacity: 1; }\n  100%     { opacity: 0.08; }\n}\n\n.ki-inline {\n  width:15px;\n  height:15px;\n  margin-right:1px;\n  z-index:2147483647;\n  display:none;\n  align-items:center;\n  justify-content:center;\n  position:relative;\n  overflow:visible;\n}\n.ki-inline::before {\n  content:\"\";\n  position:absolute;\n  left:50%;\n  top:50%;\n  width:16px;\n  height:16px;\n  border-radius:50%;\n  border: 1.2px solid rgba(70,220,130,0.9);\n  box-shadow:\n    0 0 5px 2px rgba(120,240,170,0.8),\n    0 0 14px 5px rgba(60,200,120,0.55);\n  transform:translate(-50%,-50%) scale(0.05);\n  animation-name: ki-live-ring;\n  animation-duration: 8s;\n  animation-timing-function: ease-out;\n  animation-iteration-count: infinite;\n  animation-delay: var(--ring-delay, 0s);\n  z-index:2147483647;\n}\n@keyframes ki-live-ring {\n  0%   { transform:translate(-50%,-50%) scale(0.05); opacity:1; }\n  12%  { transform:translate(-50%,-50%) scale(1.08); opacity:0; }\n  100% { transform:translate(-50%,-50%) scale(1.08); opacity:0; }\n}\n.ki-telescope-svg {\n  position:absolute;\n  left:50%;\n  top:50%;\n  width:13px;\n  height:13px;\n  transform:translate(-50%,-50%) rotate(-14deg);\n  z-index:2;\n  animation-name: ki-telescope-scan;\n  animation-duration: 4s;\n  animation-timing-function: ease-in-out;\n  animation-iteration-count: infinite;\n  filter: drop-shadow(0 0 3px rgba(48,209,88,0.45));\n}\n@keyframes ki-telescope-scan {\n  0%,100% {\n    transform: translate(-50%,-50%) rotate(-14deg) translateY(0px);\n  }\n  50% {\n    transform: translate(-50%,-50%) rotate(4deg) translateY(-2px);\n  }\n}\n.ki-glint-core {\n  position:absolute;\n  left:71%;\n  top:24%;\n  width:3px;\n  height:2px;\n  border-radius:50%;\n  background:radial-gradient(ellipse, rgba(255,255,255,1) 0%, rgba(255,255,255,0.85) 35%, rgba(255,255,255,0) 70%);\n  box-shadow:0 0 5px 1.5px rgba(255,255,255,0.9);\n  transform:rotate(-25deg);\n  z-index:4;\n  opacity:0;\n  animation-name: ki-glint-flash;\n  animation-duration: 4s;\n  animation-timing-function: ease-in-out;\n  animation-iteration-count: infinite;\n}\n.ki-glint-echo {\n  position:absolute;\n  left:66%;\n  top:31%;\n  width:1.1px;\n  height:1.1px;\n  border-radius:50%;\n  background:radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0) 70%);\n  box-shadow:0 0 2px 0.5px rgba(255,255,255,0.7);\n  z-index:4;\n  opacity:0;\n  animation-name: ki-glint-flash;\n  animation-duration: 4s;\n  animation-timing-function: ease-in-out;\n  animation-iteration-count: infinite;\n}\n@keyframes ki-glint-flash {\n  0%   { opacity: 1; }\n  50%  { opacity: 0; }\n  100% { opacity: 1; }\n}\n/* ================= WETTER-EFFEKTE ================= */\n.house-wrap {\n  position: relative;\n  isolation: isolate;\n  contain: layout;\n}\n.weather-fx-back {\n  position: absolute;\n  inset: 0;\n  pointer-events: none;\n  z-index: 1;\n}\n.cloud-fx {\n  position: absolute;\n  inset: 0;\n  pointer-events: none;\n  z-index: 1;\n}\n.house-image {\n  position: relative;\n  z-index: 2;\n}\n.weather-fx {\n  position: absolute;\n  inset: 0;\n  overflow: hidden;\n  pointer-events: none;\n  border-radius: 10px;\n  z-index: 3;\n}\n.sun-fx {\n  position: absolute;\n  inset: 0;\n  pointer-events: none;\n  z-index: 4;\n}\n/* --- REGEN --- */\n.rain-drop {\n  position: absolute;\n  left: 5%;\n  top: 1%;\n  border-radius: 0;\n  background: linear-gradient(to bottom, rgba(150,205,255,0.95), rgba(190,230,255,var(--drop-alpha, 1)));\n  box-shadow: 0 0 1.5px rgba(200,235,255,var(--glow-alpha, 1)), 0 0 5px rgba(90,180,255,var(--glow-alpha, 1));\n  animation-name: rain-fall;\n  animation-timing-function: linear;\n  animation-iteration-count: infinite;\n  will-change: transform, opacity;\n  backface-visibility: hidden;\n}\n@keyframes rain-fall {\n  0%   { transform: translateY(0); opacity: 0; }\n  10%  { opacity: 1; }\n  90%  { opacity: 0.9; }\n  97%  { opacity: 0.5; }\n  100% { transform: translateY(135px); opacity: 0; }\n}\n/* --- REGEN BEI WIND (diagonal/windschief) --- */\n.rain-drop-windy {\n  transform: rotate(-32deg);\n  animation-name: rain-fall-windy;\n}\n@keyframes rain-fall-windy {\n  0%   { transform: translateY(0) translateX(0) rotate(-32deg); opacity: 0; }\n  12%  { opacity: 1; }\n  100% { transform: translateY(105px) translateX(var(--drift, 24px)) rotate(-32deg); opacity: 0.55; }\n}\n/* --- SCHNEE --- */\n.snow-flake {\n  position: absolute;\n  left: -10%;\n  top: 1%;\n  border-radius: 50%;\n  background: rgba(255,255,255,0.85);\n  box-shadow: 0 0 2px rgba(255,255,255,0.55);\n  animation-name: snow-fall;\n  animation-timing-function: linear;\n  animation-iteration-count: infinite;\n  will-change: transform, opacity;\n  backface-visibility: hidden;\n}\n@keyframes snow-fall {\n  0%   { transform: translate(0, 0); opacity: 0; }\n  10%  { opacity: 0.9; }\n  50%  { transform: translate(8px, 55px); }\n  100% { transform: translate(-6px, 112px); opacity: 0.3; }\n}\n/* --- SCHNEESCHAUER (27.11.2026, v2: aus Schnee + Regen, Variante A) --- */\n.sh-flake {\n  position: absolute;\n  top: 1%;\n  border-radius: 50%;\n  background: rgba(255,255,255,0.9);\n  box-shadow: 0 0 2px rgba(255,255,255,0.6);\n  animation-name: sh-fall;\n  animation-timing-function: linear;\n  animation-iteration-count: infinite;\n  will-change: transform, opacity;\n  backface-visibility: hidden;\n}\n@keyframes sh-fall {\n  0%   { transform: translate(0, 0); opacity: 0; }\n  8%   { opacity: 0.95; }\n  50%  { transform: translate(calc(var(--sway) + var(--drift) * 0.5), calc(var(--sh-fall) * 0.5)); }\n  100% { transform: translate(var(--drift), var(--sh-fall)); opacity: 0.35; }\n}\n.sh-burst {\n  position: absolute;\n  inset: 0;\n  animation-name: sh-burst;\n  animation-timing-function: ease-in-out;\n  animation-iteration-count: infinite;\n}\n@keyframes sh-burst {\n  0%, 100% { opacity: 0.35; }\n  35%, 65% { opacity: 1; }\n}\n\n/* --- SCHNEE BEI WIND (verwirbelt statt sanft pendelnd) --- */\n.snow-flake-windy {\n  animation-name: snow-fall-windy;\n  animation-timing-function: linear;\n}\n@keyframes snow-fall-windy {\n  0%   { transform: translate(0, 0); opacity: 0; }\n  8%   { opacity: 0.95; }\n  35%  { transform: translate(calc(var(--snow-drift, 30px) * 0.5), 39px); }\n  70%  { transform: translate(calc(var(--snow-drift, 30px) * 0.85), 78px); }\n  100% { transform: translate(var(--snow-drift, 30px), 104px); opacity: 0.3; }\n}\n.sun-halo-outer {\n  position: absolute;\n  top: 12%;\n  right: -3%;\n  width: 24%;\n  height: 24%;\n  border-radius: 50%;\n  background: radial-gradient(circle, rgba(255,150,170,0.4) 0%, rgba(255,150,170,0.15) 55%, transparent 75%);\n  pointer-events: none;\n}\n/* --- SONNE --- */\n.sun-glow {\n  position: absolute;\n  top: 8%;\n  right: 8%;\n  width: 8%;\n  height: 8%;\n  border-radius: 50%;\n  background: radial-gradient(circle, #fffdf6 0%, #fff2cf 55%, #ffe6a8 100%);\n  box-shadow:\n    0 0 5px 1px rgba(255,255,255,0.95),\n    0 0 7px 3px rgba(255,205,100,0.6),\n    0 0 12px 5px rgba(255,170,60,0.32),\n    0 0 19px 7px rgba(255,150,40,0.15);\n  animation: sun-pulse 2.2s ease-in-out infinite;\n}\n@keyframes sun-pulse {\n  0%, 100% { transform: scale(1); opacity: 0.92; }\n  50%      { transform: scale(1.1); opacity: 1; }\n}\n.sun-glow::before {\n  content: \"\";\n  position: absolute;\n  inset: -160%;\n  border-radius: 50%;\n  background: repeating-conic-gradient(\n    rgba(255,222,160,0.16) 0deg 2deg,\n    rgba(255,222,160,0) 2deg 14deg\n  );\n  filter: blur(2px);\n  animation: sun-rays-rotate 55s linear infinite;\n  pointer-events: none;\n}\n@keyframes sun-rays-rotate {\n  from { transform: rotate(0deg); }\n  to   { transform: rotate(360deg); }\n}\n.sun-glow-goldenhour {\n  top: 24% !important;\n  background: radial-gradient(circle, #fff5ee 0%, #ffb494 45%, #ff7a5c 100%) !important;\n  box-shadow:\n    0 0 5px 1px rgba(255,238,228,0.95),\n    0 0 7px 3px rgba(255,130,100,0.65),\n    0 0 12px 5px rgba(240,90,70,0.38),\n    0 0 19px 7px rgba(220,70,60,0.18) !important;\n}\n/* --- BLITZ (direkt auf einzelnen Wolken, siehe .cloud-lightning) --- */\n/* Radikal vereinfacht fuers iPad: gar kein drop-shadow mehr, nur noch\n   brightness() - kein Neu-Rastern der Wolkenform noetig, guenstigste\n   Filter-Funktion. Weniger Leuchteffekt, dafuer performant. */\n@keyframes cloud-lightning-pulse {\n  0%   { filter: blur(1.8px) brightness(1); }\n  2%   { filter: blur(1.8px) brightness(4.5); }\n  4%   { filter: blur(1.8px) brightness(1.4); }\n  6%   { filter: blur(1.8px) brightness(3.6); }\n  9%   { filter: blur(1.8px) brightness(1); }\n  100% { filter: blur(1.8px) brightness(1); }\n}\n.cloud.cloud-lightning {\n  animation-name: cloud-drift, cloud-lightning-pulse;\n  animation-timing-function: linear, ease-out;\n  animation-iteration-count: infinite, infinite;\n}\n/* --- MONDPHASE --- */\n.moon-phase {\n  position: absolute;\n  top: 5%;\n  right: 2%;\n  width: 11px;\n  height: 11px;\n  z-index: 2;\n  background-size: contain;\n  background-repeat: no-repeat;\n  background-position: center;\n  opacity: 0.95;\n}\n/* --- STERNENHIMMEL --- */\n.star {\n  position: absolute;\n  z-index: 1;\n  border-radius: 50%;\n  background: #ffffff;\n  box-shadow: 0 0 2px rgba(255,255,255,0.8);\n  animation-name: star-twinkle;\n  animation-timing-function: ease-in-out;\n  animation-iteration-count: infinite;\n}\n@keyframes star-twinkle {\n  0%, 100% { opacity: calc(0.25 * var(--star-vis, 1)); transform: scale(0.88); }\n  50%      { opacity: calc(0.6 * var(--star-vis, 1)); transform: scale(1.08); }\n}\n/* --- WOLKEN --- */\n.cloud {\n  position: absolute;\n  z-index: 4;\n  left: -45%;\n  height: 19%;\n  background: radial-gradient(ellipse at center, rgba(var(--cloud-rgb, 255,255,255),0.95) 0%, rgba(var(--cloud-rgb, 255,255,255),0.55) 55%, rgba(var(--cloud-rgb, 255,255,255),0) 80%);\n  border-radius: 50%;\n  filter: blur(1.8px);\n  animation-name: cloud-drift;\n  animation-timing-function: linear;\n  animation-iteration-count: infinite;\n}\n.cloud::before,\n.cloud::after {\n  content: \"\";\n  position: absolute;\n  background: inherit;\n  border-radius: 50%;\n}\n.cloud::before {\n  width: 55%;\n  height: 170%;\n  top: -55%;\n  left: 12%;\n}\n.cloud::after {\n  width: 42%;\n  height: 130%;\n  top: -35%;\n  right: 10%;\n}\n@keyframes cloud-drift {\n  0%   { transform: translateX(0); opacity: 0; }\n  16%  { opacity: var(--cloud-opacity, 0.35); }\n  93%  { opacity: var(--cloud-opacity, 0.35); }\n  100% { transform: translateX(var(--travel-x, 140px)); opacity: 0; }\n}\n/* --- POLARLICHT --- */\n.aurora-band {\n  position: absolute;\n  left: 0%;\n  width: 96%;\n  height: 30%;\n  border-radius: 50%;\n  filter: blur(4px);\n  pointer-events: none;\n  animation-timing-function: ease-in-out;\n  animation-iteration-count: infinite;\n}\n.aurora-band-green {\n  top: -3%;\n  background: radial-gradient(\n    ellipse at center,\n    rgba(60,255,150,0.75) 0%,\n    rgba(60,255,150,0.35) 45%,\n    rgba(60,255,150,0) 75%\n  );\n  animation-name: aurora-drift-a;\n  animation-duration: 6s;\n}\n.aurora-band-purple {\n  top: 13%;\n  background: radial-gradient(\n    ellipse at center,\n    rgba(190,80,255,0.7) 0%,\n    rgba(190,80,255,0.32) 45%,\n    rgba(190,80,255,0) 75%\n  );\n  animation-name: aurora-drift-b;\n  animation-duration: 8s;\n  animation-delay: -3s;\n}\n@keyframes aurora-drift-a {\n  0%   { transform: translateX(-3%) skewY(-4deg) scaleY(0.9); opacity: 0.7; }\n  50%  { transform: translateX(3%) skewY(4deg) scaleY(1.15); opacity: 1; }\n  100% { transform: translateX(-3%) skewY(-4deg) scaleY(0.9); opacity: 0.7; }\n}\n@keyframes aurora-drift-b {\n  0%   { transform: translateX(3%) skewY(3deg) scaleY(1.1); opacity: 0.65; }\n  50%  { transform: translateX(-3%) skewY(-5deg) scaleY(0.85); opacity: 0.95; }\n  100% { transform: translateX(3%) skewY(3deg) scaleY(1.1); opacity: 0.65; }\n}\n/* --- STERNSCHNUPPE --- */\n.shooting-star {\n  position: absolute;\n  z-index: 3;\n  width: 2px;\n  height: 2px;\n  animation-timing-function: ease-in-out;\n  animation-iteration-count: infinite;\n}\n.shooting-star::before {\n  content: \"\";\n  position: absolute;\n  top: 0;\n  left: 0;\n  width: 14px;\n  height: 1px;\n  background: linear-gradient(to right, rgba(255,255,255,0.95), rgba(255,255,255,0));\n  transform: rotate(var(--trail-rotate, -32deg));\n}\n@keyframes shooting-fly-normal {\n  0%, 72%  { opacity: 0; transform: translate(0, 0); }\n  75%      { opacity: 1; transform: translate(calc(var(--mx, 24px) * 0.12), calc(var(--my, 17px) * 0.12)); }\n  92%      { opacity: 1; transform: translate(calc(var(--mx, 24px) * 0.96), calc(var(--my, 17px) * 0.96)); }\n  100%     { opacity: 0; transform: translate(var(--mx, 24px), var(--my, 17px)); }\n}\n@keyframes shooting-fly-fast {\n  0%, 93%  { opacity: 0; transform: translate(0, 0); }\n  94%      { opacity: 1; transform: translate(calc(var(--mx, 24px) * 0.15), calc(var(--my, 17px) * 0.15)); }\n  98%      { opacity: 1; transform: translate(calc(var(--mx, 24px) * 0.95), calc(var(--my, 17px) * 0.95)); }\n  100%     { opacity: 0; transform: translate(var(--mx, 24px), var(--my, 17px)); }\n}\n.heli-marker {\n  position: absolute;\n  top: 2%;\n  left: 74%;\n  width: 10px;\n  height: 10px;\n  z-index: 1;\n  animation: heli-hover 5s ease-in-out infinite;\n}\n.heli-beam {\n  position: absolute;\n  top: 12px;\n  left: 170%;\n  width: 10px;\n  height: 11px;\n  transform-origin: top center;\n  background: linear-gradient(to bottom, rgba(255,252,225,0.8) 0%, rgba(255,252,225,0) 100%);\n  clip-path: polygon(42% 0%, 58% 0%, 100% 100%, 0% 100%);\n  z-index: 0;\n  animation: heli-beam-search 3s ease-in-out infinite;\n}\n@keyframes heli-beam-search {\n  0%   { transform: translateX(-50%) rotate(-12deg); opacity: 0.7; }\n  50%  { transform: translateX(-50%) rotate(12deg); opacity: 1; }\n  100% { transform: translateX(-50%) rotate(-12deg); opacity: 0.7; }\n}\n.heli-icon-mdi {\n  position: absolute;\n  top: 0;\n  left: 0;\n  z-index: 1;\n  width: 24px;\n  aspect-ratio: 1774 / 887;\n  background: url('/local/elmo/ibis.png') center / contain no-repeat;\n  filter: drop-shadow(0 0 1px rgba(255,250,225,0.6));\n  animation: heli-rotor-flicker 0.18s ease-in-out infinite;\n}\n.heli-dot {\n  position: absolute;\n  top: 9px;\n  left: 9px;\n  width: 2px;\n  height: 2px;\n  border-radius: 50%;\n  background: #0a84ff;\n  box-shadow: 0 0 1.4px 0.5px rgba(10,132,255,0.95);\n  z-index: 2;\n  animation: heli-blink-blue 0.7s steps(1) infinite;\n}\n@keyframes heli-rotor-flicker {\n  0%, 100% { transform: scaleX(1); opacity: 1; }\n  50%      { transform: scaleX(1.06); opacity: 0.85; }\n}\n@keyframes heli-hover {\n  0%   { transform: translate(0, 0); }\n  25%  { transform: translate(3px, -2px); }\n  50%  { transform: translate(0, -4px); }\n  75%  { transform: translate(-3px, -2px); }\n  100% { transform: translate(0, 0); }\n}\n@keyframes heli-rotor-spin {\n  from { transform: rotate(0deg); }\n  to   { transform: rotate(360deg); }\n}\n@keyframes heli-blink-blue {\n  0%   { opacity: 1; }\n  70%  { opacity: 1; }\n  75%  { opacity: 0.1; }\n  85%  { opacity: 0.1; }\n  90%  { opacity: 1; }\n  100% { opacity: 1; }\n}\n/* --- ISS --- */\n.iss-dot {\n  position: absolute;\n  left: -4%;\n  width: 1.4px;\n  height: 1.4px;\n  border-radius: 50%;\n  background: #fff9e8;\n  box-shadow: 0 0 1.4px 0.4px rgba(255,250,220,0.9), 0 0 2.4px 0.7px rgba(255,230,160,0.4);\n  animation: iss-fly 95s linear infinite, iss-shimmer 1.6s ease-in-out infinite;\n  z-index: 3;\n}\n@keyframes iss-fly {\n  0%   { left: -4%; }\n  100% { left: 104%; }\n}\n@keyframes iss-shimmer {\n  0%, 100% { opacity: 0.75; }\n  50%      { opacity: 1; }\n}\n/* --- FLUGZEUG --- */\n.airplane {\n  position: absolute;\n  z-index: 3;\n  left: -3%;\n  width: 1.3px;\n  height: 1.3px;\n  border-radius: 50%;\n}\n.airplane-reverse {\n  left: auto;\n  right: -3%;\n}\n@keyframes airplane-blink-alt {\n  0%   { opacity: 0; background: #ff3b30; box-shadow: 0 0 1.3px rgba(255,59,48,0.75); }\n  3%   { opacity: 1; }\n  7%   { opacity: 0; }\n  49%  { opacity: 0; background: #ff3b30; box-shadow: 0 0 1.3px rgba(255,59,48,0.75); }\n  50%  { opacity: 0; background: #34c759; box-shadow: 0 0 1.3px rgba(52,199,89,0.75); }\n  53%  { opacity: 1; }\n  57%  { opacity: 0; }\n  99%  { opacity: 0; background: #34c759; box-shadow: 0 0 1.3px rgba(52,199,89,0.75); }\n  100% { opacity: 0; background: #ff3b30; box-shadow: 0 0 1.3px rgba(255,59,48,0.75); }\n}\n@keyframes airplane-fly {\n  0%   { left: -3%; }\n  100% { left: 103%; }\n}\n@keyframes airplane-fly-reverse {\n  0%   { right: -3%; }\n  100% { right: 103%; }\n}\n/* --- HOCHZEITS-FEUERWERK (HERZ GOLD -> HERZ PINK -> R+M) --- */\n/* Ein einziger durchgehender 9s-Loop pro Partikel (3 Phasen x 3s),\n   rein browserseitig via CSS-Variablen je Phase, unabhaengig vom\n   Karten-Rendering-Intervall von Home Assistant. */\n.wedding-particle {\n  position: absolute;\n  left: 0;\n  top: 0;\n  width: 1.5px;\n  height: 1.5px;\n  border-radius: 50%;\n  animation-name: wedding-burst;\n  animation-timing-function: ease-out;\n  animation-iteration-count: infinite;\n  animation-duration: 9s;\n}\n\n@keyframes wedding-burst {\n  0%      { transform: translate(0, 0) scale(0.4); opacity: 0; background-color: var(--color-a); box-shadow: 0 0 2px 0.5px var(--color-a); }\n  1.3%    { transform: translate(0, 0) scale(1); opacity: 1; }\n  7.3%    { transform: translate(var(--dx-heart), var(--dy-heart)) scale(0.6); opacity: 0.9; }\n  13.3%   { transform: translate(calc(var(--dx-heart) * 1.3), calc(var(--dy-heart) * 1.3 + 6px)) scale(0.3); opacity: 0; }\n  33.3%   { transform: translate(0, 0) scale(0.4); opacity: 0; background-color: var(--color-b); box-shadow: 0 0 2px 0.5px var(--color-b); }\n  34.6%   { transform: translate(0, 0) scale(1); opacity: 1; }\n  40.6%   { transform: translate(var(--dx-heart), var(--dy-heart)) scale(0.6); opacity: 0.9; }\n  46.6%   { transform: translate(calc(var(--dx-heart) * 1.3), calc(var(--dy-heart) * 1.3 + 6px)) scale(0.3); opacity: 0; }\n  66.7%   { transform: translate(0, 0) scale(0.4); opacity: 0; background-color: var(--color-c); box-shadow: 0 0 2px 0.5px var(--color-c); }\n  68%     { transform: translate(0, 0) scale(1); opacity: 1; }\n  74%     { transform: translate(var(--dx-letter), var(--dy-letter)) scale(0.6); opacity: 0.9; }\n  80%     { transform: translate(calc(var(--dx-letter) * 1.15), calc(var(--dy-letter) * 1.15)) scale(0.3); opacity: 0; }\n  100%    { opacity: 0; }\n}\n\n/* --- LUFTBALLONS --- */\n.balloon {\n  position: absolute;\n  width: 4%;\n  aspect-ratio: 0.82 / 1;\n  border-radius: 50% 50% 50% 50% / 58% 58% 42% 42%;\n  box-shadow: inset -3px -3px 4px rgba(0,0,0,0.2), inset 2px 2px 3px rgba(255,255,255,0.35);\n  animation-name: balloon-rise;\n  animation-timing-function: linear;\n  animation-iteration-count: infinite;\n  animation-duration: 10s;\n}\n\n.balloon::before {\n  content: '';\n  position: absolute;\n  left: 50%;\n  bottom: -8%;\n  width: 0;\n  height: 0;\n  border-left: 3px solid transparent;\n  border-right: 3px solid transparent;\n  border-top: 5px solid rgba(0,0,0,0.25);\n  transform: translateX(-50%);\n}\n\n.balloon::after {\n  content: '';\n  position: absolute;\n  left: 50%;\n  top: 100%;\n  width: 1px;\n  height: 45%;\n  background: rgba(255,255,255,0.45);\n  transform: translateX(-50%);\n}\n\n@keyframes balloon-rise {\n  0%   { top: 42%; margin-left: 0px; }\n  20%  { margin-left: 5px; }\n  35%  { margin-left: -1px; }\n  50%  { margin-left: -6px; }\n  65%  { margin-left: 0px; }\n  80%  { margin-left: 5px; }\n  100% { top: -25%; margin-left: 0px; }\n}\n\n/* --- BUNTES FEUERWERK --- */\n.firework {\n  position: absolute;\n  width: 0;\n  height: 0;\n}\n\n.firework-particle {\n  position: absolute;\n  left: 0;\n  top: 0;\n  width: 1px;\n  height: 1px;\n  border-radius: 50%;\n  animation-name: firework-burst;\n  animation-timing-function: ease-out;\n  animation-iteration-count: infinite;\n  animation-duration: 6s;\n}\n\n.firework-flash {\n  position: absolute;\n  left: -3px;\n  top: -3px;\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  pointer-events: none;\n  animation-name: firework-flash;\n  animation-timing-function: ease-out;\n  animation-iteration-count: infinite;\n  animation-duration: 6s;\n}\n\n@keyframes firework-flash {\n  0%   { opacity: 0; transform: scale(0.2); }\n  3%   { opacity: 1; transform: scale(1.5); }\n  10%  { opacity: 0; transform: scale(2.4); }\n  100% { opacity: 0; }\n}\n\n@keyframes firework-burst {\n  0%   { transform: translate(0, 0) scale(0.3); opacity: 0; }\n  4%   { transform: translate(0, 0) scale(1); opacity: 1; }\n  25%  { transform: translate(var(--dx), var(--dy)) scale(0.55); opacity: 0.85; }\n  45%  { transform: translate(calc(var(--dx) * 1.35), calc(var(--dy) * 1.35 + 7px)) scale(0.25); opacity: 0; }\n  100% { opacity: 0; }\n}\n\n/* --- WEIHNACHTSMANN-SCHLITTEN (TESTWEISE) --- */\n.santa-sleigh {\n  position: absolute;\n  left: -45%;\n  width: 30%;\n  aspect-ratio: 3 / 1;\n  background: url('/local/elmo/santa.png') center / contain no-repeat;\n  pointer-events: none;\n  animation-name: santa-fly;\n  animation-timing-function: linear;\n  animation-iteration-count: infinite;\n  animation-duration: 22s;\n}\n\n@keyframes santa-fly {\n  0%      { left: -45%; }\n  54.55%  { left: 102%; }\n  100%    { left: 102%; }\n}\n\n/* --- HALLOWEEN: KUERBIS + FLEDERMAEUSE --- */\n.pumpkin {\n  position: absolute;\n  right: 24%;\n  bottom: 16%;\n  width: 9%;\n  aspect-ratio: 1330 / 1182;\n  background: url('/local/elmo/kuerbis.png') center bottom / contain no-repeat;\n  z-index: 2;\n  pointer-events: none;\n  animation-name: pumpkin-flicker;\n  animation-timing-function: ease-in-out;\n  animation-iteration-count: infinite;\n  animation-duration: 2.4s;\n}\n\n@keyframes pumpkin-flicker {\n  0%, 100% { filter: drop-shadow(0 0 6px rgba(255,140,0,0.8)) brightness(1); }\n  25%      { filter: drop-shadow(0 0 4px rgba(255,140,0,0.6)) brightness(0.85); }\n  50%      { filter: drop-shadow(0 0 9px rgba(255,160,60,0.9)) brightness(1.15); }\n  75%      { filter: drop-shadow(0 0 5px rgba(255,140,0,0.7)) brightness(0.95); }\n}\n\n.bat {\n  position: absolute;\n  left: 0%;\n  line-height: 1;\n  animation-name: bat-fly, bat-flap;\n  animation-timing-function: ease-in-out, ease-in-out;\n  animation-iteration-count: infinite, infinite;\n  filter: drop-shadow(0 1px 1px rgba(0,0,0,0.5));\n}\n\n@keyframes bat-fly {\n  0%   { left: -10%; margin-top: 0px; opacity: 1; }\n  20%  { margin-top: -5px; }\n  40%  { margin-top: 3px; }\n  60%  { margin-top: -3px; }\n  80%  { margin-top: 4px; }\n  91%  { opacity: 1; }\n  100% { left: 90%; margin-top: 0px; opacity: 0; }\n}\n\n@keyframes bat-flap {\n  0%, 100% { transform: scaleX(1); }\n  50%      { transform: scaleX(0.55); }\n}\n\n/* --- HALLOWEEN: SCHIMMERNDER GEIST --- */\n.ghost {\n  position: absolute;\n  left: -0%;\n  width: 9%;\n  aspect-ratio: 1024 / 1536;\n  background: url('/local/elmo/geist.png') center / contain no-repeat;\n  animation-name: ghost-float, ghost-shimmer;\n  animation-timing-function: ease-in-out, ease-in-out;\n  animation-iteration-count: infinite, infinite;\n  animation-duration: 15s, 3s;\n}\n\n@keyframes ghost-float {\n  0%   { left: 0%; margin-top: 0px; opacity: 1; }\n  9%   { margin-top: -8px; }\n  18%  { margin-top: 5px; }\n  26%  { margin-top: -6px; }\n  35%  { margin-top: 4px; }\n  40%  { opacity: 1; }\n  44%  { left: 90%; margin-top: 0px; opacity: 0; }\n  100% { left: 90%; margin-top: 0px; opacity: 0; }\n}\n\n@keyframes ghost-shimmer {\n  0%, 100% {\n    filter: drop-shadow(0 0 8px rgba(255,244,214,0.85)) drop-shadow(0 0 3px rgba(255,220,140,0.7));\n  }\n  50% {\n    filter: drop-shadow(0 0 20px rgba(255,244,214,1)) drop-shadow(0 0 6px rgba(255,220,140,0.9));\n  }\n}\n\n/* --- NEBEL --- */\n.fog-band {\n  position: absolute;\n  left: -1%;\n  width: 102%;\n  filter: blur(5px);\n  opacity: var(--fog-opacity, 0.15);\n  animation-name: fog-waft;\n  animation-timing-function: ease-in-out;\n  animation-iteration-count: infinite;\n  background:\n    radial-gradient(ellipse 42% 100% at 12% 55%, rgba(240,244,248,0.95) 0%, rgba(240,244,248,0) 72%),\n    radial-gradient(ellipse 38% 85% at 38% 35%, rgba(240,244,248,0.85) 0%, rgba(240,244,248,0) 70%),\n    radial-gradient(ellipse 46% 100% at 63% 60%, rgba(240,244,248,0.95) 0%, rgba(240,244,248,0) 72%),\n    radial-gradient(ellipse 34% 80% at 88% 40%, rgba(240,244,248,0.8) 0%, rgba(240,244,248,0) 68%);\n}\n\n@keyframes fog-waft {\n  0%   { transform: translateX(-4%) scaleX(1) scaleY(0.96); opacity: calc(var(--fog-opacity, 0.15) * 0.62); }\n  50%  { transform: translateX(4%) scaleX(1.06) scaleY(1.04); opacity: var(--fog-opacity, 0.15); }\n  100% { transform: translateX(-4%) scaleX(1) scaleY(0.96); opacity: calc(var(--fog-opacity, 0.15) * 0.62); }\n}\n\n/* --- NIKOLAUS AUF DEM DACH --- */\n.nikolaus-dach {\n  position: absolute;\n  left: 25%;\n  top: 6%;\n  width: 8%;\n  aspect-ratio: 1024 / 1536;\n  background: url('/local/elmo/nikolaus.png') center bottom / contain no-repeat;\n  transform-origin: 50% 85%;\n  animation-name: nikolaus-chuckle;\n  animation-timing-function: ease-in-out;\n  animation-iteration-count: infinite;\n  animation-duration: 1.4s;\n}\n\n@keyframes nikolaus-chuckle {\n  0%, 100% { transform: scale(1, 1) rotate(0deg); }\n  30%      { transform: scale(1.03, 0.97) rotate(-3deg); }\n  60%      { transform: scale(0.97, 1.03) rotate(3deg); }\n  85%      { transform: scale(1.015, 0.985) rotate(-1deg); }\n}\n\n/* --- OSTERHASE --- */\n.hase {\n  position: absolute;\n  left: -18%;\n  bottom: 20%;\n  width: 13%;\n  aspect-ratio: 1536 / 1024;\n  background: url('/local/elmo/hase.png') center bottom / contain no-repeat;\n  animation-name: hase-cross, hase-hop;\n  animation-timing-function: linear, ease-in-out;\n  animation-iteration-count: infinite, infinite;\n  animation-duration: 7s, 0.6s;\n}\n\n@keyframes hase-cross {\n  0%   { left: 30%; bottom: 5%; }\n  100% { left: 118%; bottom: 35%; }\n}\n\n@keyframes hase-hop {\n  0%, 15%   { transform: translateY(0) scaleY(1); }\n  35%       { transform: translateY(-12%) scaleY(1.08); }\n  50%       { transform: translateY(-16%) scaleY(0.92); }\n  65%       { transform: translateY(-6%) scaleY(1.05); }\n  80%, 100% { transform: translateY(0) scaleY(0.95); }\n}\n\n.rainbow-dome {\n  position: absolute;\n  aspect-ratio: 2172 / 724;\n  background: url('/local/elmo/regenbogen.png') center / contain no-repeat;\n  transform: scaleY(1.3);\n  transform-origin: 50% 100%;\n}\n\n/* --- WEIHNACHTSBAUM (TESTWEISE) --- */\n.tree-image {\n  position: relative;\n  z-index: 2;\n  filter: drop-shadow(0 0 4px rgba(255,195,120,0.6)) drop-shadow(0 0 7px rgba(120,190,140,0.38));\n}\n\n.tree-light {\n  position: absolute;\n  width: 0.8px;\n  height: 0.8px;\n  border-radius: 50%;\n  animation-name: tree-light-twinkle;\n  animation-timing-function: ease-in-out;\n  animation-iteration-count: infinite;\n}\n\n@keyframes tree-light-twinkle {\n  0%, 100% { opacity: 0.2; transform: scale(0.6); }\n  40% { opacity: 0.45; transform: scale(0.8); }\n  50% { opacity: 0.85; transform: scale(1.1); }\n  60% { opacity: 0.6; transform: scale(0.9); }\n}\n\n/* --- SAUNA --- */\n.sauna-steam {\n  position: absolute;\n  top: 25%;\n  border-radius: 50%;\n  background: rgba(235,235,235,0.7);\n  filter: blur(0.8px);\n  animation-name: sauna-rise;\n  animation-timing-function: linear;\n  animation-iteration-count: infinite;\n}\n@keyframes sauna-rise {\n  0%   { transform: translateY(0) scaleY(0.6); opacity: 0; }\n  15%  { opacity: 0.75; }\n  85%  { opacity: 0.2; }\n  100% { transform: translateY(-60%) scaleY(1.3); opacity: 0; }\n}\n/* --- WETTERTEXT TIPP-ANIMATION --- */\n.w-char {\n  opacity: 0;\n  animation-name: w-char-reveal;\n  animation-duration: 0.01s;\n  animation-fill-mode: forwards;\n}\n@keyframes w-char-reveal {\n  to { opacity: 1; }\n}\n/* --- WIND (aufgewirbelte Staubpartikel) --- */\n.wind-particle {\n  position: absolute;\n  left: -26%;\n  border-radius: 40% 60% 55% 45%;\n  box-shadow: 0 0 2px rgba(0,0,0,0.75);\n  animation-name: wind-drift;\n  animation-timing-function: linear;\n  animation-iteration-count: infinite;\n}\n@keyframes wind-drift {\n  0%   { left: 5%; opacity: 0; }\n  8%   { opacity: 1; }\n  92%  { opacity: 1; }\n  100% { left: 108%; opacity: 0; }\n}\n/* --- BLAUE STUNDE (28.09.2026) --- */\n.blue-hour-sky {\n  position: absolute;\n  left: -6%;\n  top: -8%;\n  width: 118%;\n  height: 80%;\n  border-radius: 50%;\n  pointer-events: none;\n  background:\n    radial-gradient(ellipse 70% 60% at 55% 42%, rgba(90,125,215,0.60) 0%, rgba(55,85,180,0.35) 45%, rgba(35,55,140,0) 75%),\n    radial-gradient(ellipse 65% 28% at 50% 88%, rgba(160,180,240,0.40) 0%, rgba(160,180,240,0) 70%);\n  filter: blur(4px);\n  animation: blue-hour-breathe 12s ease-in-out infinite;\n}\n\n@keyframes blue-hour-breathe {\n  0%, 100% { transform: scale(1); }\n  50%      { transform: scale(1.04); }\n}\n\nha-card { overflow: visible !important; }\nha-card,\n#container,\n#grid,\n.grid,\n[id=\"grid\"] {\n  overflow: visible !important;\n  contain: none !important;\n}\n.weather-fx {\n  overflow: hidden !important;\n}\n\n/* --- KRANICHZUG (NEU 20.10.2026) --- */\n.crane-flock {\n  position: absolute;\n  left: 0;\n  width: 100%;\n  z-index: 3;\n  pointer-events: none;\n  animation: crane-fly 26s linear infinite;\n}\n.crane-flock svg { display: block; overflow: visible; }\n.crane-flock.crane-spring { animation-name: crane-fly-spring; }\n.crane-flock.crane-spring svg { transform: scaleX(-1); }\n.crane-bird {\n  transform-box: fill-box;\n  transform-origin: center;\n  animation: crane-flap 0.9s ease-in-out infinite alternate;\n}\n@keyframes crane-fly {\n  0%   { transform: translate(calc(100% - var(--cw, 30px)), 0); opacity: 0; }\n  10%  { opacity: 1; }\n  88%  { opacity: 1; }\n  100% { transform: translate(0, 10px); opacity: 0; }\n}\n@keyframes crane-fly-spring {\n  0%   { transform: translate(0, 10px); opacity: 0; }\n  12%  { opacity: 1; }\n  90%  { opacity: 1; }\n  100% { transform: translate(calc(100% - var(--cw, 30px)), 0); opacity: 0; }\n}\n@keyframes crane-flap {\n  from { transform: scaleY(1); }\n  to   { transform: scaleY(0.4); }\n}\n",
+  // eslint-disable-next-line no-unused-vars
+  TPL: function (hass, states, entity, user, variables, html, helpers, TESTX) {
+
+  // ===================================================================
+  // TEST-MODUS: Effekte manuell erzwingen (true = an, false = normal).
+  // Von Hand editieren zum Testen, danach wieder auf false zuruecksetzen.
+  // Hinweis: Sternschnuppe und Flugzeug laufen automatisch mit, sobald
+  // "sterne" (oder die echte Sternenanzeige) aktiv ist.
+  // ===================================================================
+  const TEST = Object.assign({
+    regen: false,
+    schnee: false,
+    schneeschauer: false, // Schneeschauer-Animation erzwingen (27.11.2026)
+    sonne: false,
+    wolken: false,
+    wind: false,
+    blitz: false,
+    regenbogen: false,
+    nebel: false,
+    bodennebel: false,   // Nebel unter Sternenhimmel (gedaempfte Sterne, Mond mit Schleier)
+    sterne: false,
+    mond: false,
+    iss: false,
+    sauna: false,
+    santa: false,
+    nikolaus: false,
+    hase: false,
+    halloween: false,
+    weihnachtsbaum: false,
+    feuerwerk: false,
+    ballons: false,
+    herzfeuerwerk: false,
+    hubschrauber: false,
+    kraniche: false,
+    frost: false,
+    schleier: false,      // Schleierwolken leicht erzwingen (25.11.2026)
+    schleierdicht: false, // Schleierwolken dicht erzwingen (25.11.2026)
+    // Frost-Effekte (31.10.2026): Stufe 2 erzwingen - zusammen mit hausFrostNacht
+    // , hausBewoelktFrostTag oder hausSonnigFrostTag testen (nur diese drei Bilder).
+    frostfx: false,
+    polarlicht: false,
+    goldenestunde: false,
+    blauestunde: false,
+    // Sternbild-Vorschau (29.10.2026): zeigt den Grossen Wagen wie bei einer
+    // Wettertext-Nennung (zusammen mit TEST sterne auch tagsueber).
+    sternbild: false,
+    // Mond-/Planeten-Vorschau (29.10.2026): Mond laeuft in 10 Min. einmal ueber
+    // den Tagesbogen (je Re-Render ein Stueck weiter, tief am Rand orange und
+    // groesser), Jupiter steht als Mondbegegnung daneben. Auch tagsueber.
+    mondbogen: false,
+    // Abend-/Morgenrot testen (29.10.2026): simuliert -1,5 Grad Sonnenhoehe,
+    // Gluehen auf der Untergangs- (abendrot, rechts) bzw. Aufgangsseite
+    // (morgenrot, links), Sonne knapp am Horizont. Wolken faerben sich nur, wenn
+    // es real teils bewoelkt ist.
+    abendrot: false,
+    morgenrot: false,
+    // Glut-Staerke testen (04.11.2026), zusammen mit abendrot/morgenrot/goldenestunde:
+    // leicht = nur Wolkenraender/einzelne Wolken, kraeftig = ganze Wolken gefaerbt.
+    glut_leicht: false,
+    glut_kraeftig: false,
+    // Kamera-Wolkenfarbe testen (04.11.2026): wolkenton z. B. 'schiefer' (weiß/hellgrau/grau/
+    // dunkelgrau/schiefer/gelblich, '' = aus), glutfarbe z. B. '#f0506e' ('' = aus).
+    wolkenton: '',
+    glutfarbe: '',
+    // Daemmerungs-Farbtyp erzwingen (29.10.2026), zusammen mit abendrot/morgenrot
+    // oder goldenestunde testen. Ohne Key gilt sensor.daemmerung_farbtyp.
+    daemmerung_golden: false,
+    daemmerung_rot: false,
+    daemmerung_dunst: false,
+    daemmerung_keine: false,
+    // Begruessung testen: Datum/Uhrzeit erzwingen, z.B. '2026-12-24T20:00' ('' = aus)
+    grussDatum: '',
+    // Hausbild-Test: true = erzwingt genau dieses Hausbild, unabhaengig
+    // von der echten Wetterlogik. Bei mehreren aktiven Keys gewinnt der
+    // oberste in dieser Liste (gleiche Prioritaet wie Frost > Regen > Standard).
+    hausSchneeNacht: false,
+    hausBewoelktSchneeTag: false,
+    hausSonnigSchneeTag: false,
+    hausFrostNacht: false,
+    hausBewoelktFrostTag:false,
+    hausSonnigFrostTag: false,
+    hausRegenNacht: false,
+    hausRegenTag: false,
+    hausNacht: false,
+    hausBewoelktTag: false,
+    hausTag: false,
+  }, TESTX || {});
+  // v1.1: solange ein Wetter-/Himmel-/Licht-Test aktiv ist, echtes Wetter ausblenden (TESTX.__echt = true -> echtes Wetter bleibt)
+  const TX = !!TESTX && !TESTX.__echt && ['regen','schnee','schneeschauer','sonne','wolken','wind','blitz','regenbogen','nebel','bodennebel','frost','frostfx','schleier','schleierdicht','sterne','mond','mondbogen','sternbild','iss','polarlicht','goldenestunde','blauestunde','abendrot','morgenrot'].some((k) => TESTX[k]);
+
+  // ===================================================================
+  // WICHTIG - IPAD-EIGENE GROESSEN/ABSTAENDE (NICHT von Desktop ueberschreiben!)
+  // Diese Werte sind bewusst anders als auf der Desktop-Karte, weil die
+  // iPad-Box kleiner ist. Bei kuenftigen Sync-Aktionen zwischen Desktop
+  // und iPad IMMER hier nachschauen und diese Werte auf dem iPad erhalten:
+  //
+  // - Alle Effekt-Boxen (house-wrap, cloud-fx, weather-fx-*, santa-fx,
+  //   ghost-fx, nikolaus-fx, hase-fx, firework-fx, balloon-fx, fog-fx,
+  //   heli-fx, rainbow-fx, heart-firework-fx, bat-fx):
+  //   width/height: clamp(42px, 11vw, 100px)   <-- iPad
+  //   (Desktop nutzt clamp(120px, 28vw, 165px) - NICHT hierher kopieren)
+  //
+  // - Regen (rainTierConfig): count 5/7/10/13 (niesel/leicht/normal/stark),
+  //   width 0.35/0.65/0.8/1.0px  <-- iPad-eigen, kleiner als Desktop (9/13/18/24, 0.4-1.3px)
+  //   rainSpanTarget: 105, rainCursor-Start: -6, letzter Tropfen: 99-104%
+  //
+  // - Schnee: 14 Flocken (fix), snow-fall/snow-fall-windy Falldistanz
+  //   in translate(): Mittelwert ~55px, Endwert ~112px  <-- iPad
+  //   (Desktop nutzt ~85px/175px wegen groesserer Box)
+  //
+  // - Kranichzug (CRANE_SCALE / craneFlocks): Groesse 0.62, 7/5 Voegel pro Keil
+  //   <-- iPad-eigen (Desktop: 1.0, 9/7)
+  //
+  // - Sterne 0.6-1.4px, ISS-Punkt 1.4px, Flugzeug 1.3px, Windpartikel 0.6-1.4px
+  //   <-- iPad-eigen (Desktop-Werte sind groesser)
+  //
+  // - Sauna-Rauch (saunaTopByHouse / saunaLeftByHouse, in showSauna):
+  //   diese Werte sind eigenstaendig am iPad kalibriert und werden bei
+  //   Sync-Aktionen von Desktop NICHT automatisch mit uebernommen - vor
+  //   jedem Sync hier pruefen und die iPad-Werte erhalten.
+  // ===================================================================
+
+  const wetter = states['sensor.wetter_dashboard_text']?.state ?? '';
+  const showIbis = wetter.includes('Polizeihubschrauber') || TEST.hubschrauber;
+  const typingSpeed = 0.065;
+  const totalTypingDuration = wetter.length * typingSpeed;
+  const wetterNormalized = wetter.replace(/\b\d{1,2}:\d{2}\b/g, '§ZEIT§');
+  let typingStartTs = null;
+  try {
+    const storedWetterNormalized = localStorage.getItem('wetterki_last_text_normalized');
+    if (storedWetterNormalized !== wetterNormalized) {
+      typingStartTs = Date.now();
+      localStorage.setItem('wetterki_last_text_normalized', wetterNormalized);
+      localStorage.setItem('wetterki_type_start', String(typingStartTs));
+    } else {
+      const storedStart = localStorage.getItem('wetterki_type_start');
+      if (storedStart) typingStartTs = Number(storedStart);
+    }
+  } catch (e) {
+    typingStartTs = null;
+  }
+  let wetterJustChanged = false;
+  let elapsedSinceStart = 0;
+  if (typingStartTs) {
+    elapsedSinceStart = (Date.now() - typingStartTs) / 1000;
+    wetterJustChanged = elapsedSinceStart >= 0 && elapsedSinceStart < totalTypingDuration;
+  }
+  const wetterTypingDuration = totalTypingDuration.toFixed(2);
+  const wetterTypingSteps = Math.max(1, wetter.length);
+  const wetterHtml = wetterJustChanged
+    ? Array.from(wetter).map((ch, i) => {
+        const safeCh = ch === ' ' ? ' ' : ch;
+        const charDelay = (i * typingSpeed) - elapsedSinceStart;
+        return `<span class="w-char" style="animation-delay:${charDelay.toFixed(3)}s">${safeCh}</span>`;
+      }).join('')
+    : wetter;
+
+  const wetterLikelyOneLine = wetter.length > 0 && wetter.length <= 40;
+  const wetterHtmlFinal = wetterLikelyOneLine ? wetterHtml + '<br>&nbsp;' : wetterHtml
+
+  const time = states['sensor.time']?.state ?? '--:--';
+  const wetterLastUpdated = states['sensor.wetter_dashboard_text']?.last_updated;
+  const wetterLastUpdatedMs = wetterLastUpdated ? new Date(wetterLastUpdated).getTime() : 0;
+
+  if (!customElements.get('wetter-ago-badge')) {
+    customElements.define('wetter-ago-badge', class extends HTMLElement {
+      connectedCallback() {
+        const render = () => {
+          const ts = Number(this.dataset.ts || 0);
+          if (!ts) { this.textContent = '\u2013'; return; }
+          const secs = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+          const mins = Math.floor(secs / 60);
+          this.textContent = mins < 1 ? `${secs} Sek.` : `${mins} Min.`;
+        };
+        render();
+        this._wetterAgoTimer = setInterval(render, 1000);
+      }
+      disconnectedCallback() {
+        clearInterval(this._wetterAgoTimer);
+      }
+    });
+  }
+  const [hours, minutes] = time.split(':');
+
+  const sun = states['sun.sun']?.state;
+
+  const outdoorTemp = Number(states['sensor.wohnen_wohnen_wohnen_aussen_temperature']?.state ?? 15);
+  const outdoorTempDach = Number(states['sensor.gw1100a_v2_2_5_outdoor_temperature']?.state ?? 15);
+  const showFrost = (!TX && outdoorTemp <= 1) || TEST.frost;
+
+  const weatherEntityId = 'weather.weather_fusion_ai_elm';
+
+  const sunElevationNow = Number(states['sun.sun']?.attributes?.elevation ?? 45);
+
+  // ==== TAGESBOGEN (29.10.2026) ====
+  // Sonne und Mond laufen unabhaengig von der Blickrichtung auf einem
+  // Tagesbogen: Aufgang links, Untergang rechts. Waagerecht = Anteil des
+  // Durchgangs (Stundenwinkel zwischen Auf- und Untergang), senkrecht =
+  // aktuelle Hoehe relativ zur Maximalhoehe dieses Durchgangs. Scheitel im
+  // Sommer hoeher (ARC_PEAK_SOMMER) als im Winter (ARC_PEAK_WINTER), immer
+  // ueber dem Dach. Sonne und Mond liegen in backHtml HINTER dem Haus - das
+  // Haus bleibt immer sichtbar. Rechnung wie Wettertext-Baustein sterne_text
+  // (Sonne NOAA-Kurzform, Mond verkuerzte Meeus-Reihe, ca. 0,3 Grad).
+  // TEST_BOGEN_F: 0..1 setzt die Sonne zum Testen fest auf den Bogen, null = aus.
+  // Abgesenkt 29.10.2026 (vorher Scheitel -10/-2, Sonne/Mond standen am oberen Kartenrand):
+  // Scheitel knapp ueber dem Dachfirst, Horizont etwas tiefer.
+  // Enden 29.10.2026 nach innen gezogen (vorher -2/104 %, Auf-/Untergang lag halb ausserhalb der Karte)
+  // Himmelsstreifen ueber dem Haus (29.10.2026): Haus und alle hausbezogenen
+  // Ebenen ruecken um SKY_EXTRA_PCT % der Hausbildhoehe nach unten, darueber
+  // entsteht freier Himmel. Himmelseffekte (Sterne, Flugzeug, ISS, Stern-
+  // schnuppen, Wolken, Kraniche, Polarlicht, Blaue Stunde, Bogenscheitel)
+  // leiten ihre Hoehe davon ab. Text bleibt oben (Inhalt align-self:flex-start).
+  const SKY_EXTRA_PCT = 15;   // wie Desktop (seit 29.10.2026 angeglichen, vorher 9 - Himmel auf dem iPad zu schmal)
+  const SKY_OFFSET_CSS = `calc(clamp(42px, 11vw, 100px) * ${(SKY_EXTRA_PCT / 100).toFixed(3)})`;
+  // Horizont 29.10.2026 angehoben (vorher 38 %): Mond/Sonne gingen nach dem
+  // Himmelsstreifen zu tief neben der Hauswand auf und unter.
+  const ARC_X0 = 4, ARC_X1 = 96, ARC_BASE = 30;
+  const ARC_KURVE = 0.55;  // 1 = linear (bis 29.10.2026), kleiner = Objekte stehen frueher hoch
+  const ARC_PEAK_SOMMER = 3 - 0.8 * SKY_EXTRA_PCT, ARC_PEAK_WINTER = 7 - 0.67 * SKY_EXTRA_PCT;
+  const TEST_BOGEN_F = null;
+  const arcLat = Number(states['zone.home']?.attributes?.latitude ?? 50.358);
+  const arcLon = Number(states['zone.home']?.attributes?.longitude ?? 9.58);
+  const arcRad = Math.PI / 180;
+  const arcD = Date.now() / 86400000 + 2440587.5 - 2451545.0;
+  const arcLst = (((280.46061837 + 360.98564736629 * arcD + arcLon) % 360) + 360) % 360;
+  const arcEps = 23.43928 * arcRad;
+  const arcEq = (lamDeg, betDeg) => {
+    const l = lamDeg * arcRad, b = betDeg * arcRad;
+    return {
+      ra: (((Math.atan2(Math.sin(l) * Math.cos(arcEps) - Math.tan(b) * Math.sin(arcEps), Math.cos(l)) / arcRad) % 360) + 360) % 360,
+      dec: Math.asin(Math.sin(b) * Math.cos(arcEps) + Math.cos(b) * Math.sin(arcEps) * Math.sin(l)) / arcRad
+    };
+  };
+  const arcPass = (ra, dec, h0) => {
+    const la = arcLat * arcRad, de = dec * arcRad;
+    const cosH0 = (Math.sin(h0 * arcRad) - Math.sin(la) * Math.sin(de)) / (Math.cos(la) * Math.cos(de));
+    const H0 = Math.acos(Math.max(-1, Math.min(1, cosH0))) / arcRad;
+    let ha = (((arcLst - ra) % 360) + 360) % 360;
+    if (ha > 180) ha -= 360;
+    const f = H0 > 0 ? Math.max(0, Math.min(1, (ha + H0) / (2 * H0))) : 0.5;
+    return { f, maxAlt: 90 - Math.abs(arcLat - dec), east: ha < 0, ha, dec };
+  };
+  const arcPos = (f, alt, maxAlt) => {
+    const peak = ARC_PEAK_WINTER + (ARC_PEAK_SOMMER - ARC_PEAK_WINTER) * Math.max(0, Math.min(1, (maxAlt - 15) / 50));
+    return {
+      left: ARC_X0 + (ARC_X1 - ARC_X0) * f,
+      // Hoehe nicht linear (29.10.2026): ARC_KURVE < 1 hebt Sonne/Mond/Planeten schneller
+      // vom Horizont ab, damit sie bei mittlerer Hoehe nicht auf Dachfirsthoehe stehen.
+      top: ARC_BASE - Math.pow(Math.max(0, Math.min(1, alt / Math.max(1, maxAlt))), ARC_KURVE) * (ARC_BASE - peak)
+    };
+  };
+  const arcSunG = (357.529 + 0.98560028 * arcD) * arcRad;
+  const arcSunLam = (280.459 + 0.98564736 * arcD + 1.915 * Math.sin(arcSunG) + 0.020 * Math.sin(2 * arcSunG)) % 360;
+  const arcSunEq = arcEq(arcSunLam, 0);
+  const sunArc = arcPass(arcSunEq.ra, arcSunEq.dec, -0.833);
+  if (TEST_BOGEN_F !== null) sunArc.f = TEST_BOGEN_F;
+  // v1.3: Sonnen-/Schleier-Test nachts -> Sonne fuer den Test in die Mitte setzen
+  const TDAY = (TEST.sonne || TEST.schleier || TEST.schleierdicht || TEST.regenbogen) && (sunElevationNow < 8 || sunArc.f <= 0.02 || sunArc.f >= 0.98) && !TEST.goldenestunde && !TEST.abendrot && !TEST.morgenrot;
+  if (TDAY) sunArc.f = 0.5;
+  // TEST.goldenestunde simuliert 5 Grad Hoehe - dann auch die passende Position
+  // am Abendhorizont (rechts), sonst stuende die Sonne mittags tief hinter dem Haus.
+  if (TEST.goldenestunde && TEST_BOGEN_F === null) { sunArc.f = 0.93; sunArc.east = false; }
+  if (TEST.abendrot) { sunArc.east = false; if (TEST_BOGEN_F === null) sunArc.f = 0.97; }
+  if (TEST.morgenrot) { sunArc.east = true; if (TEST_BOGEN_F === null) sunArc.f = 0.03; }
+  const moonArc = (() => {
+    const Dm = (297.8502 + 12.19074912 * arcD) * arcRad, M = (134.9634 + 13.06499295 * arcD) * arcRad;
+    const Ms = (357.5291 + 0.98560028 * arcD) * arcRad, F = (93.2721 + 13.22935024 * arcD) * arcRad;
+    const lam = 218.3165 + 13.17639648 * arcD + 6.289 * Math.sin(M) + 1.274 * Math.sin(2 * Dm - M) + 0.658 * Math.sin(2 * Dm)
+      + 0.214 * Math.sin(2 * M) - 0.186 * Math.sin(Ms) - 0.114 * Math.sin(2 * F);
+    const bet = 5.128 * Math.sin(F) + 0.281 * Math.sin(M + F) + 0.278 * Math.sin(M - F) + 0.173 * Math.sin(2 * Dm - F);
+    const eq = arcEq(lam, bet);
+    const p = arcPass(eq.ra, eq.dec, 0.125);
+    const la = arcLat * arcRad, de = eq.dec * arcRad, ha = p.ha * arcRad;
+    let alt = Math.asin(Math.sin(de) * Math.sin(la) + Math.cos(de) * Math.cos(la) * Math.cos(ha)) / arcRad;
+    alt -= 0.95 * Math.cos(alt * arcRad);
+    return Object.assign(p, { alt });
+  })();
+  if (TEST.mondbogen) {
+    moonArc.f = ((Date.now() / 1000) % 600) / 600;
+    moonArc.alt = moonArc.maxAlt * Math.sin(Math.PI * moonArc.f);
+  }
+
+  // ==== PLANET AUS DEM WETTERTEXT (29.10.2026) ====
+  // Nennt der Wettertext (Baustein sterne_text) einen Planeten, steht er als
+  // ruhiger, nicht funkelnder Punkt auf seinem eigenen Tagesbogen - Text und
+  // Karte passen so zusammen. Bahnen wie im Template (JPL-Naeherung, ca. 1 Grad).
+  // Anzeige nur zusammen mit dem Sternenhimmel (klare Nacht), hinter dem Haus.
+  const PLANET_SCALE = 0.7;   // iPad-eigen (Desktop 1.0), beim Sync nicht ueberschreiben
+  const PLANET_EL = {
+    Erde: [1.00000261, 0.00000562, 0.01671123, -0.00004392, -0.00001531, -0.01294668, 100.46457166, 35999.37244981, 102.93768193, 0.32327364, 0, 0],
+    Venus: [0.72333566, 0.00000390, 0.00677672, -0.00004107, 3.39467605, -0.00078890, 181.97909950, 58517.81538729, 131.60246718, 0.00268329, 76.67984255, -0.27769418],
+    Jupiter: [5.20288700, -0.00011607, 0.04838624, -0.00013253, 1.30439695, -0.00183714, 34.39644051, 3034.74612775, 14.72847983, 0.21252668, 100.47390909, 0.20469106],
+    Saturn: [9.53667594, -0.00125060, 0.05386179, -0.00050991, 2.48599187, 0.00193609, 49.95424423, 1222.49362201, 92.59887831, -0.41897216, 113.66242448, -0.28867794],
+    Mars: [1.52371034, 0.00001847, 0.09339410, 0.00007882, 1.84969142, -0.00813131, -4.55343205, 19140.30268499, -23.94362959, 0.44441088, 49.55953891, -0.29257343]
+  };
+  const planetHelio = (e, T) => {
+    const a = e[0] + e[1] * T, ex = e[2] + e[3] * T, I = (e[4] + e[5] * T) * arcRad, L = e[6] + e[7] * T, w = e[8] + e[9] * T, O = (e[10] + e[11] * T) * arcRad;
+    const M = ((((L - w) % 360) + 360) % 360) * arcRad;
+    let E = M;
+    for (let i = 0; i < 8; i++) E = E - (E - ex * Math.sin(E) - M) / (1 - ex * Math.cos(E));
+    const xp = a * (Math.cos(E) - ex), yp = a * Math.sqrt(1 - ex * ex) * Math.sin(E), om = w * arcRad - O;
+    const c = Math.cos, s = Math.sin;
+    return [(c(om) * c(O) - s(om) * s(O) * c(I)) * xp + (-s(om) * c(O) - c(om) * s(O) * c(I)) * yp,
+      (c(om) * s(O) + s(om) * c(O) * c(I)) * xp + (-s(om) * s(O) + c(om) * c(O) * c(I)) * yp,
+      s(om) * s(I) * xp + c(om) * s(I) * yp];
+  };
+  const planetNamen = ['Venus', 'Jupiter', 'Saturn', 'Mars'].filter((n) => wetter.includes(n));
+  if (TEST.mondbogen && !planetNamen.includes('Jupiter')) planetNamen.push('Jupiter');
+  // ==== BESONDERE STERNE / STERNBILDER AUS DEM WETTERTEXT (29.10.2026) ====
+  // Nennt der Wettertext (sterne_text) einen hellen Stern oder ein Sternbild,
+  // erscheint es zusaetzlich zu den normalen Sternen in echter Lage und Farbe.
+  // Gleiche Groesse wie die normalen Sterne - abheben nur durch kraeftigeres,
+  // ruhiges Funkeln (Sirius schimmert bunt, Polarstern groesste Stufe, ruhiger).
+  // Sternbilder: Form aus den echten Sternpositionen (lokale Projektion),
+  // SPECIAL_SCALE % Abstand je Grad. Zirkumpolare Objekte (Wagen, Kassiopeia,
+  // Kapella, Polarstern) kreisen: oben am hoechsten Punkt, seitlich tiefer.
+  // Normale Sterne innerhalb eines Sternbilds werden ausgeblendet.
+  const SPECIAL_SCALE = 1.2;   // iPad-eigen (Desktop 1.4)
+  const SPECIAL_SIZE = 0.65;  // iPad-eigen (Desktop 1.0), wie die kleineren iPad-Sterne
+  const SKY_LABEL_PX = 7;     // iPad-eigen (Desktop 8), Namensschrift Planeten/Sterne
+  const SPECIAL_CAT = [
+    { name: 'Großer Wagen', re: /Gro(ß|ss)e[nr]? Wagen/, stars: [[165.932, 61.751, 1.79, '255,217,166'], [165.460, 56.382, 2.37, '243,245,255'], [178.458, 53.695, 2.44, '243,245,255'], [183.857, 57.033, 3.31, '243,245,255'], [193.507, 55.960, 1.77, '243,245,255'], [200.981, 54.925, 2.27, '243,245,255'], [206.885, 49.313, 1.86, '214,226,255']] },
+    { name: 'Kassiopeia', re: /Kassiopeia/, stars: [[2.295, 59.150, 2.27, '255,243,216'], [10.127, 56.537, 2.24, '255,217,166'], [14.177, 60.717, 2.47, '214,226,255'], [21.454, 60.235, 2.68, '243,245,255'], [28.599, 63.670, 3.37, '214,226,255']] },
+    { name: 'Orion', re: /Orion/, stars: [[88.793, 7.407, 0.5, '255,169,120'], [81.283, 6.350, 1.64, '214,226,255'], [85.190, -1.943, 1.77, '214,226,255'], [84.053, -1.202, 1.69, '214,226,255'], [83.002, -0.299, 2.23, '214,226,255'], [86.939, -9.670, 2.07, '214,226,255'], [78.634, -8.202, 0.13, '205,220,255']] },
+    { name: 'Siebengestirn', re: /Siebengestirn|Plejaden/, stars: [[56.871, 24.105, 2.87, '214,226,255'], [57.291, 24.053, 3.62, '214,226,255'], [56.219, 24.113, 3.70, '214,226,255'], [56.457, 24.368, 3.87, '214,226,255'], [56.582, 23.948, 4.18, '214,226,255'], [56.302, 24.467, 4.29, '214,226,255']] },
+    { name: 'Sirius', re: /Sirius/, stars: [[101.287, -16.716, -1.46, '233,240,255']] },
+    { name: 'Wega', re: /Wega/, stars: [[279.235, 38.784, 0.03, '205,220,255']] },
+    { name: 'Kapella', re: /Kapella/, stars: [[79.172, 45.998, 0.08, '255,226,160']] },
+    { name: 'Arktur', re: /Arktur/, stars: [[213.915, 19.182, -0.05, '255,200,135']] },
+    { name: 'Polarstern', re: /Polarstern/, stars: [[37.955, 89.264, 1.98, '255,243,216']] }
+  ];
+  const specialAltAz = (ra, dec) => {
+    const la = arcLat * arcRad, de = dec * arcRad, h = ((((arcLst - ra) % 360) + 360) % 360) * arcRad;
+    const alt = Math.asin(Math.sin(de) * Math.sin(la) + Math.cos(de) * Math.cos(la) * Math.cos(h)) / arcRad;
+    const az = (((Math.atan2(-Math.sin(h) * Math.cos(de), Math.cos(la) * Math.sin(de) - Math.sin(la) * Math.cos(de) * Math.cos(h)) / arcRad) % 360) + 360) % 360;
+    return { alt, az };
+  };
+  const specialStars = [];
+  const specialLabels = []; // Namen (10.11.2026), blenden alle 14 s kurz ein
+  SPECIAL_CAT.forEach((o) => {
+    if (!o.re.test(wetter) && !(TEST.sternbild && o.name === 'Großer Wagen')) return;
+    const n = o.stars.length;
+    const ra = o.stars.reduce((v, st) => v + st[0], 0) / n, dec = o.stars.reduce((v, st) => v + st[1], 0) / n;
+    const c = specialAltAz(ra, dec);
+    if (c.alt <= 2) return;
+    const p = arcPass(ra, dec, -0.5);
+    const minAlt = -90 + (arcLat + dec);
+    const rel = minAlt > 0
+      ? 0.25 + 0.75 * Math.max(0, Math.min(1, (c.alt - minAlt) / Math.max(1, p.maxAlt - minAlt)))
+      : Math.pow(Math.max(0, Math.min(1, c.alt / Math.max(1, p.maxAlt))), ARC_KURVE);
+    const peak = ARC_PEAK_WINTER + (ARC_PEAK_SOMMER - ARC_PEAK_WINTER) * Math.max(0, Math.min(1, (p.maxAlt - 15) / 50));
+    let cx = ARC_X0 + (ARC_X1 - ARC_X0) * p.f, cy = ARC_BASE - rel * (ARC_BASE - peak);
+    // Polarstern bewegt sich praktisch nicht: fester Platz oben rechts ueber der Terrasse
+    if (o.name === 'Polarstern') { cx = 72; cy = 2 - 0.4 * SKY_EXTRA_PCT; }
+    const pts = o.stars.map((st) => {
+      const a = specialAltAz(st[0], st[1]);
+      const daz = ((a.az - c.az + 540) % 360) - 180;
+      const polar = o.name === 'Polarstern';
+      return {
+        x: cx + daz * Math.cos(c.alt * arcRad) * SPECIAL_SCALE,
+        y: cy - (a.alt - c.alt) * SPECIAL_SCALE,
+        // Groesse nach echter Helligkeit (10.11.2026): 2.82 - 0.52*mag, 0.9-2.4 px (Sirius/Wega oben, Megrez/Plejaden unten)
+        size: (polar ? 2.1 : Math.max(0.9, Math.min(2.4, 2.82 - 0.52 * st[2]))) * SPECIAL_SIZE,
+        rgb: st[3], sirius: o.name === 'Sirius', polar
+      };
+    });
+    // Sternbild komplett im Himmelsbereich halten (nicht in die Textspalte oder ueber den Rand)
+    const xMin = Math.min(...pts.map((q) => q.x)), xMax = Math.max(...pts.map((q) => q.x));
+    const yMin = Math.min(...pts.map((q) => q.y)), yMax = Math.max(...pts.map((q) => q.y));
+    const shiftX = xMin < 2 ? 2 - xMin : (xMax > 98 ? 98 - xMax : 0);
+    const shiftY = yMin < -2 - SKY_EXTRA_PCT ? (-2 - SKY_EXTRA_PCT) - yMin : (yMax > 34 ? 34 - yMax : 0);
+    pts.forEach((q) => { q.x += shiftX; q.y += shiftY; specialStars.push(q); });
+    specialLabels.push({ n: o.name, x: pts.reduce((v, q) => v + q.x, 0) / pts.length, y: Math.max(...pts.map((q) => q.y)) + 1.5 });
+  });
+  const specialBox = specialStars.length > 1 ? {
+    x0: Math.min(...specialStars.map((q) => q.x)) - 3, x1: Math.max(...specialStars.map((q) => q.x)) + 3,
+    y0: Math.min(...specialStars.map((q) => q.y)) - 3, y1: Math.max(...specialStars.map((q) => q.y)) + 3
+  } : null;
+
+  const planetArcs = planetNamen.map((n) => {
+    if (TEST.mondbogen && n === 'Jupiter') {
+      return { n, f: Math.min(1, moonArc.f + 0.05), alt: moonArc.alt + 2, maxAlt: moonArc.maxAlt };
+    }
+    const T = arcD / 36525, p = planetHelio(PLANET_EL[n], T), e = planetHelio(PLANET_EL.Erde, T);
+    const gx = p[0] - e[0], gy = p[1] - e[1], gz = p[2] - e[2];
+    const qy = gy * Math.cos(arcEps) - gz * Math.sin(arcEps), qz = gy * Math.sin(arcEps) + gz * Math.cos(arcEps);
+    const ra = (((Math.atan2(qy, gx) / arcRad) % 360) + 360) % 360;
+    const dec = Math.atan2(qz, Math.sqrt(gx * gx + qy * qy)) / arcRad;
+    const pp = arcPass(ra, dec, -0.5);
+    const la = arcLat * arcRad, de = dec * arcRad, ha = pp.ha * arcRad;
+    const alt = Math.asin(Math.sin(de) * Math.sin(la) + Math.cos(de) * Math.cos(la) * Math.cos(ha)) / arcRad;
+    return { n, f: pp.f, alt, maxAlt: pp.maxAlt };
+  });
+
+  // ==== BLAUE STUNDE (28.09.2026) ====
+  // Sonnenhoehe ca. -4 bis -8 Grad (Morgen- und Abenddaemmerung). Intensitaet
+  // als Trapez: 0 bei -3 Grad, voll zwischen -5 und -7 Grad, 0 bei -9 Grad.
+  // TEST.blauestunde simuliert -6 Grad (volle Intensitaet).
+  const blueElev = TEST.blauestunde ? -6 : sunElevationNow;
+  const blueHourIntensity = (blueElev > -3 || blueElev < -9) ? 0
+    : blueElev >= -5 ? (-3 - blueElev) / 2
+    : blueElev <= -7 ? (blueElev + 9) / 2
+    : 1;
+  const showBlueHour = blueHourIntensity > 0;
+
+  // ==== STERNEN-DAEMMERUNG (28.09.2026) ====
+  // 0 bis -3 Grad: nur die 2 hellsten Sterne (wie Planeten), -3 bis -12 Grad:
+  // Anzahl steigt von 2 auf 35 (hellste zuerst), darunter voller Himmel.
+  // Deckkraft steigt mit (starVis). TEST.blauestunde simuliert -6 Grad,
+  // TEST.sterne simuliert volle Nacht (-20 Grad).
+  const starElev = TEST.blauestunde ? -6 : (TEST.sterne ? -20 : sunElevationNow);
+  const starTwilightCount = starElev >= 0 ? 0 : starElev >= -3 ? 2 : Math.round(2 + Math.min(1, (-3 - starElev) / 9) * 33);
+  const starVis = (0.45 + 0.55 * Math.min(1, Math.max(0, -starElev / 12))).toFixed(2);
+
+  const sonnenklassifikation = states['sensor.sonnenklassifikation_heute']?.state ?? 'Bewölkt';
+  const skyMap = {
+    'Bewölkt': 'cloudy',
+    'Teilweise bewölkt, etwas Sonne': 'partlycloudy',
+    'Sonnig': 'sunny',
+    'Sehr sonnig': 'sunny',
+    'Außergewöhnlich sonnig': 'sunny',
+  };
+
+  let condition;
+  if (sun === 'below_horizon') {
+    condition = (states[weatherEntityId]?.state ?? 'unknown').toLowerCase();
+  } else {
+    condition = skyMap[sonnenklassifikation] ?? 'cloudy';
+  }
+  // v1.4: Test-Himmel (von der Karte gesetzt)
+  if (TESTX && TESTX.__cond) condition = TESTX.__cond;
+
+  let showRain = false;
+  let showSnow = false;
+  let showSun = false;
+  let showStars = false;
+  let showLightning = false;
+
+  if (condition.includes('snow')) {
+    showSnow = true;
+  }
+  if (
+    condition === 'rainy' ||
+    condition === 'pouring' ||
+    condition === 'hail' ||
+    condition === 'lightning-rainy'
+  ) {
+    showRain = true;
+  }
+
+  const isThunderstorm =
+    condition.includes('lightning') ||
+    condition.includes('thunder') ||
+    condition.includes('gewitter') ||
+    condition.includes('storm');
+
+  if (isThunderstorm) {
+    showLightning = true;
+    showRain = true;
+  }
+
+  if (condition === 'clear-night' || (condition === 'partlycloudy' && sun === 'below_horizon')) {
+    showStars = true;
+  }
+  if ((condition === 'sunny' || (condition === 'partlycloudy' && sun !== 'below_horizon')) && !showRain) {
+    showSun = true;
+  }
+  const sunConditionForRainbow = showSun;
+  const windSturm = states['binary_sensor.gw1100a_wind_sturm']?.state === 'on';
+  const windSehrKraeftig = states['binary_sensor.gw1100a_wind_sehr_kraeftig']?.state === 'on';
+  const windSpuerbar = states['binary_sensor.gw1100a_wind_spuerbar']?.state === 'on';
+  const boeKraeftig = states['binary_sensor.gw1100a_boe_kraeftig']?.state === 'on';
+  const boeStuermisch = states['binary_sensor.gw1100a_boe_stuermisch']?.state === 'on';
+  const boeOrkanartig = states['binary_sensor.gw1100a_boe_orkanartig']?.state === 'on';
+  const showWind = (!TX && (condition.includes('windy') || windSpuerbar || windSehrKraeftig || windSturm || boeKraeftig)) || TEST.wind;
+  const stormLevel = boeOrkanartig ? 2 : (boeStuermisch || windSturm ? 1 : 0);
+
+  const auroraProbability = (states['sensor.polarlicht_wahrscheinlichkeit']?.state ?? '').toLowerCase();
+  const showAurora = (!TX && sun === 'below_horizon' && ['hoch', 'hoch - sehr hoch', 'sehr hoch', 'extrem hoch'].includes(auroraProbability)) || TEST.polarlicht;
+
+  const saunaTemp = Number(states['sensor.saunatemp_sauna']?.state ?? -99);
+  const saunaHeating = states['binary_sensor.sauna_heizt']?.state === 'on';
+  const showSauna = saunaTemp >= 50 || saunaHeating || TEST.sauna;
+
+  const nowTs = Date.now() / 1000;
+  // 24.11.2026: abtauender Reif/Tau im Regenmesser (input_boolean.regen_tau_artefakt) ist kein Regen - sonst Regenbogen/Regen bei Sonne
+  const rainRateNow = states['input_boolean.regen_tau_artefakt']?.state === 'on' ? 0 : Number(states['sensor.gw1100a_v2_2_5_rain_rate']?.state ?? 0);
+
+  // Nowcast (DWD) für kurzfristigen Regen/Schnee, unabhängig von der Wetter-Entity
+  // Fix 27.11.2026 (Anlass Martin 13:44): Der DWD-Nowcast liefert KEINE Temperatur je Minute -
+  // die alte Pruefung x.temperature <= 1,5 fiel deshalb immer auf 99 zurueck und jeder Nowcast-
+  // Niederschlag wurde als REGEN gezeigt (Text: Schneeschauer, Karte: Regen). Die Niederschlagsart
+  // kommt jetzt aus exakt derselben Regel wie im Wettertext (is_snow): Kamera-Schneefall, sonst
+  // Feuchtkugel (Stull) aus Kanal-1-Temperatur/-Feuchte <= 1,0 Grad (ohne Feuchte: <= 1,5 Grad),
+  // ausser die Kamera sieht bei Regenrate > 0,05 keine Flocken oder Fusion meldet Warmluft >= 3 Grad.
+  const pRh = states['sensor.gw1100a_humidity_1']?.state;
+  const pRhOk = pRh != null && pRh !== '' && Number.isFinite(Number(pRh));
+  const pRhV = Math.min(100, Math.max(5, pRhOk ? Number(pRh) : 50));
+  const pT = outdoorTemp;
+  const pTw = pT * Math.atan(0.151977 * Math.sqrt(pRhV + 8.313659)) + Math.atan(pT + pRhV) - Math.atan(pRhV - 1.676331)
+    + 0.00391838 * Math.pow(pRhV, 1.5) * Math.atan(0.023101 * pRhV) - 4.686035;
+  const pSnowTemp = pRhOk ? pTw <= 1.0 : pT <= 1.5;
+  const pCam = String(states['input_text.sonnen_cam_letzte_runde']?.state ?? '').split('|');
+  const pCamTs = pCam.length >= 7 ? Date.parse(String(pCam[0]).replace(' ', 'T')) / 1000 : NaN;
+  const pCamFrisch = Number.isFinite(pCamTs) && (nowTs - pCamTs) <= 1800;
+  const pCamRegen = pCamFrisch && pCam[5] === 'nein' && pT > -1 && Number(states['sensor.gw1100a_v2_2_5_rain_rate']?.state ?? 0) > 0.05;
+  const pFcWarm = (states['sensor.weather_fusion_hourly']?.attributes?.forecast ?? []).some((x) => {
+    const t = Date.parse(x.datetime) / 1000;
+    return t >= nowTs - 1800 && t <= nowTs + 5400 && Number(x.temperature ?? -99) >= 3.0 && !['snowy', 'snowy-rainy'].includes(x.condition);
+  });
+  const precipIsSnow = states['binary_sensor.schneefall_kamera']?.state === 'on' || (pSnowTemp && !pCamRegen && !pFcWarm);
+  const nowcastForecast = states['sensor.dwd_nowcast_minuten_forecast']?.attributes?.forecast ?? [];
+  let nowcastRain = false;
+  let nowcastSnow = false;
+  // Minuten mit Niederschlag in den naechsten 2 h - wie nc.rain_minutes im Wettertext
+  // (<= 10 Minuten = "kurzer Schauer", Grundlage fuer die Schneeschauer-Animation).
+  let nowcastMinutes = 0;
+  let nowcastMax = 0;
+  for (const x of nowcastForecast) {
+    const xts = new Date(x.datetime).getTime() / 1000;
+    const precip = parseFloat(x.precipitation ?? 0);
+    if (xts >= nowTs - 60 && xts <= nowTs + 2 * 3600 && precip >= 0.1) {
+      nowcastMinutes++;
+      nowcastMax = Math.max(nowcastMax, precip);
+    }
+    // Schwelle 0,1 mm/h (27.11.2026): wie Radarkarte, "Beginn Niederschlag" und Wettertext
+    if (xts >= nowTs - 60 && xts <= nowTs + 10 * 60 && precip >= 0.1) {
+      if (precipIsSnow) {
+        nowcastSnow = true;
+      } else {
+        nowcastRain = true;
+      }
+    }
+  }
+  const snowShower = (nowcastSnow && nowcastMinutes <= 10) || TEST.schneeschauer;
+  const showRainFromCondition = showRain;
+
+  if (nowcastRain) showRain = true;
+
+  const showRainbow = (!TX && (rainRateNow > 0.05) && sun === 'above_horizon' && sunConditionForRainbow) || TEST.regenbogen;
+  const rainbowHtml = showRainbow ? `<div class="rainbow-dome" style="left:18%; top:-2%; width:85%; position:absolute;"></div>` : '';
+  if (nowcastSnow) showSnow = true;
+
+  const humidityNow = Number(states['sensor.gw1100a_v2_2_5_humidity']?.state ?? 0);
+  const dewpointNow = Number(states['sensor.gw1100a_v2_2_5_dewpoint']?.state ?? 99);
+  const windSpeed10min = Number(states['sensor.gw1100a_windgeschwindigkeit_10min']?.state ?? 10);
+  const dewpointSpread = outdoorTempDach - dewpointNow;
+  const letzterRegenRaw = states['input_datetime.letzter_regen_erkannt']?.state;
+  const letzterRegenTs = (letzterRegenRaw && !['unknown', 'unavailable', ''].includes(letzterRegenRaw)) ? new Date(letzterRegenRaw.replace(' ', 'T')).getTime() / 1000 : null;
+  const regenKarenzMinuten = Number(states['input_number.nebel_regen_karenz_minuten']?.state ?? 30);
+  const minutenSeitRegen = letzterRegenTs != null ? (nowTs - letzterRegenTs) / 60 : null;
+  const nebelRegenKarenzAktiv = minutenSeitRegen != null && minutenSeitRegen < regenKarenzMinuten;
+  // Fix 11.11.2026: Nebel wird nur noch von ECHTEM Regen blockiert (Station misst > 0,05 mm/h oder
+  // DWD-Nowcast naechste 10 Min), nicht mehr von der reinen Fusion-Condition. Anlass 11.11. 21:14:
+  // Wettertext "Nebel breitet sich gerade ueber Elm aus" (99 %, Spanne 0,1, windstill, seit 18:25 trocken),
+  // Karte zeigte keinen Nebel, weil Fusion nachts 'rainy' meldete -> showRain. Gleiche Regel wie im Template
+  // (dort blockiert ebenfalls nur Nowcast-Regen). Liegt Nebel und regnet es nachweislich nicht, entfaellt
+  // der reine Condition-Regen.
+  const rainMeasuredOrNowcast = nowcastRain || rainRateNow > 0.05;
+  // NEBEL-VETO (23.11.2026, Anlass Martin 13:16): Tagsueber gilt Kamera bzw. Meldung als Realitaet - sagt sie nicht Nebel, zeigt
+  // die Karte keinen Nebel und kein bewoelktes Hausbild, auch wenn Feuchte/Taupunkt/Wind die Nebel-Regel erfuellen.
+  const entscheidungJetzt = states['sensor.sonnen_entscheidung']?.state ?? '';
+  const nebelVeto = sun !== 'below_horizon' && /^(Kamera|Deine)/.test(entscheidungJetzt) && sonnenklassifikation !== 'Nebel';
+  const showFog = (!TX && (humidityNow >= 97 && dewpointSpread <= 0.4 && windSpeed10min < 5 && !rainMeasuredOrNowcast && !showSnow && !nebelRegenKarenzAktiv) && !nebelVeto) || TEST.nebel || TEST.bodennebel;
+  if (showFog && !TEST.nebel && showRain && !rainMeasuredOrNowcast) showRain = false;
+  // Himmel ueber dem Nebel (11.11.2026, Martin):
+  //  'bedeckt'    : tagsueber immer; nachts bei tiefen Wolken >= 70 % (sensor.astroweather_clouds_area_low)
+  //                 oder Fusion-Bewoelkung >= 80 % oder Fusion bewoelkt/Regen/Nebel/Schnee/Gewitter
+  //                 oder fehlenden Daten -> Wolkendecke, keine Sterne/Mond/Sonne, Hausbild 'bewoelkt'
+  //  'bodennebel' : Strahlungsnebel in klarer Nacht: tiefe Wolken <= 30 %, Fusion klar/teils bewoelkt
+  //                 und Abkuehlung >= 0,5 K/h im 2-h-Mittel (sensor.gw1100a_temperatur_trend_2h)
+  //                 -> Sterne gedaempft (60 %), Mond mit milchigem Schleier
+  //  'lueckig'    : dazwischen -> Sterne stark gedaempft (35 %), Mond mit Schleier
+  let fogSky = 'klar';
+  if (showFog) {
+    const fogLowClouds = Number(states['sensor.astroweather_clouds_area_low']?.state);
+    const fogFusionCloud = Number(states[weatherEntityId]?.attributes?.cloud_coverage);
+    const fogTempTrend = Number(states['sensor.gw1100a_temperatur_trend_2h']?.state);
+    const fogCondBedeckt = ['cloudy', 'rainy', 'pouring', 'fog', 'snowy', 'snowy-rainy', 'lightning', 'lightning-rainy', 'hail', 'exceptional'].includes(condition);
+    const fogCondKlar = ['clear-night', 'partlycloudy'].includes(condition);
+    if (sun !== 'below_horizon' || !Number.isFinite(fogLowClouds) || fogLowClouds >= 70
+        || (Number.isFinite(fogFusionCloud) && fogFusionCloud >= 80) || fogCondBedeckt) {
+      fogSky = 'bedeckt';
+    } else if (fogLowClouds <= 30 && fogCondKlar && Number.isFinite(fogTempTrend) && fogTempTrend <= -0.5) {
+      fogSky = 'bodennebel';
+    } else {
+      fogSky = 'lueckig';
+    }
+    if (TEST.bodennebel) { fogSky = 'bodennebel'; showStars = true; }
+  }
+  if (fogSky === 'bedeckt') { condition = 'cloudy'; showSun = false; showStars = false; }
+
+  const lastLightningRaw = states['sensor.gw1100a_v2_2_5_last_lightning_strike']?.state;
+  if (lastLightningRaw && !['unknown', 'unavailable', 'none', ''].includes(lastLightningRaw)) {
+    const lastLightningTs = new Date(lastLightningRaw).getTime() / 1000;
+    const lightningAgeMinutes = (nowTs - lastLightningTs) / 60;
+    if (lightningAgeMinutes >= 0 && lightningAgeMinutes <= 30) {
+      showLightning = true;
+      showRain = true;
+    }
+  }
+
+  if (showRainFromCondition || showLightning || nowcastRain || nowcastSnow) { // 27.11.2026: auch Nowcast-Schnee (Hausbild dann bewoelkt)
+    showSun = false;
+  }
+  if (showRain || showSnow || showLightning) {
+    showStars = false;
+  }
+
+  // TEST-Overrides final anwenden (nach allen Sicherheitsregeln)
+  if (TX) { showRain = false; showSnow = false; showSun = false; showLightning = false; showStars = false; }
+  if (TEST.regen) showRain = true;
+  if (TEST.schnee) showSnow = true;
+  if (TEST.schneeschauer) showSnow = true;
+  if (TEST.sonne) showSun = true;
+  if (TEST.goldenestunde) showSun = true;
+  if (TEST.abendrot || TEST.morgenrot) showSun = true; // Test: Sonne knapp am Horizont zeigen
+  if (TEST.blitz) { showLightning = true; showRain = true; }
+  if (TEST.sterne) showStars = true;
+
+  // ==== SCHNEE-HAUSBILDER (02.11.2026) ====
+  // Die Kamera erkennt liegenden oder fallenden Schnee (sensor.schneedecke
+  // angezuckert/geschlossen bzw. binary_sensor.schneefall_kamera) -> Schnee-Hausbild,
+  // Vorrang vor Frost und Regen. Tag bewoelkt/Schneefall -> bewoelkt-schnee, sonst sonnig-schnee.
+  // Die Bilder sind die Schnee-Gegenstuecke der Frost-Bilder (gleiche Lage, gleiche Effekt-Positionen).
+  const schneedeckeKamera = ['angezuckert', 'geschlossen'].includes(states['sensor.schneedecke']?.state);
+  const schneefallKamera = states['binary_sensor.schneefall_kamera']?.state === 'on';
+  const showSnowHouse = schneedeckeKamera || schneefallKamera;
+  const houseImage = TEST.hausSchneeNacht ? '/local/elmo/haus-schnee-nacht.png'
+    : TEST.hausBewoelktSchneeTag ? '/local/elmo/haus-bewoelkt-schnee-tag.png'
+    : TEST.hausSonnigSchneeTag ? '/local/elmo/haus-sonnig-schnee-tag.png'
+    : TEST.hausFrostNacht ? '/local/elmo/haus-frost-nacht.png'
+    : TEST.hausBewoelktFrostTag ? '/local/elmo/haus-bewoelkt-frost-tag.png'
+    : TEST.hausSonnigFrostTag ? '/local/elmo/haus-sonnig-frost-tag.png'
+    : TEST.hausRegenNacht ? '/local/elmo/haus-regen-nacht.png'
+    : TEST.hausRegenTag ? '/local/elmo/haus-regen-tag.png'
+    : TEST.hausNacht ? '/local/elmo/haus-nacht.png'
+    : TEST.hausBewoelktTag ? '/local/elmo/haus-bewoelkt-tag.png'
+    : TEST.hausTag ? '/local/elmo/haus-tag.png'
+    : showSnowHouse
+      ? (sun === 'below_horizon'
+          ? '/local/elmo/haus-schnee-nacht.png'
+          : ((condition === 'cloudy' || showSnow || schneefallKamera)
+              ? '/local/elmo/haus-bewoelkt-schnee-tag.png'
+              : '/local/elmo/haus-sonnig-schnee-tag.png'))
+    : (showFrost || showSnow)
+      ? (sun === 'below_horizon'
+          ? '/local/elmo/haus-frost-nacht.png'
+          : ((condition === 'cloudy' || showSnow)
+              ? '/local/elmo/haus-bewoelkt-frost-tag.png'
+              : '/local/elmo/haus-sonnig-frost-tag.png'))
+      : showRain
+        ? (sun === 'below_horizon'
+            ? '/local/elmo/haus-regen-nacht.png'
+            : '/local/elmo/haus-regen-tag.png')
+        : (sun === 'below_horizon'
+            ? '/local/elmo/haus-nacht.png'
+            : (condition === 'cloudy'
+                ? '/local/elmo/haus-bewoelkt-tag.png'
+                : '/local/elmo/haus-tag.png'));
+
+  // ==== HAUSBILD-PLATZIERUNG JE BILD (20.10.2026, v2 22:15) ====
+  // v2: jedes Hausbild fuellt die volle Breite der Hausflaeche bis zum Divider
+  // (sichtbarer Bildinhalt links 0 % bis rechts 100 %), vertikal mittig.
+  // Folge: Hausgroesse variiert je Bild leicht (Bodenplatten unterschiedlich
+  // gross). haus-regen-nacht seit 21.10.2026 neues quadratisches Bild.
+  // w = Breite, l = links, t = oben (jeweils % der Hausflaeche),
+  // r = Seitenverhaeltnis Breite/Hoehe des Bildes. Prozentwerte -> identisch
+  // auf Desktop und iPad. Feinjustage: Artifact 'ELMO - Hausbilder angleichen'.
+  const houseFit = {
+    'haus-tag':                  { w: 101.1, l: -1.1, t: 3.6, r: 1.0899 },
+    'haus-bewoelkt-tag':         { w: 101.0, l: -1.0, t: 3.7, r: 1.0899 },
+    'haus-regen-tag':            { w: 100.4, l: 0.0, t: 3.5, r: 1.0795 },
+    'haus-sonnig-frost-tag':     { w: 100.1, l: 0.0, t: 1.8, r: 1.0341 },
+    'haus-bewoelkt-frost-tag':   { w: 100.0, l: 0.0, t: 2.1, r: 1.0365 },
+    'haus-nacht':                { w: 101.5, l: -0.8, t: 3.5, r: 1.0908 },
+    'haus-regen-nacht':          { w: 101.1, l: -0.6, t: 3.7, r: 1.0908 },
+    'haus-frost-nacht':          { w: 100.0, l: 0.0, t: 3.3, r: 1.0710 },
+  };
+  const hfKey = houseImage.split('/').pop().replace('.png', '');
+  // v1.1: Positionen aus dem Editor fuer genau dieses Hausbild
+  const POS = (variables && variables.pos && variables.pos[hfKey]) || {};
+  // Schnee-Bilder nutzen die Lage ihres Frost-Gegenstuecks (02.11.2026)
+  const houseImageFx = houseImage.replace('schnee', 'frost');
+  const hf = houseFit[hfKey] ?? houseFit[hfKey.replace('schnee', 'frost')] ?? { w: 100, l: 0, t: 0, r: 1 };
+  // Hausgebundene Effekte (Sauna-Dampf, Nikolaus, Baum, Kuerbis) sind auf die
+  // alte contain-Lage kalibriert -> per Transform von alter auf neue Lage
+  // abgebildet, damit ihre Positionswerte unveraendert gueltig bleiben.
+  const hfOldW = hf.r >= 1 ? 100 : 100 * hf.r;
+  const hfOldTop = hf.r >= 1 ? (100 - 100 / hf.r) / 2 : 0;
+  const hfS = hf.w / hfOldW;
+  const hfTransform = `transform:translate(${hf.l.toFixed(2)}%, ${(hf.t - hfOldTop * hfS).toFixed(2)}%) scale(${hfS.toFixed(4)}); transform-origin:0 0;`;
+  const hfImgVersion = '20261103b';
+
+  // ==== FROST-EFFEKTE (31.10.2026) ====
+  // Element <elmo-frost-fx> aus der Dashboard-Ressource 'ELMO Frost-Effekte v1', exakt
+  // ueber dem Hausbild (gleiche Lage/Groesse wie hf). Fuer haus-bewoelkt-frost-tag (day),
+  // haus-sonnig-frost-tag (sun, seit v2) und haus-frost-nacht (night) - Masken/Positionen
+  // gelten nur fuer genau diese Bilder.
+  // Stufe 1 ab -3 Grad: kleine Eisblumen, wenige Reifpunkte, Lichtlauf auf dem Dach,
+  //   nachts Lichtschein im Hof (Reifkoernung, Dunstschwaden, Flackern, Pulsieren).
+  // Stufe 2 ab -6 Grad (bis 31.10.2026 abends -10): grosse Eisblumen mit Reifrand, alle Reifpunkte.
+  // Lichtschein endet an der Kante der Bodenplatte (v2).
+  // z-index 2 (24.11.2026): .house-image hat z-index 2 - mit 1 lagen die Effekte HINTER dem Hausbild.
+  // Temperatur: dieselbe Quelle wie showFrost (outdoorTemp).
+  const FROST_FX_DEV = 'ipad';   // Desktop: 'desktop' (iPad: halb so viele Reifpunkte)
+  const frostFxKey = { 'haus-bewoelkt-frost-tag': 'day', 'haus-sonnig-frost-tag': 'sun', 'haus-frost-nacht': 'night' }[hfKey] || '';
+  const frostFxStage = TEST.frostfx ? 2 : (outdoorTemp <= -6 ? 2 : (outdoorTemp <= -3 ? 1 : 0));
+  const frostFxHtml = (frostFxKey && frostFxStage > 0)
+    ? `<elmo-frost-fx data-key="${frostFxKey}" data-stage="${frostFxStage}" data-dev="${FROST_FX_DEV}" style="position:absolute; left:${hf.l}%; top:${hf.t}%; width:${hf.w}%; aspect-ratio:${hf.r}; z-index:2; display:block; pointer-events:none;"></elmo-frost-fx>`
+    : '';
+
+  let frontHtml = '';
+  let backHtml = '';
+
+  const nowSec = Date.now() / 1000;
+  // ==== KRANICHZUG (NEU 20.10.2026) ====
+  // sensor.kraniche_uber_elm > 0 (eBird-Meldung mit Uhrzeit, max. 2 h alt,
+  // max. 20 km, nur Zugzeit) -> Kranich-Keile ziehen am Himmel ueber das Haus.
+  // Herbst (Jul-Dez) von rechts nach links Richtung Suedwest, Fruehjahr umgekehrt.
+  // Ab 200 Kranichen zwei Keile. CRANE_SCALE: Groesse der Voegel (Geraetwert).
+  const CRANE_SCALE = 0.62;
+  const kranichN = Number(states['sensor.kraniche_uber_elm']?.state ?? 0) || 0;
+  if (kranichN > 0 || TEST.kraniche) {
+    const craneSpring = new Date().getMonth() < 6;
+    const craneColor = sun === 'below_horizon' ? 'rgba(226,233,240,0.8)' : 'rgba(244,247,250,0.94)';
+    const craneCycle = 26;
+    const craneFlocks = (kranichN >= 200 || TEST.kraniche)
+      ? [{ birds: 7, top: 7 - 0.6 * SKY_EXTRA_PCT, size: 1, off: 0 }, { birds: 5, top: 19 - 0.6 * SKY_EXTRA_PCT, size: 0.8, off: 0.45 }]
+      : [{ birds: 7, top: 10 - 0.6 * SKY_EXTRA_PCT, size: 1, off: 0 }];
+    backHtml += craneFlocks.map((f) => {
+      let paths = '';
+      for (let b = 0; b < f.birds; b++) {
+        const k = Math.ceil(b / 2), side = b === 0 ? 0 : (b % 2 ? 1 : -1);
+        const x = k * 6, y = side * k * 3.6;
+        const fd = (-((nowSec * 1.3 + b * 0.37) % 0.9)).toFixed(2);
+        paths += `<path class="crane-bird" d="M${x - 2.6},${(y - 1.1).toFixed(1)} Q${x - 1.2},${(y + 0.5).toFixed(1)} ${x},${y.toFixed(1)} Q${x + 1.2},${(y + 0.5).toFixed(1)} ${x + 2.6},${(y - 1.1).toFixed(1)}" style="animation-delay:${fd}s"/>`;
+      }
+      const maxK = Math.ceil((f.birds - 1) / 2);
+      const w = maxK * 6 + 6, h = maxK * 7.2 + 4;
+      const px = (CRANE_SCALE * f.size).toFixed(2);
+      const delay = (-((nowSec + f.off * craneCycle) % craneCycle)).toFixed(2);
+      return `<div class="crane-flock${craneSpring ? ' crane-spring' : ''}" style="top:${f.top}%; --cw:${(w * px).toFixed(1)}px; animation-duration:${craneCycle}s; animation-delay:${delay}s;"><svg viewBox="-3 ${(-h / 2).toFixed(1)} ${w} ${h.toFixed(1)}" width="${(w * px).toFixed(1)}" height="${(h * px).toFixed(1)}" fill="none" stroke="${craneColor}" stroke-width="1.35" stroke-linecap="round">${paths}</svg></div>`;
+    }).join('');
+  }
+  const telescopeDelay = (-(nowSec % 4)).toFixed(3);
+  const ringCycle = 8;
+  const ringDelay = (-((nowSec + 2) % ringCycle)).toFixed(3);
+  const elmoGlowDelay = (-(nowSec % 6)).toFixed(3);
+  const elmoDotCycle = 2.4;
+  const elmoDotDelay = (-(nowSec % elmoDotCycle)).toFixed(3);
+  const seededRandom = (seed) => {
+    let t = (seed | 0) + 0x6D2B79F5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  const nowDate = new Date();
+  const xmasYear = nowDate.getFullYear();
+  const dec24 = new Date(xmasYear, 11, 24);
+  const fourthAdvent = new Date(dec24);
+  fourthAdvent.setDate(dec24.getDate() - dec24.getDay());
+  const firstAdvent = new Date(fourthAdvent);
+  firstAdvent.setDate(fourthAdvent.getDate() - 21);
+  const secondChristmasDay = new Date(xmasYear, 11, 26, 23, 59, 59);
+  const showChristmasTree = (nowDate >= firstAdvent && nowDate <= secondChristmasDay) || TEST.weihnachtsbaum;
+
+  const treeAspect = 1024 / 1536;
+  const treeMarginPct = (1 - treeAspect) / 2 * 100;
+  const treeShapePoints = [
+    { f: 0.06, l: 49, r: 53 },
+    { f: 0.25, l: 30, r: 68 },
+    { f: 0.45, l: 21, r: 80 },
+    { f: 0.65, l: 18, r: 87 },
+    { f: 0.85, l: 9, r: 91 },
+  ];
+  const treeBoundsAt = (f) => {
+    let a = treeShapePoints[0];
+    let b = treeShapePoints[treeShapePoints.length - 1];
+    for (let i = 0; i < treeShapePoints.length - 1; i++) {
+      if (f >= treeShapePoints[i].f && f <= treeShapePoints[i + 1].f) {
+        a = treeShapePoints[i];
+        b = treeShapePoints[i + 1];
+        break;
+      }
+    }
+    const t = b.f === a.f ? 0 : (f - a.f) / (b.f - a.f);
+    const lImg = a.l + (b.l - a.l) * t;
+    const rImg = a.r + (b.r - a.r) * t;
+    return {
+      left: treeMarginPct + (lImg / 100) * (100 - 2 * treeMarginPct),
+      right: treeMarginPct + (rImg / 100) * (100 - 2 * treeMarginPct),
+    };
+  };
+  const treeLightBucket = Math.floor(nowSec / (5 * 60));
+  const treeLightColors = [
+    { base: '#ffe3b0', glowA: 'rgba(255,214,140,0.9)', glowB: 'rgba(255,180,90,0.5)' },
+    { base: '#fff6d8', glowA: 'rgba(255,244,200,0.95)', glowB: 'rgba(255,220,150,0.5)' },
+    { base: '#ffd27a', glowA: 'rgba(255,190,90,0.9)', glowB: 'rgba(255,150,60,0.45)' },
+  ];
+  const treeLightRows = 7;
+  const treeLightPerRow = 3;
+  const treeLightFStart = 0.1;
+  const treeLightFEnd = 0.85;
+  const treeLightsHtml = Array.from({ length: treeLightRows * treeLightPerRow }, (_, i) => {
+    const row = Math.floor(i / treeLightPerRow);
+    const col = i % treeLightPerRow;
+    const seed = treeLightBucket * 1000 + i + 20000;
+    const rowHeight = (treeLightFEnd - treeLightFStart) / treeLightRows;
+    const fBase = treeLightFStart + row * rowHeight;
+    const f = fBase + seededRandom(seed) * rowHeight;
+    const bounds = treeBoundsAt(f);
+    const span = bounds.right - bounds.left;
+    const inset = span * 0.13;
+    const colWidth = (span - 2 * inset) / treeLightPerRow;
+    const colBase = bounds.left + inset + col * colWidth;
+    const left = (colBase + seededRandom(seed + 40) * colWidth).toFixed(1);
+    const top = (f * 100).toFixed(1);
+    const size = (0.55 + seededRandom(seed + 55) * 0.35).toFixed(1);
+    const duration = 3.5 + seededRandom(seed + 120) * 3.5;
+    const delay = (-(nowSec % duration)).toFixed(2);
+    const c = treeLightColors[Math.floor(seededRandom(seed + 90) * treeLightColors.length)];
+    const glowNear = (0.7 + parseFloat(size) * 0.4).toFixed(1);
+    const glowNearSpread = (0.15 + parseFloat(size) * 0.12).toFixed(1);
+    const glowFar = (1.3 + parseFloat(size) * 0.7).toFixed(1);
+    const glowFarSpread = (0.35 + parseFloat(size) * 0.25).toFixed(1);
+    return `<div class="tree-light" style="top:${top}%; left:${left}%; width:${size}px; height:${size}px; background:${c.base}; box-shadow:0 0 ${glowNear}px ${glowNearSpread}px ${c.glowA}, 0 0 ${glowFar}px ${glowFarSpread}px ${c.glowB}; animation-duration:${duration.toFixed(2)}s; animation-delay:${delay}s;"></div>`;
+  }).join('');
+
+  const isWindySnow = showSnow && showWind;
+  // Schneeschauer-Groessen (27.11.2026, v2) - iPad-eigene Werte, NICHT von Desktop ueberschreiben
+  const SHOWER_CFG = { count: [19, 28], size: [0.5, 1.0], dur: [1.3, 1.8], durWindy: [0.8, 1.1], drift: [26, 42], fall: 112 };
+
+  if (showSnow && snowShower) {
+    // ==== SCHNEESCHAUER (27.11.2026, v2 23:00 - Variante A, Wunsch Martin) ====
+    // Aufgebaut aus Schnee und Regen: Schneeflocken (Optik wie .snow-flake), verteilt wie der Regen
+    // (kumulierte Zufallsabstaende ueber die volle Breite, letzte Flocke fest am Divider), etwa doppelt
+    // so schnell wie Dauerschnee. Eine Haelfte faellt immer, die andere schwillt alle 9 s (Wind 6 s)
+    // an und ab (.sh-burst) - wie ein durchziehender Schauer. Ab 0,3 mm/h (nowcastMax) dichter.
+    // Gilt bei hoechstens 10 Nowcast-Minuten in 2 h (wie "kurzer Schneeschauer" im Wettertext).
+    const SH = SHOWER_CFG;
+    const shN = nowcastMax >= 0.3 ? SH.count[1] : SH.count[0];
+    const shHalf = Math.round(shN / 2);
+    const shFlakes = (n, base) => {
+      const gap = 108 / n;
+      let cur = -6;
+      return Array.from({ length: n }, (_, i) => {
+        const s = base + i;
+        cur += gap * (0.45 + seededRandom(s) * 1.1);
+        const left = i === n - 1 ? (104 + seededRandom(s + 200) * 5) : cur;
+        const size = (SH.size[0] + seededRandom(s + 50) * (SH.size[1] - SH.size[0])).toFixed(1);
+        const dur = isWindySnow
+          ? (SH.durWindy[0] + seededRandom(s + 90) * (SH.durWindy[1] - SH.durWindy[0]))
+          : (SH.dur[0] + seededRandom(s + 90) * (SH.dur[1] - SH.dur[0]));
+        const drift = isWindySnow
+          ? (SH.drift[0] + seededRandom(s + 95) * (SH.drift[1] - SH.drift[0])) * 0.8
+          : (seededRandom(s + 33) - 0.5) * 6;
+        return `<div class="sh-flake" style="left:${left.toFixed(1)}%; width:${size}px; height:${size}px; --sway:${(3 + seededRandom(s + 5) * 4).toFixed(1)}px; --drift:${drift.toFixed(0)}px; --sh-fall:${SH.fall}px; animation-delay:${(-(nowSec % dur)).toFixed(2)}s; animation-duration:${dur.toFixed(2)}s;"></div>`;
+      }).join('');
+    };
+    const shBurst = isWindySnow ? 6 : 9;
+    frontHtml += shFlakes(shHalf, 9000)
+      + `<div class="sh-burst" style="animation-duration:${shBurst}s; animation-delay:${(-(nowSec % shBurst)).toFixed(2)}s;">${shFlakes(shN - shHalf, 9500)}</div>`;
+  } else if (showSnow) {
+    const snowBucket = Math.floor(nowSec / (5 * 60));
+    frontHtml += Array.from({ length: 14 }, (_, i) => {
+      const seed = snowBucket * 1000 + i + 5000;
+      const left = (seededRandom(seed) * 108 - 3).toFixed(1);
+      const size = (0.4 + seededRandom(seed + 50) * 0.4).toFixed(1);
+      const duration = isWindySnow
+        ? (1.4 + seededRandom(seed + 90) * 1.1)
+        : (3.5 + seededRandom(seed + 90) * 2.5);
+      const delay = (-(nowSec % duration)).toFixed(2);
+      const windyClass = isWindySnow ? ' snow-flake-windy' : '';
+      const drift = isWindySnow ? (26 + seededRandom(seed + 95) * 16).toFixed(0) : 0;
+      return `<div class="snow-flake${windyClass}" style="left:${left}%; width:${size}px; height:${size}px; --snow-drift:${drift}px; animation-delay:${delay}s; animation-duration:${duration.toFixed(2)}s;"></div>`;
+    }).join('');
+  }
+
+  // ==== HIMMELSGLUT-HINWEIS (22.11.2026, Wunsch Martin) ====
+  // sensor.himmelsglut_hinweis: Kamera sieht kraeftiges Morgen-/Abendrot in mindestens einer Richtung
+  // (staerkstes Einzelbild in input_text.sonnen_cam_glut_quelle: Zeit|Bild|Stufe|Farbe|Datei|auf/ab).
+  // Aktiv -> Wolken voll gluehend (glutK 1), Farbtyp rot (ausser Dunst), Farbe des Einzelbilds fuer
+  // Wolken, Horizont und Sonne - auch wenn der Konsens der drei Richtungen schwaecher ausfaellt.
+  const glutHw = states['sensor.himmelsglut_hinweis']?.state ?? 'keine';
+  const glutHwAktiv = /^(Morgenrot|Abendrot) /.test(glutHw);
+  const glutHwHex = glutHwAktiv ? ((states['input_text.sonnen_cam_glut_quelle']?.state ?? '').split('|')[3] || '') : '';
+
+  // ==== SONNENFARBE AUS DER KAMERA (09.11.2026, Wunsch Martin) ====
+  // Bei tiefer Sonne (unter 10 Grad) werden Rand, Korona und Halo der Sonne mit der Kamerafarbe
+  // gemischt, der helle Kern bleibt: 1. Wahl Feld 14 der Kamera-Runde (sonnenfarbe = Sonnenscheibe
+  // selbst im Bild), sonst Feld 10 (glutfarbe der leuchtenden Wolken). Runde max. 30 Min alt, Farbe
+  // muss warm sein (gleiche Pruefung wie bei den Wolken, zusaetzlich seit 10.11.2026 R-B >= 50, damit
+  // weiss ueberbelichtete Scheiben wie #fefcee verworfen werden -> Fallback Feld 10). Anteil setzt mit der goldenen Stunde ein:
+  // ab 12 Grad 0 %, 10 Grad 15 %, 8 Grad 30 %, ab 4 Grad abwaerts voll 60 % (geaendert 09.11.2026, vorher 0 % ab 10 Grad). Gleiche Mischung fuer den Sonnenpunkt in der Uhrzeile. TEST.glutfarbe testet mit.
+  const sunCamRgb = (() => {
+    const c = (states['input_text.sonnen_cam_letzte_runde']?.state ?? '').split('|');
+    const age = c.length >= 10 ? (Date.now() - new Date(c[0]).getTime()) / 60000 : Infinity;
+    const kandidaten = TEST.glutfarbe ? [TEST.glutfarbe] : ((age >= 0 && age <= 30) ? [c[13], glutHwHex, c[9]] : (glutHwHex ? [glutHwHex] : []));
+    for (const h of kandidaten) {
+      const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h || '');
+      if (!m) continue;
+      const v = [m[1], m[2], m[3]].map((x) => parseInt(x, 16));
+      if (v[0] >= 140 && v[0] >= v[1] && v[0] + v[1] + v[2] >= 260 && v[0] - v[2] >= 50) return v;
+    }
+    return null;
+  })();
+  const sunCamMix = (rgbStr, elev) => {
+    if (!sunCamRgb) return String(rgbStr);
+    const w = 0.6 * Math.max(0, Math.min(1, (12 - elev) / 8));
+    if (w <= 0) return String(rgbStr);
+    return String(rgbStr).split(',').map(Number).map((v, j) => Math.round(v + (sunCamRgb[j] - v) * w)).join(',');
+  };
+  // ==== SCHLEIER (25.11.2026, Wunsch Martin) ====
+  // Hohe duenne Cirren, durch die die Sonne scheint (input_text.sonnen_cam_letzte_runde Feld 17 = leicht/dicht,
+  // Feld 18 = Quellwolken ja/nein, Runde hoechstens 60 Min alt). Ohne Quellwolken: feine Schleierstreifen statt
+  // Quellwolken, Sonne mit weichem Hof. Dicht: Sonne blass mit grossem Hof und zartem 22-Grad-Ring - auch wenn die
+  // Stufe Bewoelkt ist. Die Stufe (sensor.sonnenklassifikation_heute) und das Hausbild bleiben unberuehrt.
+  const slCam = (states['input_text.sonnen_cam_letzte_runde']?.state ?? '').split('|');
+  const slAlter = slCam.length >= 18 ? (Date.now() - Date.parse(slCam[0])) / 60000 : 9999;
+  let schleierStufe = (slAlter >= 0 && slAlter <= 60 && ['leicht', 'dicht'].includes(slCam[16]) && slCam[17] !== 'ja') ? slCam[16] : '';
+  if (TX) schleierStufe = '';
+  if (TEST.schleier) schleierStufe = 'leicht';
+  if (TEST.schleierdicht) schleierStufe = 'dicht';
+  if (TEST.schleier || TEST.schleierdicht) showSun = true;
+  if ((sun === 'below_horizon' && !TEST.schleier && !TEST.schleierdicht) || showRain || showSnow || showLightning || showFog) schleierStufe = '';
+  if (schleierStufe === 'leicht' && !showSun) schleierStufe = '';
+  if (schleierStufe === 'dicht') showSun = true;
+  let sunHtml = '';
+  let sunBackHtml = '';
+  let sunLayerHtml = '';
+  if (showSun) {
+    const sunElevation = TDAY ? Math.max(10, sunArc.maxAlt * 0.8) : TEST.goldenestunde ? 5 : ((TEST.abendrot || TEST.morgenrot) ? 0 : Number(states['sun.sun']?.attributes?.elevation ?? 45));
+    const isGoldenHour = sunElevation < 10;
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const t = Math.max(0, Math.min(1, (12 - sunElevation) / 12));
+    // Position auf dem Tagesbogen (29.10.2026, vorher feste Ecke oben rechts, top 8-25 %)
+    const sunArcPos = arcPos(sunArc.f, Math.max(0, sunElevation), sunArc.maxAlt);
+    const sunTop = (sunArcPos.top - 4).toFixed(1);
+    const sunLeft = (sunArcPos.left - 4).toFixed(1);
+    const mix = (a, b) => Math.round(lerp(a, b, t));
+    const bg1 = `rgb(${mix(255,255)},${mix(253,248)},${mix(246,235)})`;
+    const bg2 = `rgb(${sunCamMix(`${mix(255,255)},${mix(242,165)},${mix(207,110)}`, sunElevation)})`;
+    const bg3 = `rgb(${sunCamMix(`${mix(255,255)},${mix(230,80)},${mix(168,40)}`, sunElevation)})`;
+    const sh1 = `${mix(255,255)},${mix(255,240)},${mix(255,225)}`;
+    const sh2 = sunCamMix(`${mix(255,255)},${mix(205,150)},${mix(100,80)}`, sunElevation);
+    const sh3 = sunCamMix(`${mix(255,235)},${mix(170,90)},${mix(60,45)}`, sunElevation);
+    const sh4 = sunCamMix(`${mix(255,210)},${mix(150,70)},${mix(40,35)}`, sunElevation);
+    const sunStyle = `top:${sunTop}%; left:${sunLeft}%; right:auto; background:radial-gradient(circle, ${bg1} 0%, ${bg2} 50%, ${bg3} 100%); box-shadow: 0 0 5px 1px rgba(${sh1},0.95), 0 0 7px 3px rgba(${sh2},0.6), 0 0 12px 5px rgba(${sh3},0.32), 0 0 19px 7px rgba(${sh4},0.15);`;
+    const sunDiv = `<div class="sun-glow" style="${sunStyle}"></div>`;
+    // Seit 29.10.2026 immer hinter dem Haus (Tagesbogen fuehrt ueber das Dach).
+    // Bei teils bewoelkt weiter ueber sunBackHtml, damit Wolken davor ziehen.
+    // Reihenfolge (10.11.2026): Halo vor der Sonne einfuegen (= dahinter gemalt), Sonne zuletzt.
+    // Ohne Wolken landet beides erst NACH dem Horizontgluehen in backHtml (sunLayerHtml).
+    let sunLayer = sunDiv;
+
+    if (isGoldenHour) {
+      const haloTop = (sunArcPos.top - 12).toFixed(1);
+      const haloLeft = (sunArcPos.left - 12).toFixed(1);
+      const haloColor = sunCamMix('255,150,60', sunElevation);
+      const haloDiv = `<div class="sun-halo-outer" style="top:${haloTop}%; left:${haloLeft}%; right:auto; opacity:${t.toFixed(2)}; background: radial-gradient(circle, rgba(${haloColor},0.4) 0%, rgba(${haloColor},0.15) 55%, transparent 75%);"></div>`;
+      sunLayer = haloDiv + sunLayer;
+    }
+    if (schleierStufe) {
+      const slC = `left:${sunArcPos.left.toFixed(1)}%; top:${sunArcPos.top.toFixed(1)}%;`;
+      const slHof = `<div class="schleier-hof" style="${slC} width:${schleierStufe === 'dicht' ? 48 : 36}%; opacity:1;"></div>`;
+      const slRing = schleierStufe === 'dicht' ? `<div class="schleier-ring" style="${slC}"></div>` : '';
+      const slSonne = schleierStufe === 'dicht' ? `<div style="position:absolute; inset:0; opacity:.6; filter:blur(1.2px) saturate(.5); pointer-events:none;">${sunLayer}</div>` : sunLayer;
+      sunLayer = slRing + slHof + slSonne;
+    }
+    if (condition === 'partlycloudy' && !schleierStufe) {
+      sunBackHtml += sunLayer;
+    } else {
+      sunLayerHtml += sunLayer;
+    }
+  }
+
+  // Blaue Stunde: weicher tiefblauer Himmelsschein HINTER dem Haus (backHtml).
+  // Wie im Wettertext (seit 28.09.2026): kein Blauschein bei geschlossener
+  // Wolkendecke, Regen, Schnee oder Nebel - der Himmel ist dann grau, nicht blau.
+  const blueSkyOk = (!showRain && !showSnow && !showFog && condition !== 'cloudy' && condition !== 'fog') || TEST.blauestunde;
+  if (showBlueHour && blueSkyOk) {
+    const blueOpacity = blueHourIntensity.toFixed(2);
+    const blueDelay = (-(nowSec % 12)).toFixed(2);
+    backHtml += `<div class="blue-hour-sky" style="top:${-8 - 0.6 * SKY_EXTRA_PCT}%; opacity:${blueOpacity}; animation-delay:${blueDelay}s;"></div>`;
+  }
+
+  // ==== HORIZONTGLUEHEN / ABEND- UND MORGENROT (29.10.2026) ====
+  // Zusaetzliche Schicht am Horizont auf der Aufgangs- (links) bzw.
+  // Untergangsseite (rechts), hinter dem Haus. Sonne ueber dem Horizont und
+  // unter 10 Grad: Golden-Hour-Orange (= Sonnen-Halo). Zwischen 0 und -3 Grad:
+  // Abend-/Morgenrot (Orange -> Rosa) - fuellt die Luecke bis zur Blauen
+  // Stunde (ab -3 Grad). Dieselbe Farbe bekommen die Wolken (abendrotRgb).
+  // Nicht bei geschlossener Wolkendecke, Regen, Schnee oder Nebel (blueSkyOk).
+  const roetElev = (TEST.abendrot || TEST.morgenrot) ? -1.5 : (TEST.goldenestunde ? 5 : sunElevationNow);
+  // Daemmerungs-Farbtyp (29.10.2026): sensor.daemmerung_farbtyp (golden/rot/dunst/keine)
+  // bestimmt Farbe, Breite und Dauer des Gluehens - Wolken nutzen dieselbe Farbe.
+  //   golden: klare Luft ohne hohe Wolken -> Gold bis Orange, kein Rosa (bis -3 Grad)
+  //   rot:    hohe/mittlere Wolken -> Orange, Rot, Magenta (bis -4,5 Grad)
+  //   dunst:  Sicht < 10 km oder Feuchte >= 90 % -> Pfirsich bis Rosa, breiter, weicher
+  //   keine:  kein Gluehen, keine Wolkenfaerbung
+  const daemmerTyp = TEST.daemmerung_rot ? 'rot' : (TEST.daemmerung_dunst ? 'dunst' : (TEST.daemmerung_keine ? 'keine' : (TEST.daemmerung_golden ? 'golden' : ((glutHwAktiv && states['sensor.daemmerung_farbtyp']?.state !== 'dunst') ? 'rot' : (states['sensor.daemmerung_farbtyp']?.state || 'golden')))));
+  const DAEMMER_PAL = {
+    golden: { stops: [[255, 182, 92], [255, 150, 70], [255, 128, 62]], bis: -3, gh: '255,170,70', breite: 1, deckkraft: 0.85 },
+    rot: { stops: [[255, 140, 80], [240, 80, 96], [196, 78, 140]], bis: -4.5, gh: '255,140,60', breite: 1.1, deckkraft: 0.9 },
+    dunst: { stops: [[255, 176, 138], [244, 158, 150], [232, 138, 160]], bis: -3.5, gh: '255,160,120', breite: 1.35, deckkraft: 0.65 }
+  };
+  const daemmerPal = DAEMMER_PAL[daemmerTyp] || DAEMMER_PAL.golden;
+  const abendrotT = Math.max(0, Math.min(1, roetElev / daemmerPal.bis));
+  const abendrotMix = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
+  const abendrotRgb = (abendrotT < 0.5
+    ? abendrotMix(daemmerPal.stops[0], daemmerPal.stops[1], abendrotT * 2)
+    : abendrotMix(daemmerPal.stops[1], daemmerPal.stops[2], (abendrotT - 0.5) * 2)).join(',');
+  const showAbendrot = daemmerTyp !== 'keine' && roetElev < 0 && roetElev > daemmerPal.bis;
+  // ==== GLUT-STAERKE DER WOLKEN (04.11.2026) ====
+  // Farbe kommt weiter aus daemmerTyp (golden/rot/dunst) und Sonnenhoehe, die Staerke
+  // glutK (0..1) bestimmt, WIE VIEL der Wolke diese Farbe bekommt: schwach = nur Raender
+  // (Sonnenseite + Unterseite) und nur ein Teil der Wolken, kraeftig = ganze Wolken.
+  // Quelle 1 Kamera (input_text.sonnen_cam_letzte_runde, Feld 5 Glut, max. 30 Min alt,
+  // Sonne -6..+4 Grad, wie sensor.daemmerung_farbtyp): kraeftig 100 %, leicht 30 %,
+  // keine 15 %, golden 55-100 % je nach tiefen Wolken (klar = kraeftiges Gold).
+  // Quelle 2 Prognose: rot 45-85 % nach hohen/mittleren Wolken, dunst 30 %,
+  // golden 40-70 % nach tiefen Wolken.
+  const glutCam = (() => {
+    const c = (states['input_text.sonnen_cam_letzte_runde']?.state ?? '').split('|');
+    if (c.length < 7) return '';
+    const age = (Date.now() - new Date(c[0]).getTime()) / 1000;
+    return (age >= 0 && age <= 1800 && sunElevationNow >= -6 && sunElevationNow <= 4) ? c[4] : '';
+  })();
+  const glutHoch = Math.max(Number(states['sensor.astroweather_clouds_area_high']?.state) || 0, Number(states['sensor.astroweather_clouds_area_medium']?.state) || 0);
+  const glutKlar = Math.max(0, Math.min(1, 1 - (Number(states['sensor.astroweather_clouds_area_low']?.state) || 0) / 40));
+  let glutK = (glutHwAktiv || glutCam === 'kräftig') ? 1
+    : glutCam === 'golden' ? 0.55 + 0.45 * glutKlar
+    : glutCam === 'leicht' ? 0.3
+    : glutCam === 'keine' ? 0.15
+    : daemmerTyp === 'rot' ? Math.max(0.45, Math.min(0.85, 0.45 + (glutHoch - 20) / 100))
+    : daemmerTyp === 'dunst' ? 0.3
+    : 0.4 + 0.3 * glutKlar;
+  if (TEST.glut_leicht) glutK = 0.25;
+  if (TEST.glut_kraeftig) glutK = 1;
+  // Ungefaerbter Wolkenkern je Farbtyp (Golden Hour mit Sonne ueber dem Horizont: hell)
+  const GLUT_KERN = { golden: '176,168,160', rot: '168,164,178', dunst: '178,168,172', hell: '250,246,240' };
+  // ==== KAMERA-WOLKENFARBE (04.11.2026) ====
+  // Die Kamera-Runde (input_text.sonnen_cam_letzte_runde, Felder 8-10) meldet zusaetzlich
+  // Wolkenton (weiß/hellgrau/grau/dunkelgrau/schiefer/gelblich), Anteil dunkler Wolken
+  // (wenig/mittel/viel) und die echte Glutfarbe (#RRGGBB) bei Morgen-/Abendrot.
+  // Wolkenton gilt tagsueber fuer Wolken ohne Regen (Runde max. 75 Min alt, Takt ist bei
+  // ruhigem Licht stuendlich), sonst wie bisher weiss mit einer grauen Wolke.
+  // Glutfarbe (max. 30 Min, Sonne -6..+4 Grad) wird zu 70 % mit der Palette gemischt,
+  // nur wenn plausibel warm (Rot >= 140 und >= Gruen, nicht zu dunkel) - sonst Palette.
+  const camRunde = (states['input_text.sonnen_cam_letzte_runde']?.state ?? '').split('|');
+  const camAlterMin = camRunde.length >= 10 ? (Date.now() - new Date(camRunde[0]).getTime()) / 60000 : Infinity;
+  const camWolkenton = TEST.wolkenton || ((camAlterMin >= 0 && camAlterMin <= 75) ? camRunde[7] : '');
+  const camDunkel = TEST.wolkenton ? 'mittel' : (camRunde[8] || 'wenig');
+  const WOLKEN_TON = {
+    'weiß': ['255,255,255', '235,236,240'],
+    hellgrau: ['232,232,236', '205,206,212'],
+    grau: ['190,192,198', '150,152,160'],
+    dunkelgrau: ['150,152,160', '100,102,112'],
+    schiefer: ['120,128,145', '70,78,98'],
+    gelblich: ['236,222,190', '200,184,150']
+  };
+  const camGlutHex = TEST.glutfarbe || glutHwHex || ((camAlterMin >= 0 && camAlterMin <= 30 && sunElevationNow >= -6 && sunElevationNow <= 4) ? camRunde[9] : '');
+  const camGlutRgb = (() => {
+    const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(camGlutHex || '');
+    if (!m) return null;
+    const c = [m[1], m[2], m[3]].map((h) => parseInt(h, 16));
+    if (c[0] < 140 || c[0] < c[1] || c[0] + c[1] + c[2] < 260) return null;
+    return c;
+  })();
+  const glutMitKamera = (rgb) => {
+    if (!camGlutRgb) return String(rgb);
+    const p = String(rgb).split(',').map(Number);
+    return p.map((v, j) => Math.round(v * 0.3 + camGlutRgb[j] * 0.7)).join(',');
+  };
+  const glutRgb = glutMitKamera(abendrotRgb);
+  const glutCloud = (glowRgb, kernRgb, seed) => {
+    const lit = glutK >= 0.9 || seededRandom(seed + 311) < 0.35 + 0.65 * glutK;
+    const n = kernRgb.split(',').map(Number), g = String(glowRgb).split(',').map(Number);
+    const m = (f) => n.map((v, j) => Math.round(v + (g[j] - v) * f)).join(',');
+    const rim = lit ? m(Math.min(1, 0.6 + 0.5 * glutK)) : m(0.15 * glutK);
+    const core = lit ? m(Math.pow(glutK, 1.6)) : m(0.05 * glutK);
+    // Kern weg von der Sonne versetzt -> leuchtender Rand auf der Sonnenseite und unten
+    const gx = (sunArc.east ? 50 + 14 * (1 - glutK) : 50 - 14 * (1 - glutK)).toFixed(0);
+    const gy = (50 - 12 * (1 - glutK)).toFixed(0);
+    return { rgb: rim, css: ` background:radial-gradient(ellipse at ${gx}% ${gy}%, rgba(${core},0.95) 0%, rgba(${core},0.8) ${Math.round(25 + 20 * glutK)}%, rgba(${rim},0.6) 58%, rgba(${rim},0) 80%);` };
+  };
+  let horizonGlowRgb = null, horizonGlowOpacity = 0;
+  if (showAbendrot) {
+    horizonGlowRgb = glutRgb;
+    horizonGlowOpacity = daemmerPal.deckkraft;
+  } else if (daemmerTyp !== 'keine' && roetElev >= 0 && roetElev < 10) {
+    horizonGlowRgb = glutMitKamera(daemmerPal.gh);
+    horizonGlowOpacity = Math.max(0, Math.min(1, (12 - roetElev) / 12)) * 0.7;
+  }
+  if (horizonGlowRgb && blueSkyOk) {
+    // Mitte bei 13 % (Aufgang) bzw. 87 % (Untergang) auf Horizonthoehe, Groesse je Typ
+    const glowW = 70 * daemmerPal.breite, glowH = 46 * daemmerPal.breite;
+    const glowLeft = (sunArc.east ? 13 : 87) - glowW / 2;
+    backHtml += `<div class="horizon-glow" style="position:absolute; left:${glowLeft.toFixed(1)}%; top:${(ARC_BASE + 3 - glowH / 2).toFixed(1)}%; width:${glowW.toFixed(1)}%; height:${glowH.toFixed(1)}%; border-radius:50%; pointer-events:none; filter:blur(${daemmerTyp === 'dunst' ? 6 : 4}px); opacity:${horizonGlowOpacity.toFixed(2)}; background:radial-gradient(ellipse 50% 50% at 50% 50%, rgba(${horizonGlowRgb},0.75) 0%, rgba(${horizonGlowRgb},0.3) 45%, rgba(${horizonGlowRgb},0) 75%);"></div>`;
+  }
+  // Sonne + Halo erst nach dem Horizontgluehen (10.11.2026), damit kein Schleier vor der Sonne liegt
+  backHtml += sunLayerHtml;
+  if (schleierStufe) {
+    // Schleierstreifen VOR der Sonne (25.11.2026): faserig, schraeg, langsam ziehend; dicht = kraeftiger plus milchiger Himmel
+    const slDicht = schleierStufe === 'dicht';
+    const slStreifen = [[-8, -8, 72, 5], [-4, 32, 60, 2], [1, -12, 58, 3], [5, 36, 70, 6], [10, 0, 54, 2], [14, -8, 64, 4], [19, 40, 52, 2]]; // nur im Wolkenbereich ueber dem Dach (wie die Quellwolken, top -10..14 %)
+    backHtml += `<style>@keyframes elmo-sl-drift{from{transform:translateX(-5%) rotate(-9deg)}to{transform:translateX(5%) rotate(-9deg)}}.schleier-hof{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.55) 0%,rgba(255,250,232,.28) 24%,rgba(255,255,255,.08) 50%,transparent 70%)}.schleier-ring{position:absolute;width:58%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:radial-gradient(circle,transparent 60%,rgba(255,240,220,.09) 64%,rgba(200,225,255,.06) 67%,transparent 71%)}.schleier-streif{position:absolute;border-radius:50%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7) 35%,rgba(255,255,255,.82) 55%,transparent);animation:elmo-sl-drift 60s ease-in-out infinite alternate}</style>`;
+    backHtml += `<div class="schleier-milch" style="position:absolute; inset:-30% -10% 50% -10%; pointer-events:none; opacity:${slDicht ? 1 : 0.5}; background:radial-gradient(closest-side at 50% 45%, rgba(235,240,250,.18), rgba(235,240,250,.06) 60%, transparent);"></div>`;
+    backHtml += slStreifen.map(([top, left, width, h], i) => `<div class="schleier-streif" style="top:${top}%; left:${left}%; width:${width}%; height:${h}px; filter:blur(${h > 4 ? 3 : 1.5}px); opacity:${slDicht ? 0.7 : 0.5}; animation-delay:${(-((nowSec + i * 9) % 60)).toFixed(1)}s;"></div>`).join('');
+  }
+
+  if (showStars || TEST.sterne || TEST.blauestunde || TEST.mondbogen) {
+    const fogSkyStart = backHtml.length; // Nebel-Daempfung des Nachthimmels (11.11.2026)
+    // Mond nur nach Sonnenuntergang (29.10.2026 ausdruecklich festgelegt), tagsueber nur im Test
+    const moonUp = (!TX && (states['sensor.moon_api']?.state === 'up') && sun === 'below_horizon') || TEST.mond || TEST.mondbogen;
+    // Freiraum um den Mond (29.10.2026): normale Sterne direkt am Mond bzw. in seinem
+    // Lichthof werden ausgelassen, damit sie nicht an ihm 'kleben'. Radius in % der Hausbildbreite.
+    // Nur direkt am Mond ausblenden (Mondscheibe + kleiner Rand); im Lichthof (MOON_GLOW_PCT)
+    // werden Sterne nur leicht abgedunkelt (bis 40 % am Mondrand, aussen normal). Angepasst 29.10.2026.
+    const MOON_STAR_GAP = 9;   // iPad-eigen (Desktop 5)
+    const MOON_GLOW_PCT = 15;  // iPad-eigen (Desktop 9), Lichthof 2,8-fache Mondgroesse
+    const moonGapPos = moonUp ? arcPos(moonArc.f, Math.max(0, moonArc.alt), moonArc.maxAlt) : null;
+    const moonPicture = states['sensor.mondphasen']?.attributes?.entity_picture;
+    if (moonPicture && moonUp) {
+      // Position auf dem Tagesbogen (29.10.2026, vorher feste Ecke oben rechts).
+      // Grafik/Phase bleibt sensor.mondphasen. Tief am Horizont (unter 8 Grad)
+      // etwas groesser und orange getoent wie beim echten Mondaufgang.
+      const moonPos = arcPos(moonArc.f, Math.max(0, moonArc.alt), moonArc.maxAlt);
+      const moonLow = moonArc.alt < 8;
+      const moonPx = moonLow ? 14 : 11;
+      const moonTint = moonLow ? ' filter:sepia(0.55) saturate(1.8) hue-rotate(-12deg) brightness(1.05);' : '';
+      // Mondschein (29.10.2026): weicher Lichthof um die Grafik, staerker je
+      // voller der Mond (sensor.astroweather_moon_phase), tief am Horizont warm.
+      const moonShine = Math.max(0, Math.min(1, Number(states['sensor.astroweather_moon_phase']?.state ?? 0) / 100 || 0));
+      const moonGlowPx = moonPx * 2.8; // verkleinert 29.10.2026 (vorher 4,5, dann 3,6), weicher Rand per Blur
+      // Schein in Mondfarbe (29.10.2026): Mondgrafik gemessen ca. 182,165,146 (warmes Grau),
+      // aufgehellt statt cremig-gelb; tief am Horizont weiter warm-orange wie die getoente Grafik.
+      const moonGlowRgb = moonLow ? '255,190,130' : '236,226,212';
+      backHtml += `<div class="moon-glow" style="position:absolute; z-index:1; left:calc(${moonPos.left.toFixed(1)}% - ${moonGlowPx / 2}px); top:calc(${moonPos.top.toFixed(1)}% - ${moonGlowPx / 2}px); width:${moonGlowPx}px; height:${moonGlowPx}px; border-radius:50%; pointer-events:none; filter:blur(2px); opacity:${(0.16 + 0.32 * moonShine).toFixed(2)}; background:radial-gradient(circle, rgba(${moonGlowRgb},0.55) 0%, rgba(${moonGlowRgb},0.3) 22%, rgba(${moonGlowRgb},0.12) 45%, rgba(${moonGlowRgb},0.03) 62%, rgba(${moonGlowRgb},0) 72%);"></div>`;
+      backHtml += `<div class="moon-phase" style="background-image:url('${moonPicture}'); left:calc(${moonPos.left.toFixed(1)}% - ${moonPx / 2}px); top:calc(${moonPos.top.toFixed(1)}% - ${moonPx / 2}px); right:auto; width:${moonPx}px; height:${moonPx}px;${moonTint}"></div>`;
+    }
+    // Namen von Planeten/Sternen/Sternbildern (10.11.2026): blenden alle 14 s kurz und blass ein
+    const SHOW_SKY_LABELS = false; // 14.11.2026: Namen von Planeten/Sternen ausgeblendet
+    const skyLabel = (txt, left, top, idx) => !SHOW_SKY_LABELS ? '' : `<div class="sky-label" style="position:absolute; z-index:2; left:${left}; top:${top}; transform:translateX(-50%); font-size:${SKY_LABEL_PX}px; line-height:1; color:rgba(230,225,255,0.38); white-space:nowrap; pointer-events:none; opacity:0; animation:elmo-sky-lbl 14s ease-in-out ${(-((nowSec + idx * 3) % 14)).toFixed(2)}s infinite;">${txt}</div>`;
+    // ==== PLANETEN-PLATZ (21.11.2026) ====
+    // Nie hinter dem Haus: ueber dem Dach (18-85 %) hoechstens bis 24 % (wie das Sternband).
+    // Mindestabstand: Jupiter und Mars (echt ca. 2 Grad auseinander) lagen auf der Karte
+    // nur ca. 1 px auseinander und verschmolzen zu EINEM Funkeln -> der spaetere Planet
+    // wird weggeschoben, die Richtung zueinander bleibt wie am Himmel.
+    const PLANET_MIN_GAP = 7;   // iPad-eigen (Desktop: 5)
+    const planetHausFrei = (p) => { if (p.left > 18 && p.left < 85) p.top = Math.min(p.top, 24); p.left = Math.max(2, Math.min(98, p.left)); return p; };
+    const planetPos = planetArcs.map(() => null);
+    planetArcs.forEach((pl, pi) => {
+      if (pl.alt <= 0) return;
+      const p = planetHausFrei(arcPos(pl.f, pl.alt, pl.maxAlt));
+      for (let k = 0; k < pi; k++) {
+        const q = planetPos[k];
+        if (!q) continue;
+        let dx = p.left - q.left, dy = p.top - q.top;
+        const d = Math.hypot(dx, dy);
+        if (d >= PLANET_MIN_GAP) continue;
+        if (d < 0.01) { dx = 1; dy = 0; }
+        const dd = Math.hypot(dx, dy), push = PLANET_MIN_GAP - d;
+        p.left += dx / dd * push; p.top += dy / dd * push;
+        planetHausFrei(p);
+      }
+      planetPos[pi] = p;
+    });
+    if (planetArcs.length || specialStars.length) {
+      backHtml += `<style>@keyframes elmo-sky-lbl{0%,60%,100%{opacity:0}70%,90%{opacity:1}}@keyframes elmo-gl-flk{0%,100%{opacity:1}20%{opacity:.6}40%{opacity:.95}60%{opacity:.65}80%{opacity:1}}@keyframes elmo-gl-ray{0%,62%,100%{transform:translate(-50%,-50%) scale(0);opacity:0}72%{transform:translate(-50%,-50%) scale(1);opacity:1}84%{transform:translate(-50%,-50%) scale(.3);opacity:.4}}@keyframes elmo-gl-bri{0%,25%,75%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.3);filter:brightness(1.35)}}@keyframes elmo-gl-pray{0%,25%,75%,100%{transform:translate(-50%,-50%) scale(0);opacity:0}50%{transform:translate(-50%,-50%) scale(1);opacity:.55}}.elmo-glint::before,.elmo-glint::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(0);opacity:0;animation:elmo-gl-ray 3.4s ease-in-out var(--rd,0s) infinite;pointer-events:none}.elmo-glint::before{width:var(--r);height:1px;background:linear-gradient(90deg,transparent,rgba(var(--rc),.9),transparent)}.planet-dot.elmo-glint::before,.planet-dot.elmo-glint::after{animation:elmo-gl-pray 5s ease-in-out var(--rd,0s) infinite}.elmo-glint::after{width:1px;height:var(--r);background:linear-gradient(0deg,transparent,rgba(var(--rc),.9),transparent)}</style>`; // 14.11.2026: Funkeln Variante A (Flackern + kleines Strahlenkreuz) fuer Planeten und genannte Sterne; iPad Strahl min 3.5px
+    }
+    // Planet(en) aus dem Wettertext (10.11.2026): wie mit blossem Auge - ruhiger Lichtpunkt ohne Funkeln,
+    // Unterschied nur ueber Helligkeit und Farbe (Venus hellste, weiss; Jupiter cremeweiss; Mars orangerot; Saturn blassgelb)
+    planetArcs.forEach((pl, pi) => {
+      if (pl.alt <= 0) return;
+      const pos = planetPos[pi];
+      const size = { Venus: 2.6, Jupiter: 2.2, Saturn: 1.7, Mars: 1.8 }[pl.n] * PLANET_SCALE;
+      const rgb = { Venus: '255,253,244', Jupiter: '255,246,228', Saturn: '242,223,174', Mars: '247,163,122' }[pl.n];
+      const glow = pl.n === 'Venus'
+        ? `0 0 ${(size * 1.55).toFixed(1)}px ${(size * 0.38).toFixed(1)}px rgba(${rgb},0.6), 0 0 ${(size * 3.5).toFixed(1)}px ${(size * 0.75).toFixed(1)}px rgba(${rgb},0.15)`
+        : `0 0 ${(size * 1.6).toFixed(1)}px ${(size * 0.35).toFixed(1)}px rgba(${rgb},0.5)`;
+      backHtml += `<div class="planet-dot elmo-glint" style="--r:${Math.max(6, size * 4.5).toFixed(1)}px; --rc:${rgb}; --rd:${(-((nowSec + pi * 1.7) % 5)).toFixed(2)}s; animation:elmo-gl-bri 5s ease-in-out ${(-((nowSec + pi * 1.7) % 5)).toFixed(2)}s infinite; position:absolute; z-index:2; left:calc(${pos.left.toFixed(1)}% - ${(size / 2).toFixed(1)}px); top:calc(${pos.top.toFixed(1)}% - ${(size / 2).toFixed(1)}px); width:${size.toFixed(1)}px; height:${size.toFixed(1)}px; border-radius:50%; background:rgb(${rgb}); box-shadow:${glow}; pointer-events:none;"></div>`;
+      backHtml += skyLabel(pl.n, `${pos.left.toFixed(1)}%`, `calc(${pos.top.toFixed(1)}% + ${(size / 2 + 1.5).toFixed(1)}px)`, pi);
+    });
+    // Besondere Sterne / Sternbilder aus dem Wettertext (10.11.2026): schnelles, unregelmaessiges
+    // Helligkeitsflackern 1,2-1,8 s (Luftunruhe, keine Groessenaenderung); Polarstern ruhig 5 s;
+    // Sirius springt zusaetzlich ca. jede Sekunde die Farbe (weiss/blau/rot/gruen/gelb)
+    if (specialStars.length) {
+      backHtml += `<style>@keyframes elmo-sp-tw{0%,100%{opacity:1}12%{opacity:.68}25%{opacity:.97}40%{opacity:.78}55%{opacity:1}68%{opacity:.72}84%{opacity:.92}}@keyframes elmo-sp-bunt{0%,100%{background:#ffffff;box-shadow:0 0 var(--g) var(--s) rgba(235,242,255,.6)}17%{background:#cfe4ff;box-shadow:0 0 var(--g) var(--s) rgba(170,205,255,.6)}33%{background:#ffffff;box-shadow:0 0 var(--g) var(--s) rgba(235,242,255,.55)}50%{background:#ffd9d9;box-shadow:0 0 var(--g) var(--s) rgba(255,170,170,.55)}67%{background:#e4ffef;box-shadow:0 0 var(--g) var(--s) rgba(170,255,205,.5)}83%{background:#fff3d2;box-shadow:0 0 var(--g) var(--s) rgba(255,230,170,.5)}}</style>`;
+      specialStars.forEach((sp, i) => {
+        const d = sp.polar ? 5 : (sp.sirius ? 0.9 : 1.2 + seededRandom(i * 13 + 7) * 0.6);
+        const tw = `elmo-sp-tw ${d.toFixed(2)}s linear ${(-(nowSec % d)).toFixed(2)}s infinite`;
+        const anim = sp.sirius ? `${tw}, elmo-sp-bunt 1.1s steps(1,end) ${(-(nowSec % 1.1)).toFixed(2)}s infinite` : tw;
+        const glow = sp.polar
+          ? `0 0 ${(sp.size * 1.8).toFixed(1)}px 0 rgba(${sp.rgb},0.67)`
+          : `0 0 ${(sp.size * 1.6).toFixed(1)}px ${(sp.size * 0.3).toFixed(1)}px rgba(${sp.rgb},0.55)`;
+        backHtml += `<div class="special-star elmo-glint" style="--r:${Math.max(5, sp.size * 4.6).toFixed(1)}px; --rc:${sp.rgb}; --rd:${(-((nowSec + i * 1.7 + 0.9) % 3.4)).toFixed(2)}s; position:absolute; z-index:2; left:calc(${sp.x.toFixed(1)}% - ${(sp.size / 2).toFixed(2)}px); top:calc(${sp.y.toFixed(1)}% - ${(sp.size / 2).toFixed(2)}px); width:${sp.size.toFixed(2)}px; height:${sp.size.toFixed(2)}px; border-radius:50%; background:rgb(${sp.rgb}); box-shadow:${glow}; --g:${(sp.size * 1.6).toFixed(1)}px; --s:${(sp.size * 0.4).toFixed(1)}px; animation:${anim}; pointer-events:none;"></div>`;
+      });
+      specialLabels.forEach((lb, li) => {
+        backHtml += skyLabel(lb.n, `${lb.x.toFixed(1)}%`, `${lb.y.toFixed(1)}%`, li + 2);
+      });
+    }
+
+    const starCount = 35;
+    const posBucket = Math.floor(nowSec / (30 * 60));
+    const starSizesSorted = Array.from({ length: starCount }, (_, i) => 0.6 + seededRandom(posBucket * 1000 + i + 900) * 0.8).sort((a, b) => b - a);
+    // Mondlicht (29.10.2026): heller Mond nimmt Sterne weg, aber nie unter
+    // 57 % der Gesamtzahl (Desktop/iPad 35 -> mindestens 20).
+    const moonIllum = Math.max(0, Math.min(1, Number(states['sensor.astroweather_moon_phase']?.state ?? 0) / 100 || 0));
+    const moonStarCap = moonUp ? Math.round(starCount - starCount * 0.43 * moonIllum) : starCount;
+    const starShown = Math.min(starTwilightCount, moonStarCap);
+    const starSizeCut = starShown > 0 ? starSizesSorted[Math.min(starShown, starCount) - 1] : Infinity;
+    // 14.11.2026: kein Hintergrundstern direkt an Planeten / genannten Sternen
+    const PLANET_STAR_GAP = 6;   // iPad-eigen (Desktop 4)
+    const skyKeepOut = [...planetPos.filter(Boolean), ...specialStars.map((q) => ({ left: q.x, top: q.y }))];
+    backHtml += Array.from({ length: starCount }, (_, i) => {
+      const seed = posBucket * 1000 + i;
+      const baseLeft = (i / starCount) * 115 - 2;
+      const jitter = (seededRandom(seed) * 7) - 3.5;
+      const left = Math.min(109, Math.max(1, baseLeft + jitter)).toFixed(1);
+      // Sternband (29.10.2026): ueber dem Dach bis 24 %, seitlich neben Wand/Treppe bis 34 %
+      const starTopMin = -4 - SKY_EXTRA_PCT;
+      const starTopMax = (parseFloat(left) < 18 || parseFloat(left) > 85) ? 34 : 24;
+      const top = (starTopMin + seededRandom(seed + 500) * (starTopMax - starTopMin)).toFixed(1);
+      if (specialBox && parseFloat(left) > specialBox.x0 && parseFloat(left) < specialBox.x1 && parseFloat(top) > specialBox.y0 && parseFloat(top) < specialBox.y1) return '';
+      if (skyKeepOut.some((q) => Math.hypot(parseFloat(left) - q.left, parseFloat(top) - q.top) < PLANET_STAR_GAP)) return '';
+      const moonDist = moonGapPos ? Math.hypot(parseFloat(left) - moonGapPos.left, parseFloat(top) - moonGapPos.top) : 999;
+      if (moonDist < MOON_STAR_GAP) return '';
+      const starVisHere = moonDist < MOON_GLOW_PCT ? (Number(starVis) * (0.6 + 0.4 * moonDist / MOON_GLOW_PCT)).toFixed(2) : starVis;
+      const size = (0.6 + seededRandom(seed + 900) * 0.8).toFixed(1);
+      if (0.6 + seededRandom(seed + 900) * 0.8 < starSizeCut) return '';
+      const duration = 3 + seededRandom(seed + 300) * 2.5; // ruhiger seit 29.10.2026 (vorher 1,8-3,6 s)
+      const delay = (-(nowSec % duration)).toFixed(2);
+      return `<div class="star" style="--star-vis:${starVisHere}; left:${left}%; top:${top}%; width:${size}px; height:${size}px; animation-delay:${delay}s; animation-duration:${duration.toFixed(2)}s;"></div>`;
+    }).join('');
+
+    const planeCycle = 85;
+    const planeBucket = Math.floor(nowSec / planeCycle);
+    backHtml += [0].map((planeIndex) => {
+      const planeSeed = planeBucket * 53 + 7 + planeIndex * 971;
+      const planeTop = (-SKY_EXTRA_PCT + seededRandom(planeSeed) * (24 + SKY_EXTRA_PCT)).toFixed(1);
+      const planeFlipped = planeIndex === 1;
+      const planeDelay = (-(nowSec % planeCycle) - planeIndex * (planeCycle / 2)).toFixed(2);
+      const planeBlinkDelay = (seededRandom(planeSeed + 2) * 3).toFixed(2);
+      const planeClass = planeFlipped ? 'airplane airplane-reverse' : 'airplane';
+      const planeFlyAnim = planeFlipped ? 'airplane-fly-reverse' : 'airplane-fly';
+      return `<div class="${planeClass}" style="top:${planeTop}%; animation:${planeFlyAnim} ${planeCycle}s linear infinite, airplane-blink-alt 3s ease-in-out infinite; animation-delay:${planeDelay}s, -${planeBlinkDelay}s;"></div>`;
+    }).join('');
+
+    // ISS nur zeigen, wenn binary_sensor.international_space_station_iss_
+    // 10_minute_pass_warning auf 'on' steht (NEU 12.09.2026, ersetzt die
+    // bisherige manuelle pass_start_unix/pass_end_unix-Fensterpruefung).
+    const issPassing = (!TX && states['binary_sensor.international_space_station_iss_10_minute_pass_warning']?.state === 'on') || TEST.iss;
+    if (issPassing) {
+      const issCycle = 95;
+      const issSeed = Math.floor(nowSec / issCycle) * 31 + 11;
+      const issTop = (2 - SKY_EXTRA_PCT + seededRandom(issSeed + 1) * (18 + SKY_EXTRA_PCT)).toFixed(1);
+      const issDelay = (-(nowSec % issCycle)).toFixed(2);
+      backHtml += `<div class="iss-dot" style="top:${issTop}%; animation-delay:${issDelay}s;"></div>`;
+    }
+
+    const meteorDuration = 10;
+    const meteorBucket = Math.floor(nowSec / meteorDuration);
+    const meteorSeed = meteorBucket * 31 + 17;
+    const zoneIsRight = seededRandom(meteorSeed) < 0.5;
+    const meteorTop = (-SKY_EXTRA_PCT + seededRandom(meteorSeed + 1) * (6 + SKY_EXTRA_PCT)).toFixed(1);
+    const meteorLeft = zoneIsRight
+      ? (66 + seededRandom(meteorSeed + 2) * 16).toFixed(1)
+      : (6 + seededRandom(meteorSeed + 2) * 20).toFixed(1);
+    const meteorDirections = [
+      { dx: 20, dy: 6 }, { dx: -20, dy: 6 }, { dx: 19, dy: 9 },
+      { dx: -19, dy: 9 }, { dx: 21, dy: 5 }, { dx: -21, dy: 5 }
+    ];
+    const meteorDir = meteorDirections[Math.floor(seededRandom(meteorSeed + 3) * meteorDirections.length)];
+    const meteorTrailAngle = (Math.atan2(meteorDir.dy, meteorDir.dx) * 180 / Math.PI + 180).toFixed(1);
+    const meteorIsFast = seededRandom(meteorSeed + 4) < 0.4;
+    const meteorAnimName = meteorIsFast ? 'shooting-fly-fast' : 'shooting-fly-normal';
+    const meteorDelay = (-(nowSec % meteorDuration)).toFixed(2);
+    if (starElev <= -6) backHtml += `<div class="shooting-star" style="top:${meteorTop}%; left:${meteorLeft}%; --mx:${meteorDir.dx}px; --my:${meteorDir.dy}px; --trail-rotate:${meteorTrailAngle}deg; animation-name:${meteorAnimName}; animation-duration:${meteorDuration}s; animation-delay:${meteorDelay}s;"></div>`;
+    // Bodennebel/lueckiger Himmel (11.11.2026): alles am Nachthimmel (Sterne, Mond, Planeten,
+    // Sternbilder, Sternschnuppe) gedaempft in einer Huelle; dazu milchiger Schleier um den Mond.
+    if (fogSky === 'bodennebel' || fogSky === 'lueckig') {
+      const fogSkyPart = backHtml.slice(fogSkyStart);
+      backHtml = backHtml.slice(0, fogSkyStart) + `<div class="fog-sky-dim" style="position:absolute; inset:0; z-index:2; pointer-events:none; opacity:${fogSky === 'bodennebel' ? 0.6 : 0.35};">${fogSkyPart}</div>`;
+      if (moonGapPos) {
+        backHtml += `<div class="fog-moon-veil" style="position:absolute; z-index:3; left:${moonGapPos.left.toFixed(1)}%; top:${moonGapPos.top.toFixed(1)}%; width:16%; aspect-ratio:1; transform:translate(-50%,-50%); border-radius:50%; pointer-events:none; background:radial-gradient(circle, rgba(225,228,236,0.32) 0%, rgba(225,228,236,0.16) 40%, rgba(225,228,236,0) 70%);"></div>`;
+      }
+    }
+  }
+
+  const santaFlightSeconds = 12;
+  const santaPauseSeconds = 10;
+  const santaCycle = santaFlightSeconds + santaPauseSeconds;
+  const santaBucket = Math.floor(nowSec / santaCycle);
+  const santaSeed = santaBucket * 47 + 13;
+  const santaTop = (1 + seededRandom(santaSeed) * 12).toFixed(1);
+  const santaDelay = (-(nowSec % santaCycle)).toFixed(2);
+  const isDec24 = nowDate.getMonth() === 11 && nowDate.getDate() === 24;
+  const isDec25 = nowDate.getMonth() === 11 && nowDate.getDate() === 25;
+  const sunRisingNow = states['sun.sun']?.attributes?.rising ?? true;
+  const showSanta = (isDec24 && sun === 'below_horizon') || (isDec25 && sun === 'below_horizon' && sunRisingNow) || TEST.santa;
+  const santaHtml = showSanta ? `<div class="santa-sleigh" style="top:${santaTop}%; animation-delay:${santaDelay}s;"></div>` : '';
+  const isDec31 = nowDate.getMonth() === 11 && nowDate.getDate() === 31;
+  const isJan1 = nowDate.getMonth() === 0 && nowDate.getDate() === 1;
+  const isJan2 = nowDate.getMonth() === 0 && nowDate.getDate() === 2;
+  const showFireworks = (isDec31 && sun === 'below_horizon') || isJan1 || (isJan2 && sun === 'below_horizon' && sunRisingNow) || TEST.feuerwerk;
+  const fireworkCycle = 6;
+  const fireworkCount = 3;
+  const fireworkParticles = 26;
+  const fireworkColors = ['#ff453a', '#ffd60a', '#32d74b', '#0a84ff', '#bf5af2', '#ff9f0a', '#64d2ff'];
+  let fireworksHtml = '';
+  if (showFireworks) {
+  for (let f = 0; f < fireworkCount; f++) {
+    const fOffset = f * (fireworkCycle / fireworkCount);
+    const fBucket = Math.floor((nowSec - fOffset) / fireworkCycle);
+    const fSeed = fBucket * 977 + f * 131 + 40000;
+    const fPosRoll = seededRandom(fSeed + 20);
+    const fLeft = (fPosRoll < 0.45 ? (72 + seededRandom(fSeed) * 20) : (15 + seededRandom(fSeed) * 70)).toFixed(1);
+    const fTop = (fPosRoll < 0.45 ? (5 + seededRandom(fSeed + 1) * 14) : (5 + seededRandom(fSeed + 1) * 35)).toFixed(1);
+    const fColor = fireworkColors[Math.floor(seededRandom(fSeed + 2) * fireworkColors.length)];
+    const fDelay = (-(((nowSec - fOffset) % fireworkCycle + fireworkCycle) % fireworkCycle)).toFixed(2);
+    const flashHtml = `<div class="firework-flash" style="background:radial-gradient(circle, #ffffff 0%, ${fColor} 45%, transparent 72%); animation-delay:${fDelay}s;"></div>`;
+    let particlesHtml = '';
+    for (let p = 0; p < fireworkParticles; p++) {
+      const pSeed = fSeed * 13 + p * 37;
+      const angle = (p / fireworkParticles) * 360 + (seededRandom(pSeed) * 14 - 7);
+      const distance = 10 + seededRandom(pSeed + 5) * 12;
+      const rad = angle * Math.PI / 180;
+      const dx = (Math.cos(rad) * distance).toFixed(1);
+      const dy = (Math.sin(rad) * distance).toFixed(1);
+      const pColor = seededRandom(pSeed + 9) < 0.3 ? fireworkColors[Math.floor(seededRandom(pSeed + 10) * fireworkColors.length)] : fColor;
+      const pJitter = (seededRandom(pSeed + 12) * 0.12).toFixed(2);
+      const pSize = (0.6 + seededRandom(pSeed + 15) * 0.6).toFixed(1);
+      particlesHtml += `<div class="firework-particle" style="--dx:${dx}px; --dy:${dy}px; width:${pSize}px; height:${pSize}px; background:${pColor}; box-shadow:0 0 1.2px 0.3px ${pColor}; animation-delay:${(parseFloat(fDelay) - pJitter).toFixed(2)}s;"></div>`;
+    }
+    fireworksHtml += `<div class="firework" style="left:${fLeft}%; top:${fTop}%;">${flashHtml}${particlesHtml}</div>`;
+  }
+  }
+  const isMartinGeb = nowDate.getMonth() === 9 && nowDate.getDate() === 16;
+  const isRamonaGeb = nowDate.getMonth() === 5 && nowDate.getDate() === 17;
+  const isEmilianGeb = nowDate.getMonth() === 5 && nowDate.getDate() === 5;
+  const isSabineGeb = nowDate.getMonth() === 4 && nowDate.getDate() === 1;
+  const showBalloons = isMartinGeb || isRamonaGeb || isEmilianGeb || isSabineGeb || TEST.ballons;
+  const balloonCount = 5;
+  const balloonCycle = 10;
+  const balloonColors = ['#ff453a', '#ffd60a', '#32d74b', '#0a84ff', '#ff375f', '#bf5af2'];
+  let balloonsHtml = '';
+  if (showBalloons) {
+  for (let b = 0; b < balloonCount; b++) {
+    const bOffset = b * (balloonCycle / balloonCount);
+    const bBucket = Math.floor((nowSec - bOffset) / balloonCycle);
+    const bSeed = bBucket * 601 + b * 89 + 50000;
+    const bLeft = (10 + seededRandom(bSeed) * 75).toFixed(1);
+    const bColor = balloonColors[Math.floor(seededRandom(bSeed + 1) * balloonColors.length)];
+    const bDelay = (-(((nowSec - bOffset) % balloonCycle + balloonCycle) % balloonCycle)).toFixed(2);
+    balloonsHtml += `<div class="balloon" style="left:${bLeft}%; background:${bColor}; animation-delay:${bDelay}s;"></div>`;
+  }
+  }
+  const isHochzeitstag = (nowDate.getMonth() === 7 && nowDate.getDate() === 17) || TEST.herzfeuerwerk;
+  const weddingCyclePhase = 3;
+  const weddingCycleTotal = weddingCyclePhase * 3;
+  const weddingBucket = Math.floor(nowSec / weddingCycleTotal);
+  const weddingSeed = weddingBucket * 733 + 60000;
+  const weddingLeft = (80 + seededRandom(weddingSeed) * 12).toFixed(1);
+  const weddingTop = (7 + seededRandom(weddingSeed + 1) * 10).toFixed(1);
+  const weddingDelay = (-(((nowSec % weddingCycleTotal) + weddingCycleTotal) % weddingCycleTotal)).toFixed(2);
+  const heartPink = '#ff375f';
+  const heartGold = '#ffd60a';
+  const heartPoints = 16;
+  const letterR = ['11110', '10001', '10001', '11110', '10100', '10010', '10001'];
+  const letterPlus = ['00100', '00100', '00100', '11111', '00100', '00100', '00100'];
+  const letterM = ['1000001', '1100011', '1010101', '1001001', '1000001', '1000001', '1000001'];
+  const rmLetters = [
+    { rows: letterR, colOffset: 0, color: heartGold },
+    { rows: letterPlus, colOffset: 6, color: heartPink },
+    { rows: letterM, colOffset: 12, color: heartGold },
+  ];
+  const rmColCenter = 9;
+  const rmRowCenter = 3;
+  const rmScaleX = 1.6;
+  const rmScaleY = 2.6;
+  const letterTargets = [];
+  for (const letter of rmLetters) {
+    for (let row = 0; row < letter.rows.length; row++) {
+      for (let col = 0; col < letter.rows[row].length; col++) {
+        if (letter.rows[row][col] !== '1') continue;
+        letterTargets.push({
+          dx: (col + letter.colOffset - rmColCenter) * rmScaleX,
+          dy: (row - rmRowCenter) * rmScaleY,
+          color: letter.color,
+        });
+      }
+    }
+  }
+  let heartFireworksHtml = '';
+  if (isHochzeitstag) {
+    let hParticlesHtml = '';
+    for (let i = 0; i < letterTargets.length; i++) {
+      const pSeed = weddingSeed * 17 + i * 41;
+      const t = ((i % heartPoints) / heartPoints) * Math.PI * 2;
+      const hxRaw = 16 * Math.pow(Math.sin(t), 3);
+      const hyRaw = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      const hScale = 0.85 + seededRandom(pSeed) * 0.15;
+      const dxHeart = (hxRaw * hScale).toFixed(1);
+      const dyHeart = (hyRaw * hScale).toFixed(1);
+      const jitter = 0.9 + seededRandom(pSeed + 5) * 0.2;
+      const target = letterTargets[i];
+      const dxLetter = (target.dx * jitter).toFixed(1);
+      const dyLetter = (target.dy * jitter).toFixed(1);
+      hParticlesHtml += `<div class="wedding-particle" style="--dx-heart:${dxHeart}px; --dy-heart:${dyHeart}px; --color-a:${heartGold}; --color-b:${heartPink}; --dx-letter:${dxLetter}px; --dy-letter:${dyLetter}px; --color-c:${target.color}; animation-delay:${weddingDelay}s;"></div>`;
+    }
+    heartFireworksHtml = `<div class="firework" style="left:${weddingLeft}%; top:${weddingTop}%;">${hParticlesHtml}</div>`;
+  }
+  const isOct31 = nowDate.getMonth() === 9 && nowDate.getDate() === 31;
+  const isNov1 = nowDate.getMonth() === 10 && nowDate.getDate() === 1;
+  const showHalloween = (isOct31 && sun === 'below_horizon') || (isNov1 && sun === 'below_horizon' && sunRisingNow) || TEST.halloween;
+  const pumpkinHtml = showHalloween ? `<div class="pumpkin"></div>` : '';
+  const batCount = 4;
+  let batsHtml = '';
+  if (showHalloween) {
+  for (let i = 0; i < batCount; i++) {
+    const seed = i * 613 + 70000;
+    const top = (8 + seededRandom(seed) * 28).toFixed(1);
+    const size = (5 + seededRandom(seed + 1) * 3).toFixed(1);
+    const flyDuration = (4.5 + seededRandom(seed + 2) * 2.5).toFixed(2);
+    const flapDuration = (0.25 + seededRandom(seed + 3) * 0.15).toFixed(2);
+    const flyDelay = (-(seededRandom(seed + 4) * flyDuration)).toFixed(2);
+    const flapDelay = (-(seededRandom(seed + 5) * flapDuration)).toFixed(2);
+    batsHtml += `<div class="bat" style="top:${top}%; font-size:${size}px; animation-duration:${flyDuration}s, ${flapDuration}s; animation-delay:${flyDelay}s, ${flapDelay}s;">🦇</div>`;
+  }
+  }
+  const ghostTop = (38 + seededRandom(90000) * 14).toFixed(1);
+  const ghostFloatDuration = 18;
+  const ghostShimmerDuration = 3;
+  const ghostFloatDelay = (-(nowSec % ghostFloatDuration)).toFixed(2);
+  const ghostShimmerDelay = (-(nowSec % ghostShimmerDuration)).toFixed(2);
+  const ghostHtml = showHalloween ? `<div class="ghost" style="top:${ghostTop}%; animation-duration:${ghostFloatDuration}s, ${ghostShimmerDuration}s; animation-delay:${ghostFloatDelay}s, ${ghostShimmerDelay}s;"></div>` : '';
+
+  const fogBandCount = 5;
+  const fogHtml = showFog ? Array.from({ length: fogBandCount }, (_, i) => {
+    const seed = i + 90200;
+    const top = (44 + i * 8 + seededRandom(seed) * 4).toFixed(1);
+    const height = (18 + seededRandom(seed + 5) * 8).toFixed(1);
+    const opacity = (0.5 - i * 0.045).toFixed(2);
+    const duration = 7 + i * 1.6 + seededRandom(seed + 20) * 2;
+    const delay = (-(nowSec % duration)).toFixed(2);
+    return `<div class="fog-band" style="top:${top}%; height:${height}%; --fog-opacity:${opacity}; animation-duration:${duration.toFixed(2)}s; animation-delay:${delay}s;"></div>`;
+  }).join('') : '';
+
+  const isDec6 = nowDate.getMonth() === 11 && nowDate.getDate() === 6;
+  const isDec7 = nowDate.getMonth() === 11 && nowDate.getDate() === 7;
+  const showNikolaus = (isDec6 && !(sun === 'below_horizon' && sunRisingNow)) || (isDec7 && sun === 'below_horizon' && sunRisingNow) || TEST.nikolaus;
+  const nikolausTopByHouse = {
+    '/local/elmo/haus-nacht.png': 6,
+    '/local/elmo/haus-regen-nacht.png': 5,
+    '/local/elmo/haus-frost-nacht.png': 1,
+    '/local/elmo/haus-tag.png': 6,
+    '/local/elmo/haus-bewoelkt-tag.png': 6,
+    '/local/elmo/haus-regen-tag.png': 6,
+    '/local/elmo/haus-sonnig-frost-tag.png': 6,
+    '/local/elmo/haus-bewoelkt-frost-tag.png': 6,
+  };
+  const nikolausTop = POS.nt ?? nikolausTopByHouse[houseImageFx] ?? 6, nikolausLeft = POS.nl ?? 25;
+  const nikolausHtml = showNikolaus ? `<div class="nikolaus-dach" style="top:${nikolausTop}%; left:${nikolausLeft}%;"></div>` : '';
+  const haseCrossDuration = 7;
+  const haseHopDuration = 0.6;
+  const haseCrossDelay = (-(nowSec % haseCrossDuration)).toFixed(2);
+  const haseHopDelay = (-(nowSec % haseHopDuration)).toFixed(2);
+  const calcEasterSunday = (year) => {
+    const a = year % 19;
+    const b = Math.floor(year / 100);
+    const c = year % 100;
+    const d = Math.floor(b / 4);
+    const e = b % 4;
+    const f = Math.floor((b + 8) / 25);
+    const g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4);
+    const k = c % 4;
+    const l = (32 + 2 * e + 2 * i - h - k) % 7;
+    const m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const month = Math.floor((h + l - 7 * m + 114) / 31);
+    const day = ((h + l - 7 * m + 114) % 31) + 1;
+    return new Date(year, month - 1, day);
+  };
+  const isSameDate = (d1, d2) => d1.getFullYear() === d2.getFullYear() && d1.getMonth() === d2.getMonth() && d1.getDate() === d2.getDate();
+  const ostersonntag = calcEasterSunday(nowDate.getFullYear());
+  const karfreitag = new Date(ostersonntag);
+  karfreitag.setDate(ostersonntag.getDate() - 2);
+  const karsamstag = new Date(ostersonntag);
+  karsamstag.setDate(ostersonntag.getDate() - 1);
+  const ostermontag = new Date(ostersonntag);
+  ostermontag.setDate(ostersonntag.getDate() + 1);
+  const dienstagNachOstern = new Date(ostersonntag);
+  dienstagNachOstern.setDate(ostersonntag.getDate() + 2);
+  const isKarfreitag = isSameDate(nowDate, karfreitag);
+  const isKarsamstag = isSameDate(nowDate, karsamstag);
+  const isOstersonntag = isSameDate(nowDate, ostersonntag);
+  const isOstermontag = isSameDate(nowDate, ostermontag);
+  const isDienstagNachOstern = isSameDate(nowDate, dienstagNachOstern);
+  const showHase = (isKarfreitag && !(sun === 'below_horizon' && sunRisingNow)) || isKarsamstag || isOstersonntag || isOstermontag || (isDienstagNachOstern && sun === 'below_horizon' && sunRisingNow) || TEST.hase;
+  const haseHtml = showHase ? `<div class="hase" style="animation-delay:${haseCrossDelay}s, ${haseHopDelay}s;"></div>` : '';
+  // Schleier ohne Quellwolken (25.11.2026): keine Quellwolken, der Himmel bekommt stattdessen Schleierstreifen
+  const showClouds = ((!TX || !!(TESTX && TESTX.__cond)) && (condition === 'cloudy' || condition === 'partlycloudy') && !schleierStufe) || showRain || showSnow || TEST.wolken;
+
+  let cloudHtml = '';
+
+  if (showClouds) {
+    const isPartly = condition === 'partlycloudy' && !showRain && !showSnow;
+    const isStormy = showRain || showSnow;
+    const cloudBucket = Math.floor(nowSec / (60 * 60));
+    const cloudCount = isPartly ? 6 : (isStormy ? 12 : 9);
+    const darkIndex = Math.floor(seededRandom(cloudBucket * 13 + 99) * cloudCount);
+    const bigIndexA = Math.floor(seededRandom(cloudBucket * 17 + 41) * cloudCount);
+    let bigIndexB = Math.floor(seededRandom(cloudBucket * 23 + 63) * cloudCount);
+    if (bigIndexB === bigIndexA) bigIndexB = (bigIndexB + 1) % cloudCount;
+    const staggerUnit = 31.5 / cloudCount;
+
+    const lightningCycle = 3;
+    const lightningDelay = (-(nowSec % lightningCycle)).toFixed(2);
+    const lightningBucket = Math.floor(nowSec / lightningCycle);
+    const lightningSeed = lightningBucket * 41 + 5;
+    const flashCloudIndex = showLightning
+      ? Math.floor(seededRandom(lightningSeed + 10) * cloudCount)
+      : -1;
+
+    const cloudsMarkup = Array.from({ length: cloudCount }, (_, i) => {
+      const seed = cloudBucket * 1000 + i + 20000;
+      const isBig = i === bigIndexA || i === bigIndexB;
+      const top = (2 - 0.8 * SKY_EXTRA_PCT + seededRandom(seed) * 24).toFixed(1); // Wolken ueber dem Dach (29.10.2026)
+      const width = isBig
+        ? (66 + seededRandom(seed + 10) * 20).toFixed(0)
+        : (38 + seededRandom(seed + 10) * 24).toFixed(0);
+      const opacity = isStormy
+        ? (0.55 + seededRandom(seed + 20) * 0.3).toFixed(2)
+        : (0.25 + seededRandom(seed + 20) * 0.2).toFixed(2);
+      const duration = showWind
+        ? 8 + seededRandom(seed + 30) * 5
+        : 25 + seededRandom(seed + 30) * 13;
+      const delay = (-(nowSec % duration) - i * staggerUnit).toFixed(2);
+      const startLeft = -10;
+      const endLeft = 130 - width;
+      const rainShades = ['150,148,145', '120,118,116', '95,93,91', '165,162,158'];
+      const isGoldenHourClouds = condition === 'partlycloudy' && sunElevationNow < 12 && sun !== 'below_horizon';
+      const isNightClouds = sun === 'below_horizon';
+      const nightShades = ['95,99,120', '78,82,102', '110,114,132', '68,72,90'];
+      let cloudRgb;
+      let cloudGlowCss = '';
+      if (showRain || showSnow) {
+        cloudRgb = isNightClouds
+          ? nightShades[Math.floor(seededRandom(seed + 77) * nightShades.length)]
+          : rainShades[Math.floor(seededRandom(seed + 77) * rainShades.length)];
+      } else if (isGoldenHourClouds) {
+        const tClouds = Math.max(0, Math.min(1, (12 - sunElevationNow) / 12));
+        const mixC = (a, b) => Math.round(a + (b - a) * tClouds);
+        cloudRgb = `${mixC(255,255)},${mixC(242,165)},${mixC(207,110)}`;
+        const gcG = glutCloud(glutMitKamera(cloudRgb), GLUT_KERN.hell, seed);
+        cloudRgb = gcG.rgb; cloudGlowCss = gcG.css;
+      } else if (showAbendrot && condition === 'partlycloudy') {
+        // Abend-/Morgenrot (29.10.2026): gleiche Farbe wie das Horizontgluehen
+        const gcR = glutCloud(glutRgb, GLUT_KERN[daemmerTyp] || GLUT_KERN.golden, seed);
+        cloudRgb = gcR.rgb; cloudGlowCss = gcR.css;
+      } else if (showBlueHour && condition !== 'cloudy') {
+        const blueHourShades = ['112,132,186', '96,116,170', '128,146,196', '88,106,158'];
+        cloudRgb = blueHourShades[Math.floor(seededRandom(seed + 77) * blueHourShades.length)];
+      } else if (isNightClouds) {
+        cloudRgb = nightShades[Math.floor(seededRandom(seed + 77) * nightShades.length)];
+      } else {
+        // Wolkenton aus der Kamera (04.11.2026), sonst weiss mit einer grauen Wolke
+        const camTon = WOLKEN_TON[camWolkenton];
+        if (camTon) {
+          const camDunkelAnteil = { wenig: 0.15, mittel: 0.4, viel: 0.7 }[camDunkel] ?? 0.15;
+          cloudRgb = seededRandom(seed + 77) < camDunkelAnteil ? camTon[1] : camTon[0];
+        } else {
+          cloudRgb = (i === darkIndex ? '175,172,168' : '255,255,255');
+        }
+      }
+
+      const isFlashingCloud = i === flashCloudIndex;
+      const cloudClass = isFlashingCloud ? 'cloud cloud-lightning' : 'cloud';
+      const animDuration = isFlashingCloud
+        ? `${duration.toFixed(1)}s, ${lightningCycle}s`
+        : `${duration.toFixed(1)}s`;
+      const animDelay = isFlashingCloud
+        ? `${delay}s, ${lightningDelay}s`
+        : `${delay}s`;
+
+      const travelPx = ((endLeft - startLeft) / 100 * 80).toFixed(0);
+      return `<div class="${cloudClass}" style="top:${top}%; width:${width}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb};${cloudGlowCss} --travel-x:${travelPx}px; animation-duration:${animDuration}; animation-delay:${animDelay};"></div>`;
+    }).join('');
+    if (isPartly) {
+      backHtml += sunBackHtml + cloudsMarkup;
+    } else {
+      cloudHtml = cloudsMarkup;
+    }
+  }
+
+  if (showAurora) {
+    const auroraGreenDelay = (-(nowSec % 6)).toFixed(2);
+    const auroraPurpleDelay = (-((nowSec + 3) % 8)).toFixed(2);
+    backHtml += `
+      <div class="aurora-band aurora-band-green" style="top:${-3 - SKY_EXTRA_PCT}%; animation-delay:${auroraGreenDelay}s;"></div>
+      <div class="aurora-band aurora-band-purple" style="top:${13 - SKY_EXTRA_PCT}%; animation-delay:${auroraPurpleDelay}s;"></div>
+    `;
+  }
+
+  let saunaHtml = '';
+  if (showSauna) {
+    // Kalibrierbare top-/left-Position pro Hausbild (Prozent). Einfach den
+    // jeweiligen Wert anpassen, kein Ternary-Umbau mehr noetig.
+    const saunaTopByHouse = {
+      '/local/elmo/haus-nacht.png': 15,
+      '/local/elmo/haus-regen-nacht.png': 14,
+      '/local/elmo/haus-frost-nacht.png': 10,
+      '/local/elmo/haus-tag.png': 15,
+      '/local/elmo/haus-bewoelkt-tag.png': 15,
+      '/local/elmo/haus-regen-tag.png': 10,
+      '/local/elmo/haus-sonnig-frost-tag.png': 10,
+      '/local/elmo/haus-bewoelkt-frost-tag.png': 10,
+    };
+    const saunaLeftByHouse = {
+      '/local/elmo/haus-nacht.png': 38,
+      '/local/elmo/haus-regen-nacht.png': 39,
+      '/local/elmo/haus-frost-nacht.png': 40,
+      '/local/elmo/haus-tag.png': 38,
+      '/local/elmo/haus-bewoelkt-tag.png': 38,
+      '/local/elmo/haus-regen-tag.png': 37,
+      '/local/elmo/haus-sonnig-frost-tag.png': 40,
+      '/local/elmo/haus-bewoelkt-frost-tag.png': 40,
+    };
+    const saunaSteamTop = POS.st ?? saunaTopByHouse[houseImageFx] ?? 25;
+    const saunaSteamLeft = POS.sl ?? saunaLeftByHouse[houseImageFx] ?? 38;
+    saunaHtml = Array.from({ length: 8 }, (_, i) => {
+      const seed = i + 8000;
+      const leftOffset = (seededRandom(seed) * 4 - 3).toFixed(1);
+      const width = (3 + seededRandom(seed + 40) * 2).toFixed(1);
+      const height = (12 + seededRandom(seed + 80) * 5).toFixed(1);
+      const duration = 5 + seededRandom(seed + 120) * 2.5;
+      const delay = (-(nowSec % duration)).toFixed(2);
+      const greyBucket = Math.floor(nowSec / 4);
+      const isGrey = seededRandom(seed * 31 + greyBucket * 97 + 200) < 0.18;
+      const steamColor = isGrey ? 'rgba(200,200,200,0.65)' : 'rgba(240,240,240,0.75)';
+      return `<div class="sauna-steam" style="left:calc(${saunaSteamLeft}% + ${leftOffset}%); top:${saunaSteamTop}%; width:${width}px; height:${height}px; background:${steamColor}; animation-delay:${delay}s; animation-duration:${duration.toFixed(2)}s;"></div>`;
+    }).join('');
+  }
+
+  const isWindyRain = showRain && showWind;
+
+  const rainTier = rainRateNow <= 0 ? 'niesel' : rainRateNow < 2.5 ? 'leicht' : rainRateNow < 7.5 ? 'normal' : 'stark';
+  const rainTierConfig = {
+    niesel: { count: 5, durMin: 0.34, durMax: 0.4, durWindyMin: 0.25, durWindyMax: 0.31, streakMin: 1.0, streakMax: 1.25, streakWindyMin: 1.25, streakWindyMax: 1.65, width: 0.7 },
+    leicht: { count: 7, durMin: 0.36, durMax: 0.42, durWindyMin: 0.28, durWindyMax: 0.33, streakMin: 1.0, streakMax: 1.25, streakWindyMin: 1.25, streakWindyMax: 1.65, width: 0.7 },
+    normal: { count: 10, durMin: 0.28, durMax: 0.34, durWindyMin: 0.21, durWindyMax: 0.26, streakMin: 1.0, streakMax: 1.25, streakWindyMin: 1.25, streakWindyMax: 1.65, width: 0.7 },
+    stark: { count: 13, durMin: 0.17, durMax: 0.21, durWindyMin: 0.13, durWindyMax: 0.16, streakMin: 1.0, streakMax: 1.25, streakWindyMin: 1.25, streakWindyMax: 1.65, width: 0.7 },
+  };
+  const rc = rainTierConfig[rainTier];
+
+  if (showRain) {
+    const rainDropCount = rc.count;
+    const rainSpanTarget = 105;           const rainAvgGap = rainSpanTarget / rainDropCount;
+    let rainCursor = -6;
+    frontHtml += Array.from({ length: rainDropCount }, (_, i) => {
+      const seed = i;
+      const isLastRainDrop = i === rainDropCount - 1;
+      rainCursor += rainAvgGap * (0.45 + seededRandom(seed) * 1.1);
+      // Letzter Tropfen fest verankert: garantiert Deckung bis zum Divider,
+      // unabhaengig von rainSpanTarget/Anzahl (verhindert Luecke ODER Ueberstand).
+      const left = isLastRainDrop ? (99 + seededRandom(seed + 200) * 5).toFixed(1) : rainCursor.toFixed(1);
+      const duration = isWindyRain
+        ? (rc.durWindyMin + seededRandom(seed + 50) * (rc.durWindyMax - rc.durWindyMin))
+        : (rc.durMin + seededRandom(seed + 50) * (rc.durMax - rc.durMin));
+      const delay = (-(nowSec % duration)).toFixed(2);
+      const windyClass = isWindyRain ? ' rain-drop-windy' : '';
+      const drift = isWindyRain ? (20 + seededRandom(seed + 70) * 12).toFixed(0) : 0;
+      const streakLen = isWindyRain
+        ? (rc.streakWindyMin + seededRandom(seed + 80) * (rc.streakWindyMax - rc.streakWindyMin)).toFixed(2)
+        : (rc.streakMin + seededRandom(seed + 80) * (rc.streakMax - rc.streakMin)).toFixed(2);
+      const dropWidth = (rc.width * (0.7 + seededRandom(seed + 90) * 0.7)).toFixed(2);
+      const dropAlpha = (0.75 + seededRandom(seed + 110) * 0.25).toFixed(2);
+      const glowAlpha = (0.55 + seededRandom(seed + 120) * 0.4).toFixed(2);
+      return `<div class="rain-drop${windyClass}" style="left:${left}%; width:${dropWidth}px; height:${streakLen}px; --drift:${drift}px; --drop-alpha:${dropAlpha}; --glow-alpha:${glowAlpha}; animation-delay:${delay}s; animation-duration:${duration.toFixed(2)}s;"></div>`;
+    }).join('');
+  }
+
+  if (showWind && !isWindyRain && !isWindySnow) {
+    const windBucket = Math.floor(nowSec / (5 * 60));
+    const dustShades = ['235,233,228', '200,197,190', '160,157,150', '110,107,100', '70,67,60'];
+    frontHtml += Array.from({ length: 16 }, (_, i) => {
+      const seed = windBucket * 1000 + i + 12000;
+      const top = (-8 + seededRandom(seed) * 98).toFixed(1);
+      const size = (0.6 + seededRandom(seed + 20) * 0.8).toFixed(1);
+      const opacity = (0.5 + seededRandom(seed + 30) * 0.3).toFixed(2);
+      const shade = dustShades[Math.floor(seededRandom(seed + 45) * dustShades.length)];
+      const duration = stormLevel === 2
+        ? (0.18 + seededRandom(seed + 60) * 0.12)
+        : stormLevel === 1
+          ? (0.35 + seededRandom(seed + 60) * 0.3)
+          : (1 + seededRandom(seed + 60) * 0.6);
+      const delay = (-(nowSec % duration)).toFixed(2);
+      return `<div class="wind-particle" style="top:${top}%; width:${size}px; height:${size}px; background:rgba(${shade},${opacity}); animation-delay:${delay}s; animation-duration:${duration.toFixed(2)}s;"></div>`;
+    }).join('');
+  }
+
+  // ==== BEGRUESSUNG MIT FEIERTAGEN (03.10.2026) ====
+  // Ersetzt sensor.begruessung: Tageszeitgruss + Feiertags-/Personengruesse
+  // direkt in der Karte (user.name noetig fuer Geburtstag/Hochzeitstag).
+  // Ein Feiertagsgruss ersetzt den Tageszeitgruss, Formulierung rotiert alle
+  // 15 Min. Nacht = sun below_horizon; Stunde <12 = Vor-Sonnenaufgang-Haelfte
+  // (zaehlt zum Vortag, gEff), >=12 = nach Sonnenuntergang.
+  // Prioritaet: Geburtstag > Hochzeitstag > Weihnachten > Silvester/Neujahr
+  // > Nikolaus > Advent > Ostern > Fasching > Kirmes Elm > Kalter Markt
+  // > Halloween > Zeitumstellung (Zeitumstellungs-Hinweis wird bei Ueberschneidung
+  // zusaetzlich in die Rotation aufgenommen).
+  // TEST.grussDatum simuliert Datum/Uhrzeit (Nacht = vor 7 / ab 18 Uhr).
+  const gTest = TEST.grussDatum ? new Date(TEST.grussDatum) : null;
+  const gNow = (gTest && !isNaN(gTest.getTime())) ? gTest : nowDate;
+  const gHour = gNow.getHours();
+  const gNight = gTest ? (gHour < 7 || gHour >= 18) : sun === 'below_horizon';
+  const gPreDawn = gNight && gHour < 12;
+  const gEvening = gNight && gHour >= 12;
+  const gOffset = (base, days) => new Date(base.getFullYear(), base.getMonth(), base.getDate() + days);
+  const gToday = gOffset(gNow, 0);
+  const gEff = gOffset(gNow, gPreDawn ? -1 : 0);
+  const gIs = (d, m, day) => d.getMonth() === m - 1 && d.getDate() === day;
+  const gSame = (a, b) => a.getTime() === b.getTime();
+  const gFirst = String(user?.name ?? '').trim().split(' ')[0].toLowerCase();
+  const gBirthdays = { martin: [10, 16], ramona: [6, 17], emilian: [6, 5], sabine: [5, 1] };
+  const gBday = gBirthdays[gFirst];
+  const gEaster = calcEasterSunday(gEff.getFullYear());
+  const gDec24 = new Date(gEff.getFullYear(), 11, 24);
+  const gAdvent4 = gOffset(gDec24, -gDec24.getDay());
+  const gAdventNr = [1, 2, 3, 4].find((n) => { const a = gOffset(gAdvent4, (n - 4) * 7); return gSame(gEff, a) || gSame(gToday, a); });
+  const gLastSunday = (year, month) => { const d = new Date(year, month, 0); return gOffset(d, -d.getDay()); };
+  const gDstSat = [gOffset(gLastSunday(gToday.getFullYear(), 3), -1), gOffset(gLastSunday(gToday.getFullYear(), 10), -1)];
+  // Kirmes Elm: Sonntag, der dem 26.10. am naechsten liegt; Kirmes Sa-Mo.
+  const gOct26 = new Date(gEff.getFullYear(), 9, 26);
+  const gKirmesSun = gOffset(gOct26, gOct26.getDay() <= 3 ? -gOct26.getDay() : 7 - gOct26.getDay());
+  // Kalter Markt Schluechtern: erstes November-Wochenende (Samstag 1.-7.11.);
+  // faellt Allerheiligen auf einen Freitag, eine Woche spaeter. Markt Sa-Mo.
+  const gNov1 = new Date(gEff.getFullYear(), 10, 1);
+  const gKaltMarktSat = gOffset(gNov1, ((6 - gNov1.getDay()) % 7) + (gNov1.getDay() === 5 ? 7 : 0));
+  const gDstEve = gEvening && (gSame(gToday, gDstSat[0]) || gSame(gToday, gDstSat[1]));
+  const gDstText = gToday.getMonth() === 2 ? 'Heute Nacht Uhren vorstellen' : 'Heute Nacht Uhren zurückstellen';
+  let gOptions = null;
+  if (gBday && gIs(gToday, gBday[0], gBday[1])) {
+    gOptions = ['Happy Birthday', 'Alles Gute zum Geburtstag', 'Herzlichen Glückwunsch'];
+  } else if ((gFirst === 'martin' || gFirst === 'ramona') && (gIs(gToday, 8, 17) || gIs(gEff, 8, 17))) {
+    gOptions = ['Einen schönen Hochzeitstag', 'Alles Liebe zum Hochzeitstag', 'Schönen Hochzeitstag'];
+  } else if (gIs(gEff, 12, 24) && gNight) {
+    gOptions = ['Schönen Heiligabend', 'Frohe Weihnachten', 'Fröhliche Weihnachten'];
+  } else if (gIs(gEff, 12, 25)) {
+    gOptions = ['Schönen 1. Weihnachtsfeiertag', 'Frohe Weihnachten', 'Frohes Fest'];
+  } else if (gIs(gEff, 12, 26)) {
+    gOptions = ['Schönen 2. Weihnachtsfeiertag', 'Besinnliche Feiertage', 'Frohe Weihnachten'];
+  } else if (gIs(gToday, 12, 31)) {
+    gOptions = ['Guten Rutsch', 'Einen guten Rutsch', 'Komm gut ins neue Jahr'];
+  } else if (gIs(gToday, 1, 1) || (gIs(gToday, 1, 2) && gPreDawn)) {
+    gOptions = ['Frohes neues Jahr', 'Gesundes neues Jahr', 'Prost Neujahr'];
+  } else if (gIs(gEff, 12, 6)) {
+    gOptions = gNight ? ['Schönen Nikolausabend'] : ['Einen schönen Nikolaustag', 'Schönen Nikolaustag'];
+  } else if (gIs(gToday, 12, 5) && gEvening) {
+    gOptions = ['Stiefel rausstellen nicht vergessen'];
+  } else if (gAdventNr) {
+    gOptions = [`Einen schönen ${gAdventNr}. Advent`, `Schönen ${gAdventNr}. Advent`, `Besinnlichen ${gAdventNr}. Advent`];
+  } else if (gSame(gToday, gEaster) || gSame(gEff, gEaster)) {
+    gOptions = ['Frohe Ostern', 'Schöne Ostern', 'Schöne Osterfeiertage'];
+  } else if (gSame(gEff, gOffset(gEaster, 1))) {
+    gOptions = ['Schönen Ostermontag', 'Frohe Ostern', 'Schöne Osterfeiertage'];
+  } else if (gToday >= gOffset(gEaster, -52) && gToday <= gOffset(gEaster, -47)) {
+    gOptions = ['Helau', 'Schönen Fasching', 'Närrische Grüße'];
+  } else if (gSame(gEff, gOffset(gKirmesSun, -1))) {
+    gOptions = ['Eine schöne Kirmes', 'Wem ist die Kirmes?'];
+  } else if (gSame(gEff, gKirmesSun)) {
+    gOptions = ['Einen schönen Kirmessonntag', 'Wem ist die Kirmes?'];
+  } else if (gSame(gEff, gOffset(gKirmesSun, 1))) {
+    gOptions = ['Einen schönen Kirmesmontag'];
+  } else if (gSame(gEff, gKaltMarktSat)) {
+    gOptions = ['Einen schönen Kalte Markt'];
+  } else if (gSame(gEff, gOffset(gKaltMarktSat, 1))) {
+    gOptions = ['Schönen Kalte-Markt-Sonntag'];
+  } else if (gSame(gEff, gOffset(gKaltMarktSat, 2))) {
+    gOptions = ['Schönen Kalte-Markt-Montag'];
+  } else if (gIs(gEff, 10, 31) && gNight) {
+    gOptions = ['Happy Halloween', 'Süßes oder Saures', 'Schaurige Halloween-Nacht'];
+  } else if (gEvening && (gSame(gToday, gDstSat[0]) || gSame(gToday, gDstSat[1]))) {
+    gOptions = [gToday.getMonth() === 2 ? 'Heute Nacht Uhren vorstellen' : 'Heute Nacht Uhren zurückstellen'];
+  }
+  if (gOptions && gDstEve && !gOptions.includes(gDstText)) gOptions = [...gOptions, gDstText];
+  const gDaytime = (gHour >= 5 && gHour < 12) ? 'Guten Morgen'
+    : (gHour >= 12 && gHour < 14) ? 'Schönen Mittag'
+    : (gHour >= 14 && gHour < 18) ? 'Schönen Nachmittag'
+    : (gHour >= 18 && gHour < 22) ? 'Guten Abend'
+    : 'Gute Nacht';
+  const gText = gOptions ? gOptions[Math.floor(nowSec / 900) % gOptions.length] : gDaytime;
+  // Fragen (z. B. 'Wem ist die Kirmes?') bekommen den Namen vor das Fragezeichen.
+  const greet = gText.endsWith('?') ? `${gText.slice(0, -1)}, ${user.name}?` : `${gText}, ${user.name}!`;
+  // ==== GRUSS-VERLAUF (06.10.2026, v3 07.10.2026: endet in der Sonnenfarbe) ====
+  // Gerichteter Verlauf links -> rechts: #f56300 bis 35%, rechts endet er in der
+  // aktuellen Farbe des Uhr-Sonnenpunkts (elmoSunCol), nachts in Lavendel.
+  // elmoSunCol: Orange-Familie nach ELMO-Regel - ueber 12 Grad Sonnenhoehe
+  // konstant Goldorange #ffb347, darunter gleitend bis Rotorange #d9361e bei 0 Grad
+  // (synchron mit der grossen Sonne und der Golden Hour). Gilt auch fuer Feiertagsgruesse.
+  const elmoSunT = Math.max(0, Math.min(1, sunElevationNow / 12));
+  const elmoSunMix = (a, b) => Math.round(a + (b - a) * elmoSunT);
+  const elmoSunCol = `rgb(${elmoSunMix(217,255)},${elmoSunMix(54,179)},${elmoSunMix(30,71)})`;
+  const gGrad = `#f56300 0%, #f56300 35%, ${sun === 'below_horizon' ? '#a98bff' : elmoSunCol} 100%`;
+
+  // ==== UHR IN DER TITELZEILE MIT SONNENBOGEN (07.10.2026, iPad-Groessen) ====
+  // Ersetzt die schwebende Uhr-Pille oben rechts. Ziffern in Space Grotesk 900,
+  // gedimmt (0,35), Doppelpunkt blinkt im Sekundentakt, orange Linie direkt
+  // darunter fuellt sich pro Minute. Links Sonnenbogen mit Horizontlinie: tags
+  // laeuft die Sonne von Aufgang bis Untergang, nachts der Mond oben und die
+  // Sonne grau auf einem gespiegelten Bogen unter dem Horizont.
+  // Zeiten aus sun.sun (next_rising/next_setting, letztes Ereignis = -24h).
+  // iPad-eigene Masse (kleiner als Desktop), ohne drop-shadow (Safari-Performance).
+  const clkSunAttr = states['sun.sun']?.attributes ?? {};
+  const clkNextRise = clkSunAttr.next_rising ? new Date(clkSunAttr.next_rising).getTime() : NaN;
+  const clkNextSet = clkSunAttr.next_setting ? new Date(clkSunAttr.next_setting).getTime() : NaN;
+  const clkIsDay = sun !== 'below_horizon';
+  const clkArcStart = clkIsDay ? clkNextRise - 86400000 : clkNextSet - 86400000;
+  const clkArcEnd = clkIsDay ? clkNextSet : clkNextRise;
+  const clkArcF = (isFinite(clkArcStart) && isFinite(clkArcEnd) && clkArcEnd > clkArcStart)
+    ? Math.min(1, Math.max(0, (Date.now() - clkArcStart) / (clkArcEnd - clkArcStart))) : 0.5;
+  const clkArcW = 19;
+  const clkArcBy = 7;
+  const clkArcX = (2 + clkArcF * (clkArcW - 4)).toFixed(2);
+  const clkArcY = (clkArcBy - 24 * clkArcF * (1 - clkArcF)).toFixed(2);
+  const clkArcPath = `M2 ${clkArcBy} Q ${clkArcW / 2} ${clkArcBy - 12} ${clkArcW - 2} ${clkArcBy}`;
+  // Nachts kein Mond und kein Fortschritt auf dem oberen Bogen (07.10.2026).
+  const clkFillColor = clkIsDay ? '#f56300' : 'transparent';
+  // Sonnenpunkt: Farbe = elmoSunCol (siehe Gruss-Verlauf, ELMO-Regel 12 Grad -> 0 Grad),
+  // Halo immer (0,5), unter 10 Grad bis zum Horizont verstaerkt, heller Kern.
+  const clkSunCol = `rgb(${sunCamMix(elmoSunCol.match(/\d+/g).join(','), sunElevationNow)})`;
+  const clkHaloO = 0.5 + (sunElevationNow < 10 ? 0.5 * Math.min(1, (10 - Math.max(0, sunElevationNow)) / 10) : 0);
+  // Sonne im Stil der grossen ELMO-Sonne (.sun-glow): radialer Kern hell -> Sonnenfarbe,
+  // nach aussen strahlende Korona (wie box-shadow der grossen Sonne) und sanfter
+  // Puls (2,2 s); Farbe nach festgelegter
+  // Logik (elmoSunCol), Groesse wie bisher.
+  const clkSunMid = `rgb(${clkSunCol.match(/\d+/g).map(v => Math.round(Number(v) + (255 - Number(v)) * 0.45)).join(',')})`;
+  const clkSunHtml = `<defs><radialGradient id="elmo-clk-halo-g"><stop offset="0%" stop-color="${clkSunCol}" stop-opacity="0.7"/><stop offset="100%" stop-color="${clkSunCol}" stop-opacity="0"/></radialGradient><radialGradient id="elmo-clk-sun-g"><stop offset="0%" stop-color="rgb(255,250,240)"/><stop offset="50%" stop-color="${clkSunMid}"/><stop offset="100%" stop-color="${clkSunCol}"/></radialGradient><radialGradient id="elmo-clk-corona-g"><stop offset="0%" stop-color="${clkSunMid}" stop-opacity="0.95"/><stop offset="35%" stop-color="${clkSunCol}" stop-opacity="0.6"/><stop offset="65%" stop-color="${clkSunCol}" stop-opacity="0.25"/><stop offset="100%" stop-color="${clkSunCol}" stop-opacity="0"/></radialGradient></defs>`
+    + `<circle cx="${clkArcX}" cy="${clkArcY}" r="2.7" fill="url(#elmo-clk-halo-g)" opacity="${clkHaloO.toFixed(2)}"/>`
+    + `<g transform="translate(${clkArcX} ${clkArcY})"><g class="elmo-clk-sunpulse" style="animation-delay:${(-(nowSec % 2.2)).toFixed(2)}s;"><circle r="3.2" fill="url(#elmo-clk-corona-g)"/><circle r="1.25" fill="url(#elmo-clk-sun-g)"/></g></g>`;
+  const clkLowX = (clkArcW - 2 - clkArcF * (clkArcW - 4)).toFixed(2);
+  const clkLowY = (clkArcBy + 16 * clkArcF * (1 - clkArcF)).toFixed(2);
+  const clkLowO = Math.max(0.25, Math.min(0.85, 0.85 + (sunElevationNow / 18) * 0.6));
+  // Daemmerungs-Glimmen (07.10.2026): bis -12 Grad glimmt der Horizont an der
+  // Untergangsseite (abends, rechts) bzw. Aufgangsseite (morgens, links) warm nach,
+  // Staerke nimmt mit der Tiefe ab; graue Sonne in gleicher Groesse wie die Tagessonne.
+  const clkTwi = Math.max(0, Math.min(1, 1 + sunElevationNow / 12));
+  const clkTwiX = clkArcF < 0.5 ? clkArcW - 2 : 2;
+  const clkTwiHtml = clkTwi > 0 ? `<defs><radialGradient id="elmo-clk-twi-g"><stop offset="0%" stop-color="#ff8a3d" stop-opacity="${(0.7 * clkTwi).toFixed(2)}"/><stop offset="100%" stop-color="#ff8a3d" stop-opacity="0"/></radialGradient></defs><ellipse cx="${clkTwiX}" cy="${clkArcBy}" rx="3.5" ry="1.8" fill="url(#elmo-clk-twi-g)"/>` : '';
+  const clkSunBelowHtml = `${clkTwiHtml}<path d="M${clkArcW - 2} ${clkArcBy} Q ${clkArcW / 2} ${clkArcBy + 8} 2 ${clkArcBy}" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="0.7" stroke-dasharray="1 1"/><circle cx="${clkLowX}" cy="${clkLowY}" r="1.25" fill="rgb(160,160,165)" opacity="${clkLowO.toFixed(2)}"/>`;
+  const clkBody = clkIsDay
+    ? clkSunHtml
+    : clkSunBelowHtml;
+  const clkArcSvg = `<svg width="${clkArcW}" height="8" viewBox="0 0 ${clkArcW} 8" style="overflow:visible; flex:0 0 auto;"><line x1="0" y1="${clkArcBy}" x2="${clkArcW}" y2="${clkArcBy}" stroke="rgba(255,255,255,0.2)" stroke-width="0.6"/><path d="${clkArcPath}" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="0.9"/><path d="M2 ${clkArcBy} Q ${(2 + (clkArcW / 2 - 2) * clkArcF).toFixed(2)} ${(clkArcBy - 12 * clkArcF).toFixed(2)} ${clkArcX} ${clkArcY}" fill="none" stroke="${clkFillColor}" stroke-width="1.1"/>${clkBody}</svg>`;
+  const clkBlinkDelay = (-(nowSec % 1)).toFixed(3);
+  const clkFillDelay = (-(nowSec % 60)).toFixed(2);
+  const clockHtml = `<style>
+    .elmo-clk{position:relative; margin-left:auto; margin-right:-6px; display:inline-flex; align-items:center; gap:3px; flex:0 0 auto;}
+    .elmo-clk-t{position:relative; display:inline-flex; flex-direction:column; font-family:Space Grotesk Variable, system-ui, sans-serif; font-size:9px; font-weight:900; color:rgba(255,255,255,0.35); font-variant-numeric:tabular-nums; line-height:1.1;}
+    .elmo-clk-colon{animation:elmoClkBlink 1s steps(1) infinite;}
+    .elmo-clk-line{position:absolute; left:0; right:0; top:100%; height:1px; background:rgba(255,255,255,0.15); overflow:hidden;}
+    .elmo-clk-line > span{display:block; height:100%; background:#f56300; animation:elmoClkFill 60s linear infinite;}
+    @keyframes elmoClkBlink{0%,49%{opacity:1}50%,100%{opacity:0.15}}
+    @keyframes elmoClkFill{from{width:0}to{width:100%}}
+    .elmo-clk-sunpulse{transform-box:fill-box; transform-origin:center; animation:elmoClkPulse 2.2s ease-in-out infinite;}
+    @keyframes elmoClkPulse{0%,100%{transform:scale(1); opacity:0.92}50%{transform:scale(1.1); opacity:1}}
+  </style><span class="elmo-clk">${clkArcSvg}<span class="elmo-clk-t"><span>${hours}<span class="elmo-clk-colon" style="animation-delay:${clkBlinkDelay}s;">:</span>${minutes}</span><span class="elmo-clk-line"><span style="animation-delay:${clkFillDelay}s;"></span></span></span></span>`;
+
+  const testActiveKeys = Object.keys(TEST).filter((k) => TEST[k] && k[0] !== '_');
+  const testBadgeHtml = testActiveKeys.length ? `<div style="position:absolute; bottom:1px; left:2px; z-index:6; font-size:8px; line-height:1.2; color:#ff453a; background:rgba(0,0,0,0.55); padding:1px 4px; border-radius:4px; max-width:96%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">TEST: ${testActiveKeys.join(', ')}</div>` : '';
+
+  return `
+  <div style="
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    gap:3px;
+    width:100%;
+    max-width:100%;
+    box-sizing:border-box;
+    overflow:visible;
+    margin-left:5px;
+  ">
+    ${testBadgeHtml}
+
+    <div class="weather-fx-back" style="
+      position:absolute;
+      left:0;
+      top:${SKY_OFFSET_CSS};
+      width:clamp(42px, 11vw, 100px);
+      height:clamp(42px, 11vw, 100px);
+      z-index:0;
+      pointer-events:none;
+    ">
+      ${backHtml}
+    </div>
+    <div class="rainbow-fx" style="
+      position:absolute;
+      left:0;
+      top:${SKY_OFFSET_CSS};
+      width:clamp(42px, 11vw, 100px);
+      height:clamp(42px, 11vw, 100px);
+      z-index:0;
+      pointer-events:none;
+      overflow:visible;
+    ">
+      ${rainbowHtml}
+    </div>
+    <div class="cloud-fx" style="
+      position:absolute;
+      left:0;
+      top:${SKY_OFFSET_CSS};
+      width:clamp(42px, 11vw, 100px);
+      height:clamp(42px, 11vw, 100px);
+      z-index:0;
+      pointer-events:none;
+    ">
+      ${cloudHtml}
+    </div>
+    <div class="firework-fx" style="
+      position:absolute;
+      left:0;
+      top:${SKY_OFFSET_CSS};
+      width:clamp(42px, 11vw, 100px);
+      height:clamp(42px, 11vw, 100px);
+      overflow:hidden;
+      z-index:1;
+      pointer-events:none;
+    ">
+      ${fireworksHtml}
+    </div>
+    <div class="balloon-fx" style="
+      position:absolute;
+      left:0;
+      top:${SKY_OFFSET_CSS};
+      width:clamp(42px, 11vw, 100px);
+      height:clamp(42px, 11vw, 100px);
+      overflow:hidden;
+      z-index:1;
+      pointer-events:none;
+    ">
+      ${balloonsHtml}
+    </div>
+    <div class="heart-firework-fx" style="
+      position:absolute;
+      left:0;
+      top:${SKY_OFFSET_CSS};
+      width:clamp(42px, 11vw, 100px);
+      height:clamp(42px, 11vw, 100px);
+      overflow:hidden;
+      z-index:1;
+      pointer-events:none;
+    ">
+      ${heartFireworksHtml}
+    </div>
+    <div class="fog-fx" style="
+      position:absolute;
+      left:0;
+      top:${SKY_OFFSET_CSS};
+      width:clamp(42px, 11vw, 100px);
+      height:clamp(42px, 11vw, 100px);
+      z-index:3;
+      pointer-events:none;
+    ">
+      ${fogHtml}
+    </div>
+    <div class="weather-fx-wide" style="
+      position:absolute;
+      left:0;
+      top:${SKY_OFFSET_CSS};
+      width:clamp(42px, 11vw, 100px);
+      height:clamp(42px, 11vw, 100px);
+      z-index:2;
+      pointer-events:none;
+    ">
+      ${frontHtml}
+    </div>
+
+    <div class="heli-fx" style="
+      position:absolute;
+      left:0;
+      top:${SKY_OFFSET_CSS};
+      width:clamp(42px, 11vw, 100px);
+      height:clamp(42px, 11vw, 100px);
+      z-index:1;
+      pointer-events:none;
+    ">
+      ${showIbis ? `<div class="heli-marker">
+        <div class="heli-beam"></div>
+        <div class="heli-icon-mdi"></div>
+        <div class="heli-dot"></div>
+      </div>` : ''}
+    </div>
+
+
+    <!-- HOUSE + WETTER-EFFEKT -->
+    <div class="house-wrap" style="
+      position:relative;
+      align-self:flex-start;
+      margin-top:${SKY_OFFSET_CSS};
+      z-index:1;
+      width:clamp(42px, 11vw, 100px);
+      height:clamp(42px, 11vw, 100px);
+      flex:0 0 auto;
+      overflow:visible;
+    ">
+      <div class="house-image" style="
+        width:100%;
+        height:100%;
+      "><img src="${houseImage}?v=${hfImgVersion}" alt="" style="position:absolute; left:${hf.l}%; top:${hf.t}%; width:${hf.w}%; height:auto; display:block; pointer-events:none;"></div>
+      ${frostFxHtml}
+      ${showChristmasTree ? `
+      <div class="house-fit-fx" style="position:absolute; left:0; top:0; width:100%; height:100%; z-index:2; pointer-events:none; ${hfTransform}">
+      <div class="tree-image" style="
+        position:absolute;
+        right:24%;
+        bottom:11%;
+        width:23%;
+        height:23%;
+        background:url('/local/elmo/baum.png') center bottom / contain no-repeat;
+        z-index:2;
+        pointer-events:none;
+      "></div>
+      <div class="tree-lights" style="
+        position:absolute;
+        right:24%;
+        bottom:11%;
+        width:23%;
+        height:23%;
+        z-index:3;
+        pointer-events:none;
+      ">
+        ${treeLightsHtml}
+      </div>
+      </div>
+      ` : ''}
+      ${pumpkinHtml ? `<div class="house-fit-fx" style="position:absolute; left:0; top:0; width:100%; height:100%; z-index:2; pointer-events:none; ${hfTransform}">${pumpkinHtml}</div>` : ''}
+      <div class="santa-fx" style="
+        position:absolute;
+        left:0;
+        top:0;
+        width:clamp(42px, 11vw, 100px);
+        height:clamp(42px, 11vw, 100px);
+        overflow:hidden;
+        z-index:1;
+        pointer-events:none;
+      ">
+        ${santaHtml}
+      </div>
+      <div class="bat-fx" style="
+        position:absolute;
+        left:0;
+        top:0;
+        width:clamp(42px, 11vw, 100px);
+        height:clamp(42px, 11vw, 100px);
+        overflow:hidden;
+        z-index:1;
+        pointer-events:none;
+      ">
+        ${batsHtml}
+      </div>
+      <div class="ghost-fx" style="
+        position:absolute;
+        left:0;
+        top:0;
+        width:clamp(42px, 11vw, 100px);
+        height:clamp(42px, 11vw, 100px);
+        overflow:visible;
+        z-index:5;
+        pointer-events:none;
+      ">
+        ${ghostHtml}
+      </div>
+      <div class="nikolaus-fx" style="
+        ${hfTransform}
+        position:absolute;
+        left:0;
+        top:0;
+        width:clamp(42px, 11vw, 100px);
+        height:clamp(42px, 11vw, 100px);
+        z-index:4;
+        pointer-events:none;
+      ">
+        ${nikolausHtml}
+      </div>
+      <div class="hase-fx" style="
+        position:absolute;
+        left:0;
+        top:0;
+        width:clamp(42px, 11vw, 100px);
+        height:clamp(42px, 11vw, 100px);
+        overflow:hidden;
+        z-index:2;
+        pointer-events:none;
+      ">
+        ${haseHtml}
+      </div>
+      <div class="sauna-fx" style="
+        ${hfTransform}
+        position:absolute;
+        left:0;
+        top:0;
+        width:clamp(42px, 11vw, 100px);
+        height:clamp(42px, 11vw, 100px);
+        overflow:hidden;
+        z-index:2;
+        pointer-events:none;
+      ">
+        ${saunaHtml}
+      </div>
+      <div class="weather-fx">
+      </div>
+      <div class="sun-fx">
+        ${sunHtml}
+      </div>
+    </div>
+
+    <!-- DIVIDER -->
+    <div style="
+      position:relative;
+      z-index:1;
+      width:1px;
+      align-self:stretch;
+      margin-top:6px;
+      margin-bottom:6px;
+      background:rgba(255,255,255,0.20);
+      flex:0 0 auto;
+      margin-left:10px;
+      margin-right:10px;
+    "></div>
+
+    <!-- CONTENT -->
+    <div style="
+      position:relative;
+      z-index:1;
+      align-self:flex-start;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:flex-start;
+      gap:4px;
+      flex:1 1 auto;
+      min-width:0;
+      max-width:100%;
+      box-sizing:border-box;
+      text-align:center;
+      overflow:visible;
+      padding-right:6px;
+      padding-top:0px;
+    ">
+
+      <!-- KI TITLE (oben links am Divider, im normalen Textfluss) -->
+      <div class="ki-weather-title" style="width:100%; box-sizing:border-box; padding-right:0px; margin-left:-11px; overflow:visible;">
+        <div style="display:flex; align-items:center; gap:2px; width:100%; align-self:stretch;">
+          <span class="ki-inline" style="--ring-delay:${ringDelay}s;">
+            <svg class="ki-telescope-svg" viewBox="0 0 24 24" style="animation-delay:${telescopeDelay}s;">
+              <defs>
+                <linearGradient id="ki-telescope-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#0ea5e9"/>
+                  <stop offset="30%" stop-color="#0ea5e9"/>
+                  <stop offset="58%" stop-color="#30d158"/>
+                  <stop offset="100%" stop-color="#30d158"/>
+                </linearGradient>
+              </defs>
+              <path fill="url(#ki-telescope-grad)" d="M21.9,8.9L20.2,9.9L16.2,3L17.9,2L21.9,8.9M9.8,7.9L12.8,13.1L18.9,9.6L15.9,4.4L9.8,7.9M11.4,12.7L9.4,9.2L5.1,11.7L7.1,15.2L11.4,12.7M2.1,14.6L3.1,16.3L5.7,14.8L4.7,13.1L2.1,14.6M12.1,14L11.8,13.6L7.5,16.1L7.8,16.5C8,16.8 8.3,17.1 8.6,17.3L7,22H9L10.4,17.7H10.5L12,22H14L12.1,16.4C12.6,15.7 12.6,14.8 12.1,14Z"/>
+            </svg>
+            <span class="ki-glint-core" style="animation-delay:${telescopeDelay}s;"></span>
+            <span class="ki-glint-echo" style="animation-delay:${telescopeDelay}s;"></span>
+          </span>
+          <span class="elmo-glow-sweep" style="animation-delay:${elmoGlowDelay}s; --elmo-delay:${elmoGlowDelay}s;">ELMO</span><span class="elmo-live-dot" style="animation-delay:${elmoDotDelay}s;"></span>${clockHtml}
+        </div>
+        <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; max-width:100%; word-spacing:-1px; letter-spacing:-0.2px; opacity:0.75; margin-left:0px; margin-top:0px;">Sky·Weather KI<span style="opacity:0.5; margin:0 1px;">|</span>vor <wetter-ago-badge data-ts="${wetterLastUpdatedMs}"></wetter-ago-badge></span>
+      </div>
+
+    
+      <!-- GREETING -->
+      <div style="
+        margin-top:8px;
+        color:#f56300;
+        background-image:linear-gradient(90deg, ${gGrad}); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; width:fit-content; padding-bottom:1px;
+        font-size:clamp(0.65rem, 1.2vw, 11px);
+        font-weight:600;
+        line-height:1.2;
+        white-space:normal; overflow-wrap:anywhere;
+        overflow:hidden;
+        
+        max-width:100%;
+      ">
+        ${greet}
+      </div>
+
+      <!-- WEATHER -->
+      <div class="weather-text" style="
+        color:rgba(255,255,255,0.85);
+        font-size:clamp(6px, 1.2vw, 10px);
+        line-height:1.25;
+        min-height:2.5em;
+        white-space:normal;
+        overflow-wrap:anywhere;
+        word-break:break-word;
+        text-align:center;
+        max-width:100%;
+        box-sizing:border-box;
+        margin-top: -3px;
+      ">
+        ${wetterHtmlFinal}
+      </div>
+
+    </div>
+  </div>
+  `;
+
+  }
+};
