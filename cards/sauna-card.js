@@ -1,4 +1,5 @@
-// sauna-card v1.15 (28.11.2026): Ablauf mit Aufheizphase (orange) und Dauer unter jedem Abschnitt (Aufheizen, Gang, Pause); Aufheizzeit erscheint nicht mehr, wenn heute schon 80 °C erreicht waren (Nachheizen heisst 'heizt nach').
+// sauna-card v1.16 (28.11.2026): Saunazeit ausgeschrieben ('1 Stunde 56 Minuten' statt '1 h 56 min').
+// v1.15 (28.11.2026): Ablauf mit Aufheizphase (orange) und Dauer unter jedem Abschnitt (Aufheizen, Gang, Pause); Aufheizzeit erscheint nicht mehr, wenn heute schon 80 °C erreicht waren (Nachheizen heisst 'heizt nach').
 // v1.14 (28.11.2026): Gaenge in Apple-Rot statt Orange (Kurve, Ablauf-Balken, aktueller Gang).
 // v1.13 (28.11.2026): 'heizt' auch, wenn die Temperatur steigt (Aufheizrate >= 0,3 °C/min, z. B. nach Holz nachlegen), nicht nur ueber binary_sensor.sauna_heizt.
 // v1.12 (28.11.2026): Licht-Zeilen hoeher, Plus/Minus mit Abstand zum unteren Rand.
@@ -303,7 +304,7 @@
             <div class="bar">${bar}</div><div class="bl">${bl}</div><div class="lg"><span>${hs ? `<span style="color:${C.orange}">●</span> ${hs} min Aufheizen · ` : ''}<span style="color:${C.gang}">●</span> ${gs} min Gang · <span style="color:${C.blue}">●</span> ${ps} min Pause</span><span>${this._on('session') || last[2] ? 'jetzt' : hhmm(new Date(blocks[blocks.length - 1][2]))}</span></div></div></div>`;
         }
         heute += this._row(E.gaenge, ico('fas:person-walking-arrow-right'), 'Saunagänge', `<div class="st">${gn}</div>`);
-        if (ok(zt) && zt !== 'nicht gestartet') heute += this._row(E.zeit, ico('mdi:timer-sand'), 'Saunazeit', `<div class="st">${esc(zt.replace(/Stunden?/, 'h').replace(/Minuten?/, 'min'))}</div>`);
+        if (ok(zt) && zt !== 'nicht gestartet') heute += this._row(E.zeit, ico('mdi:timer-sand'), 'Saunazeit', `<div class="st">${esc(zt)}</div>`);
         out.push(this._fold('heute', 'Heute', 'phu:sauna-bucket', heute));
       }
 
