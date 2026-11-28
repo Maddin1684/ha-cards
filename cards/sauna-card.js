@@ -1,4 +1,5 @@
-// sauna-card v1.17 (28.11.2026): In der Aufheizphase 'Holz nachlegen!' (orange) unter Temperatur, sobald die Temperatur kaum noch steigt.
+// sauna-card v1.18 (28.11.2026): Ablauf: Start- und Endzeit unter dem Balken (unter den Abschnittsdauern) mit kleinem Start-/Ende-Symbol statt 'seit' in der Kopfzeile.
+// v1.17 (28.11.2026): In der Aufheizphase 'Holz nachlegen!' (orange) unter Temperatur, sobald die Temperatur kaum noch steigt.
 // v1.16 (28.11.2026): Saunazeit ausgeschrieben ('1 Stunde 56 Minuten' statt '1 h 56 min').
 // v1.15 (28.11.2026): Ablauf mit Aufheizphase (orange) und Dauer unter jedem Abschnitt (Aufheizen, Gang, Pause); Aufheizzeit erscheint nicht mehr, wenn heute schon 80 °C erreicht waren (Nachheizen heisst 'heizt nach').
 // v1.14 (28.11.2026): Gaenge in Apple-Rot statt Orange (Kurve, Ablauf-Balken, aktueller Gang).
@@ -86,6 +87,9 @@
     .ab { flex:0 0 100%; padding:6px 0 4px; }
     .bl { display:flex; gap:2px; margin-top:3px; font-size:10px; line-height:12px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
     .bl span { display:block; min-width:0; overflow:hidden; white-space:nowrap; text-align:center; }
+    .tt { display:flex; justify-content:space-between; margin-top:3px; font-size:11px; line-height:14px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
+    .tt > span { display:inline-flex; align-items:center; gap:3px; }
+    .tt ha-icon { --mdc-icon-size:12px; display:flex; }
     .ab .lg { display:flex; justify-content:space-between; font-size:11px; color:var(--secondary-text-color); margin-top:5px; }
     .tl { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; padding:4px 0 10px; }
     .tl::-webkit-scrollbar { display:none; }
@@ -303,8 +307,8 @@
           // Dauer unter jedem Abschnitt (nur wenn genug Platz, ca. 7 % der Breite)
           const bl = blocks.map(([k, a, b]) => { const d = Math.max(0, Math.round((b - a) / 60000)), f = +fl(a, b);
             return `<span style="flex:${fl(a, b)};color:${k === 'w' ? 'var(--secondary-text-color)' : KC[k]}">${f >= 12 ? d + ' min' : f >= 6 ? d + "'" : ''}</span>`; }).join('');
-          heute += `<div class="r" data-more="${esc(E.ablauf)}"><div class="ab"><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px"><span>Ablauf</span><span style="font-size:12px;color:var(--secondary-text-color)">seit ${hhmm(new Date(blocks[0][1]))}</span></div>
-            <div class="bar">${bar}</div><div class="bl">${bl}</div><div class="lg"><span>${hs ? `<span style="color:${C.orange}">●</span> ${hs} min Aufheizen · ` : ''}<span style="color:${C.gang}">●</span> ${gs} min Gang · <span style="color:${C.blue}">●</span> ${ps} min Pause</span><span>${this._on('session') || last[2] ? 'jetzt' : hhmm(new Date(blocks[blocks.length - 1][2]))}</span></div></div></div>`;
+          heute += `<div class="r" data-more="${esc(E.ablauf)}"><div class="ab"><div style="font-size:14px;margin-bottom:6px">Ablauf</div>
+            <div class="bar">${bar}</div><div class="bl">${bl}</div><div class="tt"><span>${ico('mdi:play-circle-outline')}${hhmm(new Date(blocks[0][1]))}</span><span>${this._on('session') || last[2] ? 'jetzt' : hhmm(new Date(blocks[blocks.length - 1][2]))}${ico(this._on('session') || last[2] ? 'mdi:clock-outline' : 'mdi:stop-circle-outline')}</span></div><div class="lg"><span>${hs ? `<span style="color:${C.orange}">●</span> ${hs} min Aufheizen · ` : ''}<span style="color:${C.gang}">●</span> ${gs} min Gang · <span style="color:${C.blue}">●</span> ${ps} min Pause</span></div></div></div>`;
         }
         heute += this._row(E.gaenge, ico('fas:person-walking-arrow-right'), 'Saunagänge', `<div class="st">${gn}</div>`);
         if (ok(zt) && zt !== 'nicht gestartet') heute += this._row(E.zeit, ico('mdi:timer-sand'), 'Saunazeit', `<div class="st">${esc(zt.replace(/,\s*/g, ' '))}</div>`);
