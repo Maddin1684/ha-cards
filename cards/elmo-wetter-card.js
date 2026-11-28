@@ -1,4 +1,5 @@
-// elmo-wetter-card v1.7 (28.11.2026): Hausbilder werden direkt beim Laden der Ressource vorgeladen und dekodiert (passend zur Tageszeit zuerst), Hausbild wird synchron dekodiert angezeigt.
+// elmo-wetter-card v1.8 (28.11.2026): Positions-Editor speichert jede Verschiebung automatisch (kein Speichern-Knopf mehr), gilt sofort live auf allen Geraeten.
+// v1.7 (28.11.2026): Hausbilder werden direkt beim Laden der Ressource vorgeladen und dekodiert (passend zur Tageszeit zuerst), Hausbild wird synchron dekodiert angezeigt.
 // v1.6 (28.11.2026): Wettertext wird wie frueher bei jedem Laden der Karte neu getippt.
 // v1.5 (28.11.2026): iPad-Variante (geraet: ipad, laedt elmo-wetter-ipad.js nach, eigene Positionen in input_text.elmo_positionen_ipad); Test-Einstellungen optional als eigene Karte (test: extern + elmo-wetter-test-card mit gleicher gruppe); Wettertext-Aenderung loest sofort neu aus (Tipp-Effekt startet ohne Verzoegerung).
 // v1.4 (28.11.2026): alle Tests jederzeit: Tageszeit wird fuer den Test simuliert (Sonne/Schleier/Regenbogen = Tag, Goldene Stunde/Abend-/Morgenrot/Glut = Daemmerung, Sterne/Mond/Polarlicht/ISS/Santa/Feuerwerk/Halloween = Nacht) und Himmel passend gesetzt (Glut/Wolkenton -> teils bewoelkt, damit Wolken gefaerbt werden).
@@ -2506,7 +2507,7 @@ let saunaHtml = '';
       if (pm) { const a = pm === 'sauna' ? ['st', 'sl'] : ['nt', 'nl'];
         h += `<div class="gr">Aufs Haus tippen oder fein schieben: <button class="ar" data-mv="0,-0.5">↑</button><button class="ar" data-mv="0,0.5">↓</button><button class="ar" data-mv="-0.5,0">←</button><button class="ar" data-mv="0.5,0">→</button>
           <span class="pv">oben ${e[a[0]] != null ? r1(e[a[0]]) + ' %' : 'Standard'} · links ${e[a[1]] != null ? r1(e[a[1]]) + ' %' : 'Standard'}</span></div>
-          <div class="gr"><button class="sv" data-save="1">Speichern${this._dirty ? ' *' : ''}</button><button data-reset="1">Dieses Hausbild zurücksetzen</button><button data-pm="">Fertig</button></div>`; }
+          <div class="gr"><span class="pv">${this._dirty ? 'speichert …' : 'gespeichert · live'}</span><button data-reset="1">Dieses Hausbild zurücksetzen</button><button data-pm="">Fertig</button></div>`; }
       if (this._panelEl) this._panelEl.innerHTML = h;
     }
     _tclick(ev) {
@@ -2517,7 +2518,7 @@ let saunaHtml = '';
         if (this._pm === 'sauna') this._t.sauna = true; if (this._pm === 'nik') this._t.nikolaus = true; this._tpanel(); this._render(true); return; }
       const mv = ev.target.closest('[data-mv]'); if (mv) { const [dx, dy] = mv.dataset.mv.split(',').map(Number); this._posMove(dx, dy); return; }
       if (ev.target.closest('[data-save]')) { this._posSave(); return; }
-      if (ev.target.closest('[data-reset]')) { const hk = this._houseKey(); if (hk) { this._pe = this._pe || {}; this._pe[hk] = { st: null, sl: null, nt: null, nl: null }; this._dirty = true; this._tpanel(); this._render(true); } return; }
+      if (ev.target.closest('[data-reset]')) { const hk = this._houseKey(); if (hk) { this._pe = this._pe || {}; this._pe[hk] = { st: null, sl: null, nt: null, nl: null }; this._dirty = true; this._tpanel(); this._render(true); this._posAuto(); } return; }
       const b = ev.target.closest('[data-k]'); if (!b) return;
       const k = b.dataset.k, g = b.dataset.g, v = !this._t[k];
       if (EXCL.includes(g)) (GROUPS.find((x) => x[0] === g) || [0, []])[1].forEach((x) => { delete this._t[x]; });
@@ -2532,7 +2533,9 @@ let saunaHtml = '';
     _posAll() { const o = posParse(this._hass && this._hass.states[this._posId()] && this._hass.states[this._posId()].state); Object.entries(this._pe || {}).forEach(([h, e]) => { const x = Object.assign({}, o[h] || {});
       Object.entries(e).forEach(([k, v]) => { if (v == null) delete x[k]; else x[k] = v; }); if (Object.keys(x).length) o[h] = x; else delete o[h]; }); return o; }
     _posSet(st, sl) { const hk = this._houseKey(); if (!hk) return; this._pe = this._pe || {}; const e = (this._pe[hk] = this._pe[hk] || {});
-      if (this._pm === 'sauna') { e.st = r1(st); e.sl = r1(sl); } else { e.nt = r1(st); e.nl = r1(sl); } this._dirty = true; this._tpanel(); this._render(true); }
+      if (this._pm === 'sauna') { e.st = r1(st); e.sl = r1(sl); } else { e.nt = r1(st); e.nl = r1(sl); } this._dirty = true; this._tpanel(); this._render(true); this._posAuto(); }
+    // v1.8: automatisch speichern (kurz nach der letzten Verschiebung)
+    _posAuto() { clearTimeout(this._svT); this._svT = setTimeout(() => this._posSave(), 700); }
     _posClick(ev) { const el = this._grid.querySelector(this._pm === 'sauna' ? '.sauna-steam' : '.nikolaus-dach'), par = el && el.offsetParent; if (!par) return;
       const r = par.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 100, y = (ev.clientY - r.top) / r.height * 100;
       if (this._pm === 'sauna') this._posSet(y, x);
@@ -2542,8 +2545,7 @@ let saunaHtml = '';
       const cur = (k, css) => (e[k] != null ? e[k] : parseFloat(css) / (k.endsWith('t') ? par.offsetHeight : par.offsetWidth) * 100);
       const cs = getComputedStyle(el), top = cur(a[0], cs.top), left = this._pm === 'sauna' ? (e.sl != null ? e.sl : (el.offsetLeft / par.offsetWidth * 100)) : cur(a[1], cs.left);
       this._posSet(top + dy, left + dx); }
-    _posSave() { const txt = posText(this._posAll()); if (txt.length > 255) return; this._hass.callService('input_text', 'set_value', { entity_id: this._posId(), value: txt });
-      this._pe = {}; this._dirty = false; setTimeout(() => { this._tpanel(); this._render(true); }, 600); }
+    _posSave() { const txt = posText(this._posAll()); if (txt.length > 255) return; this._saved = txt; this._hass.callService('input_text', 'set_value', { entity_id: this._posId(), value: txt }); }
 
     /* ---------- Tageszeit/Himmel fuer Tests simulieren (v1.4) ---------- */
     _sim() {
@@ -2574,6 +2576,8 @@ let saunaHtml = '';
     _render(force) {
       const H = this._hass; if (!H || !this._root || !this._grid || (this._ipad() && !window.__ELMO_IPAD)) return;
       const sig = TRIGGERS.concat([this._posId(), 'sensor.wetter_dashboard_text']).map((id) => { const s = H.states[id]; return s ? s.state + '|' + s.last_updated : '-'; }).join(';');
+      // v1.8: lokale Aenderungen erst verwerfen, wenn der gespeicherte Wert im input_text angekommen ist (kein Zurueckspringen)
+      if (this._saved != null) { const ps = H.states[this._posId()]; if (ps && ps.state === this._saved) { this._saved = null; this._pe = {}; this._dirty = false; if (this._panelEl) this._tpanel(); } }
       if (!force && sig === this._sig) return;
       this._sig = sig;
       let html; const sim = this._sim();
