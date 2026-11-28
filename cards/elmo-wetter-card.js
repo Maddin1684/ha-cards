@@ -1,4 +1,5 @@
-// elmo-wetter-card v2.0 (28.11.2026): iPad-Variante wird sofort beim Laden der Ressource mitgeladen (ist meist schon fertig, bevor die Karte erscheint).
+// elmo-wetter-card v2.1 (28.11.2026): Leuchtender Tipp-Cursor (schmal, Gruen-Cyan) beim Neutippen des Wettertexts.
+// v2.0 (28.11.2026): iPad-Variante wird sofort beim Laden der Ressource mitgeladen (ist meist schon fertig, bevor die Karte erscheint).
 // v1.9 (28.11.2026): Ladeanzeige der iPad-Variante als Kartenumriss mit Scan und schimmerndem ELMO-Schriftzug statt Text 'ELMO lädt'.
 // v1.8 (28.11.2026): Positions-Editor speichert jede Verschiebung automatisch (kein Speichern-Knopf mehr), gilt sofort live auf allen Geraeten.
 // v1.7 (28.11.2026): Hausbilder werden direkt beim Laden der Ressource vorgeladen und dekodiert (passend zur Tageszeit zuerst), Hausbild wird synchron dekodiert angezeigt.
@@ -36,7 +37,7 @@
   // v1.1: Hausbilder fuer den Positions-Editor (Reihenfolge = Kurzcode im input_text)
   const HAEUSER = ['haus-tag', 'haus-bewoelkt-tag', 'haus-regen-tag', 'haus-sonnig-frost-tag', 'haus-bewoelkt-frost-tag', 'haus-sonnig-schnee-tag', 'haus-bewoelkt-schnee-tag', 'haus-nacht', 'haus-regen-nacht', 'haus-frost-nacht', 'haus-schnee-nacht'];
   const POS_IDS = { desktop: 'input_text.elmo_positionen', ipad: 'input_text.elmo_positionen_ipad' };
-  const IPAD_URL = '/local/cards/elmo-wetter-ipad.js?v=1.1';
+  const IPAD_URL = '/local/cards/elmo-wetter-ipad.js?v=1.2';
   window.__elmoReg = window.__elmoReg || {};
   // v2.0: iPad-Variante sofort beim Laden der Ressource mitladen (parallel, nicht erst wenn die Karte gezeichnet wird)
   if (!window.__elmoIpadP) { window.__elmoIpadP = import(IPAD_URL); window.__elmoIpadP.catch(() => { window.__elmoIpadP = null; }); }
@@ -180,12 +181,14 @@
   }
   const wetterTypingDuration = totalTypingDuration.toFixed(2);
   const wetterTypingSteps = Math.max(1, wetter.length);
+  // Tipp-Cursor (28.11.2026): schmaler leuchtender Block hinter dem gerade getippten Zeichen, am Ende kurz blinkend, dann weg
+  const WCUR = `<style>.w-char{position:relative}.w-char::after{content:'';position:absolute;left:100%;top:.12em;width:3px;height:1em;margin-left:1px;border-radius:1.5px;background:linear-gradient(180deg,#30d158,#00e5ff);box-shadow:0 0 5px rgba(0,229,255,.55);opacity:0;pointer-events:none;animation:w-cur ${(typingSpeed * 2).toFixed(3)}s linear;animation-delay:inherit}.w-char.w-last::after{animation:w-cur-end 1.6s steps(1) forwards;animation-delay:inherit}@keyframes w-cur{0%,99%{opacity:1}100%{opacity:0}}@keyframes w-cur-end{0%{opacity:1}25%{opacity:.15}50%{opacity:1}75%{opacity:.15}100%{opacity:0}}</style>`;
   const wetterHtml = wetterJustChanged
     ? Array.from(wetter).map((ch, i) => {
         const safeCh = ch === ' ' ? ' ' : ch;
         const charDelay = (i * typingSpeed) - elapsedSinceStart;
-        return `<span class="w-char" style="animation-delay:${charDelay.toFixed(3)}s">${safeCh}</span>`;
-      }).join('')
+        return `<span class="w-char${i === wetter.length - 1 ? ' w-last' : ''}" style="animation-delay:${charDelay.toFixed(3)}s">${safeCh}</span>`;
+      }).join('') + WCUR
     : wetter;
 
   const wetterLikelyOneLine = wetter.length > 0 && wetter.length <= 40;
