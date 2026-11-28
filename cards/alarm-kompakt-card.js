@@ -1,4 +1,5 @@
-// alarm-kompakt-card v1.3 (28.11.2026): Schrift auf farbigen Buttons wieder weiss (Apple-Gruen #30d158 / Apple-Rot #ff453a).
+// alarm-kompakt-card v1.4 (28.11.2026): Symbol Abwesend: Haus verlassen (mdi:home-export-outline) statt Schloss.
+// v1.3 (28.11.2026): Schrift auf farbigen Buttons wieder weiss (Apple-Gruen #30d158 / Apple-Rot #ff453a).
 // v1.2 (28.11.2026): Schrift auf farbigen Buttons schwarz.
 // v1.1 (28.11.2026): aktiver Modus im Schalter vollfarbig (weisse Schrift) statt transparent.
 // v1.0 (28.11.2026): kompakte Alarmsystem-Karte statt alarmo-card.
@@ -33,7 +34,7 @@
   `;
   const MODES = [
     { k: 'aus', n: 'Aus', icon: 'mdi:lock-open-variant', svc: 'alarm_disarm' },
-    { k: 'armed_away', n: 'Abwesend', icon: 'mdi:lock', svc: 'alarm_arm_away' },
+    { k: 'armed_away', n: 'Abwesend', icon: 'mdi:home-export-outline', svc: 'alarm_arm_away' },
     { k: 'armed_night', n: 'Nacht', icon: 'mdi:weather-night', svc: 'alarm_arm_night' },
   ];
   const ICON = { disarmed: 'mdi:shield-check', armed_away: 'mdi:shield-lock', armed_night: 'mdi:shield-moon', triggered: 'mdi:alarm-light', arming: 'mdi:shield-sync', pending: 'mdi:shield-alert' };
