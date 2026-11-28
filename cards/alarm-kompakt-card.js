@@ -1,4 +1,5 @@
-// alarm-kompakt-card v1.1 (28.11.2026): aktiver Modus im Schalter vollfarbig (weisse Schrift) statt transparent.
+// alarm-kompakt-card v1.2 (28.11.2026): Schrift auf farbigen Buttons schwarz.
+// v1.1 (28.11.2026): aktiver Modus im Schalter vollfarbig (weisse Schrift) statt transparent.
 // v1.0 (28.11.2026): kompakte Alarmsystem-Karte statt alarmo-card.
 // Kopf wie Kategorie-Ueberschriften (Symbolkaestchen, Titel in Grossbuchstaben 14px, Trennlinie), Status rechts
 // (Deaktiviert gruen, Aktiviert · Abwesend/Nacht rot, Ausgeloest rot blinkend), darunter Schalter Aus/Abwesend/Nacht.
@@ -26,7 +27,7 @@
     .cf > div { overflow:hidden; }
     .cfi { display:flex; align-items:center; gap:8px; padding-top:8px; font-size:14px; color:var(--primary-text-color); }
     .cfi span { flex:1; min-width:0; }
-    .cb { font:inherit; font-size:14px; padding:6px 12px; border-radius:14px; border:0; cursor:pointer; color:#fff; background:rgba(118,118,128,.32); }
+    .cb { font:inherit; font-size:14px; padding:6px 12px; border-radius:14px; border:0; cursor:pointer; color:var(--primary-text-color); background:rgba(118,118,128,.32); }
     @keyframes bl { 50% { opacity:.35; } }
   `;
   const MODES = [
@@ -70,7 +71,7 @@
       if (!m) return;
       const aus = m.k === 'aus', col = aus ? this._c.farbe_aus : this._c.farbe_an;
       r.getElementById('cft').textContent = aus ? 'Deaktivieren?' : `Aktivieren · ${m.n}?`;
-      const y = r.getElementById('yes'); y.textContent = aus ? 'Deaktivieren' : 'Aktivieren'; y.style.background = col;
+      const y = r.getElementById('yes'); y.textContent = aus ? 'Deaktivieren' : 'Aktivieren'; y.style.background = col; y.style.color = '#000';
       this._tm = setTimeout(() => this._ask(null), 6000);
     }
     _render() {
@@ -92,8 +93,8 @@
       const ic = r.getElementById('ic'); ic.setAttribute('icon', ICON[st] || 'mdi:shield-off'); ic.style.color = col;
       const mode = this._mode();
       r.querySelectorAll('.sg').forEach((b) => { const k = b.dataset.k;
-        if (trig && k === 'aus') { b.style.background = AN; b.style.color = '#fff'; }
-        else if (k === mode) { const c = k === 'aus' ? AUS : (st === 'arming' ? OR : AN); b.style.background = c; b.style.color = '#fff'; }
+        if (trig && k === 'aus') { b.style.background = AN; b.style.color = '#000'; }
+        else if (k === mode) { const c = k === 'aus' ? AUS : (st === 'arming' ? OR : AN); b.style.background = c; b.style.color = '#000'; }
         else { b.style.background = ''; b.style.color = ''; } });
       if (this._pend) this._ask(null);
     }
