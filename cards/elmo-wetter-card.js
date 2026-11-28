@@ -1,4 +1,5 @@
-// elmo-wetter-card v1.5 (28.11.2026): iPad-Variante (geraet: ipad, laedt elmo-wetter-ipad.js nach, eigene Positionen in input_text.elmo_positionen_ipad); Test-Einstellungen optional als eigene Karte (test: extern + elmo-wetter-test-card mit gleicher gruppe); Wettertext-Aenderung loest sofort neu aus (Tipp-Effekt startet ohne Verzoegerung).
+// elmo-wetter-card v1.6 (28.11.2026): Wettertext wird wie frueher bei jedem Laden der Karte neu getippt.
+// v1.5 (28.11.2026): iPad-Variante (geraet: ipad, laedt elmo-wetter-ipad.js nach, eigene Positionen in input_text.elmo_positionen_ipad); Test-Einstellungen optional als eigene Karte (test: extern + elmo-wetter-test-card mit gleicher gruppe); Wettertext-Aenderung loest sofort neu aus (Tipp-Effekt startet ohne Verzoegerung).
 // v1.4 (28.11.2026): alle Tests jederzeit: Tageszeit wird fuer den Test simuliert (Sonne/Schleier/Regenbogen = Tag, Goldene Stunde/Abend-/Morgenrot/Glut = Daemmerung, Sterne/Mond/Polarlicht/ISS/Santa/Feuerwerk/Halloween = Nacht) und Himmel passend gesetzt (Glut/Wolkenton -> teils bewoelkt, damit Wolken gefaerbt werden).
 // v1.3 (28.11.2026): Test Schleier/Sonne funktionieren auch nachts (Sonne wird fuer den Test hoch in die Bildmitte gesetzt).
 // v1.2 (28.11.2026): Test-Einstellungen unter der Karte (Karte oben).
@@ -2566,6 +2567,8 @@ let saunaHtml = '';
       this._sig = sig;
       let html; const sim = this._sim();
       const tpl = this._ipad() ? window.__ELMO_IPAD.TPL : TPL;
+      // beim ersten Zeichnen nach dem Laden den Wettertext neu tippen lassen (wie bisher bei der button-card)
+      if (!this._typed && H.states['sensor.wetter_dashboard_text']) { this._typed = true; try { localStorage.removeItem('wetterki_last_text_normalized'); } catch (e) {} }
       try { html = tpl(H, sim.states, undefined, H.user || { name: '' }, { geraet: this._c.geraet || 'desktop', pos: this._posAll() }, undefined, undefined, sim.t); }
       catch (e) { console.error(TAG, e); html = `<div class="err">${TAG} Fehler: ${String(e && e.message || e).replace(/[<>&]/g, '')}</div>`; }
       if (html !== this._last) { this._last = html; this._grid.innerHTML = html; if (this._panelEl) { const hk = this._houseKey(); if (hk !== this._hkLast) { this._hkLast = hk; this._tpanel(); } } }
