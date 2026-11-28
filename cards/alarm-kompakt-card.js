@@ -1,4 +1,5 @@
-// alarm-kompakt-card v1.0 (28.11.2026): kompakte Alarmsystem-Karte statt alarmo-card.
+// alarm-kompakt-card v1.1 (28.11.2026): aktiver Modus im Schalter vollfarbig (weisse Schrift) statt transparent.
+// v1.0 (28.11.2026): kompakte Alarmsystem-Karte statt alarmo-card.
 // Kopf wie Kategorie-Ueberschriften (Symbolkaestchen, Titel in Grossbuchstaben 14px, Trennlinie), Status rechts
 // (Deaktiviert gruen, Aktiviert · Abwesend/Nacht rot, Ausgeloest rot blinkend), darunter Schalter Aus/Abwesend/Nacht.
 // Jede Aenderung muss bestaetigt werden (Frage unter dem Schalter, verschwindet nach 6 s ohne Aktion).
@@ -92,7 +93,7 @@
       const mode = this._mode();
       r.querySelectorAll('.sg').forEach((b) => { const k = b.dataset.k;
         if (trig && k === 'aus') { b.style.background = AN; b.style.color = '#fff'; }
-        else if (k === mode) { const c = k === 'aus' ? AUS : (st === 'arming' ? OR : AN); b.style.background = `color-mix(in srgb, ${c} 22%, transparent)`; b.style.color = c; }
+        else if (k === mode) { const c = k === 'aus' ? AUS : (st === 'arming' ? OR : AN); b.style.background = c; b.style.color = '#fff'; }
         else { b.style.background = ''; b.style.color = ''; } });
       if (this._pend) this._ask(null);
     }
