@@ -1,4 +1,5 @@
-// elmo-wetter-card v2.3 (28.11.2026): Option tippen_v2 (Test): Karte tippt den Wettertext selbst - flussig per requestAnimationFrame, Start erst wenn die Seite ruhig ist, Neu-Zeichnen unterbricht das Tippen nicht.
+// elmo-wetter-card v2.4 (28.11.2026): Lade-Animation und Tipp-Cursor nur noch mit transform/opacity animiert (laufen auch fluessig, wenn die Seite beim Laden beschaeftigt ist).
+// v2.3 (28.11.2026): Option tippen_v2 (Test): Karte tippt den Wettertext selbst - flussig per requestAnimationFrame, Start erst wenn die Seite ruhig ist, Neu-Zeichnen unterbricht das Tippen nicht.
 // v2.2 (28.11.2026): Tipp-Cursor mit sanft fliessendem ELMO-Verlauf (Blau-Gruen-Cyan, nahtlos, 3 s), am Ende ohne Blinken ausblenden.
 // v2.1 (28.11.2026): Leuchtender Tipp-Cursor (schmal, Gruen-Cyan) beim Neutippen des Wettertexts.
 // v2.0 (28.11.2026): iPad-Variante wird sofort beim Laden der Ressource mitgeladen (ist meist schon fertig, bevor die Karte erscheint).
@@ -49,12 +50,13 @@
     .ld-h { flex:0 0 auto; width:clamp(42px, 11vw, 100px); height:clamp(42px, 11vw, 100px); margin-top:calc(clamp(42px, 11vw, 100px) * .15); border-radius:10px; background:rgba(255,255,255,.05); }
     .ld-d { width:1px; background:rgba(255,255,255,.2); margin:6px 10px; }
     .ld-r { flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; padding-top:5px; }
-    .ld-w { font-family:monospace; font-size:8px; font-weight:500; width:fit-content; background:linear-gradient(90deg, rgba(255,255,255,.3) 0%, rgba(255,255,255,.3) 35%, #2196f3 45%, #30d158 55%, #00e5ff 62%, rgba(255,255,255,.3) 72%, rgba(255,255,255,.3) 100%); background-size:250% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; animation:ld-sw 1.8s linear infinite; }
+    .ld-w { position:relative; font-family:monospace; font-size:8px; font-weight:500; width:fit-content; color:rgba(255,255,255,.3); }
+    .ld-w::after { content:'ELMO'; position:absolute; inset:0; background:linear-gradient(90deg, #2196f3 0%, #1565c0 18%, #30d158 55%, #00e5ff 100%); -webkit-background-clip:text; background-clip:text; color:transparent; opacity:.1; will-change:opacity; animation:ld-sw 1.8s ease-in-out infinite; }
     .ld-t { font-family:monospace; font-size:8px; color:rgba(255,255,255,.4); margin:-4px 0 4px; }
     .ld-r i { display:block; height:7px; border-radius:4px; background:rgba(255,255,255,.07); }
-    .ld-s { position:absolute; top:0; bottom:0; width:40%; background:linear-gradient(90deg, transparent, rgba(48,209,88,.08), rgba(0,229,255,.15), transparent); animation:ld-sc 1.8s ease-in-out infinite; pointer-events:none; }
-    @keyframes ld-sw { from { background-position:100% 0; } to { background-position:-50% 0; } }
-    @keyframes ld-sc { from { left:-40%; } to { left:100%; } }
+    .ld-s { position:absolute; top:0; bottom:0; left:0; width:40%; background:linear-gradient(90deg, transparent, rgba(48,209,88,.08), rgba(0,229,255,.15), transparent); transform:translateX(-100%); will-change:transform; animation:ld-sc 1.8s ease-in-out infinite; pointer-events:none; }
+    @keyframes ld-sw { 0%, 100% { opacity:.1; } 50% { opacity:1; } }
+    @keyframes ld-sc { from { transform:translateX(-100%); } to { transform:translateX(250%); } }
   </style><ha-card class="ld-c"><div class="ld-h"></div><div class="ld-d"></div><div class="ld-r"><span class="ld-w">ELMO</span><span class="ld-t">lädt …</span><i style="width:55%;background:rgba(245,99,0,.14)"></i><i style="width:92%"></i><i style="width:85%"></i><i style="width:70%"></i></div><div class="ld-s"></div></ha-card>`;
   const r1 = (v) => Math.round(v * 10) / 10;
   // Format: '<index>:<saunaTop>,<saunaLeft>,<nikolausTop>,<nikolausLeft>;...' (leere Felder = Standard)
@@ -2598,7 +2600,7 @@ let saunaHtml = '';
       const ty = this._ty, el = ty && ty.el; if (!el || !el.isConnected) return;
       if (ty.done) { if (el.dataset.ty !== 'fertig') { el.textContent = ty.text; if (ty.suf) el.insertAdjacentHTML('beforeend', '<br>&nbsp;'); el.dataset.ty = 'fertig'; } return; }
       el.dataset.ty = 'tippt';
-      if (!el.querySelector('.ty-v')) { el.innerHTML = `<style>.ty-c{display:inline-block;width:3px;height:1em;vertical-align:-.12em;margin:0 -2px 0 1px;border-radius:1.5px;background:linear-gradient(180deg,#2196f3 0%,#1565c0 20%,#30d158 45%,#00e5ff 65%,#30d158 82%,#2196f3 100%);background-size:100% 4em;background-repeat:repeat-y;box-shadow:0 0 5px rgba(48,209,88,.45);animation:ty-fl 3s linear infinite;transition:opacity 1.2s ease-out}.ty-c.aus{opacity:0}@keyframes ty-fl{from{background-position:0 0}to{background-position:0 4em}}</style><span class="ty-v"></span><span class="ty-c"></span><span class="ty-r" style="opacity:0"></span>${ty.suf ? '<br>&nbsp;' : ''}`; }
+      if (!el.querySelector('.ty-v')) { el.innerHTML = `<style>.ty-c{position:relative;display:inline-block;width:3px;height:1em;vertical-align:-.12em;margin:0 -2px 0 1px;border-radius:1.5px;overflow:hidden;box-shadow:0 0 5px rgba(48,209,88,.45);transition:opacity 1.2s ease-out}.ty-c::before{content:'';position:absolute;left:0;right:0;top:-4em;height:8em;background:linear-gradient(180deg,#2196f3 0%,#1565c0 20%,#30d158 45%,#00e5ff 65%,#30d158 82%,#2196f3 100%);background-size:100% 4em;will-change:transform;animation:ty-fl 3s linear infinite}.ty-c.aus{opacity:0}@keyframes ty-fl{from{transform:translateY(0)}to{transform:translateY(4em)}}</style><span class="ty-v"></span><span class="ty-c"></span><span class="ty-r" style="opacity:0"></span>${ty.suf ? '<br>&nbsp;' : ''}`; }
       el.querySelector('.ty-v').textContent = ty.wait ? '' : ty.text.slice(0, ty.n);
       el.querySelector('.ty-r').textContent = ty.wait ? ty.text : ty.text.slice(ty.n);
       const c = el.querySelector('.ty-c'); c.style.visibility = ty.wait ? 'hidden' : ''; c.classList.toggle('aus', !!ty.end);
