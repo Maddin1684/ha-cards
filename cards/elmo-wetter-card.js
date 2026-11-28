@@ -1,4 +1,5 @@
-// elmo-wetter-card v2.2 (28.11.2026): Tipp-Cursor mit sanft fliessendem ELMO-Verlauf (Blau-Gruen-Cyan, nahtlos, 3 s), am Ende ohne Blinken ausblenden.
+// elmo-wetter-card v2.3 (28.11.2026): Option tippen_v2 (Test): Karte tippt den Wettertext selbst - flussig per requestAnimationFrame, Start erst wenn die Seite ruhig ist, Neu-Zeichnen unterbricht das Tippen nicht.
+// v2.2 (28.11.2026): Tipp-Cursor mit sanft fliessendem ELMO-Verlauf (Blau-Gruen-Cyan, nahtlos, 3 s), am Ende ohne Blinken ausblenden.
 // v2.1 (28.11.2026): Leuchtender Tipp-Cursor (schmal, Gruen-Cyan) beim Neutippen des Wettertexts.
 // v2.0 (28.11.2026): iPad-Variante wird sofort beim Laden der Ressource mitgeladen (ist meist schon fertig, bevor die Karte erscheint).
 // v1.9 (28.11.2026): Ladeanzeige der iPad-Variante als Kartenumriss mit Scan und schimmerndem ELMO-Schriftzug statt Text 'ELMO lädt'.
@@ -2568,6 +2569,41 @@ let saunaHtml = '';
       this._posSet(top + dy, left + dx); }
     _posSave() { const txt = posText(this._posAll()); if (txt.length > 255) return; this._saved = txt; this._hass.callService('input_text', 'set_value', { entity_id: this._posId(), value: txt }); }
 
+    /* ---------- v2.3: Tippen durch die Karte (Option tippen_v2) ----------
+       1. Neu-Zeichnen waehrend des Tippens setzt den Text sofort auf den aktuellen Stand (kein Neustart, kein Sprung)
+       2. erster Start erst, wenn die Seite ruhig ist (Hausbild dekodiert, 2 Frames, mind. 0,5 s nach dem Aufbau)
+       3. Takt ueber requestAnimationFrame mit begrenztem Zeitschritt -> nach Haengern gleichmaessig weiter, nie mehrere Zeichen auf einmal
+       Der noch nicht getippte Rest steht unsichtbar im Text -> Zeilenumbrueche und Hoehe stehen von Anfang an fest. */
+    _tySync(rebuilt) {
+      const el = this._grid && this._grid.querySelector('.weather-text'); if (!el) return;
+      const w = ((this._hass.states['sensor.wetter_dashboard_text'] || {}).state || '').trim(), norm = w.replace(/\b\d{1,2}:\d{2}\b/g, '§ZEIT§');
+      if (!this._ty || this._ty.norm !== norm) { // neuer Text (oder erstes Laden) -> neu tippen
+        const first = !this._ty; cancelAnimationFrame(this._ty && this._ty.raf);
+        this._ty = { norm, text: w, n: 0, done: false, raf: 0, wait: true, el: null, suf: /<br>/i.test(el.innerHTML) };
+        const go = () => { if (!this._ty || this._ty.norm !== norm) return; this._ty.wait = false; this._tyRun(); };
+        if (first) { const t0 = performance.now(), img = this._grid.querySelector('.house-image img'), dec = img && img.decode ? img.decode().catch(() => {}) : Promise.resolve();
+          dec.then(() => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(go, Math.max(0, 500 - (performance.now() - t0)))))); }
+        else requestAnimationFrame(go);
+      } else this._ty.text = w; // nur Uhrzeit im Text geaendert
+      if (rebuilt || this._ty.el !== el) { this._ty.el = el; this._tyPaint(); }
+    }
+    _tyRun() {
+      const ty = this._ty, SPD = 65; let last = performance.now(), acc = 0;
+      const step = (now) => { if (this._ty !== ty) return; acc += Math.min(now - last, 2 * SPD); last = now; // Zeitschritt begrenzt: nach Haengern kein Sprung
+        const n = Math.min(ty.text.length, Math.floor(acc / SPD)); if (n !== ty.n) { ty.n = n; this._tyPaint(); }
+        if (n < ty.text.length) ty.raf = requestAnimationFrame(step); else { ty.end = true; this._tyPaint(); setTimeout(() => { if (this._ty === ty) { ty.done = true; this._tyPaint(); } }, 1300); } };
+      ty.raf = requestAnimationFrame(step);
+    }
+    _tyPaint() {
+      const ty = this._ty, el = ty && ty.el; if (!el || !el.isConnected) return;
+      if (ty.done) { if (el.dataset.ty !== 'fertig') { el.textContent = ty.text; if (ty.suf) el.insertAdjacentHTML('beforeend', '<br>&nbsp;'); el.dataset.ty = 'fertig'; } return; }
+      el.dataset.ty = 'tippt';
+      if (!el.querySelector('.ty-v')) { el.innerHTML = `<style>.ty-c{display:inline-block;width:3px;height:1em;vertical-align:-.12em;margin:0 -2px 0 1px;border-radius:1.5px;background:linear-gradient(180deg,#2196f3 0%,#1565c0 20%,#30d158 45%,#00e5ff 65%,#30d158 82%,#2196f3 100%);background-size:100% 4em;background-repeat:repeat-y;box-shadow:0 0 5px rgba(48,209,88,.45);animation:ty-fl 3s linear infinite;transition:opacity 1.2s ease-out}.ty-c.aus{opacity:0}@keyframes ty-fl{from{background-position:0 0}to{background-position:0 4em}}</style><span class="ty-v"></span><span class="ty-c"></span><span class="ty-r" style="opacity:0"></span>${ty.suf ? '<br>&nbsp;' : ''}`; }
+      el.querySelector('.ty-v').textContent = ty.wait ? '' : ty.text.slice(0, ty.n);
+      el.querySelector('.ty-r').textContent = ty.wait ? ty.text : ty.text.slice(ty.n);
+      const c = el.querySelector('.ty-c'); c.style.visibility = ty.wait ? 'hidden' : ''; c.classList.toggle('aus', !!ty.end);
+    }
+
     /* ---------- Tageszeit/Himmel fuer Tests simulieren (v1.4) ---------- */
     _sim() {
       const H = this._hass, t = Object.assign({}, this._t || {});
@@ -2604,10 +2640,15 @@ let saunaHtml = '';
       let html; const sim = this._sim();
       const tpl = this._ipad() ? window.__ELMO_IPAD.TPL : TPL;
       // beim ersten Zeichnen nach dem Laden den Wettertext neu tippen lassen (wie bisher bei der button-card)
-      if (!this._typed && H.states['sensor.wetter_dashboard_text']) { this._typed = true; try { localStorage.removeItem('wetterki_last_text_normalized'); } catch (e) {} }
+      const T2 = !!this._c.tippen_v2;
+      if (T2) { // v2.3: Tippen uebernimmt die Karte selbst -> Vorlage zeigt den Text immer fertig (kein CSS-Tippen)
+        const w = (H.states['sensor.wetter_dashboard_text'] || {}).state || '';
+        try { localStorage.setItem('wetterki_last_text_normalized', w.replace(/\b\d{1,2}:\d{2}\b/g, '§ZEIT§')); localStorage.setItem('wetterki_type_start', '0'); } catch (e) {} }
+      else if (!this._typed && H.states['sensor.wetter_dashboard_text']) { this._typed = true; try { localStorage.removeItem('wetterki_last_text_normalized'); } catch (e) {} }
       try { html = tpl(H, sim.states, undefined, H.user || { name: '' }, { geraet: this._c.geraet || 'desktop', pos: this._posAll() }, undefined, undefined, sim.t); }
       catch (e) { console.error(TAG, e); html = `<div class="err">${TAG} Fehler: ${String(e && e.message || e).replace(/[<>&]/g, '')}</div>`; }
-      if (html !== this._last) { this._last = html; this._grid.innerHTML = html; if (this._panelEl) { const hk = this._houseKey(); if (hk !== this._hkLast) { this._hkLast = hk; this._tpanel(); } } }
+      if (html !== this._last) { this._last = html; this._grid.innerHTML = html; if (this._panelEl) { const hk = this._houseKey(); if (hk !== this._hkLast) { this._hkLast = hk; this._tpanel(); } } if (T2) this._tySync(true); }
+      else if (T2) this._tySync(false);
     }
   }
   customElements.define(TAG, ElmoWetterCard);
