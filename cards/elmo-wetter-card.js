@@ -1,4 +1,5 @@
-// elmo-wetter-card v2.6 (29.11.2026): iPad-Variante direkt in diese Datei eingebaut (tools/bundle-elmo.py) - das iPad hat sie sofort, keine Ladeanzeige mehr.
+// elmo-wetter-card v2.7 (29.11.2026): Tippen startet erst, wenn der Browser fluessig zeichnet (10 Bilder in Folge); waehrend des Tippens wird die Karte nicht neu aufgebaut (Aenderungen danach).
+// v2.6 (29.11.2026): iPad-Variante direkt in diese Datei eingebaut (tools/bundle-elmo.py) - das iPad hat sie sofort, keine Ladeanzeige mehr.
 // v2.5 (28.11.2026): Ladeanzeige zeigt links schon das (vorgeladene) Hausbild statt der leeren Flaeche.
 // v2.4 (28.11.2026): Lade-Animation und Tipp-Cursor nur noch mit transform/opacity animiert (laufen auch fluessig, wenn die Seite beim Laden beschaeftigt ist).
 // v2.3 (28.11.2026): Option tippen_v2 (Test): Karte tippt den Wettertext selbst - flussig per requestAnimationFrame, Start erst wenn die Seite ruhig ist, Neu-Zeichnen unterbricht das Tippen nicht.
@@ -4817,7 +4818,9 @@ let saunaHtml = '';
         this._ty = { norm, text: w, n: 0, done: false, raf: 0, wait: true, el: null, suf: /<br>/i.test(el.innerHTML) };
         const go = () => { if (!this._ty || this._ty.norm !== norm) return; this._ty.wait = false; this._tyRun(); };
         if (first) { const t0 = performance.now(), img = this._grid.querySelector('.house-image img'), dec = img && img.decode ? img.decode().catch(() => {}) : Promise.resolve();
-          dec.then(() => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(go, Math.max(0, 500 - (performance.now() - t0)))))); }
+          // v2.7: erst starten, wenn der Browser 10 Bilder in Folge fluessig zeichnet (je unter 30 ms), fruehestens nach 0,5 s, spaetestens nach 3 s
+          dec.then(() => { let ok = 0, last = performance.now(); const chk = (now) => { ok = now - last < 30 ? ok + 1 : 0; last = now; const el = now - t0;
+            if ((ok >= 10 && el >= 500) || el >= 3000) go(); else requestAnimationFrame(chk); }; requestAnimationFrame(chk); }); }
         else requestAnimationFrame(go);
       } else this._ty.text = w; // nur Uhrzeit im Text geaendert
       if (rebuilt || this._ty.el !== el) { this._ty.el = el; this._tyPaint(); }
@@ -4826,7 +4829,7 @@ let saunaHtml = '';
       const ty = this._ty, SPD = 65; let last = performance.now(), acc = 0;
       const step = (now) => { if (this._ty !== ty) return; acc += Math.min(now - last, 2 * SPD); last = now; // Zeitschritt begrenzt: nach Haengern kein Sprung
         const n = Math.min(ty.text.length, Math.floor(acc / SPD)); if (n !== ty.n) { ty.n = n; this._tyPaint(); }
-        if (n < ty.text.length) ty.raf = requestAnimationFrame(step); else { ty.end = true; this._tyPaint(); setTimeout(() => { if (this._ty === ty) { ty.done = true; this._tyPaint(); } }, 1300); } };
+        if (n < ty.text.length) ty.raf = requestAnimationFrame(step); else { ty.end = true; this._tyPaint(); if (this._tyPend) { this._tyPend = false; this._sig = ''; this._render(true); } setTimeout(() => { if (this._ty === ty) { ty.done = true; this._tyPaint(); } }, 1300); } };
       ty.raf = requestAnimationFrame(step);
     }
     _tyPaint() {
@@ -4871,6 +4874,8 @@ let saunaHtml = '';
       // v1.8: lokale Aenderungen erst verwerfen, wenn der gespeicherte Wert im input_text angekommen ist (kein Zurueckspringen)
       if (this._saved != null) { const ps = H.states[this._posId()]; if (ps && ps.state === this._saved) { this._saved = null; this._pe = {}; this._dirty = false; if (this._panelEl) this._tpanel(); } }
       if (!force && sig === this._sig) return;
+      // v2.7: waehrend getippt wird, Karte nicht neu aufbauen (grosser Umbau = Ruckler); danach einmal nachholen
+      if (this._c.tippen_v2 && this._ty && !this._ty.wait && !this._ty.end) { this._tyPend = true; return; }
       this._sig = sig;
       let html; const sim = this._sim();
       const tpl = this._ipad() ? window.__ELMO_IPAD.TPL : TPL;
