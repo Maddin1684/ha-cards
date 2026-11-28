@@ -1,4 +1,5 @@
-// elmo-wetter-card v1.0 (28.11.2026): ELMO-Wetterkarte als eigene Karte (Ressource) statt button-card-Template im Dashboard.
+// elmo-wetter-card v1.1 (28.11.2026): Test-Wetter exklusiv (echtes Wetter wird ausgeblendet, solange ein Wetter-/Himmel-/Licht-Test aktiv ist; abschaltbar); Positions-Editor fuer Sauna-Dampf und Nikolaus je Hausbild (Tippen aufs Haus + Feinjustierung, gespeichert in input_text.elmo_positionen, gilt fuer alle Geraete).
+// v1.0 (28.11.2026): ELMO-Wetterkarte als eigene Karte (Ressource) statt button-card-Template im Dashboard.
 // Gleiche Darstellung und Logik wie bisher (Template 1:1 uebernommen), Styles aus uix.style uebernommen.
 // Vorteile: Dashboard-Konfiguration klein, eine Datei fuer Desktop und iPad (Option geraet: desktop | ipad),
 // Test-Schalter direkt auf der Karte (Option test: true) statt TEST-Konstanten im Template.
@@ -13,6 +14,14 @@
   const LBL = {"regen": "Regen", "schnee": "Schnee", "schneeschauer": "Schneeschauer", "sonne": "Sonne", "wolken": "Wolken", "wind": "Wind", "blitz": "Blitz", "regenbogen": "Regenbogen", "nebel": "Nebel", "bodennebel": "Bodennebel", "frost": "Frost", "frostfx": "Frost-Effekte", "schleier": "Schleier leicht", "schleierdicht": "Schleier dicht", "sterne": "Sterne", "mond": "Mond", "mondbogen": "Mondbogen", "sternbild": "Sternbild", "iss": "ISS", "polarlicht": "Polarlicht", "goldenestunde": "Goldene Stunde", "blauestunde": "Blaue Stunde", "abendrot": "Abendrot", "morgenrot": "Morgenrot", "glut_leicht": "Glut leicht", "glut_kraeftig": "Glut kräftig", "daemmerung_golden": "golden", "daemmerung_rot": "rot", "daemmerung_dunst": "Dunst", "daemmerung_keine": "keine", "sauna": "Sauna", "santa": "Santa", "nikolaus": "Nikolaus", "hase": "Osterhase", "halloween": "Halloween", "weihnachtsbaum": "Weihnachtsbaum", "feuerwerk": "Feuerwerk", "ballons": "Ballons", "herzfeuerwerk": "Herzfeuerwerk", "hubschrauber": "Hubschrauber", "kraniche": "Kraniche", "hausTag": "Tag", "hausBewoelktTag": "bewölkt Tag", "hausRegenTag": "Regen Tag", "hausSonnigFrostTag": "sonnig Frost", "hausBewoelktFrostTag": "bewölkt Frost", "hausSonnigSchneeTag": "sonnig Schnee", "hausBewoelktSchneeTag": "bewölkt Schnee", "hausNacht": "Nacht", "hausRegenNacht": "Regen Nacht", "hausFrostNacht": "Frost Nacht", "hausSchneeNacht": "Schnee Nacht"};
   const EXCL = ['Dämmerung (eine)', 'Hausbild (eins)'];
   const WOLKENTON = ['', 'weiß', 'hellgrau', 'grau', 'dunkelgrau', 'schiefer', 'gelblich'];
+  // v1.1: Hausbilder fuer den Positions-Editor (Reihenfolge = Kurzcode im input_text)
+  const HAEUSER = ['haus-tag', 'haus-bewoelkt-tag', 'haus-regen-tag', 'haus-sonnig-frost-tag', 'haus-bewoelkt-frost-tag', 'haus-sonnig-schnee-tag', 'haus-bewoelkt-schnee-tag', 'haus-nacht', 'haus-regen-nacht', 'haus-frost-nacht', 'haus-schnee-nacht'];
+  const POS_ID = 'input_text.elmo_positionen';
+  const r1 = (v) => Math.round(v * 10) / 10;
+  // Format: '<index>:<saunaTop>,<saunaLeft>,<nikolausTop>,<nikolausLeft>;...' (leere Felder = Standard)
+  const posParse = (txt) => { const o = {}; String(txt || '').split(';').forEach((p) => { const m = /^(\d+):(.*)$/.exec(p.trim()); if (!m || !HAEUSER[+m[1]]) return; const v = m[2].split(',').map((x) => (x === '' ? undefined : parseFloat(x)));
+    const e = {}; ['st', 'sl', 'nt', 'nl'].forEach((k, i) => { if (v[i] != null && !isNaN(v[i])) e[k] = v[i]; }); if (Object.keys(e).length) o[HAEUSER[+m[1]]] = e; }); return o; };
+  const posText = (o) => HAEUSER.map((h, i) => { const e = o[h]; if (!e) return ''; const v = ['st', 'sl', 'nt', 'nl'].map((k) => (e[k] != null ? String(r1(e[k])) : '')); return v.some(Boolean) ? `${i}:${v.join(',')}` : ''; }).filter(Boolean).join(';');
   const GLUTFARBE = [['', 'aus'], ['#f0506e', 'rosa'], ['#ff6b3d', 'orange-rot'], ['#ff9f0a', 'orange'], ['#ffc857', 'gold'], ['#bf5af2', 'violett']];
 
   // ===== Template (unveraendert aus dem bisherigen button-card custom_field 'grid') =====
@@ -102,6 +111,8 @@
     hausNacht: false,
     hausBewoelktTag:false,
     hausTag: false          }, TESTX || {});
+  // v1.1: solange ein Wetter-/Himmel-/Licht-Test aktiv ist, echtes Wetter ausblenden (TESTX.__echt = true -> echtes Wetter bleibt)
+  const TX = !!TESTX && !TESTX.__echt && ['regen','schnee','schneeschauer','sonne','wolken','wind','blitz','regenbogen','nebel','bodennebel','frost','frostfx','schleier','schleierdicht','sterne','mond','mondbogen','sternbild','iss','polarlicht','goldenestunde','blauestunde','abendrot','morgenrot'].some((k) => TESTX[k]);
 
   const wetter = states['sensor.wetter_dashboard_text']?.state ?? '';
   const showIbis = wetter.includes('Polizeihubschrauber') || TEST.hubschrauber;
@@ -172,7 +183,7 @@
 
   const outdoorTemp = Number(states['sensor.wohnen_wohnen_wohnen_aussen_temperature']?.state ?? 15);
   const outdoorTempDach = Number(states['sensor.gw1100a_v2_2_5_outdoor_temperature']?.state ?? 15);
-  const showFrost = outdoorTemp <= 1 || TEST.frost;
+  const showFrost = (!TX && outdoorTemp <= 1) || TEST.frost;
   // houseImage wird jetzt weiter unten gesetzt, NACHDEM condition/
   // showRainFromCondition final feststehen (inkl. Sonnen-Uebersteuerung).
 
@@ -484,11 +495,11 @@
   const boeKraeftig = states['binary_sensor.gw1100a_boe_kraeftig']?.state === 'on';
   const boeStuermisch = states['binary_sensor.gw1100a_boe_stuermisch']?.state === 'on';
   const boeOrkanartig = states['binary_sensor.gw1100a_boe_orkanartig']?.state === 'on';
-  const showWind = condition.includes('windy') || windSpuerbar || windSehrKraeftig || windSturm || boeKraeftig || TEST.wind;
+  const showWind = (!TX && (condition.includes('windy') || windSpuerbar || windSehrKraeftig || windSturm || boeKraeftig)) || TEST.wind;
   const stormLevel = boeOrkanartig ? 2 : (boeStuermisch || windSturm ? 1 : 0);
 
   const auroraProbability = (states['sensor.polarlicht_wahrscheinlichkeit']?.state ?? '').toLowerCase();
-  const showAurora = (sun === 'below_horizon' && ['hoch', 'hoch - sehr hoch', 'sehr hoch', 'extrem hoch'].includes(auroraProbability)) || TEST.polarlicht;
+  const showAurora = (!TX && sun === 'below_horizon' && ['hoch', 'hoch - sehr hoch', 'sehr hoch', 'extrem hoch'].includes(auroraProbability)) || TEST.polarlicht;
 
   const saunaTemp = Number(states['sensor.saunatemp_sauna']?.state ?? -99);
   const saunaHeating = states['binary_sensor.sauna_heizt']?.state === 'on';
@@ -561,7 +572,7 @@
   // mit der bereits geglaetteten Sonnen-Erkennung (10-Min-Mittel, siehe
   // sensor.sonnenklassifikation_heute) - sunConditionForRainbow ist der
   // Sonnenzustand VOR der Nowcast-Sicherheitsregel (siehe oben).
-  const showRainbow = ((rainRateNow > 0.05) && sun === 'above_horizon' && sunConditionForRainbow) || TEST.regenbogen;
+  const showRainbow = (!TX && (rainRateNow > 0.05) && sun === 'above_horizon' && sunConditionForRainbow) || TEST.regenbogen;
   const rainbowHtml = showRainbow ? `<div class="rainbow-dome" style="left:18%; top:-2%; width:85%; position:absolute;"></div>` : '';
   if (nowcastSnow) showSnow = true;
 
@@ -597,7 +608,7 @@
   // (99 %, Spanne 0,1 K bei Frost: Kamera sah Teilweise, weisse Wolken - Hausbild blieb 'bewoelkt').
   const entscheidungJetzt = states['sensor.sonnen_entscheidung']?.state ?? '';
   const nebelVeto = sun !== 'below_horizon' && /^(Kamera|Deine)/.test(entscheidungJetzt) && sonnenklassifikation !== 'Nebel';
-  const showFog = ((humidityNow >= 97 && dewpointSpread <= 0.4 && windSpeed10min < 5 && !rainMeasuredOrNowcast && !showSnow && !nebelRegenKarenzAktiv) && !nebelVeto) || TEST.nebel || TEST.bodennebel;
+  const showFog = (!TX && (humidityNow >= 97 && dewpointSpread <= 0.4 && windSpeed10min < 5 && !rainMeasuredOrNowcast && !showSnow && !nebelRegenKarenzAktiv) && !nebelVeto) || TEST.nebel || TEST.bodennebel;
   if (showFog && !TEST.nebel && showRain && !rainMeasuredOrNowcast) showRain = false;
   // Himmel ueber dem Nebel (11.11.2026, Martin):
   //  'bedeckt'    : tagsueber immer; nachts bei tiefen Wolken >= 70 % (sensor.astroweather_clouds_area_low)
@@ -656,6 +667,7 @@
   // sonnig/bewoelkt/teils-bewoelkt-Unterscheidung selbst kommt schon aus
   // condition (inkl. der eigenen Sonnen-Uebersteuerung weiter oben).
   // TEST-Overrides final anwenden (nach allen Sicherheitsregeln)
+  if (TX) { showRain = false; showSnow = false; showSun = false; showLightning = false; showStars = false; }
   if (TEST.regen) showRain = true;
   if (TEST.schnee) showSnow = true;
   if (TEST.schneeschauer) showSnow = true;
@@ -725,6 +737,8 @@
     'haus-frost-nacht':          { w: 100.0, l: 0.0, t: 3.3, r: 1.0710 },
   };
   const hfKey = houseImage.split('/').pop().replace('.png', '');
+  // v1.1: Positionen aus dem Editor (input_text.elmo_positionen) fuer genau dieses Hausbild
+  const POS = (variables && variables.pos && variables.pos[hfKey]) || {};
   // Schnee-Bilder nutzen die Lage ihres Frost-Gegenstuecks (02.11.2026)
   const houseImageFx = houseImage.replace('schnee', 'frost');
   const hf = houseFit[hfKey] ?? houseFit[hfKey.replace('schnee', 'frost')] ?? { w: 100, l: 0, t: 0, r: 1 };
@@ -981,6 +995,7 @@
   const slCam = (states['input_text.sonnen_cam_letzte_runde']?.state ?? '').split('|');
   const slAlter = slCam.length >= 18 ? (Date.now() - Date.parse(slCam[0])) / 60000 : 9999;
   let schleierStufe = (slAlter >= 0 && slAlter <= 60 && ['leicht', 'dicht'].includes(slCam[16]) && slCam[17] !== 'ja') ? slCam[16] : '';
+  if (TX) schleierStufe = '';
   if (TEST.schleier) schleierStufe = 'leicht';
   if (TEST.schleierdicht) schleierStufe = 'dicht';
   if (sun === 'below_horizon' || showRain || showSnow || showLightning || showFog) schleierStufe = '';
@@ -1187,7 +1202,7 @@
     // berechnet als eigenen Hauptstatus ('up'/'down') - direkt nutzen statt
     // selbst nachzurechnen.
     // Mond nur nach Sonnenuntergang (29.10.2026 ausdruecklich festgelegt), tagsueber nur im Test
-    const moonUp = ((states['sensor.moon_api']?.state === 'up') && sun === 'below_horizon') || TEST.mond || TEST.mondbogen;
+    const moonUp = (!TX && (states['sensor.moon_api']?.state === 'up') && sun === 'below_horizon') || TEST.mond || TEST.mondbogen;
     // Freiraum um den Mond (29.10.2026): normale Sterne direkt am Mond bzw. in seinem
     // Lichthof werden ausgelassen, damit sie nicht an ihm 'kleben'. Radius in % der Hausbildbreite.
     // Nur direkt am Mond ausblenden (Mondscheibe + kleiner Rand); im Lichthof (MOON_GLOW_PCT)
@@ -1327,7 +1342,7 @@
     // 10_minute_pass_warning auf 'on' steht (NEU 12.09.2026, ersetzt die
     // bisherige manuelle pass_start_unix/pass_end_unix-Fensterpruefung -
     // Binary Sensor ist der dafuer vorgesehene Sensor der Integration).
-    const issPassing = states['binary_sensor.international_space_station_iss_10_minute_pass_warning']?.state === 'on' || TEST.iss;
+    const issPassing = (!TX && states['binary_sensor.international_space_station_iss_10_minute_pass_warning']?.state === 'on') || TEST.iss;
     if (issPassing) {
       const issCycle = 95;
       const issSeed = Math.floor(nowSec / issCycle) * 31 + 11;
@@ -1604,8 +1619,8 @@
     '/local/elmo/haus-sonnig-frost-tag.png': 6,
     '/local/elmo/haus-bewoelkt-frost-tag.png': 6,
   };
-  const nikolausTop = nikolausTopByHouse[houseImageFx] ?? 6;
-  const nikolausHtml = showNikolaus ? `<div class="nikolaus-dach" style="top:${nikolausTop}%;"></div>` : '';
+  const nikolausTop = POS.nt ?? nikolausTopByHouse[houseImageFx] ?? 6, nikolausLeft = POS.nl ?? 25;
+  const nikolausHtml = showNikolaus ? `<div class="nikolaus-dach" style="top:${nikolausTop}%; left:${nikolausLeft}%;"></div>` : '';
   // ==== OSTERHASE (30.08.2026) ====
   // Hoppelt testweise unabhaengig vom Datum unten ueber den
   // Pflaster-Bereich von links nach rechts. Bildquelle: /local/elmo/hase.png
@@ -1656,7 +1671,7 @@
   const showHase = (isKarfreitag && !(sun === 'below_horizon' && sunRisingNow)) || isKarsamstag || isOstersonntag || isOstermontag || (isDienstagNachOstern && sun === 'below_horizon' && sunRisingNow) || TEST.hase;
   const haseHtml = showHase ? `<div class="hase" style="animation-delay:${haseCrossDelay}s, ${haseHopDelay}s;"></div>` : '';
   // Schleier ohne Quellwolken (25.11.2026): keine Quellwolken, der Himmel bekommt stattdessen Schleierstreifen
-  const showClouds = ((condition === 'cloudy' || condition === 'partlycloudy') && !schleierStufe) || showRain || showSnow || TEST.wolken;
+  const showClouds = (!TX && (condition === 'cloudy' || condition === 'partlycloudy') && !schleierStufe) || showRain || showSnow || TEST.wolken;
 
   // ==== WOLKEN ====
   let cloudHtml = '';
@@ -1796,8 +1811,8 @@ let saunaHtml = '';
       '/local/elmo/haus-sonnig-frost-tag.png': 38,
       '/local/elmo/haus-bewoelkt-frost-tag.png': 40,
     };
-    const saunaSteamTop = saunaTopByHouse[houseImageFx] ?? 25;
-    const saunaSteamLeft = saunaLeftByHouse[houseImageFx] ?? 36;
+    const saunaSteamTop = POS.st ?? saunaTopByHouse[houseImageFx] ?? 25;
+    const saunaSteamLeft = POS.sl ?? saunaLeftByHouse[houseImageFx] ?? 36;
     saunaHtml = Array.from({ length: 8 }, (_, i) => {
       const seed = i + 8000;
       const leftOffset = (seededRandom(seed) * 4 - 3).toFixed(1);
@@ -2414,6 +2429,11 @@ let saunaHtml = '';
     .tst .hd { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--secondary-text-color); cursor:pointer; user-select:none; }
     .tst.zu .gr, .tst.zu .lb { display:none; }
     .err { padding:10px 14px; font-size:12px; color:#ff453a; }
+    .tst .pv { font-variant-numeric:tabular-nums; color:var(--primary-text-color); }
+    .tst button.ar { min-width:30px; }
+    .tst button.sv { background:#30d158; color:#000; }
+    :host([pm]) #grid { cursor:crosshair; }
+    :host([pm]) #grid .sauna-steam, :host([pm]) #grid .nikolaus-dach { outline:1px dashed rgba(245,99,0,.9); }
   `;
 
   class ElmoWetterCard extends HTMLElement {
@@ -2432,7 +2452,7 @@ let saunaHtml = '';
       const card = r.querySelector('ha-card');
       // Doppeltipp -> Wetter-Doku (wie double_tap_action der button-card)
       let lt = 0;
-      card.addEventListener('click', () => { const n = Date.now(); if (n - lt < 320) { lt = 0; this._nav(); } else lt = n; });
+      card.addEventListener('click', (ev) => { if (this._pm) { this._posClick(ev); return; } const n = Date.now(); if (n - lt < 320) { lt = 0; this._nav(); } else lt = n; });
       if (this._c.test) { r.getElementById('tst').addEventListener('click', (ev) => this._tclick(ev)); r.getElementById('tst').addEventListener('change', (ev) => this._tchange(ev)); this._tpanel(); }
     }
     _nav() { const p = this._c.doppeltipp || '/wetter-doku/wetter-template'; if (!p) return; history.pushState(null, '', p); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }
@@ -2445,12 +2465,25 @@ let saunaHtml = '';
       h += `<div class="lb">Kamera / Gruß</div><div class="gr">Wolkenton <select data-s="wolkenton">${WOLKENTON.map((v) => `<option value="${v}"${(t.wolkenton || '') === v ? ' selected' : ''}>${v || 'aus'}</option>`).join('')}</select>
         Glutfarbe <select data-s="glutfarbe">${GLUTFARBE.map(([v, n]) => `<option value="${v}"${(t.glutfarbe || '') === v ? ' selected' : ''}>${n}</option>`).join('')}</select>
         Gruß-Datum <input data-s="grussDatum" type="datetime-local" value="${t.grussDatum || ''}"></div>`;
-      h += `<div class="gr"><button class="clr" data-clr="1">Alle aus</button></div>`;
+      h += `<div class="gr"><button data-echt="1" class="${t.__echt ? 'on' : ''}">Echtes Wetter beim Testen beibehalten</button><button class="clr" data-clr="1">Alle aus</button></div>`;
+      // Positions-Editor (Sauna-Dampf, Nikolaus) je Hausbild
+      const hk = this._houseKey(), e = this._posAll()[hk] || {}, pm = this._pm;
+      h += `<div class="lb">Positionen · Hausbild ${hk || '–'}</div><div class="gr"><button data-pm="sauna" class="${pm === 'sauna' ? 'on' : ''}">Sauna-Dampf verschieben</button><button data-pm="nik" class="${pm === 'nik' ? 'on' : ''}">Nikolaus verschieben</button></div>`;
+      if (pm) { const a = pm === 'sauna' ? ['st', 'sl'] : ['nt', 'nl'];
+        h += `<div class="gr">Aufs Haus tippen oder fein schieben: <button class="ar" data-mv="0,-0.5">↑</button><button class="ar" data-mv="0,0.5">↓</button><button class="ar" data-mv="-0.5,0">←</button><button class="ar" data-mv="0.5,0">→</button>
+          <span class="pv">oben ${e[a[0]] != null ? r1(e[a[0]]) + ' %' : 'Standard'} · links ${e[a[1]] != null ? r1(e[a[1]]) + ' %' : 'Standard'}</span></div>
+          <div class="gr"><button class="sv" data-save="1">Speichern${this._dirty ? ' *' : ''}</button><button data-reset="1">Dieses Hausbild zurücksetzen</button><button data-pm="">Fertig</button></div>`; }
       this._root.getElementById('tst').innerHTML = h;
     }
     _tclick(ev) {
       if (ev.target.closest('[data-tz]')) { this._tZu = !this._tZu; this._root.getElementById('tst').classList.toggle('zu', this._tZu); this._tpanel(); return; }
-      if (ev.target.closest('[data-clr]')) { this._t = {}; this._tpanel(); this._render(true); return; }
+      if (ev.target.closest('[data-clr]')) { this._t = {}; this._pm = null; this.removeAttribute('pm'); this._tpanel(); this._render(true); return; }
+      if (ev.target.closest('[data-echt]')) { if (this._t.__echt) delete this._t.__echt; else this._t.__echt = true; this._tpanel(); this._render(true); return; }
+      const pmb = ev.target.closest('[data-pm]'); if (pmb) { const m = pmb.dataset.pm || null; this._pm = this._pm === m ? null : m; this.toggleAttribute('pm', !!this._pm);
+        if (this._pm === 'sauna') this._t.sauna = true; if (this._pm === 'nik') this._t.nikolaus = true; this._tpanel(); this._render(true); return; }
+      const mv = ev.target.closest('[data-mv]'); if (mv) { const [dx, dy] = mv.dataset.mv.split(',').map(Number); this._posMove(dx, dy); return; }
+      if (ev.target.closest('[data-save]')) { this._posSave(); return; }
+      if (ev.target.closest('[data-reset]')) { const hk = this._houseKey(); if (hk) { this._pe = this._pe || {}; this._pe[hk] = { st: null, sl: null, nt: null, nl: null }; this._dirty = true; this._tpanel(); this._render(true); } return; }
       const b = ev.target.closest('[data-k]'); if (!b) return;
       const k = b.dataset.k, g = b.dataset.g, v = !this._t[k];
       if (EXCL.includes(g)) (GROUPS.find((x) => x[0] === g) || [0, []])[1].forEach((x) => { delete this._t[x]; });
@@ -2459,16 +2492,35 @@ let saunaHtml = '';
     }
     _tchange(ev) { const s = ev.target.dataset && ev.target.dataset.s; if (!s) return; const v = ev.target.value || ''; if (v) this._t[s] = s === 'grussDatum' && v.length === 16 ? v + ':00' : v; else delete this._t[s]; this._render(true); }
 
+    /* ---------- Positionen ---------- */
+    _houseKey() { const im = this._grid && this._grid.querySelector('.house-image img'); const m = im && /\/([^/]+)\.png/.exec(im.getAttribute('src') || ''); return m ? m[1] : ''; }
+    // gespeicherte Werte (input_text) plus noch nicht gespeicherte Aenderungen (null = auf Standard zuruecksetzen)
+    _posAll() { const o = posParse(this._hass && this._hass.states[POS_ID] && this._hass.states[POS_ID].state); Object.entries(this._pe || {}).forEach(([h, e]) => { const x = Object.assign({}, o[h] || {});
+      Object.entries(e).forEach(([k, v]) => { if (v == null) delete x[k]; else x[k] = v; }); if (Object.keys(x).length) o[h] = x; else delete o[h]; }); return o; }
+    _posSet(st, sl) { const hk = this._houseKey(); if (!hk) return; this._pe = this._pe || {}; const e = (this._pe[hk] = this._pe[hk] || {});
+      if (this._pm === 'sauna') { e.st = r1(st); e.sl = r1(sl); } else { e.nt = r1(st); e.nl = r1(sl); } this._dirty = true; this._tpanel(); this._render(true); }
+    _posClick(ev) { const el = this._grid.querySelector(this._pm === 'sauna' ? '.sauna-steam' : '.nikolaus-dach'), par = el && el.offsetParent; if (!par) return;
+      const r = par.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 100, y = (ev.clientY - r.top) / r.height * 100;
+      if (this._pm === 'sauna') this._posSet(y, x);
+      else { const w = el.offsetWidth / par.offsetWidth * 100, hh = el.offsetHeight / par.offsetHeight * 100; this._posSet(y - hh, x - w / 2); } }
+    _posMove(dx, dy) { const hk = this._houseKey(); if (!hk) return; const el = this._grid.querySelector(this._pm === 'sauna' ? '.sauna-steam' : '.nikolaus-dach'), par = el && el.offsetParent; if (!par) return;
+      const e = this._posAll()[hk] || {}, a = this._pm === 'sauna' ? ['st', 'sl'] : ['nt', 'nl'];
+      const cur = (k, css) => (e[k] != null ? e[k] : parseFloat(css) / (k.endsWith('t') ? par.offsetHeight : par.offsetWidth) * 100);
+      const cs = getComputedStyle(el), top = cur(a[0], cs.top), left = this._pm === 'sauna' ? (e.sl != null ? e.sl : (el.offsetLeft / par.offsetWidth * 100)) : cur(a[1], cs.left);
+      this._posSet(top + dy, left + dx); }
+    _posSave() { const txt = posText(this._posAll()); if (txt.length > 255) return; this._hass.callService('input_text', 'set_value', { entity_id: POS_ID, value: txt });
+      this._pe = {}; this._dirty = false; setTimeout(() => { this._tpanel(); this._render(true); }, 600); }
+
     /* ---------- Zeichnen ---------- */
     _render(force) {
       const H = this._hass; if (!H || !this._root) return;
-      const sig = TRIGGERS.map((id) => { const s = H.states[id]; return s ? s.state + '|' + s.last_updated : '-'; }).join(';');
+      const sig = TRIGGERS.concat([POS_ID]).map((id) => { const s = H.states[id]; return s ? s.state + '|' + s.last_updated : '-'; }).join(';');
       if (!force && sig === this._sig) return;
       this._sig = sig;
       let html;
-      try { html = TPL(H, H.states, undefined, H.user || { name: '' }, { geraet: this._c.geraet || 'desktop' }, undefined, undefined, this._t); }
+      try { html = TPL(H, H.states, undefined, H.user || { name: '' }, { geraet: this._c.geraet || 'desktop', pos: this._posAll() }, undefined, undefined, this._t); }
       catch (e) { console.error(TAG, e); html = `<div class="err">${TAG} Fehler: ${String(e && e.message || e).replace(/[<>&]/g, '')}</div>`; }
-      if (html !== this._last) { this._last = html; this._grid.innerHTML = html; }
+      if (html !== this._last) { this._last = html; this._grid.innerHTML = html; if (this._c.test && this._root.getElementById('tst')) { const hk = this._houseKey(); if (hk !== this._hkLast) { this._hkLast = hk; this._tpanel(); } } }
     }
   }
   customElements.define(TAG, ElmoWetterCard);
