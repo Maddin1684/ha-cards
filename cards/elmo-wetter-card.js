@@ -1,4 +1,5 @@
-// elmo-wetter-card v2.8 (29.11.2026): Hausbild sofort beim Refresh (gespeicherte Kopie bis das Original geladen ist; bei Neuaufbau gleiches Bild weiterverwenden).
+// elmo-wetter-card v2.9 (29.11.2026): gewaehltes Hausbild (Wetterlage) wird als Ereignis 'elmo-haus' und in localStorage elmo_haus_key bereitgestellt (fuer die Energie-Karte).
+// v2.8 (29.11.2026): Hausbild sofort beim Refresh (gespeicherte Kopie bis das Original geladen ist; bei Neuaufbau gleiches Bild weiterverwenden).
 // v2.7 (29.11.2026): Tippen startet erst, wenn der Browser fluessig zeichnet (10 Bilder in Folge); waehrend des Tippens wird die Karte nicht neu aufgebaut (Aenderungen danach).
 // v2.6 (29.11.2026): iPad-Variante direkt in diese Datei eingebaut (tools/bundle-elmo.py) - das iPad hat sie sofort, keine Ladeanzeige mehr.
 // v2.5 (28.11.2026): Ladeanzeige zeigt links schon das (vorgeladene) Hausbild statt der leeren Flaeche.
@@ -709,6 +710,8 @@ window.__ELMO_IPAD = {
     'haus-frost-nacht':          { w: 100.0, l: 0.0, t: 3.3, r: 1.0710 },
   };
   const hfKey = houseImage.split('/').pop().replace('.png', '');
+  // v2.9: gewaehltes Hausbild (Wetterlage) fuer andere Karten bereitstellen (Energie-Karte zeigt das passende eigene Hausbild)
+  try { if (window.__elmoHaus !== hfKey) { window.__elmoHaus = hfKey; localStorage.setItem('elmo_haus_key', hfKey); window.dispatchEvent(new CustomEvent('elmo-haus', { detail: hfKey })); } } catch (e) {}
   // v1.1: Positionen aus dem Editor fuer genau dieses Hausbild
   const POS = (variables && variables.pos && variables.pos[hfKey]) || {};
   // Schnee-Bilder nutzen die Lage ihres Frost-Gegenstuecks (02.11.2026)
@@ -3031,6 +3034,8 @@ window.__ELMO_IPAD = {
     'haus-frost-nacht':          { w: 100.0, l: 0.0, t: 3.3, r: 1.0710 },
   };
   const hfKey = houseImage.split('/').pop().replace('.png', '');
+  // v2.9: gewaehltes Hausbild (Wetterlage) fuer andere Karten bereitstellen (Energie-Karte zeigt das passende eigene Hausbild)
+  try { if (window.__elmoHaus !== hfKey) { window.__elmoHaus = hfKey; localStorage.setItem('elmo_haus_key', hfKey); window.dispatchEvent(new CustomEvent('elmo-haus', { detail: hfKey })); } } catch (e) {}
   // v1.1: Positionen aus dem Editor (input_text.elmo_positionen) fuer genau dieses Hausbild
   const POS = (variables && variables.pos && variables.pos[hfKey]) || {};
   // Schnee-Bilder nutzen die Lage ihres Frost-Gegenstuecks (02.11.2026)
