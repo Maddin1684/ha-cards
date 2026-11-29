@@ -1,3 +1,4 @@
+// elmo-preload v1.1 (29.11.2026): Hausbilder als WebP (ca. 85 % kleiner).
 // elmo-preload v1.0 (28.11.2026): laedt die Hausbilder der ELMO-Wetterkarte (und der Energie-Karte) gleich beim Start
 // des Frontends vor und dekodiert sie, damit das Haus beim Oeffnen des Dashboards sofort da ist.
 // Zuerst die Bilder zur aktuellen Tageszeit (Tag/Nacht nach sun.sun, sonst Uhrzeit), danach der Rest mit niedriger Prioritaet.
@@ -24,9 +25,9 @@
   };
   const go = () => {
     const n = night(), first = n ? NACHT : TAG, rest = n ? TAG : NACHT;
-    first.forEach((f) => load(`${B}${f}.png?v=${V}`, true));
+    first.forEach((f) => load(`${B}${f}.webp?v=${V}`, true));
     load(B + (n ? EXTRA[1] : EXTRA[0]), true);
-    const later = () => { rest.forEach((f) => load(`${B}${f}.png?v=${V}`, false)); load(B + (n ? EXTRA[0] : EXTRA[1]), false); };
+    const later = () => { rest.forEach((f) => load(`${B}${f}.webp?v=${V}`, false)); load(B + (n ? EXTRA[0] : EXTRA[1]), false); };
     (window.requestIdleCallback || ((cb) => setTimeout(cb, 3000)))(later, { timeout: 6000 });
   };
   // kurz auf hass warten (fuer sun.sun), spaetestens nach 400 ms mit Uhrzeit starten
