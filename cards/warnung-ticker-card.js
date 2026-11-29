@@ -1,4 +1,5 @@
-// warnung-ticker-card v1.12 (29.11.2026): Form wie die Entitaeten-Bereiche (Radius 14, Apple-Grau 12 %, keine Kartenflaeche, 56 px hoch).
+// warnung-ticker-card v1.13 (29.11.2026): wieder eigene Karte im Kartenstil, 72 px hoch (Kartenradius wirkt nicht mehr wie Pille), Symbol-Kachel 36 px.
+// v1.12 (29.11.2026): Form wie die Entitaeten-Bereiche (Radius 14, Apple-Grau 12 %, keine Kartenflaeche, 56 px hoch).
 // v1.11 (29.11.2026): Symbol-Kachel kleiner (34 statt 40 px, Symbol 21 px, NINA-Logo 25 px).
 // v1.10 (29.11.2026): Stufe 4 / NINA Extreme in Apple Lila #bf5af2.
 // v1.9 (29.11.2026): Stufe 4 / NINA Extreme in hellem Magenta #ff2d95 statt Weinrot (auf dunklem Hintergrund lesbar).
@@ -86,14 +87,14 @@
   const CSS = `
     :host { display:block; }
     :host([leer]) { display:none; }
-    ha-card { position:relative; padding:0; overflow:visible; background:none; border:none; box-shadow:none; border-radius:14px; --ha-card-border-width:0; } /* v1.12: wie Entitaeten-Bereich statt eigener Karte */
+    ha-card { position:relative; padding:0; overflow:visible; } /* v1.13: wieder eigene Karte im Kartenstil, aber hoeher */
     ha-card.fw { animation:wt-ring 1.4s ease-in-out infinite; }
     ha-card.fw::after { content:''; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px rgba(255,69,58,.85); pointer-events:none; }
     @keyframes wt-ring { 0%,100% { box-shadow:0 0 7px 1px rgba(255,69,58,.75); } 50% { box-shadow:0 0 2px 0 rgba(255,69,58,.2); } }
-    .bn { position:relative; border-radius:14px; background:rgba(118,118,128,.12); display:flex; align-items:center; gap:10px; height:56px; padding:0 12px 0 10px; overflow:hidden; box-sizing:border-box; }
+    .bn { position:relative; border-radius:var(--ha-card-border-radius, 12px); display:flex; align-items:center; gap:12px; height:72px; padding:0 20px 0 18px; overflow:hidden; box-sizing:border-box; }
     .bn.fw { background:rgba(255,69,58,.12); }
-    .ic { position:relative; flex:0 0 34px; width:34px; height:34px; border-radius:9px; display:flex; align-items:center; justify-content:center; transition:background .3s, color .3s; }
-    .ic ha-icon { --mdc-icon-size:21px; display:flex; }
+    .ic { position:relative; flex:0 0 36px; width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; transition:background .3s, color .3s; }
+    .ic ha-icon { --mdc-icon-size:22px; display:flex; }
     .ic img { display:block; }
     .ic.blink > * { animation:wt-bl 1s steps(1) infinite; }
     @keyframes wt-bl { 0% { opacity:1; } 50% { opacity:.22; } }
@@ -172,7 +173,7 @@
     }
     _icon(w) {
       const c = this._col(w);
-      if (w.type === 'nina') return { bg: 'rgba(118,118,128,.24)', html: `<img src="${esc(this._c.nina_logo)}" width="25" alt="">` };
+      if (w.type === 'nina') return { bg: 'rgba(118,118,128,.24)', html: `<img src="${esc(this._c.nina_logo)}" width="27" alt="">` };
       if (w.type === 'feuerwehr') return { bg: c + '38', html: `<ha-icon icon="mdi:alert" style="color:${c}"></ha-icon>` };
       return { bg: c + '38', html: `<ha-icon icon="${iconOf(w.code)}" style="color:${c}"></ha-icon>` };
     }
