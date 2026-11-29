@@ -1,3 +1,4 @@
+// multimedia-card v1.22 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // multimedia-card v1.21 (29.11.2026: gewaehlter Radiosender mit orangem statt gruenem Ring; Sender wird jetzt auch gemerkt, wenn eine Automation ihn startet (automation.multimedia_radiosender_merken); v1.20 (25.11.2026: Radiosender-Knoepfe 30 px, passen ins Kaestchen; v1.19: jede Zeile als Kaestchen im Apple-Grau (118,118,128 / 12 %) wie Wetterstation, Plus/Minus im Kreis statt Pfeil; v1.18 (23.11.2026): YouTube-Rot blieb faelschlich als 'dunkel' erkannt – jetzt nur Grau/Schwarz wird weiss; v1.17: YouTube-Schriftzug mit rotem Logo (SVG wird hell umgefaerbt statt invertiert), bei Live TV keine Zeile 'Live TV' mehr – Senderlogo + Sendername reichen, 'Default Media Receiver' heisst 'Webradio', Status 'buffering' heisst 'lädt', Lautstaerke in der Skala des Geraets (Option volume_max, Soundbar 40); v1.16: Akku-/Sleeptimer-Zeile noch 4 px hoeher; v1.15: Akku-/Sleeptimer-Zeile naeher am Tonie-Block; v1.14: Tonie-/Cover-Bild ohne Kreis-Hintergrund, Figur buendig links unter dem Namen; v1.13: Tonie-/Cover-Bild linksbuendig unter dem Geraetenamen, Texte rechts daneben ueber die volle Kartenbreite; v1.12: Bild in der Icon-Spalte (verworfen); v1.11: Tonie-/Cover-Bild gross (34 px) links neben Titel und Folge/Interpret; v1.10: Sleeptimer als Mond-Symbol + 'noch x min' in derselben Zeile wie der Akku, App-Schriftzug 13 px; v1.9: Untertext zeilenweise (Titel/Sender oben mit Logo, darunter Folge/Interpret, darunter App), Sleeptimer 'noch x min' ohne Farbe, Schriftzug-Logos fuer Netflix/Prime Video/YouTube/Disney+ aus /local/applogos/; v1.8: Senderlogos mit Namens-Zuordnung (ProSieben, RTL Zwei, hr-fernsehen, Sat.1 ...), Live-TV auch per app_id erkannt; v1.7: links immer Geraete-Icon; Cover, Tonie-Bild, Senderlogo, Radiosender und App-Icon klein (18 px) vor dem Text darunter; v1.6: kleines App-Icon vor dem Text; v1.4: App-Name aus app_id, wenn der TV keine Quelle meldet; v1.3: Toniebox-Akku nur bei laufender Box, beim Laden oder kritisch; v1.2: Radiosender auch bei ausgeschalteter Soundbar im aufgeklappten Bereich; v1.1: Senderlogos bei Live TV aus /local/senderlogos/, automatische Dateinamen-Suche; v1.0) – Multimedia als Liste im Stil der wetterstation-liste-card:
 // Status rechts (gruen bei an/Wiedergabe), darunter was laeuft, Bild der aktuellen Wiedergabe (App-Icon/Cover/Tonie) statt Geraete-Icon,
 // Radiosender + Lautstaerke (1er-Schritte) bei der Soundbar, Akku/Sleeptimer bei der Toniebox, jede Zeile aufklappbar mit der bisherigen Steuer-Karte.
@@ -303,4 +304,39 @@ ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico(
   customElements.define(TAG, MultimediaCard);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: TAG, name: 'Multimedia', description: 'Mediengeraete mit Status, aktueller Wiedergabe, Radio und Lautstaerke' });
+})();
+
+// ---------- visueller Editor (29.11.2026): Felder fuer die wichtigsten Optionen, alle uebrigen unter 'Weitere Optionen' ----------
+(() => {
+  const TAG = "multimedia-card", SCHEMA = [{"name": "title", "selector": {"text": {}}}, {"name": "radio_helper", "selector": {"entity": {}}}, {"name": "devices", "selector": {"object": {}}}], LBL = {"title": "Titel", "radio_helper": "Radio-Helfer", "devices": "Geräte"};
+  if (customElements.get(TAG + '-editor')) return;
+  const known = new Set(), walk = (a) => a.forEach((s) => { if (s.schema) walk(s.schema); else known.add(s.name); }); walk(SCHEMA);
+  const SKIP = ['type', 'uix', 'card_mod', 'visibility', 'grid_options', 'view_layout', 'layout_options', 'disabled'];
+  const sel = (v) => (typeof v === 'boolean' ? { boolean: {} } : typeof v === 'number' ? { number: { mode: 'box', step: 'any' } }
+    : typeof v === 'string' ? (/^[a-z_]+\.[a-z0-9_]+$/.test(v) ? { entity: {} } : { text: {} }) : { object: {} });
+  class Ed extends HTMLElement {
+    setConfig(c) {
+      this._c = Object.assign({}, c || {});
+      if (!this._x) this._x = Object.keys(this._c).filter((k) => !known.has(k) && !SKIP.includes(k)).map((k) => ({ name: k, selector: sel(this._c[k]) }));
+      this._r();
+    }
+    set hass(h) { this._h = h; this._r(); }
+    _r() {
+      if (!this._h || !this._c) return;
+      if (!this._f) {
+        const f = this._f = document.createElement('ha-form');
+        f.computeLabel = (s) => LBL[s.name] || s.name;
+        f.schema = this._x.length ? SCHEMA.concat([{ type: 'expandable', name: '', flatten: true, title: 'Weitere Optionen', schema: this._x }]) : SCHEMA;
+        f.addEventListener('value-changed', (ev) => {
+          const v = Object.assign({}, ev.detail.value); Object.keys(v).forEach((k) => { if (v[k] === '' || v[k] == null) delete v[k]; });
+          this._c = v; this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: v }, bubbles: true, composed: true }));
+        });
+        this.appendChild(f);
+      }
+      this._f.hass = this._h; this._f.data = this._c;
+    }
+  }
+  customElements.define(TAG + '-editor', Ed);
+  const C = customElements.get(TAG);
+  if (C && !C.getConfigElement) C.getConfigElement = () => document.createElement(TAG + '-editor');
 })();

@@ -1,3 +1,4 @@
+// schnellwahl-card v2.3 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // schnellwahl-card v2.2 (29.11.2026): Pille im Stil der Theme-Karten (Kartenhintergrund, Rand, Milchglas) mit feiner Lichtkante oben; Linse dezent grau statt Glas.
 // v2.1 (29.11.2026): Liquid Glass wie iOS 26 – klares Glas mit Lichtkante und Glanz, aktiver Reiter mit gleitender Glas-Linse (weisser Text), Home orange wenn oben.
 // v2.0 (29.11.2026): Tipp auf Home blendet die Leiste sofort aus (bleibt weg, bis oben erreicht ist).
@@ -209,4 +210,39 @@
   customElements.define(TAG, SchnellwahlCard);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: TAG, name: 'Schnellwahl', description: 'Textreiter mit Home-Knopf zum Springen zwischen den Bereichen' });
+})();
+
+// ---------- visueller Editor (29.11.2026): Felder fuer die wichtigsten Optionen, alle uebrigen unter 'Weitere Optionen' ----------
+(() => {
+  const TAG = "schnellwahl-card", SCHEMA = [{"type": "grid", "name": "", "schema": [{"name": "ausblenden", "selector": {"number": {"mode": "box", "step": "any", "unit_of_measurement": "s"}}}, {"name": "kopf_abstand", "selector": {"number": {"mode": "box", "step": "any", "unit_of_measurement": "px"}}}]}, {"name": "abstand", "selector": {"number": {"mode": "box", "step": "any", "unit_of_measurement": "px"}}}, {"name": "bereiche", "selector": {"object": {}}}], LBL = {"ausblenden": "Ausblenden nach", "kopf_abstand": "Abstand zum Kopf", "abstand": "Abstand", "bereiche": "Bereiche", "title": "Titel"};
+  if (customElements.get(TAG + '-editor')) return;
+  const known = new Set(), walk = (a) => a.forEach((s) => { if (s.schema) walk(s.schema); else known.add(s.name); }); walk(SCHEMA);
+  const SKIP = ['type', 'uix', 'card_mod', 'visibility', 'grid_options', 'view_layout', 'layout_options', 'disabled'];
+  const sel = (v) => (typeof v === 'boolean' ? { boolean: {} } : typeof v === 'number' ? { number: { mode: 'box', step: 'any' } }
+    : typeof v === 'string' ? (/^[a-z_]+\.[a-z0-9_]+$/.test(v) ? { entity: {} } : { text: {} }) : { object: {} });
+  class Ed extends HTMLElement {
+    setConfig(c) {
+      this._c = Object.assign({}, c || {});
+      if (!this._x) this._x = Object.keys(this._c).filter((k) => !known.has(k) && !SKIP.includes(k)).map((k) => ({ name: k, selector: sel(this._c[k]) }));
+      this._r();
+    }
+    set hass(h) { this._h = h; this._r(); }
+    _r() {
+      if (!this._h || !this._c) return;
+      if (!this._f) {
+        const f = this._f = document.createElement('ha-form');
+        f.computeLabel = (s) => LBL[s.name] || s.name;
+        f.schema = this._x.length ? SCHEMA.concat([{ type: 'expandable', name: '', flatten: true, title: 'Weitere Optionen', schema: this._x }]) : SCHEMA;
+        f.addEventListener('value-changed', (ev) => {
+          const v = Object.assign({}, ev.detail.value); Object.keys(v).forEach((k) => { if (v[k] === '' || v[k] == null) delete v[k]; });
+          this._c = v; this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: v }, bubbles: true, composed: true }));
+        });
+        this.appendChild(f);
+      }
+      this._f.hass = this._h; this._f.data = this._c;
+    }
+  }
+  customElements.define(TAG + '-editor', Ed);
+  const C = customElements.get(TAG);
+  if (C && !C.getConfigElement) C.getConfigElement = () => document.createElement(TAG + '-editor');
 })();

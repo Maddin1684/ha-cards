@@ -1,3 +1,4 @@
+// sauger-karte-card v3.18 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // sauger-karte-card v3.17 (29.11.2026): Fallback auf gesichertes Kartenbild (/local/sauger/<etage>.png) und gesicherte Hindernisse (input_text.sauger_hindernisse_<etage>) aus der Automation 'Sauger Karte – Reinigung sichern'.
 // v3.16 (29.11.2026): 'Letzte Reinigung' zeigt die heutige Reinigung der gewaehlten Etage aus dem Verlauf (Beginn, Flaeche, Dauer), wenn die Integration sie nicht eingetragen hat.
 // v3.15 (29.11.2026): Fahrspur/Hindernisse je Etage, wenn diese Etage heute gereinigt wurde (aus dem Verlauf des Saugers) – Dachgeschoss ohne Station fehlte.
@@ -565,4 +566,39 @@
   customElements.define(TAG, SaugerKarteCard);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: TAG, name: 'Sauger-Karte', description: 'Saugroboter-Karte im Apple-Stil mit antippbaren Räumen und Hindernisfotos' });
+})();
+
+// ---------- visueller Editor (29.11.2026): Felder fuer die wichtigsten Optionen, alle uebrigen unter 'Weitere Optionen' ----------
+(() => {
+  const TAG = "sauger-karte-card", SCHEMA = [{"name": "title", "selector": {"text": {}}}, {"type": "grid", "name": "", "schema": [{"name": "entity", "selector": {"entity": {"domain": "vacuum"}}}, {"name": "map", "selector": {"entity": {"domain": "camera"}}}]}, {"type": "grid", "name": "", "schema": [{"name": "floor", "selector": {"entity": {"domain": "input_select"}}}, {"name": "luecken", "selector": {"number": {"mode": "box", "step": "any"}}}]}, {"name": "bild_ohne_symbole", "selector": {"boolean": {}}}, {"name": "ausblenden", "selector": {"object": {}}}], LBL = {"title": "Titel", "entity": "Saugroboter", "map": "Karten-Kamera", "floor": "Etagen-Auswahl", "luecken": "Lücken", "bild_ohne_symbole": "Kartenbild ohne Symbole", "ausblenden": "Ausblenden"};
+  if (customElements.get(TAG + '-editor')) return;
+  const known = new Set(), walk = (a) => a.forEach((s) => { if (s.schema) walk(s.schema); else known.add(s.name); }); walk(SCHEMA);
+  const SKIP = ['type', 'uix', 'card_mod', 'visibility', 'grid_options', 'view_layout', 'layout_options', 'disabled'];
+  const sel = (v) => (typeof v === 'boolean' ? { boolean: {} } : typeof v === 'number' ? { number: { mode: 'box', step: 'any' } }
+    : typeof v === 'string' ? (/^[a-z_]+\.[a-z0-9_]+$/.test(v) ? { entity: {} } : { text: {} }) : { object: {} });
+  class Ed extends HTMLElement {
+    setConfig(c) {
+      this._c = Object.assign({}, c || {});
+      if (!this._x) this._x = Object.keys(this._c).filter((k) => !known.has(k) && !SKIP.includes(k)).map((k) => ({ name: k, selector: sel(this._c[k]) }));
+      this._r();
+    }
+    set hass(h) { this._h = h; this._r(); }
+    _r() {
+      if (!this._h || !this._c) return;
+      if (!this._f) {
+        const f = this._f = document.createElement('ha-form');
+        f.computeLabel = (s) => LBL[s.name] || s.name;
+        f.schema = this._x.length ? SCHEMA.concat([{ type: 'expandable', name: '', flatten: true, title: 'Weitere Optionen', schema: this._x }]) : SCHEMA;
+        f.addEventListener('value-changed', (ev) => {
+          const v = Object.assign({}, ev.detail.value); Object.keys(v).forEach((k) => { if (v[k] === '' || v[k] == null) delete v[k]; });
+          this._c = v; this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: v }, bubbles: true, composed: true }));
+        });
+        this.appendChild(f);
+      }
+      this._f.hass = this._h; this._f.data = this._c;
+    }
+  }
+  customElements.define(TAG + '-editor', Ed);
+  const C = customElements.get(TAG);
+  if (C && !C.getConfigElement) C.getConfigElement = () => document.createElement(TAG + '-editor');
 })();

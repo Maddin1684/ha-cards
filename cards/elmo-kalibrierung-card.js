@@ -1,3 +1,4 @@
+// elmo-kalibrierung-card v2.7 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // ELMO Kalibrierungs-Karte v2.6 (25.11.2026: Kachel Nachrechnung am iPad nicht mehr aus dem Kasten - Umbruch und Trennstelle); v2.5 (24.11.2026, Wunsch Martin: Abschnitt Schatten zeigt die letzte Meldung der Schatten-Automatik und offene Kandidaten als Chips - lila Schatten, gelb wieder frei)
 // v2.4 (23.11.2026, Wunsch Martin: Pills Kamera/Station in den Runden auf gleicher Hoehe - Kurzgrund als eigene Rasterzeile darunter)
 // v2.3 (23.11.2026, Wunsch Martin: Trefferquote fuer iPad-Breite - Runden als Raster statt Tabelle, Kurzgrund unter dem Station-Urteil statt eigener Spalte, kompaktere Kacheln; Messpunkte 42 statt 46)
@@ -472,3 +473,38 @@ class ElmoKalibrierungCard extends HTMLElement {
 if (!customElements.get('elmo-kalibrierung-card')) customElements.define('elmo-kalibrierung-card', ElmoKalibrierungCard);
 window.customCards = window.customCards || [];
 window.customCards.push({ type: 'elmo-kalibrierung-card', name: 'ELMO Kalibrierung', description: 'Modell 3.0: Sonnenmoment-Schwelle, Licht der letzten 20 Min, ehrliche Trefferquote, Schatten' });
+
+// ---------- visueller Editor (29.11.2026): Felder fuer die wichtigsten Optionen, alle uebrigen unter 'Weitere Optionen' ----------
+(() => {
+  const TAG = "elmo-kalibrierung-card", SCHEMA = [], LBL = {"title": "Titel"};
+  if (customElements.get(TAG + '-editor')) return;
+  const known = new Set(), walk = (a) => a.forEach((s) => { if (s.schema) walk(s.schema); else known.add(s.name); }); walk(SCHEMA);
+  const SKIP = ['type', 'uix', 'card_mod', 'visibility', 'grid_options', 'view_layout', 'layout_options', 'disabled'];
+  const sel = (v) => (typeof v === 'boolean' ? { boolean: {} } : typeof v === 'number' ? { number: { mode: 'box', step: 'any' } }
+    : typeof v === 'string' ? (/^[a-z_]+\.[a-z0-9_]+$/.test(v) ? { entity: {} } : { text: {} }) : { object: {} });
+  class Ed extends HTMLElement {
+    setConfig(c) {
+      this._c = Object.assign({}, c || {});
+      if (!this._x) this._x = Object.keys(this._c).filter((k) => !known.has(k) && !SKIP.includes(k)).map((k) => ({ name: k, selector: sel(this._c[k]) }));
+      this._r();
+    }
+    set hass(h) { this._h = h; this._r(); }
+    _r() {
+      if (!this._h || !this._c) return;
+      if (!this._f) {
+        const f = this._f = document.createElement('ha-form');
+        f.computeLabel = (s) => LBL[s.name] || s.name;
+        f.schema = this._x.length ? SCHEMA.concat([{ type: 'expandable', name: '', flatten: true, title: 'Weitere Optionen', schema: this._x }]) : SCHEMA;
+        f.addEventListener('value-changed', (ev) => {
+          const v = Object.assign({}, ev.detail.value); Object.keys(v).forEach((k) => { if (v[k] === '' || v[k] == null) delete v[k]; });
+          this._c = v; this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: v }, bubbles: true, composed: true }));
+        });
+        this.appendChild(f);
+      }
+      this._f.hass = this._h; this._f.data = this._c;
+    }
+  }
+  customElements.define(TAG + '-editor', Ed);
+  const C = customElements.get(TAG);
+  if (C && !C.getConfigElement) C.getConfigElement = () => document.createElement(TAG + '-editor');
+})();

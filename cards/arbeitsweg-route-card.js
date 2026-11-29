@@ -1,3 +1,4 @@
+// arbeitsweg-route-card v15 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // arbeitsweg-route-card v14 – Option theme: auto|dark|light (Grundkarte erzwungen dunkel/hell)
 const LJS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 const LCSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
@@ -335,3 +336,38 @@ ${evs.length ? `<div class="ev">${evs.slice(0, 3).join(' · ')}</div>` : ''}`;
 if (!customElements.get('arbeitsweg-route-card')) customElements.define('arbeitsweg-route-card', ArbeitswegRouteCard);
 window.customCards = window.customCards || [];
 window.customCards.push({ type: 'arbeitsweg-route-card', name: 'Arbeitsweg Route', description: 'TomTom-Route mit Verkehr' });
+
+// ---------- visueller Editor (29.11.2026): Felder fuer die wichtigsten Optionen, alle uebrigen unter 'Weitere Optionen' ----------
+(() => {
+  const TAG = "arbeitsweg-route-card", SCHEMA = [], LBL = {"title": "Titel"};
+  if (customElements.get(TAG + '-editor')) return;
+  const known = new Set(), walk = (a) => a.forEach((s) => { if (s.schema) walk(s.schema); else known.add(s.name); }); walk(SCHEMA);
+  const SKIP = ['type', 'uix', 'card_mod', 'visibility', 'grid_options', 'view_layout', 'layout_options', 'disabled'];
+  const sel = (v) => (typeof v === 'boolean' ? { boolean: {} } : typeof v === 'number' ? { number: { mode: 'box', step: 'any' } }
+    : typeof v === 'string' ? (/^[a-z_]+\.[a-z0-9_]+$/.test(v) ? { entity: {} } : { text: {} }) : { object: {} });
+  class Ed extends HTMLElement {
+    setConfig(c) {
+      this._c = Object.assign({}, c || {});
+      if (!this._x) this._x = Object.keys(this._c).filter((k) => !known.has(k) && !SKIP.includes(k)).map((k) => ({ name: k, selector: sel(this._c[k]) }));
+      this._r();
+    }
+    set hass(h) { this._h = h; this._r(); }
+    _r() {
+      if (!this._h || !this._c) return;
+      if (!this._f) {
+        const f = this._f = document.createElement('ha-form');
+        f.computeLabel = (s) => LBL[s.name] || s.name;
+        f.schema = this._x.length ? SCHEMA.concat([{ type: 'expandable', name: '', flatten: true, title: 'Weitere Optionen', schema: this._x }]) : SCHEMA;
+        f.addEventListener('value-changed', (ev) => {
+          const v = Object.assign({}, ev.detail.value); Object.keys(v).forEach((k) => { if (v[k] === '' || v[k] == null) delete v[k]; });
+          this._c = v; this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: v }, bubbles: true, composed: true }));
+        });
+        this.appendChild(f);
+      }
+      this._f.hass = this._h; this._f.data = this._c;
+    }
+  }
+  customElements.define(TAG + '-editor', Ed);
+  const C = customElements.get(TAG);
+  if (C && !C.getConfigElement) C.getConfigElement = () => document.createElement(TAG + '-editor');
+})();

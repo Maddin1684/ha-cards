@@ -1,3 +1,4 @@
+// kamera-live-card v3.28 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // kamera-live-card v3.27 (25.11.2026: reine Tier-Clips (ohne Person/Fahrzeug) einer Kamera mit Luecke <= merge_gap_tier_s (Standard 300 s) gelten als ein Ablauf - Katze, die dauerhaft da sitzt, ist ein Eintrag statt vieler; v3.26 (23.11.2026: Tiere wieder Gelb in Liste, Zeitleiste und Zaehler-Pillen, Personen Rot; v3.24: Aufnahmen-Symbol mdi:motion-play-outline, Erkennungs-Chip hoeher (direkt unter Kamera-Uhr), Tier-Zaehler Apple-Rot; v3.23: Aufnahmen-Zaehler erscheinen sofort aus dem Geraete-Speicher und werden nach 1,5 s aufgefrischt (statt erst nach 4 s); v3.22: Erkennungs-Chip tiefer (unter Kamera-Zeitstempel), deckendes Apple-Rot; v3.21: Hauptbild loest das Standbild ab, sobald das erste helle Live-Bild da ist (wie die Kacheln), reveal_after Standard 0,3 s, Ueberblendung 0,25 s; v3.20: SD-Dateien einer Kamera mit Luecke <= merge_gap_s (Standard 30 s) gelten als ein Ablauf; v3.19: zusammengefasst werden zu einer Zeile zusammengefasst und nacheinander abgespielt; korrigierte KI-Texte ohne Haken; v3.18: Fehlalarme aus todo.kamera_ki (Text beginnt mit 'Fehlalarm') werden in Aufnahmen-Liste und Zaehlern ausgeblendet; v3.17: Haptik) – Hof/Garten-Kamerakarte: beide Streams (HA-WebRTC) laufen im Hintergrund,
 // Kachelbilder = Einzelbilder aus den laufenden Streams (1x/s), Wechsel ohne Ladezeit.
 (() => {
@@ -875,4 +876,39 @@
   customElements.define(TAG, KameraLiveCard);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: TAG, name: 'Kamera Live Card', description: 'Hof/Garten mit Live-Kacheln aus den laufenden Streams' });
+})();
+
+// ---------- visueller Editor (29.11.2026): Felder fuer die wichtigsten Optionen, alle uebrigen unter 'Weitere Optionen' ----------
+(() => {
+  const TAG = "kamera-live-card", SCHEMA = [{"name": "title", "selector": {"text": {}}}, {"name": "select_entity", "selector": {"entity": {}}}, {"name": "cameras", "selector": {"object": {}}}], LBL = {"title": "Titel", "select_entity": "Auswahl-Helfer", "cameras": "Kameras"};
+  if (customElements.get(TAG + '-editor')) return;
+  const known = new Set(), walk = (a) => a.forEach((s) => { if (s.schema) walk(s.schema); else known.add(s.name); }); walk(SCHEMA);
+  const SKIP = ['type', 'uix', 'card_mod', 'visibility', 'grid_options', 'view_layout', 'layout_options', 'disabled'];
+  const sel = (v) => (typeof v === 'boolean' ? { boolean: {} } : typeof v === 'number' ? { number: { mode: 'box', step: 'any' } }
+    : typeof v === 'string' ? (/^[a-z_]+\.[a-z0-9_]+$/.test(v) ? { entity: {} } : { text: {} }) : { object: {} });
+  class Ed extends HTMLElement {
+    setConfig(c) {
+      this._c = Object.assign({}, c || {});
+      if (!this._x) this._x = Object.keys(this._c).filter((k) => !known.has(k) && !SKIP.includes(k)).map((k) => ({ name: k, selector: sel(this._c[k]) }));
+      this._r();
+    }
+    set hass(h) { this._h = h; this._r(); }
+    _r() {
+      if (!this._h || !this._c) return;
+      if (!this._f) {
+        const f = this._f = document.createElement('ha-form');
+        f.computeLabel = (s) => LBL[s.name] || s.name;
+        f.schema = this._x.length ? SCHEMA.concat([{ type: 'expandable', name: '', flatten: true, title: 'Weitere Optionen', schema: this._x }]) : SCHEMA;
+        f.addEventListener('value-changed', (ev) => {
+          const v = Object.assign({}, ev.detail.value); Object.keys(v).forEach((k) => { if (v[k] === '' || v[k] == null) delete v[k]; });
+          this._c = v; this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: v }, bubbles: true, composed: true }));
+        });
+        this.appendChild(f);
+      }
+      this._f.hass = this._h; this._f.data = this._c;
+    }
+  }
+  customElements.define(TAG + '-editor', Ed);
+  const C = customElements.get(TAG);
+  if (C && !C.getConfigElement) C.getConfigElement = () => document.createElement(TAG + '-editor');
 })();

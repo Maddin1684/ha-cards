@@ -1,3 +1,4 @@
+// waschmaschine-plan-card v0.8 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // waschmaschine-plan-card v0.7 (27.11.2026): nur noch Pille 'Planen' (gruen) oben rechts, Hinweis-Pille entfernt.
 // v0.6 (27.11.2026): Programm wie in der App in der Karte waehlen (Liste von Miele bei aktivem MobileStart); Dauer aus den eigenen Waschgaengen der letzten 60 Tage, sonst Schaetzung; an der Maschine gewaehltes Programm wird weiter direkt uebernommen.
 // v0.5 (27.11.2026): wie in der Miele-App – Programm an der Maschine waehlen (+ MobileStart),
@@ -200,4 +201,39 @@
   customElements.define(TAG, WaschmaschinePlanCard);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: TAG, name: 'Waschmaschine Plan (Test)', description: 'Miele MobileStart: Start- oder Fertigzeit für das an der Maschine gewählte Programm' });
+})();
+
+// ---------- visueller Editor (29.11.2026): Felder fuer die wichtigsten Optionen, alle uebrigen unter 'Weitere Optionen' ----------
+(() => {
+  const TAG = "waschmaschine-plan-card", SCHEMA = [{"name": "title", "selector": {"text": {}}}], LBL = {"title": "Titel"};
+  if (customElements.get(TAG + '-editor')) return;
+  const known = new Set(), walk = (a) => a.forEach((s) => { if (s.schema) walk(s.schema); else known.add(s.name); }); walk(SCHEMA);
+  const SKIP = ['type', 'uix', 'card_mod', 'visibility', 'grid_options', 'view_layout', 'layout_options', 'disabled'];
+  const sel = (v) => (typeof v === 'boolean' ? { boolean: {} } : typeof v === 'number' ? { number: { mode: 'box', step: 'any' } }
+    : typeof v === 'string' ? (/^[a-z_]+\.[a-z0-9_]+$/.test(v) ? { entity: {} } : { text: {} }) : { object: {} });
+  class Ed extends HTMLElement {
+    setConfig(c) {
+      this._c = Object.assign({}, c || {});
+      if (!this._x) this._x = Object.keys(this._c).filter((k) => !known.has(k) && !SKIP.includes(k)).map((k) => ({ name: k, selector: sel(this._c[k]) }));
+      this._r();
+    }
+    set hass(h) { this._h = h; this._r(); }
+    _r() {
+      if (!this._h || !this._c) return;
+      if (!this._f) {
+        const f = this._f = document.createElement('ha-form');
+        f.computeLabel = (s) => LBL[s.name] || s.name;
+        f.schema = this._x.length ? SCHEMA.concat([{ type: 'expandable', name: '', flatten: true, title: 'Weitere Optionen', schema: this._x }]) : SCHEMA;
+        f.addEventListener('value-changed', (ev) => {
+          const v = Object.assign({}, ev.detail.value); Object.keys(v).forEach((k) => { if (v[k] === '' || v[k] == null) delete v[k]; });
+          this._c = v; this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: v }, bubbles: true, composed: true }));
+        });
+        this.appendChild(f);
+      }
+      this._f.hass = this._h; this._f.data = this._c;
+    }
+  }
+  customElements.define(TAG + '-editor', Ed);
+  const C = customElements.get(TAG);
+  if (C && !C.getConfigElement) C.getConfigElement = () => document.createElement(TAG + '-editor');
 })();

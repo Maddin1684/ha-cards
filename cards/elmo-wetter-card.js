@@ -1,3 +1,4 @@
+// elmo-wetter-card v2.10 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // elmo-wetter-card v2.9 (29.11.2026): gewaehltes Hausbild (Wetterlage) wird als Ereignis 'elmo-haus' und in localStorage elmo_haus_key bereitgestellt (fuer die Energie-Karte).
 // v2.8 (29.11.2026): Hausbild sofort beim Refresh (gespeicherte Kopie bis das Original geladen ist; bei Neuaufbau gleiches Bild weiterverwenden).
 // v2.7 (29.11.2026): Tippen startet erst, wenn der Browser fluessig zeichnet (10 Bilder in Folge); waehrend des Tippens wird die Karte nicht neu aufgebaut (Aenderungen danach).
@@ -4939,4 +4940,39 @@ let saunaHtml = '';
   if (!customElements.get('elmo-wetter-test-card')) customElements.define('elmo-wetter-test-card', ElmoWetterTestCard);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: TAG, name: 'ELMO Wetter', description: 'ELMO-Wetterkarte mit Haus, Himmel und Effekten (eigene Karte statt button-card)' });
+})();
+
+// ---------- visueller Editor (29.11.2026): Felder fuer die wichtigsten Optionen, alle uebrigen unter 'Weitere Optionen' ----------
+(() => {
+  const TAG = "elmo-wetter-card", SCHEMA = [{"name": "geraet", "selector": {"select": {"mode": "dropdown", "options": [{"value": "desktop", "label": "Desktop"}, {"value": "ipad", "label": "iPad"}]}}}, {"name": "tippen_v2", "selector": {"boolean": {}}}, {"name": "doppeltipp", "selector": {"text": {}}}, {"name": "pos_entity", "selector": {"entity": {}}}, {"name": "gruppe", "selector": {"text": {}}}], LBL = {"geraet": "Gerät", "tippen_v2": "Neues Tippen (v2)", "doppeltipp": "Ziel bei Doppeltipp", "pos_entity": "Positions-Entität", "gruppe": "Gruppe", "title": "Titel"};
+  if (customElements.get(TAG + '-editor')) return;
+  const known = new Set(), walk = (a) => a.forEach((s) => { if (s.schema) walk(s.schema); else known.add(s.name); }); walk(SCHEMA);
+  const SKIP = ['type', 'uix', 'card_mod', 'visibility', 'grid_options', 'view_layout', 'layout_options', 'disabled'];
+  const sel = (v) => (typeof v === 'boolean' ? { boolean: {} } : typeof v === 'number' ? { number: { mode: 'box', step: 'any' } }
+    : typeof v === 'string' ? (/^[a-z_]+\.[a-z0-9_]+$/.test(v) ? { entity: {} } : { text: {} }) : { object: {} });
+  class Ed extends HTMLElement {
+    setConfig(c) {
+      this._c = Object.assign({}, c || {});
+      if (!this._x) this._x = Object.keys(this._c).filter((k) => !known.has(k) && !SKIP.includes(k)).map((k) => ({ name: k, selector: sel(this._c[k]) }));
+      this._r();
+    }
+    set hass(h) { this._h = h; this._r(); }
+    _r() {
+      if (!this._h || !this._c) return;
+      if (!this._f) {
+        const f = this._f = document.createElement('ha-form');
+        f.computeLabel = (s) => LBL[s.name] || s.name;
+        f.schema = this._x.length ? SCHEMA.concat([{ type: 'expandable', name: '', flatten: true, title: 'Weitere Optionen', schema: this._x }]) : SCHEMA;
+        f.addEventListener('value-changed', (ev) => {
+          const v = Object.assign({}, ev.detail.value); Object.keys(v).forEach((k) => { if (v[k] === '' || v[k] == null) delete v[k]; });
+          this._c = v; this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: v }, bubbles: true, composed: true }));
+        });
+        this.appendChild(f);
+      }
+      this._f.hass = this._h; this._f.data = this._c;
+    }
+  }
+  customElements.define(TAG + '-editor', Ed);
+  const C = customElements.get(TAG);
+  if (C && !C.getConfigElement) C.getConfigElement = () => document.createElement(TAG + '-editor');
 })();

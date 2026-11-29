@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.19 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // warnung-ticker-card v1.18 (29.11.2026): Punkte dezenter und transparenter (Pille 13 px, Fuellung 62 % Weiss).
 // v1.17 (29.11.2026): Punkte rechts – der aktive wird zur Pille und fuellt sich waehrend der Anzeigedauer, dann Wechsel.
 // v1.16 (29.11.2026): hoeher eingestufte Vorwarnung, die in den naechsten 3 Std. beginnt (Option vorwarnung_vorn), steht vor den aktuellen DWD-Warnungen.
@@ -247,4 +248,39 @@
   customElements.define(TAG, WarnungTickerCard);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: TAG, name: 'Warnungs-Ticker', description: 'Endlos-Laufband fuer Feuerwehr-, NINA- und DWD-Warnungen' });
+})();
+
+// ---------- visueller Editor (29.11.2026): Felder fuer die wichtigsten Optionen, alle uebrigen unter 'Weitere Optionen' ----------
+(() => {
+  const TAG = "warnung-ticker-card", SCHEMA = [{"type": "grid", "name": "", "schema": [{"name": "speed", "selector": {"number": {"mode": "box", "step": "any", "unit_of_measurement": "px/s"}}}, {"name": "dauer", "selector": {"number": {"mode": "box", "step": "any", "unit_of_measurement": "s"}}}]}, {"name": "vorwarnung_vorn", "selector": {"number": {"mode": "box", "step": "any", "unit_of_measurement": "h"}}}, {"type": "grid", "name": "", "schema": [{"name": "einsatz_entity", "selector": {"entity": {"domain": "input_boolean"}}}, {"name": "beenden_user", "selector": {"text": {}}}]}, {"type": "grid", "name": "", "schema": [{"name": "nina_logo", "selector": {"text": {}}}, {"name": "fw_logo", "selector": {"text": {}}}]}, {"name": "test", "selector": {"boolean": {}}}], LBL = {"speed": "Laufgeschwindigkeit", "dauer": "Anzeigedauer je Meldung", "vorwarnung_vorn": "Vorwarnung vorziehen (innerhalb von)", "einsatz_entity": "Feuerwehr-Einsatz", "beenden_user": "Einsatz beenden durch (Benutzer)", "nina_logo": "NINA-Logo", "fw_logo": "Feuerwehr-Logo", "test": "Testmodus", "title": "Titel"};
+  if (customElements.get(TAG + '-editor')) return;
+  const known = new Set(), walk = (a) => a.forEach((s) => { if (s.schema) walk(s.schema); else known.add(s.name); }); walk(SCHEMA);
+  const SKIP = ['type', 'uix', 'card_mod', 'visibility', 'grid_options', 'view_layout', 'layout_options', 'disabled'];
+  const sel = (v) => (typeof v === 'boolean' ? { boolean: {} } : typeof v === 'number' ? { number: { mode: 'box', step: 'any' } }
+    : typeof v === 'string' ? (/^[a-z_]+\.[a-z0-9_]+$/.test(v) ? { entity: {} } : { text: {} }) : { object: {} });
+  class Ed extends HTMLElement {
+    setConfig(c) {
+      this._c = Object.assign({}, c || {});
+      if (!this._x) this._x = Object.keys(this._c).filter((k) => !known.has(k) && !SKIP.includes(k)).map((k) => ({ name: k, selector: sel(this._c[k]) }));
+      this._r();
+    }
+    set hass(h) { this._h = h; this._r(); }
+    _r() {
+      if (!this._h || !this._c) return;
+      if (!this._f) {
+        const f = this._f = document.createElement('ha-form');
+        f.computeLabel = (s) => LBL[s.name] || s.name;
+        f.schema = this._x.length ? SCHEMA.concat([{ type: 'expandable', name: '', flatten: true, title: 'Weitere Optionen', schema: this._x }]) : SCHEMA;
+        f.addEventListener('value-changed', (ev) => {
+          const v = Object.assign({}, ev.detail.value); Object.keys(v).forEach((k) => { if (v[k] === '' || v[k] == null) delete v[k]; });
+          this._c = v; this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: v }, bubbles: true, composed: true }));
+        });
+        this.appendChild(f);
+      }
+      this._f.hass = this._h; this._f.data = this._c;
+    }
+  }
+  customElements.define(TAG + '-editor', Ed);
+  const C = customElements.get(TAG);
+  if (C && !C.getConfigElement) C.getConfigElement = () => document.createElement(TAG + '-editor');
 })();
