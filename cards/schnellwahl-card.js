@@ -1,4 +1,5 @@
-// schnellwahl-card v1.1 (29.11.2026): angedockt transparenter (42 % statt 72 % Hintergrund, weniger Unschaerfe).
+// schnellwahl-card v1.2 (29.11.2026): angedockt direkt am oberen Rand (nur Sicherheitsabstand iPhone/iPad), nicht mehr unter der Kopfzeile.
+// v1.1 (29.11.2026): angedockt transparenter (42 % statt 72 % Hintergrund, weniger Unschaerfe).
 // v1.0 (29.11.2026): Schnellwahl als Textreiter (Konzept: Mockup "Schnellwahl", Variante B).
 // Home-Symbol links springt ganz nach oben, Reiter springen zur jeweiligen Ueberschrift; der aktuelle Bereich
 // bekommt eine orange Linie. Die Leiste dockt beim Scrollen unter der Kopfzeile an und bleibt immer sichtbar.
@@ -15,7 +16,7 @@
     :host { display:block; }
     .ph { height:36px; position:relative; }
     .bar { position:absolute; left:0; right:0; top:0; height:36px; display:flex; align-items:center; gap:4px; box-sizing:border-box; padding:0 4px; z-index:4; transition:background .25s; }
-    .bar.dock { position:fixed; right:auto; z-index:7; padding:0 12px; background:color-mix(in srgb, var(--primary-background-color, #000) 42%, transparent);
+    .bar.dock { position:fixed; right:auto; z-index:9; padding:0 12px; padding-top:env(safe-area-inset-top, 0px); height:calc(36px + env(safe-area-inset-top, 0px)); box-sizing:border-box; background:color-mix(in srgb, var(--primary-background-color, #000) 42%, transparent);
       -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3); }
     .home { flex:none; width:32px; height:32px; border:0; border-radius:10px; background:rgba(118,118,128,.12); color:var(--secondary-text-color); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:color .25s, background .25s; }
     .home ha-icon { --mdc-icon-size:18px; display:flex; }
@@ -105,7 +106,9 @@
       }
       return null; // Fenster
     }
-    _off() { return this._headerBottom() + 36 + (Number(this._c.abstand) || 0); }
+    _safe() { if (this._sa == null) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden'; document.body.appendChild(d); this._sa = d.getBoundingClientRect().height || 0; d.remove(); } return this._sa; }
+    // v1.2: angedockt ganz oben am Rand -> Ziel landet unter der Leiste bzw. unter der Kopfzeile, je nachdem was tiefer liegt
+    _off() { return Math.max(this._headerBottom(), this._safe() + 36) + (Number(this._c.abstand) || 0); }
     _go(i) {
       const T = this._targets(), t = T[i];
       const sc = this._scroller(t && t.el ? t.el : this);
@@ -120,8 +123,8 @@
       const ph = r.getElementById('ph'), bar = r.getElementById('bar'); if (!ph || !bar) return;
       const hb = this._headerBottom(), p = ph.getBoundingClientRect();
       // andocken, sobald die Leiste unter die Kopfzeile rutschen wuerde
-      const dock = p.top < hb - 0.5 && p.width > 0;
-      if (dock) { const s = `top:${hb}px;left:${p.left}px;width:${p.width}px;`; if (bar.getAttribute('style') !== s) bar.setAttribute('style', s); }
+      const dock = p.top < this._safe() - 0.5 && p.width > 0;
+      if (dock) { const s = `top:0;left:${p.left}px;width:${p.width}px;`; if (bar.getAttribute('style') !== s) bar.setAttribute('style', s); }
       else if (bar.hasAttribute('style')) bar.removeAttribute('style');
       bar.classList.toggle('dock', dock);
       // aktuellen Bereich bestimmen
