@@ -1,3 +1,4 @@
+// tuer-kopf-card v1.8 (29.11.2026): innere Karten ohne Theme-Glas/Lichtkante (::before/::after aus) - nur die aeussere Karte hat Glas und Lichtkante.
 // tuer-kopf-card v1.7 (29.11.2026): Kombi-Karte mit fester Position (Personen) wird erst sichtbar, wenn sie oben sitzt.
 // tuer-kopf-card v1.6 (29.11.2026): Kombi-Karte schneidet nichts mehr ab (kein overflow:hidden - Personen-Avatare oben).
 // tuer-kopf-card v1.5 (29.11.2026): innere Karten auch in horizontal-stack/div gefunden (wie Stack-in-Card).
@@ -67,7 +68,7 @@
 // Zeilen ohne eigenen Style bekommen automatisch den passenden Standard-Style (weiss zu / rot offen, zuletzt geaendert).
 (() => {
   const TAG = 'tueren-karte-card';
-  const FLAT = (el, d = 0) => { if (!el || d > 10) return false; const sr = el.shadowRoot; const hc = sr && sr.querySelector('ha-card'); if (hc) { [['background', 'transparent'], ['box-shadow', 'none'], ['border', 'none'], ['border-radius', '0'], ['backdrop-filter', 'none'], ['-webkit-backdrop-filter', 'none']].forEach(([p, v]) => hc.style.setProperty(p, v, 'important')); return true; } let ok = false; [...(sr ? sr.children : []), ...el.children].forEach((x) => { if (x.nodeType === 1 && x.localName !== 'style') ok = FLAT(x, d + 1) || ok; }); return ok; };
+  const FLAT = (el, d = 0) => { if (!el || d > 10) return false; const sr = el.shadowRoot; const hc = sr && sr.querySelector('ha-card'); if (hc) { [['background', 'transparent'], ['box-shadow', 'none'], ['border', 'none'], ['border-radius', '0'], ['backdrop-filter', 'none'], ['-webkit-backdrop-filter', 'none']].forEach(([p, v]) => hc.style.setProperty(p, v, 'important')); if (!sr.querySelector('style[data-flach]')) { const st = document.createElement('style'); st.dataset.flach = '1'; st.textContent = 'ha-card::before,ha-card::after{content:none!important}'; sr.appendChild(st); } return true; } let ok = false; [...(sr ? sr.children : []), ...el.children].forEach((x) => { if (x.nodeType === 1 && x.localName !== 'style') ok = FLAT(x, d + 1) || ok; }); return ok; };
   if (customElements.get(TAG)) return;
   const ZK = '\n#states { gap: 0 !important; row-gap: 0 !important; }\n#states > div { background: rgba(118,118,128,.12); border-radius: 10px; margin: 0 -8px !important; padding: 2px 8px; }\n#states > div + div { margin-top: 4px !important; }\n#states > div:has(> [hidden]) { display: none !important; }\n#states { padding-top: 0 !important; }\nha-card { background: none !important; border: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }\n';
   const STD = (o) => Object.assign({ color: 'none', secondary_info: 'last-changed' }, o, o.uix ? {} : { uix: { style: { 'hui-generic-entity-row': { $: ".text-content:not(.info) {\n  color: {% if is_state(config.entity, 'off') %} white {% else %} #FF453A {% endif %};\n}\n:host {\n  {% if is_state(config.entity, 'off') %} --state-icon-color: white; {% else %} --state-icon-color: #FF453A; {% endif %}\n}\n", '.': ".state.entity {\n  color: {% if is_state(config.entity, 'off') %} white {% else %} #FF453A {% endif %};\n}\n" } } } });
@@ -149,7 +150,7 @@
     const sr = el.shadowRoot;
     if (sr) {
       const hc = sr.querySelector(':scope > ha-card, ha-card');
-      if (hc) { [['background', 'transparent'], ['box-shadow', 'none'], ['border', 'none'], ['border-radius', '0'], ['backdrop-filter', 'none'], ['-webkit-backdrop-filter', 'none']].forEach(([p, v]) => hc.style.setProperty(p, v, 'important')); return true; }
+      if (hc) { [['background', 'transparent'], ['box-shadow', 'none'], ['border', 'none'], ['border-radius', '0'], ['backdrop-filter', 'none'], ['-webkit-backdrop-filter', 'none']].forEach(([p, v]) => hc.style.setProperty(p, v, 'important')); if (!sr.querySelector('style[data-flach]')) { const st = document.createElement('style'); st.dataset.flach = '1'; st.textContent = 'ha-card::before,ha-card::after{content:none!important}'; sr.appendChild(st); } return true; }
     }
     let ok = false;
     const kids = [...(sr ? sr.children : []), ...el.children];

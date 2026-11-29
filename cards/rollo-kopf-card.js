@@ -1,3 +1,4 @@
+// rollo-kopf-card v1.6 (29.11.2026): innere Karten ohne Theme-Glas/Lichtkante.
 // rollo-kopf-card v1.5 (29.11.2026): innere Karten auch verschachtelt gefunden.
 // rollo-kopf-card v1.4 (29.11.2026): Kopf und Zeilen ohne eigenen Hintergrund/Rahmen per Inline-Stil - wirkt als eine Karte.
 // rollo-kopf-card v1.3 (29.11.2026): zusaetzlich rollo-karte-card (Kopf + Zeilen in einer Karte, mit visuellem Editor) - ersetzt die Stack-in-Card.
@@ -66,7 +67,7 @@
 // Zeilen ohne eigenen Style bekommen automatisch den passenden Standard-Style (Zeile mit Auf/Stopp/Ab und Rollo-Symbol nach Position).
 (() => {
   const TAG = 'rollo-karte-card';
-  const FLAT = (el, d = 0) => { if (!el || d > 10) return false; const sr = el.shadowRoot; const hc = sr && sr.querySelector('ha-card'); if (hc) { [['background', 'transparent'], ['box-shadow', 'none'], ['border', 'none'], ['border-radius', '0'], ['backdrop-filter', 'none'], ['-webkit-backdrop-filter', 'none']].forEach(([p, v]) => hc.style.setProperty(p, v, 'important')); return true; } let ok = false; [...(sr ? sr.children : []), ...el.children].forEach((x) => { if (x.nodeType === 1 && x.localName !== 'style') ok = FLAT(x, d + 1) || ok; }); return ok; };
+  const FLAT = (el, d = 0) => { if (!el || d > 10) return false; const sr = el.shadowRoot; const hc = sr && sr.querySelector('ha-card'); if (hc) { [['background', 'transparent'], ['box-shadow', 'none'], ['border', 'none'], ['border-radius', '0'], ['backdrop-filter', 'none'], ['-webkit-backdrop-filter', 'none']].forEach(([p, v]) => hc.style.setProperty(p, v, 'important')); if (!sr.querySelector('style[data-flach]')) { const st = document.createElement('style'); st.dataset.flach = '1'; st.textContent = 'ha-card::before,ha-card::after{content:none!important}'; sr.appendChild(st); } return true; } let ok = false; [...(sr ? sr.children : []), ...el.children].forEach((x) => { if (x.nodeType === 1 && x.localName !== 'style') ok = FLAT(x, d + 1) || ok; }); return ok; };
   if (customElements.get(TAG)) return;
   const ZK = '\n#states { gap: 0 !important; row-gap: 0 !important; }\n#states > div { background: rgba(118,118,128,.12); border-radius: 10px; margin: 0 -8px !important; padding: 2px 8px; }\n#states > div + div { margin-top: 4px !important; }\n#states > div:has(> [hidden]) { display: none !important; }\n#states { padding-top: 0 !important; }\nha-card { background: none !important; border: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }\n';
   const STD = (o) => { if (o.type) return o; const e = o.entity, b = (s, ic) => ({ icon: ic, color: 'none', tap_action: { action: 'call-service', service: 'cover.' + s, service_data: { entity_id: e } } });
