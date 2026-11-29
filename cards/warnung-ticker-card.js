@@ -1,4 +1,5 @@
-// warnung-ticker-card v1.16 (29.11.2026): hoeher eingestufte Vorwarnung, die in den naechsten 3 Std. beginnt (Option vorwarnung_vorn), steht vor den aktuellen DWD-Warnungen.
+// warnung-ticker-card v1.17 (29.11.2026): Punkte rechts – der aktive wird zur Pille und fuellt sich waehrend der Anzeigedauer, dann Wechsel.
+// v1.16 (29.11.2026): hoeher eingestufte Vorwarnung, die in den naechsten 3 Std. beginnt (Option vorwarnung_vorn), steht vor den aktuellen DWD-Warnungen.
 // v1.15 (29.11.2026): Reihenfolge Feuerwehr > NINA > DWD aktiv nach Stufe > Vorwarnungen.
 // v1.14 (29.11.2026): Symbol-Kachel 28 px (Symbol 18 px, NINA-Logo 21 px) wie Entitaeten-Symbole, Karte 56 px hoch.
 // v1.13 (29.11.2026): wieder eigene Karte im Kartenstil, 72 px hoch (Kartenradius wirkt nicht mehr wie Pille), Symbol-Kachel 36 px.
@@ -113,8 +114,12 @@
     .fwi { flex:none; display:none; --mdc-icon-size:18px; color:#ff453a; margin-right:-4px; animation:wt-fwi 1.4s ease-in-out infinite; }
     @keyframes wt-fwi { 0%,100% { opacity:1; } 50% { opacity:.3; } }
     .bn.fw .fwi { display:flex; }
-    .dots i { width:5px; height:5px; border-radius:50%; background:rgba(255,255,255,.25); display:block; transition:background .3s; }
-    .dots i.on { background:#fff; }
+    .dots i { position:relative; width:5px; height:5px; border-radius:3px; background:rgba(255,255,255,.25); display:block; overflow:hidden; transition:width .35s cubic-bezier(.3,1.2,.4,1); }
+    /* v1.17: aktiver Punkt wird zur kleinen Pille und fuellt sich in der Anzeigedauer, dann geht es zum naechsten */
+    .dots i.on { width:16px; }
+    .dots i.on::after { content:''; position:absolute; inset:0; border-radius:inherit; background:#fff; transform-origin:left center; transform:scaleX(0); animation:wt-fill var(--d, 4s) linear forwards; }
+    @keyframes wt-fill { to { transform:scaleX(1); } }
+    @media (prefers-reduced-motion: reduce) { .dots i.on::after { animation:none; transform:none; } }
     .tst { display:flex; flex-wrap:wrap; gap:6px; padding:12px 2px 2px; }
     .tst button { font:inherit; font-size:12px; padding:4px 10px; border-radius:14px; border:0; cursor:pointer; background:rgba(118,118,128,.24); color:var(--primary-text-color); }
     .tst button.on { background:#f56300; color:#fff; }
@@ -235,7 +240,7 @@
       this._anim = rl.animate([{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(calc(-100% - ${vw}px),0,0)` }], { duration: D, easing: 'linear', fill: 'forwards' });
       const my = this._anim; this._anim.onfinish = () => { if (my !== this._anim || !this._L || !this._L.length) return; this._i = (this._i + 1) % this._L.length; this._load(); };
       const ic = r.getElementById('ic'), I = this._icon(w); ic.style.background = I.bg; ic.style.boxShadow = I.bd || ''; ic.innerHTML = I.html; ic.classList.toggle('blink', !!I.blink);
-      [...r.getElementById('dots').children].forEach((d, k) => d.classList.toggle('on', k === this._i));
+      { const ds = r.getElementById('dots'); ds.style.setProperty('--d', (D / 1000) + 's'); [...ds.children].forEach((d) => d.classList.remove('on')); const cur = ds.children[this._i]; if (cur) { void cur.offsetWidth; cur.classList.add('on'); } }
     }
   }
   customElements.define(TAG, WarnungTickerCard);
