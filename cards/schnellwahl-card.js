@@ -1,4 +1,5 @@
-// schnellwahl-card v1.9 (29.11.2026): nur fuer den Benutzer sichtbare Bereiche als Reiter; Sichtbarkeit wird bei jedem Einblenden neu geprueft.
+// schnellwahl-card v2.0 (29.11.2026): Tipp auf Home blendet die Leiste sofort aus (bleibt weg, bis oben erreicht ist).
+// v1.9 (29.11.2026): nur fuer den Benutzer sichtbare Bereiche als Reiter; Sichtbarkeit wird bei jedem Einblenden neu geprueft.
 // v1.8 (29.11.2026): Option kopf_abstand (Abstand Szenen-Chips -> erste Ueberschrift).
 // v1.7 (29.11.2026): blendet schon nach 1 s ohne Scrollen aus, dafuer weich ausgefadet (0,7 s, ohne Bewegung).
 // v1.6 (29.11.2026): groessere Tippflaechen (Reiter 34 px hoch mit Rueckmeldung), Pille rund, 42 px; nach 1,5 s weg, schneller ausgeblendet.
@@ -27,6 +28,7 @@
       border-radius:999px; background:rgba(58,58,62,.62); border:1px solid rgba(255,255,255,.12);
       -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3); box-shadow:0 6px 20px rgba(0,0,0,.25);
       opacity:0; pointer-events:none; transform:translate(-50%,-6px); transition:opacity .3s, transform .3s; will-change:opacity, transform; }
+    .bar.show.idle.weg { transition:opacity .15s; }
     .bar.show.idle { transform:translate(-50%,0); transition:opacity .7s ease-out; } /* v1.7: nach kurzer Pause sanft ausfaden, ohne Bewegung */ /* v1.5: Ein-/Ausblenden wie das Kamera-Menue */
     .bar.show:not(.idle) { opacity:1; pointer-events:auto; transform:translate(-50%,0); }
     @media (prefers-reduced-motion: reduce) { .bar { transition:opacity .2s; } }
@@ -105,7 +107,8 @@
       if (this.isConnected && !this._P.isConnected) document.body.appendChild(this._P);
       const r = this._P.shadowRoot;
       r.innerHTML = `<style>${CSS}</style><div class="bar" id="bar"><button class="home on" id="home" aria-label="Nach oben"><ha-icon icon="mdi:home"></ha-icon></button><div class="row" id="row"></div></div>`;
-      r.getElementById('home').addEventListener('click', () => this._go(-1));
+      // v2.0: Home -> Leiste sofort weg und bis oben (Szenen-Chips sichtbar) nicht wieder einblenden
+      r.getElementById('home').addEventListener('click', () => { this._homeAus = true; this._hov = false; r.getElementById('bar').classList.add('idle', 'weg'); this._go(-1); });
       const bar = r.getElementById('bar');
       bar.addEventListener('pointerenter', () => { this._hov = true; bar.classList.remove('idle'); });
       bar.addEventListener('pointerleave', () => { this._hov = false; this._update(); });
@@ -175,6 +178,7 @@
       if (show && !bar.classList.contains('show')) this._tg = null; // beim Einblenden Sichtbarkeit der Bereiche neu pruefen
       bar.classList.toggle('show', show);
       // v1.4: nach ein paar Sekunden ohne Scrollen ausblenden (nicht solange Finger/Maus auf der Leiste)
+      if (this._homeAus) { if (!show) { this._homeAus = false; bar.classList.remove('weg'); } else { bar.classList.add('idle'); return; } }
       if (show) { bar.classList.remove('idle'); clearTimeout(this._it); this._it = setTimeout(() => { if (!this._hov) bar.classList.add('idle'); }, (Number(this._c.ausblenden) || 1) * 1000); }
       // aktuellen Bereich bestimmen
       const lim = this._off() + 6; let a = -1;
