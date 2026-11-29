@@ -1,3 +1,4 @@
+// kamera-live-card v3.30 (29.11.2026): Steuerleiste und Erkennungs-Chips durchsichtiger (Glas wie Schnellwahl); roter Alarm-Chip bleibt deckend, mit Lichtkante.
 // kamera-live-card v3.29 (29.11.2026): Steuerleiste und Erkennungs-Chips im Glas-Design der Schnellwahl (Milchglas, Apple-Lichtkante oben, weicher Schatten).
 // kamera-live-card v3.28 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // kamera-live-card v3.27 (25.11.2026: reine Tier-Clips (ohne Person/Fahrzeug) einer Kamera mit Luecke <= merge_gap_tier_s (Standard 300 s) gelten als ein Ablauf - Katze, die dauerhaft da sitzt, ist ein Eintrag statt vieler; v3.26 (23.11.2026: Tiere wieder Gelb in Liste, Zeitleiste und Zaehler-Pillen, Personen Rot; v3.24: Aufnahmen-Symbol mdi:motion-play-outline, Erkennungs-Chip hoeher (direkt unter Kamera-Uhr), Tier-Zaehler Apple-Rot; v3.23: Aufnahmen-Zaehler erscheinen sofort aus dem Geraete-Speicher und werden nach 1,5 s aufgefrischt (statt erst nach 4 s); v3.22: Erkennungs-Chip tiefer (unter Kamera-Zeitstempel), deckendes Apple-Rot; v3.21: Hauptbild loest das Standbild ab, sobald das erste helle Live-Bild da ist (wie die Kacheln), reveal_after Standard 0,3 s, Ueberblendung 0,25 s; v3.20: SD-Dateien einer Kamera mit Luecke <= merge_gap_s (Standard 30 s) gelten als ein Ablauf; v3.19: zusammengefasst werden zu einer Zeile zusammengefasst und nacheinander abgespielt; korrigierte KI-Texte ohne Haken; v3.18: Fehlalarme aus todo.kamera_ki (Text beginnt mit 'Fehlalarm') werden in Aufnahmen-Liste und Zaehlern ausgeblendet; v3.17: Haptik) – Hof/Garten-Kamerakarte: beide Streams (HA-WebRTC) laufen im Hintergrund,
@@ -38,11 +39,11 @@
     .snd ha-icon { --mdc-icon-size:18px; color:#fff; }
     .detic { position:absolute; top:max(24px, 9%); right:10px; z-index:2; display:flex; flex-direction:column; align-items:flex-end; gap:6px; pointer-events:none; }
     .kc { display:inline-flex; align-items:center; height:26px; box-sizing:border-box; padding:0 4px; border-radius:999px; overflow:hidden; white-space:nowrap;
-      color:#fff; font-size:12px; font-weight:600; background:rgba(28,28,40,.6); border:1px solid rgba(255,255,255,.12); box-shadow:inset 0 1px 0 rgba(255,255,255,.26), 0 4px 12px rgba(0,0,0,.25);
+      color:#fff; font-size:12px; font-weight:600; background:rgba(28,28,40,.22); border:1px solid rgba(255,255,255,.12); box-shadow:inset 0 1px 0 rgba(255,255,255,.26), 0 4px 12px rgba(0,0,0,.25);
       -webkit-backdrop-filter:blur(20px) saturate(1.3); backdrop-filter:blur(20px) saturate(1.3); opacity:0; transform:scale(.6);
       transition:background-color .5s, box-shadow .5s, opacity .3s, transform .4s cubic-bezier(.3,1.4,.5,1); }
     .kc.show { opacity:1; transform:none; }
-    .kc.red { background:#ff453a; border-color:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:0 3px 10px rgba(0,0,0,.35); }
+    .kc.red { background:#ff453a; border-color:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 3px 10px rgba(0,0,0,.35); }
     .kc .sg { display:inline-flex; align-items:center; max-width:0; opacity:0; overflow:hidden; margin-left:0; transition:max-width .45s cubic-bezier(.4,0,.2,1), opacity .3s, margin-left .45s; }
     .kc .sg.in { max-width:200px; opacity:1; }
     .kc .sg.in ~ .sg.in { margin-left:6px; }
@@ -50,7 +51,7 @@
     .kc .sg span { max-width:0; padding:0; opacity:0; overflow:hidden; transition:max-width .55s cubic-bezier(.4,0,.2,1), padding .55s, opacity .2s; }
     .kc .sg.open span { max-width:130px; padding:0 4px 0 6px; opacity:1; transition:max-width .55s cubic-bezier(.4,0,.2,1), padding .55s, opacity .3s .2s; }
     .bar { position:absolute; left:50%; bottom:8px; transform:translate(-50%,6px); max-width:calc(100% - 16px); box-sizing:border-box; display:flex; align-items:center; gap:2px;
-      padding:4px 6px; border-radius:999px; background:rgba(28,28,40,.5); -webkit-backdrop-filter:blur(20px) saturate(1.3); backdrop-filter:blur(20px) saturate(1.3);
+      padding:4px 6px; border-radius:999px; background:rgba(28,28,40,.18); -webkit-backdrop-filter:blur(20px) saturate(1.3); backdrop-filter:blur(20px) saturate(1.3);
       border:1px solid rgba(255,255,255,.12); box-shadow:inset 0 1px 0 rgba(255,255,255,.26), 0 8px 24px rgba(0,0,0,.28); overflow:hidden; opacity:0; pointer-events:none; transition:opacity .3s, transform .3s; }
     .bar.open { opacity:1; transform:translate(-50%,0); pointer-events:auto; }
     .bar button { all:unset; cursor:pointer; flex:0 0 auto; width:var(--kb,32px); height:var(--kb,32px); border-radius:50%; display:inline-flex; align-items:center; justify-content:center;
