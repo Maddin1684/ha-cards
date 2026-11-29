@@ -1,4 +1,6 @@
-// schnellwahl-card v1.2 (29.11.2026): angedockt direkt am oberen Rand (nur Sicherheitsabstand iPhone/iPad), nicht mehr unter der Kopfzeile.
+// schnellwahl-card v1.3 (29.11.2026): Leiste nimmt oben keinen Platz mehr ein; erscheint erst, wenn beim Scrollen die Szenen-Chips weg sind,
+//   als schwebende Pille mittig unter der Kopfzeile (blendet sanft ein/aus).
+// v1.2 (29.11.2026): angedockt direkt am oberen Rand (nur Sicherheitsabstand iPhone/iPad), nicht mehr unter der Kopfzeile.
 // v1.1 (29.11.2026): angedockt transparenter (42 % statt 72 % Hintergrund, weniger Unschaerfe).
 // v1.0 (29.11.2026): Schnellwahl als Textreiter (Konzept: Mockup "Schnellwahl", Variante B).
 // Home-Symbol links springt ganz nach oben, Reiter springen zur jeweiligen Ueberschrift; der aktuelle Bereich
@@ -14,14 +16,17 @@
 
   const CSS = `
     :host { display:block; }
-    .ph { height:36px; position:relative; }
-    .bar { position:absolute; left:0; right:0; top:0; height:36px; display:flex; align-items:center; gap:4px; box-sizing:border-box; padding:0 4px; z-index:4; transition:background .25s; }
-    .bar.dock { position:fixed; right:auto; z-index:9; padding:0 12px; padding-top:env(safe-area-inset-top, 0px); height:calc(36px + env(safe-area-inset-top, 0px)); box-sizing:border-box; background:color-mix(in srgb, var(--primary-background-color, #000) 42%, transparent);
-      -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3); }
-    .home { flex:none; width:32px; height:32px; border:0; border-radius:10px; background:rgba(118,118,128,.12); color:var(--secondary-text-color); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:color .25s, background .25s; }
+    .ph { height:0; position:relative; } /* v1.3: kein Platz im Kopfbereich, Leiste erscheint erst beim Scrollen */
+    .bar { position:fixed; top:0; left:50%; height:36px; display:flex; align-items:center; gap:4px; box-sizing:border-box; padding:0 6px 0 3px; z-index:9;
+      border-radius:18px; background:color-mix(in srgb, var(--primary-background-color, #000) 42%, transparent);
+      -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3); box-shadow:0 0 0 .5px rgba(255,255,255,.08), 0 6px 20px rgba(0,0,0,.25);
+      opacity:0; pointer-events:none; transform:translate(-50%,-8px); transition:opacity .25s ease, transform .25s ease; will-change:opacity, transform; }
+    .bar.show { opacity:1; pointer-events:auto; transform:translate(-50%,0); }
+    @media (prefers-reduced-motion: reduce) { .bar { transition:opacity .2s; } }
+    .home { flex:none; width:30px; height:30px; border:0; border-radius:15px; background:rgba(118,118,128,.12); color:var(--secondary-text-color); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:color .25s, background .25s; }
     .home ha-icon { --mdc-icon-size:18px; display:flex; }
     .home.on { color:#f56300; background:rgba(245,99,0,.18); }
-    .row { flex:1; min-width:0; display:flex; gap:18px; overflow-x:auto; scrollbar-width:none; padding:0 8px 0 10px; height:100%; align-items:stretch;
+    .row { flex:0 1 auto; min-width:0; display:flex; gap:18px; overflow-x:auto; scrollbar-width:none; padding:0 8px 0 10px; height:100%; align-items:stretch;
       -webkit-mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 14px), transparent); mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 14px), transparent); }
     .row::-webkit-scrollbar { display:none; }
     .row button { flex:none; font:inherit; font-size:13px; font-weight:500; border:0; background:none; padding:0; cursor:pointer; color:var(--secondary-text-color);
@@ -107,8 +112,7 @@
       return null; // Fenster
     }
     _safe() { if (this._sa == null) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden'; document.body.appendChild(d); this._sa = d.getBoundingClientRect().height || 0; d.remove(); } return this._sa; }
-    // v1.2: angedockt ganz oben am Rand -> Ziel landet unter der Leiste bzw. unter der Kopfzeile, je nachdem was tiefer liegt
-    _off() { return Math.max(this._headerBottom(), this._safe() + 36) + (Number(this._c.abstand) || 0); }
+    _off() { return this._headerBottom() + 6 + 36 + (Number(this._c.abstand) || 0); }
     _go(i) {
       const T = this._targets(), t = T[i];
       const sc = this._scroller(t && t.el ? t.el : this);
@@ -122,11 +126,10 @@
       const r = this.shadowRoot; if (!r) return;
       const ph = r.getElementById('ph'), bar = r.getElementById('bar'); if (!ph || !bar) return;
       const hb = this._headerBottom(), p = ph.getBoundingClientRect();
-      // andocken, sobald die Leiste unter die Kopfzeile rutschen wuerde
-      const dock = p.top < this._safe() - 0.5 && p.width > 0;
-      if (dock) { const s = `top:0;left:${p.left}px;width:${p.width}px;`; if (bar.getAttribute('style') !== s) bar.setAttribute('style', s); }
-      else if (bar.hasAttribute('style')) bar.removeAttribute('style');
-      bar.classList.toggle('dock', dock);
+      // v1.3: einblenden, sobald die Szenen-Chips unter der Kopfzeile verschwunden sind; mittig unter der Kopfzeile
+      const show = p.top < hb + 2 && p.width > 0 && !!(this._tg || this._targets()).length;
+      if (p.width > 0) { const s = `top:${hb + 6}px;left:${Math.round(p.left + p.width / 2)}px;max-width:${Math.max(120, Math.round(p.width - 24))}px;`; if (bar.getAttribute('style') !== s) bar.setAttribute('style', s); }
+      bar.classList.toggle('show', show);
       // aktuellen Bereich bestimmen
       const lim = this._off() + 6; let a = -1;
       this._targets().forEach((t, k) => { if (t.el && t.el.getBoundingClientRect().top <= lim) a = k; });
