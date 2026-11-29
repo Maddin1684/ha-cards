@@ -1,4 +1,5 @@
-// sauger-karte-card v3.16 (29.11.2026): 'Letzte Reinigung' zeigt die heutige Reinigung der gewaehlten Etage aus dem Verlauf (Beginn, Flaeche, Dauer), wenn die Integration sie nicht eingetragen hat.
+// sauger-karte-card v3.17 (29.11.2026): Fallback auf gesichertes Kartenbild (/local/sauger/<etage>.png) und gesicherte Hindernisse (input_text.sauger_hindernisse_<etage>) aus der Automation 'Sauger Karte – Reinigung sichern'.
+// v3.16 (29.11.2026): 'Letzte Reinigung' zeigt die heutige Reinigung der gewaehlten Etage aus dem Verlauf (Beginn, Flaeche, Dauer), wenn die Integration sie nicht eingetragen hat.
 // v3.15 (29.11.2026): Fahrspur/Hindernisse je Etage, wenn diese Etage heute gereinigt wurde (aus dem Verlauf des Saugers) – Dachgeschoss ohne Station fehlte.
 // v3.14 (29.11.2026): waehrend einer Reinigung nur Hindernisse dieser Reinigung (alte der Etage ausgeblendet); sonst nur, wenn die Hindernisse dieser Etage heute zuerst gesehen wurden.
 // v3.13 (29.11.2026): Hindernisse und Fahrspuren nur noch am Tag der Reinigung (und waehrend sie laeuft).
@@ -50,6 +51,7 @@
   const STATE = { docked: 'Angedockt', cleaning: 'Reinigt', returning: 'Fährt zur Basis', paused: 'Pausiert', idle: 'Bereit', error: 'Fehler' };
   const MODE = { 'Sweeping': 'Saugen', 'Mopping': 'Wischen', 'Sweeping and mopping': 'Saugen + Wischen', 'Mopping after sweeping': 'Erst saugen, dann wischen' };
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  const slug = (t) => String(t || '').toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
   const f1 = (v) => (Math.round(v * 10) / 10).toString();
 
   const CSS = `
@@ -282,7 +284,7 @@
         const mx = (id, a, b) => Math.max(0, ...((r2 && r2[id]) || []).filter((x) => { const t = tsx(x); return t >= a && t <= b + 120000; }).map((x) => parseFloat(x.s)).filter((v) => !isNaN(v)));
         runs.forEach((u) => { const e = u.end || Date.now(); u.area = mx(sa, u.start, e); u.time = mx(stt, u.start, e); });
         ct.runs = runs;
-        ct.ok = true; if (this._ct === ct) { this._sig = ''; this._render(); }
+        ct.ok = true; if (this._ct === ct) { this._sig = ''; this._trKey = ''; this._render(); }
       } catch (e) {}
     }
     _obstacles(A) {
@@ -305,7 +307,12 @@
       let c = null; try { c = JSON.parse(localStorage.getItem(ck) || 'null'); } catch (e) {}
       if (c && !c.sig && Array.isArray(c.list)) { c.sig = JSON.stringify(ids(c.list)); try { localStorage.setItem(ck, JSON.stringify(c)); } catch (e) {} } // alte Speicherstaende ohne Kennung uebernehmen
       if (live.length) { this._cacheObs(ck, live, c); const sig = JSON.stringify(ids(live)); return c && c.sig === sig && !today(c.t) ? [] : live; }
-      return c && today(c.t) ? (c.list || []) : [];
+      if (c && today(c.t) && (c.list || []).length) return c.list;
+      // v3.17: gesicherte Hindernisse dieser Etage aus input_text.sauger_hindernisse_<etage> (ohne Fotos)
+      { const tx = this._hass.states['input_text.sauger_hindernisse_' + slug(v && v.attributes.selected_map)], raw = tx ? tx.state : '', d0 = new Date(), ds = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0') + '-' + String(d0.getDate()).padStart(2, '0');
+        if (raw.startsWith(ds + '#')) return raw.slice(ds.length + 1).split(';').filter(Boolean).map((e) => { const [id, x, y, p, type, room] = e.split('|');
+          return { id, x: +x, y: +y, p: +p, type: type || 'Hindernis', room: room || '', pic: '', icon: OBST.find(([re]) => re.test(type || ''))[1], gelb: /partikel|particle|dust|krümel/i.test(type || '') }; }); }
+      return [];
     }
     async _cacheObs(ck, live, prev) {
       const sig = JSON.stringify(live.map((o) => String(o.id) + '@' + o.x + ',' + o.y));
@@ -406,11 +413,11 @@
     }
 
     // Reinigungsspur aus dem Kartenbild: weisse Linie = gesaugt, aufgehellter Saum = gewischt (Beschriftungen/Symbole der Vorlage ausgespart)
-    async _loadTrail(A, key) {
+    async _loadTrail(A, key, bild) {
       const tf = this._tf(A), G = this._geo; if (!tf || !A.entity_picture) return;
       this._trBusy = true;
       try {
-        const bmp = await createImageBitmap(await (await fetch(A.entity_picture)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+        const bmp = await createImageBitmap(await (await fetch(bild || A.entity_picture, bild ? { cache: 'no-cache' } : undefined)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
         const W = bmp.width, Hh = bmp.height, cv = document.createElement('canvas'); cv.width = W; cv.height = Hh;
         const cx = cv.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' }); cx.drawImage(bmp, 0, 0); const id = cx.getImageData(0, 0, W, Hh, { colorSpace: 'srgb' }), d = id.data;
         const NP = W * Hh, skip = new Uint8Array(NP), box = (x0, y0, x1, y1, m = skip) => { for (let y = Math.max(0, y0 | 0); y < Math.min(Hh, y1); y++) for (let x = Math.max(0, x0 | 0); x < Math.min(W, x1); x++) m[y * W + x] = 1; };
@@ -486,6 +493,8 @@
         cx.clearRect(0, 0, W, Hh); cx.filter = 'blur(3px)'; cx.globalAlpha = 0.26; cx.drawImage(c2, 0, 0); cx.filter = 'none'; cx.globalAlpha = 1; cx.drawImage(c3, 0, 0);
         const tk = 'skc-tr-' + (A.map_id || ''), v = this._hass.states[this._c.entity], running = v && ['cleaning', 'paused', 'returning'].includes(v.state);
         if (n > 50) { this._trail = cv.toDataURL(); try { const h = document.createElement('canvas'); h.width = W / 2; h.height = Hh / 2; h.getContext('2d').drawImage(cv, 0, 0, W / 2, Hh / 2); localStorage.setItem(tk, h.toDataURL()); } catch (e) {} }
+        // v3.17: keine Spur im Kartenbild -> gesichertes Kartenbild dieser Etage (Automation 'Sauger Karte – Reinigung sichern'), wenn die Etage heute gereinigt wurde
+        else if (!running && !bild && this._heute() && v && v.attributes.selected_map) { this._trBusy = false; return this._loadTrail(A, key, '/local/sauger/' + slug(v.attributes.selected_map) + '.png?d=' + new Date().toDateString().replace(/ /g, '')); }
         else if (!running) { try { this._trail = localStorage.getItem(tk) || ''; } catch (e) { this._trail = ''; } } // Spur der letzten Reinigung
         else this._trail = '';
         this._trKey = key;
