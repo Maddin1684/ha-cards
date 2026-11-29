@@ -1,4 +1,5 @@
-// schnellwahl-card v1.3 (29.11.2026): Leiste nimmt oben keinen Platz mehr ein; erscheint erst, wenn beim Scrollen die Szenen-Chips weg sind,
+// schnellwahl-card v1.4 (29.11.2026): Pille grauer (Apple-Grau 62 %), blendet nach 3 s ohne Scrollen aus (Option ausblenden: Sekunden).
+// v1.3 (29.11.2026): Leiste nimmt oben keinen Platz mehr ein; erscheint erst, wenn beim Scrollen die Szenen-Chips weg sind,
 //   als schwebende Pille mittig unter der Kopfzeile (blendet sanft ein/aus).
 // v1.2 (29.11.2026): angedockt direkt am oberen Rand (nur Sicherheitsabstand iPhone/iPad), nicht mehr unter der Kopfzeile.
 // v1.1 (29.11.2026): angedockt transparenter (42 % statt 72 % Hintergrund, weniger Unschaerfe).
@@ -18,10 +19,10 @@
     :host { display:block; }
     .ph { height:0; position:relative; } /* v1.3: kein Platz im Kopfbereich, Leiste erscheint erst beim Scrollen */
     .bar { position:fixed; top:0; left:50%; height:36px; display:flex; align-items:center; gap:4px; box-sizing:border-box; padding:0 6px 0 3px; z-index:9;
-      border-radius:18px; background:color-mix(in srgb, var(--primary-background-color, #000) 42%, transparent);
+      border-radius:18px; background:rgba(58,58,62,.62);
       -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3); box-shadow:0 0 0 .5px rgba(255,255,255,.08), 0 6px 20px rgba(0,0,0,.25);
       opacity:0; pointer-events:none; transform:translate(-50%,-8px); transition:opacity .25s ease, transform .25s ease; will-change:opacity, transform; }
-    .bar.show { opacity:1; pointer-events:auto; transform:translate(-50%,0); }
+    .bar.show:not(.idle) { opacity:1; pointer-events:auto; transform:translate(-50%,0); }
     @media (prefers-reduced-motion: reduce) { .bar { transition:opacity .2s; } }
     .home { flex:none; width:30px; height:30px; border:0; border-radius:15px; background:rgba(118,118,128,.12); color:var(--secondary-text-color); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:color .25s, background .25s; }
     .home ha-icon { --mdc-icon-size:18px; display:flex; }
@@ -75,6 +76,9 @@
       const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
       r.innerHTML = `<style>${CSS}</style><div class="ph" id="ph"><div class="bar" id="bar"><button class="home on" id="home" aria-label="Nach oben"><ha-icon icon="mdi:home"></ha-icon></button><div class="row" id="row"></div></div></div>`;
       r.getElementById('home').addEventListener('click', () => this._go(-1));
+      const bar = r.getElementById('bar');
+      bar.addEventListener('pointerenter', () => { this._hov = true; bar.classList.remove('idle'); });
+      bar.addEventListener('pointerleave', () => { this._hov = false; this._update(); });
       r.getElementById('row').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) this._go(+b.dataset.i); });
       this._built = true; this._tg = null; this._act = -2; this._renderRow();
     }
@@ -130,6 +134,8 @@
       const show = p.top < hb + 2 && p.width > 0 && !!(this._tg || this._targets()).length;
       if (p.width > 0) { const s = `top:${hb + 6}px;left:${Math.round(p.left + p.width / 2)}px;max-width:${Math.max(120, Math.round(p.width - 24))}px;`; if (bar.getAttribute('style') !== s) bar.setAttribute('style', s); }
       bar.classList.toggle('show', show);
+      // v1.4: nach ein paar Sekunden ohne Scrollen ausblenden (nicht solange Finger/Maus auf der Leiste)
+      if (show) { bar.classList.remove('idle'); clearTimeout(this._it); this._it = setTimeout(() => { if (!this._hov) bar.classList.add('idle'); }, (Number(this._c.ausblenden) || 3) * 1000); }
       // aktuellen Bereich bestimmen
       const lim = this._off() + 6; let a = -1;
       this._targets().forEach((t, k) => { if (t.el && t.el.getBoundingClientRect().top <= lim) a = k; });
