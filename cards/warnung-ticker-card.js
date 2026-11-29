@@ -1,4 +1,5 @@
-// warnung-ticker-card v1.0 (29.11.2026): Warnungs-Ticker als eigene Karte (Konzept: claude/warnung-ticker-konzept.md).
+// warnung-ticker-card v1.1 (29.11.2026): je Warnung 4 s von rechts herein und links hinaus, dann Wechsel (wie bisher); Rand rundum, nichts mehr oben abgeschnitten; Feuerwehr-Symbol mdi:fire-truck rot.
+// v1.0 (29.11.2026): Warnungs-Ticker als eigene Karte (Konzept: claude/warnung-ticker-konzept.md).
 // Endlos-Laufband von rechts: alle Warnungen (Feuerwehr > NINA > DWD) laufen gleichmaessig hintereinander durch,
 // Symbol links passend zur vorderen Warnung, Punkte rechts zeigen welche. Feuerwehr-Einsatz: Rand und Symbol blinken.
 // DWD: Stufe als Pille, Ueberschrift in Warnfarbe, Zeitraum grau; beginnt die Warnung spaeter, steht 'ab xx:xx' als umrandete Pille davor.
@@ -74,10 +75,10 @@
   const CSS = `
     :host { display:block; }
     :host([leer]) { display:none; }
-    ha-card { padding:0; overflow:hidden; background:transparent; box-shadow:none; border:none; }
-    .bn { position:relative; display:flex; align-items:center; gap:10px; height:60px; padding:0 10px 0 8px; border-radius:14px; overflow:hidden; }
+    ha-card { padding:3px; overflow:visible; background:transparent; box-shadow:none; border:none; }
+    .bn { position:relative; display:flex; align-items:center; gap:10px; height:60px; padding:0 10px 0 8px; border-radius:14px; overflow:hidden; box-sizing:border-box; border:1.5px solid transparent; }
     .bn.fw { background:rgba(255,69,58,.10); animation:wt-pu 1.2s ease-in-out infinite; }
-    @keyframes wt-pu { 0%,100% { box-shadow:inset 0 0 0 1px rgba(255,69,58,.25); } 50% { box-shadow:inset 0 0 0 1.5px #ff453a, 0 0 14px rgba(255,69,58,.35); } }
+    @keyframes wt-pu { 0%,100% { border-color:rgba(255,69,58,.3); box-shadow:0 0 0 rgba(255,69,58,0); } 50% { border-color:#ff453a; box-shadow:0 0 12px rgba(255,69,58,.4); } }
     .ic { position:relative; flex:0 0 40px; width:40px; height:40px; border-radius:11px; display:flex; align-items:center; justify-content:center; transition:background .3s, color .3s; }
     .ic ha-icon { --mdc-icon-size:25px; display:flex; }
     .ic img { display:block; }
@@ -149,7 +150,7 @@
     _icon(w) {
       const c = this._col(w);
       if (w.type === 'nina') return { bg: 'transparent', html: `<img src="${esc(this._c.nina_logo)}" width="40" alt="">` };
-      if (w.type === 'feuerwehr') return { bg: c + '38', html: `<img src="${esc(this._c.fw_logo)}" width="30" alt="">`, blink: true };
+      if (w.type === 'feuerwehr') return { bg: c + '38', html: `<ha-icon icon="mdi:fire-truck" style="color:${c}"></ha-icon>`, blink: true };
       return { bg: c + '38', html: `<ha-icon icon="${iconOf(w.code)}" style="color:${c}"></ha-icon>` };
     }
 
@@ -173,26 +174,24 @@
       this.removeAttribute('leer');
       bn.classList.toggle('fw', L.some((w) => w.type === 'feuerwehr'));
       r.getElementById('dots').innerHTML = L.length > 1 ? L.map(() => '<i></i>').join('') : '';
-      // Laufband: ein Satz aller Warnungen, so oft wiederholt, dass er mindestens die Breite fuellt; doppelt fuer nahtlose Schleife
-      const one = L.map((w, j) => `<span class="it" data-j="${j}">${this._html(w)}</span><i class="sep"></i>`).join('');
-      const rl = r.getElementById('rl'); rl.innerHTML = one;
-      const vw = r.getElementById('vp').clientWidth || 300; let w1 = rl.scrollWidth || 1, rep = Math.max(1, Math.ceil(vw / w1));
-      rl.innerHTML = one.repeat(rep * 2); this._half = (rl.scrollWidth || w1 * rep * 2) / 2;
-      this._pos = [...rl.querySelectorAll('[data-j]')].map((k) => [k.offsetLeft + k.offsetWidth, +k.dataset.j]); // Positionen einmal merken (kein Layout-Lesen pro Bild)
-      this._x = vw; this._cur = -1; this._front();
+      // v1.1: je Warnung ein Durchlauf (4 s von rechts herein, links hinaus), dann die naechste
+      if (!(this._i < L.length)) this._i = 0; this._load();
     }
-    _front() {
-      const r = this.shadowRoot; if (!r || !this._L || !this._L.length) return;
-      let j = 0; for (const [right, k] of this._pos || []) { if (right + this._x > 24) { j = k; break; } }
-      if (j === this._cur) return; this._cur = j; const w = this._L[j]; if (!w) return;
+    _load() {
+      const r = this.shadowRoot, w = this._L && this._L[this._i]; if (!r || !w) return;
+      const rl = r.getElementById('rl'); rl.innerHTML = `<span class="it">${this._html(w)}</span>`;
+      this._vw = r.getElementById('vp').clientWidth || 300; this._tw = rl.scrollWidth || 200; this._t = 0; this._half = 1;
+      rl.style.transform = `translate3d(${this._vw}px,0,0)`;
       const ic = r.getElementById('ic'), I = this._icon(w); ic.style.background = I.bg; ic.innerHTML = I.html; ic.classList.toggle('blink', !!I.blink);
-      [...r.getElementById('dots').children].forEach((d, k) => d.classList.toggle('on', k === j));
+      [...r.getElementById('dots').children].forEach((d, k) => d.classList.toggle('on', k === this._i));
     }
     _loop() {
       let last = performance.now();
       const f = (n) => { if (!this._run) return; const dt = Math.min(0.05, (n - last) / 1000); last = n;
         const rl = this.shadowRoot && this.shadowRoot.getElementById('rl');
-        if (rl && this._half > 0) { this._x -= ((this._c && this._c.speed) || 55) * dt; if (this._x <= -this._half) this._x += this._half; rl.style.transform = `translate3d(${this._x.toFixed(2)}px,0,0)`; this._front(); }
+        if (rl && this._half > 0 && this._L && this._L.length) { const D = (this._c && this._c.dauer) || 4; this._t += dt;
+          const x = this._vw - (this._vw + this._tw) * Math.min(1, this._t / D); rl.style.transform = `translate3d(${x.toFixed(2)}px,0,0)`;
+          if (this._t >= D) { this._i = (this._i + 1) % this._L.length; this._load(); } }
         this._raf = requestAnimationFrame(f); };
       this._raf = requestAnimationFrame(f);
     }
