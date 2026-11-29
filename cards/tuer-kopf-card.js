@@ -1,3 +1,4 @@
+// tuer-kopf-card v1.9 (29.11.2026): Tueren-Karte laedt alle Symbole (auch offen/Warnung) vorab - erscheinen sofort.
 // tuer-kopf-card v1.8 (29.11.2026): innere Karten ohne Theme-Glas/Lichtkante (::before/::after aus) - nur die aeussere Karte hat Glas und Lichtkante.
 // tuer-kopf-card v1.7 (29.11.2026): Kombi-Karte mit fester Position (Personen) wird erst sichtbar, wenn sie oben sitzt.
 // tuer-kopf-card v1.6 (29.11.2026): Kombi-Karte schneidet nichts mehr ab (kein overflow:hidden - Personen-Avatare oben).
@@ -86,7 +87,7 @@
       const c = this._c, sig = JSON.stringify(c); if (sig === this._sig) return; this._sig = sig; this._built = true;
       const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
       if (!r.querySelector('ha-card')) r.innerHTML = '<style>:host{display:block} ha-card{padding:0;overflow:hidden} #e:empty{display:none}</style><ha-card><div id="k"></div><div id="e"></div></ha-card>';
-      const k = document.createElement('tuer-kopf-card'); try { k.setConfig(KOPF(c)); } catch (er) {}
+      { const ic = [...new Set((JSON.stringify(c.entities).match(/\b(?:phu|mdi|hue|fapro):[a-z0-9-]+/g) || []))]; let hv = r.getElementById('icw'); if (!hv) { hv = document.createElement('div'); hv.id = 'icw'; hv.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none'; r.appendChild(hv); } hv.replaceChildren(...ic.map((n) => { const e = document.createElement('ha-icon'); e.setAttribute('icon', n); return e; })); } const k = document.createElement('tuer-kopf-card'); try { k.setConfig(KOPF(c)); } catch (er) {}
       const rows = c.entities.map((x) => (typeof x === 'string' ? { entity: x } : Object.assign({}, x))).filter((o) => o.entity).map(STD);
       let e = null;
       if (rows.length) { const H = await (window.loadCardHelpers ? window.loadCardHelpers() : null);
