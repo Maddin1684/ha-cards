@@ -1,4 +1,5 @@
-// warnung-ticker-card v1.1 (29.11.2026): je Warnung 4 s von rechts herein und links hinaus, dann Wechsel (wie bisher); Rand rundum, nichts mehr oben abgeschnitten; Feuerwehr-Symbol mdi:fire-truck rot.
+// warnung-ticker-card v1.2 (29.11.2026): Lauftext ueber Web-Animation (laeuft auf der Grafikkarte, ruckelt nicht wenn HA beschaeftigt ist); bei Feuerwehr-Einsatz dauerhaft blinkendes Feuerwehr-Symbol neben den Punkten.
+// v1.1 (29.11.2026): je Warnung 4 s von rechts herein und links hinaus, dann Wechsel (wie bisher); Rand rundum, nichts mehr oben abgeschnitten; Feuerwehr-Symbol mdi:fire-truck rot.
 // v1.0 (29.11.2026): Warnungs-Ticker als eigene Karte (Konzept: claude/warnung-ticker-konzept.md).
 // Endlos-Laufband von rechts: alle Warnungen (Feuerwehr > NINA > DWD) laufen gleichmaessig hintereinander durch,
 // Symbol links passend zur vorderen Warnung, Punkte rechts zeigen welche. Feuerwehr-Einsatz: Rand und Symbol blinken.
@@ -86,13 +87,15 @@
     @keyframes wt-bl { 50% { opacity:.3; } }
     .vp { flex:1; min-width:0; height:100%; position:relative; overflow:hidden;
       -webkit-mask:linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 16px), transparent); mask:linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 16px), transparent); }
-    .rail { position:absolute; top:0; left:0; height:100%; display:inline-flex; align-items:center; white-space:nowrap; will-change:transform; font-size:15px; }
+    .rail { position:absolute; top:0; left:0; height:100%; display:inline-flex; align-items:center; white-space:nowrap; will-change:transform; backface-visibility:hidden; transform:translate3d(100vw,0,0); font-size:15px; }
     .it { display:inline-flex; align-items:center; }
     .lv { font-size:11px; font-weight:500; line-height:14px; padding:2px 7px; border-radius:8px; margin-right:7px; }
     .ab { font-size:11px; font-weight:500; line-height:14px; padding:1px 7px; border-radius:8px; margin-right:7px; border:1px solid; }
     .zt { color:rgba(235,235,245,.55); margin-left:8px; font-size:13px; }
     .sep { display:inline-block; width:4px; height:4px; border-radius:50%; background:rgba(255,255,255,.3); margin:0 26px; }
     .dots { flex:none; display:flex; gap:4px; }
+    .fwi { flex:none; display:none; --mdc-icon-size:18px; color:#ff453a; margin-right:-4px; animation:wt-bl 1s steps(1) infinite; }
+    .bn.fw .fwi { display:flex; }
     .dots i { width:5px; height:5px; border-radius:50%; background:rgba(255,255,255,.25); display:block; transition:background .3s; }
     .dots i.on { background:#fff; }
     .tst { display:flex; flex-wrap:wrap; gap:6px; padding:8px 2px 2px; }
@@ -106,8 +109,8 @@
     setConfig(c) { this._c = Object.assign({ speed: 55, nina_logo: '/local/IMG_0074.png', fw_logo: '/local/code-red.svg' }, c || {}); this._T = this._T || {}; this._sig = null; }
     getCardSize() { return 1; }
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
-    connectedCallback() { this._run = true; this._loop(); }
-    disconnectedCallback() { this._run = false; cancelAnimationFrame(this._raf); }
+    connectedCallback() { if (this._L && this._L.length && !this._anim) this._load(); }
+    disconnectedCallback() { if (this._anim) { this._anim.onfinish = null; this._anim.cancel(); this._anim = null; } }
     set hass(h) { this._hass = h; this._render(); }
 
     _items() {
@@ -158,7 +161,7 @@
       const H = this._hass; if (!H || !this._c) return;
       if (!this.shadowRoot) {
         const r = this.attachShadow({ mode: 'open' });
-        r.innerHTML = `<style>${CSS}</style><ha-card><div class="bn" id="bn"><div class="ic" id="ic"></div><div class="vp" id="vp"><div class="rail" id="rl"></div></div><div class="dots" id="dots"></div></div>${this._c.test ? '<div class="tst" id="tst"></div>' : ''}</ha-card>`;
+        r.innerHTML = `<style>${CSS}</style><ha-card><div class="bn" id="bn"><div class="ic" id="ic"></div><div class="vp" id="vp"><div class="rail" id="rl"></div></div><ha-icon class="fwi" icon="mdi:fire-truck"></ha-icon><div class="dots" id="dots"></div></div>${this._c.test ? '<div class="tst" id="tst"></div>' : ''}</ha-card>`;
         const tst = r.getElementById('tst'); if (tst) tst.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return;
           if (b.dataset.t === 'live') this._T = {}; else this._T[b.dataset.t] = !this._T[b.dataset.t]; this._sig = null; this._render(); });
       }
@@ -170,7 +173,7 @@
       if (sig === this._sig) return; this._sig = sig; this._L = L;
       const bn = r.getElementById('bn');
       if (!L.length) { this.toggleAttribute('leer', !this._c.test); r.getElementById('rl').innerHTML = this._c.test ? '<span class="leer">Keine Warnungen</span>' : '';
-        r.getElementById('ic').innerHTML = ''; r.getElementById('ic').style.background = 'transparent'; r.getElementById('dots').innerHTML = ''; bn.classList.remove('fw'); this._x = 0; this._half = 0; return; }
+        r.getElementById('ic').innerHTML = ''; r.getElementById('ic').style.background = 'transparent'; r.getElementById('dots').innerHTML = ''; bn.classList.remove('fw'); if (this._anim) { this._anim.onfinish = null; this._anim.cancel(); this._anim = null; } return; }
       this.removeAttribute('leer');
       bn.classList.toggle('fw', L.some((w) => w.type === 'feuerwehr'));
       r.getElementById('dots').innerHTML = L.length > 1 ? L.map(() => '<i></i>').join('') : '';
@@ -180,20 +183,13 @@
     _load() {
       const r = this.shadowRoot, w = this._L && this._L[this._i]; if (!r || !w) return;
       const rl = r.getElementById('rl'); rl.innerHTML = `<span class="it">${this._html(w)}</span>`;
-      this._vw = r.getElementById('vp').clientWidth || 300; this._tw = rl.scrollWidth || 200; this._t = 0; this._half = 1;
-      rl.style.transform = `translate3d(${this._vw}px,0,0)`;
+      const vw = r.getElementById('vp').clientWidth || 300, tw = rl.scrollWidth || 200, D = ((this._c && this._c.dauer) || 4) * 1000;
+      // v1.2: Web-Animation statt Bild-fuer-Bild-Rechnung -> Browser bewegt den Text selbst (Compositor), auch wenn die Seite gerade rechnet
+      if (this._anim) { this._anim.onfinish = null; this._anim.cancel(); }
+      this._anim = rl.animate([{ transform: `translate3d(${vw}px,0,0)` }, { transform: `translate3d(${-tw}px,0,0)` }], { duration: D, easing: 'linear', fill: 'forwards' });
+      const my = this._anim; this._anim.onfinish = () => { if (my !== this._anim || !this._L || !this._L.length) return; this._i = (this._i + 1) % this._L.length; this._load(); };
       const ic = r.getElementById('ic'), I = this._icon(w); ic.style.background = I.bg; ic.innerHTML = I.html; ic.classList.toggle('blink', !!I.blink);
       [...r.getElementById('dots').children].forEach((d, k) => d.classList.toggle('on', k === this._i));
-    }
-    _loop() {
-      let last = performance.now();
-      const f = (n) => { if (!this._run) return; const dt = Math.min(0.05, (n - last) / 1000); last = n;
-        const rl = this.shadowRoot && this.shadowRoot.getElementById('rl');
-        if (rl && this._half > 0 && this._L && this._L.length) { const D = (this._c && this._c.dauer) || 4; this._t += dt;
-          const x = this._vw - (this._vw + this._tw) * Math.min(1, this._t / D); rl.style.transform = `translate3d(${x.toFixed(2)}px,0,0)`;
-          if (this._t >= D) { this._i = (this._i + 1) % this._L.length; this._load(); } }
-        this._raf = requestAnimationFrame(f); };
-      this._raf = requestAnimationFrame(f);
     }
   }
   customElements.define(TAG, WarnungTickerCard);
