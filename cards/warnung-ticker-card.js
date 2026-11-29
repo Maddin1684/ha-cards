@@ -1,4 +1,5 @@
-// warnung-ticker-card v1.3 (29.11.2026): Wechsel erst, wenn der Text wirklich ganz links hinaus ist (Weg aus der echten Textbreite, auch wenn sie sich nach dem Laden aendert); Feuerwehr links als rotes Warndreieck ohne Blinken.
+// warnung-ticker-card v1.4 (29.11.2026): Ticker wieder in normaler Karte (Kartenhintergrund wie der bisherige Ticker); Rand-Blinken und Feuerwehrauto blinken im selben Takt.
+// v1.3 (29.11.2026): Wechsel erst, wenn der Text wirklich ganz links hinaus ist (Weg aus der echten Textbreite, auch wenn sie sich nach dem Laden aendert); Feuerwehr links als rotes Warndreieck ohne Blinken.
 // v1.2 (29.11.2026): Lauftext ueber Web-Animation (laeuft auf der Grafikkarte, ruckelt nicht wenn HA beschaeftigt ist); bei Feuerwehr-Einsatz dauerhaft blinkendes Feuerwehr-Symbol neben den Punkten.
 // v1.1 (29.11.2026): je Warnung 4 s von rechts herein und links hinaus, dann Wechsel (wie bisher); Rand rundum, nichts mehr oben abgeschnitten; Feuerwehr-Symbol mdi:fire-truck rot.
 // v1.0 (29.11.2026): Warnungs-Ticker als eigene Karte (Konzept: claude/warnung-ticker-konzept.md).
@@ -77,15 +78,16 @@
   const CSS = `
     :host { display:block; }
     :host([leer]) { display:none; }
-    ha-card { padding:3px; overflow:visible; background:transparent; box-shadow:none; border:none; }
-    .bn { position:relative; display:flex; align-items:center; gap:10px; height:60px; padding:0 10px 0 8px; border-radius:14px; overflow:hidden; box-sizing:border-box; border:1.5px solid transparent; }
-    .bn.fw { background:rgba(255,69,58,.10); animation:wt-pu 1.2s ease-in-out infinite; }
-    @keyframes wt-pu { 0%,100% { border-color:rgba(255,69,58,.3); box-shadow:0 0 0 rgba(255,69,58,0); } 50% { border-color:#ff453a; box-shadow:0 0 12px rgba(255,69,58,.4); } }
+    ha-card { padding:0; overflow:hidden; }
+    ha-card.fw { animation:wt-rand 1s steps(1) infinite; }
+    @keyframes wt-rand { 0% { box-shadow:inset 0 0 0 2px #ff453a; } 50% { box-shadow:inset 0 0 0 2px rgba(255,69,58,.22); } }
+    .bn { position:relative; display:flex; align-items:center; gap:10px; height:60px; padding:0 12px 0 10px; overflow:hidden; box-sizing:border-box; }
+    .bn.fw { background:rgba(255,69,58,.08); }
     .ic { position:relative; flex:0 0 40px; width:40px; height:40px; border-radius:11px; display:flex; align-items:center; justify-content:center; transition:background .3s, color .3s; }
     .ic ha-icon { --mdc-icon-size:25px; display:flex; }
     .ic img { display:block; }
     .ic.blink > * { animation:wt-bl 1s steps(1) infinite; }
-    @keyframes wt-bl { 50% { opacity:.3; } }
+    @keyframes wt-bl { 0% { opacity:1; } 50% { opacity:.22; } }
     .vp { flex:1; min-width:0; height:100%; position:relative; overflow:hidden;
       -webkit-mask:linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 16px), transparent); mask:linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 16px), transparent); }
     .rail { position:absolute; top:0; left:100%; height:100%; display:inline-flex; align-items:center; white-space:nowrap; will-change:transform; backface-visibility:hidden; font-size:15px; }
@@ -97,6 +99,7 @@
     .dots { flex:none; display:flex; gap:4px; }
     .fwi { flex:none; display:none; --mdc-icon-size:18px; color:#ff453a; margin-right:-4px; animation:wt-bl 1s steps(1) infinite; }
     .bn.fw .fwi { display:flex; }
+    .tst { padding:6px 10px 10px !important; }
     .dots i { width:5px; height:5px; border-radius:50%; background:rgba(255,255,255,.25); display:block; transition:background .3s; }
     .dots i.on { background:#fff; }
     .tst { display:flex; flex-wrap:wrap; gap:6px; padding:8px 2px 2px; }
@@ -174,9 +177,12 @@
       if (sig === this._sig) return; this._sig = sig; this._L = L;
       const bn = r.getElementById('bn');
       if (!L.length) { this.toggleAttribute('leer', !this._c.test); r.getElementById('rl').innerHTML = this._c.test ? '<span class="leer">Keine Warnungen</span>' : '';
-        r.getElementById('ic').innerHTML = ''; r.getElementById('ic').style.background = 'transparent'; r.getElementById('dots').innerHTML = ''; bn.classList.remove('fw'); if (this._anim) { this._anim.onfinish = null; this._anim.cancel(); this._anim = null; } return; }
+        r.getElementById('ic').innerHTML = ''; r.getElementById('ic').style.background = 'transparent'; r.getElementById('dots').innerHTML = ''; bn.classList.remove('fw'); r.querySelector('ha-card').classList.remove('fw'); if (this._anim) { this._anim.onfinish = null; this._anim.cancel(); this._anim = null; } return; }
       this.removeAttribute('leer');
-      bn.classList.toggle('fw', L.some((w) => w.type === 'feuerwehr'));
+      const fw = L.some((w) => w.type === 'feuerwehr'), card = r.querySelector('ha-card');
+      if (fw !== card.classList.contains('fw')) { bn.classList.toggle('fw', fw); card.classList.toggle('fw', fw);
+        // Rand und Feuerwehrauto im selben Takt: beide Animationen auf die volle Sekunde der Seiten-Zeitleiste ausrichten
+        const d = -((performance.now() % 1000) / 1000).toFixed(3) + 's'; card.style.animationDelay = d; const fi = r.querySelector('.fwi'); if (fi) fi.style.animationDelay = d; }
       r.getElementById('dots').innerHTML = L.length > 1 ? L.map(() => '<i></i>').join('') : '';
       // v1.1: je Warnung ein Durchlauf (4 s von rechts herein, links hinaus), dann die naechste
       if (!(this._i < L.length)) this._i = 0; this._load();
