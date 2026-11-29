@@ -192,7 +192,7 @@
       let last = performance.now();
       const f = (n) => { if (!this._run) return; const dt = Math.min(0.05, (n - last) / 1000); last = n;
         const rl = this.shadowRoot && this.shadowRoot.getElementById('rl');
-        if (rl && this._half > 0) { this._x -= (this._c.speed || 55) * dt; if (this._x <= -this._half) this._x += this._half; rl.style.transform = `translate3d(${this._x.toFixed(2)}px,0,0)`; this._front(); }
+        if (rl && this._half > 0) { this._x -= ((this._c && this._c.speed) || 55) * dt; if (this._x <= -this._half) this._x += this._half; rl.style.transform = `translate3d(${this._x.toFixed(2)}px,0,0)`; this._front(); }
         this._raf = requestAnimationFrame(f); };
       this._raf = requestAnimationFrame(f);
     }
