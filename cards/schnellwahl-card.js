@@ -1,4 +1,5 @@
-// schnellwahl-card v1.0 (29.11.2026): Schnellwahl als Textreiter (Konzept: Mockup "Schnellwahl", Variante B).
+// schnellwahl-card v1.1 (29.11.2026): angedockt transparenter (42 % statt 72 % Hintergrund, weniger Unschaerfe).
+// v1.0 (29.11.2026): Schnellwahl als Textreiter (Konzept: Mockup "Schnellwahl", Variante B).
 // Home-Symbol links springt ganz nach oben, Reiter springen zur jeweiligen Ueberschrift; der aktuelle Bereich
 // bekommt eine orange Linie. Die Leiste dockt beim Scrollen unter der Kopfzeile an und bleibt immer sichtbar.
 // Gedacht fuer den Kopfbereich der Ansicht (view header card), funktioniert aber auch als normale Karte.
@@ -14,8 +15,8 @@
     :host { display:block; }
     .ph { height:36px; position:relative; }
     .bar { position:absolute; left:0; right:0; top:0; height:36px; display:flex; align-items:center; gap:4px; box-sizing:border-box; padding:0 4px; z-index:4; transition:background .25s; }
-    .bar.dock { position:fixed; right:auto; z-index:7; padding:0 12px; background:color-mix(in srgb, var(--primary-background-color, #000) 72%, transparent);
-      -webkit-backdrop-filter:blur(18px) saturate(1.4); backdrop-filter:blur(18px) saturate(1.4); }
+    .bar.dock { position:fixed; right:auto; z-index:7; padding:0 12px; background:color-mix(in srgb, var(--primary-background-color, #000) 42%, transparent);
+      -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3); }
     .home { flex:none; width:32px; height:32px; border:0; border-radius:10px; background:rgba(118,118,128,.12); color:var(--secondary-text-color); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:color .25s, background .25s; }
     .home ha-icon { --mdc-icon-size:18px; display:flex; }
     .home.on { color:#f56300; background:rgba(245,99,0,.18); }
