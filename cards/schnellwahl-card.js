@@ -1,4 +1,5 @@
-// schnellwahl-card v1.7 (29.11.2026): blendet schon nach 1 s ohne Scrollen aus, dafuer weich ausgefadet (0,7 s, ohne Bewegung).
+// schnellwahl-card v1.8 (29.11.2026): Option kopf_abstand (Abstand Szenen-Chips -> erste Ueberschrift).
+// v1.7 (29.11.2026): blendet schon nach 1 s ohne Scrollen aus, dafuer weich ausgefadet (0,7 s, ohne Bewegung).
 // v1.6 (29.11.2026): groessere Tippflaechen (Reiter 34 px hoch mit Rueckmeldung), Pille rund, 42 px; nach 1,5 s weg, schneller ausgeblendet.
 // v1.5 (29.11.2026): Leiste im eigenen Element (kein Abstand mehr zwischen Szenen-Chips und Aktuell), Ein-/Ausblenden wie Kamera-Menue, nach 2 s ohne Scrollen weg.
 // v1.4 (29.11.2026): Pille grauer (Apple-Grau 62 %), blendet nach 3 s ohne Scrollen aus (Option ausblenden: Sekunden).
@@ -13,6 +14,7 @@
 // Konfiguration:
 //   bereiche: [{ name: 'Energie', heading: 'Energie' | icon: 'mdi:home-lightning-bolt' }, ...]
 //             ohne Angabe: alle Ueberschriften der Ansicht mit Text
+//   kopf_abstand: Abstand unter den Szenen-Chips in px (z. B. -28 holt die erste Ueberschrift naeher heran)
 //   abstand:  zusaetzlicher Abstand in px unter der Leiste beim Springen (Standard 8)
 (() => {
   const TAG = 'schnellwahl-card';
@@ -85,6 +87,9 @@
         n = p;
       }
       if (n.style.display !== 'none') n.style.display = 'none';
+      // v1.8: Abstand unter dem Kopfbereich (Szenen-Chips) anpassen, Option kopf_abstand in px (negativ = naeher)
+      const vh = ancestor(this, ['HUI-VIEW-HEADER']), ka = Number(this._c.kopf_abstand);
+      if (vh && !isNaN(ka) && this._c.kopf_abstand != null) { const m = ka + 'px'; if (vh.style.marginBottom !== m) vh.style.marginBottom = m; }
     }
     _items() {
       const B = this._c.bereiche;
