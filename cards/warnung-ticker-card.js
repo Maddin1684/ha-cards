@@ -1,4 +1,5 @@
-// warnung-ticker-card v1.4 (29.11.2026): Ticker wieder in normaler Karte (Kartenhintergrund wie der bisherige Ticker); Rand-Blinken und Feuerwehrauto blinken im selben Takt.
+// warnung-ticker-card v1.5 (29.11.2026): NINA-Logo auf leicht transparenter grauer Kachel mit feinem Rand; Testschalter unter der Karte; Einsatz-Rand wie Kamera-Vorschau (feine rote Linie, Glow nach aussen pulsiert), Feuerwehrauto im selben Takt.
+// v1.4 (29.11.2026): Ticker wieder in normaler Karte (Kartenhintergrund wie der bisherige Ticker); Rand-Blinken und Feuerwehrauto blinken im selben Takt.
 // v1.3 (29.11.2026): Wechsel erst, wenn der Text wirklich ganz links hinaus ist (Weg aus der echten Textbreite, auch wenn sie sich nach dem Laden aendert); Feuerwehr links als rotes Warndreieck ohne Blinken.
 // v1.2 (29.11.2026): Lauftext ueber Web-Animation (laeuft auf der Grafikkarte, ruckelt nicht wenn HA beschaeftigt ist); bei Feuerwehr-Einsatz dauerhaft blinkendes Feuerwehr-Symbol neben den Punkten.
 // v1.1 (29.11.2026): je Warnung 4 s von rechts herein und links hinaus, dann Wechsel (wie bisher); Rand rundum, nichts mehr oben abgeschnitten; Feuerwehr-Symbol mdi:fire-truck rot.
@@ -78,10 +79,11 @@
   const CSS = `
     :host { display:block; }
     :host([leer]) { display:none; }
-    ha-card { padding:0; overflow:hidden; }
-    ha-card.fw { animation:wt-rand 1s steps(1) infinite; }
-    @keyframes wt-rand { 0% { box-shadow:inset 0 0 0 2px #ff453a; } 50% { box-shadow:inset 0 0 0 2px rgba(255,69,58,.22); } }
-    .bn { position:relative; display:flex; align-items:center; gap:10px; height:60px; padding:0 12px 0 10px; overflow:hidden; box-sizing:border-box; }
+    ha-card { position:relative; padding:0; overflow:visible; }
+    ha-card.fw { animation:wt-ring 1.4s ease-in-out infinite; }
+    ha-card.fw::after { content:''; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px rgba(255,69,58,.85); pointer-events:none; }
+    @keyframes wt-ring { 0%,100% { box-shadow:0 0 7px 1px rgba(255,69,58,.75); } 50% { box-shadow:0 0 2px 0 rgba(255,69,58,.2); } }
+    .bn { position:relative; border-radius:var(--ha-card-border-radius, 12px); display:flex; align-items:center; gap:10px; height:60px; padding:0 12px 0 10px; overflow:hidden; box-sizing:border-box; }
     .bn.fw { background:rgba(255,69,58,.08); }
     .ic { position:relative; flex:0 0 40px; width:40px; height:40px; border-radius:11px; display:flex; align-items:center; justify-content:center; transition:background .3s, color .3s; }
     .ic ha-icon { --mdc-icon-size:25px; display:flex; }
@@ -97,12 +99,12 @@
     .zt { color:rgba(235,235,245,.55); margin-left:8px; font-size:13px; }
     .sep { display:inline-block; width:4px; height:4px; border-radius:50%; background:rgba(255,255,255,.3); margin:0 26px; }
     .dots { flex:none; display:flex; gap:4px; }
-    .fwi { flex:none; display:none; --mdc-icon-size:18px; color:#ff453a; margin-right:-4px; animation:wt-bl 1s steps(1) infinite; }
+    .fwi { flex:none; display:none; --mdc-icon-size:18px; color:#ff453a; margin-right:-4px; animation:wt-fwi 1.4s ease-in-out infinite; }
+    @keyframes wt-fwi { 0%,100% { opacity:1; } 50% { opacity:.3; } }
     .bn.fw .fwi { display:flex; }
-    .tst { padding:6px 10px 10px !important; }
     .dots i { width:5px; height:5px; border-radius:50%; background:rgba(255,255,255,.25); display:block; transition:background .3s; }
     .dots i.on { background:#fff; }
-    .tst { display:flex; flex-wrap:wrap; gap:6px; padding:8px 2px 2px; }
+    .tst { display:flex; flex-wrap:wrap; gap:6px; padding:12px 2px 2px; }
     .tst button { font:inherit; font-size:12px; padding:4px 10px; border-radius:14px; border:0; cursor:pointer; background:rgba(118,118,128,.24); color:var(--primary-text-color); }
     .tst button.on { background:#f56300; color:#fff; }
     .tst span { font-size:12px; color:var(--secondary-text-color); align-self:center; margin-right:4px; }
@@ -156,7 +158,7 @@
     }
     _icon(w) {
       const c = this._col(w);
-      if (w.type === 'nina') return { bg: 'transparent', html: `<img src="${esc(this._c.nina_logo)}" width="40" alt="">` };
+      if (w.type === 'nina') return { bg: 'rgba(118,118,128,.24)', bd: 'inset 0 0 0 1px rgba(235,235,245,.22)', html: `<img src="${esc(this._c.nina_logo)}" width="30" alt="">` };
       if (w.type === 'feuerwehr') return { bg: c + '38', html: `<ha-icon icon="mdi:alert" style="color:${c}"></ha-icon>` };
       return { bg: c + '38', html: `<ha-icon icon="${iconOf(w.code)}" style="color:${c}"></ha-icon>` };
     }
@@ -165,7 +167,7 @@
       const H = this._hass; if (!H || !this._c) return;
       if (!this.shadowRoot) {
         const r = this.attachShadow({ mode: 'open' });
-        r.innerHTML = `<style>${CSS}</style><ha-card><div class="bn" id="bn"><div class="ic" id="ic"></div><div class="vp" id="vp"><div class="rail" id="rl"></div></div><ha-icon class="fwi" icon="mdi:fire-truck"></ha-icon><div class="dots" id="dots"></div></div>${this._c.test ? '<div class="tst" id="tst"></div>' : ''}</ha-card>`;
+        r.innerHTML = `<style>${CSS}</style><ha-card><div class="bn" id="bn"><div class="ic" id="ic"></div><div class="vp" id="vp"><div class="rail" id="rl"></div></div><ha-icon class="fwi" icon="mdi:fire-truck"></ha-icon><div class="dots" id="dots"></div></div></ha-card>${this._c.test ? '<div class="tst" id="tst"></div>' : ''}`;
         const tst = r.getElementById('tst'); if (tst) tst.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return;
           if (b.dataset.t === 'live') this._T = {}; else this._T[b.dataset.t] = !this._T[b.dataset.t]; this._sig = null; this._render(); });
       }
@@ -182,7 +184,7 @@
       const fw = L.some((w) => w.type === 'feuerwehr'), card = r.querySelector('ha-card');
       if (fw !== card.classList.contains('fw')) { bn.classList.toggle('fw', fw); card.classList.toggle('fw', fw);
         // Rand und Feuerwehrauto im selben Takt: beide Animationen auf die volle Sekunde der Seiten-Zeitleiste ausrichten
-        const d = -((performance.now() % 1000) / 1000).toFixed(3) + 's'; card.style.animationDelay = d; const fi = r.querySelector('.fwi'); if (fi) fi.style.animationDelay = d; }
+        const d = -((performance.now() % 1400) / 1000).toFixed(3) + 's'; card.style.animationDelay = d; const fi = r.querySelector('.fwi'); if (fi) fi.style.animationDelay = d; }
       r.getElementById('dots').innerHTML = L.length > 1 ? L.map(() => '<i></i>').join('') : '';
       // v1.1: je Warnung ein Durchlauf (4 s von rechts herein, links hinaus), dann die naechste
       if (!(this._i < L.length)) this._i = 0; this._load();
@@ -197,7 +199,7 @@
       if (this._anim) { this._anim.onfinish = null; this._anim.cancel(); }
       this._anim = rl.animate([{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(calc(-100% - ${vw}px),0,0)` }], { duration: D, easing: 'linear', fill: 'forwards' });
       const my = this._anim; this._anim.onfinish = () => { if (my !== this._anim || !this._L || !this._L.length) return; this._i = (this._i + 1) % this._L.length; this._load(); };
-      const ic = r.getElementById('ic'), I = this._icon(w); ic.style.background = I.bg; ic.innerHTML = I.html; ic.classList.toggle('blink', !!I.blink);
+      const ic = r.getElementById('ic'), I = this._icon(w); ic.style.background = I.bg; ic.style.boxShadow = I.bd || ''; ic.innerHTML = I.html; ic.classList.toggle('blink', !!I.blink);
       [...r.getElementById('dots').children].forEach((d, k) => d.classList.toggle('on', k === this._i));
     }
   }
