@@ -1,4 +1,5 @@
-// schnellwahl-card v1.4 (29.11.2026): Pille grauer (Apple-Grau 62 %), blendet nach 3 s ohne Scrollen aus (Option ausblenden: Sekunden).
+// schnellwahl-card v1.5 (29.11.2026): Leiste im eigenen Element (kein Abstand mehr zwischen Szenen-Chips und Aktuell), Ein-/Ausblenden wie Kamera-Menue, nach 2 s ohne Scrollen weg.
+// v1.4 (29.11.2026): Pille grauer (Apple-Grau 62 %), blendet nach 3 s ohne Scrollen aus (Option ausblenden: Sekunden).
 // v1.3 (29.11.2026): Leiste nimmt oben keinen Platz mehr ein; erscheint erst, wenn beim Scrollen die Szenen-Chips weg sind,
 //   als schwebende Pille mittig unter der Kopfzeile (blendet sanft ein/aus).
 // v1.2 (29.11.2026): angedockt direkt am oberen Rand (nur Sicherheitsabstand iPhone/iPad), nicht mehr unter der Kopfzeile.
@@ -17,20 +18,19 @@
 
   const CSS = `
     :host { display:block; }
-    .ph { height:0; position:relative; } /* v1.3: kein Platz im Kopfbereich, Leiste erscheint erst beim Scrollen */
     .bar { position:fixed; top:0; left:50%; height:36px; display:flex; align-items:center; gap:4px; box-sizing:border-box; padding:0 6px 0 3px; z-index:9;
-      border-radius:18px; background:rgba(58,58,62,.62);
-      -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3); box-shadow:0 0 0 .5px rgba(255,255,255,.08), 0 6px 20px rgba(0,0,0,.25);
-      opacity:0; pointer-events:none; transform:translate(-50%,-8px); transition:opacity .25s ease, transform .25s ease; will-change:opacity, transform; }
+      border-radius:18px; background:rgba(58,58,62,.62); border:1px solid rgba(255,255,255,.12);
+      -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3); box-shadow:0 6px 20px rgba(0,0,0,.25);
+      opacity:0; pointer-events:none; transform:translate(-50%,-6px); transition:opacity .3s, transform .3s; will-change:opacity, transform; } /* v1.5: Ein-/Ausblenden wie das Kamera-Menue */
     .bar.show:not(.idle) { opacity:1; pointer-events:auto; transform:translate(-50%,0); }
     @media (prefers-reduced-motion: reduce) { .bar { transition:opacity .2s; } }
-    .home { flex:none; width:30px; height:30px; border:0; border-radius:15px; background:rgba(118,118,128,.12); color:var(--secondary-text-color); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:color .25s, background .25s; }
+    .home { flex:none; width:30px; height:30px; border:0; border-radius:15px; background:rgba(118,118,128,.12); color:rgba(235,235,245,.6); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:color .25s, background .25s; }
     .home ha-icon { --mdc-icon-size:18px; display:flex; }
     .home.on { color:#f56300; background:rgba(245,99,0,.18); }
     .row { flex:0 1 auto; min-width:0; display:flex; gap:18px; overflow-x:auto; scrollbar-width:none; padding:0 8px 0 10px; height:100%; align-items:stretch;
       -webkit-mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 14px), transparent); mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 14px), transparent); }
     .row::-webkit-scrollbar { display:none; }
-    .row button { flex:none; font:inherit; font-size:13px; font-weight:500; border:0; background:none; padding:0; cursor:pointer; color:var(--secondary-text-color);
+    .row button { flex:none; font:inherit; font-size:13px; font-weight:500; border:0; background:none; padding:0; cursor:pointer; color:rgba(235,235,245,.6);
       border-bottom:2px solid transparent; border-top:2px solid transparent; transition:color .25s, border-color .25s; white-space:nowrap; }
     .row button.on { color:#f56300; border-bottom-color:#f56300; }
     button { -webkit-tap-highlight-color:transparent; }
@@ -50,7 +50,7 @@
   const ancestor = (n, tags) => { for (let p = up(n); p; p = up(p)) if (p.tagName && tags.includes(p.tagName)) return p; return null; };
 
   class SchnellwahlCard extends HTMLElement {
-    setConfig(c) { this._c = Object.assign({ abstand: 8 }, c || {}); this._built = false; if (this.shadowRoot) this._build(); }
+    setConfig(c) { this._c = Object.assign({ abstand: 8 }, c || {}); this._built = false; if (this._P) this._build(); }
     getCardSize() { return 1; }
     getGridOptions() { return { columns: 'full', rows: 'auto' }; }
     set hass(h) { this._hass = h; if (!this._built) this._build(); }
@@ -59,13 +59,27 @@
       this._onScroll = this._onScroll || (() => { if (this._raf) return; this._raf = requestAnimationFrame(() => { this._raf = 0; this._update(); }); });
       window.addEventListener('scroll', this._onScroll, { passive: true, capture: true });
       window.addEventListener('resize', this._onScroll, { passive: true });
-      this._tg = null; setTimeout(() => this._update(), 300); setTimeout(() => this._update(), 1500);
+      if (this._P && !this._P.isConnected) document.body.appendChild(this._P);
+      this._tg = null; setTimeout(() => { this._hide(); this._update(); }, 300); setTimeout(() => { this._hide(); this._update(); }, 1500);
     }
     disconnectedCallback() {
+      if (this._P) this._P.remove();
       window.removeEventListener('scroll', this._onScroll, { capture: true });
       window.removeEventListener('resize', this._onScroll);
     }
 
+    // v1.5: eigene Huelle im Kopfbereich ausblenden (nur Elemente, die ausschliesslich diese Karte enthalten) -> kein Abstand zwischen Chips und Aktuell
+    _hide() {
+      let n = this;
+      for (let k = 0; k < 6; k++) {
+        let p = n.parentNode; if (!p) break;
+        if (p.nodeType === 11) p = p.host; if (!p || p.nodeType !== 1 || p.tagName === 'HUI-VIEW-HEADER' || p.tagName === 'HUI-ROOT') break;
+        const kids = [...(p.shadowRoot ? p.shadowRoot.children : p.children)].filter((c) => !['STYLE', 'SLOT', 'TEMPLATE'].includes(c.tagName));
+        if (kids.length !== 1 && !(p.shadowRoot && [...p.children].length === 1 && p.children[0] === n)) break;
+        n = p;
+      }
+      if (n.style.display !== 'none') n.style.display = 'none';
+    }
     _items() {
       const B = this._c.bereiche;
       if (Array.isArray(B) && B.length) return B.map((b) => ({ name: b.name || b.heading || '', heading: b.heading, icon: b.icon }));
@@ -73,8 +87,11 @@
     }
     _build() {
       if (!this._c) return;
-      const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
-      r.innerHTML = `<style>${CSS}</style><div class="ph" id="ph"><div class="bar" id="bar"><button class="home on" id="home" aria-label="Nach oben"><ha-icon icon="mdi:home"></ha-icon></button><div class="row" id="row"></div></div></div>`;
+      // v1.5: Leiste liegt in einem eigenen Element direkt im Body (kein Platz und kein Abstand im Kopfbereich)
+      if (!this._P) { this._P = document.createElement('div'); this._P.className = 'schnellwahl-portal'; this._P.attachShadow({ mode: 'open' }); }
+      if (this.isConnected && !this._P.isConnected) document.body.appendChild(this._P);
+      const r = this._P.shadowRoot;
+      r.innerHTML = `<style>${CSS}</style><div class="bar" id="bar"><button class="home on" id="home" aria-label="Nach oben"><ha-icon icon="mdi:home"></ha-icon></button><div class="row" id="row"></div></div>`;
       r.getElementById('home').addEventListener('click', () => this._go(-1));
       const bar = r.getElementById('bar');
       bar.addEventListener('pointerenter', () => { this._hov = true; bar.classList.remove('idle'); });
@@ -83,7 +100,7 @@
       this._built = true; this._tg = null; this._act = -2; this._renderRow();
     }
     _renderRow() {
-      const r = this.shadowRoot; if (!r) return;
+      const r = this._P && this._P.shadowRoot; if (!r) return;
       const I = this._items() || (this._findTargets() || []).map((t) => ({ name: t.name }));
       const h = I.map((x, i) => `<button data-i="${i}">${String(x.name).replace(/[<>&"]/g, '')}</button>`).join('');
       const row = r.getElementById('row'); if (row.innerHTML !== h) row.innerHTML = h;
@@ -127,15 +144,16 @@
       this._mark(i, true);
     }
     _update() {
-      const r = this.shadowRoot; if (!r) return;
-      const ph = r.getElementById('ph'), bar = r.getElementById('bar'); if (!ph || !bar) return;
-      const hb = this._headerBottom(), p = ph.getBoundingClientRect();
-      // v1.3: einblenden, sobald die Szenen-Chips unter der Kopfzeile verschwunden sind; mittig unter der Kopfzeile
-      const show = p.top < hb + 2 && p.width > 0 && !!(this._tg || this._targets()).length;
+      const r = this._P && this._P.shadowRoot; if (!r) return;
+      const bar = r.getElementById('bar'); if (!bar) return;
+      const hb = this._headerBottom(), vh = ancestor(this, ['HUI-VIEW-HEADER']), vw = ancestor(this, ['HUI-SECTIONS-VIEW', 'HUI-MASONRY-VIEW', 'HUI-VIEW']);
+      const p = (vh || vw || document.body).getBoundingClientRect();
+      // v1.3: einblenden, sobald die Szenen-Chips (Kopfbereich der Ansicht) unter der Kopfzeile verschwunden sind; mittig unter der Kopfzeile
+      const show = (vh ? p.bottom < hb + 2 : window.scrollY > 80) && p.width > 0 && !!(this._tg || this._targets()).length && this.isConnected;
       if (p.width > 0) { const s = `top:${hb + 6}px;left:${Math.round(p.left + p.width / 2)}px;max-width:${Math.max(120, Math.round(p.width - 24))}px;`; if (bar.getAttribute('style') !== s) bar.setAttribute('style', s); }
       bar.classList.toggle('show', show);
       // v1.4: nach ein paar Sekunden ohne Scrollen ausblenden (nicht solange Finger/Maus auf der Leiste)
-      if (show) { bar.classList.remove('idle'); clearTimeout(this._it); this._it = setTimeout(() => { if (!this._hov) bar.classList.add('idle'); }, (Number(this._c.ausblenden) || 3) * 1000); }
+      if (show) { bar.classList.remove('idle'); clearTimeout(this._it); this._it = setTimeout(() => { if (!this._hov) bar.classList.add('idle'); }, (Number(this._c.ausblenden) || 2) * 1000); }
       // aktuellen Bereich bestimmen
       const lim = this._off() + 6; let a = -1;
       this._targets().forEach((t, k) => { if (t.el && t.el.getBoundingClientRect().top <= lim) a = k; });
@@ -144,7 +162,7 @@
       if (a !== this._act && !this._lock) this._mark(a);
     }
     _mark(i, lock) {
-      const r = this.shadowRoot; if (!r) return; this._act = i;
+      const r = this._P && this._P.shadowRoot; if (!r) return; this._act = i;
       r.getElementById('home').classList.toggle('on', i < 0);
       const row = r.getElementById('row'); [...row.children].forEach((b, k) => b.classList.toggle('on', k === i));
       const b = row.children[i];
