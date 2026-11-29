@@ -1,3 +1,4 @@
+// tuer-kopf-card v1.3 (29.11.2026): zusaetzlich kombi-karte-card (ersetzt stack-in-card, mit HA-Stapel-Editor).
 // tuer-kopf-card v1.2 (29.11.2026): zusaetzlich tueren-karte-card (Kopf + Zeilen in einer Karte, mit visuellem Editor) - ersetzt die Stack-in-Card.
 // tuer-kopf-card v1.1 (26.11.2026, Wunsch Martin): 'Abbrechen' steht rechts an der Stelle der Pille, 'Wirklich öffnen?' links – ein versehentlicher Doppeltipp bricht ab statt zu oeffnen.
 // v1.0 (26.11.2026, Wunsch Martin): Kopf der Karte 'Tueren und Fenster' wie Beleuchtung/Rollos/Sauger – Titel links,
@@ -128,4 +129,86 @@
   customElements.define(TAG + '-editor', E);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: TAG, name: 'Türen und Fenster', description: 'Kopf mit Haustür-Taste und die Tür-/Fenster-Zeilen in einer Karte', preview: false });
+})();
+
+// ---------- kombi-karte-card v1.0 (29.11.2026): ersetzt stack-in-card / vertical-stack-in-card ----------
+// Mehrere Karten untereinander in EINER Karte (eigener Rahmen, innere Karten ohne Rahmen). Visueller Editor = HA-Stapel-Editor.
+// Konfiguration: cards: [...]   (uix, visibility, grid_options wie bei jeder Karte)
+(() => {
+  const TAG = 'kombi-karte-card';
+  if (customElements.get(TAG)) return;
+  const OHNE = 'ha-card{background:transparent!important;box-shadow:none!important;border:none!important;border-radius:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}';
+  // innere Karte(n) finden und Rahmen entfernen (auch in conditional / Stapeln verschachtelt)
+  const strip = (el, d = 0) => {
+    if (!el || d > 6) return false;
+    const sr = el.shadowRoot;
+    if (sr) {
+      const hc = sr.querySelector(':scope > ha-card, ha-card');
+      if (hc) { if (!sr.querySelector('style[data-kombi]')) { const st = document.createElement('style'); st.dataset.kombi = '1'; st.textContent = OHNE; sr.appendChild(st); } return true; }
+    }
+    let ok = false;
+    const kids = [...(sr ? sr.children : []), ...el.children];
+    for (const k of kids) if (k.tagName && k.tagName.includes('-')) ok = strip(k, d + 1) || ok;
+    return ok;
+  };
+  class K extends HTMLElement {
+    setConfig(c) {
+      if (!c || !Array.isArray(c.cards)) throw new Error('cards: [...] fehlt');
+      this._c = c; this._sig = null; if (this.isConnected || this._hass) this._build();
+    }
+    static getStubConfig() { return { cards: [] }; }
+    static getConfigElement() { return document.createElement(TAG + '-editor'); }
+    getCardSize() { return (this._els || []).reduce((s, e) => s + (e.getCardSize ? (Number(e.getCardSize()) || 1) : 1), 0) || 1; }
+    getGridOptions() { return { columns: 12, rows: 'auto' }; }
+    connectedCallback() { if (this._c && !this._built) this._build(); this._polish(); }
+    set hass(h) { this._hass = h; if (!this._built && this._c) this._build(); (this._els || []).forEach((e) => { e.hass = h; }); }
+    _polish() { // innere Rahmen entfernen, sobald die Karten gerendert sind
+      clearTimeout(this._pt); let n = 0;
+      const go = () => { (this._els || []).forEach((e) => strip(e)); if (++n < 12) this._pt = setTimeout(go, n < 4 ? 60 : 400); };
+      go();
+    }
+    async _build() {
+      const c = this._c, sig = JSON.stringify(c.cards); if (sig === this._sig) return; this._sig = sig; this._built = true;
+      const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
+      if (!r.querySelector('ha-card')) r.innerHTML = '<style>:host{display:block} ha-card{display:flex;flex-direction:column;overflow:hidden} #w{display:flex;flex-direction:column}</style><ha-card><div id="w"></div></ha-card>';
+      const H = window.loadCardHelpers ? await window.loadCardHelpers() : null;
+      if (!H || sig !== this._sig) return;
+      const els = c.cards.map((cc, i) => {
+        const e = H.createCardElement(cc);
+        e.addEventListener('ll-rebuild', (ev) => { ev.stopPropagation(); const n = H.createCardElement(cc); if (this._hass) n.hass = this._hass; e.replaceWith(n); this._els[i] = n; this._polish(); }, { once: true });
+        if (this._hass) e.hass = this._hass;
+        return e;
+      });
+      this._els = els; r.getElementById('w').replaceChildren(...els); this._polish();
+    }
+  }
+  customElements.define(TAG, K);
+
+  // Editor: HA-eigener Stapel-Editor (Karten hinzufuegen, verschieben, bearbeiten); Zusatz-Schluessel (uix, visibility ...) bleiben erhalten
+  class E extends HTMLElement {
+    setConfig(c) { this._c = c; this._go(); }
+    set hass(h) { this._h = h; if (this._ed) this._ed.hass = h; }
+    set lovelace(l) { this._l = l; if (this._ed) this._ed.lovelace = l; }
+    async _go() {
+      if (!this._ed) {
+        if (!this._p) this._p = (async () => {
+          let C = customElements.get('hui-vertical-stack-card');
+          if (!C) { const H = await window.loadCardHelpers(); H.createCardElement({ type: 'vertical-stack', cards: [] }); await customElements.whenDefined('hui-vertical-stack-card'); C = customElements.get('hui-vertical-stack-card'); }
+          const ed = await C.getConfigElement();
+          ed.addEventListener('config-changed', (ev) => {
+            ev.stopPropagation();
+            const n = Object.assign({}, this._c, { cards: (ev.detail.config || {}).cards || [] });
+            this._c = n; this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: n }, bubbles: true, composed: true }));
+          });
+          this._ed = ed; this.replaceChildren(ed);
+        })();
+        await this._p;
+      }
+      if (this._h) this._ed.hass = this._h; if (this._l) this._ed.lovelace = this._l;
+      this._ed.setConfig({ type: 'vertical-stack', cards: this._c.cards || [] });
+    }
+  }
+  customElements.define(TAG + '-editor', E);
+  window.customCards = window.customCards || [];
+  window.customCards.push({ type: TAG, name: 'Kombi-Karte', description: 'Mehrere Karten untereinander in einer Karte (ersetzt Stack-in-Card)', preview: false });
 })();
