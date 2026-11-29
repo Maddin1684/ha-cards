@@ -1,4 +1,5 @@
-// warnung-ticker-card v1.2 (29.11.2026): Lauftext ueber Web-Animation (laeuft auf der Grafikkarte, ruckelt nicht wenn HA beschaeftigt ist); bei Feuerwehr-Einsatz dauerhaft blinkendes Feuerwehr-Symbol neben den Punkten.
+// warnung-ticker-card v1.3 (29.11.2026): Wechsel erst, wenn der Text wirklich ganz links hinaus ist (Weg aus der echten Textbreite, auch wenn sie sich nach dem Laden aendert); Feuerwehr links als rotes Warndreieck ohne Blinken.
+// v1.2 (29.11.2026): Lauftext ueber Web-Animation (laeuft auf der Grafikkarte, ruckelt nicht wenn HA beschaeftigt ist); bei Feuerwehr-Einsatz dauerhaft blinkendes Feuerwehr-Symbol neben den Punkten.
 // v1.1 (29.11.2026): je Warnung 4 s von rechts herein und links hinaus, dann Wechsel (wie bisher); Rand rundum, nichts mehr oben abgeschnitten; Feuerwehr-Symbol mdi:fire-truck rot.
 // v1.0 (29.11.2026): Warnungs-Ticker als eigene Karte (Konzept: claude/warnung-ticker-konzept.md).
 // Endlos-Laufband von rechts: alle Warnungen (Feuerwehr > NINA > DWD) laufen gleichmaessig hintereinander durch,
@@ -87,7 +88,7 @@
     @keyframes wt-bl { 50% { opacity:.3; } }
     .vp { flex:1; min-width:0; height:100%; position:relative; overflow:hidden;
       -webkit-mask:linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 16px), transparent); mask:linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 16px), transparent); }
-    .rail { position:absolute; top:0; left:0; height:100%; display:inline-flex; align-items:center; white-space:nowrap; will-change:transform; backface-visibility:hidden; transform:translate3d(100vw,0,0); font-size:15px; }
+    .rail { position:absolute; top:0; left:100%; height:100%; display:inline-flex; align-items:center; white-space:nowrap; will-change:transform; backface-visibility:hidden; font-size:15px; }
     .it { display:inline-flex; align-items:center; }
     .lv { font-size:11px; font-weight:500; line-height:14px; padding:2px 7px; border-radius:8px; margin-right:7px; }
     .ab { font-size:11px; font-weight:500; line-height:14px; padding:1px 7px; border-radius:8px; margin-right:7px; border:1px solid; }
@@ -153,7 +154,7 @@
     _icon(w) {
       const c = this._col(w);
       if (w.type === 'nina') return { bg: 'transparent', html: `<img src="${esc(this._c.nina_logo)}" width="40" alt="">` };
-      if (w.type === 'feuerwehr') return { bg: c + '38', html: `<ha-icon icon="mdi:fire-truck" style="color:${c}"></ha-icon>`, blink: true };
+      if (w.type === 'feuerwehr') return { bg: c + '38', html: `<ha-icon icon="mdi:alert" style="color:${c}"></ha-icon>` };
       return { bg: c + '38', html: `<ha-icon icon="${iconOf(w.code)}" style="color:${c}"></ha-icon>` };
     }
 
@@ -183,10 +184,12 @@
     _load() {
       const r = this.shadowRoot, w = this._L && this._L[this._i]; if (!r || !w) return;
       const rl = r.getElementById('rl'); rl.innerHTML = `<span class="it">${this._html(w)}</span>`;
-      const vw = r.getElementById('vp').clientWidth || 300, tw = rl.scrollWidth || 200, D = ((this._c && this._c.dauer) || 4) * 1000;
+      const vw = r.getElementById('vp').clientWidth, D = ((this._c && this._c.dauer) || 4) * 1000;
+      if (!vw) { requestAnimationFrame(() => { if (this.isConnected) this._load(); }); return; } // noch nicht sichtbar -> naechstes Bild
+      // v1.3: Text startet am rechten Rand (left:100%) und faehrt um Feldbreite + eigene Breite (-100%) nach links -> immer ganz hinaus
       // v1.2: Web-Animation statt Bild-fuer-Bild-Rechnung -> Browser bewegt den Text selbst (Compositor), auch wenn die Seite gerade rechnet
       if (this._anim) { this._anim.onfinish = null; this._anim.cancel(); }
-      this._anim = rl.animate([{ transform: `translate3d(${vw}px,0,0)` }, { transform: `translate3d(${-tw}px,0,0)` }], { duration: D, easing: 'linear', fill: 'forwards' });
+      this._anim = rl.animate([{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(calc(-100% - ${vw}px),0,0)` }], { duration: D, easing: 'linear', fill: 'forwards' });
       const my = this._anim; this._anim.onfinish = () => { if (my !== this._anim || !this._L || !this._L.length) return; this._i = (this._i + 1) % this._L.length; this._load(); };
       const ic = r.getElementById('ic'), I = this._icon(w); ic.style.background = I.bg; ic.innerHTML = I.html; ic.classList.toggle('blink', !!I.blink);
       [...r.getElementById('dots').children].forEach((d, k) => d.classList.toggle('on', k === this._i));
