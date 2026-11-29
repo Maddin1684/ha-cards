@@ -1,3 +1,4 @@
+// tuer-kopf-card v1.6 (29.11.2026): Kombi-Karte schneidet nichts mehr ab (kein overflow:hidden - Personen-Avatare oben).
 // tuer-kopf-card v1.5 (29.11.2026): innere Karten auch in horizontal-stack/div gefunden (wie Stack-in-Card).
 // tuer-kopf-card v1.4 (29.11.2026): innere Karten (Kopf, Zeilen, Kombi-Inhalt) ohne eigenen Hintergrund/Rahmen per Inline-Stil - Theme kann sie nicht mehr als eigene Karte zeichnen.
 // tuer-kopf-card v1.3 (29.11.2026): zusaetzlich kombi-karte-card (ersetzt stack-in-card, mit HA-Stapel-Editor).
@@ -173,7 +174,7 @@
     async _build() {
       const c = this._c, sig = JSON.stringify(c.cards); if (sig === this._sig) return; this._sig = sig; this._built = true;
       const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
-      if (!r.querySelector('ha-card')) r.innerHTML = '<style>:host{display:block} ha-card{display:flex;flex-direction:column;overflow:hidden} #w{display:flex;flex-direction:column}</style><ha-card><div id="w"></div></ha-card>';
+      if (!r.querySelector('ha-card')) r.innerHTML = '<style>:host{display:block} ha-card{display:flex;flex-direction:column} #w{display:flex;flex-direction:column}</style><ha-card><div id="w"></div></ha-card>';
       const H = window.loadCardHelpers ? await window.loadCardHelpers() : null;
       if (!H || sig !== this._sig) return;
       const els = c.cards.map((cc, i) => {
