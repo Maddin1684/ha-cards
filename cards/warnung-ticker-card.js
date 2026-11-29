@@ -1,4 +1,5 @@
-// warnung-ticker-card v1.5 (29.11.2026): NINA-Logo auf leicht transparenter grauer Kachel mit feinem Rand; Testschalter unter der Karte; Einsatz-Rand wie Kamera-Vorschau (feine rote Linie, Glow nach aussen pulsiert), Feuerwehrauto im selben Takt.
+// warnung-ticker-card v1.6 (29.11.2026): NINA-Kachel ohne Rand.
+// v1.5 (29.11.2026): NINA-Logo auf leicht transparenter grauer Kachel mit feinem Rand; Testschalter unter der Karte; Einsatz-Rand wie Kamera-Vorschau (feine rote Linie, Glow nach aussen pulsiert), Feuerwehrauto im selben Takt.
 // v1.4 (29.11.2026): Ticker wieder in normaler Karte (Kartenhintergrund wie der bisherige Ticker); Rand-Blinken und Feuerwehrauto blinken im selben Takt.
 // v1.3 (29.11.2026): Wechsel erst, wenn der Text wirklich ganz links hinaus ist (Weg aus der echten Textbreite, auch wenn sie sich nach dem Laden aendert); Feuerwehr links als rotes Warndreieck ohne Blinken.
 // v1.2 (29.11.2026): Lauftext ueber Web-Animation (laeuft auf der Grafikkarte, ruckelt nicht wenn HA beschaeftigt ist); bei Feuerwehr-Einsatz dauerhaft blinkendes Feuerwehr-Symbol neben den Punkten.
@@ -158,7 +159,7 @@
     }
     _icon(w) {
       const c = this._col(w);
-      if (w.type === 'nina') return { bg: 'rgba(118,118,128,.24)', bd: 'inset 0 0 0 1px rgba(235,235,245,.22)', html: `<img src="${esc(this._c.nina_logo)}" width="30" alt="">` };
+      if (w.type === 'nina') return { bg: 'rgba(118,118,128,.24)', html: `<img src="${esc(this._c.nina_logo)}" width="30" alt="">` };
       if (w.type === 'feuerwehr') return { bg: c + '38', html: `<ha-icon icon="mdi:alert" style="color:${c}"></ha-icon>` };
       return { bg: c + '38', html: `<ha-icon icon="${iconOf(w.code)}" style="color:${c}"></ha-icon>` };
     }
