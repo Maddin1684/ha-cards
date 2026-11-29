@@ -1,4 +1,5 @@
-// warnung-ticker-card v1.7 (29.11.2026): Stand v1.6 + Vorwarnung mit Countdown ('ab 18:00 · in 2 Std. 15 Min.', unter 1 Std. 'in 45 Min.').
+// warnung-ticker-card v1.8 (29.11.2026): Doppeltipp auf den Ticker waehrend eines Feuerwehr-Einsatzes -> Frage 'Einsatz beenden?' (Ja/Nein), nur fuer den Benutzer aus beenden_user (Standard Martin).
+// v1.7 (29.11.2026): Stand v1.6 + Vorwarnung mit Countdown ('ab 18:00 · in 2 Std. 15 Min.', unter 1 Std. 'in 45 Min.').
 // v1.6 (29.11.2026): NINA-Kachel ohne Rand.
 // v1.5 (29.11.2026): NINA-Logo auf leicht transparenter grauer Kachel mit feinem Rand; Testschalter unter der Karte; Einsatz-Rand wie Kamera-Vorschau (feine rote Linie, Glow nach aussen pulsiert), Feuerwehrauto im selben Takt.
 // v1.4 (29.11.2026): Ticker wieder in normaler Karte (Kartenhintergrund wie der bisherige Ticker); Rand-Blinken und Feuerwehrauto blinken im selben Takt.
@@ -111,6 +112,12 @@
     .tst button.on { background:#f56300; color:#fff; }
     .tst span { font-size:12px; color:var(--secondary-text-color); align-self:center; margin-right:4px; }
     .leer { font-size:13px; color:var(--secondary-text-color); padding:0 4px; }
+    .bn { -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+    .ask { position:absolute; inset:0; display:flex; align-items:center; justify-content:flex-end; gap:8px; padding:0 12px; background:rgba(28,28,30,.92); opacity:0; pointer-events:none; transition:opacity .25s; z-index:2; }
+    .ask.on { opacity:1; pointer-events:auto; }
+    .ask span { flex:1; font-size:15px; color:#ff453a; padding-left:52px; }
+    .ask button { font:inherit; font-size:13px; padding:6px 14px; border-radius:15px; border:0; cursor:pointer; background:rgba(118,118,128,.32); color:#fff; }
+    .ask button.ja { background:#ff453a; }
   `;
 
   class WarnungTickerCard extends HTMLElement {
@@ -170,9 +177,20 @@
       const H = this._hass; if (!H || !this._c) return;
       if (!this.shadowRoot) {
         const r = this.attachShadow({ mode: 'open' });
-        r.innerHTML = `<style>${CSS}</style><ha-card><div class="bn" id="bn"><div class="ic" id="ic"></div><div class="vp" id="vp"><div class="rail" id="rl"></div></div><ha-icon class="fwi" icon="mdi:fire-truck"></ha-icon><div class="dots" id="dots"></div></div></ha-card>${this._c.test ? '<div class="tst" id="tst"></div>' : ''}`;
+        r.innerHTML = `<style>${CSS}</style><ha-card><div class="bn" id="bn"><div class="ic" id="ic"></div><div class="vp" id="vp"><div class="rail" id="rl"></div></div><ha-icon class="fwi" icon="mdi:fire-truck"></ha-icon><div class="dots" id="dots"></div><div class="ask" id="ask"><span>Einsatz beenden?</span><button data-a="nein">Nein</button><button class="ja" data-a="ja">Ja</button></div></div></ha-card>${this._c.test ? '<div class="tst" id="tst"></div>' : ''}`;
         const tst = r.getElementById('tst'); if (tst) tst.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return;
           if (b.dataset.t === 'live') this._T = {}; else this._T[b.dataset.t] = !this._T[b.dataset.t]; this._sig = null; this._render(); });
+        // v1.8: Doppeltipp waehrend Feuerwehr-Einsatz -> Einsatz beenden (nur eingestellter Benutzer, mit Ja/Nein)
+        const ask = r.getElementById('ask'), zu = () => { ask.classList.remove('on'); clearTimeout(this._askT); };
+        let lt = 0;
+        r.getElementById('bn').addEventListener('click', (e) => {
+          const a = e.target.closest('[data-a]');
+          if (a) { e.stopPropagation(); if (a.dataset.a === 'ja') { if (Object.keys(this._T).some((k) => this._T[k])) { this._T.fw = false; this._sig = null; this._render(); }
+            else this._hass.callService('input_boolean', 'turn_off', { entity_id: this._c.einsatz_entity || 'input_boolean.einsatz_feuerwehr' }); } zu(); return; }
+          const n = Date.now(); if (n - lt > 350) { lt = n; return; } lt = 0;
+          const me = (this._hass.user && this._hass.user.name) || '';
+          if (!(this._L || []).some((w) => w.type === 'feuerwehr') || me !== (this._c.beenden_user || 'Martin')) return;
+          ask.classList.add('on'); clearTimeout(this._askT); this._askT = setTimeout(zu, 6000); });
       }
       const r = this.shadowRoot, L = this._sorted(this._items());
       if (this._c.test) { const tst = r.getElementById('tst'), any = Object.keys(this._T).some((k) => this._T[k]);
