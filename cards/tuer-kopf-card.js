@@ -1,3 +1,4 @@
+// tuer-kopf-card v1.7 (29.11.2026): Kombi-Karte mit fester Position (Personen) wird erst sichtbar, wenn sie oben sitzt.
 // tuer-kopf-card v1.6 (29.11.2026): Kombi-Karte schneidet nichts mehr ab (kein overflow:hidden - Personen-Avatare oben).
 // tuer-kopf-card v1.5 (29.11.2026): innere Karten auch in horizontal-stack/div gefunden (wie Stack-in-Card).
 // tuer-kopf-card v1.4 (29.11.2026): innere Karten (Kopf, Zeilen, Kombi-Inhalt) ohne eigenen Hintergrund/Rahmen per Inline-Stil - Theme kann sie nicht mehr als eigene Karte zeichnen.
@@ -184,6 +185,13 @@
         return e;
       });
       this._els = els; r.getElementById('w').replaceChildren(...els); this._polish();
+      // fest positionierte Kombi (z. B. Personen oben im Kopf): erst zeigen, wenn der uix-Stil greift - kein Aufblitzen links im Abschnitt
+      const hc = r.querySelector('ha-card');
+      if (/position:\s*fixed/.test(JSON.stringify(c.uix || ''))) {
+        if (!this._shown) { hc.style.opacity = '0'; const t0 = Date.now();
+          const chk = () => { if (getComputedStyle(hc).position === 'fixed' || Date.now() - t0 > 3000) { hc.style.transition = 'opacity .2s'; hc.style.opacity = ''; this._shown = true; } else requestAnimationFrame(chk); };
+          requestAnimationFrame(chk); }
+      }
     }
   }
   customElements.define(TAG, K);
