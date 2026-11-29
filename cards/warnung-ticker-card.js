@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.20 (29.11.2026): Warn-Symbole werden vorab geladen und wiederverwendet - erscheinen sofort im Kasten.
 // warnung-ticker-card v1.19 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // warnung-ticker-card v1.18 (29.11.2026): Punkte dezenter und transparenter (Pille 13 px, Fuellung 62 % Weiss).
 // v1.17 (29.11.2026): Punkte rechts – der aktive wird zur Pille und fuellt sich waehrend der Anzeigedauer, dann Wechsel.
@@ -189,16 +190,25 @@
     }
     _icon(w) {
       const c = this._col(w);
-      if (w.type === 'nina') return { bg: 'rgba(118,118,128,.24)', html: `<img src="${esc(this._c.nina_logo)}" width="21" alt="">` };
-      if (w.type === 'feuerwehr') return { bg: c + '38', html: `<ha-icon icon="mdi:alert" style="color:${c}"></ha-icon>` };
-      return { bg: c + '38', html: `<ha-icon icon="${iconOf(w.code)}" style="color:${c}"></ha-icon>` };
+      if (w.type === 'nina') return { bg: 'rgba(118,118,128,.24)', key: 'nina', col: '' };
+      if (w.type === 'feuerwehr') return { bg: c + '38', key: 'mdi:alert', col: c };
+      return { bg: c + '38', key: iconOf(w.code), col: c };
+    }
+    // v1.20: Symbole einmal vorab laden und wiederverwenden (fertig gezeichnet) - kein leerer Kasten beim Wechsel der Warnung
+    _icEl(k) {
+      const C = this._icC || (this._icC = new Map()); let e = C.get(k);
+      if (!e) { if (k === 'nina') { e = document.createElement('img'); e.src = this._c.nina_logo; e.width = 21; e.alt = ''; e.decoding = 'async'; }
+        else { e = document.createElement('ha-icon'); e.setAttribute('icon', k); }
+        C.set(k, e); const h = this.shadowRoot && this.shadowRoot.getElementById('icv'); if (h) h.appendChild(e); }
+      return e;
     }
 
     _render() {
       const H = this._hass; if (!H || !this._c) return;
       if (!this.shadowRoot) {
         const r = this.attachShadow({ mode: 'open' });
-        r.innerHTML = `<style>${CSS}</style><ha-card><div class="bn" id="bn"><div class="ic" id="ic"></div><div class="vp" id="vp"><div class="rail" id="rl"></div></div><ha-icon class="fwi" icon="mdi:fire-truck"></ha-icon><div class="dots" id="dots"></div><div class="ask" id="ask"><span>Einsatz beenden?</span><button data-a="nein">Nein</button><button class="ja" data-a="ja">Ja</button></div></div></ha-card>${this._c.test ? '<div class="tst" id="tst"></div>' : ''}`;
+        r.innerHTML = `<style>${CSS}</style><ha-card><div class="bn" id="bn"><div class="ic" id="ic"></div><div id="icv" style="position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none"></div><div class="vp" id="vp"><div class="rail" id="rl"></div></div><ha-icon class="fwi" icon="mdi:fire-truck"></ha-icon><div class="dots" id="dots"></div><div class="ask" id="ask"><span>Einsatz beenden?</span><button data-a="nein">Nein</button><button class="ja" data-a="ja">Ja</button></div></div></ha-card>${this._c.test ? '<div class="tst" id="tst"></div>' : ''}`;
+        [...new Set(Object.values(ICONS).concat(['mdi:alert', 'nina']))].forEach((k) => this._icEl(k)); // alle Symbole vorab zeichnen
         const tst = r.getElementById('tst'); if (tst) tst.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return;
           if (b.dataset.t === 'live') this._T = {}; else this._T[b.dataset.t] = !this._T[b.dataset.t]; this._sig = null; this._render(); });
         // v1.8: Doppeltipp waehrend Feuerwehr-Einsatz -> Einsatz beenden (nur eingestellter Benutzer, mit Ja/Nein)
@@ -221,7 +231,7 @@
       if (sig === this._sig) return; this._sig = sig; this._L = L;
       const bn = r.getElementById('bn');
       if (!L.length) { this.toggleAttribute('leer', !this._c.test); r.getElementById('rl').innerHTML = this._c.test ? '<span class="leer">Keine Warnungen</span>' : '';
-        r.getElementById('ic').innerHTML = ''; r.getElementById('ic').style.background = 'transparent'; r.getElementById('dots').innerHTML = ''; bn.classList.remove('fw'); r.querySelector('ha-card').classList.remove('fw'); if (this._anim) { this._anim.onfinish = null; this._anim.cancel(); this._anim = null; } return; }
+        [...r.getElementById('ic').children].forEach((x) => r.getElementById('icv').appendChild(x)); r.getElementById('ic').style.background = 'transparent'; r.getElementById('dots').innerHTML = ''; bn.classList.remove('fw'); r.querySelector('ha-card').classList.remove('fw'); if (this._anim) { this._anim.onfinish = null; this._anim.cancel(); this._anim = null; } return; }
       this.removeAttribute('leer');
       const fw = L.some((w) => w.type === 'feuerwehr'), card = r.querySelector('ha-card');
       if (fw !== card.classList.contains('fw')) { bn.classList.toggle('fw', fw); card.classList.toggle('fw', fw);
@@ -241,7 +251,7 @@
       if (this._anim) { this._anim.onfinish = null; this._anim.cancel(); }
       this._anim = rl.animate([{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(calc(-100% - ${vw}px),0,0)` }], { duration: D, easing: 'linear', fill: 'forwards' });
       const my = this._anim; this._anim.onfinish = () => { if (my !== this._anim || !this._L || !this._L.length) return; this._i = (this._i + 1) % this._L.length; this._load(); };
-      const ic = r.getElementById('ic'), I = this._icon(w); ic.style.background = I.bg; ic.style.boxShadow = I.bd || ''; ic.innerHTML = I.html; ic.classList.toggle('blink', !!I.blink);
+      const ic = r.getElementById('ic'), I = this._icon(w); ic.style.background = I.bg; ic.style.boxShadow = I.bd || ''; { const el = this._icEl(I.key), hv = r.getElementById('icv'); [...ic.children].forEach((x) => { if (x !== el) hv.appendChild(x); }); el.style.color = I.col; if (el.parentNode !== ic) ic.appendChild(el); } ic.classList.toggle('blink', !!I.blink);
       { const ds = r.getElementById('dots'); ds.style.setProperty('--d', (D / 1000) + 's'); [...ds.children].forEach((d) => d.classList.remove('on')); const cur = ds.children[this._i]; if (cur) { void cur.offsetWidth; cur.classList.add('on'); } }
     }
   }
