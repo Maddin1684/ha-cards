@@ -1,4 +1,4 @@
-const ER_VERSION = '4.75.0'; // 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
+const ER_VERSION = '4.76.0'; // 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
 const LEAF_JS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 const LEAF_CSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
 const LEAF_LOCAL = '/local/leaflet/';
@@ -1812,12 +1812,21 @@ if (this._smK !== gk) {
 this._smK = gk; this._smE = new Float32Array(n);
 for (let yy = 0; yy < gh; yy++) for (let xx = 0; xx < gw; xx++) { const ll = LL.CRS.EPSG3857.unproject(LL.point(G.sw.x + (xx + 0.5) / gw * (G.ne.x - G.sw.x), G.ne.y - (yy + 0.5) / gh * (G.ne.y - G.sw.y))); this._smE[yy * gw + xx] = this._demAt(ll.lat, ll.lng); }
 }
-if (now - (this._smAt || 0) > 1000 || !this._sm || this._sm.length !== n) {
+if (now - (this._smAt || 0) > 150 || !this._sm || this._sm.length !== n) {
+/* 4.76.0: Schneefallgrenze grob (alle 6 Zellen) abfragen, dann je Zelle weich (bilinear) verteilen und 6-7x pro Sekunde
+   nachfuehren - vorher 6x6-Bloecke (eckig) und Sprung einmal pro Sekunde (ruckelig) */
 this._smAt = now; const SMa = this._sm && this._sm.length === n ? this._sm : (this._sm = new Float32Array(n)); let any = false;
-for (let yy = 0; yy < gh; yy += 6) for (let xx = 0; xx < gw; xx += 6) {
-const ll = LL.CRS.EPSG3857.unproject(LL.point(G.sw.x + (xx + 3) / gw * (G.ne.x - G.sw.x), G.ne.y - (yy + 3) / gh * (G.ne.y - G.sw.y))), q = this._wxAt2(ll.lat, ll.lng, tNow), sh = q ? q.sh : NaN;
-for (let y2 = yy; y2 < Math.min(gh, yy + 6); y2++) for (let x2 = xx; x2 < Math.min(gw, xx + 6); x2++) { const kk = y2 * gw + x2, e = this._smE[kk]; SMa[kk] = isFinite(sh) && isFinite(e) ? erSm(sh - 100, sh + 100, e) : -1; if (SMa[kk] >= 0) any = true; }
+const S = 6, cw = Math.ceil(gw / S) + 1, ch = Math.ceil(gh / S) + 1, SH = this._smG && this._smG.length === cw * ch ? this._smG : (this._smG = new Float32Array(cw * ch));
+for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
+const ll = LL.CRS.EPSG3857.unproject(LL.point(G.sw.x + Math.min(gw, i * S) / gw * (G.ne.x - G.sw.x), G.ne.y - Math.min(gh, j * S) / gh * (G.ne.y - G.sw.y))), q = this._wxAt2(ll.lat, ll.lng, tNow);
+SH[j * cw + i] = q && isFinite(q.sh) ? q.sh : NaN;
 }
+for (let y2 = 0; y2 < gh; y2++) { const gy = (y2 + 0.5) / S, j0 = Math.min(ch - 2, gy | 0), fy = Math.min(1, gy - j0);
+for (let x2 = 0; x2 < gw; x2++) { const gx = (x2 + 0.5) / S, i0 = Math.min(cw - 2, gx | 0), fx = Math.min(1, gx - i0), b = j0 * cw + i0;
+const a0 = SH[b], a1 = SH[b + 1], a2 = SH[b + cw], a3 = SH[b + cw + 1], kk = y2 * gw + x2, e = this._smE[kk];
+let sh = a0 + (a1 - a0) * fx + (a2 - a0) * fy + (a0 - a1 - a2 + a3) * fx * fy;
+if (!isFinite(sh)) { const ok = [a0, a1, a2, a3].filter(isFinite); sh = ok.length ? ok.reduce((t, v) => t + v, 0) / ok.length : NaN; }
+SMa[kk] = isFinite(sh) && isFinite(e) ? erSm(sh - 100, sh + 100, e) : -1; if (SMa[kk] >= 0) any = true; } }
 this._smOk = any;
 }
 if (this._smOk) SM = this._sm;
