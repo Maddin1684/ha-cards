@@ -1,4 +1,5 @@
-// sauger-karte-card v3.15 (29.11.2026): Fahrspur/Hindernisse je Etage, wenn diese Etage heute gereinigt wurde (aus dem Verlauf des Saugers) – Dachgeschoss ohne Station fehlte.
+// sauger-karte-card v3.16 (29.11.2026): 'Letzte Reinigung' zeigt die heutige Reinigung der gewaehlten Etage aus dem Verlauf (Beginn, Flaeche, Dauer), wenn die Integration sie nicht eingetragen hat.
+// v3.15 (29.11.2026): Fahrspur/Hindernisse je Etage, wenn diese Etage heute gereinigt wurde (aus dem Verlauf des Saugers) – Dachgeschoss ohne Station fehlte.
 // v3.14 (29.11.2026): waehrend einer Reinigung nur Hindernisse dieser Reinigung (alte der Etage ausgeblendet); sonst nur, wenn die Hindernisse dieser Etage heute zuerst gesehen wurden.
 // v3.13 (29.11.2026): Hindernisse und Fahrspuren nur noch am Tag der Reinigung (und waehrend sie laeuft).
 // v3.12 (27.11.2026): Konfig 'bild_ohne_symbole: true' – wenn in der Dreame-Integration Raumnamen/Nummern/Hindernisse/Roboter/Basis im Kartenbild ausgeblendet sind, wird nichts mehr ausgespart (vollstaendige Spuren).
@@ -205,7 +206,11 @@
       const pr = this._st('cleaning_progress'), dp = this._st('drying_progress'), dl = this._st('drying_left'), lw = this._st('low_water_warning'), er = this._st('error');
       let h = tile('mdi:information-outline', 'Zustand', ok(zs) ? fmt(zs) : (STATE[v.state] || v.state));
       let last = '–'; if (ok(hi)) { const d = new Date(hi.state); if (!isNaN(d)) { const t = new Date(); last = (d.toDateString() === t.toDateString() ? 'heute' : d.toDateString() === new Date(t - 864e5).toDateString() ? 'gestern' : `${d.getDate()}.${d.getMonth() + 1}.`) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); } }
-      const extra = [ok(ar) ? ar.state + ' m²' : '', ok(ct) ? ct.state + ' min' : ''].filter(Boolean).join(' · ');
+      let extra = [ok(ar) ? ar.state + ' m²' : '', ok(ct) ? ct.state + ' min' : ''].filter(Boolean).join(' · ');
+      // v3.16: heutige Reinigung dieser Etage aus dem Verlauf, wenn sie neuer ist als der Eintrag der Integration (z. B. Dachgeschoss ohne Station)
+      { const map = V.selected_map, R = (this._ct && this._ct.runs || []).filter((u) => u.map === map && u.end && (u.area > 0 || u.time > 0)).pop(), hd = ok(hi) ? new Date(hi.state) : null;
+        if (R && !['cleaning', 'paused', 'returning'].includes(v.state) && (!hd || isNaN(hd) || R.start > +hd + 60000)) { const d = new Date(R.start);
+          last = 'heute ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); extra = [R.area ? R.area + ' m²' : '', R.time ? R.time + ' min' : ''].filter(Boolean).join(' · '); } }
       h += tile('mdi:history', 'Letzte Reinigung', last, extra ? `<span class="sx">${esc(extra)}</span>` : '');
       if (ok(pr) && (v.state === 'cleaning' || v.state === 'paused' || v.state === 'returning')) { const p = +pr.state; h += tile('mdi:timelapse', 'Reinigungsfortschritt', p + ' %' + (extra ? ' · ' + extra : ''), bar(p, 'grad'), 'w'); }
       if (ok(dp) && +dp.state < 100) { const p = +dp.state; h += tile('mdi:hair-dryer', 'Trocknung', (ok(dl) ? 'noch ' + dl.state + ' min' : p + ' %'), bar(p, 'grad'), 'w'); }
@@ -266,9 +271,17 @@
     async _loadCleanedToday() {
       const ct = this._ct; ct.t = Date.now();
       try { const m0 = new Date(); m0.setHours(0, 0, 0, 0);
+        const sa = this._c.entity.replace('vacuum.', 'sensor.') + '_cleaned_area', stt = this._c.entity.replace('vacuum.', 'sensor.') + '_cleaning_time';
         const r = await this._hass.callWS({ type: 'history/history_during_period', start_time: m0.toISOString(), entity_ids: [this._c.entity], minimal_response: false, no_attributes: false, significant_changes_only: false });
-        let map = ''; ((r && r[this._c.entity]) || []).forEach((x) => { const a = x.a || x.attributes; if (a && a.selected_map) map = a.selected_map; const st = x.s || x.state;
-          if (['cleaning', 'paused', 'returning'].includes(st) && map) ct.maps.add(map); });
+        const r2 = await this._hass.callWS({ type: 'history/history_during_period', start_time: m0.toISOString(), entity_ids: [sa, stt], minimal_response: true, no_attributes: true, significant_changes_only: false }).catch(() => ({}));
+        // v3.16: Laeufe von heute je Etage (Beginn, Ende, Flaeche, Dauer) – fuer 'Letzte Reinigung', wenn die Integration sie nicht eintraegt
+        const runs = []; let map = '', cur = null; const tsx = (x) => ((x.lu || x.lc || 0) * 1000) || Date.parse(x.last_updated || x.last_changed || 0);
+        ((r && r[this._c.entity]) || []).forEach((x) => { const a = x.a || x.attributes; if (a && a.selected_map) map = a.selected_map; const st = x.s || x.state, t = tsx(x), act = ['cleaning', 'paused', 'returning'].includes(st);
+          if (act && map) ct.maps.add(map);
+          if (act && !cur) { cur = { map, start: t, end: 0 }; runs.push(cur); } else if (act && cur && map) cur.map = map; else if (!act && cur) { cur.end = t; cur = null; } });
+        const mx = (id, a, b) => Math.max(0, ...((r2 && r2[id]) || []).filter((x) => { const t = tsx(x); return t >= a && t <= b + 120000; }).map((x) => parseFloat(x.s)).filter((v) => !isNaN(v)));
+        runs.forEach((u) => { const e = u.end || Date.now(); u.area = mx(sa, u.start, e); u.time = mx(stt, u.start, e); });
+        ct.runs = runs;
         ct.ok = true; if (this._ct === ct) { this._sig = ''; this._render(); }
       } catch (e) {}
     }
