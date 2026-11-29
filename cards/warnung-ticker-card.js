@@ -1,4 +1,5 @@
-// warnung-ticker-card v1.8 (29.11.2026): Doppeltipp auf den Ticker waehrend eines Feuerwehr-Einsatzes -> Frage 'Einsatz beenden?' (Ja/Nein), nur fuer den Benutzer aus beenden_user (Standard Martin).
+// warnung-ticker-card v1.9 (29.11.2026): Stufe 4 / NINA Extreme in hellem Magenta #ff2d95 statt Weinrot (auf dunklem Hintergrund lesbar).
+// v1.8 (29.11.2026): Doppeltipp auf den Ticker waehrend eines Feuerwehr-Einsatzes -> Frage 'Einsatz beenden?' (Ja/Nein), nur fuer den Benutzer aus beenden_user (Standard Martin).
 // v1.7 (29.11.2026): Stand v1.6 + Vorwarnung mit Countdown ('ab 18:00 · in 2 Std. 15 Min.', unter 1 Std. 'in 45 Min.').
 // v1.6 (29.11.2026): NINA-Kachel ohne Rand.
 // v1.5 (29.11.2026): NINA-Logo auf leicht transparenter grauer Kachel mit feinem Rand; Testschalter unter der Karte; Einsatz-Rand wie Kamera-Vorschau (feine rote Linie, Glow nach aussen pulsiert), Feuerwehrauto im selben Takt.
@@ -55,9 +56,9 @@
     246: 'mdi:sun-wireless', 247: 'mdi:sun-thermometer', 248: 'mdi:sun-thermometer',
   };
   const iconOf = (code) => ICONS[Number(code)] || 'mdi:alert';
-  const LV = { 1: '#ffd60a', 2: '#f56300', 3: '#ff453a', 4: '#880e4f' };
+  const LV = { 1: '#ffd60a', 2: '#f56300', 3: '#ff453a', 4: '#ff2d95' };
   const colOf = (l) => LV[l] || '#30d158';
-  const ninaCol = (sev, head) => (String(head || '').toLowerCase().includes('entwarn') ? '#30d158' : { Minor: '#ffd60a', Moderate: '#f56300', Severe: '#ff453a', Extreme: '#880e4f' }[sev] || '#ff453a');
+  const ninaCol = (sev, head) => (String(head || '').toLowerCase().includes('entwarn') ? '#30d158' : { Minor: '#ffd60a', Moderate: '#f56300', Severe: '#ff453a', Extreme: '#ff2d95' }[sev] || '#ff453a');
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
   const hm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
