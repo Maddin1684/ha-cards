@@ -1,4 +1,5 @@
-// sauger-karte-card v3.14 (29.11.2026): waehrend einer Reinigung nur Hindernisse dieser Reinigung (alte der Etage ausgeblendet); sonst nur, wenn die Hindernisse dieser Etage heute zuerst gesehen wurden.
+// sauger-karte-card v3.15 (29.11.2026): Fahrspur/Hindernisse je Etage, wenn diese Etage heute gereinigt wurde (aus dem Verlauf des Saugers) – Dachgeschoss ohne Station fehlte.
+// v3.14 (29.11.2026): waehrend einer Reinigung nur Hindernisse dieser Reinigung (alte der Etage ausgeblendet); sonst nur, wenn die Hindernisse dieser Etage heute zuerst gesehen wurden.
 // v3.13 (29.11.2026): Hindernisse und Fahrspuren nur noch am Tag der Reinigung (und waehrend sie laeuft).
 // v3.12 (27.11.2026): Konfig 'bild_ohne_symbole: true' – wenn in der Dreame-Integration Raumnamen/Nummern/Hindernisse/Roboter/Basis im Kartenbild ausgeblendet sind, wird nichts mehr ausgespart (vollstaendige Spuren).
 // v3.11 (27.11.2026): Fahrspuren unter Raumnummer/Namenspille/Nadeln werden ergaenzt (Bahnen, die beidseits weiterlaufen, werden durchgezogen).
@@ -252,8 +253,25 @@
     }
     _roomName(id, A) { const r = (A.rooms || {})[id]; return r ? (r.custom_name || r.name) : ''; }
     // v3.13: Hindernisse und Fahrspuren nur am Tag der Reinigung (oder waehrend sie laeuft)
-    _heute() { const v = this._hass.states[this._c.entity]; if (v && ['cleaning', 'paused', 'returning'].includes(v.state)) return true;
-      const hi = this._st('cleaning_history'), d = hi ? new Date(hi.state) : null; return !!d && !isNaN(d) && d.toDateString() === new Date().toDateString(); }
+    // v3.15: "heute gereinigt" je Etage aus dem Verlauf des Saugers (cleaning_history wird nur bei Rueckkehr zur Station gesetzt –
+    // im Dachgeschoss ohne Station blieb die Reinigung von heute unsichtbar)
+    _heute() { const v = this._hass.states[this._c.entity], day = new Date().toDateString(); if (!v) return false;
+      const run = ['cleaning', 'paused', 'returning'].includes(v.state), map = v.attributes.selected_map || '';
+      if (!this._ct || this._ct.day !== day) { this._ct = { day, maps: new Set(), ok: false, t: 0 }; }
+      if (run) { if (map) this._ct.maps.add(map); this._ctRun = true; return true; }
+      if (this._ctRun) { this._ctRun = false; this._ct.t = 0; } // Reinigung gerade beendet -> Verlauf neu lesen
+      if (!this._ct.ok && Date.now() - this._ct.t > 60000) this._loadCleanedToday();
+      if (this._ct.ok || this._ct.maps.size) return this._ct.maps.has(map);
+      const hi = this._st('cleaning_history'), d = hi ? new Date(hi.state) : null; return !!d && !isNaN(d) && d.toDateString() === day; }
+    async _loadCleanedToday() {
+      const ct = this._ct; ct.t = Date.now();
+      try { const m0 = new Date(); m0.setHours(0, 0, 0, 0);
+        const r = await this._hass.callWS({ type: 'history/history_during_period', start_time: m0.toISOString(), entity_ids: [this._c.entity], minimal_response: false, no_attributes: false, significant_changes_only: false });
+        let map = ''; ((r && r[this._c.entity]) || []).forEach((x) => { const a = x.a || x.attributes; if (a && a.selected_map) map = a.selected_map; const st = x.s || x.state;
+          if (['cleaning', 'paused', 'returning'].includes(st) && map) ct.maps.add(map); });
+        ct.ok = true; if (this._ct === ct) { this._sig = ''; this._render(); }
+      } catch (e) {}
+    }
     _obstacles(A) {
       if (!this._heute()) return [];
       const O = A.obstacles || {}, P = A.obstacle_picture || {};

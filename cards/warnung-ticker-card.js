@@ -1,4 +1,5 @@
-// warnung-ticker-card v1.14 (29.11.2026): Symbol-Kachel 28 px (Symbol 18 px, NINA-Logo 21 px) wie Entitaeten-Symbole, Karte 56 px hoch.
+// warnung-ticker-card v1.15 (29.11.2026): Reihenfolge Feuerwehr > NINA > DWD aktiv nach Stufe > Vorwarnungen.
+// v1.14 (29.11.2026): Symbol-Kachel 28 px (Symbol 18 px, NINA-Logo 21 px) wie Entitaeten-Symbole, Karte 56 px hoch.
 // v1.13 (29.11.2026): wieder eigene Karte im Kartenstil, 72 px hoch (Kartenradius wirkt nicht mehr wie Pille), Symbol-Kachel 36 px.
 // v1.12 (29.11.2026): Form wie die Entitaeten-Bereiche (Radius 14, Apple-Grau 12 %, keine Kartenflaeche, 56 px hoch).
 // v1.11 (29.11.2026): Symbol-Kachel kleiner (34 statt 40 px, Symbol 21 px, NINA-Logo 25 px).
@@ -160,7 +161,10 @@
     _sorted(raw) {
       const prio = { feuerwehr: 3, nina: 2, dwd: 1 }, acc = {};
       raw.forEach((w) => { const k = w.headline; if (!acc[k] || (w.level != null && w.level > (acc[k].level || 0))) acc[k] = w; });
-      return Object.values(acc).sort((a, b) => ((prio[b.type] || 0) - (prio[a.type] || 0)) || ((b.level || 0) - (a.level || 0)));
+      // v1.15: Reihenfolge Feuerwehr > NINA > aktive DWD-Warnungen (hoechste Stufe zuerst) > Vorwarnungen (beginnen spaeter; hoechste Stufe, dann fruehester Beginn)
+      const now = Date.now(), vor = (w) => (w.type === 'dwd' && w.start && Date.parse(w.start) > now ? 1 : 0);
+      const rank = (w) => (w.type === 'dwd' ? (vor(w) ? 0 : 1) : prio[w.type] || 0);
+      return Object.values(acc).sort((a, b) => (rank(b) - rank(a)) || ((b.level || 0) - (a.level || 0)) || ((Date.parse(a.start) || 0) - (Date.parse(b.start) || 0)));
     }
     _col(w) { return w.type === 'nina' ? ninaCol(w.severity, w.headline) : w.type === 'feuerwehr' ? '#ff453a' : colOf(w.level); }
     _html(w) {
