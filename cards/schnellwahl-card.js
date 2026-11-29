@@ -1,4 +1,5 @@
-// schnellwahl-card v1.6 (29.11.2026): groessere Tippflaechen (Reiter 34 px hoch mit Rueckmeldung), Pille rund, 42 px; nach 1,5 s weg, schneller ausgeblendet.
+// schnellwahl-card v1.7 (29.11.2026): blendet schon nach 1 s ohne Scrollen aus, dafuer weich ausgefadet (0,7 s, ohne Bewegung).
+// v1.6 (29.11.2026): groessere Tippflaechen (Reiter 34 px hoch mit Rueckmeldung), Pille rund, 42 px; nach 1,5 s weg, schneller ausgeblendet.
 // v1.5 (29.11.2026): Leiste im eigenen Element (kein Abstand mehr zwischen Szenen-Chips und Aktuell), Ein-/Ausblenden wie Kamera-Menue, nach 2 s ohne Scrollen weg.
 // v1.4 (29.11.2026): Pille grauer (Apple-Grau 62 %), blendet nach 3 s ohne Scrollen aus (Option ausblenden: Sekunden).
 // v1.3 (29.11.2026): Leiste nimmt oben keinen Platz mehr ein; erscheint erst, wenn beim Scrollen die Szenen-Chips weg sind,
@@ -23,7 +24,7 @@
       border-radius:999px; background:rgba(58,58,62,.62); border:1px solid rgba(255,255,255,.12);
       -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3); box-shadow:0 6px 20px rgba(0,0,0,.25);
       opacity:0; pointer-events:none; transform:translate(-50%,-6px); transition:opacity .3s, transform .3s; will-change:opacity, transform; }
-    .bar.idle { transition:opacity .18s, transform .18s; } /* v1.6: schneller weg */ /* v1.5: Ein-/Ausblenden wie das Kamera-Menue */
+    .bar.show.idle { transform:translate(-50%,0); transition:opacity .7s ease-out; } /* v1.7: nach kurzer Pause sanft ausfaden, ohne Bewegung */ /* v1.5: Ein-/Ausblenden wie das Kamera-Menue */
     .bar.show:not(.idle) { opacity:1; pointer-events:auto; transform:translate(-50%,0); }
     @media (prefers-reduced-motion: reduce) { .bar { transition:opacity .2s; } }
     .home { flex:none; width:34px; height:34px; border:0; border-radius:50%; background:rgba(118,118,128,.12); color:rgba(235,235,245,.6); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:color .25s, background .25s; }
@@ -158,7 +159,7 @@
       if (p.width > 0) { const s = `top:${hb + 6}px;left:${Math.round(p.left + p.width / 2)}px;max-width:${Math.max(120, Math.round(p.width - 24))}px;`; if (bar.getAttribute('style') !== s) bar.setAttribute('style', s); }
       bar.classList.toggle('show', show);
       // v1.4: nach ein paar Sekunden ohne Scrollen ausblenden (nicht solange Finger/Maus auf der Leiste)
-      if (show) { bar.classList.remove('idle'); clearTimeout(this._it); this._it = setTimeout(() => { if (!this._hov) bar.classList.add('idle'); }, (Number(this._c.ausblenden) || 1.5) * 1000); }
+      if (show) { bar.classList.remove('idle'); clearTimeout(this._it); this._it = setTimeout(() => { if (!this._hov) bar.classList.add('idle'); }, (Number(this._c.ausblenden) || 1) * 1000); }
       // aktuellen Bereich bestimmen
       const lim = this._off() + 6; let a = -1;
       this._targets().forEach((t, k) => { if (t.el && t.el.getBoundingClientRect().top <= lim) a = k; });
