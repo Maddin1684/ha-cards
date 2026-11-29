@@ -1,4 +1,5 @@
-// warnung-ticker-card v1.15 (29.11.2026): Reihenfolge Feuerwehr > NINA > DWD aktiv nach Stufe > Vorwarnungen.
+// warnung-ticker-card v1.16 (29.11.2026): hoeher eingestufte Vorwarnung, die in den naechsten 3 Std. beginnt (Option vorwarnung_vorn), steht vor den aktuellen DWD-Warnungen.
+// v1.15 (29.11.2026): Reihenfolge Feuerwehr > NINA > DWD aktiv nach Stufe > Vorwarnungen.
 // v1.14 (29.11.2026): Symbol-Kachel 28 px (Symbol 18 px, NINA-Logo 21 px) wie Entitaeten-Symbole, Karte 56 px hoch.
 // v1.13 (29.11.2026): wieder eigene Karte im Kartenstil, 72 px hoch (Kartenradius wirkt nicht mehr wie Pille), Symbol-Kachel 36 px.
 // v1.12 (29.11.2026): Form wie die Entitaeten-Bereiche (Radius 14, Apple-Grau 12 %, keine Kartenflaeche, 56 px hoch).
@@ -163,7 +164,10 @@
       raw.forEach((w) => { const k = w.headline; if (!acc[k] || (w.level != null && w.level > (acc[k].level || 0))) acc[k] = w; });
       // v1.15: Reihenfolge Feuerwehr > NINA > aktive DWD-Warnungen (hoechste Stufe zuerst) > Vorwarnungen (beginnen spaeter; hoechste Stufe, dann fruehester Beginn)
       const now = Date.now(), vor = (w) => (w.type === 'dwd' && w.start && Date.parse(w.start) > now ? 1 : 0);
-      const rank = (w) => (w.type === 'dwd' ? (vor(w) ? 0 : 1) : prio[w.type] || 0);
+      // v1.16: Ausnahme – Vorwarnung mit hoeherer Stufe als alle aktuellen DWD-Warnungen, die in den naechsten 3 Std. beginnt, steht vor den aktuellen
+      const L0 = Object.values(acc), maxAkt = Math.max(0, ...L0.filter((w) => w.type === 'dwd' && !vor(w)).map((w) => w.level || 0)), fenster = ((this._c && this._c.vorwarnung_vorn) || 3) * 3600e3;
+      const bald = (w) => vor(w) && (w.level || 0) > maxAkt && Date.parse(w.start) - now <= fenster;
+      const rank = (w) => (w.type === 'dwd' ? (bald(w) ? 1.5 : vor(w) ? 0 : 1) : prio[w.type] || 0);
       return Object.values(acc).sort((a, b) => (rank(b) - rank(a)) || ((b.level || 0) - (a.level || 0)) || ((Date.parse(a.start) || 0) - (Date.parse(b.start) || 0)));
     }
     _col(w) { return w.type === 'nina' ? ninaCol(w.severity, w.headline) : w.type === 'feuerwehr' ? '#ff453a' : colOf(w.level); }
