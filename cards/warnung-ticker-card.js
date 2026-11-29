@@ -1,0 +1,203 @@
+// warnung-ticker-card v1.0 (29.11.2026): Warnungs-Ticker als eigene Karte (Konzept: claude/warnung-ticker-konzept.md).
+// Endlos-Laufband von rechts: alle Warnungen (Feuerwehr > NINA > DWD) laufen gleichmaessig hintereinander durch,
+// Symbol links passend zur vorderen Warnung, Punkte rechts zeigen welche. Feuerwehr-Einsatz: Rand und Symbol blinken.
+// DWD: Stufe als Pille, Ueberschrift in Warnfarbe, Zeitraum grau; beginnt die Warnung spaeter, steht 'ab xx:xx' als umrandete Pille davor.
+// NINA mit eigenem Logo ohne Hinterlegung. Icons nach der DWD-Icon-Map des bisherigen Tickers.
+// Konfiguration: test: true -> Testleiste mit Schaltern; speed (px/s, Standard 55); nina_logo, fw_logo.
+(() => {
+  const TAG = 'warnung-ticker-card';
+  if (customElements.get(TAG)) return;
+
+  const STICHWORT_TEXT = {
+    'F1': 'Kleinfeuer', 'F2': 'Gebäudebrand', 'F2 Y': 'Gebäudebrand – Menschenleben in Gefahr', 'F3': 'Ausgedehnter Brand in Sondergebäuden',
+    'F3 Y': 'Ausgedehnter Brand – Menschenleben in Gefahr', 'F4': 'Großbrand mit Großschadenslage', 'F BMA': 'Brandmeldeanlage ausgelöst',
+    'F RWM': 'Rauchwarnmelder ausgelöst', 'F BUS Y': 'Busbrand – Menschenleben in Gefahr', 'F FLUG 1 Y': 'Brand nach Flugunfall eines kleineren Luftfahrzeugs',
+    'F FLUG 2 Y': 'Brand nach Flugunfall eines Großflugzeugs', 'F GAS 1': 'Brand einer Gasflasche oder Gasleitung', 'F GAS 2': 'Brand eines Gasbehälters oder Gastransportfahrzeugs',
+    'F LKW': 'Brand eines schweren Fahrzeugs', 'F ZUG': 'Brand eines Schienenfahrzeugs', 'F ZUG Y': 'Schienenfahrzeugbrand – Menschenleben in Gefahr',
+    'F SCHIFF 1': 'Brand eines Sportboots', 'F SCHIFF 2': 'Brand eines Frachtschiffs', 'F SCHIFF 2 Y': 'Schiffsbrand – Menschenleben in Gefahr',
+    'F SCHIFF 2 GEFAHR': 'Schiffsbrand mit Gefahrgut', 'F WALD 1': 'Vegetationsbrand mit geringer Ausbreitungsgefahr', 'F WALD 2': 'Vegetationsbrand mit Ausbreitungsgefahr',
+    'H1': 'Kleine technische Hilfeleistung', 'H1 Y': 'Hilfeleistung – Menschenleben in Gefahr', 'H2': 'Größere technische Hilfeleistung',
+    'H ABST Y': 'Person in Absturzgefahr', 'H ELEK': 'Unfall in elektrischer Anlage', 'H EINST Y': 'Einsturz oder Verschüttung – Menschenleben in Gefahr',
+    'H KLEMM 1 Y': 'Person eingeklemmt oder verschüttet', 'H KLEMM 2 Y': 'Mehrere Personen eingeklemmt oder verschüttet',
+    'H E-CALL Y': 'Automatischer Fahrzeugnotruf – möglicher Verkehrsunfall', 'H ZUG 1 Y': 'Personenrettung nach Schienenverkehrsunfall',
+    'H ZUG 2 Y': 'Schwerer Schienenverkehrsunfall – viele Menschenleben in Gefahr', 'H GAS 1': 'Gasgeruch – Verdacht auf Gasaustritt', 'H GAS 2': 'Unfall mit Gasaustritt',
+    'H GEFAHR 1': 'Gefahrstoffaustritt in begrenztem Umfang', 'H GEFAHR 2': 'Gefahrstoffaustritt in großem Umfang', 'H RADIOAKTIV': 'Unfall mit radioaktiven Stoffen',
+    'H ÖL FLUSS': 'Ölverschmutzung auf einem Fluss', 'H ÖL WASS': 'Ölverschmutzung auf einem Gewässer', 'H FLUSS': 'Technische Hilfeleistung auf einem Fluss',
+    'H FLUSS Y': 'Menschenrettung aus einem Fluss', 'H WASS Y': 'Menschenrettung aus einem Gewässer', 'H SCHIFF': 'Schiffsunfall',
+    'H SCHIFF 1 Y': 'Schiffsunfall – Menschenleben in Gefahr', 'H SCHIFF 2 Y': 'Schiffsunfall – viele Menschenleben in Gefahr',
+    'H UNWETTER STURM': 'Unwetterschäden durch Wind, Schnee oder Hagel', 'H UNWETTER WASSER': 'Wasserschäden durch Unwetter',
+  };
+  const kwNorm = (k) => String(k || '').toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g, '');
+  const KW = {}; Object.keys(STICHWORT_TEXT).forEach((k) => { KW[kwNorm(k)] = STICHWORT_TEXT[k]; });
+
+  // Icon-Map aus dem bisherigen Ticker (DWD-Ereigniscode -> mdi)
+  const ICONS = {
+    11: 'mdi:weather-windy', 12: 'mdi:weather-windy', 13: 'mdi:weather-windy', 14: 'mdi:weather-windy', 15: 'mdi:weather-windy', 16: 'mdi:weather-windy',
+    22: 'mdi:thermometer-chevron-down', 82: 'mdi:thermometer-chevron-down',
+    31: 'mdi:weather-lightning', 33: 'mdi:weather-lightning-rainy', 34: 'mdi:weather-lightning-rainy', 36: 'mdi:weather-lightning-rainy', 38: 'mdi:weather-lightning-rainy',
+    40: 'mdi:weather-lightning-rainy', 41: 'mdi:weather-lightning-rainy', 42: 'mdi:weather-lightning-rainy', 44: 'mdi:weather-lightning-rainy', 45: 'mdi:weather-lightning-rainy',
+    46: 'mdi:weather-hail', 48: 'mdi:weather-hail', 49: 'mdi:weather-hail', 90: 'mdi:weather-lightning', 91: 'mdi:weather-lightning-rainy', 92: 'mdi:weather-lightning-rainy',
+    93: 'mdi:weather-lightning-rainy', 95: 'mdi:weather-hail', 96: 'mdi:weather-hail',
+    51: 'mdi:weather-windy', 52: 'mdi:weather-windy', 53: 'mdi:weather-windy', 54: 'mdi:weather-windy', 55: 'mdi:weather-windy', 56: 'mdi:weather-windy', 57: 'mdi:weather-windy', 58: 'mdi:weather-windy',
+    59: 'mdi:weather-fog',
+    61: 'mdi:weather-pouring', 62: 'mdi:weather-pouring', 63: 'mdi:weather-pouring', 64: 'mdi:weather-pouring', 65: 'mdi:weather-pouring', 66: 'mdi:weather-pouring',
+    70: 'mdi:weather-snowy', 71: 'mdi:weather-snowy', 72: 'mdi:weather-snowy-heavy', 73: 'mdi:weather-snowy-heavy', 74: 'mdi:weather-snowy-heavy', 75: 'mdi:weather-snowy-heavy', 76: 'mdi:weather-snowy-heavy',
+    83: 'mdi:snowflake-thermometer', 84: 'mdi:car-traction-control', 85: 'mdi:car-traction-control', 86: 'mdi:car-traction-control', 87: 'mdi:car-traction-control',
+    88: 'mdi:snowflake-melt', 89: 'mdi:snowflake-melt', 98: 'mdi:alert', 99: 'mdi:alert',
+    246: 'mdi:sun-wireless', 247: 'mdi:sun-thermometer', 248: 'mdi:sun-thermometer',
+  };
+  const iconOf = (code) => ICONS[Number(code)] || 'mdi:alert';
+  const LV = { 1: '#ffd60a', 2: '#f56300', 3: '#ff453a', 4: '#880e4f' };
+  const colOf = (l) => LV[l] || '#30d158';
+  const ninaCol = (sev, head) => (String(head || '').toLowerCase().includes('entwarn') ? '#30d158' : { Minor: '#ffd60a', Moderate: '#f56300', Severe: '#ff453a', Extreme: '#880e4f' }[sev] || '#ff453a');
+  const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  const hm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const tg = (d) => (d.toDateString() === new Date().toDateString() ? '' : WD[d.getDay()] + ' ');
+  const okv = (v) => v && !['unavailable', 'unknown', ''].includes(v);
+
+  // Testdaten (Testleiste)
+  const TESTS = [
+    ['fw', 'Feuerwehr'], ['nina', 'NINA'], ['sturm', 'Orkan Stufe 4'], ['glaette', 'Glätte ab 18 Uhr'], ['frost', 'Frost'],
+  ];
+  const testItems = (T) => {
+    const now = new Date(), at = (h, dd = 0) => { const d = new Date(now); d.setDate(d.getDate() + dd); d.setHours(h, 0, 0, 0); return d.toISOString(); };
+    const L = [];
+    if (T.fw) L.push({ type: 'feuerwehr', headline: 'EINSATZ FEUERWEHR ➔ F2 · Gebäudebrand ➜ Schlüchtern, Hauptstraße', level: null });
+    if (T.nina) L.push({ type: 'nina', headline: 'Gefahreninformation: Hochwasser an der Kinzig', level: 3, severity: 'Severe' });
+    if (T.sturm) L.push({ type: 'dwd', code: 41, headline: 'Amtliche UNWETTERWARNUNG vor SCHWEREM GEWITTER mit ORKANBÖEN', level: 4, end: at(22) });
+    if (T.glaette) L.push({ type: 'dwd', code: 87, headline: 'Amtliche WARNUNG vor MARKANTER GLÄTTE', level: 2, start: at(now.getHours() + 2 > 23 ? 23 : now.getHours() + 2), end: at(6, 1) });
+    if (T.frost) L.push({ type: 'dwd', code: 22, headline: 'Amtliche WARNUNG vor FROST', level: 1, end: at(Math.min(23, now.getHours() + 3)) });
+    return L;
+  };
+
+  const CSS = `
+    :host { display:block; }
+    :host([leer]) { display:none; }
+    ha-card { padding:0; overflow:hidden; background:transparent; box-shadow:none; border:none; }
+    .bn { position:relative; display:flex; align-items:center; gap:10px; height:60px; padding:0 10px 0 8px; border-radius:14px; overflow:hidden; }
+    .bn.fw { background:rgba(255,69,58,.10); animation:wt-pu 1.2s ease-in-out infinite; }
+    @keyframes wt-pu { 0%,100% { box-shadow:inset 0 0 0 1px rgba(255,69,58,.25); } 50% { box-shadow:inset 0 0 0 1.5px #ff453a, 0 0 14px rgba(255,69,58,.35); } }
+    .ic { position:relative; flex:0 0 40px; width:40px; height:40px; border-radius:11px; display:flex; align-items:center; justify-content:center; transition:background .3s, color .3s; }
+    .ic ha-icon { --mdc-icon-size:25px; display:flex; }
+    .ic img { display:block; }
+    .ic.blink > * { animation:wt-bl 1s steps(1) infinite; }
+    @keyframes wt-bl { 50% { opacity:.3; } }
+    .vp { flex:1; min-width:0; height:100%; position:relative; overflow:hidden;
+      -webkit-mask:linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 16px), transparent); mask:linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 16px), transparent); }
+    .rail { position:absolute; top:0; left:0; height:100%; display:inline-flex; align-items:center; white-space:nowrap; will-change:transform; font-size:15px; }
+    .it { display:inline-flex; align-items:center; }
+    .lv { font-size:11px; font-weight:500; line-height:14px; padding:2px 7px; border-radius:8px; margin-right:7px; }
+    .ab { font-size:11px; font-weight:500; line-height:14px; padding:1px 7px; border-radius:8px; margin-right:7px; border:1px solid; }
+    .zt { color:rgba(235,235,245,.55); margin-left:8px; font-size:13px; }
+    .sep { display:inline-block; width:4px; height:4px; border-radius:50%; background:rgba(255,255,255,.3); margin:0 26px; }
+    .dots { flex:none; display:flex; gap:4px; }
+    .dots i { width:5px; height:5px; border-radius:50%; background:rgba(255,255,255,.25); display:block; transition:background .3s; }
+    .dots i.on { background:#fff; }
+    .tst { display:flex; flex-wrap:wrap; gap:6px; padding:8px 2px 2px; }
+    .tst button { font:inherit; font-size:12px; padding:4px 10px; border-radius:14px; border:0; cursor:pointer; background:rgba(118,118,128,.24); color:var(--primary-text-color); }
+    .tst button.on { background:#f56300; color:#fff; }
+    .tst span { font-size:12px; color:var(--secondary-text-color); align-self:center; margin-right:4px; }
+    .leer { font-size:13px; color:var(--secondary-text-color); padding:0 4px; }
+  `;
+
+  class WarnungTickerCard extends HTMLElement {
+    setConfig(c) { this._c = Object.assign({ speed: 55, nina_logo: '/local/IMG_0074.png', fw_logo: '/local/code-red.svg' }, c || {}); this._T = this._T || {}; this._sig = null; }
+    getCardSize() { return 1; }
+    getGridOptions() { return { columns: 12, rows: 'auto' }; }
+    connectedCallback() { this._run = true; this._loop(); }
+    disconnectedCallback() { this._run = false; cancelAnimationFrame(this._raf); }
+    set hass(h) { this._hass = h; this._render(); }
+
+    _items() {
+      const H = this._hass, st = (id) => H.states[id], T = this._T;
+      if (Object.keys(T).some((k) => T[k])) return testItems(T);
+      const raw = [];
+      // Feuerwehr
+      if (st('input_boolean.einsatz_feuerwehr') && st('input_boolean.einsatz_feuerwehr').state === 'on') {
+        let kw = (st('input_text.apager_keyword') || {}).state; const loc = (st('input_text.apager_location') || {}).state, msg = (st('input_text.apager_message') || {}).state;
+        if (!kw || !kw.trim()) kw = 'Funktionsprüfung';
+        const info = KW[kwNorm(kw)]; if (info) kw = `${kw.trim()} · ${info}`;
+        let t = `EINSATZ FEUERWEHR ➔ ${kw}`; if (loc && loc.trim()) t += ` ➜ ${loc}`; if (msg && msg.trim()) t += ` ➜ ${msg}`;
+        raw.push({ type: 'feuerwehr', headline: t, level: null });
+      }
+      // DWD
+      const s = (st('sensor.stadt_schluchtern_aktuelle_warnstufe') || {}).attributes || {}, sState = (st('sensor.stadt_schluchtern_aktuelle_warnstufe') || {}).state;
+      [1, 2, 3, 4].forEach((n) => { const code = Number(s[`warning_${n}_type`]), head = s[`warning_${n}_headline`];
+        if (code && head) raw.push({ type: 'dwd', code, headline: head, level: Number(s[`warning_${n}_level`] || (n === 1 ? sState : 0)), start: s[`warning_${n}_start`], end: s[`warning_${n}_end`] }); });
+      // NINA
+      const P = 'sensor.schluchtern_stadt_main_kinzig_kreis_hessen_';
+      [1, 2, 3].forEach((n) => { const b = st('binary_sensor.warning_schluchtern_stadt_main_kinzig_kreis_hessen_' + n), head = (st(P + 'uberschrift_' + n) || {}).state, sv = (st(P + 'schweregrad_' + n) || {}).state;
+        if (!b || b.state !== 'on' || !okv(head)) return; const sev = okv(sv) ? sv.charAt(0).toUpperCase() + sv.slice(1) : null;
+        raw.push({ type: 'nina', headline: head, severity: sev, level: { Minor: 1, Moderate: 2, Severe: 3, Extreme: 4 }[sev] || null }); });
+      return raw;
+    }
+    _sorted(raw) {
+      const prio = { feuerwehr: 3, nina: 2, dwd: 1 }, acc = {};
+      raw.forEach((w) => { const k = w.headline; if (!acc[k] || (w.level != null && w.level > (acc[k].level || 0))) acc[k] = w; });
+      return Object.values(acc).sort((a, b) => ((prio[b.type] || 0) - (prio[a.type] || 0)) || ((b.level || 0) - (a.level || 0)));
+    }
+    _col(w) { return w.type === 'nina' ? ninaCol(w.severity, w.headline) : w.type === 'feuerwehr' ? '#ff453a' : colOf(w.level); }
+    _html(w) {
+      const c = this._col(w); let pre = '', zt = '';
+      if (w.level != null && w.type !== 'feuerwehr') pre += `<span class="lv" style="background:${c}38;color:${c}">Stufe ${w.level}</span>`;
+      if (w.type === 'dwd') { const a = w.start ? new Date(w.start) : null, e = w.end ? new Date(w.end) : null, n = new Date();
+        if (a && !isNaN(a) && a > n) { pre += `<span class="ab" style="border-color:${c};color:${c}">ab ${tg(a)}${hm(a)}</span>`; if (e && !isNaN(e)) zt = 'bis ' + tg(e) + hm(e); }
+        else if (e && !isNaN(e)) zt = 'bis ' + tg(e) + hm(e); }
+      return `${pre}<span style="color:${c}">${esc(w.headline)}</span>${zt ? `<span class="zt">${zt}</span>` : ''}`;
+    }
+    _icon(w) {
+      const c = this._col(w);
+      if (w.type === 'nina') return { bg: 'transparent', html: `<img src="${esc(this._c.nina_logo)}" width="40" alt="">` };
+      if (w.type === 'feuerwehr') return { bg: c + '38', html: `<img src="${esc(this._c.fw_logo)}" width="30" alt="">`, blink: true };
+      return { bg: c + '38', html: `<ha-icon icon="${iconOf(w.code)}" style="color:${c}"></ha-icon>` };
+    }
+
+    _render() {
+      const H = this._hass; if (!H || !this._c) return;
+      if (!this.shadowRoot) {
+        const r = this.attachShadow({ mode: 'open' });
+        r.innerHTML = `<style>${CSS}</style><ha-card><div class="bn" id="bn"><div class="ic" id="ic"></div><div class="vp" id="vp"><div class="rail" id="rl"></div></div><div class="dots" id="dots"></div></div>${this._c.test ? '<div class="tst" id="tst"></div>' : ''}</ha-card>`;
+        const tst = r.getElementById('tst'); if (tst) tst.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return;
+          if (b.dataset.t === 'live') this._T = {}; else this._T[b.dataset.t] = !this._T[b.dataset.t]; this._sig = null; this._render(); });
+      }
+      const r = this.shadowRoot, L = this._sorted(this._items());
+      if (this._c.test) { const tst = r.getElementById('tst'), any = Object.keys(this._T).some((k) => this._T[k]);
+        const h = `<span>Test:</span><button data-t="live" class="${any ? '' : 'on'}">Live</button>` + TESTS.map(([k, n]) => `<button data-t="${k}" class="${this._T[k] ? 'on' : ''}">${n}</button>`).join('');
+        if (tst.innerHTML !== h) tst.innerHTML = h; }
+      const now = Date.now(), sig = JSON.stringify(L) + '|' + L.map((w) => (w.start && Date.parse(w.start) > now ? 1 : 0)).join('') + '|' + new Date().toDateString(); // neu aufbauen nur bei neuen Daten, Beginn einer Vorwarnung oder Tageswechsel
+      if (sig === this._sig) return; this._sig = sig; this._L = L;
+      const bn = r.getElementById('bn');
+      if (!L.length) { this.toggleAttribute('leer', !this._c.test); r.getElementById('rl').innerHTML = this._c.test ? '<span class="leer">Keine Warnungen</span>' : '';
+        r.getElementById('ic').innerHTML = ''; r.getElementById('ic').style.background = 'transparent'; r.getElementById('dots').innerHTML = ''; bn.classList.remove('fw'); this._x = 0; this._half = 0; return; }
+      this.removeAttribute('leer');
+      bn.classList.toggle('fw', L.some((w) => w.type === 'feuerwehr'));
+      r.getElementById('dots').innerHTML = L.length > 1 ? L.map(() => '<i></i>').join('') : '';
+      // Laufband: ein Satz aller Warnungen, so oft wiederholt, dass er mindestens die Breite fuellt; doppelt fuer nahtlose Schleife
+      const one = L.map((w, j) => `<span class="it" data-j="${j}">${this._html(w)}</span><i class="sep"></i>`).join('');
+      const rl = r.getElementById('rl'); rl.innerHTML = one;
+      const vw = r.getElementById('vp').clientWidth || 300; let w1 = rl.scrollWidth || 1, rep = Math.max(1, Math.ceil(vw / w1));
+      rl.innerHTML = one.repeat(rep * 2); this._half = (rl.scrollWidth || w1 * rep * 2) / 2;
+      this._pos = [...rl.querySelectorAll('[data-j]')].map((k) => [k.offsetLeft + k.offsetWidth, +k.dataset.j]); // Positionen einmal merken (kein Layout-Lesen pro Bild)
+      this._x = vw; this._cur = -1; this._front();
+    }
+    _front() {
+      const r = this.shadowRoot; if (!r || !this._L || !this._L.length) return;
+      let j = 0; for (const [right, k] of this._pos || []) { if (right + this._x > 24) { j = k; break; } }
+      if (j === this._cur) return; this._cur = j; const w = this._L[j]; if (!w) return;
+      const ic = r.getElementById('ic'), I = this._icon(w); ic.style.background = I.bg; ic.innerHTML = I.html; ic.classList.toggle('blink', !!I.blink);
+      [...r.getElementById('dots').children].forEach((d, k) => d.classList.toggle('on', k === j));
+    }
+    _loop() {
+      let last = performance.now();
+      const f = (n) => { if (!this._run) return; const dt = Math.min(0.05, (n - last) / 1000); last = n;
+        const rl = this.shadowRoot && this.shadowRoot.getElementById('rl');
+        if (rl && this._half > 0) { this._x -= (this._c.speed || 55) * dt; if (this._x <= -this._half) this._x += this._half; rl.style.transform = `translate3d(${this._x.toFixed(2)}px,0,0)`; this._front(); }
+        this._raf = requestAnimationFrame(f); };
+      this._raf = requestAnimationFrame(f);
+    }
+  }
+  customElements.define(TAG, WarnungTickerCard);
+  window.customCards = window.customCards || [];
+  window.customCards.push({ type: TAG, name: 'Warnungs-Ticker', description: 'Endlos-Laufband fuer Feuerwehr-, NINA- und DWD-Warnungen' });
+})();
