@@ -1,4 +1,5 @@
-// schnellwahl-card v1.5 (29.11.2026): Leiste im eigenen Element (kein Abstand mehr zwischen Szenen-Chips und Aktuell), Ein-/Ausblenden wie Kamera-Menue, nach 2 s ohne Scrollen weg.
+// schnellwahl-card v1.6 (29.11.2026): groessere Tippflaechen (Reiter 34 px hoch mit Rueckmeldung), Pille rund, 42 px; nach 1,5 s weg, schneller ausgeblendet.
+// v1.5 (29.11.2026): Leiste im eigenen Element (kein Abstand mehr zwischen Szenen-Chips und Aktuell), Ein-/Ausblenden wie Kamera-Menue, nach 2 s ohne Scrollen weg.
 // v1.4 (29.11.2026): Pille grauer (Apple-Grau 62 %), blendet nach 3 s ohne Scrollen aus (Option ausblenden: Sekunden).
 // v1.3 (29.11.2026): Leiste nimmt oben keinen Platz mehr ein; erscheint erst, wenn beim Scrollen die Szenen-Chips weg sind,
 //   als schwebende Pille mittig unter der Kopfzeile (blendet sanft ein/aus).
@@ -18,21 +19,25 @@
 
   const CSS = `
     :host { display:block; }
-    .bar { position:fixed; top:0; left:50%; height:36px; display:flex; align-items:center; gap:4px; box-sizing:border-box; padding:0 6px 0 3px; z-index:9;
-      border-radius:18px; background:rgba(58,58,62,.62); border:1px solid rgba(255,255,255,.12);
+    .bar { position:fixed; top:0; left:50%; height:42px; display:flex; align-items:center; gap:2px; box-sizing:border-box; padding:0 5px; z-index:9;
+      border-radius:999px; background:rgba(58,58,62,.62); border:1px solid rgba(255,255,255,.12);
       -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3); box-shadow:0 6px 20px rgba(0,0,0,.25);
-      opacity:0; pointer-events:none; transform:translate(-50%,-6px); transition:opacity .3s, transform .3s; will-change:opacity, transform; } /* v1.5: Ein-/Ausblenden wie das Kamera-Menue */
+      opacity:0; pointer-events:none; transform:translate(-50%,-6px); transition:opacity .3s, transform .3s; will-change:opacity, transform; }
+    .bar.idle { transition:opacity .18s, transform .18s; } /* v1.6: schneller weg */ /* v1.5: Ein-/Ausblenden wie das Kamera-Menue */
     .bar.show:not(.idle) { opacity:1; pointer-events:auto; transform:translate(-50%,0); }
     @media (prefers-reduced-motion: reduce) { .bar { transition:opacity .2s; } }
-    .home { flex:none; width:30px; height:30px; border:0; border-radius:15px; background:rgba(118,118,128,.12); color:rgba(235,235,245,.6); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:color .25s, background .25s; }
+    .home { flex:none; width:34px; height:34px; border:0; border-radius:50%; background:rgba(118,118,128,.12); color:rgba(235,235,245,.6); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:color .25s, background .25s; }
     .home ha-icon { --mdc-icon-size:18px; display:flex; }
     .home.on { color:#f56300; background:rgba(245,99,0,.18); }
-    .row { flex:0 1 auto; min-width:0; display:flex; gap:18px; overflow-x:auto; scrollbar-width:none; padding:0 8px 0 10px; height:100%; align-items:stretch;
+    .row { flex:0 1 auto; min-width:0; display:flex; gap:0; overflow-x:auto; scrollbar-width:none; padding:0 4px; height:100%; align-items:center;
       -webkit-mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 14px), transparent); mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 14px), transparent); }
     .row::-webkit-scrollbar { display:none; }
-    .row button { flex:none; font:inherit; font-size:13px; font-weight:500; border:0; background:none; padding:0; cursor:pointer; color:rgba(235,235,245,.6);
-      border-bottom:2px solid transparent; border-top:2px solid transparent; transition:color .25s, border-color .25s; white-space:nowrap; }
-    .row button.on { color:#f56300; border-bottom-color:#f56300; }
+    .row button { position:relative; flex:none; height:34px; font:inherit; font-size:13px; font-weight:500; border:0; background:none; padding:0 10px; border-radius:17px; cursor:pointer; color:rgba(235,235,245,.6);
+      transition:color .25s, background-color .15s; white-space:nowrap; }
+    .row button::after { content:''; position:absolute; left:10px; right:10px; bottom:5px; height:2px; border-radius:1px; background:#f56300; opacity:0; transition:opacity .25s; }
+    .row button.on { color:#f56300; }
+    .row button.on::after { opacity:1; }
+    .row button:active, .home:active { background-color:rgba(255,255,255,.14); } /* v1.6: groessere Tippflaechen mit Rueckmeldung */
     button { -webkit-tap-highlight-color:transparent; }
   `;
 
@@ -133,7 +138,7 @@
       return null; // Fenster
     }
     _safe() { if (this._sa == null) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden'; document.body.appendChild(d); this._sa = d.getBoundingClientRect().height || 0; d.remove(); } return this._sa; }
-    _off() { return this._headerBottom() + 6 + 36 + (Number(this._c.abstand) || 0); }
+    _off() { return this._headerBottom() + 6 + 42 + (Number(this._c.abstand) || 0); }
     _go(i) {
       const T = this._targets(), t = T[i];
       const sc = this._scroller(t && t.el ? t.el : this);
@@ -153,7 +158,7 @@
       if (p.width > 0) { const s = `top:${hb + 6}px;left:${Math.round(p.left + p.width / 2)}px;max-width:${Math.max(120, Math.round(p.width - 24))}px;`; if (bar.getAttribute('style') !== s) bar.setAttribute('style', s); }
       bar.classList.toggle('show', show);
       // v1.4: nach ein paar Sekunden ohne Scrollen ausblenden (nicht solange Finger/Maus auf der Leiste)
-      if (show) { bar.classList.remove('idle'); clearTimeout(this._it); this._it = setTimeout(() => { if (!this._hov) bar.classList.add('idle'); }, (Number(this._c.ausblenden) || 2) * 1000); }
+      if (show) { bar.classList.remove('idle'); clearTimeout(this._it); this._it = setTimeout(() => { if (!this._hov) bar.classList.add('idle'); }, (Number(this._c.ausblenden) || 1.5) * 1000); }
       // aktuellen Bereich bestimmen
       const lim = this._off() + 6; let a = -1;
       this._targets().forEach((t, k) => { if (t.el && t.el.getBoundingClientRect().top <= lim) a = k; });
