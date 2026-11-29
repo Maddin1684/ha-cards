@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.29 (29.11.2026): Hoch-Zone der Luftdruckskala wird gelb mit 'Hoch (sonnig/klar)', wenn es wirklich sonnig/klar ist, sonst hellgrau 'Hoch (stabil)'.
 // wetterstation-liste-card v2.28 (29.11.2026): Hoch-Hinweis auch bei hohem Druck (ab 1020 hPa), sagt ehrlich ob sonnig/klar, trueb/Hochnebel oder Niederschlag (DWD-Zustand + Radar); Hoch-Zone der Skala hellgrau statt gelb, Beschriftung 'Hoch (stabil)'.
 // wetterstation-liste-card v2.27 (29.11.2026): Luftdruck-Hinweis 'Hoch baut sich auf' passt sich dem echten Wetter an (faellt gerade Niederschlag -> 'laesst bald nach', bedeckt -> 'trueb, Hochnebel moeglich') statt immer 'ruhig und trocken'.
 // wetterstation-liste-card v2.26 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
@@ -1101,6 +1102,8 @@
           if (ws === 'partlycloudy' || (wc >= 30 && wc < 80)) return [t0, 'trocken, ' + (nacht ? 'teils klar' : 'teils sonnig'), C.green, nacht ? 'mdi:weather-night-partly-cloudy' : 'mdi:weather-partly-cloudy'];
           if (ws === 'fog') return [t0, 'trocken, aber Nebel', C.gray3, 'mdi:weather-fog'];
           return [t0, 'trocken, aber trüb – Hochnebel möglich', C.gray3, 'mdi:weather-cloudy']; })() : null;
+      // v2.29: Hoch-Zone gelb, sobald es unter dem Hoch wirklich sonnig/klar ist, sonst hellgrau
+      const hSon = !!pw && pw[2] === C.green, hNacht = this._v('sun') === 'below_horizon';
       const pHint = pw ? `<div class="wn" style="color:${pw[2]};background:${pw[2]}22">${ico(pw[3])}<span><b>${pw[0]}</b> · ${pw[1]}</span></div>` : '';
       const rh = rh0;
       const tC = temp <= 0 ? C.blue : temp <= 25 ? C.green : temp <= 30 ? C.yellow : C.red;
@@ -1120,7 +1123,7 @@
         this._row(E.pressure_trend, pPic ? `<img class="tr" src="${esc(pPic)}" alt="">` : ico('mdi:gauge'), `Luftdrucktendenz${this._trendSec('pressure_trend', E.pressure, 'hPa', `${fmt(prs)} hPa`, this._p12 != null ? ` · <span class="nw"><b style="color:${this._p12 > 0 ? C.red : this._p12 < 0 ? C.blue : 'var(--primary-text-color)'};font-weight:500">${this._p12 > 0 ? '+' : this._p12 < 0 ? '−' : '±'}${fmt(Math.abs(this._p12))} hPa</b> in 12 h</span>` : '', true)}`,
           this._mini(`<span style="color:${this._trendCol(pT)}">${esc(pT)}</span>`, { min: 980, max: 1040, value: Math.max(980, Math.min(1040, prs)), activeOnly: 'zone',
             maxValue: p3 != null ? Math.max(980, Math.min(1040, prs - p3)) : null,
-            zones: [{ to: 1000, c: C.blue }, { to: 1020, c: C.gray3 }, { to: 1040, c: '#e5e5ea' }], ticks: [[980, '980 hPa · Tief'], [1000, '1000 · normal'], [1020, '1020 · Hoch (stabil)']] }) + pHint) +
+            zones: [{ to: 1000, c: C.blue }, { to: 1020, c: C.gray3 }, { to: 1040, c: hSon ? C.yellow : '#e5e5ea' }], ticks: [[980, '980 hPa · Tief'], [1000, '1000 · normal'], [1020, '1020 · Hoch (' + (hSon ? (hNacht ? 'klar' : 'sonnig') : 'stabil') + ')']] }) + pHint) +
         `<div class="r" data-more="${POLLEN[0][0]}"><div class="bd">${ico('mdi:flower-pollen')}</div><div class="nm">Pollen-Index</div>
           <div class="st" style="color:${pc(polMax)}">${polMax === 0 ? 'keine Belastung' : polMax <= 1 ? 'geringe Belastung' : polMax < 3 ? 'mittlere Belastung' : 'hohe Belastung'}</div>
           <div class="bar"><div class="vp">${chips}</div></div></div>`));
