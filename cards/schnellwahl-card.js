@@ -1,4 +1,5 @@
-// schnellwahl-card v2.1 (29.11.2026): Liquid Glass wie iOS 26 – klares Glas mit Lichtkante und Glanz, aktiver Reiter mit gleitender Glas-Linse (weisser Text), Home orange wenn oben.
+// schnellwahl-card v2.2 (29.11.2026): Pille im Stil der Theme-Karten (Kartenhintergrund, Rand, Milchglas) mit feiner Lichtkante oben; Linse dezent grau statt Glas.
+// v2.1 (29.11.2026): Liquid Glass wie iOS 26 – klares Glas mit Lichtkante und Glanz, aktiver Reiter mit gleitender Glas-Linse (weisser Text), Home orange wenn oben.
 // v2.0 (29.11.2026): Tipp auf Home blendet die Leiste sofort aus (bleibt weg, bis oben erreicht ist).
 // v1.9 (29.11.2026): nur fuer den Benutzer sichtbare Bereiche als Reiter; Sichtbarkeit wird bei jedem Einblenden neu geprueft.
 // v1.8 (29.11.2026): Option kopf_abstand (Abstand Szenen-Chips -> erste Ueberschrift).
@@ -25,14 +26,13 @@
 
   const CSS = `
     :host { display:block; }
-    /* v2.1: Liquid Glass wie iOS 26 (klares Glas, Lichtkante oben, Glanz, gleitende Glas-Linse unter dem aktiven Reiter) */
-    .bar { position:fixed; top:0; left:50%; height:44px; display:flex; align-items:center; gap:2px; box-sizing:border-box; padding:0 5px; z-index:9; isolation:isolate;
-      border-radius:999px; background:linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05) 55%, rgba(255,255,255,.09));
-      -webkit-backdrop-filter:blur(10px) saturate(1.9) brightness(1.08); backdrop-filter:blur(10px) saturate(1.9) brightness(1.08);
-      box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(255,255,255,.18), inset 1px 0 0 rgba(255,255,255,.2), inset -1px 0 0 rgba(255,255,255,.2), inset 0 0 12px rgba(255,255,255,.08), 0 10px 30px rgba(0,0,0,.28), 0 1px 3px rgba(0,0,0,.2);
+    /* v2.2: Stil wie die Karten im Theme (Kartenhintergrund, Rand, Milchglas) plus feine Lichtkante oben */
+    .bar { position:fixed; top:0; left:50%; height:44px; display:flex; align-items:center; gap:2px; box-sizing:border-box; padding:0 5px; z-index:9;
+      border-radius:999px; background:var(--ha-card-background, var(--card-background-color, rgba(28,28,40,.72)));
+      border:var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, rgba(255,255,255,.12));
+      -webkit-backdrop-filter:var(--ha-card-backdrop-filter, blur(20px) saturate(1.3)); backdrop-filter:var(--ha-card-backdrop-filter, blur(20px) saturate(1.3));
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.26), 0 8px 24px rgba(0,0,0,.28);
       opacity:0; pointer-events:none; transform:translate(-50%,-6px); transition:opacity .3s, transform .3s; will-change:opacity, transform; }
-    .bar::after { content:''; position:absolute; inset:1px; border-radius:inherit; pointer-events:none; z-index:-1;
-      background:radial-gradient(60% 120% at 25% -30%, rgba(255,255,255,.35), transparent 60%), radial-gradient(50% 120% at 85% 130%, rgba(255,255,255,.14), transparent 60%); }
     .bar.show.idle.weg { transition:opacity .15s; }
     .bar.show.idle { transform:translate(-50%,0); transition:opacity .7s ease-out; } /* v1.7: nach kurzer Pause sanft ausfaden, ohne Bewegung */
     .bar.show:not(.idle) { opacity:1; pointer-events:auto; transform:translate(-50%,0); }
@@ -45,7 +45,7 @@
     .row::-webkit-scrollbar { display:none; }
     .lens { position:absolute; z-index:1; top:5px; left:0; width:0; height:34px; border-radius:17px; opacity:0; pointer-events:none;
       transition:left .45s cubic-bezier(.3,1.25,.4,1), width .45s cubic-bezier(.3,1.25,.4,1), opacity .25s;
-      background:linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,.1)); box-shadow:inset 0 1px 0 rgba(255,255,255,.6), inset 0 -1px 0 rgba(255,255,255,.15), 0 2px 8px rgba(0,0,0,.18); }
+      background:rgba(118,118,128,.28); box-shadow:inset 0 1px 0 rgba(255,255,255,.18); }
     .row button { position:relative; z-index:2; flex:none; height:34px; font:inherit; font-size:13.5px; font-weight:500; border:0; background:none; padding:0 13px; border-radius:17px; cursor:pointer; color:rgba(255,255,255,.78);
       transition:color .3s, transform .15s; white-space:nowrap; }
     .row button:active, .home:active { transform:scale(.94); }
