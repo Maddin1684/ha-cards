@@ -1,4 +1,5 @@
-// schnellwahl-card v1.8 (29.11.2026): Option kopf_abstand (Abstand Szenen-Chips -> erste Ueberschrift).
+// schnellwahl-card v1.9 (29.11.2026): nur fuer den Benutzer sichtbare Bereiche als Reiter; Sichtbarkeit wird bei jedem Einblenden neu geprueft.
+// v1.8 (29.11.2026): Option kopf_abstand (Abstand Szenen-Chips -> erste Ueberschrift).
 // v1.7 (29.11.2026): blendet schon nach 1 s ohne Scrollen aus, dafuer weich ausgefadet (0,7 s, ohne Bewegung).
 // v1.6 (29.11.2026): groessere Tippflaechen (Reiter 34 px hoch mit Rueckmeldung), Pille rund, 42 px; nach 1,5 s weg, schneller ausgeblendet.
 // v1.5 (29.11.2026): Leiste im eigenen Element (kein Abstand mehr zwischen Szenen-Chips und Aktuell), Ein-/Ausblenden wie Kamera-Menue, nach 2 s ohne Scrollen weg.
@@ -38,6 +39,7 @@
     .row button { position:relative; flex:none; height:34px; font:inherit; font-size:13px; font-weight:500; border:0; background:none; padding:0 10px; border-radius:17px; cursor:pointer; color:rgba(235,235,245,.6);
       transition:color .25s, background-color .15s; white-space:nowrap; }
     .row button::after { content:''; position:absolute; left:10px; right:10px; bottom:5px; height:2px; border-radius:1px; background:#f56300; opacity:0; transition:opacity .25s; }
+    .row button[hidden] { display:none; }
     .row button.on { color:#f56300; }
     .row button.on::after { opacity:1; }
     .row button:active, .home:active { background-color:rgba(255,255,255,.14); } /* v1.6: groessere Tippflaechen mit Rueckmeldung */
@@ -131,7 +133,15 @@
         return { el: m ? m.el : null, name: x.name };
       });
     }
-    _targets() { if (!this._tg || this._tg.some((t) => t.el && !t.el.isConnected)) { this._tg = this._findTargets(); if (!this._items()) this._renderRow(); } return this._tg || []; }
+    _targets() {
+      if (!this._tg || this._tg.some((t) => t.el && !t.el.isConnected)) {
+        this._tg = this._findTargets(); if (!this._items()) this._renderRow();
+        // v1.9: nur Bereiche zeigen, die fuer den angemeldeten Benutzer sichtbar sind (ausgeblendete Abschnitte haben keine Ueberschrift auf der Seite)
+        const r = this._P && this._P.shadowRoot, row = r && r.getElementById('row');
+        if (row && this._tg) [...row.children].forEach((b, k) => { const v = !!(this._tg[k] && this._tg[k].el); if (b.hidden === v) b.hidden = !v; });
+      }
+      return this._tg || [];
+    }
     _headerBottom() {
       const root = ancestor(this, ['HUI-ROOT']); const hd = root && root.shadowRoot && (root.shadowRoot.querySelector('.header') || root.shadowRoot.querySelector('.toolbar'));
       if (!hd) return 0; const b = hd.getBoundingClientRect(); return b.height && b.bottom > 0 ? b.bottom : 0;
@@ -162,6 +172,7 @@
       // v1.3: einblenden, sobald die Szenen-Chips (Kopfbereich der Ansicht) unter der Kopfzeile verschwunden sind; mittig unter der Kopfzeile
       const show = (vh ? p.bottom < hb + 2 : window.scrollY > 80) && p.width > 0 && !!(this._tg || this._targets()).length && this.isConnected;
       if (p.width > 0) { const s = `top:${hb + 6}px;left:${Math.round(p.left + p.width / 2)}px;max-width:${Math.max(120, Math.round(p.width - 24))}px;`; if (bar.getAttribute('style') !== s) bar.setAttribute('style', s); }
+      if (show && !bar.classList.contains('show')) this._tg = null; // beim Einblenden Sichtbarkeit der Bereiche neu pruefen
       bar.classList.toggle('show', show);
       // v1.4: nach ein paar Sekunden ohne Scrollen ausblenden (nicht solange Finger/Maus auf der Leiste)
       if (show) { bar.classList.remove('idle'); clearTimeout(this._it); this._it = setTimeout(() => { if (!this._hov) bar.classList.add('idle'); }, (Number(this._c.ausblenden) || 1) * 1000); }
