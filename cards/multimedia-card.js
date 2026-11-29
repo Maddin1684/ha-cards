@@ -276,7 +276,7 @@
         let ex = '';
         if ((act && (d.radio || d.volume)) || (d.radio && this._open[i])) {
           let rad = '';
-          if (d.radio) rad = `<div class="rad">${d.radio.map((r, k) => `<button data-dev="${i}" data-radio="${k}" class="${act && sender === r.name ? 'on' : ''}" aria-label="${esc(r.name)}"><img src="${esc(r.image)}" alt=""></button>`).join('')}
+          if (d.radio) rad = `<div class="rad">${d.radio.map((r, k) => `<button data-dev="${i}" data-radio="${k}" class="${act && (sender === r.name || (r.station === false && (!sender || sender === 'unknown') && new RegExp(r.name, 'i').test(String(a.media_title || '') + ' ' + String(a.app_name || '')))) ? 'on' : ''}" aria-label="${esc(r.name)}"><img src="${esc(r.image)}" alt=""></button>`).join('')}
 ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico('mdi:power')}</button>` : ''}</div>`;
           let vol = '';
           if (act && d.volume && a.volume_level != null) {
