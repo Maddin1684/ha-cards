@@ -1,4 +1,7 @@
-// warnung-ticker-card v1.6 (29.11.2026): NINA-Kachel ohne Rand.
+// warnung-ticker-card v2.0 (29.11.2026, Test): Antippen klappt Details auf (DWD Beschreibung/Empfehlung, NINA Absender/Link, Feuerwehr Ort/Meldung/Navigation),
+// 'Einsatz beenden' nur fuer den eingestellten Benutzer (Standard Martin, mit Bestaetigung); gedrueckt halten pausiert den Text; 'Neu'-Pille 10 min;
+// Entwarnung 30 min gruen; Vorwarnung mit Countdown; Einsatzdauer; Toenung bei Stufe 3/4; Option stufe4_hell (Magenta) und gross (Echo Show).
+// v1.6 (29.11.2026): NINA-Kachel ohne Rand.
 // v1.5 (29.11.2026): NINA-Logo auf leicht transparenter grauer Kachel mit feinem Rand; Testschalter unter der Karte; Einsatz-Rand wie Kamera-Vorschau (feine rote Linie, Glow nach aussen pulsiert), Feuerwehrauto im selben Takt.
 // v1.4 (29.11.2026): Ticker wieder in normaler Karte (Kartenhintergrund wie der bisherige Ticker); Rand-Blinken und Feuerwehrauto blinken im selben Takt.
 // v1.3 (29.11.2026): Wechsel erst, wenn der Text wirklich ganz links hinaus ist (Weg aus der echten Textbreite, auch wenn sie sich nach dem Laden aendert); Feuerwehr links als rotes Warndreieck ohne Blinken.
@@ -64,16 +67,20 @@
 
   // Testdaten (Testleiste)
   const TESTS = [
-    ['fw', 'Feuerwehr'], ['nina', 'NINA'], ['sturm', 'Orkan Stufe 4'], ['glaette', 'Glätte ab 18 Uhr'], ['frost', 'Frost'],
+    ['fw', 'Feuerwehr'], ['nina', 'NINA'], ['sturm', 'Orkan Stufe 4'], ['glaette', 'Glätte (Vorwarnung)'], ['frost', 'Frost'], ['ent', 'Entwarnung'], ['neu', 'Neu-Pille'],
   ];
+  const OPTS = [['hell4', 'Stufe 4 hell'], ['gross', 'Groß (Echo)']]; // reine Ansichts-Schalter
+  const DATA = ['fw', 'nina', 'sturm', 'glaette', 'frost', 'ent', 'neu'];
   const testItems = (T) => {
     const now = new Date(), at = (h, dd = 0) => { const d = new Date(now); d.setDate(d.getDate() + dd); d.setHours(h, 0, 0, 0); return d.toISOString(); };
     const L = [];
-    if (T.fw) L.push({ type: 'feuerwehr', headline: 'EINSATZ FEUERWEHR ➔ F2 · Gebäudebrand ➜ Schlüchtern, Hauptstraße', level: null });
-    if (T.nina) L.push({ type: 'nina', headline: 'Gefahreninformation: Hochwasser an der Kinzig', level: 3, severity: 'Severe' });
-    if (T.sturm) L.push({ type: 'dwd', code: 41, headline: 'Amtliche UNWETTERWARNUNG vor SCHWEREM GEWITTER mit ORKANBÖEN', level: 4, end: at(22) });
-    if (T.glaette) L.push({ type: 'dwd', code: 87, headline: 'Amtliche WARNUNG vor MARKANTER GLÄTTE', level: 2, start: at(now.getHours() + 2 > 23 ? 23 : now.getHours() + 2), end: at(6, 1) });
-    if (T.frost) L.push({ type: 'dwd', code: 22, headline: 'Amtliche WARNUNG vor FROST', level: 1, end: at(Math.min(23, now.getHours() + 3)) });
+    if (T.fw) L.push({ type: 'feuerwehr', headline: 'EINSATZ FEUERWEHR ➔ F2 · Gebäudebrand ➜ Schlüchtern, Hauptstraße', level: null, kw: 'F2 · Gebäudebrand', loc: 'Schlüchtern, Hauptstraße', msg: 'Rauchentwicklung aus Dachstuhl', since: new Date(Date.now() - 23 * 60000).toISOString() });
+    if (T.nina) L.push({ type: 'nina', headline: 'Gefahreninformation: Hochwasser an der Kinzig', level: 3, severity: 'Severe', desc: 'Pegel steigt, Uferbereiche meiden.', sender: 'Main-Kinzig-Kreis' });
+    if (T.sturm) L.push({ type: 'dwd', code: 41, headline: 'Amtliche UNWETTERWARNUNG vor SCHWEREM GEWITTER mit ORKANBÖEN', level: 4, end: at(22), desc: 'Schwere Gewitter mit Orkanböen bis 120 km/h und Hagel.', instr: 'Gebäude nicht verlassen, Fenster und Türen schließen.' });
+    if (T.glaette) L.push({ type: 'dwd', code: 87, headline: 'Amtliche WARNUNG vor MARKANTER GLÄTTE', level: 2, start: new Date(Date.now() + 135 * 60000).toISOString(), end: at(6, 1), desc: 'Erhöhte Glättegefahr durch gefrierenden Regen.', instr: 'Nicht notwendige Fahrten vermeiden.' });
+    if (T.frost) L.push({ type: 'dwd', code: 22, headline: 'Amtliche WARNUNG vor FROST', level: 1, end: at(Math.min(23, now.getHours() + 3)), desc: 'Leichter Frost um −1 °C.', instr: 'Ggf. Frostschutzmaßnahmen ergreifen.' });
+    if (T.ent) L.push({ type: 'ent', headline: 'Entwarnung: Amtliche WARNUNG vor STURMBÖEN', since: new Date(Date.now() - 12 * 60000).toISOString() });
+    if (T.neu && L.length) L[L.length > 1 && L[0].type === 'feuerwehr' ? 1 : 0].neu = true;
     return L;
   };
 
@@ -110,6 +117,33 @@
     .tst button.on { background:#f56300; color:#fff; }
     .tst span { font-size:12px; color:var(--secondary-text-color); align-self:center; margin-right:4px; }
     .leer { font-size:13px; color:var(--secondary-text-color); padding:0 4px; }
+    .tst b { width:100%; height:0; }
+    .bn { cursor:pointer; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; transition:background .4s; }
+    .neu { font-size:10px; font-weight:600; line-height:14px; padding:1px 6px; border-radius:7px; margin-right:7px; background:#0a84ff; color:#fff; letter-spacing:.03em; }
+    .pz { position:absolute; right:12px; top:4px; font-size:10px; color:rgba(235,235,245,.5); display:none; }
+    .bn.held .pz { display:block; }
+    .dt { display:grid; grid-template-rows:0fr; transition:grid-template-rows .3s ease; }
+    .dt.on { grid-template-rows:1fr; }
+    .dt > div { overflow:hidden; min-height:0; }
+    .di { display:flex; gap:10px; padding:10px 12px; border-top:0.5px solid rgba(255,255,255,.08); }
+    .di .ic { flex:0 0 30px; width:30px; height:30px; border-radius:8px; }
+    .di .ic ha-icon { --mdc-icon-size:18px; }
+    .di .tx { flex:1; min-width:0; font-size:13px; line-height:1.45; color:rgba(235,235,245,.75); }
+    .di .tx b { display:block; font-weight:500; font-size:14px; }
+    .di .tx small { display:block; color:rgba(235,235,245,.5); font-size:12px; margin:1px 0 3px; }
+    .di .tx p { margin:2px 0 0; }
+    .act { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+    .act a, .act button { font:inherit; font-size:12px; padding:5px 12px; border-radius:14px; border:0; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:5px; background:rgba(118,118,128,.28); color:#fff; }
+    .act ha-icon { --mdc-icon-size:15px; display:flex; }
+    .act .end { background:rgba(255,69,58,.22); color:#ff453a; }
+    .act .end.sure { background:#ff453a; color:#fff; }
+    :host([gross]) .bn { height:84px; gap:14px; }
+    :host([gross]) .ic { flex-basis:56px; width:56px; height:56px; border-radius:14px; }
+    :host([gross]) .ic ha-icon { --mdc-icon-size:36px; }
+    :host([gross]) .ic img { width:42px; }
+    :host([gross]) .rail { font-size:26px; font-weight:500; }
+    :host([gross]) .lv, :host([gross]) .ab, :host([gross]) .neu { font-size:15px; line-height:20px; padding:2px 9px; border-radius:10px; }
+    :host([gross]) .zt { font-size:20px; }
   `;
 
   class WarnungTickerCard extends HTMLElement {
@@ -122,7 +156,7 @@
 
     _items() {
       const H = this._hass, st = (id) => H.states[id], T = this._T;
-      if (Object.keys(T).some((k) => T[k])) return testItems(T);
+      if (DATA.some((k) => T[k])) return testItems(T);
       const raw = [];
       // Feuerwehr
       if (st('input_boolean.einsatz_feuerwehr') && st('input_boolean.einsatz_feuerwehr').state === 'on') {
@@ -130,37 +164,49 @@
         if (!kw || !kw.trim()) kw = 'Funktionsprüfung';
         const info = KW[kwNorm(kw)]; if (info) kw = `${kw.trim()} · ${info}`;
         let t = `EINSATZ FEUERWEHR ➔ ${kw}`; if (loc && loc.trim()) t += ` ➜ ${loc}`; if (msg && msg.trim()) t += ` ➜ ${msg}`;
-        raw.push({ type: 'feuerwehr', headline: t, level: null });
+        raw.push({ type: 'feuerwehr', headline: t, level: null, kw, loc, msg, since: st('input_boolean.einsatz_feuerwehr').last_changed });
       }
       // DWD
       const s = (st('sensor.stadt_schluchtern_aktuelle_warnstufe') || {}).attributes || {}, sState = (st('sensor.stadt_schluchtern_aktuelle_warnstufe') || {}).state;
       [1, 2, 3, 4].forEach((n) => { const code = Number(s[`warning_${n}_type`]), head = s[`warning_${n}_headline`];
-        if (code && head) raw.push({ type: 'dwd', code, headline: head, level: Number(s[`warning_${n}_level`] || (n === 1 ? sState : 0)), start: s[`warning_${n}_start`], end: s[`warning_${n}_end`] }); });
+        if (code && head) raw.push({ type: 'dwd', code, headline: head, level: Number(s[`warning_${n}_level`] || (n === 1 ? sState : 0)), start: s[`warning_${n}_start`], end: s[`warning_${n}_end`], desc: s[`warning_${n}_description`], instr: s[`warning_${n}_instruction`] }); });
       // NINA
       const P = 'sensor.schluchtern_stadt_main_kinzig_kreis_hessen_';
       [1, 2, 3].forEach((n) => { const b = st('binary_sensor.warning_schluchtern_stadt_main_kinzig_kreis_hessen_' + n), head = (st(P + 'uberschrift_' + n) || {}).state, sv = (st(P + 'schweregrad_' + n) || {}).state;
         if (!b || b.state !== 'on' || !okv(head)) return; const sev = okv(sv) ? sv.charAt(0).toUpperCase() + sv.slice(1) : null;
-        raw.push({ type: 'nina', headline: head, severity: sev, level: { Minor: 1, Moderate: 2, Severe: 3, Extreme: 4 }[sev] || null }); });
+        raw.push({ type: 'nina', headline: head, severity: sev, level: { Minor: 1, Moderate: 2, Severe: 3, Extreme: 4 }[sev] || null, desc: (b.attributes || {}).description, sender: (st(P + 'absender_' + n) || {}).state, url: (st(P + 'weitere_informationen_url_' + n) || {}).state }); });
+      // Neu (10 min) und Entwarnung (30 min) aus dem Browser-Gedaechtnis
+      let mem = {}; try { mem = JSON.parse(localStorage.getItem('wt_mem') || '{}') || {}; } catch (e) {}
+      const now = Date.now(), seen = mem.seen || {}, gone = (mem.gone || []).filter((g) => now - g.ts < 1800000), first = !mem.seen, cur = {};
+      raw.forEach((w) => { cur[w.headline] = 1; if (!(w.headline in seen)) seen[w.headline] = first ? 0 : now; if (now - seen[w.headline] < 600000 && w.type !== 'feuerwehr') w.neu = true; });
+      Object.keys(seen).forEach((h) => { if (!cur[h]) { if (seen[h] !== -1 && !/^EINSATZ/.test(h)) gone.push({ h, ts: now }); delete seen[h]; } });
+      const gl = gone.filter((g, i) => gone.findIndex((x) => x.h === g.h) === i && !cur[g.h]);
+      const ms = JSON.stringify({ seen, gone: gl }); if (ms !== this._ms) { this._ms = ms; try { localStorage.setItem('wt_mem', ms); } catch (e) {} }
+      gl.forEach((g) => raw.push({ type: 'ent', headline: 'Entwarnung: ' + g.h, since: new Date(g.ts).toISOString() }));
       return raw;
     }
     _sorted(raw) {
-      const prio = { feuerwehr: 3, nina: 2, dwd: 1 }, acc = {};
+      const prio = { feuerwehr: 3, nina: 2, dwd: 1, ent: 0 }, acc = {};
       raw.forEach((w) => { const k = w.headline; if (!acc[k] || (w.level != null && w.level > (acc[k].level || 0))) acc[k] = w; });
       return Object.values(acc).sort((a, b) => ((prio[b.type] || 0) - (prio[a.type] || 0)) || ((b.level || 0) - (a.level || 0)));
     }
-    _col(w) { return w.type === 'nina' ? ninaCol(w.severity, w.headline) : w.type === 'feuerwehr' ? '#ff453a' : colOf(w.level); }
+    _hell4() { return !!(this._c.stufe4_hell || this._T.hell4); }
+    _col(w) { if (w.type === 'ent') return '#30d158'; const c = w.type === 'nina' ? ninaCol(w.severity, w.headline) : w.type === 'feuerwehr' ? '#ff453a' : colOf(w.level); return c === '#880e4f' && this._hell4() ? '#ff2d95' : c; }
     _html(w) {
-      const c = this._col(w); let pre = '', zt = '';
-      if (w.level != null && w.type !== 'feuerwehr') pre += `<span class="lv" style="background:${c}38;color:${c}">Stufe ${w.level}</span>`;
+      const c = this._col(w); let pre = w.neu ? '<span class="neu">NEU</span>' : '', zt = '';
+      if (w.level != null && w.type !== 'feuerwehr' && w.type !== 'ent') pre += `<span class="lv" style="background:${c}38;color:${c}">Stufe ${w.level}</span>`;
       if (w.type === 'dwd') { const a = w.start ? new Date(w.start) : null, e = w.end ? new Date(w.end) : null, n = new Date();
-        if (a && !isNaN(a) && a > n) { pre += `<span class="ab" style="border-color:${c};color:${c}">ab ${tg(a)}${hm(a)}</span>`; if (e && !isNaN(e)) zt = 'bis ' + tg(e) + hm(e); }
+        if (a && !isNaN(a) && a > n) { const m = Math.round((a - n) / 60000), cd = m < 60 ? `in ${m} Min.` : `in ${Math.floor(m / 60)} Std.${m % 60 >= 10 ? ' ' + (m % 60) + ' Min.' : ''}`;
+          pre += `<span class="ab" style="border-color:${c};color:${c}">ab ${tg(a)}${hm(a)} · ${cd}</span>`; if (e && !isNaN(e)) zt = 'bis ' + tg(e) + hm(e); }
         else if (e && !isNaN(e)) zt = 'bis ' + tg(e) + hm(e); }
+      if ((w.type === 'feuerwehr' || w.type === 'ent') && w.since) { const d = new Date(w.since); if (!isNaN(d)) zt = `seit ${hm(d)}` + (w.type === 'feuerwehr' ? ` · ${Math.max(0, Math.round((Date.now() - d) / 60000))} Min.` : ''); }
       return `${pre}<span style="color:${c}">${esc(w.headline)}</span>${zt ? `<span class="zt">${zt}</span>` : ''}`;
     }
     _icon(w) {
       const c = this._col(w);
       if (w.type === 'nina') return { bg: 'rgba(118,118,128,.24)', html: `<img src="${esc(this._c.nina_logo)}" width="30" alt="">` };
       if (w.type === 'feuerwehr') return { bg: c + '38', html: `<ha-icon icon="mdi:alert" style="color:${c}"></ha-icon>` };
+      if (w.type === 'ent') return { bg: c + '38', html: `<ha-icon icon="mdi:check-circle-outline" style="color:${c}"></ha-icon>` };
       return { bg: c + '38', html: `<ha-icon icon="${iconOf(w.code)}" style="color:${c}"></ha-icon>` };
     }
 
@@ -168,16 +214,30 @@
       const H = this._hass; if (!H || !this._c) return;
       if (!this.shadowRoot) {
         const r = this.attachShadow({ mode: 'open' });
-        r.innerHTML = `<style>${CSS}</style><ha-card><div class="bn" id="bn"><div class="ic" id="ic"></div><div class="vp" id="vp"><div class="rail" id="rl"></div></div><ha-icon class="fwi" icon="mdi:fire-truck"></ha-icon><div class="dots" id="dots"></div></div></ha-card>${this._c.test ? '<div class="tst" id="tst"></div>' : ''}`;
+        r.innerHTML = `<style>${CSS}</style><ha-card><div class="bn" id="bn"><div class="ic" id="ic"></div><div class="vp" id="vp"><div class="rail" id="rl"></div></div><ha-icon class="fwi" icon="mdi:fire-truck"></ha-icon><div class="dots" id="dots"></div><span class="pz">pausiert</span></div><div class="dt" id="dt"><div id="dl"></div></div></ha-card>${this._c.test ? '<div class="tst" id="tst"></div>' : ''}`;
         const tst = r.getElementById('tst'); if (tst) tst.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return;
-          if (b.dataset.t === 'live') this._T = {}; else this._T[b.dataset.t] = !this._T[b.dataset.t]; this._sig = null; this._render(); });
+          if (b.dataset.t === 'live') DATA.forEach((k) => { this._T[k] = false; }); else this._T[b.dataset.t] = !this._T[b.dataset.t]; this._sig = null; this._render(); });
+        // Antippen = Details auf/zu, gedrueckt halten = Text anhalten
+        const bn = r.getElementById('bn'); let tm = 0, held = false;
+        const up = () => { clearTimeout(tm); if (held) { held = false; bn.classList.remove('held'); if (this._anim) this._anim.play(); return true; } return false; };
+        bn.addEventListener('pointerdown', () => { held = false; tm = setTimeout(() => { held = true; bn.classList.add('held'); if (this._anim) this._anim.pause(); }, 350); });
+        bn.addEventListener('pointerup', () => { if (!up()) { this._open = !this._open; r.getElementById('dt').classList.toggle('on', this._open); if (this._open) this._details(); } });
+        bn.addEventListener('pointercancel', up); bn.addEventListener('pointerleave', up);
+        bn.addEventListener('contextmenu', (e) => e.preventDefault());
+        r.getElementById('dl').addEventListener('click', (e) => { const b = e.target.closest('[data-end]'); if (!b) return;
+          if (!b.classList.contains('sure')) { b.classList.add('sure'); b.lastChild.textContent = 'Wirklich beenden?'; clearTimeout(this._et); this._et = setTimeout(() => this._details(), 4000); return; }
+          if (DATA.some((k) => this._T[k])) { this._T.fw = false; this._sig = null; this._render(); }
+          else this._hass.callService('input_boolean', 'turn_off', { entity_id: this._c.einsatz_entity || 'input_boolean.einsatz_feuerwehr' });
+          this._open = false; r.getElementById('dt').classList.remove('on'); });
       }
       const r = this.shadowRoot, L = this._sorted(this._items());
+      this.toggleAttribute('gross', !!(this._c.gross || this._T.gross));
       if (this._c.test) { const tst = r.getElementById('tst'), any = Object.keys(this._T).some((k) => this._T[k]);
-        const h = `<span>Test:</span><button data-t="live" class="${any ? '' : 'on'}">Live</button>` + TESTS.map(([k, n]) => `<button data-t="${k}" class="${this._T[k] ? 'on' : ''}">${n}</button>`).join('');
+        const h = `<span>Test:</span><button data-t="live" class="${DATA.some((k) => this._T[k]) ? '' : 'on'}">Live</button>` + TESTS.map(([k, n]) => `<button data-t="${k}" class="${this._T[k] ? 'on' : ''}">${n}</button>`).join('')
+          + '<b></b><span>Ansicht:</span>' + OPTS.map(([k, n]) => `<button data-t="${k}" class="${this._T[k] ? 'on' : ''}">${n}</button>`).join('');
         if (tst.innerHTML !== h) tst.innerHTML = h; }
-      const now = Date.now(), sig = JSON.stringify(L) + '|' + L.map((w) => (w.start && Date.parse(w.start) > now ? 1 : 0)).join('') + '|' + new Date().toDateString(); // neu aufbauen nur bei neuen Daten, Beginn einer Vorwarnung oder Tageswechsel
-      if (sig === this._sig) return; this._sig = sig; this._L = L;
+      const now = Date.now(), sig = JSON.stringify(L.map((w) => [w.type, w.headline, w.level, w.start, w.end, !!w.neu])) + '|' + L.map((w) => (w.start && Date.parse(w.start) > now ? 1 : 0)).join('') + '|' + new Date().toDateString() + '|' + this._hell4(); // neu aufbauen nur bei neuen Daten, Beginn einer Vorwarnung oder Tageswechsel
+      this._L = L; if (sig === this._sig) return; this._sig = sig; if (this._open) this._details();
       const bn = r.getElementById('bn');
       if (!L.length) { this.toggleAttribute('leer', !this._c.test); r.getElementById('rl').innerHTML = this._c.test ? '<span class="leer">Keine Warnungen</span>' : '';
         r.getElementById('ic').innerHTML = ''; r.getElementById('ic').style.background = 'transparent'; r.getElementById('dots').innerHTML = ''; bn.classList.remove('fw'); r.querySelector('ha-card').classList.remove('fw'); if (this._anim) { this._anim.onfinish = null; this._anim.cancel(); this._anim = null; } return; }
@@ -187,8 +247,26 @@
         // Rand und Feuerwehrauto im selben Takt: beide Animationen auf die volle Sekunde der Seiten-Zeitleiste ausrichten
         const d = -((performance.now() % 1400) / 1000).toFixed(3) + 's'; card.style.animationDelay = d; const fi = r.querySelector('.fwi'); if (fi) fi.style.animationDelay = d; }
       r.getElementById('dots').innerHTML = L.length > 1 ? L.map(() => '<i></i>').join('') : '';
+      // Toenung bei Unwetter (Stufe 3/4), Feuerwehr hat Vorrang
+      const mx = Math.max(0, ...L.filter((w) => w.type === 'dwd' || w.type === 'nina').map((w) => w.level || 0));
+      bn.style.background = fw ? '' : mx >= 3 ? this._col(L.find((w) => (w.level || 0) === mx)) + '1c' : '';
       // v1.1: je Warnung ein Durchlauf (4 s von rechts herein, links hinaus), dann die naechste
       if (!(this._i < L.length)) this._i = 0; this._load();
+    }
+    _details() {
+      const r = this.shadowRoot, H = this._hass, L = this._L || []; if (!r) return;
+      const me = (H.user && H.user.name) || '', darf = me === (this._c.beenden_user || 'Martin') || DATA.some((k) => this._T[k]);
+      const zeit = (w) => { const a = w.start ? new Date(w.start) : null, e = w.end ? new Date(w.end) : null, f = (d) => (tg(d) || 'heute ') + hm(d);
+        return [a && !isNaN(a) ? f(a) : '', e && !isNaN(e) ? f(e) : ''].filter(Boolean).join(' – '); };
+      r.getElementById('dl').innerHTML = L.map((w) => { const I = this._icon(w), c = this._col(w); let t = '', sub = '';
+        if (w.type === 'dwd') { sub = [zeit(w), 'DWD'].filter(Boolean).join(' · '); t = (w.desc ? `<p>${esc(w.desc)}</p>` : '') + (w.instr ? `<p>${esc(String(w.instr).replace(/\s*\n\s*/g, ' '))}</p>` : ''); }
+        else if (w.type === 'nina') { sub = ['NINA', w.sender].filter(okv).join(' · '); t = (w.desc ? `<p>${esc(w.desc)}</p>` : '') + (okv(w.url) ? `<div class="act"><a href="${esc(w.url)}" target="_blank" rel="noopener"><ha-icon icon="mdi:open-in-new"></ha-icon>Weitere Infos</a></div>` : ''); }
+        else if (w.type === 'feuerwehr') { const d = w.since ? new Date(w.since) : null; sub = d && !isNaN(d) ? `seit ${hm(d)} · ${Math.round((Date.now() - d) / 60000)} Min.` : '';
+          t = (w.loc ? `<p>Ort: ${esc(w.loc)}</p>` : '') + (w.msg ? `<p>${esc(w.msg)}</p>` : '') + '<div class="act">'
+            + (w.loc ? `<a href="https://maps.apple.com/?q=${encodeURIComponent(w.loc)}" target="_blank" rel="noopener"><ha-icon icon="mdi:navigation-variant"></ha-icon>Navigation</a>` : '')
+            + (darf ? '<button class="end" data-end="1"><ha-icon icon="mdi:stop-circle-outline"></ha-icon><span>Einsatz beenden</span></button>' : '') + '</div>'; }
+        else if (w.type === 'ent') { const d = new Date(w.since); sub = isNaN(d) ? '' : `aufgehoben ${hm(d)}`; }
+        return `<div class="di"><div class="ic" style="background:${I.bg}">${I.html}</div><div class="tx"><b style="color:${c}">${esc(w.type === 'feuerwehr' && w.kw ? 'Feuerwehr-Einsatz · ' + w.kw : w.headline)}</b>${sub ? `<small>${sub}</small>` : ''}${t}</div></div>`; }).join('') || '<div class="di"><div class="tx">Keine Warnungen</div></div>';
     }
     _load() {
       const r = this.shadowRoot, w = this._L && this._L[this._i]; if (!r || !w) return;
