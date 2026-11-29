@@ -1,3 +1,4 @@
+// tuer-kopf-card v1.2 (29.11.2026): zusaetzlich tueren-karte-card (Kopf + Zeilen in einer Karte, mit visuellem Editor) - ersetzt die Stack-in-Card.
 // tuer-kopf-card v1.1 (26.11.2026, Wunsch Martin): 'Abbrechen' steht rechts an der Stelle der Pille, 'Wirklich öffnen?' links – ein versehentlicher Doppeltipp bricht ab statt zu oeffnen.
 // v1.0 (26.11.2026, Wunsch Martin): Kopf der Karte 'Tueren und Fenster' wie Beleuchtung/Rollos/Sauger – Titel links,
 // rechts Pille 'Haustür öffnen' mit gruenem Schluessel-Symbol. Schutz vor versehentlichem Druecken: erster Tipp zeigt
@@ -53,4 +54,78 @@
   customElements.define(TAG, TuerKopfCard);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: TAG, name: 'Tür-Kopf', description: 'Titel mit Pille Haustür öffnen (mit Bestätigung)' });
+})();
+
+// ===== tueren-karte-card v1.0 (29.11.2026): Türen und Fenster als EINE Karte (Kopf + Zeilen) statt Stack-in-Card, mit visuellem Editor.
+// Optik unveraendert: innen dieselbe Kopf-Karte (tuer-kopf-card) und dieselbe Entitaeten-Liste (Zeilen-Kaestchen) wie bisher.
+// Konfiguration: title, button (Haustür-Taste), button_name, entities: [Zeilen wie in der Entitaeten-Karte; eigene uix-Styles bleiben erhalten].
+// Zeilen ohne eigenen Style bekommen automatisch den passenden Standard-Style (weiss zu / rot offen, zuletzt geaendert).
+(() => {
+  const TAG = 'tueren-karte-card';
+  if (customElements.get(TAG)) return;
+  const ZK = '\n#states { gap: 0 !important; row-gap: 0 !important; }\n#states > div { background: rgba(118,118,128,.12); border-radius: 10px; margin: 0 -8px !important; padding: 2px 8px; }\n#states > div + div { margin-top: 4px !important; }\n#states > div:has(> [hidden]) { display: none !important; }\n#states { padding-top: 0 !important; }\nha-card { background: none !important; border: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }\n';
+  const STD = (o) => Object.assign({ color: 'none', secondary_info: 'last-changed' }, o, o.uix ? {} : { uix: { style: { 'hui-generic-entity-row': { $: ".text-content:not(.info) {\n  color: {% if is_state(config.entity, 'off') %} white {% else %} #FF453A {% endif %};\n}\n:host {\n  {% if is_state(config.entity, 'off') %} --state-icon-color: white; {% else %} --state-icon-color: #FF453A; {% endif %}\n}\n", '.': ".state.entity {\n  color: {% if is_state(config.entity, 'off') %} white {% else %} #FF453A {% endif %};\n}\n" } } } });
+  const KOPF = (c) => (Object.assign({ title: c.title, button: c.button }, c.button_name ? { name: c.button_name } : {}));
+  const DEF = { title: 'Türen und Fenster', button: 'input_button.turoffner' };
+  class K extends HTMLElement {
+    setConfig(c) { this._c = Object.assign({}, DEF, c || {}); if (!Array.isArray(this._c.entities)) this._c.entities = []; this._sig = null; if (this.isConnected || this._hass) this._build(); }
+    static getConfigElement() { return document.createElement(TAG + '-editor'); }
+    static getStubConfig() { return Object.assign({}, DEF, { entities: [] }); }
+    getCardSize() { return 2 + (this._c ? this._c.entities.length : 0); }
+    getGridOptions() { return { columns: 12, rows: 'auto' }; }
+    connectedCallback() { if (this._c && !this._built) this._build(); }
+    set hass(h) { this._hass = h; if (!this._built && this._c) this._build(); if (this._k) this._k.hass = h; if (this._e) this._e.hass = h; }
+    async _build() {
+      const c = this._c, sig = JSON.stringify(c); if (sig === this._sig) return; this._sig = sig; this._built = true;
+      const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
+      if (!r.querySelector('ha-card')) r.innerHTML = '<style>:host{display:block} ha-card{padding:0;overflow:hidden} #e:empty{display:none}</style><ha-card><div id="k"></div><div id="e"></div></ha-card>';
+      const k = document.createElement('tuer-kopf-card'); try { k.setConfig(KOPF(c)); } catch (er) {}
+      const rows = c.entities.map((x) => (typeof x === 'string' ? { entity: x } : Object.assign({}, x))).filter((o) => o.entity).map(STD);
+      let e = null;
+      if (rows.length) { const H = await (window.loadCardHelpers ? window.loadCardHelpers() : null);
+        const ec = { type: 'entities', state_color: false, entities: rows, uix: { style: ZK + (c.zeilen_style || '') } };
+        e = H ? H.createCardElement(ec) : null; }
+      if (sig !== this._sig) return;
+      const kd = r.getElementById('k'), ed = r.getElementById('e'); kd.replaceChildren(k); ed.replaceChildren(...(e ? [e] : []));
+      this._k = k; this._e = e; if (this._hass) { k.hass = this._hass; if (e) e.hass = this._hass; }
+    }
+  }
+  customElements.define(TAG, K);
+
+  // ---------- visueller Editor: Felder oben, Zeilen als Liste (hinzufuegen, entfernen, verschieben) ----------
+  const TOP = [{ name: 'title', selector: { text: {} } }, { type: 'grid', name: '', schema: [{ name: 'button', selector: { entity: { domain: ['input_button', 'button', 'lock'] } } }, { name: 'button_name', selector: { text: {} } }] }];
+  const LBL = {"title": "Titel", "button": "Taste „Haustür öffnen“", "button_name": "Beschriftung der Taste", "liste": "Türen und Fenster", "hint": "Reihenfolge mit ▲▼ ändern. Eigene Zeilen-Styles bleiben erhalten.", "neu": "Tür oder Fenster hinzufügen", "domain": "binary_sensor"};
+  class E extends HTMLElement {
+    setConfig(c) { this._c = JSON.parse(JSON.stringify(c || {})); if (!Array.isArray(this._c.entities)) this._c.entities = []; this._draw(); }
+    set hass(h) { this._hass = h; if (!this._root) this._draw(); else this._root.querySelectorAll('ha-form').forEach((f) => { f.hass = h; }); }
+    _fire() { this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: this._c }, bubbles: true, composed: true })); }
+    _draw() {
+      if (!this._hass || !this._c) return;
+      if (!this._root) { this._root = this.attachShadow({ mode: 'open' }); }
+      const R = this._root;
+      R.innerHTML = `<style>.ro{display:flex;align-items:flex-start;gap:6px;margin:6px 0;padding:8px;border-radius:10px;background:var(--secondary-background-color)} .ro ha-form{flex:1} .bt{display:flex;flex-direction:column;gap:2px} .bt button,.add{border:0;border-radius:8px;background:var(--primary-color);color:var(--text-primary-color,#fff);cursor:pointer;font:inherit} .bt button{width:30px;height:28px;background:rgba(127,127,127,.25);color:var(--primary-text-color)} h4{margin:14px 0 4px;font-weight:500} .hint{font-size:12px;color:var(--secondary-text-color);margin:2px 0 6px} .add{padding:8px 14px;margin-top:6px}</style>
+        <div id="top"></div><h4>${LBL.liste}</h4><div class="hint">${LBL.hint}</div><div id="rows"></div><button class="add" id="add">+ ${LBL.neu}</button>`;
+      const top = document.createElement('ha-form'); top.hass = this._hass; top.schema = TOP; top.data = this._c; top.computeLabel = (s) => LBL[s.name] || s.name;
+      top.addEventListener('value-changed', (ev) => { const v = ev.detail.value; Object.keys(v).forEach((k) => { if (k !== 'entities') this._c[k] = v[k]; }); this._fire(); });
+      R.getElementById('top').appendChild(top);
+      const rows = R.getElementById('rows');
+      this._c.entities.forEach((x, i) => {
+        const o = typeof x === 'string' ? { entity: x } : x, d = document.createElement('div'); d.className = 'ro';
+        const f = document.createElement('ha-form'); f.hass = this._hass; f.schema = [{ name: 'entity', selector: { entity: { domain: LBL.domain } } }, { type: 'grid', name: '', schema: [{ name: 'name', selector: { text: {} } }, { name: 'icon', selector: { icon: {} } }] }];
+        f.data = o; f.computeLabel = (s) => ({ entity: 'Entität', name: 'Name (optional)', icon: 'Symbol (optional)' }[s.name] || s.name);
+        f.addEventListener('value-changed', (ev) => { const v = Object.assign({}, typeof this._c.entities[i] === 'string' ? {} : this._c.entities[i], ev.detail.value);
+          Object.keys(v).forEach((k) => { if (v[k] === '' || v[k] == null) delete v[k]; }); this._c.entities[i] = v; this._fire(); });
+        const b = document.createElement('div'); b.className = 'bt';
+        b.innerHTML = `<button title="nach oben" data-a="up">▲</button><button title="nach unten" data-a="dn">▼</button><button title="entfernen" data-a="rm">✕</button>`;
+        b.addEventListener('click', (ev) => { const a = ev.target.closest('[data-a]'); if (!a) return; const L = this._c.entities;
+          if (a.dataset.a === 'rm') L.splice(i, 1); else if (a.dataset.a === 'up' && i > 0) [L[i - 1], L[i]] = [L[i], L[i - 1]]; else if (a.dataset.a === 'dn' && i < L.length - 1) [L[i + 1], L[i]] = [L[i], L[i + 1]]; else return;
+          this._fire(); this._draw(); });
+        d.append(f, b); rows.appendChild(d);
+      });
+      R.getElementById('add').addEventListener('click', () => { this._c.entities.push({ entity: '' }); this._fire(); this._draw(); });
+    }
+  }
+  customElements.define(TAG + '-editor', E);
+  window.customCards = window.customCards || [];
+  window.customCards.push({ type: TAG, name: 'Türen und Fenster', description: 'Kopf mit Haustür-Taste und die Tür-/Fenster-Zeilen in einer Karte', preview: false });
 })();
