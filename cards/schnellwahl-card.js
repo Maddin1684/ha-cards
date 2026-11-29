@@ -1,4 +1,5 @@
-// schnellwahl-card v2.0 (29.11.2026): Tipp auf Home blendet die Leiste sofort aus (bleibt weg, bis oben erreicht ist).
+// schnellwahl-card v2.1 (29.11.2026): Liquid Glass wie iOS 26 – klares Glas mit Lichtkante und Glanz, aktiver Reiter mit gleitender Glas-Linse (weisser Text), Home orange wenn oben.
+// v2.0 (29.11.2026): Tipp auf Home blendet die Leiste sofort aus (bleibt weg, bis oben erreicht ist).
 // v1.9 (29.11.2026): nur fuer den Benutzer sichtbare Bereiche als Reiter; Sichtbarkeit wird bei jedem Einblenden neu geprueft.
 // v1.8 (29.11.2026): Option kopf_abstand (Abstand Szenen-Chips -> erste Ueberschrift).
 // v1.7 (29.11.2026): blendet schon nach 1 s ohne Scrollen aus, dafuer weich ausgefadet (0,7 s, ohne Bewegung).
@@ -24,27 +25,32 @@
 
   const CSS = `
     :host { display:block; }
-    .bar { position:fixed; top:0; left:50%; height:42px; display:flex; align-items:center; gap:2px; box-sizing:border-box; padding:0 5px; z-index:9;
-      border-radius:999px; background:rgba(58,58,62,.62); border:1px solid rgba(255,255,255,.12);
-      -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3); box-shadow:0 6px 20px rgba(0,0,0,.25);
+    /* v2.1: Liquid Glass wie iOS 26 (klares Glas, Lichtkante oben, Glanz, gleitende Glas-Linse unter dem aktiven Reiter) */
+    .bar { position:fixed; top:0; left:50%; height:44px; display:flex; align-items:center; gap:2px; box-sizing:border-box; padding:0 5px; z-index:9; isolation:isolate;
+      border-radius:999px; background:linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05) 55%, rgba(255,255,255,.09));
+      -webkit-backdrop-filter:blur(10px) saturate(1.9) brightness(1.08); backdrop-filter:blur(10px) saturate(1.9) brightness(1.08);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(255,255,255,.18), inset 1px 0 0 rgba(255,255,255,.2), inset -1px 0 0 rgba(255,255,255,.2), inset 0 0 12px rgba(255,255,255,.08), 0 10px 30px rgba(0,0,0,.28), 0 1px 3px rgba(0,0,0,.2);
       opacity:0; pointer-events:none; transform:translate(-50%,-6px); transition:opacity .3s, transform .3s; will-change:opacity, transform; }
+    .bar::after { content:''; position:absolute; inset:1px; border-radius:inherit; pointer-events:none; z-index:-1;
+      background:radial-gradient(60% 120% at 25% -30%, rgba(255,255,255,.35), transparent 60%), radial-gradient(50% 120% at 85% 130%, rgba(255,255,255,.14), transparent 60%); }
     .bar.show.idle.weg { transition:opacity .15s; }
-    .bar.show.idle { transform:translate(-50%,0); transition:opacity .7s ease-out; } /* v1.7: nach kurzer Pause sanft ausfaden, ohne Bewegung */ /* v1.5: Ein-/Ausblenden wie das Kamera-Menue */
+    .bar.show.idle { transform:translate(-50%,0); transition:opacity .7s ease-out; } /* v1.7: nach kurzer Pause sanft ausfaden, ohne Bewegung */
     .bar.show:not(.idle) { opacity:1; pointer-events:auto; transform:translate(-50%,0); }
-    @media (prefers-reduced-motion: reduce) { .bar { transition:opacity .2s; } }
-    .home { flex:none; width:34px; height:34px; border:0; border-radius:50%; background:rgba(118,118,128,.12); color:rgba(235,235,245,.6); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:color .25s, background .25s; }
-    .home ha-icon { --mdc-icon-size:18px; display:flex; }
-    .home.on { color:#f56300; background:rgba(245,99,0,.18); }
-    .row { flex:0 1 auto; min-width:0; display:flex; gap:0; overflow-x:auto; scrollbar-width:none; padding:0 4px; height:100%; align-items:center;
-      -webkit-mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 14px), transparent); mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 14px), transparent); }
+    @media (prefers-reduced-motion: reduce) { .bar { transition:opacity .2s; } .lens { transition:none !important; } }
+    .home { flex:none; position:relative; z-index:2; width:34px; height:34px; border:0; border-radius:50%; background:none; color:rgba(255,255,255,.75); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:color .3s, transform .15s; }
+    .home ha-icon { --mdc-icon-size:19px; display:flex; }
+    .home.on { color:#f56300; }
+    .row { position:relative; flex:0 1 auto; min-width:0; display:flex; gap:0; overflow-x:auto; scrollbar-width:none; padding:0 2px; height:100%; align-items:center;
+      -webkit-mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 12px), transparent); mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 12px), transparent); }
     .row::-webkit-scrollbar { display:none; }
-    .row button { position:relative; flex:none; height:34px; font:inherit; font-size:13px; font-weight:500; border:0; background:none; padding:0 10px; border-radius:17px; cursor:pointer; color:rgba(235,235,245,.6);
-      transition:color .25s, background-color .15s; white-space:nowrap; }
-    .row button::after { content:''; position:absolute; left:10px; right:10px; bottom:5px; height:2px; border-radius:1px; background:#f56300; opacity:0; transition:opacity .25s; }
+    .lens { position:absolute; z-index:1; top:5px; left:0; width:0; height:34px; border-radius:17px; opacity:0; pointer-events:none;
+      transition:left .45s cubic-bezier(.3,1.25,.4,1), width .45s cubic-bezier(.3,1.25,.4,1), opacity .25s;
+      background:linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,.1)); box-shadow:inset 0 1px 0 rgba(255,255,255,.6), inset 0 -1px 0 rgba(255,255,255,.15), 0 2px 8px rgba(0,0,0,.18); }
+    .row button { position:relative; z-index:2; flex:none; height:34px; font:inherit; font-size:13.5px; font-weight:500; border:0; background:none; padding:0 13px; border-radius:17px; cursor:pointer; color:rgba(255,255,255,.78);
+      transition:color .3s, transform .15s; white-space:nowrap; }
+    .row button:active, .home:active { transform:scale(.94); }
     .row button[hidden] { display:none; }
-    .row button.on { color:#f56300; }
-    .row button.on::after { opacity:1; }
-    .row button:active, .home:active { background-color:rgba(255,255,255,.14); } /* v1.6: groessere Tippflaechen mit Rueckmeldung */
+    .row button.on { color:#fff; }
     button { -webkit-tap-highlight-color:transparent; }
   `;
 
@@ -106,7 +112,7 @@
       if (!this._P) { this._P = document.createElement('div'); this._P.className = 'schnellwahl-portal'; this._P.attachShadow({ mode: 'open' }); }
       if (this.isConnected && !this._P.isConnected) document.body.appendChild(this._P);
       const r = this._P.shadowRoot;
-      r.innerHTML = `<style>${CSS}</style><div class="bar" id="bar"><button class="home on" id="home" aria-label="Nach oben"><ha-icon icon="mdi:home"></ha-icon></button><div class="row" id="row"></div></div>`;
+      r.innerHTML = `<style>${CSS}</style><div class="bar" id="bar"><button class="home on" id="home" aria-label="Nach oben"><ha-icon icon="mdi:home"></ha-icon></button><div class="row" id="row"><span class="lens" id="lens"></span></div></div>`;
       // v2.0: Home -> Leiste sofort weg und bis oben (Szenen-Chips sichtbar) nicht wieder einblenden
       r.getElementById('home').addEventListener('click', () => { this._homeAus = true; this._hov = false; r.getElementById('bar').classList.add('idle', 'weg'); this._go(-1); });
       const bar = r.getElementById('bar');
@@ -118,8 +124,8 @@
     _renderRow() {
       const r = this._P && this._P.shadowRoot; if (!r) return;
       const I = this._items() || (this._findTargets() || []).map((t) => ({ name: t.name }));
-      const h = I.map((x, i) => `<button data-i="${i}">${String(x.name).replace(/[<>&"]/g, '')}</button>`).join('');
-      const row = r.getElementById('row'); if (row.innerHTML !== h) row.innerHTML = h;
+      const h = '<span class="lens" id="lens"></span>' + I.map((x, i) => `<button data-i="${i}">${String(x.name).replace(/[<>&"]/g, '')}</button>`).join('');
+      const row = r.getElementById('row'); if (row.innerHTML !== h) { row.innerHTML = h; this._act = -2; }
     }
     // Ueberschriften in der Ansicht suchen und den Bereichen zuordnen
     _findTargets() {
@@ -141,7 +147,7 @@
         this._tg = this._findTargets(); if (!this._items()) this._renderRow();
         // v1.9: nur Bereiche zeigen, die fuer den angemeldeten Benutzer sichtbar sind (ausgeblendete Abschnitte haben keine Ueberschrift auf der Seite)
         const r = this._P && this._P.shadowRoot, row = r && r.getElementById('row');
-        if (row && this._tg) [...row.children].forEach((b, k) => { const v = !!(this._tg[k] && this._tg[k].el); if (b.hidden === v) b.hidden = !v; });
+        if (row && this._tg) [...row.querySelectorAll('button')].forEach((b, k) => { const v = !!(this._tg[k] && this._tg[k].el); if (b.hidden === v) b.hidden = !v; });
       }
       return this._tg || [];
     }
@@ -157,7 +163,7 @@
       return null; // Fenster
     }
     _safe() { if (this._sa == null) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden'; document.body.appendChild(d); this._sa = d.getBoundingClientRect().height || 0; d.remove(); } return this._sa; }
-    _off() { return this._headerBottom() + 6 + 42 + (Number(this._c.abstand) || 0); }
+    _off() { return this._headerBottom() + 6 + 44 + (Number(this._c.abstand) || 0); }
     _go(i) {
       const T = this._targets(), t = T[i];
       const sc = this._scroller(t && t.el ? t.el : this);
@@ -190,8 +196,10 @@
     _mark(i, lock) {
       const r = this._P && this._P.shadowRoot; if (!r) return; this._act = i;
       r.getElementById('home').classList.toggle('on', i < 0);
-      const row = r.getElementById('row'); [...row.children].forEach((b, k) => b.classList.toggle('on', k === i));
-      const b = row.children[i];
+      const row = r.getElementById('row'), bs = [...row.querySelectorAll('button')]; bs.forEach((b, k) => b.classList.toggle('on', k === i));
+      const b = bs[i], ln = r.getElementById('lens');
+      // v2.1: Glas-Linse gleitet unter den aktiven Reiter
+      if (ln) { if (b && !b.hidden) { ln.style.left = b.offsetLeft + 'px'; ln.style.width = b.offsetWidth + 'px'; ln.style.opacity = '1'; } else ln.style.opacity = '0'; }
       if (b) { const l = b.offsetLeft - row.clientWidth / 2 + b.offsetWidth / 2; row.scrollTo({ left: Math.max(0, l), behavior: 'smooth' }); }
       else if (i < 0) row.scrollTo({ left: 0, behavior: 'smooth' });
       // beim Springen kurz sperren, damit die Markierung nicht ueber die Zwischen-Bereiche flackert
