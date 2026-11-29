@@ -1,4 +1,5 @@
-// warnung-ticker-card v1.17 (29.11.2026): Punkte rechts – der aktive wird zur Pille und fuellt sich waehrend der Anzeigedauer, dann Wechsel.
+// warnung-ticker-card v1.18 (29.11.2026): Punkte dezenter und transparenter (Pille 13 px, Fuellung 62 % Weiss).
+// v1.17 (29.11.2026): Punkte rechts – der aktive wird zur Pille und fuellt sich waehrend der Anzeigedauer, dann Wechsel.
 // v1.16 (29.11.2026): hoeher eingestufte Vorwarnung, die in den naechsten 3 Std. beginnt (Option vorwarnung_vorn), steht vor den aktuellen DWD-Warnungen.
 // v1.15 (29.11.2026): Reihenfolge Feuerwehr > NINA > DWD aktiv nach Stufe > Vorwarnungen.
 // v1.14 (29.11.2026): Symbol-Kachel 28 px (Symbol 18 px, NINA-Logo 21 px) wie Entitaeten-Symbole, Karte 56 px hoch.
@@ -114,10 +115,10 @@
     .fwi { flex:none; display:none; --mdc-icon-size:18px; color:#ff453a; margin-right:-4px; animation:wt-fwi 1.4s ease-in-out infinite; }
     @keyframes wt-fwi { 0%,100% { opacity:1; } 50% { opacity:.3; } }
     .bn.fw .fwi { display:flex; }
-    .dots i { position:relative; width:5px; height:5px; border-radius:3px; background:rgba(255,255,255,.25); display:block; overflow:hidden; transition:width .35s cubic-bezier(.3,1.2,.4,1); }
+    .dots i { position:relative; width:5px; height:5px; border-radius:3px; background:rgba(255,255,255,.16); display:block; overflow:hidden; transition:width .35s cubic-bezier(.3,1.2,.4,1); }
     /* v1.17: aktiver Punkt wird zur kleinen Pille und fuellt sich in der Anzeigedauer, dann geht es zum naechsten */
-    .dots i.on { width:16px; }
-    .dots i.on::after { content:''; position:absolute; inset:0; border-radius:inherit; background:#fff; transform-origin:left center; transform:scaleX(0); animation:wt-fill var(--d, 4s) linear forwards; }
+    .dots i.on { width:13px; }
+    .dots i.on::after { content:''; position:absolute; inset:0; border-radius:inherit; background:rgba(255,255,255,.62); transform-origin:left center; transform:scaleX(0); animation:wt-fill var(--d, 4s) linear forwards; }
     @keyframes wt-fill { to { transform:scaleX(1); } }
     @media (prefers-reduced-motion: reduce) { .dots i.on::after { animation:none; transform:none; } }
     .tst { display:flex; flex-wrap:wrap; gap:6px; padding:12px 2px 2px; }
