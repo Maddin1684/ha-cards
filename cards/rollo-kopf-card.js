@@ -1,3 +1,4 @@
+// rollo-kopf-card v1.4 (29.11.2026): Kopf und Zeilen ohne eigenen Hintergrund/Rahmen per Inline-Stil - wirkt als eine Karte.
 // rollo-kopf-card v1.3 (29.11.2026): zusaetzlich rollo-karte-card (Kopf + Zeilen in einer Karte, mit visuellem Editor) - ersetzt die Stack-in-Card.
 // rollo-kopf-card v1.2 (27.11.2026: schmale Karte (iPad) – kurze Beschriftung 'Öffnen'/'Schließen', ganz schmal nur Symbole, Pillen laufen nicht mehr aus der Karte); v1.1 (26.11.2026: Icons wie in den Rollo-Zeilen - phu:blind-tilt-open / phu:blind-tilt-closed); v1.0 (26.11.2026, Wunsch Martin: Kopf der Rollo-Karte wie die Beleuchtung-Karte – Titel links, rechts Knoepfe
 // 'Alle oeffnen' (weisses offenes Rollo, sichtbar wenn mindestens ein Rollo nicht ganz offen ist) und 'Alle schliessen' (Apple-rotes
@@ -64,6 +65,7 @@
 // Zeilen ohne eigenen Style bekommen automatisch den passenden Standard-Style (Zeile mit Auf/Stopp/Ab und Rollo-Symbol nach Position).
 (() => {
   const TAG = 'rollo-karte-card';
+  const FLAT = (el, d = 0) => { if (!el || d > 6) return false; const sr = el.shadowRoot; const hc = sr && sr.querySelector('ha-card'); if (hc) { [['background', 'transparent'], ['box-shadow', 'none'], ['border', 'none'], ['border-radius', '0'], ['backdrop-filter', 'none'], ['-webkit-backdrop-filter', 'none']].forEach(([p, v]) => hc.style.setProperty(p, v, 'important')); return true; } let ok = false; [...(sr ? sr.children : []), ...el.children].forEach((x) => { if (x.tagName && x.tagName.includes('-')) ok = FLAT(x, d + 1) || ok; }); return ok; };
   if (customElements.get(TAG)) return;
   const ZK = '\n#states { gap: 0 !important; row-gap: 0 !important; }\n#states > div { background: rgba(118,118,128,.12); border-radius: 10px; margin: 0 -8px !important; padding: 2px 8px; }\n#states > div + div { margin-top: 4px !important; }\n#states > div:has(> [hidden]) { display: none !important; }\n#states { padding-top: 0 !important; }\nha-card { background: none !important; border: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }\n';
   const STD = (o) => { if (o.type) return o; const e = o.entity, b = (s, ic) => ({ icon: ic, color: 'none', tap_action: { action: 'call-service', service: 'cover.' + s, service_data: { entity_id: e } } });
@@ -91,7 +93,7 @@
         e = H ? H.createCardElement(ec) : null; }
       if (sig !== this._sig) return;
       const kd = r.getElementById('k'), ed = r.getElementById('e'); kd.replaceChildren(k); ed.replaceChildren(...(e ? [e] : []));
-      this._k = k; this._e = e; if (this._hass) { k.hass = this._hass; if (e) e.hass = this._hass; }
+      this._k = k; this._e = e; { let n = 0; clearTimeout(this._ft); const go = () => { FLAT(k); if (e) FLAT(e); if (++n < 12) this._ft = setTimeout(go, n < 4 ? 60 : 400); }; go(); } if (this._hass) { k.hass = this._hass; if (e) e.hass = this._hass; }
     }
   }
   customElements.define(TAG, K);

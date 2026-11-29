@@ -1,3 +1,4 @@
+// tuer-kopf-card v1.4 (29.11.2026): innere Karten (Kopf, Zeilen, Kombi-Inhalt) ohne eigenen Hintergrund/Rahmen per Inline-Stil - Theme kann sie nicht mehr als eigene Karte zeichnen.
 // tuer-kopf-card v1.3 (29.11.2026): zusaetzlich kombi-karte-card (ersetzt stack-in-card, mit HA-Stapel-Editor).
 // tuer-kopf-card v1.2 (29.11.2026): zusaetzlich tueren-karte-card (Kopf + Zeilen in einer Karte, mit visuellem Editor) - ersetzt die Stack-in-Card.
 // tuer-kopf-card v1.1 (26.11.2026, Wunsch Martin): 'Abbrechen' steht rechts an der Stelle der Pille, 'Wirklich öffnen?' links – ein versehentlicher Doppeltipp bricht ab statt zu oeffnen.
@@ -63,6 +64,7 @@
 // Zeilen ohne eigenen Style bekommen automatisch den passenden Standard-Style (weiss zu / rot offen, zuletzt geaendert).
 (() => {
   const TAG = 'tueren-karte-card';
+  const FLAT = (el, d = 0) => { if (!el || d > 6) return false; const sr = el.shadowRoot; const hc = sr && sr.querySelector('ha-card'); if (hc) { [['background', 'transparent'], ['box-shadow', 'none'], ['border', 'none'], ['border-radius', '0'], ['backdrop-filter', 'none'], ['-webkit-backdrop-filter', 'none']].forEach(([p, v]) => hc.style.setProperty(p, v, 'important')); return true; } let ok = false; [...(sr ? sr.children : []), ...el.children].forEach((x) => { if (x.tagName && x.tagName.includes('-')) ok = FLAT(x, d + 1) || ok; }); return ok; };
   if (customElements.get(TAG)) return;
   const ZK = '\n#states { gap: 0 !important; row-gap: 0 !important; }\n#states > div { background: rgba(118,118,128,.12); border-radius: 10px; margin: 0 -8px !important; padding: 2px 8px; }\n#states > div + div { margin-top: 4px !important; }\n#states > div:has(> [hidden]) { display: none !important; }\n#states { padding-top: 0 !important; }\nha-card { background: none !important; border: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }\n';
   const STD = (o) => Object.assign({ color: 'none', secondary_info: 'last-changed' }, o, o.uix ? {} : { uix: { style: { 'hui-generic-entity-row': { $: ".text-content:not(.info) {\n  color: {% if is_state(config.entity, 'off') %} white {% else %} #FF453A {% endif %};\n}\n:host {\n  {% if is_state(config.entity, 'off') %} --state-icon-color: white; {% else %} --state-icon-color: #FF453A; {% endif %}\n}\n", '.': ".state.entity {\n  color: {% if is_state(config.entity, 'off') %} white {% else %} #FF453A {% endif %};\n}\n" } } } });
@@ -88,7 +90,7 @@
         e = H ? H.createCardElement(ec) : null; }
       if (sig !== this._sig) return;
       const kd = r.getElementById('k'), ed = r.getElementById('e'); kd.replaceChildren(k); ed.replaceChildren(...(e ? [e] : []));
-      this._k = k; this._e = e; if (this._hass) { k.hass = this._hass; if (e) e.hass = this._hass; }
+      this._k = k; this._e = e; { let n = 0; clearTimeout(this._ft); const go = () => { FLAT(k); if (e) FLAT(e); if (++n < 12) this._ft = setTimeout(go, n < 4 ? 60 : 400); }; go(); } if (this._hass) { k.hass = this._hass; if (e) e.hass = this._hass; }
     }
   }
   customElements.define(TAG, K);
@@ -144,7 +146,7 @@
     const sr = el.shadowRoot;
     if (sr) {
       const hc = sr.querySelector(':scope > ha-card, ha-card');
-      if (hc) { if (!sr.querySelector('style[data-kombi]')) { const st = document.createElement('style'); st.dataset.kombi = '1'; st.textContent = OHNE; sr.appendChild(st); } return true; }
+      if (hc) { [['background', 'transparent'], ['box-shadow', 'none'], ['border', 'none'], ['border-radius', '0'], ['backdrop-filter', 'none'], ['-webkit-backdrop-filter', 'none']].forEach(([p, v]) => hc.style.setProperty(p, v, 'important')); return true; }
     }
     let ok = false;
     const kids = [...(sr ? sr.children : []), ...el.children];
