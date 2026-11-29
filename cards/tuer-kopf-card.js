@@ -1,3 +1,4 @@
+// tuer-kopf-card v1.5 (29.11.2026): innere Karten auch in horizontal-stack/div gefunden (wie Stack-in-Card).
 // tuer-kopf-card v1.4 (29.11.2026): innere Karten (Kopf, Zeilen, Kombi-Inhalt) ohne eigenen Hintergrund/Rahmen per Inline-Stil - Theme kann sie nicht mehr als eigene Karte zeichnen.
 // tuer-kopf-card v1.3 (29.11.2026): zusaetzlich kombi-karte-card (ersetzt stack-in-card, mit HA-Stapel-Editor).
 // tuer-kopf-card v1.2 (29.11.2026): zusaetzlich tueren-karte-card (Kopf + Zeilen in einer Karte, mit visuellem Editor) - ersetzt die Stack-in-Card.
@@ -64,7 +65,7 @@
 // Zeilen ohne eigenen Style bekommen automatisch den passenden Standard-Style (weiss zu / rot offen, zuletzt geaendert).
 (() => {
   const TAG = 'tueren-karte-card';
-  const FLAT = (el, d = 0) => { if (!el || d > 6) return false; const sr = el.shadowRoot; const hc = sr && sr.querySelector('ha-card'); if (hc) { [['background', 'transparent'], ['box-shadow', 'none'], ['border', 'none'], ['border-radius', '0'], ['backdrop-filter', 'none'], ['-webkit-backdrop-filter', 'none']].forEach(([p, v]) => hc.style.setProperty(p, v, 'important')); return true; } let ok = false; [...(sr ? sr.children : []), ...el.children].forEach((x) => { if (x.tagName && x.tagName.includes('-')) ok = FLAT(x, d + 1) || ok; }); return ok; };
+  const FLAT = (el, d = 0) => { if (!el || d > 10) return false; const sr = el.shadowRoot; const hc = sr && sr.querySelector('ha-card'); if (hc) { [['background', 'transparent'], ['box-shadow', 'none'], ['border', 'none'], ['border-radius', '0'], ['backdrop-filter', 'none'], ['-webkit-backdrop-filter', 'none']].forEach(([p, v]) => hc.style.setProperty(p, v, 'important')); return true; } let ok = false; [...(sr ? sr.children : []), ...el.children].forEach((x) => { if (x.nodeType === 1 && x.localName !== 'style') ok = FLAT(x, d + 1) || ok; }); return ok; };
   if (customElements.get(TAG)) return;
   const ZK = '\n#states { gap: 0 !important; row-gap: 0 !important; }\n#states > div { background: rgba(118,118,128,.12); border-radius: 10px; margin: 0 -8px !important; padding: 2px 8px; }\n#states > div + div { margin-top: 4px !important; }\n#states > div:has(> [hidden]) { display: none !important; }\n#states { padding-top: 0 !important; }\nha-card { background: none !important; border: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }\n';
   const STD = (o) => Object.assign({ color: 'none', secondary_info: 'last-changed' }, o, o.uix ? {} : { uix: { style: { 'hui-generic-entity-row': { $: ".text-content:not(.info) {\n  color: {% if is_state(config.entity, 'off') %} white {% else %} #FF453A {% endif %};\n}\n:host {\n  {% if is_state(config.entity, 'off') %} --state-icon-color: white; {% else %} --state-icon-color: #FF453A; {% endif %}\n}\n", '.': ".state.entity {\n  color: {% if is_state(config.entity, 'off') %} white {% else %} #FF453A {% endif %};\n}\n" } } } });
@@ -142,7 +143,7 @@
   const OHNE = 'ha-card{background:transparent!important;box-shadow:none!important;border:none!important;border-radius:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}';
   // innere Karte(n) finden und Rahmen entfernen (auch in conditional / Stapeln verschachtelt)
   const strip = (el, d = 0) => {
-    if (!el || d > 6) return false;
+    if (!el || d > 10) return false;
     const sr = el.shadowRoot;
     if (sr) {
       const hc = sr.querySelector(':scope > ha-card, ha-card');
@@ -150,7 +151,7 @@
     }
     let ok = false;
     const kids = [...(sr ? sr.children : []), ...el.children];
-    for (const k of kids) if (k.tagName && k.tagName.includes('-')) ok = strip(k, d + 1) || ok;
+    for (const k of kids) if (k.nodeType === 1 && k.localName !== 'style') ok = strip(k, d + 1) || ok;
     return ok;
   };
   class K extends HTMLElement {
