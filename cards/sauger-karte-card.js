@@ -1,4 +1,5 @@
-// sauger-karte-card v3.13 (29.11.2026): Hindernisse und Fahrspuren nur noch am Tag der Reinigung (und waehrend sie laeuft).
+// sauger-karte-card v3.14 (29.11.2026): waehrend einer Reinigung nur Hindernisse dieser Reinigung (alte der Etage ausgeblendet); sonst nur, wenn die Hindernisse dieser Etage heute zuerst gesehen wurden.
+// v3.13 (29.11.2026): Hindernisse und Fahrspuren nur noch am Tag der Reinigung (und waehrend sie laeuft).
 // v3.12 (27.11.2026): Konfig 'bild_ohne_symbole: true' – wenn in der Dreame-Integration Raumnamen/Nummern/Hindernisse/Roboter/Basis im Kartenbild ausgeblendet sind, wird nichts mehr ausgespart (vollstaendige Spuren).
 // v3.11 (27.11.2026): Fahrspuren unter Raumnummer/Namenspille/Nadeln werden ergaenzt (Bahnen, die beidseits weiterlaufen, werden durchgezogen).
 // v3.10 (27.11.2026): Raumnummer als Kreis und Namenspille als Kapsel ausgespart statt als Rechteck – kein Viereck mehr in der Spur.
@@ -260,21 +261,31 @@
         const o = O[k], pk = Object.keys(P).find((p) => p.split(':')[0].trim() === k);
         return { id: k, x: o.x, y: o.y, type: o.type || 'Hindernis', p: o.possibility, room: o.room || '', pic: pk ? P[pk] : '', icon: OBST.find(([re]) => re.test(o.type || ''))[1], gelb: /partikel|particle|dust|krümel/i.test(o.type || '') };
       });
-      const ck = 'skc-obs-' + (A.map_id || '');
-      if (live.length) { this._cacheObs(ck, live); return live; }
-      // Karte wurde neu geladen und hat die Hindernisse verworfen: letzte gemerkte zeigen
-      if (!this._obsC || this._obsC.k !== ck) { let c = null; try { c = JSON.parse(localStorage.getItem(ck) || 'null'); } catch (e) {} this._obsC = { k: ck, list: (c && c.list) || [] }; }
-      return this._obsC.list;
+      const ck = 'skc-obs-' + (A.map_id || ''), bk = 'skc-obs-base-' + (A.map_id || ''), ids = (L) => L.map((o) => String(o.id) + '@' + o.x + ',' + o.y);
+      const v = this._hass.states[this._c.entity], run = v && ['cleaning', 'paused', 'returning'].includes(v.state);
+      const today = (t) => !!t && new Date(t).toDateString() === new Date().toDateString();
+      // v3.14: laeuft eine Reinigung, nur Hindernisse zeigen, die in DIESER Reinigung neu dazugekommen sind
+      // (die Karte liefert sonst noch die alten Hindernisse der letzten Reinigung dieser Etage, z. B. vom 27.11.)
+      if (run) { let base = null; try { base = JSON.parse(localStorage.getItem(bk) || 'null'); } catch (e) {}
+        if (!base || !today(base.t)) { base = { t: Date.now(), ids: ids(live) }; try { localStorage.setItem(bk, JSON.stringify(base)); } catch (e) {} }
+        const B = new Set(base.ids); return live.filter((o) => !B.has(ids([o])[0])); }
+      try { localStorage.removeItem(bk); } catch (e) {}
+      // nicht am Laufen: nur zeigen, wenn diese Hindernisse (dieser Etage) heute zum ersten Mal gesehen wurden
+      let c = null; try { c = JSON.parse(localStorage.getItem(ck) || 'null'); } catch (e) {}
+      if (c && !c.sig && Array.isArray(c.list)) { c.sig = JSON.stringify(ids(c.list)); try { localStorage.setItem(ck, JSON.stringify(c)); } catch (e) {} } // alte Speicherstaende ohne Kennung uebernehmen
+      if (live.length) { this._cacheObs(ck, live, c); const sig = JSON.stringify(ids(live)); return c && c.sig === sig && !today(c.t) ? [] : live; }
+      return c && today(c.t) ? (c.list || []) : [];
     }
-    async _cacheObs(ck, live) {
-      const sig = ck + JSON.stringify(live.map((o) => [o.id, o.x, o.y, o.pic]));
-      if (sig === this._obsSig || this._obsBusy) return; this._obsSig = sig; this._obsBusy = true;
+    async _cacheObs(ck, live, prev) {
+      const sig = JSON.stringify(live.map((o) => String(o.id) + '@' + o.x + ',' + o.y));
+      if (prev && prev.sig === sig) return; // gleiche Hindernisse wie gemerkt -> Zeitpunkt des ersten Sehens behalten
+      if (ck + sig === this._obsSig || this._obsBusy) return; this._obsSig = ck + sig; this._obsBusy = true;
       const list = [];
       for (const o of live) { let pic = o.pic;
         if (pic) try { const bm = await createImageBitmap(await (await fetch(pic)).blob()), k = Math.min(1, 480 / bm.width), c = document.createElement('canvas');
           c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); pic = c.toDataURL('image/jpeg', 0.72); } catch (e) {}
         list.push(Object.assign({}, o, { pic })); }
-      try { localStorage.setItem(ck, JSON.stringify({ t: Date.now(), list })); } catch (e) {}
+      try { localStorage.setItem(ck, JSON.stringify({ t: Date.now(), sig, list })); } catch (e) {}
       this._obsC = { k: ck, list }; this._obsBusy = false;
     }
     // Saugerkoordinaten (mm) -> Kartenbild-Pixel ueber die drei Kalibrierpunkte
