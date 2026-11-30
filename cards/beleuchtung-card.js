@@ -1,3 +1,4 @@
+// beleuchtung-card v2.5 (30.11.2026): Raeume starten nach dem Neuladen immer zugeklappt.
 // beleuchtung-card v2.4 (30.11.2026): Lampen reagieren sofort beim Antippen (Zustand wird gleich angezeigt, bis HA ihn bestaetigt).
 // beleuchtung-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // beleuchtung-card v2.3 (30.11.2026): Raum-Status 'alle aus'.
@@ -80,7 +81,7 @@
       if (!c || !Array.isArray(c.rooms)) throw new Error('rooms fehlt');
       Object.values(this._cards || {}).forEach((l) => (l || []).forEach((el) => el && el.remove()));
       this._c = c; this._cards = {}; this._last = ''; this._opt = this._opt || {};
-      try { this._open = JSON.parse(localStorage.getItem('blc-open') || 'null') || {}; } catch (e) { this._open = {}; }
+      this._open = this._open || {}; // v2.5: startet nach Neuladen immer zugeklappt (nicht mehr gemerkt)
     }
     static getConfigElement() { return document.createElement(TAG + '-editor'); }
     static getStubConfig() { return { title: 'Beleuchtung', rooms: [{ name: 'Wohnen', icon: 'mdi:sofa', cards: [] }] }; }
@@ -118,7 +119,7 @@
       const row = ev.target.closest('.r'); if (!row) return;
       const i = +row.dataset.i;
       this._open[i] = !this._open[i];
-      try { localStorage.setItem('blc-open', JSON.stringify(this._open)); } catch (e) {}
+      
       row.parentElement.classList.toggle('open', !!this._open[i]);
       this._last = ''; this._render();
     }
