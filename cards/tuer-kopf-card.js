@@ -122,7 +122,8 @@
       let ln = div.querySelector('.bl');
       if (!t) { if (ln) ln.remove(); return; }
       if (!ln) { ln = document.createElement('div'); ln.className = 'bl'; ln.style.cssText = 'display:flex;align-items:center;gap:6px;padding:0 0 7px 56px;margin-top:-4px;font-size:12px;line-height:1.3'; div.appendChild(ln); }
-      ln.style.color = col; ln.innerHTML = `<ha-icon icon="${icon}" style="--mdc-icon-size:15px;display:flex;flex:none"></ha-icon><span>${t}</span>`;
+      const hh = `<ha-icon icon="${icon}" style="--mdc-icon-size:15px;display:flex;flex:none"></ha-icon><span>${t}</span>`;
+      ln.style.color = col; if (ln.dataset.h !== hh) { ln.innerHTML = hh; ln.dataset.h = hh; } // kein Flackern
     }
     async _build() {
       const c = this._c, sig = JSON.stringify(c); if (sig === this._sig) return; this._sig = sig; this._built = true;
