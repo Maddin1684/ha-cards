@@ -2,7 +2,7 @@
 // wind-kompass-card v1.18 (30.11.2026): schwache Boeen in Worten – unter 12 km/h 'Es gab kaum Böen.', bis 29 km/h 'Nur leichte Böen bis …'.
 // wind-kompass-card v1.17 (30.11.2026): Zusammenfassung im Hinweis-Kaestchen mit Info-Symbol, Schrift wie Legende.
 // wind-kompass-card v1.16 (30.11.2026): Zusammenfassung als Satz je Zeitraum unter der Windrose (z. B. 'In den letzten 3 Stunden war es schwachwindig, meist aus Südwest. Zeitweise kamen kräftige Böen bis 55 km/h auf.').
-// wind-kompass-card v1.15 (28.11.2026: groessere Tippflaeche fuer die Wind-/Boeen-Balken; v1.14 (28.11.2026: nicht gewaehlter Balken transparenter, mit kleinem Tipp-Symbol und sanftem Puls als Hinweis; v1.13 (28.11.2026: Windrose umschaltbar Wind/Boeen per Tipp auf den Prozent-Balken (Standard Wind), gewaehlter Balken hervorgehoben; v1.12 (27.11.2026: Windrichtung im Kreis kleiner; grafischer Editor fuer Sensoren, Sonne/Mond und Darstellung; v1.11: Himmelsrichtungen wieder wie vorher; Text im Kreis kleiner und leicht transparent; Windnadel faehrt weich auf kuerzestem Weg um den Kreis; v1.10: Himmelsrichtungen kleiner (16) und leicht transparent; v1.9: Variante layout: umschalter – 'Aktuell' (nur Kompass) / 'Rueckblick' (Windrose, Wind-/Boeen-Anteile, Zeitraum); v1.8: Sonne/Mond bleiben immer innerhalb der Karte (Position begrenzt, Kompass etwas kleiner), Sonnengrafik ohne dunklen Kasten (screen); v1.7: wieder Original-Sonnengrafik sun.png, so gross dass der Kern der Mondgroesse entspricht; v1.6: Sonne als gezeichnete Scheibe in Mondgroesse mit leichtem Leuchten (statt sun.png mit grossem Schein); v1.5: Himmelsrichtung wird ausgeblendet, wenn Sonne/Mond davor steht; v1.4: Sonne groesser (18 %); v1.3: Kompass kleiner, Anteile senkrecht rechts daneben (Wind/Boeen, gleiche Klassen), Legende mit km/h, Windstille Apple-Grau; Sonne/Mond weiter aussen; Test-Umschalter Sonne/Mond; Kennzahlenzeile entfernt; v1.2: Balken zeigen Anteile der Geschwindigkeitsklassen (Wind und Boeen) im gewaehlten Zeitraum statt aktueller Werte; v1.1: Mond nur nach Sonnenuntergang (nie beide); Sonne/Mond weiter aussen; Zeitraum als eckiger Umschalter; Wind und Boeen als Balken mit Zonen und Maximum; v1.0: erste Version – Kompass mit Luftaufnahme, Windrichtung (Pfeil in Windfarben) und -geschwindigkeit,
+// wind-kompass-card v1.20 (30.11.2026: Boeen-Text nach Zeitanteil wie die %-Balken); v1.15 (28.11.2026: groessere Tippflaeche fuer die Wind-/Boeen-Balken; v1.14 (28.11.2026: nicht gewaehlter Balken transparenter, mit kleinem Tipp-Symbol und sanftem Puls als Hinweis; v1.13 (28.11.2026: Windrose umschaltbar Wind/Boeen per Tipp auf den Prozent-Balken (Standard Wind), gewaehlter Balken hervorgehoben; v1.12 (27.11.2026: Windrichtung im Kreis kleiner; grafischer Editor fuer Sensoren, Sonne/Mond und Darstellung; v1.11: Himmelsrichtungen wieder wie vorher; Text im Kreis kleiner und leicht transparent; Windnadel faehrt weich auf kuerzestem Weg um den Kreis; v1.10: Himmelsrichtungen kleiner (16) und leicht transparent; v1.9: Variante layout: umschalter – 'Aktuell' (nur Kompass) / 'Rueckblick' (Windrose, Wind-/Boeen-Anteile, Zeitraum); v1.8: Sonne/Mond bleiben immer innerhalb der Karte (Position begrenzt, Kompass etwas kleiner), Sonnengrafik ohne dunklen Kasten (screen); v1.7: wieder Original-Sonnengrafik sun.png, so gross dass der Kern der Mondgroesse entspricht; v1.6: Sonne als gezeichnete Scheibe in Mondgroesse mit leichtem Leuchten (statt sun.png mit grossem Schein); v1.5: Himmelsrichtung wird ausgeblendet, wenn Sonne/Mond davor steht; v1.4: Sonne groesser (18 %); v1.3: Kompass kleiner, Anteile senkrecht rechts daneben (Wind/Boeen, gleiche Klassen), Legende mit km/h, Windstille Apple-Grau; Sonne/Mond weiter aussen; Test-Umschalter Sonne/Mond; Kennzahlenzeile entfernt; v1.2: Balken zeigen Anteile der Geschwindigkeitsklassen (Wind und Boeen) im gewaehlten Zeitraum statt aktueller Werte; v1.1: Mond nur nach Sonnenuntergang (nie beide); Sonne/Mond weiter aussen; Zeitraum als eckiger Umschalter; Wind und Boeen als Balken mit Zonen und Maximum; v1.0: erste Version – Kompass mit Luftaufnahme, Windrichtung (Pfeil in Windfarben) und -geschwindigkeit,
 // Sonne bzw. Mond (mit Mondphase) am Rand je nachdem was am Himmel steht; integrierte Windrose der letzten Stunden (1 h / 3 h / 24 h / 3 Tage) mit Geschwindigkeitsklassen in Windfarben)
 (() => {
   const TAG = 'wind-kompass-card';
@@ -257,12 +257,23 @@
         : avg < 29 ? ['wehte', 'ein frischer Wind'] : avg < 39 ? ['wehte', 'ein starker Wind'] : avg < 50 ? ['war es', 'sehr windig'] : avg < 62 ? ['war es', 'stürmisch'] : avg < 75 ? ['herrschte', 'Sturm'] : avg < 89 ? ['herrschte', 'schwerer Sturm'] : ['herrschte', 'orkanartiger Sturm'];
       let t = `${ZT} ${W[0]} <b>${W[1]}</b> (Ø ${f(avg)} km/h${h.smax >= avg + 3 ? `, in Spitzen ${f(h.smax)} km/h` : ''})${ri}.`;
       if (still >= 0.4 && avg < 12) t += ' Zwischendurch war es immer wieder windstill.';
-      if (gm >= 118) t += ` Es gab <b style="color:${C.purple}">Orkanböen</b> bis ${f(gm)} km/h.`;
-      else if (gm >= 89) t += ` Es gab <b style="color:${C.red}">orkanartige Böen</b> bis ${f(gm)} km/h.`;
-      else if (gm >= 62) t += ` Es gab <b style="color:${C.red}">Sturmböen</b> bis ${f(gm)} km/h.`;
-      else if (gm >= 50) t += ` Zeitweise kamen <b style="color:${C.yellow}">starke Böen</b> bis ${f(gm)} km/h auf.`;
-      else if (gm >= 30) t += ` Es war <b>böig</b>, Böen bis ${f(gm)} km/h.`;
-      else if (gm >= 12) t += ` Nur leichte Böen bis ${f(gm)} km/h.`;
+      // Boeen: Wortwahl nach Zeitanteil (wie die %-Balken), nicht nur nach der staerksten Boe
+      const gb = h.gb || [], gn = h.gn || 0, ant = (k) => gn ? gb.slice(k).reduce((x, y) => x + y, 0) / gn : 0;
+      const p29 = ant(4), p62 = ant(5), pz = (v) => (v < 0.01 ? 'unter 1' : Math.round(v * 100)) + ' % der Zeit';
+      const oft = (p) => (p >= 0.25 ? 'Immer wieder' : p >= 0.08 ? 'Zeitweise' : 'Nur vereinzelt und kurz');
+      if (!gn) {
+        if (gm >= 62) t += ` Es gab <b style="color:${C.red}">Sturmböen</b> bis ${f(gm)} km/h.`;
+        else if (gm >= 29) t += ` Es gab Böen bis ${f(gm)} km/h.`;
+        else if (gm >= 12) t += ` Nur leichte Böen bis ${f(gm)} km/h.`;
+        else t += ' Es gab kaum Böen.';
+      } else if (gm >= 62) {
+        const art = gm >= 118 ? `<b style="color:${C.purple}">Orkanböen</b>` : gm >= 89 ? `<b style="color:${C.red}">orkanartige Böen</b>` : `<b style="color:${C.red}">Sturmböen</b>`;
+        t += ` ${oft(p62)} gab es ${art} bis ${f(gm)} km/h (${pz(p62)}).`;
+      } else if (gm >= 29) {
+        if (p29 >= 0.25) t += ` Es war <b style="color:${C.yellow}">böig</b>, Böen bis ${f(gm)} km/h (${pz(p29)} über 28 km/h).`;
+        else if (p29 >= 0.08) t += ` Zeitweise kamen <b style="color:${C.yellow}">kräftige Böen</b> bis ${f(gm)} km/h auf (${pz(p29)}).`;
+        else t += ` Nur vereinzelt kurze Böen bis ${f(gm)} km/h (${pz(p29)}), sonst leichte Böen.`;
+      } else if (gm >= 12) t += ` Nur leichte Böen bis ${f(gm)} km/h.`;
       else t += ' Es gab kaum Böen.';
       return t;
     }
