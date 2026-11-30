@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.4 (30.11.2026): Performance – auf Touch-Geraeten (iPad) global leichterer Glas-Blur (--ha-card-backdrop-filter blur(4px) statt 8px, wirkt auch auf die zweite ::before-Unschaerfe).
 // tuer-kopf-card v3.3 (30.11.2026): tueren-karte-card – Bad-Hinweis direkt in der Badfenster-Zeile (im selben Kaestchen), Kaestchen rot bei offen/schliessen, gelb bei hoher Feuchte und Fenster zu.
 // tuer-kopf-card v3.2 (30.11.2026): tueren-karte-card – Bad-Hinweise (Option bad): 'Badfenster schliessen' rot, hohe Luftfeuchte gelb (bitte lueften / wird gelueftet), Stil wie Abfall-Hinweis.
 // tuer-kopf-card v3.1 (30.11.2026): tueren-karte-card – offene Tueren/Fenster: ganze Zeile rot hinterlegt wie bei der Abfall-Karte (Option offen_hervorheben: false schaltet ab).
@@ -527,4 +528,15 @@
   customElements.define(TAG, A);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: TAG, name: 'Abfalltermine', description: 'Abfalltermine nach Datum mit Hinweis zum Rausstellen und 4-Wochen-Kalender' });
+})();
+
+// Performance: leichterer Glas-Blur auf Touch-Geraeten (iPad)
+(() => {
+  try {
+    if (document.head.querySelector('style[data-glas-leicht]')) return;
+    const st = document.createElement('style');
+    st.setAttribute('data-glas-leicht', '');
+    st.textContent = '@media (hover:none){html{--ha-card-backdrop-filter:blur(4px) !important}}';
+    document.head.appendChild(st);
+  } catch (e) {}
 })();
