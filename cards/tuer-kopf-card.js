@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.6 (30.11.2026): warmwasser-row – Batterie-Hinweis nur noch, wenn der Schalter nicht erreichbar ist; Schalter ist jetzt der HA-Schalter (gleich gross wie in den anderen Zeilen).
 // tuer-kopf-card v3.5 (30.11.2026): neue Karte custom:raumklima-karte-card (Raumklima ohne multiple-entity-row/Jinja, gleiche Skalen, Farben und Trendpfeile).
 // tuer-kopf-card v3.4 (30.11.2026): Performance – auf Touch-Geraeten (iPad) global leichterer Glas-Blur (--ha-card-backdrop-filter blur(4px) statt 8px, wirkt auch auf die zweite ::before-Unschaerfe).
 // tuer-kopf-card v3.3 (30.11.2026): tueren-karte-card – Bad-Hinweis direkt in der Badfenster-Zeile (im selben Kaestchen), Kaestchen rot bei offen/schliessen, gelb bei hoher Feuchte und Fenster zu.
@@ -312,6 +313,7 @@
     .lg { grid-column:2; display:flex; align-items:center; gap:5px; justify-content:flex-end; font-size:10px; color:var(--secondary-text-color); margin-top:3px; }
     .lg i { width:10px; height:8px; border-radius:2px; background:rgba(48,209,88,.3); border-left:1px solid #30d158; }
     .tv i { font-style:normal; font-size:14px; font-weight:500; margin-left:2px; opacity:.85; }
+    .hs { flex:none; align-self:center; }
     .sw { flex:none; width:42px; height:24px; border-radius:12px; background:rgba(120,120,128,.36); position:relative; cursor:pointer; transition:background .2s; -webkit-tap-highlight-color:transparent; }
     .sw::after { content:''; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%; background:#fff; transition:left .2s; box-shadow:0 1px 3px rgba(0,0,0,.3); }
     .sw.on { background:${C.green}; } .sw.on::after { left:20px; }
@@ -389,7 +391,7 @@
       const vor1h = P.filter((p) => p[0] <= Date.now() - 3600000).pop(), steigt = vor1h && !isNaN(tv) && tv - vor1h[1] > 1;
       const box = (col, icon, html, btn) => `<div class="h" style="background:${col}29;color:${col}"><ha-icon icon="${icon}"></ha-icon><span>${html}</span>${btn || ''}</div>`;
       let hint = '';
-      if (na || (!isNaN(bv) && bv <= 10)) hint = box(C.red, 'mdi:battery-alert-variant-outline', `<b>${na ? 'Warmwasser-Schalter nicht erreichbar' : 'Batterie Warmwasser-Schalter fast leer'}</b><small>Batterie ${isNaN(bv) ? '–' : bv + ' %'}${na && s ? ' · seit ' + new Date(s.last_changed).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }) : ''} – bitte wechseln</small>`);
+      if (na) hint = box(C.red, 'mdi:battery-alert-variant-outline', `<b>${na ? 'Warmwasser-Schalter nicht erreichbar' : 'Batterie Warmwasser-Schalter fast leer'}</b><small>Batterie ${isNaN(bv) ? '–' : bv + ' %'}${na && s ? ' · seit ' + new Date(s.last_changed).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }) : ''} – bitte wechseln</small>`);
       else if (on) hint = '';
       else if (!isNaN(tv) && tv < Z && hour >= 9 && !steigt) hint = box(C.orange, 'mdi:weather-sunny-off', `<b>Solar schafft heute keine ${Z} °C</b><small>Puffer ${f1(tv)} °C – Warmwasser zuschalten?</small>`, '<button data-on="1">Einschalten</button>');
 
@@ -407,7 +409,7 @@
         (tv >= HEISS ? `<span class="vb"><span class="hb"><ha-icon icon="mdi:hand-back-right-outline"></ha-icon><ha-icon class="fl" icon="mdi:fire"></ha-icon></span>Verbrühungsgefahr</span>` : '') + '</span></div>';
       const st1 = na ? `<span style="color:${C.red}">nicht erreichbar</span>` : on ? `<span style="color:${C.green}">zugeschaltet</span>` : 'aus';
       this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="w"><div class="t"><span class="ic${on ? ' on' : ''}"><ha-icon icon="${this._c.icon || 'mdi:water-boiler'}"></ha-icon></span>` +
-        `<span class="nm" data-more="1">${this._c.name}<small>${st1}</small></span><span class="sw${on ? ' on' : ''}${na ? ' na' : ''}" data-sw="1" role="switch" aria-checked="${on}"></span></div>` + pf +
+        `<span class="nm" data-more="1">${this._c.name}<small>${st1}</small></span><ha-switch class="hs" data-sw="1"${on ? ' checked' : ''}${na ? ' disabled' : ''}></ha-switch></div>` + pf +
         (P.length > 1 ? `<div class="g"><div class="ya">${ya}</div><div class="pl"><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${svg}</svg><i class="sl"></i><i class="sd"></i><span class="st"></span></div><div class="ax">${ax}</div></div>` : '') + hint + '</div>';
     }
     _scrub(e) {
