@@ -1,3 +1,4 @@
+// multimedia-card v1.26 (30.11.2026): runde Knoepfe eckig mit abgerundeten Ecken (Radiosender, Lautstaerke, Toniebox-Popup, eingebettete Mushroom-Steuerung) - wie die Symbol-Rahmen der Ueberschriften.
 // multimedia-card v1.25 (30.11.2026): Toniebox-Popup mit Kapitel zurueck/vor.
 // multimedia-card v1.24 (30.11.2026): aufgeklappte Steuer-Karten ohne eigenen Rahmen/Hintergrund (wie Beleuchtung).
 // multimedia-card v1.23 (30.11.2026): neues Element toniebox-panel-card (Toniebox-Popup im Multimedia-Stil) am Dateiende.
@@ -49,7 +50,7 @@
     .body > .dev { padding:0 8px 2px; margin:0 -8px 4px; border-radius:10px; background:rgba(118,118,128,.12); }
     .ex { margin:2px 0 10px 56px; display:flex; flex-direction:column; gap:10px; }
     .rad { display:flex; justify-content:space-between; align-items:center; gap:4px; }
-    .rad button { width:30px; height:30px; border-radius:50%; border:0; padding:0; background:rgba(255,255,255,.1); cursor:pointer; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 30px; }
+    .rad button { width:30px; height:30px; border-radius:8px; border:0; padding:0; background:rgba(255,255,255,.1); cursor:pointer; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 30px; }
     .rad button img { width:30px; height:30px; object-fit:contain; }
     .rad button.on { box-shadow:0 0 0 2px #f56300; } /* v1.21: Auswahl in Martins Orange statt Gruen */
     .rad button.off { background:rgba(255,69,58,.18); }
@@ -57,7 +58,7 @@
     .vh { display:flex; justify-content:space-between; align-items:baseline; font-size:12px; color:var(--secondary-text-color); }
     .vh b { font-size:14px; font-weight:400; color:var(--primary-text-color); font-variant-numeric:tabular-nums; }
     .vol { display:flex; align-items:center; gap:10px; margin-top:6px; }
-    .vol button { width:32px; height:32px; border-radius:16px; border:0; background:rgba(255,255,255,.1); color:var(--primary-text-color); font-size:18px; line-height:1; cursor:pointer; padding:0; flex:0 0 32px; }
+    .vol button { width:32px; height:32px; border-radius:9px; border:0; background:rgba(255,255,255,.1); color:var(--primary-text-color); font-size:18px; line-height:1; cursor:pointer; padding:0; flex:0 0 32px; }
     .vb { flex:1; min-width:0; }
     .seg { position:relative; width:100%; height:4px; display:flex; gap:2px; }
     .seg > div { height:100%; border-radius:2px; opacity:.25; }
@@ -68,7 +69,7 @@
     .fb { display:grid; grid-template-rows:0fr; transition:grid-template-rows .3s ease; }
     .dev.open .fb { grid-template-rows:1fr; }
     .fi { overflow:hidden; min-height:0; }
-    .fi > * { display:block; margin:0; --ha-card-background:transparent; --card-background-color:transparent; --ha-card-box-shadow:none; --ha-card-border-width:0; --ha-card-border-color:transparent; --ha-card-backdrop-filter:none; }
+    .fi > * { display:block; margin:0; --ha-card-background:transparent; --card-background-color:transparent; --ha-card-box-shadow:none; --ha-card-border-width:0; --ha-card-border-color:transparent; --ha-card-backdrop-filter:none; --control-border-radius:9px; --icon-border-radius:9px; }
     @container (max-width: 400px) { .nm .sec { font-size:11px; } .tk { font-size:9px; } }
   `;
 
@@ -370,7 +371,7 @@ ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico(
     .t span{display:block;font-size:12px;color:var(--secondary-text-color);margin-top:2px}
     .ctl{display:flex;gap:6px}
     button{border:0;padding:0;cursor:pointer;color:var(--primary-text-color);font:inherit;-webkit-tap-highlight-color:transparent}
-    .cb{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center}
+    .cb{width:34px;height:34px;border-radius:9px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center}
     .cb ha-icon{--mdc-icon-size:20px}
     .pr{margin-top:10px;height:4px;border-radius:2px;background:rgba(255,255,255,.15);overflow:hidden}
     .pr div{height:100%;width:0;background:#fff}
@@ -382,13 +383,13 @@ ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico(
     .row .lb{font-size:13px;flex:1;min-width:0;display:flex;align-items:center;gap:6px}
     .row .lb ha-icon{--mdc-icon-size:18px}
     .v{font-size:14px;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
-    .pm{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.1);font-size:18px;line-height:1;flex:0 0 30px}
+    .pm{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.1);font-size:18px;line-height:1;flex:0 0 30px}
     .seg{display:flex;gap:2px;height:4px;margin:8px 0 2px}
     .seg div{flex:1;border-radius:2px;background:#fff;opacity:.22}
     .seg div.on{opacity:1}
     .sep{height:1px;background:rgba(255,255,255,.08);margin:10px 0}
     .pills{display:flex;gap:6px}
-    .pill{flex:1;text-align:center;font-size:12px;padding:7px 0;border-radius:16px;background:rgba(255,255,255,.1)}
+    .pill{flex:1;text-align:center;font-size:12px;padding:7px 0;border-radius:9px;background:rgba(255,255,255,.1)}
     .pill.on{box-shadow:inset 0 0 0 2px ${G};color:${G}}
     .pill.off{background:rgba(255,69,58,.18);color:${R}}
     .ti{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px}
