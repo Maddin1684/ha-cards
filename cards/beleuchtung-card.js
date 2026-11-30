@@ -1,3 +1,4 @@
+// beleuchtung-card v2.2 (30.11.2026): Raum-Status 'aus' (grau) statt 'alle ausgeschaltet' – kein Zeilenumbruch mehr; Status bleibt einzeilig.
 // beleuchtung-card v2.1 (30.11.2026): Schalter hinten entfernt – Tippen aufs Lampen-Symbol schaltet; Helligkeitsbalken in Lampenfarbe, Deckkraft steigt mit der Helligkeit (100 % = volle Farbe).
 // beleuchtung-card v2.0 (30.11.2026): Lampen ohne Mushroom – Zeilen selbst gezeichnet (Symbol in Lichtfarbe, Prozent, Schalter, Helligkeitsbalken zum Wischen, Farbpunkt). Tippen auf Lampe = HA-Fenster. Optionen je Lampe: farbe (feste Farbe wenn an), farbe_sensor (Sensor mit 'rgba(r,g,b,').
 // beleuchtung-card v1.7 (30.11.2026): aufgeklappte Lampen ohne eigene Karte/Rahmen/Glas – nur noch als Liste im Raum-Kaestchen.
@@ -26,7 +27,7 @@
     .bd { flex:0 0 40px; width:40px; height:40px; display:flex; align-items:center; justify-content:center; }
     .bd ha-icon { --mdc-icon-size:24px; color:#fff; display:inline-flex; }
     .nm { flex:0 0 auto; max-width:60%; font-size:14px; line-height:1.3; padding:10px 0 4px; color:var(--primary-text-color); }
-    .st { flex:1 1 auto; min-width:0; padding:10px 0 4px; font-size:14px; line-height:1.3; text-align:right; color:var(--primary-text-color); }
+    .st { flex:1 1 auto; min-width:0; padding:10px 0 4px; font-size:14px; line-height:1.3; text-align:right; color:var(--primary-text-color); white-space:nowrap; }
     .pc { flex:0 0 14px; padding-top:13px; color:var(--secondary-text-color); opacity:.7; display:flex; justify-content:flex-end; }
     .pc ha-icon { --mdc-icon-size:13px; display:flex; }
     .pc .m, .room.open .pc .p { display:none !important; }
@@ -156,9 +157,9 @@
       if (this._c.title !== false) out.push(`<div class="hd"><span>${esc(this._c.title || 'Beleuchtung')}</span><span class="hb">${anyOn ? '<button class="off" data-alloff="1" aria-label="Alle Lichter ausschalten"><ha-icon icon="mdi:lightbulb-group-off-outline"></ha-icon>Alle ausschalten</button>' : ''}</span></div>`);
       const rows = this._c.rooms.map((r, i) => {
         const on = this._lights(r).filter((id) => H.states[id] && H.states[id].state === 'on').length;
-        const txt = on === 0 ? 'alle ausgeschaltet' : on === 1 ? '1 Licht an' : `${on} Lichter an`;
+        const txt = on === 0 ? 'aus' : on === 1 ? '1 Licht an' : `${on} Lichter an`;
         return `<div class="room${this._open[i] ? ' open' : ''}"><div class="r" data-i="${i}"><div class="bd"><ha-icon icon="${esc(r.icon || 'mdi:lightbulb-group')}"></ha-icon></div>
-          <div class="nm">${esc(r.name)}</div><div class="st"${on ? ` style="color:${C.yellow}"` : ''}>${txt}</div>
+          <div class="nm">${esc(r.name)}</div><div class="st" style="color:${on ? C.yellow : 'var(--secondary-text-color)'}">${txt}</div>
           <div class="pc"><ha-icon class="p" icon="mdi:plus-circle-outline"></ha-icon><ha-icon class="m" icon="mdi:minus-circle-outline"></ha-icon></div></div>
           <div class="fb"><div class="fi">${this._open[i] ? this._lamps(r) : ''}</div></div></div>`;
       });
