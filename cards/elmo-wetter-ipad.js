@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.6 (30.11.2026): Frost-Hausbild erst ab <= 0 °C (vorher <= 1 °C), zurueck ab >= +1 °C.
 // elmo-wetter-ipad v1.5 (30.11.2026): meldet das gewaehlte Hausbild an die Energie-Karte (elmo-haus / elmo_haus_key) wie die Desktop-Variante.
 // elmo-wetter-ipad v1.4 (30.11.2026): Weihnachtsbaum-Position aus dem Admin-Editor (POS.bb/POS.br).
 // elmo-wetter-ipad v1.3 (28.11.2026): Tipp-Cursor fliessend im ELMO-Verlauf. v1.2 (28.11.2026): Leuchtender Tipp-Cursor beim Neutippen. v1.1 (28.11.2026): Hausbild synchron dekodiert. v1.0 (28.11.2026): iPad-Variante der ELMO-Karte (eigene Groessen/Abstaende, aus der bisherigen iPad-button-card 1:1 uebernommen).
@@ -194,7 +195,8 @@ window.__ELMO_IPAD = {
 
   const outdoorTemp = Number(states['sensor.wohnen_wohnen_wohnen_aussen_temperature']?.state ?? 15);
   const outdoorTempDach = Number(states['sensor.gw1100a_v2_2_5_outdoor_temperature']?.state ?? 15);
-  const showFrost = (!TX && outdoorTemp <= 1) || TEST.frost;
+  // Frost-Hausbild (30.11.2026): erst ab <= 0 °C, zurueck erst ab >= +1 °C (Puffer gegen Hin- und Herspringen um den Nullpunkt)
+  const showFrost = (!TX && (window.__elmoFrost = outdoorTemp <= 0 ? true : outdoorTemp >= 1 ? false : !!window.__elmoFrost)) || TEST.frost;
 
   const weatherEntityId = 'weather.weather_fusion_ai_elm';
 
