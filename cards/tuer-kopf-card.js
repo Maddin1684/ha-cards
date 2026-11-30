@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.10 (30.11.2026): Raumklima – Werte direkt unter dem Raumnamen (leere Textzeile entfernt).
 // tuer-kopf-card v3.9 (30.11.2026): raumklima-karte-card Variante A – Raumname mit Symbol oben in eigener Zeile (nie mehr abgekuerzt), Werte darunter ueber ihren Skalen, ohne Woerter Temperatur/Luftfeuchte.
 // tuer-kopf-card v3.8 (30.11.2026): Farbkonzept ohne Orange – Warmwasser-Hinweis 'Solar schafft heute keine 40 °C' gelb, Abfall-Kalender heute weiss umrandet.
 // tuer-kopf-card v3.7 (30.11.2026): warmwasser-row – Schalter ist jetzt ha-entity-toggle (exakt wie in den anderen Zeilen).
@@ -562,7 +563,7 @@
     ha-card { padding:0 0 12px; }
     .hd { font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color)); }
     .w { padding:0 16px; display:flex; flex-direction:column; gap:4px; }
-    .rw { position:relative; min-height:40px; margin:0 -8px; padding:4px 8px 34px; border-radius:10px; background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .rw { position:relative; margin:0 -8px; padding:4px 8px 34px; border-radius:10px; background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .tp { display:flex; align-items:center; gap:10px; min-height:26px; }
     .ic { flex:0 0 28px; height:26px; display:flex; align-items:center; justify-content:center; }
     .ic ha-icon { --mdc-icon-size:20px; display:flex; color:var(--state-icon-color, #fff); }
@@ -575,6 +576,7 @@
     .sk { position:absolute; bottom:8px; height:6px; border-radius:3px; }
     .st { left:20px; right:calc(12px + (100% - 32px) * .38); }
     .sh { left:calc(20px + (100% - 32px) * .66); right:12px; background:linear-gradient(to right, ${R} 0%, ${R} 10%, ${Y} 35.7%, ${G} 57.1%, ${B} 88%, ${B} 100%); }
+    .dy { display:block; height:0; }
     .mk { position:absolute; bottom:0; width:0; height:0; border-left:4px solid transparent; border-right:4px solid transparent; border-bottom:6px solid #fff; transform:translateX(-50%); filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45)); transition:left .4s; }
   `;
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
