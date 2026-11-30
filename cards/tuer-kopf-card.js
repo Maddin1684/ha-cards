@@ -1,3 +1,4 @@
+// tuer-kopf-card v2.5 (30.11.2026): warmwasser-row – Zeiten 'Warmwasser zugeschaltet' als gruene Flaechen im Puffer-Verlauf (+ beim Abfahren), Hinweis 'zugeschaltet' statt 'heizt' (Warmwasser heizt nicht den Puffer).
 // tuer-kopf-card v2.4 (30.11.2026): warmwasser-row – Tendenz-Bild (Steigend / Stark Steigend / Fallend / Stark Fallend / Konstant wie Temperaturtendenz) an der Puffer-Temperatur, Aenderung °C/h, '40 °C ca. hh:mm' bei steigender Temperatur.
 // tuer-kopf-card v2.3 (30.11.2026): warmwasser-row – Verlauf per Finger/Maus abfahren (Uhrzeit + °C), Temperatur-Achse links mit Hilfslinien, Symbol oben buendig mit 'Warmwasser'.
 // tuer-kopf-card v2.2 (30.11.2026): warmwasser-row – Puffer-Temperatur gross neben dem Schalter, Ziellinie Apple-Rot, Hinweis Fuehler-Batterie entfernt.
@@ -255,6 +256,8 @@
     .tv img { width:34px; height:34px; margin:-8px -4px -8px -8px; }
     .tv small { font-size:11px; font-weight:500; letter-spacing:0; }
     .nw { white-space:nowrap; }
+    .lg { grid-column:2; display:flex; align-items:center; gap:5px; justify-content:flex-end; font-size:10px; color:var(--secondary-text-color); margin-top:3px; }
+    .lg i { width:10px; height:8px; border-radius:2px; background:rgba(48,209,88,.3); border-left:1px solid #30d158; }
     .tv i { font-style:normal; font-size:14px; font-weight:500; margin-left:2px; opacity:.85; }
     .sw { flex:none; width:42px; height:24px; border-radius:12px; background:rgba(120,120,128,.36); position:relative; cursor:pointer; transition:background .2s; -webkit-tap-highlight-color:transparent; }
     .sw::after { content:''; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%; background:#fff; transition:left .2s; box-shadow:0 1px 3px rgba(0,0,0,.3); }
@@ -289,8 +292,9 @@
     disconnectedCallback() { clearInterval(this._iv); }
     async _load() {
       if (!this._h || this._busy || Date.now() - (this._at || 0) < 600000) return; this._busy = true; this._at = Date.now();
-      const id = this._c.temperatur;
-      try { const r = await this._h.callWS({ type: 'history/history_during_period', start_time: new Date(Date.now() - 24 * 3600000).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false });
+      const id = this._c.temperatur, sw = this._c.entity;
+      try { const r = await this._h.callWS({ type: 'history/history_during_period', start_time: new Date(Date.now() - 24 * 3600000).toISOString(), entity_ids: [id, sw], minimal_response: true, no_attributes: true, significant_changes_only: false });
+        this._swh = ((r && r[sw]) || []).map((x) => [((x.lu || x.lc || 0) * 1000) || Date.parse(x.last_updated || x.last_changed), x.s != null ? x.s : x.state]);
         this._pts = ((r && r[id]) || []).map((x) => [((x.lu || x.lc || 0) * 1000) || Date.parse(x.last_updated || x.last_changed), parseFloat(x.s != null ? x.s : x.state)]).filter((x) => !isNaN(x[1]));
         this._sig = ''; this._render(); } catch (e) {}
       this._busy = false;
@@ -298,7 +302,7 @@
     _render() {
       const H = this._h; if (!H || !this._c) return;
       const s = H.states[this._c.entity], t = H.states[this._c.temperatur], b = this._c.batterie && H.states[this._c.batterie];
-      const sig = [s && s.state, s && s.last_changed, t && t.state, b && b.state, (this._pts || []).length, new Date().getHours()].join('|');
+      const sig = [s && s.state, s && s.last_changed, t && t.state, Math.floor(Date.now() / 300000), b && b.state, (this._pts || []).length, new Date().getHours()].join('|');
       if (sig === this._sig) return; this._sig = sig;
       if (!this.shadowRoot) { const sr = this.attachShadow({ mode: 'open' }); sr.addEventListener('click', (e) => this._click(e));
         sr.addEventListener('pointerdown', (e) => { const pl = e.target.closest('.pl'); if (!pl) return; this._sc = pl; this._scrub(e); });
@@ -316,7 +320,12 @@
       let svg = '', ya = '';
       const stp = hi - lo <= 20 ? 5 : 10;
       for (let v = Math.ceil(lo / stp) * stp; v <= hi; v += stp) { const y = Y(v); ya += `<span style="top:${(y / Hh * 100).toFixed(1)}%">${v}°</span>`; svg += `<line x1="0" x2="${W}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.08)" stroke-width="1"/>`; }
-      this._G = { P, t0, Y, Hh };
+      // Zeiten 'Warmwasser zugeschaltet' (heizt nicht den Puffer – nur als Markierung im Verlauf)
+      const SH = (this._swh || []).slice(); if (s) SH.push([Date.now(), s.state]); const ON = []; let st0 = null;
+      SH.forEach(([tm, v]) => { if (v === 'on' && st0 == null) st0 = Math.max(tm, t0); else if (v !== 'on' && st0 != null) { ON.push([st0, tm]); st0 = null; } });
+      if (st0 != null) ON.push([st0, Date.now()]);
+      ON.forEach(([a, e]) => { svg += `<rect x="${X(a).toFixed(1)}" y="0" width="${Math.max(1.5, X(e) - X(a)).toFixed(1)}" height="${Hh}" fill="${C.green}" fill-opacity=".18"/><line x1="${X(a).toFixed(1)}" x2="${X(a).toFixed(1)}" y1="0" y2="${Hh}" stroke="${C.green}" stroke-width="1" stroke-opacity=".7"/>`; });
+      this._G = { P, t0, Y, Hh, ON };
       if (P.length > 1) { const d = P.map((p, i) => (i ? 'L' : 'M') + Math.max(0, X(p[0])).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(''), last = P[P.length - 1];
         svg += `<defs><linearGradient id="wwf" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${C.blue}" stop-opacity=".45"/><stop offset="1" stop-color="${C.blue}" stop-opacity="0"/></linearGradient></defs>` +
           `<line x1="0" x2="${W}" y1="${Y(Z).toFixed(1)}" y2="${Y(Z).toFixed(1)}" stroke="${C.red}" stroke-width="1" stroke-dasharray="4 3"/><text x="${W - 2}" y="${(Y(Z) - 3).toFixed(1)}" fill="${C.red}" font-size="9" text-anchor="end">${Z} °C Ziel</text>` +
@@ -329,7 +338,7 @@
       const box = (col, icon, html, btn) => `<div class="h" style="background:${col}29;color:${col}"><ha-icon icon="${icon}"></ha-icon><span>${html}</span>${btn || ''}</div>`;
       let hint = '';
       if (na || (!isNaN(bv) && bv <= 10)) hint = box(C.red, 'mdi:battery-alert-variant-outline', `<b>${na ? 'Warmwasser-Schalter nicht erreichbar' : 'Batterie Warmwasser-Schalter fast leer'}</b><small>Batterie ${isNaN(bv) ? '–' : bv + ' %'}${na && s ? ' · seit ' + new Date(s.last_changed).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }) : ''} – bitte wechseln</small>`);
-      else if (on) hint = box(C.green, 'mdi:fire', `<b>Warmwasser heizt</b> · seit ${hm(new Date(s.last_changed))}`);
+      else if (on) hint = box(C.green, 'mdi:fire', `<b>Warmwasser zugeschaltet</b> · seit ${hm(new Date(s.last_changed))}<small>Heizt das Warmwasser direkt – der Solar-Puffer bleibt davon unberührt</small>`);
       else if (!isNaN(tv) && tv < Z && hour >= 9 && !steigt) hint = box(C.orange, 'mdi:weather-sunny-off', `<b>Solar schafft heute keine ${Z} °C</b><small>Puffer ${f1(tv)} °C – Warmwasser zuschalten?</small>`, '<button data-on="1">Einschalten</button>');
       const tc = tv >= Z ? C.green : C.blue, sub = `Solar-Puffer${isNaN(mx) ? '' : ' · max. heute ' + f1(mx) + ' °C'}`;
       // Tendenz wie Temperatur-/Luftdrucktendenz (gleiche Bilder): Aenderung je Stunde aus dem Verlauf
@@ -343,7 +352,7 @@
         (isNaN(rate) ? '' : `<small style="color:${rc}">${rate > 0.05 ? '+' : rate < -0.05 ? '−' : '±'}${f1(Math.abs(rate))} °C/h</small>`) + '</span>';
       this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="w"><div class="t"><span class="ic${on ? ' on' : ''}"><ha-icon icon="${this._c.icon || 'mdi:water-boiler'}"></ha-icon></span>` +
         `<span class="nm" data-more="1">${this._c.name}<small>${sub}${sub2}</small></span>${big}<span class="sw${on ? ' on' : ''}${na ? ' na' : ''}" data-sw="1" role="switch" aria-checked="${on}"></span></div>` +
-        (P.length > 1 ? `<div class="g"><div class="ya">${ya}</div><div class="pl"><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${svg}</svg><i class="sl"></i><i class="sd"></i><span class="st"></span></div><div class="ax">${ax}</div></div>` : '') + hint + '</div>';
+        (P.length > 1 ? `<div class="g"><div class="ya">${ya}</div><div class="pl"><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${svg}</svg><i class="sl"></i><i class="sd"></i><span class="st"></span></div><div class="ax">${ax}</div>${this._G.ON.length ? `<div class="lg"><i></i>Warmwasser zugeschaltet</div>` : ''}</div>` : '') + hint + '</div>';
     }
     _scrub(e) {
       const pl = this.shadowRoot.querySelector('.pl'), G = this._G; if (!pl || !G || G.P.length < 2) return;
@@ -351,7 +360,8 @@
       const tm = G.t0 + fx * 24 * 3600000; let q = G.P[0]; for (const p of G.P) { if (p[0] <= tm) q = p; else break; }
       const x = fx * rc.width, y = G.Y(q[1]) / G.Hh * rc.height, d = new Date(tm);
       pl.querySelector('.sl').style.left = x + 'px'; const sd = pl.querySelector('.sd'); sd.style.left = x + 'px'; sd.style.top = y + 'px';
-      const st = pl.querySelector('.st'); st.innerHTML = `${hm(d)} · <b>${f1(q[1])} °C</b>`; const w = st.offsetWidth || 90; st.style.left = Math.min(rc.width - w / 2, Math.max(w / 2, x)) + 'px';
+      const wa = (G.ON || []).some(([a, e]) => tm >= a && tm <= e);
+      const st = pl.querySelector('.st'); st.innerHTML = `${hm(d)} · <b>${f1(q[1])} °C</b>${wa ? ` · <b style="color:${C.green}">Warmwasser an</b>` : ''}`; const w = st.offsetWidth || 90; st.style.left = Math.min(rc.width - w / 2, Math.max(w / 2, x)) + 'px';
       pl.classList.add('k');
     }
     _click(e) {
