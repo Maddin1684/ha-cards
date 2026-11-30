@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.1 (30.11.2026): tueren-karte-card – offene Tueren/Fenster: ganze Zeile rot hinterlegt wie bei der Abfall-Karte (Option offen_hervorheben: false schaltet ab).
 // tuer-kopf-card v3.0 (30.11.2026): neue Karte custom:abfall-karte-card (Abfalltermine nach Datum, Vorabend-Hinweis mit Erledigt, zuklappbarer 4-Wochen-Kalender).
 // tuer-kopf-card v2.9 (30.11.2026): warmwasser-row – ab 70 °C (Option heiss) Temperatur rot + Tag 'Verbruehungsgefahr' (Hand mit Flamme) unter der Temperatur; 40-69 °C weiss, darunter blau.
 // tuer-kopf-card v2.8 (30.11.2026): warmwasser-row – Puffer-Temperatur blau unter 40 °C, darueber weiss.
@@ -83,6 +84,11 @@
   if (customElements.get(TAG)) return;
   const ZK = '\n#states { gap: 0 !important; row-gap: 0 !important; }\n#states > div { background: rgba(118,118,128,.12); border-radius: 10px; margin: 0 -8px !important; padding: 2px 8px; }\n#states > div + div { margin-top: 4px !important; }\n#states > div:has(> [hidden]) { display: none !important; }\n#states { padding-top: 0 !important; }\nha-card { background: none !important; border: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }\n';
   const STD = (o) => Object.assign({ color: 'none', secondary_info: 'last-changed' }, o, o.uix ? {} : { uix: { style: { 'hui-generic-entity-row': { $: ".text-content:not(.info) {\n  color: {% if is_state(config.entity, 'off') %} white {% else %} #FF453A {% endif %};\n}\n:host {\n  {% if is_state(config.entity, 'off') %} --state-icon-color: white; {% else %} --state-icon-color: #FF453A; {% endif %}\n}\n", '.': ".state.entity {\n  color: {% if is_state(config.entity, 'off') %} white {% else %} #FF453A {% endif %};\n}\n" } } } });
+  // v1.1 (30.11.2026): offene Tuer/Fenster -> ganze Zeile rot hinterlegt (wie Hinweis in der Abfall-Karte), auch bei Zeilen mit eigenem Stil
+  const ROT = "\n:host {\n{% if not is_state(config.entity, 'off') %} background: rgba(255,69,58,.18); border-radius: 10px; margin: -2px -8px; padding: 2px 8px; {% endif %}\n}\n";
+  const HELL = (o) => { const u = JSON.parse(JSON.stringify(o.uix || {})); u.style = u.style && typeof u.style === 'object' ? u.style : (u.style ? { '.': u.style } : {});
+    const g = u.style['hui-generic-entity-row']; if (g && typeof g === 'object') g.$ = (g.$ || '') + ROT; else if (typeof g === 'string') u.style['hui-generic-entity-row'] = g + ROT; else u.style['hui-generic-entity-row'] = { $: ROT };
+    return Object.assign({}, o, { uix: u }); };
   const KOPF = (c) => (Object.assign({ title: c.title, button: c.button }, c.button_name ? { name: c.button_name } : {}));
   const DEF = { title: 'Türen und Fenster', button: 'input_button.turoffner' };
   class K extends HTMLElement {
@@ -98,7 +104,7 @@
       const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
       if (!r.querySelector('ha-card')) r.innerHTML = '<style>:host{display:block} ha-card{padding:0;overflow:hidden} #e:empty{display:none}</style><ha-card><div id="k"></div><div id="e"></div></ha-card>';
       { const ic = [...new Set((JSON.stringify(c.entities).match(/\b(?:phu|mdi|hue|fapro):[a-z0-9-]+/g) || []))]; let hv = r.getElementById('icw'); if (!hv) { hv = document.createElement('div'); hv.id = 'icw'; hv.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none'; r.appendChild(hv); } hv.replaceChildren(...ic.map((n) => { const e = document.createElement('ha-icon'); e.setAttribute('icon', n); return e; })); } const k = document.createElement('tuer-kopf-card'); try { k.setConfig(KOPF(c)); } catch (er) {}
-      const rows = c.entities.map((x) => (typeof x === 'string' ? { entity: x } : Object.assign({}, x))).filter((o) => o.entity).map(STD);
+      const rows = c.entities.map((x) => (typeof x === 'string' ? { entity: x } : Object.assign({}, x))).filter((o) => o.entity).map(STD).map((o) => (c.offen_hervorheben === false ? o : HELL(o)));
       let e = null;
       if (rows.length) { const H = await (window.loadCardHelpers ? window.loadCardHelpers() : null);
         const ec = { type: 'entities', state_color: false, entities: rows, uix: { style: ZK + (c.zeilen_style || '') } };
