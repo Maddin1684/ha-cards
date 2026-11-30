@@ -1,3 +1,4 @@
+// beleuchtung-card v2.4 (30.11.2026): Lampen reagieren sofort beim Antippen (Zustand wird gleich angezeigt, bis HA ihn bestaetigt).
 // beleuchtung-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // beleuchtung-card v2.3 (30.11.2026): Raum-Status 'alle aus'.
 // beleuchtung-card v2.2 (30.11.2026): Raum-Status 'aus' (grau) statt 'alle ausgeschaltet' – kein Zeilenumbruch mehr; Status bleibt einzeilig.
@@ -78,7 +79,7 @@
     setConfig(c) {
       if (!c || !Array.isArray(c.rooms)) throw new Error('rooms fehlt');
       Object.values(this._cards || {}).forEach((l) => (l || []).forEach((el) => el && el.remove()));
-      this._c = c; this._cards = {}; this._last = '';
+      this._c = c; this._cards = {}; this._last = ''; this._opt = this._opt || {};
       try { this._open = JSON.parse(localStorage.getItem('blc-open') || 'null') || {}; } catch (e) { this._open = {}; }
     }
     static getConfigElement() { return document.createElement(TAG + '-editor'); }
@@ -88,6 +89,10 @@
     set hass(h) {
       this._hass = h; this._render();
     }
+    // v2.4: sofortige Rueckmeldung – geschalteter Zustand wird angezeigt, bis HA ihn bestaetigt (hoechstens 5 s)
+    _st(id) { const s = this._hass.states[id], o = this._opt && this._opt[id]; if (!s || !o) return s;
+      if (Date.now() - o.t > 5000 || (s.state === 'on') === o.on) { delete this._opt[id]; return s; }
+      return Object.assign({}, s, { state: o.on ? 'on' : 'off', attributes: o.on ? s.attributes : Object.assign({}, s.attributes, { brightness: null }) }); }
     _lights(r) { return (r.lights || (r.cards || []).map((k) => k.entity)).filter(Boolean); }
     _render() {
       const H = this._hass; if (!H || !this._c) return;
@@ -103,13 +108,13 @@
     _click(ev) {
       const L = ev.target.closest('[data-l]');
       if (L) { const id = L.dataset.l, a = L.dataset.a, st = this._hass.states[id];
-        if (a === 'tg') { if (st && !['unavailable', 'unknown'].includes(st.state)) this._hass.callService('light', 'toggle', { entity_id: id }); }
+        if (a === 'tg') { if (st && !['unavailable', 'unknown'].includes(st.state)) { const want = this._st(id).state !== 'on'; this._opt[id] = { on: want, t: Date.now() }; this._last = ''; this._render(); this._hass.callService('light', want ? 'turn_on' : 'turn_off', { entity_id: id }); } }
         else if (a === 'more') this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true }));
         return; }
       if (ev.target.closest('.bs')) return;
       const off = ev.target.closest('[data-alloff]');
-      if (off) { const ids = this._c.rooms.flatMap((r) => this._lights(r)).filter((id) => this._hass.states[id] && this._hass.states[id].state === 'on');
-        if (ids.length) this._hass.callService('light', 'turn_off', { entity_id: ids }); return; }
+      if (off) { const ids = this._c.rooms.flatMap((r) => this._lights(r)).filter((id) => { const x = this._st(id); return x && x.state === 'on'; });
+        if (ids.length) { ids.forEach((i) => { this._opt[i] = { on: false, t: Date.now() }; }); this._last = ''; this._render(); this._hass.callService('light', 'turn_off', { entity_id: ids }); } return; }
       const row = ev.target.closest('.r'); if (!row) return;
       const i = +row.dataset.i;
       this._open[i] = !this._open[i];
@@ -127,7 +132,7 @@
     _lamps(r) {
       const H = this._hass, D = this._drag;
       return '<div class="ls">' + (r.cards || []).filter((k) => k && k.entity).map((k) => {
-        const st = H.states[k.entity]; if (!st) return '';
+        const st = this._st(k.entity); if (!st) return '';
         const a = st.attributes || {}, on = st.state === 'on', na = ['unavailable', 'unknown'].includes(st.state);
         const modes = a.supported_color_modes || [], dim = modes.some((m) => m !== 'onoff'), farbig = modes.some((m) => ['hs', 'rgb', 'rgbw', 'rgbww', 'xy'].includes(m));
         const c = on ? this._col(k, st) : null, rgb = c ? c.join(',') : '';
@@ -155,10 +160,10 @@
     }
     _html() {
       const H = this._hass, out = [];
-      const anyOn = this._c.rooms.some((r) => this._lights(r).some((id) => H.states[id] && H.states[id].state === 'on'));
+      const anyOn = this._c.rooms.some((r) => this._lights(r).some((id) => { const x = this._st(id); return x && x.state === 'on'; }));
       if (this._c.title !== false) out.push(`<div class="hd"><span>${esc(this._c.title || 'Beleuchtung')}</span><span class="hb">${anyOn ? '<button class="off" data-alloff="1" aria-label="Alle Lichter ausschalten"><ha-icon icon="mdi:lightbulb-group-off-outline"></ha-icon>Alle ausschalten</button>' : ''}</span></div>`);
       const rows = this._c.rooms.map((r, i) => {
-        const on = this._lights(r).filter((id) => H.states[id] && H.states[id].state === 'on').length;
+        const on = this._lights(r).filter((id) => { const x = this._st(id); return x && x.state === 'on'; }).length;
         const txt = on === 0 ? 'alle aus' : on === 1 ? '1 Licht an' : `${on} Lichter an`;
         return `<div class="room${this._open[i] ? ' open' : ''}"><div class="r" data-i="${i}"><div class="bd"><ha-icon icon="${esc(r.icon || 'mdi:lightbulb-group')}"></ha-icon></div>
           <div class="nm">${esc(r.name)}</div><div class="st" style="color:${on ? C.yellow : 'var(--secondary-text-color)'}">${txt}</div>
