@@ -1,3 +1,4 @@
+// sauger-karte-card v3.22 (30.11.2026): Karte bleibt bei Fehler/offline nicht leer – letzte gute Karte je Etage (Raeume, Kalibrierung, Station) wird gemerkt und genutzt; Position notfalls ueber die Etagen-Auswahl; Fehler-Markierung als doppelter roter Puls-Ring.
 // sauger-karte-card v3.21 (30.11.2026): Flur wurde faelschlich als gewischt (blau) markiert – Grundfarbe eines Raums zaehlt nicht mehr als gereinigt.
 // sauger-karte-card v3.20 (30.11.2026): Fahrspur und Hindernisse der heutigen Reinigung fehlten – der Verlauf kennt die Etage nicht; jetzt wird die heute gereinigte Etage aus den Sicherungen (input_text.sauger_hindernisse_/sauger_position_<etage>) erkannt.
 // sauger-karte-card v3.19 (30.11.2026): Position wird jede Minute gesichert (input_text.sauger_position_<etage>); bei Fehler roter pulsierender Punkt und im Fehler-Kasten 'steht in <Raum> · ca. x m von der Station · seit hh:mm' – auch wenn der Sauger offline ist.
@@ -107,6 +108,7 @@
     .mw path.cur { animation:skrm 2.4s ease-in-out infinite; }
     @keyframes skpz { 0% { transform:scale(1); opacity:.9; } 100% { transform:scale(3.2); opacity:0; } }
     .ov .pz { transform-box:fill-box; transform-origin:center; animation:skpz 1.6s ease-out infinite; }
+    .ov .pz2 { animation-delay:.8s; }
     @keyframes skrm { 0%,100% { fill-opacity:.07; } 50% { fill-opacity:.2; } }
     .lbl { position:absolute; transform:translate(-50%,-50%); font-size:9.5px; font-weight:500; line-height:12px; letter-spacing:.02em; color:rgba(235,235,245,.7); padding:1px 6px; border-radius:999px; background:rgba(118,118,128,.28); white-space:nowrap; pointer-events:none; }
     .lbl i { width:6px; height:6px; border-radius:50%; }
@@ -167,7 +169,13 @@
         r.querySelector('ha-card').addEventListener('click', (e) => this._click(e));
       }
       if (!v || !m) { this.shadowRoot.querySelector('.mw').innerHTML = '<div class="msg">Sauger oder Karte nicht gefunden</div>'; return; }
-      const A = m.attributes || {}, V = v.attributes || {};
+      let A = m.attributes || {}; const V = v.attributes || {};
+      // v3.22: Sauger offline/festgesteckt -> Kamera liefert kein Bild/keine Kalibrierung: letzte gute Karte dieser Etage aus dem Speicher
+      const flr = (H.states[this._c.floor || 'input_select.karte'] || {}).state || '';
+      if ((!A.entity_picture || !this._tf(A)) && !this._busy) { const sn = this._snap(flr);
+        if (sn) { A = Object.assign({}, sn.A, { entity_picture: '' }); const fk = 'fb|' + flr + '|' + sn.key;
+          if (this._mapKey !== fk) { this._geo = sn.geo; this._mapKey = fk; this._sig = ''; this._build(); }
+          this._head(v, V, A); this._overlay(v, V, A); return; } }
       const mapKey = JSON.stringify(this._c.ausblenden || []) + '|' + ((H.states[this._c.floor || 'input_select.karte'] || {}).state || '') + '|' + (A.map_id || '') + '|' + JSON.stringify(A.rooms || {}) + '|' + (A.calibration_points ? JSON.stringify(A.calibration_points) : (this._calKey(A) || ''));
       if (mapKey !== this._mapKey && !this._busy) this._loadMap(A, mapKey);
       this._head(v, V, A);
@@ -206,12 +214,17 @@
     }
 
     _st(k) { return this._hass.states[this._c.entity.replace('vacuum.', 'sensor.') + '_' + k]; }
+    // v3.22: letzte gute Karte je Etage (Raumformen + Kalibrierung + Station), damit die Karte bei Fehler/offline nicht leer bleibt
+    _flr() { return (this._hass.states[this._c.floor || 'input_select.karte'] || {}).state || ''; }
+    _saveSnap(A, key) { const f = this._flr(), cp = A.calibration_points && A.calibration_points.length ? A.calibration_points : (() => { try { return JSON.parse(this._calKey(A) || 'null'); } catch (e) { return null; } })();
+      if (!f || !this._geo || !cp) return; try { localStorage.setItem('skc-last-' + f, JSON.stringify({ key, geo: this._geo, A: { calibration_points: cp, charger_position: A.charger_position, rooms: A.rooms, map_id: A.map_id } })); } catch (e) {} }
+    _snap(f) { try { return f ? JSON.parse(localStorage.getItem('skc-last-' + f) || 'null') : null; } catch (e) { return null; } }
     // v3.19: zuletzt gesicherte Position (Automation 'Sauger Karte – Reinigung sichern' schreibt jede Minute input_text.sauger_position_<etage>: Zeit|x|y|Winkel|Raum|Zustand)
-    _savedPos(V) { const slug = String(V.selected_map || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    _savedPos(V) { const slug = String(V.selected_map || this._flr() || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
       const st = slug && this._hass.states['input_text.sauger_position_' + slug]; if (!st || !st.state || st.state.indexOf('|') < 0) return null;
       const q = st.state.split('|'); if (q.length < 3 || isNaN(+q[1]) || isNaN(+q[2])) return null; return { t: +q[0] * 1000, x: +q[1], y: +q[2], a: +q[3] || 0, room: q[4] || '', state: q[5] || '' }; }
     _pos(A, V) { const live = A.vacuum_position; if (live && live.x != null) return live; const s = this._savedPos(V); return s ? { x: s.x, y: s.y, a: s.a, saved: s.t } : null; }
-    _wo(v, V) { const A = (this._hass.states[this._c.map] || {}).attributes || {}, p = this._pos(A, V), c = A.charger_position, sp = this._savedPos(V);
+    _wo(v, V) { const A = (this._hass.states[this._c.map] || {}).attributes || {}, p = this._pos(A, V), c = A.charger_position || ((this._snap(this._flr()) || { A: {} }).A.charger_position), sp = this._savedPos(V);
       const rs = this._st('current_room'), room = (rs && !['unavailable', 'unknown', ''].includes(rs.state) && rs.state) || (sp && sp.room) || '';
       const d = p && c ? Math.hypot(p.x - c.x, p.y - c.y) / 1000 : null, t = new Date(v.last_changed);
       return [room ? 'steht in ' + room : '', d != null ? (d < 0.4 ? 'an der Station' : 'ca. ' + d.toFixed(1).replace('.', ',') + ' m von der Station') : '', !isNaN(t) ? 'seit ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') : ''].filter(Boolean).join(' · '); }
@@ -232,7 +245,7 @@
       if (ok(pr) && (v.state === 'cleaning' || v.state === 'paused' || v.state === 'returning')) { const p = +pr.state; h += tile('mdi:timelapse', 'Reinigungsfortschritt', p + ' %' + (extra ? ' · ' + extra : ''), bar(p, 'grad'), 'w'); }
       if (ok(dp) && +dp.state < 100) { const p = +dp.state; h += tile('mdi:hair-dryer', 'Trocknung', (ok(dl) ? 'noch ' + dl.state + ' min' : p + ' %'), bar(p, 'grad'), 'w'); }
       if (ok(lw) && lw.state !== 'no_warning') h += tile('mdi:water-alert', 'Wassertank', fmt(lw), '', 'al w');
-      if (ok(er) && er.state !== 'no_error') { const wo = this._wo(v, V); h += tile('mdi:alert-circle-outline', 'Fehler', fmt(er), wo ? `<span class="sx">${esc(wo)} – roter Punkt auf der Karte</span>` : '', 'al w'); }
+      if (ok(er) && er.state !== 'no_error') { const wo = this._wo(v, V); h += tile('mdi:alert-circle-outline', 'Fehler', fmt(er), wo ? `<span class="sx">${esc(wo)} – roter Ring auf der Karte</span>` : '', 'al w'); }
       // v2.9: am Tag einer erfolgreichen Reinigung gruener Kasten mit kurzer Zusammenfassung (aus dem Reinigungsverlauf)
       if (ok(hi) && !['cleaning', 'paused', 'returning'].includes(v.state)) {
         const L = Object.values(hi.attributes || {}).filter((x) => x && typeof x === 'object' && x.timestamp).sort((a, b) => b.timestamp - a.timestamp)[0];
@@ -373,7 +386,7 @@
         if (url && this._kick !== url) { this._kick = url; fetch(url).catch(() => {}); }
         this.shadowRoot.querySelector('.mw').innerHTML = `<div class="msg">${url ? 'Karte wird geladen …' : 'Keine Karte vorhanden'}</div>`; return; }
       let cache = null; try { cache = JSON.parse(localStorage.getItem('skc-geo2') || 'null'); } catch (e) {}
-      if (cache && cache.key === key) { this._geo = cache.geo; this._mapKey = key; this._sig = ''; this._build(); this._render(); return; }
+      if (cache && cache.key === key) { this._geo = cache.geo; this._mapKey = key; this._sig = ''; this._saveSnap(A, key); this._build(); this._render(); return; }
       this._busy = true;
       try {
         const bmp = await createImageBitmap(await (await fetch(url)).blob());
@@ -426,6 +439,7 @@
         geo.vb = [x0 - 8, y0 - 8, x1 - x0 + 16, y1 - y0 + 16]; geo.S = S;
         this._geo = geo; this._mapKey = key;
         try { localStorage.setItem('skc-geo2', JSON.stringify({ key, geo })); } catch (e) {}
+        this._saveSnap(A, key);
         this._sig = ''; this._build();
       } catch (e) { this.shadowRoot.querySelector('.mw').innerHTML = `<div class="msg">Karte nicht ladbar (${esc(e && e.message || e)})</div>`; }
       this._busy = false; this._render();
@@ -550,7 +564,7 @@
       if (cpos && !(vp && Math.hypot(vp.x - cpos.x, vp.y - cpos.y) < 150)) { const [x, y] = P(cpos.x, cpos.y); s += `<rect x="${f1(x - 4)}" y="${f1(y - 4)}" width="8" height="8" rx="2.5" fill="#f2f2f7" stroke="#1c1c1e" stroke-width="1.2"/><path d="M${f1(x - 2)},${f1(y + .6)}L${f1(x)},${f1(y - 1.6)}L${f1(x + 2)},${f1(y + .6)}" fill="none" stroke="#1c1c1e" stroke-width=".9"/>`; }
       if (vp) { const [x, y] = P(vp.x, vp.y), pa = P(vp.x + 300 * Math.cos(((vp.a || 0)) * Math.PI / 180), vp.y + 300 * Math.sin(((vp.a || 0)) * Math.PI / 180)), dx = pa[0] - x, dy = pa[1] - y, dl = Math.hypot(dx, dy) || 1;
         const rc = fe ? C.red : C.green; // v3.19: bei Fehler roter, pulsierender Punkt (auch aus der gesicherten Position)
-        s += (fe ? `<circle class="pz" cx="${f1(x)}" cy="${f1(y)}" r="6" fill="none" stroke="${C.red}" stroke-width="2"/>` : '') + `<circle cx="${f1(x)}" cy="${f1(y)}" r="9" fill="${rc}" fill-opacity=".25"/><circle cx="${f1(x)}" cy="${f1(y)}" r="5.5" fill="${fe ? C.red : '#f2f2f7'}" stroke="#1c1c1e" stroke-width="1.5"/><circle cx="${f1(x + dx / dl * 3)}" cy="${f1(y + dy / dl * 3)}" r="1.4" fill="${fe ? '#fff' : C.green}"/>`; }
+        s += (fe ? `<circle class="pz" cx="${f1(x)}" cy="${f1(y)}" r="7" fill="none" stroke="${C.red}" stroke-width="2.5"/><circle class="pz pz2" cx="${f1(x)}" cy="${f1(y)}" r="7" fill="none" stroke="${C.red}" stroke-width="2.5"/>` : '') + `<circle cx="${f1(x)}" cy="${f1(y)}" r="9" fill="${rc}" fill-opacity=".25"/><circle cx="${f1(x)}" cy="${f1(y)}" r="5.5" fill="${fe ? C.red : '#f2f2f7'}" stroke="#1c1c1e" stroke-width="1.5"/><circle cx="${f1(x + dx / dl * 3)}" cy="${f1(y + dy / dl * 3)}" r="1.4" fill="${fe ? '#fff' : C.green}"/>`; }
       r.querySelector('.ov').innerHTML = s;
       const rooms = A.rooms || {}, col = {}; G.rooms.forEach((q) => { col[q.id] = q.c; });
       r.querySelector('.hl').innerHTML = Object.keys(rooms).filter((k) => col[k] && rooms[k].x != null).map((k) => `<span class="lbl" style="${pct(P(rooms[k].x, rooms[k].y))}">${esc(rooms[k].custom_name || rooms[k].name)}</span>`).join('') +
