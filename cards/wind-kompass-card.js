@@ -1,3 +1,4 @@
+// wind-kompass-card v1.19 (30.11.2026): Wind in Worten nach Beaufort ('wehte eine leichte Brise', 'ein frischer Wind', 'herrschte Sturm' …), Spitzenwert 'in Spitzen'.
 // wind-kompass-card v1.18 (30.11.2026): schwache Boeen in Worten – unter 12 km/h 'Es gab kaum Böen.', bis 29 km/h 'Nur leichte Böen bis …'.
 // wind-kompass-card v1.17 (30.11.2026): Zusammenfassung im Hinweis-Kaestchen mit Info-Symbol, Schrift wie Legende.
 // wind-kompass-card v1.16 (30.11.2026): Zusammenfassung als Satz je Zeitraum unter der Windrose (z. B. 'In den letzten 3 Stunden war es schwachwindig, meist aus Südwest. Zeitweise kamen kräftige Böen bis 55 km/h auf.').
@@ -251,8 +252,10 @@
       const top = r8.indexOf(Math.max(...r8)), anteil = tot ? r8[top] / tot : 0;
       const ri = tot && anteil >= 0.35 ? `, ${anteil >= 0.6 ? 'meist' : 'vorwiegend'} aus <b>${R8[top]}</b>` : tot ? ', aus wechselnden Richtungen' : '';
       if (still >= 0.8 && gm < 12) return `${ZT} war es <b>windstill</b>.`;
-      const st = avg < 6 ? 'schwachwindig' : avg < 12 ? 'leicht windig' : avg < 20 ? 'mäßig windig' : avg < 29 ? 'windig' : avg < 39 ? 'sehr windig' : avg < 62 ? 'stürmisch' : 'orkanartig stürmisch';
-      let t = `${ZT} war es <b>${st}</b> (Ø ${f(avg)} km/h${h.smax >= avg + 3 ? `, max. ${f(h.smax)} km/h` : ''})${ri}.`;
+      // Formulierung nach Beaufort (Mittelwind)
+      const W = avg < 2 ? ['war es', 'nahezu windstill'] : avg < 6 ? ['wehte', 'nur ein schwacher Wind'] : avg < 12 ? ['wehte', 'eine leichte Brise'] : avg < 20 ? ['wehte', 'ein mäßiger Wind']
+        : avg < 29 ? ['wehte', 'ein frischer Wind'] : avg < 39 ? ['wehte', 'ein starker Wind'] : avg < 50 ? ['war es', 'sehr windig'] : avg < 62 ? ['war es', 'stürmisch'] : avg < 75 ? ['herrschte', 'Sturm'] : avg < 89 ? ['herrschte', 'schwerer Sturm'] : ['herrschte', 'orkanartiger Sturm'];
+      let t = `${ZT} ${W[0]} <b>${W[1]}</b> (Ø ${f(avg)} km/h${h.smax >= avg + 3 ? `, in Spitzen ${f(h.smax)} km/h` : ''})${ri}.`;
       if (still >= 0.4 && avg < 12) t += ' Zwischendurch war es immer wieder windstill.';
       if (gm >= 118) t += ` Es gab <b style="color:${C.purple}">Orkanböen</b> bis ${f(gm)} km/h.`;
       else if (gm >= 89) t += ` Es gab <b style="color:${C.red}">orkanartige Böen</b> bis ${f(gm)} km/h.`;
