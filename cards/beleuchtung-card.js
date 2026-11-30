@@ -1,3 +1,4 @@
+// beleuchtung-card v2.1 (30.11.2026): Schalter hinten entfernt – Tippen aufs Lampen-Symbol schaltet; Helligkeitsbalken in Lampenfarbe, Deckkraft steigt mit der Helligkeit (100 % = volle Farbe).
 // beleuchtung-card v2.0 (30.11.2026): Lampen ohne Mushroom – Zeilen selbst gezeichnet (Symbol in Lichtfarbe, Prozent, Schalter, Helligkeitsbalken zum Wischen, Farbpunkt). Tippen auf Lampe = HA-Fenster. Optionen je Lampe: farbe (feste Farbe wenn an), farbe_sensor (Sensor mit 'rgba(r,g,b,').
 // beleuchtung-card v1.7 (30.11.2026): aufgeklappte Lampen ohne eigene Karte/Rahmen/Glas – nur noch als Liste im Raum-Kaestchen.
 // beleuchtung-card v1.6 (27.11.2026: statt Stift in der Karte ein grafischer Karten-Editor (Karte bearbeiten) – Kategorien und Lampen hinzufuegen, entfernen, umbenennen, sortieren; YAML bleibt ueber den Code-Editor; v1.5: Stift-Bearbeiten in der Karte; v1.4 (26.11.2026: Knopf heisst jetzt 'Alle ausschalten'; v1.3 (25.11.2026: Knopf 'Alle aus' nur sichtbar, wenn mindestens ein Licht an ist; v1.2: Knopf 'Alle aus' neben dem Titel – schaltet alle eingeschalteten Lampen der Karte aus, blass wenn keine an ist; v1.1: Raum-Icons immer weiss, Status bricht um statt den Raumnamen zu kuerzen, Lampen-Karten ohne eigenen Rahmen/Hintergrund; v1.0: Beleuchtung als Liste im Stil der wetterstation-liste-card – jeder Raum ein Kaestchen im Apple-Grau,
@@ -37,6 +38,7 @@
     .ls { padding:0 0 6px; }
     .lr { display:flex; align-items:center; gap:12px; min-height:44px; }
     .li { flex:0 0 36px; width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(118,118,128,.24); cursor:pointer; margin-left:2px; }
+    .li { -webkit-tap-highlight-color:transparent; transition:background .2s; } .li:active { transform:scale(.92); }
     .li ha-icon { --mdc-icon-size:20px; display:flex; color:#fff; }
     .ln { flex:1; min-width:0; font-size:13px; line-height:1.3; cursor:pointer; color:var(--primary-text-color); }
     .ln small { display:block; font-size:12px; color:var(--secondary-text-color); }
@@ -46,7 +48,7 @@
     .tg.on { background:#30d158; } .tg.on::after { left:20px; } .tg.na { opacity:.35; cursor:default; }
     .bs { position:relative; height:28px; margin:0 0 6px 50px; border-radius:9px; background:rgba(118,118,128,.24); overflow:hidden; touch-action:pan-y; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .bs i { position:absolute; left:0; top:0; bottom:0; border-radius:9px 0 0 9px; pointer-events:none; }
-    .bs span { position:relative; z-index:1; display:flex; align-items:center; height:100%; padding-left:10px; font-size:12px; pointer-events:none; color:var(--primary-text-color); }
+    .bs span { text-shadow:0 0 3px rgba(0,0,0,.55); position:relative; z-index:1; display:flex; align-items:center; height:100%; padding-left:10px; font-size:12px; pointer-events:none; color:var(--primary-text-color); }
     .fi > * { display:block; margin:0; --ha-card-background:transparent; --card-background-color:transparent; --ha-card-box-shadow:none; --ha-card-border-width:0; --ha-card-border-color:transparent; --ha-card-backdrop-filter:none; }
   `;
 
@@ -133,11 +135,11 @@
         const sub = na ? '<span style="color:#ff453a">nicht erreichbar</span>' : on ? (pct != null && dim ? pct + ' %' : 'an') : 'aus';
         const ic = k.icon || a.icon || (on ? 'mdi:lightbulb' : 'mdi:lightbulb-outline');
         const e = esc(k.entity);
-        return `<div class="lr"><span class="li" data-l="${e}" data-a="more"${on ? ` style="background:rgba(${rgb},.2)"` : ''}><ha-icon icon="${esc(ic)}"${on ? ` style="color:rgb(${rgb})"` : ''}></ha-icon></span>` +
+        return `<div class="lr"><span class="li" data-l="${e}" data-a="tg"${on ? ` style="background:rgba(${rgb},.2)"` : ''}><ha-icon icon="${esc(ic)}"${on ? ` style="color:rgb(${rgb})"` : ''}></ha-icon></span>` +
           `<span class="ln" data-l="${e}" data-a="more">${esc(nm)}<small>${sub}</small></span>` +
           (on && farbig && k.show_color_control !== false ? `<span class="cdot" data-l="${e}" data-a="more" style="background:rgb(${rgb})" title="Farbe"></span>` : '') +
-          `<span class="tg${on ? ' on' : ''}${na ? ' na' : ''}" data-l="${e}" data-a="tg" role="switch" aria-checked="${on}"></span></div>` +
-          (on && dim ? `<div class="bs" data-b="${e}"><i style="width:${pct}%;background:rgba(${rgb},.45)"></i><span>Helligkeit ${pct} %</span></div>` : '');
+          '</div>' +
+          (on && dim ? `<div class="bs" data-b="${e}"><i style="width:${pct}%;background:rgba(${rgb},${(0.3 + 0.7 * pct / 100).toFixed(2)})"></i><span>Helligkeit ${pct} %</span></div>` : '');
       }).join('') + '</div>';
     }
     _bind(root) { // Helligkeit wischen (Finger/Maus), Wert erst beim Loslassen senden
