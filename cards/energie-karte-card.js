@@ -1,3 +1,4 @@
+// energie-karte-card v10.9 (01.12.2026): Hausbild ohne CSS-Schatten-Filter (verursachte auf dem iPad helle Raender beim Laden), Bodenschatten als eigene weiche Flaeche.
 // energie-karte-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // energie-karte-card v10.8 (30.11.2026): Hausbild erst einblenden, wenn es fertig geladen und dekodiert ist (keine weissen Striche beim Neuladen), Bild auf eigener Grafik-Ebene.
 // energie-karte-card (30.11.2026): Groessen/Rundungen vereinheitlicht – Werte-Kacheln Rundung 12.
@@ -150,7 +151,9 @@
     .fw { position:relative; width:100%; }
     .tflow { position:relative; height:${VH}px; margin:2px 0 4px; transform-origin:0 0; }
     .tln { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
-    .hbild { position:absolute; object-fit:contain; pointer-events:none; filter:drop-shadow(0 10px 18px rgba(0,0,0,.45)); opacity:0; transition:opacity .25s; transform:translateZ(0); -webkit-backface-visibility:hidden; backface-visibility:hidden; } /* v10.8: erst zeigen, wenn fertig dekodiert; eigene Ebene gegen weisse Kachel-Striche (iOS) */
+    .hbild { position:absolute; object-fit:contain; pointer-events:none; opacity:0; transition:opacity .25s; } /* v10.9: ohne CSS-Schatten-Filter und ohne eigene Grafikebene – Safari/iPad zeichnete beim Laden helle Kachel-Kanten (Dach, Garagentor) */
+    .hsh { position:absolute; pointer-events:none; background:radial-gradient(50% 50% at 50% 50%, rgba(0,0,0,.42), rgba(0,0,0,0)); opacity:0; transition:opacity .25s; }
+    .hsh.ok { opacity:1; }
     .hbild.ok { opacity:1; }
     /* Haus-Modus: Haus-Werte als kompakter Chip unter dem Haus */
     .hm .tk.hs { flex-direction:column; align-items:center; justify-content:center; padding:6px 10px; border-radius:12px; background:rgba(118,118,128,.12); box-shadow:inset 0 0 0 1px rgba(255,255,255,.06); }
@@ -278,7 +281,7 @@
       };
       // untere Linien-Ebene (Netz -> Akku laeuft hinter dem Haus), Hausbild, obere Linien-Ebene, Kacheln
       const hm = !!(c.haus_bild || c.haus_bild_tag || c.haus_bild_nacht), back = hm ? [0, 4] : [4];
-      const flowSvg = `<svg class="tln" id="tln0"><path id="clink" fill="none" stroke="rgba(64,200,224,.6)" stroke-width="1.2" stroke-dasharray="2 3"/>${back.map((i) => `<g id="f${i}"></g>`).join('')}</svg>${hm ? `<img class="hbild" id="hbild" alt="" decoding="async" src="${lastHaus() || c.haus_bild_tag || c.haus_bild || c.haus_bild_nacht}">` : ''}<svg class="tln" id="tln"><defs><filter id="gl" filterUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>${FKEYS.map((_, i) => back.includes(i) ? '' : `<g id="f${i}"></g>`).join('')}<g id="f${FKEYS.length}"></g><g id="flbl" style="pointer-events:none"></g></svg>`;
+      const flowSvg = `<svg class="tln" id="tln0"><path id="clink" fill="none" stroke="rgba(64,200,224,.6)" stroke-width="1.2" stroke-dasharray="2 3"/>${back.map((i) => `<g id="f${i}"></g>`).join('')}</svg>${hm ? `<div class="hsh" id="hsh"></div><img class="hbild" id="hbild" alt="" decoding="async" src="${lastHaus() || c.haus_bild_tag || c.haus_bild || c.haus_bild_nacht}">` : ''}<svg class="tln" id="tln"><defs><filter id="gl" filterUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>${FKEYS.map((_, i) => back.includes(i) ? '' : `<g id="f${i}"></g>`).join('')}<g id="f${FKEYS.length}"></g><g id="flbl" style="pointer-events:none"></g></svg>`;
       const tiles = tile('solar', 'Solar', 'sol', `<span class="rays off" id="rays"></span><span class="sp" id="sp"><span class="spr"><span><i class="dot" style="background:${C.solar}"></i>Dachgaube</span><b id="sd"></b></span><span class="spr"><span><i class="dot" style="background:${C.solar2}"></i>Gartenhaus</span><b id="sg"></b></span><span class="spb"><i id="sdb" style="background:${C.solar};flex-grow:0"></i><i id="sgb" style="background:${C.solar2};flex-grow:0"></i></span></span>`)
         + tile('grid', 'Netz', '', '<span class="gs" id="gs"></span>')
         + tile('home', 'Haus', 'hs', '')
@@ -291,7 +294,7 @@
         <div class="fw" id="fw"><div class="tflow" id="tf">${flowSvg}${tiles}</div></div>
         ${c.charts ? `<div class="vh"><span class="ft"><ha-icon icon="mdi:chart-bar"></ha-icon></span><span class="t" id="vt">Heute</span><span class="seg" id="vseg"></span></div><div class="g4" id="g4"><div class="ld" style="grid-column:1/-1">Lade Verlauf …</div></div><div class="slw idle" id="slw"><div class="slr"><input type="range" id="sl" min="0" max="23" step="1" value="0" aria-label="Zeit wählen"></div><div class="sll" id="sll"></div></div>` : ''}
       </ha-card>`;
-      { const hb = r.getElementById('hbild'); if (hb) { let done = false; const show = () => { if (done) return; done = true; requestAnimationFrame(() => hb.classList.add('ok')); };
+      { const hb = r.getElementById('hbild'); if (hb) { let done = false; const show = () => { if (done) return; done = true; requestAnimationFrame(() => { hb.classList.add('ok'); const sh = r.getElementById('hsh'); if (sh) sh.classList.add('ok'); }); };
         if (hb.complete && hb.naturalWidth && !hb.decode) show(); else { (hb.decode ? hb.decode() : new Promise((res) => { hb.onload = res; })).then(show, show); setTimeout(show, 3000); } } }
       const card = r.querySelector('ha-card');
       card.addEventListener('click', (ev) => {
@@ -324,6 +327,7 @@
         const G = this._g; tf.style.width = Wd + 'px'; tf.style.height = G.VH + 'px'; tf.classList.toggle('nar', Wd < 380); tf.classList.toggle('hm', !!G.house);
         ['tln', 'tln0'].forEach((id) => this._root.getElementById(id).setAttribute('viewBox', `0 0 ${Wd} ${G.VH}`));
         const hb = this._root.getElementById('hbild'); if (hb && G.house) Object.assign(hb.style, { left: G.house.x + 'px', top: G.house.y + 'px', width: G.house.w + 'px', height: G.house.h + 'px' });
+        { const sh = this._root.getElementById('hsh'); if (sh && G.house) Object.assign(sh.style, { left: (G.house.x + G.house.w * .08) + 'px', top: (G.house.y + G.house.h * .80) + 'px', width: (G.house.w * .84) + 'px', height: (G.house.h * .22) + 'px' }); }
         Object.entries(G.T).forEach(([key, [x, y, w, hh]]) => { const e = this._root.getElementById('t-' + key); if (e) { const th = hh || TH; e.style.left = (x - w / 2) + 'px'; e.style.top = (y - th / 2) + 'px'; e.style.width = w + 'px'; e.style.height = th + 'px'; } });
         if (this._hass) this._render();
       }
