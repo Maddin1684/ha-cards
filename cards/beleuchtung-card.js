@@ -1,3 +1,4 @@
+// beleuchtung-card v2.0 (30.11.2026): Lampen ohne Mushroom – Zeilen selbst gezeichnet (Symbol in Lichtfarbe, Prozent, Schalter, Helligkeitsbalken zum Wischen, Farbpunkt). Tippen auf Lampe = HA-Fenster. Optionen je Lampe: farbe (feste Farbe wenn an), farbe_sensor (Sensor mit 'rgba(r,g,b,').
 // beleuchtung-card v1.7 (30.11.2026): aufgeklappte Lampen ohne eigene Karte/Rahmen/Glas – nur noch als Liste im Raum-Kaestchen.
 // beleuchtung-card v1.6 (27.11.2026: statt Stift in der Karte ein grafischer Karten-Editor (Karte bearbeiten) – Kategorien und Lampen hinzufuegen, entfernen, umbenennen, sortieren; YAML bleibt ueber den Code-Editor; v1.5: Stift-Bearbeiten in der Karte; v1.4 (26.11.2026: Knopf heisst jetzt 'Alle ausschalten'; v1.3 (25.11.2026: Knopf 'Alle aus' nur sichtbar, wenn mindestens ein Licht an ist; v1.2: Knopf 'Alle aus' neben dem Titel – schaltet alle eingeschalteten Lampen der Karte aus, blass wenn keine an ist; v1.1: Raum-Icons immer weiss, Status bricht um statt den Raumnamen zu kuerzen, Lampen-Karten ohne eigenen Rahmen/Hintergrund; v1.0: Beleuchtung als Liste im Stil der wetterstation-liste-card – jeder Raum ein Kaestchen im Apple-Grau,
 // Status rechts ('alle ausgeschaltet' / 'x Lichter an' gelb), dezentes Plus/Minus im Kreis zum Aufklappen, aufgeklappt die bisherigen
@@ -33,6 +34,19 @@
     .room.open .fb { grid-template-rows:1fr; }
     .fi { overflow:hidden; min-height:0; }
     .hb { display:flex; gap:8px; }
+    .ls { padding:0 0 6px; }
+    .lr { display:flex; align-items:center; gap:12px; min-height:44px; }
+    .li { flex:0 0 36px; width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(118,118,128,.24); cursor:pointer; margin-left:2px; }
+    .li ha-icon { --mdc-icon-size:20px; display:flex; color:#fff; }
+    .ln { flex:1; min-width:0; font-size:13px; line-height:1.3; cursor:pointer; color:var(--primary-text-color); }
+    .ln small { display:block; font-size:12px; color:var(--secondary-text-color); }
+    .cdot { flex:none; width:22px; height:22px; border-radius:50%; border:2px solid rgba(255,255,255,.55); box-sizing:border-box; cursor:pointer; }
+    .tg { flex:none; width:42px; height:24px; border-radius:12px; background:rgba(120,120,128,.36); position:relative; cursor:pointer; transition:background .2s; -webkit-tap-highlight-color:transparent; }
+    .tg::after { content:''; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%; background:#fff; transition:left .2s; box-shadow:0 1px 3px rgba(0,0,0,.3); }
+    .tg.on { background:#30d158; } .tg.on::after { left:20px; } .tg.na { opacity:.35; cursor:default; }
+    .bs { position:relative; height:28px; margin:0 0 6px 50px; border-radius:9px; background:rgba(118,118,128,.24); overflow:hidden; touch-action:pan-y; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .bs i { position:absolute; left:0; top:0; bottom:0; border-radius:9px 0 0 9px; pointer-events:none; }
+    .bs span { position:relative; z-index:1; display:flex; align-items:center; height:100%; padding-left:10px; font-size:12px; pointer-events:none; color:var(--primary-text-color); }
     .fi > * { display:block; margin:0; --ha-card-background:transparent; --card-background-color:transparent; --ha-card-box-shadow:none; --ha-card-border-width:0; --ha-card-border-color:transparent; --ha-card-backdrop-filter:none; }
   `;
 
@@ -68,7 +82,6 @@
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
     set hass(h) {
       this._hass = h; this._render();
-      Object.values(this._cards).forEach((list) => (list || []).forEach((el) => { if (el) el.hass = h; }));
     }
     _lights(r) { return (r.lights || (r.cards || []).map((k) => k.entity)).filter(Boolean); }
     _render() {
@@ -78,25 +91,17 @@
         root.innerHTML = `<style>${CSS}</style><ha-card></ha-card>`;
         root.querySelector('ha-card').addEventListener('click', (ev) => this._click(ev));
       }
+      this._bind(root);
       const html = this._html();
       if (html !== this._last) { const t = document.createElement('template'); t.innerHTML = html; morph(root.querySelector('ha-card'), t.content); this._last = html; }
-      this._mount(root);
-    }
-    async _mount(root) {
-      for (const [i, r] of this._c.rooms.entries()) {
-        if (!this._open[i] || this._cards[i] !== undefined) continue;
-        this._cards[i] = null;
-        const helpers = await window.loadCardHelpers();
-        this._cards[i] = (r.cards || []).map((cfg) => { const el = helpers.createCardElement(cfg); el.hass = this._hass; return el; });
-        // v1.7: Lampen als reine Liste – inneren Karten Rahmen, Hintergrund, Glas und Lichtkante nehmen
-        { const els = this._cards[i]; let n = 0; const go = () => { els.forEach((el) => FLAT(el)); if (++n < 12) setTimeout(go, n < 4 ? 80 : 400); }; go(); }
-      }
-      Object.entries(this._cards).forEach(([i, list]) => {
-        const slot = root.querySelector(`[data-slot="${i}"]`);
-        if (slot && list) list.forEach((el) => { if (el.parentNode !== slot) slot.appendChild(el); });
-      });
     }
     _click(ev) {
+      const L = ev.target.closest('[data-l]');
+      if (L) { const id = L.dataset.l, a = L.dataset.a, st = this._hass.states[id];
+        if (a === 'tg') { if (st && !['unavailable', 'unknown'].includes(st.state)) this._hass.callService('light', 'toggle', { entity_id: id }); }
+        else if (a === 'more') this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true }));
+        return; }
+      if (ev.target.closest('.bs')) return;
       const off = ev.target.closest('[data-alloff]');
       if (off) { const ids = this._c.rooms.flatMap((r) => this._lights(r)).filter((id) => this._hass.states[id] && this._hass.states[id].state === 'on');
         if (ids.length) this._hass.callService('light', 'turn_off', { entity_id: ids }); return; }
@@ -106,6 +111,42 @@
       try { localStorage.setItem('blc-open', JSON.stringify(this._open)); } catch (e) {}
       row.parentElement.classList.toggle('open', !!this._open[i]);
       this._last = ''; this._render();
+    }
+    _col(k, st) { // Lichtfarbe [r,g,b] oder null
+      const H = this._hass;
+      if (k.farbe_sensor && H.states[k.farbe_sensor]) { const m = String(H.states[k.farbe_sensor].state).match(/(\d+)\D+(\d+)\D+(\d+)/); if (m) return [+m[1], +m[2], +m[3]]; }
+      if (k.farbe) { const h = String(k.farbe).replace('#', ''); if (/^[0-9a-f]{6}$/i.test(h)) return [0, 2, 4].map((j) => parseInt(h.substr(j, 2), 16)); }
+      const a = st.attributes || {}; if (k.use_light_color !== false && Array.isArray(a.rgb_color)) return a.rgb_color;
+      return [255, 190, 90];
+    }
+    _lamps(r) {
+      const H = this._hass, D = this._drag;
+      return '<div class="ls">' + (r.cards || []).filter((k) => k && k.entity).map((k) => {
+        const st = H.states[k.entity]; if (!st) return '';
+        const a = st.attributes || {}, on = st.state === 'on', na = ['unavailable', 'unknown'].includes(st.state);
+        const modes = a.supported_color_modes || [], dim = modes.some((m) => m !== 'onoff'), farbig = modes.some((m) => ['hs', 'rgb', 'rgbw', 'rgbww', 'xy'].includes(m));
+        const c = on ? this._col(k, st) : null, rgb = c ? c.join(',') : '';
+        let pct = on && a.brightness != null ? Math.max(1, Math.round(a.brightness / 2.55)) : null;
+        if (D && D.id === k.entity) pct = D.pct;
+        else if (this._hold && this._hold.id === k.entity && Date.now() - this._hold.t < 4000 && on && Math.abs((pct || 0) - this._hold.pct) > 2) pct = this._hold.pct;
+        const nm = k.name || a.friendly_name || k.entity;
+        const sub = na ? '<span style="color:#ff453a">nicht erreichbar</span>' : on ? (pct != null && dim ? pct + ' %' : 'an') : 'aus';
+        const ic = k.icon || a.icon || (on ? 'mdi:lightbulb' : 'mdi:lightbulb-outline');
+        const e = esc(k.entity);
+        return `<div class="lr"><span class="li" data-l="${e}" data-a="more"${on ? ` style="background:rgba(${rgb},.2)"` : ''}><ha-icon icon="${esc(ic)}"${on ? ` style="color:rgb(${rgb})"` : ''}></ha-icon></span>` +
+          `<span class="ln" data-l="${e}" data-a="more">${esc(nm)}<small>${sub}</small></span>` +
+          (on && farbig && k.show_color_control !== false ? `<span class="cdot" data-l="${e}" data-a="more" style="background:rgb(${rgb})" title="Farbe"></span>` : '') +
+          `<span class="tg${on ? ' on' : ''}${na ? ' na' : ''}" data-l="${e}" data-a="tg" role="switch" aria-checked="${on}"></span></div>` +
+          (on && dim ? `<div class="bs" data-b="${e}"><i style="width:${pct}%;background:rgba(${rgb},.45)"></i><span>Helligkeit ${pct} %</span></div>` : '');
+      }).join('') + '</div>';
+    }
+    _bind(root) { // Helligkeit wischen (Finger/Maus), Wert erst beim Loslassen senden
+      if (this._bound) return; this._bound = true;
+      const pos = (e, el) => { const rc = el.getBoundingClientRect(); return Math.max(1, Math.min(100, Math.round((e.clientX - rc.left) / rc.width * 100))); };
+      root.addEventListener('pointerdown', (e) => { const b = e.target.closest('.bs'); if (!b) return; this._drag = { id: b.dataset.b, el: b, pct: pos(e, b), x: e.clientX, mv: false }; try { b.setPointerCapture(e.pointerId); } catch (er) {} this._last = ''; this._render(); });
+      root.addEventListener('pointermove', (e) => { const D = this._drag; if (!D) return; if (Math.abs(e.clientX - D.x) > 3) D.mv = true; D.pct = pos(e, D.el); this._last = ''; this._render(); });
+      const end = (e) => { const D = this._drag; if (!D) return; this._drag = null; if (e.type !== 'pointercancel') this._hass.callService('light', 'turn_on', { entity_id: D.id, brightness_pct: D.pct }); this._hold = { id: D.id, pct: D.pct, t: Date.now() }; };
+      root.addEventListener('pointerup', end); root.addEventListener('pointercancel', end);
     }
     _html() {
       const H = this._hass, out = [];
@@ -117,7 +158,7 @@
         return `<div class="room${this._open[i] ? ' open' : ''}"><div class="r" data-i="${i}"><div class="bd"><ha-icon icon="${esc(r.icon || 'mdi:lightbulb-group')}"></ha-icon></div>
           <div class="nm">${esc(r.name)}</div><div class="st"${on ? ` style="color:${C.yellow}"` : ''}>${txt}</div>
           <div class="pc"><ha-icon class="p" icon="mdi:plus-circle-outline"></ha-icon><ha-icon class="m" icon="mdi:minus-circle-outline"></ha-icon></div></div>
-          <div class="fb"><div class="fi" data-slot="${i}" data-keep></div></div></div>`;
+          <div class="fb"><div class="fi">${this._open[i] ? this._lamps(r) : ''}</div></div></div>`;
       });
       out.push(`<div class="body">${rows.join('')}</div>`);
       return out.join('');
