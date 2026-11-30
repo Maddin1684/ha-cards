@@ -1,3 +1,4 @@
+// sauger-karte-card v3.26 (01.12.2026): Modus als schlichtes Auswahlfeld (eine Zeile, natives Menue) statt Umschalter – ueberlappte auf dem iPad.
 // sauger-karte-card v3.25 (01.12.2026): Akku in die Zustands-Kachel (farbiger Wert + Verlaufsbalken), Reinigungsmodus als Umschalter ueber der Karte (Saugen/Wischen/Beides/Nacheinander) statt Pillen.
 // sauger-karte-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // sauger-karte-card v3.23 (30.11.2026): Groessen/Rundungen vereinheitlicht – Symbol-Kachel 28 px / Rundung 7 wie Alarm, Energie, Sauna.
@@ -77,13 +78,12 @@
     .fl button { flex:1; border:0; background:none; color:var(--primary-text-color); font:inherit; font-size:13px; padding:4px 8px; border-radius:7px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .fl button { color:var(--secondary-text-color); }
     .fl button.on { background:rgba(118,118,128,.26); color:var(--primary-text-color); font-weight:500; }
-    .md { display:flex; padding:2px; border-radius:9px; background:rgba(118,118,128,.12); margin-bottom:8px; }
+    .md { position:relative; display:flex; align-items:center; gap:8px; height:32px; padding:0 10px; border-radius:9px; background:rgba(118,118,128,.12); margin-bottom:8px; font-size:13px; color:var(--secondary-text-color); }
     .md:empty { display:none; }
-    .md button { flex:1; min-width:0; display:flex; align-items:center; justify-content:center; gap:4px; border:0; background:none; color:var(--secondary-text-color); font:inherit; font-size:13px; padding:4px 4px; border-radius:7px; cursor:pointer; white-space:nowrap; -webkit-tap-highlight-color:transparent; }
-    .md button ha-icon { --mdc-icon-size:15px; display:flex; flex:none; }
-    .md button.on { background:rgba(118,118,128,.26); color:var(--primary-text-color); font-weight:500; }
-    .md button.on ha-icon { color:${C.blue}; }
-    @media (max-width: 420px) { .md button ha-icon { display:none; } }
+    .md ha-icon { --mdc-icon-size:16px; display:flex; flex:none; }
+    .md .mi { color:${C.blue}; }
+    .md b { flex:1; min-width:0; text-align:right; font-weight:400; color:var(--primary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .md select { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font-size:16px; border:0; -webkit-appearance:none; appearance:none; }
     .tiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-bottom:8px; }
     .tile { background:rgba(118,118,128,.12); border-radius:10px; padding:6px 9px; min-width:0; }
     .tile.w { grid-column:1 / -1; }
@@ -177,6 +177,7 @@
         r.innerHTML = `<style>${CSS}</style><ha-card><div class="hd"><div class="ttl"></div><span class="hb"></span></div>
           <div class="fl"></div><div class="tiles"></div><div class="md"></div><div class="chips"></div><div class="og"><div><div class="ogs"></div></div></div><div class="mw"><div class="msg">Karte wird geladen …</div></div><div class="ft"><span class="sel"></span><span class="acts"></span></div></ha-card>`;
         r.querySelector('ha-card').addEventListener('click', (e) => this._click(e));
+        r.querySelector('ha-card').addEventListener('change', (e) => { if (e.target.matches && e.target.matches('select[data-msel]')) { this._setMode(e.target.value); this._render(); } });
       }
       if (!v || !m) { this.shadowRoot.querySelector('.mw').innerHTML = '<div class="msg">Sauger oder Karte nicht gefunden</div>'; return; }
       let A = m.attributes || {}; const V = v.attributes || {};
@@ -290,9 +291,11 @@
     }
     // v3.25: Modus als Umschalter ueber der Karte (wie Etagen-Auswahl) statt Pille mit Menue
     _modeSeg(V) {
-      const M = [['vac', 'Saugen', 'mdi:broom'], ['mop', 'Wischen', 'mdi:water-outline'], ['both', 'Beides', 'mdi:water-plus-outline'], ['after', 'Nacheinander', 'mdi:debug-step-over']];
-      const o = this._modeOpt, now = o && Date.now() - o.t < 8000 ? o.m : this._modeNow(V);
-      return M.map((m) => `<button class="${m[0] === now ? 'on' : ''}" data-mode="${m[0]}" aria-label="${m[1]}"><ha-icon icon="${m[2]}"></ha-icon>${m[1]}</button>`).join('');
+      // v3.26: als schlichtes Auswahlfeld (natives Menue auf iPad/iPhone) statt Umschalter – wird selten gebraucht
+      const M = [['vac', 'Saugen', 'mdi:broom'], ['mop', 'Wischen', 'mdi:water-outline'], ['both', 'Saugen + Wischen', 'mdi:water-plus-outline'], ['after', 'Erst saugen, dann wischen', 'mdi:debug-step-over']];
+      const o = this._modeOpt, now = o && Date.now() - o.t < 8000 ? o.m : this._modeNow(V), cur = M.find((m) => m[0] === now) || M[2];
+      return `<ha-icon class="mi" icon="${cur[2]}"></ha-icon><span>Modus</span><b>${esc(cur[1])}</b><ha-icon icon="mdi:chevron-down" style="--mdc-icon-size:14px;opacity:.6"></ha-icon>` +
+        `<select data-msel="1" aria-label="Reinigungsmodus">${M.map((m) => `<option value="${m[0]}"${m[0] === now ? ' selected' : ''}>${m[1]}</option>`).join('')}</select>`;
     }
     _setMode(m) {
       this._modeOpt = { m, t: Date.now() };
