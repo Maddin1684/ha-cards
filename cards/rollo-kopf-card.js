@@ -1,3 +1,4 @@
+// rollo-kopf-card v2.0 (30.11.2026): rollo-karte-card zeichnet die Rollo-Zeilen selbst (ohne multiple-entity-row und Jinja): Symbol nach Position (weiss offen, rot teils/zu), 'xx % offen', Auf/Stopp/Ab (Pfeil blendet am Anschlag aus, faehrt animiert).
 // rollo-kopf-card v1.7 (29.11.2026): Rollo-Karte laedt alle Symbole vorab.
 // rollo-kopf-card v1.6 (29.11.2026): innere Karten ohne Theme-Glas/Lichtkante.
 // rollo-kopf-card v1.5 (29.11.2026): innere Karten auch verschachtelt gefunden.
@@ -74,6 +75,15 @@
   const STD = (o) => { if (o.type) return o; const e = o.entity, b = (s, ic) => ({ icon: ic, color: 'none', tap_action: { action: 'call-service', service: 'cover.' + s, service_data: { entity_id: e } } });
     return Object.assign({ color: 'none', show_state: false, type: 'custom:multiple-entity-row', icon: 'phu:shutter-0', entities: [b('open_cover', 'mdi:arrow-up'), b('stop_cover', 'mdi:stop'), b('close_cover', 'mdi:arrow-down')], secondary_info: { attribute: 'current_position', unit: '% offen' },
       uix: { style: { 'hui-generic-entity-row': { $: "state-badge {\n  {% set pos = state_attr(config.entity, 'current_position') %}\n  {% if pos == 100 %}\n    --state-icon-color: white;\n    --card-mod-icon: phu:blind-tilt-open\n  {% elif pos == 0 %}\n    --state-icon-color: #ff453a;\n    --card-mod-icon: phu:blind-tilt-closed\n  {% elif pos is none %}\n    --state-icon-color: #ff453a;\n    --card-mod-icon: phu:shutter-50\n  {% else %}\n    --state-icon-color: #ff453a;\n    {% set closed = 100 - pos %}\n    {% if closed <= 5 %}\n      --card-mod-icon: phu:shutter-0\n    {% elif closed <= 15 %}\n      --card-mod-icon: phu:shutter-10\n    {% elif closed <= 25 %}\n      --card-mod-icon: phu:shutter-20\n    {% elif closed <= 35 %}\n      --card-mod-icon: phu:shutter-30\n    {% elif closed <= 45 %}\n      --card-mod-icon: phu:shutter-40\n    {% elif closed <= 55 %}\n      --card-mod-icon: phu:shutter-50\n    {% elif closed <= 65 %}\n      --card-mod-icon: phu:shutter-60\n    {% elif closed <= 75 %}\n      --card-mod-icon: phu:shutter-70\n    {% elif closed <= 85 %}\n      --card-mod-icon: phu:shutter-80\n    {% elif closed <= 95 %}\n      --card-mod-icon: phu:shutter-90\n    {% else %}\n      --card-mod-icon: phu:shutter-100\n    {% endif %}\n  {% endif %}\n  ;\n}\n", '.': "@keyframes clip {\n0% {clip-path: inset(0 0 100% 0); }\n100% { clip-path: inset(0 0 0 0); }\n}\n@keyframes clip2 {\n100% {clip-path: inset(0 0 0 0); }\n0% { clip-path: inset(100% 0 0 0); }\n}\ndiv.entity:nth-child(1) state-badge {\n{% if is_state_attr(config.entity, 'current_position', 100) %}\n  color: transparent;\n{% elif is_state(config.entity, 'opening',) %}\n  animation: clip2 1.2s ease-out infinite;\n{% endif %}\n}\ndiv.entity:nth-child(3) state-badge {\n{% if is_state_attr(config.entity, 'current_position', 0) %}\n  color: transparent;\n{% elif is_state(config.entity, 'closing',) %}\n  animation: clip 1.2s ease-out infinite;\n{% endif %}\n}\n" } } } }, o); };
+  const esc = (x) => String(x == null ? '' : x).replace(/[<>&"]/g, (ch) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[ch]));
+  const RCSS = `.rl{display:flex;flex-direction:column;gap:4px;padding:0 16px 8px}
+    .rw{display:flex;align-items:center;gap:16px;min-height:40px;margin:0 -8px;padding:2px 8px;border-radius:10px;background:rgba(118,118,128,.12)}
+    .ri{flex:0 0 40px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer}.ri ha-icon{--mdc-icon-size:24px;display:flex}
+    .rn{flex:1;min-width:0;font-size:14px;line-height:1.3;cursor:pointer;color:var(--primary-text-color)}.rn small{display:block;font-size:12px;color:var(--secondary-text-color)}
+    .rb{flex:0 0 40px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--primary-text-color);-webkit-tap-highlight-color:transparent}.rb ha-icon{--mdc-icon-size:24px;display:flex}
+    .rb:active{opacity:.5}.rb.aus{opacity:0;pointer-events:none}
+    .rb.auf ha-icon{animation:rauf 1.2s ease-out infinite}.rb.zu ha-icon{animation:rzu 1.2s ease-out infinite}
+    @keyframes rauf{0%{clip-path:inset(100% 0 0 0)}100%{clip-path:inset(0 0 0 0)}}@keyframes rzu{0%{clip-path:inset(0 0 100% 0)}100%{clip-path:inset(0 0 0 0)}}`;
   const KOPF = (c) => ({ title: c.title, script: c.script, covers: c.entities.map((x) => (typeof x === 'string' ? x : x.entity)).filter(Boolean) });
   const DEF = { title: 'Rollos', script: 'script.rollos_alle' };
   class K extends HTMLElement {
@@ -83,20 +93,38 @@
     getCardSize() { return 2 + (this._c ? this._c.entities.length : 0); }
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
     connectedCallback() { if (this._c && !this._built) this._build(); }
-    set hass(h) { this._hass = h; if (!this._built && this._c) this._build(); if (this._k) this._k.hass = h; if (this._e) this._e.hass = h; }
+    set hass(h) { this._hass = h; if (!this._built && this._c) this._build(); if (this._k) this._k.hass = h; this._rows(); }
     async _build() {
       const c = this._c, sig = JSON.stringify(c); if (sig === this._sig) return; this._sig = sig; this._built = true;
       const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
       if (!r.querySelector('ha-card')) r.innerHTML = '<style>:host{display:block} ha-card{padding:0;overflow:hidden} #e:empty{display:none}</style><ha-card><div id="k"></div><div id="e"></div></ha-card>';
       { const ic = [...new Set((JSON.stringify(c.entities).match(/\b(?:phu|mdi|hue|fapro):[a-z0-9-]+/g) || []))]; let hv = r.getElementById('icw'); if (!hv) { hv = document.createElement('div'); hv.id = 'icw'; hv.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none'; r.appendChild(hv); } hv.replaceChildren(...ic.map((n) => { const e = document.createElement('ha-icon'); e.setAttribute('icon', n); return e; })); } const k = document.createElement('rollo-kopf-card'); try { k.setConfig(KOPF(c)); } catch (er) {}
-      const rows = c.entities.map((x) => (typeof x === 'string' ? { entity: x } : Object.assign({}, x))).filter((o) => o.entity).map(STD);
-      let e = null;
-      if (rows.length) { const H = await (window.loadCardHelpers ? window.loadCardHelpers() : null);
-        const ec = { type: 'entities', state_color: false, entities: rows, uix: { style: ZK + (c.zeilen_style || '') } };
-        e = H ? H.createCardElement(ec) : null; }
       if (sig !== this._sig) return;
-      const kd = r.getElementById('k'), ed = r.getElementById('e'); kd.replaceChildren(k); ed.replaceChildren(...(e ? [e] : []));
-      this._k = k; this._e = e; { let n = 0; clearTimeout(this._ft); const go = () => { FLAT(k); if (e) FLAT(e); if (++n < 12) this._ft = setTimeout(go, n < 4 ? 60 : 400); }; go(); } if (this._hass) { k.hass = this._hass; if (e) e.hass = this._hass; }
+      const kd = r.getElementById('k'); kd.replaceChildren(k);
+      if (!r.getElementById('rst')) { const st = document.createElement('style'); st.id = 'rst'; st.textContent = RCSS; r.appendChild(st); r.getElementById('e').addEventListener('click', (ev) => this._click(ev)); }
+      this._k = k; this._rsig = ''; { let n = 0; clearTimeout(this._ft); const go = () => { FLAT(k); if (++n < 12) this._ft = setTimeout(go, n < 4 ? 60 : 400); }; go(); } if (this._hass) { k.hass = this._hass; this._rows(); }
+    }
+    _rows() { // v2.0: Zeilen selbst zeichnen
+      const H = this._hass, ed = this.shadowRoot && this.shadowRoot.getElementById('e'); if (!H || !ed || !this._c) return;
+      const L = this._c.entities.map((x) => (typeof x === 'string' ? { entity: x } : x)).filter((o) => o && o.entity);
+      const sig = JSON.stringify(L.map((o) => { const s = H.states[o.entity]; return s ? [s.state, s.attributes.current_position] : 0; }));
+      if (sig === this._rsig) return; this._rsig = sig;
+      ed.innerHTML = '<div class="rl">' + L.map((o) => {
+        const s = H.states[o.entity]; if (!s) return '';
+        const p = s.attributes.current_position, na = ['unavailable', 'unknown'].includes(s.state);
+        let ic, col = '#ff453a';
+        if (p === 100) { ic = 'phu:blind-tilt-open'; col = '#fff'; } else if (p === 0) ic = 'phu:blind-tilt-closed'; else if (p == null) ic = 'phu:shutter-50';
+        else { const z = 100 - p; ic = 'phu:shutter-' + (z <= 5 ? 0 : z > 95 ? 100 : Math.round(z / 10) * 10); }
+        const nm = o.name || s.attributes.friendly_name || o.entity, e = esc(o.entity);
+        const sub = na ? '<span style="color:#ff453a">nicht erreichbar</span>' : s.state === 'opening' ? 'öffnet …' : s.state === 'closing' ? 'schließt …' : p == null ? esc(s.state) : p + ' % offen';
+        const bt = (a, i, cls) => `<span class="rb${cls}" data-c="${e}" data-a="${a}" role="button" aria-label="${a}"><ha-icon icon="${i}"></ha-icon></span>`;
+        return `<div class="rw"><span class="ri" data-m="${e}"><ha-icon icon="${o.icon && o.icon !== 'phu:shutter-0' ? esc(o.icon) : ic}" style="color:${col}"></ha-icon></span><span class="rn" data-m="${e}">${esc(nm)}<small>${sub}</small></span>` +
+          bt('open_cover', 'mdi:arrow-up', p === 100 ? ' aus' : s.state === 'opening' ? ' auf' : '') + bt('stop_cover', 'mdi:stop', '') + bt('close_cover', 'mdi:arrow-down', p === 0 ? ' aus' : s.state === 'closing' ? ' zu' : '') + '</div>';
+      }).join('') + '</div>';
+    }
+    _click(ev) {
+      const b = ev.target.closest('[data-a]'); if (b) { this._hass.callService('cover', b.dataset.a, { entity_id: b.dataset.c }); return; }
+      const m = ev.target.closest('[data-m]'); if (m) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: m.dataset.m }, bubbles: true, composed: true }));
     }
   }
   customElements.define(TAG, K);
