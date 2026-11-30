@@ -1,3 +1,4 @@
+// tuer-kopf-card v2.0 (30.11.2026): neue Zeile custom:warmwasser-row (Warmwasser-Schalter mit Solar-Puffer-Verlauf 24 h, 40-°C-Ziel, Hinweise Solar reicht nicht / heizt / Batterie Schalter leer / Fuehler-Batterie schwach).
 // tuer-kopf-card v1.9 (29.11.2026): Tueren-Karte laedt alle Symbole (auch offen/Warnung) vorab - erscheinen sofort.
 // tuer-kopf-card v1.8 (29.11.2026): innere Karten ohne Theme-Glas/Lichtkante (::before/::after aus) - nur die aeussere Karte hat Glas und Lichtkante.
 // tuer-kopf-card v1.7 (29.11.2026): Kombi-Karte mit fester Position (Personen) wird erst sichtbar, wenn sie oben sitzt.
@@ -225,4 +226,96 @@
   customElements.define(TAG + '-editor', E);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: TAG, name: 'Kombi-Karte', description: 'Mehrere Karten untereinander in einer Karte (ersetzt Stack-in-Card)', preview: false });
+})();
+
+// ---------- warmwasser-row (30.11.2026): Zeile fuer Entitaeten-Karten – Warmwasser-Schalter mit Solar-Puffer-Verlauf (24 h), 40-°C-Ziellinie und Hinweisen ----------
+// Konfiguration: type: custom:warmwasser-row, entity (switch), temperatur (sensor), batterie (Sensor Batterie des Schalters, optional), ziel (Standard 40), name
+(() => {
+  const TAG = 'warmwasser-row';
+  if (customElements.get(TAG)) return;
+  const C = { green: '#30d158', red: '#ff453a', orange: '#f56300', blue: '#0a84ff', yellow: '#ffd60a' };
+  const CSS = `
+    :host { display:block; }
+    .w { background:rgba(118,118,128,.12); border-radius:10px; margin:0 -8px; padding:6px 8px 8px; }
+    .t { display:flex; align-items:center; gap:16px; min-height:40px; }
+    .ic { flex:0 0 40px; display:flex; justify-content:center; }
+    .ic ha-icon { --mdc-icon-size:24px; color:var(--state-icon-color, #fff); display:flex; }
+    .ic.on ha-icon { color:${C.red}; animation:wwb 1.3s ease-out infinite both; transform-origin:50% 60%; }
+    @keyframes wwb { 0% { transform:scale(1); } 10% { transform:scale(1.1); } 17% { transform:scale(1.05); } 33% { transform:scale(1.25); } 60% { transform:scale(1); } }
+    .nm { flex:1; min-width:0; font-size:14px; line-height:1.3; color:var(--primary-text-color); cursor:pointer; }
+    .nm small { display:block; font-size:12px; color:var(--secondary-text-color); }
+    .nm b { font-weight:500; }
+    .sw { flex:none; width:42px; height:24px; border-radius:12px; background:rgba(120,120,128,.36); position:relative; cursor:pointer; transition:background .2s; -webkit-tap-highlight-color:transparent; }
+    .sw::after { content:''; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%; background:#fff; transition:left .2s; box-shadow:0 1px 3px rgba(0,0,0,.3); }
+    .sw.on { background:${C.green}; } .sw.on::after { left:20px; }
+    .sw.na { opacity:.35; cursor:default; }
+    .g { margin:6px 0 0 56px; }
+    .g svg { display:block; width:100%; height:60px; }
+    .ax { position:relative; height:12px; font-size:10px; color:var(--secondary-text-color); margin-top:2px; }
+    .ax span { position:absolute; top:0; white-space:nowrap; }
+    .h { display:flex; align-items:center; gap:8px; border-radius:10px; padding:7px 10px; font-size:12px; line-height:1.35; margin:8px 0 0 56px; }
+    .h ha-icon { --mdc-icon-size:18px; flex:0 0 18px; display:flex; }
+    .h b { font-weight:500; }
+    .h span { flex:1; min-width:0; }
+    .h small { display:block; color:var(--secondary-text-color); font-size:12px; }
+    .h button { flex:none; border:0; border-radius:14px; padding:5px 11px; font:inherit; font-size:12px; color:#fff; background:${C.red}; cursor:pointer; }
+  `;
+  const f1 = (v) => (Math.round(v * 10) / 10).toString().replace('.', ',');
+  const hm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  class R extends HTMLElement {
+    setConfig(c) { if (!c || !c.entity) throw new Error('entity fehlt'); this._c = Object.assign({ temperatur: 'sensor.solar_wassertemperatur_2', ziel: 40, name: 'Warmwasser' }, c); }
+    set hass(h) { this._h = h; this._load(); this._render(); }
+    connectedCallback() { this._iv = setInterval(() => { this._at = 0; this._load(); }, 600000); }
+    disconnectedCallback() { clearInterval(this._iv); }
+    async _load() {
+      if (!this._h || this._busy || Date.now() - (this._at || 0) < 600000) return; this._busy = true; this._at = Date.now();
+      const id = this._c.temperatur;
+      try { const r = await this._h.callWS({ type: 'history/history_during_period', start_time: new Date(Date.now() - 24 * 3600000).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false });
+        this._pts = ((r && r[id]) || []).map((x) => [((x.lu || x.lc || 0) * 1000) || Date.parse(x.last_updated || x.last_changed), parseFloat(x.s != null ? x.s : x.state)]).filter((x) => !isNaN(x[1]));
+        this._sig = ''; this._render(); } catch (e) {}
+      this._busy = false;
+    }
+    _render() {
+      const H = this._h; if (!H || !this._c) return;
+      const s = H.states[this._c.entity], t = H.states[this._c.temperatur], b = this._c.batterie && H.states[this._c.batterie];
+      const sig = [s && s.state, s && s.last_changed, t && t.state, b && b.state, (this._pts || []).length, new Date().getHours()].join('|');
+      if (sig === this._sig) return; this._sig = sig;
+      if (!this.shadowRoot) { this.attachShadow({ mode: 'open' }).addEventListener('click', (e) => this._click(e)); }
+      const on = s && s.state === 'on', na = !s || ['unavailable', 'unknown'].includes(s.state), Z = +this._c.ziel;
+      const tv = t ? parseFloat(t.state) : NaN, low = t && t.attributes && (t.attributes.lowbattery === true || (t.attributes.measurement && t.attributes.measurement.lb === true));
+      const P = (this._pts || []).slice(); if (!isNaN(tv)) P.push([Date.now(), tv]);
+      const m0 = new Date(); m0.setHours(0, 0, 0, 0); const today = P.filter((p) => p[0] >= +m0).map((p) => p[1]); const mx = today.length ? Math.max(...today) : NaN;
+      // Verlauf
+      const W = 300, Hh = 60, t0 = Date.now() - 24 * 3600000, vals = P.map((p) => p[1]).concat([Z]);
+      const lo = Math.max(0, Math.floor((Math.min(...vals) - 3) / 5) * 5), hi = Math.ceil((Math.max(...vals) + 3) / 5) * 5;
+      const X = (tm) => ((tm - t0) / (24 * 3600000) * W), Y = (v) => 3 + (hi - v) / (hi - lo || 1) * (Hh - 6);
+      let svg = '';
+      if (P.length > 1) { const d = P.map((p, i) => (i ? 'L' : 'M') + Math.max(0, X(p[0])).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(''), last = P[P.length - 1];
+        svg = `<defs><linearGradient id="wwf" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${C.blue}" stop-opacity=".45"/><stop offset="1" stop-color="${C.blue}" stop-opacity="0"/></linearGradient></defs>` +
+          `<line x1="0" x2="${W}" y1="${Y(Z).toFixed(1)}" y2="${Y(Z).toFixed(1)}" stroke="${C.orange}" stroke-width="1" stroke-dasharray="4 3"/><text x="${W - 2}" y="${(Y(Z) - 3).toFixed(1)}" fill="${C.orange}" font-size="9" text-anchor="end">${Z} °C Ziel</text>` +
+          `<path d="${d}L${X(last[0]).toFixed(1)},${Hh}L${Math.max(0, X(P[0][0])).toFixed(1)},${Hh}Z" fill="url(#wwf)"/><path d="${d}" fill="none" stroke="${C.blue}" stroke-width="1.6" stroke-linejoin="round"/>` +
+          `<circle cx="${X(last[0]).toFixed(1)}" cy="${Y(last[1]).toFixed(1)}" r="3" fill="${C.blue}" stroke="#fff" stroke-width="1"/>`; }
+      const ax = [0, 6, 12, 18].map((k) => { const d = new Date(t0 + k * 3600000); return `<span style="left:${(k / 24 * 100).toFixed(1)}%;${k ? 'transform:translateX(-50%)' : ''}">${d.getHours()}${k ? '' : ' Uhr'}</span>`; }).join('') + '<span style="right:0">jetzt</span>';
+      // Hinweis (Vorrang: Schalter nicht erreichbar/Batterie, heizt, Solar reicht nicht, Fuehler-Batterie)
+      const bv = b ? parseFloat(b.state) : NaN, hour = new Date().getHours();
+      const vor1h = P.filter((p) => p[0] <= Date.now() - 3600000).pop(), steigt = vor1h && !isNaN(tv) && tv - vor1h[1] > 1;
+      const box = (col, icon, html, btn) => `<div class="h" style="background:${col}29;color:${col}"><ha-icon icon="${icon}"></ha-icon><span>${html}</span>${btn || ''}</div>`;
+      let hint = '';
+      if (na || (!isNaN(bv) && bv <= 10)) hint = box(C.red, 'mdi:battery-alert-variant-outline', `<b>${na ? 'Warmwasser-Schalter nicht erreichbar' : 'Batterie Warmwasser-Schalter fast leer'}</b><small>Batterie ${isNaN(bv) ? '–' : bv + ' %'}${na && s ? ' · seit ' + new Date(s.last_changed).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }) : ''} – bitte wechseln</small>`);
+      else if (on) hint = box(C.green, 'mdi:fire', `<b>Warmwasser heizt</b> · seit ${hm(new Date(s.last_changed))}`);
+      else if (!isNaN(tv) && tv < Z && hour >= 9 && !steigt) hint = box(C.orange, 'mdi:weather-sunny-off', `<b>Solar schafft heute keine ${Z} °C</b><small>Puffer ${f1(tv)} °C – Warmwasser zuschalten?</small>`, '<button data-on="1">Einschalten</button>');
+      if (low) hint += box(C.yellow, 'mdi:battery-low', '<b>Batterie Puffer-Fühler schwach</b><small>Temperatur kommt evtl. bald nicht mehr</small>');
+      const sub = isNaN(tv) ? 'Solar-Puffer –' : `Solar-Puffer <b style="color:${tv >= Z ? C.green : C.blue}">${f1(tv)} °C</b>${isNaN(mx) ? '' : ' · max. heute ' + f1(mx) + ' °C'}`;
+      this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="w"><div class="t"><span class="ic${on ? ' on' : ''}"><ha-icon icon="${this._c.icon || 'mdi:water-boiler'}"></ha-icon></span>` +
+        `<span class="nm" data-more="1">${this._c.name}<small>${sub}</small></span><span class="sw${on ? ' on' : ''}${na ? ' na' : ''}" data-sw="1" role="switch" aria-checked="${on}"></span></div>` +
+        (svg ? `<div class="g" data-more="t"><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${svg}</svg><div class="ax">${ax}</div></div>` : '') + hint + '</div>';
+    }
+    _click(e) {
+      const H = this._h, s = H && H.states[this._c.entity], na = !s || ['unavailable', 'unknown'].includes(s.state);
+      if (e.target.closest('[data-sw]')) { if (!na) H.callService('switch', 'toggle', { entity_id: this._c.entity }); return; }
+      if (e.target.closest('[data-on]')) { if (!na) H.callService('switch', 'turn_on', { entity_id: this._c.entity }); return; }
+      const m = e.target.closest('[data-more]'); if (m) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: m.dataset.more === 't' ? this._c.temperatur : this._c.entity }, bubbles: true, composed: true }));
+    }
+  }
+  customElements.define(TAG, R);
 })();
