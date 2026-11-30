@@ -1,3 +1,4 @@
+// tuer-kopf-card v2.2 (30.11.2026): warmwasser-row – Puffer-Temperatur gross neben dem Schalter, Ziellinie Apple-Rot, Hinweis Fuehler-Batterie entfernt.
 // tuer-kopf-card v2.1 (30.11.2026): warmwasser-row ohne eigenes Kaestchen (die Karte rahmt jede Zeile schon). v2.0 (30.11.2026): neue Zeile custom:warmwasser-row (Warmwasser-Schalter mit Solar-Puffer-Verlauf 24 h, 40-°C-Ziel, Hinweise Solar reicht nicht / heizt / Batterie Schalter leer / Fuehler-Batterie schwach).
 // tuer-kopf-card v1.9 (29.11.2026): Tueren-Karte laedt alle Symbole (auch offen/Warnung) vorab - erscheinen sofort.
 // tuer-kopf-card v1.8 (29.11.2026): innere Karten ohne Theme-Glas/Lichtkante (::before/::after aus) - nur die aeussere Karte hat Glas und Lichtkante.
@@ -245,6 +246,8 @@
     .nm { flex:1; min-width:0; font-size:14px; line-height:1.3; color:var(--primary-text-color); cursor:pointer; }
     .nm small { display:block; font-size:12px; color:var(--secondary-text-color); }
     .nm b { font-weight:500; }
+    .tv { flex:none; font-size:26px; font-weight:600; letter-spacing:-.02em; line-height:1; font-variant-numeric:tabular-nums; cursor:pointer; }
+    .tv i { font-style:normal; font-size:14px; font-weight:500; margin-left:2px; opacity:.85; }
     .sw { flex:none; width:42px; height:24px; border-radius:12px; background:rgba(120,120,128,.36); position:relative; cursor:pointer; transition:background .2s; -webkit-tap-highlight-color:transparent; }
     .sw::after { content:''; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%; background:#fff; transition:left .2s; box-shadow:0 1px 3px rgba(0,0,0,.3); }
     .sw.on { background:${C.green}; } .sw.on::after { left:20px; }
@@ -292,7 +295,7 @@
       let svg = '';
       if (P.length > 1) { const d = P.map((p, i) => (i ? 'L' : 'M') + Math.max(0, X(p[0])).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(''), last = P[P.length - 1];
         svg = `<defs><linearGradient id="wwf" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${C.blue}" stop-opacity=".45"/><stop offset="1" stop-color="${C.blue}" stop-opacity="0"/></linearGradient></defs>` +
-          `<line x1="0" x2="${W}" y1="${Y(Z).toFixed(1)}" y2="${Y(Z).toFixed(1)}" stroke="${C.orange}" stroke-width="1" stroke-dasharray="4 3"/><text x="${W - 2}" y="${(Y(Z) - 3).toFixed(1)}" fill="${C.orange}" font-size="9" text-anchor="end">${Z} °C Ziel</text>` +
+          `<line x1="0" x2="${W}" y1="${Y(Z).toFixed(1)}" y2="${Y(Z).toFixed(1)}" stroke="${C.red}" stroke-width="1" stroke-dasharray="4 3"/><text x="${W - 2}" y="${(Y(Z) - 3).toFixed(1)}" fill="${C.red}" font-size="9" text-anchor="end">${Z} °C Ziel</text>` +
           `<path d="${d}L${X(last[0]).toFixed(1)},${Hh}L${Math.max(0, X(P[0][0])).toFixed(1)},${Hh}Z" fill="url(#wwf)"/><path d="${d}" fill="none" stroke="${C.blue}" stroke-width="1.6" stroke-linejoin="round"/>` +
           `<circle cx="${X(last[0]).toFixed(1)}" cy="${Y(last[1]).toFixed(1)}" r="3" fill="${C.blue}" stroke="#fff" stroke-width="1"/>`; }
       const ax = [0, 6, 12, 18].map((k) => { const d = new Date(t0 + k * 3600000); return `<span style="left:${(k / 24 * 100).toFixed(1)}%;${k ? 'transform:translateX(-50%)' : ''}">${d.getHours()}${k ? '' : ' Uhr'}</span>`; }).join('') + '<span style="right:0">jetzt</span>';
@@ -304,10 +307,10 @@
       if (na || (!isNaN(bv) && bv <= 10)) hint = box(C.red, 'mdi:battery-alert-variant-outline', `<b>${na ? 'Warmwasser-Schalter nicht erreichbar' : 'Batterie Warmwasser-Schalter fast leer'}</b><small>Batterie ${isNaN(bv) ? '–' : bv + ' %'}${na && s ? ' · seit ' + new Date(s.last_changed).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }) : ''} – bitte wechseln</small>`);
       else if (on) hint = box(C.green, 'mdi:fire', `<b>Warmwasser heizt</b> · seit ${hm(new Date(s.last_changed))}`);
       else if (!isNaN(tv) && tv < Z && hour >= 9 && !steigt) hint = box(C.orange, 'mdi:weather-sunny-off', `<b>Solar schafft heute keine ${Z} °C</b><small>Puffer ${f1(tv)} °C – Warmwasser zuschalten?</small>`, '<button data-on="1">Einschalten</button>');
-      if (low) hint += box(C.yellow, 'mdi:battery-low', '<b>Batterie Puffer-Fühler schwach</b><small>Temperatur kommt evtl. bald nicht mehr</small>');
-      const sub = isNaN(tv) ? 'Solar-Puffer –' : `Solar-Puffer <b style="color:${tv >= Z ? C.green : C.blue}">${f1(tv)} °C</b>${isNaN(mx) ? '' : ' · max. heute ' + f1(mx) + ' °C'}`;
+      const tc = tv >= Z ? C.green : C.blue, sub = `Solar-Puffer${isNaN(mx) ? '' : ' · max. heute ' + f1(mx) + ' °C'}`;
+      const big = isNaN(tv) ? '' : `<span class="tv" data-more="t" style="color:${tc}">${f1(tv)}<i>°C</i></span>`;
       this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="w"><div class="t"><span class="ic${on ? ' on' : ''}"><ha-icon icon="${this._c.icon || 'mdi:water-boiler'}"></ha-icon></span>` +
-        `<span class="nm" data-more="1">${this._c.name}<small>${sub}</small></span><span class="sw${on ? ' on' : ''}${na ? ' na' : ''}" data-sw="1" role="switch" aria-checked="${on}"></span></div>` +
+        `<span class="nm" data-more="1">${this._c.name}<small>${sub}</small></span>${big}<span class="sw${on ? ' on' : ''}${na ? ' na' : ''}" data-sw="1" role="switch" aria-checked="${on}"></span></div>` +
         (svg ? `<div class="g" data-more="t"><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${svg}</svg><div class="ax">${ax}</div></div>` : '') + hint + '</div>';
     }
     _click(e) {
