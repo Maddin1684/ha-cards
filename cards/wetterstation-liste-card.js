@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.36 (01.12.2026): Regen je Stunde – Gesamtwert auf gleicher Hoehe wie der Name.
 // wetterstation-liste-card v2.35 (01.12.2026): 'Regen je Stunde' zeigt nur den heutigen Tag (0–24 Uhr, kommende Stunden blass) statt der letzten 24 h.
 // wetterstation-liste-card (30.11.2026): Bereiche auf-/zuklappen mit Plus/Minus im Kreis statt 'Anzeigen'/'Einklappen'.
 // wetterstation-liste-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
@@ -1204,7 +1205,7 @@
         (() => { const rb = this._rainBars(); if (rb && rb.tot <= 0 && rh <= 0) return ''; // v2.31/v2.35: nur zeigen, wenn es heute geregnet hat
           if (!rb) return rh > 0 ? this._row(E.rain_hour, ico('mdi:weather-pouring', rh >= 7 ? 'a-rain' : '', rh >= 7 ? C.blue : ''), 'Regen letzte Stunde', `<div class="st">${fmt(rh)}<small>mm</small></div>`) : '';
           // v2.30: Regen je Stunde (24 Balken, Farbverlauf, Tippen/Wischen zeigt Uhrzeit + Menge) statt Skala 'Regen letzte Stunde'
-          return this._row(E.rain_day, ico('mdi:chart-bar', rh >= 7 ? 'a-rain' : '', rh >= 7 ? C.blue : ''), `Regen je Stunde<span class="sec">${rb.sub}</span>`, `<div class="st2"><div class="st">${fmt(rb.tot)}<small>mm</small></div><small>gesamt</small></div>` + rb.html); })() +
+          return this._row(E.rain_day, ico('mdi:chart-bar', rh >= 7 ? 'a-rain' : '', rh >= 7 ? C.blue : ''), `Regen je Stunde<span class="sec">${rb.sub}</span>`, `<div class="st2" style="padding-top:10px"><div class="st">${fmt(rb.tot)}<small>mm</small></div><small>gesamt</small></div>` + rb.html); })() +
         this._row(E.pegel, ico(pTr > 0 ? 'mdi:waves-arrow-up' : pTr < 0 ? 'mdi:wave-arrow-down' : 'mdi:waves', pTr > 0 ? 'a-up' : pTr < 0 ? 'a-down' : '', pegC),
           `Pegelstand Elmbach${pm ? `<span class="sec"><span class="nw">max. heute <i class="dsh"></i><b style="color:${pm.v >= 70 ? C.red : pm.v >= 50 ? C.yellow : 'var(--primary-text-color)'};font-weight:500">${fmt(pm.v)} cm</b></span> <span class="nw">um ${hhmm(pm.t)}</span></span>` : ''}`,
           `<div class="st2" style="flex-direction:row;align-items:flex-start;gap:10px;padding:10px 0 4px"><div style="text-align:right"><div class="st"><span style="color:${pegC || 'var(--primary-text-color)'}">${fmt(peg)}</span><small>cm</small></div>
