@@ -1,3 +1,4 @@
+// sauger-karte-card v3.20 (30.11.2026): Fahrspur und Hindernisse der heutigen Reinigung fehlten – der Verlauf kennt die Etage nicht; jetzt wird die heute gereinigte Etage aus den Sicherungen (input_text.sauger_hindernisse_/sauger_position_<etage>) erkannt.
 // sauger-karte-card v3.19 (30.11.2026): Position wird jede Minute gesichert (input_text.sauger_position_<etage>); bei Fehler roter pulsierender Punkt und im Fehler-Kasten 'steht in <Raum> · ca. x m von der Station · seit hh:mm' – auch wenn der Sauger offline ist.
 // sauger-karte-card v3.18 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // sauger-karte-card v3.17 (29.11.2026): Fallback auf gesichertes Kartenbild (/local/sauger/<etage>.png) und gesicherte Hindernisse (input_text.sauger_hindernisse_<etage>) aus der Automation 'Sauger Karte – Reinigung sichern'.
@@ -279,6 +280,10 @@
       const run = ['cleaning', 'paused', 'returning'].includes(v.state), map = v.attributes.selected_map || '';
       if (!this._ct || this._ct.day !== day) { this._ct = { day, maps: new Set(), ok: false, t: 0 }; }
       if (run) { if (map) this._ct.maps.add(map); this._ctRun = true; return true; }
+      // v3.20: Verlauf enthaelt 'selected_map' nicht (wird von der Integration nicht aufgezeichnet) -> heute gereinigte Etage aus den Sicherungen der Automation erkennen
+      { const sl = slug(map), d0 = new Date(), ds = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0') + '-' + String(d0.getDate()).padStart(2, '0');
+        const hx = this._hass.states['input_text.sauger_hindernisse_' + sl], px = this._hass.states['input_text.sauger_position_' + sl], pt = px ? +String(px.state).split('|')[0] * 1000 : 0;
+        if ((hx && String(hx.state).startsWith(ds + '#')) || (pt && new Date(pt).toDateString() === day)) { this._ct.maps.add(map); return true; } }
       if (this._ctRun) { this._ctRun = false; this._ct.t = 0; } // Reinigung gerade beendet -> Verlauf neu lesen
       if (!this._ct.ok && Date.now() - this._ct.t > 60000) this._loadCleanedToday();
       if (this._ct.ok || this._ct.maps.size) return this._ct.maps.has(map);
