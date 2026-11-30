@@ -1,3 +1,4 @@
+// multimedia-card v1.29 (30.11.2026): Geraete starten nach dem Neuladen immer zugeklappt.
 // multimedia-card v1.28 (30.11.2026): Toniebox-Popup – Balken im Farbverlauf wie Soundbar-Lautstaerke, Schalter passen wieder in die Karte.
 // multimedia-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // multimedia-card v1.27 (30.11.2026): Groessen/Rundungen vereinheitlicht – Toniebox-Popup Kaestchen Rundung 10, Umschalter 9/7.
@@ -133,7 +134,7 @@
     setConfig(c) {
       if (!c || !Array.isArray(c.devices)) throw new Error('devices fehlt');
       this._c = c; this._cards = {}; this._last = ''; this._badWm = this._badWm || new Set();
-      try { this._open = JSON.parse(localStorage.getItem('mmc-open') || 'null') || {}; } catch (e) { this._open = {}; }
+      this._open = this._open || {}; // v1.29: startet nach Neuladen immer zugeklappt (nicht mehr gemerkt)
     }
     getCardSize() { return 6; }
     connectedCallback() { this._iv = setInterval(() => { this._last = ''; this._render(); }, 60000); }
@@ -217,7 +218,7 @@
       const ht = d.head_tap === 'card' ? d.card && d.card.tap_action : d.head_tap;
       if (ht && !t.closest('.chev')) { this._action(ht, d.entity); return; }
       this._open[i] = !this._open[i];
-      try { localStorage.setItem('mmc-open', JSON.stringify(this._open)); } catch (e) {}
+      
       row.parentElement.classList.toggle('open', !!this._open[i]);
       this._last = ''; this._render();
     }
