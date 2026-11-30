@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.31 (30.11.2026): 'Regen je Stunde' nur sichtbar, wenn es in den letzten 24 h geregnet hat (sonst ausgeblendet).
 // wetterstation-liste-card v2.30 (30.11.2026): Niederschlag – 'Regen je Stunde' als 24 kompakte Balken (letzte 24 h, Farbverlauf hell unten -> dunkel oben, Tippen/Wischen zeigt Uhrzeit und Menge) statt Skala 'Regen letzte Stunde'.
 // wetterstation-liste-card v2.29 (29.11.2026): Hoch-Zone der Luftdruckskala wird gelb mit 'Hoch (sonnig/klar)', wenn es wirklich sonnig/klar ist, sonst hellgrau 'Hoch (stabil)'.
 // wetterstation-liste-card v2.28 (29.11.2026): Hoch-Hinweis auch bei hohem Druck (ab 1020 hPa), sagt ehrlich ob sonnig/klar, trueb/Hochnebel oder Niederschlag (DWD-Zustand + Radar); Hoch-Zone der Skala hellgrau statt gelb, Beschriftung 'Hoch (stabil)'.
@@ -1190,7 +1191,8 @@
       out.push(this._fold('niederschlag', 'Niederschlag',
         this._row(E.rain_prob, ico('mdi:weather-partly-rainy'), 'Wahrscheinlichkeit Niederschlag', this._ring(num(this._v('rain_prob')), C.blue)) +
         this._row(E.rain_start, ico('mdi:cloud-clock'), 'Beginn Niederschlag', `<div class="st" style="color:${/regnet|schneit/.test(st) ? C.blue : 'var(--primary-text-color)'}">${esc(st)}</div>`) +
-        (() => { const rb = this._rainBars(); if (!rb) return this._row(E.rain_hour, ico('mdi:weather-pouring', rh >= 7 ? 'a-rain' : '', rh >= 7 ? C.blue : ''), 'Regen letzte Stunde', `<div class="st">${fmt(rh)}<small>mm</small></div>`);
+        (() => { const rb = this._rainBars(); if (rb && rb.tot <= 0 && rh <= 0) return ''; // v2.31: nur zeigen, wenn es in den letzten 24 h geregnet hat
+          if (!rb) return rh > 0 ? this._row(E.rain_hour, ico('mdi:weather-pouring', rh >= 7 ? 'a-rain' : '', rh >= 7 ? C.blue : ''), 'Regen letzte Stunde', `<div class="st">${fmt(rh)}<small>mm</small></div>`) : '';
           // v2.30: Regen je Stunde (24 Balken, Farbverlauf, Tippen/Wischen zeigt Uhrzeit + Menge) statt Skala 'Regen letzte Stunde'
           return this._row(E.rain_day, ico('mdi:chart-bar', rh >= 7 ? 'a-rain' : '', rh >= 7 ? C.blue : ''), `Regen je Stunde<span class="sec">${rb.sub}</span>`, `<div class="st2"><div class="st">${fmt(rb.tot)}<small>mm</small></div><small>gesamt</small></div>` + rb.html); })() +
         this._row(E.pegel, ico(pTr > 0 ? 'mdi:waves-arrow-up' : pTr < 0 ? 'mdi:wave-arrow-down' : 'mdi:waves', pTr > 0 ? 'a-up' : pTr < 0 ? 'a-down' : '', pegC),
