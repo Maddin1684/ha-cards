@@ -1,3 +1,4 @@
+// sauger-karte-card v3.19 (30.11.2026): Position wird jede Minute gesichert (input_text.sauger_position_<etage>); bei Fehler roter pulsierender Punkt und im Fehler-Kasten 'steht in <Raum> · ca. x m von der Station · seit hh:mm' – auch wenn der Sauger offline ist.
 // sauger-karte-card v3.18 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // sauger-karte-card v3.17 (29.11.2026): Fallback auf gesichertes Kartenbild (/local/sauger/<etage>.png) und gesicherte Hindernisse (input_text.sauger_hindernisse_<etage>) aus der Automation 'Sauger Karte – Reinigung sichern'.
 // v3.16 (29.11.2026): 'Letzte Reinigung' zeigt die heutige Reinigung der gewaehlten Etage aus dem Verlauf (Beginn, Flaeche, Dauer), wenn die Integration sie nicht eingetragen hat.
@@ -102,6 +103,8 @@
     .mw svg { position:absolute; inset:0; width:100%; height:100%; display:block; }
     .mw path.rm { cursor:pointer; transition:fill-opacity .25s, stroke-width .25s; -webkit-tap-highlight-color:transparent; }
     .mw path.cur { animation:skrm 2.4s ease-in-out infinite; }
+    @keyframes skpz { 0% { transform:scale(1); opacity:.9; } 100% { transform:scale(3.2); opacity:0; } }
+    .ov .pz { transform-box:fill-box; transform-origin:center; animation:skpz 1.6s ease-out infinite; }
     @keyframes skrm { 0%,100% { fill-opacity:.07; } 50% { fill-opacity:.2; } }
     .lbl { position:absolute; transform:translate(-50%,-50%); font-size:9.5px; font-weight:500; line-height:12px; letter-spacing:.02em; color:rgba(235,235,245,.7); padding:1px 6px; border-radius:999px; background:rgba(118,118,128,.28); white-space:nowrap; pointer-events:none; }
     .lbl i { width:6px; height:6px; border-radius:50%; }
@@ -201,6 +204,15 @@
     }
 
     _st(k) { return this._hass.states[this._c.entity.replace('vacuum.', 'sensor.') + '_' + k]; }
+    // v3.19: zuletzt gesicherte Position (Automation 'Sauger Karte – Reinigung sichern' schreibt jede Minute input_text.sauger_position_<etage>: Zeit|x|y|Winkel|Raum|Zustand)
+    _savedPos(V) { const slug = String(V.selected_map || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+      const st = slug && this._hass.states['input_text.sauger_position_' + slug]; if (!st || !st.state || st.state.indexOf('|') < 0) return null;
+      const q = st.state.split('|'); if (q.length < 3 || isNaN(+q[1]) || isNaN(+q[2])) return null; return { t: +q[0] * 1000, x: +q[1], y: +q[2], a: +q[3] || 0, room: q[4] || '', state: q[5] || '' }; }
+    _pos(A, V) { const live = A.vacuum_position; if (live && live.x != null) return live; const s = this._savedPos(V); return s ? { x: s.x, y: s.y, a: s.a, saved: s.t } : null; }
+    _wo(v, V) { const A = (this._hass.states[this._c.map] || {}).attributes || {}, p = this._pos(A, V), c = A.charger_position, sp = this._savedPos(V);
+      const rs = this._st('current_room'), room = (rs && !['unavailable', 'unknown', ''].includes(rs.state) && rs.state) || (sp && sp.room) || '';
+      const d = p && c ? Math.hypot(p.x - c.x, p.y - c.y) / 1000 : null, t = new Date(v.last_changed);
+      return [room ? 'steht in ' + room : '', d != null ? (d < 0.4 ? 'an der Station' : 'ca. ' + d.toFixed(1).replace('.', ',') + ' m von der Station') : '', !isNaN(t) ? 'seit ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') : ''].filter(Boolean).join(' · '); }
     _tiles(v, V) {
       const H = this._hass, r = this.shadowRoot, ok = (o) => o && !['unavailable', 'unknown', ''].includes(o.state), fmt = (o) => (H.formatEntityState ? H.formatEntityState(o) : o.state);
       const tile = (ic, lbl, val, x = '', cls = '') => `<div class="tile ${cls}"><small><ha-icon icon="${ic}"></ha-icon>${esc(lbl)}</small><b>${esc(val)}</b>${x}</div>`;
@@ -218,7 +230,7 @@
       if (ok(pr) && (v.state === 'cleaning' || v.state === 'paused' || v.state === 'returning')) { const p = +pr.state; h += tile('mdi:timelapse', 'Reinigungsfortschritt', p + ' %' + (extra ? ' · ' + extra : ''), bar(p, 'grad'), 'w'); }
       if (ok(dp) && +dp.state < 100) { const p = +dp.state; h += tile('mdi:hair-dryer', 'Trocknung', (ok(dl) ? 'noch ' + dl.state + ' min' : p + ' %'), bar(p, 'grad'), 'w'); }
       if (ok(lw) && lw.state !== 'no_warning') h += tile('mdi:water-alert', 'Wassertank', fmt(lw), '', 'al w');
-      if (ok(er) && er.state !== 'no_error') h += tile('mdi:alert-circle-outline', 'Fehler', fmt(er), '', 'al w');
+      if (ok(er) && er.state !== 'no_error') { const wo = this._wo(v, V); h += tile('mdi:alert-circle-outline', 'Fehler', fmt(er), wo ? `<span class="sx">${esc(wo)} – roter Punkt auf der Karte</span>` : '', 'al w'); }
       // v2.9: am Tag einer erfolgreichen Reinigung gruener Kasten mit kurzer Zusammenfassung (aus dem Reinigungsverlauf)
       if (ok(hi) && !['cleaning', 'paused', 'returning'].includes(v.state)) {
         const L = Object.values(hi.attributes || {}).filter((x) => x && typeof x === 'object' && x.timestamp).sort((a, b) => b.timestamp - a.timestamp)[0];
@@ -519,9 +531,9 @@
       const G = this._geo, tf = this._tf(A); if (!tf) return;
       const P = (x, y) => { const p = tf(x, y); return [p[0] / G.S, p[1] / G.S]; };
       const pct = (p) => `left:${f1((p[0] - G.vb[0]) / G.vb[2] * 100)}%;top:${f1((p[1] - G.vb[1]) / G.vb[3] * 100)}%`;
-      const obs = this._obstacles(A), vp = A.vacuum_position, cpos = A.charger_position, run = v.state === 'cleaning';
+      const obs = this._obstacles(A), vp = this._pos(A, V), cpos = A.charger_position, run = v.state === 'cleaning', fe = v.state === 'error' || v.state === 'unavailable';
       const heute = this._heute();
-      const sig = JSON.stringify([obs.map((o) => [o.id, o.x, o.y, o.pic]), vp, cpos, [...this._sel], run && V.current_segment, A.rooms && Object.keys(A.rooms), heute]);
+      const sig = JSON.stringify([obs.map((o) => [o.id, o.x, o.y, o.pic]), vp, cpos, [...this._sel], run && V.current_segment, A.rooms && Object.keys(A.rooms), heute, fe]);
       if (sig === this._sig) return; this._sig = sig;
       const r = this.shadowRoot;
       { const tr = r.querySelector('.tr'); if (tr) tr.style.display = heute ? '' : 'none'; }
@@ -530,7 +542,8 @@
       let s = '';
       if (cpos && !(vp && Math.hypot(vp.x - cpos.x, vp.y - cpos.y) < 150)) { const [x, y] = P(cpos.x, cpos.y); s += `<rect x="${f1(x - 4)}" y="${f1(y - 4)}" width="8" height="8" rx="2.5" fill="#f2f2f7" stroke="#1c1c1e" stroke-width="1.2"/><path d="M${f1(x - 2)},${f1(y + .6)}L${f1(x)},${f1(y - 1.6)}L${f1(x + 2)},${f1(y + .6)}" fill="none" stroke="#1c1c1e" stroke-width=".9"/>`; }
       if (vp) { const [x, y] = P(vp.x, vp.y), pa = P(vp.x + 300 * Math.cos(((vp.a || 0)) * Math.PI / 180), vp.y + 300 * Math.sin(((vp.a || 0)) * Math.PI / 180)), dx = pa[0] - x, dy = pa[1] - y, dl = Math.hypot(dx, dy) || 1;
-        s += `<circle cx="${f1(x)}" cy="${f1(y)}" r="9" fill="${C.green}" fill-opacity=".25"/><circle cx="${f1(x)}" cy="${f1(y)}" r="5.5" fill="#f2f2f7" stroke="#1c1c1e" stroke-width="1.5"/><circle cx="${f1(x + dx / dl * 3)}" cy="${f1(y + dy / dl * 3)}" r="1.4" fill="${C.green}"/>`; }
+        const rc = fe ? C.red : C.green; // v3.19: bei Fehler roter, pulsierender Punkt (auch aus der gesicherten Position)
+        s += (fe ? `<circle class="pz" cx="${f1(x)}" cy="${f1(y)}" r="6" fill="none" stroke="${C.red}" stroke-width="2"/>` : '') + `<circle cx="${f1(x)}" cy="${f1(y)}" r="9" fill="${rc}" fill-opacity=".25"/><circle cx="${f1(x)}" cy="${f1(y)}" r="5.5" fill="${fe ? C.red : '#f2f2f7'}" stroke="#1c1c1e" stroke-width="1.5"/><circle cx="${f1(x + dx / dl * 3)}" cy="${f1(y + dy / dl * 3)}" r="1.4" fill="${fe ? '#fff' : C.green}"/>`; }
       r.querySelector('.ov').innerHTML = s;
       const rooms = A.rooms || {}, col = {}; G.rooms.forEach((q) => { col[q.id] = q.c; });
       r.querySelector('.hl').innerHTML = Object.keys(rooms).filter((k) => col[k] && rooms[k].x != null).map((k) => `<span class="lbl" style="${pct(P(rooms[k].x, rooms[k].y))}">${esc(rooms[k].custom_name || rooms[k].name)}</span>`).join('') +
