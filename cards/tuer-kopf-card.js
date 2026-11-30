@@ -1,3 +1,4 @@
+// tuer-kopf-card v2.3 (30.11.2026): warmwasser-row – Verlauf per Finger/Maus abfahren (Uhrzeit + °C), Temperatur-Achse links mit Hilfslinien, Symbol oben buendig mit 'Warmwasser'.
 // tuer-kopf-card v2.2 (30.11.2026): warmwasser-row – Puffer-Temperatur gross neben dem Schalter, Ziellinie Apple-Rot, Hinweis Fuehler-Batterie entfernt.
 // tuer-kopf-card v2.1 (30.11.2026): warmwasser-row ohne eigenes Kaestchen (die Karte rahmt jede Zeile schon). v2.0 (30.11.2026): neue Zeile custom:warmwasser-row (Warmwasser-Schalter mit Solar-Puffer-Verlauf 24 h, 40-°C-Ziel, Hinweise Solar reicht nicht / heizt / Batterie Schalter leer / Fuehler-Batterie schwach).
 // tuer-kopf-card v1.9 (29.11.2026): Tueren-Karte laedt alle Symbole (auch offen/Warnung) vorab - erscheinen sofort.
@@ -239,7 +240,9 @@
     :host { display:block; }
     .w { padding:4px 0 6px; } /* Kaestchen kommt von der Heizungs-Karte (jede Zeile im Apple-Grau) */
     .t { display:flex; align-items:center; gap:16px; min-height:40px; }
-    .ic { flex:0 0 40px; display:flex; justify-content:center; }
+    .t { align-items:flex-start !important; }
+    .ic { flex:0 0 40px; display:flex; justify-content:center; padding-top:1px; } /* Oberkante Symbol = Oberkante 'Warmwasser' */
+    .sw, .tv { align-self:center; }
     .ic ha-icon { --mdc-icon-size:24px; color:var(--state-icon-color, #fff); display:flex; }
     .ic.on ha-icon { color:${C.red}; animation:wwb 1.3s ease-out infinite both; transform-origin:50% 60%; }
     @keyframes wwb { 0% { transform:scale(1); } 10% { transform:scale(1.1); } 17% { transform:scale(1.05); } 33% { transform:scale(1.25); } 60% { transform:scale(1); } }
@@ -252,9 +255,18 @@
     .sw::after { content:''; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%; background:#fff; transition:left .2s; box-shadow:0 1px 3px rgba(0,0,0,.3); }
     .sw.on { background:${C.green}; } .sw.on::after { left:20px; }
     .sw.na { opacity:.35; cursor:default; }
-    .g { margin:6px 0 0 56px; }
-    .g svg { display:block; width:100%; height:60px; }
-    .ax { position:relative; height:12px; font-size:10px; color:var(--secondary-text-color); margin-top:2px; }
+    .g { margin:8px 0 0 56px; display:grid; grid-template-columns:26px 1fr; column-gap:4px; }
+    .ya { position:relative; height:60px; font-size:10px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
+    .ya span { position:absolute; right:0; transform:translateY(-50%); }
+    .pl { position:relative; height:60px; touch-action:pan-y; cursor:crosshair; -webkit-tap-highlight-color:transparent; }
+    .pl svg { display:block; width:100%; height:60px; }
+    .sl, .sd, .st { position:absolute; pointer-events:none; opacity:0; transition:opacity .15s; }
+    .pl.k .sl, .pl.k .sd, .pl.k .st { opacity:1; }
+    .sl { top:0; bottom:0; width:1px; background:rgba(255,255,255,.55); }
+    .sd { width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%; background:#0a84ff; box-shadow:0 0 0 2px #fff; }
+    .st { top:-30px; transform:translateX(-50%); white-space:nowrap; font-size:11px; line-height:1; padding:5px 8px; border-radius:8px; background:rgba(28,28,40,.85); color:#fff; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
+    .st b { font-weight:600; }
+    .ax { grid-column:2; position:relative; height:12px; font-size:10px; color:var(--secondary-text-color); margin-top:2px; }
     .ax span { position:absolute; top:0; white-space:nowrap; }
     .h { display:flex; align-items:center; gap:8px; border-radius:10px; padding:7px 10px; font-size:12px; line-height:1.35; margin:8px 0 0 56px; }
     .h ha-icon { --mdc-icon-size:18px; flex:0 0 18px; display:flex; }
@@ -283,7 +295,11 @@
       const s = H.states[this._c.entity], t = H.states[this._c.temperatur], b = this._c.batterie && H.states[this._c.batterie];
       const sig = [s && s.state, s && s.last_changed, t && t.state, b && b.state, (this._pts || []).length, new Date().getHours()].join('|');
       if (sig === this._sig) return; this._sig = sig;
-      if (!this.shadowRoot) { this.attachShadow({ mode: 'open' }).addEventListener('click', (e) => this._click(e)); }
+      if (!this.shadowRoot) { const sr = this.attachShadow({ mode: 'open' }); sr.addEventListener('click', (e) => this._click(e));
+        sr.addEventListener('pointerdown', (e) => { const pl = e.target.closest('.pl'); if (!pl) return; this._sc = pl; this._scrub(e); });
+        sr.addEventListener('pointermove', (e) => { if (this._sc || (e.pointerType === 'mouse' && e.target.closest('.pl'))) this._scrub(e); });
+        const end = () => { if (this._sc || this.shadowRoot.querySelector('.pl.k')) { clearTimeout(this._se); const pl = this.shadowRoot.querySelector('.pl'); this._sc = null; this._se = setTimeout(() => pl && pl.classList.remove('k'), 1500); } };
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => sr.addEventListener(n, end)); }
       const on = s && s.state === 'on', na = !s || ['unavailable', 'unknown'].includes(s.state), Z = +this._c.ziel;
       const tv = t ? parseFloat(t.state) : NaN, low = t && t.attributes && (t.attributes.lowbattery === true || (t.attributes.measurement && t.attributes.measurement.lb === true));
       const P = (this._pts || []).slice(); if (!isNaN(tv)) P.push([Date.now(), tv]);
@@ -292,9 +308,12 @@
       const W = 300, Hh = 60, t0 = Date.now() - 24 * 3600000, vals = P.map((p) => p[1]).concat([Z]);
       const lo = Math.max(0, Math.floor((Math.min(...vals) - 3) / 5) * 5), hi = Math.ceil((Math.max(...vals) + 3) / 5) * 5;
       const X = (tm) => ((tm - t0) / (24 * 3600000) * W), Y = (v) => 3 + (hi - v) / (hi - lo || 1) * (Hh - 6);
-      let svg = '';
+      let svg = '', ya = '';
+      const stp = hi - lo <= 20 ? 5 : 10;
+      for (let v = Math.ceil(lo / stp) * stp; v <= hi; v += stp) { const y = Y(v); ya += `<span style="top:${(y / Hh * 100).toFixed(1)}%">${v}°</span>`; svg += `<line x1="0" x2="${W}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.08)" stroke-width="1"/>`; }
+      this._G = { P, t0, Y, Hh };
       if (P.length > 1) { const d = P.map((p, i) => (i ? 'L' : 'M') + Math.max(0, X(p[0])).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(''), last = P[P.length - 1];
-        svg = `<defs><linearGradient id="wwf" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${C.blue}" stop-opacity=".45"/><stop offset="1" stop-color="${C.blue}" stop-opacity="0"/></linearGradient></defs>` +
+        svg += `<defs><linearGradient id="wwf" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${C.blue}" stop-opacity=".45"/><stop offset="1" stop-color="${C.blue}" stop-opacity="0"/></linearGradient></defs>` +
           `<line x1="0" x2="${W}" y1="${Y(Z).toFixed(1)}" y2="${Y(Z).toFixed(1)}" stroke="${C.red}" stroke-width="1" stroke-dasharray="4 3"/><text x="${W - 2}" y="${(Y(Z) - 3).toFixed(1)}" fill="${C.red}" font-size="9" text-anchor="end">${Z} °C Ziel</text>` +
           `<path d="${d}L${X(last[0]).toFixed(1)},${Hh}L${Math.max(0, X(P[0][0])).toFixed(1)},${Hh}Z" fill="url(#wwf)"/><path d="${d}" fill="none" stroke="${C.blue}" stroke-width="1.6" stroke-linejoin="round"/>` +
           `<circle cx="${X(last[0]).toFixed(1)}" cy="${Y(last[1]).toFixed(1)}" r="3" fill="${C.blue}" stroke="#fff" stroke-width="1"/>`; }
@@ -311,9 +330,19 @@
       const big = isNaN(tv) ? '' : `<span class="tv" data-more="t" style="color:${tc}">${f1(tv)}<i>°C</i></span>`;
       this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="w"><div class="t"><span class="ic${on ? ' on' : ''}"><ha-icon icon="${this._c.icon || 'mdi:water-boiler'}"></ha-icon></span>` +
         `<span class="nm" data-more="1">${this._c.name}<small>${sub}</small></span>${big}<span class="sw${on ? ' on' : ''}${na ? ' na' : ''}" data-sw="1" role="switch" aria-checked="${on}"></span></div>` +
-        (svg ? `<div class="g" data-more="t"><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${svg}</svg><div class="ax">${ax}</div></div>` : '') + hint + '</div>';
+        (P.length > 1 ? `<div class="g"><div class="ya">${ya}</div><div class="pl"><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${svg}</svg><i class="sl"></i><i class="sd"></i><span class="st"></span></div><div class="ax">${ax}</div></div>` : '') + hint + '</div>';
+    }
+    _scrub(e) {
+      const pl = this.shadowRoot.querySelector('.pl'), G = this._G; if (!pl || !G || G.P.length < 2) return;
+      clearTimeout(this._se); const rc = pl.getBoundingClientRect(), fx = Math.min(1, Math.max(0, (e.clientX - rc.left) / rc.width));
+      const tm = G.t0 + fx * 24 * 3600000; let q = G.P[0]; for (const p of G.P) { if (p[0] <= tm) q = p; else break; }
+      const x = fx * rc.width, y = G.Y(q[1]) / G.Hh * rc.height, d = new Date(tm);
+      pl.querySelector('.sl').style.left = x + 'px'; const sd = pl.querySelector('.sd'); sd.style.left = x + 'px'; sd.style.top = y + 'px';
+      const st = pl.querySelector('.st'); st.innerHTML = `${hm(d)} · <b>${f1(q[1])} °C</b>`; const w = st.offsetWidth || 90; st.style.left = Math.min(rc.width - w / 2, Math.max(w / 2, x)) + 'px';
+      pl.classList.add('k');
     }
     _click(e) {
+      if (e.target.closest('.pl')) return;
       const H = this._h, s = H && H.states[this._c.entity], na = !s || ['unavailable', 'unknown'].includes(s.state);
       if (e.target.closest('[data-sw]')) { if (!na) H.callService('switch', 'toggle', { entity_id: this._c.entity }); return; }
       if (e.target.closest('[data-on]')) { if (!na) H.callService('switch', 'turn_on', { entity_id: this._c.entity }); return; }
