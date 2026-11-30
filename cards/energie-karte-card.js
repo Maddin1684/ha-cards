@@ -1,3 +1,4 @@
+// energie-karte-card v10.8 (30.11.2026): Hausbild erst einblenden, wenn es fertig geladen und dekodiert ist (keine weissen Striche beim Neuladen), Bild auf eigener Grafik-Ebene.
 // energie-karte-card (30.11.2026): Groessen/Rundungen vereinheitlicht – Werte-Kacheln Rundung 12.
 // energie-karte-card v10.6 (30.11.2026): 'unterwegs' klein unter 'Enyaq' wie 'Bezug' bei Netz; Wert bleibt Ladestand, darunter Reichweite.
 // energie-karte-card v10.5 (30.11.2026): Enyaq unterwegs -> keine (gestrichelte) Linie zum leeren Stellplatz.
@@ -148,7 +149,8 @@
     .fw { position:relative; width:100%; }
     .tflow { position:relative; height:${VH}px; margin:2px 0 4px; transform-origin:0 0; }
     .tln { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
-    .hbild { position:absolute; object-fit:contain; pointer-events:none; filter:drop-shadow(0 10px 18px rgba(0,0,0,.45)); }
+    .hbild { position:absolute; object-fit:contain; pointer-events:none; filter:drop-shadow(0 10px 18px rgba(0,0,0,.45)); opacity:0; transition:opacity .25s; transform:translateZ(0); -webkit-backface-visibility:hidden; backface-visibility:hidden; } /* v10.8: erst zeigen, wenn fertig dekodiert; eigene Ebene gegen weisse Kachel-Striche (iOS) */
+    .hbild.ok { opacity:1; }
     /* Haus-Modus: Haus-Werte als kompakter Chip unter dem Haus */
     .hm .tk.hs { flex-direction:column; align-items:center; justify-content:center; padding:6px 10px; border-radius:12px; background:rgba(118,118,128,.12); box-shadow:inset 0 0 0 1px rgba(255,255,255,.06); }
     .hm .tk.hs .th { align-self:stretch; justify-content:flex-start; overflow:hidden; } .hm .tk.hs .tv { margin:0; font-size:16px; line-height:20px; } .hm .tk.hs .td { width:100%; text-align:center; margin:0; font-size:10px; line-height:12px; }
@@ -288,6 +290,8 @@
         <div class="fw" id="fw"><div class="tflow" id="tf">${flowSvg}${tiles}</div></div>
         ${c.charts ? `<div class="vh"><span class="ft"><ha-icon icon="mdi:chart-bar"></ha-icon></span><span class="t" id="vt">Heute</span><span class="seg" id="vseg"></span></div><div class="g4" id="g4"><div class="ld" style="grid-column:1/-1">Lade Verlauf …</div></div><div class="slw idle" id="slw"><div class="slr"><input type="range" id="sl" min="0" max="23" step="1" value="0" aria-label="Zeit wählen"></div><div class="sll" id="sll"></div></div>` : ''}
       </ha-card>`;
+      { const hb = r.getElementById('hbild'); if (hb) { let done = false; const show = () => { if (done) return; done = true; requestAnimationFrame(() => hb.classList.add('ok')); };
+        if (hb.complete && hb.naturalWidth && !hb.decode) show(); else { (hb.decode ? hb.decode() : new Promise((res) => { hb.onload = res; })).then(show, show); setTimeout(show, 3000); } } }
       const card = r.querySelector('ha-card');
       card.addEventListener('click', (ev) => {
         const sm = ev.target.closest('[data-sim]'); if (sm) { this._sim = sm.dataset.sim; this._render(); return; }
