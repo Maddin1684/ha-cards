@@ -1,3 +1,4 @@
+// energie-karte-card v10.11 (01.12.2026): Tagesverlauf in den Kacheln erst ab 1 Uhr (vorher nur heller Strich am linken Rand).
 // energie-karte-card v10.10 (01.12.2026): Hausbilder in Anzeigegroesse (*-520.webp, sauber verkleinert) – keine hellen Kanten mehr durch grobe Safari-Skalierung; Schatten wieder wie vorher.
 // energie-karte-card v10.9 (01.12.2026): Hausbild ohne CSS-Schatten-Filter (verursachte auf dem iPad helle Raender beim Laden), Bodenschatten als eigene weiche Flaeche.
 // energie-karte-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
@@ -344,6 +345,8 @@
       const ids = { solar: c.solar_power, grid: c.grid_power, bat: c.battery_power, soc: c.battery_soc, water: c.water_day, car: c.car_power };
       let res; try { res = await H.callWS({ type: 'history/history_during_period', start_time: d0.toISOString(), entity_ids: Object.values(ids).filter(Boolean), minimal_response: true, no_attributes: true, significant_changes_only: false }); } catch (e) { return; }
       const N = 288, BW = 300000, now = Date.now(), cur = Math.min(N - 1, Math.floor((now - d0) / BW));
+      // v10.11: erst ab 1 Std. Tagesverlauf zeigen (kurz nach Mitternacht war es nur ein heller Strich am linken Kachelrand)
+      if (cur < 12) { ['solar', 'grid', 'bat', 'water', 'car', 'home'].forEach((k) => this._set('s-' + k, 'html', '')); return; }
       // je 5-Minuten-Fach: Mittelwert (Wasser: Hoechstwert), dazwischen letzter bekannter Wert
       const ser = (id, mode) => { const out = Array(N).fill(null); if (!id || !res[id]) return out; const sum = Array(N).fill(0), cnt = Array(N).fill(0), mx = Array(N).fill(null); let last = null;
         const pts = res[id].map((x) => [(x.lu || x.lc) * 1000, parseFloat(x.s)]).filter((x) => !isNaN(x[1]));
