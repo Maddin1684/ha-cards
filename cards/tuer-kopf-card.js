@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.12 (30.11.2026): neue Karten zeilen-karte-card (einheitliche Zeilen, Symbol antippen schaltet) und rauchmelder-alarm-card; warmwasser-row schaltet am Symbol (kein Schalter mehr), aktiv gruen mit leisem Puls statt rotem Herzschlag.
 // tuer-kopf-card v3.11 (30.11.2026): Raumklima – Werte auf Hoehe des Raumnamens, Skalen direkt darunter (kompakt).
 // tuer-kopf-card v3.10 (30.11.2026): Raumklima – Werte direkt unter dem Raumnamen (leere Textzeile entfernt).
 // tuer-kopf-card v3.9 (30.11.2026): raumklima-karte-card Variante A – Raumname mit Symbol oben in eigener Zeile (nie mehr abgekuerzt), Werte darunter ueber ihren Skalen, ohne Woerter Temperatur/Luftfeuchte.
@@ -288,10 +289,12 @@
     .w { padding:4px 0 6px; } /* Kaestchen kommt von der Heizungs-Karte (jede Zeile im Apple-Grau) */
     .t { display:flex; align-items:center; gap:16px; min-height:40px; }
     .t { align-items:flex-start !important; }
-    .ic { flex:0 0 40px; display:flex; justify-content:center; padding-top:1px; } /* Oberkante Symbol = Oberkante 'Warmwasser' */
+    .ic { flex:0 0 36px; width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(118,118,128,.24); cursor:pointer; -webkit-tap-highlight-color:transparent; } /* v3.12: Symbol antippen schaltet (wie Lampen) */
+    .ic.na { opacity:.4; cursor:default; } .ic:active { transform:scale(.92); }
     .sw, .tv { align-self:center; }
-    .ic ha-icon { --mdc-icon-size:24px; color:var(--state-icon-color, #fff); display:flex; }
-    .ic.on ha-icon { color:${C.red}; animation:wwb 1.3s ease-out infinite both; transform-origin:50% 60%; }
+    .ic ha-icon { --mdc-icon-size:20px; color:var(--primary-text-color); display:flex; }
+    .ic.on { background:rgba(48,209,88,.2); animation:wwp 2.4s ease-in-out infinite; } .ic.on ha-icon { color:${C.green}; }
+    @keyframes wwp { 50% { box-shadow:0 0 0 5px rgba(48,209,88,.13); } }
     @keyframes wwb { 0% { transform:scale(1); } 10% { transform:scale(1.1); } 17% { transform:scale(1.05); } 33% { transform:scale(1.25); } 60% { transform:scale(1); } }
     .nm { flex:1; min-width:0; font-size:14px; line-height:1.3; color:var(--primary-text-color); cursor:pointer; }
     .nm small { display:block; font-size:12px; color:var(--secondary-text-color); }
@@ -414,8 +417,8 @@
       const pf = isNaN(tv) ? '' : `<div class="pf" data-more="t"><span class="pn">Solar-Puffer<small>${pz}</small></span><span class="pr"><span class="tr0"><span class="tv0" style="color:${tv >= HEISS ? C.red : tv < Z ? C.blue : 'var(--primary-text-color)'}">${f1(tv)} °C</span>${tn ? `<img src="${ip}/${TRI[tn]}" alt="${tn}" title="${tn}">` : ''}</span>` +
         (tv >= HEISS ? `<span class="vb"><span class="hb"><ha-icon icon="mdi:hand-back-right-outline"></ha-icon><ha-icon class="fl" icon="mdi:fire"></ha-icon></span>Verbrühungsgefahr</span>` : '') + '</span></div>';
       const st1 = na ? `<span style="color:${C.red}">nicht erreichbar</span>` : on ? `<span style="color:${C.green}">zugeschaltet</span>` : 'aus';
-      this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="w"><div class="t"><span class="ic${on ? ' on' : ''}"><ha-icon icon="${this._c.icon || 'mdi:water-boiler'}"></ha-icon></span>` +
-        `<span class="nm" data-more="1">${this._c.name}<small>${st1}</small></span><ha-entity-toggle class="hs"></ha-entity-toggle></div>` + pf +
+      this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="w"><div class="t"><span class="ic${on ? ' on' : ''}${na ? ' na' : ''}" data-sw="1"><ha-icon icon="${this._c.icon || 'mdi:water-boiler'}"></ha-icon></span>` +
+        `<span class="nm" data-more="1">${this._c.name}<small>${st1}</small></span></div>` + pf +
         (P.length > 1 ? `<div class="g"><div class="ya">${ya}</div><div class="pl"><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${svg}</svg><i class="sl"></i><i class="sd"></i><span class="st"></span></div><div class="ax">${ax}</div></div>` : '') + hint + '</div>';
       this._tg();
     }
@@ -621,4 +624,196 @@
   customElements.define(TAG, K);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: TAG, name: 'Raumklima', description: 'Temperatur und Luftfeuchte je Raum mit Skalen und Trendpfeilen' });
+})();
+
+// ---------- zeilen-karte-card (30.11.2026): einheitliche Zeilen wie Lampen/Rollos – Symbol antippen schaltet, Name oeffnet Details ----------
+// Konfiguration: title, knopf: {text, icon, farbe, entity, state_not, action: {service, data}}, zeilen: [
+//   {type: 'schalter', entity, name, icon, toggle (Standard entity), sub (Entitaet, deren Zustand darunter steht), puls (true)}
+//   {type: 'befeuchter', entity (humidifier), schalter (zum Schalten, Standard entity), nebelstufe (select), display (switch), licht (light), name}
+//   {type: 'geraet', entity (Status), name, icon, programm, phase, ende, fortschritt, rest, werte: [{entity, name}]}
+//   {type: 'hinweis', entity, state (Wert oder Liste), text, sub, farbe ('rot'|'gruen'|'gelb'), icon}
+//   {type: 'warmwasser', ...Konfiguration der warmwasser-row}
+//   {type: 'trenner'}  -> neues Kaestchen ]
+(() => {
+  const TAG = 'zeilen-karte-card';
+  if (customElements.get(TAG)) return;
+  const G = '#30d158', R = '#ff453a', Y = '#ffd60a';
+  const FARBE = { rot: [R, 'rgba(255,69,58,.18)'], gruen: [G, 'rgba(48,209,88,.16)'], gelb: [Y, 'rgba(255,214,10,.16)'] };
+  const OFF = ['off', 'unavailable', 'unknown', '', 'idle', 'standby', 'not_running', 'no_program'];
+  const CSS = `
+    :host { display:block; }
+    ha-card { display:block; padding:4px 14px 12px; }
+    .hd { display:flex; align-items:center; gap:10px; padding:6px 2px 0; }
+    .hd .tt { flex:1; min-width:0; font-size:24px; font-weight:400; letter-spacing:-.012em; line-height:48px; color:var(--ha-card-header-color, var(--primary-text-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .kb { flex:none; display:flex; align-items:center; gap:6px; height:30px; padding:0 12px 0 10px; border:0; border-radius:15px; background:rgba(118,118,128,.24); color:var(--primary-text-color); font:inherit; font-size:13px; line-height:1; cursor:pointer; -webkit-tap-highlight-color:transparent; white-space:nowrap; }
+    .kb ha-icon { --mdc-icon-size:16px; display:flex; }
+    .w { display:flex; flex-direction:column; gap:6px; }
+    .box { background:rgba(118,118,128,.12); border-radius:10px; padding:2px 10px; }
+    .r { display:flex; align-items:center; gap:12px; min-height:46px; }
+    .ic { flex:0 0 36px; width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(118,118,128,.24); cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background .2s, transform .1s; }
+    .ic:active { transform:scale(.92); }
+    .ic ha-icon { --mdc-icon-size:20px; display:flex; color:var(--primary-text-color); }
+    .ic.on { background:rgba(48,209,88,.2); } .ic.on ha-icon { color:${G}; }
+    .ic.on.pu { animation:zkpu 2.4s ease-in-out infinite; }
+    @keyframes zkpu { 50% { box-shadow:0 0 0 5px rgba(48,209,88,.13); } }
+    .ic.na { opacity:.4; cursor:default; }
+    .ic.sm { flex-basis:30px; width:30px; height:30px; margin-left:3px; } .ic.sm ha-icon { --mdc-icon-size:17px; }
+    .nm { flex:1; min-width:0; font-size:14px; line-height:1.3; color:var(--primary-text-color); cursor:pointer; }
+    .nm small { display:block; font-size:12px; color:var(--secondary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .st { flex:none; font-size:14px; white-space:nowrap; text-align:right; }
+    .sub { margin-left:48px; }
+    .seg { display:flex; padding:2px; border-radius:9px; background:rgba(118,118,128,.24); margin:2px 0 6px 48px; }
+    .seg button { flex:1; border:0; background:none; font:inherit; font-size:12px; padding:5px 0; border-radius:7px; color:var(--secondary-text-color); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .seg button.on { background:#636366; color:#fff; }
+    .bar { height:6px; border-radius:3px; background:rgba(118,118,128,.3); overflow:hidden; margin:2px 0 6px 48px; }
+    .bar i { display:block; height:100%; border-radius:3px; background:linear-gradient(90deg,${R} 0%,${Y} 50%,${G} 80%); transition:width .6s; }
+    .kv { display:grid; grid-template-columns:1fr 1fr; gap:3px 14px; margin:0 0 8px 48px; font-size:12px; color:var(--secondary-text-color); }
+    .kv span { display:flex; justify-content:space-between; gap:6px; white-space:nowrap; }
+    .kv b { font-weight:400; color:var(--primary-text-color); }
+    .h { display:flex; align-items:center; gap:10px; border-radius:10px; padding:8px 10px; font-size:14px; line-height:1.3; }
+    .h ha-icon { --mdc-icon-size:22px; display:flex; flex:none; }
+    .h span { flex:1; min-width:0; } .h small { display:block; font-size:12px; opacity:.85; }
+    .ww { display:block; }
+  `;
+  const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  const NEBEL = { low: 'Niedrig', medium: 'Mittel', high: 'Hoch', sleep: 'Schlaf', auto: 'Auto' };
+  class Z extends HTMLElement {
+    setConfig(c) { if (!c || !Array.isArray(c.zeilen)) throw new Error('zeilen fehlt'); this._c = c; this._k = ''; }
+    getCardSize() { return 3; }
+    getGridOptions() { return { columns: 12, rows: 'auto' }; }
+    set hass(h) { this._h = h; this._r(); }
+    _s(e) { return e && this._h.states[e]; }
+    _f(e) { const s = this._s(e); if (!s || ['unknown', 'unavailable', ''].includes(s.state)) return ''; return this._h.formatEntityState ? this._h.formatEntityState(s) : s.state; }
+    _on(e) { const s = this._s(e); return !!s && !OFF.includes(s.state); }
+    _ic(icon, ent, on, opt = {}) { const s = this._s(ent), na = !s || ['unavailable', 'unknown'].includes(s.state);
+      return `<span class="ic${on ? ' on' : ''}${on && opt.puls !== false ? ' pu' : ''}${na ? ' na' : ''}${opt.sm ? ' sm' : ''}" data-tg="${esc(ent)}"><ha-icon icon="${esc(icon)}"></ha-icon></span>`; }
+    _row(z) {
+      const H = this._h, t = z.type || 'schalter';
+      if (t === 'schalter') {
+        const s = this._s(z.entity); if (!s) return '';
+        const tgE = z.toggle || z.entity, on = this._s(tgE) && this._s(tgE).state === 'on';
+        const sub = z.sub ? this._f(z.sub) : '';
+        return `<div class="r">${this._ic(z.icon || s.attributes.icon || 'mdi:power', tgE, on, z)}<span class="nm" data-more="${esc(z.entity)}">${esc(z.name || s.attributes.friendly_name)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="st" style="color:${on ? G : 'var(--secondary-text-color)'}">${on ? 'an' : 'aus'}</span></div>`;
+      }
+      if (t === 'befeuchter') {
+        const s = this._s(z.entity); if (!s) return '';
+        const a = s.attributes, on = s.state === 'on', tgE = z.schalter || z.entity;
+        const ist = a.current_humidity, soll = a.humidity;
+        const sub = [ist != null ? 'aktuell ' + Math.round(ist) + ' %' : '', soll != null ? 'Ziel ' + Math.round(soll) + ' %' : ''].filter(Boolean).join(' · ');
+        let h = `<div class="r">${this._ic(z.icon || 'mdi:air-humidifier', tgE, on, z)}<span class="nm" data-more="${esc(z.entity)}">${esc(z.name || 'Luftbefeuchter')}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="st" style="color:${on ? G : 'var(--secondary-text-color)'}">${on ? 'an' : 'aus'}</span></div>`;
+        const ns = this._s(z.nebelstufe);
+        if (ns && (ns.attributes.options || []).length) h += `<div class="seg">${ns.attributes.options.map((o) => `<button class="${o === ns.state ? 'on' : ''}" data-sel="${esc(z.nebelstufe)}" data-o="${esc(o)}">${esc(NEBEL[o] || o)}</button>`).join('')}</div>`;
+        [[z.display, 'mdi:monitor', 'Display'], [z.licht, 'mdi:lightbulb-outline', 'Ambientlicht']].forEach(([e, ic, nm]) => { const x = this._s(e); if (!x) return; const o = x.state === 'on';
+          h += `<div class="r sub" style="min-height:38px">${this._ic(ic, e, o, { sm: true, puls: false })}<span class="nm" data-more="${esc(e)}">${nm}</span><span class="st" style="color:${o ? G : 'var(--secondary-text-color)'}">${o ? 'an' : 'aus'}</span></div>`; });
+        return h;
+      }
+      if (t === 'geraet') {
+        const s = this._s(z.entity); if (!s) return '';
+        const run = !OFF.includes(s.state);
+        const rest = z.rest ? parseFloat((this._s(z.rest) || {}).state) : NaN, fp = z.fortschritt ? parseFloat((this._s(z.fortschritt) || {}).state) : NaN;
+        const sub = [this._f(z.programm), this._f(z.phase)].filter((x) => x && !/kein programm|no program|nicht aktiv|not running/i.test(x)).join(' · ');
+        const st = run && rest > 0 ? `<span class="st" style="color:${G}">noch ${rest >= 60 ? Math.floor(rest / 60) + ' h ' + String(Math.round(rest % 60)).padStart(2, '0') : Math.round(rest)} min</span>` : `<span class="st" style="color:${run ? G : 'var(--secondary-text-color)'}">${esc(this._f(z.entity) || 'aus')}</span>`;
+        let h = `<div class="r"><span class="ic${run ? ' on pu' : ''}" data-more="${esc(z.entity)}"><ha-icon icon="${esc(z.icon || 'mdi:washing-machine')}"></ha-icon></span><span class="nm" data-more="${esc(z.entity)}">${esc(z.name || s.attributes.friendly_name)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>${st}</div>`;
+        if (run && !isNaN(fp)) { const w = Math.max(1, Math.min(100, fp)); h += `<div class="bar"><i style="width:${w}%;background-size:${(10000 / w).toFixed(1)}% 100%"></i></div>`; }
+        const kv = (z.werte || []).map((x) => { const v = this._f(x.entity); return v ? `<span>${esc(x.name)}<b>${esc(v)}</b></span>` : ''; }).filter(Boolean);
+        if (run && kv.length) h += `<div class="kv">${kv.join('')}</div>`;
+        return h;
+      }
+      if (t === 'warmwasser') return '<span class="ww"></span>';
+      return '';
+    }
+    _hint(z) {
+      const s = this._s(z.entity); if (!s) return '';
+      const ok = Array.isArray(z.state) ? z.state.includes(s.state) : z.state != null ? s.state === String(z.state) : s.state === 'on';
+      if (!ok) return '';
+      const [fc, bg] = FARBE[z.farbe || 'rot'] || FARBE.rot, d = new Date(s.last_changed);
+      const seit = z.seit !== false && !isNaN(d) ? 'seit ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : '';
+      return `<div class="h" style="background:${bg};color:${fc}"><ha-icon icon="${esc(z.icon || 'mdi:alert-circle-outline')}"></ha-icon><span>${esc(z.text)}<small>${esc([z.sub, seit].filter(Boolean).join(' · '))}</small></span></div>`;
+    }
+    _r() {
+      if (!this._h || !this._c) return;
+      if (!this.shadowRoot) { const r = this.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}</style><ha-card><div class="hd"></div><div class="w"></div></ha-card>`; r.addEventListener('click', (e) => this._click(e)); }
+      const C = this._c, r = this.shadowRoot;
+      // Kopf mit optionalem Knopf (z. B. 'Geleert')
+      const kb = C.knopf, ks = kb && this._s(kb.entity), kOn = kb && (!kb.entity || (ks && (kb.state_not != null ? ks.state !== kb.state_not : ks.state === (kb.state || 'on'))));
+      const hd = (C.title ? `<span class="tt">${esc(C.title)}</span>` : '') + (kOn ? `<button class="kb" data-kb="1"><ha-icon icon="${esc(kb.icon || 'mdi:check')}" style="color:${esc(kb.farbe || G)}"></ha-icon>${esc(kb.text)}</button>` : '');
+      const hde = r.querySelector('.hd'); if (hde.innerHTML !== hd) hde.innerHTML = hd; hde.style.display = hd ? '' : 'none';
+      // Hinweise oben, Zeilen in Kaestchen (geraet/befeuchter/warmwasser/trenner beginnen ein neues Kaestchen)
+      const hints = [], boxes = []; let cur = null;
+      C.zeilen.forEach((z) => { const t = z.type || 'schalter';
+        if (t === 'hinweis') { const x = this._hint(z); if (x) hints.push(x); return; }
+        if (t === 'trenner') { cur = null; return; }
+        const x = this._row(z); if (!x) return;
+        if (!cur || ['geraet', 'befeuchter', 'warmwasser'].includes(t)) { cur = []; boxes.push(cur); }
+        cur.push(x); if (['geraet', 'befeuchter', 'warmwasser'].includes(t)) cur = null; });
+      const html = hints.join('') + boxes.map((b) => `<div class="box">${b.join('')}</div>`).join('');
+      const w = r.querySelector('.w');
+      if (html !== this._k) {
+        const keep = w.querySelector('warmwasser-row');
+        w.innerHTML = html; this._k = html;
+        const slot = w.querySelector('.ww');
+        if (slot) { const z = C.zeilen.find((q) => q.type === 'warmwasser'); let el = keep || this._ww;
+          if (!el) { el = document.createElement('warmwasser-row'); const cfg = Object.assign({}, z); delete cfg.type; el.setConfig(cfg); this._ww = el; }
+          slot.appendChild(el); }
+      }
+      if (this._ww) this._ww.hass = this._h;
+    }
+    _click(e) {
+      const H = this._h, C = this._c;
+      const tg = e.target.closest('[data-tg]');
+      if (tg) { const id = tg.dataset.tg, s = this._s(id); if (s && !['unavailable', 'unknown'].includes(s.state)) H.callService('homeassistant', 'toggle', { entity_id: id }); return; }
+      const sel = e.target.closest('[data-sel]');
+      if (sel) { H.callService('select', 'select_option', { entity_id: sel.dataset.sel, option: sel.dataset.o }); return; }
+      if (e.target.closest('[data-kb]') && C.knopf && C.knopf.action) { const [d, s] = C.knopf.action.service.split('.'); H.callService(d, s, C.knopf.action.data || {}); return; }
+      const m = e.target.closest('[data-more]');
+      if (m) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: m.dataset.more }, bubbles: true, composed: true }));
+    }
+  }
+  customElements.define(TAG, Z);
+  window.customCards = window.customCards || [];
+  window.customCards.push({ type: TAG, name: 'Zeilen-Karte', description: 'Einheitliche Zeilen (Symbol antippen schaltet) fuer Geraete, Befeuchter, Haustechnik' });
+})();
+
+// ---------- rauchmelder-alarm-card (30.11.2026): Alarm-Kaestchen, solange ein Rauchmelder ausgeloest ist (quittiert wird am Geraet) ----------
+// Konfiguration: melder: [{entity, name}], icon (Standard phu:smoke-detector), titel
+(() => {
+  const TAG = 'rauchmelder-alarm-card';
+  if (customElements.get(TAG)) return;
+  const R = '#ff453a';
+  const CSS = `
+    :host { display:block; }
+    :host([leer]) { display:none; }
+    ha-card { display:block; border-radius:var(--ha-card-border-radius, 12px); padding:12px; background:rgba(255,69,58,.2) !important; border:1px solid rgba(255,69,58,.55) !important; animation:rmpu 1.6s ease-in-out infinite; }
+    ha-card::before, ha-card::after { content:none !important; }
+    @keyframes rmpu { 50% { background:rgba(255,69,58,.34); box-shadow:0 0 18px rgba(255,69,58,.35); } }
+    .w { display:flex; gap:12px; align-items:center; }
+    .ai { flex:0 0 44px; height:44px; border-radius:12px; background:${R}; display:flex; align-items:center; justify-content:center; }
+    .ai ha-icon { --mdc-icon-size:26px; color:#000; display:flex; }
+    .tx { flex:1; min-width:0; }
+    b { display:block; font-size:16px; font-weight:600; color:${R}; }
+    small { display:block; font-size:12px; color:#ffd0cc; margin-top:2px; }
+    .rm { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
+    .rm span { font-size:11px; padding:2px 8px; border-radius:9px; background:rgba(255,69,58,.3); color:#fff; }
+    @media (prefers-reduced-motion: reduce) { ha-card { animation:none; } }
+  `;
+  class K extends HTMLElement {
+    setConfig(c) { if (!c || !Array.isArray(c.melder)) throw new Error('melder fehlt'); this._c = c; this._k = null; }
+    getCardSize() { return 1; }
+    getGridOptions() { return { columns: 12, rows: 'auto' }; }
+    set hass(h) {
+      this._h = h; const an = this._c.melder.filter((m) => h.states[m.entity] && h.states[m.entity].state === 'on');
+      const k = an.map((m) => m.entity).join(',');
+      if (k === this._k) return; this._k = k;
+      if (!an.length) { this.setAttribute('leer', ''); if (this.shadowRoot) this.shadowRoot.innerHTML = ''; return; }
+      this.removeAttribute('leer');
+      const t0 = Math.min(...an.map((m) => Date.parse(h.states[m.entity].last_changed))), d = new Date(t0);
+      const seit = isNaN(d) ? '' : 'seit ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
+      r.innerHTML = `<style>${CSS}</style><ha-card><div class="w"><div class="ai"><ha-icon icon="${this._c.icon || 'phu:smoke-detector'}"></ha-icon></div><div class="tx"><b>${this._c.titel || 'Rauchmelder ausgelöst!'}</b><small>${[seit, an.length === 1 ? '1 Melder' : an.length + ' Melder'].filter(Boolean).join(' · ')}</small>` +
+        `<div class="rm">${an.map((m) => `<span>${String(m.name || h.states[m.entity].attributes.friendly_name).replace(/[<>&"]/g, '')}</span>`).join('')}</div></div></div></ha-card>`;
+    }
+  }
+  customElements.define(TAG, K);
+  window.customCards = window.customCards || [];
+  window.customCards.push({ type: TAG, name: 'Rauchmelder-Alarm', description: 'Rotes Alarm-Kaestchen, solange ein Rauchmelder ausgeloest ist' });
 })();

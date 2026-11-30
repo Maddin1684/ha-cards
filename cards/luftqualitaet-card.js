@@ -1,3 +1,4 @@
+// luftqualitaet-card v1.15 (30.11.2026): Luftreiniger/Luftbefeuchter schalten am Symbol (Kreis, gruen mit leisem Puls wenn an) statt mit Schalter.
 // luftqualitaet-card v1.14 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // luftqualitaet-card v1.13 (27.11.2026: Hinweis 'Bitte lüften' als erste Zeile unter dem Titel, gelb bzw. rot ab 1600 ppm; v1.12 (24.11.2026: jede Zeile als leicht aufgehelltes Kaestchen im Apple-Grau (118,118,128 / 12 %, Radius 10, 4 px Abstand) wie in der Wetterstation; v1.11: Skalen 6 px hoch, rund, 3 px Luecke, Dreieck mit weichem Schatten, Max-Linie 16 px; v1.10 (23.11.2026): Schalter 80 %, gleich gross wie die Schalter der Entitaetenkarten; v1.9: Schalter 68 %; v1.8: Schalter als ha-switch im Theme-Stil wie die uebrigen Karten; v1.7: Legende ersetzt durch Inline-Symbol vor dem Max-Wert; v1.6: Max-Werte gecacht gegen Nachrutschen beim Laden; v1.5: kein Springen mehr – DOM wird nur noch gezielt aktualisiert; v1.4: Skalen mit Farbverlauf ueber die Stufen; v1.3: Umbruch ohne Trennstriche, Wert immer auf Hoehe der ersten Namenszeile; v1.2: lange Namen umbrechen; v1.1: Untertext ueber volle Breite, schmale Karte (iPad) mit kleineren Zusatztexten und sauberen Umbruechen; v1.0) – Luftqualitaet Wohnen als Entitaetenliste im Stil der wetterstation-liste-card:
 // Schalter fuer Luftbefeuchter/Luftreiniger, Wassertank, Feinstaub und CO2 mit Stufenskala
@@ -14,6 +15,9 @@
   };
 
   const CSS = `
+    .tgi { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(118,118,128,.24); cursor:pointer; -webkit-tap-highlight-color:transparent; } .tgi:active { transform:scale(.92); }
+    .tgi.on { background:rgba(48,209,88,.2); animation:lqpu 2.4s ease-in-out infinite; } @keyframes lqpu { 50% { box-shadow:0 0 0 5px rgba(48,209,88,.13); } }
+    .tgi ha-icon { --mdc-icon-size:20px !important; }
     :host { display:block; container-type:inline-size; }
     .nw { white-space:nowrap; }
     .dsh { display:inline-block; width:2px; height:10px; background:repeating-linear-gradient(to bottom,#fff 0 2px,transparent 2px 4px); margin:0 4px -1px 1px; }
@@ -176,11 +180,13 @@
           + `<div class="nm"><span style="color:${cc};font-weight:500">Bitte lüften!</span><span class="sec">Hoher CO₂-Gehalt${isNaN(v) ? '' : ' · ' + Math.round(v) + ' ppm'}</span></div>`
           + (seit ? `<div class="st" style="color:var(--secondary-text-color);font-size:12px">seit ${seit}</div>` : '') + '</div>');
       }
-      const sw = (k) => `<ha-switch class="sw" data-on="${this._v(k) === 'on' ? 1 : 0}" data-toggle="${esc(E[k])}"></ha-switch>`;
+      // v1.15: Schalten am Symbol (wie Lampen) – rechts nur noch der Zustand
+      const sw = (k) => { const o = this._v(k) === 'on'; return `<div class="st" style="color:${o ? C.green : 'var(--secondary-text-color)'}">${o ? 'an' : 'aus'}</div>`; };
+      const tgi = (k, inner) => `<span class="tgi${this._v(k) === 'on' ? ' on' : ''}" data-toggle="${esc(E[k])}">${inner}</span>`;
 
       if (this._s('humidifier')) {
         const on = this._v('humidifier') === 'on';
-        rows.push(this._row(E.humidifier, ico(this._a('humidifier', 'icon') || 'mdi:air-humidifier', '', on ? C.green : ''), esc(this._a('humidifier', 'friendly_name') || 'Luftbefeuchter'), sw('humidifier')));
+        rows.push(this._row(E.humidifier, tgi('humidifier', ico(this._a('humidifier', 'icon') || 'mdi:air-humidifier', '', on ? C.green : '')), esc(this._a('humidifier', 'friendly_name') || 'Luftbefeuchter'), sw('humidifier')));
       }
       if (this._s('tank')) {
         const empty = this._v('tank') === 'on';
@@ -189,7 +195,7 @@
       }
       if (this._s('purifier')) {
         const on = this._v('purifier') === 'on', pm = this._a('purifier', 'preset_mode');
-        rows.push(this._row(E.purifier, ico(this._a('purifier', 'icon') || 'mdi:air-purifier', '', on ? C.green : ''),
+        rows.push(this._row(E.purifier, tgi('purifier', ico(this._a('purifier', 'icon') || 'mdi:air-purifier', '', on ? C.green : '')),
           `Luftreiniger${on && pm && pm !== 'None' ? `<span class="sec">Modus ${esc(pm)}</span>` : ''}`, sw('purifier')));
       }
       if (this._s('pm25')) {
