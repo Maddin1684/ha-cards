@@ -1,3 +1,4 @@
+// sauger-karte-card v3.21 (30.11.2026): Flur wurde faelschlich als gewischt (blau) markiert – Grundfarbe eines Raums zaehlt nicht mehr als gereinigt.
 // sauger-karte-card v3.20 (30.11.2026): Fahrspur und Hindernisse der heutigen Reinigung fehlten – der Verlauf kennt die Etage nicht; jetzt wird die heute gereinigte Etage aus den Sicherungen (input_text.sauger_hindernisse_/sauger_position_<etage>) erkannt.
 // sauger-karte-card v3.19 (30.11.2026): Position wird jede Minute gesichert (input_text.sauger_position_<etage>); bei Fehler roter pulsierender Punkt und im Fehler-Kasten 'steht in <Raum> · ca. x m von der Station · seit hh:mm' – auch wenn der Sauger offline ist.
 // sauger-karte-card v3.18 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
@@ -457,7 +458,8 @@
         // gereinigt = Grundfarbe mit Weiss aufgehellt (in allen Farbkanaelen gleich stark, 18-85 %)
         const clean0 = (rr, gg, bb) => { for (const b of BS) { let lo = 9, hi = -9; const c = [rr, gg, bb]; for (let k = 0; k < 3; k++) { const den = 255 - b[k]; if (den <= 25) { if (c[k] < b[k] - 8) { lo = -9; break; } continue; } const f = (c[k] - b[k]) / den; if (f < lo) lo = f; if (f > hi) hi = f; } if (lo >= 0.18 && hi <= 0.85 && hi - lo < 0.2) return true; } return false; };
         // auch leicht abgedunkelt (Fliesenfugen, Teppichmuster) als gereinigt werten
-        const clean = (rr, gg, bb) => clean0(rr, gg, bb) || [0.955, 0.915].some((f) => clean0(Math.min(255, rr / f), Math.min(255, gg / f), Math.min(255, bb / f)));
+        // v3.21: die ungereinigte Grundfarbe selbst ist nie 'gereinigt' (Flur-Blau galt durch die Abdunkel-Pruefung als aufgehelltes Flur-Blau)
+        const clean = (rr, gg, bb) => !BS.some((b) => (rr - b[0]) ** 2 + (gg - b[1]) ** 2 + (bb - b[2]) ** 2 < 400) && (clean0(rr, gg, bb) || [0.955, 0.915].some((f) => clean0(Math.min(255, rr / f), Math.min(255, gg / f), Math.min(255, bb / f))));
         const near = (rr, gg, bb) => BS.some((b) => (rr - b[0]) ** 2 + (gg - b[1]) ** 2 + (bb - b[2]) ** 2 < 900);
         // Beschriftungen (Nummer + Name) und kraeftig farbige Symbole/Nadeln genau ausmaskieren statt grosser Kaesten
         const seedL = new Uint8Array(NP), seedP = new Uint8Array(NP), inL = new Uint8Array(NP); lbx.forEach(([a, b, c, e, rad]) => { const cy = (b + e) / 2;
