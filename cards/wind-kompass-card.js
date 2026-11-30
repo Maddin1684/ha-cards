@@ -1,3 +1,4 @@
+// wind-kompass-card v1.16 (30.11.2026): Zusammenfassung als Satz je Zeitraum unter der Windrose (z. B. 'In den letzten 3 Stunden war es schwachwindig, meist aus Südwest. Zeitweise kamen kräftige Böen bis 55 km/h auf.').
 // wind-kompass-card v1.15 (28.11.2026: groessere Tippflaeche fuer die Wind-/Boeen-Balken; v1.14 (28.11.2026: nicht gewaehlter Balken transparenter, mit kleinem Tipp-Symbol und sanftem Puls als Hinweis; v1.13 (28.11.2026: Windrose umschaltbar Wind/Boeen per Tipp auf den Prozent-Balken (Standard Wind), gewaehlter Balken hervorgehoben; v1.12 (27.11.2026: Windrichtung im Kreis kleiner; grafischer Editor fuer Sensoren, Sonne/Mond und Darstellung; v1.11: Himmelsrichtungen wieder wie vorher; Text im Kreis kleiner und leicht transparent; Windnadel faehrt weich auf kuerzestem Weg um den Kreis; v1.10: Himmelsrichtungen kleiner (16) und leicht transparent; v1.9: Variante layout: umschalter – 'Aktuell' (nur Kompass) / 'Rueckblick' (Windrose, Wind-/Boeen-Anteile, Zeitraum); v1.8: Sonne/Mond bleiben immer innerhalb der Karte (Position begrenzt, Kompass etwas kleiner), Sonnengrafik ohne dunklen Kasten (screen); v1.7: wieder Original-Sonnengrafik sun.png, so gross dass der Kern der Mondgroesse entspricht; v1.6: Sonne als gezeichnete Scheibe in Mondgroesse mit leichtem Leuchten (statt sun.png mit grossem Schein); v1.5: Himmelsrichtung wird ausgeblendet, wenn Sonne/Mond davor steht; v1.4: Sonne groesser (18 %); v1.3: Kompass kleiner, Anteile senkrecht rechts daneben (Wind/Boeen, gleiche Klassen), Legende mit km/h, Windstille Apple-Grau; Sonne/Mond weiter aussen; Test-Umschalter Sonne/Mond; Kennzahlenzeile entfernt; v1.2: Balken zeigen Anteile der Geschwindigkeitsklassen (Wind und Boeen) im gewaehlten Zeitraum statt aktueller Werte; v1.1: Mond nur nach Sonnenuntergang (nie beide); Sonne/Mond weiter aussen; Zeitraum als eckiger Umschalter; Wind und Boeen als Balken mit Zonen und Maximum; v1.0: erste Version – Kompass mit Luftaufnahme, Windrichtung (Pfeil in Windfarben) und -geschwindigkeit,
 // Sonne bzw. Mond (mit Mondphase) am Rand je nachdem was am Himmel steht; integrierte Windrose der letzten Stunden (1 h / 3 h / 24 h / 3 Tage) mit Geschwindigkeitsklassen in Windfarben)
 (() => {
@@ -72,6 +73,7 @@
     .sky .sd { display:block; width:100%; height:100%; border-radius:50%; background:radial-gradient(circle at 40% 38%, #fffbe8 0%, #ffe38a 38%, #ffc23d 72%, #ff9f0a 100%);
       box-shadow:0 0 6px 2px rgba(255,214,10,.55), 0 0 16px 6px rgba(255,159,10,.28); animation:wkk-sun 3s ease-in-out infinite; }
     @keyframes wkk-sun { 0%, 100% { box-shadow:0 0 6px 2px rgba(255,214,10,.55), 0 0 16px 6px rgba(255,159,10,.28); } 50% { box-shadow:0 0 8px 3px rgba(255,214,10,.7), 0 0 22px 9px rgba(255,159,10,.35); } }
+    .sum { margin:10px 16px 0; font-size:13px; line-height:1.4; color:var(--secondary-text-color); } .sum:empty { display:none; } .sum b { font-weight:500; color:var(--primary-text-color); }
     .pills { display:flex; margin:12px 16px 0; background:rgba(118,118,128,.2); border-radius:8px; padding:2px; }
     .pills:empty { display:none; }
     .pills span { flex:1; text-align:center; font-size:12px; line-height:16px; padding:4px 0; border-radius:6px; color:var(--secondary-text-color); cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background .2s, color .2s; }
@@ -108,7 +110,7 @@
       this._root = r;
       r.innerHTML = `<style>${CSS}</style><ha-card><div class="hd"></div><div class="tst" id="tst"></div><div class="seg" id="seg"></div>
         <div class="main"><div class="wrap" id="wrap"><svg class="k" id="k" viewBox="0 0 300 300"></svg><svg class="k" viewBox="0 0 300 300"><defs><linearGradient id="wka" x1="0" y1="0" x2="0" y2="1"><stop id="wka1" offset="0"/><stop id="wka2" offset="1" stop-opacity=".25"/></linearGradient></defs><g class="arr" id="arrg"><path id="arrp" d="M150,66 L139,38 L150,46 L161,38 Z" fill="url(#wka)" stroke-width="1" stroke-linejoin="round"/></g></svg><div id="sky"></div><div class="ctr" id="ctr"></div></div>
-        <div class="vb" id="bars"></div><div class="lg" id="lg"></div></div><div class="pills" id="pills"></div></ha-card>`;
+        <div class="vb" id="bars"></div><div class="lg" id="lg"></div></div><div class="sum" id="sum"></div><div class="pills" id="pills"></div></ha-card>`;
       r.querySelector('ha-card').addEventListener('click', (ev) => {
         const sr = ev.target.closest('[data-src]'); if (sr) { this._src = sr.dataset.src; this._last = {}; this._render(true); return; }
         const mm = ev.target.closest('[data-m]'); if (mm) { this._mode = mm.dataset.m; this._last = {}; this._render(true); return; }
@@ -235,6 +237,28 @@
         const tot = h.n, sums = BINS.map((_, b) => h.cnt.reduce((m, a) => m + a[b], 0));
         const gsum = h.gb || []; this._set('lg', `<span><i style="background:${CALM}"></i>still</span>` + BINS.map((b, i) => (sums[i] || gsum[i] ? `<span><i style="background:${b.c}"></i>${b.l} km/h</span>` : '')).join(''));
       } else { this._set('lg', c.rose && past ? '<span>lädt …</span>' : ''); }
+      this._set('sum', c.rose && past && h && h.n ? this._summary(h) : '');
+    }
+    // v1.16: Zusammenfassung des gewaehlten Zeitraums in Worten
+    _summary(h) {
+      const ZT = { '1h': 'In der letzten Stunde', '3h': 'In den letzten 3 Stunden', '24h': 'In den letzten 24 Stunden', '72h': 'In den letzten 3 Tagen' }[this._per] || 'Zuletzt';
+      const R8 = ['Nord', 'Nordost', 'Ost', 'Südost', 'Süd', 'Südwest', 'West', 'Nordwest'];
+      const f = (v) => Math.round(v), still = h.calm / h.n, avg = h.avg, gm = h.gmax || 0;
+      const sek = h.cnt.map((a) => a.reduce((x, y) => x + y, 0)), tot = sek.reduce((x, y) => x + y, 0);
+      const r8 = R8.map((_, k) => sek[(2 * k + 15) % 16] / 2 + sek[2 * k] + sek[(2 * k + 1) % 16] / 2);
+      const top = r8.indexOf(Math.max(...r8)), anteil = tot ? r8[top] / tot : 0;
+      const ri = tot && anteil >= 0.35 ? `, ${anteil >= 0.6 ? 'meist' : 'vorwiegend'} aus <b>${R8[top]}</b>` : tot ? ', aus wechselnden Richtungen' : '';
+      if (still >= 0.8 && gm < 12) return `${ZT} war es <b>windstill</b>.`;
+      const st = avg < 6 ? 'schwachwindig' : avg < 12 ? 'leicht windig' : avg < 20 ? 'mäßig windig' : avg < 29 ? 'windig' : avg < 39 ? 'sehr windig' : avg < 62 ? 'stürmisch' : 'orkanartig stürmisch';
+      let t = `${ZT} war es <b>${st}</b> (Ø ${f(avg)} km/h${h.smax >= avg + 3 ? `, max. ${f(h.smax)} km/h` : ''})${ri}.`;
+      if (still >= 0.4 && avg < 12) t += ' Zwischendurch war es immer wieder windstill.';
+      if (gm >= 118) t += ` Es gab <b style="color:${C.purple}">Orkanböen</b> bis ${f(gm)} km/h.`;
+      else if (gm >= 89) t += ` Es gab <b style="color:${C.red}">orkanartige Böen</b> bis ${f(gm)} km/h.`;
+      else if (gm >= 62) t += ` Es gab <b style="color:${C.red}">Sturmböen</b> bis ${f(gm)} km/h.`;
+      else if (gm >= 50) t += ` Zeitweise kamen <b style="color:${C.yellow}">starke Böen</b> bis ${f(gm)} km/h auf.`;
+      else if (gm >= 30) t += ` Es war <b>böig</b>, Böen bis ${f(gm)} km/h.`;
+      else if (gm > 0) t += ` Die stärkste Böe erreichte ${f(gm)} km/h.`;
+      return t;
     }
   }
   customElements.define(TAG, WindKompassCard);
