@@ -1,3 +1,4 @@
+// elmo-wetter-card v2.12 (30.11.2026): Admin-Positionen auch fuer den Weihnachtsbaum (Tippen = Fuss des Baums, Pfeile fein; je Hausbild, Desktop und iPad getrennt).
 // elmo-wetter-card v2.11 (29.11.2026): Haus- und Deko-Bilder als WebP statt PNG (ca. 85 % kleiner, schneller geladen); PNGs bleiben als Rueckfall auf dem Server.
 // elmo-wetter-card v2.10 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // elmo-wetter-card v2.9 (29.11.2026): gewaehltes Hausbild (Wetterlage) wird als Ereignis 'elmo-haus' und in localStorage elmo_haus_key bereitgestellt (fuer die Energie-Karte).
@@ -26,6 +27,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.4 (30.11.2026): Weihnachtsbaum-Position aus dem Admin-Editor (POS.bb/POS.br).
 // elmo-wetter-ipad v1.3 (28.11.2026): Tipp-Cursor fliessend im ELMO-Verlauf. v1.2 (28.11.2026): Leuchtender Tipp-Cursor beim Neutippen. v1.1 (28.11.2026): Hausbild synchron dekodiert. v1.0 (28.11.2026): iPad-Variante der ELMO-Karte (eigene Groessen/Abstaende, aus der bisherigen iPad-button-card 1:1 uebernommen).
 // Wird von elmo-wetter-card bei geraet: ipad nachgeladen. Gleiche Test-/Positions-Erweiterungen wie die Desktop-Variante.
 window.__ELMO_IPAD = {
@@ -712,10 +714,9 @@ window.__ELMO_IPAD = {
     'haus-frost-nacht':          { w: 100.0, l: 0.0, t: 3.3, r: 1.0710 },
   };
   const hfKey = houseImage.split('/').pop().replace(/\.(png|webp)$/, '');
-  // v2.9: gewaehltes Hausbild (Wetterlage) fuer andere Karten bereitstellen (Energie-Karte zeigt das passende eigene Hausbild)
-  try { if (window.__elmoHaus !== hfKey) { window.__elmoHaus = hfKey; localStorage.setItem('elmo_haus_key', hfKey); window.dispatchEvent(new CustomEvent('elmo-haus', { detail: hfKey })); } } catch (e) {}
   // v1.1: Positionen aus dem Editor fuer genau dieses Hausbild
   const POS = (variables && variables.pos && variables.pos[hfKey]) || {};
+  const treeR = POS.br ?? 24, treeB = POS.bb ?? 11; // v2.12: Weihnachtsbaum-Position aus dem Admin-Editor
   // Schnee-Bilder nutzen die Lage ihres Frost-Gegenstuecks (02.11.2026)
   const houseImageFx = houseImage.replace('schnee', 'frost');
   const hf = houseFit[hfKey] ?? houseFit[hfKey.replace('schnee', 'frost')] ?? { w: 100, l: 0, t: 0, r: 1 };
@@ -2054,8 +2055,8 @@ window.__ELMO_IPAD = {
       <div class="house-fit-fx" style="position:absolute; left:0; top:0; width:100%; height:100%; z-index:2; pointer-events:none; ${hfTransform}">
       <div class="tree-image" style="
         position:absolute;
-        right:24%;
-        bottom:11%;
+        right:${treeR}%;
+        bottom:${treeB}%;
         width:23%;
         height:23%;
         background:url('/local/elmo/baum.webp') center bottom / contain no-repeat;
@@ -2064,8 +2065,8 @@ window.__ELMO_IPAD = {
       "></div>
       <div class="tree-lights" style="
         position:absolute;
-        right:24%;
-        bottom:11%;
+        right:${treeR}%;
+        bottom:${treeB}%;
         width:23%;
         height:23%;
         z-index:3;
@@ -2311,9 +2312,11 @@ window.__ELMO_IPAD = {
   </style><ha-card class="ld-c"><div class="ld-h${haus ? ' img' : ''}">${haus ? `<img src="${haus}" alt="" decoding="sync">` : ''}</div><div class="ld-d"></div><div class="ld-r"><span class="ld-w">ELMO</span><span class="ld-t">lädt …</span><i style="width:55%;background:rgba(245,99,0,.14)"></i><i style="width:92%"></i><i style="width:85%"></i><i style="width:70%"></i></div><div class="ld-s"></div></ha-card>`;
   const r1 = (v) => Math.round(v * 10) / 10;
   // Format: '<index>:<saunaTop>,<saunaLeft>,<nikolausTop>,<nikolausLeft>;...' (leere Felder = Standard)
+  // v2.12: zusaetzlich Weihnachtsbaum: bb (Abstand unten %), br (Abstand rechts %)
+  const PK = ['st', 'sl', 'nt', 'nl', 'bb', 'br'];
   const posParse = (txt) => { const o = {}; String(txt || '').split(';').forEach((p) => { const m = /^(\d+):(.*)$/.exec(p.trim()); if (!m || !HAEUSER[+m[1]]) return; const v = m[2].split(',').map((x) => (x === '' ? undefined : parseFloat(x)));
-    const e = {}; ['st', 'sl', 'nt', 'nl'].forEach((k, i) => { if (v[i] != null && !isNaN(v[i])) e[k] = v[i]; }); if (Object.keys(e).length) o[HAEUSER[+m[1]]] = e; }); return o; };
-  const posText = (o) => HAEUSER.map((h, i) => { const e = o[h]; if (!e) return ''; const v = ['st', 'sl', 'nt', 'nl'].map((k) => (e[k] != null ? String(r1(e[k])) : '')); return v.some(Boolean) ? `${i}:${v.join(',')}` : ''; }).filter(Boolean).join(';');
+    const e = {}; PK.forEach((k, i) => { if (v[i] != null && !isNaN(v[i])) e[k] = v[i]; }); if (Object.keys(e).length) o[HAEUSER[+m[1]]] = e; }); return o; };
+  const posText = (o) => HAEUSER.map((h, i) => { const e = o[h]; if (!e) return ''; const v = PK.map((k) => (e[k] != null ? String(r1(e[k])) : '')); while (v.length && v[v.length - 1] === '') v.pop(); return v.some(Boolean) ? `${i}:${v.join(',')}` : ''; }).filter(Boolean).join(';');
   const GLUTFARBE = [['', 'aus'], ['#f0506e', 'rosa'], ['#ff6b3d', 'orange-rot'], ['#ff9f0a', 'orange'], ['#ffc857', 'gold'], ['#bf5af2', 'violett']];
 
   // ===== Template (unveraendert aus dem bisherigen button-card custom_field 'grid') =====
@@ -3040,6 +3043,7 @@ window.__ELMO_IPAD = {
   try { if (window.__elmoHaus !== hfKey) { window.__elmoHaus = hfKey; localStorage.setItem('elmo_haus_key', hfKey); window.dispatchEvent(new CustomEvent('elmo-haus', { detail: hfKey })); } } catch (e) {}
   // v1.1: Positionen aus dem Editor (input_text.elmo_positionen) fuer genau dieses Hausbild
   const POS = (variables && variables.pos && variables.pos[hfKey]) || {};
+  const treeR = POS.br ?? 24, treeB = POS.bb ?? 11; // v2.12: Weihnachtsbaum-Position aus dem Admin-Editor
   // Schnee-Bilder nutzen die Lage ihres Frost-Gegenstuecks (02.11.2026)
   const houseImageFx = houseImage.replace('schnee', 'frost');
   const hf = houseFit[hfKey] ?? houseFit[hfKey.replace('schnee', 'frost')] ?? { w: 100, l: 0, t: 0, r: 1 };
@@ -4520,8 +4524,8 @@ let saunaHtml = '';
       <div class="house-fit-fx" style="position:absolute; left:0; top:0; width:100%; height:100%; z-index:2; pointer-events:none; ${hfTransform}">
       <div class="tree-image" style="
         position:absolute;
-        right:24%;
-        bottom:11%;
+        right:${treeR}%;
+        bottom:${treeB}%;
         width:23%;
         height:23%;
         background:url('/local/elmo/baum.webp') center bottom / contain no-repeat;
@@ -4530,8 +4534,8 @@ let saunaHtml = '';
       "></div>
       <div class="tree-lights" style="
         position:absolute;
-        right:24%;
-        bottom:11%;
+        right:${treeR}%;
+        bottom:${treeB}%;
         width:23%;
         height:23%;
         z-index:3;
@@ -4791,8 +4795,12 @@ let saunaHtml = '';
       h += `<div class="gr"><button data-echt="1" class="${t.__echt ? 'on' : ''}">Echtes Wetter beim Testen beibehalten</button><button class="clr" data-clr="1">Alle aus</button></div>`;
       // Positions-Editor (Sauna-Dampf, Nikolaus) je Hausbild
       const hk = this._houseKey(), e = this._posAll()[hk] || {}, pm = this._pm;
-      h += `<div class="lb">Positionen · Hausbild ${hk || '–'}</div><div class="gr"><button data-pm="sauna" class="${pm === 'sauna' ? 'on' : ''}">Sauna-Dampf verschieben</button><button data-pm="nik" class="${pm === 'nik' ? 'on' : ''}">Nikolaus verschieben</button></div>`;
-      if (pm) { const a = pm === 'sauna' ? ['st', 'sl'] : ['nt', 'nl'];
+      h += `<div class="lb">Positionen · Hausbild ${hk || '–'}</div><div class="gr"><button data-pm="sauna" class="${pm === 'sauna' ? 'on' : ''}">Sauna-Dampf verschieben</button><button data-pm="nik" class="${pm === 'nik' ? 'on' : ''}">Nikolaus verschieben</button><button data-pm="baum" class="${pm === 'baum' ? 'on' : ''}">Weihnachtsbaum verschieben</button></div>`;
+      if (pm === 'baum') {
+        h += `<div class="gr">Aufs Haus tippen (Fuß des Baums) oder fein schieben: <button class="ar" data-mv="0,-0.5">↑</button><button class="ar" data-mv="0,0.5">↓</button><button class="ar" data-mv="-0.5,0">←</button><button class="ar" data-mv="0.5,0">→</button>
+          <span class="pv">unten ${e.bb != null ? r1(e.bb) + ' %' : 'Standard'} · rechts ${e.br != null ? r1(e.br) + ' %' : 'Standard'}</span></div>
+          <div class="gr"><span class="pv">${this._dirty ? 'speichert …' : 'gespeichert · live'}</span><button data-reset="1">Dieses Hausbild zurücksetzen</button><button data-pm="">Fertig</button></div>`; }
+      else if (pm) { const a = pm === 'sauna' ? ['st', 'sl'] : ['nt', 'nl'];
         h += `<div class="gr">Aufs Haus tippen oder fein schieben: <button class="ar" data-mv="0,-0.5">↑</button><button class="ar" data-mv="0,0.5">↓</button><button class="ar" data-mv="-0.5,0">←</button><button class="ar" data-mv="0.5,0">→</button>
           <span class="pv">oben ${e[a[0]] != null ? r1(e[a[0]]) + ' %' : 'Standard'} · links ${e[a[1]] != null ? r1(e[a[1]]) + ' %' : 'Standard'}</span></div>
           <div class="gr"><span class="pv">${this._dirty ? 'speichert …' : 'gespeichert · live'}</span><button data-reset="1">Dieses Hausbild zurücksetzen</button><button data-pm="">Fertig</button></div>`; }
@@ -4803,10 +4811,10 @@ let saunaHtml = '';
       if (ev.target.closest('[data-clr]')) { this._t = {}; this._pm = null; this.removeAttribute('pm'); this._tpanel(); this._render(true); return; }
       if (ev.target.closest('[data-echt]')) { if (this._t.__echt) delete this._t.__echt; else this._t.__echt = true; this._tpanel(); this._render(true); return; }
       const pmb = ev.target.closest('[data-pm]'); if (pmb) { const m = pmb.dataset.pm || null; this._pm = this._pm === m ? null : m; this.toggleAttribute('pm', !!this._pm);
-        if (this._pm === 'sauna') this._t.sauna = true; if (this._pm === 'nik') this._t.nikolaus = true; this._tpanel(); this._render(true); return; }
+        if (this._pm === 'sauna') this._t.sauna = true; if (this._pm === 'nik') this._t.nikolaus = true; if (this._pm === 'baum') this._t.weihnachtsbaum = true; this._tpanel(); this._render(true); return; }
       const mv = ev.target.closest('[data-mv]'); if (mv) { const [dx, dy] = mv.dataset.mv.split(',').map(Number); this._posMove(dx, dy); return; }
       if (ev.target.closest('[data-save]')) { this._posSave(); return; }
-      if (ev.target.closest('[data-reset]')) { const hk = this._houseKey(); if (hk) { this._pe = this._pe || {}; this._pe[hk] = { st: null, sl: null, nt: null, nl: null }; this._dirty = true; this._tpanel(); this._render(true); this._posAuto(); } return; }
+      if (ev.target.closest('[data-reset]')) { const hk = this._houseKey(); if (hk) { this._pe = this._pe || {}; this._pe[hk] = { st: null, sl: null, nt: null, nl: null, bb: null, br: null }; this._dirty = true; this._tpanel(); this._render(true); this._posAuto(); } return; }
       const b = ev.target.closest('[data-k]'); if (!b) return;
       const k = b.dataset.k, g = b.dataset.g, v = !this._t[k];
       if (EXCL.includes(g)) (GROUPS.find((x) => x[0] === g) || [0, []])[1].forEach((x) => { delete this._t[x]; });
@@ -4821,14 +4829,17 @@ let saunaHtml = '';
     _posAll() { const o = posParse(this._hass && this._hass.states[this._posId()] && this._hass.states[this._posId()].state); Object.entries(this._pe || {}).forEach(([h, e]) => { const x = Object.assign({}, o[h] || {});
       Object.entries(e).forEach(([k, v]) => { if (v == null) delete x[k]; else x[k] = v; }); if (Object.keys(x).length) o[h] = x; else delete o[h]; }); return o; }
     _posSet(st, sl) { const hk = this._houseKey(); if (!hk) return; this._pe = this._pe || {}; const e = (this._pe[hk] = this._pe[hk] || {});
-      if (this._pm === 'sauna') { e.st = r1(st); e.sl = r1(sl); } else { e.nt = r1(st); e.nl = r1(sl); } this._dirty = true; this._tpanel(); this._render(true); this._posAuto(); }
+      if (this._pm === 'sauna') { e.st = r1(st); e.sl = r1(sl); } else if (this._pm === 'baum') { e.bb = r1(st); e.br = r1(sl); } else { e.nt = r1(st); e.nl = r1(sl); } this._dirty = true; this._tpanel(); this._render(true); this._posAuto(); }
     // v1.8: automatisch speichern (kurz nach der letzten Verschiebung)
     _posAuto() { clearTimeout(this._svT); this._svT = setTimeout(() => this._posSave(), 700); }
-    _posClick(ev) { const el = this._grid.querySelector(this._pm === 'sauna' ? '.sauna-steam' : '.nikolaus-dach'), par = el && el.offsetParent; if (!par) return;
+    _posClick(ev) { const el = this._grid.querySelector(this._pm === 'sauna' ? '.sauna-steam' : this._pm === 'baum' ? '.tree-image' : '.nikolaus-dach'), par = el && el.offsetParent; if (!par) return;
       const r = par.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 100, y = (ev.clientY - r.top) / r.height * 100;
       if (this._pm === 'sauna') this._posSet(y, x);
+      else if (this._pm === 'baum') { const w = el.offsetWidth / par.offsetWidth * 100; this._posSet(100 - y, 100 - x - w / 2); } // Tipp = Fuss des Baums (unten Mitte)
       else { const w = el.offsetWidth / par.offsetWidth * 100, hh = el.offsetHeight / par.offsetHeight * 100; this._posSet(y - hh, x - w / 2); } }
-    _posMove(dx, dy) { const hk = this._houseKey(); if (!hk) return; const el = this._grid.querySelector(this._pm === 'sauna' ? '.sauna-steam' : '.nikolaus-dach'), par = el && el.offsetParent; if (!par) return;
+    _posMove(dx, dy) { const hk = this._houseKey(); if (!hk) return;
+      if (this._pm === 'baum') { const e = this._posAll()[hk] || {}; this._posSet((e.bb != null ? e.bb : 11) - dy, (e.br != null ? e.br : 24) - dx); return; }
+      const el = this._grid.querySelector(this._pm === 'sauna' ? '.sauna-steam' : '.nikolaus-dach'), par = el && el.offsetParent; if (!par) return;
       const e = this._posAll()[hk] || {}, a = this._pm === 'sauna' ? ['st', 'sl'] : ['nt', 'nl'];
       const cur = (k, css) => (e[k] != null ? e[k] : parseFloat(css) / (k.endsWith('t') ? par.offsetHeight : par.offsetWidth) * 100);
       const cs = getComputedStyle(el), top = cur(a[0], cs.top), left = this._pm === 'sauna' ? (e.sl != null ? e.sl : (el.offsetLeft / par.offsetWidth * 100)) : cur(a[1], cs.left);

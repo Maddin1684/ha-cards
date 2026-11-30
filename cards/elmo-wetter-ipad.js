@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.4 (30.11.2026): Weihnachtsbaum-Position aus dem Admin-Editor (POS.bb/POS.br).
 // elmo-wetter-ipad v1.3 (28.11.2026): Tipp-Cursor fliessend im ELMO-Verlauf. v1.2 (28.11.2026): Leuchtender Tipp-Cursor beim Neutippen. v1.1 (28.11.2026): Hausbild synchron dekodiert. v1.0 (28.11.2026): iPad-Variante der ELMO-Karte (eigene Groessen/Abstaende, aus der bisherigen iPad-button-card 1:1 uebernommen).
 // Wird von elmo-wetter-card bei geraet: ipad nachgeladen. Gleiche Test-/Positions-Erweiterungen wie die Desktop-Variante.
 window.__ELMO_IPAD = {
@@ -686,6 +687,7 @@ window.__ELMO_IPAD = {
   const hfKey = houseImage.split('/').pop().replace(/\.(png|webp)$/, '');
   // v1.1: Positionen aus dem Editor fuer genau dieses Hausbild
   const POS = (variables && variables.pos && variables.pos[hfKey]) || {};
+  const treeR = POS.br ?? 24, treeB = POS.bb ?? 11; // v2.12: Weihnachtsbaum-Position aus dem Admin-Editor
   // Schnee-Bilder nutzen die Lage ihres Frost-Gegenstuecks (02.11.2026)
   const houseImageFx = houseImage.replace('schnee', 'frost');
   const hf = houseFit[hfKey] ?? houseFit[hfKey.replace('schnee', 'frost')] ?? { w: 100, l: 0, t: 0, r: 1 };
@@ -2024,8 +2026,8 @@ window.__ELMO_IPAD = {
       <div class="house-fit-fx" style="position:absolute; left:0; top:0; width:100%; height:100%; z-index:2; pointer-events:none; ${hfTransform}">
       <div class="tree-image" style="
         position:absolute;
-        right:24%;
-        bottom:11%;
+        right:${treeR}%;
+        bottom:${treeB}%;
         width:23%;
         height:23%;
         background:url('/local/elmo/baum.webp') center bottom / contain no-repeat;
@@ -2034,8 +2036,8 @@ window.__ELMO_IPAD = {
       "></div>
       <div class="tree-lights" style="
         position:absolute;
-        right:24%;
-        bottom:11%;
+        right:${treeR}%;
+        bottom:${treeB}%;
         width:23%;
         height:23%;
         z-index:3;
