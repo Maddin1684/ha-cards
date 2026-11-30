@@ -1,3 +1,4 @@
+// energie-karte-card (30.11.2026): Groessen/Rundungen vereinheitlicht – Werte-Kacheln Rundung 12.
 // energie-karte-card v10.6 (30.11.2026): 'unterwegs' klein unter 'Enyaq' wie 'Bezug' bei Netz; Wert bleibt Ladestand, darunter Reichweite.
 // energie-karte-card v10.5 (30.11.2026): Enyaq unterwegs -> keine (gestrichelte) Linie zum leeren Stellplatz.
 // energie-karte-card v10.4 (30.11.2026): Vorbereitung 'Enyaq unterwegs' (Option enyaq_tracker): Hofbild ohne Auto (Option haus_ohne_auto, Standard '-ohne-auto'; fehlt das Bild, bleibt das normale), Enyaq-Kachel blass mit 'unterwegs · Ladestand · Reichweite'; Simulation 'Enyaq weg'.
@@ -149,7 +150,7 @@
     .tln { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
     .hbild { position:absolute; object-fit:contain; pointer-events:none; filter:drop-shadow(0 10px 18px rgba(0,0,0,.45)); }
     /* Haus-Modus: Haus-Werte als kompakter Chip unter dem Haus */
-    .hm .tk.hs { flex-direction:column; align-items:center; justify-content:center; padding:6px 10px; border-radius:16px; background:rgba(118,118,128,.12); box-shadow:inset 0 0 0 1px rgba(255,255,255,.06); }
+    .hm .tk.hs { flex-direction:column; align-items:center; justify-content:center; padding:6px 10px; border-radius:12px; background:rgba(118,118,128,.12); box-shadow:inset 0 0 0 1px rgba(255,255,255,.06); }
     .hm .tk.hs .th { align-self:stretch; justify-content:flex-start; overflow:hidden; } .hm .tk.hs .tv { margin:0; font-size:16px; line-height:20px; } .hm .tk.hs .td { width:100%; text-align:center; margin:0; font-size:10px; line-height:12px; }
     .hm .tk.hs .jr { margin:2px 0 1px; }
     .hm .tk:not(.hs) { padding:8px 8px 7px; } .hm .tk:not(.hs) .td { font-size:9.5px; letter-spacing:-.01em; } .hm .tk:not(.hs) .soc2 { left:8px; right:8px; } .hm .tk .gs { top:23px; left:32px; font-size:9.5px; letter-spacing:-.01em; } .hm.nar .tk .gs { left:30px; font-size:9px; } .hm.nar .tk:not(.hs) { padding:8px 6px 7px; } .hm.nar .tk:not(.hs) .td { font-size:9px; letter-spacing:-.02em; }
@@ -217,7 +218,7 @@
     .seg span { text-align:center; font-size:11px; line-height:16px; padding:2px 9px; border-radius:6px; color:var(--secondary-text-color); cursor:pointer; user-select:none; }
     .seg span.on { background:rgba(255,255,255,.18); color:var(--primary-text-color); }
     .g4 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-    .mt { border-radius:14px; padding:9px 11px 10px; background:linear-gradient(155deg, color-mix(in srgb, var(--c) 16%, rgba(118,118,128,.12)), rgba(118,118,128,.12) 65%); box-shadow:inset 0 0 0 1px rgba(255,255,255,.06); min-width:0; }
+    .mt { border-radius:12px; padding:9px 11px 10px; background:linear-gradient(155deg, color-mix(in srgb, var(--c) 16%, rgba(118,118,128,.12)), rgba(118,118,128,.12) 65%); box-shadow:inset 0 0 0 1px rgba(255,255,255,.06); min-width:0; }
     .mt .n { display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:500; color:#fff; }
     .mt .n ha-icon { --mdc-icon-size:18px; width:18px; height:18px; display:inline-flex; color:var(--c); }
     .mt .v { font-size:18px; font-weight:600; color:var(--c); margin:2px 0 6px; font-variant-numeric:tabular-nums; white-space:nowrap; }

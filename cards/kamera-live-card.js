@@ -1,3 +1,4 @@
+// kamera-live-card (30.11.2026): Groessen/Rundungen vereinheitlicht – Chips wie Pillen (30 px, 13 px, Rundung 15).
 // kamera-live-card v3.31 (30.11.2026): Erkennungs-Chips (Bewegungsmeldung) wieder wie vor v3.29 (dunkel, ohne Glas/Lichtkante); Steuerleiste bleibt im Glas-Design.
 // kamera-live-card v3.30 (29.11.2026): Steuerleiste und Erkennungs-Chips durchsichtiger (Glas wie Schnellwahl); roter Alarm-Chip bleibt deckend, mit Lichtkante.
 // kamera-live-card v3.29 (29.11.2026): Steuerleiste und Erkennungs-Chips im Glas-Design der Schnellwahl (Milchglas, Apple-Lichtkante oben, weicher Schatten).
@@ -82,9 +83,9 @@
     .tlb { display:none; padding:0 6px 6px; }
     .tl.open .tlb { display:block; }
     .tlnav { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:2px 0 8px; }
-    .chip { all:unset; cursor:pointer; padding:6px 10px; border-radius:999px; font-size:12px; color:rgba(255,255,255,.75); background:rgba(255,255,255,.08); -webkit-tap-highlight-color:transparent; }
+    .chip { all:unset; box-sizing:border-box; cursor:pointer; display:inline-flex; align-items:center; height:30px; padding:0 12px; border-radius:15px; font-size:13px; line-height:1; color:rgba(255,255,255,.75); background:rgba(255,255,255,.08); -webkit-tap-highlight-color:transparent; }
     .chip.on { color:#fff; background:#f56300; }
-    .chip.nav { padding:6px 9px; }
+    .chip.nav { padding:0 11px; }
     .day { font-size:13px; color:#fff; min-width:74px; text-align:center; }
     .tlg { display:grid; grid-template-columns:44px minmax(0,1fr); align-items:stretch; margin:22px 4px 4px 0; }
     .lanes { display:flex; flex-direction:column; justify-content:space-around; font-size:10px; color:rgba(255,255,255,.6); padding-right:4px; text-align:right; }

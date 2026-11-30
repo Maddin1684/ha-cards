@@ -1,3 +1,4 @@
+// alarm-kompakt-card (30.11.2026): Groessen/Rundungen vereinheitlicht – Umschalter 9/7, Bestaetigungs-Knoepfe wie Pillen (30 px, 13 px, Rundung 15).
 // alarm-kompakt-card v1.5 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // alarm-kompakt-card v1.4 (28.11.2026): Symbol Abwesend: Haus verlassen (mdi:home-export-outline) statt Schloss.
 // v1.3 (28.11.2026): Schrift auf farbigen Buttons wieder weiss (Apple-Gruen #30d158 / Apple-Rot #ff453a).
@@ -21,8 +22,8 @@
     .alarm .ft { background:#ff453a; animation:bl 1s infinite; } .alarm .ft ha-icon { color:#fff !important; }
     .lbl { flex:1; min-width:0; font-weight:500; font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--primary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .st { flex:none; font-size:14px; white-space:nowrap; }
-    .seg { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:2px; background:rgba(118,118,128,.2); border-radius:10px; padding:2px; }
-    .sg { display:flex; align-items:center; justify-content:center; gap:5px; font:inherit; font-size:14px; line-height:18px; padding:7px 0; border:0; border-radius:8px; background:transparent; color:var(--secondary-text-color); white-space:nowrap; cursor:pointer; transition:background .25s, color .25s; }
+    .seg { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:2px; background:rgba(118,118,128,.2); border-radius:9px; padding:2px; }
+    .sg { display:flex; align-items:center; justify-content:center; gap:5px; font:inherit; font-size:14px; line-height:18px; padding:7px 0; border:0; border-radius:7px; background:transparent; color:var(--secondary-text-color); white-space:nowrap; cursor:pointer; transition:background .25s, color .25s; }
     .sg ha-icon { --mdc-icon-size:16px; display:flex; }
     .sg.pend { box-shadow:inset 0 0 0 1px rgba(255,255,255,.35); color:var(--primary-text-color); }
     .cf { display:grid; grid-template-rows:0fr; transition:grid-template-rows .25s; }
@@ -30,7 +31,7 @@
     .cf > div { overflow:hidden; }
     .cfi { display:flex; align-items:center; gap:8px; padding-top:8px; font-size:14px; color:var(--primary-text-color); }
     .cfi span { flex:1; min-width:0; }
-    .cb { font:inherit; font-size:14px; padding:6px 12px; border-radius:14px; border:0; cursor:pointer; color:var(--primary-text-color); background:rgba(118,118,128,.32); }
+    .cb { font:inherit; font-size:13px; line-height:1; height:30px; padding:0 12px; border-radius:15px; border:0; cursor:pointer; color:var(--primary-text-color); background:rgba(118,118,128,.32); }
     @keyframes bl { 50% { opacity:.35; } }
   `;
   const MODES = [

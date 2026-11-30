@@ -1,3 +1,4 @@
+// sauger-karte-card v3.23 (30.11.2026): Groessen/Rundungen vereinheitlicht – Symbol-Kachel 28 px / Rundung 7 wie Alarm, Energie, Sauna.
 // sauger-karte-card v3.22 (30.11.2026): Karte bleibt bei Fehler/offline nicht leer – letzte gute Karte je Etage (Raeume, Kalibrierung, Station) wird gemerkt und genutzt; Position notfalls ueber die Etagen-Auswahl; Fehler-Markierung als doppelter roter Puls-Ring.
 // sauger-karte-card v3.21 (30.11.2026): Flur wurde faelschlich als gewischt (blau) markiert – Grundfarbe eines Raums zaehlt nicht mehr als gereinigt.
 // sauger-karte-card v3.20 (30.11.2026): Fahrspur und Hindernisse der heutigen Reinigung fehlten – der Verlauf kennt die Etage nicht; jetzt wird die heute gereinigte Etage aus den Sicherungen (input_text.sauger_hindernisse_/sauger_position_<etage>) erkannt.
@@ -64,8 +65,8 @@
     ha-card { padding:2px 14px 12px; overflow:hidden; }
     .hd { display:flex; align-items:center; gap:12px; padding:6px 0 0; margin-bottom:4px; }
     .ttl { flex:1; min-width:0; font-size:24px; font-weight:400; letter-spacing:-.012em; line-height:48px; color:var(--ha-card-header-color, var(--primary-text-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .tl { flex:0 0 34px; height:34px; border-radius:9px; background:rgba(118,118,128,.28); display:flex; align-items:center; justify-content:center; }
-    .tl ha-icon { --mdc-icon-size:22px; color:#fff; display:flex; }
+    .tl { flex:0 0 28px; height:28px; border-radius:7px; background:rgba(118,118,128,.28); display:flex; align-items:center; justify-content:center; }
+    .tl ha-icon { --mdc-icon-size:18px; color:#fff; display:flex; }
     .nm { flex:1; min-width:0; }
     .nm b { display:block; font-size:15px; font-weight:500; color:var(--primary-text-color); }
     .nm span { display:block; font-size:12px; color:var(--secondary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }

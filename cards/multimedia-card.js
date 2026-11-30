@@ -1,3 +1,4 @@
+// multimedia-card v1.27 (30.11.2026): Groessen/Rundungen vereinheitlicht – Toniebox-Popup Kaestchen Rundung 10, Umschalter 9/7.
 // multimedia-card v1.26 (30.11.2026): runde Knoepfe eckig mit abgerundeten Ecken (Radiosender, Lautstaerke, Toniebox-Popup, eingebettete Mushroom-Steuerung) - wie die Symbol-Rahmen der Ueberschriften.
 // multimedia-card v1.25 (30.11.2026): Toniebox-Popup mit Kapitel zurueck/vor.
 // multimedia-card v1.24 (30.11.2026): aufgeklappte Steuer-Karten ohne eigenen Rahmen/Hintergrund (wie Beleuchtung).
@@ -361,7 +362,7 @@ ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico(
   const CSS = `
     :host{display:block}
     .w{display:flex;flex-direction:column;gap:10px;color:var(--primary-text-color)}
-    .box{background:rgba(118,118,128,.12);border-radius:12px;padding:10px 12px}
+    .box{background:rgba(118,118,128,.12);border-radius:10px;padding:10px 12px}
     .np{display:flex;gap:12px;align-items:center}
     .np img{width:64px;height:64px;object-fit:contain;flex:0 0 64px}
     .np .ph{width:64px;height:64px;flex:0 0 64px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:rgba(255,255,255,.06)}
@@ -396,8 +397,8 @@ ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico(
     .ti ha-icon{--mdc-icon-size:18px}
     .ti .rt{margin-left:auto;font-size:13px}
     h4{margin:0 0 6px;font-size:12px;color:var(--secondary-text-color);font-weight:500;letter-spacing:.02em}
-    .sg{display:flex;background:rgba(118,118,128,.24);border-radius:8px;padding:2px}
-    .sg button{background:none;padding:4px 12px;font-size:12px;border-radius:6px}
+    .sg{display:flex;background:rgba(118,118,128,.24);border-radius:9px;padding:2px}
+    .sg button{background:none;padding:4px 12px;font-size:12px;border-radius:7px}
     .sg button.on{background:#636366}
     .kv{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
     .kv span:last-child{color:var(--secondary-text-color)}

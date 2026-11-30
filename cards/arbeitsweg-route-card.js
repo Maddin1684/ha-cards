@@ -1,3 +1,4 @@
+// arbeitsweg-route-card (30.11.2026): Groessen/Rundungen vereinheitlicht – Status-Pille Rundung 9.
 // arbeitsweg-route-card v15 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // arbeitsweg-route-card v14 – Option theme: auto|dark|light (Grundkarte erzwungen dunkel/hell)
 const LJS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
@@ -146,7 +147,7 @@ button.on{background:#fff;color:#000;font-weight:600}
 .t{font-size:12px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .m{font-size:26px;font-weight:600;line-height:1.15}
-.d{padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;color:#000}
+.d{padding:2px 8px;border-radius:9px;font-size:12px;font-weight:600;color:#000}
 .s{font-size:11px;opacity:.7;margin-top:3px}
 .ev{font-size:11px;margin-top:3px;color:${YELLOW};white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dirs{flex-direction:column;background:rgba(255,255,255,.12)}
