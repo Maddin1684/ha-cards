@@ -1,3 +1,4 @@
+// multimedia-card v1.24 (30.11.2026): aufgeklappte Steuer-Karten ohne eigenen Rahmen/Hintergrund (wie Beleuchtung).
 // multimedia-card v1.23 (30.11.2026): neues Element toniebox-panel-card (Toniebox-Popup im Multimedia-Stil) am Dateiende.
 // multimedia-card v1.22 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // multimedia-card v1.21 (29.11.2026: gewaehlter Radiosender mit orangem statt gruenem Ring; Sender wird jetzt auch gemerkt, wenn eine Automation ihn startet (automation.multimedia_radiosender_merken); v1.20 (25.11.2026: Radiosender-Knoepfe 30 px, passen ins Kaestchen; v1.19: jede Zeile als Kaestchen im Apple-Grau (118,118,128 / 12 %) wie Wetterstation, Plus/Minus im Kreis statt Pfeil; v1.18 (23.11.2026): YouTube-Rot blieb faelschlich als 'dunkel' erkannt – jetzt nur Grau/Schwarz wird weiss; v1.17: YouTube-Schriftzug mit rotem Logo (SVG wird hell umgefaerbt statt invertiert), bei Live TV keine Zeile 'Live TV' mehr – Senderlogo + Sendername reichen, 'Default Media Receiver' heisst 'Webradio', Status 'buffering' heisst 'lädt', Lautstaerke in der Skala des Geraets (Option volume_max, Soundbar 40); v1.16: Akku-/Sleeptimer-Zeile noch 4 px hoeher; v1.15: Akku-/Sleeptimer-Zeile naeher am Tonie-Block; v1.14: Tonie-/Cover-Bild ohne Kreis-Hintergrund, Figur buendig links unter dem Namen; v1.13: Tonie-/Cover-Bild linksbuendig unter dem Geraetenamen, Texte rechts daneben ueber die volle Kartenbreite; v1.12: Bild in der Icon-Spalte (verworfen); v1.11: Tonie-/Cover-Bild gross (34 px) links neben Titel und Folge/Interpret; v1.10: Sleeptimer als Mond-Symbol + 'noch x min' in derselben Zeile wie der Akku, App-Schriftzug 13 px; v1.9: Untertext zeilenweise (Titel/Sender oben mit Logo, darunter Folge/Interpret, darunter App), Sleeptimer 'noch x min' ohne Farbe, Schriftzug-Logos fuer Netflix/Prime Video/YouTube/Disney+ aus /local/applogos/; v1.8: Senderlogos mit Namens-Zuordnung (ProSieben, RTL Zwei, hr-fernsehen, Sat.1 ...), Live-TV auch per app_id erkannt; v1.7: links immer Geraete-Icon; Cover, Tonie-Bild, Senderlogo, Radiosender und App-Icon klein (18 px) vor dem Text darunter; v1.6: kleines App-Icon vor dem Text; v1.4: App-Name aus app_id, wenn der TV keine Quelle meldet; v1.3: Toniebox-Akku nur bei laufender Box, beim Laden oder kritisch; v1.2: Radiosender auch bei ausgeschalteter Soundbar im aufgeklappten Bereich; v1.1: Senderlogos bei Live TV aus /local/senderlogos/, automatische Dateinamen-Suche; v1.0) – Multimedia als Liste im Stil der wetterstation-liste-card:
@@ -66,6 +67,7 @@
     .fb { display:grid; grid-template-rows:0fr; transition:grid-template-rows .3s ease; }
     .dev.open .fb { grid-template-rows:1fr; }
     .fi { overflow:hidden; min-height:0; }
+    .fi > * { display:block; margin:0; --ha-card-background:transparent; --card-background-color:transparent; --ha-card-box-shadow:none; --ha-card-border-width:0; --ha-card-border-color:transparent; --ha-card-backdrop-filter:none; }
     @container (max-width: 400px) { .nm .sec { font-size:11px; } .tk { font-size:9px; } }
   `;
 
@@ -82,6 +84,11 @@
     });
     for (let i = an.length - 1; i >= bn.length; i--) a.removeChild(an[i]);
   };
+  // v1.24: eingebettete Steuer-Karten ohne eigenen Rahmen/Hintergrund (wie Beleuchtung)
+  const FLAT = (el, d = 0) => { if (!el || d > 8) return false; const sr = el.shadowRoot; const hc = sr && sr.querySelector('ha-card');
+    if (hc) { [['background', 'transparent'], ['box-shadow', 'none'], ['border', 'none'], ['border-radius', '0'], ['backdrop-filter', 'none'], ['-webkit-backdrop-filter', 'none']].forEach(([k, v]) => hc.style.setProperty(k, v, 'important'));
+      if (!sr.querySelector('style[data-flach]')) { const st = document.createElement('style'); st.dataset.flach = '1'; st.textContent = 'ha-card::before,ha-card::after{content:none!important}'; sr.appendChild(st); } return true; }
+    let ok = false; [...(sr ? sr.children : []), ...el.children].forEach((x) => { if (x.nodeType === 1 && x.localName !== 'style') ok = FLAT(x, d + 1) || ok; }); return ok; };
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const ico = (icon, col = '') => `<ha-icon icon="${esc(icon)}"${col ? ` style="color:${col}"` : ''}></ha-icon>`;
   // Senderlogo-Kandidaten aus dem Sendernamen (Dateinamen wie im Paket tv-logo/tv-logos: klein, Bindestriche, -de)
@@ -171,7 +178,7 @@
       }
       Object.entries(this._cards).forEach(([i, el]) => {
         const slot = root.querySelector(`[data-slot="${i}"]`);
-        if (el && slot && el.parentNode !== slot) slot.appendChild(el);
+        if (el && slot && el.parentNode !== slot) { slot.appendChild(el); [0, 100, 400, 1200, 3000].forEach((t) => setTimeout(() => FLAT(el), t)); }
       });
     }
 
