@@ -1,3 +1,4 @@
+// sauger-karte-card v3.27 (01.12.2026): Modus-Auswahl schliesst auf dem iPad nicht mehr von selbst (Feld wurde bei jedem Update neu gezeichnet).
 // sauger-karte-card v3.26 (01.12.2026): Modus als schlichtes Auswahlfeld (eine Zeile, natives Menue) statt Umschalter – ueberlappte auf dem iPad.
 // sauger-karte-card v3.25 (01.12.2026): Akku in die Zustands-Kachel (farbiger Wert + Verlaufsbalken), Reinigungsmodus als Umschalter ueber der Karte (Saugen/Wischen/Beides/Nacheinander) statt Pillen.
 // sauger-karte-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
@@ -205,7 +206,9 @@
       const OL = this._obstacles(A);
       set('.chips', (obs ? `<button class="chip btnc" data-og="1"><ha-icon icon="mdi:alert-outline" style="color:${C.red}"></ha-icon>${obs} Hindernis${obs === 1 ? '' : 'se'}<ha-icon icon="mdi:chevron-${this._og ? 'up' : 'down'}" style="--mdc-icon-size:14px;opacity:.6"></ha-icon></button>` : '') +
         '');
-      set('.md', this._modeSeg(V));
+      // v3.27: Auswahlfeld nur neu zeichnen, wenn sich der Modus wirklich aendert und das Menue nicht offen ist (sonst schliesst es auf dem iPad sofort wieder)
+      { const mh = this._modeSeg(V), md = r.querySelector('.md'), sl = md && md.querySelector('select');
+        if (md && mh !== this._mdLast && !(sl && r.activeElement === sl)) { md.innerHTML = mh; this._mdLast = mh; } }
       // Galerie aller Hindernisse (nach Raum sortiert): Foto, was erkannt wurde, wo, Trefferquote
       const ogEl = r.querySelector('.og'); if (ogEl) { ogEl.classList.toggle('on', !!this._og && obs > 0);
         set('.ogs', obs && this._og ? OL.slice().sort((a, b) => String(a.room).localeCompare(String(b.room)) || (+a.id - +b.id)).map((o) => `<button class="ogt" data-obs="${o.id}"><div class="im"${o.pic ? ` style="background-image:url('${esc(o.pic)}')"` : ''}>${o.pic ? '' : `<ha-icon icon="${o.icon}"></ha-icon>`}</div>
