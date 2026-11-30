@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.8 (30.11.2026): Farbkonzept ohne Orange – Warmwasser-Hinweis 'Solar schafft heute keine 40 °C' gelb, Abfall-Kalender heute weiss umrandet.
 // tuer-kopf-card v3.7 (30.11.2026): warmwasser-row – Schalter ist jetzt ha-entity-toggle (exakt wie in den anderen Zeilen).
 // tuer-kopf-card v3.6 (30.11.2026): warmwasser-row – Batterie-Hinweis nur noch, wenn der Schalter nicht erreichbar ist; Schalter ist jetzt der HA-Schalter (gleich gross wie in den anderen Zeilen).
 // tuer-kopf-card v3.5 (30.11.2026): neue Karte custom:raumklima-karte-card (Raumklima ohne multiple-entity-row/Jinja, gleiche Skalen, Farben und Trendpfeile).
@@ -337,7 +338,7 @@
     .h b { font-weight:500; }
     .h span { flex:1; min-width:0; }
     .h small { display:block; color:var(--secondary-text-color); font-size:12px; }
-    .h button { flex:none; border:0; border-radius:14px; padding:5px 11px; font:inherit; font-size:12px; color:#fff; background:${C.red}; cursor:pointer; }
+    .h button { flex:none; border:0; border-radius:14px; padding:5px 11px; font:inherit; font-size:12px; font-weight:500; color:#1c1c1e; background:${C.yellow}; cursor:pointer; }
   `;
   const f1 = (v) => (Math.round(v * 10) / 10).toString().replace('.', ',');
   const hm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
@@ -395,7 +396,7 @@
       let hint = '';
       if (na) hint = box(C.red, 'mdi:battery-alert-variant-outline', `<b>${na ? 'Warmwasser-Schalter nicht erreichbar' : 'Batterie Warmwasser-Schalter fast leer'}</b><small>Batterie ${isNaN(bv) ? '–' : bv + ' %'}${na && s ? ' · seit ' + new Date(s.last_changed).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }) : ''} – bitte wechseln</small>`);
       else if (on) hint = '';
-      else if (!isNaN(tv) && tv < Z && hour >= 9 && !steigt) hint = box(C.orange, 'mdi:weather-sunny-off', `<b>Solar schafft heute keine ${Z} °C</b><small>Puffer ${f1(tv)} °C – Warmwasser zuschalten?</small>`, '<button data-on="1">Einschalten</button>');
+      else if (!isNaN(tv) && tv < Z && hour >= 9 && !steigt) hint = box(C.yellow, 'mdi:weather-sunny-off', `<b>Solar schafft heute keine ${Z} °C</b><small>Puffer ${f1(tv)} °C – Warmwasser zuschalten?</small>`, '<button data-on="1">Einschalten</button>');
 
       // Tendenz wie Temperatur-/Luftdrucktendenz (gleiche Bilder): Aenderung je Stunde aus dem Verlauf
       let rate = NaN; if (!isNaN(tv) && P.length > 1) { const ref = vor1h || P[0], dt = (Date.now() - ref[0]) / 3600000; if (dt >= 0.25) rate = (tv - ref[1]) / dt; }
@@ -476,7 +477,7 @@
     .g .wt { font-size:11px; text-align:center; color:var(--secondary-text-color); padding-bottom:2px; }
     .c { height:28px; border-radius:7px; background:rgba(118,118,128,.14); font-size:12px; display:flex; align-items:center; justify-content:center; color:rgba(235,235,245,.6); font-variant-numeric:tabular-nums; }
     .c.v { opacity:.35; } .c.f { color:#fff; font-weight:500; } .c.hy { color:#3a2f00; }
-    .c.t { box-shadow:inset 0 0 0 1.5px ${ORANGE}; color:${ORANGE}; font-weight:500; }
+    .c.t { box-shadow:inset 0 0 0 1.5px #fff; color:#fff; font-weight:500; }
     .lg { display:flex; flex-wrap:wrap; gap:4px 12px; justify-content:center; margin-top:8px; font-size:11px; color:var(--secondary-text-color); }
     .lg i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; vertical-align:0; }
   `;
