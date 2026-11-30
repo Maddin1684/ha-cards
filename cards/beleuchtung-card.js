@@ -1,3 +1,4 @@
+// beleuchtung-card v1.7 (30.11.2026): aufgeklappte Lampen ohne eigene Karte/Rahmen/Glas – nur noch als Liste im Raum-Kaestchen.
 // beleuchtung-card v1.6 (27.11.2026: statt Stift in der Karte ein grafischer Karten-Editor (Karte bearbeiten) – Kategorien und Lampen hinzufuegen, entfernen, umbenennen, sortieren; YAML bleibt ueber den Code-Editor; v1.5: Stift-Bearbeiten in der Karte; v1.4 (26.11.2026: Knopf heisst jetzt 'Alle ausschalten'; v1.3 (25.11.2026: Knopf 'Alle aus' nur sichtbar, wenn mindestens ein Licht an ist; v1.2: Knopf 'Alle aus' neben dem Titel – schaltet alle eingeschalteten Lampen der Karte aus, blass wenn keine an ist; v1.1: Raum-Icons immer weiss, Status bricht um statt den Raumnamen zu kuerzen, Lampen-Karten ohne eigenen Rahmen/Hintergrund; v1.0: Beleuchtung als Liste im Stil der wetterstation-liste-card – jeder Raum ein Kaestchen im Apple-Grau,
 // Status rechts ('alle ausgeschaltet' / 'x Lichter an' gelb), dezentes Plus/Minus im Kreis zum Aufklappen, aufgeklappt die bisherigen
 // Lampen-Karten (mushroom-light-card) des Raums; ersetzt die Entitaetenkarte mit fold-entity-row).
@@ -32,9 +33,13 @@
     .room.open .fb { grid-template-rows:1fr; }
     .fi { overflow:hidden; min-height:0; }
     .hb { display:flex; gap:8px; }
-    .fi > * { display:block; margin:0 0 4px; --ha-card-background:transparent; --card-background-color:transparent; --ha-card-box-shadow:none; --ha-card-border-width:0; --ha-card-border-color:transparent; --ha-card-backdrop-filter:none; }
+    .fi > * { display:block; margin:0; --ha-card-background:transparent; --card-background-color:transparent; --ha-card-box-shadow:none; --ha-card-border-width:0; --ha-card-border-color:transparent; --ha-card-backdrop-filter:none; }
   `;
 
+  const FLAT = (el, d = 0) => { if (!el || d > 8) return false; const sr = el.shadowRoot; const hc = sr && sr.querySelector('ha-card');
+    if (hc) { [['background', 'transparent'], ['box-shadow', 'none'], ['border', 'none'], ['border-radius', '0'], ['backdrop-filter', 'none'], ['-webkit-backdrop-filter', 'none']].forEach(([k, v]) => hc.style.setProperty(k, v, 'important'));
+      if (!sr.querySelector('style[data-flach]')) { const st = document.createElement('style'); st.dataset.flach = '1'; st.textContent = 'ha-card::before,ha-card::after{content:none!important}'; sr.appendChild(st); } return true; }
+    let ok = false; [...(sr ? sr.children : []), ...el.children].forEach((x) => { if (x.nodeType === 1 && x.localName !== 'style') ok = FLAT(x, d + 1) || ok; }); return ok; };
   const morph = (a, b) => {
     const an = Array.from(a.childNodes), bn = Array.from(b.childNodes);
     bn.forEach((y, i) => {
@@ -83,6 +88,8 @@
         this._cards[i] = null;
         const helpers = await window.loadCardHelpers();
         this._cards[i] = (r.cards || []).map((cfg) => { const el = helpers.createCardElement(cfg); el.hass = this._hass; return el; });
+        // v1.7: Lampen als reine Liste – inneren Karten Rahmen, Hintergrund, Glas und Lichtkante nehmen
+        { const els = this._cards[i]; let n = 0; const go = () => { els.forEach((el) => FLAT(el)); if (++n < 12) setTimeout(go, n < 4 ? 80 : 400); }; go(); }
       }
       Object.entries(this._cards).forEach(([i, list]) => {
         const slot = root.querySelector(`[data-slot="${i}"]`);
