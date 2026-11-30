@@ -1,3 +1,4 @@
+// tuer-kopf-card v2.7 (30.11.2026): warmwasser-row Variante C – oben nur Warmwasser + Schalter (zugeschaltet/aus), darunter eigene Zeile 'Solar-Puffer' mit Temperatur wie Wetterkarte (17 px) + Tendenz-Bild, °C/h, max. heute, 40 °C ca.; keine Zuschalt-Flaechen mehr im Verlauf.
 // tuer-kopf-card v2.6 (30.11.2026): warmwasser-row – Hinweis 'zugeschaltet' ohne 'seit' (im Winter wochenlang an).
 // tuer-kopf-card v2.5 (30.11.2026): warmwasser-row – Zeiten 'Warmwasser zugeschaltet' als gruene Flaechen im Puffer-Verlauf (+ beim Abfahren), Hinweis 'zugeschaltet' statt 'heizt' (Warmwasser heizt nicht den Puffer).
 // tuer-kopf-card v2.4 (30.11.2026): warmwasser-row – Tendenz-Bild (Steigend / Stark Steigend / Fallend / Stark Fallend / Konstant wie Temperaturtendenz) an der Puffer-Temperatur, Aenderung °C/h, '40 °C ca. hh:mm' bei steigender Temperatur.
@@ -257,6 +258,13 @@
     .tv img { width:34px; height:34px; margin:-8px -4px -8px -8px; }
     .tv small { font-size:11px; font-weight:500; letter-spacing:0; }
     .nw { white-space:nowrap; }
+    .pf { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:10px 0 0 56px; padding-top:8px; border-top:.5px solid rgba(255,255,255,.12); cursor:pointer; }
+    .pn { min-width:0; font-size:13px; line-height:1.3; color:var(--primary-text-color); }
+    .pn small { display:block; font-size:12px; color:var(--secondary-text-color); }
+    .pn small b { font-weight:500; }
+    .tr0 { display:flex; align-items:center; gap:1px; height:22px; flex:none; margin-right:-4px; }
+    .tv0 { font-size:17px; font-weight:500; line-height:22px; color:var(--primary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; } /* wie Wetterkarte */
+    .tr0 img { width:38px; height:38px; margin:-8px -6px -8px -7px; }
     .lg { grid-column:2; display:flex; align-items:center; gap:5px; justify-content:flex-end; font-size:10px; color:var(--secondary-text-color); margin-top:3px; }
     .lg i { width:10px; height:8px; border-radius:2px; background:rgba(48,209,88,.3); border-left:1px solid #30d158; }
     .tv i { font-style:normal; font-size:14px; font-weight:500; margin-left:2px; opacity:.85; }
@@ -325,8 +333,7 @@
       const SH = (this._swh || []).slice(); if (s) SH.push([Date.now(), s.state]); const ON = []; let st0 = null;
       SH.forEach(([tm, v]) => { if (v === 'on' && st0 == null) st0 = Math.max(tm, t0); else if (v !== 'on' && st0 != null) { ON.push([st0, tm]); st0 = null; } });
       if (st0 != null) ON.push([st0, Date.now()]);
-      ON.forEach(([a, e]) => { svg += `<rect x="${X(a).toFixed(1)}" y="0" width="${Math.max(1.5, X(e) - X(a)).toFixed(1)}" height="${Hh}" fill="${C.green}" fill-opacity=".18"/><line x1="${X(a).toFixed(1)}" x2="${X(a).toFixed(1)}" y1="0" y2="${Hh}" stroke="${C.green}" stroke-width="1" stroke-opacity=".7"/>`; });
-      this._G = { P, t0, Y, Hh, ON };
+      this._G = { P, t0, Y, Hh, ON: [] }; // Zuschaltzeiten nicht mehr markiert (im Winter wochenlang an)
       if (P.length > 1) { const d = P.map((p, i) => (i ? 'L' : 'M') + Math.max(0, X(p[0])).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(''), last = P[P.length - 1];
         svg += `<defs><linearGradient id="wwf" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${C.blue}" stop-opacity=".45"/><stop offset="1" stop-color="${C.blue}" stop-opacity="0"/></linearGradient></defs>` +
           `<line x1="0" x2="${W}" y1="${Y(Z).toFixed(1)}" y2="${Y(Z).toFixed(1)}" stroke="${C.red}" stroke-width="1" stroke-dasharray="4 3"/><text x="${W - 2}" y="${(Y(Z) - 3).toFixed(1)}" fill="${C.red}" font-size="9" text-anchor="end">${Z} °C Ziel</text>` +
@@ -339,21 +346,23 @@
       const box = (col, icon, html, btn) => `<div class="h" style="background:${col}29;color:${col}"><ha-icon icon="${icon}"></ha-icon><span>${html}</span>${btn || ''}</div>`;
       let hint = '';
       if (na || (!isNaN(bv) && bv <= 10)) hint = box(C.red, 'mdi:battery-alert-variant-outline', `<b>${na ? 'Warmwasser-Schalter nicht erreichbar' : 'Batterie Warmwasser-Schalter fast leer'}</b><small>Batterie ${isNaN(bv) ? '–' : bv + ' %'}${na && s ? ' · seit ' + new Date(s.last_changed).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }) : ''} – bitte wechseln</small>`);
-      else if (on) hint = box(C.green, 'mdi:fire', `<b>Warmwasser zugeschaltet</b><small>Heizt das Warmwasser direkt – der Solar-Puffer bleibt davon unberührt</small>`);
+      else if (on) hint = '';
       else if (!isNaN(tv) && tv < Z && hour >= 9 && !steigt) hint = box(C.orange, 'mdi:weather-sunny-off', `<b>Solar schafft heute keine ${Z} °C</b><small>Puffer ${f1(tv)} °C – Warmwasser zuschalten?</small>`, '<button data-on="1">Einschalten</button>');
-      const tc = tv >= Z ? C.green : C.blue, sub = `Solar-Puffer${isNaN(mx) ? '' : ' · max. heute ' + f1(mx) + ' °C'}`;
+
       // Tendenz wie Temperatur-/Luftdrucktendenz (gleiche Bilder): Aenderung je Stunde aus dem Verlauf
       let rate = NaN; if (!isNaN(tv) && P.length > 1) { const ref = vor1h || P[0], dt = (Date.now() - ref[0]) / 3600000; if (dt >= 0.25) rate = (tv - ref[1]) / dt; }
       const tn = isNaN(rate) ? '' : rate >= 3 ? 'Stark Steigend' : rate >= 0.5 ? 'Steigend' : rate <= -3 ? 'Stark Fallend' : rate <= -0.5 ? 'Fallend' : 'Konstant';
       const TRI = { 'Fallend': 'Fallend.svg', 'Steigend': 'Steigend.svg', 'Stark Steigend': 'pressure-high.svg', 'Stark Fallend': 'pressure-low.svg', 'Konstant': 'Gleichbleibend.svg' };
       const rc = rate > 0.05 ? C.red : rate < -0.05 ? C.blue : 'var(--secondary-text-color)';
       const eta = rate >= 0.5 && tv < Z ? new Date(Date.now() + (Z - tv) / rate * 3600000) : null;
-      const sub2 = eta && eta.getDate() === new Date().getDate() ? ` · <span class="nw"><b style="color:${C.red}">${Z} °C</b> ca. ${hm(eta)}</span>` : '';
-      const big = isNaN(tv) ? '' : `<span class="tv" data-more="t" title="${tn}"><span class="tn">${tn ? `<img src="${(this._c.trend_icons_path || '/local/icons2').replace(/\/$/, '')}/${TRI[tn]}" alt="${tn}">` : ''}<span style="color:${tc}">${f1(tv)}<i>°C</i></span></span>` +
-        (isNaN(rate) ? '' : `<small style="color:${rc}">${rate > 0.05 ? '+' : rate < -0.05 ? '−' : '±'}${f1(Math.abs(rate))} °C/h</small>`) + '</span>';
+      const pz = [isNaN(rate) ? '' : `<b style="color:${rc}">${rate > 0.05 ? '+' : rate < -0.05 ? '−' : '±'}${f1(Math.abs(rate))} °C/h</b>`, isNaN(mx) ? '' : 'max. heute ' + f1(mx) + ' °C',
+        eta && eta.getDate() === new Date().getDate() ? `<b style="color:${C.red}">${Z} °C</b> ca. ${hm(eta)}` : ''].filter(Boolean).map((x) => `<span class="nw">${x}</span>`).join(' · ');
+      const ip = (this._c.trend_icons_path || '/local/icons2').replace(/\/$/, '');
+      const pf = isNaN(tv) ? '' : `<div class="pf" data-more="t"><span class="pn">Solar-Puffer<small>${pz}</small></span><span class="tr0"><span class="tv0">${f1(tv)} °C</span>${tn ? `<img src="${ip}/${TRI[tn]}" alt="${tn}" title="${tn}">` : ''}</span></div>`;
+      const st1 = na ? `<span style="color:${C.red}">nicht erreichbar</span>` : on ? `<span style="color:${C.green}">zugeschaltet</span>` : 'aus';
       this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="w"><div class="t"><span class="ic${on ? ' on' : ''}"><ha-icon icon="${this._c.icon || 'mdi:water-boiler'}"></ha-icon></span>` +
-        `<span class="nm" data-more="1">${this._c.name}<small>${sub}${sub2}</small></span>${big}<span class="sw${on ? ' on' : ''}${na ? ' na' : ''}" data-sw="1" role="switch" aria-checked="${on}"></span></div>` +
-        (P.length > 1 ? `<div class="g"><div class="ya">${ya}</div><div class="pl"><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${svg}</svg><i class="sl"></i><i class="sd"></i><span class="st"></span></div><div class="ax">${ax}</div>${this._G.ON.length ? `<div class="lg"><i></i>Warmwasser zugeschaltet</div>` : ''}</div>` : '') + hint + '</div>';
+        `<span class="nm" data-more="1">${this._c.name}<small>${st1}</small></span><span class="sw${on ? ' on' : ''}${na ? ' na' : ''}" data-sw="1" role="switch" aria-checked="${on}"></span></div>` + pf +
+        (P.length > 1 ? `<div class="g"><div class="ya">${ya}</div><div class="pl"><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${svg}</svg><i class="sl"></i><i class="sd"></i><span class="st"></span></div><div class="ax">${ax}</div></div>` : '') + hint + '</div>';
     }
     _scrub(e) {
       const pl = this.shadowRoot.querySelector('.pl'), G = this._G; if (!pl || !G || G.P.length < 2) return;
