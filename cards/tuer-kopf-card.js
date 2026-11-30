@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.2 (30.11.2026): tueren-karte-card – Bad-Hinweise (Option bad): 'Badfenster schliessen' rot, hohe Luftfeuchte gelb (bitte lueften / wird gelueftet), Stil wie Abfall-Hinweis.
 // tuer-kopf-card v3.1 (30.11.2026): tueren-karte-card – offene Tueren/Fenster: ganze Zeile rot hinterlegt wie bei der Abfall-Karte (Option offen_hervorheben: false schaltet ab).
 // tuer-kopf-card v3.0 (30.11.2026): neue Karte custom:abfall-karte-card (Abfalltermine nach Datum, Vorabend-Hinweis mit Erledigt, zuklappbarer 4-Wochen-Kalender).
 // tuer-kopf-card v2.9 (30.11.2026): warmwasser-row – ab 70 °C (Option heiss) Temperatur rot + Tag 'Verbruehungsgefahr' (Hand mit Flamme) unter der Temperatur; 40-69 °C weiss, darunter blau.
@@ -98,11 +99,26 @@
     getCardSize() { return 2 + (this._c ? this._c.entities.length : 0); }
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
     connectedCallback() { if (this._c && !this._built) this._build(); }
-    set hass(h) { this._hass = h; if (!this._built && this._c) this._build(); if (this._k) this._k.hass = h; if (this._e) this._e.hass = h; }
+    set hass(h) { this._hass = h; if (!this._built && this._c) this._build(); if (this._k) this._k.hass = h; if (this._e) this._e.hass = h; this._bad(); }
+    // v1.2 (30.11.2026): Bad-Hinweise wie in der Abfall-Karte – 'Badfenster schliessen' (rot, wenn die Benachrichtigung ansteht) und hohe Luftfeuchte (gelb: bitte lueften / wird gelueftet)
+    _bad() {
+      const B = this._c && this._c.bad, H = this._hass, r = this.shadowRoot, el = r && r.getElementById('h'); if (!B || !H || !el) return;
+      const st = (e) => (e && H.states[e] ? H.states[e].state : ''), num = (e) => parseFloat(st(e));
+      const hm = (t) => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+      const f1 = (v) => (Math.round(v * 10) / 10).toString().replace('.', ',');
+      const auf = st(B.fenster) === 'on', seit = auf && H.states[B.fenster] ? hm(H.states[B.fenster].last_changed) : '';
+      const rf = num(B.feuchte), grenze = +(B.grenze || 75), feucht = st(B.feuchte_flag) === 'on' || (!isNaN(rf) && rf >= grenze);
+      const zu = st(B.schliessen_flag) === 'on' && auf, ta = num(B.aussen);
+      const box = (col, rgb, icon, t, sm) => `<div class="bh" style="background:rgba(${rgb},.18);color:${col}"><ha-icon icon="${icon}"></ha-icon><span><b>${t}</b><small>${sm}</small></span></div>`;
+      let h = '';
+      if (zu) h += box('#ff453a', '255,69,58', 'mdi:window-open-variant', 'Badfenster schließen', `offen seit ${seit}${isNaN(ta) ? '' : ' · draußen ' + f1(ta) + ' °C'}${feucht && !isNaN(rf) ? ' · Luftfeuchte ' + f1(rf) + ' %' : ''}`);
+      else if (feucht) h += box('#ffd60a', '255,214,10', 'mdi:water-percent-alert', auf ? 'Hohe Luftfeuchte im Bad – wird gelüftet' : 'Hohe Luftfeuchte im Bad – bitte lüften', `Luftfeuchte ${isNaN(rf) ? '–' : f1(rf) + ' %'}${auf ? ' · Fenster offen seit ' + seit : ''}`);
+      if (h !== this._bh) { el.innerHTML = h; this._bh = h; }
+    }
     async _build() {
       const c = this._c, sig = JSON.stringify(c); if (sig === this._sig) return; this._sig = sig; this._built = true;
       const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
-      if (!r.querySelector('ha-card')) r.innerHTML = '<style>:host{display:block} ha-card{padding:0;overflow:hidden} #e:empty{display:none}</style><ha-card><div id="k"></div><div id="e"></div></ha-card>';
+      if (!r.querySelector('ha-card')) r.innerHTML = '<style>:host{display:block} ha-card{padding:0;overflow:hidden} #e:empty{display:none} #h{display:flex;flex-direction:column;gap:4px;padding:0 8px 4px} #h:empty{display:none} .bh{display:flex;align-items:center;gap:10px;border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.3} .bh ha-icon{--mdc-icon-size:22px;display:flex;flex:none} .bh span{flex:1;min-width:0} .bh b{font-weight:500} .bh small{display:block;font-size:12px;opacity:.85}</style><ha-card><div id="k"></div><div id="h"></div><div id="e"></div></ha-card>';
       { const ic = [...new Set((JSON.stringify(c.entities).match(/\b(?:phu|mdi|hue|fapro):[a-z0-9-]+/g) || []))]; let hv = r.getElementById('icw'); if (!hv) { hv = document.createElement('div'); hv.id = 'icw'; hv.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none'; r.appendChild(hv); } hv.replaceChildren(...ic.map((n) => { const e = document.createElement('ha-icon'); e.setAttribute('icon', n); return e; })); } const k = document.createElement('tuer-kopf-card'); try { k.setConfig(KOPF(c)); } catch (er) {}
       const rows = c.entities.map((x) => (typeof x === 'string' ? { entity: x } : Object.assign({}, x))).filter((o) => o.entity).map(STD).map((o) => (c.offen_hervorheben === false ? o : HELL(o)));
       let e = null;
