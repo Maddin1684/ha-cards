@@ -1,3 +1,4 @@
+// elmo-wetter-card v2.13 (30.11.2026): iPad-Variante meldet das Hausbild an die Energie-Karte (vorher zeigte die Energie-Karte am iPad ein veraltetes Bild).
 // elmo-wetter-card v2.12 (30.11.2026): Admin-Positionen auch fuer den Weihnachtsbaum (Tippen = Fuss des Baums, Pfeile fein; je Hausbild, Desktop und iPad getrennt).
 // elmo-wetter-card v2.11 (29.11.2026): Haus- und Deko-Bilder als WebP statt PNG (ca. 85 % kleiner, schneller geladen); PNGs bleiben als Rueckfall auf dem Server.
 // elmo-wetter-card v2.10 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
@@ -27,6 +28,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.5 (30.11.2026): meldet das gewaehlte Hausbild an die Energie-Karte (elmo-haus / elmo_haus_key) wie die Desktop-Variante.
 // elmo-wetter-ipad v1.4 (30.11.2026): Weihnachtsbaum-Position aus dem Admin-Editor (POS.bb/POS.br).
 // elmo-wetter-ipad v1.3 (28.11.2026): Tipp-Cursor fliessend im ELMO-Verlauf. v1.2 (28.11.2026): Leuchtender Tipp-Cursor beim Neutippen. v1.1 (28.11.2026): Hausbild synchron dekodiert. v1.0 (28.11.2026): iPad-Variante der ELMO-Karte (eigene Groessen/Abstaende, aus der bisherigen iPad-button-card 1:1 uebernommen).
 // Wird von elmo-wetter-card bei geraet: ipad nachgeladen. Gleiche Test-/Positions-Erweiterungen wie die Desktop-Variante.
@@ -716,7 +718,9 @@ window.__ELMO_IPAD = {
   const hfKey = houseImage.split('/').pop().replace(/\.(png|webp)$/, '');
   // v1.1: Positionen aus dem Editor fuer genau dieses Hausbild
   const POS = (variables && variables.pos && variables.pos[hfKey]) || {};
-  const treeR = POS.br ?? 24, treeB = POS.bb ?? 11; // v2.12: Weihnachtsbaum-Position aus dem Admin-Editor
+  const treeR = POS.br ?? 24, treeB = POS.bb ?? 11;
+  // v1.5: gewaehltes Hausbild auch vom iPad an die Energie-Karte melden (vorher nur Desktop -> iPad-Energie-Karte zeigte ein altes Bild, z. B. Nacht)
+  try { if (window.__elmoHaus !== hfKey) { window.__elmoHaus = hfKey; localStorage.setItem('elmo_haus_key', hfKey); window.dispatchEvent(new CustomEvent('elmo-haus', { detail: hfKey })); } } catch (e) {} // v2.12: Weihnachtsbaum-Position aus dem Admin-Editor
   // Schnee-Bilder nutzen die Lage ihres Frost-Gegenstuecks (02.11.2026)
   const houseImageFx = houseImage.replace('schnee', 'frost');
   const hf = houseFit[hfKey] ?? houseFit[hfKey.replace('schnee', 'frost')] ?? { w: 100, l: 0, t: 0, r: 1 };
