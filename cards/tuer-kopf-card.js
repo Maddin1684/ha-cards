@@ -1,3 +1,4 @@
+// tuer-kopf-card v2.8 (30.11.2026): warmwasser-row – Puffer-Temperatur blau unter 40 °C, darueber weiss.
 // tuer-kopf-card v2.7 (30.11.2026): warmwasser-row Variante C – oben nur Warmwasser + Schalter (zugeschaltet/aus), darunter eigene Zeile 'Solar-Puffer' mit Temperatur wie Wetterkarte (17 px) + Tendenz-Bild, °C/h, max. heute, 40 °C ca.; keine Zuschalt-Flaechen mehr im Verlauf.
 // tuer-kopf-card v2.6 (30.11.2026): warmwasser-row – Hinweis 'zugeschaltet' ohne 'seit' (im Winter wochenlang an).
 // tuer-kopf-card v2.5 (30.11.2026): warmwasser-row – Zeiten 'Warmwasser zugeschaltet' als gruene Flaechen im Puffer-Verlauf (+ beim Abfahren), Hinweis 'zugeschaltet' statt 'heizt' (Warmwasser heizt nicht den Puffer).
@@ -358,7 +359,7 @@
       const pz = [isNaN(rate) ? '' : `<b style="color:${rc}">${rate > 0.05 ? '+' : rate < -0.05 ? '−' : '±'}${f1(Math.abs(rate))} °C/h</b>`, isNaN(mx) ? '' : 'max. heute ' + f1(mx) + ' °C',
         eta && eta.getDate() === new Date().getDate() ? `<b style="color:${C.red}">${Z} °C</b> ca. ${hm(eta)}` : ''].filter(Boolean).map((x) => `<span class="nw">${x}</span>`).join(' · ');
       const ip = (this._c.trend_icons_path || '/local/icons2').replace(/\/$/, '');
-      const pf = isNaN(tv) ? '' : `<div class="pf" data-more="t"><span class="pn">Solar-Puffer<small>${pz}</small></span><span class="tr0"><span class="tv0">${f1(tv)} °C</span>${tn ? `<img src="${ip}/${TRI[tn]}" alt="${tn}" title="${tn}">` : ''}</span></div>`;
+      const pf = isNaN(tv) ? '' : `<div class="pf" data-more="t"><span class="pn">Solar-Puffer<small>${pz}</small></span><span class="tr0"><span class="tv0" style="color:${tv < Z ? C.blue : 'var(--primary-text-color)'}">${f1(tv)} °C</span>${tn ? `<img src="${ip}/${TRI[tn]}" alt="${tn}" title="${tn}">` : ''}</span></div>`;
       const st1 = na ? `<span style="color:${C.red}">nicht erreichbar</span>` : on ? `<span style="color:${C.green}">zugeschaltet</span>` : 'aus';
       this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="w"><div class="t"><span class="ic${on ? ' on' : ''}"><ha-icon icon="${this._c.icon || 'mdi:water-boiler'}"></ha-icon></span>` +
         `<span class="nm" data-more="1">${this._c.name}<small>${st1}</small></span><span class="sw${on ? ' on' : ''}${na ? ' na' : ''}" data-sw="1" role="switch" aria-checked="${on}"></span></div>` + pf +
