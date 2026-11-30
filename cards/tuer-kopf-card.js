@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.11 (30.11.2026): Raumklima – Werte auf Hoehe des Raumnamens, Skalen direkt darunter (kompakt).
 // tuer-kopf-card v3.10 (30.11.2026): Raumklima – Werte direkt unter dem Raumnamen (leere Textzeile entfernt).
 // tuer-kopf-card v3.9 (30.11.2026): raumklima-karte-card Variante A – Raumname mit Symbol oben in eigener Zeile (nie mehr abgekuerzt), Werte darunter ueber ihren Skalen, ohne Woerter Temperatur/Luftfeuchte.
 // tuer-kopf-card v3.8 (30.11.2026): Farbkonzept ohne Orange – Warmwasser-Hinweis 'Solar schafft heute keine 40 °C' gelb, Abfall-Kalender heute weiss umrandet.
@@ -563,12 +564,12 @@
     ha-card { padding:0 0 12px; }
     .hd { font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color)); }
     .w { padding:0 16px; display:flex; flex-direction:column; gap:4px; }
-    .rw { position:relative; margin:0 -8px; padding:4px 8px 34px; border-radius:10px; background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .rw { position:relative; margin:0 -8px; padding:4px 8px 18px; border-radius:10px; background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .tp { display:flex; align-items:center; gap:10px; min-height:26px; }
     .ic { flex:0 0 28px; height:26px; display:flex; align-items:center; justify-content:center; }
     .ic ha-icon { --mdc-icon-size:20px; display:flex; color:var(--state-icon-color, #fff); }
-    .nm { font-size:14px; line-height:1.3; color:var(--primary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
-    .v { position:absolute; bottom:15px; display:flex; flex-direction:column; font-size:14px; line-height:1.3; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .nm { font-size:14px; line-height:1.3; color:var(--primary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; max-width:calc((100% - 32px) * .62 - 62px); }
+    .v { position:absolute; top:8px; display:flex; flex-direction:column; font-size:14px; line-height:1.3; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .v small { font-size:12px; color:var(--secondary-text-color); }
     .vt { right:calc(12px + (100% - 32px) * .38); align-items:flex-end; text-align:right; }
     .vh { left:calc(20px + (100% - 32px) * .66); align-items:flex-start; }
