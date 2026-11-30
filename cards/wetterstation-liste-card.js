@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.37 (01.12.2026): Regen je Stunde – gestrichelte Jetzt-Markierung mit 'jetzt'.
 // wetterstation-liste-card v2.36 (01.12.2026): Regen je Stunde – Gesamtwert auf gleicher Hoehe wie der Name.
 // wetterstation-liste-card v2.35 (01.12.2026): 'Regen je Stunde' zeigt nur den heutigen Tag (0–24 Uhr, kommende Stunden blass) statt der letzten 24 h.
 // wetterstation-liste-card (30.11.2026): Bereiche auf-/zuklappen mit Plus/Minus im Kreis statt 'Anzeigen'/'Einklappen'.
@@ -75,7 +76,7 @@
     .fi > .r:last-child { margin-bottom:8px; }
     .fi > .r > .cols, .fi > .r > .sst { padding-bottom:8px; }
     .fi > .r[data-iss] { padding-bottom:3px; }
-    .rbw { flex:0 0 calc(100% - 44px); margin:2px 0 8px 44px; position:relative; }
+    .rbw { flex:0 0 calc(100% - 44px); margin:16px 0 8px 44px; position:relative; }
     .rby { position:absolute; left:0; top:0; height:50px; width:26px; font-size:9px; line-height:10px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
     .rby span { position:absolute; right:0; transform:translateY(-50%); white-space:nowrap; }
     .rbs, .rbx { margin-left:30px; }
@@ -84,6 +85,8 @@
     .rbs i { flex:1; border-radius:2px 2px 0 0; transition:opacity .15s; }
     .rbs i.on { background:linear-gradient(0deg,rgba(10,132,255,.35) 0%,${C.blue} 100%); }
     .rbs i.dry { height:1px; background:rgba(235,235,245,.18); }
+    .rbn { position:absolute; top:-4px; bottom:0; width:0; border-left:1px dashed rgba(255,255,255,.75); pointer-events:none; }
+    .rbn b { position:absolute; top:-15px; left:0; transform:translateX(-50%); font-size:10px; line-height:11px; font-weight:400; color:#fff; white-space:nowrap; }
     .rbl { position:absolute; top:-4px; bottom:0; width:1px; background:rgba(255,255,255,.6); pointer-events:none; opacity:0; }
     .rbt { position:absolute; bottom:58px; transform:translateX(-50%); background:rgba(28,28,40,.85); border:.5px solid rgba(255,255,255,.15); border-radius:8px; padding:3px 7px; font-size:11px; color:#fff; white-space:nowrap; pointer-events:none; opacity:0; transition:opacity .15s; z-index:2; }
     .rbt b { font-weight:500; }
@@ -425,8 +428,11 @@
       const top = mx <= 0.5 ? 0.5 : mx <= 1 ? 1 : mx <= 2 ? 2 : mx <= 5 ? 5 : Math.ceil(mx / 5) * 5, yv = (y) => 50 - y / top * 48;
       const yax = `<div class="rby">${[top, top / 2, 0].map((y) => `<span style="top:${yv(y).toFixed(1)}px">${fmt(y)}</span>`).join('')}</div>` + [top, top / 2].map((y) => `<i class="rbg" style="top:${yv(y).toFixed(1)}px"></i>`).join('');
       const bars = v.map((x, k) => k > cur ? '<i class="dry" style="opacity:.25"></i>' : x > 0 ? `<i class="on" style="height:${Math.max(3, x / top * 48).toFixed(1)}px"></i>` : '<i class="dry"></i>').join('');
-      const ax = [0, 6, 12, 18].map((k) => `<span style="left:${(k + 0.5) / 24 * 100}%;transform:translateX(${k ? '-50%' : '0'})">${hh(k)}${k ? '' : ' Uhr'}</span>`).join('') + '<span style="right:0">24</span>';
-      return { sub, tot, html: `<div class="rbw"><div class="rbt"></div>${yax}<div class="rbs" data-rain="${R.start}|${v.join(',')}">${bars}<span class="rbl"></span></div><div class="rbx">${ax}</div></div>` };
+      // v2.37: Jetzt-Markierung (gestrichelte Linie mit 'jetzt'), Achsenzahlen in der Naehe werden ausgeblendet
+      const np = Math.max(0, Math.min(100, (Date.now() - R.start) / 86400000 * 100)), nb = np < 6 ? 'translateX(-2px)' : np > 94 ? 'translateX(calc(-100% + 2px))' : 'translateX(-50%)';
+      const now = `<span class="rbn" style="left:${np.toFixed(2)}%"><b style="transform:${nb}">jetzt</b></span>`;
+      const ax = [0, 6, 12, 18].map((k) => { const x = (k + 0.5) / 24 * 100; return `<span style="left:${x}%;transform:translateX(${k ? '-50%' : '0'})${Math.abs(x - np) < 7 ? ';opacity:0' : ''}">${hh(k)}${k ? '' : ' Uhr'}</span>`; }).join('') + `<span style="right:0${np > 93 ? ';opacity:0' : ''}">24</span>`;
+      return { sub, tot, html: `<div class="rbw"><div class="rbt"></div>${yax}<div class="rbs" data-rain="${R.start}|${v.join(',')}">${bars}${now}<span class="rbl"></span></div><div class="rbx">${ax}</div></div>` };
     }
     // Tippen/Wischen ueber die Balken: Linie + Blase mit Uhrzeit und Menge (wie Energie-Kacheln)
     _rainScrub(ev, end) {
