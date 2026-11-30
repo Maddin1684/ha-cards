@@ -1,3 +1,4 @@
+// rollo-kopf-card v2.2 (30.11.2026): Auf/Stopp/Ab enger zusammen (eigene Gruppe, 34 px je Knopf) – mehr Platz fuer den Namen.
 // rollo-kopf-card v2.1 (30.11.2026): Kopf-Knoepfe nach Platz – 'Alle schliessen'/'Alle oeffnen' solange es passt, sonst 'Schliessen'/'Oeffnen', ganz eng nur Symbole (gemessen statt fester Breite).
 // rollo-kopf-card v2.0 (30.11.2026): rollo-karte-card zeichnet die Rollo-Zeilen selbst (ohne multiple-entity-row und Jinja): Symbol nach Position (weiss offen, rot teils/zu), 'xx % offen', Auf/Stopp/Ab (Pfeil blendet am Anschlag aus, faehrt animiert).
 // rollo-kopf-card v1.7 (29.11.2026): Rollo-Karte laedt alle Symbole vorab.
@@ -91,7 +92,7 @@
     .rw{display:flex;align-items:center;gap:16px;min-height:40px;margin:0 -8px;padding:2px 8px;border-radius:10px;background:rgba(118,118,128,.12)}
     .ri{flex:0 0 40px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer}.ri ha-icon{--mdc-icon-size:24px;display:flex}
     .rn{flex:1;min-width:0;font-size:14px;line-height:1.3;cursor:pointer;color:var(--primary-text-color)}.rn small{display:block;font-size:12px;color:var(--secondary-text-color)}
-    .rb{flex:0 0 40px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--primary-text-color);-webkit-tap-highlight-color:transparent}.rb ha-icon{--mdc-icon-size:24px;display:flex}
+    .rbs{flex:none;display:flex;gap:0;margin-right:-6px}.rb{flex:0 0 34px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--primary-text-color);-webkit-tap-highlight-color:transparent}.rb ha-icon{--mdc-icon-size:24px;display:flex}
     .rb:active{opacity:.5}.rb.aus{opacity:0;pointer-events:none}
     .rb.auf ha-icon{animation:rauf 1.2s ease-out infinite}.rb.zu ha-icon{animation:rzu 1.2s ease-out infinite}
     @keyframes rauf{0%{clip-path:inset(100% 0 0 0)}100%{clip-path:inset(0 0 0 0)}}@keyframes rzu{0%{clip-path:inset(0 0 100% 0)}100%{clip-path:inset(0 0 0 0)}}`;
@@ -130,7 +131,7 @@
         const sub = na ? '<span style="color:#ff453a">nicht erreichbar</span>' : s.state === 'opening' ? 'öffnet …' : s.state === 'closing' ? 'schließt …' : p == null ? esc(s.state) : p + ' % offen';
         const bt = (a, i, cls) => `<span class="rb${cls}" data-c="${e}" data-a="${a}" role="button" aria-label="${a}"><ha-icon icon="${i}"></ha-icon></span>`;
         return `<div class="rw"><span class="ri" data-m="${e}"><ha-icon icon="${o.icon && o.icon !== 'phu:shutter-0' ? esc(o.icon) : ic}" style="color:${col}"></ha-icon></span><span class="rn" data-m="${e}">${esc(nm)}<small>${sub}</small></span>` +
-          bt('open_cover', 'mdi:arrow-up', p === 100 ? ' aus' : s.state === 'opening' ? ' auf' : '') + bt('stop_cover', 'mdi:stop', '') + bt('close_cover', 'mdi:arrow-down', p === 0 ? ' aus' : s.state === 'closing' ? ' zu' : '') + '</div>';
+          '<span class="rbs">' + bt('open_cover', 'mdi:arrow-up', p === 100 ? ' aus' : s.state === 'opening' ? ' auf' : '') + bt('stop_cover', 'mdi:stop', '') + bt('close_cover', 'mdi:arrow-down', p === 0 ? ' aus' : s.state === 'closing' ? ' zu' : '') + '</span></div>';
       }).join('') + '</div>';
     }
     _click(ev) {
