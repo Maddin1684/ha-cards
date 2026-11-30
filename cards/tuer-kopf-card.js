@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.15 (30.11.2026): warmwasser-row wieder mit Schalter und rotem Herzschlag (Rueckbau v3.12); zeilen-karte-card blendet sich ohne Inhalt aus (nur Hinweise).
 // tuer-kopf-card v3.14 (30.11.2026): personen-leiste-card – Bilder eng zusammen, rechtsbuendig mit Platz fuers Menue (Option).
 // tuer-kopf-card v3.13 (30.11.2026): neue Karte personen-leiste-card (Personen-Leiste ohne button-card, Aussehen wie bisher).
 // tuer-kopf-card v3.12 (30.11.2026): neue Karten zeilen-karte-card (einheitliche Zeilen, Symbol antippen schaltet) und rauchmelder-alarm-card; warmwasser-row schaltet am Symbol (kein Schalter mehr), aktiv gruen mit leisem Puls statt rotem Herzschlag.
@@ -291,12 +292,10 @@
     .w { padding:4px 0 6px; } /* Kaestchen kommt von der Heizungs-Karte (jede Zeile im Apple-Grau) */
     .t { display:flex; align-items:center; gap:16px; min-height:40px; }
     .t { align-items:flex-start !important; }
-    .ic { flex:0 0 36px; width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(118,118,128,.24); cursor:pointer; -webkit-tap-highlight-color:transparent; } /* v3.12: Symbol antippen schaltet (wie Lampen) */
-    .ic.na { opacity:.4; cursor:default; } .ic:active { transform:scale(.92); }
+    .ic { flex:0 0 40px; display:flex; justify-content:center; padding-top:1px; } /* Oberkante Symbol = Oberkante 'Warmwasser' */
     .sw, .tv { align-self:center; }
-    .ic ha-icon { --mdc-icon-size:20px; color:var(--primary-text-color); display:flex; }
-    .ic.on { background:rgba(48,209,88,.2); animation:wwp 2.4s ease-in-out infinite; } .ic.on ha-icon { color:${C.green}; }
-    @keyframes wwp { 50% { box-shadow:0 0 0 5px rgba(48,209,88,.13); } }
+    .ic ha-icon { --mdc-icon-size:24px; color:var(--state-icon-color, #fff); display:flex; }
+    .ic.on ha-icon { color:${C.red}; animation:wwb 1.3s ease-out infinite both; transform-origin:50% 60%; }
     @keyframes wwb { 0% { transform:scale(1); } 10% { transform:scale(1.1); } 17% { transform:scale(1.05); } 33% { transform:scale(1.25); } 60% { transform:scale(1); } }
     .nm { flex:1; min-width:0; font-size:14px; line-height:1.3; color:var(--primary-text-color); cursor:pointer; }
     .nm small { display:block; font-size:12px; color:var(--secondary-text-color); }
@@ -419,8 +418,8 @@
       const pf = isNaN(tv) ? '' : `<div class="pf" data-more="t"><span class="pn">Solar-Puffer<small>${pz}</small></span><span class="pr"><span class="tr0"><span class="tv0" style="color:${tv >= HEISS ? C.red : tv < Z ? C.blue : 'var(--primary-text-color)'}">${f1(tv)} °C</span>${tn ? `<img src="${ip}/${TRI[tn]}" alt="${tn}" title="${tn}">` : ''}</span>` +
         (tv >= HEISS ? `<span class="vb"><span class="hb"><ha-icon icon="mdi:hand-back-right-outline"></ha-icon><ha-icon class="fl" icon="mdi:fire"></ha-icon></span>Verbrühungsgefahr</span>` : '') + '</span></div>';
       const st1 = na ? `<span style="color:${C.red}">nicht erreichbar</span>` : on ? `<span style="color:${C.green}">zugeschaltet</span>` : 'aus';
-      this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="w"><div class="t"><span class="ic${on ? ' on' : ''}${na ? ' na' : ''}" data-sw="1"><ha-icon icon="${this._c.icon || 'mdi:water-boiler'}"></ha-icon></span>` +
-        `<span class="nm" data-more="1">${this._c.name}<small>${st1}</small></span></div>` + pf +
+      this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="w"><div class="t"><span class="ic${on ? ' on' : ''}"><ha-icon icon="${this._c.icon || 'mdi:water-boiler'}"></ha-icon></span>` +
+        `<span class="nm" data-more="1">${this._c.name}<small>${st1}</small></span><ha-entity-toggle class="hs"></ha-entity-toggle></div>` + pf +
         (P.length > 1 ? `<div class="g"><div class="ya">${ya}</div><div class="pl"><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${svg}</svg><i class="sl"></i><i class="sd"></i><span class="st"></span></div><div class="ax">${ax}</div></div>` : '') + hint + '</div>';
       this._tg();
     }
@@ -644,6 +643,7 @@
   const OFF = ['off', 'unavailable', 'unknown', '', 'idle', 'standby', 'not_running', 'no_program'];
   const CSS = `
     :host { display:block; }
+    :host([leer]) { display:none; }
     ha-card { display:block; padding:4px 14px 12px; }
     .hd { display:flex; align-items:center; gap:10px; padding:6px 2px 0; }
     .hd .tt { flex:1; min-width:0; font-size:24px; font-weight:400; letter-spacing:-.012em; line-height:48px; color:var(--ha-card-header-color, var(--primary-text-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -749,6 +749,8 @@
         if (!cur || ['geraet', 'befeuchter', 'warmwasser'].includes(t)) { cur = []; boxes.push(cur); }
         cur.push(x); if (['geraet', 'befeuchter', 'warmwasser'].includes(t)) cur = null; });
       const html = hints.join('') + boxes.map((b) => `<div class="box">${b.join('')}</div>`).join('');
+      // v3.15: ohne Titel und ohne Inhalt (z. B. nur Hinweise, keiner aktiv) ganz ausblenden
+      this.toggleAttribute('leer', !html && !hd);
       const w = r.querySelector('.w');
       if (html !== this._k) {
         const keep = w.querySelector('warmwasser-row');
