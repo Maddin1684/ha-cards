@@ -1,3 +1,4 @@
+// sauger-karte-card v3.28 (01.12.2026): Hindernisse als rot getoenter Hinweis-Kasten in der Kachel 'Letzte Reinigung' (antippen = Fotogalerie) statt Pille.
 // sauger-karte-card v3.27 (01.12.2026): Modus-Auswahl schliesst auf dem iPad nicht mehr von selbst (Feld wurde bei jedem Update neu gezeichnet).
 // sauger-karte-card v3.26 (01.12.2026): Modus als schlichtes Auswahlfeld (eine Zeile, natives Menue) statt Umschalter – ueberlappte auf dem iPad.
 // sauger-karte-card v3.25 (01.12.2026): Akku in die Zustands-Kachel (farbiger Wert + Verlaufsbalken), Reinigungsmodus als Umschalter ueber der Karte (Saugen/Wischen/Beides/Nacheinander) statt Pillen.
@@ -85,6 +86,9 @@
     .md .mi { color:${C.blue}; }
     .md b { flex:1; min-width:0; text-align:right; font-weight:400; color:var(--primary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .md select { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font-size:16px; border:0; -webkit-appearance:none; appearance:none; }
+    .tile .hw { display:flex; align-items:center; gap:6px; width:100%; box-sizing:border-box; margin-top:6px; border:0; border-radius:8px; background:rgba(255,69,58,.13); color:${C.red}; font:inherit; font-size:12px; line-height:1.2; padding:5px 8px; cursor:pointer; text-align:left; -webkit-tap-highlight-color:transparent; }
+    .tile .hw span { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .tile .hw ha-icon { --mdc-icon-size:14px; display:flex; flex:none; color:${C.red}; animation:none; }
     .tiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-bottom:8px; }
     .tile { background:rgba(118,118,128,.12); border-radius:10px; padding:6px 9px; min-width:0; }
     .tile.w { grid-column:1 / -1; }
@@ -110,6 +114,7 @@
     .menu button .ck { margin-left:auto; color:${C.blue}; }
     .menu small { display:block; font-size:11px; color:#8e8e93; padding:6px 10px 4px; }
     .chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px; }
+    .chips:empty { display:none; }
     .chip.btnc { border:0; font:inherit; font-size:13px; line-height:1; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .chip { display:inline-flex; align-items:center; gap:6px; height:30px; box-sizing:border-box; padding:0 12px 0 10px; border-radius:15px; background:rgba(118,118,128,.24); font-size:13px; line-height:1; color:var(--primary-text-color); white-space:nowrap; }
     .chip ha-icon { --mdc-icon-size:16px; display:flex; }
@@ -201,11 +206,9 @@
       const sub = run || v.state === 'paused' ? [V.cleaning_progress != null ? V.cleaning_progress + ' %' : '', V.cleaned_area != null ? V.cleaned_area + ' m²' : '', this._roomName(V.current_segment, A)].filter(Boolean).join(' · ') : '';
       const set = (sel, html) => { const e = r.querySelector(sel); if (e.innerHTML !== html) e.innerHTML = html; };
       set('.ttl', esc(this._c.title || 'Saugroboter')); void sub;
+      const OL = this._obstacles(A), obs = OL.length; this._obsN = obs;
       this._tiles(v, V);
-      const obs = this._obstacles(A).length;
-      const OL = this._obstacles(A);
-      set('.chips', (obs ? `<button class="chip btnc" data-og="1"><ha-icon icon="mdi:alert-outline" style="color:${C.red}"></ha-icon>${obs} Hindernis${obs === 1 ? '' : 'se'}<ha-icon icon="mdi:chevron-${this._og ? 'up' : 'down'}" style="--mdc-icon-size:14px;opacity:.6"></ha-icon></button>` : '') +
-        '');
+      set('.chips', ''); // v3.28: Hindernisse als Hinweis-Kasten in der Kachel 'Letzte Reinigung' statt Pille
       // v3.27: Auswahlfeld nur neu zeichnen, wenn sich der Modus wirklich aendert und das Menue nicht offen ist (sonst schliesst es auf dem iPad sofort wieder)
       { const mh = this._modeSeg(V), md = r.querySelector('.md'), sl = md && md.querySelector('select');
         if (md && mh !== this._mdLast && !(sl && r.activeElement === sl)) { md.innerHTML = mh; this._mdLast = mh; } }
@@ -256,7 +259,9 @@
       { const map = V.selected_map, R = (this._ct && this._ct.runs || []).filter((u) => u.map === map && u.end && (u.area > 0 || u.time > 0)).pop(), hd = ok(hi) ? new Date(hi.state) : null;
         if (R && !['cleaning', 'paused', 'returning'].includes(v.state) && (!hd || isNaN(hd) || R.start > +hd + 60000)) { const d = new Date(R.start);
           last = 'heute ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); extra = [R.area ? R.area + ' m²' : '', R.time ? R.time + ' min' : ''].filter(Boolean).join(' · '); } }
-      h += tile('mdi:history', 'Letzte Reinigung', last, extra ? `<span class="sx">${esc(extra)}</span>` : '');
+      { const on = this._obsN || 0;
+        h += tile('mdi:history', 'Letzte Reinigung', last, (extra ? `<span class="sx">${esc(extra)}</span>` : '') +
+          (on ? `<button class="hw" data-og="1"><ha-icon icon="mdi:alert-outline"></ha-icon><span>${on} Hindernis${on === 1 ? '' : 'se'}</span><ha-icon icon="mdi:chevron-${this._og ? 'down' : 'right'}"></ha-icon></button>` : '')); }
       if (ok(pr) && (v.state === 'cleaning' || v.state === 'paused' || v.state === 'returning')) { const p = +pr.state; h += tile('mdi:timelapse', 'Reinigungsfortschritt', p + ' %' + (extra ? ' · ' + extra : ''), bar(p, 'grad'), 'w'); }
       if (ok(dp) && +dp.state < 100) { const p = +dp.state; h += tile('mdi:hair-dryer', 'Trocknung', (ok(dl) ? 'noch ' + dl.state + ' min' : p + ' %'), bar(p, 'grad'), 'w'); }
       if (ok(lw) && lw.state !== 'no_warning') h += tile('mdi:water-alert', 'Wassertank', fmt(lw), '', 'al w');
