@@ -1,3 +1,4 @@
+// schnellwahl-card v2.6 (30.11.2026): Wischen klappt beim ersten Mal – Wischflaeche unten 30 px unter die Pille, Leiste bleibt nach dem Ausfaden noch 4 s greifbar (vorher nach 1,7 s nicht mehr beruehrbar).
 // schnellwahl-card v2.5 (30.11.2026): groessere Wisch- und Tippflaeche – Reiterleiste reagiert 14 px ueber und unter der Pille.
 // schnellwahl-card v2.4 (30.11.2026): Wischen links/rechts zuverlaessig – Leiste bleibt offen solange/3 s nachdem der Finger darauf ist, ist waehrend des Ausfadens noch tippbar, Reiter-Leiste springt nicht mehr gegen den Finger zurueck.
 // schnellwahl-card v2.3 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
@@ -36,15 +37,15 @@
       -webkit-backdrop-filter:var(--ha-card-backdrop-filter, blur(20px) saturate(1.3)); backdrop-filter:var(--ha-card-backdrop-filter, blur(20px) saturate(1.3));
       box-shadow:inset 0 1px 0 rgba(255,255,255,.26), 0 8px 24px rgba(0,0,0,.28);
       opacity:0; pointer-events:none; transform:translate(-50%,-6px); transition:opacity .3s, transform .3s; will-change:opacity, transform; }
-    .bar.show.idle.weg { transition:opacity .15s; }
-    .bar.show.idle { transform:translate(-50%,0); transition:opacity .7s ease-out, visibility 0s linear .7s; visibility:hidden; pointer-events:auto; } /* v2.4: waehrend des Ausfadens noch tippbar */ /* v1.7: nach kurzer Pause sanft ausfaden, ohne Bewegung */
+    .bar.show.idle.weg { transition:opacity .15s, visibility 0s linear .15s; }
+    .bar.show.idle { transform:translate(-50%,0); transition:opacity .7s ease-out, visibility 0s linear 4.7s; /* v2.6: nach dem Ausfaden noch 4 s greifbar (Wischen holt sie zurueck) */ visibility:hidden; pointer-events:auto; } /* v2.4: waehrend des Ausfadens noch tippbar */ /* v1.7: nach kurzer Pause sanft ausfaden, ohne Bewegung */
     .bar.show:not(.idle) { opacity:1; pointer-events:auto; transform:translate(-50%,0); visibility:visible; }
     @media (prefers-reduced-motion: reduce) { .bar { transition:opacity .2s; } .lens { transition:none !important; } }
     .home { flex:none; position:relative; z-index:2; width:34px; height:34px; border:0; border-radius:50%; background:none; color:rgba(255,255,255,.75); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:color .3s, transform .15s; }
     .home ha-icon { --mdc-icon-size:19px; display:flex; }
     .home.on { color:#f56300; }
     .row { position:relative; flex:0 1 auto; touch-action:pan-x; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; min-width:0; display:flex; gap:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; align-items:center;
-      padding:14px 2px; margin:-14px 0; height:calc(100% + 28px); box-sizing:border-box; /* v2.5: Wisch-/Tippflaeche 14 px ueber und unter die Pille hinaus */
+      padding:14px 2px 30px; margin:-14px 0 -30px; height:calc(100% + 44px); box-sizing:border-box; /* v2.6: unten 30 px statt 14 px */ /* v2.5: Wisch-/Tippflaeche 14 px ueber und unter die Pille hinaus */
       -webkit-mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 12px), transparent); mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 12px), transparent); }
     .row::-webkit-scrollbar { display:none; }
     .lens { position:absolute; z-index:1; top:19px; left:0; width:0; height:34px; border-radius:17px; opacity:0; pointer-events:none;
