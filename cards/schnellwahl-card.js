@@ -1,3 +1,4 @@
+// schnellwahl-card v2.4 (30.11.2026): Wischen links/rechts zuverlaessig – Leiste bleibt offen solange/3 s nachdem der Finger darauf ist, ist waehrend des Ausfadens noch tippbar, Reiter-Leiste springt nicht mehr gegen den Finger zurueck.
 // schnellwahl-card v2.3 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // schnellwahl-card v2.2 (29.11.2026): Pille im Stil der Theme-Karten (Kartenhintergrund, Rand, Milchglas) mit feiner Lichtkante oben; Linse dezent grau statt Glas.
 // v2.1 (29.11.2026): Liquid Glass wie iOS 26 – klares Glas mit Lichtkante und Glanz, aktiver Reiter mit gleitender Glas-Linse (weisser Text), Home orange wenn oben.
@@ -35,13 +36,13 @@
       box-shadow:inset 0 1px 0 rgba(255,255,255,.26), 0 8px 24px rgba(0,0,0,.28);
       opacity:0; pointer-events:none; transform:translate(-50%,-6px); transition:opacity .3s, transform .3s; will-change:opacity, transform; }
     .bar.show.idle.weg { transition:opacity .15s; }
-    .bar.show.idle { transform:translate(-50%,0); transition:opacity .7s ease-out; } /* v1.7: nach kurzer Pause sanft ausfaden, ohne Bewegung */
-    .bar.show:not(.idle) { opacity:1; pointer-events:auto; transform:translate(-50%,0); }
+    .bar.show.idle { transform:translate(-50%,0); transition:opacity .7s ease-out, visibility 0s linear .7s; visibility:hidden; pointer-events:auto; } /* v2.4: waehrend des Ausfadens noch tippbar */ /* v1.7: nach kurzer Pause sanft ausfaden, ohne Bewegung */
+    .bar.show:not(.idle) { opacity:1; pointer-events:auto; transform:translate(-50%,0); visibility:visible; }
     @media (prefers-reduced-motion: reduce) { .bar { transition:opacity .2s; } .lens { transition:none !important; } }
     .home { flex:none; position:relative; z-index:2; width:34px; height:34px; border:0; border-radius:50%; background:none; color:rgba(255,255,255,.75); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:color .3s, transform .15s; }
     .home ha-icon { --mdc-icon-size:19px; display:flex; }
     .home.on { color:#f56300; }
-    .row { position:relative; flex:0 1 auto; min-width:0; display:flex; gap:0; overflow-x:auto; scrollbar-width:none; padding:0 2px; height:100%; align-items:center;
+    .row { position:relative; flex:0 1 auto; touch-action:pan-x; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; min-width:0; display:flex; gap:0; overflow-x:auto; scrollbar-width:none; padding:0 2px; height:100%; align-items:center;
       -webkit-mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 12px), transparent); mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 12px), transparent); }
     .row::-webkit-scrollbar { display:none; }
     .lens { position:absolute; z-index:1; top:5px; left:0; width:0; height:34px; border-radius:17px; opacity:0; pointer-events:none;
@@ -117,8 +118,12 @@
       // v2.0: Home -> Leiste sofort weg und bis oben (Szenen-Chips sichtbar) nicht wieder einblenden
       r.getElementById('home').addEventListener('click', () => { this._homeAus = true; this._hov = false; r.getElementById('bar').classList.add('idle', 'weg'); this._go(-1); });
       const bar = r.getElementById('bar');
-      bar.addEventListener('pointerenter', () => { this._hov = true; bar.classList.remove('idle'); });
-      bar.addEventListener('pointerleave', () => { this._hov = false; this._update(); });
+      bar.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { this._hov = true; bar.classList.remove('idle'); } });
+      bar.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { this._hov = false; this._update(); } });
+      // v2.4: Finger auf der Leiste / waagrecht wischen haelt sie offen (vorher blendete sie beim Wischen nach 1 s aus und Tipps gingen ins Leere)
+      const halt = () => { this._ut = Date.now(); this._hov = true; bar.classList.remove('idle'); clearTimeout(this._ht); this._ht = setTimeout(() => { this._hov = false; this._update(); }, 3000); };
+      bar.addEventListener('touchstart', halt, { passive: true }); bar.addEventListener('touchmove', halt, { passive: true }); bar.addEventListener('touchend', halt, { passive: true });
+      r.getElementById('row').addEventListener('scroll', () => { if (Date.now() - (this._ut || 0) < 1500 || this._hov) halt(); }, { passive: true });
       r.getElementById('row').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) this._go(+b.dataset.i); });
       this._built = true; this._tg = null; this._act = -2; this._renderRow();
     }
@@ -201,7 +206,8 @@
       const b = bs[i], ln = r.getElementById('lens');
       // v2.1: Glas-Linse gleitet unter den aktiven Reiter
       if (ln) { if (b && !b.hidden) { ln.style.left = b.offsetLeft + 'px'; ln.style.width = b.offsetWidth + 'px'; ln.style.opacity = '1'; } else ln.style.opacity = '0'; }
-      if (b) { const l = b.offsetLeft - row.clientWidth / 2 + b.offsetWidth / 2; row.scrollTo({ left: Math.max(0, l), behavior: 'smooth' }); }
+      const fing = !lock && Date.now() - (this._ut || 0) < 3000; // v2.4: nicht wegscrollen, waehrend/kurz nachdem der Finger die Leiste bewegt
+      if (fing) {} else if (b) { const l = b.offsetLeft - row.clientWidth / 2 + b.offsetWidth / 2; row.scrollTo({ left: Math.max(0, l), behavior: 'smooth' }); }
       else if (i < 0) row.scrollTo({ left: 0, behavior: 'smooth' });
       // beim Springen kurz sperren, damit die Markierung nicht ueber die Zwischen-Bereiche flackert
       if (!lock) return; clearTimeout(this._lt); this._lock = true; this._lt = setTimeout(() => { this._lock = false; this._update(); }, 700);
