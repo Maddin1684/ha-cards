@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.5 (30.11.2026): neue Karte custom:raumklima-karte-card (Raumklima ohne multiple-entity-row/Jinja, gleiche Skalen, Farben und Trendpfeile).
 // tuer-kopf-card v3.4 (30.11.2026): Performance – auf Touch-Geraeten (iPad) global leichterer Glas-Blur (--ha-card-backdrop-filter blur(4px) statt 8px, wirkt auch auf die zweite ::before-Unschaerfe).
 // tuer-kopf-card v3.3 (30.11.2026): tueren-karte-card – Bad-Hinweis direkt in der Badfenster-Zeile (im selben Kaestchen), Kaestchen rot bei offen/schliessen, gelb bei hoher Feuchte und Fenster zu.
 // tuer-kopf-card v3.2 (30.11.2026): tueren-karte-card – Bad-Hinweise (Option bad): 'Badfenster schliessen' rot, hohe Luftfeuchte gelb (bitte lueften / wird gelueftet), Stil wie Abfall-Hinweis.
@@ -539,4 +540,75 @@
     st.textContent = '@media (hover:none){html{--ha-card-backdrop-filter:blur(4px) !important}}';
     document.head.appendChild(st);
   } catch (e) {}
+})();
+
+// ---------- raumklima-karte-card v1.0 (30.11.2026): Raumklima ohne multiple-entity-row und Jinja – Temperatur (links, Skala 10–30 °C mit Komfortbereich)
+// und Luftfeuchte (rechts, Skala 20–90 %) je Raum, Trendpfeile und Farben wie bisher, alles im Browser gerechnet.
+// Konfiguration: title, raeume: [{ name, icon, temperatur, feuchte, trend_temperatur, trend_feuchte, komfort: [min, max],
+//   pfeil_temp: [blau_unter, gruen_bis, gelb_bis], temp_farbe (Standard true), feuchte_farbe (Standard true), skala_ab (Temperatur-Skala erst ab diesem Wert) }]
+(() => {
+  const TAG = 'raumklima-karte-card';
+  if (customElements.get(TAG)) return;
+  const B = '#1481ee', G = '#30d158', Y = '#ffd60a', R = '#ff453a';
+  const CSS = `
+    :host { display:block; }
+    ha-card { padding:0 0 12px; }
+    .hd { font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color)); }
+    .w { padding:0 16px; display:flex; flex-direction:column; gap:4px; }
+    .rw { position:relative; min-height:40px; margin:0 -8px; padding:4px 8px 16px; border-radius:10px; background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .tp { display:flex; align-items:center; gap:16px; min-height:40px; }
+    .ic { flex:0 0 40px; height:40px; display:flex; align-items:center; justify-content:center; }
+    .ic ha-icon { --mdc-icon-size:24px; display:flex; color:var(--state-icon-color, #fff); }
+    .nm { font-size:14px; line-height:1.3; color:var(--primary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:calc((100% - 32px) * .62 - 140px); }
+    .v { position:absolute; top:calc(50% - 6px); transform:translateY(-50%); display:flex; flex-direction:column; font-size:14px; line-height:1.3; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .v small { font-size:12px; color:var(--secondary-text-color); }
+    .vt { right:calc(12px + (100% - 32px) * .38); align-items:flex-end; text-align:right; }
+    .vh { left:calc(20px + (100% - 32px) * .66); align-items:flex-start; }
+    .ar { font-size:11px; font-weight:600; vertical-align:1px; }
+    .sk { position:absolute; bottom:8px; height:6px; border-radius:3px; }
+    .st { left:20px; right:calc(12px + (100% - 32px) * .38); }
+    .sh { left:calc(20px + (100% - 32px) * .66); right:12px; background:linear-gradient(to right, ${R} 0%, ${R} 10%, ${Y} 35.7%, ${G} 57.1%, ${B} 88%, ${B} 100%); }
+    .mk { position:absolute; bottom:0; width:0; height:0; border-left:4px solid transparent; border-right:4px solid transparent; border-bottom:6px solid #fff; transform:translateX(-50%); filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45)); transition:left .4s; }
+  `;
+  const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  const num = (H, e) => { const s = e && H.states[e]; const v = s ? parseFloat(s.state) : NaN; return v; };
+  const fmt = (v, d) => v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+  class K extends HTMLElement {
+    setConfig(c) { if (!c || !Array.isArray(c.raeume)) throw new Error('raeume fehlt'); this._c = Object.assign({ title: 'Raumklima' }, c); this._sig = ''; }
+    getCardSize() { return 1 + (this._c ? this._c.raeume.length * 1.5 : 0); }
+    getGridOptions() { return { columns: 12, rows: 'auto' }; }
+    set hass(h) { this._h = h; this._render(); }
+    _render() {
+      const H = this._h, C = this._c; if (!H || !C) return;
+      const ids = C.raeume.flatMap((r) => [r.temperatur, r.feuchte, r.trend_temperatur, r.trend_feuchte]).filter(Boolean);
+      const sig = ids.map((e) => (H.states[e] ? H.states[e].state : '')).join('|'); if (sig === this._sig) return; this._sig = sig;
+      if (!this.shadowRoot) { const sr = this.attachShadow({ mode: 'open' }); sr.innerHTML = `<style>${CSS}</style><ha-card></ha-card>`;
+        sr.querySelector('ha-card').addEventListener('click', (ev) => { const r = ev.target.closest('[data-e]'); if (r) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: r.dataset.e }, bubbles: true, composed: true })); }); }
+      const rows = C.raeume.map((r) => {
+        const t = num(H, r.temperatur), h = num(H, r.feuchte), dt = num(H, r.trend_temperatur), dh = num(H, r.trend_feuchte);
+        const [kmin, kmax] = r.komfort || [20, 22], [pb, pg, py] = r.pfeil_temp || [15, 23, 27];
+        // Temperatur
+        let tc = 'var(--primary-text-color)'; if (r.temp_farbe !== false && !isNaN(t)) { const ti = Math.trunc(t); tc = ti < 20 ? B : ti >= 28 ? R : 'var(--primary-text-color)'; }
+        let ta = ''; if (!isNaN(dt) && !isNaN(t) && Math.abs(dt) > 0.3) { const te = t + (dt > 0 ? 0.3 : -0.3); ta = `<span class="ar" style="color:${te < pb ? B : te <= pg ? G : te <= py ? Y : R}">${dt > 0 ? '↑' : '↓'}</span> `; }
+        // Luftfeuchte
+        const hr = Math.round(h); let hc = 'var(--primary-text-color)'; if (r.feuchte_farbe !== false && !isNaN(h)) hc = hr <= 40 ? R : hr <= 49 ? Y : hr <= 69 ? 'var(--primary-text-color)' : B;
+        let ha = ''; if (!isNaN(dh) && !isNaN(h) && Math.abs(dh) > 3) { const he = h + (dh > 0 ? 1 : -1); ha = ` <span class="ar" style="color:${he <= 40 ? R : he <= 49 ? Y : he <= 69 ? G : B}">${dh > 0 ? '↑' : '↓'}</span>`; }
+        // Skalen (Temperatur 10–30 °C, Feuchte 20–90 %)
+        const pS = (v) => ((v - 10) / 20 * 100), zeigT = !isNaN(t) && !(r.skala_ab != null && t < r.skala_ab);
+        const tg = `linear-gradient(to right, ${B} 0%, ${G} ${pS(kmin)}%, ${G} ${pS(kmax)}%, ${Y} ${pS(kmax + 2)}%, ${R} 100%)`;
+        const tp = Math.min(30, Math.max(10, t)), hq = (Math.min(90, Math.max(20, h)) - 20) / 70;
+        return (isNaN(t) ? '' : `<span class="v vt"><small>Temperatur</small><span>${ta}<span style="color:${tc}">${fmt(t, 1)} °C</span></span></span>`) +
+          (isNaN(h) ? '' : `<span class="v vh"><small>Luftfeuchte</small><span><span style="color:${hc}">${fmt(h, 0)} %</span>${ha}</span></span>`) +
+          (zeigT ? `<i class="sk st" style="background:${tg}"></i><i class="mk" style="left:calc(20px + (100% - 32px) * ${((tp - 10) / 20 * 0.62).toFixed(4)})"></i>` : '') +
+          (isNaN(h) ? '' : `<i class="sk sh"></i><i class="mk" style="left:calc(20px + (100% - 32px) * ${(0.66 + 0.34 * hq).toFixed(4)})"></i>`);
+      });
+      // Geruest (Symbol, Name) nur einmal bauen – danach nur die Werte tauschen (kein Flackern der Symbole)
+      const card = this.shadowRoot.querySelector('ha-card'), gs = JSON.stringify([C.title, C.raeume.map((r) => [r.name, r.icon, r.temperatur, r.feuchte])]);
+      if (this._gs !== gs) { this._gs = gs; card.innerHTML = (C.title ? `<div class="hd">${esc(C.title)}</div>` : '') + '<div class="w">' + C.raeume.map((r) => `<div class="rw" data-e="${esc(r.temperatur || r.feuchte)}"><div class="tp"><span class="ic"><ha-icon icon="${esc(r.icon || 'mdi:home-thermometer')}"></ha-icon></span><span class="nm">${esc(r.name || '')}</span></div><span class="dy"></span></div>`).join('') + '</div>'; this._dy = []; }
+      card.querySelectorAll('.dy').forEach((d, i) => { if (this._dy[i] !== rows[i]) { d.innerHTML = rows[i]; this._dy[i] = rows[i]; } });
+    }
+  }
+  customElements.define(TAG, K);
+  window.customCards = window.customCards || [];
+  window.customCards.push({ type: TAG, name: 'Raumklima', description: 'Temperatur und Luftfeuchte je Raum mit Skalen und Trendpfeilen' });
 })();
