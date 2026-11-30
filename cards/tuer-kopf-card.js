@@ -118,7 +118,6 @@
       const idx = (this._c.entities || []).findIndex((x) => (typeof x === 'string' ? x : x && x.entity) === B.fenster);
       const sr = this._e && this._e.shadowRoot, divs = sr ? [...sr.querySelectorAll('#states > div')] : [], div = divs[idx];
       if (!div) { clearTimeout(this._bt); this._bt = setTimeout(() => this._bad(), 500); return; }
-      const sig = [rgb, col, t].join('|'); if (sig === this._bh && div.querySelector('.bl') !== null === !!t) return; this._bh = sig;
       div.style.background = rgb ? `rgba(${rgb},.18)` : '';
       let ln = div.querySelector('.bl');
       if (!t) { if (ln) ln.remove(); return; }
