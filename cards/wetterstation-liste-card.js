@@ -1,3 +1,4 @@
+// wetterstation-liste-card (30.11.2026): Bereiche auf-/zuklappen mit Plus/Minus im Kreis statt 'Anzeigen'/'Einklappen'.
 // wetterstation-liste-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // wetterstation-liste-card v2.32 (30.11.2026): Regenbalken im Blau der Karte (#0a84ff, unten heller) und Achse links mit mm-Werten.
 // wetterstation-liste-card v2.31 (30.11.2026): 'Regen je Stunde' nur sichtbar, wenn es in den letzten 24 h geregnet hat (sonst ausgeblendet).
@@ -64,9 +65,7 @@
     .fh .ft { flex:0 0 28px; width:28px; height:28px; border-radius:7px; background:rgba(118,118,128,.28); display:flex; align-items:center; justify-content:center; }
     .fh .ft ha-icon { --mdc-icon-size:20px; color:#fff; display:flex; }
     .fh .lbl { flex:1; font-weight:500; font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--primary-text-color); }
-    .fh .fx { font-size:11px; color:var(--secondary-text-color); }
-    .fh .fx::after { content:'Einklappen'; }
-    .fold.closed .fh .fx::after { content:'Anzeigen'; }
+    .fh .fx { display:flex; color:var(--secondary-text-color); opacity:.7; } .fh .fx ha-icon { --mdc-icon-size:13px; display:flex; } .fh .fx .fp, .fold.closed .fh .fx .fm { display:none; } .fold.closed .fh .fx .fp { display:flex; }
     .fb { display:grid; grid-template-rows:1fr; transition:grid-template-rows .3s ease; }
     .fold.closed .fb { grid-template-rows:0fr; }
     .fi { overflow:hidden; min-height:0; margin:0 -8px; }
@@ -389,7 +388,7 @@
       return `<div class="r${top ? ' top' : ''}${top && badge.startsWith('<ha-icon') ? ' ti' : ''}" ${ent === 'aurora' ? 'data-aurora="1"' : ent === 'iss' ? 'data-iss="1"' : `data-more="${esc(ent)}"`}${extra}><div class="bd">${badge}</div><div class="nm">${name}</div>${right}</div>`;
     }
     _fold(id, label, rows) {
-      return `<div class="fold${this._open[id] === 'zu' ? ' closed' : ''}" data-id="${id}"><div class="fh"><span class="ft">${ico(({ himmel: 'mdi:theme-light-dark', klima: 'mdi:thermometer', niederschlag: 'mdi:weather-snowy-rainy', blitze: 'mdi:weather-lightning', wind: 'mdi:weather-windy' })[id] || 'mdi:circle-small')}</span><span class="lbl">${label}</span><span class="fx"></span></div>
+      return `<div class="fold${this._open[id] === 'zu' ? ' closed' : ''}" data-id="${id}"><div class="fh"><span class="ft">${ico(({ himmel: 'mdi:theme-light-dark', klima: 'mdi:thermometer', niederschlag: 'mdi:weather-snowy-rainy', blitze: 'mdi:weather-lightning', wind: 'mdi:weather-windy' })[id] || 'mdi:circle-small')}</span><span class="lbl">${label}</span><span class="fx"><ha-icon class="fp" icon="mdi:plus-circle-outline"></ha-icon><ha-icon class="fm" icon="mdi:minus-circle-outline"></ha-icon></span></div>
         <div class="fb"><div class="fi">${rows}</div></div></div>`;
     }
     _ring(pct, color) {
