@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.0 (30.11.2026): neue Karte custom:abfall-karte-card (Abfalltermine nach Datum, Vorabend-Hinweis mit Erledigt, zuklappbarer 4-Wochen-Kalender).
 // tuer-kopf-card v2.9 (30.11.2026): warmwasser-row – ab 70 °C (Option heiss) Temperatur rot + Tag 'Verbruehungsgefahr' (Hand mit Flamme) unter der Temperatur; 40-69 °C weiss, darunter blau.
 // tuer-kopf-card v2.8 (30.11.2026): warmwasser-row – Puffer-Temperatur blau unter 40 °C, darueber weiss.
 // tuer-kopf-card v2.7 (30.11.2026): warmwasser-row Variante C – oben nur Warmwasser + Schalter (zugeschaltet/aus), darunter eigene Zeile 'Solar-Puffer' mit Temperatur wie Wetterkarte (17 px) + Tendenz-Bild, °C/h, max. heute, 40 °C ca.; keine Zuschalt-Flaechen mehr im Verlauf.
@@ -394,4 +395,104 @@
     }
   }
   customElements.define(TAG, R);
+})();
+
+// ---------- abfall-karte-card v1.0 (30.11.2026): Abfalltermine als Liste nach Datum (gleiche Tage zusammen, zwei Tonnen = ueberlappende Symbole),
+// Hinweis 'Heute Abend rausstellen' am Vorabend (mit Erledigt), zuklappbarer 4-Wochen-Kalender (Raster, Tonnenfarben, zwei Tonnen diagonal geteilt).
+// Konfiguration: title, tonnen: [{ entity, name, icon, color }] (Termine aus den Attributen JJJJ-MM-TT der Sensoren), wochen (Standard 4)
+(() => {
+  const TAG = 'abfall-karte-card';
+  if (customElements.get(TAG)) return;
+  const RED = '#ff453a', ORANGE = '#f56300';
+  const DEF = [
+    { entity: 'sensor.abfallrestmuell', name: 'Restmüll', icon: 'mdi:trash-can', color: '#8e8e93' },
+    { entity: 'sensor.abfallpapiertonne', name: 'Papier', icon: 'mdi:trash-can', color: '#0a84ff' },
+    { entity: 'sensor.abfallbiotonne', name: 'Bio', icon: 'mdi:leaf', color: '#a2845e' },
+    { entity: 'sensor.abfallgelbersack', name: 'Gelber Sack', icon: 'mdi:recycle', color: '#ffd60a' },
+  ];
+  const WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  const CSS = `
+    :host { display:block; }
+    ha-card { padding:0 0 12px; }
+    .hd { font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color)); }
+    .wrap { padding:0 8px; display:flex; flex-direction:column; gap:4px; }
+    .r { display:flex; align-items:center; gap:16px; min-height:44px; padding:2px 8px; border-radius:10px; background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .ic { flex:0 0 40px; height:40px; position:relative; display:flex; align-items:center; justify-content:center; }
+    .ic ha-icon { --mdc-icon-size:24px; display:flex; }
+    .ic.zwei ha-icon:first-child { --mdc-icon-size:22px; position:absolute; left:6px; top:5px; }
+    .ic.zwei ha-icon + ha-icon { --mdc-icon-size:17px; position:absolute; left:20px; top:19px; filter:drop-shadow(0 0 1.5px rgba(0,0,0,.9)) drop-shadow(0 0 1px rgba(0,0,0,.9)); }
+    .nm { flex:1; min-width:0; font-size:14px; line-height:1.3; color:var(--primary-text-color); }
+    .nm small { display:block; font-size:12px; color:var(--secondary-text-color); }
+    .pl { flex:none; font-size:12px; font-weight:500; border-radius:9px; padding:3px 9px; background:rgba(118,118,128,.28); color:var(--primary-text-color); white-space:nowrap; }
+    .pl.rot { background:rgba(255,69,58,.25); color:${RED}; }
+    .h { display:flex; align-items:center; gap:10px; border-radius:10px; padding:8px 10px; background:rgba(255,69,58,.18); color:${RED}; font-size:14px; line-height:1.3; }
+    .h ha-icon { --mdc-icon-size:22px; display:flex; flex:none; }
+    .h span { flex:1; min-width:0; } .h b { font-weight:500; } .h small { display:block; font-size:12px; opacity:.85; }
+    .h button { flex:none; border:0; border-radius:14px; padding:5px 11px; font:inherit; font-size:12px; font-weight:500; color:#fff; background:${RED}; cursor:pointer; }
+    .kz { display:flex; align-items:center; gap:16px; margin:6px 8px 0; padding:8px 8px 2px; border-top:.5px solid rgba(255,255,255,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .kz > ha-icon { --mdc-icon-size:22px; flex:0 0 40px; display:flex; justify-content:center; color:var(--secondary-text-color); }
+    .kz .pm { --mdc-icon-size:18px; color:var(--secondary-text-color); display:flex; }
+    .kal { margin:8px 16px 0; }
+    .g { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:3px; }
+    .g .wt { font-size:11px; text-align:center; color:var(--secondary-text-color); padding-bottom:2px; }
+    .c { height:28px; border-radius:7px; background:rgba(118,118,128,.14); font-size:12px; display:flex; align-items:center; justify-content:center; color:rgba(235,235,245,.6); font-variant-numeric:tabular-nums; }
+    .c.v { opacity:.35; } .c.f { color:#fff; font-weight:500; } .c.hy { color:#3a2f00; }
+    .c.t { box-shadow:inset 0 0 0 1.5px ${ORANGE}; color:${ORANGE}; font-weight:500; }
+    .lg { display:flex; flex-wrap:wrap; gap:4px 12px; justify-content:center; margin-top:8px; font-size:11px; color:var(--secondary-text-color); }
+    .lg i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; vertical-align:0; }
+  `;
+  const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  const day0 = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+  const key = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const ls = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+  class A extends HTMLElement {
+    setConfig(c) { this._c = Object.assign({ title: 'Abfalltermine', wochen: 4 }, c || {}); this._T = (Array.isArray(this._c.tonnen) && this._c.tonnen.length ? this._c.tonnen : DEF).map((t, i) => Object.assign({}, DEF[i] || {}, t)); this._sig = ''; }
+    getCardSize() { return 5; }
+    getGridOptions() { return { columns: 12, rows: 'auto' }; }
+    set hass(h) { this._h = h; this._render(); }
+    connectedCallback() { this._iv = setInterval(() => { this._sig = ''; this._render(); }, 600000); }
+    disconnectedCallback() { clearInterval(this._iv); }
+    _render() {
+      const H = this._h; if (!H || !this._c) return;
+      const now = new Date(), heute = day0(now), T = this._T;
+      // alle Termine aus den Attributen
+      const ev = {}; T.forEach((t, i) => { const s = H.states[t.entity]; if (!s) return; Object.keys(s.attributes || {}).forEach((k) => { if (/^\d{4}-\d{2}-\d{2}$/.test(k)) (ev[k] = ev[k] || []).includes(i) || ev[k].push(i); }); });
+      const sig = JSON.stringify([ev, key(heute), now.getHours() < 12, this._open, ls.get('abfall_erledigt')]);
+      if (sig === this._sig) return; this._sig = sig;
+      if (!this.shadowRoot) { const r = this.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}</style><ha-card></ha-card>`; r.querySelector('ha-card').addEventListener('click', (e) => this._click(e)); }
+      const dd = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+      const diff = (k) => Math.round((dd(k) - heute) / 86400000);
+      // naechster Termin je Tonne, gleiche Tage zusammen
+      const nx = {}; T.forEach((t, i) => { const k = Object.keys(ev).filter((x) => ev[x].includes(i) && diff(x) >= 0).sort()[0]; if (k) (nx[k] = nx[k] || []).push(i); });
+      const ks = Object.keys(nx).sort();
+      const pill = (n) => n === 0 ? '<span class="pl rot">heute</span>' : n === 1 ? '<span class="pl rot">morgen</span>' : `<span class="pl">in ${n} Tagen</span>`;
+      const nm = (ii) => ii.length > 1 ? ii.map((i) => `<span style="color:${T[i].color}">${esc(T[i].name)}</span>`).join(' + ') : esc(T[ii[0]].name);
+      const ic = (ii) => `<span class="ic${ii.length > 1 ? ' zwei' : ''}">${ii.slice(0, 2).map((i) => `<ha-icon icon="${T[i].icon}" style="color:${T[i].color}"></ha-icon>`).join('')}</span>`;
+      const rows = ks.map((k) => { const d = dd(k), ii = nx[k]; return `<div class="r" data-e="${T[ii[0]].entity}">${ic(ii)}<span class="nm">${nm(ii)}<small>${WT[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.</small></span>${pill(diff(k))}</div>`; }).join('');
+      // Hinweis am Vorabend (bzw. am Abholtag vormittags)
+      let hint = ''; const erl = ls.get('abfall_erledigt');
+      const km = key(new Date(heute.getTime() + 86400000)), kh = key(heute);
+      if (nx[km] && erl !== km) hint = `<div class="h"><ha-icon icon="mdi:walk"></ha-icon><span><b>Heute Abend rausstellen</b><small>${nx[km].map((i) => esc(T[i].name)).join(' und ')} ${nx[km].length > 1 ? 'werden' : 'wird'} morgen abgeholt</small></span><button data-erl="${km}">Erledigt</button></div>`;
+      else if (nx[kh] && now.getHours() < 12 && erl !== kh) hint = `<div class="h"><ha-icon icon="mdi:walk"></ha-icon><span><b>Heute ist Abholung</b><small>${nx[kh].map((i) => esc(T[i].name)).join(' und ')} – steht die Tonne draußen?</small></span><button data-erl="${kh}">Erledigt</button></div>`;
+      // Kalender (Montag dieser Woche, N Wochen)
+      const W = Math.max(1, Math.min(8, +this._c.wochen || 4)), st = new Date(heute); st.setDate(st.getDate() - ((st.getDay() + 6) % 7));
+      let cells = '', anz = 0;
+      for (let n = 0; n < W * 7; n++) { const d = new Date(st); d.setDate(st.getDate() + n); const k = key(d), ii = ev[k] || [], past = d < heute;
+        if (ii.length && !past) anz += ii.length;
+        const cols = ii.map((i) => T[i].color), bg = cols.length === 1 ? cols[0] : cols.length === 2 ? `linear-gradient(135deg,${cols[0]} 50%,${cols[1]} 50%)` : cols.length ? `linear-gradient(135deg,${cols.map((c, j) => `${c} ${j / cols.length * 100}% ${(j + 1) / cols.length * 100}%`).join(',')})` : '';
+        const cls = ['c', ii.length ? 'f' : '', ii.length === 1 && /ffd60a/i.test(cols[0]) ? 'hy' : '', k === kh ? 't' : '', past && k !== kh ? 'v' : ''].filter(Boolean).join(' ');
+        cells += `<div class="${cls}"${bg ? ` style="background:${bg}"` : ''} title="${esc(ii.map((i) => T[i].name).join(' + '))}">${d.getDate()}</div>`; }
+      const kal = this._open ? `<div class="kal"><div class="g">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((w) => `<div class="wt">${w}</div>`).join('')}${cells}</div><div class="lg">${T.map((t) => `<span><i style="background:${t.color}"></i>${esc(t.name)}</span>`).join('')}</div></div>` : '';
+      const kz = `<div class="kz" data-k="1"><ha-icon icon="mdi:calendar-month-outline"></ha-icon><span class="nm">${this._open ? 'Kalender ausblenden' : 'Kalender zeigen'}<small>${W} Wochen · ${anz} Abholung${anz === 1 ? '' : 'en'}</small></span><ha-icon class="pm" icon="${this._open ? 'mdi:minus-circle-outline' : 'mdi:plus-circle-outline'}"></ha-icon></div>`;
+      this.shadowRoot.querySelector('ha-card').innerHTML = (this._c.title ? `<div class="hd">${esc(this._c.title)}</div>` : '') + `<div class="wrap">${hint}${rows || '<div class="r"><span class="nm">Keine Termine</span></div>'}</div>` + kz + kal;
+    }
+    _click(e) {
+      const b = e.target.closest('[data-erl]'); if (b) { e.stopPropagation(); ls.set('abfall_erledigt', b.dataset.erl); this._sig = ''; this._render(); return; }
+      if (e.target.closest('[data-k]')) { this._open = !this._open; this._render(); return; }
+      const r = e.target.closest('[data-e]'); if (r) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: r.dataset.e }, bubbles: true, composed: true }));
+    }
+  }
+  customElements.define(TAG, A);
+  window.customCards = window.customCards || [];
+  window.customCards.push({ type: TAG, name: 'Abfalltermine', description: 'Abfalltermine nach Datum mit Hinweis zum Rausstellen und 4-Wochen-Kalender' });
 })();
