@@ -1,3 +1,4 @@
+// tuer-kopf-card v2.9 (30.11.2026): warmwasser-row – ab 70 °C (Option heiss) Temperatur rot + Tag 'Verbruehungsgefahr' (Hand mit Flamme) unter der Temperatur; 40-69 °C weiss, darunter blau.
 // tuer-kopf-card v2.8 (30.11.2026): warmwasser-row – Puffer-Temperatur blau unter 40 °C, darueber weiss.
 // tuer-kopf-card v2.7 (30.11.2026): warmwasser-row Variante C – oben nur Warmwasser + Schalter (zugeschaltet/aus), darunter eigene Zeile 'Solar-Puffer' mit Temperatur wie Wetterkarte (17 px) + Tendenz-Bild, °C/h, max. heute, 40 °C ca.; keine Zuschalt-Flaechen mehr im Verlauf.
 // tuer-kopf-card v2.6 (30.11.2026): warmwasser-row – Hinweis 'zugeschaltet' ohne 'seit' (im Winter wochenlang an).
@@ -265,6 +266,13 @@
     .pn small b { font-weight:500; }
     .tr0 { display:flex; align-items:center; gap:1px; height:22px; flex:none; margin-right:-4px; }
     .tv0 { font-size:17px; font-weight:500; line-height:22px; color:var(--primary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; } /* wie Wetterkarte */
+    .pf { align-items:flex-start; }
+    .pr { display:flex; flex-direction:column; align-items:flex-end; gap:5px; flex:none; }
+    .vb { display:inline-flex; align-items:center; gap:4px; border-radius:9px; padding:2px 8px 2px 5px; font-size:12px; font-weight:500; line-height:16px; background:rgba(255,69,58,.18); color:${C.red}; white-space:nowrap; }
+    .hb { position:relative; width:16px; height:16px; display:inline-block; }
+    .hb ha-icon { --mdc-icon-size:15px; position:absolute; left:0; top:1px; display:flex; }
+    .hb .fl { --mdc-icon-size:10px; left:auto; right:-3px; top:-3px; animation:wwfl 1.2s ease-in-out infinite alternate; }
+    @keyframes wwfl { from { transform:scale(.85); opacity:.75; } to { transform:scale(1.1); opacity:1; } }
     .tr0 img { width:38px; height:38px; margin:-8px -6px -8px -7px; }
     .lg { grid-column:2; display:flex; align-items:center; gap:5px; justify-content:flex-end; font-size:10px; color:var(--secondary-text-color); margin-top:3px; }
     .lg i { width:10px; height:8px; border-radius:2px; background:rgba(48,209,88,.3); border-left:1px solid #30d158; }
@@ -358,8 +366,10 @@
       const eta = rate >= 0.5 && tv < Z ? new Date(Date.now() + (Z - tv) / rate * 3600000) : null;
       const pz = [isNaN(rate) ? '' : `<b style="color:${rc}">${rate > 0.05 ? '+' : rate < -0.05 ? '−' : '±'}${f1(Math.abs(rate))} °C/h</b>`, isNaN(mx) ? '' : 'max. heute ' + f1(mx) + ' °C',
         eta && eta.getDate() === new Date().getDate() ? `<b style="color:${C.red}">${Z} °C</b> ca. ${hm(eta)}` : ''].filter(Boolean).map((x) => `<span class="nw">${x}</span>`).join(' · ');
+      const HEISS = +(this._c.heiss || 70); // ab hier Tag 'Verbruehungsgefahr' + Temperatur rot
       const ip = (this._c.trend_icons_path || '/local/icons2').replace(/\/$/, '');
-      const pf = isNaN(tv) ? '' : `<div class="pf" data-more="t"><span class="pn">Solar-Puffer<small>${pz}</small></span><span class="tr0"><span class="tv0" style="color:${tv < Z ? C.blue : 'var(--primary-text-color)'}">${f1(tv)} °C</span>${tn ? `<img src="${ip}/${TRI[tn]}" alt="${tn}" title="${tn}">` : ''}</span></div>`;
+      const pf = isNaN(tv) ? '' : `<div class="pf" data-more="t"><span class="pn">Solar-Puffer<small>${pz}</small></span><span class="pr"><span class="tr0"><span class="tv0" style="color:${tv >= HEISS ? C.red : tv < Z ? C.blue : 'var(--primary-text-color)'}">${f1(tv)} °C</span>${tn ? `<img src="${ip}/${TRI[tn]}" alt="${tn}" title="${tn}">` : ''}</span>` +
+        (tv >= HEISS ? `<span class="vb"><span class="hb"><ha-icon icon="mdi:hand-back-right-outline"></ha-icon><ha-icon class="fl" icon="mdi:fire"></ha-icon></span>Verbrühungsgefahr</span>` : '') + '</span></div>';
       const st1 = na ? `<span style="color:${C.red}">nicht erreichbar</span>` : on ? `<span style="color:${C.green}">zugeschaltet</span>` : 'aus';
       this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="w"><div class="t"><span class="ic${on ? ' on' : ''}"><ha-icon icon="${this._c.icon || 'mdi:water-boiler'}"></ha-icon></span>` +
         `<span class="nm" data-more="1">${this._c.name}<small>${st1}</small></span><span class="sw${on ? ' on' : ''}${na ? ' na' : ''}" data-sw="1" role="switch" aria-checked="${on}"></span></div>` + pf +
