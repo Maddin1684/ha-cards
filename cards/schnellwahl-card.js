@@ -1,3 +1,4 @@
+// schnellwahl-card v2.5 (30.11.2026): groessere Wisch- und Tippflaeche – Reiterleiste reagiert 14 px ueber und unter der Pille.
 // schnellwahl-card v2.4 (30.11.2026): Wischen links/rechts zuverlaessig – Leiste bleibt offen solange/3 s nachdem der Finger darauf ist, ist waehrend des Ausfadens noch tippbar, Reiter-Leiste springt nicht mehr gegen den Finger zurueck.
 // schnellwahl-card v2.3 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // schnellwahl-card v2.2 (29.11.2026): Pille im Stil der Theme-Karten (Kartenhintergrund, Rand, Milchglas) mit feiner Lichtkante oben; Linse dezent grau statt Glas.
@@ -42,10 +43,11 @@
     .home { flex:none; position:relative; z-index:2; width:34px; height:34px; border:0; border-radius:50%; background:none; color:rgba(255,255,255,.75); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:color .3s, transform .15s; }
     .home ha-icon { --mdc-icon-size:19px; display:flex; }
     .home.on { color:#f56300; }
-    .row { position:relative; flex:0 1 auto; touch-action:pan-x; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; min-width:0; display:flex; gap:0; overflow-x:auto; scrollbar-width:none; padding:0 2px; height:100%; align-items:center;
+    .row { position:relative; flex:0 1 auto; touch-action:pan-x; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; min-width:0; display:flex; gap:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; align-items:center;
+      padding:14px 2px; margin:-14px 0; height:calc(100% + 28px); box-sizing:border-box; /* v2.5: Wisch-/Tippflaeche 14 px ueber und unter die Pille hinaus */
       -webkit-mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 12px), transparent); mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 12px), transparent); }
     .row::-webkit-scrollbar { display:none; }
-    .lens { position:absolute; z-index:1; top:5px; left:0; width:0; height:34px; border-radius:17px; opacity:0; pointer-events:none;
+    .lens { position:absolute; z-index:1; top:19px; left:0; width:0; height:34px; border-radius:17px; opacity:0; pointer-events:none;
       transition:left .45s cubic-bezier(.3,1.25,.4,1), width .45s cubic-bezier(.3,1.25,.4,1), opacity .25s;
       background:rgba(118,118,128,.28); box-shadow:inset 0 1px 0 rgba(255,255,255,.18); }
     .row button { position:relative; z-index:2; flex:none; height:34px; font:inherit; font-size:13.5px; font-weight:500; border:0; background:none; padding:0 13px; border-radius:17px; cursor:pointer; color:rgba(255,255,255,.78);
