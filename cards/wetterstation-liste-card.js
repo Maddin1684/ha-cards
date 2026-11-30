@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.30 (30.11.2026): Niederschlag – 'Regen je Stunde' als 24 kompakte Balken (letzte 24 h, Farbverlauf hell unten -> dunkel oben, Tippen/Wischen zeigt Uhrzeit und Menge) statt Skala 'Regen letzte Stunde'.
 // wetterstation-liste-card v2.29 (29.11.2026): Hoch-Zone der Luftdruckskala wird gelb mit 'Hoch (sonnig/klar)', wenn es wirklich sonnig/klar ist, sonst hellgrau 'Hoch (stabil)'.
 // wetterstation-liste-card v2.28 (29.11.2026): Hoch-Hinweis auch bei hohem Druck (ab 1020 hPa), sagt ehrlich ob sonnig/klar, trueb/Hochnebel oder Niederschlag (DWD-Zustand + Radar); Hoch-Zone der Skala hellgrau statt gelb, Beschriftung 'Hoch (stabil)'.
 // wetterstation-liste-card v2.27 (29.11.2026): Luftdruck-Hinweis 'Hoch baut sich auf' passt sich dem echten Wetter an (faellt gerade Niederschlag -> 'laesst bald nach', bedeckt -> 'trueb, Hochnebel moeglich') statt immer 'ruhig und trocken'.
@@ -19,7 +20,7 @@
     temp_trend: 'sensor.temperaturtendenz', pressure_trend: 'sensor.luftdrucktendenz',
     temp_main: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', pressure: 'sensor.gw1100a_v2_2_5_relative_pressure',
     temp: 'sensor.gw1100a_v2_2_5_outdoor_temperature', dewpoint: 'sensor.gw1100a_dewpoint_1', humidity: 'sensor.gw1100a_v2_2_5_humidity',
-    rain_prob: 'sensor.regenwahrscheinlichkeit', rain_start: 'sensor.beginn_niederschlag', rain_hour: 'sensor.gw1100a_v2_2_5_hourly_rain_rate',
+    rain_prob: 'sensor.regenwahrscheinlichkeit', rain_start: 'sensor.beginn_niederschlag', rain_hour: 'sensor.gw1100a_v2_2_5_hourly_rain_rate', rain_day: 'sensor.gw1100a_v2_2_5_daily_rain_rate',
     pegel: 'sensor.elm_elmbach_pegelstand', pegel_trend: 'sensor.pegelstand_statistik',
     lightning: 'sensor.blitze', lightning_anim: 'input_boolean.blitze',
     lightning_last: 'sensor.gw1100a_v2_2_5_last_lightning_strike', lightning_dist: 'sensor.gw1100a_v2_2_5_lightning_strike_distance',
@@ -70,6 +71,16 @@
     .fi > .r:last-child { margin-bottom:8px; }
     .fi > .r > .cols, .fi > .r > .sst { padding-bottom:8px; }
     .fi > .r[data-iss] { padding-bottom:3px; }
+    .rbw { flex:0 0 calc(100% - 44px); margin:2px 0 8px 44px; position:relative; }
+    .rbs { position:relative; height:50px; display:flex; align-items:flex-end; gap:2px; border-bottom:.5px solid rgba(235,235,245,.25); touch-action:none; cursor:pointer; }
+    .rbs i { flex:1; border-radius:2px 2px 0 0; transition:opacity .15s; }
+    .rbs i.on { background:linear-gradient(0deg,#9ee4ff 0%,#64d2ff 30%,#0a84ff 70%,#0050c8 100%); }
+    .rbs i.dry { height:1px; background:rgba(235,235,245,.18); }
+    .rbl { position:absolute; top:-4px; bottom:0; width:1px; background:rgba(255,255,255,.6); pointer-events:none; opacity:0; }
+    .rbt { position:absolute; bottom:58px; transform:translateX(-50%); background:rgba(28,28,40,.85); border:.5px solid rgba(255,255,255,.15); border-radius:8px; padding:3px 7px; font-size:11px; color:#fff; white-space:nowrap; pointer-events:none; opacity:0; transition:opacity .15s; z-index:2; }
+    .rbt b { font-weight:500; }
+    .rbx { position:relative; height:13px; font-size:10px; color:var(--secondary-text-color); margin-top:3px; }
+    .rbx span { position:absolute; top:0; white-space:nowrap; }
     .r { display:flex; flex-wrap:wrap; align-items:flex-start; min-height:40px; column-gap:16px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .bar { flex:0 0 calc(100% - 44px); min-width:0; margin:-4px 0 8px 44px; }
     .r.top > .bar, .sx + .bar { margin-top:4px; }
@@ -278,7 +289,7 @@
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
     connectedCallback() { this._iv = setInterval(() => { this._sig = ''; this._render(); }, 60000); this._iv2 = setInterval(() => this._issTick(), 2000); this._loadLand(); this._loadDE(); }
     disconnectedCallback() { clearInterval(this._iv); clearInterval(this._iv2); }
-    set hass(h) { this._hass = h; this._hist(); this._loadAur(); this._render(); }
+    set hass(h) { this._hass = h; this._hist(); this._rainHist(); this._loadAur(); this._render(); }
 
     _s(k) { const id = this._e[k]; return id ? this._hass.states[id] : undefined; }
     _v(k) { const s = this._s(k); return s ? s.state : ''; }
@@ -296,6 +307,11 @@
         if (!root.querySelector('ha-card')) {
           root.innerHTML = `<style>${CSS}</style><ha-card></ha-card>`;
           root.querySelector('ha-card').addEventListener('click', (ev) => this._click(ev));
+          { const hc = root.querySelector('ha-card');
+            hc.addEventListener('pointerdown', (ev) => { if (ev.target.closest('.rbs')) { try { ev.target.closest('.rbs').setPointerCapture(ev.pointerId); } catch (e) {} this._rainScrub(ev); } });
+            hc.addEventListener('pointermove', (ev) => { if (this._rbEl && (ev.buttons || ev.pointerType === 'mouse')) this._rainScrub(ev); else if (ev.pointerType === 'mouse' && ev.target.closest('.rbs')) this._rainScrub(ev); });
+            ['pointerup', 'pointercancel'].forEach((n) => hc.addEventListener(n, (ev) => { if (this._rbEl) this._rainScrub(ev, true); }));
+            hc.addEventListener('pointerleave', (ev) => { if (this._rbEl && ev.pointerType === 'mouse') this._rainScrub(ev, true); }); }
         }
         const html = this._html();
         if (html !== this._last) { const t = document.createElement('template'); t.innerHTML = html; morph(root.querySelector('ha-card'), t.content); this._last = html; }
@@ -306,6 +322,7 @@
     }
 
     _click(ev) {
+      if (ev.target.closest('.rbs')) return;
       const fh = ev.target.closest('.fh');
       if (fh) {
         const f = fh.parentElement; f.classList.toggle('closed');
@@ -373,6 +390,43 @@
       return `<svg width="38" height="38" viewBox="0 0 38 38" style="flex:0 0 38px"><circle cx="19" cy="19" r="${r}" fill="none" stroke="rgba(128,128,128,.3)" stroke-width="4"/>
         <circle cx="19" cy="19" r="${r}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${c * Math.max(0, Math.min(100, pct)) / 100} ${c}" transform="rotate(-90 19 19)"/>
         <text x="19" y="22.5" text-anchor="middle" fill="var(--primary-text-color)" font-size="10" font-weight="600">${Math.round(pct)}%</text></svg>`;
+    }
+    // v2.30: Regen je Stunde der letzten 24 h aus dem Tageszaehler der Station (positive Zuwaechse je Stunde, Ruecksetzen um Mitternacht beachtet)
+    async _rainHist() {
+      const id = this._e.rain_day; if (!this._hass || !id || this._rhBusy || Date.now() - (this._rhAt || 0) < 300000) return;
+      this._rhBusy = true; this._rhAt = Date.now();
+      try {
+        const h0 = new Date(); h0.setMinutes(0, 0, 0); const start = +h0 - 23 * 3600000;
+        const r = await this._hass.callWS({ type: 'history/history_during_period', start_time: new Date(start - 3600000).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false });
+        const rows = ((r && r[id]) || []).map((x) => [((x.lu || x.lc || 0) * 1000) || Date.parse(x.last_updated || x.last_changed), parseFloat(x.s != null ? x.s : x.state)]).filter((x) => !isNaN(x[1])).sort((a, b) => a[0] - b[0]);
+        const v = new Array(24).fill(0); let prev = null;
+        rows.forEach(([t, y]) => { if (prev != null) { const d = y >= prev ? y - prev : y; const k = Math.floor((t - start) / 3600000); if (k >= 0 && k < 24 && d > 0) v[k] += d; } prev = y; });
+        this._rain = { start, v: v.map((x) => Math.round(x * 10) / 10) };
+        try { localStorage.setItem('wslc-rain', JSON.stringify(this._rain)); } catch (e) {}
+        this._sig = ''; this._render();
+      } catch (e) { /* Verlauf nicht verfuegbar */ }
+      this._rhBusy = false;
+    }
+    _rainBars() {
+      if (!this._rain) { try { const c = JSON.parse(localStorage.getItem('wslc-rain') || 'null'); if (c && Date.now() - c.start < 26 * 3600000) this._rain = c; } catch (e) {} }
+      const R = this._rain; if (!R) return '';
+      const v = R.v, mx = Math.max(...v), tot = v.reduce((a, b) => a + b, 0), hh = (k) => new Date(R.start + k * 3600000).getHours();
+      const im = v.indexOf(mx), sub = mx > 0 ? `letzte 24 h · max. <b style="color:#64d2ff;font-weight:500">${fmt(mx)} mm</b> um ${hh(im)} Uhr` : 'letzte 24 h · trocken';
+      const bars = v.map((x) => x > 0 ? `<i class="on" style="height:${Math.max(3, x / mx * 48).toFixed(1)}px"></i>` : '<i class="dry"></i>').join('');
+      const ax = [0, 6, 12, 18].map((k) => `<span style="left:${(k + 0.5) / 24 * 100}%;transform:translateX(${k ? '-50%' : '0'})">${hh(k)}${k ? '' : ' Uhr'}</span>`).join('') + '<span style="right:0">jetzt</span>';
+      return { sub, tot, html: `<div class="rbw"><div class="rbt"></div><div class="rbs" data-rain="${R.start}|${v.join(',')}">${bars}<span class="rbl"></span></div><div class="rbx">${ax}</div></div>` };
+    }
+    // Tippen/Wischen ueber die Balken: Linie + Blase mit Uhrzeit und Menge (wie Energie-Kacheln)
+    _rainScrub(ev, end) {
+      const bs = ev.target.closest && ev.target.closest('.rbs'); const el = bs || this._rbEl; if (!el) return;
+      const w = el.parentElement, tip = w.querySelector('.rbt'), ln = el.querySelector('.rbl'), bars = [...el.querySelectorAll('i')];
+      if (end) { clearTimeout(this._rbT); this._rbT = setTimeout(() => { bars.forEach((b) => { b.style.opacity = ''; }); tip.style.opacity = 0; ln.style.opacity = 0; this._rbEl = null; }, 1500); return; }
+      this._rbEl = el; clearTimeout(this._rbT);
+      const [st, vs] = el.dataset.rain.split('|'), v = vs.split(',').map(Number), r = el.getBoundingClientRect();
+      const i = Math.max(0, Math.min(23, Math.floor((ev.clientX - r.left) / r.width * 24))), h = new Date(+st + i * 3600000).getHours(), cx = (i + 0.5) / 24 * 100;
+      bars.forEach((b, k) => { b.style.opacity = k === i ? '1' : '.45'; });
+      ln.style.left = cx + '%'; ln.style.opacity = 1; tip.style.left = Math.max(14, Math.min(86, cx)) + '%'; tip.style.opacity = 1;
+      tip.innerHTML = `<b>${String(h).padStart(2, '0')}–${String((h + 1) % 24).padStart(2, '0')} Uhr</b> · ${v[i] > 0 ? fmt(v[i]) + ' mm' : 'trocken'}`;
     }
     async _hist() {
       if (!this._hass || this._histBusy || Date.now() - (this._histAt || 0) < 600000) return;
@@ -1136,8 +1190,9 @@
       out.push(this._fold('niederschlag', 'Niederschlag',
         this._row(E.rain_prob, ico('mdi:weather-partly-rainy'), 'Wahrscheinlichkeit Niederschlag', this._ring(num(this._v('rain_prob')), C.blue)) +
         this._row(E.rain_start, ico('mdi:cloud-clock'), 'Beginn Niederschlag', `<div class="st" style="color:${/regnet|schneit/.test(st) ? C.blue : 'var(--primary-text-color)'}">${esc(st)}</div>`) +
-        this._row(E.rain_hour, ico('mdi:weather-pouring', rh >= 7 ? 'a-rain' : '', rh >= 7 ? C.blue : ''), 'Regen letzte Stunde',
-          this._mini(`<span style="color:${rh >= 7 ? C.blue : 'var(--primary-text-color)'}">${fmt(rh)}</span><small>mm</small>`, { min: 0, max: 25, value: rh, zones: [{ to: 7, c: C.gray3 }, { to: 25, c: C.blue }], ticks: [[0, '0 mm'], [7, '7 mm'], [25, '25 mm']] })) +
+        (() => { const rb = this._rainBars(); if (!rb) return this._row(E.rain_hour, ico('mdi:weather-pouring', rh >= 7 ? 'a-rain' : '', rh >= 7 ? C.blue : ''), 'Regen letzte Stunde', `<div class="st">${fmt(rh)}<small>mm</small></div>`);
+          // v2.30: Regen je Stunde (24 Balken, Farbverlauf, Tippen/Wischen zeigt Uhrzeit + Menge) statt Skala 'Regen letzte Stunde'
+          return this._row(E.rain_day, ico('mdi:chart-bar', rh >= 7 ? 'a-rain' : '', rh >= 7 ? C.blue : ''), `Regen je Stunde<span class="sec">${rb.sub}</span>`, `<div class="st2"><div class="st">${fmt(rb.tot)}<small>mm</small></div><small>gesamt</small></div>` + rb.html); })() +
         this._row(E.pegel, ico(pTr > 0 ? 'mdi:waves-arrow-up' : pTr < 0 ? 'mdi:wave-arrow-down' : 'mdi:waves', pTr > 0 ? 'a-up' : pTr < 0 ? 'a-down' : '', pegC),
           `Pegelstand Elmbach${pm ? `<span class="sec"><span class="nw">max. heute <i class="dsh"></i><b style="color:${pm.v >= 70 ? C.red : pm.v >= 50 ? C.yellow : 'var(--primary-text-color)'};font-weight:500">${fmt(pm.v)} cm</b></span> <span class="nw">um ${hhmm(pm.t)}</span></span>` : ''}`,
           `<div class="st2" style="flex-direction:row;align-items:flex-start;gap:10px;padding:10px 0 4px"><div style="text-align:right"><div class="st"><span style="color:${pegC || 'var(--primary-text-color)'}">${fmt(peg)}</span><small>cm</small></div>
