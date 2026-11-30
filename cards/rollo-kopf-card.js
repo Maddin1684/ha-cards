@@ -1,3 +1,4 @@
+// rollo-kopf-card v2.1 (30.11.2026): Kopf-Knoepfe nach Platz – 'Alle schliessen'/'Alle oeffnen' solange es passt, sonst 'Schliessen'/'Oeffnen', ganz eng nur Symbole (gemessen statt fester Breite).
 // rollo-kopf-card v2.0 (30.11.2026): rollo-karte-card zeichnet die Rollo-Zeilen selbst (ohne multiple-entity-row und Jinja): Symbol nach Position (weiss offen, rot teils/zu), 'xx % offen', Auf/Stopp/Ab (Pfeil blendet am Anschlag aus, faehrt animiert).
 // rollo-kopf-card v1.7 (29.11.2026): Rollo-Karte laedt alle Symbole vorab.
 // rollo-kopf-card v1.6 (29.11.2026): innere Karten ohne Theme-Glas/Lichtkante.
@@ -24,8 +25,9 @@
     .off:active { opacity:.6; }
     .off .k { display:none; }
     /* schmale Karte (iPad): kurze Beschriftung, ganz schmal nur Symbole */
-    @container (max-width: 420px) { .off .l { display:none; } .off .k { display:inline; } .hd { gap:8px; } .bt { gap:6px; } .off { padding:0 10px 0 8px; } }
-    @container (max-width: 300px) { .off .k { display:none; } .off { padding:0 8px; } }
+    .hd.kurz .off .l { display:none; } .hd.kurz .off .k { display:inline; } .hd.kurz { gap:8px; } .hd.kurz .bt { gap:6px; } .hd.kurz .off { padding:0 10px 0 8px; }
+    .hd.mini .off .k { display:none; } .hd.mini .off { padding:0 8px; }
+    .hd > span { min-width:0; white-space:nowrap; }
   `;
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   class RolloKopfCard extends HTMLElement {
@@ -50,7 +52,16 @@
         + (fahrt ? knopf('zu', 'Anhalten', 'mdi:stop', '#ff453a')
           : (zeigAuf ? knopf('auf', 'Alle öffnen', 'phu:blind-tilt-open', '#ffffff', 'Öffnen') : '') + (zeigZu ? knopf('zu', 'Alle schließen', 'phu:blind-tilt-closed', '#ff453a', 'Schließen') : ''))
         + '</div></div>';
-      if (html !== this._last) { root.querySelector('ha-card').innerHTML = html; this._last = html; }
+      if (html !== this._last) { root.querySelector('ha-card').innerHTML = html; this._last = html; this._fit(); }
+      if (!this._ro && window.ResizeObserver) { this._ro = new ResizeObserver(() => this._fit()); this._ro.observe(this); }
+    }
+    _fit() { // lange Beschriftung, wenn sie passt – sonst kurz, sonst nur Symbole
+      const hd = this.shadowRoot && this.shadowRoot.querySelector('.hd'); if (!hd || !hd.clientWidth) return;
+      const t = hd.firstElementChild, bt = hd.querySelector('.bt'); if (!t || !bt) return;
+      const passt = () => t.scrollWidth + bt.scrollWidth + 12 <= hd.clientWidth - 32;
+      hd.classList.remove('kurz', 'mini'); if (passt()) return;
+      hd.classList.add('kurz'); if (passt()) return;
+      hd.classList.add('mini');
     }
     _click(ev) {
       const b = ev.target.closest('[data-r]'); if (!b || !this._hass) return;
