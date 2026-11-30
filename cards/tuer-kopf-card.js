@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.17 (30.11.2026): neue Karte karten-check-card (Selbsttest nach HA-Updates).
 // tuer-kopf-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // tuer-kopf-card v3.15 (30.11.2026): warmwasser-row wieder mit Schalter und rotem Herzschlag (Rueckbau v3.12); zeilen-karte-card blendet sich ohne Inhalt aus (nur Hinweise).
 // tuer-kopf-card v3.14 (30.11.2026): personen-leiste-card – Bilder eng zusammen, rechtsbuendig mit Platz fuers Menue (Option).
@@ -882,4 +883,145 @@
   customElements.define(TAG, P);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: TAG, name: 'Personen-Leiste', description: 'Personen mit Zuhause/Arbeit/Unterwegs-Abzeichen (wie bisher)' });
+})();
+
+// ---------- karten-check-card v1.0 (30.11.2026): Selbsttest nach HA-Updates – prueft eigene Karten, interne HA-Bausteine, Fremdkarten, Ressourcen-Dateien und Datenquellen ----------
+// Konfiguration (alles optional): title, dashboards ['lovelace','dashboard-ipad'], helfer (input_boolean, wird bei Problem eingeschaltet),
+//   verlauf (Entitaet fuer die Verlaufsprobe), wetter (weather.*), sauger_karte (camera.*_map). Prueft beim Laden, alle 6 h und per Tipp auf 'Prüfen'.
+(() => {
+  const TAG = 'karten-check-card';
+  if (customElements.get(TAG)) return;
+  const G = '#30d158', Y = '#ffd60a', R = '#ff453a';
+  const OWN = new Set('abfall-karte-card alarm-kompakt-card arbeitsweg-route-card beleuchtung-card energie-karte-card kamera-ki-training-card kamera-live-card kombi-karte-card luftqualitaet-card multimedia-card personen-leiste-card rauchmelder-alarm-card raumklima-karte-card rollo-karte-card rollo-kopf-card sauger-karte-card sauna-card schnellwahl-card toniebox-panel-card tuer-kopf-card tueren-karte-card warmwasser-row warnung-ticker-card waschmaschine-plan-card wetter-ago-badge wetter-karte-card wetterstation-card wetterstation-liste-card wind-kompass-card zeilen-karte-card karten-check-card zugriffe-admin-card'.split(' '));
+  const own = (t) => OWN.has(t) || t.startsWith('elmo-');
+  // interne HA-Bausteine, die unsere Karten mitbenutzen, und wofuer
+  const BAU = [
+    ['ha-card', 'alle Karten'], ['ha-icon', 'alle Symbole'], ['ha-entity-toggle', 'Schalter Haustechnik, Warmwasser, Toniebox'], ['ha-switch', 'Schalter Raumkomfort'],
+    ['ha-form', 'grafische Karten-Editoren'], ['hui-vertical-stack-card', 'Editor Kombi-Karte'], ['loadCardHelpers', 'eingebettete Karten (Multimedia, Beleuchtung, Kombi, Türen)'],
+    ['formatEntityState', 'Zustandstexte (Sauger, Zeilen-Karte)'], ['callWS', 'Verlauf, Vorhersage, Dashboard-Daten'],
+  ];
+  const CSS = `
+    :host { display:block; }
+    ha-card { padding:4px 14px 12px; }
+    .hd { display:flex; align-items:center; gap:10px; padding:6px 2px 4px; }
+    .tt { flex:1; min-width:0; font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; color:var(--ha-card-header-color, var(--primary-text-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .kb { flex:none; display:flex; align-items:center; gap:6px; height:30px; padding:0 12px 0 10px; border:0; border-radius:15px; background:rgba(118,118,128,.24); color:var(--primary-text-color); font:inherit; font-size:13px; line-height:1; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .kb ha-icon { --mdc-icon-size:16px; display:flex; }
+    .kb.run ha-icon { animation:kcr 1s linear infinite; } @keyframes kcr { to { transform:rotate(360deg); } }
+    .r { display:flex; align-items:center; gap:12px; background:rgba(118,118,128,.12); border-radius:10px; padding:8px 10px; margin-bottom:4px; }
+    .r > ha-icon { --mdc-icon-size:22px; flex:none; display:flex; }
+    .n { flex:1; min-width:0; font-size:14px; line-height:1.3; color:var(--primary-text-color); }
+    .n small { display:block; font-size:12px; color:var(--secondary-text-color); }
+    .s { flex:none; font-size:13px; white-space:nowrap; }
+    .h { border-radius:10px; padding:8px 10px; font-size:12px; line-height:1.4; margin:0 0 6px; }
+    .h b { font-weight:500; }
+    .ft { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:11px; color:var(--secondary-text-color); margin-top:8px; }
+  `;
+  const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  const wait = (tag, ms) => Promise.race([customElements.whenDefined(tag).then(() => true), new Promise((r) => setTimeout(() => r(!!customElements.get(tag)), ms))]);
+  const ls = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+  class K extends HTMLElement {
+    setConfig(c) { this._c = Object.assign({ title: 'Selbsttest Karten', dashboards: ['lovelace', 'dashboard-ipad'], helfer: 'input_boolean.karten_check_problem', verlauf: 'sun.sun', wetter: 'weather.weather_fusion_ai_elm', sauger_karte: 'camera.p70_pro_ultra_map' }, c || {}); }
+    getCardSize() { return 5; }
+    getGridOptions() { return { columns: 12, rows: 'auto' }; }
+    set hass(h) { const first = !this._h; this._h = h; if (first) { this._draw(); setTimeout(() => this._run(), 4000); } }
+    connectedCallback() { this._iv = setInterval(() => this._run(), 6 * 3600000); }
+    disconnectedCallback() { clearInterval(this._iv); }
+    async _run() {
+      if (this._busy || !this._h) return; this._busy = true; this._draw();
+      const H = this._h, C = this._c, res = {};
+      try {
+        // 1) Dashboards lesen: alle custom:-Typen (auch Zeilen, Popups, verschachtelt)
+        const used = new Map(); let dbErr = '';
+        for (const up of C.dashboards) {
+          try { const cfg = await H.callWS({ type: 'lovelace/config', url_path: up === 'lovelace' ? null : up });
+            const walk = (o) => { if (Array.isArray(o)) { o.forEach(walk); return; } if (!o || typeof o !== 'object') return;
+              Object.entries(o).forEach(([k, v]) => { if (k === 'type' && typeof v === 'string' && v.startsWith('custom:')) { const t = v.slice(7); if (!used.has(t)) used.set(t, new Set()); used.get(t).add(up); } else walk(v); }); };
+            walk(cfg); } catch (e) { dbErr += (dbErr ? ', ' : '') + up; } }
+        // einbettbare Elemente brauchen etwas Zeit (werden erst beim ersten Zeichnen definiert)
+        const miss = async (tags) => { const out = []; for (const t of tags) if (!(await wait(t, 3000))) out.push(t); return out; };
+        const ownT = [...used.keys()].filter(own), extT = [...used.keys()].filter((t) => !own(t));
+        res.own = { n: ownT.length, miss: await miss(ownT), err: dbErr };
+        res.ext = { n: extT.length, miss: await miss(extT) };
+        res.used = used;
+        // 2) interne HA-Bausteine (verzoegert geladene vorher anstossen)
+        let helpers = null; try { helpers = await window.loadCardHelpers(); } catch (e) {}
+        if (helpers) { try { helpers.createRowElement({ entity: 'input_boolean.karten_check_problem' }); helpers.createCardElement({ type: 'vertical-stack', cards: [] }); helpers.createCardElement({ type: 'tile', entity: 'sun.sun' }); } catch (e) {}
+          try { if (await wait('hui-tile-card', 5000)) await customElements.get('hui-tile-card').getConfigElement(); } catch (e) {} }
+        const bm = [];
+        for (const [b, wo] of BAU) {
+          let ok;
+          if (b === 'loadCardHelpers') ok = !!helpers && typeof helpers.createCardElement === 'function';
+          else if (b === 'formatEntityState') ok = typeof H.formatEntityState === 'function';
+          else if (b === 'callWS') ok = typeof H.callWS === 'function';
+          else if (b === 'hui-vertical-stack-card') ok = (await wait(b, 5000)) && typeof customElements.get(b).getConfigElement === 'function';
+          else ok = await wait(b, 5000);
+          if (!ok) bm.push([b, wo]);
+        }
+        res.bau = { n: BAU.length, miss: bm };
+        // 3) Ressourcen-Dateien erreichbar (nur fuer Admins lesbar)
+        try { const rs = await H.callWS({ type: 'lovelace/resources' }), bad = [];
+          const urls = rs.map((r) => r.url).filter((u) => u && !u.startsWith('data:') && !/^https?:/.test(u));
+          await Promise.all(urls.map(async (u) => { try { const r = await H.fetchWithAuth(u.split('?')[0], { method: 'HEAD', cache: 'no-store' }); if (!r.ok && r.status !== 405) bad.push(u.split('?')[0] + ' (' + r.status + ')'); } catch (e) { bad.push(u.split('?')[0]); } }));
+          res.res = { n: urls.length, miss: bad };
+        } catch (e) { res.res = null; }
+        // 4) Datenquellen
+        const ds = [];
+        try { const r = await H.callWS({ type: 'history/history_during_period', start_time: new Date(Date.now() - 3600000).toISOString(), entity_ids: [C.verlauf], minimal_response: true, no_attributes: true });
+          if (!r || typeof r !== 'object') ds.push(['Verlauf', 'keine Antwort']); } catch (e) { ds.push(['Verlauf', (e && e.message) || 'Fehler']); }
+        if (C.wetter && H.states[C.wetter]) {
+          const ok = await new Promise((done) => { let un = null, fin = false; const end = (v) => { if (fin) return; fin = true; clearTimeout(t); if (un) un.then((u) => u && u()).catch(() => {}); done(v); };
+            const t = setTimeout(() => end(false), 10000);
+            try { un = H.connection.subscribeMessage((m) => end(!!(m && Array.isArray(m.forecast))), { type: 'weather/subscribe_forecast', forecast_type: 'daily', entity_id: C.wetter }); un.catch(() => end(false)); } catch (e) { end(false); } });
+          if (!ok) ds.push(['Wetter-Vorhersage', 'keine Daten']);
+        }
+        const sk = C.sauger_karte && H.states[C.sauger_karte];
+        if (C.sauger_karte && (!sk || !sk.attributes || !sk.attributes.rooms)) ds.push(['Sauger-Karte', sk ? 'keine Raumdaten' : 'Entität fehlt']);
+        res.ds = { n: 2 + (C.sauger_karte ? 1 : 0), miss: ds };
+      } catch (e) { res.fatal = (e && e.message) || String(e); }
+      res.t = new Date(); res.ver = (H.config && H.config.version) || '?';
+      const prob = !!res.fatal || res.own.miss.length || res.ext.miss.length || res.bau.miss.length || (res.res && res.res.miss.length) || res.ds.miss.length;
+      if (!prob) ls.set('kcc-ok', res.ver); else if (!ls.get('kcc-seit-' + res.ver)) ls.set('kcc-seit-' + res.ver, '1');
+      res.prob = !!prob; this._res = res; this._busy = false; this._draw();
+      // Helfer fuer das Badge in der Ueberschrift (nur bei Aenderung)
+      const hs = C.helfer && H.states[C.helfer];
+      if (hs && (hs.state === 'on') !== res.prob) H.callService('input_boolean', res.prob ? 'turn_on' : 'turn_off', { entity_id: C.helfer });
+    }
+    _draw() {
+      if (!this._c) return;
+      const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
+      if (!r.querySelector('ha-card')) { r.innerHTML = `<style>${CSS}</style><ha-card><div class="hd"><span class="tt"></span><button class="kb" data-run="1"><ha-icon icon="mdi:refresh"></ha-icon><span>Prüfen</span></button></div><div class="b"></div></ha-card>`;
+        r.querySelector('[data-run]').addEventListener('click', () => this._run()); }
+      r.querySelector('.tt').textContent = this._c.title || '';
+      const kb = r.querySelector('.kb'); kb.classList.toggle('run', !!this._busy); kb.querySelector('span').textContent = this._busy ? 'prüft …' : 'Prüfen';
+      const s = this._res, b = r.querySelector('.b');
+      if (!s) { b.innerHTML = `<div class="r"><ha-icon icon="mdi:timer-sand" style="color:var(--secondary-text-color)"></ha-icon><span class="n">Prüfung startet …</span></div>`; return; }
+      const where = (t) => { const u = s.used && s.used.get(t); return u ? [...u].map((x) => (x === 'lovelace' ? 'Desktop' : x === 'dashboard-ipad' ? 'iPad' : x)).join(' + ') : ''; };
+      const row = (ic, name, sub, n, miss, rot, hint) => {
+        const bad = miss.length, col = !bad ? G : rot ? R : Y, st = !bad ? 'ok' : `${bad} ${bad === 1 ? 'Fehler' : 'Fehler'}`;
+        return `<div class="r"><ha-icon icon="${bad ? (rot ? 'mdi:close-circle' : 'mdi:alert') : 'mdi:check-circle'}" style="color:${col}"></ha-icon><span class="n">${esc(name)}<small>${esc(sub)}</small></span><span class="s" style="color:${col}">${st}</span></div>` +
+          (bad ? `<div class="h" style="background:${rot ? 'rgba(255,69,58,.18)' : 'rgba(255,214,10,.16)'};color:${col}">${hint}</div>` : '');
+      };
+      let h = '';
+      if (s.fatal) h += `<div class="h" style="background:rgba(255,69,58,.18);color:${R}"><b>Prüfung abgebrochen:</b> ${esc(s.fatal)}</div>`;
+      else {
+        h += row('', 'Eigene Karten', `${s.own.n - s.own.miss.length} von ${s.own.n} geladen${s.own.err ? ' · ' + s.own.err + ' nicht lesbar' : ''}`, s.own.n, s.own.miss, true,
+          s.own.miss.map((t) => `<b>${esc(t)}</b> fehlt (${esc(where(t))})`).join('<br>'));
+        h += row('', 'HA-Bausteine', `${s.bau.n - s.bau.miss.length} von ${s.bau.n} vorhanden`, s.bau.n, s.bau.miss, false,
+          s.bau.miss.map(([t, w]) => `<b>${esc(t)}</b> fehlt – betrifft ${esc(w)}`).join('<br>'));
+        h += row('', 'Fremdkarten', `${s.ext.n - s.ext.miss.length} von ${s.ext.n} geladen`, s.ext.n, s.ext.miss, false,
+          s.ext.miss.map((t) => `<b>${esc(t)}</b> fehlt (${esc(where(t))})`).join('<br>'));
+        if (s.res) h += row('', 'Ressourcen-Dateien', `${s.res.n - s.res.miss.length} von ${s.res.n} erreichbar`, s.res.n, s.res.miss, true,
+          s.res.miss.slice(0, 6).map((u) => `<b>${esc(u)}</b> nicht erreichbar`).join('<br>') + (s.res.miss.length > 6 ? `<br>… und ${s.res.miss.length - 6} weitere` : ''));
+        h += row('', 'Datenquellen', 'Verlauf, Wetter-Vorhersage, Sauger-Karte', s.ds.n, s.ds.miss, false,
+          s.ds.miss.map(([n, w]) => `<b>${esc(n)}</b>: ${esc(w)}`).join('<br>'));
+      }
+      const ok = ls.get('kcc-ok'), hm = String(s.t.getHours()).padStart(2, '0') + ':' + String(s.t.getMinutes()).padStart(2, '0');
+      h += `<div class="ft"><span>HA ${esc(s.ver)} · geprüft ${hm}</span>${s.prob && ok && ok !== s.ver ? `<span>zuletzt alles ok: HA ${esc(ok)}</span>` : ''}</div>`;
+      b.innerHTML = h;
+    }
+  }
+  customElements.define(TAG, K);
+  window.customCards = window.customCards || [];
+  window.customCards.push({ type: TAG, name: 'Selbsttest Karten', description: 'Prüft nach HA-Updates, ob eigene Karten, HA-Bausteine, Fremdkarten und Datenquellen noch funktionieren' });
 })();
