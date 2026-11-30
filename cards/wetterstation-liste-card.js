@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.32 (30.11.2026): Regenbalken im Blau der Karte (#0a84ff, unten heller) und Achse links mit mm-Werten.
 // wetterstation-liste-card v2.31 (30.11.2026): 'Regen je Stunde' nur sichtbar, wenn es in den letzten 24 h geregnet hat (sonst ausgeblendet).
 // wetterstation-liste-card v2.30 (30.11.2026): Niederschlag – 'Regen je Stunde' als 24 kompakte Balken (letzte 24 h, Farbverlauf hell unten -> dunkel oben, Tippen/Wischen zeigt Uhrzeit und Menge) statt Skala 'Regen letzte Stunde'.
 // wetterstation-liste-card v2.29 (29.11.2026): Hoch-Zone der Luftdruckskala wird gelb mit 'Hoch (sonnig/klar)', wenn es wirklich sonnig/klar ist, sonst hellgrau 'Hoch (stabil)'.
@@ -73,9 +74,13 @@
     .fi > .r > .cols, .fi > .r > .sst { padding-bottom:8px; }
     .fi > .r[data-iss] { padding-bottom:3px; }
     .rbw { flex:0 0 calc(100% - 44px); margin:2px 0 8px 44px; position:relative; }
+    .rby { position:absolute; left:0; top:0; height:50px; width:26px; font-size:9px; line-height:10px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
+    .rby span { position:absolute; right:0; transform:translateY(-50%); white-space:nowrap; }
+    .rbs, .rbx { margin-left:30px; }
+    .rbg { position:absolute; left:30px; right:0; height:.5px; background:rgba(235,235,245,.12); pointer-events:none; }
     .rbs { position:relative; height:50px; display:flex; align-items:flex-end; gap:2px; border-bottom:.5px solid rgba(235,235,245,.25); touch-action:none; cursor:pointer; }
     .rbs i { flex:1; border-radius:2px 2px 0 0; transition:opacity .15s; }
-    .rbs i.on { background:linear-gradient(0deg,#9ee4ff 0%,#64d2ff 30%,#0a84ff 70%,#0050c8 100%); }
+    .rbs i.on { background:linear-gradient(0deg,rgba(10,132,255,.35) 0%,${C.blue} 100%); }
     .rbs i.dry { height:1px; background:rgba(235,235,245,.18); }
     .rbl { position:absolute; top:-4px; bottom:0; width:1px; background:rgba(255,255,255,.6); pointer-events:none; opacity:0; }
     .rbt { position:absolute; bottom:58px; transform:translateX(-50%); background:rgba(28,28,40,.85); border:.5px solid rgba(255,255,255,.15); border-radius:8px; padding:3px 7px; font-size:11px; color:#fff; white-space:nowrap; pointer-events:none; opacity:0; transition:opacity .15s; z-index:2; }
@@ -412,10 +417,13 @@
       if (!this._rain) { try { const c = JSON.parse(localStorage.getItem('wslc-rain') || 'null'); if (c && Date.now() - c.start < 26 * 3600000) this._rain = c; } catch (e) {} }
       const R = this._rain; if (!R) return '';
       const v = R.v, mx = Math.max(...v), tot = v.reduce((a, b) => a + b, 0), hh = (k) => new Date(R.start + k * 3600000).getHours();
-      const im = v.indexOf(mx), sub = mx > 0 ? `letzte 24 h · max. <b style="color:#64d2ff;font-weight:500">${fmt(mx)} mm</b> um ${hh(im)} Uhr` : 'letzte 24 h · trocken';
-      const bars = v.map((x) => x > 0 ? `<i class="on" style="height:${Math.max(3, x / mx * 48).toFixed(1)}px"></i>` : '<i class="dry"></i>').join('');
+      const im = v.indexOf(mx), sub = mx > 0 ? `letzte 24 h · max. <b style="color:${C.blue};font-weight:500">${fmt(mx)} mm</b> um ${hh(im)} Uhr` : 'letzte 24 h · trocken';
+      // v2.32: Achse links in mm (gerundeter Hoechstwert), Balken relativ dazu
+      const top = mx <= 0.5 ? 0.5 : mx <= 1 ? 1 : mx <= 2 ? 2 : mx <= 5 ? 5 : Math.ceil(mx / 5) * 5, yv = (y) => 50 - y / top * 48;
+      const yax = `<div class="rby">${[top, top / 2, 0].map((y) => `<span style="top:${yv(y).toFixed(1)}px">${fmt(y)}</span>`).join('')}</div>` + [top, top / 2].map((y) => `<i class="rbg" style="top:${yv(y).toFixed(1)}px"></i>`).join('');
+      const bars = v.map((x) => x > 0 ? `<i class="on" style="height:${Math.max(3, x / top * 48).toFixed(1)}px"></i>` : '<i class="dry"></i>').join('');
       const ax = [0, 6, 12, 18].map((k) => `<span style="left:${(k + 0.5) / 24 * 100}%;transform:translateX(${k ? '-50%' : '0'})">${hh(k)}${k ? '' : ' Uhr'}</span>`).join('') + '<span style="right:0">jetzt</span>';
-      return { sub, tot, html: `<div class="rbw"><div class="rbt"></div><div class="rbs" data-rain="${R.start}|${v.join(',')}">${bars}<span class="rbl"></span></div><div class="rbx">${ax}</div></div>` };
+      return { sub, tot, html: `<div class="rbw"><div class="rbt"></div>${yax}<div class="rbs" data-rain="${R.start}|${v.join(',')}">${bars}<span class="rbl"></span></div><div class="rbx">${ax}</div></div>` };
     }
     // Tippen/Wischen ueber die Balken: Linie + Blase mit Uhrzeit und Menge (wie Energie-Kacheln)
     _rainScrub(ev, end) {
@@ -426,7 +434,7 @@
       const [st, vs] = el.dataset.rain.split('|'), v = vs.split(',').map(Number), r = el.getBoundingClientRect();
       const i = Math.max(0, Math.min(23, Math.floor((ev.clientX - r.left) / r.width * 24))), h = new Date(+st + i * 3600000).getHours(), cx = (i + 0.5) / 24 * 100;
       bars.forEach((b, k) => { b.style.opacity = k === i ? '1' : '.45'; });
-      ln.style.left = cx + '%'; ln.style.opacity = 1; tip.style.left = Math.max(14, Math.min(86, cx)) + '%'; tip.style.opacity = 1;
+      ln.style.left = cx + '%'; ln.style.opacity = 1; tip.style.left = (30 + Math.max(44, Math.min(r.width - 44, cx / 100 * r.width))) + 'px'; tip.style.opacity = 1;
       tip.innerHTML = `<b>${String(h).padStart(2, '0')}–${String((h + 1) % 24).padStart(2, '0')} Uhr</b> · ${v[i] > 0 ? fmt(v[i]) + ' mm' : 'trocken'}`;
     }
     async _hist() {
