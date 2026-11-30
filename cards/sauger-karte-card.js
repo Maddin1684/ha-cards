@@ -1,3 +1,4 @@
+// sauger-karte-card v3.25 (01.12.2026): Akku in die Zustands-Kachel (farbiger Wert + Verlaufsbalken), Reinigungsmodus als Umschalter ueber der Karte (Saugen/Wischen/Beides/Nacheinander) statt Pillen.
 // sauger-karte-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // sauger-karte-card v3.23 (30.11.2026): Groessen/Rundungen vereinheitlicht – Symbol-Kachel 28 px / Rundung 7 wie Alarm, Energie, Sauna.
 // sauger-karte-card v3.22 (30.11.2026): Karte bleibt bei Fehler/offline nicht leer – letzte gute Karte je Etage (Raeume, Kalibrierung, Station) wird gemerkt und genutzt; Position notfalls ueber die Etagen-Auswahl; Fehler-Markierung als doppelter roter Puls-Ring.
@@ -76,6 +77,13 @@
     .fl button { flex:1; border:0; background:none; color:var(--primary-text-color); font:inherit; font-size:13px; padding:4px 8px; border-radius:7px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .fl button { color:var(--secondary-text-color); }
     .fl button.on { background:rgba(118,118,128,.26); color:var(--primary-text-color); font-weight:500; }
+    .md { display:flex; padding:2px; border-radius:9px; background:rgba(118,118,128,.12); margin-bottom:8px; }
+    .md:empty { display:none; }
+    .md button { flex:1; min-width:0; display:flex; align-items:center; justify-content:center; gap:4px; border:0; background:none; color:var(--secondary-text-color); font:inherit; font-size:13px; padding:4px 4px; border-radius:7px; cursor:pointer; white-space:nowrap; -webkit-tap-highlight-color:transparent; }
+    .md button ha-icon { --mdc-icon-size:15px; display:flex; flex:none; }
+    .md button.on { background:rgba(118,118,128,.26); color:var(--primary-text-color); font-weight:500; }
+    .md button.on ha-icon { color:${C.blue}; }
+    @media (max-width: 420px) { .md button ha-icon { display:none; } }
     .tiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-bottom:8px; }
     .tile { background:rgba(118,118,128,.12); border-radius:10px; padding:6px 9px; min-width:0; }
     .tile.w { grid-column:1 / -1; }
@@ -167,7 +175,7 @@
       if (!this.shadowRoot) {
         const r = this.attachShadow({ mode: 'open' });
         r.innerHTML = `<style>${CSS}</style><ha-card><div class="hd"><div class="ttl"></div><span class="hb"></span></div>
-          <div class="fl"></div><div class="tiles"></div><div class="chips"></div><div class="og"><div><div class="ogs"></div></div></div><div class="mw"><div class="msg">Karte wird geladen …</div></div><div class="ft"><span class="sel"></span><span class="acts"></span></div></ha-card>`;
+          <div class="fl"></div><div class="tiles"></div><div class="md"></div><div class="chips"></div><div class="og"><div><div class="ogs"></div></div></div><div class="mw"><div class="msg">Karte wird geladen …</div></div><div class="ft"><span class="sel"></span><span class="acts"></span></div></ha-card>`;
         r.querySelector('ha-card').addEventListener('click', (e) => this._click(e));
       }
       if (!v || !m) { this.shadowRoot.querySelector('.mw').innerHTML = '<div class="msg">Sauger oder Karte nicht gefunden</div>'; return; }
@@ -191,13 +199,12 @@
       const sub = run || v.state === 'paused' ? [V.cleaning_progress != null ? V.cleaning_progress + ' %' : '', V.cleaned_area != null ? V.cleaned_area + ' m²' : '', this._roomName(V.current_segment, A)].filter(Boolean).join(' · ') : '';
       const set = (sel, html) => { const e = r.querySelector(sel); if (e.innerHTML !== html) e.innerHTML = html; };
       set('.ttl', esc(this._c.title || 'Saugroboter')); void sub;
-      const b = V.battery_level != null ? V.battery_level : V.battery, bc = b > 50 ? C.green : b > 20 ? C.yellow : C.red;
-      const batChip = b != null ? `<span class="chip"><ha-icon icon="${V.charging ? 'mdi:battery-charging' : 'mdi:battery'}" style="color:${bc}"></ha-icon>${b} %</span>` : '';
       this._tiles(v, V);
       const obs = this._obstacles(A).length;
       const OL = this._obstacles(A);
       set('.chips', (obs ? `<button class="chip btnc" data-og="1"><ha-icon icon="mdi:alert-outline" style="color:${C.red}"></ha-icon>${obs} Hindernis${obs === 1 ? '' : 'se'}<ha-icon icon="mdi:chevron-${this._og ? 'up' : 'down'}" style="--mdc-icon-size:14px;opacity:.6"></ha-icon></button>` : '') +
-        this._modeChip(V) + batChip);
+        '');
+      set('.md', this._modeSeg(V));
       // Galerie aller Hindernisse (nach Raum sortiert): Foto, was erkannt wurde, wo, Trefferquote
       const ogEl = r.querySelector('.og'); if (ogEl) { ogEl.classList.toggle('on', !!this._og && obs > 0);
         set('.ogs', obs && this._og ? OL.slice().sort((a, b) => String(a.room).localeCompare(String(b.room)) || (+a.id - +b.id)).map((o) => `<button class="ogt" data-obs="${o.id}"><div class="im"${o.pic ? ` style="background-image:url('${esc(o.pic)}')"` : ''}>${o.pic ? '' : `<ha-icon icon="${o.icon}"></ha-icon>`}</div>
@@ -236,7 +243,9 @@
       const bar = (p, c) => { const w = Math.max(0.5, Math.min(100, p)); return `<div class="bar"><i style="width:${w}%;background:${c === 'grad' ? `linear-gradient(90deg,${C.red} 0%,${C.yellow} 50%,${C.green} 80%);background-size:${(10000 / w).toFixed(1)}% 100%` : c}"></i></div>`; };
       const zs = this._st('state'), hi = this._st('cleaning_history'), ar = this._st('cleaned_area'), ct = this._st('cleaning_time');
       const pr = this._st('cleaning_progress'), dp = this._st('drying_progress'), dl = this._st('drying_left'), lw = this._st('low_water_warning'), er = this._st('error');
-      let h = tile('mdi:information-outline', 'Zustand', ok(zs) ? fmt(zs) : (STATE[v.state] || v.state));
+      // v3.25: Akku in der Zustands-Kachel (Wert farbig + Verlaufsbalken) statt eigener Pille
+      const ba = V.battery_level != null ? V.battery_level : V.battery, bcol = ba > 50 ? C.green : ba > 20 ? C.yellow : C.red;
+      let h = `<div class="tile"><small><ha-icon icon="mdi:information-outline"></ha-icon>Zustand</small><b>${esc(ok(zs) ? fmt(zs) : (STATE[v.state] || v.state))}${ba != null ? ` · <span style="color:${bcol}">${ba} %</span>` : ''}</b>${ba != null ? bar(ba, 'grad') : ''}</div>`;
       let last = '–'; if (ok(hi)) { const d = new Date(hi.state); if (!isNaN(d)) { const t = new Date(); last = (d.toDateString() === t.toDateString() ? 'heute' : d.toDateString() === new Date(t - 864e5).toDateString() ? 'gestern' : `${d.getDate()}.${d.getMonth() + 1}.`) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); } }
       let extra = [ok(ar) ? ar.state + ' m²' : '', ok(ct) ? ct.state + ' min' : ''].filter(Boolean).join(' · ');
       // v3.16: heutige Reinigung dieser Etage aus dem Verlauf, wenn sie neuer ist als der Eintrag der Integration (z. B. Dachgeschoss ohne Station)
@@ -279,7 +288,14 @@
       return `<span class="mm"><button class="chip btnc" data-menu="1"><ha-icon icon="${cur[2]}" style="color:${C.blue}"></ha-icon>${esc(cur[1])}<ha-icon icon="mdi:chevron-down" style="--mdc-icon-size:14px;opacity:.6"></ha-icon></button>
         <span class="menu${this._menu ? ' on' : ''}"><small>Modus für die nächste Reinigung${gen ? ' · CleanGenius an' : ''}</small>${M.map((m) => `<button data-mode="${m[0]}"><ha-icon icon="${m[2]}"></ha-icon>${m[1]}${m[0] === now ? '<ha-icon class="ck" icon="mdi:check"></ha-icon>' : ''}</button>`).join('')}</span></span>`;
     }
+    // v3.25: Modus als Umschalter ueber der Karte (wie Etagen-Auswahl) statt Pille mit Menue
+    _modeSeg(V) {
+      const M = [['vac', 'Saugen', 'mdi:broom'], ['mop', 'Wischen', 'mdi:water-outline'], ['both', 'Beides', 'mdi:water-plus-outline'], ['after', 'Nacheinander', 'mdi:debug-step-over']];
+      const o = this._modeOpt, now = o && Date.now() - o.t < 8000 ? o.m : this._modeNow(V);
+      return M.map((m) => `<button class="${m[0] === now ? 'on' : ''}" data-mode="${m[0]}" aria-label="${m[1]}"><ha-icon icon="${m[2]}"></ha-icon>${m[1]}</button>`).join('');
+    }
     _setMode(m) {
+      this._modeOpt = { m, t: Date.now() };
       const H = this._hass, base = this._c.entity.replace('vacuum.', 'select.') + '_', cg = this._sel2('cleangenius'), gen = cg && cg.state !== 'off' && cg.state !== 'unavailable';
       const sel = (k, o) => H.callService('select', 'select_option', { entity_id: base + k, option: o });
       const plain = () => { const opts = ((this._sel2('cleaning_mode') || {}).attributes || {}).options || [], want = { vac: 'sweeping', mop: 'mopping', both: 'sweeping_and_mopping', after: 'mopping_after_sweeping' }[m];
