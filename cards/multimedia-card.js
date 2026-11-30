@@ -1,3 +1,4 @@
+// multimedia-card v1.23 (30.11.2026): neues Element toniebox-panel-card (Toniebox-Popup im Multimedia-Stil) am Dateiende.
 // multimedia-card v1.22 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // multimedia-card v1.21 (29.11.2026: gewaehlter Radiosender mit orangem statt gruenem Ring; Sender wird jetzt auch gemerkt, wenn eine Automation ihn startet (automation.multimedia_radiosender_merken); v1.20 (25.11.2026: Radiosender-Knoepfe 30 px, passen ins Kaestchen; v1.19: jede Zeile als Kaestchen im Apple-Grau (118,118,128 / 12 %) wie Wetterstation, Plus/Minus im Kreis statt Pfeil; v1.18 (23.11.2026): YouTube-Rot blieb faelschlich als 'dunkel' erkannt – jetzt nur Grau/Schwarz wird weiss; v1.17: YouTube-Schriftzug mit rotem Logo (SVG wird hell umgefaerbt statt invertiert), bei Live TV keine Zeile 'Live TV' mehr – Senderlogo + Sendername reichen, 'Default Media Receiver' heisst 'Webradio', Status 'buffering' heisst 'lädt', Lautstaerke in der Skala des Geraets (Option volume_max, Soundbar 40); v1.16: Akku-/Sleeptimer-Zeile noch 4 px hoeher; v1.15: Akku-/Sleeptimer-Zeile naeher am Tonie-Block; v1.14: Tonie-/Cover-Bild ohne Kreis-Hintergrund, Figur buendig links unter dem Namen; v1.13: Tonie-/Cover-Bild linksbuendig unter dem Geraetenamen, Texte rechts daneben ueber die volle Kartenbreite; v1.12: Bild in der Icon-Spalte (verworfen); v1.11: Tonie-/Cover-Bild gross (34 px) links neben Titel und Folge/Interpret; v1.10: Sleeptimer als Mond-Symbol + 'noch x min' in derselben Zeile wie der Akku, App-Schriftzug 13 px; v1.9: Untertext zeilenweise (Titel/Sender oben mit Logo, darunter Folge/Interpret, darunter App), Sleeptimer 'noch x min' ohne Farbe, Schriftzug-Logos fuer Netflix/Prime Video/YouTube/Disney+ aus /local/applogos/; v1.8: Senderlogos mit Namens-Zuordnung (ProSieben, RTL Zwei, hr-fernsehen, Sat.1 ...), Live-TV auch per app_id erkannt; v1.7: links immer Geraete-Icon; Cover, Tonie-Bild, Senderlogo, Radiosender und App-Icon klein (18 px) vor dem Text darunter; v1.6: kleines App-Icon vor dem Text; v1.4: App-Name aus app_id, wenn der TV keine Quelle meldet; v1.3: Toniebox-Akku nur bei laufender Box, beim Laden oder kritisch; v1.2: Radiosender auch bei ausgeschalteter Soundbar im aufgeklappten Bereich; v1.1: Senderlogos bei Live TV aus /local/senderlogos/, automatische Dateinamen-Suche; v1.0) – Multimedia als Liste im Stil der wetterstation-liste-card:
 // Status rechts (gruen bei an/Wiedergabe), darunter was laeuft, Bild der aktuellen Wiedergabe (App-Icon/Cover/Tonie) statt Geraete-Icon,
@@ -339,4 +340,208 @@ ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico(
   customElements.define(TAG + '-editor', Ed);
   const C = customElements.get(TAG);
   if (C && !C.getConfigElement) C.getConfigElement = () => document.createElement(TAG + '-editor');
+})();
+
+// toniebox-panel-card v1.0 (30.11.2026): Toniebox-Popup im Multimedia-Stil (graue Kaestchen, -/+ im Kreis, Segment-Balken).
+// Ersetzt die Mushroom-/Tile-Popup-Karten. Config: entity (media_player), prefix (z. B. martins_graue_toniebox) - die uebrigen Entitaeten
+// werden daraus gebildet, einzeln ueberschreibbar (battery, charging, online, headphones, sleeptimer).
+(() => {
+  const TAG = 'toniebox-panel-card';
+  if (customElements.get(TAG)) return;
+  const G = '#30d158', R = '#ff453a', Y = '#ffd60a';
+  const CSS = `
+    :host{display:block}
+    .w{display:flex;flex-direction:column;gap:10px;color:var(--primary-text-color)}
+    .box{background:rgba(118,118,128,.12);border-radius:12px;padding:10px 12px}
+    .np{display:flex;gap:12px;align-items:center}
+    .np img{width:64px;height:64px;object-fit:contain;flex:0 0 64px}
+    .np .ph{width:64px;height:64px;flex:0 0 64px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:rgba(255,255,255,.06)}
+    .np .ph ha-icon{--mdc-icon-size:30px;color:var(--secondary-text-color)}
+    .t{flex:1;min-width:0}
+    .t b{display:block;font-size:15px;font-weight:600;line-height:1.25}
+    .t span{display:block;font-size:12px;color:var(--secondary-text-color);margin-top:2px}
+    .ctl{display:flex;gap:8px}
+    button{border:0;padding:0;cursor:pointer;color:var(--primary-text-color);font:inherit;-webkit-tap-highlight-color:transparent}
+    .cb{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center}
+    .cb ha-icon{--mdc-icon-size:20px}
+    .pr{margin-top:10px;height:4px;border-radius:2px;background:rgba(255,255,255,.15);overflow:hidden}
+    .pr div{height:100%;width:0;background:#fff}
+    .tm{display:flex;justify-content:space-between;font-size:10px;color:var(--secondary-text-color);margin-top:4px;font-variant-numeric:tabular-nums}
+    .chips{display:flex;gap:6px}
+    .chip{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;padding:7px 0;border-radius:10px;background:rgba(118,118,128,.12);white-space:nowrap}
+    .chip ha-icon{--mdc-icon-size:16px}
+    .row{display:flex;align-items:center;gap:10px;min-height:30px}
+    .row .lb{font-size:13px;flex:1;min-width:0;display:flex;align-items:center;gap:6px}
+    .row .lb ha-icon{--mdc-icon-size:18px}
+    .v{font-size:14px;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
+    .pm{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.1);font-size:18px;line-height:1;flex:0 0 30px}
+    .seg{display:flex;gap:2px;height:4px;margin:8px 0 2px}
+    .seg div{flex:1;border-radius:2px;background:#fff;opacity:.22}
+    .seg div.on{opacity:1}
+    .sep{height:1px;background:rgba(255,255,255,.08);margin:10px 0}
+    .pills{display:flex;gap:6px}
+    .pill{flex:1;text-align:center;font-size:12px;padding:7px 0;border-radius:16px;background:rgba(255,255,255,.1)}
+    .pill.on{box-shadow:inset 0 0 0 2px ${G};color:${G}}
+    .pill.off{background:rgba(255,69,58,.18);color:${R}}
+    .ti{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px}
+    .ti ha-icon{--mdc-icon-size:18px}
+    .ti .rt{margin-left:auto;font-size:13px}
+    h4{margin:0 0 6px;font-size:12px;color:var(--secondary-text-color);font-weight:500;letter-spacing:.02em}
+    .sg{display:flex;background:rgba(118,118,128,.24);border-radius:8px;padding:2px}
+    .sg button{background:none;padding:4px 12px;font-size:12px;border-radius:6px}
+    .sg button.on{background:#636366}
+    .kv{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
+    .kv span:last-child{color:var(--secondary-text-color)}
+    .fold{display:flex;align-items:center;gap:6px;font-size:13px;width:100%;background:none;text-align:left}
+    .fold ha-icon{--mdc-icon-size:18px}
+    .fold .ch{margin-left:auto;color:var(--secondary-text-color);transition:transform .25s}
+    .fb{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+    .open .fb{grid-template-rows:1fr}
+    .open .fold .ch{transform:rotate(90deg)}
+    .fi{overflow:hidden;min-height:0}
+    .fi > :first-child{margin-top:10px}
+    .lbl{font-size:13px;margin:0 0 6px}
+    ha-entity-toggle{margin-right:-8px}
+  `;
+  const SEG = (pct) => '<div class="seg">' + Array.from({ length: 10 }, (_, i) => `<div class="${pct > i * 10 + 0.5 ? 'on' : ''}"></div>`).join('') + '</div>';
+  const fmt = (s) => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+  class ToniePanel extends HTMLElement {
+    setConfig(c) {
+      if (!c.entity) throw new Error('entity fehlt');
+      const p = c.prefix || c.entity.split('.')[1];
+      this._c = Object.assign({
+        battery: `sensor.${p}_letzte_batterie`, charging: `binary_sensor.${p}_wird_geladen`, online: `binary_sensor.${p}_online`,
+        headphones: `binary_sensor.${p}_headphones_verbunden`, sleeptimer: `binary_sensor.${p}_schlaftimer_aktiv`,
+        n_ring_night: `number.${p}_schlafenszeit_helligkeit_ring`, n_vol_night: `number.${p}_schlafenszeit_max_lautstarke_box`,
+        n_hp_night: `number.${p}_schlafenszeit_max_kopfhorerlautstarke`, n_vol_max: `number.${p}_max_lautstarke_box`,
+        n_hp_max: `number.${p}_max_kopfhorerlautstarke`, n_ring: `number.${p}_helligkeit_ring`, age: `select.${p}_altersmodus`,
+        sw_klaps: `switch.${p}_klappsen_zum_uberspringen`, sw_tilt: `switch.${p}_neigen_zum_zuruck_und_vorspulen`,
+        firmware: `sensor.${p}_firmware`, last_online: `sensor.${p}_zuletzt_online`
+      }, c);
+      this._pend = {};
+    }
+    getCardSize() { return 9; }
+    set hass(h) { this._h = h; this._r(); }
+    connectedCallback() { this._tick = setInterval(() => this._prog(), 1000); }
+    disconnectedCallback() { clearInterval(this._tick); }
+    _s(e) { return this._h && this._h.states[e]; }
+    _num(e) { const p = this._pend[e]; if (p && Date.now() - p.t < 4000) return p.v; const s = this._s(e); return s ? parseFloat(s.state) : NaN; }
+    _call(d, s, data) { this._h.callService(d, s, data); }
+    _setNum(e, v) {
+      const s = this._s(e); if (!s) return;
+      const a = s.attributes, mn = a.min ?? 0, mx = a.max ?? 100;
+      v = Math.max(mn, Math.min(mx, v)); this._pend[e] = { v, t: Date.now() };
+      this._call('number', 'set_value', { entity_id: e, value: v }); this._r();
+    }
+    _build() {
+      const r = this.attachShadow({ mode: 'open' });
+      r.innerHTML = `<style>${CSS}</style><div class="w">
+        <div class="box"><div class="np"><span id="pic"></span><div class="t"><b id="ti"></b><span id="ch"></span><span id="stx"></span></div>
+          <div class="ctl"><button class="cb" data-a="pp"><ha-icon id="ppi" icon="mdi:play"></ha-icon></button><button class="cb" data-a="stop"><ha-icon icon="mdi:stop"></ha-icon></button></div></div>
+          <div id="prw"><div class="pr"><div id="prb"></div></div><div class="tm"><span id="pos"></span><span id="dur"></span></div></div></div>
+        <div class="chips"><div class="chip" id="c1"></div><div class="chip" id="c2"></div><div class="chip" id="c3"></div></div>
+        <div class="box"><div class="row"><span class="lb"><ha-icon icon="mdi:volume-high"></ha-icon>Lautstärke</span><button class="pm" data-a="vol-">−</button><span class="v" id="vol"></span><button class="pm" data-a="vol+">+</button></div><span id="vseg"></span></div>
+        <div class="box"><div class="ti"><ha-icon icon="mdi:power-sleep"></ha-icon>Sleeptimer<span class="rt" id="slt"></span></div>
+          <div class="pills">${[15, 30, 45, 60].map((m) => `<button class="pill" data-a="sl" data-m="${m}">${m} min</button>`).join('')}<button class="pill off" data-a="sl" data-m="0">Aus</button></div></div>
+        <div class="box"><h4>SCHLAFENSZEIT</h4>
+          ${this._numRow('n_ring_night', 'Ring-Helligkeit')}<div class="sep"></div>${this._numRow('n_vol_night', 'Max. Lautstärke Box')}<div class="sep"></div>${this._numRow('n_hp_night', 'Max. Lautstärke Kopfhörer')}</div>
+        <div class="box" id="set"><button class="fold" data-a="fold"><ha-icon icon="mdi:cog-outline"></ha-icon>Einstellungen<ha-icon class="ch" icon="mdi:chevron-right"></ha-icon></button>
+          <div class="fb"><div class="fi"><div>
+            <div class="lbl">Max. Lautstärke Box</div><div class="pills" id="pv"></div><div style="height:10px"></div>
+            <div class="lbl">Max. Lautstärke Kopfhörer</div><div class="pills" id="ph"></div><div class="sep"></div>
+            ${this._numRow('n_ring', 'Ring-Helligkeit')}<div class="sep"></div>
+            <div class="row"><span class="lb">Altersmodus</span><div class="sg" id="age"></div></div><div class="sep"></div>
+            <div class="row"><span class="lb">Klapsen zum Überspringen</span><ha-entity-toggle id="tg1"></ha-entity-toggle></div>
+            <div class="row"><span class="lb">Neigen zum Spulen</span><ha-entity-toggle id="tg2"></ha-entity-toggle></div><div class="sep"></div>
+            <div class="kv"><span>Firmware</span><span id="fw"></span></div><div class="kv"><span>Zuletzt online</span><span id="lo"></span></div>
+          </div></div></div></div>
+      </div>`;
+      r.addEventListener('click', (ev) => this._click(ev));
+      this._q = (id) => r.getElementById(id);
+    }
+    _numRow(k, lbl) { return `<div class="row"><span class="lb">${lbl}</span><button class="pm" data-a="n-" data-k="${k}">−</button><span class="v" id="v_${k}"></span><button class="pm" data-a="n+" data-k="${k}">+</button></div><span id="s_${k}"></span>`; }
+    _click(ev) {
+      const b = ev.target.closest('[data-a]'); if (!b || !this._h) return;
+      const c = this._c, a = b.dataset.a, mp = this._s(c.entity);
+      if (a === 'pp') this._call('media_player', 'media_play_pause', { entity_id: c.entity });
+      else if (a === 'stop') this._call('media_player', 'media_stop', { entity_id: c.entity });
+      else if (a === 'vol+' || a === 'vol-') {
+        const cur = this._num('__vol'), base = Number.isFinite(cur) ? cur : Math.round((mp && mp.attributes.volume_level || 0) * 100);
+        const v = Math.max(0, Math.min(100, base + (a === 'vol+' ? 1 : -1))); this._pend.__vol = { v, t: Date.now() };
+        this._call('media_player', 'volume_set', { entity_id: c.entity, volume_level: v / 100 }); this._r();
+      } else if (a === 'sl') this._call('toniebox', 'sleeptimer', { entity_id: c.entity, minutes: Number(b.dataset.m) });
+      else if (a === 'n+' || a === 'n-') {
+        const e = c[b.dataset.k], s = this._s(e); if (!s) return;
+        const st = s.attributes.step || 1, cur = this._num(e);
+        this._setNum(e, Math.round((cur + (a === 'n+' ? st : -st)) / st) * st);
+      } else if (a === 'pv' || a === 'ph') this._setNum(c[a === 'pv' ? 'n_vol_max' : 'n_hp_max'], Number(b.dataset.v));
+      else if (a === 'age') this._call('select', 'select_option', { entity_id: c.age, option: b.dataset.v });
+      else if (a === 'fold') this._q('set').classList.toggle('open');
+    }
+    _prog() {
+      if (!this._q || !this._h) return;
+      const s = this._s(this._c.entity); if (!s) return;
+      const a = s.attributes, d = Number(a.media_duration) || 0;
+      let p = Number(a.media_position) || 0;
+      if (s.state === 'playing' && a.media_position_updated_at) p += (Date.now() - Date.parse(a.media_position_updated_at)) / 1000;
+      p = Math.min(p, d || p);
+      this._q('prw').style.display = d > 0 ? '' : 'none';
+      this._q('prb').style.width = d > 0 ? (100 * p / d).toFixed(1) + '%' : '0';
+      this._q('pos').textContent = fmt(p); this._q('dur').textContent = fmt(d);
+    }
+    _r() {
+      if (!this._h || !this._c) return;
+      if (!this.shadowRoot) this._build();
+      const c = this._c, q = this._q, s = this._s(c.entity), a = (s && s.attributes) || {};
+      const play = s && s.state === 'playing', paused = s && (s.state === 'paused' || a.paused);
+      const img = (a.placement && a.placement.tonie && a.placement.tonie.imageUrl) || a.entity_picture || '';
+      const pic = q('pic');
+      if (pic.dataset.src !== img) { pic.dataset.src = img; pic.innerHTML = img ? `<img src="${img}" alt="">` : '<div class="ph"><ha-icon icon="mdi:cube-outline"></ha-icon></div>'; }
+      q('ti').textContent = a.media_artist || (a.placement && a.placement.tonie && a.placement.tonie.name) || (play || paused ? 'Toniebox' : 'Kein Tonie aufgelegt');
+      q('ch').textContent = a.media_title || '';
+      const stx = q('stx');
+      stx.textContent = !s || s.state === 'unavailable' ? 'nicht erreichbar' : play ? 'Wiedergabe' : paused ? 'pausiert' : 'Ruhezustand';
+      stx.style.color = play ? G : '';
+      q('ppi').setAttribute('icon', play ? 'mdi:pause' : 'mdi:play');
+      this._prog();
+      // Chips
+      const on = this._s(c.online), onl = on && on.state === 'on';
+      q('c1').innerHTML = `<ha-icon icon="${onl ? 'mdi:wifi' : 'mdi:wifi-off'}" style="color:${onl ? G : R}"></ha-icon>${onl ? 'Online' : 'Offline'}`;
+      const bs = this._s(c.battery), b = bs ? Math.round(parseFloat(bs.state)) : NaN, ch = (this._s(c.charging) || {}).state === 'on';
+      const bi = ch ? 'mdi:battery-charging' : !Number.isFinite(b) ? 'mdi:battery-unknown' : b >= 95 ? 'mdi:battery' : `mdi:battery-${Math.max(10, Math.round(b / 10) * 10)}`;
+      q('c2').innerHTML = `<ha-icon icon="${bi}" style="color:${ch ? G : b < 20 ? R : ''}"></ha-icon>${Number.isFinite(b) ? b + ' %' : '–'}`;
+      const hp = (this._s(c.headphones) || {}).state === 'on';
+      q('c3').innerHTML = `<ha-icon icon="${hp ? 'mdi:headphones' : 'mdi:speaker'}"></ha-icon>${hp ? 'Kopfhörer' : 'Lautsprecher'}`;
+      // Lautstaerke
+      const pv = this._pend.__vol && Date.now() - this._pend.__vol.t < 4000 ? this._pend.__vol.v : Math.round((a.volume_level || 0) * 100);
+      q('vol').textContent = pv + ' %'; q('vseg').innerHTML = SEG(pv);
+      // Sleeptimer
+      const sl = this._s(c.sleeptimer), slOn = sl && sl.state === 'on', dur = slOn ? Number(sl.attributes.duration_seconds) || 0 : -1;
+      const until = slOn && sl.attributes.sleep_until ? new Date(sl.attributes.sleep_until) : null;
+      const slt = q('slt'); slt.textContent = slOn ? 'aktiv' + (until ? ' · bis ' + String(until.getHours()).padStart(2, '0') + ':' + String(until.getMinutes()).padStart(2, '0') : '') : 'aus';
+      slt.style.color = slOn ? G : 'var(--secondary-text-color)';
+      this.shadowRoot.querySelectorAll('.pill[data-a="sl"]').forEach((p) => { const m = Number(p.dataset.m); if (m) p.classList.toggle('on', slOn && dur === m * 60); });
+      // Zahlen-Zeilen
+      ['n_ring_night', 'n_vol_night', 'n_hp_night', 'n_ring'].forEach((k) => {
+        const v = this._num(c[k]); q('v_' + k).textContent = Number.isFinite(v) ? Math.round(v) + ' %' : '–'; q('s_' + k).innerHTML = SEG(Number.isFinite(v) ? v : 0);
+      });
+      // Max-Lautstaerke in 25er-Schritten
+      [['pv', 'n_vol_max'], ['ph', 'n_hp_max']].forEach(([id, k]) => {
+        const v = this._num(c[k]), near = Number.isFinite(v) ? Math.min(100, Math.max(25, Math.round(v / 25) * 25)) : -1;
+        q(id).innerHTML = [25, 50, 75, 100].map((x) => `<button class="pill${x === near ? ' on' : ''}" data-a="${id}" data-v="${x}">${x}</button>`).join('');
+      });
+      const ag = this._s(c.age);
+      q('age').innerHTML = ag ? (ag.attributes.options || []).map((o) => `<button class="${o === ag.state ? 'on' : ''}" data-a="age" data-v="${o}">${o}</button>`).join('') : '–';
+      [['tg1', c.sw_klaps], ['tg2', c.sw_tilt]].forEach(([id, e]) => { const t = q(id); t.hass = this._h; t.stateObj = this._s(e); });
+      const fw = this._s(c.firmware); q('fw').textContent = fw ? fw.state : '–';
+      const lo = this._s(c.last_online), lt = lo ? Date.parse(lo.state) : NaN;
+      let lt2 = '–';
+      if (Number.isFinite(lt)) { const m = Math.round((Date.now() - lt) / 60000); lt2 = m < 1 ? 'gerade eben' : m < 60 ? `vor ${m} Min.` : m < 1440 ? `vor ${Math.round(m / 60)} Std.` : new Date(lt).toLocaleDateString('de-DE'); }
+      q('lo').textContent = lt2;
+    }
+  }
+  customElements.define(TAG, ToniePanel);
+  window.customCards = window.customCards || [];
+  window.customCards.push({ type: TAG, name: 'Toniebox-Panel', description: 'Toniebox-Steuerung im Multimedia-Stil (fuer das Popup)' });
 })();
