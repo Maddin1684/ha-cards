@@ -1,3 +1,4 @@
+// multimedia-card v1.25 (30.11.2026): Toniebox-Popup mit Kapitel zurueck/vor.
 // multimedia-card v1.24 (30.11.2026): aufgeklappte Steuer-Karten ohne eigenen Rahmen/Hintergrund (wie Beleuchtung).
 // multimedia-card v1.23 (30.11.2026): neues Element toniebox-panel-card (Toniebox-Popup im Multimedia-Stil) am Dateiende.
 // multimedia-card v1.22 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
@@ -349,7 +350,7 @@ ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico(
   if (C && !C.getConfigElement) C.getConfigElement = () => document.createElement(TAG + '-editor');
 })();
 
-// toniebox-panel-card v1.0 (30.11.2026): Toniebox-Popup im Multimedia-Stil (graue Kaestchen, -/+ im Kreis, Segment-Balken).
+// toniebox-panel-card v1.1 (30.11.2026): Kapitel zurueck/vor statt Stopp (Box kann kein Stopp und kein Spulen). v1.0 (30.11.2026): Toniebox-Popup im Multimedia-Stil (graue Kaestchen, -/+ im Kreis, Segment-Balken).
 // Ersetzt die Mushroom-/Tile-Popup-Karten. Config: entity (media_player), prefix (z. B. martins_graue_toniebox) - die uebrigen Entitaeten
 // werden daraus gebildet, einzeln ueberschreibbar (battery, charging, online, headphones, sleeptimer).
 (() => {
@@ -367,9 +368,9 @@ ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico(
     .t{flex:1;min-width:0}
     .t b{display:block;font-size:15px;font-weight:600;line-height:1.25}
     .t span{display:block;font-size:12px;color:var(--secondary-text-color);margin-top:2px}
-    .ctl{display:flex;gap:8px}
+    .ctl{display:flex;gap:6px}
     button{border:0;padding:0;cursor:pointer;color:var(--primary-text-color);font:inherit;-webkit-tap-highlight-color:transparent}
-    .cb{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center}
+    .cb{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center}
     .cb ha-icon{--mdc-icon-size:20px}
     .pr{margin-top:10px;height:4px;border-radius:2px;background:rgba(255,255,255,.15);overflow:hidden}
     .pr div{height:100%;width:0;background:#fff}
@@ -445,7 +446,7 @@ ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico(
       const r = this.attachShadow({ mode: 'open' });
       r.innerHTML = `<style>${CSS}</style><div class="w">
         <div class="box"><div class="np"><span id="pic"></span><div class="t"><b id="ti"></b><span id="ch"></span><span id="stx"></span></div>
-          <div class="ctl"><button class="cb" data-a="pp"><ha-icon id="ppi" icon="mdi:play"></ha-icon></button><button class="cb" data-a="stop"><ha-icon icon="mdi:stop"></ha-icon></button></div></div>
+          <div class="ctl"><button class="cb" data-a="prev" aria-label="Kapitel zurück"><ha-icon icon="mdi:skip-previous"></ha-icon></button><button class="cb" data-a="pp"><ha-icon id="ppi" icon="mdi:play"></ha-icon></button><button class="cb" data-a="next" aria-label="Kapitel vor"><ha-icon icon="mdi:skip-next"></ha-icon></button></div></div>
           <div id="prw"><div class="pr"><div id="prb"></div></div><div class="tm"><span id="pos"></span><span id="dur"></span></div></div></div>
         <div class="chips"><div class="chip" id="c1"></div><div class="chip" id="c2"></div><div class="chip" id="c3"></div></div>
         <div class="box"><div class="row"><span class="lb"><ha-icon icon="mdi:volume-high"></ha-icon>Lautstärke</span><button class="pm" data-a="vol-">−</button><span class="v" id="vol"></span><button class="pm" data-a="vol+">+</button></div><span id="vseg"></span></div>
@@ -472,7 +473,8 @@ ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico(
       const b = ev.target.closest('[data-a]'); if (!b || !this._h) return;
       const c = this._c, a = b.dataset.a, mp = this._s(c.entity);
       if (a === 'pp') this._call('media_player', 'media_play_pause', { entity_id: c.entity });
-      else if (a === 'stop') this._call('media_player', 'media_stop', { entity_id: c.entity });
+      else if (a === 'prev') this._call('media_player', 'media_previous_track', { entity_id: c.entity });
+      else if (a === 'next') this._call('media_player', 'media_next_track', { entity_id: c.entity });
       else if (a === 'vol+' || a === 'vol-') {
         const cur = this._num('__vol'), base = Number.isFinite(cur) ? cur : Math.round((mp && mp.attributes.volume_level || 0) * 100);
         const v = Math.max(0, Math.min(100, base + (a === 'vol+' ? 1 : -1))); this._pend.__vol = { v, t: Date.now() };
