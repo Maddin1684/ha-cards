@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.13 (30.11.2026): neue Karte personen-leiste-card (Personen-Leiste ohne button-card, Aussehen wie bisher).
 // tuer-kopf-card v3.12 (30.11.2026): neue Karten zeilen-karte-card (einheitliche Zeilen, Symbol antippen schaltet) und rauchmelder-alarm-card; warmwasser-row schaltet am Symbol (kein Schalter mehr), aktiv gruen mit leisem Puls statt rotem Herzschlag.
 // tuer-kopf-card v3.11 (30.11.2026): Raumklima – Werte auf Hoehe des Raumnamens, Skalen direkt darunter (kompakt).
 // tuer-kopf-card v3.10 (30.11.2026): Raumklima – Werte direkt unter dem Raumnamen (leere Textzeile entfernt).
@@ -816,4 +817,63 @@
   customElements.define(TAG, K);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: TAG, name: 'Rauchmelder-Alarm', description: 'Rotes Alarm-Kaestchen, solange ein Rauchmelder ausgeloest ist' });
+})();
+
+// ---------- personen-leiste-card (30.11.2026): Personen-Leiste nativ statt 3x button-card in horizontal-stack – Aussehen 1:1 wie bisher ----------
+// Konfiguration: personen: [person.*], arbeit: { 'person.x': ['Zone-Name', ...] }  (Arbeits-Zonen zeigen das Zonen-Symbol)
+// Antippen/Halten = Details, Doppeltippen = Leiste bis zum Neuladen ausblenden. Position kommt wie bisher von der umgebenden Kombi-Karte.
+(() => {
+  const TAG = 'personen-leiste-card';
+  if (customElements.get(TAG)) return;
+  // Layout wie bisher: horizontal-stack (gleich breite Spalten, 8 px Abstand), je Spalte Karte 45 px breit, oben 4 px, die ersten beiden -5,5 px rechts
+  const CSS = `
+    :host { display:block; width:100%; }
+    .row { display:flex; gap:var(--stack-card-gap, 8px); }
+    .sl { flex:1 1 0; min-width:0; }
+    .pc { width:45px; padding:4px 0 0 0; margin:0; position:relative; z-index:1; overflow:visible; cursor:pointer; -webkit-tap-highlight-color:transparent; box-sizing:border-box; }
+    .sl:not(:last-child) .pc { margin-right:-5.5px; }
+    .av { position:relative; width:39px; height:39px; line-height:0; }
+    .rg { box-sizing:content-box; width:36px; height:36px; border-radius:25px; overflow:hidden; border:1.5px solid; display:flex; align-items:center; justify-content:center; }
+    .rg img { display:block; flex:none; width:36px; height:36px; border-radius:50%; object-fit:cover; }
+    .rg ha-icon { --mdc-icon-size:24px; }
+    .bd { position:absolute; top:-3px; right:-3px; width:16px; height:16px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+    .bd ha-icon { --mdc-icon-size:12px; color:black; display:flex; }
+  `;
+  const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  const ARBEIT = { 'person.martin_alt': ['Arbeit', 'Arbeit Birstein', 'Arbeit Gelnhausen', 'Arbeit Gründau', 'Arbeit Bad Orb', 'Arbeit Freigericht'], 'person.ramona': ['Arbeit Schlüchtern'] };
+  class P extends HTMLElement {
+    setConfig(c) { if (!c || !Array.isArray(c.personen)) throw new Error('personen fehlt'); this._c = Object.assign({ arbeit: ARBEIT }, c); this._k = ''; }
+    getCardSize() { return 1; }
+    set hass(h) { this._h = h; this._r(); }
+    _zoneIcon(st) { const H = this._h; for (const id in H.states) { if (id.startsWith('zone.') && H.states[id].attributes.friendly_name === st) return H.states[id].attributes.icon || 'mdi:home'; } return 'mdi:home'; }
+    _av(id) {
+      const s = this._h.states[id], st = s ? s.state : '', home = st === 'home', c = home ? '#30d158' : '#ff453a';
+      let icon = 'mdi:home-export-outline';
+      if (home) icon = 'mdi:home'; else if ((this._c.arbeit[id] || []).includes(st)) icon = this._zoneIcon(st);
+      const pic = s && s.attributes.entity_picture;
+      const img = pic ? `<img src="${esc(pic)}" alt="">` : '<ha-icon icon="mdi:account"></ha-icon>';
+      const bd = st && st !== 'unavailable' ? `<div class="bd" style="background:${c}"><ha-icon icon="${esc(icon)}"></ha-icon></div>` : '';
+      return `<div class="sl"><div class="pc" data-e="${esc(id)}"><div class="av"><div class="rg" style="border-color:${c}">${img}</div>${bd}</div></div></div>`;
+    }
+    _r() {
+      if (!this._h || !this._c) return;
+      if (!this.shadowRoot) { const r = this.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}</style><div class="row"></div>`; this._ev(r); }
+      const html = this._c.personen.map((id) => this._av(id)).join('');
+      if (html !== this._k) { this.shadowRoot.querySelector('.row').innerHTML = html; this._k = html; }
+    }
+    _more(id) { this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true })); }
+    _ev(r) {
+      let ht = null, held = false;
+      r.addEventListener('pointerdown', (e) => { const p = e.target.closest('[data-e]'); if (!p) return; held = false; clearTimeout(ht); ht = setTimeout(() => { held = true; this._more(p.dataset.e); }, 500); });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => r.addEventListener(n, () => clearTimeout(ht)));
+      r.addEventListener('click', (e) => {
+        const p = e.target.closest('[data-e]'); if (!p || held) return;
+        if (this._tt) { clearTimeout(this._tt); this._tt = null; this.style.display = 'none'; return; } // Doppeltippen: Leiste ausblenden
+        this._tt = setTimeout(() => { this._tt = null; this._more(p.dataset.e); }, 250);
+      });
+    }
+  }
+  customElements.define(TAG, P);
+  window.customCards = window.customCards || [];
+  window.customCards.push({ type: TAG, name: 'Personen-Leiste', description: 'Personen mit Zuhause/Arbeit/Unterwegs-Abzeichen (wie bisher)' });
 })();
