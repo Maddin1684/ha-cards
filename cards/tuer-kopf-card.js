@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.9 (30.11.2026): raumklima-karte-card Variante A – Raumname mit Symbol oben in eigener Zeile (nie mehr abgekuerzt), Werte darunter ueber ihren Skalen, ohne Woerter Temperatur/Luftfeuchte.
 // tuer-kopf-card v3.8 (30.11.2026): Farbkonzept ohne Orange – Warmwasser-Hinweis 'Solar schafft heute keine 40 °C' gelb, Abfall-Kalender heute weiss umrandet.
 // tuer-kopf-card v3.7 (30.11.2026): warmwasser-row – Schalter ist jetzt ha-entity-toggle (exakt wie in den anderen Zeilen).
 // tuer-kopf-card v3.6 (30.11.2026): warmwasser-row – Batterie-Hinweis nur noch, wenn der Schalter nicht erreichbar ist; Schalter ist jetzt der HA-Schalter (gleich gross wie in den anderen Zeilen).
@@ -561,12 +562,12 @@
     ha-card { padding:0 0 12px; }
     .hd { font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color)); }
     .w { padding:0 16px; display:flex; flex-direction:column; gap:4px; }
-    .rw { position:relative; min-height:40px; margin:0 -8px; padding:4px 8px 16px; border-radius:10px; background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
-    .tp { display:flex; align-items:center; gap:16px; min-height:40px; }
-    .ic { flex:0 0 40px; height:40px; display:flex; align-items:center; justify-content:center; }
-    .ic ha-icon { --mdc-icon-size:24px; display:flex; color:var(--state-icon-color, #fff); }
-    .nm { font-size:14px; line-height:1.3; color:var(--primary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:calc((100% - 32px) * .62 - 140px); }
-    .v { position:absolute; top:calc(50% - 6px); transform:translateY(-50%); display:flex; flex-direction:column; font-size:14px; line-height:1.3; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .rw { position:relative; min-height:40px; margin:0 -8px; padding:4px 8px 34px; border-radius:10px; background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .tp { display:flex; align-items:center; gap:10px; min-height:26px; }
+    .ic { flex:0 0 28px; height:26px; display:flex; align-items:center; justify-content:center; }
+    .ic ha-icon { --mdc-icon-size:20px; display:flex; color:var(--state-icon-color, #fff); }
+    .nm { font-size:14px; line-height:1.3; color:var(--primary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+    .v { position:absolute; bottom:15px; display:flex; flex-direction:column; font-size:14px; line-height:1.3; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .v small { font-size:12px; color:var(--secondary-text-color); }
     .vt { right:calc(12px + (100% - 32px) * .38); align-items:flex-end; text-align:right; }
     .vh { left:calc(20px + (100% - 32px) * .66); align-items:flex-start; }
@@ -603,8 +604,8 @@
         const pS = (v) => ((v - 10) / 20 * 100), zeigT = !isNaN(t) && !(r.skala_ab != null && t < r.skala_ab);
         const tg = `linear-gradient(to right, ${B} 0%, ${G} ${pS(kmin)}%, ${G} ${pS(kmax)}%, ${Y} ${pS(kmax + 2)}%, ${R} 100%)`;
         const tp = Math.min(30, Math.max(10, t)), hq = (Math.min(90, Math.max(20, h)) - 20) / 70;
-        return (isNaN(t) ? '' : `<span class="v vt"><small>Temperatur</small><span>${ta}<span style="color:${tc}">${fmt(t, 1)} °C</span></span></span>`) +
-          (isNaN(h) ? '' : `<span class="v vh"><small>Luftfeuchte</small><span><span style="color:${hc}">${fmt(h, 0)} %</span>${ha}</span></span>`) +
+        return (isNaN(t) ? '' : `<span class="v vt"><span>${ta}<span style="color:${tc}">${fmt(t, 1)} °C</span></span></span>`) +
+          (isNaN(h) ? '' : `<span class="v vh"><span><span style="color:${hc}">${fmt(h, 0)} %</span>${ha}</span></span>`) +
           (zeigT ? `<i class="sk st" style="background:${tg}"></i><i class="mk" style="left:calc(20px + (100% - 32px) * ${((tp - 10) / 20 * 0.62).toFixed(4)})"></i>` : '') +
           (isNaN(h) ? '' : `<i class="sk sh"></i><i class="mk" style="left:calc(20px + (100% - 32px) * ${(0.66 + 0.34 * hq).toFixed(4)})"></i>`);
       });
