@@ -1,3 +1,4 @@
+// beleuchtung-card v2.3 (30.11.2026): Raum-Status 'alle aus'.
 // beleuchtung-card v2.2 (30.11.2026): Raum-Status 'aus' (grau) statt 'alle ausgeschaltet' – kein Zeilenumbruch mehr; Status bleibt einzeilig.
 // beleuchtung-card v2.1 (30.11.2026): Schalter hinten entfernt – Tippen aufs Lampen-Symbol schaltet; Helligkeitsbalken in Lampenfarbe, Deckkraft steigt mit der Helligkeit (100 % = volle Farbe).
 // beleuchtung-card v2.0 (30.11.2026): Lampen ohne Mushroom – Zeilen selbst gezeichnet (Symbol in Lichtfarbe, Prozent, Schalter, Helligkeitsbalken zum Wischen, Farbpunkt). Tippen auf Lampe = HA-Fenster. Optionen je Lampe: farbe (feste Farbe wenn an), farbe_sensor (Sensor mit 'rgba(r,g,b,').
@@ -157,7 +158,7 @@
       if (this._c.title !== false) out.push(`<div class="hd"><span>${esc(this._c.title || 'Beleuchtung')}</span><span class="hb">${anyOn ? '<button class="off" data-alloff="1" aria-label="Alle Lichter ausschalten"><ha-icon icon="mdi:lightbulb-group-off-outline"></ha-icon>Alle ausschalten</button>' : ''}</span></div>`);
       const rows = this._c.rooms.map((r, i) => {
         const on = this._lights(r).filter((id) => H.states[id] && H.states[id].state === 'on').length;
-        const txt = on === 0 ? 'aus' : on === 1 ? '1 Licht an' : `${on} Lichter an`;
+        const txt = on === 0 ? 'alle aus' : on === 1 ? '1 Licht an' : `${on} Lichter an`;
         return `<div class="room${this._open[i] ? ' open' : ''}"><div class="r" data-i="${i}"><div class="bd"><ha-icon icon="${esc(r.icon || 'mdi:lightbulb-group')}"></ha-icon></div>
           <div class="nm">${esc(r.name)}</div><div class="st" style="color:${on ? C.yellow : 'var(--secondary-text-color)'}">${txt}</div>
           <div class="pc"><ha-icon class="p" icon="mdi:plus-circle-outline"></ha-icon><ha-icon class="m" icon="mdi:minus-circle-outline"></ha-icon></div></div>
