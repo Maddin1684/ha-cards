@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.3 (30.11.2026): tueren-karte-card – Bad-Hinweis direkt in der Badfenster-Zeile (im selben Kaestchen), Kaestchen rot bei offen/schliessen, gelb bei hoher Feuchte und Fenster zu.
 // tuer-kopf-card v3.2 (30.11.2026): tueren-karte-card – Bad-Hinweise (Option bad): 'Badfenster schliessen' rot, hohe Luftfeuchte gelb (bitte lueften / wird gelueftet), Stil wie Abfall-Hinweis.
 // tuer-kopf-card v3.1 (30.11.2026): tueren-karte-card – offene Tueren/Fenster: ganze Zeile rot hinterlegt wie bei der Abfall-Karte (Option offen_hervorheben: false schaltet ab).
 // tuer-kopf-card v3.0 (30.11.2026): neue Karte custom:abfall-karte-card (Abfalltermine nach Datum, Vorabend-Hinweis mit Erledigt, zuklappbarer 4-Wochen-Kalender).
@@ -109,18 +110,27 @@
       const auf = st(B.fenster) === 'on', seit = auf && H.states[B.fenster] ? hm(H.states[B.fenster].last_changed) : '';
       const rf = num(B.feuchte), grenze = +(B.grenze || 75), feucht = st(B.feuchte_flag) === 'on' || (!isNaN(rf) && rf >= grenze);
       const zu = st(B.schliessen_flag) === 'on' && auf, ta = num(B.aussen);
-      const box = (col, rgb, icon, t, sm) => `<div class="bh" style="background:rgba(${rgb},.18);color:${col}"><ha-icon icon="${icon}"></ha-icon><span><b>${t}</b><small>${sm}</small></span></div>`;
-      let h = '';
-      if (zu) h += box('#ff453a', '255,69,58', 'mdi:window-open-variant', 'Badfenster schließen', `offen seit ${seit}${isNaN(ta) ? '' : ' · draußen ' + f1(ta) + ' °C'}${feucht && !isNaN(rf) ? ' · Luftfeuchte ' + f1(rf) + ' %' : ''}`);
-      else if (feucht) h += box('#ffd60a', '255,214,10', 'mdi:water-percent-alert', auf ? 'Hohe Luftfeuchte im Bad – wird gelüftet' : 'Hohe Luftfeuchte im Bad – bitte lüften', `Luftfeuchte ${isNaN(rf) ? '–' : f1(rf) + ' %'}${auf ? ' · Fenster offen seit ' + seit : ''}`);
-      if (h !== this._bh) { el.innerHTML = h; this._bh = h; }
+      // v1.3: Hinweis direkt in der Badfenster-Zeile (unter Name/Zeit, im selben Kaestchen), Kaestchen rot (offen / schliessen) bzw. gelb (feucht, Fenster zu)
+      let col = '', rgb = '', icon = '', t = '';
+      if (zu) { col = '#ff453a'; rgb = '255,69,58'; icon = 'mdi:window-open-variant'; t = `<b style="font-weight:500">Badfenster schließen</b> · draußen ${isNaN(ta) ? '–' : f1(ta) + ' °C'}${feucht && !isNaN(rf) ? ' · ' + f1(rf) + ' %' : ''}`; }
+      else if (feucht) { col = '#ffd60a'; rgb = auf ? '255,69,58' : '255,214,10'; icon = 'mdi:water-percent-alert'; t = `<b style="font-weight:500">Hohe Luftfeuchte ${isNaN(rf) ? '' : f1(rf) + ' %'}</b> · ${auf ? 'wird gelüftet' : 'bitte lüften'}`; }
+      else if (auf) { rgb = '255,69,58'; }
+      const idx = (this._c.entities || []).findIndex((x) => (typeof x === 'string' ? x : x && x.entity) === B.fenster);
+      const sr = this._e && this._e.shadowRoot, divs = sr ? [...sr.querySelectorAll('#states > div')] : [], div = divs[idx];
+      if (!div) { clearTimeout(this._bt); this._bt = setTimeout(() => this._bad(), 500); return; }
+      const sig = [rgb, col, t].join('|'); if (sig === this._bh && div.querySelector('.bl') !== null === !!t) return; this._bh = sig;
+      div.style.background = rgb ? `rgba(${rgb},.18)` : '';
+      let ln = div.querySelector('.bl');
+      if (!t) { if (ln) ln.remove(); return; }
+      if (!ln) { ln = document.createElement('div'); ln.className = 'bl'; ln.style.cssText = 'display:flex;align-items:center;gap:6px;padding:0 0 7px 56px;margin-top:-4px;font-size:12px;line-height:1.3'; div.appendChild(ln); }
+      ln.style.color = col; ln.innerHTML = `<ha-icon icon="${icon}" style="--mdc-icon-size:15px;display:flex;flex:none"></ha-icon><span>${t}</span>`;
     }
     async _build() {
       const c = this._c, sig = JSON.stringify(c); if (sig === this._sig) return; this._sig = sig; this._built = true;
       const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
       if (!r.querySelector('ha-card')) r.innerHTML = '<style>:host{display:block} ha-card{padding:0;overflow:hidden} #e:empty{display:none} #h{display:flex;flex-direction:column;gap:4px;padding:0 8px 4px} #h:empty{display:none} .bh{display:flex;align-items:center;gap:10px;border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.3} .bh ha-icon{--mdc-icon-size:22px;display:flex;flex:none} .bh span{flex:1;min-width:0} .bh b{font-weight:500} .bh small{display:block;font-size:12px;opacity:.85}</style><ha-card><div id="k"></div><div id="h"></div><div id="e"></div></ha-card>';
       { const ic = [...new Set((JSON.stringify(c.entities).match(/\b(?:phu|mdi|hue|fapro):[a-z0-9-]+/g) || []))]; let hv = r.getElementById('icw'); if (!hv) { hv = document.createElement('div'); hv.id = 'icw'; hv.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none'; r.appendChild(hv); } hv.replaceChildren(...ic.map((n) => { const e = document.createElement('ha-icon'); e.setAttribute('icon', n); return e; })); } const k = document.createElement('tuer-kopf-card'); try { k.setConfig(KOPF(c)); } catch (er) {}
-      const rows = c.entities.map((x) => (typeof x === 'string' ? { entity: x } : Object.assign({}, x))).filter((o) => o.entity).map(STD).map((o) => (c.offen_hervorheben === false ? o : HELL(o)));
+      const rows = c.entities.map((x) => (typeof x === 'string' ? { entity: x } : Object.assign({}, x))).filter((o) => o.entity).map(STD).map((o) => (c.offen_hervorheben === false || (c.bad && o.entity === c.bad.fenster) ? o : HELL(o)));
       let e = null;
       if (rows.length) { const H = await (window.loadCardHelpers ? window.loadCardHelpers() : null);
         const ec = { type: 'entities', state_color: false, entities: rows, uix: { style: ZK + (c.zeilen_style || '') } };
