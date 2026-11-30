@@ -1,3 +1,4 @@
+// tuer-kopf-card v2.6 (30.11.2026): warmwasser-row – Hinweis 'zugeschaltet' ohne 'seit' (im Winter wochenlang an).
 // tuer-kopf-card v2.5 (30.11.2026): warmwasser-row – Zeiten 'Warmwasser zugeschaltet' als gruene Flaechen im Puffer-Verlauf (+ beim Abfahren), Hinweis 'zugeschaltet' statt 'heizt' (Warmwasser heizt nicht den Puffer).
 // tuer-kopf-card v2.4 (30.11.2026): warmwasser-row – Tendenz-Bild (Steigend / Stark Steigend / Fallend / Stark Fallend / Konstant wie Temperaturtendenz) an der Puffer-Temperatur, Aenderung °C/h, '40 °C ca. hh:mm' bei steigender Temperatur.
 // tuer-kopf-card v2.3 (30.11.2026): warmwasser-row – Verlauf per Finger/Maus abfahren (Uhrzeit + °C), Temperatur-Achse links mit Hilfslinien, Symbol oben buendig mit 'Warmwasser'.
@@ -338,7 +339,7 @@
       const box = (col, icon, html, btn) => `<div class="h" style="background:${col}29;color:${col}"><ha-icon icon="${icon}"></ha-icon><span>${html}</span>${btn || ''}</div>`;
       let hint = '';
       if (na || (!isNaN(bv) && bv <= 10)) hint = box(C.red, 'mdi:battery-alert-variant-outline', `<b>${na ? 'Warmwasser-Schalter nicht erreichbar' : 'Batterie Warmwasser-Schalter fast leer'}</b><small>Batterie ${isNaN(bv) ? '–' : bv + ' %'}${na && s ? ' · seit ' + new Date(s.last_changed).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }) : ''} – bitte wechseln</small>`);
-      else if (on) hint = box(C.green, 'mdi:fire', `<b>Warmwasser zugeschaltet</b> · seit ${hm(new Date(s.last_changed))}<small>Heizt das Warmwasser direkt – der Solar-Puffer bleibt davon unberührt</small>`);
+      else if (on) hint = box(C.green, 'mdi:fire', `<b>Warmwasser zugeschaltet</b><small>Heizt das Warmwasser direkt – der Solar-Puffer bleibt davon unberührt</small>`);
       else if (!isNaN(tv) && tv < Z && hour >= 9 && !steigt) hint = box(C.orange, 'mdi:weather-sunny-off', `<b>Solar schafft heute keine ${Z} °C</b><small>Puffer ${f1(tv)} °C – Warmwasser zuschalten?</small>`, '<button data-on="1">Einschalten</button>');
       const tc = tv >= Z ? C.green : C.blue, sub = `Solar-Puffer${isNaN(mx) ? '' : ' · max. heute ' + f1(mx) + ' °C'}`;
       // Tendenz wie Temperatur-/Luftdrucktendenz (gleiche Bilder): Aenderung je Stunde aus dem Verlauf
