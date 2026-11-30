@@ -1,3 +1,4 @@
+// multimedia-card v1.28 (30.11.2026): Toniebox-Popup – Balken im Farbverlauf wie Soundbar-Lautstaerke, Schalter passen wieder in die Karte.
 // multimedia-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // multimedia-card v1.27 (30.11.2026): Groessen/Rundungen vereinheitlicht – Toniebox-Popup Kaestchen Rundung 10, Umschalter 9/7.
 // multimedia-card v1.26 (30.11.2026): runde Knoepfe eckig mit abgerundeten Ecken (Radiosender, Lautstaerke, Toniebox-Popup, eingebettete Mushroom-Steuerung) - wie die Symbol-Rahmen der Ueberschriften.
@@ -387,7 +388,7 @@ ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico(
     .v{font-size:14px;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
     .pm{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.1);font-size:18px;line-height:1;flex:0 0 30px}
     .seg{display:flex;gap:2px;height:4px;margin:8px 0 2px}
-    .seg div{flex:1;border-radius:2px;background:#fff;opacity:.22}
+    .seg div{flex:1;border-radius:2px;opacity:.25}
     .seg div.on{opacity:1}
     .sep{height:1px;background:rgba(255,255,255,.08);margin:10px 0}
     .pills{display:flex;gap:6px}
@@ -412,9 +413,11 @@ ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico(
     .fi{overflow:hidden;min-height:0}
     .fi > :first-child{margin-top:10px}
     .lbl{font-size:13px;margin:0 0 6px}
-    ha-entity-toggle{margin-right:-8px}
+    ha-entity-toggle{flex:none;margin-right:0}
   `;
-  const SEG = (pct) => '<div class="seg">' + Array.from({ length: 10 }, (_, i) => `<div class="${pct > i * 10 + 0.5 ? 'on' : ''}"></div>`).join('') + '</div>';
+  // v1.28: Segmente im Farbverlauf wie die Lautstaerke der Soundbar (gruen - gelb - orange - rot), aus = blass
+  const SGR = 'linear-gradient(90deg,#30d158 15%,#ffd60a 45%,#ff9f0a 70%,#ff453a 90%)';
+  const SEG = (pct) => '<div class="seg">' + Array.from({ length: 10 }, (_, i) => `<div class="${pct > i * 10 + 0.5 ? 'on' : ''}" style="background-image:${SGR};background-size:1000% 100%;background-position:${(i / 9 * 100).toFixed(1)}% 0"></div>`).join('') + '</div>';
   const fmt = (s) => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
   class ToniePanel extends HTMLElement {
