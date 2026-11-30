@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.35 (01.12.2026): 'Regen je Stunde' zeigt nur den heutigen Tag (0–24 Uhr, kommende Stunden blass) statt der letzten 24 h.
 // wetterstation-liste-card (30.11.2026): Bereiche auf-/zuklappen mit Plus/Minus im Kreis statt 'Anzeigen'/'Einklappen'.
 // wetterstation-liste-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // wetterstation-liste-card v2.32 (30.11.2026): Regenbalken im Blau der Karte (#0a84ff, unten heller) und Achse links mit mm-Werten.
@@ -402,7 +403,7 @@
       const id = this._e.rain_day; if (!this._hass || !id || this._rhBusy || Date.now() - (this._rhAt || 0) < 300000) return;
       this._rhBusy = true; this._rhAt = Date.now();
       try {
-        const h0 = new Date(); h0.setMinutes(0, 0, 0); const start = +h0 - 23 * 3600000;
+        const h0 = new Date(); h0.setHours(0, 0, 0, 0); const start = +h0; // v2.35: nur heute ab 0 Uhr
         const r = await this._hass.callWS({ type: 'history/history_during_period', start_time: new Date(start - 3600000).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false });
         const rows = ((r && r[id]) || []).map((x) => [((x.lu || x.lc || 0) * 1000) || Date.parse(x.last_updated || x.last_changed), parseFloat(x.s != null ? x.s : x.state)]).filter((x) => !isNaN(x[1])).sort((a, b) => a[0] - b[0]);
         const v = new Array(24).fill(0); let prev = null;
@@ -414,15 +415,16 @@
       this._rhBusy = false;
     }
     _rainBars() {
-      if (!this._rain) { try { const c = JSON.parse(localStorage.getItem('wslc-rain') || 'null'); if (c && Date.now() - c.start < 26 * 3600000) this._rain = c; } catch (e) {} }
+      if (!this._rain) { try { const c = JSON.parse(localStorage.getItem('wslc-rain') || 'null'); const m0 = new Date(); m0.setHours(0, 0, 0, 0); if (c && c.start === +m0) this._rain = c; } catch (e) {} }
       const R = this._rain; if (!R) return '';
       const v = R.v, mx = Math.max(...v), tot = v.reduce((a, b) => a + b, 0), hh = (k) => new Date(R.start + k * 3600000).getHours();
-      const im = v.indexOf(mx), sub = mx > 0 ? `letzte 24 h · max. <b style="color:${C.blue};font-weight:500">${fmt(mx)} mm</b> um ${hh(im)} Uhr` : 'letzte 24 h · trocken';
+      const im = v.indexOf(mx), sub = mx > 0 ? `heute · max. <b style="color:${C.blue};font-weight:500">${fmt(mx)} mm</b> um ${hh(im)} Uhr` : 'heute · trocken';
+      const cur = Math.min(23, Math.floor((Date.now() - R.start) / 3600000));
       // v2.32: Achse links in mm (gerundeter Hoechstwert), Balken relativ dazu
       const top = mx <= 0.5 ? 0.5 : mx <= 1 ? 1 : mx <= 2 ? 2 : mx <= 5 ? 5 : Math.ceil(mx / 5) * 5, yv = (y) => 50 - y / top * 48;
       const yax = `<div class="rby">${[top, top / 2, 0].map((y) => `<span style="top:${yv(y).toFixed(1)}px">${fmt(y)}</span>`).join('')}</div>` + [top, top / 2].map((y) => `<i class="rbg" style="top:${yv(y).toFixed(1)}px"></i>`).join('');
-      const bars = v.map((x) => x > 0 ? `<i class="on" style="height:${Math.max(3, x / top * 48).toFixed(1)}px"></i>` : '<i class="dry"></i>').join('');
-      const ax = [0, 6, 12, 18].map((k) => `<span style="left:${(k + 0.5) / 24 * 100}%;transform:translateX(${k ? '-50%' : '0'})">${hh(k)}${k ? '' : ' Uhr'}</span>`).join('') + '<span style="right:0">jetzt</span>';
+      const bars = v.map((x, k) => k > cur ? '<i class="dry" style="opacity:.25"></i>' : x > 0 ? `<i class="on" style="height:${Math.max(3, x / top * 48).toFixed(1)}px"></i>` : '<i class="dry"></i>').join('');
+      const ax = [0, 6, 12, 18].map((k) => `<span style="left:${(k + 0.5) / 24 * 100}%;transform:translateX(${k ? '-50%' : '0'})">${hh(k)}${k ? '' : ' Uhr'}</span>`).join('') + '<span style="right:0">24</span>';
       return { sub, tot, html: `<div class="rbw"><div class="rbt"></div>${yax}<div class="rbs" data-rain="${R.start}|${v.join(',')}">${bars}<span class="rbl"></span></div><div class="rbx">${ax}</div></div>` };
     }
     // Tippen/Wischen ueber die Balken: Linie + Blase mit Uhrzeit und Menge (wie Energie-Kacheln)
@@ -432,7 +434,7 @@
       if (end) { clearTimeout(this._rbT); this._rbT = setTimeout(() => { bars.forEach((b) => { b.style.opacity = ''; }); tip.style.opacity = 0; ln.style.opacity = 0; this._rbEl = null; }, 1500); return; }
       this._rbEl = el; clearTimeout(this._rbT);
       const [st, vs] = el.dataset.rain.split('|'), v = vs.split(',').map(Number), r = el.getBoundingClientRect();
-      const i = Math.max(0, Math.min(23, Math.floor((ev.clientX - r.left) / r.width * 24))), h = new Date(+st + i * 3600000).getHours(), cx = (i + 0.5) / 24 * 100;
+      const i = Math.max(0, Math.min(Math.min(23, Math.floor((Date.now() - +st) / 3600000)), Math.floor((ev.clientX - r.left) / r.width * 24))), h = new Date(+st + i * 3600000).getHours(), cx = (i + 0.5) / 24 * 100;
       bars.forEach((b, k) => { b.style.opacity = k === i ? '1' : '.45'; });
       ln.style.left = cx + '%'; ln.style.opacity = 1; tip.style.left = (30 + Math.max(44, Math.min(r.width - 44, cx / 100 * r.width))) + 'px'; tip.style.opacity = 1;
       tip.innerHTML = `<b>${String(h).padStart(2, '0')}–${String((h + 1) % 24).padStart(2, '0')} Uhr</b> · ${v[i] > 0 ? fmt(v[i]) + ' mm' : 'trocken'}`;
@@ -1199,7 +1201,7 @@
       out.push(this._fold('niederschlag', 'Niederschlag',
         this._row(E.rain_prob, ico('mdi:weather-partly-rainy'), 'Wahrscheinlichkeit Niederschlag', this._ring(num(this._v('rain_prob')), C.blue)) +
         this._row(E.rain_start, ico('mdi:cloud-clock'), 'Beginn Niederschlag', `<div class="st" style="color:${/regnet|schneit/.test(st) ? C.blue : 'var(--primary-text-color)'}">${esc(st)}</div>`) +
-        (() => { const rb = this._rainBars(); if (rb && rb.tot <= 0 && rh <= 0) return ''; // v2.31: nur zeigen, wenn es in den letzten 24 h geregnet hat
+        (() => { const rb = this._rainBars(); if (rb && rb.tot <= 0 && rh <= 0) return ''; // v2.31/v2.35: nur zeigen, wenn es heute geregnet hat
           if (!rb) return rh > 0 ? this._row(E.rain_hour, ico('mdi:weather-pouring', rh >= 7 ? 'a-rain' : '', rh >= 7 ? C.blue : ''), 'Regen letzte Stunde', `<div class="st">${fmt(rh)}<small>mm</small></div>`) : '';
           // v2.30: Regen je Stunde (24 Balken, Farbverlauf, Tippen/Wischen zeigt Uhrzeit + Menge) statt Skala 'Regen letzte Stunde'
           return this._row(E.rain_day, ico('mdi:chart-bar', rh >= 7 ? 'a-rain' : '', rh >= 7 ? C.blue : ''), `Regen je Stunde<span class="sec">${rb.sub}</span>`, `<div class="st2"><div class="st">${fmt(rb.tot)}<small>mm</small></div><small>gesamt</small></div>` + rb.html); })() +
