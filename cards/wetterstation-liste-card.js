@@ -1,3 +1,4 @@
+// wetterstation-liste-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // wetterstation-liste-card v2.32 (30.11.2026): Regenbalken im Blau der Karte (#0a84ff, unten heller) und Achse links mit mm-Werten.
 // wetterstation-liste-card v2.31 (30.11.2026): 'Regen je Stunde' nur sichtbar, wenn es in den letzten 24 h geregnet hat (sonst ausgeblendet).
 // wetterstation-liste-card v2.30 (30.11.2026): Niederschlag – 'Regen je Stunde' als 24 kompakte Balken (letzte 24 h, Farbverlauf hell unten -> dunkel oben, Tippen/Wischen zeigt Uhrzeit und Menge) statt Skala 'Regen letzte Stunde'.
@@ -49,7 +50,7 @@
     .lgw { flex:0 0 calc(100% - 44px); margin:-2px 0 8px 44px; }
     .wn ha-icon { --mdc-icon-size:16px; flex:0 0 16px; display:flex; }
     .wn b { font-weight:600; }
-    .hd { font-size:24px; font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color)); }
+    .hd { font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color)); }
     .fold { padding:0 16px; }
     :host([kaesten]) ha-card { background:none; box-shadow:none; border:none; padding:0; overflow:visible; }
     :host([kaesten]) .hd { padding:0 4px 4px; }

@@ -1,3 +1,4 @@
+// tuer-kopf-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // tuer-kopf-card v3.15 (30.11.2026): warmwasser-row wieder mit Schalter und rotem Herzschlag (Rueckbau v3.12); zeilen-karte-card blendet sich ohne Inhalt aus (nur Hinweise).
 // tuer-kopf-card v3.14 (30.11.2026): personen-leiste-card – Bilder eng zusammen, rechtsbuendig mit Platz fuers Menue (Option).
 // tuer-kopf-card v3.13 (30.11.2026): neue Karte personen-leiste-card (Personen-Leiste ohne button-card, Aussehen wie bisher).
@@ -43,7 +44,7 @@
   const CSS = `
     :host { display:block; }
     ha-card { background:none; box-shadow:none; border:none; }
-    .hd { font-size:24px; font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color));
+    .hd { font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color));
       display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:48px; }
     .hd > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .bt { display:flex; gap:8px; flex:0 0 auto; }
@@ -646,7 +647,7 @@
     :host([leer]) { display:none; }
     ha-card { display:block; padding:4px 14px 12px; }
     .hd { display:flex; align-items:center; gap:10px; padding:6px 2px 0; }
-    .hd .tt { flex:1; min-width:0; font-size:24px; font-weight:400; letter-spacing:-.012em; line-height:48px; color:var(--ha-card-header-color, var(--primary-text-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .hd .tt { flex:1; min-width:0; font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; color:var(--ha-card-header-color, var(--primary-text-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .kb { flex:none; display:flex; align-items:center; gap:6px; height:30px; padding:0 12px 0 10px; border:0; border-radius:15px; background:rgba(118,118,128,.24); color:var(--primary-text-color); font:inherit; font-size:13px; line-height:1; cursor:pointer; -webkit-tap-highlight-color:transparent; white-space:nowrap; }
     .kb ha-icon { --mdc-icon-size:16px; display:flex; }
     .w { display:flex; flex-direction:column; gap:6px; }

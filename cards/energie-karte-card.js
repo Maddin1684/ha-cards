@@ -1,3 +1,4 @@
+// energie-karte-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // energie-karte-card v10.8 (30.11.2026): Hausbild erst einblenden, wenn es fertig geladen und dekodiert ist (keine weissen Striche beim Neuladen), Bild auf eigener Grafik-Ebene.
 // energie-karte-card (30.11.2026): Groessen/Rundungen vereinheitlicht – Werte-Kacheln Rundung 12.
 // energie-karte-card v10.6 (30.11.2026): 'unterwegs' klein unter 'Enyaq' wie 'Bezug' bei Netz; Wert bleibt Ladestand, darunter Reichweite.
@@ -140,7 +141,7 @@
     :host { display:block; }
     ha-card { padding:4px 16px 10px; overflow:hidden; }
     .hd { display:flex; align-items:center; gap:8px; padding:12px 0 2px; }
-    .ttl { flex:1; font-size:24px; font-weight:400; letter-spacing:-.012em; line-height:48px; color:var(--ha-card-header-color, var(--primary-text-color)); }
+    .ttl { flex:1; font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; color:var(--ha-card-header-color, var(--primary-text-color)); }
     .pl { display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 12px 0 10px; border-radius:15px; background:rgba(118,118,128,.24); font-size:13px; white-space:nowrap; cursor:pointer; color:var(--primary-text-color); }
     .pl svg { width:16px; height:16px; }
     .sim { display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 6px; }

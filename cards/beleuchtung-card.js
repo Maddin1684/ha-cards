@@ -1,3 +1,4 @@
+// beleuchtung-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // beleuchtung-card v2.3 (30.11.2026): Raum-Status 'alle aus'.
 // beleuchtung-card v2.2 (30.11.2026): Raum-Status 'aus' (grau) statt 'alle ausgeschaltet' – kein Zeilenumbruch mehr; Status bleibt einzeilig.
 // beleuchtung-card v2.1 (30.11.2026): Schalter hinten entfernt – Tippen aufs Lampen-Symbol schaltet; Helligkeitsbalken in Lampenfarbe, Deckkraft steigt mit der Helligkeit (100 % = volle Farbe).
@@ -15,7 +16,7 @@
   const CSS = `
     :host { display:block; container-type:inline-size; }
     ha-card { padding:4px 0 8px; overflow:hidden; }
-    .hd { font-size:24px; font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color)); }
+    .hd { font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color)); }
     .hd { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:48px; }
     .off { flex:0 0 auto; display:flex; align-items:center; gap:6px; height:30px; padding:0 12px 0 10px; border:0; border-radius:15px; background:rgba(118,118,128,.24); color:var(--primary-text-color); font:inherit; font-size:13px; line-height:1; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:opacity .2s; }
     .off ha-icon { --mdc-icon-size:16px; display:flex; color:${C.yellow}; }

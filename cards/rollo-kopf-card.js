@@ -1,3 +1,4 @@
+// rollo-kopf-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // rollo-kopf-card v2.4 (30.11.2026): Zeile als Raster (Symbol | Name | 3 Knoepfe) – Knoepfe bleiben sicher in der Karte.
 // rollo-kopf-card v2.3 (30.11.2026): Knopfgruppe laeuft nicht mehr aus der Karte.
 // rollo-kopf-card v2.2 (30.11.2026): Auf/Stopp/Ab enger zusammen (eigene Gruppe, 34 px je Knopf) – mehr Platz fuer den Namen.
@@ -19,7 +20,7 @@
   const CSS = `
     :host { display:block; container-type:inline-size; }
     ha-card { background:none; box-shadow:none; border:none; }
-    .hd { font-size:24px; font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color));
+    .hd { font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color));
       display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:48px; }
     .bt { display:flex; gap:8px; flex:0 0 auto; }
     .off { flex:0 0 auto; display:flex; align-items:center; gap:6px; height:30px; padding:0 12px 0 10px; border:0; border-radius:15px; background:rgba(118,118,128,.24);

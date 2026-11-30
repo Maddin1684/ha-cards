@@ -1,3 +1,4 @@
+// multimedia-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // multimedia-card v1.27 (30.11.2026): Groessen/Rundungen vereinheitlicht – Toniebox-Popup Kaestchen Rundung 10, Umschalter 9/7.
 // multimedia-card v1.26 (30.11.2026): runde Knoepfe eckig mit abgerundeten Ecken (Radiosender, Lautstaerke, Toniebox-Popup, eingebettete Mushroom-Steuerung) - wie die Symbol-Rahmen der Ueberschriften.
 // multimedia-card v1.25 (30.11.2026): Toniebox-Popup mit Kapitel zurueck/vor.
@@ -18,7 +19,7 @@
   const CSS = `
     :host { display:block; container-type:inline-size; }
     ha-card { padding:4px 0 8px; overflow:hidden; }
-    .hd { font-size:24px; font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color)); }
+    .hd { font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color)); }
     .body { padding:0 16px; }
     .nw { white-space:nowrap; }
     .r { display:flex; align-items:flex-start; min-height:40px; column-gap:16px; cursor:pointer; -webkit-tap-highlight-color:transparent; }

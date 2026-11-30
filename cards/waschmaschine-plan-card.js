@@ -1,3 +1,4 @@
+// waschmaschine-plan-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // waschmaschine-plan-card v0.8 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // waschmaschine-plan-card v0.7 (27.11.2026): nur noch Pille 'Planen' (gruen) oben rechts, Hinweis-Pille entfernt.
 // v0.6 (27.11.2026): Programm wie in der App in der Karte waehlen (Liste von Miele bei aktivem MobileStart); Dauer aus den eigenen Waschgaengen der letzten 60 Tage, sonst Schaetzung; an der Maschine gewaehltes Programm wird weiter direkt uebernommen.
@@ -46,7 +47,7 @@
     :host { display:block; }
     ha-card { padding:4px 16px 12px; overflow:visible; }
     .hd { display:flex; align-items:center; gap:8px; padding:12px 0 4px; }
-    .ttl { flex:1; min-width:0; font-size:24px; font-weight:400; letter-spacing:-.012em; line-height:48px; color:var(--ha-card-header-color, var(--primary-text-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .ttl { flex:1; min-width:0; font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; color:var(--ha-card-header-color, var(--primary-text-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .pl { flex:0 0 auto; display:inline-flex; align-items:center; gap:6px; height:30px; box-sizing:border-box; padding:0 12px 0 10px; border:0; border-radius:15px; background:rgba(118,118,128,.24);
       color:var(--primary-text-color); font:inherit; font-size:13px; line-height:1; cursor:pointer; -webkit-tap-highlight-color:transparent; white-space:nowrap; transition:opacity .2s, background .2s; }
     .pl ha-icon { --mdc-icon-size:16px; display:flex; }

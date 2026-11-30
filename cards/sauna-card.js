@@ -1,3 +1,4 @@
+// sauna-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // sauna-card v1.19 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // sauna-card v1.18 (28.11.2026): Ablauf: Start- und Endzeit unter dem Balken (unter den Abschnittsdauern) mit kleinem Start-/Ende-Symbol statt 'seit' in der Kopfzeile.
 // v1.17 (28.11.2026): In der Aufheizphase 'Holz nachlegen!' (orange) unter Temperatur, sobald die Temperatur kaum noch steigt.
@@ -48,7 +49,7 @@
     :host { display:block; }
     ha-card { padding:4px 0 8px; overflow:hidden; }
     .hd .hz { height:44px; width:44px; vertical-align:middle; margin:-6px 0 0 -4px; }
-    .hd { font-size:24px; font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color)); }
+    .hd { font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color)); }
     .fold { padding:0 16px; }
     .fh { display:flex; align-items:center; gap:16px; height:44px; cursor:pointer; user-select:none; -webkit-tap-highlight-color:transparent; border-bottom:0.5px solid var(--divider-color, rgba(128,128,128,.3)); margin-bottom:4px; }
     .fold + .fold .fh { margin-top:8px; }

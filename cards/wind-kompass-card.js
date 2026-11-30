@@ -1,3 +1,4 @@
+// wind-kompass-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // wind-kompass-card v1.20 (30.11.2026): Boeen-Text nach Zeitanteil wie die %-Balken – 'Nur vereinzelt kurze Böen', 'Zeitweise kräftige Böen', 'Es war böig' erst ab 25 % der Zeit über 28 km/h; Sturmböen mit 'Nur vereinzelt und kurz' / 'Zeitweise' / 'Immer wieder'.
 // wind-kompass-card v1.19 (30.11.2026): Wind in Worten nach Beaufort ('wehte eine leichte Brise', 'ein frischer Wind', 'herrschte Sturm' …), Spitzenwert 'in Spitzen'.
 // wind-kompass-card v1.18 (30.11.2026): schwache Boeen in Worten – unter 12 km/h 'Es gab kaum Böen.', bis 29 km/h 'Nur leichte Böen bis …'.
@@ -32,7 +33,7 @@
   const CSS = `
     :host { display:block; }
     ha-card { padding:4px 0 12px; overflow:hidden; }
-    .hd { font-size:24px; font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 0; color:var(--ha-card-header-color, var(--primary-text-color)); }
+    .hd { font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 0; color:var(--ha-card-header-color, var(--primary-text-color)); }
     :host { container-type:inline-size; }
     .main { display:grid; grid-template-columns:minmax(0,1fr) auto auto; grid-template-areas:'w b l'; align-items:center; gap:6px 10px; padding:4px 14px 0 6px; }
     .wrap { grid-area:w; position:relative; width:100%; max-width:250px; aspect-ratio:1; margin:0 auto; }
