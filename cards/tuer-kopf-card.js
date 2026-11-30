@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.14 (30.11.2026): personen-leiste-card – Bilder eng zusammen, rechtsbuendig mit Platz fuers Menue (Option).
 // tuer-kopf-card v3.13 (30.11.2026): neue Karte personen-leiste-card (Personen-Leiste ohne button-card, Aussehen wie bisher).
 // tuer-kopf-card v3.12 (30.11.2026): neue Karten zeilen-karte-card (einheitliche Zeilen, Symbol antippen schaltet) und rauchmelder-alarm-card; warmwasser-row schaltet am Symbol (kein Schalter mehr), aktiv gruen mit leisem Puls statt rotem Herzschlag.
 // tuer-kopf-card v3.11 (30.11.2026): Raumklima – Werte auf Hoehe des Raumnamens, Skalen direkt darunter (kompakt).
@@ -820,6 +821,7 @@
 })();
 
 // ---------- personen-leiste-card (30.11.2026): Personen-Leiste nativ statt 3x button-card in horizontal-stack – Aussehen 1:1 wie bisher ----------
+// v1.1 (30.11.2026): Bilder eng zusammen; ausrichtung ('rechts'|'mitte'|'links'), abstand_rechts (px) – rechts Platz fuer das Menue.
 // Konfiguration: personen: [person.*], arbeit: { 'person.x': ['Zone-Name', ...] }  (Arbeits-Zonen zeigen das Zonen-Symbol)
 // Antippen/Halten = Details, Doppeltippen = Leiste bis zum Neuladen ausblenden. Position kommt wie bisher von der umgebenden Kombi-Karte.
 (() => {
@@ -828,8 +830,9 @@
   // Layout wie bisher: horizontal-stack (gleich breite Spalten, 8 px Abstand), je Spalte Karte 45 px breit, oben 4 px, die ersten beiden -5,5 px rechts
   const CSS = `
     :host { display:block; width:100%; }
-    .row { display:flex; gap:var(--stack-card-gap, 8px); }
-    .sl { flex:1 1 0; min-width:0; }
+    .row { display:flex; gap:4px; justify-content:center; } /* v1.1: eng zusammen (wie frueher), Ausrichtung per Option */
+    .row.rechts { justify-content:flex-end; } .row.links { justify-content:flex-start; }
+    .sl { flex:none; }
     .pc { width:45px; padding:4px 0 0 0; margin:0; position:relative; z-index:1; overflow:visible; cursor:pointer; -webkit-tap-highlight-color:transparent; box-sizing:border-box; }
     .sl:not(:last-child) .pc { margin-right:-5.5px; }
     .av { position:relative; width:39px; height:39px; line-height:0; }
@@ -857,7 +860,7 @@
     }
     _r() {
       if (!this._h || !this._c) return;
-      if (!this.shadowRoot) { const r = this.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}</style><div class="row"></div>`; this._ev(r); }
+      if (!this.shadowRoot) { const r = this.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}</style><div class="row ${this._c.ausrichtung || 'mitte'}" style="padding-right:${+this._c.abstand_rechts || 0}px"></div>`; this._ev(r); }
       const html = this._c.personen.map((id) => this._av(id)).join('');
       if (html !== this._k) { this.shadowRoot.querySelector('.row').innerHTML = html; this._k = html; }
     }
