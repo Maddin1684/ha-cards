@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.7 (30.11.2026): warmwasser-row – Schalter ist jetzt ha-entity-toggle (exakt wie in den anderen Zeilen).
 // tuer-kopf-card v3.6 (30.11.2026): warmwasser-row – Batterie-Hinweis nur noch, wenn der Schalter nicht erreichbar ist; Schalter ist jetzt der HA-Schalter (gleich gross wie in den anderen Zeilen).
 // tuer-kopf-card v3.5 (30.11.2026): neue Karte custom:raumklima-karte-card (Raumklima ohne multiple-entity-row/Jinja, gleiche Skalen, Farben und Trendpfeile).
 // tuer-kopf-card v3.4 (30.11.2026): Performance – auf Touch-Geraeten (iPad) global leichterer Glas-Blur (--ha-card-backdrop-filter blur(4px) statt 8px, wirkt auch auf die zweite ::before-Unschaerfe).
@@ -342,7 +343,8 @@
   const hm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   class R extends HTMLElement {
     setConfig(c) { if (!c || !c.entity) throw new Error('entity fehlt'); this._c = Object.assign({ temperatur: 'sensor.solar_wassertemperatur_2', ziel: 40, name: 'Warmwasser' }, c); }
-    set hass(h) { this._h = h; this._load(); this._render(); }
+    set hass(h) { this._h = h; this._load(); this._render(); this._tg(); }
+    _tg() { const t = this.shadowRoot && this.shadowRoot.querySelector('ha-entity-toggle'); if (t && this._h) { t.hass = this._h; t.stateObj = this._h.states[this._c.entity]; } }
     connectedCallback() { this._iv = setInterval(() => { this._at = 0; this._load(); }, 600000); }
     disconnectedCallback() { clearInterval(this._iv); }
     async _load() {
@@ -409,8 +411,9 @@
         (tv >= HEISS ? `<span class="vb"><span class="hb"><ha-icon icon="mdi:hand-back-right-outline"></ha-icon><ha-icon class="fl" icon="mdi:fire"></ha-icon></span>Verbrühungsgefahr</span>` : '') + '</span></div>';
       const st1 = na ? `<span style="color:${C.red}">nicht erreichbar</span>` : on ? `<span style="color:${C.green}">zugeschaltet</span>` : 'aus';
       this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="w"><div class="t"><span class="ic${on ? ' on' : ''}"><ha-icon icon="${this._c.icon || 'mdi:water-boiler'}"></ha-icon></span>` +
-        `<span class="nm" data-more="1">${this._c.name}<small>${st1}</small></span><ha-switch class="hs" data-sw="1"${on ? ' checked' : ''}${na ? ' disabled' : ''}></ha-switch></div>` + pf +
+        `<span class="nm" data-more="1">${this._c.name}<small>${st1}</small></span><ha-entity-toggle class="hs"></ha-entity-toggle></div>` + pf +
         (P.length > 1 ? `<div class="g"><div class="ya">${ya}</div><div class="pl"><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${svg}</svg><i class="sl"></i><i class="sd"></i><span class="st"></span></div><div class="ax">${ax}</div></div>` : '') + hint + '</div>';
+      this._tg();
     }
     _scrub(e) {
       const pl = this.shadowRoot.querySelector('.pl'), G = this._G; if (!pl || !G || G.P.length < 2) return;
