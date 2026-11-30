@@ -1,4 +1,4 @@
-// tuer-kopf-card v2.0 (30.11.2026): neue Zeile custom:warmwasser-row (Warmwasser-Schalter mit Solar-Puffer-Verlauf 24 h, 40-°C-Ziel, Hinweise Solar reicht nicht / heizt / Batterie Schalter leer / Fuehler-Batterie schwach).
+// tuer-kopf-card v2.1 (30.11.2026): warmwasser-row ohne eigenes Kaestchen (die Karte rahmt jede Zeile schon). v2.0 (30.11.2026): neue Zeile custom:warmwasser-row (Warmwasser-Schalter mit Solar-Puffer-Verlauf 24 h, 40-°C-Ziel, Hinweise Solar reicht nicht / heizt / Batterie Schalter leer / Fuehler-Batterie schwach).
 // tuer-kopf-card v1.9 (29.11.2026): Tueren-Karte laedt alle Symbole (auch offen/Warnung) vorab - erscheinen sofort.
 // tuer-kopf-card v1.8 (29.11.2026): innere Karten ohne Theme-Glas/Lichtkante (::before/::after aus) - nur die aeussere Karte hat Glas und Lichtkante.
 // tuer-kopf-card v1.7 (29.11.2026): Kombi-Karte mit fester Position (Personen) wird erst sichtbar, wenn sie oben sitzt.
@@ -236,7 +236,7 @@
   const C = { green: '#30d158', red: '#ff453a', orange: '#f56300', blue: '#0a84ff', yellow: '#ffd60a' };
   const CSS = `
     :host { display:block; }
-    .w { background:rgba(118,118,128,.12); border-radius:10px; margin:0 -8px; padding:6px 8px 8px; }
+    .w { padding:4px 0 6px; } /* Kaestchen kommt von der Heizungs-Karte (jede Zeile im Apple-Grau) */
     .t { display:flex; align-items:center; gap:16px; min-height:40px; }
     .ic { flex:0 0 40px; display:flex; justify-content:center; }
     .ic ha-icon { --mdc-icon-size:24px; color:var(--state-icon-color, #fff); display:flex; }
