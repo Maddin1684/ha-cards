@@ -1,3 +1,4 @@
+// kamera-live-card v3.31 (30.11.2026): Erkennungs-Chips (Bewegungsmeldung) wieder wie vor v3.29 (dunkel, ohne Glas/Lichtkante); Steuerleiste bleibt im Glas-Design.
 // kamera-live-card v3.30 (29.11.2026): Steuerleiste und Erkennungs-Chips durchsichtiger (Glas wie Schnellwahl); roter Alarm-Chip bleibt deckend, mit Lichtkante.
 // kamera-live-card v3.29 (29.11.2026): Steuerleiste und Erkennungs-Chips im Glas-Design der Schnellwahl (Milchglas, Apple-Lichtkante oben, weicher Schatten).
 // kamera-live-card v3.28 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
@@ -39,11 +40,11 @@
     .snd ha-icon { --mdc-icon-size:18px; color:#fff; }
     .detic { position:absolute; top:max(24px, 9%); right:10px; z-index:2; display:flex; flex-direction:column; align-items:flex-end; gap:6px; pointer-events:none; }
     .kc { display:inline-flex; align-items:center; height:26px; box-sizing:border-box; padding:0 4px; border-radius:999px; overflow:hidden; white-space:nowrap;
-      color:#fff; font-size:12px; font-weight:600; background:rgba(28,28,40,.22); border:1px solid rgba(255,255,255,.12); box-shadow:inset 0 1px 0 rgba(255,255,255,.26), 0 4px 12px rgba(0,0,0,.25);
-      -webkit-backdrop-filter:blur(20px) saturate(1.3); backdrop-filter:blur(20px) saturate(1.3); opacity:0; transform:scale(.6);
+      color:#fff; font-size:12px; font-weight:600; background:rgba(0,0,0,.75); border:1px solid rgba(255,255,255,.18);
+      -webkit-backdrop-filter:blur(10px) saturate(1.4); backdrop-filter:blur(10px) saturate(1.4); opacity:0; transform:scale(.6);
       transition:background-color .5s, box-shadow .5s, opacity .3s, transform .4s cubic-bezier(.3,1.4,.5,1); }
     .kc.show { opacity:1; transform:none; }
-    .kc.red { background:#ff453a; border-color:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 3px 10px rgba(0,0,0,.35); }
+    .kc.red { background:#ff453a; border-color:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:0 3px 10px rgba(0,0,0,.35); }
     .kc .sg { display:inline-flex; align-items:center; max-width:0; opacity:0; overflow:hidden; margin-left:0; transition:max-width .45s cubic-bezier(.4,0,.2,1), opacity .3s, margin-left .45s; }
     .kc .sg.in { max-width:200px; opacity:1; }
     .kc .sg.in ~ .sg.in { margin-left:6px; }
