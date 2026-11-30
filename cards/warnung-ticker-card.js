@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.21 (01.12.2026): aktive DWD-Warnung mit Restzeit ('bis 18:00 · noch 2 Std. 15 Min.', bis 12 Std. vorher); Feuerwehr-Einsatz mit Beginn und Dauer ('seit 14:32 · 38 Min.').
 // warnung-ticker-card v1.20 (29.11.2026): Warn-Symbole werden vorab geladen und wiederverwendet - erscheinen sofort im Kasten.
 // warnung-ticker-card v1.19 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // warnung-ticker-card v1.18 (29.11.2026): Punkte dezenter und transparenter (Pille 13 px, Fuellung 62 % Weiss).
@@ -83,7 +84,7 @@
   const testItems = (T) => {
     const now = new Date(), at = (h, dd = 0) => { const d = new Date(now); d.setDate(d.getDate() + dd); d.setHours(h, 0, 0, 0); return d.toISOString(); };
     const L = [];
-    if (T.fw) L.push({ type: 'feuerwehr', headline: 'EINSATZ FEUERWEHR ➔ F2 · Gebäudebrand ➜ Schlüchtern, Hauptstraße', level: null });
+    if (T.fw) L.push({ type: 'feuerwehr', headline: 'EINSATZ FEUERWEHR ➔ F2 · Gebäudebrand ➜ Schlüchtern, Hauptstraße', level: null, since: new Date(Date.now() - 38 * 60000).toISOString() });
     if (T.nina) L.push({ type: 'nina', headline: 'Gefahreninformation: Hochwasser an der Kinzig', level: 3, severity: 'Severe' });
     if (T.sturm) L.push({ type: 'dwd', code: 41, headline: 'Amtliche UNWETTERWARNUNG vor SCHWEREM GEWITTER mit ORKANBÖEN', level: 4, end: at(22) });
     if (T.glaette) L.push({ type: 'dwd', code: 87, headline: 'Amtliche WARNUNG vor MARKANTER GLÄTTE', level: 2, start: new Date(Date.now() + 135 * 60000).toISOString(), end: at(6, 1) });
@@ -154,7 +155,7 @@
         if (!kw || !kw.trim()) kw = 'Funktionsprüfung';
         const info = KW[kwNorm(kw)]; if (info) kw = `${kw.trim()} · ${info}`;
         let t = `EINSATZ FEUERWEHR ➔ ${kw}`; if (loc && loc.trim()) t += ` ➜ ${loc}`; if (msg && msg.trim()) t += ` ➜ ${msg}`;
-        raw.push({ type: 'feuerwehr', headline: t, level: null });
+        raw.push({ type: 'feuerwehr', headline: t, level: null, since: st('input_boolean.einsatz_feuerwehr').last_changed });
       }
       // DWD
       const s = (st('sensor.stadt_schluchtern_aktuelle_warnstufe') || {}).attributes || {}, sState = (st('sensor.stadt_schluchtern_aktuelle_warnstufe') || {}).state;
@@ -180,12 +181,15 @@
     }
     _col(w) { return w.type === 'nina' ? ninaCol(w.severity, w.headline) : w.type === 'feuerwehr' ? '#ff453a' : colOf(w.level); }
     _html(w) {
+      const dauer = (m) => (m < 60 ? `${m} Min.` : `${Math.floor(m / 60)} Std.${m % 60 ? ' ' + (m % 60) + ' Min.' : ''}`);
       const c = this._col(w); let pre = '', zt = '';
       if (w.level != null && w.type !== 'feuerwehr') pre += `<span class="lv" style="background:${c}38;color:${c}">Stufe ${w.level}</span>`;
       if (w.type === 'dwd') { const a = w.start ? new Date(w.start) : null, e = w.end ? new Date(w.end) : null, n = new Date();
-        if (a && !isNaN(a) && a > n) { const m = Math.max(1, Math.round((a - n) / 60000)), cd = m < 60 ? `in ${m} Min.` : `in ${Math.floor(m / 60)} Std.${m % 60 ? ' ' + (m % 60) + ' Min.' : ''}`;
+        if (a && !isNaN(a) && a > n) { const m = Math.max(1, Math.round((a - n) / 60000)), cd = 'in ' + dauer(m);
           pre += `<span class="ab" style="border-color:${c};color:${c}">ab ${tg(a)}${hm(a)} · ${cd}</span>`; if (e && !isNaN(e)) zt = 'bis ' + tg(e) + hm(e); }
-        else if (e && !isNaN(e)) zt = 'bis ' + tg(e) + hm(e); }
+        else if (e && !isNaN(e)) { zt = 'bis ' + tg(e) + hm(e); const m = Math.round((e - n) / 60000); if (m > 0 && m <= 12 * 60) zt += ' · noch ' + dauer(m); } }
+      // v1.21: Einsatzdauer ('seit 14:32 · 38 Min.')
+      if (w.type === 'feuerwehr' && w.since) { const a = new Date(w.since); if (!isNaN(a)) zt = 'seit ' + hm(a) + ' · ' + dauer(Math.max(0, Math.round((Date.now() - a) / 60000))); }
       return `${pre}<span style="color:${c}">${esc(w.headline)}</span>${zt ? `<span class="zt">${zt}</span>` : ''}`;
     }
     _icon(w) {
