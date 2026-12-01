@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.44 (01.12.2026): Warnzeilen Wind mit Windhose bzw. Boeen-Symbol der Zeile; Regen: blau 'Kraeftiger Regen' ab 7 mm/h, dann DWD-Stufen Starkregen 15 (orange) / heftig 25 (rot) / extrem 40 (lila); Diagramm-Symbol 'Regen je Stunde' nicht mehr animiert
 // wetterstation-liste-card v2.43 (01.12.2026): eigene Warnzeile fuer Windstaerke und Windboee, neue Warnzeilen UV-Index (ab 6/8/11) und Pegel Elmbach (ab 50/70 cm); Testauswahl erweitert
 // wetterstation-liste-card v2.42 (01.12.2026): Warnzeilen je Kategorie (Wind/Boeen DWD + Beaufort, Starkregen, Gewitter-Entfernung) im Stil des Luftdruck-Hinweises; eingeklappt unter der Ueberschrift sichtbar; Testmodus (test: true) mit Auswahl aller Meldungen
 // wetterstation-liste-card v2.41 (01.12.2026): Windstaerke (Mittelwind) nach Beaufort/Kuestenwarnung – gelb ab 39, orange ab 62, rot ab 89, lila ab 118, Skala 0 · 20 · 39 · 62 · 89 · 118; Boee bleibt DWD (50/65/105/140)
@@ -29,7 +30,7 @@
     boe90: ['Schwere Sturmböen', { gust: 95, gust_max: 98, wind: 48 }], boe105: ['Orkanartige Böen', { gust: 112, gust_max: 118, wind: 58 }],
     boe140: ['Extreme Orkanböen', { gust: 146, gust_max: 150, wind: 80 }], wind39: ['Starker Wind', { wind: 44, gust: 48, gust_max: 49 }],
     wind62: ['Stürmischer Wind', { wind: 66, gust: 49, gust_max: 49 }], sturm: ['Wind + Böen', { wind: 66, gust: 95, gust_max: 98 }],
-    uv6: ['UV hoch', { uv: 6 }], uv8: ['UV sehr hoch', { uv: 9 }], uv11: ['UV extrem', { uv: 11 }], pegel50: ['Pegel erhöht', { pegel: 55, pegel_trend: 1 }], pegel70: ['Pegel hoch', { pegel: 78, pegel_trend: 1 }], regen15: ['Starkregen', { rain_hour: 18 }], regen25: ['Heftiger Starkregen', { rain_hour: 31 }],
+    uv6: ['UV hoch', { uv: 6 }], uv8: ['UV sehr hoch', { uv: 9 }], uv11: ['UV extrem', { uv: 11 }], pegel50: ['Pegel erhöht', { pegel: 55, pegel_trend: 1 }], pegel70: ['Pegel hoch', { pegel: 78, pegel_trend: 1 }], regen7: ['Kräftiger Regen', { rain_hour: 9 }], regen15: ['Starkregen', { rain_hour: 18 }], regen25: ['Heftiger Starkregen', { rain_hour: 31 }], regen40: ['Extremer Starkregen', { rain_hour: 45 }],
     blitz30: ['Gewitter 25 km', { lightning: 3, lightning_dist: 25 }], blitz20: ['Gewitter 15 km', { lightning: 8, lightning_dist: 15 }], blitz10: ['Gewitter 6 km', { lightning: 14, lightning_dist: 6 }],
     alles: ['Alles zusammen', { gust: 72, gust_max: 78, wind: 44, rain_hour: 18, lightning: 14, lightning_dist: 6, uv: 9, pegel: 55, pegel_trend: 1 }] };
   const DEF = {
@@ -1200,7 +1201,9 @@
       const hSon = !!pw && pw[2] === C.green, hNacht = this._v('sun') === 'below_horizon';
       const pHint = pw ? `<div class="wn" style="color:${pw[2]};background:${pw[2]}22">${ico(pw[3])}<span><b>${pw[0]}</b> · ${pw[1]}</span></div>` : '';
       const rh = rh0;
-      const rW = rh >= 25 ? wnL(C.orange, 'mdi:weather-pouring', 'Heftiger Starkregen', `${fmt(rh)} mm in der letzten Stunde`) : rh >= 15 ? wnL(C.yellow, 'mdi:weather-pouring', 'Starkregen', `${fmt(rh)} mm in der letzten Stunde`) : '';
+      const rT = `${fmt(rh)} mm in der letzten Stunde`;
+      const rW = rh >= 40 ? wnL(C.purple, 'mdi:weather-pouring', 'Extrem heftiger Starkregen', rT) : rh >= 25 ? wnL(C.red, 'mdi:weather-pouring', 'Heftiger Starkregen', rT)
+        : rh >= 15 ? wnL(C.orange, 'mdi:weather-pouring', 'Starkregen', rT) : rh >= 7 ? wnL(C.blue, 'mdi:weather-pouring', 'Kräftiger Regen', rT) : '';
       const tC = temp <= 0 ? C.blue : temp <= 25 ? C.green : temp <= 30 ? C.yellow : C.red;
       const pc = (v) => (v <= 1 ? C.green : v < 3 ? C.yellow : C.red);
       const pv = POLLEN.map(([id, icon]) => [id, icon, num(H.states[id] && H.states[id].state), (H.states[id] && H.states[id].attributes.friendly_name) || '']);
@@ -1235,7 +1238,7 @@
         (() => { const rb = this._rainBars(); if (rb && rb.tot <= 0 && rh <= 0) return ''; // v2.31/v2.35: nur zeigen, wenn es heute geregnet hat
           if (!rb) return rh > 0 ? this._row(E.rain_hour, ico('mdi:weather-pouring', rh >= 7 ? 'a-rain' : '', rh >= 7 ? C.blue : ''), 'Regen letzte Stunde', `<div class="st">${fmt(rh)}<small>mm</small></div>` + rW) : '';
           // v2.30: Regen je Stunde (24 Balken, Farbverlauf, Tippen/Wischen zeigt Uhrzeit + Menge) statt Skala 'Regen letzte Stunde'
-          return this._row(E.rain_day, ico('mdi:chart-bar', rh >= 7 ? 'a-rain' : '', rh >= 7 ? C.blue : ''), `Regen je Stunde<span class="sec">${rb.sub}</span>`, `<div class="st2" style="padding-top:10px"><div class="st">${fmt(rb.tot)}<small>mm</small></div><small>gesamt</small></div>` + rb.html + rW); })() +
+          return this._row(E.rain_day, ico('mdi:chart-bar', '', rh >= 7 ? C.blue : ''), `Regen je Stunde<span class="sec">${rb.sub}</span>`, `<div class="st2" style="padding-top:10px"><div class="st">${fmt(rb.tot)}<small>mm</small></div><small>gesamt</small></div>` + rb.html + rW); })() +
         this._row(E.pegel, ico(pTr > 0 ? 'mdi:waves-arrow-up' : pTr < 0 ? 'mdi:wave-arrow-down' : 'mdi:waves', pTr > 0 ? 'a-up' : pTr < 0 ? 'a-down' : '', pegC),
           `Pegelstand Elmbach${pm ? `<span class="sec"><span class="nw">max. heute <i class="dsh"></i><b style="color:${pm.v >= 70 ? C.red : pm.v >= 50 ? C.yellow : 'var(--primary-text-color)'};font-weight:500">${fmt(pm.v)} cm</b></span> <span class="nw">um ${hhmm(pm.t)}</span></span>` : ''}`,
           `<div class="st2" style="flex-direction:row;align-items:flex-start;gap:10px;padding:10px 0 4px"><div style="text-align:right"><div class="st"><span style="color:${pegC || 'var(--primary-text-color)'}">${fmt(peg)}</span><small>cm</small></div>
@@ -1268,8 +1271,8 @@
       const LV = [null, C.yellow, C.orange, C.red, C.purple];
       const gN = g >= 140 ? ['Extreme Orkanböen', 4] : g >= 120 ? ['Orkanböen', 3] : g >= 105 ? ['Orkanartige Böen', 3] : g >= 90 ? ['Schwere Sturmböen', 2] : g >= 65 ? ['Sturmböen', 2] : g >= 50 ? ['Windböen', 1] : null;
       const mN = ws >= 118 ? ['Orkan', 4] : ws >= 103 ? ['Orkanartiger Sturm', 3] : ws >= 89 ? ['Schwerer Sturm', 3] : ws >= 75 ? ['Sturm', 2] : ws >= 62 ? ['Stürmischer Wind', 2] : ws >= 50 ? ['Steifer Wind', 1] : ws >= 39 ? ['Starker Wind', 1] : null;
-      const wG = gN ? wnL(LV[gN[1]], 'mdi:weather-windy', gN[0], `${fmt(g, 0)} km/h, max. heute ${fmt(gm, 0)} km/h`) : '';
-      const wM = mN ? wnL(LV[mN[1]], 'mdi:weather-windy', mN[0], `Mittelwind ${fmt(ws, 0)} km/h`) : '';
+      const wG = gN ? wnL(LV[gN[1]], 'mdi:weather-dust', gN[0], `${fmt(g, 0)} km/h, max. heute ${fmt(gm, 0)} km/h`) : '';
+      const wM = mN ? wnL(LV[mN[1]], 'mdi:windsock', mN[0], `Mittelwind ${fmt(ws, 0)} km/h`) : '';
       out.push(this._fold('wind', 'Wind',
         this._row(E.wind, ico('mdi:windsock', ws >= 50 ? 'a-sock' : '', ws >= 39 ? wC : ''), `Windstärke<span class="sec"><b style="color:${wC};font-weight:500">${fmt(ws, 0)} km/h</b>${wmax != null ? `<br><span class="nw">max. heute <i class="dsh"></i><b style="color:${WM(wmax)};font-weight:500">${fmt(wmax, 0)} km/h</b></span>${lc('wind_max') ? ' <span class="nw">um ' + hhmm(lc('wind_max')) + '</span>' : ''}` : ''}</span>`,
           this._mini(`<span style="color:${wC}">${esc(this._v('wind_text'))}</span>`, { min: 0, max: 13, value: bft(ws), maxValue: wmax != null ? bft(wmax) : null, zones: wz, ticks: wt }) + wM) +
