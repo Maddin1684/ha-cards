@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.49 (01.12.2026): Windhose flattert sichtbar (Schlauch blaeht sich und schlaegt, Mast bleibt stehen), ab Sturm (62 km/h) schneller
 // wetterstation-liste-card v2.48 (01.12.2026): Blitz-Animation am Symbol und Gewitter-Warnzeile nur bis 30 min nach dem letzten registrierten Blitz (statt input_boolean.blitze bzw. ganzer Tag)
 // wetterstation-liste-card v2.47 (01.12.2026): Windhose schwingt deutlich hin und her (Drehpunkt am Mast); Test-Gewitter mit Blitz-Animation (input_boolean.blitze an)
 // wetterstation-liste-card v2.46 (01.12.2026): Boeen-Text 'wiederholt ab 65 km/h' statt 'um 72 km/h'; 'Regen je Stunde' ab kraeftigem Regen (7 mm/h) mit animierter Regenwolke statt Diagramm-Symbol; Windhose flattert ruhig im Wind (neue Animation)
@@ -267,8 +268,8 @@
     .a-sunny { animation:sunny 1s ease-in-out infinite alternate; }
     @keyframes sparkle { 0%,69%,74%,79%,85% { clip-path:inset(0 0 0 0); } 70% { clip-path:polygon(0 100%,0 76%,75% 0,100% 0,100% 100%); } 75% { clip-path:polygon(0 100%,0 0,39% 0,100% 62%,100% 100%); } 80% { clip-path:polygon(0 100%,0 0,100% 0,100% 26%,25% 100%); } }
     @keyframes kadabra { 0%,80%,100% { transform:rotate(-10deg); } 70% { transform:rotate(10deg); } 75% { transform:rotate(5deg); } 80% { transform:rotate(15deg); } }
-    @keyframes sockwave { 0%, 100% { transform:rotate(-12deg) scaleX(.96); } 50% { transform:rotate(10deg) scaleX(1.04); } }
-    .a-sock { animation:sockwave 1.4s ease-in-out infinite; transform-origin:14% 16%; }
+    @keyframes sockwave { 0%, 100% { transform:scaleX(1) skewY(0); } 25% { transform:scaleX(.86) skewY(-7deg); } 50% { transform:scaleX(1.07) skewY(3deg); } 75% { transform:scaleX(.9) skewY(-5deg); } }
+    .a-sock { animation:sockwave .7s linear infinite; transform-origin:12% 30%; } .a-sock.fast { animation-duration:.45s; }
     @keyframes gusty { 0%,100% { transform:scaleX(1.2); } 30% { transform:scaleX(.9); } 45% { transform:scaleX(1.1); } 75% { transform:scaleX(.8); } }
     .a-gust { animation:gusty 3s ease-in-out infinite; transform-origin:15% 50%; }
     @keyframes cloudy { 0%,100% { transform:translateX(3px); } 30% { transform:translateX(-1px); } 45% { transform:translateX(1.5px); } 75% { transform:translateX(-3.2px); } }
@@ -1285,7 +1286,7 @@
       const wG = gN ? wnL(LV[gN[1]], 'mdi:weather-dust', gN[0], `wiederholt ab ${gT} km/h in den letzten 30 Min., max. heute ${fmt(gm, 0)} km/h${lc('gust_max') ? ' um ' + hhmm(lc('gust_max')) : ''}`) : '';
       const wM = mN ? wnL(LV[mN[1]], 'mdi:windsock', mN[0], `Mittelwind ${fmt(w10, 0)} km/h (10 Min.)`) : '';
       out.push(this._fold('wind', 'Wind',
-        this._row(E.wind, ico('mdi:windsock', ws >= 50 ? 'a-sock' : '', ws >= 39 ? wC : ''), `Windstärke<span class="sec"><b style="color:${wC};font-weight:500">${fmt(ws, 0)} km/h</b>${wmax != null ? `<br><span class="nw">max. heute <i class="dsh"></i><b style="color:${WM(wmax)};font-weight:500">${fmt(wmax, 0)} km/h</b></span>${lc('wind_max') ? ' <span class="nw">um ' + hhmm(lc('wind_max')) + '</span>' : ''}` : ''}</span>`,
+        this._row(E.wind, ico('mdi:windsock', ws >= 50 ? (ws >= 62 ? 'a-sock fast' : 'a-sock') : '', ws >= 39 ? wC : ''), `Windstärke<span class="sec"><b style="color:${wC};font-weight:500">${fmt(ws, 0)} km/h</b>${wmax != null ? `<br><span class="nw">max. heute <i class="dsh"></i><b style="color:${WM(wmax)};font-weight:500">${fmt(wmax, 0)} km/h</b></span>${lc('wind_max') ? ' <span class="nw">um ' + hhmm(lc('wind_max')) + '</span>' : ''}` : ''}</span>`,
           this._mini(`<span style="color:${wC}">${esc(this._v('wind_text'))}</span>`, { min: 0, max: 13, value: bft(ws), maxValue: wmax != null ? bft(wmax) : null, zones: wz, ticks: wt }) + wM) +
         this._row(E.gust, ico('mdi:weather-dust', g >= 65 || gm >= 105 ? 'a-gust' : '', g >= 50 ? gC(g) : ''),
           `Windböe<span class="sec"><span class="nw">max. heute <i class="dsh"></i><b style="color:${gC(gm)};font-weight:500">${fmt(gm, 0)} km/h</b></span>${lc('gust_max') ? ' <span class="nw">um ' + hhmm(lc('gust_max')) + '</span>' : ''}</span>`,
