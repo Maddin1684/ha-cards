@@ -1,3 +1,4 @@
+// wetter-karte-card v1.79 (01.12.2026): Uhrzeiten am Rand (z. B. 0 Uhr ganz links) werden wieder angezeigt statt abgeschnitten
 // wetter-karte-card v1.78 (01.12.2026): Min-Kaestchen sitzt direkt ueber dem tiefsten Punkt der Linie (statt unten auf der Zeitachse), alle Uhrzeiten wieder sichtbar
 // wetter-karte-card v1.77 (01.12.2026): Min/Max/Ø-Tabelle unter dem Temperaturverlauf entfernt; Max-/Min-Kaestchen im Verlauf bleiben (v1.76 rueckgaengig)
 // wetter-karte-card v1.75 (01.12.2026): Uhrzeit der Zeitachse wird ausgeblendet, wenn das Min-Kaestchen darueber liegt (keine Ueberschneidung)
@@ -424,7 +425,7 @@
       const lab = (p, top) => { const x = X(p.t), tr = x < 18 ? '0' : x > 82 ? '-100%' : '-50%';
         return `<span class="ml" style="left:${x.toFixed(1)}%;${top ? 'top:0' : `top:calc(${Y(p.sv != null ? p.sv : p.v).toFixed(1)}% - 27px)`};transform:translateX(${tr})"><span>${String(Math.round(p.v * 10) / 10).replace('.', ',').replace('-', '−')}°</span><i>${hhmm(new Date(p.t))}</i></span>`; };
       // Zeitachse: volle 3-Stunden-Marken
-      let ax = ''; for (let tm = d0.getTime(); tm <= H.to; tm += 3600000) { const h = new Date(tm).getHours(); if (h % 6) continue; const x = X(tm); if (x > 3 && x < 97) ax += `<span style="left:${x.toFixed(2)}%">${h} Uhr</span>`; }
+      let ax = ''; for (let tm = d0.getTime(); tm <= H.to; tm += 3600000) { const h = new Date(tm).getHours(); if (h % 6) continue; const x = X(tm); if (x >= 0 && x <= 100) ax += `<span style="left:${x.toFixed(2)}%${x > 95 ? ';transform:translateX(-100%)' : ''}">${h} Uhr</span>`; }
       // Legende wie Aussentemperatur-Grafik: Min / Durchschnitt / Max heute und gestern
       const st = (a) => { if (!a.length) return null; let mi = Infinity, ma = -Infinity, su = 0; a.forEach((p) => { mi = Math.min(mi, p.v); ma = Math.max(ma, p.v); su += p.v; }); return [mi, su / a.length, ma]; };
       const f1 = (v) => String(Math.round(v * 10) / 10).replace('.', ',').replace('-', '−') + '°';
