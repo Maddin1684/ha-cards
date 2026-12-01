@@ -1,3 +1,4 @@
+// wetter-karte-card v1.82 (02.12.2026): Live-Punkt vor der aktuellen Temperatur – pulsiert gruen, solange die Wetterstation Garten in den letzten 10 Min. gemeldet hat, sonst grau
 // wetter-karte-card v1.81 (02.12.2026): Quellen-Zeile 'Garten' unter der Temperatur wieder aus (Option temp_quelle bleibt, Standard leer)
 // wetter-karte-card v1.80 (02.12.2026): unter der aktuellen Temperatur klein und grau die Quelle 'Garten' (Wetterstation) mit Stations-Symbol (Option temp_quelle); ein Frost-/Hitze-Hinweis ersetzt die Zeile
 // wetter-karte-card v1.79 (01.12.2026): Uhrzeiten am Rand (z. B. 0 Uhr ganz links) werden wieder angezeigt statt abgeschnitten
@@ -156,6 +157,8 @@
     .tmp { display:flex; flex-direction:column; align-items:flex-end; gap:2px; flex:none; cursor:pointer; }
     .tmp .tr0 { display:flex; align-items:center; justify-content:flex-end; gap:1px; height:22px; align-self:flex-end; margin-right:-4px; }
     .tmp .tv0 { font-size:17px; font-weight:500; line-height:22px; color:var(--primary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .tmp .lv { width:7px; height:7px; border-radius:50%; background:#8e8e93; flex:none; margin-right:6px; align-self:center; } .tmp .lv.on { background:#30d158; animation:wklv 2s ease-out infinite; }
+    @keyframes wklv { 0% { box-shadow:0 0 0 0 rgba(48,209,88,.55); } 70% { box-shadow:0 0 0 6px rgba(48,209,88,0); } 100% { box-shadow:0 0 0 0 rgba(48,209,88,0); } }
     .tmp .tq { display:inline-flex; align-items:center; gap:3px; font-size:12px; line-height:16px; color:var(--secondary-text-color); white-space:nowrap; margin-top:1px; } .tmp .tq ha-icon { --mdc-icon-size:13px; display:flex; }
     .tmp .th { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:500; line-height:18px; padding:0 8px; border-radius:9px; white-space:nowrap; margin-top:4px; } .tmp .th ha-icon { --mdc-icon-size:13px; display:flex; }
     .tmp .si, .tmp .si svg, .tmp img { width:38px; height:38px; } .tmp .tr0 .si { margin:-8px -6px -8px -7px; }
@@ -590,7 +593,9 @@
       const tw = isNaN(tval) ? null : tval >= 38 ? [C.purple, 'mdi:thermometer-alert', 'Extreme Hitze'] : tval >= 35 ? [C.red, 'mdi:thermometer-chevron-up', 'Starke Hitze'] : tval >= 30 ? [C.orange, 'mdi:thermometer-chevron-up', 'Hitze']
         : tval <= -10 ? [C.purple, 'mdi:snowflake-thermometer', 'Strenger Frost'] : tval <= -5 ? [C.blue, 'mdi:snowflake-thermometer', 'Frost'] : null;
       const tpath = (this._c.trend_icons_path || '').replace(/\/$/, '');
-      this._set('tmp', isNaN(tval) ? '' : `<div class="tr0"><span class="tv0">${String(Math.round(tval * 10) / 10).replace('.', ',').replace('-', '−')} °C</span>${tpath ? `<span class="si" data-src="${esc(tpath)}/${TRI[trs] || 'thermometer-glass.svg'}" data-f="mdi:thermometer"></span>` : ''}</div>${tw ? `<div class="th" style="color:${tw[0]};background:${tw[0]}26">${ico(tw[1])}${tw[2]}</div>` : this._c.temp_quelle ? `<div class="tq">${ico('mdi:access-point')}${esc(this._c.temp_quelle)}</div>` : ''}`);
+      const lr = ts ? Date.parse(ts.last_reported || ts.last_updated) : NaN, frisch = (this._ttest && this._ttest !== 'live') || (!isNaN(lr) && Date.now() - lr < 600000), lmin = isNaN(lr) ? '' : Math.max(0, Math.round((Date.now() - lr) / 60000));
+      // v1.82: Live-Punkt – pulsiert gruen, solange die Wetterstation Garten in den letzten 10 Min. gemeldet hat, sonst grau
+      this._set('tmp', isNaN(tval) ? '' : `<div class="tr0"><span class="lv${frisch ? ' on' : ''}" title="Wetterstation Garten${lmin !== '' ? ' · ' + (lmin < 1 ? 'gerade eben' : 'vor ' + lmin + ' Min.') : ''}"></span><span class="tv0">${String(Math.round(tval * 10) / 10).replace('.', ',').replace('-', '−')} °C</span>${tpath ? `<span class="si" data-src="${esc(tpath)}/${TRI[trs] || 'thermometer-glass.svg'}" data-f="mdi:thermometer"></span>` : ''}</div>${tw ? `<div class="th" style="color:${tw[0]};background:${tw[0]}26">${ico(tw[1])}${tw[2]}</div>` : this._c.temp_quelle ? `<div class="tq">${ico('mdi:access-point')}${esc(this._c.temp_quelle)}</div>` : ''}`);
       this._set('spk', this._c.temp_chart === false ? '' : this._spark());
       
       // naechste Stunden
