@@ -1,3 +1,4 @@
+// sauger-karte-card v3.29 (01.12.2026): Akku in der Zustands-Kachel mit kleinem Batterie-Symbol statt Trennpunkt.
 // sauger-karte-card v3.28 (01.12.2026): Hindernisse als rot getoenter Hinweis-Kasten in der Kachel 'Letzte Reinigung' (antippen = Fotogalerie) statt Pille.
 // sauger-karte-card v3.27 (01.12.2026): Modus-Auswahl schliesst auf dem iPad nicht mehr von selbst (Feld wurde bei jedem Update neu gezeichnet).
 // sauger-karte-card v3.26 (01.12.2026): Modus als schlichtes Auswahlfeld (eine Zeile, natives Menue) statt Umschalter – ueberlappte auf dem iPad.
@@ -89,6 +90,8 @@
     .tile .hw { display:flex; align-items:center; gap:6px; width:100%; box-sizing:border-box; margin-top:6px; border:0; border-radius:8px; background:rgba(255,69,58,.13); color:${C.red}; font:inherit; font-size:12px; line-height:1.2; padding:5px 8px; cursor:pointer; text-align:left; -webkit-tap-highlight-color:transparent; }
     .tile .hw span { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .tile .hw ha-icon { --mdc-icon-size:14px; display:flex; flex:none; color:${C.red}; animation:none; }
+    .tile .ak { display:inline-flex; align-items:center; gap:1px; white-space:nowrap; }
+    .tile .ak ha-icon { --mdc-icon-size:15px; display:flex; transform:rotate(90deg); }
     .tiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-bottom:8px; }
     .tile { background:rgba(118,118,128,.12); border-radius:10px; padding:6px 9px; min-width:0; }
     .tile.w { grid-column:1 / -1; }
@@ -252,7 +255,7 @@
       const pr = this._st('cleaning_progress'), dp = this._st('drying_progress'), dl = this._st('drying_left'), lw = this._st('low_water_warning'), er = this._st('error');
       // v3.25: Akku in der Zustands-Kachel (Wert farbig + Verlaufsbalken) statt eigener Pille
       const ba = V.battery_level != null ? V.battery_level : V.battery, bcol = ba > 50 ? C.green : ba > 20 ? C.yellow : C.red;
-      let h = `<div class="tile"><small><ha-icon icon="mdi:information-outline"></ha-icon>Zustand</small><b>${esc(ok(zs) ? fmt(zs) : (STATE[v.state] || v.state))}${ba != null ? ` · <span style="color:${bcol}">${ba} %</span>` : ''}</b>${ba != null ? bar(ba, 'grad') : ''}</div>`;
+      let h = `<div class="tile"><small><ha-icon icon="mdi:information-outline"></ha-icon>Zustand</small><b>${esc(ok(zs) ? fmt(zs) : (STATE[v.state] || v.state))}${ba != null ? ` <span class="ak" style="color:${bcol}"><ha-icon icon="${V.charging ? 'mdi:battery-charging' : ba > 90 ? 'mdi:battery' : 'mdi:battery-' + Math.max(10, Math.round(ba / 10) * 10)}"></ha-icon>${ba} %</span>` : ''}</b>${ba != null ? bar(ba, 'grad') : ''}</div>`;
       let last = '–'; if (ok(hi)) { const d = new Date(hi.state); if (!isNaN(d)) { const t = new Date(); last = (d.toDateString() === t.toDateString() ? 'heute' : d.toDateString() === new Date(t - 864e5).toDateString() ? 'gestern' : `${d.getDate()}.${d.getMonth() + 1}.`) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); } }
       let extra = [ok(ar) ? ar.state + ' m²' : '', ok(ct) ? ct.state + ' min' : ''].filter(Boolean).join(' · ');
       // v3.16: heutige Reinigung dieser Etage aus dem Verlauf, wenn sie neuer ist als der Eintrag der Integration (z. B. Dachgeschoss ohne Station)
