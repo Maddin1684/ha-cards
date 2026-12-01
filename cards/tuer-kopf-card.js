@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.32 (01.12.2026): wartung-card – alle Tasten gleich hoch (28 px) und auf einer Linie (gruene Tasten erbten den Abstand der Bereiche), Zahl-Pillen 22 px
 // tuer-kopf-card v3.31 (01.12.2026): wartung-card – Formular fuer eigene Wartungsaufgaben (+ Aufgabe, Stift zum Bearbeiten/Loeschen, in HA gespeichert)
 // tuer-kopf-card v3.30 (01.12.2026): wartung-card – Aufgaben 'Luftbefeuchter Wohnen/Schlafen entkalken' (vierteljaehrlich); nach dem Laden alle Bereiche zugeklappt
 // tuer-kopf-card v3.29 (01.12.2026): wartung-card – Log: Einheiten-Meldung harmlos, wenn der Sensor wieder eine Einheit hat; fontawesome als Prüfen (wird noch gebraucht); langsamer Start/Watchman harmlos
@@ -1076,7 +1077,7 @@
     .gh > ha-icon { --mdc-icon-size:20px; display:flex; flex:none; }
     .gh .k { flex:1; min-width:0; color:var(--primary-text-color); }
     .gh .k small { display:block; font-size:11px; color:var(--secondary-text-color); }
-    .z { flex:none; font-size:12px; padding:2px 8px; border-radius:9px; background:rgba(118,118,128,.3); color:var(--primary-text-color); white-space:nowrap; }
+    .z { flex:none; box-sizing:border-box; height:22px; display:inline-flex; align-items:center; font-size:12px; line-height:1; padding:0 9px; border-radius:11px; background:rgba(118,118,128,.3); color:var(--primary-text-color); white-space:nowrap; }
     .z.r { background:rgba(255,69,58,.2); color:${R}; } .z.y { background:rgba(255,214,10,.18); color:${Y}; } .z.g { background:rgba(48,209,88,.18); color:${G}; }
     .pm { --mdc-icon-size:16px; color:var(--secondary-text-color); display:flex; }
     .bd { display:none; padding-bottom:4px; } .g.open .bd { display:block; }
@@ -1085,7 +1086,7 @@
     .it .bs { margin-left:auto; }
     .it .n small { display:block; font-size:11px; color:var(--secondary-text-color); }
     .it .bs { flex:none; display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end; }
-    .b { flex:none; border:0; font:inherit; font-size:12px; line-height:1.2; padding:5px 10px; border-radius:12px; background:rgba(118,118,128,.28); color:var(--primary-text-color); cursor:pointer; white-space:nowrap; -webkit-tap-highlight-color:transparent; }
+    .b { flex:none; margin:0; box-sizing:border-box; height:28px; min-width:28px; display:inline-flex; align-items:center; justify-content:center; border:0; font:inherit; font-size:12px; line-height:1; padding:0 11px; border-radius:14px; background:rgba(118,118,128,.28); color:var(--primary-text-color); cursor:pointer; white-space:nowrap; -webkit-tap-highlight-color:transparent; }
     .b.r { background:rgba(255,69,58,.2); color:${R}; } .b.g { background:rgba(48,209,88,.2); color:${G}; }
     .b.ask { background:${R}; color:#fff; } .b.busy { opacity:.5; pointer-events:none; }
     .mehr { display:block; width:100%; text-align:center; border:0; background:none; font:inherit; font-size:12px; color:var(--secondary-text-color); padding:6px 0 2px; cursor:pointer; }
