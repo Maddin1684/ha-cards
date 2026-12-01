@@ -1,3 +1,4 @@
+// wetter-karte-card v1.66 (01.12.2026): Wolken ziehen bei Wind schneller (ab 20 km/h 1,6x, ab 39 km/h 2,6x, ab 62 km/h 4x; Zustand 'windig' mind. 2,6x); Test 'Wind' und 'Regen + Sturm'
 // wetter-karte-card v1.65 (01.12.2026): Gewitterwolken dunkler schiefergrau (Blitz-Aufleuchten wirkt staerker), Regen/Schnee bleiben hell
 // wetter-karte-card v1.64 (01.12.2026): helle Sterne dezenter (kleiner, schwaecherer Schein, ruhigeres Funkeln)
 // wetter-karte-card v1.63 (01.12.2026): Sonnenstrahlen groesser, weiter reichend und etwas kraeftiger; Lichtschein der Sonne groesser
@@ -62,7 +63,7 @@
   const NINA_IMG = '/local/IMG_0074.png';
   // Tendenz-Icons wie Aussentemperatur-Titel
   const TRI = { 'Fallend': 'Fallend.svg', 'Steigend': 'Steigend.svg', 'Stark Steigend': 'pressure-high.svg', 'Stark Fallend': 'pressure-low.svg', 'Konstant': 'thermometer-glass.svg' };
-  const TESTS = [['live', 'Live'], ['sunny', 'Sonne'], ['partlycloudy', 'Teils bewölkt'], ['partlycloudy-night', 'Teils bewölkt Nacht'], ['sunny-dawn', 'Sonne Morgenrot'], ['sunny-dusk', 'Sonne Abendrot'], ['partlycloudy-dawn', 'Teils bewölkt Morgenrot'], ['partlycloudy-dusk', 'Teils bewölkt Abendrot'], ['cloudy', 'Wolken'], ['rainy', 'Regen'], ['snowy', 'Schnee'], ['clear-night', 'Klare Nacht'], ['lightning-rainy', 'Gewitter'], ['fog', 'Nebel']];
+  const TESTS = [['live', 'Live'], ['sunny', 'Sonne'], ['partlycloudy', 'Teils bewölkt'], ['partlycloudy-night', 'Teils bewölkt Nacht'], ['sunny-dawn', 'Sonne Morgenrot'], ['sunny-dusk', 'Sonne Abendrot'], ['partlycloudy-dawn', 'Teils bewölkt Morgenrot'], ['partlycloudy-dusk', 'Teils bewölkt Abendrot'], ['cloudy', 'Wolken'], ['rainy', 'Regen'], ['snowy', 'Schnee'], ['clear-night', 'Klare Nacht'], ['lightning-rainy', 'Gewitter'], ['fog', 'Nebel'], ['windy', 'Wind'], ['rainy-windy', 'Regen + Sturm']];
   const TTESTS = [['live', 'Live'], ['31', 'Hitze 31°'], ['36', 'Starke Hitze 36°'], ['39', 'Extreme Hitze 39°'], ['-6', 'Frost −6°'], ['-12', 'Strenger Frost −12°']];
   const WTESTS = [['live', 'Live'], ['keine', 'Keine'], ['beispiel', 'Beispiel']];
 
@@ -538,17 +539,20 @@
       const phase = tm ? (tm[2] === 'dawn' ? 'm' : 'a') : (sunS && sunS.attributes.rising != null ? (sunS.attributes.rising ? 'm' : 'a') : (new Date().getHours() < 12 ? 'm' : 'a'));
       const night = this._test === 'live' ? this._night() : c === 'clear-night' || c === 'partlycloudy-night';
       const hh = Math.round(((this._root.getElementById('hero') || {}).clientHeight || 0) / 40) + 'x' + Math.round(((this._root.getElementById('hero') || {}).clientWidth || 0) / 80);
-      const key = [c, night ? 'n' : 't', el < 4 && el > -4 && !night ? 'g' + phase : '', Math.floor(Date.now() / 3600000), hh].join('|');
-      if (key !== this._fxKey) { this._fxKey = key; const e = this._root.getElementById('fx'); if (e) e.innerHTML = this._fxHtml(c, night, el, phase); }
+      // v1.66: Wolkentempo nach Wind – Zustand 'windig' oder Wind der Wetter-Entitaet (ab 20 km/h schneller, ab 39 km/h schnell, ab 62 km/h Sturm)
+      const wtm = /^(.*)-windy$/.exec(c), cc = wtm ? wtm[1] : c, wsp = this._test === 'live' ? num(we.attributes.wind_speed) : wtm ? 70 : /windy/.test(c) ? 45 : 0;
+      const wf = wsp >= 62 ? 4 : wsp >= 39 ? 2.6 : wsp >= 20 ? 1.6 : /windy/.test(cc) ? 2.6 : 1;
+      const key = [c, wf, night ? 'n' : 't', el < 4 && el > -4 && !night ? 'g' + phase : '', Math.floor(Date.now() / 3600000), hh].join('|');
+      if (key !== this._fxKey) { this._fxKey = key; const e = this._root.getElementById('fx'); if (e) e.innerHTML = this._fxHtml(cc, night, el, phase, wf); }
       // Hauptsymbol als eingebettetes SVG (nicht als <img>): Animation laeuft dann wie bei der weather-forecast-card fluessig
-      if (this._last.cur !== c) {
-        this._last.cur = c;
+      if (this._last.cur !== cc) {
+        this._last.cur = cc;
         const el = this._root.getElementById('cur');
-        el.innerHTML = `<div class="mi"></div><div class="ct"><div class="cn">${esc(NAMES[c] || c).split(' ').map((w) => `<span class="w1">${w}</span>`).join('')}</div></div>`;
+        el.innerHTML = `<div class="mi"></div><div class="ct"><div class="cn">${esc(NAMES[cc] || cc).split(' ').map((w) => `<span class="w1">${w}</span>`).join('')}</div></div>`;
         const mi = el.firstChild, path = this._c.icons_path;
-        if (!path) mi.innerHTML = ico(MDI[c] || 'mdi:weather-cloudy');
-        else svgText(`${path.replace(/\/$/, '')}/${c}.svg`).then((t) => { if (this._last.cur === c && mi.isConnected) mi.innerHTML = svgUse(t); })
-          .catch(() => { if (this._last.cur === c) mi.innerHTML = ico(MDI[c] || 'mdi:weather-cloudy'); });
+        if (!path) mi.innerHTML = ico(MDI[cc] || 'mdi:weather-cloudy');
+        else svgText(`${path.replace(/\/$/, '')}/${cc}.svg`).then((t) => { if (this._last.cur === cc && mi.isConnected) mi.innerHTML = svgUse(t); })
+          .catch(() => { if (this._last.cur === cc) mi.innerHTML = ico(MDI[cc] || 'mdi:weather-cloudy'); });
       }
       // Aussentemperatur + Tendenz
       const ts = this._hass.states[this._c.temperature_entity], tr = this._hass.states[this._c.trend_entity];
@@ -743,7 +747,7 @@
     }
 
     /* ---------- Effekte (CSS wie ELMO-Hauskarte, Startzeit nach Uhrzeit -> kein Neustart) ---------- */
-    _fxHtml(c, night, el, phase) {
+    _fxHtml(c, night, el, phase, wf = 1) {
       const now = Date.now() / 1000, neg = (d, off) => (-((now + (off || 0)) % d)).toFixed(2);
       let sd = Math.floor(now / 3600) * 7919 + 17; const R = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
       const rain = /rainy|pouring|hail|lightning/.test(c) && c !== 'snowy-rainy', snow = /snowy/.test(c), storm = /lightning|exceptional/.test(c);
@@ -779,7 +783,7 @@
           const W = Math.max(240, (this._root.getElementById('hero') || {}).clientWidth || 480), big = i % 3 === 0;
           const wp = Math.min(W * 0.42, big ? 140 + R() * 50 : 85 + R() * 45), w = wp / W * 100, top = (2 + R() * 44).toFixed(0);
           const op = stormy ? (0.55 + R() * 0.3) : night ? (0.3 + R() * 0.2) : (0.25 + R() * 0.2);
-          const d = 25 + R() * 13, del = (Number(neg(d)) - i * stag).toFixed(2);
+          const d = (25 + R() * 13) / wf, del = (Number(neg(d)) - i * stag / wf).toFixed(2);
           const goldSh = phase === 'm' ? ['255,196,206', '255,176,186', '255,214,214', '250,160,175'] : ['255,190,150', '255,168,120', '255,206,170', '245,150,105'];
           const rgb = stormy ? (storm ? (night ? ['92,96,112', '78,82,98', '104,108,124', '86,90,106'] : ['128,133,148', '110,115,132', '96,101,118', '142,146,160']) : night ? nightRainSh : rainSh)[Math.floor(R() * 4)] : night ? nightSh[Math.floor(R() * 4)] : golden ? goldSh[Math.floor(R() * 4)] : (i === dark ? '175,172,168' : '255,255,255');
           const fl = storm, fp = fP.toFixed(2), fd = (-(((now + fOff + i * fP / n + R() * 0.8) % Number(fp)))).toFixed(2);
