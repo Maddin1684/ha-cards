@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.31 (01.12.2026): wartung-card – Formular fuer eigene Wartungsaufgaben (+ Aufgabe, Stift zum Bearbeiten/Loeschen, in HA gespeichert)
 // tuer-kopf-card v3.30 (01.12.2026): wartung-card – Aufgaben 'Luftbefeuchter Wohnen/Schlafen entkalken' (vierteljaehrlich); nach dem Laden alle Bereiche zugeklappt
 // tuer-kopf-card v3.29 (01.12.2026): wartung-card – Log: Einheiten-Meldung harmlos, wenn der Sensor wieder eine Einheit hat; fontawesome als Prüfen (wird noch gebraucht); langsamer Start/Watchman harmlos
 // tuer-kopf-card v3.28 (01.12.2026): wartung-card – Log-Meldungen eingestuft (Handeln / Prüfen / Harmlos) mit Erklärung; harmlose zusammengefasst.
@@ -1098,7 +1099,16 @@
     .pop b { display:flex; align-items:center; gap:8px; font-size:15px; font-weight:500; color:${R}; }
     .pop b ha-icon { --mdc-icon-size:20px; display:flex; }
     .pop p { font-size:13px; line-height:1.45; color:#f2f2f7; margin:10px 0 14px; overflow-wrap:anywhere; }
-    .pop .pb { display:flex; justify-content:flex-end; gap:8px; }
+    .pop .pb { display:flex; justify-content:flex-end; align-items:center; gap:8px; }
+    .fm { display:flex; flex-direction:column; }
+    .fm label { font-size:11px; color:#aeaeb2; margin:10px 0 4px; }
+    .fm input { font:inherit; font-size:14px; color:#f2f2f7; background:rgba(118,118,128,.24); border:0; border-radius:8px; padding:9px 10px; outline:none; color-scheme:dark; width:100%; box-sizing:border-box; }
+    .fm input:focus { box-shadow:0 0 0 1.5px #0a84ff; }
+    .fm .sg { display:flex; padding:2px; border-radius:9px; background:rgba(118,118,128,.24); }
+    .fm .sg button { flex:1; border:0; background:none; font:inherit; font-size:12px; padding:6px 0; border-radius:7px; color:#aeaeb2; cursor:pointer; }
+    .fm .sg button.on { background:#636366; color:#fff; }
+    .fm #ft { margin-top:6px; }
+    .fm .fe { font-size:12px; color:${R}; min-height:16px; margin:8px 0 6px; }
     .msg { font-size:12px; color:var(--secondary-text-color); padding:8px 2px; }
   `;
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -1124,7 +1134,7 @@
     connectedCallback() { clearInterval(this._iv); this._iv = setInterval(() => this._scan(), 30 * 60000); if (this._h && this._t && Date.now() - this._t > 120000) this._scan(); }
     disconnectedCallback() { clearInterval(this._iv); }
     // ---- Merkliste in HA (pro Benutzer) ----
-    async _ld() { try { const r = await this._h.callWS({ type: 'frontend/get_user_data', key: KEY }); this._m = (r && r.value) || {}; } catch (e) { this._m = this._m || {}; } ['ign', 'bat', 'wart'].forEach((k) => { this._m[k] = this._m[k] || {}; }); }
+    async _ld() { try { const r = await this._h.callWS({ type: 'frontend/get_user_data', key: KEY }); this._m = (r && r.value) || {}; } catch (e) { this._m = this._m || {}; } ['ign', 'bat', 'wart'].forEach((k) => { this._m[k] = this._m[k] || {}; }); if (!Array.isArray(this._m.auf)) this._m.auf = []; }
     async _sv() { try { await this._h.callWS({ type: 'frontend/set_user_data', key: KEY, value: this._m }); } catch (e) {} }
     _ign(k) { return !!(this._m && this._m.ign[k]); }
     // ---- Suche ----
@@ -1289,11 +1299,12 @@
           it.push({ k: 'w:' + w.name, o: faellig ? -2 : 1000, rot: false, gelb: faellig, n: w.name,
             sub: e.state === 'on' ? 'Sauna läuft gerade' : faellig ? `fällig · Sauna beendet ${wann}` : last ? `erledigt ${datum(last.t)} ${hm(new Date(last.t))}` : 'nach der nächsten Sauna',
             bs: faellig ? [['Erledigt', 'wart', w.name, 'g']] : [] }); });
-        (C.wartung || []).filter((w) => !w.nach).forEach((w) => { const last = this._m.wart[w.name], due = last ? last.t + (+w.tage || 365) * 86400000 : 0, d = tage(due - now);
-          it.push({ k: 'w:' + w.name, o: last ? (d / (+w.tage || 365)) * 100 : -1, rot: !last || d < 0, gelb: d < 14, n: w.name,
-            sub: last ? `zuletzt ${datum(last.t)} · ${d < 0 ? `seit ${-d} Tagen fällig` : d === 0 ? 'heute fällig' : `fällig in ${d} Tagen`}` : `noch nie erledigt · alle ${w.tage} Tage`, bs: [['Erledigt', 'wart', w.name, d < 14 ? 'g' : '']] }); });
+        // v3.31: eigene Aufgaben aus dem Formular (in HA gespeichert) – Schluessel 'a:<id>', mit Stift zum Bearbeiten
+        (C.wartung || []).filter((w) => !w.nach).concat((this._m.auf || []).map((a) => ({ name: a.name, tage: a.tage, eigen: a.id }))).forEach((w) => { const wk = w.eigen ? 'a:' + w.eigen : w.name, last = this._m.wart[wk], due = last ? last.t + (+w.tage || 365) * 86400000 : 0, d = tage(due - now);
+          it.push({ k: 'w:' + wk, o: last ? (d / (+w.tage || 365)) * 100 : -1, rot: !last || d < 0, gelb: d < 14, n: w.name,
+            sub: last ? `${w.eigen ? 'eigene Aufgabe · ' : ''}zuletzt ${datum(last.t)} · ${d < 0 ? `seit ${-d} Tagen fällig` : d === 0 ? 'heute fällig' : `fällig in ${d} Tagen`}` : `${w.eigen ? 'eigene Aufgabe · ' : ''}noch nie erledigt · alle ${w.tage} Tage`, bs: [['Erledigt', 'wart', wk, d < 14 ? 'g' : '']].concat(w.eigen ? [['✎', 'form', w.eigen, '']] : []) }); });
         it.sort((a, b) => a.o - b.o); const fa = it.filter((x) => x.gelb || x.rot).length;
-        Gr.push({ id: 'wart', ic: 'mdi:wrench-clock', t: 'Wartungsplan', sub: 'Verschleißteile und regelmäßige Aufgaben', it, z: fa ? `${fa} fällig` : 'ok', zc: it.some((x) => x.rot) ? 'r' : fa ? 'y' : 'g', immer: true }); }
+        Gr.push({ id: 'wart', ic: 'mdi:wrench-clock', t: 'Wartungsplan', sub: 'Verschleißteile und regelmäßige Aufgaben', it, z: fa ? `${fa} fällig` : 'ok', zc: it.some((x) => x.rot) ? 'r' : fa ? 'y' : 'g', immer: true, kopf: [['+ Aufgabe', 'form', '', 'g']] }); }
       // 9 Ressourcen & Datenbank
       { const it = [], used = new Set((this._dash.match(/custom:[a-z0-9-]+/g) || []).map((x) => x.slice(7)));
         (D.RES || []).forEach((r) => { const u = String(r.url || ''); if (u.startsWith('data:') || !/\/(community|hacsfiles)\//.test(u)) return;
@@ -1322,7 +1333,7 @@
       const btn = (b, it) => { const [txt, act, arg, cls] = b, id = act + '|' + arg, ask = this._ask[id];
         return `<button class="b ${ask ? 'ask' : cls}${this._run && this._run[id] ? ' busy' : ''}" data-a="${esc(act)}" data-v="${esc(arg)}" data-k="${esc(it ? it.k : '')}">${ask ? (act.startsWith('del') ? 'Wirklich löschen?' : 'Sicher?') : esc(txt)}</button>`; };
       const row = (x) => `<div class="it"><span class="n">${esc(x.n)}<small style="${x.rot ? `color:${R}` : x.gelb ? `color:${Y}` : ''}">${esc(x.sub)}</small>${this._note && this._note[x.k] ? `<small style="color:${R}">${esc(this._note[x.k])}</small>` : ''}${x.bar != null ? `<div class="bar"><i style="width:${Math.max(2, Math.min(100, x.bar))}%;background:${x.bar < 10 ? R : x.bar < 30 ? Y : G}"></i></div>` : ''}</span><span class="bs">${x.bs.map((b) => btn(b, x)).join('')}</span></div>`;
-      const grp = (g) => { const open = !!this._open[g.id]; // v3.30: nach dem Laden immer alles zugeklappt const mx = this._more[g.id] ? 999 : 5;
+      const grp = (g) => { const open = !!this._open[g.id]; /* v3.30: nach dem Laden immer alles zugeklappt */ const mx = this._more[g.id] ? 999 : 5;
         const body = (g.kopf && g.kopf.length ? `<div class="it"><span class="n"><small>${esc(g.sub)}</small></span><span class="bs">${g.kopf.map((b) => btn(b)).join('')}</span></div>` : '') +
           (g.it.length ? g.it.slice(0, mx).map(row).join('') + (g.it.length > mx ? `<button class="mehr" data-mehr="${g.id}">+ ${g.it.length - mx} weitere</button>` : '') : `<div class="leer"><ha-icon icon="mdi:check-circle"></ha-icon>Nichts zu tun</div>`);
         return `<div class="g${open ? ' open' : ''}" data-g="${g.id}"><div class="gh" data-tg="${g.id}"><ha-icon icon="${g.ic}" style="color:${!g.it.length || g.z === 'ok' ? G : g.zc === 'r' ? R : g.zc === 'y' ? Y : g.zc === 'g' ? G : 'var(--secondary-text-color)'}"></ha-icon><span class="k">${esc(g.t)}${g.kopf && g.kopf.length ? '' : `<small>${esc(g.sub)}</small>`}</span>${!g.it.length || g.z === 'ok' ? `<ha-icon class="okh" icon="mdi:check-circle"></ha-icon>` : g.z ? `<span class="z ${g.zc}">${esc(g.z)}</span>` : ''}<ha-icon class="pm" icon="${open ? 'mdi:minus-circle-outline' : 'mdi:plus-circle-outline'}"></ha-icon></div><div class="bd">${body}</div></div>`; };
@@ -1331,6 +1342,38 @@
       if (html !== this._last) { bo.innerHTML = html; this._last = html; }
     }
     // v1.5: Fehlermeldungen als Fenster statt schmaler Zeile
+    // v3.31: Formular fuer eigene Wartungsaufgaben (neu / bearbeiten / loeschen)
+    _form(id) {
+      const r = this.shadowRoot, A = this._m.auf || [], a = id ? A.find((x) => x.id === id) : null; let p = r.querySelector('.pop'); if (p) p.remove();
+      const last = a && this._m.wart['a:' + a.id], dt = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+      const IV = [[30, 'Monat'], [91, 'Quartal'], [182, 'Halbjahr'], [365, 'Jahr'], [0, 'Tage']], t0 = a ? +a.tage : 91, fix = IV.some(([n]) => n && n === t0);
+      p = document.createElement('div'); p.className = 'pop';
+      p.innerHTML = `<div class="fm"><b style="color:var(--primary-text-color)">${a ? 'Aufgabe bearbeiten' : 'Neue Aufgabe'}</b>
+        <label>Name</label><input id="fn" type="text" maxlength="60" placeholder="Filter Dunstabzug wechseln" value="${esc(a ? a.name : '')}">
+        <label>Wie oft</label><div class="sg">${IV.map(([n, l]) => `<button data-iv="${n}" class="${(fix ? n === t0 : !n) ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <input id="ft" type="number" min="1" max="3650" inputmode="numeric" placeholder="Tage" value="${fix ? '' : t0}" style="${fix ? 'display:none' : ''}">
+        <label>Zuletzt erledigt <span style="opacity:.7">(leer = noch nie)</span></label><input id="fd" type="date" value="${a ? (last ? dt(last.t) : '') : dt(Date.now())}">
+        <div class="fe"></div>
+        <div class="pb">${a ? '<button class="b r" data-fx="del" style="margin-right:auto">Löschen</button>' : ''}<button class="b" data-fx="no">Abbrechen</button><button class="b g" data-fx="ok">Speichern</button></div></div>`;
+      let iv = fix ? t0 : 0;
+      const q = (s) => p.querySelector(s), err = (t) => { q('.fe').textContent = t; };
+      p.addEventListener('input', () => err(''));
+      p.addEventListener('click', async (e) => { e.stopPropagation();
+        if (e.target === p) { p.remove(); return; }
+        const b = e.target.closest('[data-iv]'); if (b) { iv = +b.dataset.iv; p.querySelectorAll('[data-iv]').forEach((x) => x.classList.toggle('on', x === b)); q('#ft').style.display = iv ? 'none' : ''; if (!iv) q('#ft').focus(); err(''); return; }
+        const f = e.target.closest('[data-fx]'); if (!f) return; const fx = f.dataset.fx;
+        if (fx === 'no') { p.remove(); return; }
+        if (fx === 'del') { if (!f.dataset.sure) { f.dataset.sure = '1'; f.textContent = 'Wirklich löschen?'; f.className = 'b ask'; return; }
+          this._m.auf = A.filter((x) => x.id !== a.id); delete this._m.wart['a:' + a.id]; }
+        if (fx === 'ok') { const name = q('#fn').value.trim(), tg = iv || parseInt(q('#ft').value, 10), dv = q('#fd').value;
+          if (!name) { err('Bitte einen Namen eingeben.'); q('#fn').focus(); return; }
+          if (!(tg > 0 && tg <= 3650)) { err('Bitte die Anzahl Tage eingeben (1 bis 3650).'); q('#ft').focus(); return; }
+          const nid = a ? a.id : Date.now().toString(36), x = { id: nid, name, tage: tg };
+          this._m.auf = a ? A.map((y) => (y.id === nid ? x : y)) : A.concat([x]);
+          if (dv) { const [Y, M, D] = dv.split('-').map(Number); this._m.wart['a:' + nid] = { t: new Date(Y, M - 1, D, 12).getTime() }; } else delete this._m.wart['a:' + nid]; }
+        await this._sv(); p.remove(); this._open.wart = true; this._last = ''; this._draw(); });
+      r.appendChild(p); if (!a) setTimeout(() => q('#fn').focus(), 50);
+    }
     _pop(titel, text) { const r = this.shadowRoot; let p = r.querySelector('.pop'); if (p) p.remove(); p = document.createElement('div'); p.className = 'pop';
       p.innerHTML = `<div><b><ha-icon icon="mdi:alert-circle-outline"></ha-icon>Hat nicht geklappt</b><p>${esc(text)}</p><div class="pb"><button class="b" data-pz="1">OK</button></div></div>`;
       p.addEventListener('click', (e) => { if (e.target === p || e.target.closest('[data-pz]')) { e.stopPropagation(); p.remove(); } }); r.appendChild(p); void titel; }
@@ -1343,7 +1386,8 @@
       if (!b) { const t = e.target.closest('[data-tg]'); if (t) { const g = t.parentElement; this._open[t.dataset.tg] = !g.classList.contains('open'); this._draw(); } return; }
       const H = this._h, a = b.dataset.a, v = b.dataset.v, k = b.dataset.k, id = a + '|' + v;
       // Rueckfrage fuer alles, was etwas veraendert (ausser Ausblenden/Behalten/Ansehen)
-      const frei = ['ign', 'nav', 'mehr', 'zeig'].includes(a);
+      const frei = ['ign', 'nav', 'mehr', 'zeig', 'form'].includes(a);
+      if (a === 'form') { this._form(v); return; }
       if (!frei && !this._ask[id]) { this._ask = { [id]: true }; this._draw(); clearTimeout(this._at); this._at = setTimeout(() => { this._ask = {}; this._draw(); }, 5000); return; }
       this._ask = {}; clearTimeout(this._at); (this._run = this._run || {})[id] = true; this._draw();
       const done = async (rescan) => { delete this._run[id]; if (rescan) await this._scan(); else this._draw(); };
