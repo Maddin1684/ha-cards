@@ -1,3 +1,4 @@
+// wetter-karte-card v1.56 (01.12.2026): Temperatur-Hinweis – Wert bleibt weiss, nur Kasten farbig; Schwellen wie Wetter-Text/DWD: Hitze ab 30 (orange), extreme Hitze ab 35 (rot), Frost ab -5 (blau), strenger Frost ab -10 (lila)
 // wetter-karte-card v1.55 (01.12.2026): Temperatur-Hinweis als kleiner Kasten direkt unter der aktuellen Temperatur (Hitze ab 30 gelb, 35 orange, 38 rot; Frost ab -10 gelb, -15 lila) und Testauswahl 'Test Temperatur'
 // wetter-karte-card v1.54 (01.12.2026): Wind der Vorhersage (Mittelwind) nach Beaufort/Kuestenwarnung – gelb ab 39, orange ab 62, rot ab 89, lila ab 118
 // wetter-karte-card v1.53 (01.12.2026): Wind in der Vorhersage genau nach DWD-Warnstufen (50 / 65 / 105 / 140 km/h)
@@ -53,7 +54,7 @@
   // Tendenz-Icons wie Aussentemperatur-Titel
   const TRI = { 'Fallend': 'Fallend.svg', 'Steigend': 'Steigend.svg', 'Stark Steigend': 'pressure-high.svg', 'Stark Fallend': 'pressure-low.svg', 'Konstant': 'thermometer-glass.svg' };
   const TESTS = [['live', 'Live'], ['sunny', 'Sonne'], ['partlycloudy', 'Teils bewölkt'], ['partlycloudy-night', 'Teils bewölkt Nacht'], ['sunny-dawn', 'Sonne Morgenrot'], ['sunny-dusk', 'Sonne Abendrot'], ['partlycloudy-dawn', 'Teils bewölkt Morgenrot'], ['partlycloudy-dusk', 'Teils bewölkt Abendrot'], ['cloudy', 'Wolken'], ['rainy', 'Regen'], ['snowy', 'Schnee'], ['clear-night', 'Klare Nacht'], ['lightning-rainy', 'Gewitter'], ['fog', 'Nebel']];
-  const TTESTS = [['live', 'Live'], ['31', 'Hitze 31°'], ['36', 'Starke Hitze 36°'], ['39', 'Extreme Hitze 39°'], ['-11', 'Starker Frost −11°'], ['-16', 'Strenger Frost −16°']];
+  const TTESTS = [['live', 'Live'], ['31', 'Hitze 31°'], ['36', 'Extreme Hitze 36°'], ['-6', 'Frost −6°'], ['-12', 'Strenger Frost −12°']];
   const WTESTS = [['live', 'Live'], ['keine', 'Keine'], ['beispiel', 'Beispiel']];
 
   const CSS = `
@@ -542,10 +543,10 @@
       const ts = this._hass.states[this._c.temperature_entity], tr = this._hass.states[this._c.trend_entity];
       const tval = this._ttest && this._ttest !== 'live' ? Number(this._ttest) : ts ? num(ts.state, NaN) : NaN, trs = tr ? tr.state : '';
       // v1.55: Hinweis zur aktuellen Temperatur
-      const tw = isNaN(tval) ? null : tval >= 38 ? [C.red, 'mdi:thermometer-alert', 'Extreme Hitze'] : tval >= 35 ? [C.orange, 'mdi:thermometer-high', 'Starke Hitze'] : tval >= 30 ? [C.yellow, 'mdi:thermometer-high', 'Hitze']
-        : tval <= -15 ? [C.purple, 'mdi:snowflake-thermometer', 'Strenger Frost'] : tval <= -10 ? [C.yellow, 'mdi:snowflake-thermometer', 'Starker Frost'] : null;
+      const tw = isNaN(tval) ? null : tval >= 35 ? [C.red, 'mdi:thermometer-alert', 'Extreme Hitze'] : tval >= 30 ? [C.orange, 'mdi:thermometer-high', 'Hitze']
+        : tval <= -10 ? [C.purple, 'mdi:snowflake-thermometer', 'Strenger Frost'] : tval <= -5 ? [C.blue, 'mdi:snowflake-thermometer', 'Frost'] : null;
       const tpath = (this._c.trend_icons_path || '').replace(/\/$/, '');
-      this._set('tmp', isNaN(tval) ? '' : `<div class="tr0"><span class="tv0"${tw ? ` style="color:${tw[0]}"` : ''}>${String(Math.round(tval * 10) / 10).replace('.', ',').replace('-', '−')} °C</span>${tpath ? `<span class="si" data-src="${esc(tpath)}/${TRI[trs] || 'thermometer-glass.svg'}" data-f="mdi:thermometer"></span>` : ''}</div>${tw ? `<div class="th" style="color:${tw[0]};background:${tw[0]}26">${ico(tw[1])}${tw[2]}</div>` : ''}`);
+      this._set('tmp', isNaN(tval) ? '' : `<div class="tr0"><span class="tv0">${String(Math.round(tval * 10) / 10).replace('.', ',').replace('-', '−')} °C</span>${tpath ? `<span class="si" data-src="${esc(tpath)}/${TRI[trs] || 'thermometer-glass.svg'}" data-f="mdi:thermometer"></span>` : ''}</div>${tw ? `<div class="th" style="color:${tw[0]};background:${tw[0]}26">${ico(tw[1])}${tw[2]}</div>` : ''}`);
       this._set('spk', this._c.temp_chart === false ? '' : this._spark());
       
       // naechste Stunden
