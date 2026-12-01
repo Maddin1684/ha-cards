@@ -1,3 +1,4 @@
+// elmo-preload v1.3 (01.12.2026): Hoehen-Gedaechtnis – nachladende Karten halten beim Neuladen ihren Platz frei (kein Springen; siehe Ende der Datei).
 // elmo-preload v1.2 (01.12.2026): Hintergrundbild als WebP mit Sofort-Vorschau (siehe Ende der Datei).
 // elmo-preload v1.1 (29.11.2026): Hausbilder als WebP (ca. 85 % kleiner).
 // elmo-preload v1.0 (28.11.2026): laedt die Hausbilder der ELMO-Wetterkarte (und der Energie-Karte) gleich beim Start
@@ -49,4 +50,42 @@
     if (document.getElementById('bg-fast') || ++n > 100) return; setTimeout(chk, 100);
   };
   chk();
+})();
+
+// v1.3 (01.12.2026): Hoehen-Gedaechtnis gegen Springen beim Laden/Scrollen.
+// Karten, die ihren Inhalt erst nachladen (Verlauf, Karte, Vorhersage, Bilder), waren beim Neuladen zuerst niedrig und wurden dann
+// groesser – alles darunter sprang nach unten. Jetzt merkt sich jede dieser Karten ihre letzte Hoehe (je Dashboard, Konfiguration und
+// Bildschirmbreite) und haelt diesen Platz beim Laden frei; nach 4 s gilt wieder die echte Hoehe.
+(() => {
+  if (window.__elmoHoehe) return; window.__elmoHoehe = 1;
+  const TAGS = ['elmo-wetter-card', 'alarm-kompakt-card', 'kamera-live-card', 'energie-karte-card', 'multimedia-card', 'sauna-card', 'kombi-karte-card',
+    'wetter-karte-card', 'elmo-radar-card', 'wind-kompass-card', 'rollo-karte-card', 'sauger-karte-card', 'abfall-karte-card', 'wetterstation-liste-card',
+    'raumklima-karte-card', 'beleuchtung-card', 'luftqualitaet-card', 'zeilen-karte-card'];
+  const LS = 'elmo-hoehen1', HOLD = 4000;
+  let store = {}; try { store = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { store = {}; }
+  let saveT = null; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) {} }, 1500); };
+  const hash = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+  const keyOf = (el, tag) => { let c = ''; try { c = JSON.stringify(el.__ehCfg || {}); } catch (e) {}
+    return location.pathname + '|' + tag + '|' + hash(c) + '|' + Math.round(window.innerWidth / 100) + (window.innerWidth > window.innerHeight ? 'q' : 'h'); };
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver((ents) => {
+    ents.forEach((en) => { const el = en.target; if (el.__ehHold || !el.__ehKey || !el.isConnected) return;
+      const h = Math.round(el.getBoundingClientRect().height); if (h < 40) return;
+      clearTimeout(el.__ehT); el.__ehT = setTimeout(() => { if (!el.__ehHold && el.isConnected && store[el.__ehKey] !== h) { store[el.__ehKey] = h; save(); } }, 2500); });
+  }) : null;
+  const patch = (tag, C) => {
+    const P = C && C.prototype; if (!P || P.__ehPatched) return; P.__ehPatched = true;
+    const sc = P.setConfig, cc = P.connectedCallback, dc = P.disconnectedCallback;
+    if (sc) P.setConfig = function (c) { this.__ehCfg = c; return sc.apply(this, arguments); };
+    P.connectedCallback = function () {
+      try { const k = keyOf(this, tag), h = store[k]; this.__ehKey = k;
+        if (h && !this.__ehDone) { this.__ehHold = true; this.style.minHeight = h + 'px';
+          setTimeout(() => { this.__ehHold = false; this.style.minHeight = ''; }, HOLD); }
+        this.__ehDone = true; if (ro) ro.observe(this); } catch (e) {}
+      return cc ? cc.apply(this, arguments) : undefined;
+    };
+    P.disconnectedCallback = function () { try { if (ro) ro.unobserve(this); } catch (e) {} return dc ? dc.apply(this, arguments) : undefined; };
+  };
+  // Lebenszyklus-Funktionen werden beim Registrieren gelesen -> vor customElements.define einhaken
+  const def = customElements.define.bind(customElements);
+  customElements.define = function (name, C, o) { try { if (TAGS.includes(name)) patch(name, C); } catch (e) {} return def(name, C, o); };
 })();
