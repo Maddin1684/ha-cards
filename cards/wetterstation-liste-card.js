@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.48 (01.12.2026): Blitz-Animation am Symbol und Gewitter-Warnzeile nur bis 30 min nach dem letzten registrierten Blitz (statt input_boolean.blitze bzw. ganzer Tag)
 // wetterstation-liste-card v2.47 (01.12.2026): Windhose schwingt deutlich hin und her (Drehpunkt am Mast); Test-Gewitter mit Blitz-Animation (input_boolean.blitze an)
 // wetterstation-liste-card v2.46 (01.12.2026): Boeen-Text 'wiederholt ab 65 km/h' statt 'um 72 km/h'; 'Regen je Stunde' ab kraeftigem Regen (7 mm/h) mit animierter Regenwolke statt Diagramm-Symbol; Windhose flattert ruhig im Wind (neue Animation)
 // wetterstation-liste-card v2.45 (01.12.2026): Wind-Warnzeilen ohne Flackern und Ausreisser – Boeen nach 90. Perzentil der letzten 30 min (sensor.gw1100a_windboen_p90_30min), Mittelwind nach 10-min-Median (sensor.gw1100a_windgeschwindigkeit_10min); Test 'Einzelner Ausreisser'
@@ -34,8 +35,8 @@
     boe140: ['Extreme Orkanböen', { gust: 146, gust_max: 150, wind: 80 }], wind39: ['Starker Wind', { wind: 44, gust: 48, gust_max: 49 }],
     wind62: ['Stürmischer Wind', { wind: 66, gust: 49, gust_max: 49 }], spike: ['Einzelner Ausreißer', { wind: 18, gust: 72, gust_max: 72, gust_p90: 26 }], sturm: ['Wind + Böen', { wind: 66, gust: 95, gust_max: 98 }],
     uv6: ['UV hoch', { uv: 6 }], uv8: ['UV sehr hoch', { uv: 9 }], uv11: ['UV extrem', { uv: 11 }], pegel50: ['Pegel erhöht', { pegel: 55, pegel_trend: 1 }], pegel70: ['Pegel hoch', { pegel: 78, pegel_trend: 1 }], regen7: ['Kräftiger Regen', { rain_hour: 9 }], regen15: ['Starkregen', { rain_hour: 18 }], regen25: ['Heftiger Starkregen', { rain_hour: 31 }], regen40: ['Extremer Starkregen', { rain_hour: 45 }],
-    blitz30: ['Gewitter 25 km', { lightning: 3, lightning_dist: 25, lightning_anim: 'on' }], blitz20: ['Gewitter 15 km', { lightning: 8, lightning_dist: 15, lightning_anim: 'on' }], blitz10: ['Gewitter 6 km', { lightning: 14, lightning_dist: 6, lightning_anim: 'on' }],
-    alles: ['Alles zusammen', { gust: 72, gust_max: 78, wind: 44, rain_hour: 18, lightning: 14, lightning_dist: 6, lightning_anim: 'on', uv: 9, pegel: 55, pegel_trend: 1 }] };
+    blitz30: ['Gewitter 25 km', { lightning: 3, lightning_dist: 25, lightning_last: 'now' }], blitz20: ['Gewitter 15 km', { lightning: 8, lightning_dist: 15, lightning_last: 'now' }], blitz10: ['Gewitter 6 km', { lightning: 14, lightning_dist: 6, lightning_last: 'now' }],
+    alles: ['Alles zusammen', { gust: 72, gust_max: 78, wind: 44, rain_hour: 18, lightning: 14, lightning_dist: 6, lightning_last: 'now', uv: 9, pegel: 55, pegel_trend: 1 }] };
   const DEF = {
     sun: 'sun.sun', uv: 'sensor.gw1100a_v2_2_5_uv_index', uv_text: 'sensor.uv_index_werte',
     moon: 'sensor.moon_api', moon_phase_text: 'sensor.mondphasen', moon_phase: 'sensor.moon_phase',
@@ -325,7 +326,7 @@
     set hass(h) { this._hass = h; this._hist(); this._rainHist(); this._loadAur(); this._render(); }
 
     _s(k) { const id = this._e[k]; return id ? this._hass.states[id] : undefined; }
-    _v(k) { if (this._tv) { const A = { gust_p90: 'gust', wind_10: 'wind' }; if (k in this._tv) return String(this._tv[k]); if (A[k] && A[k] in this._tv) return String(this._tv[A[k]]); } const s = this._s(k); return s ? s.state : ''; }
+    _v(k) { if (this._tv) { const A = { gust_p90: 'gust', wind_10: 'wind' }; if (k in this._tv) return this._tv[k] === 'now' ? new Date(Date.now() - 120000).toISOString() : String(this._tv[k]); if (A[k] && A[k] in this._tv) return String(this._tv[A[k]]); } const s = this._s(k); return s ? s.state : ''; }
     _a(k, a) { const s = this._s(k); return s && s.attributes ? s.attributes[a] : undefined; }
     _u(k) { return this._a(k, 'unit_of_measurement') || ''; }
 
@@ -1251,10 +1252,12 @@
       /* ---------- Blitze ---------- */
       const cnt = num(this._v('lightning')), act = cnt >= 1, dist = num(this._v('lightning_dist'));
       const li = this._v('lightning_last'); let lt = '–';
+      // v2.48: Blitz gilt als aktuell bis 30 min nach dem letzten registrierten Blitz
+      const bRec = act && !!li && !isNaN(Date.parse(li)) && Date.now() - Date.parse(li) <= 1800000;
       if (li && !isNaN(Date.parse(li))) { const d = new Date(li); lt = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()} ${hhmm(d)}`; }
-      const bW = act && dist < 30 ? wnL(dist < 10 ? C.red : dist < 20 ? C.orange : C.yellow, 'mdi:weather-lightning', `Gewitter in ${dist} km`, `${cnt} ${cnt === 1 ? 'Blitz' : 'Blitze'} erfasst${lt !== '–' ? ', letzter um ' + lt.slice(-5) : ''}`) : '';
+      const bW = bRec && dist < 30 ? wnL(dist < 10 ? C.red : dist < 20 ? C.orange : C.yellow, 'mdi:weather-lightning', `Gewitter in ${dist} km`, `${cnt} ${cnt === 1 ? 'Blitz' : 'Blitze'} erfasst${lt !== '–' ? ', letzter um ' + lt.slice(-5) : ''}`) : '';
       out.push(this._fold('blitze', 'Blitze',
-        this._row(E.lightning, ico('mdi:weather-lightning', this._v('lightning_anim') === 'on' ? 'a-bolt' : '', act ? C.blue : ''), 'Blitze',
+        this._row(E.lightning, ico('mdi:weather-lightning', bRec ? 'a-bolt' : '', act ? C.blue : ''), 'Blitze',
           `<div class="st" style="color:${act ? C.blue : 'var(--primary-text-color)'}">${esc((this._tv && 'lightning' in this._tv ? '' : this._a('lightning', 'sprechender_status')) || this._v('lightning'))}</div>`) +
         this._row(E.lightning_last, ico('mdi:flash'), 'Letzter Blitz', `<div class="st">${lt}</div>`) +
         this._row(E.lightning_dist, ico('mdi:signal-distance-variant'), 'Entfernung Blitze',

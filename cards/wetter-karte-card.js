@@ -1,3 +1,4 @@
+// wetter-karte-card v1.59 (01.12.2026): Wolken-Effekt bei Regen, Gewitter und Schnee heller (hellgrau-blaeulich statt dunkelgrau), tags und nachts
 // wetter-karte-card v1.58 (01.12.2026): Hitze und starke Hitze mit Symbol mdi:thermometer-chevron-up
 // wetter-karte-card v1.57 (01.12.2026): Hitze dreistufig – Hitze ab 30 (orange), starke Hitze ab 35 (rot), extreme Hitze ab 38 (lila)
 // wetter-karte-card v1.56 (01.12.2026): Temperatur-Hinweis – Wert bleibt weiss, nur Kasten farbig; Schwellen wie Wetter-Text/DWD: Hitze ab 30 (orange), extreme Hitze ab 35 (rot), Frost ab -5 (blau), strenger Frost ab -10 (lila)
@@ -761,7 +762,8 @@
         const stormy = rain || snow, n = partly && !stormy ? 4 : stormy ? 8 : 6, dark = Math.floor(R() * n), stag = 31.5 / n;
         // Gewitter: alle Wolken blitzen, versetzt nacheinander (je Wolke eigener Takt)
         const fP = 24, fOff = R() * fP;
-        const rainSh = ['150,148,145', '120,118,116', '95,93,91', '165,162,158'], nightSh = ['95,99,120', '78,82,102', '110,114,132', '68,72,90'], nightRainSh = ['118,116,124', '100,98,108', '130,128,136', '108,106,118'];
+        // v1.59: Regen-/Gewitter-/Schneewolken heller (auf der dunklen Glas-Karte wirkten die ELMO-Grautoene fast schwarz)
+        const rainSh = ['200,204,212', '180,184,194', '165,170,182', '215,218,226'], nightSh = ['95,99,120', '78,82,102', '110,114,132', '68,72,90'], nightRainSh = ['150,152,166', '135,137,152', '162,164,178', '142,144,160'];
         for (let i = 0; i < n; i++) {
           // v1.43: Wolken in Pixelgroesse wie ELMO (bauschig, ca. 2,7 : 1) statt Prozent der breiten Karte (wurden flach und lang gezogen)
           const W = Math.max(240, (this._root.getElementById('hero') || {}).clientWidth || 480), big = i % 3 === 0;
