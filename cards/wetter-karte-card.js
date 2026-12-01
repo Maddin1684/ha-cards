@@ -1,3 +1,4 @@
+// wetter-karte-card v1.68 (01.12.2026): Symbole (Warnungen, Wetter-SVGs, Tendenz, NINA-Bild) werden beim Laden der Seite vorgeladen – kein leeres Aufploppen mehr
 // wetter-karte-card v1.67 (01.12.2026): Wolken nachts besser sichtbar (helleres Blaugrau, etwas deckender) – bewoelkt/teils bewoelkt Nacht
 // wetter-karte-card v1.66 (01.12.2026): Wolken ziehen bei Wind schneller (ab 20 km/h 1,6x, ab 39 km/h 2,6x, ab 62 km/h 4x; Zustand 'windig' mind. 2,6x); Test 'Wind' und 'Regen + Sturm'
 // wetter-karte-card v1.65 (01.12.2026): Gewitterwolken dunkler schiefergrau (Blitz-Aufleuchten wirkt staerker), Regen/Schnee bleiben hell
@@ -287,6 +288,18 @@
   }).catch((e) => { delete SVGC[url]; throw e; }));
   // jede Einfuegung bekommt eigene IDs (gleiches Symbol mehrfach in der Karte)
   const svgUse = (t) => t.replace(/@@P@@/g, 'wk' + (++svgN) + '-');
+  // v1.68: Symbole gleich beim Laden der Seite vorladen – Warn-Symbole (MDI), Wetter-/Tendenz-SVGs und NINA-Bild erschienen sonst erst nach einigen Sekunden leer -> gefuellt
+  (() => { if (window.__wkPre) return; window.__wkPre = true;
+    const mdi = new Set(['mdi:alert-outline', 'mdi:chevron-down', 'mdi:shield-check-outline', 'mdi:plus-circle-outline', 'mdi:minus-circle-outline', 'mdi:calendar-month-outline', 'mdi:water', 'mdi:snowflake', 'mdi:navigation',
+      'mdi:thermometer-chevron-up', 'mdi:thermometer-alert', 'mdi:snowflake-thermometer', 'mdi:thermometer'].concat(WICO.map((x) => x[1]), Object.values(DWDICO), Object.values(MDI)));
+    const go = () => { const d = document.createElement('div'); d.setAttribute('aria-hidden', 'true'); d.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
+      mdi.forEach((i) => { const e = document.createElement('ha-icon'); e.setAttribute('icon', i); d.appendChild(e); }); document.body.appendChild(d); };
+    const later = window.requestIdleCallback || ((f) => setTimeout(f, 800));
+    customElements.whenDefined('ha-icon').then(() => later(go));
+    later(() => { const img = new Image(); img.src = NINA_IMG; (window.__wkImg = window.__wkImg || []).push(img);
+      ['sunny', 'clear-night', 'partlycloudy', 'partlycloudy-night', 'cloudy', 'rainy', 'pouring', 'snowy', 'snowy-rainy', 'fog', 'lightning', 'lightning-rainy', 'hail', 'windy', 'windy-variant', 'exceptional', 'sunrise', 'sunset']
+        .forEach((c) => svgText(DEF.icons_path + '/' + c + '.svg').catch(() => {}));
+      Object.values(TRI).forEach((f) => svgText(DEF.trend_icons_path + '/' + f).catch(() => {})); }); })();
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const num = (v, d = 0) => { const n = parseFloat(v); return isNaN(n) ? d : n; };
   const r0 = (v) => { const x = Math.round(v); return x === 0 ? '0' : String(x).replace('-', '−'); };
