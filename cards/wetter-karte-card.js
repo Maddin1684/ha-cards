@@ -1,3 +1,4 @@
+// wetter-karte-card v1.64 (01.12.2026): helle Sterne dezenter (kleiner, schwaecherer Schein, ruhigeres Funkeln)
 // wetter-karte-card v1.63 (01.12.2026): Sonnenstrahlen groesser, weiter reichend und etwas kraeftiger; Lichtschein der Sonne groesser
 // wetter-karte-card v1.62 (01.12.2026): Schnee sichtbarer (mehr und groessere Flocken mit blaeulichem Rand), Nacht mit 60 Sternen, hellere Sterne funkeln kraeftiger, zwei Sternschnuppen
 // wetter-karte-card v1.61 (01.12.2026): Regen deutlich sichtbar – mehr, laengere (9–14 px), breitere hellblaue Tropfen mit Schein
@@ -96,8 +97,8 @@
     @keyframes wk-snow { 0% { transform:translate(0,0); opacity:0; } 10% { opacity:.9; } 50% { transform:translate(8px, calc(var(--fall,130px) / 2)); } 100% { transform:translate(-6px, var(--fall,130px)); opacity:.3; } }
     .star { z-index:0; border-radius:50%; background:#fff; box-shadow:0 0 3px rgba(255,255,255,.8); animation-name:wk-star; animation-timing-function:ease-in-out; animation-iteration-count:infinite; }
     @keyframes wk-star { 0%, 100% { opacity:.25; transform:scale(.88); } 50% { opacity:.6; transform:scale(1.08); } }
-    .star.br { box-shadow:0 0 4px 1px rgba(220,232,255,.9); animation-name:wk-star-br; }
-    @keyframes wk-star-br { 0%, 100% { opacity:.45; transform:scale(.85); } 40% { opacity:1; transform:scale(1.15); } 55% { opacity:.6; transform:scale(.95); } 70% { opacity:.95; transform:scale(1.1); } }
+    .star.br { box-shadow:0 0 3px rgba(220,232,255,.6); animation-name:wk-star-br; }
+    @keyframes wk-star-br { 0%, 100% { opacity:.35; transform:scale(.9); } 40% { opacity:.75; transform:scale(1.05); } 55% { opacity:.5; transform:scale(.97); } 70% { opacity:.7; transform:scale(1.03); } }
     .shooting-star { z-index:1; width:2px; height:2px; animation-name:wk-shoot; animation-timing-function:ease-in-out; animation-iteration-count:infinite; opacity:0; }
     .shooting-star::before { content:""; position:absolute; top:0; left:0; width:22px; height:1px; background:linear-gradient(to right, rgba(255,255,255,.95), rgba(255,255,255,0)); transform:rotate(var(--trail-rotate,-32deg)); transform-origin:0 0; }
     @keyframes wk-shoot { 0%, 72% { opacity:0; transform:translate(0,0); } 75% { opacity:1; transform:translate(calc(var(--mx,24px) * .12), calc(var(--my,17px) * .12)); } 92% { opacity:1; transform:translate(calc(var(--mx,24px) * .96), calc(var(--my,17px) * .96)); } 100% { opacity:0; transform:translate(var(--mx,24px), var(--my,17px)); } }
@@ -752,7 +753,7 @@
       if (stars) {
         // v1.62: mehr Sterne, jeder 8. heller mit kraeftigem Funkeln; zwei Sternschnuppen versetzt
         for (let i = 0; i < 60; i++) {
-          const br = i % 8 === 0, sz = (br ? 2.2 + R() * 0.6 : 0.9 + R() * 1.1).toFixed(1), d = br ? 4 + R() * 3 : 3 + R() * 2.5;
+          const br = i % 8 === 0, sz = (br ? 1.8 + R() * 0.4 : 0.9 + R() * 1.1).toFixed(1), d = br ? 5 + R() * 3 : 3 + R() * 2.5;
           h += `<div class="star${br ? ' br' : ''}" style="left:${(R() * 100).toFixed(1)}%;top:${(R() * 92).toFixed(1)}%;width:${sz}px;height:${sz}px;animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 1.3)}s"></div>`;
         }
         const dirs = [[60, 22], [-60, 22], [56, 28], [-56, 28]];
