@@ -1,3 +1,4 @@
+// wetter-karte-card v1.70 (01.12.2026): Min/Max/Ø-Tabelle im Kaestchen ueber volle Breite, Spalten gleichmaessig, feine Trennlinien zwischen den Zeilen
 // wetter-karte-card v1.69 (01.12.2026): Legende unter dem Temperaturverlauf als Tabelle – Heute und Gestern untereinander, Spalten Min / Max / Ø
 // wetter-karte-card v1.68 (01.12.2026): Symbole (Warnungen, Wetter-SVGs, Tendenz, NINA-Bild) werden beim Laden der Seite vorgeladen – kein leeres Aufploppen mehr
 // wetter-karte-card v1.67 (01.12.2026): Wolken nachts besser sichtbar (helleres Blaugrau, etwas deckender) – bewoelkt/teils bewoelkt Nacht
@@ -153,8 +154,8 @@
     .sax { position:relative; height:12px; margin-left:30px; } .sax span { position:absolute; top:1px; transform:translateX(-50%); font-size:9px; line-height:10px; color:var(--secondary-text-color); white-space:nowrap; }
     .spk .ml { position:absolute; display:flex; flex-direction:column; align-items:center; padding:0 4px; border-radius:5px; background:rgba(28,28,30,.7); border:.5px solid rgba(255,255,255,.1);
       font-size:9px; line-height:10px; white-space:nowrap; color:var(--primary-text-color); font-variant-numeric:tabular-nums; }
-    .slg { margin:6px auto 0; display:grid; grid-template-columns:auto repeat(3, minmax(38px, auto)); justify-content:center; align-items:center; column-gap:16px; row-gap:3px; font-size:11px; line-height:14px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
-    .slg > span { white-space:nowrap; text-align:right; } .slg > .lh { font-size:10px; } .slg > .ll { display:inline-flex; align-items:center; gap:5px; text-align:left; } .slg b { font-weight:500; color:var(--primary-text-color); }
+    .slg { margin:8px 0 0; padding:4px 12px; border-radius:10px; background:rgba(118,118,128,.14); display:grid; grid-template-columns:1.3fr 1fr 1fr 1fr; align-items:stretch; column-gap:0; font-size:11px; line-height:14px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
+    .slg > span { display:flex; align-items:center; justify-content:flex-end; white-space:nowrap; padding:5px 0 5px 12px; border-top:.5px solid rgba(235,235,245,.12); } .slg > span:nth-child(-n+4) { border-top:0; padding-top:3px; padding-bottom:4px; } .slg > .ll { padding-left:0; justify-content:flex-start; gap:5px; } .slg > .lh { font-size:10px; } .slg > .ll { display:inline-flex; align-items:center; gap:5px; text-align:left; } .slg b { font-weight:500; color:var(--primary-text-color); }
     .lgr { display:inline-flex; align-items:center; gap:3px; font-size:10px; line-height:13px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; }
     .lgr b { font-weight:500; color:var(--primary-text-color); }
     .lgr em { font-style:normal; margin:0 1px; }
