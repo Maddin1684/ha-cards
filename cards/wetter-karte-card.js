@@ -1,3 +1,4 @@
+// wetter-karte-card v1.80 (02.12.2026): unter der aktuellen Temperatur klein und grau die Quelle 'Garten' (Wetterstation) mit Stations-Symbol (Option temp_quelle); ein Frost-/Hitze-Hinweis ersetzt die Zeile
 // wetter-karte-card v1.79 (01.12.2026): Uhrzeiten am Rand (z. B. 0 Uhr ganz links) werden wieder angezeigt statt abgeschnitten
 // wetter-karte-card v1.78 (01.12.2026): Min-Kaestchen sitzt direkt ueber dem tiefsten Punkt der Linie (statt unten auf der Zeitachse), alle Uhrzeiten wieder sichtbar
 // wetter-karte-card v1.77 (01.12.2026): Min/Max/Ø-Tabelle unter dem Temperaturverlauf entfernt; Max-/Min-Kaestchen im Verlauf bleiben (v1.76 rueckgaengig)
@@ -40,7 +41,7 @@
     entity: 'weather.weather_fusion_ai_elm', icons_path: '/local/wettericons', sun: 'sun.sun',
     temperature_entity: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', trend_entity: 'sensor.temperaturtendenz', trend_icons_path: '/local/icons2', temp_chart: true,
     dwd_entity: 'sensor.stadt_schluchtern_aktuelle_warnstufe', dwd_advance_entity: 'sensor.stadt_schluchtern_vorwarnstufe',
-    nina_match: 'warning_schluchtern_stadt_main_kinzig_kreis_hessen_', title: 'Wetter Elm', forecast_style: 'balken', hours: 5, days: 7, test: false,
+    nina_match: 'warning_schluchtern_stadt_main_kinzig_kreis_hessen_', temp_quelle: 'Garten', title: 'Wetter Elm', forecast_style: 'balken', hours: 5, days: 7, test: false,
   };
   // Farbschwellen wie Aussentemperatur-Grafik (statistics-graph-chart-card)
   const TH = [[-10, [140, 52, 253]], [-5, [140, 52, 253]], [2, [10, 132, 255]], [5, [66, 245, 227]], [10, [121, 210, 179]], [14, [48, 209, 88]], [19, [255, 214, 10]], [30, [255, 99, 0]], [35, [255, 69, 58]]];
@@ -154,6 +155,7 @@
     .tmp { display:flex; flex-direction:column; align-items:flex-end; gap:2px; flex:none; cursor:pointer; }
     .tmp .tr0 { display:flex; align-items:center; justify-content:flex-end; gap:1px; height:22px; align-self:flex-end; margin-right:-4px; }
     .tmp .tv0 { font-size:17px; font-weight:500; line-height:22px; color:var(--primary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .tmp .tq { display:inline-flex; align-items:center; gap:3px; font-size:12px; line-height:16px; color:var(--secondary-text-color); white-space:nowrap; margin-top:1px; } .tmp .tq ha-icon { --mdc-icon-size:13px; display:flex; }
     .tmp .th { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:500; line-height:18px; padding:0 8px; border-radius:9px; white-space:nowrap; margin-top:4px; } .tmp .th ha-icon { --mdc-icon-size:13px; display:flex; }
     .tmp .si, .tmp .si svg, .tmp img { width:38px; height:38px; } .tmp .tr0 .si { margin:-8px -6px -8px -7px; }
     .spr { cursor:pointer; } .spr:empty { display:none; }
@@ -302,7 +304,7 @@
   // v1.68: Symbole gleich beim Laden der Seite vorladen – Warn-Symbole (MDI), Wetter-/Tendenz-SVGs und NINA-Bild erschienen sonst erst nach einigen Sekunden leer -> gefuellt
   (() => { if (window.__wkPre) return; window.__wkPre = true;
     const mdi = new Set(['mdi:alert-outline', 'mdi:chevron-down', 'mdi:shield-check-outline', 'mdi:plus-circle-outline', 'mdi:minus-circle-outline', 'mdi:calendar-month-outline', 'mdi:water', 'mdi:snowflake', 'mdi:navigation',
-      'mdi:thermometer-chevron-up', 'mdi:thermometer-alert', 'mdi:snowflake-thermometer', 'mdi:thermometer'].concat(WICO.map((x) => x[1]), Object.values(DWDICO), Object.values(MDI)));
+      'mdi:thermometer-chevron-up', 'mdi:access-point', 'mdi:thermometer-alert', 'mdi:snowflake-thermometer', 'mdi:thermometer'].concat(WICO.map((x) => x[1]), Object.values(DWDICO), Object.values(MDI)));
     const go = () => { const d = document.createElement('div'); d.setAttribute('aria-hidden', 'true'); d.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
       mdi.forEach((i) => { const e = document.createElement('ha-icon'); e.setAttribute('icon', i); d.appendChild(e); }); document.body.appendChild(d); };
     const later = window.requestIdleCallback || ((f) => setTimeout(f, 800));
@@ -587,7 +589,7 @@
       const tw = isNaN(tval) ? null : tval >= 38 ? [C.purple, 'mdi:thermometer-alert', 'Extreme Hitze'] : tval >= 35 ? [C.red, 'mdi:thermometer-chevron-up', 'Starke Hitze'] : tval >= 30 ? [C.orange, 'mdi:thermometer-chevron-up', 'Hitze']
         : tval <= -10 ? [C.purple, 'mdi:snowflake-thermometer', 'Strenger Frost'] : tval <= -5 ? [C.blue, 'mdi:snowflake-thermometer', 'Frost'] : null;
       const tpath = (this._c.trend_icons_path || '').replace(/\/$/, '');
-      this._set('tmp', isNaN(tval) ? '' : `<div class="tr0"><span class="tv0">${String(Math.round(tval * 10) / 10).replace('.', ',').replace('-', '−')} °C</span>${tpath ? `<span class="si" data-src="${esc(tpath)}/${TRI[trs] || 'thermometer-glass.svg'}" data-f="mdi:thermometer"></span>` : ''}</div>${tw ? `<div class="th" style="color:${tw[0]};background:${tw[0]}26">${ico(tw[1])}${tw[2]}</div>` : ''}`);
+      this._set('tmp', isNaN(tval) ? '' : `<div class="tr0"><span class="tv0">${String(Math.round(tval * 10) / 10).replace('.', ',').replace('-', '−')} °C</span>${tpath ? `<span class="si" data-src="${esc(tpath)}/${TRI[trs] || 'thermometer-glass.svg'}" data-f="mdi:thermometer"></span>` : ''}</div>${tw ? `<div class="th" style="color:${tw[0]};background:${tw[0]}26">${ico(tw[1])}${tw[2]}</div>` : this._c.temp_quelle ? `<div class="tq">${ico('mdi:access-point')}${esc(this._c.temp_quelle)}</div>` : ''}`);
       this._set('spk', this._c.temp_chart === false ? '' : this._spark());
       
       // naechste Stunden
