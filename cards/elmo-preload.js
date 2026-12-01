@@ -1,3 +1,4 @@
+// elmo-preload v1.4 (01.12.2026): Ueberschriften zeigen nur so viele Abzeichen, wie in die Zeile passen (siehe Ende der Datei).
 // elmo-preload v1.3 (01.12.2026): Hoehen-Gedaechtnis – nachladende Karten halten beim Neuladen ihren Platz frei (kein Springen; siehe Ende der Datei).
 // elmo-preload v1.2 (01.12.2026): Hintergrundbild als WebP mit Sofort-Vorschau (siehe Ende der Datei).
 // elmo-preload v1.1 (29.11.2026): Hausbilder als WebP (ca. 85 % kleiner).
@@ -88,4 +89,36 @@
   // Lebenszyklus-Funktionen werden beim Registrieren gelesen -> vor customElements.define einhaken
   const def = customElements.define.bind(customElements);
   customElements.define = function (name, C, o) { try { if (TAGS.includes(name)) patch(name, C); } catch (e) {} return def(name, C, o); };
+})();
+
+// v1.4 (01.12.2026): Ueberschriften – Abzeichen (Badges) nur so viele, wie in die Zeile passen.
+// Passt es nicht (Abzeichen wuerden umbrechen, ueberstehen oder den Titel abschneiden), werden die hinteren ausgeblendet,
+// bis es passt. Wird bei jeder Aenderung und bei jeder Groessenaenderung neu geprueft – wird Platz frei, kommen sie zurueck.
+(() => {
+  if (window.__elmoFit) return; window.__elmoFit = 1;
+  const fit = (card) => {
+    const sr = card.shadowRoot; if (!sr || !card.isConnected) return;
+    const bs = [...sr.querySelectorAll('hui-heading-badge')]; if (!bs.length) return;
+    const box = bs[0].parentElement, row = box && box.parentElement; if (!row) return;
+    bs.forEach((b) => { if (b.dataset.fit) { b.style.removeProperty('display'); delete b.dataset.fit; } });
+    const title = [...row.children].find((x) => x !== box && !x.contains(box));
+    const vis = () => bs.filter((b) => !b.dataset.fit && b.offsetWidth > 0);
+    const over = () => {
+      const v = vis(); if (!v.length) return false;
+      const t0 = v[0].offsetTop; if (v.some((b) => Math.abs(b.offsetTop - t0) > 4)) return true; // umgebrochen
+      const rr = row.getBoundingClientRect(), L = Math.min(...v.map((b) => b.getBoundingClientRect().left)), R = Math.max(...v.map((b) => b.getBoundingClientRect().right));
+      if (R > rr.right + 1 || L < rr.left - 1) return true; // steht ueber
+      if (title) { if (title.scrollWidth > title.clientWidth + 1) return true; if (title.getBoundingClientRect().right > L + 1) return true; } // Titel abgeschnitten/ueberdeckt
+      return false;
+    };
+    for (let i = 0; i < 20 && over(); i++) { const v = vis(), b = v[v.length - 1]; if (!b) break; b.style.setProperty('display', 'none', 'important'); b.dataset.fit = '1'; }
+  };
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver((es) => es.forEach((e) => plan(e.target))) : null;
+  const plan = (card) => { if (card.__fitP) return; card.__fitP = true;
+    requestAnimationFrame(() => { card.__fitP = false; try { fit(card); } catch (e) {} });
+    clearTimeout(card.__fitT); card.__fitT = setTimeout(() => { try { fit(card); } catch (e) {} }, 400); };
+  const hook = () => { const C = customElements.get('hui-heading-card'); if (!C || C.prototype.__elmoFit) return; C.prototype.__elmoFit = true;
+    const up = C.prototype.updated;
+    C.prototype.updated = function () { const r = up ? up.apply(this, arguments) : undefined; try { if (ro && !this.__fitRo) { this.__fitRo = true; ro.observe(this); } plan(this); } catch (e) {} return r; }; };
+  if (customElements.get('hui-heading-card')) hook(); else customElements.whenDefined('hui-heading-card').then(hook).catch(() => {});
 })();
