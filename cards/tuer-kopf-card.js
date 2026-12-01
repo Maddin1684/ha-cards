@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.26 (01.12.2026): wartung-card – Geraete: 'Integration öffnen' statt Loeschen; Tasten rutschen bei wenig Platz unter den Text; Fehler als Fenster.
 // tuer-kopf-card v3.25 (01.12.2026): wartung-card – Bereiche ohne Aufgaben mit gruenem Haken.
 // tuer-kopf-card v3.24 (01.12.2026): wartung-card – Geraet: 'Gerät öffnen'; Fehler beim Loeschen direkt unter dem Eintrag statt unten in der Fusszeile.
 // tuer-kopf-card v3.23 (01.12.2026): wartung-card – Log: 'Ursache' nur bei echten Integrationen, sonst 'Im Log' (Meldungen aus Browser/Karten).
@@ -1074,8 +1075,9 @@
     .z.r { background:rgba(255,69,58,.2); color:${R}; } .z.y { background:rgba(255,214,10,.18); color:${Y}; } .z.g { background:rgba(48,209,88,.18); color:${G}; }
     .pm { --mdc-icon-size:16px; color:var(--secondary-text-color); display:flex; }
     .bd { display:none; padding-bottom:4px; } .g.open .bd { display:block; }
-    .it { display:flex; align-items:center; gap:8px; padding:7px 0; border-top:.5px solid rgba(255,255,255,.08); font-size:13px; line-height:1.3; color:var(--primary-text-color); }
-    .it .n { flex:1; min-width:0; overflow-wrap:anywhere; }
+    .it { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; padding:7px 0; border-top:.5px solid rgba(255,255,255,.08); font-size:13px; line-height:1.3; color:var(--primary-text-color); }
+    .it .n { flex:1 1 170px; min-width:0; overflow-wrap:anywhere; }
+    .it .bs { margin-left:auto; }
     .it .n small { display:block; font-size:11px; color:var(--secondary-text-color); }
     .it .bs { flex:none; display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end; }
     .b { flex:none; border:0; font:inherit; font-size:12px; line-height:1.2; padding:5px 10px; border-radius:12px; background:rgba(118,118,128,.28); color:var(--primary-text-color); cursor:pointer; white-space:nowrap; -webkit-tap-highlight-color:transparent; }
@@ -1087,6 +1089,12 @@
     .bar { height:5px; border-radius:3px; background:rgba(118,118,128,.3); overflow:hidden; margin-top:4px; max-width:160px; }
     .bar i { display:block; height:100%; border-radius:3px; }
     .ft { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:11px; color:var(--secondary-text-color); margin-top:6px; }
+    .pop { position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:20px; }
+    .pop > div { width:100%; max-width:380px; background:#2c2c2e; border-radius:16px; padding:16px; box-shadow:0 10px 30px rgba(0,0,0,.5); }
+    .pop b { display:flex; align-items:center; gap:8px; font-size:15px; font-weight:500; color:${R}; }
+    .pop b ha-icon { --mdc-icon-size:20px; display:flex; }
+    .pop p { font-size:13px; line-height:1.45; color:#f2f2f7; margin:10px 0 14px; overflow-wrap:anywhere; }
+    .pop .pb { display:flex; justify-content:flex-end; gap:8px; }
     .msg { font-size:12px; color:var(--secondary-text-color); padding:8px 2px; }
   `;
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -1180,7 +1188,7 @@
         Object.entries(per).forEach(([did, L]) => { const dv = DRi[did]; if (!dv || dv.disabled_by) return; if (!L.every((s) => s.state === 'unavailable')) return;
           offDev.add(did); const t = Math.max(...L.map((s) => Date.parse(s.last_changed))), k = 'd:' + did; if (this._ign(k)) return;
           const ce = CEi[(dv.config_entries || [])[0]]; it.push({ k, o: t, n: dv.name_by_user || dv.name || 'Gerät', sub: `${ce ? ce.title || ce.domain : ''} · nicht erreichbar ${seit(t)}`, rot: now - t < 2 * 86400000,
-            bs: [['Gerät öffnen', 'nav', `/config/devices/device/${did}`, ''], ['Ausblenden', 'ign', k, ''], ['Löschen', 'del_dev', did, 'r']] }); });
+            bs: (ce ? [['Integration öffnen', 'nav', `/config/integrations/integration/${ce.domain}`, '']] : [['Gerät öffnen', 'nav', `/config/devices/device/${did}`, '']]).concat([['Ausblenden', 'ign', k, '']]) }); });
         it.sort((a, b) => b.o - a.o);
         const ie = D.CE.filter((c) => !c.disabled_by && ['setup_error', 'setup_retry', 'failed_unload', 'migration_error'].includes(c.state)).filter((c) => !this._ign('c:' + c.entry_id))
           .map((c) => ({ k: 'c:' + c.entry_id, rot: true, n: `Integration ${c.title || c.domain}`, sub: { setup_error: 'Start fehlgeschlagen', setup_retry: 'versucht es erneut', failed_unload: 'hängt', migration_error: 'Umstellung fehlgeschlagen' }[c.state] + (c.reason ? ` · ${c.reason}` : ''),
@@ -1282,6 +1290,10 @@
         Gr.map(grp).join('') + `<div class="ft"><span>${this._t ? 'gesucht ' + hm(new Date(this._t)) : ''}${this._err ? ' · ' + esc(this._err) : ''}</span><span>Löschen fragt immer nach</span></div>`;
       if (html !== this._last) { bo.innerHTML = html; this._last = html; }
     }
+    // v1.5: Fehlermeldungen als Fenster statt schmaler Zeile
+    _pop(titel, text) { const r = this.shadowRoot; let p = r.querySelector('.pop'); if (p) p.remove(); p = document.createElement('div'); p.className = 'pop';
+      p.innerHTML = `<div><b><ha-icon icon="mdi:alert-circle-outline"></ha-icon>Hat nicht geklappt</b><p>${esc(text)}</p><div class="pb"><button class="b" data-pz="1">OK</button></div></div>`;
+      p.addEventListener('click', (e) => { if (e.target === p || e.target.closest('[data-pz]')) { e.stopPropagation(); p.remove(); } }); r.appendChild(p); void titel; }
     _live() { if (this._lt) return; this._lt = setTimeout(() => { this._lt = null; this._draw(); }, 3000); } // Zustaende aendern sich laufend -> hoechstens alle 3 s neu zeichnen
     _nav(p) { history.pushState(null, '', p); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }
     async _click(e) {
@@ -1322,7 +1334,7 @@
         if (a === 'repack') { await H.callService('recorder', 'purge', { repack: true }); return done(false); }
         delete this._run[id];
       } catch (err) { delete this._run[id]; const t = (err && (err.message || err.body && err.body.message)) || String(err);
-        if (k) { (this._note = this._note || {})[k] = t; } else this._err = t; this._last = ''; this._draw(); }
+        this._last = ''; this._draw(); this._pop(b.textContent.replace(/Sicher\?|Wirklich löschen\?/, '') || 'Aktion', t); }
     }
   }
   customElements.define(TAG, W);
