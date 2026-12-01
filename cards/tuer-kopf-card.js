@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.19 (01.12.2026): neue Karte wartung-card (Wartung & Aufraeumen mit Tasten zum Erledigen).
 // tuer-kopf-card v3.18 (01.12.2026): Personen-Leiste – Bilder aus Geraete-Speicher sofort da (keine leeren Rahmen beim Neuladen).
 // tuer-kopf-card v3.17 (30.11.2026): neue Karte karten-check-card (Selbsttest nach HA-Updates).
 // tuer-kopf-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
@@ -905,7 +906,7 @@
   const TAG = 'karten-check-card';
   if (customElements.get(TAG)) return;
   const G = '#30d158', Y = '#ffd60a', R = '#ff453a';
-  const OWN = new Set('abfall-karte-card alarm-kompakt-card arbeitsweg-route-card beleuchtung-card energie-karte-card kamera-ki-training-card kamera-live-card kombi-karte-card luftqualitaet-card multimedia-card personen-leiste-card rauchmelder-alarm-card raumklima-karte-card rollo-karte-card rollo-kopf-card sauger-karte-card sauna-card schnellwahl-card toniebox-panel-card tuer-kopf-card tueren-karte-card warmwasser-row warnung-ticker-card waschmaschine-plan-card wetter-ago-badge wetter-karte-card wetterstation-card wetterstation-liste-card wind-kompass-card zeilen-karte-card karten-check-card zugriffe-admin-card'.split(' '));
+  const OWN = new Set('abfall-karte-card alarm-kompakt-card arbeitsweg-route-card beleuchtung-card energie-karte-card kamera-ki-training-card kamera-live-card kombi-karte-card luftqualitaet-card multimedia-card personen-leiste-card rauchmelder-alarm-card raumklima-karte-card rollo-karte-card rollo-kopf-card sauger-karte-card sauna-card schnellwahl-card toniebox-panel-card tuer-kopf-card tueren-karte-card warmwasser-row warnung-ticker-card waschmaschine-plan-card wetter-ago-badge wetter-karte-card wetterstation-card wetterstation-liste-card wind-kompass-card zeilen-karte-card karten-check-card zugriffe-admin-card wartung-card'.split(' '));
   const own = (t) => OWN.has(t) || t.startsWith('elmo-');
   // interne HA-Bausteine, die unsere Karten mitbenutzen, und wofuer
   const BAU = [
@@ -1037,4 +1038,267 @@
   customElements.define(TAG, K);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: TAG, name: 'Selbsttest Karten', description: 'Prüft nach HA-Updates, ob eigene Karten, HA-Bausteine, Fremdkarten und Datenquellen noch funktionieren' });
+})();
+
+// ---------- wartung-card v1.0 (01.12.2026): Wartung & Aufraeumen – Funde mit Tasten zum direkten Erledigen ----------
+// Bereiche: Batterien, Updates, Geraete-Gesundheit, Automationen, tote Entitaeten, ungenutzte Helfer, Log, Wartungsplan, Ressourcen & Datenbank.
+// Nur fuer Admins. Merkliste (Ausgeblendet/Behalten, Batterie gewechselt, Wartung erledigt) liegt in HA (frontend user data 'wartung_karte').
+// Konfiguration (optional): title, batterie_grenze (20), tot_tage (7), auto_tage (180), sauger ('p70_pro_ultra'), wartung: [{ name, icon, tage }]
+(() => {
+  const TAG = 'wartung-card';
+  if (customElements.get(TAG)) return;
+  const G = '#30d158', Y = '#ffd60a', R = '#ff453a', B = '#0a84ff';
+  const CSS = `
+    :host { display:block; }
+    ha-card { padding:4px 14px 12px; }
+    .hd { display:flex; align-items:center; gap:10px; padding:6px 2px 4px; }
+    .tt { flex:1; min-width:0; font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; color:var(--ha-card-header-color, var(--primary-text-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .kb { flex:none; display:flex; align-items:center; gap:6px; height:30px; padding:0 12px 0 10px; border:0; border-radius:15px; background:rgba(118,118,128,.24); color:var(--primary-text-color); font:inherit; font-size:13px; line-height:1; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .kb ha-icon { --mdc-icon-size:16px; display:flex; }
+    .kb.run ha-icon { animation:wkr 1s linear infinite; } @keyframes wkr { to { transform:rotate(360deg); } }
+    .sum { display:flex; gap:6px; margin-bottom:8px; }
+    .sum div { flex:1; min-width:0; background:rgba(118,118,128,.14); border-radius:10px; padding:6px 9px; font-size:11px; color:var(--secondary-text-color); }
+    .sum b { display:block; font-size:17px; font-weight:500; color:var(--primary-text-color); }
+    .g { background:rgba(118,118,128,.12); border-radius:10px; padding:0 10px; margin-bottom:6px; }
+    .gh { display:flex; align-items:center; gap:10px; min-height:40px; font-size:14px; cursor:pointer; user-select:none; -webkit-tap-highlight-color:transparent; }
+    .gh > ha-icon { --mdc-icon-size:20px; display:flex; flex:none; }
+    .gh .k { flex:1; min-width:0; color:var(--primary-text-color); }
+    .gh .k small { display:block; font-size:11px; color:var(--secondary-text-color); }
+    .z { flex:none; font-size:12px; padding:2px 8px; border-radius:9px; background:rgba(118,118,128,.3); color:var(--primary-text-color); white-space:nowrap; }
+    .z.r { background:rgba(255,69,58,.2); color:${R}; } .z.y { background:rgba(255,214,10,.18); color:${Y}; } .z.g { background:rgba(48,209,88,.18); color:${G}; }
+    .pm { --mdc-icon-size:16px; color:var(--secondary-text-color); display:flex; }
+    .bd { display:none; padding-bottom:4px; } .g.open .bd { display:block; }
+    .it { display:flex; align-items:center; gap:8px; padding:7px 0; border-top:.5px solid rgba(255,255,255,.08); font-size:13px; line-height:1.3; color:var(--primary-text-color); }
+    .it .n { flex:1; min-width:0; overflow-wrap:anywhere; }
+    .it .n small { display:block; font-size:11px; color:var(--secondary-text-color); }
+    .it .bs { flex:none; display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end; }
+    .b { flex:none; border:0; font:inherit; font-size:12px; line-height:1.2; padding:5px 10px; border-radius:12px; background:rgba(118,118,128,.28); color:var(--primary-text-color); cursor:pointer; white-space:nowrap; -webkit-tap-highlight-color:transparent; }
+    .b.r { background:rgba(255,69,58,.2); color:${R}; } .b.g { background:rgba(48,209,88,.2); color:${G}; }
+    .b.ask { background:${R}; color:#fff; } .b.busy { opacity:.5; pointer-events:none; }
+    .mehr { display:block; width:100%; text-align:center; border:0; background:none; font:inherit; font-size:12px; color:var(--secondary-text-color); padding:6px 0 2px; cursor:pointer; }
+    .leer { font-size:12px; color:var(--secondary-text-color); padding:6px 0 8px; border-top:.5px solid rgba(255,255,255,.08); }
+    .bar { height:5px; border-radius:3px; background:rgba(118,118,128,.3); overflow:hidden; margin-top:4px; max-width:160px; }
+    .bar i { display:block; height:100%; border-radius:3px; }
+    .ft { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:11px; color:var(--secondary-text-color); margin-top:6px; }
+    .msg { font-size:12px; color:var(--secondary-text-color); padding:8px 2px; }
+  `;
+  const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  const hm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const tage = (ms) => Math.floor(ms / 86400000);
+  const seit = (t) => { if (!t) return ''; const m = Math.round((Date.now() - t) / 60000); return m < 60 ? `seit ${m} Min.` : m < 1440 ? `seit ${Math.round(m / 60)} Std.` : `seit ${Math.round(m / 1440)} Tagen`; };
+  const datum = (t) => { const d = new Date(t); return `${d.getDate()}.${d.getMonth() + 1}.${String(d.getFullYear()).slice(2)}`; };
+  const hash = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+  const KEY = 'wartung_karte';
+  const DEF = { title: 'Wartung & Aufräumen', batterie_grenze: 20, tot_tage: 7, auto_tage: 180, sauger: 'p70_pro_ultra',
+    wartung: [{ name: 'Rauchmelder testen', icon: 'phu:smoke-detector', tage: 182 }] };
+  const SAUGER = [['main_brush', 'Hauptbürste', 'mdi:brush'], ['side_brush', 'Seitenbürste', 'mdi:fan'], ['filter', 'Filter', 'mdi:air-filter'], ['sensor_dirty', 'Sensoren reinigen', 'mdi:leak', 'sensor'], ['wheel_dirty', 'Räder reinigen', 'mdi:tire', 'wheel']];
+  class W extends HTMLElement {
+    setConfig(c) { this._c = Object.assign({}, DEF, c || {}); this._open = this._open || {}; this._more = this._more || {}; this._ask = {}; }
+    getCardSize() { return 8; }
+    getGridOptions() { return { columns: 12, rows: 'auto' }; }
+    set hass(h) { const first = !this._h; this._h = h; if (first) { this._draw(); setTimeout(() => this._scan(), 1500); } else if (this._d) this._live(); }
+    connectedCallback() { clearInterval(this._iv); this._iv = setInterval(() => this._scan(), 30 * 60000); }
+    disconnectedCallback() { clearInterval(this._iv); }
+    // ---- Merkliste in HA (pro Benutzer) ----
+    async _ld() { try { const r = await this._h.callWS({ type: 'frontend/get_user_data', key: KEY }); this._m = (r && r.value) || {}; } catch (e) { this._m = this._m || {}; } ['ign', 'bat', 'wart'].forEach((k) => { this._m[k] = this._m[k] || {}; }); }
+    async _sv() { try { await this._h.callWS({ type: 'frontend/set_user_data', key: KEY, value: this._m }); } catch (e) {} }
+    _ign(k) { return !!(this._m && this._m.ign[k]); }
+    // ---- Suche ----
+    async _scan() {
+      const H = this._h; if (!H || this._busy) return;
+      if (!(H.user && H.user.is_admin)) { this._d = null; this._err = 'Nur für Admins'; this._draw(); return; }
+      this._busy = true; this._draw();
+      try {
+        await this._ld();
+        const ws = (m) => H.callWS(m).catch(() => null);
+        const [ER, DR, CE, TR, LOG, RES, DBL] = await Promise.all([ws({ type: 'config/entity_registry/list' }), ws({ type: 'config/device_registry/list' }), ws({ type: 'config_entries/get' }),
+          ws({ type: 'trace/list', domain: 'automation' }), ws({ type: 'system_log/list' }), ws({ type: 'lovelace/resources' }), ws({ type: 'lovelace/dashboards/list' })]);
+        // Dashboards (Text fuer Helfer-/Ressourcen-Pruefung)
+        const ups = [null].concat((DBL || []).map((d) => d.url_path));
+        const cfgs = await Promise.all(ups.map((u) => ws({ type: 'lovelace/config', url_path: u })));
+        this._dash = cfgs.filter(Boolean).map((c) => JSON.stringify(c)).join('\n');
+        this._d = { ER: ER || [], DR: DR || [], CE: CE || [], TR: TR || [], LOG: LOG || [], RES: RES || [] };
+        await this._helfer();
+        this._t = Date.now(); this._err = '';
+      } catch (e) { this._err = (e && e.message) || String(e); }
+      this._busy = false; this._draw();
+    }
+    // ungenutzte Helfer: nicht in Automation/Skript/Szene (search/related), nicht in einem Dashboard, seit 30 Tagen unveraendert
+    async _helfer() {
+      const H = this._h, D = this._d, out = [], DOM = ['input_boolean', 'input_number', 'input_text', 'input_select', 'input_datetime', 'input_button', 'counter', 'timer'];
+      const cand = D.ER.filter((e) => DOM.includes(e.entity_id.split('.')[0]) && e.platform === e.entity_id.split('.')[0] && !e.disabled_by)
+        .filter((e) => { const s = H.states[e.entity_id]; return s && Date.now() - Date.parse(s.last_changed) > 30 * 86400000 && !this._dash.includes(e.entity_id) && !this._ign('h:' + e.entity_id); });
+      for (let i = 0; i < cand.length; i += 15) {
+        const part = cand.slice(i, i + 15);
+        const rs = await Promise.all(part.map((e) => H.callWS({ type: 'search/related', item_type: 'entity', item_id: e.entity_id }).catch(() => ({ fehler: 1 }))));
+        rs.forEach((r, k) => { if (r && !r.fehler && !['automation', 'script', 'scene', 'group'].some((x) => (r[x] || []).length)) out.push(part[k]); });
+      }
+      D.HELF = out;
+    }
+    // ---- Auswertung ----
+    _eval() {
+      const H = this._h, C = this._c, D = this._d, S = H.states, now = Date.now(), Gr = [];
+      const st = (id) => S[id];
+      const nm = (id) => { const s = st(id); return (s && s.attributes.friendly_name) || id; };
+      const ERi = {}; D.ER.forEach((e) => { ERi[e.entity_id] = e; });
+      const CEi = {}; D.CE.forEach((c) => { CEi[c.entry_id] = c; });
+      const DRi = {}; D.DR.forEach((d) => { DRi[d.id] = d; });
+      // 1 Batterien
+      { const gr = +C.batterie_grenze, it = [];
+        Object.values(S).forEach((s) => { const a = s.attributes || {}, dom = s.entity_id.split('.')[0];
+          let low = false, v = NaN;
+          if (dom === 'sensor' && a.device_class === 'battery' && a.unit_of_measurement === '%') { v = parseFloat(s.state); low = !isNaN(v) && v < gr; }
+          if (dom === 'binary_sensor' && a.device_class === 'battery') low = s.state === 'on';
+          if (!low) return; const k = 'b:' + s.entity_id, w = this._m.bat[s.entity_id];
+          if (w && now - w.t < 3 * 86400000) return;
+          const dv = ERi[s.entity_id] && DRi[ERi[s.entity_id].device_id], name = (dv && (dv.name_by_user || dv.name)) || nm(s.entity_id).replace(/ ?(Batterie|Battery|Akku)( level)?$/i, '');
+          it.push({ k, v, rot: isNaN(v) || v < 10, n: name, sub: (isNaN(v) ? 'Batterie schwach' : `${Math.round(v)} %`) + (w ? ` · zuletzt gewechselt ${datum(w.t)}` : ''), bar: isNaN(v) ? null : v,
+            bs: [['Gewechselt', 'bat', s.entity_id, '']] }); });
+        it.sort((a, b) => (isNaN(a.v) ? -1 : a.v) - (isNaN(b.v) ? -1 : b.v));
+        Gr.push({ id: 'bat', ic: 'mdi:battery-alert-variant-outline', t: 'Batterien', sub: `unter ${gr} %`, it, z: it.length ? `${it.length} schwach` : '', zc: it.some((x) => x.rot) ? 'r' : 'y' }); }
+      // 2 Updates
+      { const it = [];
+        Object.values(S).filter((s) => s.entity_id.startsWith('update.') && s.state === 'on').forEach((s) => { const a = s.attributes, k = 'u:' + s.entity_id + ':' + a.latest_version;
+          if (this._ign(k)) return; const sys = /home_assistant_core|home_assistant_operating_system|operating_system|supervisor/.test(s.entity_id);
+          const prog = a.in_progress ? (typeof a.update_percentage === 'number' ? ` · läuft ${a.update_percentage} %` : ' · läuft …') : '';
+          it.push({ k, n: (a.title || nm(s.entity_id)).replace(/ (Firmware|Update)$/i, '') + ` ${a.latest_version || ''}`, sub: `installiert ${a.installed_version || '–'}${prog}`,
+            bs: a.in_progress ? [] : (sys ? [['Mit Sicherung', 'upd_b', s.entity_id, 'g'], ['Ohne', 'upd', s.entity_id, '']] : [['Installieren', 'upd', s.entity_id, 'g']]).concat([['Überspringen', 'skip', s.entity_id, '']]) }); });
+        Gr.push({ id: 'upd', ic: 'mdi:download-circle-outline', t: 'Updates', sub: 'Sicherung nur bei Home Assistant selbst (auf Nachfrage)', it, z: it.length ? String(it.length) : '', zc: 'y' }); }
+      // 3 Geraete-Gesundheit: Geraete, deren Entitaeten alle nicht erreichbar sind; Integrationen mit Fehler
+      const offDev = new Set();
+      { const it = [], per = {};
+        D.ER.forEach((e) => { if (!e.device_id || e.disabled_by || e.hidden_by) return; const s = st(e.entity_id); if (!s) return; (per[e.device_id] = per[e.device_id] || []).push(s); });
+        Object.entries(per).forEach(([did, L]) => { const dv = DRi[did]; if (!dv || dv.disabled_by) return; if (!L.every((s) => s.state === 'unavailable')) return;
+          offDev.add(did); const t = Math.max(...L.map((s) => Date.parse(s.last_changed))), k = 'd:' + did; if (this._ign(k)) return;
+          const ce = CEi[(dv.config_entries || [])[0]]; it.push({ k, o: t, n: dv.name_by_user || dv.name || 'Gerät', sub: `${ce ? ce.title || ce.domain : ''} · nicht erreichbar ${seit(t)}`, rot: now - t < 2 * 86400000,
+            bs: [['Ausblenden', 'ign', k, '']] }); });
+        it.sort((a, b) => b.o - a.o);
+        const ie = D.CE.filter((c) => !c.disabled_by && ['setup_error', 'setup_retry', 'failed_unload', 'migration_error'].includes(c.state)).filter((c) => !this._ign('c:' + c.entry_id))
+          .map((c) => ({ k: 'c:' + c.entry_id, rot: true, n: `Integration ${c.title || c.domain}`, sub: { setup_error: 'Start fehlgeschlagen', setup_retry: 'versucht es erneut', failed_unload: 'hängt', migration_error: 'Umstellung fehlgeschlagen' }[c.state] + (c.reason ? ` · ${c.reason}` : ''),
+            bs: [['Neu laden', 'reload', c.entry_id, 'g'], ['Ansehen', 'nav', `/config/integrations/integration/${c.domain}`, ''], ['Ausblenden', 'ign', 'c:' + c.entry_id, '']] }));
+        const all = ie.concat(it);
+        Gr.push({ id: 'dev', ic: 'mdi:access-point-network-off', t: 'Geräte-Gesundheit', sub: 'Geräte offline, Integrationen mit Fehler', it: all, z: all.length ? `${all.length}` : '', zc: ie.length || it.some((x) => x.rot) ? 'r' : 'y' }); }
+      // 4 Automationen: Fehler (48 h) und alte ausgeschaltete
+      { const it = [], byId = {}; Object.values(S).filter((s) => s.entity_id.startsWith('automation.')).forEach((s) => { if (s.attributes.id) byId[s.attributes.id] = s; });
+        const last = {}; (D.TR || []).forEach((t) => { const ts = Date.parse((t.timestamp && t.timestamp.start) || 0); if (!last[t.item_id] || ts > last[t.item_id].ts) last[t.item_id] = { ts, t }; });
+        Object.entries(last).forEach(([id, { ts, t }]) => { if (t.script_execution !== 'error' && t.state !== 'error' && !t.error) return; if (now - ts > 48 * 3600000) return;
+          const s = byId[id], k = 'ae:' + id + ':' + ts; if (this._ign(k)) return;
+          it.push({ k, rot: true, n: s ? nm(s.entity_id) : id, sub: `letzter Lauf mit Fehler · ${new Date(ts).toDateString() === new Date().toDateString() ? 'heute' : datum(ts)} ${hm(new Date(ts))}${t.error ? ' · ' + String(t.error).slice(0, 80) : ''}`,
+            bs: [['Ansehen', 'nav', `/config/automation/trace/${id}`, ''], ['Ausblenden', 'ign', k, '']] }); });
+        const alt = +C.auto_tage * 86400000;
+        Object.values(S).filter((s) => s.entity_id.startsWith('automation.') && s.state === 'off').forEach((s) => { const lt = s.attributes.last_triggered ? Date.parse(s.attributes.last_triggered) : 0, k = 'ao:' + s.entity_id;
+          if (lt && now - lt < alt) return; if (this._ign(k)) return;
+          it.push({ k, n: nm(s.entity_id), sub: `aus · ${lt ? 'zuletzt gelaufen ' + datum(lt) + ` (vor ${tage(now - lt)} Tagen)` : 'nie gelaufen'}`,
+            bs: [['Behalten', 'ign', k, ''], ['Löschen', 'del_auto', s.attributes.id || '', 'r']].filter((b) => b[2]) }); });
+        const fe = it.filter((x) => x.rot).length;
+        Gr.push({ id: 'auto', ic: 'mdi:robot-outline', t: 'Automationen', sub: `Fehler der letzten 48 Std. · aus und älter als ${C.auto_tage} Tage`, it, z: fe ? `${fe} Fehler` : it.length ? String(it.length) : '', zc: fe ? 'r' : '' }); }
+      // 5 Tote Entitaeten
+      { const it = [], gr = +C.tot_tage * 86400000;
+        D.ER.forEach((e) => { if (e.disabled_by) return; const s = st(e.entity_id); if (!s) return;
+          if (s.attributes.restored) { const k = 't:' + e.entity_id; if (this._ign(k)) return;
+            it.push({ k, o: 1e15, n: nm(e.entity_id), sub: `${e.entity_id} · wird von keiner Integration mehr geliefert`, bs: [['Ausblenden', 'ign', k, ''], ['Löschen', 'del_ent', e.entity_id, 'r']] }); return; }
+          if (s.state !== 'unavailable' || e.hidden_by || (e.device_id && offDev.has(e.device_id))) return;
+          const t = Date.parse(s.last_changed); if (now - t < gr) return; const k = 't:' + e.entity_id; if (this._ign(k)) return;
+          it.push({ k, o: now - t, n: nm(e.entity_id), sub: `${e.entity_id} · nicht verfügbar ${seit(t)}`, bs: [['Verstecken', 'hide', e.entity_id, ''], ['Ausblenden', 'ign', k, '']] }); });
+        it.sort((a, b) => b.o - a.o);
+        Gr.push({ id: 'tot', ic: 'mdi:ghost-outline', t: 'Tote Entitäten', sub: `verwaist oder länger als ${C.tot_tage} Tage nicht verfügbar`, it, z: it.length ? String(it.length) : '', zc: '' }); }
+      // 6 Ungenutzte Helfer
+      { const it = (D.HELF || []).filter((e) => !this._ign('h:' + e.entity_id)).map((e) => { const s = st(e.entity_id);
+          return { k: 'h:' + e.entity_id, n: nm(e.entity_id), sub: `${e.entity_id} · nirgends verwendet · unverändert ${seit(s && Date.parse(s.last_changed))}`, bs: [['Behalten', 'ign', 'h:' + e.entity_id, ''], ['Löschen', 'del_helf', e.entity_id, 'r']] }; });
+        Gr.push({ id: 'helf', ic: 'mdi:toggle-switch-off-outline', t: 'Ungenutzte Helfer', sub: 'nicht in Automationen, Skripten, Szenen, Dashboards (Vorlagen nicht geprüft)', it, z: it.length ? String(it.length) : '', zc: '' }); }
+      // 7 Log
+      { const L = (D.LOG || []).filter((x) => ['ERROR', 'CRITICAL', 'WARNING'].includes(x.level)), it = [];
+        L.forEach((x) => { const msg = (Array.isArray(x.message) ? x.message[0] : x.message) || '', k = 'l:' + hash((x.name || '') + msg.slice(0, 120)); if (this._ign(k)) return;
+          const m = /(?:homeassistant\.components|custom_components)\.([a-z0-9_]+)/.exec(x.name || '') || /(?:components|custom_components)\/([a-z0-9_]+)\//.exec((x.source || [''])[0] || '');
+          const bs = [['Ignorieren', 'ign', k, '']]; if (m) bs.unshift(['Ursache', 'nav', `/config/integrations/integration/${m[1]}`, '']);
+          it.push({ k, o: (x.level === 'WARNING' ? 0 : 1e6) + (x.count || 1), rot: x.level !== 'WARNING', n: msg.slice(0, 140) || x.name,
+            sub: `${x.level === 'WARNING' ? 'Warnung' : 'Fehler'} · ${x.count || 1}× · ${(m && m[1]) || x.name || ''} · zuletzt ${hm(new Date((x.timestamp || 0) * 1000))}`, bs }); });
+        it.sort((a, b) => b.o - a.o); const fe = it.filter((x) => x.rot).length;
+        Gr.push({ id: 'log', ic: 'mdi:text-box-search-outline', t: 'Log', sub: 'Fehler und Warnungen seit dem letzten Neustart', it, z: fe ? `${fe} Fehler` : it.length ? String(it.length) : '', zc: fe ? 'r' : 'y', kopf: it.length ? [['Log leeren', 'log_clear', '', '']] : [] }); }
+      // 8 Wartungsplan
+      { const it = [], p = C.sauger;
+        if (p) SAUGER.forEach(([k0, n, ic, rk]) => { const l = st(`sensor.${p}_${k0}_left`), tl = st(`sensor.${p}_${k0}_time_left`); if (!l) return; const v = parseFloat(l.state); if (isNaN(v)) return;
+          const h = tl ? parseFloat(tl.state) : NaN, btn = `button.${p}_reset_${rk || k0}`;
+          it.push({ k: 'w:' + k0, o: v, rot: v < 5, gelb: v < 15, n: `Saugroboter · ${n}`, sub: `${Math.round(v)} % übrig${!isNaN(h) ? ` · ca. ${h >= 48 ? Math.round(h / 24) + ' Tage' : Math.round(h) + ' Std.'}` : ''}`, bar: v,
+            bs: st(btn) ? [['Erneuert', 'press', btn, v < 15 ? 'g' : '']] : [] }); });
+        (C.wartung || []).forEach((w) => { const last = this._m.wart[w.name], due = last ? last.t + (+w.tage || 365) * 86400000 : 0, d = tage(due - now);
+          it.push({ k: 'w:' + w.name, o: last ? (d / (+w.tage || 365)) * 100 : -1, rot: !last || d < 0, gelb: d < 14, n: w.name,
+            sub: last ? `zuletzt ${datum(last.t)} · ${d < 0 ? `seit ${-d} Tagen fällig` : d === 0 ? 'heute fällig' : `fällig in ${d} Tagen`}` : `noch nie erledigt · alle ${w.tage} Tage`, bs: [['Erledigt', 'wart', w.name, d < 14 ? 'g' : '']] }); });
+        it.sort((a, b) => a.o - b.o); const fa = it.filter((x) => x.gelb || x.rot).length;
+        Gr.push({ id: 'wart', ic: 'mdi:wrench-clock', t: 'Wartungsplan', sub: 'Verschleißteile und regelmäßige Aufgaben', it, z: fa ? `${fa} fällig` : 'ok', zc: it.some((x) => x.rot) ? 'r' : fa ? 'y' : 'g', immer: true }); }
+      // 9 Ressourcen & Datenbank
+      { const it = [], used = new Set((this._dash.match(/custom:[a-z0-9-]+/g) || []).map((x) => x.slice(7)));
+        (D.RES || []).forEach((r) => { const u = String(r.url || ''); if (u.startsWith('data:') || !/\/(community|hacsfiles)\//.test(u)) return;
+          const f = u.split('?')[0].split('/').pop().replace(/\.js$/, '').toLowerCase(), base = f.replace(/^(lovelace-|ha-)/, '').replace(/-card$/, '');
+          const tok = base.split(/[-_.]/).filter((x) => x.length > 2 && !['card', 'lovelace', 'custom', 'entity', 'row'].includes(x));
+          const hit = [...used].some((t) => t === f || t.includes(base) || tok.some((x) => t.includes(x))); if (hit) return;
+          const k = 'r:' + r.id; if (this._ign(k)) return;
+          it.push({ k, n: f + '.js', sub: 'wird geladen, aber in keinem Dashboard gefunden · danach im Marketplace deinstallieren', bs: [['Behalten', 'ign', k, ''], ['Entfernen', 'del_res', r.id, 'r']] }); });
+        Gr.push({ id: 'res', ic: 'mdi:package-variant', t: 'Ressourcen & Datenbank', sub: 'ungenutzte Karten-Dateien · Datenbank verdichten', it, z: it.length ? String(it.length) : '', zc: '', kopf: [['Datenbank verdichten', 'repack', '', '']] }); }
+      return Gr;
+    }
+    // ---- Darstellung ----
+    _draw() {
+      if (!this._c) return;
+      const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
+      if (!r.querySelector('ha-card')) { r.innerHTML = `<style>${CSS}</style><ha-card><div class="hd"><span class="tt"></span><button class="kb" data-scan="1"><ha-icon icon="mdi:magnify"></ha-icon><span>Suchen</span></button></div><div class="bo"></div></ha-card>`;
+        r.addEventListener('click', (e) => this._click(e)); }
+      r.querySelector('.tt').textContent = this._c.title || '';
+      const kb = r.querySelector('.kb'); kb.classList.toggle('run', !!this._busy); kb.querySelector('span').textContent = this._busy ? 'sucht …' : 'Suchen'; kb.querySelector('ha-icon').setAttribute('icon', this._busy ? 'mdi:loading' : 'mdi:magnify');
+      const bo = r.querySelector('.bo');
+      if (this._err && !this._d) { bo.innerHTML = `<div class="msg">${esc(this._err)}</div>`; return; }
+      if (!this._d) { bo.innerHTML = '<div class="msg">Suche läuft …</div>'; return; }
+      let Gr; try { Gr = this._eval(); } catch (e) { bo.innerHTML = `<div class="msg">Auswertung fehlgeschlagen: ${esc(e && e.message)}</div>`; return; }
+      const dr = Gr.reduce((s, g) => s + g.it.filter((x) => x.rot).length, 0), au = Gr.filter((g) => !['wart'].includes(g.id)).reduce((s, g) => s + g.it.filter((x) => !x.rot).length, 0);
+      const wf = (Gr.find((g) => g.id === 'wart') || { it: [] }).it.filter((x) => x.rot || x.gelb).length;
+      const btn = (b, it) => { const [txt, act, arg, cls] = b, id = act + '|' + arg, ask = this._ask[id];
+        return `<button class="b ${ask ? 'ask' : cls}${this._run && this._run[id] ? ' busy' : ''}" data-a="${esc(act)}" data-v="${esc(arg)}" data-k="${esc(it ? it.k : '')}">${ask ? (act.startsWith('del') ? 'Wirklich löschen?' : 'Sicher?') : esc(txt)}</button>`; };
+      const row = (x) => `<div class="it"><span class="n">${esc(x.n)}<small style="${x.rot ? `color:${R}` : x.gelb ? `color:${Y}` : ''}">${esc(x.sub)}</small>${x.bar != null ? `<div class="bar"><i style="width:${Math.max(2, Math.min(100, x.bar))}%;background:${x.bar < 10 ? R : x.bar < 30 ? Y : G}"></i></div>` : ''}</span><span class="bs">${x.bs.map((b) => btn(b, x)).join('')}</span></div>`;
+      const grp = (g) => { const open = this._open[g.id] != null ? this._open[g.id] : (g.zc === 'r'); const mx = this._more[g.id] ? 999 : 5;
+        const body = (g.kopf && g.kopf.length ? `<div class="it"><span class="n"><small>${esc(g.sub)}</small></span><span class="bs">${g.kopf.map((b) => btn(b)).join('')}</span></div>` : '') +
+          (g.it.length ? g.it.slice(0, mx).map(row).join('') + (g.it.length > mx ? `<button class="mehr" data-mehr="${g.id}">+ ${g.it.length - mx} weitere</button>` : '') : `<div class="leer">Nichts zu tun</div>`);
+        return `<div class="g${open ? ' open' : ''}" data-g="${g.id}"><div class="gh" data-tg="${g.id}"><ha-icon icon="${g.ic}" style="color:${g.zc === 'r' ? R : g.zc === 'y' ? Y : g.zc === 'g' ? G : 'var(--secondary-text-color)'}"></ha-icon><span class="k">${esc(g.t)}${g.kopf && g.kopf.length ? '' : `<small>${esc(g.sub)}</small>`}</span>${g.z ? `<span class="z ${g.zc}">${esc(g.z)}</span>` : ''}<ha-icon class="pm" icon="${open ? 'mdi:minus-circle-outline' : 'mdi:plus-circle-outline'}"></ha-icon></div><div class="bd">${body}</div></div>`; };
+      const html = `<div class="sum"><div><b style="color:${dr ? R : G}">${dr}</b>dringend</div><div><b style="color:${au ? Y : G}">${au}</b>aufräumen</div><div><b style="color:${wf ? Y : G}">${wf}</b>Wartung fällig</div></div>` +
+        Gr.map(grp).join('') + `<div class="ft"><span>${this._t ? 'gesucht ' + hm(new Date(this._t)) : ''}${this._err ? ' · ' + esc(this._err) : ''}</span><span>Löschen fragt immer nach</span></div>`;
+      if (html !== this._last) { bo.innerHTML = html; this._last = html; }
+    }
+    _live() { if (this._lt) return; this._lt = setTimeout(() => { this._lt = null; this._draw(); }, 3000); } // Zustaende aendern sich laufend -> hoechstens alle 3 s neu zeichnen
+    _nav(p) { history.pushState(null, '', p); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }
+    async _click(e) {
+      if (e.target.closest('[data-scan]')) { this._scan(); return; }
+      const m = e.target.closest('[data-mehr]'); if (m) { this._more[m.dataset.mehr] = true; this._draw(); return; }
+      const b = e.target.closest('[data-a]');
+      if (!b) { const t = e.target.closest('[data-tg]'); if (t) { const g = t.parentElement; this._open[t.dataset.tg] = !g.classList.contains('open'); this._draw(); } return; }
+      const H = this._h, a = b.dataset.a, v = b.dataset.v, k = b.dataset.k, id = a + '|' + v;
+      // Rueckfrage fuer alles, was etwas veraendert (ausser Ausblenden/Behalten/Ansehen)
+      const frei = ['ign', 'nav', 'mehr'].includes(a);
+      if (!frei && !this._ask[id]) { this._ask = { [id]: true }; this._draw(); clearTimeout(this._at); this._at = setTimeout(() => { this._ask = {}; this._draw(); }, 5000); return; }
+      this._ask = {}; clearTimeout(this._at); (this._run = this._run || {})[id] = true; this._draw();
+      const done = async (rescan) => { delete this._run[id]; if (rescan) await this._scan(); else this._draw(); };
+      try {
+        if (a === 'nav') { delete this._run[id]; this._nav(v); return; }
+        if (a === 'ign') { this._m.ign[v || k] = Date.now(); await this._sv(); return done(false); }
+        if (a === 'bat') { this._m.bat[v] = { t: Date.now() }; await this._sv(); return done(false); }
+        if (a === 'wart') { this._m.wart[v] = { t: Date.now() }; await this._sv(); return done(false); }
+        if (a === 'press') { await H.callService('button', 'press', { entity_id: v }); return done(false); }
+        if (a === 'upd' || a === 'upd_b') { await H.callService('update', 'install', Object.assign({ entity_id: v }, a === 'upd_b' ? { backup: true } : {})); return done(false); }
+        if (a === 'skip') { await H.callService('update', 'skip', { entity_id: v }); return done(true); }
+        if (a === 'reload') { await H.callApi('POST', `config/config_entries/entry/${v}/reload`); return setTimeout(() => done(true), 4000); }
+        if (a === 'hide') { await H.callWS({ type: 'config/entity_registry/update', entity_id: v, hidden_by: 'user' }); return done(true); }
+        if (a === 'del_ent') { await H.callWS({ type: 'config/entity_registry/remove', entity_id: v }); return done(true); }
+        if (a === 'del_auto') { await H.callApi('DELETE', `config/automation/config/${v}`); return done(true); }
+        if (a === 'del_helf') { const e = this._d.ER.find((x) => x.entity_id === v), dom = v.split('.')[0]; if (!e) throw new Error('nicht gefunden');
+          await H.callWS({ type: `${dom}/delete`, [`${dom}_id`]: e.unique_id }); return done(true); }
+        if (a === 'del_res') { const r = (this._d.RES || []).find((x) => x.id === v); if (!r) throw new Error('nicht gefunden');
+          const d = new Date(), txt = `// entfernt ${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()} (Aufräumen-Karte): ${r.url}\nexport {};`;
+          await H.callWS({ type: 'lovelace/resources/update', resource_id: v, res_type: 'module', url: 'data:text/javascript;charset=utf-8,' + encodeURIComponent(txt) }); return done(true); }
+        if (a === 'log_clear') { await H.callService('system_log', 'clear', {}); return done(true); }
+        if (a === 'repack') { await H.callService('recorder', 'purge', { repack: true }); return done(false); }
+        delete this._run[id];
+      } catch (err) { delete this._run[id]; this._err = `${b.textContent}: ${(err && (err.message || err.body && err.body.message)) || err}`; this._draw(); }
+    }
+  }
+  customElements.define(TAG, W);
+  window.customCards = window.customCards || [];
+  window.customCards.push({ type: TAG, name: 'Wartung & Aufräumen', description: 'Batterien, Updates, Geräte, Automationen, tote Entitäten, Helfer, Log, Wartungsplan – mit Tasten zum Erledigen' });
 })();
