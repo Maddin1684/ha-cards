@@ -1,3 +1,4 @@
+// wetter-karte-card v1.67 (01.12.2026): Wolken nachts besser sichtbar (helleres Blaugrau, etwas deckender) – bewoelkt/teils bewoelkt Nacht
 // wetter-karte-card v1.66 (01.12.2026): Wolken ziehen bei Wind schneller (ab 20 km/h 1,6x, ab 39 km/h 2,6x, ab 62 km/h 4x; Zustand 'windig' mind. 2,6x); Test 'Wind' und 'Regen + Sturm'
 // wetter-karte-card v1.65 (01.12.2026): Gewitterwolken dunkler schiefergrau (Blitz-Aufleuchten wirkt staerker), Regen/Schnee bleiben hell
 // wetter-karte-card v1.64 (01.12.2026): helle Sterne dezenter (kleiner, schwaecherer Schein, ruhigeres Funkeln)
@@ -777,12 +778,12 @@
         // Gewitter: alle Wolken blitzen, versetzt nacheinander (je Wolke eigener Takt)
         const fP = 24, fOff = R() * fP;
         // v1.59: Regen-/Gewitter-/Schneewolken heller (auf der dunklen Glas-Karte wirkten die ELMO-Grautoene fast schwarz)
-        const rainSh = ['200,204,212', '180,184,194', '165,170,182', '215,218,226'], nightSh = ['95,99,120', '78,82,102', '110,114,132', '68,72,90'], nightRainSh = ['150,152,166', '135,137,152', '162,164,178', '142,144,160'];
+        const rainSh = ['200,204,212', '180,184,194', '165,170,182', '215,218,226'], nightSh = ['128,133,156', '112,117,142', '145,150,170', '102,107,132'], nightRainSh = ['150,152,166', '135,137,152', '162,164,178', '142,144,160'];
         for (let i = 0; i < n; i++) {
           // v1.43: Wolken in Pixelgroesse wie ELMO (bauschig, ca. 2,7 : 1) statt Prozent der breiten Karte (wurden flach und lang gezogen)
           const W = Math.max(240, (this._root.getElementById('hero') || {}).clientWidth || 480), big = i % 3 === 0;
           const wp = Math.min(W * 0.42, big ? 140 + R() * 50 : 85 + R() * 45), w = wp / W * 100, top = (2 + R() * 44).toFixed(0);
-          const op = stormy ? (0.55 + R() * 0.3) : night ? (0.3 + R() * 0.2) : (0.25 + R() * 0.2);
+          const op = stormy ? (0.55 + R() * 0.3) : night ? (0.42 + R() * 0.2) : (0.25 + R() * 0.2);
           const d = (25 + R() * 13) / wf, del = (Number(neg(d)) - i * stag / wf).toFixed(2);
           const goldSh = phase === 'm' ? ['255,196,206', '255,176,186', '255,214,214', '250,160,175'] : ['255,190,150', '255,168,120', '255,206,170', '245,150,105'];
           const rgb = stormy ? (storm ? (night ? ['92,96,112', '78,82,98', '104,108,124', '86,90,106'] : ['128,133,148', '110,115,132', '96,101,118', '142,146,160']) : night ? nightRainSh : rainSh)[Math.floor(R() * 4)] : night ? nightSh[Math.floor(R() * 4)] : golden ? goldSh[Math.floor(R() * 4)] : (i === dark ? '175,172,168' : '255,255,255');
