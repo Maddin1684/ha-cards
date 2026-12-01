@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.51 (01.12.2026): Hinweiszeilen im einheitlichen Stil – Titel in Warnfarbe (500), Details grau, Hintergrund 14 %, Abstand 6/10
 // wetterstation-liste-card v2.50 (01.12.2026): Animation nach aktuellem Wert wie die Farbe – Windhose ab 39 (schneller ab 62), Boeen-Symbol ab 50 (schneller ab 65), keine Daueranimation mehr durch Tagesmax
 // wetterstation-liste-card v2.49 (01.12.2026): Windhose flattert sichtbar (Schlauch blaeht sich und schlaegt, Mast bleibt stehen), ab Sturm (62 km/h) schneller
 // wetterstation-liste-card v2.48 (01.12.2026): Blitz-Animation am Symbol und Gewitter-Warnzeile nur bis 30 min nach dem letzten registrierten Blitz (statt input_boolean.blitze bzw. ganzer Tag)
@@ -70,14 +71,14 @@
     .nw { white-space:nowrap; }
     .sx { flex:0 0 calc(100% - 44px); min-width:0; margin:-12px 0 4px 44px; font-size:12px; line-height:1.35; color:var(--secondary-text-color); }
     .kg .s { display:none; }
-    .wn { flex:0 0 calc(100% - 44px); box-sizing:border-box; margin:-3px 0 8px 44px; border-radius:10px; padding:5px 10px; font-size:12px; line-height:1.35; display:flex; gap:8px; align-items:center; }
+    .wn { flex:0 0 calc(100% - 44px); box-sizing:border-box; margin:-3px 0 8px 44px; border-radius:10px; padding:6px 10px; font-size:12px; line-height:1.35; display:flex; gap:8px; align-items:center; color:var(--secondary-text-color); }
     .dsh { display:inline-block; width:2px; height:10px; background:repeating-linear-gradient(to bottom,#fff 0 2px,transparent 2px 4px); margin:0 4px -1px 1px; }
     .lgw { flex:0 0 calc(100% - 44px); margin:-2px 0 8px 44px; }
     .fold > .wh { margin:0 0 8px 44px; } .fold:not(.closed) > .wh { display:none; }
     .tst { display:flex; flex-wrap:wrap; gap:6px; padding:0 16px 10px; } .tst .lb { font-size:11px; color:var(--secondary-text-color); width:100%; margin-top:2px; }
     .tst button { font:inherit; font-size:12px; padding:4px 10px; border-radius:14px; border:0; background:rgba(118,118,128,.24); color:var(--primary-text-color); cursor:pointer; } .tst button.on { background:#f56300; color:#fff; }
-    .wn ha-icon { --mdc-icon-size:16px; flex:0 0 16px; display:flex; }
-    .wn b { font-weight:600; }
+    .wn ha-icon { --mdc-icon-size:16px; flex:0 0 16px; display:flex; color:var(--c); }
+    .wn b { font-weight:500; color:var(--c); }
     .hd { font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color)); }
     .fold { padding:0 16px; }
     :host([kaesten]) ha-card { background:none; box-shadow:none; border:none; padding:0; overflow:visible; }
@@ -1142,7 +1143,7 @@
       if (this._c.title !== false) out.push(`<div class="hd">${esc(this._c.title || 'Wetterstation')}</div>`);
       if (this._c.test) out.push(`<div class="tst"><span class="lb">Test Warnungen</span>${Object.entries(WTEST).map(([k, [a]]) => `<button data-wt="${k}" class="${(this._wt || 'live') === k ? 'on' : ''}">${esc(a)}</button>`).join('')}</div>`);
       // v2.42: Warnzeile im Stil des Luftdruck-Hinweises
-      const wnL = (c, icon, t, sub) => `<div class="wn" style="color:${c};background:${c}22">${ico(icon)}<span><b>${t}</b> · ${sub}</span></div>`;
+      const wnL = (c, icon, t, sub) => `<div class="wn" style="--c:${c};background:${c}24">${ico(icon)}<span><b>${t}</b> · ${sub}</span></div>`;
 
       /* ---------- Himmel ---------- */
       const tm = (iso) => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? hhmm(d) : '–'; };
@@ -1206,7 +1207,7 @@
           return [t0, 'trocken, aber trüb – Hochnebel möglich', C.gray3, 'mdi:weather-cloudy']; })() : null;
       // v2.29: Hoch-Zone gelb, sobald es unter dem Hoch wirklich sonnig/klar ist, sonst hellgrau
       const hSon = !!pw && pw[2] === C.green, hNacht = this._v('sun') === 'below_horizon';
-      const pHint = pw ? `<div class="wn" style="color:${pw[2]};background:${pw[2]}22">${ico(pw[3])}<span><b>${pw[0]}</b> · ${pw[1]}</span></div>` : '';
+      const pHint = pw ? `<div class="wn" style="--c:${pw[2]};background:${pw[2]}24">${ico(pw[3])}<span><b>${pw[0]}</b> · ${pw[1]}</span></div>` : '';
       const rh = rh0;
       const rT = `${fmt(rh)} mm in der letzten Stunde`;
       const rW = rh >= 40 ? wnL(C.purple, 'mdi:weather-pouring', 'Extrem heftiger Starkregen', rT) : rh >= 25 ? wnL(C.red, 'mdi:weather-pouring', 'Heftiger Starkregen', rT)

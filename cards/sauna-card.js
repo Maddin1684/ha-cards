@@ -1,3 +1,4 @@
+// sauna-card (01.12.2026): Hinweiszeile im einheitlichen Stil – Titel rot (500), Details grau, Abstand 6/10
 // sauna-card (30.11.2026): Bereiche auf-/zuklappen mit Plus/Minus im Kreis statt 'Anzeigen'/'Einklappen'.
 // sauna-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // sauna-card v1.19 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
@@ -104,7 +105,7 @@
     .seg { flex:0 0 100%; display:flex; padding:2px; border-radius:9px; background:rgba(118,118,128,.12); margin:0 0 10px; }
     .seg button { flex:1; border:0; background:none; color:var(--secondary-text-color); font:inherit; font-size:12px; padding:5px 2px; border-radius:7px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .seg button.on { background:rgba(118,118,128,.26); color:var(--primary-text-color); }
-    .wn { border-radius:10px; padding:7px 10px; margin-bottom:4px; font-size:12px; line-height:1.35; display:flex; gap:8px; align-items:center; color:${C.red}; background:rgba(255,69,58,.14); }
+    .wn { --c:${C.red}; border-radius:10px; padding:6px 10px; margin-bottom:4px; font-size:12px; line-height:1.35; display:flex; gap:8px; align-items:center; color:var(--secondary-text-color); background:rgba(255,69,58,.14); } .wn b { font-weight:500; color:var(--c); }
     @keyframes sacup { 0% { transform:translateY(5px); opacity:0; } 50% { opacity:1; } 100% { transform:translateY(0); opacity:1; } }
     .a-up { animation:sacup 1.4s ease-in-out infinite; }
     @keyframes sacfill { 0% { clip-path:inset(100% 0 0 0); } 60%, 100% { clip-path:inset(0 0 0 0); } }
@@ -125,7 +126,7 @@
     .lsw { display:flex; flex-wrap:wrap; gap:10px; padding:0 0 12px 28px; }
     .lsw button { width:28px; height:28px; border-radius:50%; border:0; padding:0; cursor:pointer; box-shadow:inset 0 0 0 1px rgba(255,255,255,.15); -webkit-tap-highlight-color:transparent; }
     .lsw button.on { box-shadow:0 0 0 2px var(--ha-card-background, #1c1c1e), 0 0 0 4px #fff; }
-    .wn ha-icon { --mdc-icon-size:16px; flex:0 0 16px; display:flex; }
+    .wn ha-icon { --mdc-icon-size:16px; flex:0 0 16px; display:flex; color:var(--c); }
   `;
 
   const morph = (a, b) => {

@@ -1,3 +1,4 @@
+// kamera-ki-training-card (01.12.2026): Hinweis 'Aufzeichnen aus' im einheitlichen Stil (12 px, Titel gelb, Details grau, Ecken 10)
 // kamera-ki-training-card v1.7 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // kamera-ki-training-card v1.6 (25.11.2026: reine Tier-Clips mit bis zu 5 Min Luecke bilden eine Gruppe (Katze sitzt dauerhaft = eine Zeile); v1.5 (23.11.2026: SD-Clips ohne KI-Text der letzten 2 Tage als Zeile Keine KI-Beschreibung (korrigierbar/ausblendbar); v1.4: Button KI-Beschreibung nachholen beim neuesten Clip je Kamera; 18.11.2026, nur Meldungen mit SD-Aufnahme, Vorschaubilder, Fehlalarme) – Kamera-KI Training fuer wetter-doku (ELMO-Admin-Portal).
 // Zeigt die KI-Texte aus todo.kamera_ki, Korrektur per Stift (script.kamera_ki_korrektur), feste Hinweise
@@ -63,8 +64,8 @@
     .hadd { display:flex; gap:6px; margin-top:6px; }
     .add { all:unset; cursor:pointer; flex:0 0 auto; padding:0 14px; height:34px; display:inline-flex; align-items:center; border-radius:999px; font-size:12px; font-weight:600; color:#fff; background:#f56300; }
     .foot { font-size:10px; color:rgba(255,255,255,.45); margin-top:10px; line-height:1.4; }
-    .warn { display:flex; gap:6px; align-items:center; font-size:11px; color:#ffd60a; background:rgba(255,214,10,.1); border-radius:14px; padding:7px 10px; margin-bottom:10px; }
-    .warn ha-icon { --mdc-icon-size:15px; flex:none; }
+    .warn { display:flex; gap:8px; align-items:center; font-size:12px; line-height:1.35; color:var(--secondary-text-color); background:rgba(255,214,10,.14); border-radius:10px; padding:6px 10px; margin-bottom:10px; } .warn b { font-weight:500; color:#ffd60a; }
+    .warn ha-icon { --mdc-icon-size:16px; flex:none; display:flex; color:#ffd60a; }
     .btns { display:flex; flex-direction:column; gap:6px; }
     .x { all:unset; cursor:pointer; box-sizing:border-box; flex:none; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:#ff453a; background:rgba(255,69,58,.16); -webkit-tap-highlight-color:transparent; }
     .x ha-icon { --mdc-icon-size:15px; display:flex; align-items:center; justify-content:center; width:var(--mdc-icon-size); height:var(--mdc-icon-size); line-height:0; margin:0; }
@@ -332,7 +333,7 @@
       this._body.innerHTML = `
         <div class="hd"><span class="h1">Kamera-KI Training</span><span class="lock"><ha-icon icon="mdi:lock-outline"></ha-icon>nur Martin</span></div>
         <div class="kpi"><div><b>${korrN}</b><span>Korrekturen</span></div><div><b>${fehl}</b><span>Fehlalarme</span></div><div><b>${total}</b><span>mit Clip</span></div><div><b>${quote}</b><span>stimmen</span></div></div>
-        ${aus.length ? `<div class="warn"><ha-icon icon="mdi:record-rec"></ha-icon><span>Aufzeichnen ist aus bei ${aus.join(' und ')}. Dort wertet die KI nichts aus, bis es wieder an ist.</span></div>` : ''}
+        ${aus.length ? `<div class="warn"><ha-icon icon="mdi:record-rec"></ha-icon><span><b>Aufzeichnen aus</b> · ${aus.join(' und ')} – die KI wertet dort nichts aus</span></div>` : ''}
         ${toast}
         <div class="sub"><span>${S.all ? 'Alle (14 Tage)' : 'Letzte 24 Stunden'} · ${S.showFa ? 'nur Fehlalarme' : 'ohne Fehlalarme · ✎ korrigieren · ✕ Fehlalarm'}</span><span class="tgs"><button class="tg${S.showFa ? ' on' : ''}" data-showfa="1">Fehlalarme (${faZeit})</button><button class="tg" data-all="1">${S.all ? '24 Std' : 'Alle'}</button></span></div>
         <div class="list">${rows || (S.ready ? `<div class="empty">${leer}</div>` : '<div class="empty">Prüfe Aufnahmen auf der SD-Karte …</div>')}</div>

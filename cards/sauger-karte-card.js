@@ -1,3 +1,4 @@
+// sauger-karte-card v3.37 (01.12.2026): Hindernis-Hinweis im einheitlichen Stil (Ecken 10, Abstand 6/10, Icon 16, Hintergrund 14 %)
 // sauger-karte-card v3.36 (01.12.2026): Modus-Symbol wieder blau (Wasser/Wischen).
 // sauger-karte-card v3.35 (01.12.2026): naechster Termin wieder mit Kalender-Symbol (grau, unterscheidet sich von 'Letzte Reinigung'); Modus-Symbol grau statt blau.
 // sauger-karte-card v3.34 (01.12.2026): naechster Termin mit Symbol mdi:update (Gegenstueck zu 'Letzte Reinigung' mdi:history) in Grau statt blauem Kalender.
@@ -94,9 +95,9 @@
     .md .mi { color:${C.blue}; }
     .md b { flex:1; min-width:0; text-align:right; font-weight:400; color:var(--primary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .md select { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font-size:16px; border:0; -webkit-appearance:none; appearance:none; }
-    .tile .hw { display:flex; align-items:center; gap:6px; width:100%; box-sizing:border-box; margin-top:6px; border:0; border-radius:8px; background:rgba(255,69,58,.13); color:${C.red}; font:inherit; font-size:12px; line-height:1.2; padding:5px 8px; cursor:pointer; text-align:left; -webkit-tap-highlight-color:transparent; }
+    .tile .hw { display:flex; align-items:center; gap:8px; width:100%; box-sizing:border-box; margin-top:6px; border:0; border-radius:10px; background:rgba(255,69,58,.14); color:${C.red}; font:inherit; font-size:12px; font-weight:500; line-height:1.35; padding:6px 10px; cursor:pointer; text-align:left; -webkit-tap-highlight-color:transparent; }
     .tile .hw span { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .tile .hw ha-icon { --mdc-icon-size:14px; display:flex; flex:none; color:${C.red}; animation:none; }
+    .tile .hw ha-icon { --mdc-icon-size:16px; display:flex; flex:none; color:${C.red}; animation:none; }
     .tile .ak { display:inline-flex; align-items:center; gap:1px; white-space:nowrap; }
     .tile .ak ha-icon { --mdc-icon-size:15px; display:flex; transform:rotate(90deg); }
     .tiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-bottom:8px; }

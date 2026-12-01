@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.34 (01.12.2026): Hinweiszeilen einheitlich (Warmwasser, Abfall, Zeilen-Karte, Karten-Check) – 12 px, Icon 16, Titel in Warnfarbe, Details grau, Hintergrund 14 %, Abstand 6/10; offene Tuer-Zeile 16 %
 // tuer-kopf-card v3.33 (01.12.2026): wartung-card – Aufgaben nach einem Ereignis (Sauna-Ofen) nehmen das echte Ende aus dem Verlauf (letzter Wechsel an->aus) statt last_changed – ein HA-Neustart galt sonst als 'Sauna beendet'
 // tuer-kopf-card v3.32 (01.12.2026): wartung-card – alle Tasten gleich hoch (28 px) und auf einer Linie (gruene Tasten erbten den Abstand der Bereiche), Zahl-Pillen 22 px
 // tuer-kopf-card v3.31 (01.12.2026): wartung-card – Formular fuer eigene Wartungsaufgaben (+ Aufgabe, Stift zum Bearbeiten/Loeschen, in HA gespeichert)
@@ -117,7 +118,7 @@
   const ZK = '\n#states { gap: 0 !important; row-gap: 0 !important; }\n#states > div { background: rgba(118,118,128,.12); border-radius: 10px; margin: 0 -8px !important; padding: 2px 8px; }\n#states > div + div { margin-top: 4px !important; }\n#states > div:has(> [hidden]) { display: none !important; }\n#states { padding-top: 0 !important; }\nha-card { background: none !important; border: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }\n';
   const STD = (o) => Object.assign({ color: 'none', secondary_info: 'last-changed' }, o, o.uix ? {} : { uix: { style: { 'hui-generic-entity-row': { $: ".text-content:not(.info) {\n  color: {% if is_state(config.entity, 'off') %} white {% else %} #FF453A {% endif %};\n}\n:host {\n  {% if is_state(config.entity, 'off') %} --state-icon-color: white; {% else %} --state-icon-color: #FF453A; {% endif %}\n}\n", '.': ".state.entity {\n  color: {% if is_state(config.entity, 'off') %} white {% else %} #FF453A {% endif %};\n}\n" } } } });
   // v1.1 (30.11.2026): offene Tuer/Fenster -> ganze Zeile rot hinterlegt (wie Hinweis in der Abfall-Karte), auch bei Zeilen mit eigenem Stil
-  const ROT = "\n:host {\n{% if not is_state(config.entity, 'off') %} background: rgba(255,69,58,.18); border-radius: 10px; margin: -2px -8px; padding: 2px 8px; {% endif %}\n}\n";
+  const ROT = "\n:host {\n{% if not is_state(config.entity, 'off') %} background: rgba(255,69,58,.16); border-radius: 10px; margin: -2px -8px; padding: 2px 8px; {% endif %}\n}\n";
   const HELL = (o) => { const u = JSON.parse(JSON.stringify(o.uix || {})); u.style = u.style && typeof u.style === 'object' ? u.style : (u.style ? { '.': u.style } : {});
     const g = u.style['hui-generic-entity-row']; if (g && typeof g === 'object') g.$ = (g.$ || '') + ROT; else if (typeof g === 'string') u.style['hui-generic-entity-row'] = g + ROT; else u.style['hui-generic-entity-row'] = { $: ROT };
     return Object.assign({}, o, { uix: u }); };
@@ -358,9 +359,9 @@
     .st b { font-weight:600; }
     .ax { grid-column:2; position:relative; height:12px; font-size:10px; color:var(--secondary-text-color); margin-top:2px; }
     .ax span { position:absolute; top:0; white-space:nowrap; }
-    .h { display:flex; align-items:center; gap:8px; border-radius:10px; padding:7px 10px; font-size:12px; line-height:1.35; margin:8px 0 0 56px; }
-    .h ha-icon { --mdc-icon-size:18px; flex:0 0 18px; display:flex; }
-    .h b { font-weight:500; }
+    .h { display:flex; align-items:center; gap:8px; border-radius:10px; padding:6px 10px; font-size:12px; line-height:1.35; margin:8px 0 0 56px; color:var(--secondary-text-color); }
+    .h ha-icon { --mdc-icon-size:16px; flex:0 0 16px; display:flex; color:var(--c); }
+    .h b { font-weight:500; color:var(--c); }
     .h span { flex:1; min-width:0; }
     .h small { display:block; color:var(--secondary-text-color); font-size:12px; }
     .h button { flex:none; border:0; border-radius:14px; padding:5px 11px; font:inherit; font-size:12px; font-weight:500; color:#1c1c1e; background:${C.yellow}; cursor:pointer; }
@@ -417,7 +418,7 @@
       // Hinweis (Vorrang: Schalter nicht erreichbar/Batterie, heizt, Solar reicht nicht, Fuehler-Batterie)
       const bv = b ? parseFloat(b.state) : NaN, hour = new Date().getHours();
       const vor1h = P.filter((p) => p[0] <= Date.now() - 3600000).pop(), steigt = vor1h && !isNaN(tv) && tv - vor1h[1] > 1;
-      const box = (col, icon, html, btn) => `<div class="h" style="background:${col}29;color:${col}"><ha-icon icon="${icon}"></ha-icon><span>${html}</span>${btn || ''}</div>`;
+      const box = (col, icon, html, btn) => `<div class="h" style="--c:${col};background:${col}24"><ha-icon icon="${icon}"></ha-icon><span>${html}</span>${btn || ''}</div>`;
       let hint = '';
       if (na) hint = box(C.red, 'mdi:battery-alert-variant-outline', `<b>${na ? 'Warmwasser-Schalter nicht erreichbar' : 'Batterie Warmwasser-Schalter fast leer'}</b><small>Batterie ${isNaN(bv) ? '–' : bv + ' %'}${na && s ? ' · seit ' + new Date(s.last_changed).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }) : ''} – bitte wechseln</small>`);
       else if (on) hint = '';
@@ -490,10 +491,10 @@
     .nm small { display:block; font-size:12px; color:var(--secondary-text-color); }
     .pl { flex:none; font-size:12px; font-weight:500; border-radius:9px; padding:3px 9px; background:rgba(118,118,128,.28); color:var(--primary-text-color); white-space:nowrap; }
     .pl.rot { background:rgba(255,69,58,.25); color:${RED}; }
-    .h { display:flex; align-items:center; gap:10px; border-radius:10px; padding:8px 10px; background:rgba(255,69,58,.18); color:${RED}; font-size:14px; line-height:1.3; }
-    .h ha-icon { --mdc-icon-size:22px; display:flex; flex:none; }
-    .h span { flex:1; min-width:0; } .h b { font-weight:500; } .h small { display:block; font-size:12px; opacity:.85; }
-    .h button { flex:none; border:0; border-radius:14px; padding:5px 11px; font:inherit; font-size:12px; font-weight:500; color:#fff; background:${RED}; cursor:pointer; }
+    .h { --c:${RED}; display:flex; align-items:center; gap:8px; border-radius:10px; padding:6px 10px; background:rgba(255,69,58,.14); color:var(--secondary-text-color); font-size:12px; line-height:1.35; }
+    .h ha-icon { --mdc-icon-size:16px; display:flex; flex:none; color:var(--c); }
+    .h span { flex:1; min-width:0; } .h b { font-weight:500; color:var(--c); } .h small { display:block; font-size:12px; color:var(--secondary-text-color); }
+    .h button { flex:none; border:0; border-radius:14px; padding:4px 10px; font:inherit; font-size:12px; font-weight:500; color:#fff; background:${RED}; cursor:pointer; }
     .kz { display:flex; align-items:center; gap:16px; margin:6px 8px 0; padding:8px 8px 2px; border-top:.5px solid rgba(255,255,255,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .kz > ha-icon { --mdc-icon-size:22px; flex:0 0 40px; display:flex; justify-content:center; color:var(--secondary-text-color); }
     .kz .pm { --mdc-icon-size:18px; color:var(--secondary-text-color); display:flex; }
@@ -657,7 +658,7 @@
   const TAG = 'zeilen-karte-card';
   if (customElements.get(TAG)) return;
   const G = '#30d158', R = '#ff453a', Y = '#ffd60a';
-  const FARBE = { rot: [R, 'rgba(255,69,58,.18)'], gruen: [G, 'rgba(48,209,88,.16)'], gelb: [Y, 'rgba(255,214,10,.16)'] };
+  const FARBE = { rot: [R, 'rgba(255,69,58,.14)'], gruen: [G, 'rgba(48,209,88,.14)'], gelb: [Y, 'rgba(255,214,10,.14)'] };
   const OFF = ['off', 'unavailable', 'unknown', '', 'idle', 'standby', 'not_running', 'no_program'];
   const CSS = `
     :host { display:block; }
@@ -690,9 +691,9 @@
     .kv { display:grid; grid-template-columns:1fr 1fr; gap:3px 14px; margin:0 0 8px 48px; font-size:12px; color:var(--secondary-text-color); }
     .kv span { display:flex; justify-content:space-between; gap:6px; white-space:nowrap; }
     .kv b { font-weight:400; color:var(--primary-text-color); }
-    .h { display:flex; align-items:center; gap:10px; border-radius:10px; padding:8px 10px; font-size:14px; line-height:1.3; }
-    .h ha-icon { --mdc-icon-size:22px; display:flex; flex:none; }
-    .h span { flex:1; min-width:0; } .h small { display:block; font-size:12px; opacity:.85; }
+    .h { display:flex; align-items:center; gap:8px; border-radius:10px; padding:6px 10px; font-size:12px; line-height:1.35; color:var(--secondary-text-color); }
+    .h ha-icon { --mdc-icon-size:16px; display:flex; flex:none; color:var(--c); }
+    .h span { flex:1; min-width:0; } .h b { font-weight:500; color:var(--c); } .h small { display:block; font-size:12px; color:var(--secondary-text-color); }
     .ww { display:block; }
   `;
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -748,7 +749,7 @@
       if (!ok) return '';
       const [fc, bg] = FARBE[z.farbe || 'rot'] || FARBE.rot, d = new Date(s.last_changed);
       const seit = z.seit !== false && !isNaN(d) ? 'seit ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : '';
-      return `<div class="h" style="background:${bg};color:${fc}"><ha-icon icon="${esc(z.icon || 'mdi:alert-circle-outline')}"></ha-icon><span>${esc(z.text)}<small>${esc([z.sub, seit].filter(Boolean).join(' · '))}</small></span></div>`;
+      return `<div class="h" style="--c:${fc};background:${bg}"><ha-icon icon="${esc(z.icon || 'mdi:alert-circle-outline')}"></ha-icon><span><b>${esc(z.text)}</b><small>${esc([z.sub, seit].filter(Boolean).join(' · '))}</small></span></div>`;
     }
     _r() {
       if (!this._h || !this._c) return;
@@ -941,8 +942,8 @@
     .n { flex:1; min-width:0; font-size:14px; line-height:1.3; color:var(--primary-text-color); }
     .n small { display:block; font-size:12px; color:var(--secondary-text-color); }
     .s { flex:none; font-size:13px; white-space:nowrap; }
-    .h { border-radius:10px; padding:8px 10px; font-size:12px; line-height:1.4; margin:0 0 6px; }
-    .h b { font-weight:500; }
+    .h { border-radius:10px; padding:6px 10px; font-size:12px; line-height:1.35; margin:0 0 6px; color:var(--secondary-text-color); }
+    .h b { font-weight:500; color:var(--c); }
     .ft { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:11px; color:var(--secondary-text-color); margin-top:8px; }
   `;
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -1028,10 +1029,10 @@
       const row = (ic, name, sub, n, miss, rot, hint) => {
         const bad = miss.length, col = !bad ? G : rot ? R : Y, st = !bad ? 'ok' : `${bad} ${bad === 1 ? 'Fehler' : 'Fehler'}`;
         return `<div class="r"><ha-icon icon="${bad ? (rot ? 'mdi:close-circle' : 'mdi:alert') : 'mdi:check-circle'}" style="color:${col}"></ha-icon><span class="n">${esc(name)}<small>${esc(sub)}</small></span><span class="s" style="color:${col}">${st}</span></div>` +
-          (bad ? `<div class="h" style="background:${rot ? 'rgba(255,69,58,.18)' : 'rgba(255,214,10,.16)'};color:${col}">${hint}</div>` : '');
+          (bad ? `<div class="h" style="--c:${col};background:${rot ? 'rgba(255,69,58,.14)' : 'rgba(255,214,10,.14)'}">${hint}</div>` : '');
       };
       let h = '';
-      if (s.fatal) h += `<div class="h" style="background:rgba(255,69,58,.18);color:${R}"><b>Prüfung abgebrochen:</b> ${esc(s.fatal)}</div>`;
+      if (s.fatal) h += `<div class="h" style="--c:${R};background:rgba(255,69,58,.14)"><b>Prüfung abgebrochen:</b> ${esc(s.fatal)}</div>`;
       else {
         h += row('', 'Eigene Karten', `${s.own.n - s.own.miss.length} von ${s.own.n} geladen${s.own.err ? ' · ' + s.own.err + ' nicht lesbar' : ''}`, s.own.n, s.own.miss, true,
           s.own.miss.map((t) => `<b>${esc(t)}</b> fehlt (${esc(where(t))})`).join('<br>'));
@@ -1441,4 +1442,59 @@
   customElements.define(TAG, W);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: TAG, name: 'Wartung & Aufräumen', description: 'Batterien, Updates, Geräte, Automationen, tote Entitäten, Helfer, Log, Wartungsplan – mit Tasten zum Erledigen' });
+})();
+
+/* ---------- hinweis-muster-card: Musterkarte fuer den Test-Bereich – alle Hinweisarten im einheitlichen Stil (01.12.2026) ---------- */
+(() => {
+  const TAG = 'hinweis-muster-card';
+  if (customElements.get(TAG)) return;
+  const C = { green: '#30d158', yellow: '#ffd60a', orange: '#f56300', red: '#ff453a', purple: '#bf5af2', blue: '#0a84ff' };
+  const NAM = { yellow: 'Gelb', orange: 'Orange', red: 'Rot', purple: 'Lila', blue: 'Blau', green: 'Grün' };
+  const CSS = `
+    :host { display:block; }
+    ha-card { padding:4px 16px 14px; }
+    .hd { font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:8px 0 0; color:var(--ha-card-header-color, var(--primary-text-color)); }
+    .tst { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px; } .tst .lb { font-size:11px; color:var(--secondary-text-color); width:100%; margin-top:2px; }
+    .tst button { font:inherit; font-size:12px; padding:4px 10px; border-radius:14px; border:0; background:rgba(118,118,128,.24); color:var(--primary-text-color); cursor:pointer; } .tst button.on { background:${C.orange}; color:#fff; }
+    .k { font-size:11px; font-weight:500; letter-spacing:.05em; text-transform:uppercase; color:var(--secondary-text-color); margin:14px 0 6px; }
+    .r { display:flex; align-items:center; gap:16px; min-height:40px; }
+    .bd { flex:0 0 28px; width:28px; height:28px; border-radius:7px; background:rgba(118,118,128,.28); display:flex; align-items:center; justify-content:center; } .bd ha-icon { --mdc-icon-size:18px; display:flex; }
+    .nm { flex:1; font-size:14px; } .st { font-size:14px; color:var(--secondary-text-color); }
+    .h { display:flex; align-items:center; gap:8px; border-radius:10px; padding:6px 10px; font-size:12px; line-height:1.35; color:var(--secondary-text-color); margin-bottom:6px; }
+    .h ha-icon { --mdc-icon-size:16px; flex:0 0 16px; display:flex; color:var(--c); } .h span { flex:1; min-width:0; }
+    .h b { font-weight:500; color:var(--c); } .h small { display:block; font-size:12px; }
+    .h button { flex:none; border:0; border-radius:14px; padding:4px 10px; font:inherit; font-size:12px; font-weight:500; background:var(--c); color:#fff; } .h button.dk { color:#1c1c1e; }
+    .in { margin-left:44px; }
+    .z { border-radius:10px; padding:0 8px; margin:0 -8px 4px; }
+    .p { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:500; line-height:18px; padding:0 8px; border-radius:9px; margin:0 6px 6px 0; } .p ha-icon { --mdc-icon-size:13px; display:flex; }
+  `;
+  class M extends HTMLElement {
+    setConfig(c) { this._c = Object.assign({ title: 'Hinweis-Muster' }, c || {}); this._f = 'red'; this._r(); }
+    set hass(h) { this._h = h; }
+    getCardSize() { return 8; }
+    getGridOptions() { return { columns: 12, rows: 'auto' }; }
+    _r() {
+      if (!this.shadowRoot) { this.attachShadow({ mode: 'open' }); this.shadowRoot.addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { this._f = b.dataset.f; this._r(); } }); }
+      const c = C[this._f], dk = this._f === 'yellow' ? ' dk' : '', bg = c + '24';
+      const h = (icon, t, sub, btn, cls) => `<div class="h${cls ? ' ' + cls : ''}" style="--c:${c};background:${bg}"><ha-icon icon="${icon}"></ha-icon><span><b>${t}</b>${sub}</span>${btn ? `<button class="${dk.trim()}">${btn}</button>` : ''}</div>`;
+      const row = (icon, n, v, z) => `<div class="r${z ? ' z' : ''}"${z ? ` style="background:${c}29"` : ''}><span class="bd"><ha-icon icon="${icon}"></ha-icon></span><span class="nm">${n}</span><span class="st"${z ? ` style="color:${c}"` : ''}>${v}</span></div>`;
+      this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card>${this._c.title ? `<div class="hd">${this._c.title}</div>` : ''}
+        <div class="tst"><span class="lb">Farbe</span>${Object.keys(C).map((k) => `<button data-f="${k}" class="${k === this._f ? 'on' : ''}">${NAM[k]}</button>`).join('')}</div>
+        <div class="k">1 · Hinweis zu einer Zeile (eingerückt)</div>
+        ${row('mdi:weather-pouring', 'Regen pro Stunde', '9 mm/h')}<div class="in">${h('mdi:weather-pouring', 'Kräftiger Regen', ' · 9 mm in der letzten Stunde')}</div>
+        ${row('mdi:water-boiler', 'Warmwasser', '41 °C')}<div class="in">${h('mdi:weather-sunny-off', 'Solar schafft heute keine 50 °C', '<small>Puffer 41 °C – Warmwasser zuschalten?</small>', 'Einschalten')}</div>
+        <div class="k">2 · Hinweis zur ganzen Karte (volle Breite, oben)</div>
+        ${h('mdi:access-point-network-off', 'Präsenzmelder offline', ' · Gänge werden nicht erkannt')}
+        ${h('mdi:walk', 'Heute Abend rausstellen', '<small>Restmüll wird morgen abgeholt</small>', 'Erledigt')}
+        ${h('mdi:record-rec', 'Aufzeichnen aus', ' · Garten – die KI wertet dort nichts aus')}
+        <div class="k">3 · Zustand (ganze Zeile eingefärbt)</div>
+        ${row('mdi:door-open', 'Haustür', 'Offen', true)}${row('mdi:calendar-clock', 'Geplant 06:30', 'bereit', true)}
+        <div class="k">Pillen / Etiketten</div>
+        <span class="p" style="color:${c};background:${bg}"><ha-icon icon="mdi:thermometer-chevron-up"></ha-icon>Hitze</span><span class="p" style="color:${c};background:${bg}">DWD · Stufe 2</span>
+      </ha-card>`;
+    }
+  }
+  customElements.define(TAG, M);
+  window.customCards = window.customCards || [];
+  window.customCards.push({ type: TAG, name: 'Hinweis-Muster', description: 'Alle Hinweisarten im einheitlichen Stil (Test-Bereich)' });
 })();
