@@ -1,3 +1,4 @@
+// wetter-karte-card v1.91 (02.12.2026): Temperatur bleibt exakt auf Hoehe von 'Bewoelkt' (Ausrichtung misst die Zahl statt die Hoehe von 'GARTEN')
 // wetter-karte-card v1.90 (02.12.2026): 'GARTEN' 3 px naeher an der Zahl
 // wetter-karte-card v1.89 (02.12.2026): 'GARTEN' noch kleiner (6,5 px)
 // wetter-karte-card v1.88 (02.12.2026): 'GARTEN' deutlich kleiner (7,5 px) und dicht ueber der Zahl; Tendenz-Symbol schliesst unten mit der Temperatur ab
@@ -503,7 +504,7 @@
     _alignTop() {
       requestAnimationFrame(() => {
         const r = this._root; if (!r) return; const top = r.querySelector('.top'), l = r.querySelector('#cur .ck') || r.querySelector('#cur .cn'), tm = r.getElementById('tmp'); if (!top || !l || !tm) return;
-        const lk = r.querySelector('#cur .ck'), rk = tm.querySelector('.ck'), off = Math.max(0, Math.round(l.getBoundingClientRect().top - top.getBoundingClientRect().top - (!lk && rk ? rk.offsetHeight : 0))); if (tm.style.marginTop !== off + 'px') tm.style.marginTop = off + 'px';
+        const lk = r.querySelector('#cur .ck'), tv = tm.querySelector('.tv0'), cur0 = parseFloat(tm.style.marginTop) || 0, dv = !lk && tv ? tv.getBoundingClientRect().top - tm.getBoundingClientRect().top : 0, off = Math.max(0, Math.round(l.getBoundingClientRect().top - top.getBoundingClientRect().top - dv)); void cur0; if (tm.style.marginTop !== off + 'px') tm.style.marginTop = off + 'px';
         this._segUpd();
       });
     }
