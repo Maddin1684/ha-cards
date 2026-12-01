@@ -1,3 +1,4 @@
+// wetter-karte-card v1.87 (02.12.2026): Titel wieder 'Wetter Elm' (Warnungen/Vorhersage betreffen Elm), keine Ueberschrift ueber dem Zustand; 'GARTEN' linksbuendig ueber der Temperatur, Tendenz-Symbol rechts daneben mittig zu beiden Zeilen; Wert auf Hoehe von 'Bewoelkt'
 // wetter-karte-card v1.86 (02.12.2026): Titel 'Wetter'; kleine Ueberschriften 'ELM' ueber dem Zustand und 'GARTEN' ueber der Temperatur (Optionen ort_label / temp_label); Diagramm-Titel wieder nur 'Letzte 24 Stunden'
 // wetter-karte-card v1.85 (02.12.2026): Test-Option temp_live – ganz klein 'LIVE' (gruen) ueber 'Garten' (grau) links neben der aktuellen Temperatur
 // wetter-karte-card v1.84 (02.12.2026): Test-Option temp_pille – aktuelle Temperatur in einer leichten Glas-Kapsel (gleiche Schriftgroesse)
@@ -47,7 +48,7 @@
     entity: 'weather.weather_fusion_ai_elm', icons_path: '/local/wettericons', sun: 'sun.sun',
     temperature_entity: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', trend_entity: 'sensor.temperaturtendenz', trend_icons_path: '/local/icons2', temp_chart: true,
     dwd_entity: 'sensor.stadt_schluchtern_aktuelle_warnstufe', dwd_advance_entity: 'sensor.stadt_schluchtern_vorwarnstufe',
-    nina_match: 'warning_schluchtern_stadt_main_kinzig_kreis_hessen_', temp_quelle: '', verlauf_quelle: '', ort_label: 'Elm', temp_label: 'Garten', title: 'Wetter', forecast_style: 'balken', hours: 5, days: 7, test: false,
+    nina_match: 'warning_schluchtern_stadt_main_kinzig_kreis_hessen_', temp_quelle: '', verlauf_quelle: '', ort_label: '', temp_label: 'Garten', title: 'Wetter Elm', forecast_style: 'balken', hours: 5, days: 7, test: false,
   };
   // Farbschwellen wie Aussentemperatur-Grafik (statistics-graph-chart-card)
   const TH = [[-10, [140, 52, 253]], [-5, [140, 52, 253]], [2, [10, 132, 255]], [5, [66, 245, 227]], [10, [121, 210, 179]], [14, [48, 209, 88]], [19, [255, 214, 10]], [30, [255, 99, 0]], [35, [255, 69, 58]]];
@@ -162,7 +163,8 @@
     .tmp .tr0 { display:flex; align-items:center; justify-content:flex-end; gap:1px; height:22px; align-self:flex-end; margin-right:-4px; }
     .tmp .tv0 { font-size:17px; font-weight:500; line-height:22px; color:var(--primary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; }
     .tmp .tr0.pi { background:rgba(255,255,255,.08); box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16); border-radius:14px; height:28px; padding:0 6px 0 10px; margin:-3px -2px -3px 0; }
-    .cur .ck, .tmp .ck { font-size:10px; font-weight:500; letter-spacing:.06em; text-transform:uppercase; color:var(--secondary-text-color); line-height:13px; white-space:nowrap; } .tmp .ck { align-self:flex-end; }
+    .cur .ck, .tmp .ck { font-size:10px; font-weight:500; letter-spacing:.06em; text-transform:uppercase; color:var(--secondary-text-color); line-height:13px; white-space:nowrap; }
+    .tmp .tg { display:flex; align-items:center; } .tmp .tl { display:flex; flex-direction:column; align-items:flex-start; } .tmp .tg .si { margin:0 -7px 0 -3px; }
     .tmp .lq { display:flex; flex-direction:column; align-items:flex-end; justify-content:center; margin-right:6px; line-height:9px; text-align:right; } .tmp .lq b { font-size:7.5px; font-weight:600; letter-spacing:.08em; color:#30d158; } .tmp .lq span { font-size:9px; color:var(--secondary-text-color); margin-top:1px; }
     .tmp .lv { width:7px; height:7px; border-radius:50%; background:#8e8e93; flex:none; margin-right:6px; align-self:center; } .tmp .lv.on { background:#30d158; animation:wklv 2s ease-out infinite; }
     @keyframes wklv { 0% { box-shadow:0 0 0 0 rgba(48,209,88,.55); } 70% { box-shadow:0 0 0 6px rgba(48,209,88,0); } 100% { box-shadow:0 0 0 0 rgba(48,209,88,0); } }
@@ -497,7 +499,7 @@
     _alignTop() {
       requestAnimationFrame(() => {
         const r = this._root; if (!r) return; const top = r.querySelector('.top'), l = r.querySelector('#cur .ck') || r.querySelector('#cur .cn'), tm = r.getElementById('tmp'); if (!top || !l || !tm) return;
-        const off = Math.max(0, Math.round(l.getBoundingClientRect().top - top.getBoundingClientRect().top)); if (tm.style.marginTop !== off + 'px') tm.style.marginTop = off + 'px';
+        const lk = r.querySelector('#cur .ck'), rk = tm.querySelector('.ck'), off = Math.max(0, Math.round(l.getBoundingClientRect().top - top.getBoundingClientRect().top - (!lk && rk ? rk.offsetHeight : 0))); if (tm.style.marginTop !== off + 'px') tm.style.marginTop = off + 'px';
         this._segUpd();
       });
     }
@@ -601,7 +603,7 @@
       const tw = isNaN(tval) ? null : tval >= 38 ? [C.purple, 'mdi:thermometer-alert', 'Extreme Hitze'] : tval >= 35 ? [C.red, 'mdi:thermometer-chevron-up', 'Starke Hitze'] : tval >= 30 ? [C.orange, 'mdi:thermometer-chevron-up', 'Hitze']
         : tval <= -10 ? [C.purple, 'mdi:snowflake-thermometer', 'Strenger Frost'] : tval <= -5 ? [C.blue, 'mdi:snowflake-thermometer', 'Frost'] : null;
       const tpath = (this._c.trend_icons_path || '').replace(/\/$/, '');
-            this._set('tmp', isNaN(tval) ? '' : `${this._c.temp_label ? `<div class="ck">${esc(this._c.temp_label)}</div>` : ''}<div class="tr0${this._c.temp_pille ? ' pi' : ''}">${this._c.temp_live ? `<span class="lq"><b>LIVE</b><span>${esc(this._c.temp_live === true ? 'Garten' : this._c.temp_live)}</span></span>` : ''}<span class="tv0">${String(Math.round(tval * 10) / 10).replace('.', ',').replace('-', '−')} °C</span>${tpath ? `<span class="si" data-src="${esc(tpath)}/${TRI[trs] || 'thermometer-glass.svg'}" data-f="mdi:thermometer"></span>` : ''}</div>${tw ? `<div class="th" style="color:${tw[0]};background:${tw[0]}26">${ico(tw[1])}${tw[2]}</div>` : this._c.temp_quelle ? `<div class="tq">${ico('mdi:access-point')}${esc(this._c.temp_quelle)}</div>` : ''}`);
+            this._set('tmp', isNaN(tval) ? '' : `<div class="tg"><div class="tl">${this._c.temp_label ? `<div class="ck">${esc(this._c.temp_label)}</div>` : ''}<span class="tv0">${String(Math.round(tval * 10) / 10).replace('.', ',').replace('-', '−')} °C</span></div>${tpath ? `<span class="si" data-src="${esc(tpath)}/${TRI[trs] || 'thermometer-glass.svg'}" data-f="mdi:thermometer"></span>` : ''}</div>${tw ? `<div class="th" style="color:${tw[0]};background:${tw[0]}26">${ico(tw[1])}${tw[2]}</div>` : ''}`);
       this._set('spk', this._c.temp_chart === false ? '' : this._spark());
       
       // naechste Stunden
