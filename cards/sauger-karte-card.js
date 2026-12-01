@@ -1,3 +1,4 @@
+// sauger-karte-card v3.31 (01.12.2026): Zeile 'naechste' einzeilig (Wert wurde auf dem iPad als eigener Block umgebrochen).
 // sauger-karte-card v3.30 (01.12.2026): Kachel 'Letzte Reinigung' zeigt darunter die naechste geplante Reinigung aus der Automation 'Saugroboter Zeitplan' (Uhrzeit + Wochentage der Ausloeser; 'Zeitplan aus', wenn die Automation aus ist).
 // sauger-karte-card v3.29 (01.12.2026): Akku in der Zustands-Kachel mit kleinem Batterie-Symbol statt Trennpunkt.
 // sauger-karte-card v3.28 (01.12.2026): Hindernisse als rot getoenter Hinweis-Kasten in der Kachel 'Letzte Reinigung' (antippen = Fotogalerie) statt Pille.
@@ -99,8 +100,8 @@
     .tile small { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--secondary-text-color); }
     .tile small ha-icon { --mdc-icon-size:14px; display:flex; }
     .tile b { display:block; font-size:14px; font-weight:400; line-height:1.3; color:var(--primary-text-color); margin-top:2px; overflow-wrap:anywhere; }
-    .tile .nx { display:flex; align-items:center; gap:4px; margin-top:6px; padding-top:6px; border-top:.5px solid rgba(235,235,245,.12); font-size:11px; color:var(--secondary-text-color); }
-    .tile .nx ha-icon { --mdc-icon-size:13px; display:flex; color:${C.blue || '#0a84ff'}; } .tile .nx b { font-weight:500; color:var(--primary-text-color); }
+    .tile .nx { display:block; margin-top:6px; padding-top:6px; border-top:.5px solid rgba(235,235,245,.12); font-size:12px; line-height:1.3; color:var(--secondary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .tile .nx ha-icon { --mdc-icon-size:13px; display:inline-flex; vertical-align:-2px; margin-right:3px; color:${C.blue}; } .tile .nx b { display:inline; font-size:12px; margin:0; font-weight:500; color:var(--primary-text-color); }
     .tile .sx { display:block; font-size:11px; color:var(--secondary-text-color); margin-top:1px; }
     .tile .bar { height:6px; border-radius:3px; background:rgba(118,118,128,.3); margin-top:6px; overflow:hidden; }
     .tile .bar i { display:block; height:100%; border-radius:3px; transition:width .6s; }
