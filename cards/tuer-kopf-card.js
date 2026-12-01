@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.29 (01.12.2026): wartung-card – Log: Einheiten-Meldung harmlos, wenn der Sensor wieder eine Einheit hat; fontawesome als Prüfen (wird noch gebraucht); langsamer Start/Watchman harmlos
 // tuer-kopf-card v3.28 (01.12.2026): wartung-card – Log-Meldungen eingestuft (Handeln / Prüfen / Harmlos) mit Erklärung; harmlose zusammengefasst.
 // tuer-kopf-card v3.27 (01.12.2026): wartung-card sucht beim Oeffnen der Ansicht neu (wenn letzte Suche > 2 Min.).
 // tuer-kopf-card v3.26 (01.12.2026): wartung-card – Geraete: 'Integration öffnen' statt Loeschen; Tasten rutschen bei wenig Platz unter den Text; Fehler als Fenster.
@@ -1230,6 +1231,8 @@
       { const L = (D.LOG || []).filter((x) => ['ERROR', 'CRITICAL', 'WARNING'].includes(x.level)), it = [];
         const KL = [
           [/cannot be converted to the unit of previously compiled|developer_statistics/i, 'h', 'Langzeit-Statistik wird nicht mehr aufgezeichnet – dem Sensor fehlt die Einheit (z. B. kWh). Betrifft Energie-Auswertungen.'],
+          [/hass-fontawesome/i, 'p', 'fontawesome wird nicht mehr gepflegt, aber noch gebraucht (Sauna-Symbol, Pollen-Symbole) – NICHT deinstallieren. Bei Gelegenheit auf hass-custom_icons umziehen.'],
+          [/taking over 10 seconds|is too large .* skipping/i, 'o', 'Nur ein Hinweis (Start dauerte etwas länger bzw. Datei zu groß für ein Prüf-Tool) – kein Fehler.'],
           [/repository has been removed|no longer maintained|deprecated by the owner/i, 'h', 'Erweiterung wird nicht mehr gepflegt – im Marketplace deinstallieren (vorher prüfen, ob eine Karte sie noch nutzt).'],
           [/Referenced entities .* missing|not currently available/i, 'p', 'Eine Automation oder ein Skript nutzt eine Entität, die es nicht (mehr) gibt.'],
           [/Units of measurement do not match/i, 'p', 'Summen-Sensor mischt verschiedene Einheiten (z. B. W und kW) – Ergebnis kann falsch sein.'],
@@ -1255,6 +1258,9 @@
           const dom = m && !ALLG.includes(m[1]) && D.CE.some((c) => c.domain === m[1]) ? m[1] : '';
           const txt = msgs.join(' ') + ' ' + (x.exception || '').slice(-400), browser = /^frontend\./.test(x.name || '') || (m && m[1] === 'system_log');
           let [, stufe, erk] = KL.find(([re]) => re.test(txt)) || [null, browser ? 'o' : 'p', browser ? 'Fehler im Browser (Karte/Kamera) – nur relevant, wenn etwas sichtbar nicht funktioniert.' : 'Unbekannte Meldung – einmal ansehen.'];
+          // v3.29: Einheiten-Meldung nur beim Start (Sensor hat inzwischen wieder seine Einheit) -> harmlos
+          if (/cannot be converted to the unit of previously compiled/i.test(txt)) { const ids = [...new Set((txt.match(/sensor\.[a-z0-9_]+/g) || []))];
+            if (ids.length && ids.every((e) => st(e) && st(e).attributes.unit_of_measurement)) { stufe = 'o'; erk = 'Trat nur beim Start auf – die Einheit ist inzwischen wieder da, die Statistik läuft weiter.'; } }
           if (stufe === 'o' && (x.count || 1) >= 100) { stufe = 'p'; erk += ` Hier aber sehr häufig (${x.count}×).`; }
           const bs = [['Ignorieren', 'ign', k, '']];
           if (dom) bs.unshift(['Ursache', 'nav', `/config/integrations/integration/${dom}`, '']); else bs.unshift(['Im Log', 'nav', `/config/logs?filter=${encodeURIComponent(msg.slice(0, 40) || x.name || '')}`, '']);
