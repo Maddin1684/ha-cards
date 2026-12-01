@@ -1,3 +1,4 @@
+// sauger-karte-card v3.35 (01.12.2026): naechster Termin wieder mit Kalender-Symbol (grau, unterscheidet sich von 'Letzte Reinigung'); Modus-Symbol grau statt blau.
 // sauger-karte-card v3.34 (01.12.2026): naechster Termin mit Symbol mdi:update (Gegenstueck zu 'Letzte Reinigung' mdi:history) in Grau statt blauem Kalender.
 // sauger-karte-card v3.33 (01.12.2026): Schriften einheitlich – Nebenzeilen 12 px in Sekundaerfarbe (wie Untertexte der anderen Karten), naechster Termin nicht mehr fett.
 // sauger-karte-card v3.32 (01.12.2026): naechste Reinigung nur mit Kalender-Symbol statt Wort 'naechste' (passt aufs iPad).
@@ -89,7 +90,7 @@
     .md { position:relative; display:flex; align-items:center; gap:8px; height:32px; padding:0 10px; border-radius:9px; background:rgba(118,118,128,.12); margin-bottom:8px; font-size:13px; color:var(--secondary-text-color); }
     .md:empty { display:none; }
     .md ha-icon { --mdc-icon-size:16px; display:flex; flex:none; }
-    .md .mi { color:${C.blue}; }
+    .md .mi { color:var(--secondary-text-color); }
     .md b { flex:1; min-width:0; text-align:right; font-weight:400; color:var(--primary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .md select { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font-size:16px; border:0; -webkit-appearance:none; appearance:none; }
     .tile .hw { display:flex; align-items:center; gap:6px; width:100%; box-sizing:border-box; margin-top:6px; border:0; border-radius:8px; background:rgba(255,69,58,.13); color:${C.red}; font:inherit; font-size:12px; line-height:1.2; padding:5px 8px; cursor:pointer; text-align:left; -webkit-tap-highlight-color:transparent; }
@@ -290,7 +291,7 @@
         const nxt = nx && (nx.aus ? 'Zeitplan aus' : (() => { const d = nx.d, t0 = new Date(), hm2 = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
           return (d.toDateString() === t0.toDateString() ? 'heute ' : d.toDateString() === new Date(+t0 + 864e5).toDateString() ? 'morgen ' : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '. ') + hm2; })());
         h += tile('mdi:history', 'Letzte Reinigung', last, (extra ? `<span class="sx">${esc(extra)}</span>` : '') +
-          (nxt ? `<span class="nx"><ha-icon icon="mdi:update" title="nächste Reinigung"></ha-icon><b>${esc(nxt)}</b></span>` : '') +
+          (nxt ? `<span class="nx"><ha-icon icon="mdi:calendar-clock" title="nächste Reinigung"></ha-icon><b>${esc(nxt)}</b></span>` : '') +
           (on ? `<button class="hw" data-og="1"><ha-icon icon="mdi:alert-outline"></ha-icon><span>${on} Hindernis${on === 1 ? '' : 'se'}</span><ha-icon icon="mdi:chevron-${this._og ? 'down' : 'right'}"></ha-icon></button>` : '')); }
       if (ok(pr) && (v.state === 'cleaning' || v.state === 'paused' || v.state === 'returning')) { const p = +pr.state; h += tile('mdi:timelapse', 'Reinigungsfortschritt', p + ' %' + (extra ? ' · ' + extra : ''), bar(p, 'grad'), 'w'); }
       if (ok(dp) && +dp.state < 100) { const p = +dp.state; h += tile('mdi:hair-dryer', 'Trocknung', (ok(dl) ? 'noch ' + dl.state + ' min' : p + ' %'), bar(p, 'grad'), 'w'); }
