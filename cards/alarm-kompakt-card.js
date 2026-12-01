@@ -1,3 +1,4 @@
+// alarm-kompakt-card v1.7 (01.12.2026): ausgeloest – Schalter ausgeblendet, Ausloeser als Pillen, Dauer, Regler 'Zum Beenden schieben'; roter Rand statt roter Flaeche/Blinken
 // alarm-kompakt-card (30.11.2026): Groessen/Rundungen vereinheitlicht – Umschalter 9/7, Bestaetigungs-Knoepfe wie Pillen (30 px, 13 px, Rundung 15).
 // alarm-kompakt-card v1.5 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // alarm-kompakt-card v1.4 (28.11.2026): Symbol Abwesend: Haus verlassen (mdi:home-export-outline) statt Schloss.
@@ -15,11 +16,22 @@
   const CSS = `
     :host { display:block; }
     ha-card { padding:4px 16px 14px; overflow:hidden; -webkit-tap-highlight-color:transparent; transition:background .3s, box-shadow .3s; }
-    ha-card.alarm { background:rgba(255,69,58,.14); box-shadow:inset 0 0 0 1px #ff453a; }
+    ha-card.alarm { box-shadow:inset 0 0 0 1px rgba(255,69,58,.6); }
     .hd { display:flex; align-items:center; gap:16px; height:44px; border-bottom:0.5px solid var(--divider-color, rgba(128,128,128,.3)); margin-bottom:10px; cursor:pointer; }
     .ft { flex:0 0 28px; width:28px; height:28px; border-radius:7px; background:rgba(118,118,128,.28); display:flex; align-items:center; justify-content:center; transition:background .3s; }
     .ft ha-icon { --mdc-icon-size:20px; display:flex; }
-    .alarm .ft { background:#ff453a; animation:bl 1s infinite; } .alarm .ft ha-icon { color:#fff !important; }
+    .alarm .ft { background:rgba(255,69,58,.25); }
+    #al { display:none; } .alarm #al { display:block; } .alarm #seg, .alarm #cf { display:none; }
+    .pl { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+    .pl span { font-size:12px; line-height:1; padding:5px 9px; border-radius:11px; background:rgba(255,69,58,.2); color:#ff453a; }
+    .pl span.n { background:rgba(118,118,128,.3); color:var(--primary-text-color); }
+    .sl { position:relative; height:44px; border-radius:22px; background:rgba(255,69,58,.22); display:flex; align-items:center; justify-content:center; color:#ff453a; font-size:14px; user-select:none; -webkit-user-select:none; touch-action:none; overflow:hidden; }
+    .sl .fl { position:absolute; left:0; top:0; bottom:0; border-radius:22px; background:rgba(255,69,58,.28); width:44px; }
+    .sl .tx { position:relative; padding-left:30px; transition:opacity .15s; }
+    .sl .kn { position:absolute; left:4px; top:4px; width:36px; height:36px; border-radius:50%; background:#ff453a; color:#fff; display:flex; align-items:center; justify-content:center; cursor:grab; z-index:1; }
+    .sl .kn ha-icon { --mdc-icon-size:20px; display:flex; }
+    .sl.zur .kn, .sl.zur .fl { transition:transform .25s, width .25s; }
+    .sl.ok { background:rgba(48,209,88,.22); color:#30d158; } .sl.ok .kn { background:#30d158; } .sl.ok .fl { background:rgba(48,209,88,.28); }
     .lbl { flex:1; min-width:0; font-weight:500; font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--primary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .st { flex:none; font-size:14px; white-space:nowrap; }
     .seg { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:2px; background:rgba(118,118,128,.2); border-radius:9px; padding:2px; }
@@ -39,7 +51,7 @@
     { k: 'armed_away', n: 'Abwesend', icon: 'mdi:home-export-outline', svc: 'alarm_arm_away' },
     { k: 'armed_night', n: 'Nacht', icon: 'mdi:weather-night', svc: 'alarm_arm_night' },
   ];
-  const ICON = { disarmed: 'mdi:shield-check', armed_away: 'mdi:shield-lock', armed_night: 'mdi:shield-moon', triggered: 'mdi:alarm-light', arming: 'mdi:shield-sync', pending: 'mdi:shield-alert' };
+  const ICON = { disarmed: 'mdi:shield-check', armed_away: 'mdi:shield-lock', armed_night: 'mdi:shield-moon', triggered: 'mdi:shield-alert-outline', arming: 'mdi:shield-sync', pending: 'mdi:shield-alert' };
 
   class AlarmKompaktCard extends HTMLElement {
     setConfig(c) { this._c = Object.assign({ entity: 'alarm_control_panel.alarmo', name: 'Alarmsystem', farbe_aus: '#30d158', farbe_an: '#ff453a' }, c || {}); if (this._root) this._build(); }
@@ -47,13 +59,16 @@
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
     static getStubConfig() { return { entity: 'alarm_control_panel.alarmo' }; }
     set hass(h) { this._hass = h; if (!this._root) this._build(); this._render(); }
-    disconnectedCallback() { clearTimeout(this._tm); }
+    disconnectedCallback() { clearTimeout(this._tm); clearInterval(this._iv); }
+    connectedCallback() { if (this._root && this._hass) { this._sig = ''; this._render(); } }
 
     _build() {
       const r = this.shadowRoot || this.attachShadow({ mode: 'open' }); this._root = r; this._sig = '';
       r.innerHTML = `<style>${CSS}</style><ha-card id="card"><div class="hd" id="hd"><span class="ft"><ha-icon id="ic"></ha-icon></span><span class="lbl">${this._c.name}</span><span class="st" id="st"></span></div>
         <div class="seg" id="seg">${MODES.map((m) => `<button class="sg" data-k="${m.k}"><ha-icon icon="${m.icon}"></ha-icon>${m.n}</button>`).join('')}</div>
+        <div id="al"><div class="pl" id="pl"></div><div class="sl" id="sl"><i class="fl"></i><span class="kn"><ha-icon icon="mdi:chevron-double-right"></ha-icon></span><span class="tx">Zum Beenden schieben</span></div></div>
         <div class="cf" id="cf"><div><div class="cfi"><span id="cft"></span><button class="cb" data-no="1">Abbrechen</button><button class="cb" id="yes" data-yes="1"></button></div></div></div></ha-card>`;
+      this._slide(r.getElementById('sl'));
       r.getElementById('card').addEventListener('click', (ev) => {
         if (ev.target.closest('#hd')) { this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: this._c.entity }, bubbles: true, composed: true })); return; }
         if (ev.target.closest('[data-no]')) { this._ask(null); return; }
@@ -64,6 +79,19 @@
         this._ask(this._pend && this._pend.k === m.k ? null : m);
       });
     }
+    // v1.7: ausgeloest – Regler zum Beenden (ganz nach rechts schieben = Alarm aus), kein Fehltipp moeglich
+    _slide(sl) {
+      const kn = sl.querySelector('.kn'), fl = sl.querySelector('.fl'), tx = sl.querySelector('.tx'); let x0 = null, dx = 0, max = 0;
+      const set = (v) => { kn.style.transform = `translateX(${v}px)`; fl.style.width = (44 + v) + 'px'; tx.style.opacity = String(Math.max(0, 1 - v / (max * 0.6 || 1))); };
+      kn.addEventListener('pointerdown', (e) => { if (sl.classList.contains('ok')) return; x0 = e.clientX; max = sl.clientWidth - 44; sl.classList.remove('zur'); kn.setPointerCapture(e.pointerId); e.stopPropagation(); });
+      kn.addEventListener('pointermove', (e) => { if (x0 == null) return; dx = Math.max(0, Math.min(max, e.clientX - x0)); set(dx); });
+      const end = () => { if (x0 == null) return; x0 = null;
+        if (dx >= max * 0.9) { set(max); sl.classList.add('ok'); tx.textContent = 'Wird beendet …'; tx.style.opacity = '1'; this._hass.callService('alarm_control_panel', 'alarm_disarm', { entity_id: this._c.entity }); }
+        else { sl.classList.add('zur'); set(0); } dx = 0; };
+      kn.addEventListener('pointerup', end); kn.addEventListener('pointercancel', end);
+      kn.addEventListener('click', (e) => e.stopPropagation());
+    }
+    _resetSlide() { const sl = this._root.getElementById('sl'); if (!sl) return; sl.classList.remove('ok', 'zur'); sl.querySelector('.kn').style.transform = ''; sl.querySelector('.fl').style.width = ''; const t = sl.querySelector('.tx'); t.textContent = 'Zum Beenden schieben'; t.style.opacity = ''; }
     _state() { const s = this._hass && this._hass.states[this._c.entity]; return s ? s.state : 'unavailable'; }
     // aktiver Schalter: Aus bei deaktiviert, sonst der (kommende) Modus
     _mode() { const s = this._hass.states[this._c.entity], st = s ? s.state : ''; if (st === 'armed_away' || st === 'armed_night') return st;
@@ -81,18 +109,24 @@
     _render() {
       if (!this._root || !this._hass) return;
       const s = this._hass.states[this._c.entity], st = s ? s.state : 'unavailable', am = s && s.attributes.arm_mode;
-      const sig = st + '|' + am; if (sig === this._sig) return; this._sig = sig;
+      const os = s && s.attributes.open_sensors, sig = st + '|' + am + '|' + JSON.stringify(os || '') + '|' + (st === 'triggered' ? Math.floor(Date.now() / 60000) : ''); if (sig === this._sig) return; const war = (this._sig || '').split('|')[0]; this._sig = sig;
       const AN = this._c.farbe_an, AUS = this._c.farbe_aus, OR = '#f56300';
       const nm = (k) => (k === 'armed_night' ? 'Nacht' : 'Abwesend');
       let txt, col;
       if (st === 'disarmed') { txt = 'Deaktiviert'; col = AUS; }
       else if (st === 'armed_away' || st === 'armed_night') { txt = `Aktiviert · ${nm(st)}`; col = AN; }
-      else if (st === 'triggered') { txt = 'Ausgelöst'; col = AN; }
+      else if (st === 'triggered') { const d = new Date(s.last_changed); txt = 'Ausgelöst ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); col = AN; }
       else if (st === 'arming') { txt = `Aktivierung · ${nm(am)}`; col = OR; }
       else if (st === 'pending') { txt = 'Alarm gleich'; col = OR; }
       else { txt = st === 'unavailable' ? 'Nicht erreichbar' : st; col = 'var(--secondary-text-color)'; }
       const r = this._root, trig = st === 'triggered';
       r.getElementById('card').classList.toggle('alarm', trig);
+      // Ausloeser (Alarmo: open_sensors) als Pillen + Dauer; Minute laufend aktualisieren
+      clearInterval(this._iv); if (trig) { this._iv = setInterval(() => { this._sig = ''; this._render(); }, 30000);
+        const H = this._hass, ids = os && typeof os === 'object' ? Object.keys(os) : [], min = Math.max(0, Math.round((Date.now() - Date.parse(s.last_changed)) / 60000));
+        const esc = (t) => String(t).replace(/[<>&"]/g, '');
+        r.getElementById('pl').innerHTML = ids.map((e) => `<span>${esc((H.states[e] && H.states[e].attributes.friendly_name) || e)}</span>`).join('') + `<span class="n">${min < 1 ? 'gerade eben' : 'seit ' + min + ' Min.'}</span>`; }
+      if (war !== st) this._resetSlide();
       const st$ = r.getElementById('st'); st$.textContent = txt; st$.style.color = col;
       const ic = r.getElementById('ic'); ic.setAttribute('icon', ICON[st] || 'mdi:shield-off'); ic.style.color = col;
       const mode = this._mode();
