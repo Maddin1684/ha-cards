@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.21 (01.12.2026): wartung-card – Akkus ohne Wechsel (Solarbank, Enyaq, Handys, iPad, Uhren, USV, Sauger, Toniebox, Sonos) nicht bei Batterien.
 // tuer-kopf-card v3.20 (01.12.2026): wartung-card – Aufgabe 'Sauna-Ofen reinigen und vorbereiten' nach jeder Sauna (2 Std. nach Heizende).
 // tuer-kopf-card v3.19 (01.12.2026): neue Karte wartung-card (Wartung & Aufraeumen mit Tasten zum Erledigen).
 // tuer-kopf-card v3.18 (01.12.2026): Personen-Leiste – Bilder aus Geraete-Speicher sofort da (keine leeren Rahmen beim Neuladen).
@@ -1090,7 +1091,8 @@
   const datum = (t) => { const d = new Date(t); return `${d.getDate()}.${d.getMonth() + 1}.${String(d.getFullYear()).slice(2)}`; };
   const hash = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
   const KEY = 'wartung_karte';
-  const DEF = { title: 'Wartung & Aufräumen', batterie_grenze: 20, tot_tage: 7, auto_tage: 180, sauger: 'p70_pro_ultra',
+  // v1.2: Akkus, die nur geladen und nie gewechselt werden (Solarbank, Auto, Handys/Tablets/Uhren, USV, Sauger, Toniebox, Lautsprecher), zaehlen nicht
+  const DEF = { title: 'Wartung & Aufräumen', batterie_ohne: 'solarbank|_sb_|enyaq|iphone|ipad|watch|ups_|p70_|toniebox|sonos', batterie_grenze: 20, tot_tage: 7, auto_tage: 180, sauger: 'p70_pro_ultra',
     wartung: [{ name: 'Sauna-Ofen reinigen und vorbereiten', icon: 'mdi:fireplace', nach: 'binary_sensor.sauna_heizt', ruhe_min: 120 },
       { name: 'Rauchmelder testen', icon: 'phu:smoke-detector', tage: 182 }] };
   const SAUGER = [['main_brush', 'Hauptbürste', 'mdi:brush'], ['side_brush', 'Seitenbürste', 'mdi:fan'], ['filter', 'Filter', 'mdi:air-filter'], ['sensor_dirty', 'Sensoren reinigen', 'mdi:leak', 'sensor'], ['wheel_dirty', 'Räder reinigen', 'mdi:tire', 'wheel']];
@@ -1151,7 +1153,7 @@
           let low = false, v = NaN;
           if (dom === 'sensor' && a.device_class === 'battery' && a.unit_of_measurement === '%') { v = parseFloat(s.state); low = !isNaN(v) && v < gr; }
           if (dom === 'binary_sensor' && a.device_class === 'battery') low = s.state === 'on';
-          if (!low) return; const k = 'b:' + s.entity_id, w = this._m.bat[s.entity_id];
+          if (!low) return; if (C.batterie_ohne && new RegExp(C.batterie_ohne, 'i').test(s.entity_id)) return; const k = 'b:' + s.entity_id, w = this._m.bat[s.entity_id];
           if (w && now - w.t < 3 * 86400000) return;
           const dv = ERi[s.entity_id] && DRi[ERi[s.entity_id].device_id], name = (dv && (dv.name_by_user || dv.name)) || nm(s.entity_id).replace(/ ?(Batterie|Battery|Akku)( level)?$/i, '');
           it.push({ k, v, rot: isNaN(v) || v < 10, n: name, sub: (isNaN(v) ? 'Batterie schwach' : `${Math.round(v)} %`) + (w ? ` · zuletzt gewechselt ${datum(w.t)}` : ''), bar: isNaN(v) ? null : v,
