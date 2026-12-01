@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.28 (01.12.2026): wartung-card – Log-Meldungen eingestuft (Handeln / Prüfen / Harmlos) mit Erklärung; harmlose zusammengefasst.
 // tuer-kopf-card v3.27 (01.12.2026): wartung-card sucht beim Oeffnen der Ansicht neu (wenn letzte Suche > 2 Min.).
 // tuer-kopf-card v3.26 (01.12.2026): wartung-card – Geraete: 'Integration öffnen' statt Loeschen; Tasten rutschen bei wenig Platz unter den Text; Fehler als Fenster.
 // tuer-kopf-card v3.25 (01.12.2026): wartung-card – Bereiche ohne Aufgaben mit gruenem Haken.
@@ -1225,19 +1226,47 @@
       { const it = (D.HELF || []).filter((e) => !this._ign('h:' + e.entity_id)).map((e) => { const s = st(e.entity_id);
           return { k: 'h:' + e.entity_id, n: nm(e.entity_id), sub: `${e.entity_id} · nirgends verwendet · unverändert ${seit(s && Date.parse(s.last_changed))}`, bs: [['Behalten', 'ign', 'h:' + e.entity_id, ''], ['Löschen', 'del_helf', e.entity_id, 'r']] }; });
         Gr.push({ id: 'helf', ic: 'mdi:toggle-switch-off-outline', t: 'Ungenutzte Helfer', sub: 'nicht in Automationen, Skripten, Szenen, Dashboards (Vorlagen nicht geprüft)', it, z: it.length ? String(it.length) : '', zc: '' }); }
-      // 7 Log
+      // 7 Log – v1.7: jede Meldung eingestuft (Handeln / Prüfen / Harmlos) mit Erklärung in Klartext; harmlose zusammengefasst
       { const L = (D.LOG || []).filter((x) => ['ERROR', 'CRITICAL', 'WARNING'].includes(x.level)), it = [];
-        L.forEach((x) => { const msg = (Array.isArray(x.message) ? x.message[0] : x.message) || '', k = 'l:' + hash((x.name || '') + msg.slice(0, 120)); if (this._ign(k)) return;
+        const KL = [
+          [/cannot be converted to the unit of previously compiled|developer_statistics/i, 'h', 'Langzeit-Statistik wird nicht mehr aufgezeichnet – dem Sensor fehlt die Einheit (z. B. kWh). Betrifft Energie-Auswertungen.'],
+          [/repository has been removed|no longer maintained|deprecated by the owner/i, 'h', 'Erweiterung wird nicht mehr gepflegt – im Marketplace deinstallieren (vorher prüfen, ob eine Karte sie noch nutzt).'],
+          [/Referenced entities .* missing|not currently available/i, 'p', 'Eine Automation oder ein Skript nutzt eine Entität, die es nicht (mehr) gibt.'],
+          [/Units of measurement do not match/i, 'p', 'Summen-Sensor mischt verschiedene Einheiten (z. B. W und kW) – Ergebnis kann falsch sein.'],
+          [/not a valid unit for the device class|impossible considering device class/i, 'p', 'Helfer falsch eingestellt (Geräteklasse passt nicht zur Einheit) – läuft, aber Statistik/Anzeige kann falsch sein.'],
+          [/MAX_TOKENS/i, 'p', 'KI-Antwort wurde abgeschnitten – maximale Antwortlänge in der Automation erhöhen.'],
+          [/Integration '[^']+' not found|Unable to get manifest/i, 'p', 'Etwas (meist eine Karte) verweist noch auf eine entfernte Integration.'],
+          [/Please report it to the author|custom integration|does not generate unique IDs|blocking call|create a bug report|please consider/i, 'o', 'Fehler in der Integration selbst – Sache des Entwicklers, kein Handlungsbedarf.'],
+          [/deprecated|will be removed|will stop working/i, 'p', 'Funktioniert noch, muss aber vor einem späteren HA-Update angepasst werden.'],
+          [/high demand|\b503\b|UNAVAILABLE|overloaded/i, 'o', 'Dienst war kurz überlastet (z. B. KI) – erledigt sich von selbst.'],
+          [/Already running/i, 'o', 'Automation wurde ausgelöst, während sie noch lief – normal.'],
+          [/not strictly increasing/i, 'o', 'Zähler ist minimal zurückgesprungen – harmlos.'],
+          [/Template variable warning/i, 'o', 'Vorlage bekam unvollständige Daten (oft weil ein Gerät offline war).'],
+          [/does not support device removal/i, 'o', 'Löschversuch eines Geräts, den die Integration nicht erlaubt.'],
+          [/Connect call failed|Failed to connect|Can't connect|Cannot connect|Connection lost|re-established|No transport|timed out|Timeout|not online|is unavailable|Server disconnected|Could not fetch|TimeoutError/i, 'o', 'Gerät oder Dienst war kurz nicht erreichbar – erledigt sich meist selbst (bei sehr vielen Meldungen Gerät prüfen).'],
+          [/demuxing|Timestamp discontinuity|ufrag|stream worker/i, 'o', 'Kamera-Stream kurz gestört – harmlos.'],
+          [/closing transport|closed by peer|sendfile|Unhandled exception|invalid state|Error handling request/i, 'o', 'Verbindung vom Browser/Gerät beendet (z. B. Seite gewechselt) – harmlos.'],
+          [/Waiting for integrations to complete setup|transaction (is active|held)|redirected to HTTPS|Detected unregistered entity/i, 'o', 'Nur ein Hinweis, kein Fehler.'],
+        ];
+        const STU = { h: ['Handeln', R], p: ['Prüfen', Y], o: ['Harmlos', 'var(--secondary-text-color)'] };
+        L.forEach((x) => { const msgs = Array.isArray(x.message) ? x.message : [x.message || ''], msg = msgs[0] || '', k = 'l:' + hash((x.name || '') + msg.slice(0, 120)); if (this._ign(k)) return;
           const m = /(?:homeassistant\.components|custom_components)\.([a-z0-9_]+)/.exec(x.name || '') || /(?:components|custom_components)\/([a-z0-9_]+)\//.exec((x.source || [''])[0] || '');
-          // v1.4: 'Ursache' nur, wenn die Meldung von einer echten (in der Oberflaeche eingerichteten) Integration kommt – sonst 'Im Log' (z. B. system_log = Meldungen aus Browser/Karten)
           const ALLG = ['system_log', 'logger', 'frontend', 'websocket_api', 'http', 'homeassistant', 'api', 'auth', 'onboarding', 'lovelace', 'template', 'automation', 'script'];
           const dom = m && !ALLG.includes(m[1]) && D.CE.some((c) => c.domain === m[1]) ? m[1] : '';
+          const txt = msgs.join(' ') + ' ' + (x.exception || '').slice(-400), browser = /^frontend\./.test(x.name || '') || (m && m[1] === 'system_log');
+          let [, stufe, erk] = KL.find(([re]) => re.test(txt)) || [null, browser ? 'o' : 'p', browser ? 'Fehler im Browser (Karte/Kamera) – nur relevant, wenn etwas sichtbar nicht funktioniert.' : 'Unbekannte Meldung – einmal ansehen.'];
+          if (stufe === 'o' && (x.count || 1) >= 100) { stufe = 'p'; erk += ` Hier aber sehr häufig (${x.count}×).`; }
           const bs = [['Ignorieren', 'ign', k, '']];
           if (dom) bs.unshift(['Ursache', 'nav', `/config/integrations/integration/${dom}`, '']); else bs.unshift(['Im Log', 'nav', `/config/logs?filter=${encodeURIComponent(msg.slice(0, 40) || x.name || '')}`, '']);
-          it.push({ k, o: (x.level === 'WARNING' ? 0 : 1e6) + (x.count || 1), rot: x.level !== 'WARNING', n: msg.slice(0, 140) || x.name,
-            sub: `${x.level === 'WARNING' ? 'Warnung' : 'Fehler'} · ${x.count || 1}× · ${m && m[1] === 'system_log' ? 'Browser / Karten' : (m && m[1]) || x.name || ''} · zuletzt ${hm(new Date((x.timestamp || 0) * 1000))}`, bs }); });
-        it.sort((a, b) => b.o - a.o); const fe = it.filter((x) => x.rot).length;
-        Gr.push({ id: 'log', ic: 'mdi:text-box-search-outline', t: 'Log', sub: 'Fehler und Warnungen seit dem letzten Neustart', it, z: fe ? `${fe} Fehler` : it.length ? String(it.length) : '', zc: fe ? 'r' : 'y', kopf: it.length ? [['Log leeren', 'log_clear', '', '']] : [] }); }
+          const herk = browser ? 'Browser / Karten' : (m && m[1]) || x.name || '';
+          it.push({ k, st: stufe, o: ({ h: 2e6, p: 1e6, o: 0 })[stufe] + (x.count || 1), rot: stufe === 'h', gelb: stufe === 'p', n: msg.slice(0, 140) || x.name,
+            sub: `${STU[stufe][0]} · ${erk} · ${x.count || 1}× · ${herk} · zuletzt ${hm(new Date((x.timestamp || 0) * 1000))}`, bs }); });
+        it.sort((a, b) => b.o - a.o);
+        // harmlose standardmaessig zusammengefasst (Taste zeigt sie)
+        const harm = it.filter((x) => x.st === 'o'), rest = it.filter((x) => x.st !== 'o'), zeig = this._more['log_o'] ? it : rest;
+        if (harm.length && !this._more['log_o']) zeig.push({ k: 'log_o', n: `${harm.length} harmlose Meldungen`, sub: 'Verbindungsabbrüche, Hinweise, Entwickler-Sachen – kein Handlungsbedarf', bs: [['Anzeigen', 'zeig', 'log_o', '']] });
+        const nh = it.filter((x) => x.st === 'h').length, np = it.filter((x) => x.st === 'p').length;
+        Gr.push({ id: 'log', ic: 'mdi:text-box-search-outline', t: 'Log', sub: 'Fehler und Warnungen seit dem letzten Neustart', it: zeig, z: nh ? `${nh} handeln` : np ? `${np} prüfen` : harm.length ? 'nur harmlos' : '', zc: nh ? 'r' : np ? 'y' : 'g', kopf: it.length ? [['Log leeren', 'log_clear', '', '']] : [] }); }
       // 8 Wartungsplan
       { const it = [], p = C.sauger;
         if (p) SAUGER.forEach(([k0, n, ic, rk]) => { const l = st(`sensor.${p}_${k0}_left`), tl = st(`sensor.${p}_${k0}_time_left`); if (!l) return; const v = parseFloat(l.state); if (isNaN(v)) return;
@@ -1305,12 +1334,13 @@
       if (!b) { const t = e.target.closest('[data-tg]'); if (t) { const g = t.parentElement; this._open[t.dataset.tg] = !g.classList.contains('open'); this._draw(); } return; }
       const H = this._h, a = b.dataset.a, v = b.dataset.v, k = b.dataset.k, id = a + '|' + v;
       // Rueckfrage fuer alles, was etwas veraendert (ausser Ausblenden/Behalten/Ansehen)
-      const frei = ['ign', 'nav', 'mehr'].includes(a);
+      const frei = ['ign', 'nav', 'mehr', 'zeig'].includes(a);
       if (!frei && !this._ask[id]) { this._ask = { [id]: true }; this._draw(); clearTimeout(this._at); this._at = setTimeout(() => { this._ask = {}; this._draw(); }, 5000); return; }
       this._ask = {}; clearTimeout(this._at); (this._run = this._run || {})[id] = true; this._draw();
       const done = async (rescan) => { delete this._run[id]; if (rescan) await this._scan(); else this._draw(); };
       try {
         if (a === 'nav') { delete this._run[id]; this._nav(v); return; }
+        if (a === 'zeig') { delete this._run[id]; this._more[v] = true; this._more.log = true; this._last = ''; this._draw(); return; }
         if (a === 'ign') { this._m.ign[v || k] = Date.now(); await this._sv(); return done(false); }
         if (a === 'bat') { this._m.bat[v] = { t: Date.now() }; await this._sv(); return done(false); }
         if (a === 'wart') { this._m.wart[v] = { t: Date.now() }; await this._sv(); return done(false); }
