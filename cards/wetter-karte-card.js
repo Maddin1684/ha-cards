@@ -1,4 +1,4 @@
-// wetter-karte-card v1.76 (01.12.2026): Max-/Min-Kaestchen im Temperaturverlauf entfernt (Werte per ziehbarer Linie und in der Tabelle), alle Uhrzeiten wieder sichtbar
+// wetter-karte-card v1.77 (01.12.2026): Min/Max/Ø-Tabelle unter dem Temperaturverlauf entfernt; Max-/Min-Kaestchen im Verlauf bleiben (v1.76 rueckgaengig)
 // wetter-karte-card v1.75 (01.12.2026): Uhrzeit der Zeitachse wird ausgeblendet, wenn das Min-Kaestchen darueber liegt (keine Ueberschneidung)
 // wetter-karte-card v1.74 (01.12.2026): Min/Max/Ø-Tabelle mit ganz leichtem, transparentem Rahmen
 // wetter-karte-card v1.73 (01.12.2026): Zeitachse naeher ans Diagramm (9 px hoeher)
@@ -423,14 +423,14 @@
       const lab = (p, top) => { const x = X(p.t), tr = x < 18 ? '0' : x > 82 ? '-100%' : '-50%';
         return `<span class="ml" style="left:${x.toFixed(1)}%;${top ? 'top:0' : 'bottom:0'};transform:translateX(${tr})"><span>${String(Math.round(p.v * 10) / 10).replace('.', ',').replace('-', '−')}°</span><i>${hhmm(new Date(p.t))}</i></span>`; };
       // Zeitachse: volle 3-Stunden-Marken
-      let ax = ''; for (let tm = d0.getTime(); tm <= H.to; tm += 3600000) { const h = new Date(tm).getHours(); if (h % 6) continue; const x = X(tm); if (x > 3 && x < 97) ax += `<span style="left:${x.toFixed(2)}%">${h} Uhr</span>`; }
+      let ax = ''; for (let tm = d0.getTime(); tm <= H.to; tm += 3600000) { const h = new Date(tm).getHours(); if (h % 6) continue; const x = X(tm); const mnX = X(mn.t), mnC = mnX < 18 ? mnX + 5 : mnX > 82 ? mnX - 5 : mnX; if (x > 3 && x < 97 && Math.abs(x - mnC) >= 11) ax += `<span style="left:${x.toFixed(2)}%">${h} Uhr</span>`; }
       // Legende wie Aussentemperatur-Grafik: Min / Durchschnitt / Max heute und gestern
       const st = (a) => { if (!a.length) return null; let mi = Infinity, ma = -Infinity, su = 0; a.forEach((p) => { mi = Math.min(mi, p.v); ma = Math.max(ma, p.v); su += p.v; }); return [mi, su / a.length, ma]; };
       const f1 = (v) => String(Math.round(v * 10) / 10).replace('.', ',').replace('-', '−') + '°';
       // v1.69: Legende als kleine Tabelle – Zeilen Heute / Gestern, Spalten Min / Max / Ø (Werte untereinander)
       const row = (lb, a, dash) => { const v = st(a); return v ? `<span class="ll lgr"><i class="sw${dash ? ' d' : ''}" style="--c1:${tc(v[0])};--c2:${tc(v[2])}"></i>${lb}</span><span><b>${f1(v[0])}</b></span><span><b>${f1(v[2])}</b></span><span><b>${f1(v[1])}</b></span>` : ''; };
       const yl = [[19, hi], [51, (hi + lo) / 2], [83, lo]].map(([y, v]) => `<span style="top:${y}%">${String(Math.round(v * 10) / 10).replace('.', ',').replace('-', '−')}°</span>`).join('');
-      return `<div class="spk"><div class="yax">${yl}</div><div class="spi">${svg}<i class="scl"></i><i class="scd"></i><i class="scy"></i><span class="sct"></span></div></div><div class="sax">${ax}</div><div class="slg"><span></span><span class="lh">Min</span><span class="lh">Max</span><span class="lh">Ø</span>${row('Heute', t, false)}${row('Gestern', H.yest, true)}</div>`;
+      return `<div class="spk"><div class="yax">${yl}</div><div class="spi">${svg}${lab(mx, true)}${lab(mn, false)}<i class="scl"></i><i class="scd"></i><i class="scy"></i><span class="sct"></span></div></div><div class="sax">${ax}</div>`;
     }
 
     /* ---------- Vorhersage abonnieren ---------- */
