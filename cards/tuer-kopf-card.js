@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.25 (01.12.2026): wartung-card – Bereiche ohne Aufgaben mit gruenem Haken.
 // tuer-kopf-card v3.24 (01.12.2026): wartung-card – Geraet: 'Gerät öffnen'; Fehler beim Loeschen direkt unter dem Eintrag statt unten in der Fusszeile.
 // tuer-kopf-card v3.23 (01.12.2026): wartung-card – Log: 'Ursache' nur bei echten Integrationen, sonst 'Im Log' (Meldungen aus Browser/Karten).
 // tuer-kopf-card v3.22 (01.12.2026): wartung-card – nicht erreichbare Geraete loeschen.
@@ -1081,7 +1082,8 @@
     .b.r { background:rgba(255,69,58,.2); color:${R}; } .b.g { background:rgba(48,209,88,.2); color:${G}; }
     .b.ask { background:${R}; color:#fff; } .b.busy { opacity:.5; pointer-events:none; }
     .mehr { display:block; width:100%; text-align:center; border:0; background:none; font:inherit; font-size:12px; color:var(--secondary-text-color); padding:6px 0 2px; cursor:pointer; }
-    .leer { font-size:12px; color:var(--secondary-text-color); padding:6px 0 8px; border-top:.5px solid rgba(255,255,255,.08); }
+    .leer { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--secondary-text-color); padding:6px 0 8px; border-top:.5px solid rgba(255,255,255,.08); }
+    .leer ha-icon, .okh { --mdc-icon-size:18px; color:${G}; display:flex; flex:none; } .leer ha-icon { --mdc-icon-size:15px; }
     .bar { height:5px; border-radius:3px; background:rgba(118,118,128,.3); overflow:hidden; margin-top:4px; max-width:160px; }
     .bar i { display:block; height:100%; border-radius:3px; }
     .ft { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:11px; color:var(--secondary-text-color); margin-top:6px; }
@@ -1274,8 +1276,8 @@
       const row = (x) => `<div class="it"><span class="n">${esc(x.n)}<small style="${x.rot ? `color:${R}` : x.gelb ? `color:${Y}` : ''}">${esc(x.sub)}</small>${this._note && this._note[x.k] ? `<small style="color:${R}">${esc(this._note[x.k])}</small>` : ''}${x.bar != null ? `<div class="bar"><i style="width:${Math.max(2, Math.min(100, x.bar))}%;background:${x.bar < 10 ? R : x.bar < 30 ? Y : G}"></i></div>` : ''}</span><span class="bs">${x.bs.map((b) => btn(b, x)).join('')}</span></div>`;
       const grp = (g) => { const open = this._open[g.id] != null ? this._open[g.id] : (g.zc === 'r'); const mx = this._more[g.id] ? 999 : 5;
         const body = (g.kopf && g.kopf.length ? `<div class="it"><span class="n"><small>${esc(g.sub)}</small></span><span class="bs">${g.kopf.map((b) => btn(b)).join('')}</span></div>` : '') +
-          (g.it.length ? g.it.slice(0, mx).map(row).join('') + (g.it.length > mx ? `<button class="mehr" data-mehr="${g.id}">+ ${g.it.length - mx} weitere</button>` : '') : `<div class="leer">Nichts zu tun</div>`);
-        return `<div class="g${open ? ' open' : ''}" data-g="${g.id}"><div class="gh" data-tg="${g.id}"><ha-icon icon="${g.ic}" style="color:${g.zc === 'r' ? R : g.zc === 'y' ? Y : g.zc === 'g' ? G : 'var(--secondary-text-color)'}"></ha-icon><span class="k">${esc(g.t)}${g.kopf && g.kopf.length ? '' : `<small>${esc(g.sub)}</small>`}</span>${g.z ? `<span class="z ${g.zc}">${esc(g.z)}</span>` : ''}<ha-icon class="pm" icon="${open ? 'mdi:minus-circle-outline' : 'mdi:plus-circle-outline'}"></ha-icon></div><div class="bd">${body}</div></div>`; };
+          (g.it.length ? g.it.slice(0, mx).map(row).join('') + (g.it.length > mx ? `<button class="mehr" data-mehr="${g.id}">+ ${g.it.length - mx} weitere</button>` : '') : `<div class="leer"><ha-icon icon="mdi:check-circle"></ha-icon>Nichts zu tun</div>`);
+        return `<div class="g${open ? ' open' : ''}" data-g="${g.id}"><div class="gh" data-tg="${g.id}"><ha-icon icon="${g.ic}" style="color:${!g.it.length || g.z === 'ok' ? G : g.zc === 'r' ? R : g.zc === 'y' ? Y : g.zc === 'g' ? G : 'var(--secondary-text-color)'}"></ha-icon><span class="k">${esc(g.t)}${g.kopf && g.kopf.length ? '' : `<small>${esc(g.sub)}</small>`}</span>${!g.it.length || g.z === 'ok' ? `<ha-icon class="okh" icon="mdi:check-circle"></ha-icon>` : g.z ? `<span class="z ${g.zc}">${esc(g.z)}</span>` : ''}<ha-icon class="pm" icon="${open ? 'mdi:minus-circle-outline' : 'mdi:plus-circle-outline'}"></ha-icon></div><div class="bd">${body}</div></div>`; };
       const html = `<div class="sum"><div><b style="color:${dr ? R : G}">${dr}</b>dringend</div><div><b style="color:${au ? Y : G}">${au}</b>aufräumen</div><div><b style="color:${wf ? Y : G}">${wf}</b>Wartung fällig</div></div>` +
         Gr.map(grp).join('') + `<div class="ft"><span>${this._t ? 'gesucht ' + hm(new Date(this._t)) : ''}${this._err ? ' · ' + esc(this._err) : ''}</span><span>Löschen fragt immer nach</span></div>`;
       if (html !== this._last) { bo.innerHTML = html; this._last = html; }
