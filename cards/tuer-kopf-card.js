@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.27 (01.12.2026): wartung-card sucht beim Oeffnen der Ansicht neu (wenn letzte Suche > 2 Min.).
 // tuer-kopf-card v3.26 (01.12.2026): wartung-card – Geraete: 'Integration öffnen' statt Loeschen; Tasten rutschen bei wenig Platz unter den Text; Fehler als Fenster.
 // tuer-kopf-card v3.25 (01.12.2026): wartung-card – Bereiche ohne Aufgaben mit gruenem Haken.
 // tuer-kopf-card v3.24 (01.12.2026): wartung-card – Geraet: 'Gerät öffnen'; Fehler beim Loeschen direkt unter dem Eintrag statt unten in der Fusszeile.
@@ -1114,7 +1115,8 @@
     getCardSize() { return 8; }
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
     set hass(h) { const first = !this._h; this._h = h; if (first) { this._draw(); setTimeout(() => this._scan(), 1500); } else if (this._d) this._live(); }
-    connectedCallback() { clearInterval(this._iv); this._iv = setInterval(() => this._scan(), 30 * 60000); }
+    // v1.6: beim Oeffnen der Ansicht neu suchen, wenn die letzte Suche aelter als 2 Min. ist (Aenderungen ausserhalb der Karte sofort sichtbar)
+    connectedCallback() { clearInterval(this._iv); this._iv = setInterval(() => this._scan(), 30 * 60000); if (this._h && this._t && Date.now() - this._t > 120000) this._scan(); }
     disconnectedCallback() { clearInterval(this._iv); }
     // ---- Merkliste in HA (pro Benutzer) ----
     async _ld() { try { const r = await this._h.callWS({ type: 'frontend/get_user_data', key: KEY }); this._m = (r && r.value) || {}; } catch (e) { this._m = this._m || {}; } ['ign', 'bat', 'wart'].forEach((k) => { this._m[k] = this._m[k] || {}; }); }
