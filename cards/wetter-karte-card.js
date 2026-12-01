@@ -1,3 +1,4 @@
+// wetter-karte-card v1.52 (01.12.2026): Wind in der Vorhersage nach DWD-Stufen eingefaerbt (wie Wetterstation und Wind-Kompass)
 // wetter-karte-card v1.49 (30.11.2026): Temperaturverlauf als runde, geglaettete Linie statt Treppenstufen.
 // wetter-karte-card (30.11.2026): Vorhersage auf-/zuklappen mit Plus/Minus im Kreis statt 'Anzeigen'/'Einklappen'.
 // wetter-karte-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
@@ -689,7 +690,7 @@
       const y = (v) => PT + (hi - v) / Math.max(1, hi - lo) * (CH - PT - PB), X = (i) => (i + 0.5) / n * 100;
       const col = `grid-template-columns:repeat(${n},minmax(0,1fr))`, today0 = this._dayName(D[0]) === 'Heute';
       const pMax = Math.max(2, ...D.map((x) => x.pr));
-      const wc = (v) => (v <= 28 ? C.green : v <= 61 ? C.yellow : v <= 117 ? C.red : C.purple);
+      const wc = (v) => (v < 50 ? C.green : v < 62 ? C.yellow : v < 89 ? C.orange : v < 118 ? C.red : C.purple); // v1.52: DWD-Stufen wie Wetterstation
       // Kopf: Tag + Icon
       let s = `<div class="cg" style="${col}">${D.map((x) => `<div class="cc"><div class="d${this._dayName(x) === 'Heute' ? ' n' : ''}">${this._dayName(x)}</div>${this._img(x.cond)}</div>`).join('')}</div>`;
       // Diagramm

@@ -1,3 +1,4 @@
+// wind-kompass-card v1.24 (01.12.2026): Windfarben nach DWD-Stufen wie Wetterstation (gruen < 50, gelb Windboeen, orange Sturm ab 62, rot ab 89, lila Orkan ab 118); Windrose-Klassen angepasst; Text: Windboeen ab 50 gelb, Sturmboeen orange
 // wind-kompass-card v1.23 (01.12.2026): Info-Symbol im Hinweiskasten auf Hoehe der ersten Textzeile.
 // wind-kompass-card v1.22 (01.12.2026): Info-Symbol im Hinweiskasten mittig zum Text (wie die anderen Hinweiskaesten).
 // wind-kompass-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
@@ -12,18 +13,18 @@
   const TAG = 'wind-kompass-card';
   if (customElements.get(TAG)) return;
 
-  const C = { green: '#30d158', yellow: '#ffd60a', red: '#ff453a', purple: '#a927f5', orange: '#f56300' };
+  const C = { green: '#30d158', yellow: '#ffd60a', red: '#ff453a', purple: '#bf5af2', orange: '#f56300' };
   const DEF = {
     title: 'Wind', direction_entity: 'sensor.gw1100a_v2_2_5_wind_direction', speed_entity: 'sensor.gw1100a_v2_2_5_wind_speed', gust_entity: 'sensor.gw1100a_v2_2_5_wind_gust',
     background_image: '/local/drohnenaufnahme.jpeg', background_opacity: 0.6, sun: 'sun.sun', sun_image: '/local/moonphases/sun.png',
     moon_entity: 'sensor.moon_api', moon_phase_entity: 'sensor.moon_phase_index', moon_images_path: '/local/mond2', period: '3h', rose: true,
   };
   // Windfarben wie bisher (compass-card bands)
-  const wcol = (v) => (v >= 118 ? C.purple : v >= 62 ? C.red : v >= 29 ? C.yellow : C.green);
+  const wcol = (v) => (v >= 118 ? C.purple : v >= 89 ? C.red : v >= 62 ? C.orange : v >= 50 ? C.yellow : C.green); // v1.24: DWD-Stufen wie Wetterstation
   // Klassen der Windrose (km/h); unter 1 km/h = Windstille
   const BINS = [
     { to: 6, c: 'rgba(48,209,88,.38)', l: '1–5' }, { to: 12, c: 'rgba(48,209,88,.58)', l: '6–11' }, { to: 20, c: 'rgba(48,209,88,.8)', l: '12–19' },
-    { to: 29, c: '#30d158', l: '20–28' }, { to: 62, c: C.yellow, l: '29–61' }, { to: 118, c: C.red, l: '62–117' }, { to: Infinity, c: C.purple, l: '≥ 118' },
+    { to: 29, c: 'rgba(48,209,88,.9)', l: '20–28' }, { to: 50, c: '#30d158', l: '29–49' }, { to: 62, c: C.yellow, l: '50–61' }, { to: 89, c: C.orange, l: '62–88' }, { to: 118, c: C.red, l: '89–117' }, { to: Infinity, c: C.purple, l: '≥ 118' },
   ];
   const PER = [['1h', '1 h', 1], ['3h', '3 h', 3], ['24h', '24 h', 24], ['72h', '3 Tage', 72]];
   const DIRS = ['N', 'NNO', 'NO', 'ONO', 'O', 'OSO', 'SO', 'SSO', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
@@ -263,19 +264,22 @@
       if (still >= 0.4 && avg < 12) t += ' Zwischendurch war es immer wieder windstill.';
       // Boeen: Wortwahl nach Zeitanteil (wie die %-Balken), nicht nur nach der staerksten Boe
       const gb = h.gb || [], gn = h.gn || 0, ant = (k) => gn ? gb.slice(k).reduce((x, y) => x + y, 0) / gn : 0;
-      const p29 = ant(4), p62 = ant(5), pz = (v) => (v < 0.01 ? 'unter 1' : Math.round(v * 100)) + ' % der Zeit';
+      const p29 = ant(4), p50 = ant(5), p62 = ant(6), pz = (v) => (v < 0.01 ? 'unter 1' : Math.round(v * 100)) + ' % der Zeit';
       const oft = (p) => (p >= 0.25 ? 'Immer wieder' : p >= 0.08 ? 'Zeitweise' : 'Nur vereinzelt und kurz');
       if (!gn) {
-        if (gm >= 62) t += ` Es gab <b style="color:${C.red}">Sturmböen</b> bis ${f(gm)} km/h.`;
+        if (gm >= 62) t += ` Es gab <b style="color:${wcol(gm)}">${gm >= 118 ? 'Orkanböen' : gm >= 89 ? 'schwere Sturmböen' : 'Sturmböen'}</b> bis ${f(gm)} km/h.`;
+        else if (gm >= 50) t += ` Es gab <b style="color:${C.yellow}">Windböen</b> bis ${f(gm)} km/h.`;
         else if (gm >= 29) t += ` Es gab Böen bis ${f(gm)} km/h.`;
         else if (gm >= 12) t += ` Nur leichte Böen bis ${f(gm)} km/h.`;
         else t += ' Es gab kaum Böen.';
       } else if (gm >= 62) {
-        const art = gm >= 118 ? `<b style="color:${C.purple}">Orkanböen</b>` : gm >= 89 ? `<b style="color:${C.red}">orkanartige Böen</b>` : `<b style="color:${C.red}">Sturmböen</b>`;
+        const art = `<b style="color:${wcol(gm)}">${gm >= 118 ? 'Orkanböen' : gm >= 103 ? 'orkanartige Böen' : gm >= 89 ? 'schwere Sturmböen' : 'Sturmböen'}</b>`;
         t += ` ${oft(p62)} gab es ${art} bis ${f(gm)} km/h (${pz(p62)}).`;
+      } else if (gm >= 50) {
+        t += ` ${oft(p50)} gab es <b style="color:${C.yellow}">Windböen</b> bis ${f(gm)} km/h (${pz(p50)}).`;
       } else if (gm >= 29) {
-        if (p29 >= 0.25) t += ` Es war <b style="color:${C.yellow}">böig</b>, Böen bis ${f(gm)} km/h (${pz(p29)} über 28 km/h).`;
-        else if (p29 >= 0.08) t += ` Zeitweise kamen <b style="color:${C.yellow}">kräftige Böen</b> bis ${f(gm)} km/h auf (${pz(p29)}).`;
+        if (p29 >= 0.25) t += ` Es war <b>böig</b>, Böen bis ${f(gm)} km/h (${pz(p29)} über 28 km/h).`;
+        else if (p29 >= 0.08) t += ` Zeitweise kamen <b>kräftige Böen</b> bis ${f(gm)} km/h auf (${pz(p29)}).`;
         else t += ` Nur vereinzelt kurze Böen bis ${f(gm)} km/h (${pz(p29)}), sonst leichte Böen.`;
       } else if (gm >= 12) t += ` Nur leichte Böen bis ${f(gm)} km/h.`;
       else t += ' Es gab kaum Böen.';

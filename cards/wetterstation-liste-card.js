@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.38 (01.12.2026): Wind/Boe – gemeinsame Beaufort-Skala (Stufen gleich breit), Farben und Symbolfarben nach DWD (50/62/89/118 km/h), Skalenwerte unter beiden Leisten
 // wetterstation-liste-card v2.37 (01.12.2026): Regen je Stunde – gestrichelte Jetzt-Markierung mit 'jetzt'.
 // wetterstation-liste-card v2.36 (01.12.2026): Regen je Stunde – Gesamtwert auf gleicher Hoehe wie der Name.
 // wetterstation-liste-card v2.35 (01.12.2026): 'Regen je Stunde' zeigt nur den heutigen Tag (0–24 Uhr, kommende Stunden blass) statt der letzten 24 h.
@@ -1232,17 +1233,17 @@
       /* ---------- Wind ---------- */
       const ws = num(this._v('wind')), wmax = E.wind_max && this._s('wind_max') ? num(this._v('wind_max')) : null;
       const g = num(this._v('gust')), gm = num(this._v('gust_max'));
-      const wC = ws <= 28 ? C.green : ws <= 61 ? C.yellow : ws <= 117 ? C.red : C.purple;
-      const gC = (v) => (v <= 59 ? C.green : v <= 99 ? C.yellow : C.red);
+      // v2.38: gemeinsame Skala fuer Wind und Boe – jede Beaufort-Stufe gleich breit; Farben nach DWD-Stufen (Windboeen 50, Sturm 62, schwerer Sturm 89, Orkan 118)
+      const WC = (v) => (v < 50 ? C.green : v < 62 ? C.yellow : v < 89 ? '#f56300' : v < 118 ? C.red : C.purple), wC = WC(ws), gC = WC;
+      const BU = [1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118, 140], bft = (v) => { if (!(v > 0)) return 0; let b = 0; while (b < 12 && v >= BU[b]) b++; const lo = b ? BU[b - 1] : 0, hi = BU[b]; return Math.min(13, b + Math.min(1, (v - lo) / (hi - lo))); };
       const lc = (k) => { const s = this._s(k); return s && s.last_changed ? new Date(s.last_changed) : null; };
-      const wz = [{ to: 28, c: C.green }, { to: 61, c: C.yellow }, { to: 117, c: C.red }, { to: 130, c: C.purple }], wt = [[0, '0 km/h'], [28, '28'], [61, '61'], [117, '117']];
-      const gz = [{ to: 60, c: C.green }, { to: 100, c: C.yellow }, { to: 130, c: C.red }], gt = [[0, '0 km/h'], [60, '60'], [100, '100'], [130, '130']];
+      const wz = [{ to: bft(50), c: C.green }, { to: bft(62), c: C.yellow }, { to: bft(89), c: '#f56300' }, { to: bft(118), c: C.red }, { to: 13, c: C.purple }], wt = [[0, '0 km/h'], [bft(20), '20'], [bft(50), '50'], [bft(89), '89'], [bft(118), '118']], gz = wz, gt = wt;
       out.push(this._fold('wind', 'Wind',
-        this._row(E.wind, ico('mdi:windsock', ws >= 50 ? 'a-sock' : '', ws > 28 ? wC : ''), `Windstärke<span class="sec"><b style="color:${wC};font-weight:500">${fmt(ws, 0)} km/h</b>${wmax != null ? `<br><span class="nw">max. heute <i class="dsh"></i><b style="color:${wmax <= 28 ? C.green : wmax <= 61 ? C.yellow : wmax <= 117 ? C.red : C.purple};font-weight:500">${fmt(wmax, 0)} km/h</b></span>${lc('wind_max') ? ' <span class="nw">um ' + hhmm(lc('wind_max')) + '</span>' : ''}` : ''}</span>`,
-          this._mini(`<span style="color:${wC}">${esc(this._v('wind_text'))}</span>`, { min: 0, max: 130, value: ws, maxValue: wmax, zones: wz, ticks: wt })) +
-        this._row(E.gust, ico('mdi:weather-dust', g >= 60 || gm >= 100 ? 'a-gust' : '', g > 59 ? gC(g) : ''),
+        this._row(E.wind, ico('mdi:windsock', ws >= 50 ? 'a-sock' : '', ws >= 50 ? wC : ''), `Windstärke<span class="sec"><b style="color:${wC};font-weight:500">${fmt(ws, 0)} km/h</b>${wmax != null ? `<br><span class="nw">max. heute <i class="dsh"></i><b style="color:${WC(wmax)};font-weight:500">${fmt(wmax, 0)} km/h</b></span>${lc('wind_max') ? ' <span class="nw">um ' + hhmm(lc('wind_max')) + '</span>' : ''}` : ''}</span>`,
+          this._mini(`<span style="color:${wC}">${esc(this._v('wind_text'))}</span>`, { min: 0, max: 13, value: bft(ws), maxValue: wmax != null ? bft(wmax) : null, zones: wz, ticks: wt })) +
+        this._row(E.gust, ico('mdi:weather-dust', g >= 62 || gm >= 89 ? 'a-gust' : '', g >= 50 ? gC(g) : ''),
           `Windböe<span class="sec"><span class="nw">max. heute <i class="dsh"></i><b style="color:${gC(gm)};font-weight:500">${fmt(gm, 0)} km/h</b></span>${lc('gust_max') ? ' <span class="nw">um ' + hhmm(lc('gust_max')) + '</span>' : ''}</span>`,
-          this._mini(`<span style="color:${gC(g)}">${fmt(g, 0)}</span><small>km/h</small>`, { min: 0, max: 130, value: g, maxValue: gm, zones: gz, ticks: gt }))));
+          this._mini(`<span style="color:${gC(g)}">${fmt(g, 0)}</span><small>km/h</small>`, { min: 0, max: 13, value: bft(g), maxValue: bft(gm), zones: gz, ticks: gt }))));
       return out.join('');
     }
   }
