@@ -1,3 +1,4 @@
+// energie-karte-card v10.12 (02.12.2026): Option haus_kachel: 'breit' – Hausverbrauch-Kachel so breit wie Solar, Wert links, Herkunft (Solar/Netz/Batterie/Enyaq mit Watt) rechts wie bei Solar; zuerst nur in der Test-Ansicht
 // energie-karte-card v10.11 (01.12.2026): Tagesverlauf in den Kacheln erst ab 1 Uhr (vorher nur heller Strich am linken Rand).
 // energie-karte-card v10.10 (01.12.2026): Hausbilder in Anzeigegroesse (*-520.webp, sauber verkleinert) – keine hellen Kanten mehr durch grobe Safari-Skalierung; Schatten wieder wie vorher.
 // energie-karte-card v10.9 (01.12.2026): Hausbild ohne CSS-Schatten-Filter (verursachte auf dem iPad helle Raender beim Laden), Bodenschatten als eigene weiche Flaeche.
@@ -77,8 +78,8 @@
 
   // Geometrie: Breite Wd passt sich der Karte an (330–440 px), erst darueber/darunter wird skaliert
   const VH = 350, TH = 94, FKEYS = [['sToHome', C.solar], ['sToGrid', C.green], ['sToBat', C.solar], ['gToHome', C.red], ['gToBat', C.red], ['bToHome', C.lila], ['water', C.blue], ['wall', C.cyan]];
-  function geo(Wd, house, carHouse) {
-    if (house) return geoHouse(Wd, carHouse);
+  function geo(Wd, house, carHouse, wide) {
+    if (house) return geoHouse(Wd, carHouse, wide);
     const m = 4, tw = Math.max(90, Math.min(110, (Wd - 2 * m - 2 * 30) / 3)), xl = m + tw / 2, xr = Wd - m - tw / 2, xc = Wd / 2;
     const sw = Math.min(220, Wd - 2 * m - tw - 24), sL = xc - sw / 2, sR = xc + sw / 2, h = tw / 2;
     const T = { solar: [xc, 46, sw], grid: [xl, 180, tw], home: [xc, 180, tw], bat: [xr, 180, tw], water: [xl, 302, tw], car: [xr, 302, tw] };
@@ -97,7 +98,7 @@
   // Haus-Modus: Hausbild 'Hof' (1131 x 1391, freigestellt) in der Mitte, Kacheln rundherum.
   // Bildmasse als Anteil: Waende links/rechts, Dachfirst (Solar kommt von hinten), Auto (links unten), Garage (rechts unten)
   const HOF = { ar: 1131 / 1391, wl: 0.046, wr: 0.98, wy: 0.45, roof: [0.6, 0.05], car: [0.2, 0.86], carEdge: [0.045, 0.86], water: [0.78, 0.9] };
-  function geoHouse(Wd, carHouse) {
+  function geoHouse(Wd, carHouse, wide) {
     const P0 = HOF, m = 4, tw0 = Math.max(90, Math.min(110, (Wd - 2 * m - 2 * 30) / 3)), tw = Math.max(86, tw0 - 14), xl = m + tw / 2, xr = Wd - m - tw / 2, xc = Wd / 2, h = tw / 2;
     const sw = Math.min(220, Wd - 2 * m - tw0 - 24), sL = xc - sw / 2, sR = xc + sw / 2;
     // Hausbreite wie bisher (aus der normalen Kachelbreite), Kacheln schmaler -> mehr Linie sichtbar
@@ -106,7 +107,7 @@
     const gy = Math.round(Y(P0.wy)), by = Math.round(Math.max(y0 + HH - 22, gy + TH + 10)), ih = 84, iy = Math.max(y0 + HH + 4, by + TH / 2 - ih);
     const VHh = Math.round(Math.max(by + TH / 2, iy + ih) + 6);
     // Enyaq links unten (Auto steht links), Wasser rechts unten (Garage)
-    const T = { solar: [xc, 46, sw], grid: [xl, gy, tw], bat: [xr, gy, tw], car: [xl, by, tw], water: [xr, by, tw], home: [xc, iy + ih / 2, Math.min(150, Wd - 2 * (m + tw) - 14), ih] };
+    const T = { solar: [xc, 46, sw], grid: [xl, gy, tw], bat: [xr, gy, tw], car: [xl, by, tw], water: [xr, by, tw], home: [xc, iy + ih / 2, wide ? Math.min(sw, Wd - 2 * (m + tw) - 20) : Math.min(150, Wd - 2 * (m + tw) - 14), ih] };
     const P = [
       `M${f(xc)},93 L${f(xc)},${f(Y(0.12))}`,
       `M${f(X(P0.wl) - 1)},${gy} L${f(xl + h)},${gy}`,
@@ -159,6 +160,10 @@
     .hm .tk.hs { flex-direction:column; align-items:center; justify-content:center; padding:6px 10px; border-radius:12px; background:rgba(118,118,128,.12); box-shadow:inset 0 0 0 1px rgba(255,255,255,.06); }
     .hm .tk.hs .th { align-self:stretch; justify-content:flex-start; overflow:hidden; } .hm .tk.hs .tv { margin:0; font-size:16px; line-height:20px; } .hm .tk.hs .td { width:100%; text-align:center; margin:0; font-size:10px; line-height:12px; }
     .hm .tk.hs .jr { margin:2px 0 1px; }
+    /* v10.12: Option haus_kachel 'breit' – Hausverbrauch wie die Solar-Kachel: Wert links, Herkunft rechts (Punkt, Name, Watt, Balken) */
+    .hm .tk.hs.hb { align-items:stretch; justify-content:flex-start; padding:9px 10px 8px; }
+    .hm .tk.hs.hb .th { justify-content:flex-start; } .hm .tk.hs.hb .tv { margin-top:auto; font-size:18px; line-height:22px; } .hm .tk.hs.hb .td { text-align:left; font-size:10.5px; line-height:12px; margin-top:1px; }
+    .tk .hp { width:100px; justify-content:flex-end; gap:3px; } .tk.hb.sm .hp { display:none; } .hm .tk.hs.hb.sm .jr { margin:3px 0 2px; }
     .hm .tk:not(.hs) { padding:8px 8px 7px; } .hm .tk:not(.hs) .td { font-size:9.5px; letter-spacing:-.01em; } .hm .tk:not(.hs) .soc2 { left:8px; right:8px; } .hm .tk .gs { top:23px; left:32px; font-size:9.5px; letter-spacing:-.01em; } .hm.nar .tk .gs { left:30px; font-size:9px; } .hm.nar .tk:not(.hs) { padding:8px 6px 7px; } .hm.nar .tk:not(.hs) .td { font-size:9px; letter-spacing:-.02em; }
     @keyframes comet { from { stroke-dashoffset:100; } to { stroke-dashoffset:0; } }
     @keyframes breath { 0%,100% { stroke-opacity:.4; } 50% { stroke-opacity:.65; } }
@@ -284,7 +289,7 @@
       const flowSvg = `<svg class="tln" id="tln0"><path id="clink" fill="none" stroke="rgba(64,200,224,.6)" stroke-width="1.2" stroke-dasharray="2 3"/>${back.map((i) => `<g id="f${i}"></g>`).join('')}</svg>${hm ? `<img class="hbild" id="hbild" alt="" decoding="async" src="${lastHaus() || c.haus_bild_tag || c.haus_bild || c.haus_bild_nacht}">` : ''}<svg class="tln" id="tln"><defs><filter id="gl" filterUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>${FKEYS.map((_, i) => back.includes(i) ? '' : `<g id="f${i}"></g>`).join('')}<g id="f${FKEYS.length}"></g><g id="flbl" style="pointer-events:none"></g></svg>`;
       const tiles = tile('solar', 'Solar', 'sol', `<span class="rays off" id="rays"></span><span class="sp" id="sp"><span class="spr"><span><i class="dot" style="background:${C.solar}"></i>Dachgaube</span><b id="sd"></b></span><span class="spr"><span><i class="dot" style="background:${C.solar2}"></i>Gartenhaus</span><b id="sg"></b></span><span class="spb"><i id="sdb" style="background:${C.solar};flex-grow:0"></i><i id="sgb" style="background:${C.solar2};flex-grow:0"></i></span></span>`)
         + tile('grid', 'Netz', '', '<span class="gs" id="gs"></span>')
-        + tile('home', 'Haus', 'hs', '')
+        + tile('home', 'Haus', 'hs' + (c.haus_kachel === 'breit' ? ' hb' : ''), c.haus_kachel === 'breit' ? '<span class="sp hp" id="hp"></span>' : '')
         + tile('bat', 'Batterie', 'bt', `<span class="fill" id="bfill"><svg class="wave" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M0,5 Q15,0 30,5 T60,5 T90,5 T120,5 V10 H0Z"/></svg></span><span class="soc2"><i id="bsoc"></i></span>`)
         + tile('water', 'Wasser', '', `<span class="rip off" id="rip"><svg viewBox="0 0 120 12" preserveAspectRatio="none"><path d="M0,6 Q10,0 20,6 T40,6 T60,6 T80,6 T100,6 T120,6 V12 H0Z"/></svg></span>`)
         + tile('car', 'Enyaq', 'cr', `<span class="gs" id="cgs"></span><span class="soc2"><i id="csoc"></i></span>`);
@@ -321,7 +326,7 @@
       const fw = this._root && this._root.getElementById('fw'), tf = this._root && this._root.getElementById('tf'); if (!fw || !tf) return;
       const cw = fw.clientWidth || 400, Wd = Math.round(Math.max(330, Math.min(500, cw))), k = Math.min(1.2, cw / Wd);
       if (this._Wd !== Wd) {
-        this._Wd = Wd; this._homeShort = false; this._g = geo(Wd, !!(this._c.haus_bild || this._c.haus_bild_tag || this._c.haus_bild_nacht), this._evm()); this._fl = []; this._k = null;
+        this._Wd = Wd; this._homeShort = false; this._g = geo(Wd, !!(this._c.haus_bild || this._c.haus_bild_tag || this._c.haus_bild_nacht), this._evm(), this._c.haus_kachel === 'breit'); this._fl = []; this._k = null;
         { const cl = this._root.getElementById('clink'); if (cl) { if (this._g.link) cl.setAttribute('d', this._g.link); else cl.removeAttribute('d');
           if (this._evm() === 'kabel') { cl.setAttribute('stroke', 'rgba(64,200,224,.28)'); cl.setAttribute('stroke-width', '4'); cl.setAttribute('stroke-linecap', 'round'); cl.removeAttribute('stroke-dasharray'); } } }
         const G = this._g; tf.style.width = Wd + 'px'; tf.style.height = G.VH + 'px'; tf.classList.toggle('nar', Wd < 380); tf.classList.toggle('hm', !!G.house);
@@ -460,13 +465,21 @@
       val('grid', fmtW(s.grid), gCol); this._set('d-grid', 'html', `${dc(s.gday)} kWh heute`);
       this._set('gs', 'html', s.grid > 0 ? 'Bezug' : s.grid < 0 ? 'Einspeisung' : ''); this._set('gs', 'color', gCol);
       // Haus: Herkunft jetzt
-      tk('home', '#fff', false, 'hs'); this._set('n-home', 'html', this._g && this._g.house && !this._homeShort ? 'Hausverbrauch' : 'Haus');
+      tk('home', '#fff', false, 'hs' + (this._c.haus_kachel === 'breit' ? ' hb' + (this._hbSm ? ' sm' : '') : '')); this._set('n-home', 'html', this._g && this._g.house && !this._homeShort ? 'Hausverbrauch' : 'Haus');
       if (this._g && this._g.house && !this._homeShort && !this._homeChk) { this._homeChk = true; requestAnimationFrame(() => { this._homeChk = false; const e = this._root.getElementById('n-home'), th = e && e.closest('.th');
         if (th && th.clientWidth > 0 && th.scrollWidth > th.clientWidth + 1) { this._homeShort = true; this._set('n-home', 'html', 'Haus'); } }); } icon('home', 'home', '#fff'); val('home', fmtW(f.home), '#fff');
       let parts = [[f.sToHome, C.solar], [f.gToHome, C.red], [f.bToHome, C.lila]];
       // Option: Enyaq-Anteil im Balken cyan (zuerst vom Netzanteil abgezogen, dann Akku, dann Solar)
       if (this._evm() && s.wall > 0) { let r = Math.min(s.wall, f.home); const take = (v) => { const t = Math.min(v, r); r -= t; return v - t; };
         const g = take(f.gToHome), b = take(f.bToHome), so = take(f.sToHome); parts = [[so, C.solar], [g, C.red], [b, C.lila], [Math.min(s.wall, f.home), C.cyan]]; }
+      if (this._c.haus_kachel === 'breit') { // v10.12: Herkunft als Liste wie Solar (nur beteiligte Quellen), Balken darunter
+        const NM = { [C.solar]: 'Solar', [C.red]: 'Netz', [C.lila]: 'Batterie', [C.cyan]: 'Enyaq' }, act = parts.filter(([v]) => v > 0.5);
+        const L = act.length ? act : [[0, C.solar]];
+        if (act.length >= 3 && !this._hbSm) this._set('n-home', 'html', 'Haus'); // drei Quellen: Liste reicht bis zur Titelzeile
+        this._set('hp', 'html', L.map(([v, col]) => `<span class="spr"><span><i class="dot" style="background:${col}"></i>${NM[col] || ''}</span><b style="color:${v > 0.5 ? col : 'rgba(235,235,245,.6)'}">${fmtW(v)}</b></span>`).join('') + `<span class="spb">${act.map(([v, col]) => `<i style="flex-grow:${Math.round(v)};background:${col}"></i>`).join('')}</span>`);
+        this._set('d-home', 'html', (this._hbSm ? `<span class="jr"><span class="mx">${act.map(([v, col]) => `<i style="flex-grow:${Math.round(v)};background:${col}"></i>`).join('')}</span></span>` : '') + `${dc(s.hday)} kWh heute`);
+        { const th = this._root.getElementById('t-home'), sm = !!th && th.clientWidth > 0 && th.clientWidth < 190; if (sm !== !!this._hbSm) { this._hbSm = sm; requestAnimationFrame(() => this._render && this._render(true)); } }
+      } else
       this._set('d-home', 'html', `<span class="jr" style="margin:0 0 2px"><span>jetzt</span><span class="mx">${parts.map(([v, col]) => v > 0 ? `<i style="flex-grow:${Math.round(v)};background:${col}"></i>` : '').join('')}</span></span>${dc(s.hday)} kWh heute`);
       // Batterie
       const bCol = s.bat > 0 ? C.green : s.bat < 0 ? C.lila : 'rgba(118,118,128,.6)'; tk('bat', bCol, s.bat !== 0, 'bt'); icon('bat', 'bat', s.bat ? bCol : C.t2);
