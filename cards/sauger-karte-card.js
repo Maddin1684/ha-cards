@@ -1,3 +1,4 @@
+// sauger-karte-card v3.30 (01.12.2026): Kachel 'Letzte Reinigung' zeigt darunter die naechste geplante Reinigung aus der Automation 'Saugroboter Zeitplan' (Uhrzeit + Wochentage der Ausloeser; 'Zeitplan aus', wenn die Automation aus ist).
 // sauger-karte-card v3.29 (01.12.2026): Akku in der Zustands-Kachel mit kleinem Batterie-Symbol statt Trennpunkt.
 // sauger-karte-card v3.28 (01.12.2026): Hindernisse als rot getoenter Hinweis-Kasten in der Kachel 'Letzte Reinigung' (antippen = Fotogalerie) statt Pille.
 // sauger-karte-card v3.27 (01.12.2026): Modus-Auswahl schliesst auf dem iPad nicht mehr von selbst (Feld wurde bei jedem Update neu gezeichnet).
@@ -98,6 +99,8 @@
     .tile small { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--secondary-text-color); }
     .tile small ha-icon { --mdc-icon-size:14px; display:flex; }
     .tile b { display:block; font-size:14px; font-weight:400; line-height:1.3; color:var(--primary-text-color); margin-top:2px; overflow-wrap:anywhere; }
+    .tile .nx { display:flex; align-items:center; gap:4px; margin-top:6px; padding-top:6px; border-top:.5px solid rgba(235,235,245,.12); font-size:11px; color:var(--secondary-text-color); }
+    .tile .nx ha-icon { --mdc-icon-size:13px; display:flex; color:${C.blue || '#0a84ff'}; } .tile .nx b { font-weight:500; color:var(--primary-text-color); }
     .tile .sx { display:block; font-size:11px; color:var(--secondary-text-color); margin-top:1px; }
     .tile .bar { height:6px; border-radius:3px; background:rgba(118,118,128,.3); margin-top:6px; overflow:hidden; }
     .tile .bar i { display:block; height:100%; border-radius:3px; transition:width .6s; }
@@ -173,7 +176,7 @@
   `;
 
   class SaugerKarteCard extends HTMLElement {
-    setConfig(c) { this._c = Object.assign({ entity: 'vacuum.p70_pro_ultra', map: 'camera.p70_pro_ultra_map' }, c || {}); this._sel = new Set(); }
+    setConfig(c) { this._c = Object.assign({ entity: 'vacuum.p70_pro_ultra', map: 'camera.p70_pro_ultra_map', zeitplan: 'automation.saugen_montags' }, c || {}); this._sel = new Set(); }
     getCardSize() { return 10; }
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
     set hass(h) { this._hass = h; this._render(); }
@@ -247,6 +250,22 @@
       const rs = this._st('current_room'), room = (rs && !['unavailable', 'unknown', ''].includes(rs.state) && rs.state) || (sp && sp.room) || '';
       const d = p && c ? Math.hypot(p.x - c.x, p.y - c.y) / 1000 : null, t = new Date(v.last_changed);
       return [room ? 'steht in ' + room : '', d != null ? (d < 0.4 ? 'an der Station' : 'ca. ' + d.toFixed(1).replace('.', ',') + ' m von der Station') : '', !isNaN(t) ? 'seit ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') : ''].filter(Boolean).join(' · '); }
+    // v3.30: naechster Termin aus der Zeitplan-Automation (Zeit-Ausloeser mit Wochentagen); Konfiguration alle 30 min neu lesen
+    _next() {
+      const H = this._hass, id = this._c.zeitplan; if (!id || !H.states[id]) return null;
+      if ((!this._zp || Date.now() - this._zp.t > 1800000) && !this._zpB) { this._zpB = true;
+        H.callWS({ type: 'automation/config', entity_id: id }).then((r) => { this._zp = { t: Date.now(), cfg: (r && r.config) || null }; })
+          .catch(() => { this._zp = { t: Date.now(), cfg: null }; }).finally(() => { this._zpB = false; this._render(); }); }
+      if (H.states[id].state !== 'on') return { aus: true };
+      const cfg = this._zp && this._zp.cfg; if (!cfg) return null;
+      const WD = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], now = new Date(); let best = null;
+      [].concat(cfg.triggers || cfg.trigger || []).forEach((t) => { if ((t.trigger || t.platform) !== 'time' || t.enabled === false) return;
+        const wd = t.weekday ? [].concat(t.weekday) : WD;
+        [].concat(t.at || []).forEach((at) => { const m = /^(\d{1,2}):(\d{2})/.exec(String(at)); if (!m) return;
+          for (let i = 0; i < 8; i++) { const d = new Date(now); d.setDate(now.getDate() + i); d.setHours(+m[1], +m[2], 0, 0);
+            if (d > now && wd.includes(WD[d.getDay()])) { if (!best || d < best) best = d; break; } } }); });
+      return best ? { d: best } : null;
+    }
     _tiles(v, V) {
       const H = this._hass, r = this.shadowRoot, ok = (o) => o && !['unavailable', 'unknown', ''].includes(o.state), fmt = (o) => (H.formatEntityState ? H.formatEntityState(o) : o.state);
       const tile = (ic, lbl, val, x = '', cls = '') => `<div class="tile ${cls}"><small><ha-icon icon="${ic}"></ha-icon>${esc(lbl)}</small><b>${esc(val)}</b>${x}</div>`;
@@ -263,7 +282,11 @@
         if (R && !['cleaning', 'paused', 'returning'].includes(v.state) && (!hd || isNaN(hd) || R.start > +hd + 60000)) { const d = new Date(R.start);
           last = 'heute ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); extra = [R.area ? R.area + ' m²' : '', R.time ? R.time + ' min' : ''].filter(Boolean).join(' · '); } }
       { const on = this._obsN || 0;
+        const nx = ['cleaning', 'paused', 'returning'].includes(v.state) ? null : this._next();
+        const nxt = nx && (nx.aus ? 'Zeitplan aus' : (() => { const d = nx.d, t0 = new Date(), hm2 = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+          return (d.toDateString() === t0.toDateString() ? 'heute ' : d.toDateString() === new Date(+t0 + 864e5).toDateString() ? 'morgen ' : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '. ') + hm2; })());
         h += tile('mdi:history', 'Letzte Reinigung', last, (extra ? `<span class="sx">${esc(extra)}</span>` : '') +
+          (nxt ? `<span class="nx"><ha-icon icon="mdi:calendar-clock"></ha-icon>nächste: <b>${esc(nxt)}</b></span>` : '') +
           (on ? `<button class="hw" data-og="1"><ha-icon icon="mdi:alert-outline"></ha-icon><span>${on} Hindernis${on === 1 ? '' : 'se'}</span><ha-icon icon="mdi:chevron-${this._og ? 'down' : 'right'}"></ha-icon></button>` : '')); }
       if (ok(pr) && (v.state === 'cleaning' || v.state === 'paused' || v.state === 'returning')) { const p = +pr.state; h += tile('mdi:timelapse', 'Reinigungsfortschritt', p + ' %' + (extra ? ' · ' + extra : ''), bar(p, 'grad'), 'w'); }
       if (ok(dp) && +dp.state < 100) { const p = +dp.state; h += tile('mdi:hair-dryer', 'Trocknung', (ok(dl) ? 'noch ' + dl.state + ' min' : p + ' %'), bar(p, 'grad'), 'w'); }
