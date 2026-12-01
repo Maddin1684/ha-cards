@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.22 (01.12.2026): wartung-card – nicht erreichbare Geraete loeschen.
 // tuer-kopf-card v3.21 (01.12.2026): wartung-card – Akkus ohne Wechsel (Solarbank, Enyaq, Handys, iPad, Uhren, USV, Sauger, Toniebox, Sonos) nicht bei Batterien.
 // tuer-kopf-card v3.20 (01.12.2026): wartung-card – Aufgabe 'Sauna-Ofen reinigen und vorbereiten' nach jeder Sauna (2 Std. nach Heizende).
 // tuer-kopf-card v3.19 (01.12.2026): neue Karte wartung-card (Wartung & Aufraeumen mit Tasten zum Erledigen).
@@ -1175,7 +1176,7 @@
         Object.entries(per).forEach(([did, L]) => { const dv = DRi[did]; if (!dv || dv.disabled_by) return; if (!L.every((s) => s.state === 'unavailable')) return;
           offDev.add(did); const t = Math.max(...L.map((s) => Date.parse(s.last_changed))), k = 'd:' + did; if (this._ign(k)) return;
           const ce = CEi[(dv.config_entries || [])[0]]; it.push({ k, o: t, n: dv.name_by_user || dv.name || 'Gerät', sub: `${ce ? ce.title || ce.domain : ''} · nicht erreichbar ${seit(t)}`, rot: now - t < 2 * 86400000,
-            bs: [['Ausblenden', 'ign', k, '']] }); });
+            bs: [['Ausblenden', 'ign', k, ''], ['Löschen', 'del_dev', did, 'r']] }); });
         it.sort((a, b) => b.o - a.o);
         const ie = D.CE.filter((c) => !c.disabled_by && ['setup_error', 'setup_retry', 'failed_unload', 'migration_error'].includes(c.state)).filter((c) => !this._ign('c:' + c.entry_id))
           .map((c) => ({ k: 'c:' + c.entry_id, rot: true, n: `Integration ${c.title || c.domain}`, sub: { setup_error: 'Start fehlgeschlagen', setup_retry: 'versucht es erneut', failed_unload: 'hängt', migration_error: 'Umstellung fehlgeschlagen' }[c.state] + (c.reason ? ` · ${c.reason}` : ''),
@@ -1296,6 +1297,12 @@
         if (a === 'skip') { await H.callService('update', 'skip', { entity_id: v }); return done(true); }
         if (a === 'reload') { await H.callApi('POST', `config/config_entries/entry/${v}/reload`); return setTimeout(() => done(true), 4000); }
         if (a === 'hide') { await H.callWS({ type: 'config/entity_registry/update', entity_id: v, hidden_by: 'user' }); return done(true); }
+        // v1.3: Geraet loeschen – bei jeder Integration austragen; manche Integrationen erlauben das nicht (dann Hinweis)
+        if (a === 'del_dev') { const dv = this._d.DR.find((x) => x.id === v); if (!dv) throw new Error('nicht gefunden'); const ent = dv.config_entries || [];
+          if (!ent.length) await H.callWS({ type: 'config/device_registry/remove_config_entry', device_id: v, config_entry_id: null });
+          let fehl = 0; for (const ce of ent) { try { await H.callWS({ type: 'config/device_registry/remove_config_entry', device_id: v, config_entry_id: ce }); } catch (e) { fehl++; } }
+          if (fehl && fehl === ent.length) { const ce = this._d.CE.find((x) => x.entry_id === ent[0]); throw new Error(`${ce ? ce.title || ce.domain : 'Die Integration'} erlaubt hier kein Löschen – Gerät in der Integration selbst entfernen`); }
+          return done(true); }
         if (a === 'del_ent') { await H.callWS({ type: 'config/entity_registry/remove', entity_id: v }); return done(true); }
         if (a === 'del_auto') { await H.callApi('DELETE', `config/automation/config/${v}`); return done(true); }
         if (a === 'del_helf') { const e = this._d.ER.find((x) => x.entity_id === v), dom = v.split('.')[0]; if (!e) throw new Error('nicht gefunden');
