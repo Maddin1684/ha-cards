@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.20 (01.12.2026): wartung-card – Aufgabe 'Sauna-Ofen reinigen und vorbereiten' nach jeder Sauna (2 Std. nach Heizende).
 // tuer-kopf-card v3.19 (01.12.2026): neue Karte wartung-card (Wartung & Aufraeumen mit Tasten zum Erledigen).
 // tuer-kopf-card v3.18 (01.12.2026): Personen-Leiste – Bilder aus Geraete-Speicher sofort da (keine leeren Rahmen beim Neuladen).
 // tuer-kopf-card v3.17 (30.11.2026): neue Karte karten-check-card (Selbsttest nach HA-Updates).
@@ -1090,7 +1091,8 @@
   const hash = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
   const KEY = 'wartung_karte';
   const DEF = { title: 'Wartung & Aufräumen', batterie_grenze: 20, tot_tage: 7, auto_tage: 180, sauger: 'p70_pro_ultra',
-    wartung: [{ name: 'Rauchmelder testen', icon: 'phu:smoke-detector', tage: 182 }] };
+    wartung: [{ name: 'Sauna-Ofen reinigen und vorbereiten', icon: 'mdi:fireplace', nach: 'binary_sensor.sauna_heizt', ruhe_min: 120 },
+      { name: 'Rauchmelder testen', icon: 'phu:smoke-detector', tage: 182 }] };
   const SAUGER = [['main_brush', 'Hauptbürste', 'mdi:brush'], ['side_brush', 'Seitenbürste', 'mdi:fan'], ['filter', 'Filter', 'mdi:air-filter'], ['sensor_dirty', 'Sensoren reinigen', 'mdi:leak', 'sensor'], ['wheel_dirty', 'Räder reinigen', 'mdi:tire', 'wheel']];
   class W extends HTMLElement {
     setConfig(c) { this._c = Object.assign({}, DEF, c || {}); this._open = this._open || {}; this._more = this._more || {}; this._ask = {}; }
@@ -1221,7 +1223,14 @@
           const h = tl ? parseFloat(tl.state) : NaN, btn = `button.${p}_reset_${rk || k0}`;
           it.push({ k: 'w:' + k0, o: v, rot: v < 5, gelb: v < 15, n: `Saugroboter · ${n}`, sub: `${Math.round(v)} % übrig${!isNaN(h) ? ` · ca. ${h >= 48 ? Math.round(h / 24) + ' Tage' : Math.round(h) + ' Std.'}` : ''}`, bar: v,
             bs: st(btn) ? [['Erneuert', 'press', btn, v < 15 ? 'g' : '']] : [] }); });
-        (C.wartung || []).forEach((w) => { const last = this._m.wart[w.name], due = last ? last.t + (+w.tage || 365) * 86400000 : 0, d = tage(due - now);
+        // v1.1: Aufgaben nach einem Ereignis (z. B. nach jeder Sauna): faellig, sobald das Ereignis vorbei ist (Entitaet seit ruhe_min aus) und danach noch nicht erledigt
+        (C.wartung || []).filter((w) => w.nach).forEach((w) => { const e = st(w.nach); if (!e) return; const last = this._m.wart[w.name], ende = Date.parse(e.last_changed);
+          const vorbei = e.state === 'off' && now - ende >= (+w.ruhe_min || 60) * 60000, faellig = vorbei && (!last || last.t < ende);
+          const D0 = new Date(ende), wann = (D0.toDateString() === new Date().toDateString() ? 'heute' : D0.toDateString() === new Date(now - 864e5).toDateString() ? 'gestern' : datum(ende)) + ' ' + hm(D0);
+          it.push({ k: 'w:' + w.name, o: faellig ? -2 : 1000, rot: false, gelb: faellig, n: w.name,
+            sub: e.state === 'on' ? 'Sauna läuft gerade' : faellig ? `fällig · Sauna beendet ${wann}` : last ? `erledigt ${datum(last.t)} ${hm(new Date(last.t))}` : 'nach der nächsten Sauna',
+            bs: faellig ? [['Erledigt', 'wart', w.name, 'g']] : [] }); });
+        (C.wartung || []).filter((w) => !w.nach).forEach((w) => { const last = this._m.wart[w.name], due = last ? last.t + (+w.tage || 365) * 86400000 : 0, d = tage(due - now);
           it.push({ k: 'w:' + w.name, o: last ? (d / (+w.tage || 365)) * 100 : -1, rot: !last || d < 0, gelb: d < 14, n: w.name,
             sub: last ? `zuletzt ${datum(last.t)} · ${d < 0 ? `seit ${-d} Tagen fällig` : d === 0 ? 'heute fällig' : `fällig in ${d} Tagen`}` : `noch nie erledigt · alle ${w.tage} Tage`, bs: [['Erledigt', 'wart', w.name, d < 14 ? 'g' : '']] }); });
         it.sort((a, b) => a.o - b.o); const fa = it.filter((x) => x.gelb || x.rot).length;
