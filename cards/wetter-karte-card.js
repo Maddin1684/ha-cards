@@ -1,3 +1,4 @@
+// wetter-karte-card v1.73 (01.12.2026): Zeitachse naeher ans Diagramm (9 px hoeher)
 // wetter-karte-card v1.72 (01.12.2026): Tabelle naeher an die Zeitachse geruckt
 // wetter-karte-card v1.71 (01.12.2026): Min/Max/Ø-Tabelle ohne Kaestchen, kompakter, nur feine Trennlinien, buendig mit dem Diagramm
 // wetter-karte-card v1.70 (01.12.2026): Min/Max/Ø-Tabelle im Kaestchen ueber volle Breite, Spalten gleichmaessig, feine Trennlinien zwischen den Zeilen
@@ -153,7 +154,7 @@
     .spr { cursor:pointer; } .spr:empty { display:none; }
     .spk { position:relative; height:124px; } .spi { position:absolute; top:0; bottom:0; left:30px; right:0; } .spi svg { position:absolute; inset:0; display:block; width:100%; height:100%; }
     .yax { position:absolute; left:0; top:0; bottom:0; width:28px; } .yax span { position:absolute; right:0; transform:translateY(-50%); font-size:9px; line-height:10px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; }
-    .sax { position:relative; height:12px; margin-left:30px; } .sax span { position:absolute; top:1px; transform:translateX(-50%); font-size:9px; line-height:10px; color:var(--secondary-text-color); white-space:nowrap; }
+    .sax { position:relative; height:12px; margin:-9px 0 0 30px; z-index:1; } .sax span { position:absolute; top:1px; transform:translateX(-50%); font-size:9px; line-height:10px; color:var(--secondary-text-color); white-space:nowrap; }
     .spk .ml { position:absolute; display:flex; flex-direction:column; align-items:center; padding:0 4px; border-radius:5px; background:rgba(28,28,30,.7); border:.5px solid rgba(255,255,255,.1);
       font-size:9px; line-height:10px; white-space:nowrap; color:var(--primary-text-color); font-variant-numeric:tabular-nums; }
     .slg { margin:4px 0 0 30px; padding:0; display:grid; grid-template-columns:1.3fr 1fr 1fr 1fr; align-items:stretch; column-gap:0; font-size:11px; line-height:14px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
