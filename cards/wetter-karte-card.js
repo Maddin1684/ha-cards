@@ -1,3 +1,4 @@
+// wetter-karte-card v1.63 (01.12.2026): Sonnenstrahlen groesser, weiter reichend und etwas kraeftiger; Lichtschein der Sonne groesser
 // wetter-karte-card v1.62 (01.12.2026): Schnee sichtbarer (mehr und groessere Flocken mit blaeulichem Rand), Nacht mit 60 Sternen, hellere Sterne funkeln kraeftiger, zwei Sternschnuppen
 // wetter-karte-card v1.61 (01.12.2026): Regen deutlich sichtbar – mehr, laengere (9–14 px), breitere hellblaue Tropfen mit Schein
 // wetter-karte-card v1.60 (01.12.2026): Regentropfen kraeftiger blau und etwas breiter (auf den helleren Wolken wieder gut sichtbar)
@@ -108,12 +109,12 @@
     .sky-gold.mo { background:linear-gradient(180deg, rgba(255,120,150,.30) 0%, rgba(255,160,140,.16) 45%, rgba(255,200,160,0) 100%), radial-gradient(ellipse 70% 90% at 15% 100%, rgba(255,140,120,.22), transparent 70%); }
     .sky-gold.ab { background:linear-gradient(180deg, rgba(255,105,60,.32) 0%, rgba(255,150,70,.18) 45%, rgba(255,190,110,0) 100%), radial-gradient(ellipse 70% 90% at 85% 100%, rgba(255,90,50,.25), transparent 70%); }
     @keyframes wk-gold { 0%, 100% { opacity:.85; } 50% { opacity:1; } }
-    .sun-light { z-index:0; left:-30%; top:-90%; width:120%; height:220%; background:radial-gradient(closest-side, rgba(255,214,120,.22), rgba(255,214,120,.08) 45%, rgba(255,214,120,0) 100%); }
+    .sun-light { z-index:0; left:-40%; top:-110%; width:150%; height:260%; background:radial-gradient(closest-side, rgba(255,214,120,.26), rgba(255,214,120,.1) 45%, rgba(255,214,120,0) 100%); }
     .sun-light.gold { background:radial-gradient(closest-side, rgba(255,140,90,.3), rgba(255,120,80,.1) 45%, rgba(255,120,80,0) 100%); }
-    .sun-rays { z-index:0; left:-260px; top:-260px; width:560px; height:560px; border-radius:50%; background:repeating-conic-gradient(from 0deg, rgba(255,226,160,.13) 0deg 3deg, rgba(255,226,160,0) 3deg 15deg);
-      -webkit-mask-image:radial-gradient(circle, transparent 8%, #000 14%, rgba(0,0,0,.55) 40%, transparent 70%); mask-image:radial-gradient(circle, transparent 8%, #000 14%, rgba(0,0,0,.55) 40%, transparent 70%);
+    .sun-rays { z-index:0; left:-370px; top:-370px; width:800px; height:800px; border-radius:50%; background:repeating-conic-gradient(from 0deg, rgba(255,226,160,.2) 0deg 3.5deg, rgba(255,226,160,0) 3.5deg 15deg);
+      -webkit-mask-image:radial-gradient(circle, transparent 6%, #000 11%, rgba(0,0,0,.65) 45%, transparent 82%); mask-image:radial-gradient(circle, transparent 6%, #000 11%, rgba(0,0,0,.65) 45%, transparent 82%);
       filter:blur(1.5px); animation:wk-sun-rays 90s linear infinite, wk-sun-breathe 7s ease-in-out infinite; }
-    .sun-rays.gold { background:repeating-conic-gradient(from 0deg, rgba(255,150,100,.16) 0deg 3deg, rgba(255,150,100,0) 3deg 15deg); }
+    .sun-rays.gold { background:repeating-conic-gradient(from 0deg, rgba(255,150,100,.22) 0deg 3.5deg, rgba(255,150,100,0) 3.5deg 15deg); }
     @keyframes wk-sun-breathe { 0%, 100% { opacity:.75; } 50% { opacity:1; } }
     .sun-sweep { z-index:0; top:-30%; height:160%; left:0; width:30%; background:linear-gradient(90deg, rgba(255,240,200,0), rgba(255,240,200,.12), rgba(255,240,200,0)); animation:wk-sun-sweep 14s linear infinite; will-change:transform; }
     .sun-sweep.gold { background:linear-gradient(90deg, rgba(255,170,120,0), rgba(255,170,120,.14), rgba(255,170,120,0)); }
