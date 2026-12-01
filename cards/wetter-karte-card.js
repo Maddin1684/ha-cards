@@ -1,3 +1,4 @@
+// wetter-karte-card v1.69 (01.12.2026): Legende unter dem Temperaturverlauf als Tabelle – Heute und Gestern untereinander, Spalten Min / Max / Ø
 // wetter-karte-card v1.68 (01.12.2026): Symbole (Warnungen, Wetter-SVGs, Tendenz, NINA-Bild) werden beim Laden der Seite vorgeladen – kein leeres Aufploppen mehr
 // wetter-karte-card v1.67 (01.12.2026): Wolken nachts besser sichtbar (helleres Blaugrau, etwas deckender) – bewoelkt/teils bewoelkt Nacht
 // wetter-karte-card v1.66 (01.12.2026): Wolken ziehen bei Wind schneller (ab 20 km/h 1,6x, ab 39 km/h 2,6x, ab 62 km/h 4x; Zustand 'windig' mind. 2,6x); Test 'Wind' und 'Regen + Sturm'
@@ -152,7 +153,8 @@
     .sax { position:relative; height:12px; margin-left:30px; } .sax span { position:absolute; top:1px; transform:translateX(-50%); font-size:9px; line-height:10px; color:var(--secondary-text-color); white-space:nowrap; }
     .spk .ml { position:absolute; display:flex; flex-direction:column; align-items:center; padding:0 4px; border-radius:5px; background:rgba(28,28,30,.7); border:.5px solid rgba(255,255,255,.1);
       font-size:9px; line-height:10px; white-space:nowrap; color:var(--primary-text-color); font-variant-numeric:tabular-nums; }
-    .slg { margin-top:4px; display:flex; flex-wrap:wrap; justify-content:center; gap:2px 14px; }
+    .slg { margin:6px auto 0; display:grid; grid-template-columns:auto repeat(3, minmax(38px, auto)); justify-content:center; align-items:center; column-gap:16px; row-gap:3px; font-size:11px; line-height:14px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
+    .slg > span { white-space:nowrap; text-align:right; } .slg > .lh { font-size:10px; } .slg > .ll { display:inline-flex; align-items:center; gap:5px; text-align:left; } .slg b { font-weight:500; color:var(--primary-text-color); }
     .lgr { display:inline-flex; align-items:center; gap:3px; font-size:10px; line-height:13px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; }
     .lgr b { font-weight:500; color:var(--primary-text-color); }
     .lgr em { font-style:normal; margin:0 1px; }
@@ -418,9 +420,10 @@
       // Legende wie Aussentemperatur-Grafik: Min / Durchschnitt / Max heute und gestern
       const st = (a) => { if (!a.length) return null; let mi = Infinity, ma = -Infinity, su = 0; a.forEach((p) => { mi = Math.min(mi, p.v); ma = Math.max(ma, p.v); su += p.v; }); return [mi, su / a.length, ma]; };
       const f1 = (v) => String(Math.round(v * 10) / 10).replace('.', ',').replace('-', '−') + '°';
-      const row = (lb, a, dash) => { const v = st(a); return v ? `<span class="lgr"><i class="sw${dash ? ' d' : ''}" style="--c1:${tc(v[0])};--c2:${tc(v[2])}"></i>${lb} <b>${f1(v[0])}</b><em>/</em><b>${f1(v[2])}</b><em>Ø</em><b>${f1(v[1])}</b></span>` : ''; };
+      // v1.69: Legende als kleine Tabelle – Zeilen Heute / Gestern, Spalten Min / Max / Ø (Werte untereinander)
+      const row = (lb, a, dash) => { const v = st(a); return v ? `<span class="ll lgr"><i class="sw${dash ? ' d' : ''}" style="--c1:${tc(v[0])};--c2:${tc(v[2])}"></i>${lb}</span><span><b>${f1(v[0])}</b></span><span><b>${f1(v[2])}</b></span><span><b>${f1(v[1])}</b></span>` : ''; };
       const yl = [[19, hi], [51, (hi + lo) / 2], [83, lo]].map(([y, v]) => `<span style="top:${y}%">${String(Math.round(v * 10) / 10).replace('.', ',').replace('-', '−')}°</span>`).join('');
-      return `<div class="spk"><div class="yax">${yl}</div><div class="spi">${svg}${lab(mx, true)}${lab(mn, false)}<i class="scl"></i><i class="scd"></i><i class="scy"></i><span class="sct"></span></div></div><div class="sax">${ax}</div><div class="slg">${row('Heute', t, false)}${row('Gestern', H.yest, true)}</div>`;
+      return `<div class="spk"><div class="yax">${yl}</div><div class="spi">${svg}${lab(mx, true)}${lab(mn, false)}<i class="scl"></i><i class="scd"></i><i class="scy"></i><span class="sct"></span></div></div><div class="sax">${ax}</div><div class="slg"><span></span><span class="lh">Min</span><span class="lh">Max</span><span class="lh">Ø</span>${row('Heute', t, false)}${row('Gestern', H.yest, true)}</div>`;
     }
 
     /* ---------- Vorhersage abonnieren ---------- */
