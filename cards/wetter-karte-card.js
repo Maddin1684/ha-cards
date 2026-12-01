@@ -1,3 +1,4 @@
+// wetter-karte-card v1.55 (01.12.2026): Temperatur-Hinweis als kleiner Kasten direkt unter der aktuellen Temperatur (Hitze ab 30 gelb, 35 orange, 38 rot; Frost ab -10 gelb, -15 lila) und Testauswahl 'Test Temperatur'
 // wetter-karte-card v1.54 (01.12.2026): Wind der Vorhersage (Mittelwind) nach Beaufort/Kuestenwarnung – gelb ab 39, orange ab 62, rot ab 89, lila ab 118
 // wetter-karte-card v1.53 (01.12.2026): Wind in der Vorhersage genau nach DWD-Warnstufen (50 / 65 / 105 / 140 km/h)
 // wetter-karte-card v1.52 (01.12.2026): Wind in der Vorhersage nach DWD-Stufen eingefaerbt (wie Wetterstation und Wind-Kompass)
@@ -52,6 +53,7 @@
   // Tendenz-Icons wie Aussentemperatur-Titel
   const TRI = { 'Fallend': 'Fallend.svg', 'Steigend': 'Steigend.svg', 'Stark Steigend': 'pressure-high.svg', 'Stark Fallend': 'pressure-low.svg', 'Konstant': 'thermometer-glass.svg' };
   const TESTS = [['live', 'Live'], ['sunny', 'Sonne'], ['partlycloudy', 'Teils bewölkt'], ['partlycloudy-night', 'Teils bewölkt Nacht'], ['sunny-dawn', 'Sonne Morgenrot'], ['sunny-dusk', 'Sonne Abendrot'], ['partlycloudy-dawn', 'Teils bewölkt Morgenrot'], ['partlycloudy-dusk', 'Teils bewölkt Abendrot'], ['cloudy', 'Wolken'], ['rainy', 'Regen'], ['snowy', 'Schnee'], ['clear-night', 'Klare Nacht'], ['lightning-rainy', 'Gewitter'], ['fog', 'Nebel']];
+  const TTESTS = [['live', 'Live'], ['31', 'Hitze 31°'], ['36', 'Starke Hitze 36°'], ['39', 'Extreme Hitze 39°'], ['-11', 'Starker Frost −11°'], ['-16', 'Strenger Frost −16°']];
   const WTESTS = [['live', 'Live'], ['keine', 'Keine'], ['beispiel', 'Beispiel']];
 
   const CSS = `
@@ -127,6 +129,7 @@
     .tmp { display:flex; flex-direction:column; align-items:flex-end; gap:2px; flex:none; cursor:pointer; }
     .tmp .tr0 { display:flex; align-items:center; justify-content:flex-end; gap:1px; height:22px; align-self:flex-end; margin-right:-4px; }
     .tmp .tv0 { font-size:17px; font-weight:500; line-height:22px; color:var(--primary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .tmp .th { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:500; line-height:18px; padding:0 8px; border-radius:9px; white-space:nowrap; margin-top:4px; } .tmp .th ha-icon { --mdc-icon-size:13px; display:flex; }
     .tmp .si, .tmp .si svg, .tmp img { width:38px; height:38px; } .tmp .tr0 .si { margin:-8px -6px -8px -7px; }
     .spr { cursor:pointer; } .spr:empty { display:none; }
     .spk { position:relative; height:124px; } .spi { position:absolute; top:0; bottom:0; left:30px; right:0; } .spi svg { position:absolute; inset:0; display:block; width:100%; height:100%; }
@@ -287,7 +290,7 @@
   class WetterKarteCard extends HTMLElement {
     setConfig(c) {
       this._c = Object.assign({}, DEF, c || {});
-      this._test = 'live'; this._wtest = 'live'; this._open = {}; this._wop = {};
+      this._test = 'live'; this._wtest = 'live'; this._ttest = 'live'; this._open = {}; this._wop = {};
       this._fc = { daily: null, hourly: null };
       this._last = {}; this._hist = null; this._histAt = 0;
       if (this._root) this._build();
@@ -458,6 +461,7 @@
       const t = ev.target;
       const sg = t.closest('[data-seg]'); if (sg) { this._seg = sg.dataset.seg; this._segUpd(); requestAnimationFrame(() => this._segUpd()); return; }
       const tb = t.closest('[data-t]'); if (tb) { this._test = tb.dataset.t; this._render(true); return; }
+      const ttb = t.closest('[data-tt]'); if (ttb) { this._ttest = ttb.dataset.tt; this._render(true); return; }
       const wb = t.closest('[data-wt]'); if (wb) { this._wtest = wb.dataset.wt; this._render(true); return; }
       const fh = t.closest('.fh'); if (fh) { const f = fh.parentElement, id = f.dataset.id; this._open[id] = f.classList.toggle('closed') ? 'zu' : 'auf'; this._render(true); return; }
       const w = t.closest('.w[data-k]'); if (w) { const k = w.dataset.k; this._wop[k] = !this._wop[k]; w.classList.toggle('op', !!this._wop[k]); this._last.wl = null; return; }
@@ -510,7 +514,7 @@
     }
     _tests() {
       const b = (a, v, cur, k) => `<button data-${k}="${v}" class="${v === cur ? 'on' : ''}">${esc(a)}</button>`;
-      return `<span class="lb">Test Wetter</span>${TESTS.map(([v, a]) => b(a, v, this._test, 't')).join('')}<span class="lb">Test Warnungen</span>${WTESTS.map(([v, a]) => b(a, v, this._wtest, 'wt')).join('')}`;
+      return `<span class="lb">Test Wetter</span>${TESTS.map(([v, a]) => b(a, v, this._test, 't')).join('')}<span class="lb">Test Temperatur</span>${TTESTS.map(([v, a]) => b(a, v, this._ttest || 'live', 'tt')).join('')}<span class="lb">Test Warnungen</span>${WTESTS.map(([v, a]) => b(a, v, this._wtest, 'wt')).join('')}`;
     }
 
     _hero(we) {
@@ -536,9 +540,12 @@
       }
       // Aussentemperatur + Tendenz
       const ts = this._hass.states[this._c.temperature_entity], tr = this._hass.states[this._c.trend_entity];
-      const tval = ts ? num(ts.state, NaN) : NaN, trs = tr ? tr.state : '';
+      const tval = this._ttest && this._ttest !== 'live' ? Number(this._ttest) : ts ? num(ts.state, NaN) : NaN, trs = tr ? tr.state : '';
+      // v1.55: Hinweis zur aktuellen Temperatur
+      const tw = isNaN(tval) ? null : tval >= 38 ? [C.red, 'mdi:thermometer-alert', 'Extreme Hitze'] : tval >= 35 ? [C.orange, 'mdi:thermometer-high', 'Starke Hitze'] : tval >= 30 ? [C.yellow, 'mdi:thermometer-high', 'Hitze']
+        : tval <= -15 ? [C.purple, 'mdi:snowflake-thermometer', 'Strenger Frost'] : tval <= -10 ? [C.yellow, 'mdi:snowflake-thermometer', 'Starker Frost'] : null;
       const tpath = (this._c.trend_icons_path || '').replace(/\/$/, '');
-      this._set('tmp', isNaN(tval) ? '' : `<div class="tr0"><span class="tv0">${String(Math.round(tval * 10) / 10).replace('.', ',').replace('-', '−')} °C</span>${tpath ? `<span class="si" data-src="${esc(tpath)}/${TRI[trs] || 'thermometer-glass.svg'}" data-f="mdi:thermometer"></span>` : ''}</div>`);
+      this._set('tmp', isNaN(tval) ? '' : `<div class="tr0"><span class="tv0"${tw ? ` style="color:${tw[0]}"` : ''}>${String(Math.round(tval * 10) / 10).replace('.', ',').replace('-', '−')} °C</span>${tpath ? `<span class="si" data-src="${esc(tpath)}/${TRI[trs] || 'thermometer-glass.svg'}" data-f="mdi:thermometer"></span>` : ''}</div>${tw ? `<div class="th" style="color:${tw[0]};background:${tw[0]}26">${ico(tw[1])}${tw[2]}</div>` : ''}`);
       this._set('spk', this._c.temp_chart === false ? '' : this._spark());
       
       // naechste Stunden
