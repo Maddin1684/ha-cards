@@ -1,3 +1,4 @@
+// wetter-karte-card v1.54 (01.12.2026): Wind der Vorhersage (Mittelwind) nach Beaufort/Kuestenwarnung – gelb ab 39, orange ab 62, rot ab 89, lila ab 118
 // wetter-karte-card v1.53 (01.12.2026): Wind in der Vorhersage genau nach DWD-Warnstufen (50 / 65 / 105 / 140 km/h)
 // wetter-karte-card v1.52 (01.12.2026): Wind in der Vorhersage nach DWD-Stufen eingefaerbt (wie Wetterstation und Wind-Kompass)
 // wetter-karte-card v1.49 (30.11.2026): Temperaturverlauf als runde, geglaettete Linie statt Treppenstufen.
@@ -691,7 +692,7 @@
       const y = (v) => PT + (hi - v) / Math.max(1, hi - lo) * (CH - PT - PB), X = (i) => (i + 0.5) / n * 100;
       const col = `grid-template-columns:repeat(${n},minmax(0,1fr))`, today0 = this._dayName(D[0]) === 'Heute';
       const pMax = Math.max(2, ...D.map((x) => x.pr));
-      const wc = (v) => (v < 50 ? C.green : v < 65 ? C.yellow : v < 105 ? C.orange : v < 140 ? C.red : C.purple); // v1.53: genau DWD-Warnstufen
+      const wc = (v) => (v < 39 ? C.green : v < 62 ? C.yellow : v < 89 ? C.orange : v < 118 ? C.red : C.purple); // v1.54: Mittelwind der Vorhersage nach Beaufort/Kuestenwarnung (wie Windstaerke in der Wetterstation)
       // Kopf: Tag + Icon
       let s = `<div class="cg" style="${col}">${D.map((x) => `<div class="cc"><div class="d${this._dayName(x) === 'Heute' ? ' n' : ''}">${this._dayName(x)}</div>${this._img(x.cond)}</div>`).join('')}</div>`;
       // Diagramm

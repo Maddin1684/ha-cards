@@ -1,3 +1,4 @@
+// wind-kompass-card v1.28 (01.12.2026): Mittelwind (Nadel, Windrose 'Wind', Legende) nach Beaufort/Kuestenwarnung – gelb ab 39, orange ab 62, rot ab 89, lila ab 118; Boeen weiter nach DWD (50/65/105/140)
 // wind-kompass-card v1.27 (01.12.2026): Farben und Boeen-Woerter genau nach DWD – Windboeen ab 50 gelb, Sturmboeen ab 65 / schwere ab 90 orange, orkanartige ab 105 / Orkanboeen ab 120 rot, extreme Orkanboeen ab 140 lila
 // wind-kompass-card v1.26 (01.12.2026): Orange (#f56300, wie DWD-Stufe 2) fuer 62–88 km/h, Rot ab 89 – gleiche Windfarben wie Wetterstation und Wetterkarte
 // wind-kompass-card v1.25 (01.12.2026): Windfarben ohne Orange – gruen, gelb ab 50, rot ab 62, Lila (#bf5af2 wie Warnstufe 4) ab 118
@@ -28,6 +29,12 @@
   const BINS = [
     { to: 6, c: 'rgba(48,209,88,.38)', l: '1–5' }, { to: 12, c: 'rgba(48,209,88,.58)', l: '6–11' }, { to: 20, c: 'rgba(48,209,88,.8)', l: '12–19' },
     { to: 29, c: 'rgba(48,209,88,.9)', l: '20–28' }, { to: 50, c: '#30d158', l: '29–49' }, { to: 65, c: C.yellow, l: '50–64' }, { to: 105, c: C.orange, l: '65–104' }, { to: 140, c: C.red, l: '105–139' }, { to: Infinity, c: C.purple, l: '≥ 140' },
+  ];
+  // v1.28: Mittelwind nach Beaufort und Kuestenwarnung (Starkwind Bft 6 ab 39, Sturm Bft 8 ab 62, schwerer Sturm Bft 10 ab 89, Orkan Bft 12 ab 118); Boeen bleiben bei den DWD-Stufen (BINS)
+  const wcolW = (v) => (v >= 118 ? C.purple : v >= 89 ? C.red : v >= 62 ? C.orange : v >= 39 ? C.yellow : C.green);
+  const BW = [
+    { to: 6, c: 'rgba(48,209,88,.38)', l: '1–5' }, { to: 12, c: 'rgba(48,209,88,.58)', l: '6–11' }, { to: 20, c: 'rgba(48,209,88,.8)', l: '12–19' },
+    { to: 29, c: 'rgba(48,209,88,.9)', l: '20–28' }, { to: 39, c: '#30d158', l: '29–38' }, { to: 62, c: C.yellow, l: '39–61' }, { to: 89, c: C.orange, l: '62–88' }, { to: 118, c: C.red, l: '89–117' }, { to: Infinity, c: C.purple, l: '≥ 118' },
   ];
   const PER = [['1h', '1 h', 1], ['3h', '3 h', 3], ['24h', '24 h', 24], ['72h', '3 Tage', 72]];
   const DIRS = ['N', 'NNO', 'NO', 'ONO', 'O', 'OSO', 'SO', 'SSO', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
@@ -146,7 +153,7 @@
         const D = ser(this._c.direction_entity), S = ser(this._c.speed_entity), G = this._c.gust_entity ? ser(this._c.gust_entity) : [];
         // gleichmaessig abtasten (je nach Zeitraum 1–5 min) und Richtung/Geschwindigkeit paaren
         const step = hrs <= 3 ? 60000 : hrs <= 24 ? 120000 : 300000;
-        const cnt = Array.from({ length: 16 }, () => BINS.map(() => 0)), gcnt = Array.from({ length: 16 }, () => BINS.map(() => 0)), gb = BINS.map(() => 0); let calm = 0, n = 0, i = 0, j = 0, q = 0, d = null, s = null, g = null, gn = 0, gcalm = 0, smax = 0, sum = 0;
+        const cnt = Array.from({ length: 16 }, () => BW.map(() => 0)), gcnt = Array.from({ length: 16 }, () => BINS.map(() => 0)), gb = BINS.map(() => 0); let calm = 0, n = 0, i = 0, j = 0, q = 0, d = null, s = null, g = null, gn = 0, gcalm = 0, smax = 0, sum = 0;
         for (let t = from; t <= now; t += step) {
           while (i < D.length && D[i].t <= t) d = D[i++].v;
           while (j < S.length && S[j].t <= t) s = S[j++].v;
@@ -155,7 +162,7 @@
           if (d == null || s == null) continue;
           n++; sum += s; smax = Math.max(smax, s);
           if (s < 1) { calm++; continue; }
-          const sec = Math.round((((d % 360) + 360) % 360) / 22.5) % 16, b = BINS.findIndex((x) => s < x.to);
+          const sec = Math.round((((d % 360) + 360) % 360) / 22.5) % 16, b = BW.findIndex((x) => s < x.to);
           cnt[sec][b]++;
         }
         const gmax = G.filter((x) => x.t >= from).reduce((m, x) => Math.max(m, x.v), 0);
@@ -177,7 +184,7 @@
       const sig = [this._mode, sk, dir, sp, sunUp, sun && Math.round(num(sun.attributes.azimuth, 0)), moonUp, mo && Math.round(num(mo.attributes.moon_azimuth, 0)), this._per, this._src, !!this._hist].join('|');
       if (!force && sig === this._sig) return; this._sig = sig;
       this._root.querySelector('.hd').textContent = c.title || ''; this._root.querySelector('.hd').style.display = c.title ? '' : 'none';
-      const R = 86, cx = 150, cy = 150, col = wcol(sp);
+      const R = 86, cx = 150, cy = 150, col = wcolW(sp);
       // Windrose
       let rose = '';
       const sw = c.layout === 'umschalter', mode = sw ? (this._mode || 'now') : 'past', past = mode === 'past';
@@ -196,7 +203,7 @@
             if (!v) return; const r1 = r0 + v / tot * k;
             const a0 = (sec * 22.5 - 8.5 - 90) * Math.PI / 180, a1 = (sec * 22.5 + 8.5 - 90) * Math.PI / 180;
             const p = (rr, an) => `${(cx + rr * Math.cos(an)).toFixed(1)},${(cy + rr * Math.sin(an)).toFixed(1)}`;
-            rose += `<path d="M${p(r0, a0)}L${p(r1, a0)}A${r1.toFixed(1)},${r1.toFixed(1)} 0 0 1 ${p(r1, a1)}L${p(r0, a1)}A${r0},${r0} 0 0 0 ${p(r0, a0)}Z" fill="${BINS[b].c}"/>`;
+            rose += `<path d="M${p(r0, a0)}L${p(r1, a0)}A${r1.toFixed(1)},${r1.toFixed(1)} 0 0 1 ${p(r1, a1)}L${p(r0, a1)}A${r0},${r0} 0 0 0 ${p(r0, a0)}Z" fill="${(useG ? BINS : BW)[b].c}"/>`;
             r0 = r1;
           });
         });
@@ -237,16 +244,16 @@
       this._set('sky', sky);
       // Wind und Boeen: Anteile der Geschwindigkeitsklassen als senkrechte Balken (unten still, nach oben staerker)
       const CALM = '#8e8e93';
-      const dist = (arr, calm, tot) => { if (!tot) return ''; const seg = [[CALM, calm, 1]].concat(BINS.map((b, k) => [b.c, arr[k], 0]));
+      const dist = (arr, calm, tot, BB = BINS) => { if (!tot) return ''; const seg = [[CALM, calm, 1]].concat(BB.map((b, k) => [b.c, arr[k], 0]));
         return seg.filter((x) => x[1] > 0).map(([cc, v, cm]) => { const pc = v / tot * 100; return `<i class="${cm ? 'cm' : ''}" style="height:${pc.toFixed(2)}%;background:${cc}">${pc >= 8 ? Math.round(pc) + '%' : ''}</i>`; }).join(''); };
-      const bars = h && h.n ? `<div class="vc${useG ? '' : ' on'}" data-src="wind"><div class="vt">${dist(h.cnt.reduce((m, a) => m.map((x, k) => x + a[k]), BINS.map(() => 0)), h.calm, h.n)}</div>Wind<ha-icon class="tap" icon="mdi:gesture-tap"></ha-icon></div>`
+      const bars = h && h.n ? `<div class="vc${useG ? '' : ' on'}" data-src="wind"><div class="vt">${dist(h.cnt.reduce((m, a) => m.map((x, k) => x + a[k]), BW.map(() => 0)), h.calm, h.n, BW)}</div>Wind<ha-icon class="tap" icon="mdi:gesture-tap"></ha-icon></div>`
         + (h.gn ? `<div class="vc${useG ? ' on' : ''}" data-src="gust"><div class="vt">${dist(h.gb, h.gcalm, h.gn)}</div>Böen<ha-icon class="tap" icon="mdi:gesture-tap"></ha-icon></div>` : '') : '';
       this._set('bars', past ? bars : '');
       // Zeitraum und Legende
       this._set('pills', c.rose && past ? PER.map(([k, l]) => `<span data-p="${k}" class="${k === this._per ? 'on' : ''}">${l}</span>`).join('') : '');
       if (c.rose && h && h.n) {
-        const tot = h.n, sums = BINS.map((_, b) => h.cnt.reduce((m, a) => m + a[b], 0));
-        const gsum = h.gb || []; this._set('lg', `<span><i style="background:${CALM}"></i>still</span>` + BINS.map((b, i) => (sums[i] || gsum[i] ? `<span><i style="background:${b.c}"></i>${b.l} km/h</span>` : '')).join(''));
+        const LB = useG ? BINS : BW, sums = useG ? (h.gb || []) : BW.map((_, b) => h.cnt.reduce((m, a) => m + a[b], 0)); // Legende passend zur gewaehlten Anzeige (Wind / Boeen)
+        this._set('lg', `<span><i style="background:${CALM}"></i>still</span>` + LB.map((b, i) => (sums[i] ? `<span><i style="background:${b.c}"></i>${b.l} km/h</span>` : '')).join(''));
       } else { this._set('lg', c.rose && past ? '<span>lädt …</span>' : ''); }
       this._set('sum', c.rose && past && h && h.n ? `<ha-icon icon="mdi:information-outline"></ha-icon><span>${this._summary(h)}</span>` : '');
     }
