@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.30 (01.12.2026): wartung-card – Aufgaben 'Luftbefeuchter Wohnen/Schlafen entkalken' (vierteljaehrlich); nach dem Laden alle Bereiche zugeklappt
 // tuer-kopf-card v3.29 (01.12.2026): wartung-card – Log: Einheiten-Meldung harmlos, wenn der Sensor wieder eine Einheit hat; fontawesome als Prüfen (wird noch gebraucht); langsamer Start/Watchman harmlos
 // tuer-kopf-card v3.28 (01.12.2026): wartung-card – Log-Meldungen eingestuft (Handeln / Prüfen / Harmlos) mit Erklärung; harmlose zusammengefasst.
 // tuer-kopf-card v3.27 (01.12.2026): wartung-card sucht beim Oeffnen der Ansicht neu (wenn letzte Suche > 2 Min.).
@@ -1110,7 +1111,9 @@
   // v1.2: Akkus, die nur geladen und nie gewechselt werden (Solarbank, Auto, Handys/Tablets/Uhren, USV, Sauger, Toniebox, Lautsprecher), zaehlen nicht
   const DEF = { title: 'Wartung & Aufräumen', batterie_ohne: 'solarbank|_sb_|enyaq|iphone|ipad|watch|ups_|p70_|toniebox|sonos', batterie_grenze: 20, tot_tage: 7, auto_tage: 180, sauger: 'p70_pro_ultra',
     wartung: [{ name: 'Sauna-Ofen reinigen und vorbereiten', icon: 'mdi:fireplace', nach: 'binary_sensor.sauna_heizt', ruhe_min: 120 },
-      { name: 'Rauchmelder testen', icon: 'phu:smoke-detector', tage: 182 }] };
+      { name: 'Rauchmelder testen', icon: 'phu:smoke-detector', tage: 182 },
+      { name: 'Luftbefeuchter Wohnen entkalken', icon: 'mdi:air-humidifier', tage: 91 },
+      { name: 'Luftbefeuchter Schlafen entkalken', icon: 'mdi:air-humidifier', tage: 91 }] };
   const SAUGER = [['main_brush', 'Hauptbürste', 'mdi:brush'], ['side_brush', 'Seitenbürste', 'mdi:fan'], ['filter', 'Filter', 'mdi:air-filter'], ['sensor_dirty', 'Sensoren reinigen', 'mdi:leak', 'sensor'], ['wheel_dirty', 'Räder reinigen', 'mdi:tire', 'wheel']];
   class W extends HTMLElement {
     setConfig(c) { this._c = Object.assign({}, DEF, c || {}); this._open = this._open || {}; this._more = this._more || {}; this._ask = {}; }
@@ -1319,7 +1322,7 @@
       const btn = (b, it) => { const [txt, act, arg, cls] = b, id = act + '|' + arg, ask = this._ask[id];
         return `<button class="b ${ask ? 'ask' : cls}${this._run && this._run[id] ? ' busy' : ''}" data-a="${esc(act)}" data-v="${esc(arg)}" data-k="${esc(it ? it.k : '')}">${ask ? (act.startsWith('del') ? 'Wirklich löschen?' : 'Sicher?') : esc(txt)}</button>`; };
       const row = (x) => `<div class="it"><span class="n">${esc(x.n)}<small style="${x.rot ? `color:${R}` : x.gelb ? `color:${Y}` : ''}">${esc(x.sub)}</small>${this._note && this._note[x.k] ? `<small style="color:${R}">${esc(this._note[x.k])}</small>` : ''}${x.bar != null ? `<div class="bar"><i style="width:${Math.max(2, Math.min(100, x.bar))}%;background:${x.bar < 10 ? R : x.bar < 30 ? Y : G}"></i></div>` : ''}</span><span class="bs">${x.bs.map((b) => btn(b, x)).join('')}</span></div>`;
-      const grp = (g) => { const open = this._open[g.id] != null ? this._open[g.id] : (g.zc === 'r'); const mx = this._more[g.id] ? 999 : 5;
+      const grp = (g) => { const open = !!this._open[g.id]; // v3.30: nach dem Laden immer alles zugeklappt const mx = this._more[g.id] ? 999 : 5;
         const body = (g.kopf && g.kopf.length ? `<div class="it"><span class="n"><small>${esc(g.sub)}</small></span><span class="bs">${g.kopf.map((b) => btn(b)).join('')}</span></div>` : '') +
           (g.it.length ? g.it.slice(0, mx).map(row).join('') + (g.it.length > mx ? `<button class="mehr" data-mehr="${g.id}">+ ${g.it.length - mx} weitere</button>` : '') : `<div class="leer"><ha-icon icon="mdi:check-circle"></ha-icon>Nichts zu tun</div>`);
         return `<div class="g${open ? ' open' : ''}" data-g="${g.id}"><div class="gh" data-tg="${g.id}"><ha-icon icon="${g.ic}" style="color:${!g.it.length || g.z === 'ok' ? G : g.zc === 'r' ? R : g.zc === 'y' ? Y : g.zc === 'g' ? G : 'var(--secondary-text-color)'}"></ha-icon><span class="k">${esc(g.t)}${g.kopf && g.kopf.length ? '' : `<small>${esc(g.sub)}</small>`}</span>${!g.it.length || g.z === 'ok' ? `<ha-icon class="okh" icon="mdi:check-circle"></ha-icon>` : g.z ? `<span class="z ${g.zc}">${esc(g.z)}</span>` : ''}<ha-icon class="pm" icon="${open ? 'mdi:minus-circle-outline' : 'mdi:plus-circle-outline'}"></ha-icon></div><div class="bd">${body}</div></div>`; };
