@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.18 (01.12.2026): Personen-Leiste – Bilder aus Geraete-Speicher sofort da (keine leeren Rahmen beim Neuladen).
 // tuer-kopf-card v3.17 (30.11.2026): neue Karte karten-check-card (Selbsttest nach HA-Updates).
 // tuer-kopf-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // tuer-kopf-card v3.15 (30.11.2026): warmwasser-row wieder mit Schalter und rotem Herzschlag (Rueckbau v3.12); zeilen-karte-card blendet sich ohne Inhalt aus (nur Hinweise).
@@ -858,7 +859,7 @@
       let icon = 'mdi:home-export-outline';
       if (home) icon = 'mdi:home'; else if ((this._c.arbeit[id] || []).includes(st)) icon = this._zoneIcon(st);
       const pic = s && s.attributes.entity_picture;
-      const img = pic ? `<img src="${esc(pic)}" alt="">` : '<ha-icon icon="mdi:account"></ha-icon>';
+      const img = pic ? `<img src="${esc(this._pic(pic))}" alt="" decoding="sync">` : '<ha-icon icon="mdi:account"></ha-icon>';
       const bd = st && st !== 'unavailable' ? `<div class="bd" style="background:${c}"><ha-icon icon="${esc(icon)}"></ha-icon></div>` : '';
       return `<div class="sl"><div class="pc" data-e="${esc(id)}"><div class="av"><div class="rg" style="border-color:${c}">${img}</div>${bd}</div></div></div>`;
     }
@@ -867,6 +868,18 @@
       if (!this.shadowRoot) { const r = this.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}</style><div class="row ${this._c.ausrichtung || 'mitte'}" style="padding-right:${+this._c.abstand_rechts || 0}px"></div>`; this._ev(r); }
       const html = this._c.personen.map((id) => this._av(id)).join('');
       if (html !== this._k) { this.shadowRoot.querySelector('.row').innerHTML = html; this._k = html; }
+    }
+    // v3.18: Personenbilder als kleine Kopie (108 px, JPEG) im Speicher des Geraets -> beim Neuladen sofort da statt leerer Rahmen;
+    // das Original wird im Hintergrund geprueft und die Kopie bei Aenderung erneuert
+    _pic(url) {
+      let m = null; try { m = JSON.parse(localStorage.getItem('plc-pic') || '{}'); } catch (e) { m = {}; }
+      const k = String(url).split('?')[0], hit = m[k];
+      if (!(this._pq || (this._pq = new Set())).has(k)) { this._pq.add(k);
+        (async () => { try { const bm = await createImageBitmap(await (await fetch(url, { credentials: 'same-origin' })).blob()), n = 108, cv = document.createElement('canvas'), q = Math.min(bm.width, bm.height);
+          cv.width = n; cv.height = n; const x = cv.getContext('2d'); x.fillStyle = '#1c1c1e'; x.fillRect(0, 0, n, n); x.drawImage(bm, (bm.width - q) / 2, (bm.height - q) / 2, q, q, 0, 0, n, n);
+          const d = cv.toDataURL('image/jpeg', 0.85); let m2 = {}; try { m2 = JSON.parse(localStorage.getItem('plc-pic') || '{}'); } catch (e) {}
+          if (m2[k] !== d) { m2[k] = d; try { localStorage.setItem('plc-pic', JSON.stringify(m2)); } catch (e) {} if (!hit) { this._k = ''; this._r(); } } } catch (e) {} })(); }
+      return hit || url;
     }
     _more(id) { this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true })); }
     _ev(r) {
