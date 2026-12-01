@@ -1,3 +1,4 @@
+// sauger-karte-card v3.32 (01.12.2026): naechste Reinigung nur mit Kalender-Symbol statt Wort 'naechste' (passt aufs iPad).
 // sauger-karte-card v3.31 (01.12.2026): Zeile 'naechste' einzeilig (Wert wurde auf dem iPad als eigener Block umgebrochen).
 // sauger-karte-card v3.30 (01.12.2026): Kachel 'Letzte Reinigung' zeigt darunter die naechste geplante Reinigung aus der Automation 'Saugroboter Zeitplan' (Uhrzeit + Wochentage der Ausloeser; 'Zeitplan aus', wenn die Automation aus ist).
 // sauger-karte-card v3.29 (01.12.2026): Akku in der Zustands-Kachel mit kleinem Batterie-Symbol statt Trennpunkt.
@@ -101,7 +102,7 @@
     .tile small ha-icon { --mdc-icon-size:14px; display:flex; }
     .tile b { display:block; font-size:14px; font-weight:400; line-height:1.3; color:var(--primary-text-color); margin-top:2px; overflow-wrap:anywhere; }
     .tile .nx { display:block; margin-top:6px; padding-top:6px; border-top:.5px solid rgba(235,235,245,.12); font-size:12px; line-height:1.3; color:var(--secondary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .tile .nx ha-icon { --mdc-icon-size:13px; display:inline-flex; vertical-align:-2px; margin-right:3px; color:${C.blue}; } .tile .nx b { display:inline; font-size:12px; margin:0; font-weight:500; color:var(--primary-text-color); }
+    .tile .nx ha-icon { --mdc-icon-size:14px; display:inline-flex; vertical-align:-2px; margin-right:4px; color:${C.blue}; } .tile .nx b { display:inline; font-size:12px; margin:0; font-weight:500; color:var(--primary-text-color); }
     .tile .sx { display:block; font-size:11px; color:var(--secondary-text-color); margin-top:1px; }
     .tile .bar { height:6px; border-radius:3px; background:rgba(118,118,128,.3); margin-top:6px; overflow:hidden; }
     .tile .bar i { display:block; height:100%; border-radius:3px; transition:width .6s; }
@@ -287,7 +288,7 @@
         const nxt = nx && (nx.aus ? 'Zeitplan aus' : (() => { const d = nx.d, t0 = new Date(), hm2 = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
           return (d.toDateString() === t0.toDateString() ? 'heute ' : d.toDateString() === new Date(+t0 + 864e5).toDateString() ? 'morgen ' : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '. ') + hm2; })());
         h += tile('mdi:history', 'Letzte Reinigung', last, (extra ? `<span class="sx">${esc(extra)}</span>` : '') +
-          (nxt ? `<span class="nx"><ha-icon icon="mdi:calendar-clock"></ha-icon>nächste: <b>${esc(nxt)}</b></span>` : '') +
+          (nxt ? `<span class="nx"><ha-icon icon="mdi:calendar-clock" title="nächste Reinigung"></ha-icon><b>${esc(nxt)}</b></span>` : '') +
           (on ? `<button class="hw" data-og="1"><ha-icon icon="mdi:alert-outline"></ha-icon><span>${on} Hindernis${on === 1 ? '' : 'se'}</span><ha-icon icon="mdi:chevron-${this._og ? 'down' : 'right'}"></ha-icon></button>` : '')); }
       if (ok(pr) && (v.state === 'cleaning' || v.state === 'paused' || v.state === 'returning')) { const p = +pr.state; h += tile('mdi:timelapse', 'Reinigungsfortschritt', p + ' %' + (extra ? ' · ' + extra : ''), bar(p, 'grad'), 'w'); }
       if (ok(dp) && +dp.state < 100) { const p = +dp.state; h += tile('mdi:hair-dryer', 'Trocknung', (ok(dl) ? 'noch ' + dl.state + ' min' : p + ' %'), bar(p, 'grad'), 'w'); }
