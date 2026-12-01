@@ -1,3 +1,4 @@
+// wetter-karte-card v1.62 (01.12.2026): Schnee sichtbarer (mehr und groessere Flocken mit blaeulichem Rand), Nacht mit 60 Sternen, hellere Sterne funkeln kraeftiger, zwei Sternschnuppen
 // wetter-karte-card v1.61 (01.12.2026): Regen deutlich sichtbar – mehr, laengere (9–14 px), breitere hellblaue Tropfen mit Schein
 // wetter-karte-card v1.60 (01.12.2026): Regentropfen kraeftiger blau und etwas breiter (auf den helleren Wolken wieder gut sichtbar)
 // wetter-karte-card v1.59 (01.12.2026): Wolken-Effekt bei Regen, Gewitter und Schnee heller (hellgrau-blaeulich statt dunkelgrau), tags und nachts
@@ -89,11 +90,13 @@
     .rain-drop { z-index:2; top:-6%; border-radius:1px; background:linear-gradient(to bottom, rgba(190,225,255,0), rgba(170,215,255,var(--drop-alpha,1))); box-shadow:0 0 3px rgba(120,190,255,calc(var(--glow-alpha,1) * .6));
       animation-name:wk-rain; animation-timing-function:linear; animation-iteration-count:infinite; will-change:transform, opacity; backface-visibility:hidden; }
     @keyframes wk-rain { 0% { transform:translateY(0); opacity:0; } 10% { opacity:1; } 90% { opacity:.9; } 97% { opacity:.5; } 100% { transform:translateY(var(--fall,130px)); opacity:0; } }
-    .snow-flake { z-index:2; top:-4%; border-radius:50%; background:rgba(255,255,255,.85); box-shadow:0 0 2px rgba(255,255,255,.55);
+    .snow-flake { z-index:2; top:-4%; border-radius:50%; background:radial-gradient(circle, #fff 40%, rgba(255,255,255,.75)); box-shadow:0 0 3px rgba(170,205,255,.9), 0 0 1px rgba(120,170,255,.9);
       animation-name:wk-snow; animation-timing-function:linear; animation-iteration-count:infinite; will-change:transform, opacity; backface-visibility:hidden; }
     @keyframes wk-snow { 0% { transform:translate(0,0); opacity:0; } 10% { opacity:.9; } 50% { transform:translate(8px, calc(var(--fall,130px) / 2)); } 100% { transform:translate(-6px, var(--fall,130px)); opacity:.3; } }
     .star { z-index:0; border-radius:50%; background:#fff; box-shadow:0 0 3px rgba(255,255,255,.8); animation-name:wk-star; animation-timing-function:ease-in-out; animation-iteration-count:infinite; }
     @keyframes wk-star { 0%, 100% { opacity:.25; transform:scale(.88); } 50% { opacity:.6; transform:scale(1.08); } }
+    .star.br { box-shadow:0 0 4px 1px rgba(220,232,255,.9); animation-name:wk-star-br; }
+    @keyframes wk-star-br { 0%, 100% { opacity:.45; transform:scale(.85); } 40% { opacity:1; transform:scale(1.15); } 55% { opacity:.6; transform:scale(.95); } 70% { opacity:.95; transform:scale(1.1); } }
     .shooting-star { z-index:1; width:2px; height:2px; animation-name:wk-shoot; animation-timing-function:ease-in-out; animation-iteration-count:infinite; opacity:0; }
     .shooting-star::before { content:""; position:absolute; top:0; left:0; width:22px; height:1px; background:linear-gradient(to right, rgba(255,255,255,.95), rgba(255,255,255,0)); transform:rotate(var(--trail-rotate,-32deg)); transform-origin:0 0; }
     @keyframes wk-shoot { 0%, 72% { opacity:0; transform:translate(0,0); } 75% { opacity:1; transform:translate(calc(var(--mx,24px) * .12), calc(var(--my,17px) * .12)); } 92% { opacity:1; transform:translate(calc(var(--mx,24px) * .96), calc(var(--my,17px) * .96)); } 100% { opacity:0; transform:translate(var(--mx,24px), var(--my,17px)); } }
@@ -746,12 +749,14 @@
       const fall = Math.max(130, (this._root.getElementById('hero') || {}).clientHeight || 130);
       let h = '';
       if (stars) {
-        for (let i = 0; i < 40; i++) {
-          const sz = (1 + R() * 1.1).toFixed(1), d = 3 + R() * 2.5;
-          h += `<div class="star" style="left:${(R() * 100).toFixed(1)}%;top:${(R() * 92).toFixed(1)}%;width:${sz}px;height:${sz}px;animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 1.3)}s"></div>`;
+        // v1.62: mehr Sterne, jeder 8. heller mit kraeftigem Funkeln; zwei Sternschnuppen versetzt
+        for (let i = 0; i < 60; i++) {
+          const br = i % 8 === 0, sz = (br ? 2.2 + R() * 0.6 : 0.9 + R() * 1.1).toFixed(1), d = br ? 4 + R() * 3 : 3 + R() * 2.5;
+          h += `<div class="star${br ? ' br' : ''}" style="left:${(R() * 100).toFixed(1)}%;top:${(R() * 92).toFixed(1)}%;width:${sz}px;height:${sz}px;animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 1.3)}s"></div>`;
         }
-        const md = 14, dirs = [[60, 22], [-60, 22], [56, 28], [-56, 28]], dr = dirs[Math.floor(R() * dirs.length)], ang = (Math.atan2(dr[1], dr[0]) * 180 / Math.PI + 180).toFixed(1);
-        h += `<div class="shooting-star" style="top:${(6 + R() * 18).toFixed(1)}%;left:${(dr[0] > 0 ? 30 + R() * 30 : 55 + R() * 30).toFixed(1)}%;--mx:${dr[0]}px;--my:${dr[1]}px;--trail-rotate:${ang}deg;animation-duration:${md}s;animation-delay:${neg(md)}s"></div>`;
+        const dirs = [[60, 22], [-60, 22], [56, 28], [-56, 28]];
+        [[11, 0], [17, 6]].forEach(([md, off]) => { const dr = dirs[Math.floor(R() * dirs.length)], ang = (Math.atan2(dr[1], dr[0]) * 180 / Math.PI + 180).toFixed(1);
+          h += `<div class="shooting-star" style="top:${(6 + R() * 18).toFixed(1)}%;left:${(dr[0] > 0 ? 20 + R() * 35 : 50 + R() * 35).toFixed(1)}%;--mx:${dr[0]}px;--my:${dr[1]}px;--trail-rotate:${ang}deg;animation-duration:${md}s;animation-delay:${neg(md, off)}s"></div>`; });
       }
       // goldene Stunde (Sonne zwischen -4° und 4°, also etwa 30–50 min um Auf-/Untergang): Morgenrot (rosa-rot) bzw. Abendrot (orange-rot) am Himmel, Wolken warm angestrahlt
       const golden = !night && el < 4 && el > -4 && !/rainy|pouring|snowy|lightning|fog|hail|exceptional/.test(c);
@@ -787,8 +792,8 @@
         }
       }
       if (snow) {
-        for (let i = 0; i < 34; i++) {
-          const sz = (1.2 + R() * 1.5).toFixed(1), d = 3.5 + R() * 2.5;
+        for (let i = 0; i < 48; i++) {
+          const sz = (1.6 + R() * 1.8).toFixed(1), d = 3.5 + R() * 2.5;
           h += `<div class="snow-flake" style="left:${(R() * 104).toFixed(1)}%;width:${sz}px;height:${sz}px;--fall:${fall}px;animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 0.9)}s"></div>`;
         }
       }
