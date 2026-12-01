@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.23 (01.12.2026): wartung-card – Log: 'Ursache' nur bei echten Integrationen, sonst 'Im Log' (Meldungen aus Browser/Karten).
 // tuer-kopf-card v3.22 (01.12.2026): wartung-card – nicht erreichbare Geraete loeschen.
 // tuer-kopf-card v3.21 (01.12.2026): wartung-card – Akkus ohne Wechsel (Solarbank, Enyaq, Handys, iPad, Uhren, USV, Sauger, Toniebox, Sonos) nicht bei Batterien.
 // tuer-kopf-card v3.20 (01.12.2026): wartung-card – Aufgabe 'Sauna-Ofen reinigen und vorbereiten' nach jeder Sauna (2 Std. nach Heizende).
@@ -1215,9 +1216,13 @@
       { const L = (D.LOG || []).filter((x) => ['ERROR', 'CRITICAL', 'WARNING'].includes(x.level)), it = [];
         L.forEach((x) => { const msg = (Array.isArray(x.message) ? x.message[0] : x.message) || '', k = 'l:' + hash((x.name || '') + msg.slice(0, 120)); if (this._ign(k)) return;
           const m = /(?:homeassistant\.components|custom_components)\.([a-z0-9_]+)/.exec(x.name || '') || /(?:components|custom_components)\/([a-z0-9_]+)\//.exec((x.source || [''])[0] || '');
-          const bs = [['Ignorieren', 'ign', k, '']]; if (m) bs.unshift(['Ursache', 'nav', `/config/integrations/integration/${m[1]}`, '']);
+          // v1.4: 'Ursache' nur, wenn die Meldung von einer echten (in der Oberflaeche eingerichteten) Integration kommt – sonst 'Im Log' (z. B. system_log = Meldungen aus Browser/Karten)
+          const ALLG = ['system_log', 'logger', 'frontend', 'websocket_api', 'http', 'homeassistant', 'api', 'auth', 'onboarding', 'lovelace', 'template', 'automation', 'script'];
+          const dom = m && !ALLG.includes(m[1]) && D.CE.some((c) => c.domain === m[1]) ? m[1] : '';
+          const bs = [['Ignorieren', 'ign', k, '']];
+          if (dom) bs.unshift(['Ursache', 'nav', `/config/integrations/integration/${dom}`, '']); else bs.unshift(['Im Log', 'nav', `/config/logs?filter=${encodeURIComponent(msg.slice(0, 40) || x.name || '')}`, '']);
           it.push({ k, o: (x.level === 'WARNING' ? 0 : 1e6) + (x.count || 1), rot: x.level !== 'WARNING', n: msg.slice(0, 140) || x.name,
-            sub: `${x.level === 'WARNING' ? 'Warnung' : 'Fehler'} · ${x.count || 1}× · ${(m && m[1]) || x.name || ''} · zuletzt ${hm(new Date((x.timestamp || 0) * 1000))}`, bs }); });
+            sub: `${x.level === 'WARNING' ? 'Warnung' : 'Fehler'} · ${x.count || 1}× · ${m && m[1] === 'system_log' ? 'Browser / Karten' : (m && m[1]) || x.name || ''} · zuletzt ${hm(new Date((x.timestamp || 0) * 1000))}`, bs }); });
         it.sort((a, b) => b.o - a.o); const fe = it.filter((x) => x.rot).length;
         Gr.push({ id: 'log', ic: 'mdi:text-box-search-outline', t: 'Log', sub: 'Fehler und Warnungen seit dem letzten Neustart', it, z: fe ? `${fe} Fehler` : it.length ? String(it.length) : '', zc: fe ? 'r' : 'y', kopf: it.length ? [['Log leeren', 'log_clear', '', '']] : [] }); }
       // 8 Wartungsplan
