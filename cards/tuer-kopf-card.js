@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.24 (01.12.2026): wartung-card – Geraet: 'Gerät öffnen'; Fehler beim Loeschen direkt unter dem Eintrag statt unten in der Fusszeile.
 // tuer-kopf-card v3.23 (01.12.2026): wartung-card – Log: 'Ursache' nur bei echten Integrationen, sonst 'Im Log' (Meldungen aus Browser/Karten).
 // tuer-kopf-card v3.22 (01.12.2026): wartung-card – nicht erreichbare Geraete loeschen.
 // tuer-kopf-card v3.21 (01.12.2026): wartung-card – Akkus ohne Wechsel (Solarbank, Enyaq, Handys, iPad, Uhren, USV, Sauger, Toniebox, Sonos) nicht bei Batterien.
@@ -1177,7 +1178,7 @@
         Object.entries(per).forEach(([did, L]) => { const dv = DRi[did]; if (!dv || dv.disabled_by) return; if (!L.every((s) => s.state === 'unavailable')) return;
           offDev.add(did); const t = Math.max(...L.map((s) => Date.parse(s.last_changed))), k = 'd:' + did; if (this._ign(k)) return;
           const ce = CEi[(dv.config_entries || [])[0]]; it.push({ k, o: t, n: dv.name_by_user || dv.name || 'Gerät', sub: `${ce ? ce.title || ce.domain : ''} · nicht erreichbar ${seit(t)}`, rot: now - t < 2 * 86400000,
-            bs: [['Ausblenden', 'ign', k, ''], ['Löschen', 'del_dev', did, 'r']] }); });
+            bs: [['Gerät öffnen', 'nav', `/config/devices/device/${did}`, ''], ['Ausblenden', 'ign', k, ''], ['Löschen', 'del_dev', did, 'r']] }); });
         it.sort((a, b) => b.o - a.o);
         const ie = D.CE.filter((c) => !c.disabled_by && ['setup_error', 'setup_retry', 'failed_unload', 'migration_error'].includes(c.state)).filter((c) => !this._ign('c:' + c.entry_id))
           .map((c) => ({ k: 'c:' + c.entry_id, rot: true, n: `Integration ${c.title || c.domain}`, sub: { setup_error: 'Start fehlgeschlagen', setup_retry: 'versucht es erneut', failed_unload: 'hängt', migration_error: 'Umstellung fehlgeschlagen' }[c.state] + (c.reason ? ` · ${c.reason}` : ''),
@@ -1270,7 +1271,7 @@
       const wf = (Gr.find((g) => g.id === 'wart') || { it: [] }).it.filter((x) => x.rot || x.gelb).length;
       const btn = (b, it) => { const [txt, act, arg, cls] = b, id = act + '|' + arg, ask = this._ask[id];
         return `<button class="b ${ask ? 'ask' : cls}${this._run && this._run[id] ? ' busy' : ''}" data-a="${esc(act)}" data-v="${esc(arg)}" data-k="${esc(it ? it.k : '')}">${ask ? (act.startsWith('del') ? 'Wirklich löschen?' : 'Sicher?') : esc(txt)}</button>`; };
-      const row = (x) => `<div class="it"><span class="n">${esc(x.n)}<small style="${x.rot ? `color:${R}` : x.gelb ? `color:${Y}` : ''}">${esc(x.sub)}</small>${x.bar != null ? `<div class="bar"><i style="width:${Math.max(2, Math.min(100, x.bar))}%;background:${x.bar < 10 ? R : x.bar < 30 ? Y : G}"></i></div>` : ''}</span><span class="bs">${x.bs.map((b) => btn(b, x)).join('')}</span></div>`;
+      const row = (x) => `<div class="it"><span class="n">${esc(x.n)}<small style="${x.rot ? `color:${R}` : x.gelb ? `color:${Y}` : ''}">${esc(x.sub)}</small>${this._note && this._note[x.k] ? `<small style="color:${R}">${esc(this._note[x.k])}</small>` : ''}${x.bar != null ? `<div class="bar"><i style="width:${Math.max(2, Math.min(100, x.bar))}%;background:${x.bar < 10 ? R : x.bar < 30 ? Y : G}"></i></div>` : ''}</span><span class="bs">${x.bs.map((b) => btn(b, x)).join('')}</span></div>`;
       const grp = (g) => { const open = this._open[g.id] != null ? this._open[g.id] : (g.zc === 'r'); const mx = this._more[g.id] ? 999 : 5;
         const body = (g.kopf && g.kopf.length ? `<div class="it"><span class="n"><small>${esc(g.sub)}</small></span><span class="bs">${g.kopf.map((b) => btn(b)).join('')}</span></div>` : '') +
           (g.it.length ? g.it.slice(0, mx).map(row).join('') + (g.it.length > mx ? `<button class="mehr" data-mehr="${g.id}">+ ${g.it.length - mx} weitere</button>` : '') : `<div class="leer">Nichts zu tun</div>`);
@@ -1306,7 +1307,7 @@
         if (a === 'del_dev') { const dv = this._d.DR.find((x) => x.id === v); if (!dv) throw new Error('nicht gefunden'); const ent = dv.config_entries || [];
           if (!ent.length) await H.callWS({ type: 'config/device_registry/remove_config_entry', device_id: v, config_entry_id: null });
           let fehl = 0; for (const ce of ent) { try { await H.callWS({ type: 'config/device_registry/remove_config_entry', device_id: v, config_entry_id: ce }); } catch (e) { fehl++; } }
-          if (fehl && fehl === ent.length) { const ce = this._d.CE.find((x) => x.entry_id === ent[0]); throw new Error(`${ce ? ce.title || ce.domain : 'Die Integration'} erlaubt hier kein Löschen – Gerät in der Integration selbst entfernen`); }
+          if (fehl && fehl === ent.length) { const ce = this._d.CE.find((x) => x.entry_id === ent[0]); throw new Error(`${ce ? ce.title || ce.domain : 'Die Integration'} lässt das Gerät nicht löschen, solange es dort noch eingetragen ist – „Gerät öffnen“ und dort entfernen bzw. in der Integration löschen`); }
           return done(true); }
         if (a === 'del_ent') { await H.callWS({ type: 'config/entity_registry/remove', entity_id: v }); return done(true); }
         if (a === 'del_auto') { await H.callApi('DELETE', `config/automation/config/${v}`); return done(true); }
@@ -1318,7 +1319,8 @@
         if (a === 'log_clear') { await H.callService('system_log', 'clear', {}); return done(true); }
         if (a === 'repack') { await H.callService('recorder', 'purge', { repack: true }); return done(false); }
         delete this._run[id];
-      } catch (err) { delete this._run[id]; this._err = `${b.textContent}: ${(err && (err.message || err.body && err.body.message)) || err}`; this._draw(); }
+      } catch (err) { delete this._run[id]; const t = (err && (err.message || err.body && err.body.message)) || String(err);
+        if (k) { (this._note = this._note || {})[k] = t; } else this._err = t; this._last = ''; this._draw(); }
     }
   }
   customElements.define(TAG, W);
