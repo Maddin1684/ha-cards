@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.33 (01.12.2026): wartung-card – Aufgaben nach einem Ereignis (Sauna-Ofen) nehmen das echte Ende aus dem Verlauf (letzter Wechsel an->aus) statt last_changed – ein HA-Neustart galt sonst als 'Sauna beendet'
 // tuer-kopf-card v3.32 (01.12.2026): wartung-card – alle Tasten gleich hoch (28 px) und auf einer Linie (gruene Tasten erbten den Abstand der Bereiche), Zahl-Pillen 22 px
 // tuer-kopf-card v3.31 (01.12.2026): wartung-card – Formular fuer eigene Wartungsaufgaben (+ Aufgabe, Stift zum Bearbeiten/Loeschen, in HA gespeichert)
 // tuer-kopf-card v3.30 (01.12.2026): wartung-card – Aufgaben 'Luftbefeuchter Wohnen/Schlafen entkalken' (vierteljaehrlich); nach dem Laden alle Bereiche zugeklappt
@@ -1171,6 +1172,20 @@
       D.HELF = out;
     }
     // ---- Auswertung ----
+    // v3.33: echtes Ende eines Ereignisses (letzter Wechsel on -> off der letzten 30 Tage); undefined = wird noch geladen, null = keins gefunden
+    _ende(id, e) {
+      const c = this._endC || (this._endC = {}), k = e.state + '|' + e.last_changed;
+      if (c[id] && c[id].k === k) return c[id].v;
+      if (!(this._endB || (this._endB = {}))[id]) { this._endB[id] = true;
+        this._h.callWS({ type: 'history/history_during_period', start_time: new Date(Date.now() - 30 * 864e5).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false })
+          .then((r) => { const L = ((r && r[id]) || []).map((x) => [x.s != null ? x.s : x.state, x.lc != null ? x.lc * 1000 : x.lu != null ? x.lu * 1000 : Date.parse(x.last_changed || x.last_updated)]).filter((x) => x[0] === 'on' || x[0] === 'off');
+            let v = null; for (let i = 1; i < L.length; i++) if (L[i - 1][0] === 'on' && L[i][0] === 'off') v = L[i][1];
+            c[id] = { k, v }; })
+          .catch(() => { c[id] = { k, v: null }; })
+          .finally(() => { this._endB[id] = false; this._draw(); });
+      }
+      return c[id] ? c[id].v : undefined;
+    }
     _eval() {
       const H = this._h, C = this._c, D = this._d, S = H.states, now = Date.now(), Gr = [];
       const st = (id) => S[id];
@@ -1294,11 +1309,11 @@
           it.push({ k: 'w:' + k0, o: v, rot: v < 5, gelb: v < 15, n: `Saugroboter · ${n}`, sub: `${Math.round(v)} % übrig${!isNaN(h) ? ` · ca. ${h >= 48 ? Math.round(h / 24) + ' Tage' : Math.round(h) + ' Std.'}` : ''}`, bar: v,
             bs: st(btn) ? [['Erneuert', 'press', btn, v < 15 ? 'g' : '']] : [] }); });
         // v1.1: Aufgaben nach einem Ereignis (z. B. nach jeder Sauna): faellig, sobald das Ereignis vorbei ist (Entitaet seit ruhe_min aus) und danach noch nicht erledigt
-        (C.wartung || []).filter((w) => w.nach).forEach((w) => { const e = st(w.nach); if (!e) return; const last = this._m.wart[w.name], ende = Date.parse(e.last_changed);
-          const vorbei = e.state === 'off' && now - ende >= (+w.ruhe_min || 60) * 60000, faellig = vorbei && (!last || last.t < ende);
+        (C.wartung || []).filter((w) => w.nach).forEach((w) => { const e = st(w.nach); if (!e) return; const last = this._m.wart[w.name], ende0 = e.state === 'off' ? this._ende(w.nach, e) : null, ende = ende0 || 0;
+          const vorbei = e.state === 'off' && !!ende0 && now - ende >= (+w.ruhe_min || 60) * 60000, faellig = vorbei && (!last || last.t < ende);
           const D0 = new Date(ende), wann = (D0.toDateString() === new Date().toDateString() ? 'heute' : D0.toDateString() === new Date(now - 864e5).toDateString() ? 'gestern' : datum(ende)) + ' ' + hm(D0);
           it.push({ k: 'w:' + w.name, o: faellig ? -2 : 1000, rot: false, gelb: faellig, n: w.name,
-            sub: e.state === 'on' ? 'Sauna läuft gerade' : faellig ? `fällig · Sauna beendet ${wann}` : last ? `erledigt ${datum(last.t)} ${hm(new Date(last.t))}` : 'nach der nächsten Sauna',
+            sub: e.state === 'on' ? 'Sauna läuft gerade' : faellig ? `fällig · Sauna beendet ${wann}` : last ? `erledigt ${datum(last.t)} ${hm(new Date(last.t))}` : ende0 === undefined ? 'letzte Sauna wird gesucht …' : 'nach der nächsten Sauna',
             bs: faellig ? [['Erledigt', 'wart', w.name, 'g']] : [] }); });
         // v3.31: eigene Aufgaben aus dem Formular (in HA gespeichert) – Schluessel 'a:<id>', mit Stift zum Bearbeiten
         (C.wartung || []).filter((w) => !w.nach).concat((this._m.auf || []).map((a) => ({ name: a.name, tage: a.tage, eigen: a.id }))).forEach((w) => { const wk = w.eigen ? 'a:' + w.eigen : w.name, last = this._m.wart[wk], due = last ? last.t + (+w.tage || 365) * 86400000 : 0, d = tage(due - now);
