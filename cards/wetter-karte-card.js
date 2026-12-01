@@ -1,3 +1,4 @@
+// wetter-karte-card v1.81 (02.12.2026): Quellen-Zeile 'Garten' unter der Temperatur wieder aus (Option temp_quelle bleibt, Standard leer)
 // wetter-karte-card v1.80 (02.12.2026): unter der aktuellen Temperatur klein und grau die Quelle 'Garten' (Wetterstation) mit Stations-Symbol (Option temp_quelle); ein Frost-/Hitze-Hinweis ersetzt die Zeile
 // wetter-karte-card v1.79 (01.12.2026): Uhrzeiten am Rand (z. B. 0 Uhr ganz links) werden wieder angezeigt statt abgeschnitten
 // wetter-karte-card v1.78 (01.12.2026): Min-Kaestchen sitzt direkt ueber dem tiefsten Punkt der Linie (statt unten auf der Zeitachse), alle Uhrzeiten wieder sichtbar
@@ -41,7 +42,7 @@
     entity: 'weather.weather_fusion_ai_elm', icons_path: '/local/wettericons', sun: 'sun.sun',
     temperature_entity: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', trend_entity: 'sensor.temperaturtendenz', trend_icons_path: '/local/icons2', temp_chart: true,
     dwd_entity: 'sensor.stadt_schluchtern_aktuelle_warnstufe', dwd_advance_entity: 'sensor.stadt_schluchtern_vorwarnstufe',
-    nina_match: 'warning_schluchtern_stadt_main_kinzig_kreis_hessen_', temp_quelle: 'Garten', title: 'Wetter Elm', forecast_style: 'balken', hours: 5, days: 7, test: false,
+    nina_match: 'warning_schluchtern_stadt_main_kinzig_kreis_hessen_', temp_quelle: '', title: 'Wetter Elm', forecast_style: 'balken', hours: 5, days: 7, test: false,
   };
   // Farbschwellen wie Aussentemperatur-Grafik (statistics-graph-chart-card)
   const TH = [[-10, [140, 52, 253]], [-5, [140, 52, 253]], [2, [10, 132, 255]], [5, [66, 245, 227]], [10, [121, 210, 179]], [14, [48, 209, 88]], [19, [255, 214, 10]], [30, [255, 99, 0]], [35, [255, 69, 58]]];
