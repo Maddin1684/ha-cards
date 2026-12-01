@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.46 (01.12.2026): Boeen-Text 'wiederholt ab 65 km/h' statt 'um 72 km/h'; 'Regen je Stunde' ab kraeftigem Regen (7 mm/h) mit animierter Regenwolke statt Diagramm-Symbol; Windhose flattert ruhig im Wind (neue Animation)
 // wetterstation-liste-card v2.45 (01.12.2026): Wind-Warnzeilen ohne Flackern und Ausreisser – Boeen nach 90. Perzentil der letzten 30 min (sensor.gw1100a_windboen_p90_30min), Mittelwind nach 10-min-Median (sensor.gw1100a_windgeschwindigkeit_10min); Test 'Einzelner Ausreisser'
 // wetterstation-liste-card v2.44 (01.12.2026): Warnzeilen Wind mit Windhose bzw. Boeen-Symbol der Zeile; Regen: blau 'Kraeftiger Regen' ab 7 mm/h, dann DWD-Stufen Starkregen 15 (orange) / heftig 25 (rot) / extrem 40 (lila); Diagramm-Symbol 'Regen je Stunde' nicht mehr animiert
 // wetterstation-liste-card v2.43 (01.12.2026): eigene Warnzeile fuer Windstaerke und Windboee, neue Warnzeilen UV-Index (ab 6/8/11) und Pegel Elmbach (ab 50/70 cm); Testauswahl erweitert
@@ -264,7 +265,8 @@
     .a-sunny { animation:sunny 1s ease-in-out infinite alternate; }
     @keyframes sparkle { 0%,69%,74%,79%,85% { clip-path:inset(0 0 0 0); } 70% { clip-path:polygon(0 100%,0 76%,75% 0,100% 0,100% 100%); } 75% { clip-path:polygon(0 100%,0 0,39% 0,100% 62%,100% 100%); } 80% { clip-path:polygon(0 100%,0 0,100% 0,100% 26%,25% 100%); } }
     @keyframes kadabra { 0%,80%,100% { transform:rotate(-10deg); } 70% { transform:rotate(10deg); } 75% { transform:rotate(5deg); } 80% { transform:rotate(15deg); } }
-    .a-sock { animation:sparkle 1.8s linear infinite, kadabra 1.8s ease-in-out infinite; transform-origin:10% 90%; }
+    @keyframes sockwave { 0%, 100% { transform:rotate(-3deg) scaleX(1); } 20% { transform:rotate(2deg) scaleX(1.04) skewY(-2deg); } 45% { transform:rotate(-1deg) scaleX(.97) skewY(1deg); } 70% { transform:rotate(3deg) scaleX(1.05) skewY(-3deg); } 85% { transform:rotate(0deg) scaleX(1) skewY(0); } }
+    .a-sock { animation:sockwave 1.6s ease-in-out infinite; transform-origin:12% 18%; }
     @keyframes gusty { 0%,100% { transform:scaleX(1.2); } 30% { transform:scaleX(.9); } 45% { transform:scaleX(1.1); } 75% { transform:scaleX(.8); } }
     .a-gust { animation:gusty 3s ease-in-out infinite; transform-origin:15% 50%; }
     @keyframes cloudy { 0%,100% { transform:translateX(3px); } 30% { transform:translateX(-1px); } 45% { transform:translateX(1.5px); } 75% { transform:translateX(-3.2px); } }
@@ -1239,7 +1241,7 @@
         (() => { const rb = this._rainBars(); if (rb && rb.tot <= 0 && rh <= 0) return ''; // v2.31/v2.35: nur zeigen, wenn es heute geregnet hat
           if (!rb) return rh > 0 ? this._row(E.rain_hour, ico('mdi:weather-pouring', rh >= 7 ? 'a-rain' : '', rh >= 7 ? C.blue : ''), 'Regen letzte Stunde', `<div class="st">${fmt(rh)}<small>mm</small></div>` + rW) : '';
           // v2.30: Regen je Stunde (24 Balken, Farbverlauf, Tippen/Wischen zeigt Uhrzeit + Menge) statt Skala 'Regen letzte Stunde'
-          return this._row(E.rain_day, ico('mdi:chart-bar', '', rh >= 7 ? C.blue : ''), `Regen je Stunde<span class="sec">${rb.sub}</span>`, `<div class="st2" style="padding-top:10px"><div class="st">${fmt(rb.tot)}<small>mm</small></div><small>gesamt</small></div>` + rb.html + rW); })() +
+          return this._row(E.rain_day, (rh >= 7 ? ico('mdi:weather-pouring', 'a-rain', C.blue) : ico('mdi:chart-bar')), `Regen je Stunde<span class="sec">${rb.sub}</span>`, `<div class="st2" style="padding-top:10px"><div class="st">${fmt(rb.tot)}<small>mm</small></div><small>gesamt</small></div>` + rb.html + rW); })() +
         this._row(E.pegel, ico(pTr > 0 ? 'mdi:waves-arrow-up' : pTr < 0 ? 'mdi:wave-arrow-down' : 'mdi:waves', pTr > 0 ? 'a-up' : pTr < 0 ? 'a-down' : '', pegC),
           `Pegelstand Elmbach${pm ? `<span class="sec"><span class="nw">max. heute <i class="dsh"></i><b style="color:${pm.v >= 70 ? C.red : pm.v >= 50 ? C.yellow : 'var(--primary-text-color)'};font-weight:500">${fmt(pm.v)} cm</b></span> <span class="nw">um ${hhmm(pm.t)}</span></span>` : ''}`,
           `<div class="st2" style="flex-direction:row;align-items:flex-start;gap:10px;padding:10px 0 4px"><div style="text-align:right"><div class="st"><span style="color:${pegC || 'var(--primary-text-color)'}">${fmt(peg)}</span><small>cm</small></div>
@@ -1273,9 +1275,10 @@
       // v2.45: Warnung nach gefiltertem Wert – Boee: 90. Perzentil 30 min (einzelner Ausreisser zaehlt nicht), Mittelwind: 10-min-Median
       const okv = (k) => { const v = this._v(k); return v !== '' && !isNaN(parseFloat(v)); };
       const gP = okv('gust_p90') ? num(this._v('gust_p90')) : g, w10 = okv('wind_10') ? num(this._v('wind_10')) : ws;
+      const gT = gP >= 140 ? 140 : gP >= 120 ? 120 : gP >= 105 ? 105 : gP >= 90 ? 90 : gP >= 65 ? 65 : 50;
       const gN = gP >= 140 ? ['Extreme Orkanböen', 4] : gP >= 120 ? ['Orkanböen', 3] : gP >= 105 ? ['Orkanartige Böen', 3] : gP >= 90 ? ['Schwere Sturmböen', 2] : gP >= 65 ? ['Sturmböen', 2] : gP >= 50 ? ['Windböen', 1] : null;
       const mN = w10 >= 118 ? ['Orkan', 4] : w10 >= 103 ? ['Orkanartiger Sturm', 3] : w10 >= 89 ? ['Schwerer Sturm', 3] : w10 >= 75 ? ['Sturm', 2] : w10 >= 62 ? ['Stürmischer Wind', 2] : w10 >= 50 ? ['Steifer Wind', 1] : w10 >= 39 ? ['Starker Wind', 1] : null;
-      const wG = gN ? wnL(LV[gN[1]], 'mdi:weather-dust', gN[0], `um ${fmt(gP, 0)} km/h in den letzten 30 Min., max. heute ${fmt(gm, 0)} km/h${lc('gust_max') ? ' um ' + hhmm(lc('gust_max')) : ''}`) : '';
+      const wG = gN ? wnL(LV[gN[1]], 'mdi:weather-dust', gN[0], `wiederholt ab ${gT} km/h in den letzten 30 Min., max. heute ${fmt(gm, 0)} km/h${lc('gust_max') ? ' um ' + hhmm(lc('gust_max')) : ''}`) : '';
       const wM = mN ? wnL(LV[mN[1]], 'mdi:windsock', mN[0], `Mittelwind ${fmt(w10, 0)} km/h (10 Min.)`) : '';
       out.push(this._fold('wind', 'Wind',
         this._row(E.wind, ico('mdi:windsock', ws >= 50 ? 'a-sock' : '', ws >= 39 ? wC : ''), `Windstärke<span class="sec"><b style="color:${wC};font-weight:500">${fmt(ws, 0)} km/h</b>${wmax != null ? `<br><span class="nw">max. heute <i class="dsh"></i><b style="color:${WM(wmax)};font-weight:500">${fmt(wmax, 0)} km/h</b></span>${lc('wind_max') ? ' <span class="nw">um ' + hhmm(lc('wind_max')) + '</span>' : ''}` : ''}</span>`,
