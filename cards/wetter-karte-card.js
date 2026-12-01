@@ -1,3 +1,4 @@
+// wetter-karte-card v1.65 (01.12.2026): Gewitterwolken dunkler schiefergrau (Blitz-Aufleuchten wirkt staerker), Regen/Schnee bleiben hell
 // wetter-karte-card v1.64 (01.12.2026): helle Sterne dezenter (kleiner, schwaecherer Schein, ruhigeres Funkeln)
 // wetter-karte-card v1.63 (01.12.2026): Sonnenstrahlen groesser, weiter reichend und etwas kraeftiger; Lichtschein der Sonne groesser
 // wetter-karte-card v1.62 (01.12.2026): Schnee sichtbarer (mehr und groessere Flocken mit blaeulichem Rand), Nacht mit 60 Sternen, hellere Sterne funkeln kraeftiger, zwei Sternschnuppen
@@ -780,7 +781,7 @@
           const op = stormy ? (0.55 + R() * 0.3) : night ? (0.3 + R() * 0.2) : (0.25 + R() * 0.2);
           const d = 25 + R() * 13, del = (Number(neg(d)) - i * stag).toFixed(2);
           const goldSh = phase === 'm' ? ['255,196,206', '255,176,186', '255,214,214', '250,160,175'] : ['255,190,150', '255,168,120', '255,206,170', '245,150,105'];
-          const rgb = stormy ? (night ? nightRainSh : rainSh)[Math.floor(R() * 4)] : night ? nightSh[Math.floor(R() * 4)] : golden ? goldSh[Math.floor(R() * 4)] : (i === dark ? '175,172,168' : '255,255,255');
+          const rgb = stormy ? (storm ? (night ? ['92,96,112', '78,82,98', '104,108,124', '86,90,106'] : ['128,133,148', '110,115,132', '96,101,118', '142,146,160']) : night ? nightRainSh : rainSh)[Math.floor(R() * 4)] : night ? nightSh[Math.floor(R() * 4)] : golden ? goldSh[Math.floor(R() * 4)] : (i === dark ? '175,172,168' : '255,255,255');
           const fl = storm, fp = fP.toFixed(2), fd = (-(((now + fOff + i * fP / n + R() * 0.8) % Number(fp)))).toFixed(2);
           h += `<div class="cloud${fl ? ' flash l' : ''}" style="top:${top}px;width:${wp.toFixed(0)}px;--cb:${(wp / 50).toFixed(1)}px;--cloud-opacity:${op.toFixed(2)};--cloud-rgb:${rgb};left:-${(wp * 0.6).toFixed(0)}px;--dx:${(W * 1.04 + wp * 0.2).toFixed(0)}px;animation-duration:${d.toFixed(1)}s${fl ? ', ' + fp + 's' : ''};animation-delay:${del}s${fl ? ', ' + fd + 's' : ''}"></div>`;
         }
