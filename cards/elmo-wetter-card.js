@@ -1,3 +1,4 @@
+// elmo-wetter-card v2.27 (01.12.2026): Karten-Huelle (Glas, Schatten, Lichtkante) sofort beim Laden statt erst nach dem Theme-Stil.
 // elmo-wetter-card v2.14 (30.11.2026): Frost-Hausbild erst ab <= 0 °C (vorher <= 1 °C), zurueck ab >= +1 °C – Desktop und iPad.
 // elmo-wetter-card v2.13 (30.11.2026): iPad-Variante meldet das Hausbild an die Energie-Karte (vorher zeigte die Energie-Karte am iPad ein veraltetes Bild).
 // elmo-wetter-card v2.12 (30.11.2026): Admin-Positionen auch fuer den Weihnachtsbaum (Tippen = Fuss des Baums, Pfeile fein; je Hausbild, Desktop und iPad getrennt).
@@ -4730,7 +4731,12 @@ let saunaHtml = '';
 
   const BASE = `
     :host { display:block; }
-    ha-card { background:none; box-shadow:none; border:none; padding:10px 14px 10px 4px; overflow:visible; -webkit-tap-highlight-color:transparent; }
+    ha-card { padding:10px 14px 10px 4px; overflow:visible; -webkit-tap-highlight-color:transparent; }
+    /* v2.27: Glas-Huelle wie das Theme (uix-card) direkt in der Karte – sofort da, nicht erst wenn uix nachzieht */
+    ha-card { position:relative; border:none; background:var(--ha-card-background, var(--card-background-color)); box-shadow:var(--ha-card-box-shadow, none);
+      -webkit-backdrop-filter:var(--ha-card-backdrop-filter, none); backdrop-filter:var(--ha-card-backdrop-filter, none); }
+    ha-card::before { content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; border-radius:inherit; -webkit-backdrop-filter:var(--ha-card-backdrop-filter, none); backdrop-filter:var(--ha-card-backdrop-filter, none); }
+    ha-card::after { content:''; position:absolute; inset:0; z-index:3; pointer-events:none; border-radius:inherit; box-shadow:inset 0 1px 0 rgba(255,255,255,.26); }
     #container { display:grid; width:100%; text-align:center; align-items:center; justify-items:stretch; }
     #grid { width:100%; min-width:0; }
     .tst { padding:12px 4px 10px 14px; border-top:0.5px solid var(--divider-color, rgba(128,128,128,.3)); margin-top:6px; display:flex; flex-direction:column; gap:6px; font-size:11px; color:var(--secondary-text-color); }
