@@ -1,3 +1,4 @@
+// energie-karte-card v10.13 (02.12.2026): breite Hausverbrauch-Kachel mit gleichen Schriftgroessen und Abstaenden wie die anderen Kacheln (Tageswert 9,5 px, schmal 17/9 px)
 // energie-karte-card v10.12 (02.12.2026): Option haus_kachel: 'breit' – Hausverbrauch-Kachel so breit wie Solar, Wert links, Herkunft (Solar/Netz/Batterie/Enyaq mit Watt) rechts wie bei Solar; zuerst nur in der Test-Ansicht
 // energie-karte-card v10.11 (01.12.2026): Tagesverlauf in den Kacheln erst ab 1 Uhr (vorher nur heller Strich am linken Rand).
 // energie-karte-card v10.10 (01.12.2026): Hausbilder in Anzeigegroesse (*-520.webp, sauber verkleinert) – keine hellen Kanten mehr durch grobe Safari-Skalierung; Schatten wieder wie vorher.
@@ -162,7 +163,8 @@
     .hm .tk.hs .jr { margin:2px 0 1px; }
     /* v10.12: Option haus_kachel 'breit' – Hausverbrauch wie die Solar-Kachel: Wert links, Herkunft rechts (Punkt, Name, Watt, Balken) */
     .hm .tk.hs.hb { align-items:stretch; justify-content:flex-start; padding:9px 10px 8px; }
-    .hm .tk.hs.hb .th { justify-content:flex-start; } .hm .tk.hs.hb .tv { margin-top:auto; font-size:18px; line-height:22px; } .hm .tk.hs.hb .td { text-align:left; font-size:10.5px; line-height:12px; margin-top:1px; }
+    .hm .tk.hs.hb { padding:8px 8px 7px; } .hm .tk.hs.hb .th { justify-content:flex-start; } .hm .tk.hs.hb .tv { margin-top:auto; font-size:18px; line-height:22px; } .hm .tk.hs.hb .td { text-align:left; font-size:9.5px; letter-spacing:-.01em; line-height:12px; margin-top:1px; }
+    .hm.nar .tk.hs.hb { padding:8px 6px 7px; } .hm.nar .tk.hs.hb .tv { font-size:17px; } .hm.nar .tk.hs.hb .td { font-size:9px; letter-spacing:-.02em; } .hm .tk.hb .hp { right:8px; top:8px; bottom:7px; }
     .tk .hp { width:100px; justify-content:flex-end; gap:3px; } .tk.hb.sm .hp { display:none; } .hm .tk.hs.hb.sm .jr { margin:3px 0 2px; }
     .hm .tk:not(.hs) { padding:8px 8px 7px; } .hm .tk:not(.hs) .td { font-size:9.5px; letter-spacing:-.01em; } .hm .tk:not(.hs) .soc2 { left:8px; right:8px; } .hm .tk .gs { top:23px; left:32px; font-size:9.5px; letter-spacing:-.01em; } .hm.nar .tk .gs { left:30px; font-size:9px; } .hm.nar .tk:not(.hs) { padding:8px 6px 7px; } .hm.nar .tk:not(.hs) .td { font-size:9px; letter-spacing:-.02em; }
     @keyframes comet { from { stroke-dashoffset:100; } to { stroke-dashoffset:0; } }
