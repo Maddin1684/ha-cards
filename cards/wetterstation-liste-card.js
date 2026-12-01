@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.47 (01.12.2026): Windhose schwingt deutlich hin und her (Drehpunkt am Mast); Test-Gewitter mit Blitz-Animation (input_boolean.blitze an)
 // wetterstation-liste-card v2.46 (01.12.2026): Boeen-Text 'wiederholt ab 65 km/h' statt 'um 72 km/h'; 'Regen je Stunde' ab kraeftigem Regen (7 mm/h) mit animierter Regenwolke statt Diagramm-Symbol; Windhose flattert ruhig im Wind (neue Animation)
 // wetterstation-liste-card v2.45 (01.12.2026): Wind-Warnzeilen ohne Flackern und Ausreisser – Boeen nach 90. Perzentil der letzten 30 min (sensor.gw1100a_windboen_p90_30min), Mittelwind nach 10-min-Median (sensor.gw1100a_windgeschwindigkeit_10min); Test 'Einzelner Ausreisser'
 // wetterstation-liste-card v2.44 (01.12.2026): Warnzeilen Wind mit Windhose bzw. Boeen-Symbol der Zeile; Regen: blau 'Kraeftiger Regen' ab 7 mm/h, dann DWD-Stufen Starkregen 15 (orange) / heftig 25 (rot) / extrem 40 (lila); Diagramm-Symbol 'Regen je Stunde' nicht mehr animiert
@@ -33,8 +34,8 @@
     boe140: ['Extreme Orkanböen', { gust: 146, gust_max: 150, wind: 80 }], wind39: ['Starker Wind', { wind: 44, gust: 48, gust_max: 49 }],
     wind62: ['Stürmischer Wind', { wind: 66, gust: 49, gust_max: 49 }], spike: ['Einzelner Ausreißer', { wind: 18, gust: 72, gust_max: 72, gust_p90: 26 }], sturm: ['Wind + Böen', { wind: 66, gust: 95, gust_max: 98 }],
     uv6: ['UV hoch', { uv: 6 }], uv8: ['UV sehr hoch', { uv: 9 }], uv11: ['UV extrem', { uv: 11 }], pegel50: ['Pegel erhöht', { pegel: 55, pegel_trend: 1 }], pegel70: ['Pegel hoch', { pegel: 78, pegel_trend: 1 }], regen7: ['Kräftiger Regen', { rain_hour: 9 }], regen15: ['Starkregen', { rain_hour: 18 }], regen25: ['Heftiger Starkregen', { rain_hour: 31 }], regen40: ['Extremer Starkregen', { rain_hour: 45 }],
-    blitz30: ['Gewitter 25 km', { lightning: 3, lightning_dist: 25 }], blitz20: ['Gewitter 15 km', { lightning: 8, lightning_dist: 15 }], blitz10: ['Gewitter 6 km', { lightning: 14, lightning_dist: 6 }],
-    alles: ['Alles zusammen', { gust: 72, gust_max: 78, wind: 44, rain_hour: 18, lightning: 14, lightning_dist: 6, uv: 9, pegel: 55, pegel_trend: 1 }] };
+    blitz30: ['Gewitter 25 km', { lightning: 3, lightning_dist: 25, lightning_anim: 'on' }], blitz20: ['Gewitter 15 km', { lightning: 8, lightning_dist: 15, lightning_anim: 'on' }], blitz10: ['Gewitter 6 km', { lightning: 14, lightning_dist: 6, lightning_anim: 'on' }],
+    alles: ['Alles zusammen', { gust: 72, gust_max: 78, wind: 44, rain_hour: 18, lightning: 14, lightning_dist: 6, lightning_anim: 'on', uv: 9, pegel: 55, pegel_trend: 1 }] };
   const DEF = {
     sun: 'sun.sun', uv: 'sensor.gw1100a_v2_2_5_uv_index', uv_text: 'sensor.uv_index_werte',
     moon: 'sensor.moon_api', moon_phase_text: 'sensor.mondphasen', moon_phase: 'sensor.moon_phase',
@@ -265,8 +266,8 @@
     .a-sunny { animation:sunny 1s ease-in-out infinite alternate; }
     @keyframes sparkle { 0%,69%,74%,79%,85% { clip-path:inset(0 0 0 0); } 70% { clip-path:polygon(0 100%,0 76%,75% 0,100% 0,100% 100%); } 75% { clip-path:polygon(0 100%,0 0,39% 0,100% 62%,100% 100%); } 80% { clip-path:polygon(0 100%,0 0,100% 0,100% 26%,25% 100%); } }
     @keyframes kadabra { 0%,80%,100% { transform:rotate(-10deg); } 70% { transform:rotate(10deg); } 75% { transform:rotate(5deg); } 80% { transform:rotate(15deg); } }
-    @keyframes sockwave { 0%, 100% { transform:rotate(-3deg) scaleX(1); } 20% { transform:rotate(2deg) scaleX(1.04) skewY(-2deg); } 45% { transform:rotate(-1deg) scaleX(.97) skewY(1deg); } 70% { transform:rotate(3deg) scaleX(1.05) skewY(-3deg); } 85% { transform:rotate(0deg) scaleX(1) skewY(0); } }
-    .a-sock { animation:sockwave 1.6s ease-in-out infinite; transform-origin:12% 18%; }
+    @keyframes sockwave { 0%, 100% { transform:rotate(-12deg) scaleX(.96); } 50% { transform:rotate(10deg) scaleX(1.04); } }
+    .a-sock { animation:sockwave 1.4s ease-in-out infinite; transform-origin:14% 16%; }
     @keyframes gusty { 0%,100% { transform:scaleX(1.2); } 30% { transform:scaleX(.9); } 45% { transform:scaleX(1.1); } 75% { transform:scaleX(.8); } }
     .a-gust { animation:gusty 3s ease-in-out infinite; transform-origin:15% 50%; }
     @keyframes cloudy { 0%,100% { transform:translateX(3px); } 30% { transform:translateX(-1px); } 45% { transform:translateX(1.5px); } 75% { transform:translateX(-3.2px); } }
