@@ -1,3 +1,4 @@
+// wetter-karte-card v1.83 (02.12.2026): Live-Punkt wieder entfernt; Quelle steht in der Ueberschrift des Temperaturverlaufs ('Letzte 24 Stunden · Garten', schmal '24 Std. · Garten', Option verlauf_quelle)
 // wetter-karte-card v1.82 (02.12.2026): Live-Punkt vor der aktuellen Temperatur – pulsiert gruen, solange die Wetterstation Garten in den letzten 10 Min. gemeldet hat, sonst grau
 // wetter-karte-card v1.81 (02.12.2026): Quellen-Zeile 'Garten' unter der Temperatur wieder aus (Option temp_quelle bleibt, Standard leer)
 // wetter-karte-card v1.80 (02.12.2026): unter der aktuellen Temperatur klein und grau die Quelle 'Garten' (Wetterstation) mit Stations-Symbol (Option temp_quelle); ein Frost-/Hitze-Hinweis ersetzt die Zeile
@@ -43,7 +44,7 @@
     entity: 'weather.weather_fusion_ai_elm', icons_path: '/local/wettericons', sun: 'sun.sun',
     temperature_entity: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', trend_entity: 'sensor.temperaturtendenz', trend_icons_path: '/local/icons2', temp_chart: true,
     dwd_entity: 'sensor.stadt_schluchtern_aktuelle_warnstufe', dwd_advance_entity: 'sensor.stadt_schluchtern_vorwarnstufe',
-    nina_match: 'warning_schluchtern_stadt_main_kinzig_kreis_hessen_', temp_quelle: '', title: 'Wetter Elm', forecast_style: 'balken', hours: 5, days: 7, test: false,
+    nina_match: 'warning_schluchtern_stadt_main_kinzig_kreis_hessen_', temp_quelle: '', verlauf_quelle: 'Garten', title: 'Wetter Elm', forecast_style: 'balken', hours: 5, days: 7, test: false,
   };
   // Farbschwellen wie Aussentemperatur-Grafik (statistics-graph-chart-card)
   const TH = [[-10, [140, 52, 253]], [-5, [140, 52, 253]], [2, [10, 132, 255]], [5, [66, 245, 227]], [10, [121, 210, 179]], [14, [48, 209, 88]], [19, [255, 214, 10]], [30, [255, 99, 0]], [35, [255, 69, 58]]];
@@ -192,6 +193,7 @@
     .spi .sct .lgl.d { background:repeating-linear-gradient(90deg,var(--c) 0 3px,transparent 3px 5px); }
     .spi.scr .ml { opacity:.25; }
     .seg { position:relative; z-index:2; display:flex; align-items:center; justify-content:space-between; margin:2px 0 6px; }
+    .seg .sh .kz { display:none; } @container (max-width: 380px) { .seg .sh .lg { display:none; } .seg .sh .kz { display:inline; } }
     .seg .sh { font-size:11px; font-weight:500; letter-spacing:.05em; text-transform:uppercase; color:var(--secondary-text-color); }
     .seg .ic { display:inline-flex; background:rgba(118,118,128,.2); border-radius:7px; padding:2px; }
     .seg .ic span { font-size:11px; line-height:14px; padding:3px 9px; border-radius:5px; color:var(--secondary-text-color); cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background .2s, color .2s; }
@@ -481,7 +483,7 @@
       const s = this._c.temp_chart === false ? 'next' : (this._seg || 'past'), h = this._root.getElementById('hero'); if (!h) return;
       h.classList.toggle('s-past', s === 'past'); h.classList.toggle('s-next', s === 'next');
       this._root.querySelectorAll('#seg [data-seg]').forEach((x) => x.classList.toggle('on', x.dataset.seg === s));
-      const sh = this._root.getElementById('segh'), txt = s === 'past' ? 'Letzte 24 Stunden' : 'Nächste Stunden'; if (sh && sh.textContent !== txt) sh.textContent = txt;
+      const sh = this._root.getElementById('segh'), q = this._c.verlauf_quelle, txt = s === 'past' ? (q ? `<span class="lg">Letzte 24 Stunden</span><span class="kz">24 Std.</span> · ${esc(q)}` : 'Letzte 24 Stunden') : 'Nächste Stunden'; if (sh && sh.innerHTML !== txt) sh.innerHTML = txt;
       this._root.getElementById('seg').style.display = this._c.temp_chart === false ? 'none' : '';
 
     }
@@ -593,9 +595,7 @@
       const tw = isNaN(tval) ? null : tval >= 38 ? [C.purple, 'mdi:thermometer-alert', 'Extreme Hitze'] : tval >= 35 ? [C.red, 'mdi:thermometer-chevron-up', 'Starke Hitze'] : tval >= 30 ? [C.orange, 'mdi:thermometer-chevron-up', 'Hitze']
         : tval <= -10 ? [C.purple, 'mdi:snowflake-thermometer', 'Strenger Frost'] : tval <= -5 ? [C.blue, 'mdi:snowflake-thermometer', 'Frost'] : null;
       const tpath = (this._c.trend_icons_path || '').replace(/\/$/, '');
-      const lr = ts ? Date.parse(ts.last_reported || ts.last_updated) : NaN, frisch = (this._ttest && this._ttest !== 'live') || (!isNaN(lr) && Date.now() - lr < 600000), lmin = isNaN(lr) ? '' : Math.max(0, Math.round((Date.now() - lr) / 60000));
-      // v1.82: Live-Punkt – pulsiert gruen, solange die Wetterstation Garten in den letzten 10 Min. gemeldet hat, sonst grau
-      this._set('tmp', isNaN(tval) ? '' : `<div class="tr0"><span class="lv${frisch ? ' on' : ''}" title="Wetterstation Garten${lmin !== '' ? ' · ' + (lmin < 1 ? 'gerade eben' : 'vor ' + lmin + ' Min.') : ''}"></span><span class="tv0">${String(Math.round(tval * 10) / 10).replace('.', ',').replace('-', '−')} °C</span>${tpath ? `<span class="si" data-src="${esc(tpath)}/${TRI[trs] || 'thermometer-glass.svg'}" data-f="mdi:thermometer"></span>` : ''}</div>${tw ? `<div class="th" style="color:${tw[0]};background:${tw[0]}26">${ico(tw[1])}${tw[2]}</div>` : this._c.temp_quelle ? `<div class="tq">${ico('mdi:access-point')}${esc(this._c.temp_quelle)}</div>` : ''}`);
+            this._set('tmp', isNaN(tval) ? '' : `<div class="tr0"><span class="tv0">${String(Math.round(tval * 10) / 10).replace('.', ',').replace('-', '−')} °C</span>${tpath ? `<span class="si" data-src="${esc(tpath)}/${TRI[trs] || 'thermometer-glass.svg'}" data-f="mdi:thermometer"></span>` : ''}</div>${tw ? `<div class="th" style="color:${tw[0]};background:${tw[0]}26">${ico(tw[1])}${tw[2]}</div>` : this._c.temp_quelle ? `<div class="tq">${ico('mdi:access-point')}${esc(this._c.temp_quelle)}</div>` : ''}`);
       this._set('spk', this._c.temp_chart === false ? '' : this._spark());
       
       // naechste Stunden
