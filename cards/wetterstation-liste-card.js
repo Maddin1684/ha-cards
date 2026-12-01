@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.45 (01.12.2026): Wind-Warnzeilen ohne Flackern und Ausreisser – Boeen nach 90. Perzentil der letzten 30 min (sensor.gw1100a_windboen_p90_30min), Mittelwind nach 10-min-Median (sensor.gw1100a_windgeschwindigkeit_10min); Test 'Einzelner Ausreisser'
 // wetterstation-liste-card v2.44 (01.12.2026): Warnzeilen Wind mit Windhose bzw. Boeen-Symbol der Zeile; Regen: blau 'Kraeftiger Regen' ab 7 mm/h, dann DWD-Stufen Starkregen 15 (orange) / heftig 25 (rot) / extrem 40 (lila); Diagramm-Symbol 'Regen je Stunde' nicht mehr animiert
 // wetterstation-liste-card v2.43 (01.12.2026): eigene Warnzeile fuer Windstaerke und Windboee, neue Warnzeilen UV-Index (ab 6/8/11) und Pegel Elmbach (ab 50/70 cm); Testauswahl erweitert
 // wetterstation-liste-card v2.42 (01.12.2026): Warnzeilen je Kategorie (Wind/Boeen DWD + Beaufort, Starkregen, Gewitter-Entfernung) im Stil des Luftdruck-Hinweises; eingeklappt unter der Ueberschrift sichtbar; Testmodus (test: true) mit Auswahl aller Meldungen
@@ -29,7 +30,7 @@
   const WTEST = { live: ['Live', null], boe50: ['Windböen', { gust: 56, gust_max: 61, wind: 22 }], boe65: ['Sturmböen', { gust: 72, gust_max: 78, wind: 31 }],
     boe90: ['Schwere Sturmböen', { gust: 95, gust_max: 98, wind: 48 }], boe105: ['Orkanartige Böen', { gust: 112, gust_max: 118, wind: 58 }],
     boe140: ['Extreme Orkanböen', { gust: 146, gust_max: 150, wind: 80 }], wind39: ['Starker Wind', { wind: 44, gust: 48, gust_max: 49 }],
-    wind62: ['Stürmischer Wind', { wind: 66, gust: 49, gust_max: 49 }], sturm: ['Wind + Böen', { wind: 66, gust: 95, gust_max: 98 }],
+    wind62: ['Stürmischer Wind', { wind: 66, gust: 49, gust_max: 49 }], spike: ['Einzelner Ausreißer', { wind: 18, gust: 72, gust_max: 72, gust_p90: 26 }], sturm: ['Wind + Böen', { wind: 66, gust: 95, gust_max: 98 }],
     uv6: ['UV hoch', { uv: 6 }], uv8: ['UV sehr hoch', { uv: 9 }], uv11: ['UV extrem', { uv: 11 }], pegel50: ['Pegel erhöht', { pegel: 55, pegel_trend: 1 }], pegel70: ['Pegel hoch', { pegel: 78, pegel_trend: 1 }], regen7: ['Kräftiger Regen', { rain_hour: 9 }], regen15: ['Starkregen', { rain_hour: 18 }], regen25: ['Heftiger Starkregen', { rain_hour: 31 }], regen40: ['Extremer Starkregen', { rain_hour: 45 }],
     blitz30: ['Gewitter 25 km', { lightning: 3, lightning_dist: 25 }], blitz20: ['Gewitter 15 km', { lightning: 8, lightning_dist: 15 }], blitz10: ['Gewitter 6 km', { lightning: 14, lightning_dist: 6 }],
     alles: ['Alles zusammen', { gust: 72, gust_max: 78, wind: 44, rain_hour: 18, lightning: 14, lightning_dist: 6, uv: 9, pegel: 55, pegel_trend: 1 }] };
@@ -47,7 +48,7 @@
     lightning: 'sensor.blitze', lightning_anim: 'input_boolean.blitze',
     lightning_last: 'sensor.gw1100a_v2_2_5_last_lightning_strike', lightning_dist: 'sensor.gw1100a_v2_2_5_lightning_strike_distance',
     wind_text: 'sensor.windstarke2', wind: 'sensor.gw1100a_v2_2_5_wind_speed', wind_max: 'input_number.wind_max_heute',
-    gust: 'sensor.gw1100a_v2_2_5_wind_gust', gust_max: 'sensor.gw1100a_v2_2_5_max_daily_gust',
+    gust: 'sensor.gw1100a_v2_2_5_wind_gust', gust_max: 'sensor.gw1100a_v2_2_5_max_daily_gust', gust_p90: 'sensor.gw1100a_windboen_p90_30min', wind_10: 'sensor.gw1100a_windgeschwindigkeit_10min',
     weather: 'weather.schluchtern_herolz',
   };
   const POLLEN = [
@@ -321,7 +322,7 @@
     set hass(h) { this._hass = h; this._hist(); this._rainHist(); this._loadAur(); this._render(); }
 
     _s(k) { const id = this._e[k]; return id ? this._hass.states[id] : undefined; }
-    _v(k) { if (this._tv && k in this._tv) return String(this._tv[k]); const s = this._s(k); return s ? s.state : ''; }
+    _v(k) { if (this._tv) { const A = { gust_p90: 'gust', wind_10: 'wind' }; if (k in this._tv) return String(this._tv[k]); if (A[k] && A[k] in this._tv) return String(this._tv[A[k]]); } const s = this._s(k); return s ? s.state : ''; }
     _a(k, a) { const s = this._s(k); return s && s.attributes ? s.attributes[a] : undefined; }
     _u(k) { return this._a(k, 'unit_of_measurement') || ''; }
 
@@ -1269,10 +1270,13 @@
       const gz = [{ to: bft(50), c: C.green }, { to: bft(65), c: C.yellow }, { to: bft(105), c: C.orange }, { to: bft(140), c: C.red }, { to: 13, c: C.purple }], gt = [[0, '0 km/h'], [bft(20), '20'], [bft(50), '50'], [bft(65), '65'], [bft(105), '105'], [bft(140), '140']];
       const wz = [{ to: bft(39), c: C.green }, { to: bft(62), c: C.yellow }, { to: bft(89), c: C.orange }, { to: bft(118), c: C.red }, { to: 13, c: C.purple }], wt = [[0, '0 km/h'], [bft(20), '20'], [bft(39), '39'], [bft(62), '62'], [bft(89), '89'], [bft(118), '118']];
       const LV = [null, C.yellow, C.orange, C.red, C.purple];
-      const gN = g >= 140 ? ['Extreme Orkanböen', 4] : g >= 120 ? ['Orkanböen', 3] : g >= 105 ? ['Orkanartige Böen', 3] : g >= 90 ? ['Schwere Sturmböen', 2] : g >= 65 ? ['Sturmböen', 2] : g >= 50 ? ['Windböen', 1] : null;
-      const mN = ws >= 118 ? ['Orkan', 4] : ws >= 103 ? ['Orkanartiger Sturm', 3] : ws >= 89 ? ['Schwerer Sturm', 3] : ws >= 75 ? ['Sturm', 2] : ws >= 62 ? ['Stürmischer Wind', 2] : ws >= 50 ? ['Steifer Wind', 1] : ws >= 39 ? ['Starker Wind', 1] : null;
-      const wG = gN ? wnL(LV[gN[1]], 'mdi:weather-dust', gN[0], `${fmt(g, 0)} km/h, max. heute ${fmt(gm, 0)} km/h`) : '';
-      const wM = mN ? wnL(LV[mN[1]], 'mdi:windsock', mN[0], `Mittelwind ${fmt(ws, 0)} km/h`) : '';
+      // v2.45: Warnung nach gefiltertem Wert – Boee: 90. Perzentil 30 min (einzelner Ausreisser zaehlt nicht), Mittelwind: 10-min-Median
+      const okv = (k) => { const v = this._v(k); return v !== '' && !isNaN(parseFloat(v)); };
+      const gP = okv('gust_p90') ? num(this._v('gust_p90')) : g, w10 = okv('wind_10') ? num(this._v('wind_10')) : ws;
+      const gN = gP >= 140 ? ['Extreme Orkanböen', 4] : gP >= 120 ? ['Orkanböen', 3] : gP >= 105 ? ['Orkanartige Böen', 3] : gP >= 90 ? ['Schwere Sturmböen', 2] : gP >= 65 ? ['Sturmböen', 2] : gP >= 50 ? ['Windböen', 1] : null;
+      const mN = w10 >= 118 ? ['Orkan', 4] : w10 >= 103 ? ['Orkanartiger Sturm', 3] : w10 >= 89 ? ['Schwerer Sturm', 3] : w10 >= 75 ? ['Sturm', 2] : w10 >= 62 ? ['Stürmischer Wind', 2] : w10 >= 50 ? ['Steifer Wind', 1] : w10 >= 39 ? ['Starker Wind', 1] : null;
+      const wG = gN ? wnL(LV[gN[1]], 'mdi:weather-dust', gN[0], `um ${fmt(gP, 0)} km/h in den letzten 30 Min., max. heute ${fmt(gm, 0)} km/h${lc('gust_max') ? ' um ' + hhmm(lc('gust_max')) : ''}`) : '';
+      const wM = mN ? wnL(LV[mN[1]], 'mdi:windsock', mN[0], `Mittelwind ${fmt(w10, 0)} km/h (10 Min.)`) : '';
       out.push(this._fold('wind', 'Wind',
         this._row(E.wind, ico('mdi:windsock', ws >= 50 ? 'a-sock' : '', ws >= 39 ? wC : ''), `Windstärke<span class="sec"><b style="color:${wC};font-weight:500">${fmt(ws, 0)} km/h</b>${wmax != null ? `<br><span class="nw">max. heute <i class="dsh"></i><b style="color:${WM(wmax)};font-weight:500">${fmt(wmax, 0)} km/h</b></span>${lc('wind_max') ? ' <span class="nw">um ' + hhmm(lc('wind_max')) + '</span>' : ''}` : ''}</span>`,
           this._mini(`<span style="color:${wC}">${esc(this._v('wind_text'))}</span>`, { min: 0, max: 13, value: bft(ws), maxValue: wmax != null ? bft(wmax) : null, zones: wz, ticks: wt }) + wM) +
