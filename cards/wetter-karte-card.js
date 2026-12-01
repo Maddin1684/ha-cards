@@ -1,3 +1,4 @@
+// wetter-karte-card v1.72 (01.12.2026): Tabelle naeher an die Zeitachse geruckt
 // wetter-karte-card v1.71 (01.12.2026): Min/Max/Ø-Tabelle ohne Kaestchen, kompakter, nur feine Trennlinien, buendig mit dem Diagramm
 // wetter-karte-card v1.70 (01.12.2026): Min/Max/Ø-Tabelle im Kaestchen ueber volle Breite, Spalten gleichmaessig, feine Trennlinien zwischen den Zeilen
 // wetter-karte-card v1.69 (01.12.2026): Legende unter dem Temperaturverlauf als Tabelle – Heute und Gestern untereinander, Spalten Min / Max / Ø
@@ -155,7 +156,7 @@
     .sax { position:relative; height:12px; margin-left:30px; } .sax span { position:absolute; top:1px; transform:translateX(-50%); font-size:9px; line-height:10px; color:var(--secondary-text-color); white-space:nowrap; }
     .spk .ml { position:absolute; display:flex; flex-direction:column; align-items:center; padding:0 4px; border-radius:5px; background:rgba(28,28,30,.7); border:.5px solid rgba(255,255,255,.1);
       font-size:9px; line-height:10px; white-space:nowrap; color:var(--primary-text-color); font-variant-numeric:tabular-nums; }
-    .slg { margin:6px 0 0 30px; padding:0; display:grid; grid-template-columns:1.3fr 1fr 1fr 1fr; align-items:stretch; column-gap:0; font-size:11px; line-height:14px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
+    .slg { margin:4px 0 0 30px; padding:0; display:grid; grid-template-columns:1.3fr 1fr 1fr 1fr; align-items:stretch; column-gap:0; font-size:11px; line-height:14px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
     .slg > span { display:flex; align-items:center; justify-content:flex-end; white-space:nowrap; padding:3px 0 3px 12px; border-top:.5px solid rgba(235,235,245,.12); } .slg > span:nth-child(-n+4) { border-top:0; padding-top:0; padding-bottom:2px; } .slg > .ll { padding-left:0; justify-content:flex-start; gap:5px; } .slg > .lh { font-size:10px; } .slg > .ll { display:inline-flex; align-items:center; gap:5px; text-align:left; } .slg b { font-weight:500; color:var(--primary-text-color); }
     .lgr { display:inline-flex; align-items:center; gap:3px; font-size:10px; line-height:13px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; }
     .lgr b { font-weight:500; color:var(--primary-text-color); }
