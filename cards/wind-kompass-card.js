@@ -1,3 +1,4 @@
+// wind-kompass-card v1.26 (01.12.2026): Orange (#f56300, wie DWD-Stufe 2) fuer 62–88 km/h, Rot ab 89 – gleiche Windfarben wie Wetterstation und Wetterkarte
 // wind-kompass-card v1.25 (01.12.2026): Windfarben ohne Orange – gruen, gelb ab 50, rot ab 62, Lila (#bf5af2 wie Warnstufe 4) ab 118
 // wind-kompass-card v1.24 (01.12.2026): Windfarben nach DWD-Stufen wie Wetterstation (gruen < 50, gelb Windboeen, orange Sturm ab 62, rot ab 89, lila Orkan ab 118); Windrose-Klassen angepasst; Text: Windboeen ab 50 gelb, Sturmboeen orange
 // wind-kompass-card v1.23 (01.12.2026): Info-Symbol im Hinweiskasten auf Hoehe der ersten Textzeile.
@@ -21,11 +22,11 @@
     moon_entity: 'sensor.moon_api', moon_phase_entity: 'sensor.moon_phase_index', moon_images_path: '/local/mond2', period: '3h', rose: true,
   };
   // Windfarben wie bisher (compass-card bands)
-  const wcol = (v) => (v >= 118 ? C.purple : v >= 62 ? C.red : v >= 50 ? C.yellow : C.green); // v1.25: gruen / gelb (Windboeen ab 50) / rot (Sturm ab 62) / Lila der Wetterwarnung Stufe 4 (Orkan ab 118)
+  const wcol = (v) => (v >= 118 ? C.purple : v >= 89 ? C.red : v >= 62 ? C.orange : v >= 50 ? C.yellow : C.green); // v1.26: Farben wie Wetterwarnungen (Stufe 1 gelb, 2 orange, 3 rot, 4 lila)
   // Klassen der Windrose (km/h); unter 1 km/h = Windstille
   const BINS = [
     { to: 6, c: 'rgba(48,209,88,.38)', l: '1–5' }, { to: 12, c: 'rgba(48,209,88,.58)', l: '6–11' }, { to: 20, c: 'rgba(48,209,88,.8)', l: '12–19' },
-    { to: 29, c: 'rgba(48,209,88,.9)', l: '20–28' }, { to: 50, c: '#30d158', l: '29–49' }, { to: 62, c: C.yellow, l: '50–61' }, { to: 118, c: C.red, l: '62–117' }, { to: Infinity, c: C.purple, l: '≥ 118' },
+    { to: 29, c: 'rgba(48,209,88,.9)', l: '20–28' }, { to: 50, c: '#30d158', l: '29–49' }, { to: 62, c: C.yellow, l: '50–61' }, { to: 89, c: C.orange, l: '62–88' }, { to: 118, c: C.red, l: '89–117' }, { to: Infinity, c: C.purple, l: '≥ 118' },
   ];
   const PER = [['1h', '1 h', 1], ['3h', '3 h', 3], ['24h', '24 h', 24], ['72h', '3 Tage', 72]];
   const DIRS = ['N', 'NNO', 'NO', 'ONO', 'O', 'OSO', 'SO', 'SSO', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
