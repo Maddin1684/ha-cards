@@ -1,3 +1,4 @@
+// wetter-karte-card v1.90 (02.12.2026): 'GARTEN' 3 px naeher an der Zahl
 // wetter-karte-card v1.89 (02.12.2026): 'GARTEN' noch kleiner (6,5 px)
 // wetter-karte-card v1.88 (02.12.2026): 'GARTEN' deutlich kleiner (7,5 px) und dicht ueber der Zahl; Tendenz-Symbol schliesst unten mit der Temperatur ab
 // wetter-karte-card v1.87 (02.12.2026): Titel wieder 'Wetter Elm' (Warnungen/Vorhersage betreffen Elm), keine Ueberschrift ueber dem Zustand; 'GARTEN' linksbuendig ueber der Temperatur, Tendenz-Symbol rechts daneben mittig zu beiden Zeilen; Wert auf Hoehe von 'Bewoelkt'
@@ -167,7 +168,7 @@
     .tmp .tr0.pi { background:rgba(255,255,255,.08); box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16); border-radius:14px; height:28px; padding:0 6px 0 10px; margin:-3px -2px -3px 0; }
     .cur .ck, .tmp .ck { font-size:10px; font-weight:500; letter-spacing:.06em; text-transform:uppercase; color:var(--secondary-text-color); line-height:13px; white-space:nowrap; }
     .tmp .tg { display:flex; align-items:flex-end; } .tmp .tl { display:flex; flex-direction:column; align-items:flex-start; } .tmp .tg .si { margin:0 -7px -5px -3px; }
-    .tmp .tl .ck { font-size:6.5px; line-height:7px; letter-spacing:.09em; margin:0 0 0 1px; }
+    .tmp .tl .ck { font-size:6.5px; line-height:7px; letter-spacing:.09em; margin:0 0 -3px 1px; }
     .tmp .lq { display:flex; flex-direction:column; align-items:flex-end; justify-content:center; margin-right:6px; line-height:9px; text-align:right; } .tmp .lq b { font-size:7.5px; font-weight:600; letter-spacing:.08em; color:#30d158; } .tmp .lq span { font-size:9px; color:var(--secondary-text-color); margin-top:1px; }
     .tmp .lv { width:7px; height:7px; border-radius:50%; background:#8e8e93; flex:none; margin-right:6px; align-self:center; } .tmp .lv.on { background:#30d158; animation:wklv 2s ease-out infinite; }
     @keyframes wklv { 0% { box-shadow:0 0 0 0 rgba(48,209,88,.55); } 70% { box-shadow:0 0 0 6px rgba(48,209,88,0); } 100% { box-shadow:0 0 0 0 rgba(48,209,88,0); } }
