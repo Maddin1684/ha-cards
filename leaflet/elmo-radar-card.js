@@ -1,4 +1,4 @@
-const ER_VERSION = '4.76.0'; // 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
+const ER_VERSION = '4.77.0'; // 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
 const LEAF_JS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 const LEAF_CSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
 const LEAF_LOCAL = '/local/leaflet/';
@@ -16,8 +16,11 @@ const erLoadCss = () => _erCp || (_erCp = erTxt(LEAF_LOCAL + 'leaflet.css').catc
 erLoadL().catch(() => {}); erLoadCss().catch(() => {});
 const RP = [[0.1,'#64D2FF',0.20],[0.6,'#0A84FF',0.46],[3,'#30D158',0.62],[12,'#FFD60A',0.74],[25,'#FF9F0A',0.80],[50,'#FF453A',0.86],[200,'#BF5AF2',0.90]];
 const SP = [[0.1,'#E5F4FF',0.40],[1,'#FFFFFF',0.70],[3,'#64D2FF',0.80],[5,'#5E5CE6',0.88]];
-const WS = [[0,[216,232,255]],[20,[229,236,245]],[40,[255,214,10]],[60,[255,159,10]],[80,[255,69,58]]];
-const WA = [0.40,0.60,0.80,0.88,0.95];
+const WS = [[0,[216,232,255]],[20,[229,236,245]],[39,[255,214,10]],[62,[245,99,0]],[89,[255,69,58]],[118,[191,90,242]]];
+const WA = [0.40,0.60,0.80,0.88,0.95,0.95];
+// Chips: feste Stufen wie die anderen Karten (Mittelwind Beaufort, Boeen DWD-Warnstufen)
+const windStep = (v) => (v >= 118 ? '#bf5af2' : v >= 89 ? '#ff453a' : v >= 62 ? '#f56300' : v >= 39 ? '#ffd60a' : '');
+const gustStep = (v) => (v >= 140 ? '#bf5af2' : v >= 105 ? '#ff453a' : v >= 65 ? '#f56300' : v >= 50 ? '#ffd60a' : '');
 const BS = [[0,[255,255,255]],[5,[255,255,255]],[15,[255,214,10]],[30,[191,90,242]]];
 const hx = h => [1,3,5].map(i => parseInt(h.slice(i, i + 2), 16));
 const RPX = RP.map(p => [p[0], hx(p[1]), p[2]]);
@@ -423,7 +426,7 @@ ha-card.cmp .fs-g b{font-size:11px}
 <div class="ps" id="ps"><ha-icon icon="mdi:pause"></ha-icon><span>Pausiert</span></div>
 <div class="lg" id="lg">
 <div><div class="lh"><ha-icon id="lgRi" icon="mdi:water"></ha-icon><span id="lgRt">Regen</span></div><div class="bar" id="rb"></div><div class="tk"><span>leicht</span><span>stark</span></div></div>
-<div><div class="lh"><ha-icon icon="mdi:weather-windy"></ha-icon><span id="lgWt">Wind</span></div><div class="bar" style="background:linear-gradient(90deg,rgba(216,232,255,.45),#E5ECF5 25%,#FFD60A 50%,#FF9F0A 75%,#FF453A)"></div><div class="tk"><span>schwach</span><span>stark</span></div></div>
+<div><div class="lh"><ha-icon icon="mdi:weather-windy"></ha-icon><span id="lgWt">Wind</span></div><div class="bar" style="background:linear-gradient(90deg,rgba(216,232,255,.45),#E5ECF5 19%,#FFD60A 25%,#F56300 50%,#FF453A 75%,#BF5AF2)"></div><div class="tk"><span>0</span><span>39</span><span>62</span><span>89</span><span>118</span></div></div>
 <div><div class="lh"><ha-icon icon="mdi:lightning-bolt"></ha-icon><span>Blitze</span></div><div class="bar" style="background:linear-gradient(90deg,#FFFFFF 0%,#FFFFFF 12%,#FFD60A 40%,#FFD60A 55%,#BF5AF2 85%,#BF5AF2)"></div><div class="tk"><span>neu</span><span>alt</span></div></div>
 <div class="lgf" id="lgf"><i id="lgdr"></i><span id="lgsr">Radar lädt …</span><i id="lgdw"></i><span id="lgsw">Wolken laden …</span><span id="lgsq"></span></div>
 </div>
@@ -1993,13 +1996,13 @@ const mm = this.$('mm');
 mm.style.display = rain || cl ? 'inline' : 'none';
 if (rain) this._set('mm', here.toFixed(1).replace('.', ',') + (snow ? ' cm/h' : ' mm/h'));
 else if (cl) this._set('mm', cl.pct + ' %');
-if (wx) { this._set('wd', Math.round(wx.s) + ' km/h'); this.$('wi').style.color = windCol(wx.s, true); }
+if (wx) { this._set('wd', Math.round(wx.s) + ' km/h'); this.$('wi').style.color = windStep(wx.s); }
 const bd = this.$('chs');
 bd.classList.toggle('hasb', !!near);
 const gOn = !!(wx && isFinite(wx.g) && wx.g >= 30 && wx.g >= wx.s + 8);
 bd.classList.toggle('hasg', gOn); this._gOn = gOn;
 this._set('lgWt', gOn ? 'Wind · Böen' : 'Wind');
-if (gOn) { this._set('gd', 'Böen ' + Math.round(wx.g) + ' km/h'); this.$('gi').style.color = windCol(wx.g, true); }
+if (gOn) { this._set('gd', 'Böen ' + Math.round(wx.g) + ' km/h'); this.$('gi').style.color = gustStep(wx.g); }
 if (near) {
 this._set('bk', (near.d < 10 ? near.d.toFixed(1).replace('.', ',') : Math.round(near.d)) + ' km');
 const c3 = boltCol(near.a); this.$('bi').style.color = 'rgb(' + c3.join(',') + ')';
