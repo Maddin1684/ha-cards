@@ -1,3 +1,4 @@
+// wetter-karte-card v1.61 (01.12.2026): Regen deutlich sichtbar – mehr, laengere (9–14 px), breitere hellblaue Tropfen mit Schein
 // wetter-karte-card v1.60 (01.12.2026): Regentropfen kraeftiger blau und etwas breiter (auf den helleren Wolken wieder gut sichtbar)
 // wetter-karte-card v1.59 (01.12.2026): Wolken-Effekt bei Regen, Gewitter und Schnee heller (hellgrau-blaeulich statt dunkelgrau), tags und nachts
 // wetter-karte-card v1.58 (01.12.2026): Hitze und starke Hitze mit Symbol mdi:thermometer-chevron-up
@@ -85,7 +86,7 @@
     @keyframes wk-cloud-flash-l { 0% { filter:blur(var(--cb,2.4px)) brightness(1); } .25% { filter:blur(var(--cb,2.4px)) brightness(5); } .5% { filter:blur(var(--cb,2.4px)) brightness(1.5); } .75% { filter:blur(var(--cb,2.4px)) brightness(4.2); } 1.125%, 100% { filter:blur(var(--cb,2.4px)) brightness(1); } }
     @keyframes wk-cloud-drift { 0% { transform:translate3d(0,0,0); opacity:0; } 16% { opacity:var(--cloud-opacity,.35); } 93% { opacity:var(--cloud-opacity,.35); } 100% { transform:translate3d(var(--dx,200%),0,0); opacity:0; } }
     @keyframes wk-cloud-flash { 0% { filter:blur(var(--cb,2.4px)) brightness(1); } 2% { filter:blur(var(--cb,2.4px)) brightness(5); } 4% { filter:blur(var(--cb,2.4px)) brightness(1.5); } 6% { filter:blur(var(--cb,2.4px)) brightness(4.2); } 9%, 100% { filter:blur(var(--cb,2.4px)) brightness(1); } }
-    .rain-drop { z-index:2; top:-6%; background:linear-gradient(to bottom, rgba(90,170,255,.35), rgba(60,150,255,var(--drop-alpha,1))); box-shadow:0 0 2px rgba(40,130,255,calc(var(--glow-alpha,1) * .7));
+    .rain-drop { z-index:2; top:-6%; border-radius:1px; background:linear-gradient(to bottom, rgba(190,225,255,0), rgba(170,215,255,var(--drop-alpha,1))); box-shadow:0 0 3px rgba(120,190,255,calc(var(--glow-alpha,1) * .6));
       animation-name:wk-rain; animation-timing-function:linear; animation-iteration-count:infinite; will-change:transform, opacity; backface-visibility:hidden; }
     @keyframes wk-rain { 0% { transform:translateY(0); opacity:0; } 10% { opacity:1; } 90% { opacity:.9; } 97% { opacity:.5; } 100% { transform:translateY(var(--fall,130px)); opacity:0; } }
     .snow-flake { z-index:2; top:-4%; border-radius:50%; background:rgba(255,255,255,.85); box-shadow:0 0 2px rgba(255,255,255,.55);
@@ -778,11 +779,11 @@
         }
       }
       if (rain) {
-        const n = c === 'pouring' || storm ? 34 : 24, gap = 108 / n; let cur = -4;
+        const n = c === 'pouring' || storm ? 46 : 34, gap = 108 / n; let cur = -4;
         for (let i = 0; i < n; i++) {
           cur += gap * (0.45 + R() * 1.1);
-          const d = (c === 'pouring' || storm ? 0.42 : 0.6) + R() * 0.12, len = (4.5 + R() * 2.5).toFixed(1);
-          h += `<div class="rain-drop" style="left:${cur.toFixed(1)}%;width:1.1px;height:${len}px;--fall:${fall}px;--drop-alpha:${(0.75 + R() * 0.25).toFixed(2)};--glow-alpha:${(0.55 + R() * 0.4).toFixed(2)};animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 0.37)}s"></div>`;
+          const d = (c === 'pouring' || storm ? 0.42 : 0.6) + R() * 0.12, len = (9 + R() * 5).toFixed(1);
+          h += `<div class="rain-drop" style="left:${cur.toFixed(1)}%;width:1.5px;height:${len}px;--fall:${fall}px;--drop-alpha:${(0.75 + R() * 0.25).toFixed(2)};--glow-alpha:${(0.55 + R() * 0.4).toFixed(2)};animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 0.37)}s"></div>`;
         }
       }
       if (snow) {
