@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.43 (01.12.2026): eigene Warnzeile fuer Windstaerke und Windboee, neue Warnzeilen UV-Index (ab 6/8/11) und Pegel Elmbach (ab 50/70 cm); Testauswahl erweitert
 // wetterstation-liste-card v2.42 (01.12.2026): Warnzeilen je Kategorie (Wind/Boeen DWD + Beaufort, Starkregen, Gewitter-Entfernung) im Stil des Luftdruck-Hinweises; eingeklappt unter der Ueberschrift sichtbar; Testmodus (test: true) mit Auswahl aller Meldungen
 // wetterstation-liste-card v2.41 (01.12.2026): Windstaerke (Mittelwind) nach Beaufort/Kuestenwarnung – gelb ab 39, orange ab 62, rot ab 89, lila ab 118, Skala 0 · 20 · 39 · 62 · 89 · 118; Boee bleibt DWD (50/65/105/140)
 // wetterstation-liste-card v2.40 (01.12.2026): Wind/Boe genau nach DWD-Warnstufen – gelb ab 50, orange ab 65, rot ab 105, lila ab 140; Skalenwerte 0 · 20 · 50 · 65 · 105 · 140
@@ -27,9 +28,10 @@
   const WTEST = { live: ['Live', null], boe50: ['Windböen', { gust: 56, gust_max: 61, wind: 22 }], boe65: ['Sturmböen', { gust: 72, gust_max: 78, wind: 31 }],
     boe90: ['Schwere Sturmböen', { gust: 95, gust_max: 98, wind: 48 }], boe105: ['Orkanartige Böen', { gust: 112, gust_max: 118, wind: 58 }],
     boe140: ['Extreme Orkanböen', { gust: 146, gust_max: 150, wind: 80 }], wind39: ['Starker Wind', { wind: 44, gust: 48, gust_max: 49 }],
-    wind62: ['Stürmischer Wind', { wind: 66, gust: 49, gust_max: 49 }], regen15: ['Starkregen', { rain_hour: 18 }], regen25: ['Heftiger Starkregen', { rain_hour: 31 }],
+    wind62: ['Stürmischer Wind', { wind: 66, gust: 49, gust_max: 49 }], sturm: ['Wind + Böen', { wind: 66, gust: 95, gust_max: 98 }],
+    uv6: ['UV hoch', { uv: 6 }], uv8: ['UV sehr hoch', { uv: 9 }], uv11: ['UV extrem', { uv: 11 }], pegel50: ['Pegel erhöht', { pegel: 55, pegel_trend: 1 }], pegel70: ['Pegel hoch', { pegel: 78, pegel_trend: 1 }], regen15: ['Starkregen', { rain_hour: 18 }], regen25: ['Heftiger Starkregen', { rain_hour: 31 }],
     blitz30: ['Gewitter 25 km', { lightning: 3, lightning_dist: 25 }], blitz20: ['Gewitter 15 km', { lightning: 8, lightning_dist: 15 }], blitz10: ['Gewitter 6 km', { lightning: 14, lightning_dist: 6 }],
-    alles: ['Alles zusammen', { gust: 72, gust_max: 78, wind: 31, rain_hour: 18, lightning: 14, lightning_dist: 6 }] };
+    alles: ['Alles zusammen', { gust: 72, gust_max: 78, wind: 44, rain_hour: 18, lightning: 14, lightning_dist: 6, uv: 9, pegel: 55, pegel_trend: 1 }] };
   const DEF = {
     sun: 'sun.sun', uv: 'sensor.gw1100a_v2_2_5_uv_index', uv_text: 'sensor.uv_index_werte',
     moon: 'sensor.moon_api', moon_phase_text: 'sensor.mondphasen', moon_phase: 'sensor.moon_phase',
@@ -409,7 +411,7 @@
       return `<div class="r${top ? ' top' : ''}${top && badge.startsWith('<ha-icon') ? ' ti' : ''}" ${ent === 'aurora' ? 'data-aurora="1"' : ent === 'iss' ? 'data-iss="1"' : `data-more="${esc(ent)}"`}${extra}><div class="bd">${badge}</div><div class="nm">${name}</div>${right}</div>`;
     }
     _fold(id, label, rows, warn = '') {
-      return `<div class="fold${this._open[id] === 'zu' ? ' closed' : ''}" data-id="${id}"><div class="fh"><span class="ft">${ico(({ himmel: 'mdi:theme-light-dark', klima: 'mdi:thermometer', niederschlag: 'mdi:weather-snowy-rainy', blitze: 'mdi:weather-lightning', wind: 'mdi:weather-windy' })[id] || 'mdi:circle-small')}</span><span class="lbl">${label}</span><span class="fx"><ha-icon class="fp" icon="mdi:plus-circle-outline"></ha-icon><ha-icon class="fm" icon="mdi:minus-circle-outline"></ha-icon></span></div>${warn ? warn.replace('class="wn"', 'class="wn wh"') : ''}
+      return `<div class="fold${this._open[id] === 'zu' ? ' closed' : ''}" data-id="${id}"><div class="fh"><span class="ft">${ico(({ himmel: 'mdi:theme-light-dark', klima: 'mdi:thermometer', niederschlag: 'mdi:weather-snowy-rainy', blitze: 'mdi:weather-lightning', wind: 'mdi:weather-windy' })[id] || 'mdi:circle-small')}</span><span class="lbl">${label}</span><span class="fx"><ha-icon class="fp" icon="mdi:plus-circle-outline"></ha-icon><ha-icon class="fm" icon="mdi:minus-circle-outline"></ha-icon></span></div>${warn ? warn.split('class="wn"').join('class="wn wh"') : ''}
         <div class="fb"><div class="fi">${rows}</div></div></div>`;
     }
     _ring(pct, color) {
@@ -1142,6 +1144,7 @@
       { const lcu = this._s('uv') && new Date(this._s('uv').last_changed); if (uv > 0 && lcu && Date.now() - lcu >= 300000 && (!um || uv > um.v)) um = { v: uv, t: lcu }; }
       const uvIc = uv <= 2 ? '' : uvC;
       const uvTxt = String(this._v('uv_text')).replace(/^[\d.,]+\s*/, '');
+      const uW = uv >= 11 ? wnL(C.purple, 'mdi:sun-wireless', 'Extremer UV-Index', `UV ${fmt(uv, 0)} · Aufenthalt im Freien meiden`) : uv >= 8 ? wnL(C.red, 'mdi:sun-wireless', 'Sehr hoher UV-Index', `UV ${fmt(uv, 0)} · mittags im Schatten bleiben`) : uv >= 6 ? wnL(C.orange, 'mdi:sun-wireless', 'Hoher UV-Index', `UV ${fmt(uv, 0)} · Sonnenschutz nötig`) : '';
       const iss = this._v('iss');
       const issSoon = iss.startsWith('Heute') || iss.startsWith('ISS am Himmel') || iss.includes('Minute');
       const im = this._issMap(), iOpen = this._issOpen(), iq = im.where ? this._issWhy(im.lo, im.la) : null;
@@ -1168,11 +1171,11 @@
           `UV-Index${um && um.v > 0 ? `<span class="sec"><span class="nw">max. heute <i class="dsh"></i><b style="color:${uvCol(um.v)};font-weight:500">${um.v}</b></span>${um.t ? ` <span class="nw">um ${hhmm(um.t)}</span>` : ''}</span>` : ''}`,
           this._mini(`<span style="color:${uvC}">${uv} ${esc(uvTxt)}</span>`, { min: 0, max: 12, value: uv + 0.5, maxValue: um && um.v > 0 ? um.v + 0.5 : null,
             zones: Array.from({ length: 12 }, (_, i) => ({ to: i + 1, c: i <= 2 ? C.green : i <= 5 ? C.yellow : i <= 7 ? C.orange : i <= 10 ? C.red : C.purple })),
-            ticks: [[0, 'UV 0'], [3, '3'], [6, '6'], [8, '8'], [11, '11+']] })) +
+            ticks: [[0, 'UV 0'], [3, '3'], [6, '6'], [8, '8'], [11, '11+']] }) + uW) +
         this._row(E.moon, mPic ? `<img src="${esc(mPic)}" alt="" style="transform:scale(.6)">` : '<ha-icon icon="mdi:moon-waning-crescent" style="transform:translateX(4px)"></ha-icon>', `Mond<span class="sec"${full ? ` style="color:${C.yellow}"` : ''}>${esc(this._v('moon_phase_text'))}</span>`, `<div class="sst"><div class="cols"><div>${esc(this._a('moon', 'moonset') || '–')}<span>Untergang</span></div><div>${esc(this._a('moon', 'moonrise') || '–')}<span>Aufgang</span></div></div><span class="pw"><span class="pc"><ha-icon class="p" icon="mdi:plus-circle-outline"></ha-icon><ha-icon class="m" icon="mdi:minus-circle-outline"></ha-icon></span></span></div>${this._skyHtml()}`, ' data-sky="1"').replace('class="r', this._skyOpen() ? 'class="r kopen' : 'class="r') +
         this._row('iss', ico('mdi:space-station', this._v('iss_warning') === 'on' ? 'a-f4' : ''), `ISS Überflug${im.where ? `<span class="sec"><span class="iw">gerade über ${esc(im.where)}</span><span class="isep"> · </span><span class="iq nw"${iq.c ? ` style="color:${iq.c}"` : ''}>${iq.t}</span></span>` : ''}`,
           `<div class="st" style="color:${issSoon ? C.yellow : 'var(--primary-text-color)'}">${(() => { const k = iss.indexOf(' um '); return k > 0 ? `${esc(iss.slice(0, k))} <span class="iu">${esc(iss.slice(k + 1))}</span>` : esc(iss); })()}${im.html ? '<span class="pw"><span class="pc"><ha-icon class="p" icon="mdi:plus-circle-outline"></ha-icon><ha-icon class="m" icon="mdi:minus-circle-outline"></ha-icon></span></span>' : ''}</div>${im.html}`).replace('class="r', iOpen && im.html ? 'class="r iopen' : 'class="r') +
-        this._row('aurora', ico('mdi:creation', aAnim, aCol), 'Chance Polarlichter', auroraMini + aMap).replace('class="r', aOpen && aMap ? 'class="r aopen' : 'class="r')));
+        this._row('aurora', ico('mdi:creation', aAnim, aCol), 'Chance Polarlichter', auroraMini + aMap).replace('class="r', aOpen && aMap ? 'class="r aopen' : 'class="r'), uW));
 
       /* ---------- Klima ---------- */
       const tT = this._v('temp_trend'), pT = this._v('pressure_trend');
@@ -1225,6 +1228,7 @@
       const peg = num(this._v('pegel')), pTr = num(this._v('pegel_trend'));
       const pRate = this._d3 && this._d3[E.pegel] ? this._d3[E.pegel].d : null, pm = this._pmax;
       const pegC = peg >= 70 ? C.red : peg >= 50 ? C.yellow : '';
+      const pW = peg >= 50 ? wnL(pegC, pTr > 0 ? 'mdi:waves-arrow-up' : 'mdi:waves', peg >= 70 ? 'Hoher Pegel Elmbach' : 'Erhöhter Pegel Elmbach', `${fmt(peg)} cm, ${pTr > 0 ? 'steigt' : pTr < 0 ? 'fällt' : 'gleichbleibend'}`) : '';
       out.push(this._fold('niederschlag', 'Niederschlag',
         this._row(E.rain_prob, ico('mdi:weather-partly-rainy'), 'Wahrscheinlichkeit Niederschlag', this._ring(num(this._v('rain_prob')), C.blue)) +
         this._row(E.rain_start, ico('mdi:cloud-clock'), 'Beginn Niederschlag', `<div class="st" style="color:${/regnet|schneit/.test(st) ? C.blue : 'var(--primary-text-color)'}">${esc(st)}</div>`) +
@@ -1235,7 +1239,7 @@
         this._row(E.pegel, ico(pTr > 0 ? 'mdi:waves-arrow-up' : pTr < 0 ? 'mdi:wave-arrow-down' : 'mdi:waves', pTr > 0 ? 'a-up' : pTr < 0 ? 'a-down' : '', pegC),
           `Pegelstand Elmbach${pm ? `<span class="sec"><span class="nw">max. heute <i class="dsh"></i><b style="color:${pm.v >= 70 ? C.red : pm.v >= 50 ? C.yellow : 'var(--primary-text-color)'};font-weight:500">${fmt(pm.v)} cm</b></span> <span class="nw">um ${hhmm(pm.t)}</span></span>` : ''}`,
           `<div class="st2" style="flex-direction:row;align-items:flex-start;gap:10px;padding:10px 0 4px"><div style="text-align:right"><div class="st"><span style="color:${pegC || 'var(--primary-text-color)'}">${fmt(peg)}</span><small>cm</small></div>
-            <div style="font-size:12px;color:${pTr > 0 ? C.red : pTr < 0 ? C.blue : 'var(--secondary-text-color)'}"><span class="${pTr > 0 ? 'a-up' : pTr < 0 ? 'a-down' : ''}" style="display:inline-block;font-size:11px;font-weight:600;margin-right:2px">${pTr > 0 ? '↑' : pTr < 0 ? '↓' : '→'}</span>${pTr > 0 ? 'steigt' : pTr < 0 ? 'fällt' : 'gleich'}</div>${pRate != null ? `<div style="font-size:12px;color:var(--secondary-text-color);font-variant-numeric:tabular-nums">${pRate > 0 ? '+' : pRate < 0 ? '−' : '±'}${fmt(Math.abs(pRate))} cm/h</div>` : ''}</div>${this._pegel(peg, pm ? pm.v : null)}</div>`), rW));
+            <div style="font-size:12px;color:${pTr > 0 ? C.red : pTr < 0 ? C.blue : 'var(--secondary-text-color)'}"><span class="${pTr > 0 ? 'a-up' : pTr < 0 ? 'a-down' : ''}" style="display:inline-block;font-size:11px;font-weight:600;margin-right:2px">${pTr > 0 ? '↑' : pTr < 0 ? '↓' : '→'}</span>${pTr > 0 ? 'steigt' : pTr < 0 ? 'fällt' : 'gleich'}</div>${pRate != null ? `<div style="font-size:12px;color:var(--secondary-text-color);font-variant-numeric:tabular-nums">${pRate > 0 ? '+' : pRate < 0 ? '−' : '±'}${fmt(Math.abs(pRate))} cm/h</div>` : ''}</div>${this._pegel(peg, pm ? pm.v : null)}</div>` + pW), rW + pW));
 
       /* ---------- Blitze ---------- */
       const cnt = num(this._v('lightning')), act = cnt >= 1, dist = num(this._v('lightning_dist'));
@@ -1264,15 +1268,14 @@
       const LV = [null, C.yellow, C.orange, C.red, C.purple];
       const gN = g >= 140 ? ['Extreme Orkanböen', 4] : g >= 120 ? ['Orkanböen', 3] : g >= 105 ? ['Orkanartige Böen', 3] : g >= 90 ? ['Schwere Sturmböen', 2] : g >= 65 ? ['Sturmböen', 2] : g >= 50 ? ['Windböen', 1] : null;
       const mN = ws >= 118 ? ['Orkan', 4] : ws >= 103 ? ['Orkanartiger Sturm', 3] : ws >= 89 ? ['Schwerer Sturm', 3] : ws >= 75 ? ['Sturm', 2] : ws >= 62 ? ['Stürmischer Wind', 2] : ws >= 50 ? ['Steifer Wind', 1] : ws >= 39 ? ['Starker Wind', 1] : null;
-      const useG = gN && (!mN || gN[1] >= mN[1]);
-      const wG = useG ? wnL(LV[gN[1]], 'mdi:weather-windy', gN[0], `${fmt(g, 0)} km/h, max. heute ${fmt(gm, 0)} km/h`) : '';
-      const wM = !useG && mN ? wnL(LV[mN[1]], 'mdi:weather-windy', mN[0], `Mittelwind ${fmt(ws, 0)} km/h`) : '';
+      const wG = gN ? wnL(LV[gN[1]], 'mdi:weather-windy', gN[0], `${fmt(g, 0)} km/h, max. heute ${fmt(gm, 0)} km/h`) : '';
+      const wM = mN ? wnL(LV[mN[1]], 'mdi:weather-windy', mN[0], `Mittelwind ${fmt(ws, 0)} km/h`) : '';
       out.push(this._fold('wind', 'Wind',
         this._row(E.wind, ico('mdi:windsock', ws >= 50 ? 'a-sock' : '', ws >= 39 ? wC : ''), `Windstärke<span class="sec"><b style="color:${wC};font-weight:500">${fmt(ws, 0)} km/h</b>${wmax != null ? `<br><span class="nw">max. heute <i class="dsh"></i><b style="color:${WM(wmax)};font-weight:500">${fmt(wmax, 0)} km/h</b></span>${lc('wind_max') ? ' <span class="nw">um ' + hhmm(lc('wind_max')) + '</span>' : ''}` : ''}</span>`,
           this._mini(`<span style="color:${wC}">${esc(this._v('wind_text'))}</span>`, { min: 0, max: 13, value: bft(ws), maxValue: wmax != null ? bft(wmax) : null, zones: wz, ticks: wt }) + wM) +
         this._row(E.gust, ico('mdi:weather-dust', g >= 65 || gm >= 105 ? 'a-gust' : '', g >= 50 ? gC(g) : ''),
           `Windböe<span class="sec"><span class="nw">max. heute <i class="dsh"></i><b style="color:${gC(gm)};font-weight:500">${fmt(gm, 0)} km/h</b></span>${lc('gust_max') ? ' <span class="nw">um ' + hhmm(lc('gust_max')) + '</span>' : ''}</span>`,
-          this._mini(`<span style="color:${gC(g)}">${fmt(g, 0)}</span><small>km/h</small>`, { min: 0, max: 13, value: bft(g), maxValue: bft(gm), zones: gz, ticks: gt }) + wG), wG || wM));
+          this._mini(`<span style="color:${gC(g)}">${fmt(g, 0)}</span><small>km/h</small>`, { min: 0, max: 13, value: bft(g), maxValue: bft(gm), zones: gz, ticks: gt }) + wG), wM + wG));
       return out.join('');
     }
   }
