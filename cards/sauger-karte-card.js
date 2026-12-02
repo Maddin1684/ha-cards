@@ -1,3 +1,4 @@
+// sauger-karte-card v3.56 (02.12.2026): Zeilen-Symbole sitzen auf Hoehe der ersten Zeile (wie Wetterstation), Text oben buendig.
 // sauger-karte-card v3.55 (02.12.2026): Zeilen-Layout – Fehler als kleiner roter Kasten eingerueckt unter der Sauger-Zeile (wie Hindernisse)
 // sauger-karte-card v3.54 (02.12.2026): Zeilen-Layout – Fehler steht in der Zeile Saugroboter (rot), Wassertank als eingerueckter Hinweis darunter
 // sauger-karte-card v3.53 (02.12.2026): Zeilen-Layout – 'xx % geschafft' bzw. 'noch xx min' direkt ueber dem Balken
@@ -128,8 +129,8 @@
     .zr { background:rgba(118,118,128,.12); border-radius:10px; padding:0 8px; }
     .zr[data-zm] { cursor:pointer; }
     .zi { display:flex; align-items:center; gap:16px; min-height:44px; }
-    .zi > ha-icon { flex:0 0 40px; --mdc-icon-size:22px; display:flex; justify-content:center; }
-    .zn { flex:1; min-width:0; font-size:14px; line-height:1.3; padding:5px 0; color:var(--primary-text-color); }
+    .zi > ha-icon { flex:0 0 40px; --mdc-icon-size:22px; display:flex; justify-content:center; align-items:center; height:44px; align-self:flex-start; } /* v3.56: Symbol auf Hoehe der ersten Zeile wie Wetterstation */
+    .zn { flex:1; min-width:0; font-size:14px; line-height:1.3; padding:13px 0 5px; align-self:flex-start; color:var(--primary-text-color); }
     .zn small { display:block; font-size:12px; color:var(--secondary-text-color); }
     .zv { flex:none; font-size:14px; white-space:nowrap; text-align:right; color:var(--primary-text-color); }
     .z1 { display:flex; align-items:baseline; justify-content:space-between; gap:10px; } .z1n { min-width:0; }
