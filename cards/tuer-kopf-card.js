@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.35 (02.12.2026): Dashboard laesst sich nicht mehr seitlich verschieben (html/body schneiden waagerechten Ueberstand ab)
 // tuer-kopf-card v3.34 (01.12.2026): Hinweiszeilen einheitlich (Warmwasser, Abfall, Zeilen-Karte, Karten-Check) – 12 px, Icon 16, Titel in Warnfarbe, Details grau, Hintergrund 14 %, Abstand 6/10; offene Tuer-Zeile 16 %
 // tuer-kopf-card v3.33 (01.12.2026): wartung-card – Aufgaben nach einem Ereignis (Sauna-Ofen) nehmen das echte Ende aus dem Verlauf (letzter Wechsel an->aus) statt last_changed – ein HA-Neustart galt sonst als 'Sauna beendet'
 // tuer-kopf-card v3.32 (01.12.2026): wartung-card – alle Tasten gleich hoch (28 px) und auf einer Linie (gruene Tasten erbten den Abstand der Bereiche), Zahl-Pillen 22 px
@@ -569,7 +570,8 @@
     if (document.head.querySelector('style[data-glas-leicht]')) return;
     const st = document.createElement('style');
     st.setAttribute('data-glas-leicht', '');
-    st.textContent = '@media (hover:none){html{--ha-card-backdrop-filter:blur(4px) !important}}';
+    // v3.35: Seite nie seitlich verschiebbar (iPhone/iPad) – waagerechter Ueberstand wird abgeschnitten; Leisten mit eigenem Wischen (Szenen, Tabs) bleiben wischbar
+    st.textContent = '@media (hover:none){html{--ha-card-backdrop-filter:blur(4px) !important}} html,body{overflow-x:hidden !important;overscroll-behavior-x:none} @supports (overflow:clip){html,body{overflow-x:clip !important}}';
     document.head.appendChild(st);
   } catch (e) {}
 })();
