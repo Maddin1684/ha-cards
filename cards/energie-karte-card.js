@@ -1,3 +1,4 @@
+// energie-karte-card v10.30 (02.12.2026): Hauskachel (schmal) – jeder Tipp wechselt zwischen Linie und Aufteilung; bleibt offen bis zum naechsten Tipp.
 // energie-karte-card v10.29 (02.12.2026): Ladestand-Symbol so hoch wie die Ziffern (9 px, auf der Grundlinie).
 // energie-karte-card v10.28 (02.12.2026): Ladestand-Symbol kleiner (10 px).
 // energie-karte-card v10.27 (02.12.2026): Ladestand (Batterie, Enyaq) mit kleinem Batterie-Symbol – nicht mit den Anteils-Prozenten zu verwechseln.
@@ -347,8 +348,7 @@
         const bc = ev.target.closest('.bc'); if (bc) { const i = +bc.dataset.i; if (this._cur != null && i > this._cur) return; this._sel = this._sel === i ? null : i; this._chart(); return; }
         const t0 = ev.target.closest('.tk');
         if (t0 && t0.dataset.k === 'home' && c.haus_kachel === 'breit' && this._hbSm) { clearTimeout(this._hT);
-          if (!this._hOpen) { this._hOpen = true; this._hT = setTimeout(() => { this._hOpen = false; this._render(); }, 4000); this._render(); return; }
-          this._hOpen = false; this._render(); }
+          this._hOpen = !this._hOpen; this._render(); return; } // v10.30: jeder Tipp wechselt die Ansicht (kein Zuklappen nach 4 s, keine Details beim zweiten Tipp)
         const t = t0; if (t) { const id = { solar: c.solar_power, grid: c.grid_power, home: c.home_day, bat: c.battery_power, water: c.water_flow, car: c.car_power }[t.dataset.k]; if (id) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true })); }
       });
       // feste 400er-Flaeche auf Kartenbreite skalieren (Schrift waechst mit)
