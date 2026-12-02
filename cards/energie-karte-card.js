@@ -1,3 +1,4 @@
+// energie-karte-card v10.24 (02.12.2026): Aufteilungs-Linien (Haus, Solar, Hausverbrauch) mit sanftem Verlauf je Abschnitt statt voller Farben.
 // energie-karte-card v10.23 (02.12.2026): Netz-Kachel im Verlauf wie Zaehler und Live-Kachel – Bezug oben (rot), Einspeisung unten (gruen); keine kW-Zahl mehr auf der Einspeise-Linie oben (steht in der Netz-Kachel).
 // energie-karte-card v10.22 (02.12.2026): Simulations-Leiste mit Knopf 'Verlauf-Test' – erfundener sonniger Tag fuer die Kacheln unten (Einspeisung, Batterie, Enyaq, Prozente) zum Ansehen.
 // energie-karte-card v10.21 (02.12.2026): Option haus_mix – Netz-Kachel im Verlauf zeigt bei Einspeisung beide Richtungen wie die Batterie: ↑ Einspeisung gruen (Anteil an der Solarproduktion) und ↓ Bezug rot (Anteil am Hausverbrauch); ohne Einspeisung wie bisher.
@@ -277,6 +278,8 @@
     .hvs { display:flex; flex-direction:column; gap:3px; margin:0 0 8px; } .hvs .lg { display:grid; grid-template-columns:10px 1fr auto 38px; align-items:center; font-size:11px; line-height:14px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; } .hvs .lg i { width:6px; height:6px; border-radius:50%; } .hvs .lg b { font-weight:600; text-align:right; } .hvs .lg em { font-style:normal; text-align:right; }
     .bc .stk { position:absolute; left:0; right:0; bottom:0; display:flex; flex-direction:column-reverse; border-radius:3px; overflow:hidden; background:rgba(118,118,128,.22); transition:opacity .2s; } .bc .stk i { display:block; flex:none; } .mt.hv .bc .stk:not(:empty) { background:none; -webkit-mask-image:linear-gradient(to top, rgba(0,0,0,.35), #000 40px); mask-image:linear-gradient(to top, rgba(0,0,0,.35), #000 40px); } /* v10.20: Verlauf schwach unten -> kraeftig oben wie die anderen Kacheln */ .bars.sel .bc .stk { opacity:.3; } .bars.sel .bc.on .stk { opacity:1; }
     .tk .td .lpq { margin-left:4px; color:rgba(235,235,245,.4); } .nar .tk .td .hz { display:none; } /* schmal: 'heute' weg, damit der Anteil passt */ /* v10.19: Tagesanteil am Hausverbrauch klein und dezent */
+    /* v10.24: Aufteilungs-Linien sanft – jeder Abschnitt laeuft von zart (links) nach satt (rechts), Variante A */
+    .tk .mx i, .tk .spb i, .hvl i { -webkit-mask-image:linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,.85)); mask-image:linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,.85)); }
     .ld { font-size:12px; color:var(--secondary-text-color); padding:20px 0; text-align:center; }
   `;
 
