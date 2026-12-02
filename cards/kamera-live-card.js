@@ -1,3 +1,4 @@
+// kamera-live-card v3.36 (02.12.2026): Alarm-Chip ohne dunkle Start-Pille – erscheint direkt gelb (Tier) bzw. rot (Person), Text klappt gleich mit auf.
 // kamera-live-card v3.35 (02.12.2026): Tier-Erkennung gelb statt rot – Alarm-Chip (gelb mit dunkler Schrift, wird rot sobald eine Person dazukommt, zurueck gelb wenn nur noch Tier), Kachel-Symbol/-Text und Leuchtrand.
 // kamera-live-card (30.11.2026): Groessen/Rundungen vereinheitlicht – Chips wie Pillen (30 px, 13 px, Rundung 15).
 // kamera-live-card v3.34 (02.12.2026): Tier-Symbol/-Zaehler entfallen, wenn der KI-Text eine Person, aber kein Tier nennt (Reolink hielt z. B. ein Kind fuer ein Tier).
@@ -805,10 +806,11 @@
         const k = { el, t: [], ani: this._ani(d) };
         S[d.entity] = k;
         const first = !m.kOn; m.kOn = true;
-        if (first) { clearTimeout(m.kHide); C.classList.remove('red', 'yel'); raf2(() => C.classList.add('show')); }
+        // v3.36: Pille erscheint direkt in ihrer Farbe (gelb Tier / rot Person) – kein dunkler Zwischenschritt
+        if (first) { clearTimeout(m.kHide); C.style.transition = 'none'; tone(); void C.offsetWidth; C.style.transition = ''; raf2(() => C.classList.add('show')); }
         raf2(() => el.classList.add('in'));
         const now = Date.now();
-        const at = Math.max(now + (first ? 300 : 50), m.kBusy || 0);
+        const at = Math.max(now + (first ? 120 : 50), m.kBusy || 0);
         m.kBusy = at + 1500;
         k.t.push(setTimeout(() => {
           tone();
@@ -829,7 +831,6 @@
       if (last) {
         m.kOn = false; m.kBusy = 0;
         C.classList.remove('show');
-        m.kHide = setTimeout(() => { if (!m.kOn) C.classList.remove('red', 'yel'); }, 400);
       } else if (C.classList.contains('red') || C.classList.contains('yel')) tone();
     }
 
