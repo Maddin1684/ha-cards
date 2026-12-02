@@ -1,3 +1,4 @@
+// sauger-karte-card v3.38 (02.12.2026): Zustand mit Zusatzzeile (unterwegs: aktueller Raum, in der Station: lädt / wäscht Mopp / entleert); naechste Reinigung nur, wenn der Sauger in der Station steht; Fehler ohne Hinweis auf den roten Ring
 // sauger-karte-card v3.37 (01.12.2026): Hindernis-Hinweis im einheitlichen Stil (Ecken 10, Abstand 6/10, Icon 16, Hintergrund 14 %)
 // sauger-karte-card v3.36 (01.12.2026): Modus-Symbol wieder blau (Wasser/Wischen).
 // sauger-karte-card v3.35 (01.12.2026): naechster Termin wieder mit Kalender-Symbol (grau, unterscheidet sich von 'Letzte Reinigung'); Modus-Symbol grau statt blau.
@@ -273,6 +274,15 @@
             if (d > now && wd.includes(WD[d.getDay()])) { if (!best || d < best) best = d; break; } } }); });
       return best ? { d: best } : null;
     }
+    // v3.38: Zusatzzeile im Zustand – unterwegs der aktuelle Raum, in der Station was die Station gerade tut
+    _zx(v) { const g = (k) => { const o = this._st(k); return o && !['unavailable', 'unknown', ''].includes(o.state) ? o.state : ''; };
+      if (['cleaning', 'paused'].includes(v.state)) { const r = g('current_room'); return r ? 'in ' + r : ''; }
+      if (v.state === 'returning') return 'fährt zur Station';
+      if (v.state !== 'docked') return '';
+      const w = g('self_wash_base_status'), e = g('auto_empty_status'), c = g('charging_status');
+      if (w && w !== 'idle') return /dry/i.test(w) ? 'Station trocknet den Mopp' : /wash/i.test(w) ? 'Station wäscht den Mopp' : 'Station arbeitet';
+      if (e && e !== 'idle') return 'Station entleert den Staubbehälter';
+      return c === 'charging' ? 'in der Station · lädt' : 'in der Station'; }
     _tiles(v, V) {
       const H = this._hass, r = this.shadowRoot, ok = (o) => o && !['unavailable', 'unknown', ''].includes(o.state), fmt = (o) => (H.formatEntityState ? H.formatEntityState(o) : o.state);
       const tile = (ic, lbl, val, x = '', cls = '') => `<div class="tile ${cls}"><small><ha-icon icon="${ic}"></ha-icon>${esc(lbl)}</small><b>${esc(val)}</b>${x}</div>`;
@@ -281,7 +291,7 @@
       const pr = this._st('cleaning_progress'), dp = this._st('drying_progress'), dl = this._st('drying_left'), lw = this._st('low_water_warning'), er = this._st('error');
       // v3.25: Akku in der Zustands-Kachel (Wert farbig + Verlaufsbalken) statt eigener Pille
       const ba = V.battery_level != null ? V.battery_level : V.battery, bcol = ba > 50 ? C.green : ba > 20 ? C.yellow : C.red;
-      let h = `<div class="tile"><small><ha-icon icon="mdi:information-outline"></ha-icon>Zustand</small><b>${esc(ok(zs) ? fmt(zs) : (STATE[v.state] || v.state))}${ba != null ? ` <span class="ak" style="color:${bcol}"><ha-icon icon="${V.charging ? 'mdi:battery-charging' : ba > 90 ? 'mdi:battery' : 'mdi:battery-' + Math.max(10, Math.round(ba / 10) * 10)}"></ha-icon>${ba} %</span>` : ''}</b>${ba != null ? bar(ba, 'grad') : ''}</div>`;
+      let h = `<div class="tile"><small><ha-icon icon="mdi:information-outline"></ha-icon>Zustand</small><b>${esc(ok(zs) ? fmt(zs) : (STATE[v.state] || v.state))}${ba != null ? ` <span class="ak" style="color:${bcol}"><ha-icon icon="${V.charging ? 'mdi:battery-charging' : ba > 90 ? 'mdi:battery' : 'mdi:battery-' + Math.max(10, Math.round(ba / 10) * 10)}"></ha-icon>${ba} %</span>` : ''}</b>${(() => { const zx = this._zx(v); return zx ? `<span class="sx">${esc(zx)}</span>` : ''; })()}${ba != null ? bar(ba, 'grad') : ''}</div>`;
       let last = '–'; if (ok(hi)) { const d = new Date(hi.state); if (!isNaN(d)) { const t = new Date(); last = (d.toDateString() === t.toDateString() ? 'heute' : d.toDateString() === new Date(t - 864e5).toDateString() ? 'gestern' : `${d.getDate()}.${d.getMonth() + 1}.`) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); } }
       let extra = [ok(ar) ? ar.state + ' m²' : '', ok(ct) ? ct.state + ' min' : ''].filter(Boolean).join(' · ');
       // v3.16: heutige Reinigung dieser Etage aus dem Verlauf, wenn sie neuer ist als der Eintrag der Integration (z. B. Dachgeschoss ohne Station)
@@ -289,7 +299,7 @@
         if (R && !['cleaning', 'paused', 'returning'].includes(v.state) && (!hd || isNaN(hd) || R.start > +hd + 60000)) { const d = new Date(R.start);
           last = 'heute ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); extra = [R.area ? R.area + ' m²' : '', R.time ? R.time + ' min' : ''].filter(Boolean).join(' · '); } }
       { const on = this._obsN || 0;
-        const nx = ['cleaning', 'paused', 'returning'].includes(v.state) ? null : this._next();
+        const nx = v.state === 'docked' ? this._next() : null; // v3.38: naechster Termin nur, wenn der Sauger in der Station steht
         const nxt = nx && (nx.aus ? 'Zeitplan aus' : (() => { const d = nx.d, t0 = new Date(), hm2 = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
           return (d.toDateString() === t0.toDateString() ? 'heute ' : d.toDateString() === new Date(+t0 + 864e5).toDateString() ? 'morgen ' : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '. ') + hm2; })());
         h += tile('mdi:history', 'Letzte Reinigung', last, (extra ? `<span class="sx">${esc(extra)}</span>` : '') +
@@ -298,7 +308,7 @@
       if (ok(pr) && (v.state === 'cleaning' || v.state === 'paused' || v.state === 'returning')) { const p = +pr.state; h += tile('mdi:timelapse', 'Reinigungsfortschritt', p + ' %' + (extra ? ' · ' + extra : ''), bar(p, 'grad'), 'w'); }
       if (ok(dp) && +dp.state < 100) { const p = +dp.state; h += tile('mdi:hair-dryer', 'Trocknung', (ok(dl) ? 'noch ' + dl.state + ' min' : p + ' %'), bar(p, 'grad'), 'w'); }
       if (ok(lw) && lw.state !== 'no_warning') h += tile('mdi:water-alert', 'Wassertank', fmt(lw), '', 'al w');
-      if (ok(er) && er.state !== 'no_error') { const wo = this._wo(v, V); h += tile('mdi:alert-circle-outline', 'Fehler', fmt(er), wo ? `<span class="sx">${esc(wo)} – roter Ring auf der Karte</span>` : '', 'al w'); }
+      if (ok(er) && er.state !== 'no_error') { const wo = this._wo(v, V); h += tile('mdi:alert-circle-outline', 'Fehler', fmt(er), wo ? `<span class="sx">${esc(wo)}</span>` : '', 'al w'); }
       // v2.9: am Tag einer erfolgreichen Reinigung gruener Kasten mit kurzer Zusammenfassung (aus dem Reinigungsverlauf)
       if (ok(hi) && !['cleaning', 'paused', 'returning'].includes(v.state)) {
         const L = Object.values(hi.attributes || {}).filter((x) => x && typeof x === 'object' && x.timestamp).sort((a, b) => b.timestamp - a.timestamp)[0];
