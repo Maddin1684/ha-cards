@@ -1,3 +1,4 @@
+// wetter-karte-card v1.93 (02.12.2026): aufgeklappte DWD-Warnung mit kleinem Kartensymbol unten rechts – oeffnet die Warnkarte des Tickers.
 // wetter-karte-card v1.92 (02.12.2026): bei neuem Messwert der Wetterstation einmaliger Glanz ueber 'GARTEN' und kurzes Aufleuchten der Temperatur
 // wetter-karte-card v1.91 (02.12.2026): Temperatur bleibt exakt auf Hoehe von 'Bewoelkt' (Ausrichtung misst die Zahl statt die Hoehe von 'GARTEN')
 // wetter-karte-card v1.90 (02.12.2026): 'GARTEN' 3 px naeher an der Zahl
@@ -260,6 +261,7 @@
     .w.op .ds { grid-template-rows:1fr; }
     .w .ds > div { overflow:hidden; min-height:0; font-size:12px; line-height:1.5; color:var(--primary-text-color); opacity:.85; padding-left:40px; white-space:pre-line; }
     .w.op .ds > div { padding-top:6px; padding-bottom:2px; }
+    .w .km { display:flex; justify-content:flex-end; margin:2px -4px -4px 0; padding:4px; color:var(--secondary-text-color); opacity:.7; } .w .km ha-icon { --mdc-icon-size:18px; display:flex; } /* v1.93: Kartensymbol unten rechts -> Warnkarte */
     .w .ds b { font-weight:400; color:var(--secondary-text-color); }
     .w.adv { opacity:.7; }
     .fsc { overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; scrollbar-width:none; overscroll-behavior-x:contain; }
@@ -530,6 +532,7 @@
       const ttb = t.closest('[data-tt]'); if (ttb) { this._ttest = ttb.dataset.tt; this._render(true); return; }
       const wb = t.closest('[data-wt]'); if (wb) { this._wtest = wb.dataset.wt; this._render(true); return; }
       const fh = t.closest('.fh'); if (fh) { const f = fh.parentElement, id = f.dataset.id; this._open[id] = f.classList.toggle('closed') ? 'zu' : 'auf'; this._render(true); return; }
+      if (t.closest('[data-karte]')) { if (window.warnkarteOeffnen) window.warnkarteOeffnen(this._hass); return; }
       const w = t.closest('.w[data-k]'); if (w) { const k = w.dataset.k; this._wop[k] = !this._wop[k]; w.classList.toggle('op', !!this._wop[k]); this._last.wl = null; return; }
       if (t.closest('.spi')) return;
       if (t.closest('#tmp') || t.closest('#spk')) { const e = new Event('hass-more-info', { bubbles: true, composed: true }); e.detail = { entityId: this._c.temperature_entity }; this.dispatchEvent(e); return; }
@@ -718,7 +721,7 @@
           (w.s || w.e) && `<b>Gültig:</b> ${w.s && !isNaN(w.s) ? when(w.s) : ''}${w.e && !isNaN(w.e) ? ' bis ' + when(w.e) : ''}`].filter(Boolean).join('\n');
         return `<div class="w${w.adv ? ' adv' : ''}${this._wop[w.k] ? ' op' : ''}" data-k="${esc(w.k)}"><div class="row"><span class="bx" style="background:${col}26">${w.src === 'NINA' ? `<img src="${NINA_IMG}" alt="">` : ico(this._c.icon_map && this._wicon(w.name) !== 'mdi:alert-outline' ? this._wicon(w.name) : (DWDICO[w.code] || this._wicon(w.name + ' ' + (w.head || ''))), col)}</span>
           <div class="tx"><div class="nm">${esc(w.name)}<span class="tg" style="color:${col};background:${col}22">${esc(tag)}</span></div><div class="sb">${esc([sub, left].filter(Boolean).join(' · '))}</div></div>${ico('mdi:chevron-down')}</div>
-          <div class="ds"><div>${det}</div></div></div>`.replace('<ha-icon icon="mdi:chevron-down">', '<ha-icon class="cv" icon="mdi:chevron-down">');
+          <div class="ds"><div>${det}${w.src === 'DWD' ? '<span class="km" data-karte="1" title="Warnkarte"><ha-icon icon="mdi:map-outline"></ha-icon></span>' : ''}</div></div></div>`.replace('<ha-icon icon="mdi:chevron-down">', '<ha-icon class="cv" icon="mdi:chevron-down">');
       }).join('');
       this._set('wl', rows);
     }

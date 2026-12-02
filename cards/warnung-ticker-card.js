@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.27 (02.12.2026): Warnkarte auch von aussen aufrufbar (window.warnkarteOeffnen) – fuer das Kartensymbol in den Warnungen der Wetterkarte.
 // warnung-ticker-card v1.26 (02.12.2026): Warnkarte liegt ueber allem; solange sie offen ist, blendet sich die Personen-Leiste aus (Ereignis 'warnkarte-fenster').
 // warnung-ticker-card v1.25 (02.12.2026): Warnkarte ohne Quellenhinweis-Rest unten links; Suedspitze (Allgaeu) nicht mehr abgeschnitten.
 // warnung-ticker-card v1.24 (02.12.2026): Warnkarte im Apple-Stil – schwebendes Glas-Fenster, Liste 'Für Elm' wie Einstellungen (aufklappbar), Elm wie Polarlicht (gruener Punkt, gruen pulsierender Ring), Deutschland auf volle Breite, nach unten wischen schliesst.
@@ -272,13 +273,15 @@
       m.innerHTML = `<img src="${k.img}" alt="Warnkarte Deutschland"><i class="ie" style="left:${k.ex.toFixed(2)}%;top:${k.ey.toFixed(2)}%"></i><i class="il" style="left:${k.ex.toFixed(2)}%;top:${k.ey.toFixed(2)}%">${esc(ort)}</i>`; }).catch(fehl);
   }
 
+  // v1.27: von aussen oeffnen (z. B. Wetterkarte): window.warnkarteOeffnen(hass) – nutzt den zuletzt gezeichneten Ticker (Einstellungen, NINA-Meldungen)
+  window.warnkarteOeffnen = (hass) => { const t = window._warnTicker; warnFenster(t && t._hass ? t : { _hass: hass, _c: { nina_logo: '/local/IMG_0074.png' }, _L: [] }); };
   class WarnungTickerCard extends HTMLElement {
     setConfig(c) { this._c = Object.assign({ speed: 55, nina_logo: '/local/IMG_0074.png', fw_logo: '/local/code-red.svg' }, c || {}); this._T = this._T || {}; this._sig = null; }
     getCardSize() { return 1; }
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
     connectedCallback() { if (this._L && this._L.length && !this._anim) this._load(); }
     disconnectedCallback() { if (this._anim) { this._anim.onfinish = null; this._anim.cancel(); this._anim = null; } }
-    set hass(h) { this._hass = h; this._render(); }
+    set hass(h) { this._hass = h; window._warnTicker = this; this._render(); }
 
     _items() {
       const H = this._hass, st = (id) => H.states[id], T = this._T;
