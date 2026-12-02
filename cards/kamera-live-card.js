@@ -1,4 +1,5 @@
 // kamera-live-card (30.11.2026): Groessen/Rundungen vereinheitlicht – Chips wie Pillen (30 px, 13 px, Rundung 15).
+// kamera-live-card v3.34 (02.12.2026): Tier-Symbol/-Zaehler entfallen, wenn der KI-Text eine Person, aber kein Tier nennt (Reolink hielt z. B. ein Kind fuer ein Tier).
 // kamera-live-card v3.33 (02.12.2026): zusammengefasste Abläufe (mehrere SD-Dateien) haben eine durchgehende Zeitleiste über alle Teile (Gesamtdauer, Spulen springt in den richtigen Teil), Titel zeigt Teil x/y.
 // kamera-live-card v3.31 (30.11.2026): Erkennungs-Chips (Bewegungsmeldung) wieder wie vor v3.29 (dunkel, ohne Glas/Lichtkante); Steuerleiste bleibt im Glas-Design.
 // kamera-live-card v3.30 (29.11.2026): Steuerleiste und Erkennungs-Chips durchsichtiger (Glas wie Schnellwahl); roter Alarm-Chip bleibt deckend, mit Lichtkante.
@@ -620,6 +621,11 @@
                 const ad = Math.abs(dd); if (ad < bd) { bd = ad; best = k; }
               });
               if (best) { c.fa = /^(✓\s*)?Fehlalarm/i.test(best.text); c.ki = String(best.text).replace(/^✓\s*/, ''); }
+              // v3.34: KI-Text hat Vorrang vor der Reolink-Markierung. Nennt die KI eine Person, aber kein Tier,
+              // war 'Animal' eine Fehlerkennung (z. B. kleines Kind) -> Tier-Symbol und -Zaehler ausblenden.
+              if (best && c.types.includes('Animal') && /Person|Kind/i.test(c.ki || '') && !/Katze|Hund|Tier|Fuchs|Igel|Vogel|V\u00f6gel|Marder|Waschb\u00e4r|Reh|Hase|Maus|Eichh\u00f6rnchen/i.test(c.ki || '')) {
+                c.types = c.types.filter((t) => t !== 'Animal');
+              }
             });
           } catch (e) { /* keine KI-Liste */ }
         }
