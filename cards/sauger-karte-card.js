@@ -1,3 +1,4 @@
+// sauger-karte-card v3.49 (02.12.2026): Zeilen-Layout – beim Laden Ladebalken unter der Sauger-Zeile
 // sauger-karte-card v3.48 (02.12.2026): Werte (Akku, Datum, Zustand) immer auf Hoehe der ersten Zeile statt mittig
 // sauger-karte-card v3.47 (02.12.2026): Zeilen-Layout – Akku-Symbol am Prozentwert, Hindernisse eingerueckt an der zugehoerigen Zeile, Test-Tasten (test: true) zum Durchspielen der Zustaende
 // sauger-karte-card v3.46 (02.12.2026): Option layout: zeilen – Darstellung wie Waschmaschine/Trockner (Zeilen statt Kacheln), zuerst im Test-Bereich
@@ -412,7 +413,9 @@
         let sec = [zt, zx].filter(Boolean).join(' · '), val, vc, ex = '';
         if (rn && ok(pr)) { val = pr.state + ' %'; vc = C.green; if (ok(ar)) sec += ' · ' + ar.state + ' m²'; ex = gbar(+pr.state); }
         else if (tr) { val = ok(dl) ? 'noch ' + dl.state + ' min' : dp.state + ' %'; vc = ''; ex = gbar(+dp.state); }
-        else { val = ba != null ? ba + ' %' : ''; vc = ba != null ? bcol : ''; }
+        else { val = ba != null ? ba + ' %' : ''; vc = ba != null ? bcol : '';
+          // v3.49: beim Laden Ladebalken (Akkustand) unter der Zeile
+          const cs = this._st('charging_status'); if (ba != null && ba < 100 && (V.charging || (cs && cs.state === 'charging'))) ex = gbar(ba); }
         const bic = ba == null ? '' : `<ha-icon class="zak" icon="${V.charging ? 'mdi:battery-charging' : ba >= 95 ? 'mdi:battery' : 'mdi:battery-' + Math.max(10, Math.round(ba / 10) * 10)}"></ha-icon>`;
         h += row('mdi:robot-vacuum', rn ? C.green : fe ? C.red : '', this._c.title || 'Saugroboter', sec, (!(rn && ok(pr)) && !tr ? bic : '') + esc(val), vc, ex + (rn ? obsH : ''), this._c.entity); }
       // Akku eigene Zeile, wenn oben Fortschritt/Trocknung steht
