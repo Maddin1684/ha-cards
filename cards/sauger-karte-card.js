@@ -1,3 +1,4 @@
+// sauger-karte-card v3.45 (02.12.2026): kein Akku-Balken bei 100 %; Hindernis-Hinweis bricht in schmalen Kacheln (iPad) sauber um statt '23 Hin…'
 // sauger-karte-card v3.44 (02.12.2026): Restzeit bzw. Fortschritt unter dem Balken statt in der Zeile darueber
 // sauger-karte-card v3.43 (02.12.2026): Balken im Zustand zeigt, was gerade passiert (Reinigungs-/Trocknungsfortschritt, sonst Akku); eigene Kacheln Reinigungsfortschritt/Trocknung entfallen
 // sauger-karte-card v3.42 (02.12.2026): Akku klein rechts in der Kopfzeile 'Zustand'; Zusatzzeile bricht um; Hindernisse direkt unter der letzten Reinigung, naechste Reinigung darunter
@@ -104,6 +105,11 @@
     .md select { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font-size:16px; border:0; -webkit-appearance:none; appearance:none; }
     .tile .hw { display:flex; align-items:center; gap:8px; width:100%; box-sizing:border-box; margin-top:6px; border:0; border-radius:10px; background:rgba(255,69,58,.14); color:${C.red}; font:inherit; font-size:12px; font-weight:500; line-height:1.35; padding:6px 10px; cursor:pointer; text-align:left; -webkit-tap-highlight-color:transparent; }
     .tile .hw span { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    /* v3.45: Hindernis-Hinweis als Raster – breit: Symbol · Zahl · Hindernisse · Pfeil; schmal (iPad): Zahl oben, 'Hindernisse' darunter, nichts abgeschnitten */
+    .tile { container-type:inline-size; }
+    .tile .hw { display:grid; grid-template-columns:auto auto 1fr auto; grid-template-areas:'i n t c'; column-gap:6px; row-gap:1px; }
+    .tile .hw .hi { grid-area:i; } .tile .hw .hn { grid-area:n; display:inline; margin:0; font-size:12px; font-weight:500; color:inherit; } .tile .hw .ht { grid-area:t; } .tile .hw .hc { grid-area:c; justify-self:end; }
+    @container (max-width: 170px) { .tile .hw { grid-template-columns:auto 1fr auto; grid-template-areas:'i n c' 't t t'; padding:6px 8px; } .tile .hw .ht { font-size:11px; font-weight:400; overflow:visible; } }
     .tile .hw ha-icon { --mdc-icon-size:16px; display:flex; flex:none; color:${C.red}; animation:none; }
     .tile small .ak { margin-left:auto; flex:none; display:inline-flex; align-items:center; gap:2px; white-space:nowrap; font-size:11px; }
     .tile small .ak ha-icon { --mdc-icon-size:14px; display:flex; transform:rotate(90deg); }
@@ -301,7 +307,7 @@
       let h = `<div class="tile"><small><ha-icon icon="mdi:information-outline"></ha-icon>Zustand${ak}</small><b>${esc(ok(zs) ? fmt(zs) : (STATE[v.state] || v.state))}</b>${(() => {
         // v3.43: Balken zeigt, was gerade passiert – Reinigung (Fortschritt), Trocknung (Fortschritt), sonst Akku
         const zx = this._zx(v), rn = ['cleaning', 'paused', 'returning'].includes(v.state), tr = ok(dp) && +dp.state < 100;
-        let z2 = '', zb = ba != null ? bar(ba, 'grad') : '';
+        let z2 = '', zb = ba != null && ba < 100 ? bar(ba, 'grad') : ''; // v3.45: voll geladen -> kein Akku-Balken
         if (rn && ok(pr)) { z2 = [pr.state + ' %', ok(ar) ? ar.state + ' m²' : ''].filter(Boolean).join(' · '); zb = bar(+pr.state, 'grad'); }
         else if (tr) { z2 = ok(dl) ? 'noch ' + dl.state + ' min' : dp.state + ' %'; zb = bar(+dp.state, 'grad'); }
         return (zx ? `<span class="sx">${esc(zx)}</span>` : '') + zb + (z2 ? `<span class="sx" style="margin-top:4px">${esc(z2)}</span>` : ''); })()}</div>`; // v3.44: Restzeit/Fortschritt unter dem Balken
@@ -316,7 +322,7 @@
         const nxt = nx && (nx.aus ? 'Zeitplan aus' : (() => { const d = nx.d, t0 = new Date(), hm2 = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
           return (d.toDateString() === t0.toDateString() ? 'heute ' : d.toDateString() === new Date(+t0 + 864e5).toDateString() ? 'morgen ' : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '. ') + hm2; })());
         h += tile('mdi:history', 'Letzte Reinigung', last, (extra ? `<span class="sx">${esc(extra)}</span>` : '') +
-          (on ? `<button class="hw" data-og="1"><ha-icon icon="mdi:alert-outline"></ha-icon><span>${on} Hindernis${on === 1 ? '' : 'se'}</span><ha-icon icon="mdi:chevron-${this._og ? 'down' : 'right'}"></ha-icon></button>` : '') +
+          (on ? `<button class="hw" data-og="1"><ha-icon class="hi" icon="mdi:alert-outline"></ha-icon><b class="hn">${on}</b><span class="ht">Hindernis${on === 1 ? '' : 'se'}</span><ha-icon class="hc" icon="mdi:chevron-${this._og ? 'down' : 'right'}"></ha-icon></button>` : '') +
           (nxt ? `<span class="nx"><ha-icon icon="mdi:calendar-clock" title="nächste Reinigung"></ha-icon><b>${esc(nxt)}</b></span>` : '')); }
       if (ok(lw) && lw.state !== 'no_warning') h += tile('mdi:water-alert', 'Wassertank', fmt(lw), '', 'al w');
       if (ok(er) && er.state !== 'no_error') { const wo = this._wo(v, V); h += tile('mdi:alert-circle-outline', 'Fehler', fmt(er), wo ? `<span class="sx">${esc(wo)}</span>` : '', 'al w'); }
