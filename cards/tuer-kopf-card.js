@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.38 (02.12.2026): Geraete-Karten ohne Status-Pille 'laeuft/geplant' – Pillen nur fuer Aktionen (z. B. Geleert)
 // tuer-kopf-card v3.37 (02.12.2026): Geraete-Symbol ohne Kreis und ohne Puls (wie die anderen Zeilen-Symbole), Fortschritt von Rot nach Gruen (gruen rechts = fertig)
 // tuer-kopf-card v3.36 (02.12.2026): zeilen-karte-card Geraete (Waschmaschine/Trockner) als Zeilen wie Wetterstation/Rollos – jeder Wert eigene Zeile, Status-Pille laeuft/geplant, geplanter Start und fertig erkannt, Ende nur Uhrzeit
 // tuer-kopf-card v3.35 (02.12.2026): Dashboard laesst sich nicht mehr seitlich verschieben (html/body schneiden waagerechten Ueberstand ab)
@@ -785,7 +786,7 @@
       // Kopf mit optionalem Knopf (z. B. 'Geleert')
       const kb = C.knopf, ks = kb && this._s(kb.entity), kOn = kb && (!kb.entity || (ks && (kb.state_not != null ? ks.state !== kb.state_not : ks.state === (kb.state || 'on'))));
       // v3.36: Status-Pille fuer Geraete (laeuft / geplant), wenn kein Knopf ansteht
-      let gp = ''; if (!kOn && C.status_pille !== false) { const gz = C.zeilen.find((q) => q.type === 'geraet'), gs = gz && this._s(gz.entity), ph = gs ? this._gph(gs.state) : '';
+      let gp = ''; if (!kOn && C.status_pille === true) { // v3.38: aus – Pillen nur fuer Aktionen (Zustand steht in der Geraetezeile) const gz = C.zeilen.find((q) => q.type === 'geraet'), gs = gz && this._s(gz.entity), ph = gs ? this._gph(gs.state) : '';
         if (ph === 'run') gp = `<span class="kb gp"><i class="dot"></i>läuft</span>`; else if (ph === 'plan') gp = `<span class="kb gp"><ha-icon icon="mdi:clock-outline"></ha-icon>geplant</span>`; }
       const hd = (C.title ? `<span class="tt">${esc(C.title)}</span>` : '') + gp + (kOn ? `<button class="kb" data-kb="1"><ha-icon icon="${esc(kb.icon || 'mdi:check')}" style="color:${esc(kb.farbe || G)}"></ha-icon>${esc(kb.text)}</button>` : '');
       const hde = r.querySelector('.hd'); if (hde.innerHTML !== hd) hde.innerHTML = hd; hde.style.display = hd ? '' : 'none';
