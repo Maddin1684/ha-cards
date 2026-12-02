@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.51 (02.12.2026): kombi-karte-card mit Option css – Theme-Rahmen/Glas hinter der Personen-Leiste sicher aus (Inline-Stil).
 // tuer-kopf-card v3.50 (02.12.2026): kombi-karte-card Option css – Stil direkt in der Karte statt per uix; Personen-Leiste erscheint sofort (kein Warten auf uix).
 // tuer-kopf-card v3.49 (02.12.2026): Abfall – erstes Symbol steht in jeder Zeile an derselben Stelle (Standard), weitere Tonnen daneben nach rechts; Namen aller Zeilen ruecken gemeinsam nach rechts.
 // tuer-kopf-card v3.48 (02.12.2026): Abfall – Symbolspalte passt sich an: bei 2 (oder 3) Tonnen an einem Tag fuer alle Zeilen breiter, sonst Standard 40 px; Namen immer in einer Flucht; bis 3 Symbole.
@@ -268,7 +269,9 @@
       const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
       if (!r.querySelector('ha-card')) { r.innerHTML = '<style>:host{display:block} ha-card{display:flex;flex-direction:column} #w{display:flex;flex-direction:column}</style><style id="eig"></style><ha-card><div id="w"></div></ha-card>'; }
       // v3.50: Option css – eigener Stil direkt in der Karte (wirkt sofort beim ersten Zeichnen, ohne auf uix zu warten)
-      { const st = r.getElementById('eig'); if (st && st.textContent !== (c.css || '')) st.textContent = c.css || ''; }
+      { const st = r.getElementById('eig'), css = c.css ? c.css + '\nha-card:not(#zz)::before, ha-card:not(#zz)::after { content:none !important; }' : ''; if (st && st.textContent !== css) st.textContent = css;
+        // v3.51: Theme-Glas (Rahmen, Hintergrund) sicher entfernen – Inline-Stil schlaegt auch Theme-Stile mit !important
+        if (c.css) { const hc0 = r.querySelector('ha-card'); [['background', 'none'], ['box-shadow', 'none'], ['border', 'none'], ['border-radius', '0'], ['backdrop-filter', 'none'], ['-webkit-backdrop-filter', 'none']].forEach(([p, v]) => hc0.style.setProperty(p, v, 'important')); } }
       const H = window.loadCardHelpers ? await window.loadCardHelpers() : null;
       if (!H || sig !== this._sig) return;
       const els = c.cards.map((cc, i) => {
