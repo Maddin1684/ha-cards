@@ -1,3 +1,4 @@
+// sauger-karte-card v3.43 (02.12.2026): Balken im Zustand zeigt, was gerade passiert (Reinigungs-/Trocknungsfortschritt, sonst Akku); eigene Kacheln Reinigungsfortschritt/Trocknung entfallen
 // sauger-karte-card v3.42 (02.12.2026): Akku klein rechts in der Kopfzeile 'Zustand'; Zusatzzeile bricht um; Hindernisse direkt unter der letzten Reinigung, naechste Reinigung darunter
 // sauger-karte-card v3.41 (02.12.2026): Akku klein rechtsbuendig ueber dem Akku-Balken (neben der Zusatzzeile) statt hinter dem Zustand
 // sauger-karte-card v3.40 (02.12.2026): Zwischenwaesche des Mopps (Sauger meldet dabei 'returning') wird als 'Mopp wird zwischendurch gewaschen' angezeigt
@@ -296,7 +297,14 @@
       // v3.25: Akku in der Zustands-Kachel (Wert farbig + Verlaufsbalken) statt eigener Pille
       const ba = V.battery_level != null ? V.battery_level : V.battery, bcol = ba > 50 ? C.green : ba > 20 ? C.yellow : C.red;
       const ak = ba != null ? `<span class="ak" style="color:${bcol}"><ha-icon icon="${V.charging ? 'mdi:battery-charging' : ba > 90 ? 'mdi:battery' : 'mdi:battery-' + Math.max(10, Math.round(ba / 10) * 10)}"></ha-icon>${ba} %</span>` : '';
-      let h = `<div class="tile"><small><ha-icon icon="mdi:information-outline"></ha-icon>Zustand${ak}</small><b>${esc(ok(zs) ? fmt(zs) : (STATE[v.state] || v.state))}</b>${(() => { const zx = this._zx(v); return zx ? `<span class="sx">${esc(zx)}</span>` : ''; })()}${ba != null ? bar(ba, 'grad') : ''}</div>`;
+      let h = `<div class="tile"><small><ha-icon icon="mdi:information-outline"></ha-icon>Zustand${ak}</small><b>${esc(ok(zs) ? fmt(zs) : (STATE[v.state] || v.state))}</b>${(() => {
+        // v3.43: Balken zeigt, was gerade passiert – Reinigung (Fortschritt), Trocknung (Fortschritt), sonst Akku
+        const zx = this._zx(v), rn = ['cleaning', 'paused', 'returning'].includes(v.state), tr = ok(dp) && +dp.state < 100;
+        let z2 = '', zb = ba != null ? bar(ba, 'grad') : '';
+        if (rn && ok(pr)) { z2 = [pr.state + ' %', ok(ar) ? ar.state + ' m²' : ''].filter(Boolean).join(' · '); zb = bar(+pr.state, 'grad'); }
+        else if (tr) { z2 = ok(dl) ? 'noch ' + dl.state + ' min' : dp.state + ' %'; zb = bar(+dp.state, 'grad'); }
+        const t2 = [zx, z2].filter(Boolean).join(' · ');
+        return (t2 ? `<span class="sx">${esc(t2)}</span>` : '') + zb; })()}</div>`;
       let last = '–'; if (ok(hi)) { const d = new Date(hi.state); if (!isNaN(d)) { const t = new Date(); last = (d.toDateString() === t.toDateString() ? 'heute' : d.toDateString() === new Date(t - 864e5).toDateString() ? 'gestern' : `${d.getDate()}.${d.getMonth() + 1}.`) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); } }
       let extra = [ok(ar) ? ar.state + ' m²' : '', ok(ct) ? ct.state + ' min' : ''].filter(Boolean).join(' · ');
       // v3.16: heutige Reinigung dieser Etage aus dem Verlauf, wenn sie neuer ist als der Eintrag der Integration (z. B. Dachgeschoss ohne Station)
@@ -310,8 +318,6 @@
         h += tile('mdi:history', 'Letzte Reinigung', last, (extra ? `<span class="sx">${esc(extra)}</span>` : '') +
           (on ? `<button class="hw" data-og="1"><ha-icon icon="mdi:alert-outline"></ha-icon><span>${on} Hindernis${on === 1 ? '' : 'se'}</span><ha-icon icon="mdi:chevron-${this._og ? 'down' : 'right'}"></ha-icon></button>` : '') +
           (nxt ? `<span class="nx"><ha-icon icon="mdi:calendar-clock" title="nächste Reinigung"></ha-icon><b>${esc(nxt)}</b></span>` : '')); }
-      if (ok(pr) && (v.state === 'cleaning' || v.state === 'paused' || v.state === 'returning')) { const p = +pr.state; h += tile('mdi:timelapse', 'Reinigungsfortschritt', p + ' %' + (extra ? ' · ' + extra : ''), bar(p, 'grad'), 'w'); }
-      if (ok(dp) && +dp.state < 100) { const p = +dp.state; h += tile('mdi:hair-dryer', 'Trocknung', (ok(dl) ? 'noch ' + dl.state + ' min' : p + ' %'), bar(p, 'grad'), 'w'); }
       if (ok(lw) && lw.state !== 'no_warning') h += tile('mdi:water-alert', 'Wassertank', fmt(lw), '', 'al w');
       if (ok(er) && er.state !== 'no_error') { const wo = this._wo(v, V); h += tile('mdi:alert-circle-outline', 'Fehler', fmt(er), wo ? `<span class="sx">${esc(wo)}</span>` : '', 'al w'); }
       // v2.9: am Tag einer erfolgreichen Reinigung gruener Kasten mit kurzer Zusammenfassung (aus dem Reinigungsverlauf)
