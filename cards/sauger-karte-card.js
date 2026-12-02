@@ -132,6 +132,7 @@
     .zv { flex:none; font-size:14px; white-space:nowrap; text-align:right; color:var(--primary-text-color); }
     .z1 { display:flex; align-items:baseline; justify-content:space-between; gap:10px; } .z1n { min-width:0; }
     .zbt { font-size:12px; font-weight:500; line-height:1.3; margin:-4px 0 4px 56px; color:var(--primary-text-color); }
+    .zbt + .zb { margin-top:0; }
     .zb { height:4px; border-radius:2px; background:rgba(118,118,128,.3); overflow:hidden; margin:-4px 0 8px 56px; }
     .zb i { display:block; height:100%; border-radius:2px; background:linear-gradient(90deg,${C.red} 0%,${C.yellow} 50%,${C.green} 100%); transition:width .6s; }
     .zh { display:flex; align-items:center; gap:8px; width:100%; box-sizing:border-box; border:0; border-radius:10px; padding:6px 10px; font:inherit; font-size:12px; line-height:1.35; color:var(--secondary-text-color); text-align:left; -webkit-tap-highlight-color:transparent; }
