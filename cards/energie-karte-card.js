@@ -1,3 +1,4 @@
+// energie-karte-card v10.29 (02.12.2026): Ladestand-Symbol so hoch wie die Ziffern (9 px, auf der Grundlinie).
 // energie-karte-card v10.28 (02.12.2026): Ladestand-Symbol kleiner (10 px).
 // energie-karte-card v10.27 (02.12.2026): Ladestand (Batterie, Enyaq) mit kleinem Batterie-Symbol – nicht mit den Anteils-Prozenten zu verwechseln.
 // energie-karte-card v10.26 (02.12.2026): Tagesanteil in den Live-Kacheln mit Trennpunkt ('6,5 kWh heute · 57 %') statt Klammern.
@@ -284,7 +285,7 @@
     .tk .td .lpq { margin-left:4px; color:rgba(235,235,245,.4); } .nar .tk .td .hz { display:none; } /* schmal: 'heute' weg, damit der Anteil passt */ /* v10.19: Tagesanteil am Hausverbrauch klein und dezent */
     /* v10.24: Aufteilungs-Linien sanft – jeder Abschnitt laeuft von zart (links) nach satt (rechts), Variante A */
     .tk .mx i, .tk .spb i, .hvl i { -webkit-mask-image:linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,.85)); mask-image:linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,.85)); }
-    .tk .td .bi { --mdc-icon-size:10px; width:10px; height:10px; display:inline-flex; vertical-align:-1px; margin-right:1px; color:rgba(235,235,245,.6); }
+    .tk .td .bi { --mdc-icon-size:9px; width:9px; height:9px; display:inline-flex; vertical-align:-1px; margin-right:2px; color:rgba(235,235,245,.6); }
     .ld { font-size:12px; color:var(--secondary-text-color); padding:20px 0; text-align:center; }
   `;
 
