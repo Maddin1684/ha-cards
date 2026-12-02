@@ -1,3 +1,4 @@
+// sauger-karte-card v3.48 (02.12.2026): Werte (Akku, Datum, Zustand) immer auf Hoehe der ersten Zeile statt mittig
 // sauger-karte-card v3.47 (02.12.2026): Zeilen-Layout – Akku-Symbol am Prozentwert, Hindernisse eingerueckt an der zugehoerigen Zeile, Test-Tasten (test: true) zum Durchspielen der Zustaende
 // sauger-karte-card v3.46 (02.12.2026): Option layout: zeilen – Darstellung wie Waschmaschine/Trockner (Zeilen statt Kacheln), zuerst im Test-Bereich
 // sauger-karte-card v3.45 (02.12.2026): kein Akku-Balken bei 100 %; Hindernis-Hinweis bricht in schmalen Kacheln (iPad) sauber um statt '23 Hin…'
@@ -124,6 +125,7 @@
     .zn { flex:1; min-width:0; font-size:14px; line-height:1.3; padding:5px 0; color:var(--primary-text-color); }
     .zn small { display:block; font-size:12px; color:var(--secondary-text-color); }
     .zv { flex:none; font-size:14px; white-space:nowrap; text-align:right; color:var(--primary-text-color); }
+    .z1 { display:flex; align-items:baseline; justify-content:space-between; gap:10px; } .z1n { min-width:0; }
     .zb { height:4px; border-radius:2px; background:rgba(118,118,128,.3); overflow:hidden; margin:-4px 0 8px 56px; }
     .zb i { display:block; height:100%; border-radius:2px; background:linear-gradient(90deg,${C.red} 0%,${C.yellow} 50%,${C.green} 100%); transition:width .6s; }
     .zh { display:flex; align-items:center; gap:8px; width:100%; box-sizing:border-box; border:0; border-radius:10px; padding:6px 10px; font:inherit; font-size:12px; line-height:1.35; color:var(--secondary-text-color); text-align:left; -webkit-tap-highlight-color:transparent; }
@@ -392,7 +394,7 @@
       const hm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
       const tag = (d) => { const t = new Date(); return d.toDateString() === t.toDateString() ? 'heute' : d.toDateString() === new Date(t - 864e5).toDateString() ? 'gestern' : d.toDateString() === new Date(+t + 864e5).toDateString() ? 'morgen' : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.'; };
       const gbar = (p) => { const w = Math.max(2, Math.min(100, p)); return `<div class="zb"><i style="width:${w}%;background-size:${(10000 / w).toFixed(1)}% 100%"></i></div>`; };
-      const row = (ic, col, name, sec, val, vcol, extra = '', more = '') => `<div class="zr"${more ? ` data-zm="${esc(more)}"` : ''}><div class="zi"><ha-icon icon="${ic}" style="color:${col || 'var(--primary-text-color)'}"></ha-icon><span class="zn">${esc(name)}${sec ? `<small>${esc(sec)}</small>` : ''}</span><span class="zv"${vcol ? ` style="color:${vcol}"` : ''}>${val}</span></div>${extra}</div>`;
+      const row = (ic, col, name, sec, val, vcol, extra = '', more = '') => `<div class="zr"${more ? ` data-zm="${esc(more)}"` : ''}><div class="zi"><ha-icon icon="${ic}" style="color:${col || 'var(--primary-text-color)'}"></ha-icon><span class="zn"><span class="z1"><span class="z1n">${esc(name)}</span><span class="zv"${vcol ? ` style="color:${vcol}"` : ''}>${val}</span></span>${sec ? `<small>${esc(sec)}</small>` : ''}</span></div>${extra}</div>`; // v3.48: Wert immer in der ersten Zeile
       const hint = (ic, col, b, t, og) => `<${og ? 'button data-og="1"' : 'div'} class="zh" style="--c:${col};background:${col}24"><ha-icon icon="${ic}"></ha-icon><span><b>${esc(b)}</b>${t ? ' · ' + esc(t) : ''}</span>${og ? `<ha-icon icon="mdi:chevron-${this._og ? 'down' : 'right'}"></ha-icon>` : ''}</${og ? 'button' : 'div'}>`;
       const zs = this._st('state'), hi = this._st('cleaning_history'), ar = this._st('cleaned_area'), ct = this._st('cleaning_time');
       const pr = this._st('cleaning_progress'), dp = this._st('drying_progress'), dl = this._st('drying_left'), lw = this._st('low_water_warning'), er = this._st('error');

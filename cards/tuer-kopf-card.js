@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.40 (02.12.2026): zeilen-karte – Wert rechts (Restzeit, Uhrzeit, Zustand) immer in der ersten Zeile statt mittig
 // tuer-kopf-card v3.39 (02.12.2026): neue aktion-kopf-card (Titel + dynamische Aktions-Pillen); warmwasser-row Option solar_hinweis: false (Hinweis wird dann zur Pille im Kopf)
 // tuer-kopf-card v3.38 (02.12.2026): Geraete-Karten ohne Status-Pille 'laeuft/geplant' – Pillen nur fuer Aktionen (z. B. Geleert)
 // tuer-kopf-card v3.37 (02.12.2026): Geraete-Symbol ohne Kreis und ohne Puls (wie die anderen Zeilen-Symbole), Fortschritt von Rot nach Gruen (gruen rechts = fertig)
@@ -688,6 +689,7 @@
     .nm { flex:1; min-width:0; font-size:14px; line-height:1.3; color:var(--primary-text-color); cursor:pointer; }
     .nm small { display:block; font-size:12px; color:var(--secondary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .st { flex:none; font-size:14px; white-space:nowrap; text-align:right; }
+    .nm .l1 { display:flex; align-items:baseline; justify-content:space-between; gap:10px; } .nm .l1n { min-width:0; }
     .sub { margin-left:48px; }
     .seg { display:flex; padding:2px; border-radius:9px; background:rgba(118,118,128,.24); margin:2px 0 6px 48px; }
     .seg button { flex:1; border:0; background:none; font:inherit; font-size:12px; padding:5px 0; border-radius:7px; color:var(--secondary-text-color); cursor:pointer; -webkit-tap-highlight-color:transparent; }
@@ -799,7 +801,9 @@
         const x = this._row(z); if (!x) return;
         if (!cur || ['geraet', 'befeuchter', 'warmwasser'].includes(t)) { cur = []; boxes.push(cur); }
         cur.push(x); if (['geraet', 'befeuchter', 'warmwasser'].includes(t)) cur = null; });
-      const html = hints.join('') + boxes.map((b) => `<div class="box">${b.join('')}</div>`).join('');
+      // v3.40: Wert rechts immer auf Hoehe der ersten Zeile (Name), nicht mittig – Name und Wert teilen sich die erste Zeile, Untertext darunter
+      const L1 = (x) => x.replace(/<span class="nm"([^>]*)>([^<]*)(<small>[\s\S]*?<\/small>)?<\/span>(<span class="st"[^>]*>[^<]*<\/span>)/g, '<span class="nm"$1><span class="l1"><span class="l1n">$2</span>$4</span>$3</span>');
+      const html = hints.join('') + boxes.map((b) => `<div class="box">${L1(b.join(''))}</div>`).join('');
       // v3.15: ohne Titel und ohne Inhalt (z. B. nur Hinweise, keiner aktiv) ganz ausblenden
       this.toggleAttribute('leer', !html && !hd);
       const w = r.querySelector('.w');
