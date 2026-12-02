@@ -1,3 +1,4 @@
+// wetter-karte-card v1.95 (02.12.2026): Kartensymbol links unter dem Warn-Symbol (Spalte des Symbols), kleiner (15 px) und dezenter (45 %) – Text verschiebt sich nicht.
 // wetter-karte-card v1.94 (02.12.2026): Kartensymbol ohne eigene Zeile – unten rechts auf Hoehe der letzten Textzeile.
 // wetter-karte-card v1.93 (02.12.2026): aufgeklappte DWD-Warnung mit kleinem Kartensymbol unten rechts – oeffnet die Warnkarte des Tickers.
 // wetter-karte-card v1.92 (02.12.2026): bei neuem Messwert der Wetterstation einmaliger Glanz ueber 'GARTEN' und kurzes Aufleuchten der Temperatur
@@ -262,7 +263,7 @@
     .w.op .ds { grid-template-rows:1fr; }
     .w .ds > div { overflow:hidden; min-height:0; font-size:12px; line-height:1.5; color:var(--primary-text-color); opacity:.85; padding-left:40px; white-space:pre-line; }
     .w.op .ds > div { padding-top:6px; padding-bottom:2px; }
-    .w .ds > div { position:relative; } .w .ds > div:has(.km) { padding-right:22px; } .w .km { position:absolute; right:-4px; bottom:-2px; display:flex; padding:4px; color:var(--secondary-text-color); opacity:.7; } .w .km ha-icon { --mdc-icon-size:18px; display:flex; } /* v1.93: Kartensymbol unten rechts -> Warnkarte */
+    .w .ds > div { position:relative; } .w .km { position:absolute; left:0; top:6px; width:30px; display:flex; justify-content:center; padding:2px 0; color:var(--secondary-text-color); opacity:.45; cursor:pointer; } .w .km ha-icon { --mdc-icon-size:15px; display:flex; } /* v1.93: Kartensymbol unten rechts -> Warnkarte */
     .w .ds b { font-weight:400; color:var(--secondary-text-color); }
     .w.adv { opacity:.7; }
     .fsc { overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; scrollbar-width:none; overscroll-behavior-x:contain; }
