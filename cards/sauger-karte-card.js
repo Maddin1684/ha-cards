@@ -1,3 +1,4 @@
+// sauger-karte-card v3.39 (02.12.2026): Hindernisse vor einem Fehler bleiben sichtbar – ein Fehler beendet die Reinigung nicht, der Ausgangsstand wird erst in der Station verworfen
 // sauger-karte-card v3.38 (02.12.2026): Zustand mit Zusatzzeile (unterwegs: aktueller Raum, in der Station: lädt / wäscht Mopp / entleert); naechste Reinigung nur, wenn der Sauger in der Station steht; Fehler ohne Hinweis auf den roten Ring
 // sauger-karte-card v3.37 (01.12.2026): Hindernis-Hinweis im einheitlichen Stil (Ecken 10, Abstand 6/10, Icon 16, Hintergrund 14 %)
 // sauger-karte-card v3.36 (01.12.2026): Modus-Symbol wieder blau (Wasser/Wischen).
@@ -399,14 +400,14 @@
         return { id: k, x: o.x, y: o.y, type: o.type || 'Hindernis', p: o.possibility, room: o.room || '', pic: pk ? P[pk] : '', icon: OBST.find(([re]) => re.test(o.type || ''))[1], gelb: /partikel|particle|dust|krümel/i.test(o.type || '') };
       });
       const ck = 'skc-obs-' + (A.map_id || ''), bk = 'skc-obs-base-' + (A.map_id || ''), ids = (L) => L.map((o) => String(o.id) + '@' + o.x + ',' + o.y);
-      const v = this._hass.states[this._c.entity], run = v && ['cleaning', 'paused', 'returning'].includes(v.state);
+      const v = this._hass.states[this._c.entity], run = v && ['cleaning', 'paused', 'returning', 'error'].includes(v.state); // v3.39: Fehler unterbricht die Reinigung nur – Hindernisse davor gehoeren zur selben Reinigung
       const today = (t) => !!t && new Date(t).toDateString() === new Date().toDateString();
       // v3.14: laeuft eine Reinigung, nur Hindernisse zeigen, die in DIESER Reinigung neu dazugekommen sind
       // (die Karte liefert sonst noch die alten Hindernisse der letzten Reinigung dieser Etage, z. B. vom 27.11.)
       if (run) { let base = null; try { base = JSON.parse(localStorage.getItem(bk) || 'null'); } catch (e) {}
         if (!base || !today(base.t)) { base = { t: Date.now(), ids: ids(live) }; try { localStorage.setItem(bk, JSON.stringify(base)); } catch (e) {} }
         const B = new Set(base.ids); return live.filter((o) => !B.has(ids([o])[0])); }
-      try { localStorage.removeItem(bk); } catch (e) {}
+      if (v && v.state === 'docked') try { localStorage.removeItem(bk); } catch (e) {} // Ausgangsstand erst verwerfen, wenn die Reinigung wirklich vorbei ist (Sauger in der Station)
       // nicht am Laufen: nur zeigen, wenn diese Hindernisse (dieser Etage) heute zum ersten Mal gesehen wurden
       let c = null; try { c = JSON.parse(localStorage.getItem(ck) || 'null'); } catch (e) {}
       if (c && !c.sig && Array.isArray(c.list)) { c.sig = JSON.stringify(ids(c.list)); try { localStorage.setItem(ck, JSON.stringify(c)); } catch (e) {} } // alte Speicherstaende ohne Kennung uebernehmen
