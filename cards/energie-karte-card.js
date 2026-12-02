@@ -1,3 +1,4 @@
+// energie-karte-card v10.27 (02.12.2026): Ladestand (Batterie, Enyaq) mit kleinem Batterie-Symbol – nicht mit den Anteils-Prozenten zu verwechseln.
 // energie-karte-card v10.26 (02.12.2026): Tagesanteil in den Live-Kacheln mit Trennpunkt ('6,5 kWh heute · 57 %') statt Klammern.
 // energie-karte-card v10.25 (02.12.2026): Option haus_mix – Batterie-Kachel im Verlauf aus Sicht des Hauses wie Netz: Entladung oben (lila, mit Anteil), Laden unten (gruen).
 // energie-karte-card v10.24 (02.12.2026): Aufteilungs-Linien (Haus, Solar, Hausverbrauch) mit sanftem Verlauf je Abschnitt statt voller Farben.
@@ -282,6 +283,7 @@
     .tk .td .lpq { margin-left:4px; color:rgba(235,235,245,.4); } .nar .tk .td .hz { display:none; } /* schmal: 'heute' weg, damit der Anteil passt */ /* v10.19: Tagesanteil am Hausverbrauch klein und dezent */
     /* v10.24: Aufteilungs-Linien sanft – jeder Abschnitt laeuft von zart (links) nach satt (rechts), Variante A */
     .tk .mx i, .tk .spb i, .hvl i { -webkit-mask-image:linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,.85)); mask-image:linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,.85)); }
+    .tk .td .bi { --mdc-icon-size:12px; width:12px; height:12px; display:inline-flex; vertical-align:-2px; margin-right:1px; color:rgba(235,235,245,.6); }
     .ld { font-size:12px; color:var(--secondary-text-color); padding:20px 0; text-align:center; }
   `;
 
@@ -522,7 +524,7 @@
       this._set('d-home', 'html', `<span class="jr" style="margin:0 0 2px"><span>jetzt</span><span class="mx">${parts.map(([v, col]) => v > 0 ? `<i style="flex-grow:${Math.round(v)};background:${col}"></i>` : '').join('')}</span></span>${dc(s.hday)} kWh heute`);
       // Batterie
       const bCol = s.bat > 0 ? C.green : s.bat < 0 ? C.lila : 'rgba(118,118,128,.6)'; tk('bat', bCol, s.bat !== 0, 'bt'); icon('bat', 'bat', s.bat ? bCol : C.t2);
-      val('bat', fmtW(s.bat), s.bat ? bCol : C.t2); this._set('d-bat', 'html', `${s.soc} %${s.bat > 0 ? ' · lädt' : s.bat < 0 ? ' · entlädt' : ''}`);
+      val('bat', fmtW(s.bat), s.bat ? bCol : C.t2); this._set('d-bat', 'html', `<ha-icon class="bi" icon="${MDI.bat}"></ha-icon>${s.soc} %${s.bat > 0 ? ' · lädt' : s.bat < 0 ? ' · entlädt' : ''}`); // v10.27: Batterie-Symbol kennzeichnet den Ladestand
       this._set('bfill', 'height', (s.soc >= 20 ? s.soc : 0) + '%'); this._set('bfill', 'display', s.soc >= 20 ? '' : 'none'); /* v9.2: Fuellung/Welle erst ab 20 % (darunter nur eine Linie ueber dem Balken) */ this._set('bfill', '--fc', bCol); // v8.6: bei 10 % (Reserve) Welle ganz weg (die Welle sass sonst noch am Boden)
       this._set('bsoc', 'width', Math.max(0.5, s.soc) + '%'); this._set('bsoc', '--sc', s.bat ? bCol : '#8e8e93');
       // Wasser
@@ -532,7 +534,7 @@
       const cOn = s.wall > 0; tk('car', C.cyan, cOn, 'cr' + (s.weg ? ' weg' : '')); icon('car', cOn ? 'ev' : 'car', cOn ? C.cyan : C.t2);
       this._set('cgs', 'html', s.weg ? 'unterwegs' : ''); this._set('cgs', 'color', C.t2); // v10.6: wie 'Bezug' bei Netz
       if (s.weg) { val('car', `${s.car} %`, C.t2); this._set('d-car', 'html', s.km ? `${s.km} km` : 'Akku'); }
-      else { val('car', cOn ? fmtW(s.wall) : `${s.car} %`, cOn ? C.cyan : C.t2); this._set('d-car', 'html', cOn || s.wallday > 0 ? `${dc(s.wallday)} kWh · ${s.car} %` : 'Akku'); }
+      else { val('car', cOn ? fmtW(s.wall) : `${s.car} %`, cOn ? C.cyan : C.t2); this._set('d-car', 'html', cOn || s.wallday > 0 ? `${dc(s.wallday)} kWh · <ha-icon class="bi" icon="mdi:battery-medium"></ha-icon>${s.car} %` : 'Akku'); }
       this._set('csoc', 'width', Math.max(0.5, s.car) + '%'); this._set('csoc', '--sc', C.cyan); this._set('csoc', 'cls', cOn ? 'chg' : '');
     }
 
