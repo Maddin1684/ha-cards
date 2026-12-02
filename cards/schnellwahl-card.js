@@ -1,4 +1,4 @@
-// schnellwahl-card v3.1 (02.12.2026): voruebergehende Diagnose – Beruehrungen nahe der Leiste ins HA-Log.
+// schnellwahl-card v3.2 (03.12.2026): Daumen-Tipps zaehlen bis 22 px Bewegung (vorher 8 px), senkrechtes Wischen auf der Leiste scrollt wieder die Seite; Diagnose entfernt.
 // schnellwahl-card v3.0 (02.12.2026): reagiert sofort, auch waehrend das Dashboard noch nachlaeuft – Tippen/Wischen werden selbst ausgewertet; Wischflaeche oben wieder 40 px.
 // schnellwahl-card v2.9 (02.12.2026): Wischflaeche oben bis ganz an den Bildschirmrand (ueber die ganze Kopfzeile), solange die Leiste sichtbar ist.
 // schnellwahl-card v2.8 (02.12.2026): Wischflaeche oben weiter vergroessert – 64 px ueber der Pille (reicht bis in die Kopfzeile).
@@ -36,7 +36,7 @@
   const CSS = `
     :host { display:block; }
     /* v2.2: Stil wie die Karten im Theme (Kartenhintergrund, Rand, Milchglas) plus feine Lichtkante oben */
-    .bar { position:fixed; top:0; left:50%; height:44px; display:flex; align-items:center; gap:2px; box-sizing:border-box; padding:0 5px; z-index:9; touch-action:none;
+    .bar { position:fixed; top:0; left:50%; height:44px; display:flex; align-items:center; gap:2px; box-sizing:border-box; padding:0 5px; z-index:9; touch-action:pan-y;
       border-radius:999px; background:var(--ha-card-background, var(--card-background-color, rgba(28,28,40,.72)));
       border:var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, rgba(255,255,255,.12));
       -webkit-backdrop-filter:var(--ha-card-backdrop-filter, blur(20px) saturate(1.3)); backdrop-filter:var(--ha-card-backdrop-filter, blur(20px) saturate(1.3));
@@ -49,7 +49,7 @@
     .home { flex:none; position:relative; z-index:2; width:34px; height:34px; border:0; border-radius:50%; background:none; color:rgba(255,255,255,.75); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:color .3s, transform .15s; }
     .home ha-icon { --mdc-icon-size:19px; display:flex; }
     .home.on { color:#f56300; }
-    .row { position:relative; flex:0 1 auto; touch-action:none; /* v3.0: Wischen/Tippen selbst ausgewertet */ overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; min-width:0; display:flex; gap:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; align-items:center;
+    .row { position:relative; flex:0 1 auto; touch-action:pan-y; /* v3.2: senkrecht scrollt die Seite weiter, waagrecht + Tippen wertet die Karte selbst aus */ overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; min-width:0; display:flex; gap:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; align-items:center;
       --pt:14px; padding:var(--pt) 2px 30px; margin:calc(-1 * var(--pt)) 0 -30px; height:calc(100% + var(--pt) + 30px); box-sizing:border-box; /* v2.7: obere Wischflaeche ueber --pt */ /* v2.6: unten 30 px statt 14 px */ /* v2.5: Wisch-/Tippflaeche 14 px ueber und unter die Pille hinaus */
       -webkit-mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 12px), transparent); mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 12px), transparent); }
     .bar.show:not(.idle) .row { --pt:40px; } /* v3.0: wieder 40 px */ /* v2.7: sichtbar -> Wischflaeche 40 px nach oben (Daumen landet oft ueber der Pille); unsichtbar bleibt 14 px, damit die Kopfzeile bedienbar bleibt */
@@ -139,32 +139,26 @@
       // (iOS verschluckt sonst den ersten Tipp/Wisch, solange die Seite noch scrollt)
       const row = r.getElementById('row'); let T = null;
       const tap = (x) => { const b = [...row.querySelectorAll('button[data-i]')].filter((n) => !n.hidden).find((n) => { const q = n.getBoundingClientRect(); return x >= q.left - 2 && x <= q.right + 2; }); if (b) this._go(+b.dataset.i); };
-      row.addEventListener('touchstart', (e) => { const t = e.touches[0]; cancelAnimationFrame(this._ir); T = { x: t.clientX, y: t.clientY, sl: row.scrollLeft, mv: false, lx: t.clientX, lt: performance.now(), v: 0 }; }, { passive: true });
+      row.addEventListener('touchstart', (e) => { const t = e.touches[0]; cancelAnimationFrame(this._ir); T = { x: t.clientX, y: t.clientY, sl: row.scrollLeft, ax: '', lx: t.clientX, lt: performance.now(), t0: performance.now(), v: 0 }; }, { passive: true });
       row.addEventListener('touchmove', (e) => {
         if (!T) return; const t = e.touches[0], dx = t.clientX - T.x, now = performance.now();
-        if (!T.mv && Math.hypot(dx, t.clientY - T.y) > 8) T.mv = true;
-        if (T.mv) { row.scrollLeft = T.sl - dx; const dt = now - T.lt; if (dt > 0) T.v = (t.clientX - T.lx) / dt; T.lx = t.clientX; T.lt = now; }
-        if (e.cancelable) e.preventDefault();
+        // v3.2: Richtung erst nach 12 px festlegen; senkrecht = Seite scrollen lassen (nicht blockieren)
+        if (!T.ax && Math.hypot(dx, t.clientY - T.y) > 12) T.ax = Math.abs(dx) > Math.abs(t.clientY - T.y) ? 'x' : 'y';
+        if (T.ax === 'x') { row.scrollLeft = T.sl - dx; const dt = now - T.lt; if (dt > 0) T.v = (t.clientX - T.lx) / dt; T.lx = t.clientX; T.lt = now; if (e.cancelable) e.preventDefault(); }
       }, { passive: false });
       row.addEventListener('touchend', (e) => {
-        if (!T) return; const S = T; T = null; if (e.cancelable) e.preventDefault();
-        if (!S.mv) { tap(e.changedTouches[0].clientX); return; }
+        if (!T) return; const S = T; T = null; const ct = e.changedTouches[0];
+        // v3.2: Daumen-Tipp darf bis 22 px wandern (vorher 8 px -> Tipps wurden als Wischen gewertet)
+        if (S.ax !== 'x' && Math.hypot(ct.clientX - S.x, ct.clientY - S.y) < 22 && performance.now() - S.t0 < 600) { if (e.cancelable) e.preventDefault(); tap(S.x); return; }
+        if (S.ax !== 'x') return;
+        if (e.cancelable) e.preventDefault();
         // Schwung nach dem Wischen
         let v = performance.now() - S.lt > 80 ? 0 : S.v * 16; const step = () => { if (Math.abs(v) < 0.5) return; row.scrollLeft -= v; v *= 0.93; this._ir = requestAnimationFrame(step); }; step();
       }, { passive: false });
       row.addEventListener('touchcancel', () => { T = null; }, { passive: true });
-      // v3.1 DIAGNOSE (voruebergehend): Beruehrungen nahe der Leiste ins HA-Log schreiben
-      if (!window.__swDiag) { window.__swDiag = true; let n = 0;
-        const lg = (m) => { if (n++ > 60) return; try { this._hass && this._hass.callService('system_log', 'write', { logger: 'schnellwahl', level: 'warning', message: m }); } catch (x) {} };
-        document.addEventListener('touchstart', (e) => { const t = e.touches[0], q = bar.getBoundingClientRect(); if (t.clientY > q.bottom + 120) return;
-          const sc = this._scroller(this);
-          lg(`touchstart y=${Math.round(t.clientY)} x=${Math.round(t.clientX)} leiste=${Math.round(q.top)}-${Math.round(q.bottom)} klassen=${bar.className} seitScroll=${Date.now() - (this._lsc || 0)}ms ziel=${(e.composedPath()[0] || {}).className || (e.composedPath()[0] || {}).tagName} scroller=${sc ? sc.tagName : 'window'}`); }, { capture: true, passive: true });
-        document.addEventListener('touchend', (e) => { const t = e.changedTouches[0], q = bar.getBoundingClientRect(); if (t.clientY > q.bottom + 120) return; lg(`touchend y=${Math.round(t.clientY)} seitScroll=${Date.now() - (this._lsc || 0)}ms`); }, { capture: true, passive: true });
-        window.addEventListener('scroll', () => { this._lsc = Date.now(); }, { capture: true, passive: true });
-      }
       const hm = r.getElementById('home'); let H = null;
       hm.addEventListener('touchstart', (e) => { const t = e.touches[0]; H = { x: t.clientX, y: t.clientY }; }, { passive: true });
-      hm.addEventListener('touchend', (e) => { if (!H) return; const t = e.changedTouches[0], ok = Math.hypot(t.clientX - H.x, t.clientY - H.y) < 12; H = null; if (e.cancelable) e.preventDefault(); if (ok) homeGo(); }, { passive: false });
+      hm.addEventListener('touchend', (e) => { if (!H) return; const t = e.changedTouches[0], ok = Math.hypot(t.clientX - H.x, t.clientY - H.y) < 22; H = null; if (e.cancelable) e.preventDefault(); if (ok) homeGo(); }, { passive: false });
       this._built = true; this._tg = null; this._act = -2; this._renderRow();
     }
     _renderRow() {
