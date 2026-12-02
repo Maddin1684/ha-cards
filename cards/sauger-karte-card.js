@@ -1,3 +1,4 @@
+// sauger-karte-card v3.42 (02.12.2026): Akku klein rechts in der Kopfzeile 'Zustand'; Zusatzzeile bricht um; Hindernisse direkt unter der letzten Reinigung, naechste Reinigung darunter
 // sauger-karte-card v3.41 (02.12.2026): Akku klein rechtsbuendig ueber dem Akku-Balken (neben der Zusatzzeile) statt hinter dem Zustand
 // sauger-karte-card v3.40 (02.12.2026): Zwischenwaesche des Mopps (Sauger meldet dabei 'returning') wird als 'Mopp wird zwischendurch gewaschen' angezeigt
 // sauger-karte-card v3.39 (02.12.2026): Hindernisse vor einem Fehler bleiben sichtbar – ein Fehler beendet die Reinigung nicht, der Ausgangsstand wird erst in der Station verworfen
@@ -102,9 +103,8 @@
     .tile .hw { display:flex; align-items:center; gap:8px; width:100%; box-sizing:border-box; margin-top:6px; border:0; border-radius:10px; background:rgba(255,69,58,.14); color:${C.red}; font:inherit; font-size:12px; font-weight:500; line-height:1.35; padding:6px 10px; cursor:pointer; text-align:left; -webkit-tap-highlight-color:transparent; }
     .tile .hw span { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .tile .hw ha-icon { --mdc-icon-size:16px; display:flex; flex:none; color:${C.red}; animation:none; }
-    .tile .bl { display:flex; align-items:flex-end; justify-content:space-between; gap:6px; } .tile .bl .sx { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .tile .ak { flex:none; display:inline-flex; align-items:center; gap:2px; white-space:nowrap; font-size:12px; line-height:1.3; }
-    .tile .ak ha-icon { --mdc-icon-size:14px; display:flex; transform:rotate(90deg); }
+    .tile small .ak { margin-left:auto; flex:none; display:inline-flex; align-items:center; gap:2px; white-space:nowrap; font-size:11px; }
+    .tile small .ak ha-icon { --mdc-icon-size:14px; display:flex; transform:rotate(90deg); }
     .tiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-bottom:8px; }
     .tile { background:rgba(118,118,128,.12); border-radius:10px; padding:6px 9px; min-width:0; }
     .tile.w { grid-column:1 / -1; }
@@ -295,7 +295,8 @@
       const pr = this._st('cleaning_progress'), dp = this._st('drying_progress'), dl = this._st('drying_left'), lw = this._st('low_water_warning'), er = this._st('error');
       // v3.25: Akku in der Zustands-Kachel (Wert farbig + Verlaufsbalken) statt eigener Pille
       const ba = V.battery_level != null ? V.battery_level : V.battery, bcol = ba > 50 ? C.green : ba > 20 ? C.yellow : C.red;
-      let h = `<div class="tile"><small><ha-icon icon="mdi:information-outline"></ha-icon>Zustand</small><b>${esc(ok(zs) ? fmt(zs) : (STATE[v.state] || v.state))}</b>${(() => { const zx = this._zx(v), ak = ba != null ? `<span class="ak" style="color:${bcol}"><ha-icon icon="${V.charging ? 'mdi:battery-charging' : ba > 90 ? 'mdi:battery' : 'mdi:battery-' + Math.max(10, Math.round(ba / 10) * 10)}"></ha-icon>${ba} %</span>` : ''; return zx || ak ? `<span class="bl"><span class="sx">${esc(zx || '')}</span>${ak}</span>` : ''; })()}${ba != null ? bar(ba, 'grad') : ''}</div>`;
+      const ak = ba != null ? `<span class="ak" style="color:${bcol}"><ha-icon icon="${V.charging ? 'mdi:battery-charging' : ba > 90 ? 'mdi:battery' : 'mdi:battery-' + Math.max(10, Math.round(ba / 10) * 10)}"></ha-icon>${ba} %</span>` : '';
+      let h = `<div class="tile"><small><ha-icon icon="mdi:information-outline"></ha-icon>Zustand${ak}</small><b>${esc(ok(zs) ? fmt(zs) : (STATE[v.state] || v.state))}</b>${(() => { const zx = this._zx(v); return zx ? `<span class="sx">${esc(zx)}</span>` : ''; })()}${ba != null ? bar(ba, 'grad') : ''}</div>`;
       let last = '–'; if (ok(hi)) { const d = new Date(hi.state); if (!isNaN(d)) { const t = new Date(); last = (d.toDateString() === t.toDateString() ? 'heute' : d.toDateString() === new Date(t - 864e5).toDateString() ? 'gestern' : `${d.getDate()}.${d.getMonth() + 1}.`) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); } }
       let extra = [ok(ar) ? ar.state + ' m²' : '', ok(ct) ? ct.state + ' min' : ''].filter(Boolean).join(' · ');
       // v3.16: heutige Reinigung dieser Etage aus dem Verlauf, wenn sie neuer ist als der Eintrag der Integration (z. B. Dachgeschoss ohne Station)
@@ -307,8 +308,8 @@
         const nxt = nx && (nx.aus ? 'Zeitplan aus' : (() => { const d = nx.d, t0 = new Date(), hm2 = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
           return (d.toDateString() === t0.toDateString() ? 'heute ' : d.toDateString() === new Date(+t0 + 864e5).toDateString() ? 'morgen ' : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '. ') + hm2; })());
         h += tile('mdi:history', 'Letzte Reinigung', last, (extra ? `<span class="sx">${esc(extra)}</span>` : '') +
-          (nxt ? `<span class="nx"><ha-icon icon="mdi:calendar-clock" title="nächste Reinigung"></ha-icon><b>${esc(nxt)}</b></span>` : '') +
-          (on ? `<button class="hw" data-og="1"><ha-icon icon="mdi:alert-outline"></ha-icon><span>${on} Hindernis${on === 1 ? '' : 'se'}</span><ha-icon icon="mdi:chevron-${this._og ? 'down' : 'right'}"></ha-icon></button>` : '')); }
+          (on ? `<button class="hw" data-og="1"><ha-icon icon="mdi:alert-outline"></ha-icon><span>${on} Hindernis${on === 1 ? '' : 'se'}</span><ha-icon icon="mdi:chevron-${this._og ? 'down' : 'right'}"></ha-icon></button>` : '') +
+          (nxt ? `<span class="nx"><ha-icon icon="mdi:calendar-clock" title="nächste Reinigung"></ha-icon><b>${esc(nxt)}</b></span>` : '')); }
       if (ok(pr) && (v.state === 'cleaning' || v.state === 'paused' || v.state === 'returning')) { const p = +pr.state; h += tile('mdi:timelapse', 'Reinigungsfortschritt', p + ' %' + (extra ? ' · ' + extra : ''), bar(p, 'grad'), 'w'); }
       if (ok(dp) && +dp.state < 100) { const p = +dp.state; h += tile('mdi:hair-dryer', 'Trocknung', (ok(dl) ? 'noch ' + dl.state + ' min' : p + ' %'), bar(p, 'grad'), 'w'); }
       if (ok(lw) && lw.state !== 'no_warning') h += tile('mdi:water-alert', 'Wassertank', fmt(lw), '', 'al w');
