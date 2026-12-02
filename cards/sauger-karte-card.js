@@ -1,3 +1,4 @@
+// sauger-karte-card v3.44 (02.12.2026): Restzeit bzw. Fortschritt unter dem Balken statt in der Zeile darueber
 // sauger-karte-card v3.43 (02.12.2026): Balken im Zustand zeigt, was gerade passiert (Reinigungs-/Trocknungsfortschritt, sonst Akku); eigene Kacheln Reinigungsfortschritt/Trocknung entfallen
 // sauger-karte-card v3.42 (02.12.2026): Akku klein rechts in der Kopfzeile 'Zustand'; Zusatzzeile bricht um; Hindernisse direkt unter der letzten Reinigung, naechste Reinigung darunter
 // sauger-karte-card v3.41 (02.12.2026): Akku klein rechtsbuendig ueber dem Akku-Balken (neben der Zusatzzeile) statt hinter dem Zustand
@@ -303,8 +304,7 @@
         let z2 = '', zb = ba != null ? bar(ba, 'grad') : '';
         if (rn && ok(pr)) { z2 = [pr.state + ' %', ok(ar) ? ar.state + ' m²' : ''].filter(Boolean).join(' · '); zb = bar(+pr.state, 'grad'); }
         else if (tr) { z2 = ok(dl) ? 'noch ' + dl.state + ' min' : dp.state + ' %'; zb = bar(+dp.state, 'grad'); }
-        const t2 = [zx, z2].filter(Boolean).join(' · ');
-        return (t2 ? `<span class="sx">${esc(t2)}</span>` : '') + zb; })()}</div>`;
+        return (zx ? `<span class="sx">${esc(zx)}</span>` : '') + zb + (z2 ? `<span class="sx" style="margin-top:4px">${esc(z2)}</span>` : ''); })()}</div>`; // v3.44: Restzeit/Fortschritt unter dem Balken
       let last = '–'; if (ok(hi)) { const d = new Date(hi.state); if (!isNaN(d)) { const t = new Date(); last = (d.toDateString() === t.toDateString() ? 'heute' : d.toDateString() === new Date(t - 864e5).toDateString() ? 'gestern' : `${d.getDate()}.${d.getMonth() + 1}.`) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); } }
       let extra = [ok(ar) ? ar.state + ' m²' : '', ok(ct) ? ct.state + ' min' : ''].filter(Boolean).join(' · ');
       // v3.16: heutige Reinigung dieser Etage aus dem Verlauf, wenn sie neuer ist als der Eintrag der Integration (z. B. Dachgeschoss ohne Station)
