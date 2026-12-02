@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.44 (02.12.2026): Personen-Leiste blendet sich aus, solange die Warnkarte des Tickers offen ist.
 // tuer-kopf-card v3.43 (02.12.2026): Abfall-Karte – Symbol und Text wieder mittig (Wunsch Martin); Zeilen-Karte bleibt oben buendig.
 // tuer-kopf-card v3.42 (02.12.2026): Zeilen-Karte und Abfall-Karte – Symbol auf Hoehe der ersten Zeile, Text oben buendig (wie Wetterstation).
 // tuer-kopf-card v3.41 (02.12.2026): zeilen-karte – Zeilenhoehe einheitlich 44 px (wie Rollos, Sauger, Wetterstation)
@@ -938,6 +939,9 @@
           if (m2[k] !== d) { m2[k] = d; try { localStorage.setItem('plc-pic', JSON.stringify(m2)); } catch (e) {} if (!hit) { this._k = ''; this._r(); } } } catch (e) {} })(); }
       return hit || url;
     }
+    // v3.44: solange die Warnkarte des Tickers offen ist, Leiste weich ausblenden (am iPhone ueberschneiden sie sich)
+    connectedCallback() { if (!this._wkf) { this._wkf = (e) => { const o = !!(e.detail && e.detail.offen); this.style.transition = 'opacity .25s'; this.style.opacity = o ? '0' : ''; this.style.pointerEvents = o ? 'none' : ''; }; } window.addEventListener('warnkarte-fenster', this._wkf); }
+    disconnectedCallback() { if (this._wkf) window.removeEventListener('warnkarte-fenster', this._wkf); }
     _more(id) { this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true })); }
     _ev(r) {
       let ht = null, held = false;

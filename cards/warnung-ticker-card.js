@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.26 (02.12.2026): Warnkarte liegt ueber allem; solange sie offen ist, blendet sich die Personen-Leiste aus (Ereignis 'warnkarte-fenster').
 // warnung-ticker-card v1.25 (02.12.2026): Warnkarte ohne Quellenhinweis-Rest unten links; Suedspitze (Allgaeu) nicht mehr abgeschnitten.
 // warnung-ticker-card v1.24 (02.12.2026): Warnkarte im Apple-Stil – schwebendes Glas-Fenster, Liste 'Für Elm' wie Einstellungen (aufklappbar), Elm wie Polarlicht (gruener Punkt, gruen pulsierender Ring), Deutschland auf volle Breite, nach unten wischen schliesst.
 // warnung-ticker-card v1.23 (02.12.2026): Warnkarte ohne Sprung zum DWD-Original (Karte nicht mehr antippbar).
@@ -180,7 +181,7 @@
     kartenCache[cam] = res; return res;
   }
   const SCSS = `
-    :host { position:fixed; inset:0; z-index:9; font-family:var(--paper-font-body1_-_font-family, -apple-system, system-ui, sans-serif); color:#fff; -webkit-font-smoothing:antialiased; }
+    :host { position:fixed; inset:0; z-index:999; font-family:var(--paper-font-body1_-_font-family, -apple-system, system-ui, sans-serif); color:#fff; -webkit-font-smoothing:antialiased; }
     .w { position:absolute; inset:0; }
     .dim { position:absolute; inset:0; background:rgba(0,0,0,.35); opacity:0; transition:opacity .3s; }
     .sh { position:absolute; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); max-height:calc(100% - 64px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none;
@@ -252,7 +253,7 @@
       <div class="sec">Für ${esc(ort)}</div><div class="list">${liste}</div>
       <div class="foot">Deutscher Wetterdienst${lu && !isNaN(lu) ? ' · Stand ' + hm(lu) : ''}</div></div></div>`;
     const wrap = r.querySelector('.w'), sh = r.querySelector('.sh');
-    const zu = () => { host.style.pointerEvents = 'none'; wrap.classList.remove('drag'); sh.style.transform = ''; wrap.classList.remove('on'); document.removeEventListener('keydown', esc1); setTimeout(() => host.remove(), 480); };
+    const zu = () => { window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: false } })); host.style.pointerEvents = 'none'; wrap.classList.remove('drag'); sh.style.transform = ''; wrap.classList.remove('on'); document.removeEventListener('keydown', esc1); setTimeout(() => host.remove(), 480); };
     const esc1 = (e) => { if (e.key === 'Escape') zu(); };
     r.addEventListener('click', (e) => {
       if (e.target.closest('[data-zu]') || e.target.classList.contains('dim')) { zu(); return; }
@@ -264,6 +265,7 @@
     sh.addEventListener('touchmove', (e) => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 4) { wrap.classList.add('drag'); sh.style.transform = `translateY(${dy}px)`; } }, { passive: true });
     sh.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; wrap.classList.remove('drag'); if (dy > 110) zu(); else sh.style.transform = ''; });
     document.addEventListener('keydown', esc1);
+    window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: true } })); // v1.26: Personen-Leiste kurz ausblenden
     document.body.appendChild(host); requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('on')));
     const fehl = () => { const m = r.querySelector('.map'); if (m) m.innerHTML = '<div class="ld" style="padding:30px 0">Karte nicht verfügbar</div>'; };
     warnKarte(H, cam).then((k) => { const m = r.querySelector('.map'); if (!m) return; if (!k) { fehl(); return; }
