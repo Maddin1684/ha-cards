@@ -1,3 +1,4 @@
+// kamera-ki-training-card v1.9 (02.12.2026): SD-Dateien eines Ablaufs (Luecke <= 30 s, reine Tier-Clips <= 5 Min, wie kamera-live-card) werden zu einem KI-Eintrag zusammengefasst und nacheinander abgespielt (Teil 1/2 ...) - vorher nur die erste Datei.
 // kamera-ki-training-card (01.12.2026): Hinweis 'Aufzeichnen aus' im einheitlichen Stil (12 px, Titel gelb, Details grau, Ecken 10)
 // kamera-ki-training-card v1.7 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // kamera-ki-training-card v1.6 (25.11.2026: reine Tier-Clips mit bis zu 5 Min Luecke bilden eine Gruppe (Katze sitzt dauerhaft = eine Zeile); v1.5 (23.11.2026: SD-Clips ohne KI-Text der letzten 2 Tage als Zeile Keine KI-Beschreibung (korrigierbar/ausblendbar); v1.4: Button KI-Beschreibung nachholen beim neuesten Clip je Kamera; 18.11.2026, nur Meldungen mit SD-Aufnahme, Vorschaubilder, Fehlalarme) – Kamera-KI Training fuer wetter-doku (ELMO-Admin-Portal).
@@ -185,24 +186,29 @@
           const d = new Date(); d.setDate(d.getDate() - k); d.setHours(12, 0, 0, 0);
           const d0 = new Date(d); d0.setHours(0, 0, 0, 0);
           const base = d0.getTime() / 1000;
-          const list = (await this._day(cam, d)).slice().sort((a, b) => a.st - b.st);
-          const groups = [];
-          list.forEach((c) => {
-            const g = groups[groups.length - 1];
-            const tierNur = (t) => /Animal/.test(t) && !/Person|Vehicle/.test(t);
-            if (g && (c.st <= g.end + 30 || (tierNur(g.ty) && tierNur(c.ty || '') && c.st <= g.end + 300))) { g.end = Math.max(g.end, c.st + c.du); g.ids.push(c.id); g.ty += ' ' + c.ty; }
-            else groups.push({ st: c.st, end: c.st + c.du, ids: [c.id], ty: c.ty || '' });
-          });
+          const groups = this._groups(await this._day(cam, d));
           groups.forEach((g) => {
             if (!/Person|Animal/.test(g.ty)) return;
             const ts = Math.round(base + g.st);
             if (jetzt - ts > 2 * 86400) return;
             const hit = matched.some((it) => it.cam === cam.name && (g.ids.includes(it.clip) || (it.ts >= ts - 20 && it.ts <= base + g.end + 60)));
-            if (!hit) out.push({ summary: cam.name + '|' + ts, cam: cam.name, ts, text: '', clip: g.ids[0], synth: true });
+            if (!hit) out.push({ summary: cam.name + '|' + ts, cam: cam.name, ts, text: '', clip: g.ids[0], clips: g.ids, synth: true });
           });
         }
       }
       return out;
+    }
+
+    // SD-Dateien eines Tages zu Ablaeufen gruppieren (wie kamera-live-card): Luecke <= 30 s, reine Tier-Clips <= 300 s
+    _groups(list) {
+      const groups = [];
+      list.slice().sort((a, b) => a.st - b.st).forEach((c) => {
+        const g = groups[groups.length - 1];
+        const tierNur = (t) => /Animal/.test(t) && !/Person|Vehicle/.test(t);
+        if (g && (c.st <= g.end + 30 || (tierNur(g.ty) && tierNur(c.ty || '') && c.st <= g.end + 300))) { g.end = Math.max(g.end, c.st + c.du); g.ids.push(c.id); g.ty += ' ' + c.ty; }
+        else groups.push({ st: c.st, end: c.st + c.du, ids: [c.id], ty: c.ty || '' });
+      });
+      return groups;
     }
 
     async _clipFor(it) {
@@ -212,9 +218,9 @@
       const day = new Date(d); day.setHours(0, 0, 0, 0);
       const t = it.ts - day.getTime() / 1000;
       let best = null, bd = 1e9;
-      (await this._day(cam, d)).forEach((c) => {
-        const dd = t - c.st; if (dd < -20 || dd > c.du + 60) return;
-        if (Math.abs(dd) < bd) { bd = Math.abs(dd); best = c.id; }
+      this._groups(await this._day(cam, d)).forEach((g) => {
+        const dd = t - g.st; if (dd < -20 || dd > (g.end - g.st) + 60) return;
+        if (Math.abs(dd) < bd) { bd = Math.abs(dd); best = g; }
       });
       return best;
     }
@@ -234,7 +240,7 @@
         return { summary: i.summary, cam: p[0], ts: Number(p[1]) || 0, text: i.description || '' };
       }).filter((i) => i.ts).sort((a, b) => b.ts - a.ts);
       const clips = await Promise.all(all.map((it) => this._clipFor(it)));
-      all.forEach((it, n) => { it.clip = clips[n]; });
+      all.forEach((it, n) => { const g = clips[n]; it.clip = g ? g.ids[0] : null; it.clips = g ? g.ids : []; });
       const matched = all.filter((it) => it.clip);
       let synth = [];
       try { synth = await this._ohneKi(matched); } catch (e) { synth = []; }
@@ -453,18 +459,28 @@
 
     async _playClip(it) {
       const P = this._pl, v = P.querySelector('video'), msg = P.querySelector('.pm');
-      P.querySelector('.pt').textContent = it.cam + ' · ' + this._fmt(it.ts) + ' · ' + it.text.replace(/^✓\s*/, '');
+      const teile = (it.clips && it.clips.length) ? it.clips : (it.clip ? [it.clip] : []);
+      const titel = it.cam + ' · ' + this._fmt(it.ts) + ' · ' + it.text.replace(/^✓\s*/, '');
+      P.querySelector('.pt').textContent = titel;
       msg.textContent = 'Clip wird von der Kamera geladen …';
       P.classList.add('on');
       try { P.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
-      if (!it.clip) { msg.textContent = 'Kein passender Clip auf der SD-Karte gefunden.'; return; }
-      try {
-        const res = await this._hass.callWS({ type: 'media_source/resolve_media', media_content_id: it.clip, expires: 3600 });
-        v.src = this._hass.hassUrl ? this._hass.hassUrl(res.url) : res.url;
-        v.onplaying = () => { msg.textContent = ''; };
-        v.onerror = () => { msg.textContent = 'Clip konnte nicht geladen werden.'; };
-        const pr = v.play(); if (pr && pr.catch) pr.catch(() => {});
-      } catch (err) { msg.textContent = 'Clip nicht verfügbar: ' + (err && err.message || err); }
+      if (!teile.length) { msg.textContent = 'Kein passender Clip auf der SD-Karte gefunden.'; return; }
+      const lauf = this._plRun = (this._plRun || 0) + 1;
+      const spiele = async (n) => {
+        if (lauf !== this._plRun || n >= teile.length) return;
+        if (teile.length > 1) P.querySelector('.pt').textContent = titel + ' · Teil ' + (n + 1) + '/' + teile.length;
+        try {
+          const res = await this._hass.callWS({ type: 'media_source/resolve_media', media_content_id: teile[n], expires: 3600 });
+          if (lauf !== this._plRun) return;
+          v.src = this._hass.hassUrl ? this._hass.hassUrl(res.url) : res.url;
+          v.onplaying = () => { msg.textContent = ''; };
+          v.onerror = () => { msg.textContent = 'Clip konnte nicht geladen werden.'; };
+          v.onended = () => { if (n + 1 < teile.length) { msg.textContent = 'Nächster Teil wird geladen …'; spiele(n + 1); } };
+          const pr = v.play(); if (pr && pr.catch) pr.catch(() => {});
+        } catch (err) { msg.textContent = 'Clip nicht verfügbar: ' + (err && err.message || err); }
+      };
+      spiele(0);
     }
 
     _tkey(clip) { const m = /([^/|]+\.mp4)/.exec(clip || ''); return m ? m[1] : String(clip || ''); }
@@ -529,6 +545,7 @@
     _closeClip() {
       const v = this._pl.querySelector('video');
       try { v.pause(); } catch (e) {}
+      this._plRun = (this._plRun || 0) + 1; v.onended = null;
       v.removeAttribute('src'); try { v.load(); } catch (e) {}
       this._pl.classList.remove('on');
     }
