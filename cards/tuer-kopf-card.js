@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.49 (02.12.2026): Abfall – erstes Symbol steht in jeder Zeile an derselben Stelle (Standard), weitere Tonnen daneben nach rechts; Namen aller Zeilen ruecken gemeinsam nach rechts.
 // tuer-kopf-card v3.48 (02.12.2026): Abfall – Symbolspalte passt sich an: bei 2 (oder 3) Tonnen an einem Tag fuer alle Zeilen breiter, sonst Standard 40 px; Namen immer in einer Flucht; bis 3 Symbole.
 // tuer-kopf-card v3.47 (02.12.2026): Abfall – Symbolspalte bleibt bei zwei Tonnen 40 px breit (Symbole ragen mittig etwas ueber), Name rueckt nicht mehr nach rechts.
 // tuer-kopf-card v3.46 (02.12.2026): Abfall – zweites Tonnen-Symbol weiter rechts, keine Ueberlappung mehr.
@@ -497,7 +498,7 @@
     .hd { font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color)); }
     .wrap { padding:0 8px; display:flex; flex-direction:column; gap:4px; }
     .r { display:flex; align-items:center; gap:16px; min-height:44px; padding:2px 8px; border-radius:10px; background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
-    .ic { flex:0 0 var(--icw, 40px); height:40px; position:relative; display:flex; align-items:center; justify-content:center; } /* v3.48: Spaltenbreite je Karte – bei 2 oder 3 Tonnen an einem Tag fuer alle Zeilen breiter */
+    .ic { flex:0 0 var(--icw, 40px); height:40px; position:relative; display:flex; align-items:center; justify-content:flex-start; padding-left:8px; box-sizing:border-box; } /* v3.48: Spaltenbreite je Karte – bei 2 oder 3 Tonnen an einem Tag fuer alle Zeilen breiter */
     .ic ha-icon { --mdc-icon-size:24px; display:flex; }
     .ic.zwei ha-icon { --mdc-icon-size:24px; flex:none; } /* v3.45: zwei Tonnen gleich gross (24 px) nebeneinander, leicht uebereinander */
     .ic.zwei { gap:1px; } .ic.zwei ha-icon + ha-icon { margin-left:0; } /* v3.46: ohne Ueberlappung direkt nebeneinander */
@@ -510,7 +511,7 @@
     .h span { flex:1; min-width:0; } .h b { font-weight:500; color:var(--c); } .h small { display:block; font-size:12px; color:var(--secondary-text-color); }
     .h button { flex:none; border:0; border-radius:14px; padding:4px 10px; font:inherit; font-size:12px; font-weight:500; color:#fff; background:${RED}; cursor:pointer; }
     .kz { display:flex; align-items:center; gap:16px; margin:6px 8px 0; padding:8px 8px 2px; border-top:.5px solid rgba(255,255,255,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
-    .kz > ha-icon { --mdc-icon-size:22px; flex:0 0 var(--icw, 40px); display:flex; justify-content:center; color:var(--secondary-text-color); }
+    .kz > ha-icon { --mdc-icon-size:22px; flex:0 0 var(--icw, 40px); display:flex; justify-content:flex-start; padding-left:9px; box-sizing:border-box; color:var(--secondary-text-color); }
     .kz .pm { --mdc-icon-size:18px; color:var(--secondary-text-color); display:flex; }
     .kal { margin:8px 16px 0; }
     .g { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:3px; }
@@ -545,7 +546,7 @@
       // naechster Termin je Tonne, gleiche Tage zusammen
       const nx = {}; T.forEach((t, i) => { const k = Object.keys(ev).filter((x) => ev[x].includes(i) && diff(x) >= 0).sort()[0]; if (k) (nx[k] = nx[k] || []).push(i); });
       const ks = Object.keys(nx).sort();
-      { const mx = Math.min(3, Math.max(1, ...ks.map((k) => nx[k].length))); this.style.setProperty('--icw', mx > 1 ? (mx * 24 + (mx - 1)) + 'px' : '40px'); } // v3.48: alle Namen in einer Flucht
+      { const mx = Math.min(3, Math.max(1, ...ks.map((k) => nx[k].length))); this.style.setProperty('--icw', (16 + mx * 24 + (mx - 1)) + 'px'); } // v3.48: alle Namen in einer Flucht
       const pill = (n) => n === 0 ? '<span class="pl rot">heute</span>' : n === 1 ? '<span class="pl rot">morgen</span>' : `<span class="pl">in ${n} Tagen</span>`;
       const nm = (ii) => ii.length > 1 ? ii.map((i) => `<span style="color:${T[i].color}">${esc(T[i].name)}</span>`).join(' + ') : esc(T[ii[0]].name);
       const ic = (ii) => `<span class="ic${ii.length > 1 ? ' zwei' : ''}">${ii.slice(0, 3).map((i) => `<ha-icon icon="${T[i].icon}" style="color:${T[i].color}"></ha-icon>`).join('')}</span>`;
