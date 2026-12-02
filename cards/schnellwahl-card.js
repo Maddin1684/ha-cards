@@ -1,3 +1,4 @@
+// schnellwahl-card v3.0 (02.12.2026): reagiert sofort, auch waehrend das Dashboard noch nachlaeuft – Tippen/Wischen werden selbst ausgewertet; Wischflaeche oben wieder 40 px.
 // schnellwahl-card v2.9 (02.12.2026): Wischflaeche oben bis ganz an den Bildschirmrand (ueber die ganze Kopfzeile), solange die Leiste sichtbar ist.
 // schnellwahl-card v2.8 (02.12.2026): Wischflaeche oben weiter vergroessert – 64 px ueber der Pille (reicht bis in die Kopfzeile).
 // schnellwahl-card v2.7 (02.12.2026): Wischflaeche nach oben vergroessert – bei sichtbarer Leiste reagiert sie 40 px ueber der Pille (vorher 14 px).
@@ -34,7 +35,7 @@
   const CSS = `
     :host { display:block; }
     /* v2.2: Stil wie die Karten im Theme (Kartenhintergrund, Rand, Milchglas) plus feine Lichtkante oben */
-    .bar { position:fixed; top:0; left:50%; height:44px; display:flex; align-items:center; gap:2px; box-sizing:border-box; padding:0 5px; z-index:9;
+    .bar { position:fixed; top:0; left:50%; height:44px; display:flex; align-items:center; gap:2px; box-sizing:border-box; padding:0 5px; z-index:9; touch-action:none;
       border-radius:999px; background:var(--ha-card-background, var(--card-background-color, rgba(28,28,40,.72)));
       border:var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, rgba(255,255,255,.12));
       -webkit-backdrop-filter:var(--ha-card-backdrop-filter, blur(20px) saturate(1.3)); backdrop-filter:var(--ha-card-backdrop-filter, blur(20px) saturate(1.3));
@@ -47,10 +48,10 @@
     .home { flex:none; position:relative; z-index:2; width:34px; height:34px; border:0; border-radius:50%; background:none; color:rgba(255,255,255,.75); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:color .3s, transform .15s; }
     .home ha-icon { --mdc-icon-size:19px; display:flex; }
     .home.on { color:#f56300; }
-    .row { position:relative; flex:0 1 auto; touch-action:pan-x; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; min-width:0; display:flex; gap:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; align-items:center;
+    .row { position:relative; flex:0 1 auto; touch-action:none; /* v3.0: Wischen/Tippen selbst ausgewertet */ overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; min-width:0; display:flex; gap:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; align-items:center;
       --pt:14px; padding:var(--pt) 2px 30px; margin:calc(-1 * var(--pt)) 0 -30px; height:calc(100% + var(--pt) + 30px); box-sizing:border-box; /* v2.7: obere Wischflaeche ueber --pt */ /* v2.6: unten 30 px statt 14 px */ /* v2.5: Wisch-/Tippflaeche 14 px ueber und unter die Pille hinaus */
       -webkit-mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 12px), transparent); mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 12px), transparent); }
-    .bar.show:not(.idle) .row { --pt:max(64px, var(--bis-oben, 64px)); } /* v2.9: bis ganz oben an den Bildschirmrand */ /* v2.7: sichtbar -> Wischflaeche 40 px nach oben (Daumen landet oft ueber der Pille); unsichtbar bleibt 14 px, damit die Kopfzeile bedienbar bleibt */
+    .bar.show:not(.idle) .row { --pt:40px; } /* v3.0: wieder 40 px */ /* v2.7: sichtbar -> Wischflaeche 40 px nach oben (Daumen landet oft ueber der Pille); unsichtbar bleibt 14 px, damit die Kopfzeile bedienbar bleibt */
     .row::-webkit-scrollbar { display:none; }
     .lens { position:absolute; z-index:1; top:calc(var(--pt) + 5px); left:0; width:0; height:34px; border-radius:17px; opacity:0; pointer-events:none;
       transition:left .45s cubic-bezier(.3,1.25,.4,1), width .45s cubic-bezier(.3,1.25,.4,1), opacity .25s;
@@ -123,7 +124,8 @@
       const r = this._P.shadowRoot;
       r.innerHTML = `<style>${CSS}</style><div class="bar" id="bar"><button class="home on" id="home" aria-label="Nach oben"><ha-icon icon="mdi:home"></ha-icon></button><div class="row" id="row"><span class="lens" id="lens"></span></div></div>`;
       // v2.0: Home -> Leiste sofort weg und bis oben (Szenen-Chips sichtbar) nicht wieder einblenden
-      r.getElementById('home').addEventListener('click', () => { this._homeAus = true; this._hov = false; r.getElementById('bar').classList.add('idle', 'weg'); this._go(-1); });
+      const homeGo = () => { this._homeAus = true; this._hov = false; r.getElementById('bar').classList.add('idle', 'weg'); this._go(-1); };
+      r.getElementById('home').addEventListener('click', homeGo);
       const bar = r.getElementById('bar');
       bar.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { this._hov = true; bar.classList.remove('idle'); } });
       bar.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { this._hov = false; this._update(); } });
@@ -132,6 +134,27 @@
       bar.addEventListener('touchstart', halt, { passive: true }); bar.addEventListener('touchmove', halt, { passive: true }); bar.addEventListener('touchend', halt, { passive: true });
       r.getElementById('row').addEventListener('scroll', () => { if (Date.now() - (this._ut || 0) < 1500 || this._hov) halt(); }, { passive: true });
       r.getElementById('row').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) this._go(+b.dataset.i); });
+      // v3.0: Tippen und Wischen selbst auswerten -> reagiert sofort, auch waehrend das Dashboard noch nachlaeuft
+      // (iOS verschluckt sonst den ersten Tipp/Wisch, solange die Seite noch scrollt)
+      const row = r.getElementById('row'); let T = null;
+      const tap = (x) => { const b = [...row.querySelectorAll('button[data-i]')].filter((n) => !n.hidden).find((n) => { const q = n.getBoundingClientRect(); return x >= q.left - 2 && x <= q.right + 2; }); if (b) this._go(+b.dataset.i); };
+      row.addEventListener('touchstart', (e) => { const t = e.touches[0]; cancelAnimationFrame(this._ir); T = { x: t.clientX, y: t.clientY, sl: row.scrollLeft, mv: false, lx: t.clientX, lt: performance.now(), v: 0 }; }, { passive: true });
+      row.addEventListener('touchmove', (e) => {
+        if (!T) return; const t = e.touches[0], dx = t.clientX - T.x, now = performance.now();
+        if (!T.mv && Math.hypot(dx, t.clientY - T.y) > 8) T.mv = true;
+        if (T.mv) { row.scrollLeft = T.sl - dx; const dt = now - T.lt; if (dt > 0) T.v = (t.clientX - T.lx) / dt; T.lx = t.clientX; T.lt = now; }
+        if (e.cancelable) e.preventDefault();
+      }, { passive: false });
+      row.addEventListener('touchend', (e) => {
+        if (!T) return; const S = T; T = null; if (e.cancelable) e.preventDefault();
+        if (!S.mv) { tap(e.changedTouches[0].clientX); return; }
+        // Schwung nach dem Wischen
+        let v = performance.now() - S.lt > 80 ? 0 : S.v * 16; const step = () => { if (Math.abs(v) < 0.5) return; row.scrollLeft -= v; v *= 0.93; this._ir = requestAnimationFrame(step); }; step();
+      }, { passive: false });
+      row.addEventListener('touchcancel', () => { T = null; }, { passive: true });
+      const hm = r.getElementById('home'); let H = null;
+      hm.addEventListener('touchstart', (e) => { const t = e.touches[0]; H = { x: t.clientX, y: t.clientY }; }, { passive: true });
+      hm.addEventListener('touchend', (e) => { if (!H) return; const t = e.changedTouches[0], ok = Math.hypot(t.clientX - H.x, t.clientY - H.y) < 12; H = null; if (e.cancelable) e.preventDefault(); if (ok) homeGo(); }, { passive: false });
       this._built = true; this._tg = null; this._act = -2; this._renderRow();
     }
     _renderRow() {
@@ -193,7 +216,7 @@
       const p = (vh || vw || document.body).getBoundingClientRect();
       // v1.3: einblenden, sobald die Szenen-Chips (Kopfbereich der Ansicht) unter der Kopfzeile verschwunden sind; mittig unter der Kopfzeile
       const show = (vh ? p.bottom < hb + 2 : window.scrollY > 80) && p.width > 0 && !!(this._tg || this._targets()).length && this.isConnected;
-      if (p.width > 0) { const s = `top:${hb + 6}px;--bis-oben:${Math.round(hb + 6)}px;left:${Math.round(p.left + p.width / 2)}px;max-width:${Math.max(120, Math.round(p.width - 24))}px;`; if (bar.getAttribute('style') !== s) bar.setAttribute('style', s); }
+      if (p.width > 0) { const s = `top:${hb + 6}px;left:${Math.round(p.left + p.width / 2)}px;max-width:${Math.max(120, Math.round(p.width - 24))}px;`; if (bar.getAttribute('style') !== s) bar.setAttribute('style', s); }
       if (show && !bar.classList.contains('show')) this._tg = null; // beim Einblenden Sichtbarkeit der Bereiche neu pruefen
       bar.classList.toggle('show', show);
       // v1.4: nach ein paar Sekunden ohne Scrollen ausblenden (nicht solange Finger/Maus auf der Leiste)
