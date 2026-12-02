@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.37 (02.12.2026): Geraete-Symbol ohne Kreis und ohne Puls (wie die anderen Zeilen-Symbole), Fortschritt von Rot nach Gruen (gruen rechts = fertig)
 // tuer-kopf-card v3.36 (02.12.2026): zeilen-karte-card Geraete (Waschmaschine/Trockner) als Zeilen wie Wetterstation/Rollos – jeder Wert eigene Zeile, Status-Pille laeuft/geplant, geplanter Start und fertig erkannt, Ende nur Uhrzeit
 // tuer-kopf-card v3.35 (02.12.2026): Dashboard laesst sich nicht mehr seitlich verschieben (html/body schneiden waagerechten Ueberstand ab)
 // tuer-kopf-card v3.34 (01.12.2026): Hinweiszeilen einheitlich (Warmwasser, Abfall, Zeilen-Karte, Karten-Check) – 12 px, Icon 16, Titel in Warnfarbe, Details grau, Hintergrund 14 %, Abstand 6/10; offene Tuer-Zeile 16 %
@@ -700,7 +701,7 @@
     .ww { display:block; }
     .wi { flex:0 0 36px; width:36px; display:flex; justify-content:center; } .wi ha-icon { --mdc-icon-size:22px; display:flex; color:var(--primary-text-color); }
     .r[data-more] { cursor:pointer; }
-    .gb { height:4px; border-radius:2px; background:rgba(118,118,128,.3); overflow:hidden; margin:-4px 0 8px 48px; } .gb i { display:block; height:100%; border-radius:2px; background:${G}; transition:width .6s; }
+    .gb { height:4px; border-radius:2px; background:rgba(118,118,128,.3); overflow:hidden; margin:-4px 0 8px 48px; } .gb i { display:block; height:100%; border-radius:2px; background:linear-gradient(90deg,${R} 0%,${Y} 50%,${G} 100%); transition:width .6s; }
     .kb.gp { cursor:default; } .kb .dot { width:9px; height:9px; border-radius:50%; background:${G}; margin:0 2px; }
   `;
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -751,8 +752,8 @@
         else if (plan) st = `<span class="st">${et && rest > 0 ? 'Start ' + this._hm(new Date(et.getTime() - rest * 60000)) : 'geplant'}</span>`;
         else if (end && et) st = `<span class="st">${this._hm(et)}</span>`;
         else st = `<span class="st" style="color:${run ? G : 'var(--secondary-text-color)'}">${esc(run ? this._f(z.entity) : (this._f(z.entity) || 'aus'))}</span>`;
-        let h = `<div class="r"><span class="ic${run ? ' on pu' : ''}" data-more="${esc(z.entity)}"><ha-icon icon="${esc(z.icon || 'mdi:washing-machine')}"></ha-icon></span><span class="nm" data-more="${esc(z.entity)}">${esc(z.name || s.attributes.friendly_name)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>${st}</div>`;
-        if (run && !isNaN(fp)) h += `<div class="gb"><i style="width:${Math.max(2, Math.min(100, fp))}%"></i></div>`;
+        let h = `<div class="r"><span class="wi" data-more="${esc(z.entity)}"><ha-icon icon="${esc(z.icon || 'mdi:washing-machine')}" style="color:${run ? G : 'var(--primary-text-color)'}"></ha-icon></span><span class="nm" data-more="${esc(z.entity)}">${esc(z.name || s.attributes.friendly_name)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>${st}</div>`;
+        if (run && !isNaN(fp)) { const w = Math.max(2, Math.min(100, fp)); h += `<div class="gb"><i style="width:${w}%;background-size:${(10000 / w).toFixed(1)}% 100%"></i></div>`; }
         if (!(run || plan || end)) return h;
         const WI = [[/ende|fertig/i, 'mdi:clock-outline', 'Fertig um'], [/läuft|seit/i, 'mdi:timer-outline'], [/strom|energie/i, 'mdi:lightning-bolt'], [/wasser/i, 'mdi:water'], [/temp/i, 'mdi:thermometer'], [/schleuder/i, 'mdi:sync'], [/stufe/i, 'mdi:tune-variant']];
         (z.werte || []).forEach((x) => {
