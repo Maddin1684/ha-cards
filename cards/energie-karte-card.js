@@ -1,3 +1,4 @@
+// energie-karte-card v10.14 (02.12.2026): schmale Hausverbrauch-Kachel (iPhone/iPad) – kleiner Pfeil hinter der Aufteilungs-Linie; Antippen zeigt 4 s die Aufteilung (Quelle, Leistung), zweites Antippen oeffnet die Details.
 // energie-karte-card v10.13 (02.12.2026): breite Hausverbrauch-Kachel mit gleichen Schriftgroessen und Abstaenden wie die anderen Kacheln (Tageswert 9,5 px, schmal 17/9 px)
 // energie-karte-card v10.12 (02.12.2026): Option haus_kachel: 'breit' – Hausverbrauch-Kachel so breit wie Solar, Wert links, Herkunft (Solar/Netz/Batterie/Enyaq mit Watt) rechts wie bei Solar; zuerst nur in der Test-Ansicht
 // energie-karte-card v10.11 (01.12.2026): Tagesverlauf in den Kacheln erst ab 1 Uhr (vorher nur heller Strich am linken Rand).
@@ -165,7 +166,11 @@
     .hm .tk.hs.hb { align-items:stretch; justify-content:flex-start; padding:9px 10px 8px; }
     .hm .tk.hs.hb { padding:8px 8px 7px; } .hm .tk.hs.hb .th { justify-content:flex-start; } .hm .tk.hs.hb .tv { margin-top:auto; font-size:18px; line-height:22px; } .hm .tk.hs.hb .td { text-align:left; font-size:9.5px; letter-spacing:-.01em; line-height:12px; margin-top:1px; }
     .hm.nar .tk.hs.hb { padding:8px 6px 7px; } .hm.nar .tk.hs.hb .tv { font-size:17px; } .hm.nar .tk.hs.hb .td { font-size:9px; letter-spacing:-.02em; } .hm .tk.hb .hp { right:8px; top:8px; bottom:7px; }
-    .tk .hp { width:100px; justify-content:flex-end; gap:3px; } .tk.hb.sm .hp { display:none; } .hm .tk.hs.hb.sm .jr { margin:3px 0 2px; }
+    .tk .hp { width:100px; justify-content:flex-end; gap:3px; } .tk.hb.sm .hp { display:none; }
+    /* v10.14: schmale Haus-Kachel – kleiner Pfeil hinter der Linie, Antippen klappt die Aufteilung auf (4 s) */
+    .tk .jr .hx { --mdc-icon-size:12px; width:12px; height:12px; flex:none; margin-left:-3px; color:rgba(235,235,245,.45); display:inline-flex; }
+    .hm .tk.hs.hb.sm.op .hp { display:flex; left:8px; right:8px; width:auto; top:30px; bottom:7px; justify-content:flex-end; }
+    .tk.hb.sm.op .tv, .tk.hb.sm.op .td, .tk.hb.sm.op .spk { visibility:hidden; } .hm .tk.hs.hb.sm .jr { margin:3px 0 2px; }
     .hm .tk:not(.hs) { padding:8px 8px 7px; } .hm .tk:not(.hs) .td { font-size:9.5px; letter-spacing:-.01em; } .hm .tk:not(.hs) .soc2 { left:8px; right:8px; } .hm .tk .gs { top:23px; left:32px; font-size:9.5px; letter-spacing:-.01em; } .hm.nar .tk .gs { left:30px; font-size:9px; } .hm.nar .tk:not(.hs) { padding:8px 6px 7px; } .hm.nar .tk:not(.hs) .td { font-size:9px; letter-spacing:-.02em; }
     @keyframes comet { from { stroke-dashoffset:100; } to { stroke-dashoffset:0; } }
     @keyframes breath { 0%,100% { stroke-opacity:.4; } 50% { stroke-opacity:.65; } }
@@ -310,7 +315,11 @@
         const sg = ev.target.closest('[data-rng]'); if (sg) { this._rng = sg.dataset.rng; this._sel = null; this._loadStats(); this._chart(); return; }
         if (ev.target.closest('[data-clr]')) { this._sel = null; this._chart(); return; }
         const bc = ev.target.closest('.bc'); if (bc) { const i = +bc.dataset.i; if (this._cur != null && i > this._cur) return; this._sel = this._sel === i ? null : i; this._chart(); return; }
-        const t = ev.target.closest('.tk'); if (t) { const id = { solar: c.solar_power, grid: c.grid_power, home: c.home_day, bat: c.battery_power, water: c.water_flow, car: c.car_power }[t.dataset.k]; if (id) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true })); }
+        const t0 = ev.target.closest('.tk');
+        if (t0 && t0.dataset.k === 'home' && c.haus_kachel === 'breit' && this._hbSm) { clearTimeout(this._hT);
+          if (!this._hOpen) { this._hOpen = true; this._hT = setTimeout(() => { this._hOpen = false; this._render(); }, 4000); this._render(); return; }
+          this._hOpen = false; this._render(); }
+        const t = t0; if (t) { const id = { solar: c.solar_power, grid: c.grid_power, home: c.home_day, bat: c.battery_power, water: c.water_flow, car: c.car_power }[t.dataset.k]; if (id) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true })); }
       });
       // feste 400er-Flaeche auf Kartenbreite skalieren (Schrift waechst mit)
       if (this._ro) this._ro.disconnect();
@@ -467,7 +476,7 @@
       val('grid', fmtW(s.grid), gCol); this._set('d-grid', 'html', `${dc(s.gday)} kWh heute`);
       this._set('gs', 'html', s.grid > 0 ? 'Bezug' : s.grid < 0 ? 'Einspeisung' : ''); this._set('gs', 'color', gCol);
       // Haus: Herkunft jetzt
-      tk('home', '#fff', false, 'hs' + (this._c.haus_kachel === 'breit' ? ' hb' + (this._hbSm ? ' sm' : '') : '')); this._set('n-home', 'html', this._g && this._g.house && !this._homeShort ? 'Hausverbrauch' : 'Haus');
+      tk('home', '#fff', false, 'hs' + (this._c.haus_kachel === 'breit' ? ' hb' + (this._hbSm ? ' sm' + (this._hOpen ? ' op' : '') : '') : '')); this._set('n-home', 'html', this._g && this._g.house && !this._homeShort ? 'Hausverbrauch' : 'Haus');
       if (this._g && this._g.house && !this._homeShort && !this._homeChk) { this._homeChk = true; requestAnimationFrame(() => { this._homeChk = false; const e = this._root.getElementById('n-home'), th = e && e.closest('.th');
         if (th && th.clientWidth > 0 && th.scrollWidth > th.clientWidth + 1) { this._homeShort = true; this._set('n-home', 'html', 'Haus'); } }); } icon('home', 'home', '#fff'); val('home', fmtW(f.home), '#fff');
       let parts = [[f.sToHome, C.solar], [f.gToHome, C.red], [f.bToHome, C.lila]];
@@ -479,7 +488,8 @@
         const L = act.length ? act : [[0, C.solar]];
         if (act.length >= 3 && !this._hbSm) this._set('n-home', 'html', 'Haus'); // drei Quellen: Liste reicht bis zur Titelzeile
         this._set('hp', 'html', L.map(([v, col]) => `<span class="spr"><span><i class="dot" style="background:${col}"></i>${NM[col] || ''}</span><b style="color:${v > 0.5 ? col : 'rgba(235,235,245,.6)'}">${fmtW(v)}</b></span>`).join('') + `<span class="spb">${act.map(([v, col]) => `<i style="flex-grow:${Math.round(v)};background:${col}"></i>`).join('')}</span>`);
-        this._set('d-home', 'html', (this._hbSm ? `<span class="jr"><span class="mx">${act.map(([v, col]) => `<i style="flex-grow:${Math.round(v)};background:${col}"></i>`).join('')}</span></span>` : '') + `${dc(s.hday)} kWh heute`);
+        this._set('d-home', 'html', (this._hbSm ? `<span class="jr"><span class="mx">${act.map(([v, col]) => `<i style="flex-grow:${Math.round(v)};background:${col}"></i>`).join('')}</span><ha-icon class="hx" icon="mdi:chevron-right"></ha-icon></span>` : '') + `${dc(s.hday)} kWh heute`);
+        if (this._hbSm && this._hOpen) this._set('n-home', 'html', 'Haus · ' + fmtW(f.home));
         { const th = this._root.getElementById('t-home'), sm = !!th && th.clientWidth > 0 && th.clientWidth < 190; if (sm !== !!this._hbSm) { this._hbSm = sm; requestAnimationFrame(() => this._render && this._render(true)); } }
       } else
       this._set('d-home', 'html', `<span class="jr" style="margin:0 0 2px"><span>jetzt</span><span class="mx">${parts.map(([v, col]) => v > 0 ? `<i style="flex-grow:${Math.round(v)};background:${col}"></i>` : '').join('')}</span></span>${dc(s.hday)} kWh heute`);
