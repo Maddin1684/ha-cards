@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.23 (02.12.2026): Warnkarte ohne Sprung zum DWD-Original (Karte nicht mehr antippbar).
 // warnung-ticker-card v1.22 (02.12.2026): Tipp auf den Ticker oeffnet die DWD-Warnkarte (Fenster von unten, Apple-Farben 38 %, Kreisgrenzen dezent, Elm markiert) mit den Warnungen fuer Elm; kleiner Pfeil rechts. Option karte: false schaltet ab.
 // warnung-ticker-card v1.21 (01.12.2026): aktive DWD-Warnung mit Restzeit ('bis 18:00 · noch 2 Std. 15 Min.', bis 12 Std. vorher); Feuerwehr-Einsatz mit Beginn und Dauer ('seit 14:32 · 38 Min.').
 // warnung-ticker-card v1.20 (29.11.2026): Warn-Symbole werden vorab geladen und wiederverwendet - erscheinen sofort im Kasten.
@@ -189,7 +190,7 @@
     .hd b { flex:1; font-size:17px; font-weight:600; }
     .x { width:30px; height:30px; border-radius:50%; background:rgba(118,118,128,.24); border:0; color:rgba(235,235,245,.6); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
     .x ha-icon { --mdc-icon-size:18px; display:flex; }
-    .map { position:relative; border-radius:12px; background:rgba(118,118,128,.12); padding:10px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .map { position:relative; border-radius:12px; background:rgba(118,118,128,.12); padding:10px; }
     .mi { position:relative; }
     .mi img { display:block; width:100%; height:auto; }
     .ld { display:flex; align-items:center; justify-content:center; font-size:12px; color:rgba(235,235,245,.6); }
@@ -228,17 +229,16 @@
     const liste = rows.length ? rows.map((x) => x.html).join('') : `<div class="r"><span class="wi"><ha-icon icon="mdi:check-circle-outline" style="color:#30d158"></ha-icon></span><span class="nm">Keine Warnung für ${esc(s.region_name || 'deinen Ort')}<small>laut DWD</small></span></div>`;
     r.innerHTML = `<style>${SCSS}</style><div class="dim"></div><div class="sh" role="dialog" aria-label="Unwetterwarnungen"><div class="gr"></div>
       <div class="hd"><b>Unwetterwarnungen</b><button class="x" data-zu="1" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>
-      <div class="map" data-cam="1"><div class="mi"><div class="ld" style="aspect-ratio:${(KAB.x1 - KAB.x0) / (KAB.y1 - KAB.y0)}">Karte wird geladen …</div></div></div>
+      <div class="map"><div class="mi"><div class="ld" style="aspect-ratio:${(KAB.x1 - KAB.x0) / (KAB.y1 - KAB.y0)}">Karte wird geladen …</div></div></div>
       <div class="lg"><span><i style="background:#ffd60a"></i>Wetterwarnung</span><span><i style="background:#f56300"></i>markant</span><span><i style="background:#ff453a"></i>Unwetter</span><span><i style="background:#bf5af2"></i>extrem</span><span class="src">DWD${lu && !isNaN(lu) ? ' · ' + hm(lu) : ''}</span></div>
       <div class="box">${liste}</div>
-      <div class="ft"><span>${esc(s.region_name || '')}</span><span>Karte antippen: DWD-Original</span></div></div>`;
+      <div class="ft"><span>${esc(s.region_name || '')}</span></div></div>`;
     const zu = () => { host.style.pointerEvents = 'none'; wrap.classList.remove('on'); document.removeEventListener('keydown', esc1); setTimeout(() => host.remove(), 450); };
     // Wrapper fuer die Klasse 'on' (Ein-/Ausblenden)
     const wrap = document.createElement('div'); wrap.style.cssText = 'position:absolute;inset:0'; while (r.childNodes.length > 1) wrap.appendChild(r.childNodes[1]); r.appendChild(wrap);
     const esc1 = (e) => { if (e.key === 'Escape') zu(); };
     r.addEventListener('click', (e) => {
       if (e.target.closest('[data-zu]') || e.target.classList.contains('dim')) { zu(); return; }
-      if (e.target.closest('[data-cam]')) { zu(); card.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: cam }, bubbles: true, composed: true })); return; }
       const rw = e.target.closest('.r'); if (rw && rw.nextElementSibling && rw.nextElementSibling.classList.contains('det') && rw.nextElementSibling.textContent.trim()) rw.classList.toggle('op');
     });
     document.addEventListener('keydown', esc1);
