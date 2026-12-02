@@ -1,3 +1,4 @@
+// schnellwahl-card v3.1 (02.12.2026): voruebergehende Diagnose – Beruehrungen nahe der Leiste ins HA-Log.
 // schnellwahl-card v3.0 (02.12.2026): reagiert sofort, auch waehrend das Dashboard noch nachlaeuft – Tippen/Wischen werden selbst ausgewertet; Wischflaeche oben wieder 40 px.
 // schnellwahl-card v2.9 (02.12.2026): Wischflaeche oben bis ganz an den Bildschirmrand (ueber die ganze Kopfzeile), solange die Leiste sichtbar ist.
 // schnellwahl-card v2.8 (02.12.2026): Wischflaeche oben weiter vergroessert – 64 px ueber der Pille (reicht bis in die Kopfzeile).
@@ -152,6 +153,15 @@
         let v = performance.now() - S.lt > 80 ? 0 : S.v * 16; const step = () => { if (Math.abs(v) < 0.5) return; row.scrollLeft -= v; v *= 0.93; this._ir = requestAnimationFrame(step); }; step();
       }, { passive: false });
       row.addEventListener('touchcancel', () => { T = null; }, { passive: true });
+      // v3.1 DIAGNOSE (voruebergehend): Beruehrungen nahe der Leiste ins HA-Log schreiben
+      if (!window.__swDiag) { window.__swDiag = true; let n = 0;
+        const lg = (m) => { if (n++ > 60) return; try { this._hass && this._hass.callService('system_log', 'write', { logger: 'schnellwahl', level: 'warning', message: m }); } catch (x) {} };
+        document.addEventListener('touchstart', (e) => { const t = e.touches[0], q = bar.getBoundingClientRect(); if (t.clientY > q.bottom + 120) return;
+          const sc = this._scroller(this);
+          lg(`touchstart y=${Math.round(t.clientY)} x=${Math.round(t.clientX)} leiste=${Math.round(q.top)}-${Math.round(q.bottom)} klassen=${bar.className} seitScroll=${Date.now() - (this._lsc || 0)}ms ziel=${(e.composedPath()[0] || {}).className || (e.composedPath()[0] || {}).tagName} scroller=${sc ? sc.tagName : 'window'}`); }, { capture: true, passive: true });
+        document.addEventListener('touchend', (e) => { const t = e.changedTouches[0], q = bar.getBoundingClientRect(); if (t.clientY > q.bottom + 120) return; lg(`touchend y=${Math.round(t.clientY)} seitScroll=${Date.now() - (this._lsc || 0)}ms`); }, { capture: true, passive: true });
+        window.addEventListener('scroll', () => { this._lsc = Date.now(); }, { capture: true, passive: true });
+      }
       const hm = r.getElementById('home'); let H = null;
       hm.addEventListener('touchstart', (e) => { const t = e.touches[0]; H = { x: t.clientX, y: t.clientY }; }, { passive: true });
       hm.addEventListener('touchend', (e) => { if (!H) return; const t = e.changedTouches[0], ok = Math.hypot(t.clientX - H.x, t.clientY - H.y) < 12; H = null; if (e.cancelable) e.preventDefault(); if (ok) homeGo(); }, { passive: false });
