@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.22 (02.12.2026): Tipp auf den Ticker oeffnet die DWD-Warnkarte (Fenster von unten, Apple-Farben 38 %, Kreisgrenzen dezent, Elm markiert) mit den Warnungen fuer Elm; kleiner Pfeil rechts. Option karte: false schaltet ab.
 // warnung-ticker-card v1.21 (01.12.2026): aktive DWD-Warnung mit Restzeit ('bis 18:00 · noch 2 Std. 15 Min.', bis 12 Std. vorher); Feuerwehr-Einsatz mit Beginn und Dauer ('seit 14:32 · 38 Min.').
 // warnung-ticker-card v1.20 (29.11.2026): Warn-Symbole werden vorab geladen und wiederverwendet - erscheinen sofort im Kasten.
 // warnung-ticker-card v1.19 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
@@ -115,6 +116,7 @@
     .zt { color:rgba(235,235,245,.55); margin-left:8px; font-size:13px; }
     .sep { display:inline-block; width:4px; height:4px; border-radius:50%; background:rgba(255,255,255,.3); margin:0 26px; }
     .dots { flex:none; display:flex; gap:4px; }
+    .mpi { flex:none; display:flex; --mdc-icon-size:16px; color:rgba(235,235,245,.4); margin:0 -10px 0 -6px; } /* v1.22: Hinweis, dass ein Tipp die Warnkarte oeffnet */
     .fwi { flex:none; display:none; --mdc-icon-size:18px; color:#ff453a; margin-right:-4px; animation:wt-fwi 1.4s ease-in-out infinite; }
     @keyframes wt-fwi { 0%,100% { opacity:1; } 50% { opacity:.3; } }
     .bn.fw .fwi { display:flex; }
@@ -136,6 +138,115 @@
     .ask button { font:inherit; font-size:13px; padding:6px 14px; border-radius:15px; border:0; cursor:pointer; background:rgba(118,118,128,.32); color:#fff; }
     .ask button.ja { background:#ff453a; }
   `;
+
+  // ---------- v1.22 (02.12.2026): Warnkarte – Tipp auf den Ticker oeffnet von unten ein Fenster mit der DWD-Warnkarte (Apple-Farben) und den Warnungen fuer Elm ----------
+  // Daten: Bild der Kamera mit der DWD-Warnkarte (Standard camera.www_dwd_de), im Browser ausgelesen und neu eingefaerbt (wie die Polarlicht-Karte).
+  const KREF = [[1, 197, 229, 102], [2, 255, 235, 59], [3, 251, 140, 0], [4, 229, 57, 53], [5, 136, 14, 79], [3, 204, 153, 255], [4, 158, 70, 248]];
+  const KCOL = { 2: [255, 214, 10], 3: [245, 99, 0], 4: [255, 69, 58], 5: [191, 90, 242] };
+  const KAB = { x0: 24, y0: 62, x1: 466, y1: 610 }; // Ausschnitt im 500er-Bild
+  const kPos = (lo, la) => [29 + (lo - 5.866) / 9.176 * 432, 68 + (55.058 - la) / 7.788 * 536]; // Bildlage aus den Landesgrenzen eingemessen
+  const kartenCache = {};
+  async function warnKarte(H, cam) {
+    const s = H.states[cam], url = s && s.attributes.entity_picture; if (!url) return null;
+    const c = kartenCache[cam]; if (c && Date.now() - c.t < 300000) return c;
+    const bmp = await createImageBitmap(await (await fetch(url, { cache: 'no-store' })).blob());
+    const W = bmp.width, Hh = bmp.height, f = W / 500, cv = document.createElement('canvas'); cv.width = W; cv.height = Hh;
+    const cx = cv.getContext('2d'); cx.drawImage(bmp, 0, 0); const px = cx.getImageData(0, 0, W, Hh).data, N = W * Hh;
+    const cls = new Uint8Array(N), ins = new Uint8Array(N);
+    for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, p = i * 4; if (px[p + 3] < 128) continue;
+      if (y < 58 * f || y > 606 * f || (x > 425 * f && y > 538 * f)) continue; // Titel, Copyright, DWD-Logo
+      ins[i] = 1; let best = 0, bd = 1300;
+      for (const [k, R, G, B] of KREF) { const d = (px[p] - R) ** 2 + (px[p + 1] - G) ** 2 + (px[p + 2] - B) ** 2; if (d < bd) { bd = d; best = k; } }
+      cls[i] = best;
+    }
+    const line = new Uint8Array(N); for (let i = 0; i < N; i++) if (ins[i] && !cls[i]) line[i] = 1;
+    for (let pass = 0; pass < 4; pass++) { const c0 = cls.slice(); for (let i = W; i < N - W; i++) if (ins[i] && !c0[i]) { const n = c0[i - 1] || c0[i + 1] || c0[i - W] || c0[i + W]; if (n) cls[i] = n; } }
+    const X0 = Math.round(KAB.x0 * f), Y0 = Math.round(KAB.y0 * f), OW = Math.round((KAB.x1 - KAB.x0) * f), OH = Math.round((KAB.y1 - KAB.y0) * f);
+    const oc = document.createElement('canvas'); oc.width = OW; oc.height = OH; const o = oc.getContext('2d'), od = o.createImageData(OW, OH), q = od.data;
+    const over = (d, j, r, g, b, a) => { const da = d[j + 3] / 255, na = a + da * (1 - a); if (!na) return; d[j] = (r * a + d[j] * da * (1 - a)) / na; d[j + 1] = (g * a + d[j + 1] * da * (1 - a)) / na; d[j + 2] = (b * a + d[j + 2] * da * (1 - a)) / na; d[j + 3] = na * 255; };
+    let top = 0;
+    for (let y = 0; y < OH; y++) for (let x = 0; x < OW; x++) {
+      const i = (y + Y0) * W + (x + X0), j = (y * OW + x) * 4;
+      if (ins[i]) { over(q, j, 255, 255, 255, 0.05); const k = cls[i]; if (KCOL[k]) { over(q, j, ...KCOL[k], 0.38); if (k > top) top = k; } if (line[i]) over(q, j, 255, 255, 255, 0.09); }
+      else if (ins[i - 1] || ins[i + 1] || ins[i - W] || ins[i + W]) over(q, j, 255, 255, 255, 0.55); // Landesgrenze wie Polarlicht
+    }
+    o.putImageData(od, 0, 0);
+    const lo = H.config && H.config.longitude != null ? H.config.longitude : 9.45, la = H.config && H.config.latitude != null ? H.config.latitude : 50.3, [ex, ey] = kPos(lo, la);
+    const res = { t: Date.now(), img: oc.toDataURL(), ar: OW / OH, ex: (ex - KAB.x0) / (KAB.x1 - KAB.x0) * 100, ey: (ey - KAB.y0) / (KAB.y1 - KAB.y0) * 100, top: top - 1 };
+    kartenCache[cam] = res; return res;
+  }
+  const SCSS = `
+    :host { position:fixed; inset:0; z-index:9; font-family:var(--paper-font-body1_-_font-family, -apple-system, system-ui, sans-serif); color:#fff; -webkit-font-smoothing:antialiased; }
+    .dim { position:absolute; inset:0; background:rgba(0,0,0,.45); opacity:0; transition:opacity .3s; }
+    .sh { position:absolute; left:0; right:0; bottom:0; max-height:calc(100% - 44px); overflow-y:auto; overscroll-behavior:contain; background:rgba(28,28,30,.96); -webkit-backdrop-filter:blur(30px); backdrop-filter:blur(30px);
+      border-radius:14px 14px 0 0; padding:0 14px calc(18px + env(safe-area-inset-bottom)); transform:translateY(100%); transition:transform .42s cubic-bezier(.2,.9,.25,1); box-sizing:border-box; }
+    @media (min-width:700px) { .sh { left:50%; right:auto; width:460px; bottom:auto; top:50%; border-radius:14px; transform:translate(-50%,-46%); opacity:0; transition:transform .35s cubic-bezier(.2,.9,.25,1), opacity .25s; padding-bottom:18px; } .on .sh { transform:translate(-50%,-50%); opacity:1; } .gr { display:none; } }
+    .on .dim { opacity:1; } .on .sh { transform:none; }
+    @media (min-width:700px) { .on .sh { transform:translate(-50%,-50%); } }
+    .gr { width:36px; height:5px; border-radius:3px; background:rgba(235,235,245,.3); margin:6px auto 4px; }
+    .hd { display:flex; align-items:center; gap:10px; padding:8px 2px 10px; }
+    .hd b { flex:1; font-size:17px; font-weight:600; }
+    .x { width:30px; height:30px; border-radius:50%; background:rgba(118,118,128,.24); border:0; color:rgba(235,235,245,.6); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+    .x ha-icon { --mdc-icon-size:18px; display:flex; }
+    .map { position:relative; border-radius:12px; background:rgba(118,118,128,.12); padding:10px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .mi { position:relative; }
+    .mi img { display:block; width:100%; height:auto; }
+    .ld { display:flex; align-items:center; justify-content:center; font-size:12px; color:rgba(235,235,245,.6); }
+    .mk { position:absolute; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%; background:#fff; box-shadow:0 0 0 2px rgba(0,0,0,.55), 0 0 8px rgba(255,255,255,.6); }
+    .ml { position:absolute; font-size:11px; font-weight:500; transform:translate(8px,-50%); text-shadow:0 0 3px #000, 0 0 3px #000; }
+    .lg { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:11px; color:rgba(235,235,245,.6); margin:8px 2px 0; align-items:center; }
+    .lg i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; }
+    .lg .src { margin-left:auto; }
+    .box { background:rgba(118,118,128,.12); border-radius:10px; padding:2px 10px; margin-top:10px; }
+    .r { display:flex; align-items:flex-start; gap:12px; min-height:44px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .r + .det + .r, .r + .r { border-top:.5px solid rgba(255,255,255,.08); }
+    .wi { flex:0 0 40px; height:44px; display:flex; align-items:center; justify-content:center; }
+    .wi ha-icon, .wi img { --mdc-icon-size:24px; display:flex; }
+    .nm { flex:1; min-width:0; padding:13px 0 5px; font-size:14px; line-height:1.3; }
+    .l1 { display:flex; justify-content:space-between; gap:10px; } .l1 span:last-child { white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .nm small { display:block; font-size:12px; color:rgba(235,235,245,.6); }
+    .det { display:none; font-size:12px; color:rgba(235,235,245,.6); padding:0 0 10px 52px; line-height:1.4; white-space:pre-line; }
+    .r.op + .det { display:block; }
+    .ft { font-size:11px; color:rgba(235,235,245,.6); margin:10px 2px 0; display:flex; justify-content:space-between; gap:8px; }
+  `;
+  const tc = (s) => String(s || '').toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+  function warnFenster(card) {
+    const H = card._hass, C = card._c, cam = C.karte_kamera || 'camera.www_dwd_de', ws = C.warn_sensor || 'sensor.stadt_schluchtern_aktuelle_warnstufe';
+    const host = document.createElement('div'); host.className = 'warnkarte-fenster';
+    const r = host.attachShadow({ mode: 'open' });
+    const s = (H.states[ws] || {}).attributes || {}, now = new Date(), rows = [];
+    [1, 2, 3, 4, 5, 6].forEach((n) => { const code = Number(s[`warning_${n}_type`]); if (!code) return; const lv = Number(s[`warning_${n}_level`] || 0), c = colOf(lv);
+      const a = s[`warning_${n}_start`] ? new Date(s[`warning_${n}_start`]) : null, e = s[`warning_${n}_end`] ? new Date(s[`warning_${n}_end`]) : null;
+      const zeit = a && a > now ? 'ab ' + tg(a) + hm(a) : e && !isNaN(e) ? 'bis ' + tg(e) + hm(e) : '';
+      rows.push({ lv, html: `<div class="r"><span class="wi"><ha-icon icon="${iconOf(code)}" style="color:${c}"></ha-icon></span><span class="nm"><span class="l1"><span>${esc(tc(s[`warning_${n}_name`] || ''))}</span><span>${zeit}</span></span><small>Stufe ${lv}${s[`warning_${n}_description`] ? ' · ' + esc(s[`warning_${n}_description`]) : ''}</small></span></div>` +
+        `<div class="det">${esc(String(s[`warning_${n}_instruction`] || '').replace(/Hinweis auf:\s*/i, '').replace(/\s*Handlungsempfehlungen:\s*/i, '\n').trim())}</div>` }); });
+    (card._L || []).filter((w) => w.type === 'nina').forEach((w) => { const c = ninaCol(w.severity, w.headline);
+      rows.push({ lv: w.level || 0, html: `<div class="r"><span class="wi"><img src="${esc(C.nina_logo)}" width="22" alt=""></span><span class="nm"><span class="l1"><span style="color:${c}">${esc(w.headline)}</span><span></span></span><small>NINA${w.level ? ' · Stufe ' + w.level : ''}</small></span></div><div class="det"></div>` }); });
+    rows.sort((a, b) => b.lv - a.lv);
+    const lu = s.last_update ? new Date(s.last_update) : null;
+    const liste = rows.length ? rows.map((x) => x.html).join('') : `<div class="r"><span class="wi"><ha-icon icon="mdi:check-circle-outline" style="color:#30d158"></ha-icon></span><span class="nm">Keine Warnung für ${esc(s.region_name || 'deinen Ort')}<small>laut DWD</small></span></div>`;
+    r.innerHTML = `<style>${SCSS}</style><div class="dim"></div><div class="sh" role="dialog" aria-label="Unwetterwarnungen"><div class="gr"></div>
+      <div class="hd"><b>Unwetterwarnungen</b><button class="x" data-zu="1" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>
+      <div class="map" data-cam="1"><div class="mi"><div class="ld" style="aspect-ratio:${(KAB.x1 - KAB.x0) / (KAB.y1 - KAB.y0)}">Karte wird geladen …</div></div></div>
+      <div class="lg"><span><i style="background:#ffd60a"></i>Wetterwarnung</span><span><i style="background:#f56300"></i>markant</span><span><i style="background:#ff453a"></i>Unwetter</span><span><i style="background:#bf5af2"></i>extrem</span><span class="src">DWD${lu && !isNaN(lu) ? ' · ' + hm(lu) : ''}</span></div>
+      <div class="box">${liste}</div>
+      <div class="ft"><span>${esc(s.region_name || '')}</span><span>Karte antippen: DWD-Original</span></div></div>`;
+    const zu = () => { host.style.pointerEvents = 'none'; wrap.classList.remove('on'); document.removeEventListener('keydown', esc1); setTimeout(() => host.remove(), 450); };
+    // Wrapper fuer die Klasse 'on' (Ein-/Ausblenden)
+    const wrap = document.createElement('div'); wrap.style.cssText = 'position:absolute;inset:0'; while (r.childNodes.length > 1) wrap.appendChild(r.childNodes[1]); r.appendChild(wrap);
+    const esc1 = (e) => { if (e.key === 'Escape') zu(); };
+    r.addEventListener('click', (e) => {
+      if (e.target.closest('[data-zu]') || e.target.classList.contains('dim')) { zu(); return; }
+      if (e.target.closest('[data-cam]')) { zu(); card.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: cam }, bubbles: true, composed: true })); return; }
+      const rw = e.target.closest('.r'); if (rw && rw.nextElementSibling && rw.nextElementSibling.classList.contains('det') && rw.nextElementSibling.textContent.trim()) rw.classList.toggle('op');
+    });
+    document.addEventListener('keydown', esc1);
+    document.body.appendChild(host); requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('on')));
+    warnKarte(H, cam).then((k) => { const mi = r.querySelector('.mi'); if (!mi) return;
+      mi.innerHTML = k ? `<img src="${k.img}" alt="Warnkarte Deutschland"><i class="mk" style="left:${k.ex.toFixed(2)}%;top:${k.ey.toFixed(2)}%"></i><i class="ml" style="left:${k.ex.toFixed(2)}%;top:${k.ey.toFixed(2)}%">${esc(C.ort || 'Elm')}</i>` : '<div class="ld" style="padding:30px 0">Karte nicht verfügbar</div>'; })
+      .catch(() => { const mi = r.querySelector('.mi'); if (mi) mi.innerHTML = '<div class="ld" style="padding:30px 0">Karte nicht verfügbar</div>'; });
+  }
 
   class WarnungTickerCard extends HTMLElement {
     setConfig(c) { this._c = Object.assign({ speed: 55, nina_logo: '/local/IMG_0074.png', fw_logo: '/local/code-red.svg' }, c || {}); this._T = this._T || {}; this._sig = null; }
@@ -211,7 +322,7 @@
       const H = this._hass; if (!H || !this._c) return;
       if (!this.shadowRoot) {
         const r = this.attachShadow({ mode: 'open' });
-        r.innerHTML = `<style>${CSS}</style><ha-card><div class="bn" id="bn"><div class="ic" id="ic"></div><div id="icv" style="position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none"></div><div class="vp" id="vp"><div class="rail" id="rl"></div></div><ha-icon class="fwi" icon="mdi:fire-truck"></ha-icon><div class="dots" id="dots"></div><div class="ask" id="ask"><span>Einsatz beenden?</span><button data-a="nein">Nein</button><button class="ja" data-a="ja">Ja</button></div></div></ha-card>${this._c.test ? '<div class="tst" id="tst"></div>' : ''}`;
+        r.innerHTML = `<style>${CSS}</style><ha-card><div class="bn" id="bn"><div class="ic" id="ic"></div><div id="icv" style="position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none"></div><div class="vp" id="vp"><div class="rail" id="rl"></div></div><ha-icon class="fwi" icon="mdi:fire-truck"></ha-icon><div class="dots" id="dots"></div><ha-icon class="mpi" icon="mdi:chevron-right"></ha-icon><div class="ask" id="ask"><span>Einsatz beenden?</span><button data-a="nein">Nein</button><button class="ja" data-a="ja">Ja</button></div></div></ha-card>${this._c.test ? '<div class="tst" id="tst"></div>' : ''}`;
         [...new Set(Object.values(ICONS).concat(['mdi:alert', 'nina']))].forEach((k) => this._icEl(k)); // alle Symbole vorab zeichnen
         const tst = r.getElementById('tst'); if (tst) tst.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return;
           if (b.dataset.t === 'live') this._T = {}; else this._T[b.dataset.t] = !this._T[b.dataset.t]; this._sig = null; this._render(); });
@@ -222,7 +333,7 @@
           const a = e.target.closest('[data-a]');
           if (a) { e.stopPropagation(); if (a.dataset.a === 'ja') { if (Object.keys(this._T).some((k) => this._T[k])) { this._T.fw = false; this._sig = null; this._render(); }
             else this._hass.callService('input_boolean', 'turn_off', { entity_id: this._c.einsatz_entity || 'input_boolean.einsatz_feuerwehr' }); } zu(); return; }
-          const n = Date.now(); if (n - lt > 350) { lt = n; return; } lt = 0;
+          const n = Date.now(); if (n - lt > 350) { lt = n; clearTimeout(this._oT); this._oT = setTimeout(() => { if (this._c.karte !== false) warnFenster(this); }, 360); return; } lt = 0; clearTimeout(this._oT); // v1.22: einfacher Tipp -> Warnkarte, Doppeltipp bleibt fuer 'Einsatz beenden'
           const me = (this._hass.user && this._hass.user.name) || '';
           if (!(this._L || []).some((w) => w.type === 'feuerwehr') || me !== (this._c.beenden_user || 'Martin')) return;
           ask.classList.add('on'); clearTimeout(this._askT); this._askT = setTimeout(zu, 6000); });
