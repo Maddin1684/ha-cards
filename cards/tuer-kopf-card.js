@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.36 (02.12.2026): zeilen-karte-card Geraete (Waschmaschine/Trockner) als Zeilen wie Wetterstation/Rollos – jeder Wert eigene Zeile, Status-Pille laeuft/geplant, geplanter Start und fertig erkannt, Ende nur Uhrzeit
 // tuer-kopf-card v3.35 (02.12.2026): Dashboard laesst sich nicht mehr seitlich verschieben (html/body schneiden waagerechten Ueberstand ab)
 // tuer-kopf-card v3.34 (01.12.2026): Hinweiszeilen einheitlich (Warmwasser, Abfall, Zeilen-Karte, Karten-Check) – 12 px, Icon 16, Titel in Warnfarbe, Details grau, Hintergrund 14 %, Abstand 6/10; offene Tuer-Zeile 16 %
 // tuer-kopf-card v3.33 (01.12.2026): wartung-card – Aufgaben nach einem Ereignis (Sauna-Ofen) nehmen das echte Ende aus dem Verlauf (letzter Wechsel an->aus) statt last_changed – ein HA-Neustart galt sonst als 'Sauna beendet'
@@ -697,6 +698,10 @@
     .h ha-icon { --mdc-icon-size:16px; display:flex; flex:none; color:var(--c); }
     .h span { flex:1; min-width:0; } .h b { font-weight:500; color:var(--c); } .h small { display:block; font-size:12px; color:var(--secondary-text-color); }
     .ww { display:block; }
+    .wi { flex:0 0 36px; width:36px; display:flex; justify-content:center; } .wi ha-icon { --mdc-icon-size:22px; display:flex; color:var(--primary-text-color); }
+    .r[data-more] { cursor:pointer; }
+    .gb { height:4px; border-radius:2px; background:rgba(118,118,128,.3); overflow:hidden; margin:-4px 0 8px 48px; } .gb i { display:block; height:100%; border-radius:2px; background:${G}; transition:width .6s; }
+    .kb.gp { cursor:default; } .kb .dot { width:9px; height:9px; border-radius:50%; background:${G}; margin:0 2px; }
   `;
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const NEBEL = { low: 'Niedrig', medium: 'Mittel', high: 'Hoch', sleep: 'Schlaf', auto: 'Auto' };
@@ -708,6 +713,9 @@
     _s(e) { return e && this._h.states[e]; }
     _f(e) { const s = this._s(e); if (!s || ['unknown', 'unavailable', ''].includes(s.state)) return ''; return this._h.formatEntityState ? this._h.formatEntityState(s) : s.state; }
     _on(e) { const s = this._s(e); return !!s && !OFF.includes(s.state); }
+    _gph(v) { return ['programmed', 'waiting_to_start', 'reserved'].includes(v) ? 'plan' : v === 'program_ended' ? 'end' : OFF.includes(v) || ['failure', 'not_connected', 'program_interrupted'].includes(v) ? '' : 'run'; }
+    _ts(e) { const s = this._s(e); if (!s) return null; const d = new Date(s.state); return isNaN(d) ? null : d; }
+    _hm(d) { return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
     _ic(icon, ent, on, opt = {}) { const s = this._s(ent), na = !s || ['unavailable', 'unknown'].includes(s.state);
       return `<span class="ic${on ? ' on' : ''}${on && opt.puls !== false ? ' pu' : ''}${na ? ' na' : ''}${opt.sm ? ' sm' : ''}" data-tg="${esc(ent)}"><ha-icon icon="${esc(icon)}"></ha-icon></span>`; }
     _row(z) {
@@ -731,15 +739,31 @@
         return h;
       }
       if (t === 'geraet') {
+        // v3.36: Zeilen wie Wetterstation/Rollos – Geraet oben, jeder Wert als eigene Zeile (Symbol, Name, Wert rechts); geplant/fertig erkannt
         const s = this._s(z.entity); if (!s) return '';
-        const run = !OFF.includes(s.state);
+        const ph = this._gph(s.state), run = ph === 'run', plan = ph === 'plan', end = ph === 'end';
         const rest = z.rest ? parseFloat((this._s(z.rest) || {}).state) : NaN, fp = z.fortschritt ? parseFloat((this._s(z.fortschritt) || {}).state) : NaN;
-        const sub = [this._f(z.programm), this._f(z.phase)].filter((x) => x && !/kein programm|no program|nicht aktiv|not running/i.test(x)).join(' · ');
-        const st = run && rest > 0 ? `<span class="st" style="color:${G}">noch ${rest >= 60 ? Math.floor(rest / 60) + ' h ' + String(Math.round(rest % 60)).padStart(2, '0') : Math.round(rest)} min</span>` : `<span class="st" style="color:${run ? G : 'var(--secondary-text-color)'}">${esc(this._f(z.entity) || 'aus')}</span>`;
+        const ende = z.ende_entity || ((z.werte || []).find((x) => /ende/i.test(x.name || '') || /_ende$/.test(x.entity)) || {}).entity, et = ende ? this._ts(ende) : null;
+        const dauer = (m) => m >= 60 ? Math.floor(m / 60) + ' h ' + String(Math.round(m % 60)).padStart(2, '0') + ' min' : Math.round(m) + ' min';
+        const ph2 = run ? this._f(z.phase) : '', sub = [this._f(z.programm), ph2, plan ? 'geplant' : end ? 'fertig' : ''].filter((x) => x && !/kein programm|no program|nicht aktiv|not running|außer betrieb/i.test(x)).join(' · ');
+        let st;
+        if (run && rest > 0) st = `<span class="st" style="color:${G}">noch ${dauer(rest)}</span>`;
+        else if (plan) st = `<span class="st">${et && rest > 0 ? 'Start ' + this._hm(new Date(et.getTime() - rest * 60000)) : 'geplant'}</span>`;
+        else if (end && et) st = `<span class="st">${this._hm(et)}</span>`;
+        else st = `<span class="st" style="color:${run ? G : 'var(--secondary-text-color)'}">${esc(run ? this._f(z.entity) : (this._f(z.entity) || 'aus'))}</span>`;
         let h = `<div class="r"><span class="ic${run ? ' on pu' : ''}" data-more="${esc(z.entity)}"><ha-icon icon="${esc(z.icon || 'mdi:washing-machine')}"></ha-icon></span><span class="nm" data-more="${esc(z.entity)}">${esc(z.name || s.attributes.friendly_name)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>${st}</div>`;
-        if (run && !isNaN(fp)) { const w = Math.max(1, Math.min(100, fp)); h += `<div class="bar"><i style="width:${w}%;background-size:${(10000 / w).toFixed(1)}% 100%"></i></div>`; }
-        const kv = (z.werte || []).map((x) => { const v = this._f(x.entity); return v ? `<span>${esc(x.name)}<b>${esc(v)}</b></span>` : ''; }).filter(Boolean);
-        if (run && kv.length) h += `<div class="kv">${kv.join('')}</div>`;
+        if (run && !isNaN(fp)) h += `<div class="gb"><i style="width:${Math.max(2, Math.min(100, fp))}%"></i></div>`;
+        if (!(run || plan || end)) return h;
+        const WI = [[/ende|fertig/i, 'mdi:clock-outline', 'Fertig um'], [/läuft|seit/i, 'mdi:timer-outline'], [/strom|energie/i, 'mdi:lightning-bolt'], [/wasser/i, 'mdi:water'], [/temp/i, 'mdi:thermometer'], [/schleuder/i, 'mdi:sync'], [/stufe/i, 'mdi:tune-variant']];
+        (z.werte || []).forEach((x) => {
+          const isE = x.entity === ende, isL = /läuft|seit/i.test(x.name || '');
+          if (end && (isE || isL)) return; if (plan && isL) return;
+          let v; if (isE) { if (!et) return; const hm = this._hm(et), heute = et.toDateString() === new Date().toDateString(); v = heute ? hm : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][et.getDay()] + ' ' + hm; }
+          else if (isL) { const m = parseFloat((this._s(x.entity) || {}).state); if (isNaN(m)) return; v = dauer(m); }
+          else { v = this._f(x.entity); if (!v) return; v = v.replace(/\brpm\b/, 'U/min'); }
+          const w = WI.find(([re]) => re.test(x.name || '')) || [];
+          h += `</div><div class="box"><div class="r" data-more="${esc(x.entity)}"><span class="wi"><ha-icon icon="${esc(x.icon || w[1] || 'mdi:information-outline')}"></ha-icon></span><span class="nm">${esc(isE ? (w[2] || x.name) : x.name)}</span><span class="st">${esc(v)}</span></div>`;
+        });
         return h;
       }
       if (t === 'warmwasser') return '<span class="ww"></span>';
@@ -759,7 +783,10 @@
       const C = this._c, r = this.shadowRoot;
       // Kopf mit optionalem Knopf (z. B. 'Geleert')
       const kb = C.knopf, ks = kb && this._s(kb.entity), kOn = kb && (!kb.entity || (ks && (kb.state_not != null ? ks.state !== kb.state_not : ks.state === (kb.state || 'on'))));
-      const hd = (C.title ? `<span class="tt">${esc(C.title)}</span>` : '') + (kOn ? `<button class="kb" data-kb="1"><ha-icon icon="${esc(kb.icon || 'mdi:check')}" style="color:${esc(kb.farbe || G)}"></ha-icon>${esc(kb.text)}</button>` : '');
+      // v3.36: Status-Pille fuer Geraete (laeuft / geplant), wenn kein Knopf ansteht
+      let gp = ''; if (!kOn && C.status_pille !== false) { const gz = C.zeilen.find((q) => q.type === 'geraet'), gs = gz && this._s(gz.entity), ph = gs ? this._gph(gs.state) : '';
+        if (ph === 'run') gp = `<span class="kb gp"><i class="dot"></i>läuft</span>`; else if (ph === 'plan') gp = `<span class="kb gp"><ha-icon icon="mdi:clock-outline"></ha-icon>geplant</span>`; }
+      const hd = (C.title ? `<span class="tt">${esc(C.title)}</span>` : '') + gp + (kOn ? `<button class="kb" data-kb="1"><ha-icon icon="${esc(kb.icon || 'mdi:check')}" style="color:${esc(kb.farbe || G)}"></ha-icon>${esc(kb.text)}</button>` : '');
       const hde = r.querySelector('.hd'); if (hde.innerHTML !== hd) hde.innerHTML = hd; hde.style.display = hd ? '' : 'none';
       // Hinweise oben, Zeilen in Kaestchen (geraet/befeuchter/warmwasser/trenner beginnen ein neues Kaestchen)
       const hints = [], boxes = []; let cur = null;
