@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.25 (02.12.2026): Warnkarte ohne Quellenhinweis-Rest unten links; Suedspitze (Allgaeu) nicht mehr abgeschnitten.
 // warnung-ticker-card v1.24 (02.12.2026): Warnkarte im Apple-Stil – schwebendes Glas-Fenster, Liste 'Für Elm' wie Einstellungen (aufklappbar), Elm wie Polarlicht (gruener Punkt, gruen pulsierender Ring), Deutschland auf volle Breite, nach unten wischen schliesst.
 // warnung-ticker-card v1.23 (02.12.2026): Warnkarte ohne Sprung zum DWD-Original (Karte nicht mehr antippbar).
 // warnung-ticker-card v1.22 (02.12.2026): Tipp auf den Ticker oeffnet die DWD-Warnkarte (Fenster von unten, Apple-Farben 38 %, Kreisgrenzen dezent, Elm markiert) mit den Warnungen fuer Elm; kleiner Pfeil rechts. Option karte: false schaltet ab.
@@ -146,7 +147,7 @@
   // v1.24: Apple-Stil (schwebendes Glas-Fenster, Liste wie Einstellungen), Elm wie Polarlicht (gruener Punkt, gruen pulsierender Ring), Karte auf volle Breite, nach unten wischen schliesst.
   const KREF = [[1, 197, 229, 102], [2, 255, 235, 59], [3, 251, 140, 0], [4, 229, 57, 53], [5, 136, 14, 79], [3, 204, 153, 255], [4, 158, 70, 248]];
   const KCOL = { 2: [255, 214, 10], 3: [245, 99, 0], 4: [255, 69, 58], 5: [191, 90, 242] };
-  const KAB = { x0: 27, y0: 64, x1: 464, y1: 607 }; // Ausschnitt im 500er-Bild (Deutschland ganz, randlos)
+  const KAB = { x0: 27, y0: 64, x1: 464, y1: 613 }; // Ausschnitt im 500er-Bild (Deutschland ganz, randlos)
   const kPos = (lo, la) => [29 + (lo - 5.866) / 9.176 * 432, 68 + (55.058 - la) / 7.788 * 536]; // Bildlage aus den Landesgrenzen eingemessen
   const kartenCache = {};
   async function warnKarte(H, cam) {
@@ -158,7 +159,7 @@
     const cls = new Uint8Array(N), ins = new Uint8Array(N);
     for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x, p = i * 4; if (px[p + 3] < 128) continue;
-      if (y < 58 * f || y > 606 * f || (x > 425 * f && y > 538 * f)) continue; // Titel, Copyright, DWD-Logo
+      if (y < 58 * f || y > 612 * f || (x < 150 * f && y > 603 * f) || (x > 425 * f && y > 538 * f)) continue; // Titel, Quellenhinweis unten links, DWD-Logo
       ins[i] = 1; let best = 0, bd = 1300;
       for (const [k, R, G, B] of KREF) { const d = (px[p] - R) ** 2 + (px[p + 1] - G) ** 2 + (px[p + 2] - B) ** 2; if (d < bd) { bd = d; best = k; } }
       cls[i] = best;
