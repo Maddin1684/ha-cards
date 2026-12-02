@@ -1,3 +1,4 @@
+// energie-karte-card v10.26 (02.12.2026): Tagesanteil in den Live-Kacheln mit Trennpunkt ('6,5 kWh heute · 57 %') statt Klammern.
 // energie-karte-card v10.25 (02.12.2026): Option haus_mix – Batterie-Kachel im Verlauf aus Sicht des Hauses wie Netz: Entladung oben (lila, mit Anteil), Laden unten (gruen).
 // energie-karte-card v10.24 (02.12.2026): Aufteilungs-Linien (Haus, Solar, Hausverbrauch) mit sanftem Verlauf je Abschnitt statt voller Farben.
 // energie-karte-card v10.23 (02.12.2026): Netz-Kachel im Verlauf wie Zaehler und Live-Kachel – Bezug oben (rot), Einspeisung unten (gruen); keine kW-Zahl mehr auf der Einspeise-Linie oben (steht in der Netz-Kachel).
@@ -492,7 +493,7 @@
       const icon = (k, name, col) => { this._set('i-' + k, 'icon', MDI[name]); this._set('i-' + k, 'color', col); };
       // Solar
       const sOn = s.solar > 0; tk('solar', C.solar, sOn, 'sol'); icon('solar', 'solar', sOn ? C.solar : C.t2);
-      val('solar', fmtW(s.solar), sOn ? C.solar : C.t2); const mp = (k) => (this._c.haus_mix && this._mixDay && this._mixDay[k] != null && !this._sim ? `<span class="lpq">(${this._mixDay[k]} %)</span>` : ''); this._set('d-solar', 'html', `${dc(s.sday)} kWh heute${mp('solar')}`);
+      val('solar', fmtW(s.solar), sOn ? C.solar : C.t2); const mp = (k) => (this._c.haus_mix && this._mixDay && this._mixDay[k] != null && !this._sim ? `<span class="lpq">· ${this._mixDay[k]} %</span>` : ''); this._set('d-solar', 'html', `${dc(s.sday)} kWh heute${mp('solar')}`);
       this._set('rays', 'cls', 'rays' + (sOn ? '' : ' off')); this._set('sp', 'cls', 'sp' + (s.sd > 0 || s.sg > 0 ? '' : ' off'));
       this._set('sd', 'html', fmtW(s.sd)); this._set('sd', 'cls', s.sd > 0 ? '' : 'z'); this._set('sg', 'html', fmtW(s.sg)); this._set('sg', 'cls', s.sg > 0 ? '' : 'z');
       this._set('sdb', 'flexGrow', String(s.sd)); this._set('sgb', 'flexGrow', String(s.sg));
