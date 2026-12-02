@@ -1,3 +1,4 @@
+// sauger-karte-card v3.46 (02.12.2026): Option layout: zeilen – Darstellung wie Waschmaschine/Trockner (Zeilen statt Kacheln), zuerst im Test-Bereich
 // sauger-karte-card v3.45 (02.12.2026): kein Akku-Balken bei 100 %; Hindernis-Hinweis bricht in schmalen Kacheln (iPad) sauber um statt '23 Hin…'
 // sauger-karte-card v3.44 (02.12.2026): Restzeit bzw. Fortschritt unter dem Balken statt in der Zeile darueber
 // sauger-karte-card v3.43 (02.12.2026): Balken im Zustand zeigt, was gerade passiert (Reinigungs-/Trocknungsfortschritt, sonst Akku); eigene Kacheln Reinigungsfortschritt/Trocknung entfallen
@@ -113,6 +114,23 @@
     .tile .hw ha-icon { --mdc-icon-size:16px; display:flex; flex:none; color:${C.red}; animation:none; }
     .tile small .ak { margin-left:auto; flex:none; display:inline-flex; align-items:center; gap:2px; white-space:nowrap; font-size:11px; }
     .tile small .ak ha-icon { --mdc-icon-size:14px; display:flex; transform:rotate(90deg); }
+    /* v3.46: Layout 'zeilen' */
+    .tiles.zl { display:flex; flex-direction:column; gap:4px; }
+    .zr { background:rgba(118,118,128,.12); border-radius:10px; padding:0 8px; }
+    .zr[data-zm] { cursor:pointer; }
+    .zi { display:flex; align-items:center; gap:16px; min-height:44px; }
+    .zi > ha-icon { flex:0 0 40px; --mdc-icon-size:22px; display:flex; justify-content:center; }
+    .zn { flex:1; min-width:0; font-size:14px; line-height:1.3; padding:5px 0; color:var(--primary-text-color); }
+    .zn small { display:block; font-size:12px; color:var(--secondary-text-color); }
+    .zv { flex:none; font-size:14px; white-space:nowrap; text-align:right; color:var(--primary-text-color); }
+    .zb { height:4px; border-radius:2px; background:rgba(118,118,128,.3); overflow:hidden; margin:-4px 0 8px 56px; }
+    .zb i { display:block; height:100%; border-radius:2px; background:linear-gradient(90deg,${C.red} 0%,${C.yellow} 50%,${C.green} 100%); transition:width .6s; }
+    .zh { display:flex; align-items:center; gap:8px; width:100%; box-sizing:border-box; border:0; border-radius:10px; padding:6px 10px; font:inherit; font-size:12px; line-height:1.35; color:var(--secondary-text-color); text-align:left; -webkit-tap-highlight-color:transparent; }
+    button.zh { cursor:pointer; }
+    .zh ha-icon { --mdc-icon-size:16px; flex:none; display:flex; color:var(--c); } .zh span { flex:1; min-width:0; } .zh b { font-weight:500; color:var(--c); }
+    :host([zl]) .md { height:44px; gap:16px; padding:0 8px; border-radius:10px; font-size:14px; color:var(--primary-text-color); }
+    :host([zl]) .md .mi { flex:0 0 40px; --mdc-icon-size:22px; justify-content:center; }
+    :host([zl]) .md b { font-size:14px; }
     .tiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-bottom:8px; }
     .tile { background:rgba(118,118,128,.12); border-radius:10px; padding:6px 9px; min-width:0; }
     .tile.w { grid-column:1 / -1; }
@@ -296,6 +314,7 @@
       if (e && e !== 'idle') return 'Station entleert den Staubbehälter';
       return c === 'charging' ? 'in der Station · lädt' : 'in der Station'; }
     _tiles(v, V) {
+      if (this._c.layout === 'zeilen') return this._zeilen(v, V);
       const H = this._hass, r = this.shadowRoot, ok = (o) => o && !['unavailable', 'unknown', ''].includes(o.state), fmt = (o) => (H.formatEntityState ? H.formatEntityState(o) : o.state);
       const tile = (ic, lbl, val, x = '', cls = '') => `<div class="tile ${cls}"><small><ha-icon icon="${ic}"></ha-icon>${esc(lbl)}</small><b>${esc(val)}</b>${x}</div>`;
       const bar = (p, c) => { const w = Math.max(0.5, Math.min(100, p)); return `<div class="bar"><i style="width:${w}%;background:${c === 'grad' ? `linear-gradient(90deg,${C.red} 0%,${C.yellow} 50%,${C.green} 80%);background-size:${(10000 / w).toFixed(1)}% 100%` : c}"></i></div>`; };
@@ -342,6 +361,56 @@
         }
       }
       if (r.querySelector('.tiles').innerHTML !== h) r.querySelector('.tiles').innerHTML = h;
+      const ks = H.states[this._c.floor || 'input_select.karte'];
+      const fl = ks && (ks.attributes.options || []).length > 1 ? ks.attributes.options.map((o) => `<button class="${o === ks.state ? 'on' : ''}" data-floor="${esc(o)}">${esc(o)}</button>`).join('') : '';
+      if (r.querySelector('.fl').innerHTML !== fl) r.querySelector('.fl').innerHTML = fl;
+    }
+    // v3.46: Layout 'zeilen' – wie Waschmaschine/Trockner/Wetterstation: jede Angabe eine Zeile (Symbol | Name + grau | Wert rechts), Hinweise volle Breite
+    _zeilen(v, V) {
+      const H = this._hass, r = this.shadowRoot, ok = (o) => o && !['unavailable', 'unknown', ''].includes(o.state), fmt = (o) => (H.formatEntityState ? H.formatEntityState(o) : o.state);
+      this.setAttribute('zl', '');
+      const hm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      const tag = (d) => { const t = new Date(); return d.toDateString() === t.toDateString() ? 'heute' : d.toDateString() === new Date(t - 864e5).toDateString() ? 'gestern' : d.toDateString() === new Date(+t + 864e5).toDateString() ? 'morgen' : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.'; };
+      const gbar = (p) => { const w = Math.max(2, Math.min(100, p)); return `<div class="zb"><i style="width:${w}%;background-size:${(10000 / w).toFixed(1)}% 100%"></i></div>`; };
+      const row = (ic, col, name, sec, val, vcol, extra = '', more = '') => `<div class="zr"${more ? ` data-zm="${esc(more)}"` : ''}><div class="zi"><ha-icon icon="${ic}" style="color:${col || 'var(--primary-text-color)'}"></ha-icon><span class="zn">${esc(name)}${sec ? `<small>${esc(sec)}</small>` : ''}</span><span class="zv"${vcol ? ` style="color:${vcol}"` : ''}>${val}</span></div>${extra}</div>`;
+      const hint = (ic, col, b, t, og) => `<${og ? 'button data-og="1"' : 'div'} class="zh" style="--c:${col};background:${col}24"><ha-icon icon="${ic}"></ha-icon><span><b>${esc(b)}</b>${t ? ' · ' + esc(t) : ''}</span>${og ? `<ha-icon icon="mdi:chevron-${this._og ? 'down' : 'right'}"></ha-icon>` : ''}</${og ? 'button' : 'div'}>`;
+      const zs = this._st('state'), hi = this._st('cleaning_history'), ar = this._st('cleaned_area'), ct = this._st('cleaning_time');
+      const pr = this._st('cleaning_progress'), dp = this._st('drying_progress'), dl = this._st('drying_left'), lw = this._st('low_water_warning'), er = this._st('error');
+      const ba = V.battery_level != null ? V.battery_level : V.battery, bcol = ba > 50 ? C.green : ba > 20 ? C.yellow : C.red;
+      const rn = ['cleaning', 'paused', 'returning'].includes(v.state), tr = ok(dp) && +dp.state < 100, fe = ok(er) && er.state !== 'no_error';
+      let h = '';
+      // Fehler und Wassertank als Hinweis ganz oben
+      if (fe) { const wo = this._wo(v, V); h += hint('mdi:alert-circle-outline', C.red, fmt(er), wo, false); }
+      if (ok(lw) && lw.state !== 'no_warning') h += hint('mdi:water-alert', C.yellow, 'Wassertank', fmt(lw), false);
+      // Saugroboter: was er tut, rechts Fortschritt (laeuft) oder Akku
+      { const zt = ok(zs) ? fmt(zs) : (STATE[v.state] || v.state), zx = this._zx(v);
+        let sec = [zt, zx].filter(Boolean).join(' · '), val, vc, ex = '';
+        if (rn && ok(pr)) { val = pr.state + ' %'; vc = C.green; if (ok(ar)) sec += ' · ' + ar.state + ' m²'; ex = gbar(+pr.state); }
+        else if (tr) { val = ok(dl) ? 'noch ' + dl.state + ' min' : dp.state + ' %'; vc = ''; ex = gbar(+dp.state); }
+        else { val = ba != null ? ba + ' %' : ''; vc = ba != null ? bcol : ''; }
+        h += row('mdi:robot-vacuum', rn ? C.green : fe ? C.red : '', this._c.title || 'Saugroboter', sec, esc(val), vc, ex, this._c.entity); }
+      // Akku eigene Zeile, wenn oben Fortschritt/Trocknung steht
+      if (ba != null && ((rn && ok(pr)) || tr)) h += row(V.charging ? 'mdi:battery-charging' : 'mdi:battery' + (ba >= 95 ? '' : '-' + Math.max(10, Math.round(ba / 10) * 10)), '', 'Akku', '', ba + ' %', bcol);
+      // Letzte Reinigung (mit Erfolg: gruenes Symbol, Zeitraum, CleanGenius, nicht gereinigte Raeume)
+      if (!rn) {
+        let last = '–', sub = [ok(ar) ? ar.state + ' m²' : '', ok(ct) ? ct.state + ' min' : ''].filter(Boolean).join(' · '), okc = '', d0 = ok(hi) ? new Date(hi.state) : null;
+        if (d0 && !isNaN(d0)) last = tag(d0) + ' ' + hm(d0);
+        { const map = V.selected_map, R = (this._ct && this._ct.runs || []).filter((u) => u.map === map && u.end && (u.area > 0 || u.time > 0)).pop();
+          if (R && (!d0 || isNaN(d0) || R.start > +d0 + 60000)) { const d = new Date(R.start); last = 'heute ' + hm(d); sub = [R.area ? R.area + ' m²' : '', R.time ? R.time + ' min' : ''].filter(Boolean).join(' · '); } }
+        if (ok(hi)) { const L = Object.values(hi.attributes || {}).filter((x) => x && typeof x === 'object' && x.timestamp).sort((a, b) => b.timestamp - a.timestamp)[0], ld = L && new Date(L.timestamp * 1000);
+          if (L && L.completed && ld.toDateString() === new Date().toDateString() && parseFloat(L.cleaned_area) > 0) { okc = C.green;
+            const d1 = L.multiple_cleaning_time && L.multiple_cleaning_time > L.timestamp ? new Date(L.multiple_cleaning_time * 1000) : null, MA = (H.states[this._c.map] || {}).attributes || {};
+            const WHY = (t) => /carpet/i.test(t) ? 'Teppich' : /door/i.test(t) ? 'Tür zu' : /threshold/i.test(t) ? 'Schwelle' : /obstacle/i.test(t) ? 'Hindernis' : 'nicht erreichbar';
+            const bl = Object.entries(L.blocked_rooms || {}).map(([id, t]) => (this._roomName(id, MA) || 'Raum ' + id) + ' (' + WHY(t) + ')');
+            sub = [hm(ld) + (d1 ? '–' + hm(d1) : ''), L.cleaned_area, L.cleaning_time, /clean ?genius/i.test(L.cleanup_method || '') ? 'CleanGenius' : ''].filter(Boolean).join(' · ') + (bl.length ? ' · nicht gereinigt: ' + bl.join(', ') : ''); } }
+        h += row(okc ? 'mdi:check-circle-outline' : 'mdi:history', okc, 'Letzte Reinigung', sub, esc(last), '');
+      }
+      // Hindernisse (gehoeren zur letzten bzw. laufenden Reinigung)
+      { const on = this._obsN || 0; if (on) h += hint('mdi:alert-outline', C.red, on + ' Hindernis' + (on === 1 ? '' : 'se'), rn ? 'bei dieser Reinigung' : 'bei der letzten Reinigung', true); }
+      // Naechste Reinigung (nur in der Station)
+      { const nx = v.state === 'docked' ? this._next() : null;
+        if (nx) h += row('mdi:calendar-clock', '', 'Nächste Reinigung', '', esc(nx.aus ? 'Zeitplan aus' : tag(nx.d) + ' ' + hm(nx.d)), nx.aus ? 'var(--secondary-text-color)' : ''); }
+      const t = r.querySelector('.tiles'); t.classList.add('zl'); if (t.innerHTML !== h) t.innerHTML = h;
       const ks = H.states[this._c.floor || 'input_select.karte'];
       const fl = ks && (ks.attributes.options || []).length > 1 ? ks.attributes.options.map((o) => `<button class="${o === ks.state ? 'on' : ''}" data-floor="${esc(o)}">${esc(o)}</button>`).join('') : '';
       if (r.querySelector('.fl').innerHTML !== fl) r.querySelector('.fl').innerHTML = fl;
@@ -664,6 +733,7 @@
     _click(e) {
       const A = (this._hass.states[this._c.map] || {}).attributes || {}, r = this.shadowRoot, lb = r.querySelector('.lb');
       if (e.target.closest('[data-og]')) { this._og = !this._og; this._render(); return; }
+      { const zm = e.target.closest('[data-zm]'); if (zm) { this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: zm.dataset.zm }, bubbles: true, composed: true })); return; } }
       const pin = e.target.closest('.pin, .ogt');
       if (pin) { const o = this._obstacles(A).find((q) => q.id === pin.dataset.obs); if (!o) return;
         lb.innerHTML = `<div class="lbx"><div class="lbp">${o.pic ? `<img src="${esc(o.pic)}" alt="">` : `<ha-icon icon="${o.icon}" style="--mdc-icon-size:44px"></ha-icon>`}<button class="x" data-close="1" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>
