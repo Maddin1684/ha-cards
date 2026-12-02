@@ -1,3 +1,4 @@
+// rollo-kopf-card v2.9 (02.12.2026): Stopp-Knopf nur waehrend das Rollo faehrt (oeffnet/schliesst), sonst ausgeblendet – Platz bleibt, Pfeile springen nicht.
 // rollo-kopf-card v2.8 (02.12.2026): Symbol und Text wieder mittig (Wunsch Martin).
 // rollo-kopf-card v2.7 (02.12.2026): Symbol auf Hoehe der ersten Zeile, Text oben buendig (wie Wetterstation).
 // rollo-kopf-card v2.6 (02.12.2026): an heissen Sonnentagen (ueber 25 °C, Strahlung ueber 400 W/m², alle Rollos offen) heisst die Pille 'Sonnenschutz · Alle schließen'
@@ -141,7 +142,7 @@
         const sub = na ? '<span style="color:#ff453a">nicht erreichbar</span>' : s.state === 'opening' ? 'öffnet …' : s.state === 'closing' ? 'schließt …' : p == null ? esc(s.state) : p + ' % offen';
         const bt = (a, i, cls) => `<span class="rb${cls}" data-c="${e}" data-a="${a}" role="button" aria-label="${a}"><ha-icon icon="${i}"></ha-icon></span>`;
         return `<div class="rw"><span class="ri" data-m="${e}"><ha-icon icon="${o.icon && o.icon !== 'phu:shutter-0' ? esc(o.icon) : ic}" style="color:${col}"></ha-icon></span><span class="rn" data-m="${e}">${esc(nm)}<small>${sub}</small></span>` +
-          '<span class="rbs">' + bt('open_cover', 'mdi:arrow-up', p === 100 ? ' aus' : s.state === 'opening' ? ' auf' : '') + bt('stop_cover', 'mdi:stop', '') + bt('close_cover', 'mdi:arrow-down', p === 0 ? ' aus' : s.state === 'closing' ? ' zu' : '') + '</span></div>';
+          '<span class="rbs">' + bt('open_cover', 'mdi:arrow-up', p === 100 ? ' aus' : s.state === 'opening' ? ' auf' : '') + bt('stop_cover', 'mdi:stop', ['opening', 'closing'].includes(s.state) ? '' : ' aus') + bt('close_cover', 'mdi:arrow-down', p === 0 ? ' aus' : s.state === 'closing' ? ' zu' : '') + '</span></div>';
       }).join('') + '</div>';
     }
     _click(ev) {
