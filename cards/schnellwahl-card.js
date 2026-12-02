@@ -1,3 +1,4 @@
+// schnellwahl-card v3.3 (03.12.2026): fluessiges Wischen (Reiter laufen per GPU-transform statt scrollLeft, Bewegung pro Bild, iOS-Schwung mit Gummiband) und kurze Vibration je Bereich beim Wischen.
 // schnellwahl-card v3.2 (03.12.2026): Daumen-Tipps zaehlen bis 22 px Bewegung (vorher 8 px), senkrechtes Wischen auf der Leiste scrollt wieder die Seite; Diagnose entfernt.
 // schnellwahl-card v3.0 (02.12.2026): reagiert sofort, auch waehrend das Dashboard noch nachlaeuft – Tippen/Wischen werden selbst ausgewertet; Wischflaeche oben wieder 40 px.
 // schnellwahl-card v2.9 (02.12.2026): Wischflaeche oben bis ganz an den Bildschirmrand (ueber die ganze Kopfzeile), solange die Leiste sichtbar ist.
@@ -49,12 +50,12 @@
     .home { flex:none; position:relative; z-index:2; width:34px; height:34px; border:0; border-radius:50%; background:none; color:rgba(255,255,255,.75); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:color .3s, transform .15s; }
     .home ha-icon { --mdc-icon-size:19px; display:flex; }
     .home.on { color:#f56300; }
-    .row { position:relative; flex:0 1 auto; touch-action:pan-y; /* v3.2: senkrecht scrollt die Seite weiter, waagrecht + Tippen wertet die Karte selbst aus */ overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; min-width:0; display:flex; gap:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; align-items:center;
+    .row { position:relative; flex:0 1 auto; touch-action:pan-y; /* v3.2: senkrecht scrollt die Seite weiter, waagrecht + Tippen wertet die Karte selbst aus */ min-width:0; display:flex; overflow:hidden; align-items:center; /* v3.3: kein natives Scrollen mehr, Reiter laufen auf einer GPU-Spur (transform) */
       --pt:14px; padding:var(--pt) 2px 30px; margin:calc(-1 * var(--pt)) 0 -30px; height:calc(100% + var(--pt) + 30px); box-sizing:border-box; /* v2.7: obere Wischflaeche ueber --pt */ /* v2.6: unten 30 px statt 14 px */ /* v2.5: Wisch-/Tippflaeche 14 px ueber und unter die Pille hinaus */
       -webkit-mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 12px), transparent); mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 12px), transparent); }
     .bar.show:not(.idle) .row { --pt:40px; } /* v3.0: wieder 40 px */ /* v2.7: sichtbar -> Wischflaeche 40 px nach oben (Daumen landet oft ueber der Pille); unsichtbar bleibt 14 px, damit die Kopfzeile bedienbar bleibt */
-    .row::-webkit-scrollbar { display:none; }
-    .lens { position:absolute; z-index:1; top:calc(var(--pt) + 5px); left:0; width:0; height:34px; border-radius:17px; opacity:0; pointer-events:none;
+    .trk { position:relative; display:flex; align-items:center; height:100%; flex:none; will-change:transform; transform:translate3d(0,0,0); }
+    .lens { position:absolute; z-index:1; top:5px; left:0; width:0; height:34px; border-radius:17px; opacity:0; pointer-events:none;
       transition:left .45s cubic-bezier(.3,1.25,.4,1), width .45s cubic-bezier(.3,1.25,.4,1), opacity .25s;
       background:rgba(118,118,128,.28); box-shadow:inset 0 1px 0 rgba(255,255,255,.18); }
     .row button { position:relative; z-index:2; flex:none; height:34px; font:inherit; font-size:13.5px; font-weight:500; border:0; background:none; padding:0 13px; border-radius:17px; cursor:pointer; color:rgba(255,255,255,.78);
@@ -133,29 +134,44 @@
       // v2.4: Finger auf der Leiste / waagrecht wischen haelt sie offen (vorher blendete sie beim Wischen nach 1 s aus und Tipps gingen ins Leere)
       const halt = () => { this._ut = Date.now(); this._hov = true; bar.classList.remove('idle'); clearTimeout(this._ht); this._ht = setTimeout(() => { this._hov = false; this._update(); }, 3000); };
       bar.addEventListener('touchstart', halt, { passive: true }); bar.addEventListener('touchmove', halt, { passive: true }); bar.addEventListener('touchend', halt, { passive: true });
-      r.getElementById('row').addEventListener('scroll', () => { if (Date.now() - (this._ut || 0) < 1500 || this._hov) halt(); }, { passive: true });
       r.getElementById('row').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) this._go(+b.dataset.i); });
       // v3.0: Tippen und Wischen selbst auswerten -> reagiert sofort, auch waehrend das Dashboard noch nachlaeuft
       // (iOS verschluckt sonst den ersten Tipp/Wisch, solange die Seite noch scrollt)
       const row = r.getElementById('row'); let T = null;
       const tap = (x) => { const b = [...row.querySelectorAll('button[data-i]')].filter((n) => !n.hidden).find((n) => { const q = n.getBoundingClientRect(); return x >= q.left - 2 && x <= q.right + 2; }); if (b) this._go(+b.dataset.i); };
-      row.addEventListener('touchstart', (e) => { const t = e.touches[0]; cancelAnimationFrame(this._ir); T = { x: t.clientX, y: t.clientY, sl: row.scrollLeft, ax: '', lx: t.clientX, lt: performance.now(), t0: performance.now(), v: 0 }; }, { passive: true });
+      row.addEventListener('touchstart', (e) => { const t = e.touches[0]; cancelAnimationFrame(this._ir); cancelAnimationFrame(this._mr); this._sx(this._cx(), false, true); this._wisch = true; this._hk = null; this._tick(); T = { x: t.clientX, y: t.clientY, sl: this._x || 0, ax: '', lx: t.clientX, lt: performance.now(), t0: performance.now(), v: 0, nx: null }; }, { passive: true });
       row.addEventListener('touchmove', (e) => {
         if (!T) return; const t = e.touches[0], dx = t.clientX - T.x, now = performance.now();
         // v3.2: Richtung erst nach 12 px festlegen; senkrecht = Seite scrollen lassen (nicht blockieren)
         if (!T.ax && Math.hypot(dx, t.clientY - T.y) > 12) T.ax = Math.abs(dx) > Math.abs(t.clientY - T.y) ? 'x' : 'y';
-        if (T.ax === 'x') { row.scrollLeft = T.sl - dx; const dt = now - T.lt; if (dt > 0) T.v = (t.clientX - T.lx) / dt; T.lx = t.clientX; T.lt = now; if (e.cancelable) e.preventDefault(); }
+        if (T.ax === 'x') {
+          if (e.cancelable) e.preventDefault();
+          const dt = now - T.lt; if (dt > 0) { const vn = (t.clientX - T.lx) / dt; T.v = T.v * 0.3 + vn * 0.7; } T.lx = t.clientX; T.lt = now;
+          // Gummiband an den Enden, Bewegung gebuendelt pro Bild (fluessig)
+          let x = T.sl - dx; const mx = this._max(); if (x < 0) x *= 0.35; else if (x > mx) x = mx + (x - mx) * 0.35; T.nx = x;
+          if (!this._mr) this._mr = requestAnimationFrame(() => { this._mr = 0; if (T && T.nx != null) this._sx(T.nx, false, true); });
+        }
       }, { passive: false });
       row.addEventListener('touchend', (e) => {
         if (!T) return; const S = T; T = null; const ct = e.changedTouches[0];
         // v3.2: Daumen-Tipp darf bis 22 px wandern (vorher 8 px -> Tipps wurden als Wischen gewertet)
         if (S.ax !== 'x' && Math.hypot(ct.clientX - S.x, ct.clientY - S.y) < 22 && performance.now() - S.t0 < 600) { if (e.cancelable) e.preventDefault(); tap(S.x); return; }
-        if (S.ax !== 'x') return;
-        if (e.cancelable) e.preventDefault();
-        // Schwung nach dem Wischen
-        let v = performance.now() - S.lt > 80 ? 0 : S.v * 16; const step = () => { if (Math.abs(v) < 0.5) return; row.scrollLeft -= v; v *= 0.93; this._ir = requestAnimationFrame(step); }; step();
+        if (S.ax !== 'x') { this._wisch = false; return; }
+        if (e.cancelable) e.preventDefault(); cancelAnimationFrame(this._mr); this._mr = 0; if (S.nx != null) this._sx(S.nx, false, true);
+        // Schwung nach dem Wischen (zeitbasiert, wie iOS), am Ende weich zurueckfedern
+        let v = performance.now() - S.lt > 90 ? 0 : -S.v, last = performance.now();
+        const step = (now) => {
+          const dt = Math.min(32, now - last); last = now; const mx = this._max(); let x = this._x + v * dt;
+          if (x < 0 || x > mx) v *= Math.pow(0.82, dt / 16); else v *= Math.pow(0.95, dt / 16);
+          this._sx(x, false, true);
+          if (Math.abs(v) > 0.02 && x > -60 && x < mx + 60) { this._ir = requestAnimationFrame(step); return; }
+          this._sx(x, true); setTimeout(() => { this._wisch = false; }, 460);
+        };
+        this._ir = requestAnimationFrame(step);
       }, { passive: false });
-      row.addEventListener('touchcancel', () => { T = null; }, { passive: true });
+      row.addEventListener('touchcancel', () => { T = null; this._wisch = false; this._sx(this._x || 0, true); }, { passive: true });
+      // Maus/Trackpad (Desktop): waagrechtes Scrollen
+      row.addEventListener('wheel', (e) => { const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : (e.shiftKey ? e.deltaY : 0); if (!d) return; e.preventDefault(); halt(); this._sx((this._x || 0) + d, false); }, { passive: false });
       const hm = r.getElementById('home'); let H = null;
       hm.addEventListener('touchstart', (e) => { const t = e.touches[0]; H = { x: t.clientX, y: t.clientY }; }, { passive: true });
       hm.addEventListener('touchend', (e) => { if (!H) return; const t = e.changedTouches[0], ok = Math.hypot(t.clientX - H.x, t.clientY - H.y) < 22; H = null; if (e.cancelable) e.preventDefault(); if (ok) homeGo(); }, { passive: false });
@@ -165,7 +181,7 @@
       const r = this._P && this._P.shadowRoot; if (!r) return;
       const I = this._items() || (this._findTargets() || []).map((t) => ({ name: t.name }));
       const h = '<span class="lens" id="lens"></span>' + I.map((x, i) => `<button data-i="${i}">${String(x.name).replace(/[<>&"]/g, '')}</button>`).join('');
-      const row = r.getElementById('row'); if (row.innerHTML !== h) { row.innerHTML = h; this._act = -2; }
+      const row = r.getElementById('row'), hh = `<div class="trk" id="trk">${h}</div>`; if (row.innerHTML !== hh) { row.innerHTML = hh; this._act = -2; this._x = 0; }
     }
     // Ueberschriften in der Ansicht suchen und den Bereichen zuordnen
     _findTargets() {
@@ -233,6 +249,21 @@
       if (atEnd && this._tg && this._tg.length && (window.scrollY > 0 || (sc && sc.scrollTop > 0))) { for (let k = this._tg.length - 1; k >= 0; k--) if (this._tg[k].el) { a = Math.max(a, k); break; } }
       if (a !== this._act && !this._lock) this._mark(a);
     }
+    // v3.3: Spur verschieben (x = Versatz nach links, wie scrollLeft); anim = weich gleiten
+    _cx() { const r = this._P && this._P.shadowRoot, t = r && r.getElementById('trk'); if (!t) return 0; const m = getComputedStyle(t).transform; const p = m && m !== 'none' ? m.match(/-?[\d.]+/g) : null; return p ? -parseFloat(p[4]) : (this._x || 0); }
+    _max() { const r = this._P && this._P.shadowRoot, row = r && r.getElementById('row'), t = r && r.getElementById('trk'); return row && t ? Math.max(0, t.scrollWidth - row.clientWidth) : 0; }
+    _sx(x, anim, roh) {
+      const r = this._P && this._P.shadowRoot, t = r && r.getElementById('trk'); if (!t) return;
+      if (!roh) x = Math.min(this._max(), Math.max(0, x));
+      this._x = x; t.style.transition = anim ? 'transform .45s cubic-bezier(.25,1,.35,1)' : 'none'; t.style.transform = `translate3d(${-x}px,0,0)`;
+      if (!anim) this._tick();
+    }
+    // v3.3: kurze Vibration, wenn beim Wischen ein Bereich die Mitte ueberschreitet (HA-App: haptic, sonst navigator.vibrate)
+    _tick() {
+      if (!this._wisch) return; const r = this._P.shadowRoot, row = r.getElementById('row'), q = row.getBoundingClientRect(), m = q.left + q.width / 2;
+      let k = -1; [...row.querySelectorAll('button[data-i]')].forEach((b, j) => { if (b.hidden) return; const z = b.getBoundingClientRect(); if (m >= z.left && m < z.right) k = j; });
+      if (k >= 0 && k !== this._hk) { if (this._hk != null) { window.dispatchEvent(new CustomEvent('haptic', { detail: 'selection' })); try { navigator.vibrate && navigator.vibrate(8); } catch (x) {} } this._hk = k; }
+    }
     _mark(i, lock) {
       const r = this._P && this._P.shadowRoot; if (!r) return; this._act = i;
       r.getElementById('home').classList.toggle('on', i < 0);
@@ -241,8 +272,8 @@
       // v2.1: Glas-Linse gleitet unter den aktiven Reiter
       if (ln) { if (b && !b.hidden) { ln.style.left = b.offsetLeft + 'px'; ln.style.width = b.offsetWidth + 'px'; ln.style.opacity = '1'; } else ln.style.opacity = '0'; }
       const fing = !lock && Date.now() - (this._ut || 0) < 3000; // v2.4: nicht wegscrollen, waehrend/kurz nachdem der Finger die Leiste bewegt
-      if (fing) {} else if (b) { const l = b.offsetLeft - row.clientWidth / 2 + b.offsetWidth / 2; row.scrollTo({ left: Math.max(0, l), behavior: 'smooth' }); }
-      else if (i < 0) row.scrollTo({ left: 0, behavior: 'smooth' });
+      if (fing) {} else if (b) this._sx(b.offsetLeft - row.clientWidth / 2 + b.offsetWidth / 2, true);
+      else if (i < 0) this._sx(0, true);
       // beim Springen kurz sperren, damit die Markierung nicht ueber die Zwischen-Bereiche flackert
       if (!lock) return; clearTimeout(this._lt); this._lock = true; this._lt = setTimeout(() => { this._lock = false; this._update(); }, 700);
     }
