@@ -1,3 +1,4 @@
+// kamera-live-card v3.37 (02.12.2026): Ersetzte WebRTC-Camera-Player werden sauber beendet (vorher liefen sie wegen background:true unsichtbar weiter); im Heimnetz startet der Player direkt nur WebRTC statt WebRTC+MSE parallel (beseitigt InvalidStateError video-rtc.js:452 auf iOS) – liefert WebRTC kein Bild, nimmt der naechste Versuch wieder die Automatik. Abschaltbar mit webrtc_only_local: false.
 // kamera-live-card v3.36 (02.12.2026): Alarm-Chip ohne dunkle Start-Pille – erscheint direkt gelb (Tier) bzw. rot (Person), Text klappt gleich mit auf.
 // kamera-live-card v3.35 (02.12.2026): Tier-Erkennung gelb statt rot – Alarm-Chip (gelb mit dunkler Schrift, wird rot sobald eine Person dazukommt, zurueck gelb wenn nur noch Tier), Kachel-Symbol/-Text und Leuchtrand.
 // kamera-live-card (30.11.2026): Groessen/Rundungen vereinheitlicht – Chips wie Pillen (30 px, 13 px, Rundung 15).
@@ -160,7 +161,23 @@
       if (!c.select_entity) throw new Error('select_entity fehlt');
       this._c = c;
       this._built = false;
+      // v3.37: alte Player beenden, bevor die Karte neu aufgebaut wird
+      (this._cams || []).forEach((m) => { this._kill(m.card); m.card = null; });
       if (this.shadowRoot) this.shadowRoot.innerHTML = '';
+    }
+
+    // v3.37: WebRTC-Camera-Player mit background:true beenden ihre Verbindung beim Entfernen nicht selbst –
+    // deshalb vor dem Wegwerfen ausdruecklich trennen (WebSocket + PeerConnection), sonst laufen sie unsichtbar weiter.
+    _kill(card) {
+      if (!card) return;
+      try { if (card.tagName === 'WEBRTC-CAMERA' && typeof card.ondisconnect === 'function') card.ondisconnect(); } catch (e) {}
+      try { card.remove(); } catch (e) {}
+    }
+
+    // v3.37: Dashboard ueber lokale Adresse geoeffnet (Heimnetz)?
+    _isLocal() {
+      const h = (location.hostname || '').toLowerCase();
+      return /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[?fe80:|\[?fd[0-9a-f]{2}:)/.test(h) || h.endsWith('.local') || h === 'homeassistant';
     }
     getCardSize() { return 6; }
     getGridOptions() { return { columns: 'full', rows: 'auto' }; }
@@ -306,6 +323,10 @@
       if (wOk) {
         m.card = document.createElement('webrtc-camera');
         const src = cam.restream ? { url: 'rtsp://127.0.0.1:18554/' + cam.restream + '?video' } : { entity: cam.camera };
+        // v3.37: im Heimnetz nur WebRTC (gewinnt ohnehin, spart die parallele MSE-Verbindung und deren Fehler);
+        // hat WebRTC-only schon einmal kein Bild geliefert, wieder Automatik (WebRTC+MSE+HLS+MJPEG)
+        m.wonly = this._c.webrtc_only_local !== false && !m.wonlyFail && this._isLocal();
+        if (m.wonly) src.mode = 'webrtc';
         m.card.setConfig({ ...src, media: 'video', muted: true, ui: false, background: true, intersection: 0, digital_ptz: false,
           style: ':host,ha-card,video-rtc{display:block;height:100%;background:#1c1c1e} video{width:100%!important;height:100%!important;object-fit:cover!important}' +
             ' .header,.mode,.screenshot,.fullscreen,.pictureinpicture,.ptz,.shortcuts,.controls{display:none!important}' +
@@ -321,6 +342,7 @@
       }
       if (this._hass) m.card.hass = this._hass;
       const wrap = m.layer.querySelector('.cardwrap');
+      Array.from(wrap.children).forEach((el) => { if (el !== m.card) this._kill(el); });
       wrap.innerHTML = '';
       wrap.appendChild(m.card);
       m.video = null; m.lastT = -1; m.lastAdv = Date.now(); m.startedAt = Date.now();
@@ -408,11 +430,15 @@
       }
       const limit = (v ? (this._c.freeze_after || 8) : (this._c.missing_after || 15)) * 1000;
       if (now - Math.max(m.lastAdv || 0, m.startedAt || 0) < limit) return;
-      m.restarts = (m.restarts || 0) + 1;
+      // v3.37: hat der WebRTC-only-Versuch nie ein Bild geliefert, naechster Versuch mit Automatik –
+      // dieser Fehlversuch zaehlt nicht fuer den Wechsel auf den HA-Stream (gleiche Ausweichfolge wie vorher)
+      if (m.mode === 'go2rtc' && m.wonly && !m.rtcAt) m.wonlyFail = true;
+      else m.restarts = (m.restarts || 0) + 1;
       m.ready = false; m.poster.classList.remove('off');
       m.canvas.classList.remove('on');
       m.kind = null; m.rtcAt = 0; m.hasRtc = false;
       if (m.mode === 'go2rtc' && m.restarts >= 2) m.forceHa = true;
+      this._kill(m.card);
       m.card = null;
       this._makeStream(m);
     }
@@ -513,7 +539,7 @@
     _suspend() {
       const hit = (this._cams || []).filter((m) => m.mode === 'go2rtc' && m.card);
       if (!hit.length) return;
-      hit.forEach((m) => { try { m.card.remove(); } catch (e) {} m.card = null; m.video = null; m.susp = true; });
+      hit.forEach((m) => { this._kill(m.card); m.card = null; m.video = null; m.susp = true; });
       const done = () => {
         window.removeEventListener('dialog-closed', onClose);
         clearTimeout(this._suspT);
