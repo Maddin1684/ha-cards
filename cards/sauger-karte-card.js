@@ -1,3 +1,4 @@
+// sauger-karte-card v3.53 (02.12.2026): Zeilen-Layout – 'xx % geschafft' bzw. 'noch xx min' direkt ueber dem Balken
 // sauger-karte-card v3.52 (02.12.2026): Zeilen-Layout – Akku immer oben rechts, Fortschritt als gruenes 'xx % geschafft' im Untertext, keine eigene Akku-Zeile
 // sauger-karte-card v3.51 (02.12.2026): Zeilen-Layout – Akku-Zeile mit Balken
 // sauger-karte-card v3.50 (02.12.2026): Zeilen-Layout – keine doppelten Zustandstexte
@@ -130,6 +131,7 @@
     .zn small { display:block; font-size:12px; color:var(--secondary-text-color); }
     .zv { flex:none; font-size:14px; white-space:nowrap; text-align:right; color:var(--primary-text-color); }
     .z1 { display:flex; align-items:baseline; justify-content:space-between; gap:10px; } .z1n { min-width:0; }
+    .zbt { font-size:12px; font-weight:500; line-height:1.3; margin:-4px 0 4px 56px; color:var(--primary-text-color); }
     .zb { height:4px; border-radius:2px; background:rgba(118,118,128,.3); overflow:hidden; margin:-4px 0 8px 56px; }
     .zb i { display:block; height:100%; border-radius:2px; background:linear-gradient(90deg,${C.red} 0%,${C.yellow} 50%,${C.green} 100%); transition:width .6s; }
     .zh { display:flex; align-items:center; gap:8px; width:100%; box-sizing:border-box; border:0; border-radius:10px; padding:6px 10px; font:inherit; font-size:12px; line-height:1.35; color:var(--secondary-text-color); text-align:left; -webkit-tap-highlight-color:transparent; }
@@ -417,8 +419,9 @@
         const zx2 = String(zx || '').split(' · ').filter((x) => x && !String(zt).toLowerCase().includes(x.toLowerCase()) && !x.toLowerCase().includes(String(zt).toLowerCase())).join(' · ');
         // v3.52: Akku immer oben rechts (Symbol + %), Fortschritt als gruenes Wort im Untertext, Balken zeigt was gerade passiert
         let sec = esc([zt, zx2].filter(Boolean).join(' · ')), ex = '';
-        if (rn && ok(pr)) { if (ok(ar)) sec += ' · ' + esc(ar.state) + ' m²'; sec += ` · <b style="color:${C.green};font-weight:500">${esc(pr.state)} % geschafft</b>`; ex = gbar(+pr.state); }
-        else if (tr) { sec += ` · <b style="font-weight:500">${ok(dl) ? 'noch ' + esc(dl.state) + ' min' : esc(dp.state) + ' %'}</b>`; ex = gbar(+dp.state); }
+        // v3.53: Fortschritt-Text direkt ueber dem Balken
+        if (rn && ok(pr)) { if (ok(ar)) sec += ' · ' + esc(ar.state) + ' m²'; ex = `<div class="zbt" style="color:${C.green}">${esc(pr.state)} % geschafft</div>` + gbar(+pr.state); }
+        else if (tr) { ex = `<div class="zbt">${ok(dl) ? 'noch ' + esc(dl.state) + ' min' : esc(dp.state) + ' %'}</div>` + gbar(+dp.state); }
         else { const cs = this._st('charging_status'); if (ba != null && ba < 100 && (V.charging || (cs && cs.state === 'charging'))) ex = gbar(ba); }
         const bic = ba == null ? '' : `<ha-icon class="zak" icon="${V.charging ? 'mdi:battery-charging' : ba >= 95 ? 'mdi:battery' : 'mdi:battery-' + Math.max(10, Math.round(ba / 10) * 10)}"></ha-icon>`;
         h += row('mdi:robot-vacuum', rn ? C.green : fe ? C.red : '', this._c.title || 'Saugroboter', sec, ba != null ? bic + ba + ' %' : '', ba != null ? bcol : '', ex + (rn ? obsH : ''), this._c.entity); }
