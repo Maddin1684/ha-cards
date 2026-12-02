@@ -1,3 +1,4 @@
+// luftqualitaet-card v1.20 (02.12.2026): Zeilenhoehe einheitlich 44 px
 // luftqualitaet-card v1.19 (02.12.2026): Pille heisst 'Leise aktivieren'
 // luftqualitaet-card (02.12.2026): Aktions-Pille 'Leise-Modus aktivieren', wenn der Luftreiniger auf voller Stufe laeuft; Modus 'Schlaf' heisst jetzt 'Leise'
 // luftqualitaet-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
@@ -29,7 +30,7 @@
     .akp { flex:0 0 auto; display:flex; align-items:center; gap:6px; height:30px; padding:0 12px 0 10px; border:0; border-radius:15px; background:rgba(118,118,128,.24); color:var(--primary-text-color); font:inherit; font-size:13px; line-height:1; letter-spacing:0; cursor:pointer; -webkit-tap-highlight-color:transparent; white-space:nowrap; }
     .akp ha-icon { --mdc-icon-size:16px; display:flex; } .akp:active { opacity:.6; }
     .body { padding:0 16px 4px; }
-    .body > .r { padding:0 8px; margin:0 -8px 4px; border-radius:10px; background:rgba(118,118,128,.12); }
+    .body > .r { padding:2px 8px; margin:0 -8px 4px; border-radius:10px; background:rgba(118,118,128,.12); }
     .body > .r:last-child { margin-bottom:4px; }
     .body > .r.al { cursor:default; }
     .r { display:flex; flex-wrap:wrap; align-items:flex-start; min-height:40px; column-gap:16px; cursor:pointer; -webkit-tap-highlight-color:transparent; }

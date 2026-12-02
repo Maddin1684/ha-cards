@@ -1,3 +1,4 @@
+// multimedia-card v1.41 (02.12.2026): Zeilenhoehe einheitlich 44 px
 // multimedia-card v1.40 (02.12.2026): Aktions-Pillen im Kopf – 'Radio ausschalten' (Soundbar spielt Radio) und 'TV ausschalten' (Fernseher an), nur wenn etwas laeuft
 // multimedia-card v1.29 (30.11.2026): Geraete starten nach dem Neuladen immer zugeklappt.
 // multimedia-card v1.28 (30.11.2026): Toniebox-Popup – Balken im Farbverlauf wie Soundbar-Lautstaerke, Schalter passen wieder in die Karte.
@@ -56,7 +57,7 @@
     .chev ha-icon { --mdc-icon-size:13px; display:flex; }
     .chev .m, .dev.open .chev .p { display:none !important; }
     .dev.open .chev .m { display:flex !important; }
-    .body > .dev { padding:0 8px 2px; margin:0 -8px 4px; border-radius:10px; background:rgba(118,118,128,.12); }
+    .body > .dev { padding:2px 8px 2px; margin:0 -8px 4px; border-radius:10px; background:rgba(118,118,128,.12); }
     .ex { margin:2px 0 10px 56px; display:flex; flex-direction:column; gap:10px; }
     .rad { display:flex; justify-content:space-between; align-items:center; gap:4px; }
     .rad button { width:30px; height:30px; border-radius:8px; border:0; padding:0; background:rgba(255,255,255,.1); cursor:pointer; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 30px; }

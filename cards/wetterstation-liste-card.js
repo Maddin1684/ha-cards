@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.52 (02.12.2026): Zeilenhoehe einheitlich 44 px (2 px Innenabstand oben/unten)
 // wetterstation-liste-card v2.51 (01.12.2026): Hinweiszeilen im einheitlichen Stil – Titel in Warnfarbe (500), Details grau, Hintergrund 14 %, Abstand 6/10
 // wetterstation-liste-card v2.50 (01.12.2026): Animation nach aktuellem Wert wie die Farbe – Windhose ab 39 (schneller ab 62), Boeen-Symbol ab 50 (schneller ab 65), keine Daueranimation mehr durch Tagesmax
 // wetterstation-liste-card v2.49 (01.12.2026): Windhose flattert sichtbar (Schlauch blaeht sich und schlaegt, Mast bleibt stehen), ab Sturm (62 km/h) schneller
@@ -97,7 +98,7 @@
     .fb { display:grid; grid-template-rows:1fr; transition:grid-template-rows .3s ease; }
     .fold.closed .fb { grid-template-rows:0fr; }
     .fi { overflow:hidden; min-height:0; margin:0 -8px; }
-    .fi > .r { padding:0 8px; margin-bottom:4px; border-radius:10px; background:rgba(118,118,128,.12); }
+    .fi > .r { padding:2px 8px; margin-bottom:4px; border-radius:10px; background:rgba(118,118,128,.12); }
     .fi > .r:last-child { margin-bottom:8px; }
     .fi > .r > .cols, .fi > .r > .sst { padding-bottom:8px; }
     .fi > .r[data-iss] { padding-bottom:3px; }

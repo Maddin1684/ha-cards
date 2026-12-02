@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.41 (02.12.2026): zeilen-karte – Zeilenhoehe einheitlich 44 px (wie Rollos, Sauger, Wetterstation)
 // tuer-kopf-card v3.40 (02.12.2026): zeilen-karte – Wert rechts (Restzeit, Uhrzeit, Zustand) immer in der ersten Zeile statt mittig
 // tuer-kopf-card v3.39 (02.12.2026): neue aktion-kopf-card (Titel + dynamische Aktions-Pillen); warmwasser-row Option solar_hinweis: false (Hinweis wird dann zur Pille im Kopf)
 // tuer-kopf-card v3.38 (02.12.2026): Geraete-Karten ohne Status-Pille 'laeuft/geplant' – Pillen nur fuer Aktionen (z. B. Geleert)
@@ -677,7 +678,7 @@
     .kb ha-icon { --mdc-icon-size:16px; display:flex; }
     .w { display:flex; flex-direction:column; gap:6px; }
     .box { background:rgba(118,118,128,.12); border-radius:10px; padding:2px 10px; }
-    .r { display:flex; align-items:center; gap:12px; min-height:46px; }
+    .r { display:flex; align-items:center; gap:12px; min-height:44px; }
     .ic { flex:0 0 36px; width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(118,118,128,.24); cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background .2s, transform .1s; }
     .ic:active { transform:scale(.92); }
     .ic ha-icon { --mdc-icon-size:20px; display:flex; color:var(--primary-text-color); }
