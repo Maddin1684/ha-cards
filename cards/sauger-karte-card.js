@@ -1,3 +1,4 @@
+// sauger-karte-card v3.51 (02.12.2026): Zeilen-Layout – Akku-Zeile mit Balken
 // sauger-karte-card v3.50 (02.12.2026): Zeilen-Layout – keine doppelten Zustandstexte
 // sauger-karte-card v3.49 (02.12.2026): Zeilen-Layout – beim Laden Ladebalken unter der Sauger-Zeile
 // sauger-karte-card v3.48 (02.12.2026): Werte (Akku, Datum, Zustand) immer auf Hoehe der ersten Zeile statt mittig
@@ -422,7 +423,7 @@
         const bic = ba == null ? '' : `<ha-icon class="zak" icon="${V.charging ? 'mdi:battery-charging' : ba >= 95 ? 'mdi:battery' : 'mdi:battery-' + Math.max(10, Math.round(ba / 10) * 10)}"></ha-icon>`;
         h += row('mdi:robot-vacuum', rn ? C.green : fe ? C.red : '', this._c.title || 'Saugroboter', sec, (!(rn && ok(pr)) && !tr ? bic : '') + esc(val), vc, ex + (rn ? obsH : ''), this._c.entity); }
       // Akku eigene Zeile, wenn oben Fortschritt/Trocknung steht
-      if (ba != null && ((rn && ok(pr)) || tr)) h += row(V.charging ? 'mdi:battery-charging' : 'mdi:battery' + (ba >= 95 ? '' : '-' + Math.max(10, Math.round(ba / 10) * 10)), '', 'Akku', '', ba + ' %', bcol);
+      if (ba != null && ((rn && ok(pr)) || tr)) h += row(V.charging ? 'mdi:battery-charging' : 'mdi:battery' + (ba >= 95 ? '' : '-' + Math.max(10, Math.round(ba / 10) * 10)), '', 'Akku', '', ba + ' %', bcol, ba < 100 ? gbar(ba) : ''); // v3.51: Akku-Zeile mit Balken
       // Letzte Reinigung (mit Erfolg: gruenes Symbol, Zeitraum, CleanGenius, nicht gereinigte Raeume)
       if (!rn) {
         let last = '–', sub = [ok(ar) ? ar.state + ' m²' : '', ok(ct) ? ct.state + ' min' : ''].filter(Boolean).join(' · '), okc = '', d0 = ok(hi) ? new Date(hi.state) : null;
