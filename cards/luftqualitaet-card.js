@@ -1,4 +1,4 @@
-// luftqualitaet-card v1.20 (02.12.2026): Pille 'Leise aktivieren' schon ab Stufe 2 (vorher erst ab Stufe 3).
+// luftqualitaet-card v1.21 (02.12.2026): Pille 'Leise aktivieren' schon ab Stufe 2 (vorher erst ab Stufe 3).
 // luftqualitaet-card v1.20 (02.12.2026): Zeilenhoehe einheitlich 44 px
 // luftqualitaet-card v1.19 (02.12.2026): Pille heisst 'Leise aktivieren'
 // luftqualitaet-card (02.12.2026): Aktions-Pille 'Leise-Modus aktivieren', wenn der Luftreiniger auf voller Stufe laeuft; Modus 'Schlaf' heisst jetzt 'Leise'
