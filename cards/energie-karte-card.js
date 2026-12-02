@@ -1,3 +1,4 @@
+// energie-karte-card v10.19 (02.12.2026): Option haus_mix – Live-Kacheln Solar und Netz zeigen hinter 'kWh heute' klein den Tagesanteil am Hausverbrauch.
 // energie-karte-card v10.18 (02.12.2026): Solar-Kachel im Verlauf zeigt den Anteil von 'Solar direkt' am Hausverbrauch statt der Eigenverbrauchsquote.
 // energie-karte-card v10.17 (02.12.2026): Option haus_mix – Verlauf: Netz/Batterie mit Anteil am Hausverbrauch, Solar mit Eigenverbrauchsquote in Klammern; neue Kachel 'Hausverbrauch' unter den vier Kacheln (Solar direkt / Batterie-Entladung / Netz mit kWh und %, davon Enyaq, gestapelte Balken). Batterie laedt nur aus Solar (Gartenhaus).
 // energie-karte-card v10.16 (02.12.2026): Aufklapp-Pfeil der schmalen Haus-Kachel rechtsbuendig unter der Linie (Zeile 'kWh heute') statt neben der Linie.
@@ -271,6 +272,7 @@
     .hvl { display:flex; gap:2px; height:4px; border-radius:2px; overflow:hidden; background:rgba(118,118,128,.3); margin:0 0 6px; } .hvl i { display:block; height:100%; border-radius:2px; }
     .hvs { display:flex; flex-direction:column; gap:3px; margin:0 0 8px; } .hvs .lg { display:grid; grid-template-columns:10px 1fr auto 38px; align-items:center; font-size:11px; line-height:14px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; } .hvs .lg i { width:6px; height:6px; border-radius:50%; } .hvs .lg b { font-weight:600; text-align:right; } .hvs .lg em { font-style:normal; text-align:right; }
     .bc .stk { position:absolute; left:0; right:0; bottom:0; display:flex; flex-direction:column-reverse; border-radius:3px; overflow:hidden; background:rgba(118,118,128,.22); transition:opacity .2s; } .bc .stk i { display:block; flex:none; } .bars.sel .bc .stk { opacity:.3; } .bars.sel .bc.on .stk { opacity:1; }
+    .tk .td .lpq { margin-left:4px; color:rgba(235,235,245,.4); } .nar .tk .td .hz { display:none; } /* schmal: 'heute' weg, damit der Anteil passt */ /* v10.19: Tagesanteil am Hausverbrauch klein und dezent */
     .ld { font-size:12px; color:var(--secondary-text-color); padding:20px 0; text-align:center; }
   `;
 
@@ -481,13 +483,13 @@
       const icon = (k, name, col) => { this._set('i-' + k, 'icon', MDI[name]); this._set('i-' + k, 'color', col); };
       // Solar
       const sOn = s.solar > 0; tk('solar', C.solar, sOn, 'sol'); icon('solar', 'solar', sOn ? C.solar : C.t2);
-      val('solar', fmtW(s.solar), sOn ? C.solar : C.t2); this._set('d-solar', 'html', `${dc(s.sday)} kWh heute`);
+      val('solar', fmtW(s.solar), sOn ? C.solar : C.t2); const mp = (k) => (this._c.haus_mix && this._mixDay && this._mixDay[k] != null && !this._sim ? `<span class="lpq">(${this._mixDay[k]} %)</span>` : ''); this._set('d-solar', 'html', `${dc(s.sday)} kWh heute${mp('solar')}`);
       this._set('rays', 'cls', 'rays' + (sOn ? '' : ' off')); this._set('sp', 'cls', 'sp' + (s.sd > 0 || s.sg > 0 ? '' : ' off'));
       this._set('sd', 'html', fmtW(s.sd)); this._set('sd', 'cls', s.sd > 0 ? '' : 'z'); this._set('sg', 'html', fmtW(s.sg)); this._set('sg', 'cls', s.sg > 0 ? '' : 'z');
       this._set('sdb', 'flexGrow', String(s.sd)); this._set('sgb', 'flexGrow', String(s.sg));
       // Netz
       const gCol = s.grid > 0 ? C.red : s.grid < 0 ? C.green : C.t2; tk('grid', gCol, s.grid !== 0, ''); icon('grid', 'grid', s.grid ? gCol : C.t2);
-      val('grid', fmtW(s.grid), gCol); this._set('d-grid', 'html', `${dc(s.gday)} kWh heute`);
+      val('grid', fmtW(s.grid), gCol); this._set('d-grid', 'html', mp('grid') ? `${dc(s.gday)} kWh<span class="hz"> heute</span>${mp('grid')}` : `${dc(s.gday)} kWh heute`);
       this._set('gs', 'html', s.grid > 0 ? 'Bezug' : s.grid < 0 ? 'Einspeisung' : ''); this._set('gs', 'color', gCol);
       // Haus: Herkunft jetzt
       tk('home', '#fff', false, 'hs' + (this._c.haus_kachel === 'breit' ? ' hb' + (this._hbSm ? ' sm' + (this._hOpen ? ' op' : '') : '') : '')); this._set('n-home', 'html', this._g && this._g.house && !this._homeShort ? 'Hausverbrauch' : 'Haus');
@@ -593,6 +595,8 @@
       if (M) { const g = tiles[0].v, so = tiles[1].v, dis = tiles[2].v, chg = tiles[2].v2 || Array(n).fill(0);
         const sd = so.map((x, i) => Math.max(0, x - M.exp[i] - chg[i])), hs = sd.map((x, i) => x + dis[i] + g[i]);
         const pick = (a) => (sel == null ? sum(a) : a[sel]), H = pick(hs), P = (x) => (H > 0 ? Math.round(x / H * 100) : 0), soT = pick(so), exT = pick(M.exp);
+        if (rng === 'tag') { const Ht = sum(hs), pd = (x) => (Ht > 0 ? Math.round(x / Ht * 100) : null), np = { grid: pd(sum(g)), solar: pd(sum(sd)), bat: pd(sum(dis)) };
+          if (JSON.stringify(np) !== JSON.stringify(this._mixDay)) { this._mixDay = np; requestAnimationFrame(() => this._render()); } } // v10.19: Tagesanteile fuer die Live-Kacheln oben
         pq = { grid: H > 0 ? `${P(pick(g))} %` : '', bat: H > 0 ? `${P(pick(dis))} %` : '', solar: H > 0 ? `${P(pick(sd))} %` : '' }; // v10.18: Solar = Anteil 'Solar direkt' am Hausverbrauch (Solar + Batterie + Netz = 100 %)
         const src = [['Solar direkt', pick(sd), C.solar], ['Batterie', pick(dis), C.lila], ['Netz', pick(g), C.red]], cv = pick(M.car);
         const mxh = Math.max(...hs.filter((_, i) => this._cur == null || i <= Math.max(this._cur, 0)), 0.0001);
