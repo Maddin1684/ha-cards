@@ -1,3 +1,4 @@
+// rollo-kopf-card v2.6 (02.12.2026): an heissen Sonnentagen (ueber 25 °C, Strahlung ueber 400 W/m², alle Rollos offen) heisst die Pille 'Sonnenschutz · Alle schließen'
 // rollo-kopf-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // rollo-kopf-card v2.4 (30.11.2026): Zeile als Raster (Symbol | Name | 3 Knoepfe) – Knoepfe bleiben sicher in der Karte.
 // rollo-kopf-card v2.3 (30.11.2026): Knopfgruppe laeuft nicht mehr aus der Karte.
@@ -51,10 +52,14 @@
       const fahrt = st.some((s) => s.state === 'opening' || s.state === 'closing');
       const zeigAuf = fahrt || st.some((s) => pos(s) < 100);
       const zeigZu = fahrt || st.some((s) => pos(s) > 0);
+      // v2.6: Sonnenschutz – heiss und kraeftige Sonne, alle Rollos noch ganz offen -> 'Alle schließen' bekommt den Zusatz 'Sonnenschutz'
+      const C = this._c, nv = (e) => { const x = e && H.states[e]; return x ? parseFloat(x.state) : NaN; };
+      const sonne = C.sonnenschutz !== false && !fahrt && st.length && st.every((s) => pos(s) >= 100) && (H.states['sun.sun'] || {}).state === 'above_horizon'
+        && nv(C.sonne_temperatur || 'sensor.gw1100a_v2_2_5_outdoor_temperature') > +(C.sonne_ab_grad || 25) && nv(C.sonne_strahlung || 'sensor.gw1100a_solar_radiation_mittel_10min') > +(C.sonne_ab_wm2 || 400);
       const knopf = (r, txt, icon, col, kurz) => `<button class="off" data-r="${r}" aria-label="${txt}"><ha-icon icon="${icon}" style="color:${col}"></ha-icon><span class="l">${txt}</span><span class="k">${kurz || txt}</span></button>`;
       const html = `<div class="hd"><span>${esc(this._c.title || 'Rollos')}</span><div class="bt">`
         + (fahrt ? knopf('zu', 'Anhalten', 'mdi:stop', '#ff453a')
-          : (zeigAuf ? knopf('auf', 'Alle öffnen', 'phu:blind-tilt-open', '#ffffff', 'Öffnen') : '') + (zeigZu ? knopf('zu', 'Alle schließen', 'phu:blind-tilt-closed', '#ff453a', 'Schließen') : ''))
+          : (zeigAuf ? knopf('auf', 'Alle öffnen', 'phu:blind-tilt-open', '#ffffff', 'Öffnen') : '') + (zeigZu ? (sonne ? knopf('zu', 'Sonnenschutz · Alle schließen', 'phu:blind-tilt-closed', '#ff453a', 'Sonnenschutz') : knopf('zu', 'Alle schließen', 'phu:blind-tilt-closed', '#ff453a', 'Schließen')) : ''))
         + '</div></div>';
       if (html !== this._last) { root.querySelector('ha-card').innerHTML = html; this._last = html; this._fit(); }
       if (!this._ro && window.ResizeObserver) { this._ro = new ResizeObserver(() => this._fit()); this._ro.observe(this); }
