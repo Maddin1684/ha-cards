@@ -1,3 +1,4 @@
+// energie-karte-card v10.22 (02.12.2026): Simulations-Leiste mit Knopf 'Verlauf-Test' – erfundener sonniger Tag fuer die Kacheln unten (Einspeisung, Batterie, Enyaq, Prozente) zum Ansehen.
 // energie-karte-card v10.21 (02.12.2026): Option haus_mix – Netz-Kachel im Verlauf zeigt bei Einspeisung beide Richtungen wie die Batterie: ↑ Einspeisung gruen (Anteil an der Solarproduktion) und ↓ Bezug rot (Anteil am Hausverbrauch); ohne Einspeisung wie bisher.
 // energie-karte-card v10.20 (02.12.2026): Hausverbrauch-Kachel – gestapelte Balken mit Verlauf (unten schwach, oben kraeftig) wie die anderen Mini-Kacheln.
 // energie-karte-card v10.19 (02.12.2026): Option haus_mix – Live-Kacheln Solar und Netz zeigen hinter 'kWh heute' klein den Tagesanteil am Hausverbrauch.
@@ -329,6 +330,7 @@
       const card = r.querySelector('ha-card');
       card.addEventListener('click', (ev) => {
         const sm = ev.target.closest('[data-sim]'); if (sm) { this._sim = sm.dataset.sim; this._render(); return; }
+        if (ev.target.closest('[data-vt]')) { this._vt = !this._vt; this._sel = null; this._mixDay = null; this._render(); this._chart(); return; } // v10.22: Verlauf-Test
         if (ev.target.closest('#lnk')) { history.pushState(null, '', c.link); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); return; }
         const sg = ev.target.closest('[data-rng]'); if (sg) { this._rng = sg.dataset.rng; this._sel = null; this._loadStats(); this._chart(); return; }
         if (ev.target.closest('[data-clr]')) { this._sel = null; this._chart(); return; }
@@ -425,7 +427,7 @@
     _render() {
       if (!this._root || !this._hass) return;
       const c = this._c, s = this._values(), f = split(s), G = glowOf(s);
-      if (c.simulation) this._set('sim', 'html', [['', 'Live'], ...Object.entries(SIM).map(([k, v]) => [k, v.n])].map(([k, n]) => `<span data-sim="${k}" class="${this._sim === k ? 'on' : ''}">${n}</span>`).join(''));
+      if (c.simulation) this._set('sim', 'html', [['', 'Live'], ...Object.entries(SIM).map(([k, v]) => [k, v.n])].map(([k, n]) => `<span data-sim="${k}" class="${this._sim === k ? 'on' : ''}">${n}</span>`).join('') + (c.charts ? `<span data-vt="1" class="${this._vt ? 'on' : ''}">Verlauf-Test</span>` : ''));
       // Linien: nur neu zeichnen, wenn aktiv/inaktiv oder Tempostufe wechselt (kein Springen)
       const W = Object.assign({}, f, { water: s.water * 120, wall: s.wall });
       // Haus-Modus: eingespeister Solarstrom laeuft erst ins Haus, dann ins Netz
@@ -580,9 +582,22 @@
       if (T.mix && sum(T.mix.exp) > 0.01) Object.assign(T[0], { v2: T.mix.exp, c2: C.green, ic1: C.red });
       return T;
     }
+    // v10.22: Verlauf-Test – erfundener sonniger Tag (Einspeisung, Batterie, Enyaq) fuer die Kacheln unten, ohne echte Statistik
+    _fake(rng) {
+      const c = this._c, R = this._range(rng), n = R.n, hr = R.period === 'hour', base = {};
+      const pat = (i) => { if (!hr) { const k = 0.6 + 0.4 * Math.abs(Math.sin(i * 1.7)); return { g: 5 * k, s: 9 * k, ch: 2 * k, dis: 1.8 * k, w: 180 * k, ex: 2.2 * k, car: i % 3 === 0 ? 8 : 0 }; }
+        const sol = i >= 7 && i <= 17 ? Math.sin((i - 7) / 10 * Math.PI) * 1.6 : 0, use = 0.3 + (i >= 6 && i <= 8 ? 0.4 : 0) + (i >= 17 && i <= 21 ? 0.6 : 0), car = i === 19 || i === 20 ? 3.5 : 0;
+        const ch = sol > use ? Math.min(0.5, sol - use) : 0, ex = Math.max(0, sol - use - ch), dis = sol < use && (i >= 18 || i <= 1) ? Math.min(0.5, use - sol) : 0, g = Math.max(0, use - Math.min(sol, use) - dis) + car;
+        return { g, s: sol, ch, dis, w: i >= 6 && i <= 22 ? 15 : 0, ex, car }; };
+      const now = Date.now(), cur = (() => { for (let i = 0; i < n; i++) if (now >= +R.step(i) && now < +R.step(i + 1)) return i; return n - 1; })();
+      const ids = { g: c.stat_grid, ch: c.stat_charge, dis: c.stat_discharge, w: c.stat_water, ex: c.stat_export, car: c.stat_car };
+      Object.entries(ids).forEach(([k, id]) => { if (id) base[id] = Array.from({ length: n }, (_, i) => (i <= cur ? pat(i)[k] : 0)); });
+      const so = c.stat_solar || []; so.forEach((id, j) => { base[id] = Array.from({ length: n }, (_, i) => (i <= cur ? pat(i).s * (j === 0 ? 0.5 : 0.5) : 0)); });
+      return { R, base, last: {} };
+    }
     _chart() {
       if (!this._root || !this._c.charts) return;
-      const rng = this._rng, D = this._stat[rng], sel = this._sel;
+      const rng = this._rng, D = this._vt ? this._fake(rng) : this._stat[rng], sel = this._sel;
       this._set('vseg', 'html', [['tag', 'Tag'], ['woche', 'Woche'], ['monat', 'Monat']].map(([v, l]) => `<span data-rng="${v}" class="${rng === v ? 'on' : ''}">${l}</span>`).join(''));
       if (!D || D.err) { this._set('g4', 'html', `<div class="ld" style="grid-column:1/-1">${D ? 'Statistik nicht verfügbar' : 'Lade Verlauf …'}</div>`); return; }
       const R = D.R, tiles = this._series(D), n = R.n, gap = n > 24 ? 1 : n > 7 ? 2 : 4;
