@@ -1,3 +1,4 @@
+// energie-karte-card v10.16 (02.12.2026): Aufklapp-Pfeil der schmalen Haus-Kachel rechtsbuendig unter der Linie (Zeile 'kWh heute') statt neben der Linie.
 // energie-karte-card v10.15 (02.12.2026): aufgeklappte schmale Haus-Kachel zeigt neben der Leistung auch den Anteil in Prozent.
 // energie-karte-card v10.14 (02.12.2026): schmale Hausverbrauch-Kachel (iPhone/iPad) – kleiner Pfeil hinter der Aufteilungs-Linie; Antippen zeigt 4 s die Aufteilung (Quelle, Leistung), zweites Antippen oeffnet die Details.
 // energie-karte-card v10.13 (02.12.2026): breite Hausverbrauch-Kachel mit gleichen Schriftgroessen und Abstaenden wie die anderen Kacheln (Tageswert 9,5 px, schmal 17/9 px)
@@ -169,7 +170,7 @@
     .hm.nar .tk.hs.hb { padding:8px 6px 7px; } .hm.nar .tk.hs.hb .tv { font-size:17px; } .hm.nar .tk.hs.hb .td { font-size:9px; letter-spacing:-.02em; } .hm .tk.hb .hp { right:8px; top:8px; bottom:7px; }
     .tk .hp { width:100px; justify-content:flex-end; gap:3px; } .tk.hb.sm .hp { display:none; }
     /* v10.14: schmale Haus-Kachel – kleiner Pfeil hinter der Linie, Antippen klappt die Aufteilung auf (4 s) */
-    .tk .jr .hx { --mdc-icon-size:12px; width:12px; height:12px; flex:none; margin-left:-3px; color:rgba(235,235,245,.45); display:inline-flex; }
+    .tk .hl { display:flex; align-items:center; justify-content:space-between; } .tk .hl .hx { --mdc-icon-size:12px; width:12px; height:12px; flex:none; margin-right:-2px; color:rgba(235,235,245,.45); display:inline-flex; }
     .hm .tk.hs.hb.sm.op .hp { display:flex; left:8px; right:8px; width:auto; top:30px; bottom:7px; justify-content:flex-end; }
     .tk.hb.sm.op .tv, .tk.hb.sm.op .td, .tk.hb.sm.op .spk { visibility:hidden; }
     /* v10.15: aufgeklappt zusaetzlich Anteil in Prozent (grau, rechtsbuendig) */
@@ -492,7 +493,7 @@
         if (act.length >= 3 && !this._hbSm) this._set('n-home', 'html', 'Haus'); // drei Quellen: Liste reicht bis zur Titelzeile
         const tot = act.reduce((m, [v]) => m + v, 0);
         this._set('hp', 'html', L.map(([v, col]) => `<span class="spr"><span><i class="dot" style="background:${col}"></i>${NM[col] || ''}</span><span><b style="color:${v > 0.5 ? col : 'rgba(235,235,245,.6)'}">${fmtW(v)}</b><span class="pc">${tot > 0 ? Math.round(v / tot * 100) : 0} %</span></span></span>`).join('') + `<span class="spb">${act.map(([v, col]) => `<i style="flex-grow:${Math.round(v)};background:${col}"></i>`).join('')}</span>`);
-        this._set('d-home', 'html', (this._hbSm ? `<span class="jr"><span class="mx">${act.map(([v, col]) => `<i style="flex-grow:${Math.round(v)};background:${col}"></i>`).join('')}</span><ha-icon class="hx" icon="mdi:chevron-right"></ha-icon></span>` : '') + `${dc(s.hday)} kWh heute`);
+        this._set('d-home', 'html', (this._hbSm ? `<span class="jr"><span class="mx">${act.map(([v, col]) => `<i style="flex-grow:${Math.round(v)};background:${col}"></i>`).join('')}</span></span><span class="hl">${dc(s.hday)} kWh heute<ha-icon class="hx" icon="mdi:chevron-right"></ha-icon></span>` : `${dc(s.hday)} kWh heute`));
         if (this._hbSm && this._hOpen) this._set('n-home', 'html', 'Haus · ' + fmtW(f.home));
         { const th = this._root.getElementById('t-home'), sm = !!th && th.clientWidth > 0 && th.clientWidth < 190; if (sm !== !!this._hbSm) { this._hbSm = sm; requestAnimationFrame(() => this._render && this._render(true)); } }
       } else
