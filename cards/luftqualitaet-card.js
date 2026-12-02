@@ -1,3 +1,4 @@
+// luftqualitaet-card v1.20 (02.12.2026): Pille 'Leise aktivieren' schon ab Stufe 2 (vorher erst ab Stufe 3).
 // luftqualitaet-card v1.20 (02.12.2026): Zeilenhoehe einheitlich 44 px
 // luftqualitaet-card v1.19 (02.12.2026): Pille heisst 'Leise aktivieren'
 // luftqualitaet-card (02.12.2026): Aktions-Pille 'Leise-Modus aktivieren', wenn der Luftreiniger auf voller Stufe laeuft; Modus 'Schlaf' heisst jetzt 'Leise'
@@ -183,7 +184,7 @@
     _html() {
       const E = this._e, out = [];
       // Aktions-Pille: Luftreiniger laeuft auf voller Stufe (laut) -> 'Leise-Modus aktivieren'
-      const lp = this._v('purifier') === 'on' && this._a('purifier', 'preset_mode') !== 'Sleep' && ((+this._a('purifier', 'percentage') || 0) >= 99 || +this._a('purifier', 'air_purifier.fan_level') >= 3) && (this._a('purifier', 'preset_modes') || []).includes('Sleep') && this._c.pillen !== false
+      const lp = this._v('purifier') === 'on' && this._a('purifier', 'preset_mode') !== 'Sleep' && ((+this._a('purifier', 'percentage') || 0) >= 60 || +this._a('purifier', 'air_purifier.fan_level') >= 2) && (this._a('purifier', 'preset_modes') || []).includes('Sleep') && this._c.pillen !== false
         ? `<button class="akp" data-akp="leise"><ha-icon icon="mdi:volume-low" style="color:#30d158"></ha-icon>Leise aktivieren</button>` : '';
       if (this._c.title !== false || lp) out.push(`<div class="hd hdp"><span>${this._c.title !== false ? esc(this._c.title || 'Luftqualität Wohnen') : ''}</span><span class="akb">${lp}</span></div>`);
       const rows = [];
