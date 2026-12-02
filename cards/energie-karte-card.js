@@ -1,3 +1,4 @@
+// energie-karte-card v10.15 (02.12.2026): aufgeklappte schmale Haus-Kachel zeigt neben der Leistung auch den Anteil in Prozent.
 // energie-karte-card v10.14 (02.12.2026): schmale Hausverbrauch-Kachel (iPhone/iPad) – kleiner Pfeil hinter der Aufteilungs-Linie; Antippen zeigt 4 s die Aufteilung (Quelle, Leistung), zweites Antippen oeffnet die Details.
 // energie-karte-card v10.13 (02.12.2026): breite Hausverbrauch-Kachel mit gleichen Schriftgroessen und Abstaenden wie die anderen Kacheln (Tageswert 9,5 px, schmal 17/9 px)
 // energie-karte-card v10.12 (02.12.2026): Option haus_kachel: 'breit' – Hausverbrauch-Kachel so breit wie Solar, Wert links, Herkunft (Solar/Netz/Batterie/Enyaq mit Watt) rechts wie bei Solar; zuerst nur in der Test-Ansicht
@@ -170,7 +171,9 @@
     /* v10.14: schmale Haus-Kachel – kleiner Pfeil hinter der Linie, Antippen klappt die Aufteilung auf (4 s) */
     .tk .jr .hx { --mdc-icon-size:12px; width:12px; height:12px; flex:none; margin-left:-3px; color:rgba(235,235,245,.45); display:inline-flex; }
     .hm .tk.hs.hb.sm.op .hp { display:flex; left:8px; right:8px; width:auto; top:30px; bottom:7px; justify-content:flex-end; }
-    .tk.hb.sm.op .tv, .tk.hb.sm.op .td, .tk.hb.sm.op .spk { visibility:hidden; } .hm .tk.hs.hb.sm .jr { margin:3px 0 2px; }
+    .tk.hb.sm.op .tv, .tk.hb.sm.op .td, .tk.hb.sm.op .spk { visibility:hidden; }
+    /* v10.15: aufgeklappt zusaetzlich Anteil in Prozent (grau, rechtsbuendig) */
+    .tk .hp .pc { display:none; } .tk.hb.sm.op .hp .pc { display:inline-block; min-width:28px; text-align:right; margin-left:6px; font-weight:400; color:rgba(235,235,245,.6); font-variant-numeric:tabular-nums; } .hm .tk.hs.hb.sm .jr { margin:3px 0 2px; }
     .hm .tk:not(.hs) { padding:8px 8px 7px; } .hm .tk:not(.hs) .td { font-size:9.5px; letter-spacing:-.01em; } .hm .tk:not(.hs) .soc2 { left:8px; right:8px; } .hm .tk .gs { top:23px; left:32px; font-size:9.5px; letter-spacing:-.01em; } .hm.nar .tk .gs { left:30px; font-size:9px; } .hm.nar .tk:not(.hs) { padding:8px 6px 7px; } .hm.nar .tk:not(.hs) .td { font-size:9px; letter-spacing:-.02em; }
     @keyframes comet { from { stroke-dashoffset:100; } to { stroke-dashoffset:0; } }
     @keyframes breath { 0%,100% { stroke-opacity:.4; } 50% { stroke-opacity:.65; } }
@@ -487,7 +490,8 @@
         const NM = { [C.solar]: 'Solar', [C.red]: 'Netz', [C.lila]: 'Batterie', [C.cyan]: 'Enyaq' }, act = parts.filter(([v]) => v > 0.5);
         const L = act.length ? act : [[0, C.solar]];
         if (act.length >= 3 && !this._hbSm) this._set('n-home', 'html', 'Haus'); // drei Quellen: Liste reicht bis zur Titelzeile
-        this._set('hp', 'html', L.map(([v, col]) => `<span class="spr"><span><i class="dot" style="background:${col}"></i>${NM[col] || ''}</span><b style="color:${v > 0.5 ? col : 'rgba(235,235,245,.6)'}">${fmtW(v)}</b></span>`).join('') + `<span class="spb">${act.map(([v, col]) => `<i style="flex-grow:${Math.round(v)};background:${col}"></i>`).join('')}</span>`);
+        const tot = act.reduce((m, [v]) => m + v, 0);
+        this._set('hp', 'html', L.map(([v, col]) => `<span class="spr"><span><i class="dot" style="background:${col}"></i>${NM[col] || ''}</span><span><b style="color:${v > 0.5 ? col : 'rgba(235,235,245,.6)'}">${fmtW(v)}</b><span class="pc">${tot > 0 ? Math.round(v / tot * 100) : 0} %</span></span></span>`).join('') + `<span class="spb">${act.map(([v, col]) => `<i style="flex-grow:${Math.round(v)};background:${col}"></i>`).join('')}</span>`);
         this._set('d-home', 'html', (this._hbSm ? `<span class="jr"><span class="mx">${act.map(([v, col]) => `<i style="flex-grow:${Math.round(v)};background:${col}"></i>`).join('')}</span><ha-icon class="hx" icon="mdi:chevron-right"></ha-icon></span>` : '') + `${dc(s.hday)} kWh heute`);
         if (this._hbSm && this._hOpen) this._set('n-home', 'html', 'Haus · ' + fmtW(f.home));
         { const th = this._root.getElementById('t-home'), sm = !!th && th.clientWidth > 0 && th.clientWidth < 190; if (sm !== !!this._hbSm) { this._hbSm = sm; requestAnimationFrame(() => this._render && this._render(true)); } }
