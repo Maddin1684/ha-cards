@@ -1,3 +1,4 @@
+// schnellwahl-card v3.7 (03.12.2026): noch fluessiger – Randverlauf-Maske entfernt (iOS maskierte die laufende Spur jedes Bild neu), Finger wird ohne Bild-Verzoegerung verfolgt.
 // schnellwahl-card v3.6 (03.12.2026): smootherer Lauf – Reiter-Positionen nur einmal pro Geste gemessen (kein Layout pro Bild), laengerer iOS-Auslauf.
 // schnellwahl-card v3.5 (03.12.2026): Diagnose entfernt; wird das Nachlaufen der Seite per Finger gestoppt, bleibt die Leiste sofort voll sichtbar und greifbar (iOS gibt diese erste Beruehrung nicht an das Dashboard weiter).
 // schnellwahl-card v3.3 (03.12.2026): fluessiges Wischen (Reiter laufen per GPU-transform statt scrollLeft, Bewegung pro Bild, iOS-Schwung mit Gummiband) und kurze Vibration je Bereich beim Wischen.
@@ -53,8 +54,7 @@
     .home ha-icon { --mdc-icon-size:19px; display:flex; }
     .home.on { color:#f56300; }
     .row { position:relative; flex:0 1 auto; touch-action:pan-y; /* v3.2: senkrecht scrollt die Seite weiter, waagrecht + Tippen wertet die Karte selbst aus */ min-width:0; display:flex; overflow:hidden; align-items:center; /* v3.3: kein natives Scrollen mehr, Reiter laufen auf einer GPU-Spur (transform) */
-      --pt:14px; padding:var(--pt) 2px 30px; margin:calc(-1 * var(--pt)) 0 -30px; height:calc(100% + var(--pt) + 30px); box-sizing:border-box; /* v2.7: obere Wischflaeche ueber --pt */ /* v2.6: unten 30 px statt 14 px */ /* v2.5: Wisch-/Tippflaeche 14 px ueber und unter die Pille hinaus */
-      -webkit-mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 12px), transparent); mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 12px), transparent); }
+      --pt:14px; padding:var(--pt) 2px 30px; margin:calc(-1 * var(--pt)) 0 -30px; height:calc(100% + var(--pt) + 30px); box-sizing:border-box; /* v2.7: obere Wischflaeche ueber --pt */ /* v2.6: unten 30 px statt 14 px */ /* v2.5: Wisch-/Tippflaeche 14 px ueber und unter die Pille hinaus */ /* v3.7: Randverlauf (mask) entfernt – bremste den Lauf auf iOS */ }
     .bar.show:not(.idle) .row { --pt:40px; } /* v3.0: wieder 40 px */ /* v2.7: sichtbar -> Wischflaeche 40 px nach oben (Daumen landet oft ueber der Pille); unsichtbar bleibt 14 px, damit die Kopfzeile bedienbar bleibt */
     .trk { position:relative; display:flex; align-items:center; height:100%; flex:none; will-change:transform; transform:translate3d(0,0,0); -webkit-backface-visibility:hidden; backface-visibility:hidden; contain:layout style; }
     .lens { position:absolute; z-index:1; top:5px; left:0; width:0; height:34px; border-radius:17px; opacity:0; pointer-events:none;
@@ -151,7 +151,7 @@
           const dt = now - T.lt; if (dt > 0) { const vn = (t.clientX - T.lx) / dt; T.v = T.v * 0.3 + vn * 0.7; } T.lx = t.clientX; T.lt = now;
           // Gummiband an den Enden, Bewegung gebuendelt pro Bild (fluessig)
           let x = T.sl - dx; const mx = this._G ? this._G.mx : this._max(); if (x < 0) x *= 0.35; else if (x > mx) x = mx + (x - mx) * 0.35; T.nx = x;
-          if (!this._mr) this._mr = requestAnimationFrame(() => { this._mr = 0; if (T && T.nx != null) this._sx(T.nx, false, true); });
+          this._sx(x, false, true); /* v3.7: direkt, ohne ein Bild Verzoegerung */
         }
       }, { passive: false });
       row.addEventListener('touchend', (e) => {
@@ -190,7 +190,7 @@
       const r = this._P && this._P.shadowRoot; if (!r) return;
       const I = this._items() || (this._findTargets() || []).map((t) => ({ name: t.name }));
       const h = '<span class="lens" id="lens"></span>' + I.map((x, i) => `<button data-i="${i}">${String(x.name).replace(/[<>&"]/g, '')}</button>`).join('');
-      const row = r.getElementById('row'), hh = `<div class="trk" id="trk">${h}</div>`; if (row.innerHTML !== hh) { row.innerHTML = hh; this._act = -2; this._x = 0; }
+      const row = r.getElementById('row'), hh = `<div class="trk" id="trk">${h}</div>`; if (row.innerHTML !== hh) { row.innerHTML = hh; this._act = -2; this._x = 0; this._tr = null; }
     }
     // Ueberschriften in der Ansicht suchen und den Bereichen zuordnen
     _findTargets() {
@@ -266,7 +266,7 @@
     _sx(x, anim, roh) {
       const r = this._P && this._P.shadowRoot, t = r && r.getElementById('trk'); if (!t) return;
       if (!roh) x = Math.min(this._max(), Math.max(0, x));
-      this._x = x; t.style.transition = anim ? 'transform .45s cubic-bezier(.25,1,.35,1)' : 'none'; t.style.transform = `translate3d(${-x}px,0,0)`;
+      this._x = x; const tr = anim ? 'transform .45s cubic-bezier(.25,1,.35,1)' : 'none'; if (this._tr !== tr) { t.style.transition = tr; this._tr = tr; } t.style.transform = `translate3d(${(-x).toFixed(1)}px,0,0)`;
       if (!anim) this._tick();
     }
     // v3.3: kurze Vibration, wenn beim Wischen ein Bereich die Mitte ueberschreitet (HA-App: haptic, sonst navigator.vibrate)
