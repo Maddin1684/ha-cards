@@ -1,3 +1,4 @@
+// sauger-karte-card v3.52 (02.12.2026): Zeilen-Layout – Akku immer oben rechts, Fortschritt als gruenes 'xx % geschafft' im Untertext, keine eigene Akku-Zeile
 // sauger-karte-card v3.51 (02.12.2026): Zeilen-Layout – Akku-Zeile mit Balken
 // sauger-karte-card v3.50 (02.12.2026): Zeilen-Layout – keine doppelten Zustandstexte
 // sauger-karte-card v3.49 (02.12.2026): Zeilen-Layout – beim Laden Ladebalken unter der Sauger-Zeile
@@ -397,7 +398,7 @@
       const hm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
       const tag = (d) => { const t = new Date(); return d.toDateString() === t.toDateString() ? 'heute' : d.toDateString() === new Date(t - 864e5).toDateString() ? 'gestern' : d.toDateString() === new Date(+t + 864e5).toDateString() ? 'morgen' : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.'; };
       const gbar = (p) => { const w = Math.max(2, Math.min(100, p)); return `<div class="zb"><i style="width:${w}%;background-size:${(10000 / w).toFixed(1)}% 100%"></i></div>`; };
-      const row = (ic, col, name, sec, val, vcol, extra = '', more = '') => `<div class="zr"${more ? ` data-zm="${esc(more)}"` : ''}><div class="zi"><ha-icon icon="${ic}" style="color:${col || 'var(--primary-text-color)'}"></ha-icon><span class="zn"><span class="z1"><span class="z1n">${esc(name)}</span><span class="zv"${vcol ? ` style="color:${vcol}"` : ''}>${val}</span></span>${sec ? `<small>${esc(sec)}</small>` : ''}</span></div>${extra}</div>`; // v3.48: Wert immer in der ersten Zeile
+      const row = (ic, col, name, sec, val, vcol, extra = '', more = '') => `<div class="zr"${more ? ` data-zm="${esc(more)}"` : ''}><div class="zi"><ha-icon icon="${ic}" style="color:${col || 'var(--primary-text-color)'}"></ha-icon><span class="zn"><span class="z1"><span class="z1n">${esc(name)}</span><span class="zv"${vcol ? ` style="color:${vcol}"` : ''}>${val}</span></span>${sec ? `<small>${sec}</small>` : ''}</span></div>${extra}</div>`; // v3.48: Wert immer in der ersten Zeile
       const hint = (ic, col, b, t, og) => `<${og ? 'button data-og="1"' : 'div'} class="zh" style="--c:${col};background:${col}24"><ha-icon icon="${ic}"></ha-icon><span><b>${esc(b)}</b>${t ? ' · ' + esc(t) : ''}</span>${og ? `<ha-icon icon="mdi:chevron-${this._og ? 'down' : 'right'}"></ha-icon>` : ''}</${og ? 'button' : 'div'}>`;
       const zs = this._st('state'), hi = this._st('cleaning_history'), ar = this._st('cleaned_area'), ct = this._st('cleaning_time');
       const pr = this._st('cleaning_progress'), dp = this._st('drying_progress'), dl = this._st('drying_left'), lw = this._st('low_water_warning'), er = this._st('error');
@@ -414,16 +415,13 @@
       { const zt = ok(zs) ? fmt(zs) : (STATE[v.state] || v.state), zx = this._zx(v);
         // v3.50: doppelte Angaben weglassen (z. B. 'Lädt · in der Station · lädt')
         const zx2 = String(zx || '').split(' · ').filter((x) => x && !String(zt).toLowerCase().includes(x.toLowerCase()) && !x.toLowerCase().includes(String(zt).toLowerCase())).join(' · ');
-        let sec = [zt, zx2].filter(Boolean).join(' · '), val, vc, ex = '';
-        if (rn && ok(pr)) { val = pr.state + ' %'; vc = C.green; if (ok(ar)) sec += ' · ' + ar.state + ' m²'; ex = gbar(+pr.state); }
-        else if (tr) { val = ok(dl) ? 'noch ' + dl.state + ' min' : dp.state + ' %'; vc = ''; ex = gbar(+dp.state); }
-        else { val = ba != null ? ba + ' %' : ''; vc = ba != null ? bcol : '';
-          // v3.49: beim Laden Ladebalken (Akkustand) unter der Zeile
-          const cs = this._st('charging_status'); if (ba != null && ba < 100 && (V.charging || (cs && cs.state === 'charging'))) ex = gbar(ba); }
+        // v3.52: Akku immer oben rechts (Symbol + %), Fortschritt als gruenes Wort im Untertext, Balken zeigt was gerade passiert
+        let sec = esc([zt, zx2].filter(Boolean).join(' · ')), ex = '';
+        if (rn && ok(pr)) { if (ok(ar)) sec += ' · ' + esc(ar.state) + ' m²'; sec += ` · <b style="color:${C.green};font-weight:500">${esc(pr.state)} % geschafft</b>`; ex = gbar(+pr.state); }
+        else if (tr) { sec += ` · <b style="font-weight:500">${ok(dl) ? 'noch ' + esc(dl.state) + ' min' : esc(dp.state) + ' %'}</b>`; ex = gbar(+dp.state); }
+        else { const cs = this._st('charging_status'); if (ba != null && ba < 100 && (V.charging || (cs && cs.state === 'charging'))) ex = gbar(ba); }
         const bic = ba == null ? '' : `<ha-icon class="zak" icon="${V.charging ? 'mdi:battery-charging' : ba >= 95 ? 'mdi:battery' : 'mdi:battery-' + Math.max(10, Math.round(ba / 10) * 10)}"></ha-icon>`;
-        h += row('mdi:robot-vacuum', rn ? C.green : fe ? C.red : '', this._c.title || 'Saugroboter', sec, (!(rn && ok(pr)) && !tr ? bic : '') + esc(val), vc, ex + (rn ? obsH : ''), this._c.entity); }
-      // Akku eigene Zeile, wenn oben Fortschritt/Trocknung steht
-      if (ba != null && ((rn && ok(pr)) || tr)) h += row(V.charging ? 'mdi:battery-charging' : 'mdi:battery' + (ba >= 95 ? '' : '-' + Math.max(10, Math.round(ba / 10) * 10)), '', 'Akku', '', ba + ' %', bcol, ba < 100 ? gbar(ba) : ''); // v3.51: Akku-Zeile mit Balken
+        h += row('mdi:robot-vacuum', rn ? C.green : fe ? C.red : '', this._c.title || 'Saugroboter', sec, ba != null ? bic + ba + ' %' : '', ba != null ? bcol : '', ex + (rn ? obsH : ''), this._c.entity); }
       // Letzte Reinigung (mit Erfolg: gruenes Symbol, Zeitraum, CleanGenius, nicht gereinigte Raeume)
       if (!rn) {
         let last = '–', sub = [ok(ar) ? ar.state + ' m²' : '', ok(ct) ? ct.state + ' min' : ''].filter(Boolean).join(' · '), okc = '', d0 = ok(hi) ? new Date(hi.state) : null;
@@ -436,7 +434,7 @@
             const WHY = (t) => /carpet/i.test(t) ? 'Teppich' : /door/i.test(t) ? 'Tür zu' : /threshold/i.test(t) ? 'Schwelle' : /obstacle/i.test(t) ? 'Hindernis' : 'nicht erreichbar';
             const bl = Object.entries(L.blocked_rooms || {}).map(([id, t]) => (this._roomName(id, MA) || 'Raum ' + id) + ' (' + WHY(t) + ')');
             sub = [hm(ld) + (d1 ? '–' + hm(d1) : ''), L.cleaned_area, L.cleaning_time, /clean ?genius/i.test(L.cleanup_method || '') ? 'CleanGenius' : ''].filter(Boolean).join(' · ') + (bl.length ? ' · nicht gereinigt: ' + bl.join(', ') : ''); } }
-        h += row(okc ? 'mdi:check-circle-outline' : 'mdi:history', okc, 'Letzte Reinigung', sub, esc(last), '', obsH);
+        h += row(okc ? 'mdi:check-circle-outline' : 'mdi:history', okc, 'Letzte Reinigung', esc(sub), esc(last), '', obsH);
       }
       // Hindernisse (gehoeren zur letzten bzw. laufenden Reinigung)
       // Naechste Reinigung (nur in der Station)
