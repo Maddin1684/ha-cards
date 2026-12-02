@@ -1,3 +1,4 @@
+// sauger-karte-card v3.50 (02.12.2026): Zeilen-Layout – keine doppelten Zustandstexte
 // sauger-karte-card v3.49 (02.12.2026): Zeilen-Layout – beim Laden Ladebalken unter der Sauger-Zeile
 // sauger-karte-card v3.48 (02.12.2026): Werte (Akku, Datum, Zustand) immer auf Hoehe der ersten Zeile statt mittig
 // sauger-karte-card v3.47 (02.12.2026): Zeilen-Layout – Akku-Symbol am Prozentwert, Hindernisse eingerueckt an der zugehoerigen Zeile, Test-Tasten (test: true) zum Durchspielen der Zustaende
@@ -410,7 +411,9 @@
       const obsH = onN ? `<button class="zh zin" data-og="1" style="--c:${C.red};background:${C.red}24"><ha-icon icon="mdi:alert-outline"></ha-icon><span><b>${onN} Hindernis${onN === 1 ? '' : 'se'}</b></span><ha-icon icon="mdi:chevron-${this._og ? 'down' : 'right'}"></ha-icon></button>` : '';
       // Saugroboter: was er tut, rechts Fortschritt (laeuft) oder Akku
       { const zt = ok(zs) ? fmt(zs) : (STATE[v.state] || v.state), zx = this._zx(v);
-        let sec = [zt, zx].filter(Boolean).join(' · '), val, vc, ex = '';
+        // v3.50: doppelte Angaben weglassen (z. B. 'Lädt · in der Station · lädt')
+        const zx2 = String(zx || '').split(' · ').filter((x) => x && !String(zt).toLowerCase().includes(x.toLowerCase()) && !x.toLowerCase().includes(String(zt).toLowerCase())).join(' · ');
+        let sec = [zt, zx2].filter(Boolean).join(' · '), val, vc, ex = '';
         if (rn && ok(pr)) { val = pr.state + ' %'; vc = C.green; if (ok(ar)) sec += ' · ' + ar.state + ' m²'; ex = gbar(+pr.state); }
         else if (tr) { val = ok(dl) ? 'noch ' + dl.state + ' min' : dp.state + ' %'; vc = ''; ex = gbar(+dp.state); }
         else { val = ba != null ? ba + ' %' : ''; vc = ba != null ? bcol : '';
