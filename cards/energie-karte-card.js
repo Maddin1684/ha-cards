@@ -1,3 +1,4 @@
+// energie-karte-card v10.21 (02.12.2026): Option haus_mix – Netz-Kachel im Verlauf zeigt bei Einspeisung beide Richtungen wie die Batterie: ↑ Einspeisung gruen (Anteil an der Solarproduktion) und ↓ Bezug rot (Anteil am Hausverbrauch); ohne Einspeisung wie bisher.
 // energie-karte-card v10.20 (02.12.2026): Hausverbrauch-Kachel – gestapelte Balken mit Verlauf (unten schwach, oben kraeftig) wie die anderen Mini-Kacheln.
 // energie-karte-card v10.19 (02.12.2026): Option haus_mix – Live-Kacheln Solar und Netz zeigen hinter 'kWh heute' klein den Tagesanteil am Hausverbrauch.
 // energie-karte-card v10.18 (02.12.2026): Solar-Kachel im Verlauf zeigt den Anteil von 'Solar direkt' am Hausverbrauch statt der Eigenverbrauchsquote.
@@ -575,6 +576,8 @@
         { k: 'water', n: 'Wasser', icon: 'mdi:water', c: C.blue, unit: 'L', dec: 0, v: v(c.stat_water).map((x) => x * fac) }];
       // v10.17: Hausverbrauch-Mix – Batterie laedt nur aus Solar (Gartenhaus), nie aus dem Netz: Solar direkt = Ertrag - Einspeisung - Ladung; Batterie = Entladung; Netz = Bezug
       if (c.haus_mix) T.mix = { exp: c.stat_export ? v(c.stat_export) : Array(R.n).fill(0), car: c.stat_car ? v(c.stat_car) : Array(R.n).fill(0) };
+      // v10.21: Netz-Kachel zeigt Einspeisung (gruen, nach oben) nur, wenn im Zeitraum eingespeist wurde
+      if (T.mix && sum(T.mix.exp) > 0.01) Object.assign(T[0], { v2: T.mix.exp, c2: C.green, ic1: C.red });
       return T;
     }
     _chart() {
@@ -592,12 +595,13 @@
       const ax = R.period === 'hour' ? [[0, '0', 'l'], [6, '6'], [12, '12'], [18, '18']].map(([i, l, k]) => `<span class="${k || ''}" style="left:${(i / 24 * 100).toFixed(2)}%">${l}</span>`).join('')
         : n === 7 ? Array.from({ length: 7 }, (_, i) => `<span style="left:${ctr(i)}%">${WD[R.step(i).getDay()]}</span>`).join('')
         : [0, 7, 14, 21, 28].filter((i) => i < n).map((i) => `<span style="left:${ctr(i)}%">${i + 1}.</span>`).join('');
-      const M = tiles.mix; let mixH = '', pq = {};
+      const M = tiles.mix; let mixH = '', pq = {}, pu = {};
       if (M) { const g = tiles[0].v, so = tiles[1].v, dis = tiles[2].v, chg = tiles[2].v2 || Array(n).fill(0);
         const sd = so.map((x, i) => Math.max(0, x - M.exp[i] - chg[i])), hs = sd.map((x, i) => x + dis[i] + g[i]);
         const pick = (a) => (sel == null ? sum(a) : a[sel]), H = pick(hs), P = (x) => (H > 0 ? Math.round(x / H * 100) : 0), soT = pick(so), exT = pick(M.exp);
         if (rng === 'tag') { const Ht = sum(hs), pd = (x) => (Ht > 0 ? Math.round(x / Ht * 100) : null), np = { grid: pd(sum(g)), solar: pd(sum(sd)), bat: pd(sum(dis)) };
           if (JSON.stringify(np) !== JSON.stringify(this._mixDay)) { this._mixDay = np; requestAnimationFrame(() => this._render()); } } // v10.19: Tagesanteile fuer die Live-Kacheln oben
+        pu.grid = soT > 0.05 && pick(M.exp) > 0 ? `${Math.round(pick(M.exp) / soT * 100)} %` : '';
         pq = { grid: H > 0 ? `${P(pick(g))} %` : '', bat: H > 0 ? `${P(pick(dis))} %` : '', solar: H > 0 ? `${P(pick(sd))} %` : '' }; // v10.18: Solar = Anteil 'Solar direkt' am Hausverbrauch (Solar + Batterie + Netz = 100 %)
         const src = [['Solar direkt', pick(sd), C.solar], ['Batterie', pick(dis), C.lila], ['Netz', pick(g), C.red]], cv = pick(M.car);
         const mxh = Math.max(...hs.filter((_, i) => this._cur == null || i <= Math.max(this._cur, 0)), 0.0001);
@@ -613,7 +617,7 @@
           // v10.0: kleine Mengen mit 2 Nachkommastellen (sonst steht 0,0 obwohl ein Balken da ist)
           const fk = (x) => (x > 0 && x < 1 ? dc(x, 2) : dc(x, 1));
           const bars2 = t.v.map((d, i) => `<div class="bc m${d > 0 || t.v2[i] > 0 ? '' : ' e'}${sel === i ? ' on' : ''}${i === cn ? ' cur' : ''}" data-i="${i}" style="margin:0 ${gap / 2}px"><div class="up" style="height:${hh(t.v2[i])}px;--c:${t.c2}"></div><div class="dn" style="height:${hh(d)}px"></div></div>`).join('');
-          return `<div class="mt mt2" style="--c:${t.c};--c2:${t.c2}"><div class="n"><ha-icon icon="${t.icon}" style="color:${t.c2}"></ha-icon>${t.n}</div><div class="v v2"><b style="color:${t.c2}"><i>↑</i>${fk(vu)}<span>kWh</span></b><b><i>↓</i>${fk(vd)}<span>kWh</span></b>${pq.bat ? `<span class="pq">(${pq.bat})</span>` : ''}</div><div class="mc"><div class="ml"></div><div class="bars${sel != null ? ' sel' : ''}">${bars2}</div></div><div class="mxa">${ax}</div></div>`;
+          return `<div class="mt mt2" style="--c:${t.c};--c2:${t.c2}"><div class="n"><ha-icon icon="${t.icon}" style="color:${t.ic1 || t.c2}"></ha-icon>${t.n}</div><div class="v v2"><b style="color:${t.c2}"><i>↑</i>${fk(vu)}<span>kWh</span></b>${pu[t.k] ? `<span class="pq">(${pu[t.k]})</span>` : ''}<b><i>↓</i>${fk(vd)}<span>kWh</span></b>${pq[t.k] ? `<span class="pq">(${pq[t.k]})</span>` : ''}</div><div class="mc"><div class="ml"></div><div class="bars${sel != null ? ' sel' : ''}">${bars2}</div></div><div class="mxa">${ax}</div></div>`;
         }
         const mx = Math.max(...t.v), val = sel == null ? sum(t.v) : t.v[sel];
         const bars = t.v.map((v, i) => `<div class="bc${v > 0 ? '' : ' e'}${sel === i ? ' on' : ''}${i === cn ? ' cur' : ''}" data-i="${i}" style="margin:0 ${gap / 2}px"><div class="st" style="height:${v > 0 && mx > 0 ? Math.max(3, v / mx * 40) : 3}px"></div></div>`).join('');
