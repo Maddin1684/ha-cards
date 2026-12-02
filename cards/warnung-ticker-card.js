@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.24 (02.12.2026): Warnkarte im Apple-Stil – schwebendes Glas-Fenster, Liste 'Für Elm' wie Einstellungen (aufklappbar), Elm wie Polarlicht (gruener Punkt, gruen pulsierender Ring), Deutschland auf volle Breite, nach unten wischen schliesst.
 // warnung-ticker-card v1.23 (02.12.2026): Warnkarte ohne Sprung zum DWD-Original (Karte nicht mehr antippbar).
 // warnung-ticker-card v1.22 (02.12.2026): Tipp auf den Ticker oeffnet die DWD-Warnkarte (Fenster von unten, Apple-Farben 38 %, Kreisgrenzen dezent, Elm markiert) mit den Warnungen fuer Elm; kleiner Pfeil rechts. Option karte: false schaltet ab.
 // warnung-ticker-card v1.21 (01.12.2026): aktive DWD-Warnung mit Restzeit ('bis 18:00 · noch 2 Std. 15 Min.', bis 12 Std. vorher); Feuerwehr-Einsatz mit Beginn und Dauer ('seit 14:32 · 38 Min.').
@@ -140,11 +141,12 @@
     .ask button.ja { background:#ff453a; }
   `;
 
-  // ---------- v1.22 (02.12.2026): Warnkarte – Tipp auf den Ticker oeffnet von unten ein Fenster mit der DWD-Warnkarte (Apple-Farben) und den Warnungen fuer Elm ----------
+  // ---------- v1.22/v1.24 (02.12.2026): Warnkarte – Tipp auf den Ticker oeffnet ein Fenster mit der DWD-Warnkarte (Apple-Farben) und den Warnungen fuer Elm ----------
   // Daten: Bild der Kamera mit der DWD-Warnkarte (Standard camera.www_dwd_de), im Browser ausgelesen und neu eingefaerbt (wie die Polarlicht-Karte).
+  // v1.24: Apple-Stil (schwebendes Glas-Fenster, Liste wie Einstellungen), Elm wie Polarlicht (gruener Punkt, gruen pulsierender Ring), Karte auf volle Breite, nach unten wischen schliesst.
   const KREF = [[1, 197, 229, 102], [2, 255, 235, 59], [3, 251, 140, 0], [4, 229, 57, 53], [5, 136, 14, 79], [3, 204, 153, 255], [4, 158, 70, 248]];
   const KCOL = { 2: [255, 214, 10], 3: [245, 99, 0], 4: [255, 69, 58], 5: [191, 90, 242] };
-  const KAB = { x0: 24, y0: 62, x1: 466, y1: 610 }; // Ausschnitt im 500er-Bild
+  const KAB = { x0: 27, y0: 64, x1: 464, y1: 607 }; // Ausschnitt im 500er-Bild (Deutschland ganz, randlos)
   const kPos = (lo, la) => [29 + (lo - 5.866) / 9.176 * 432, 68 + (55.058 - la) / 7.788 * 536]; // Bildlage aus den Landesgrenzen eingemessen
   const kartenCache = {};
   async function warnKarte(H, cam) {
@@ -166,86 +168,105 @@
     const X0 = Math.round(KAB.x0 * f), Y0 = Math.round(KAB.y0 * f), OW = Math.round((KAB.x1 - KAB.x0) * f), OH = Math.round((KAB.y1 - KAB.y0) * f);
     const oc = document.createElement('canvas'); oc.width = OW; oc.height = OH; const o = oc.getContext('2d'), od = o.createImageData(OW, OH), q = od.data;
     const over = (d, j, r, g, b, a) => { const da = d[j + 3] / 255, na = a + da * (1 - a); if (!na) return; d[j] = (r * a + d[j] * da * (1 - a)) / na; d[j + 1] = (g * a + d[j + 1] * da * (1 - a)) / na; d[j + 2] = (b * a + d[j + 2] * da * (1 - a)) / na; d[j + 3] = na * 255; };
-    let top = 0;
     for (let y = 0; y < OH; y++) for (let x = 0; x < OW; x++) {
       const i = (y + Y0) * W + (x + X0), j = (y * OW + x) * 4;
-      if (ins[i]) { over(q, j, 255, 255, 255, 0.05); const k = cls[i]; if (KCOL[k]) { over(q, j, ...KCOL[k], 0.38); if (k > top) top = k; } if (line[i]) over(q, j, 255, 255, 255, 0.09); }
+      if (ins[i]) { over(q, j, 255, 255, 255, 0.05); const k = cls[i]; if (KCOL[k]) over(q, j, ...KCOL[k], 0.38); if (line[i]) over(q, j, 255, 255, 255, 0.09); }
       else if (ins[i - 1] || ins[i + 1] || ins[i - W] || ins[i + W]) over(q, j, 255, 255, 255, 0.55); // Landesgrenze wie Polarlicht
     }
     o.putImageData(od, 0, 0);
     const lo = H.config && H.config.longitude != null ? H.config.longitude : 9.45, la = H.config && H.config.latitude != null ? H.config.latitude : 50.3, [ex, ey] = kPos(lo, la);
-    const res = { t: Date.now(), img: oc.toDataURL(), ar: OW / OH, ex: (ex - KAB.x0) / (KAB.x1 - KAB.x0) * 100, ey: (ey - KAB.y0) / (KAB.y1 - KAB.y0) * 100, top: top - 1 };
+    const res = { t: Date.now(), img: oc.toDataURL(), ex: (ex - KAB.x0) / (KAB.x1 - KAB.x0) * 100, ey: (ey - KAB.y0) / (KAB.y1 - KAB.y0) * 100 };
     kartenCache[cam] = res; return res;
   }
   const SCSS = `
     :host { position:fixed; inset:0; z-index:9; font-family:var(--paper-font-body1_-_font-family, -apple-system, system-ui, sans-serif); color:#fff; -webkit-font-smoothing:antialiased; }
-    .dim { position:absolute; inset:0; background:rgba(0,0,0,.45); opacity:0; transition:opacity .3s; }
-    .sh { position:absolute; left:0; right:0; bottom:0; max-height:calc(100% - 44px); overflow-y:auto; overscroll-behavior:contain; background:rgba(28,28,30,.96); -webkit-backdrop-filter:blur(30px); backdrop-filter:blur(30px);
-      border-radius:14px 14px 0 0; padding:0 14px calc(18px + env(safe-area-inset-bottom)); transform:translateY(100%); transition:transform .42s cubic-bezier(.2,.9,.25,1); box-sizing:border-box; }
-    @media (min-width:700px) { .sh { left:50%; right:auto; width:460px; bottom:auto; top:50%; border-radius:14px; transform:translate(-50%,-46%); opacity:0; transition:transform .35s cubic-bezier(.2,.9,.25,1), opacity .25s; padding-bottom:18px; } .on .sh { transform:translate(-50%,-50%); opacity:1; } .gr { display:none; } }
+    .w { position:absolute; inset:0; }
+    .dim { position:absolute; inset:0; background:rgba(0,0,0,.35); opacity:0; transition:opacity .3s; }
+    .sh { position:absolute; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); max-height:calc(100% - 64px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none;
+      border-radius:34px; padding:0 16px 20px; box-sizing:border-box;
+      background:rgba(30,30,34,.72); -webkit-backdrop-filter:blur(40px) saturate(1.6); backdrop-filter:blur(40px) saturate(1.6);
+      box-shadow:inset 0 .5px 0 rgba(255,255,255,.28), inset 0 0 0 .5px rgba(255,255,255,.1), 0 20px 60px rgba(0,0,0,.5);
+      transform:translateY(calc(100% + 20px)); transition:transform .45s cubic-bezier(.2,.9,.25,1); }
+    .sh::-webkit-scrollbar { display:none; }
     .on .dim { opacity:1; } .on .sh { transform:none; }
-    @media (min-width:700px) { .on .sh { transform:translate(-50%,-50%); } }
-    .gr { width:36px; height:5px; border-radius:3px; background:rgba(235,235,245,.3); margin:6px auto 4px; }
-    .hd { display:flex; align-items:center; gap:10px; padding:8px 2px 10px; }
-    .hd b { flex:1; font-size:17px; font-weight:600; }
-    .x { width:30px; height:30px; border-radius:50%; background:rgba(118,118,128,.24); border:0; color:rgba(235,235,245,.6); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+    .drag .sh { transition:none; }
+    @media (min-width:700px) { .sh { left:50%; right:auto; width:440px; bottom:auto; top:50%; max-height:calc(100% - 80px); transform:translate(-50%,-46%); opacity:0; transition:transform .35s cubic-bezier(.2,.9,.25,1), opacity .25s; }
+      .on .sh { transform:translate(-50%,-50%); opacity:1; } .gr { visibility:hidden; } }
+    .gr { width:36px; height:5px; border-radius:3px; background:rgba(235,235,245,.28); margin:7px auto 0; }
+    .top { display:flex; align-items:center; gap:10px; padding:10px 0 6px; }
+    .top h2 { flex:1; margin:0; font-size:22px; font-weight:700; letter-spacing:-.02em; line-height:1.2; }
+    .x { flex:none; width:32px; height:32px; border-radius:50%; border:0; padding:0; background:rgba(120,120,128,.32); color:rgba(235,235,245,.75); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:inset 0 .5px 0 rgba(255,255,255,.25); -webkit-tap-highlight-color:transparent; }
     .x ha-icon { --mdc-icon-size:18px; display:flex; }
-    .map { position:relative; border-radius:12px; background:rgba(118,118,128,.12); padding:10px; }
-    .mi { position:relative; }
-    .mi img { display:block; width:100%; height:auto; }
+    .map { position:relative; margin:6px 0 0; }
+    .map img { display:block; width:100%; height:auto; }
     .ld { display:flex; align-items:center; justify-content:center; font-size:12px; color:rgba(235,235,245,.6); }
-    .mk { position:absolute; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%; background:#fff; box-shadow:0 0 0 2px rgba(0,0,0,.55), 0 0 8px rgba(255,255,255,.6); }
-    .ml { position:absolute; font-size:11px; font-weight:500; transform:translate(8px,-50%); text-shadow:0 0 3px #000, 0 0 3px #000; }
-    .lg { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:11px; color:rgba(235,235,245,.6); margin:8px 2px 0; align-items:center; }
-    .lg i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; }
-    .lg .src { margin-left:auto; }
-    .box { background:rgba(118,118,128,.12); border-radius:10px; padding:2px 10px; margin-top:10px; }
-    .r { display:flex; align-items:flex-start; gap:12px; min-height:44px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-    .r + .det + .r, .r + .r { border-top:.5px solid rgba(255,255,255,.08); }
+    .ie { position:absolute; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:#30d158; }
+    .ie::after { content:''; position:absolute; inset:-3px; border-radius:50%; border:1.5px solid #30d158; animation:wkp 2s ease-out infinite; }
+    @keyframes wkp { 0% { transform:scale(.6); opacity:1; } 100% { transform:scale(1.8); opacity:0; } }
+    .il { position:absolute; transform:translate(7px,-50%); font-size:10px; line-height:12px; color:#fff; text-shadow:0 0 2px #000; font-style:normal; }
+    .chips { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin:12px 0 0; }
+    .chips span { display:inline-flex; align-items:center; gap:5px; font-size:11px; color:rgba(235,235,245,.6); padding:3px 9px 3px 7px; border-radius:12px; background:rgba(118,118,128,.18); }
+    .chips i { width:7px; height:7px; border-radius:50%; }
+    .sec { font-size:12px; color:rgba(235,235,245,.6); text-transform:uppercase; letter-spacing:.02em; margin:22px 16px 6px; }
+    .list { border-radius:14px; background:rgba(118,118,128,.16); overflow:hidden; }
+    .row { position:relative; display:flex; align-items:flex-start; gap:12px; min-height:44px; padding:0 14px 0 6px; -webkit-tap-highlight-color:transparent; }
+    .row.k { cursor:pointer; }
+    .row + .row::before, .det + .row::before { content:''; position:absolute; top:0; left:58px; right:0; height:.5px; background:rgba(84,84,88,.6); }
     .wi { flex:0 0 40px; height:44px; display:flex; align-items:center; justify-content:center; }
-    .wi ha-icon, .wi img { --mdc-icon-size:24px; display:flex; }
-    .nm { flex:1; min-width:0; padding:13px 0 5px; font-size:14px; line-height:1.3; }
-    .l1 { display:flex; justify-content:space-between; gap:10px; } .l1 span:last-child { white-space:nowrap; font-variant-numeric:tabular-nums; }
-    .nm small { display:block; font-size:12px; color:rgba(235,235,245,.6); }
-    .det { display:none; font-size:12px; color:rgba(235,235,245,.6); padding:0 0 10px 52px; line-height:1.4; white-space:pre-line; }
-    .r.op + .det { display:block; }
-    .ft { font-size:11px; color:rgba(235,235,245,.6); margin:10px 2px 0; display:flex; justify-content:space-between; gap:8px; }
+    .wi ha-icon { --mdc-icon-size:24px; display:flex; } .wi img { display:block; }
+    .nm { flex:1; min-width:0; padding:12px 0 8px; font-size:14px; line-height:1.3; }
+    .l1 { display:flex; justify-content:space-between; gap:10px; } .l1 span:last-child { white-space:nowrap; color:rgba(235,235,245,.6); font-variant-numeric:tabular-nums; }
+    .nm small { display:block; font-size:12px; color:rgba(235,235,245,.6); margin-top:1px; }
+    .cv { flex:none; height:44px; display:flex; align-items:center; color:rgba(235,235,245,.3); transition:transform .25s; }
+    .cv ha-icon { --mdc-icon-size:18px; display:flex; }
+    .row.op .cv { transform:rotate(180deg); }
+    .det { display:grid; grid-template-rows:0fr; transition:grid-template-rows .3s ease; } .det > div { overflow:hidden; }
+    .det p { margin:0; padding:0 14px 12px 58px; font-size:12px; color:rgba(235,235,245,.6); line-height:1.45; white-space:pre-line; }
+    .row.op + .det { grid-template-rows:1fr; }
+    .foot { text-align:center; font-size:11px; color:rgba(235,235,245,.3); margin:16px 0 0; }
+    @media (prefers-reduced-motion: reduce) { .ie::after { animation:none; } }
   `;
   const tc = (s) => String(s || '').toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
   function warnFenster(card) {
-    const H = card._hass, C = card._c, cam = C.karte_kamera || 'camera.www_dwd_de', ws = C.warn_sensor || 'sensor.stadt_schluchtern_aktuelle_warnstufe';
+    const H = card._hass, C = card._c, cam = C.karte_kamera || 'camera.www_dwd_de', ws = C.warn_sensor || 'sensor.stadt_schluchtern_aktuelle_warnstufe', ort = C.ort || 'Elm';
     const host = document.createElement('div'); host.className = 'warnkarte-fenster';
     const r = host.attachShadow({ mode: 'open' });
     const s = (H.states[ws] || {}).attributes || {}, now = new Date(), rows = [];
+    const cv = '<span class="cv"><ha-icon icon="mdi:chevron-down"></ha-icon></span>';
     [1, 2, 3, 4, 5, 6].forEach((n) => { const code = Number(s[`warning_${n}_type`]); if (!code) return; const lv = Number(s[`warning_${n}_level`] || 0), c = colOf(lv);
       const a = s[`warning_${n}_start`] ? new Date(s[`warning_${n}_start`]) : null, e = s[`warning_${n}_end`] ? new Date(s[`warning_${n}_end`]) : null;
       const zeit = a && a > now ? 'ab ' + tg(a) + hm(a) : e && !isNaN(e) ? 'bis ' + tg(e) + hm(e) : '';
-      rows.push({ lv, html: `<div class="r"><span class="wi"><ha-icon icon="${iconOf(code)}" style="color:${c}"></ha-icon></span><span class="nm"><span class="l1"><span>${esc(tc(s[`warning_${n}_name`] || ''))}</span><span>${zeit}</span></span><small>Stufe ${lv}${s[`warning_${n}_description`] ? ' · ' + esc(s[`warning_${n}_description`]) : ''}</small></span></div>` +
-        `<div class="det">${esc(String(s[`warning_${n}_instruction`] || '').replace(/Hinweis auf:\s*/i, '').replace(/\s*Handlungsempfehlungen:\s*/i, '\n').trim())}</div>` }); });
+      const det = String(s[`warning_${n}_instruction`] || '').replace(/Hinweis auf:\s*/i, '').replace(/\s*Handlungsempfehlungen:\s*/i, ' · ').trim();
+      rows.push({ lv, html: `<div class="row${det ? ' k' : ''}"><span class="wi"><ha-icon icon="${iconOf(code)}" style="color:${c}"></ha-icon></span><span class="nm"><span class="l1"><span>${esc(tc(s[`warning_${n}_name`] || ''))}</span><span>${zeit}</span></span><small>Stufe ${lv}${s[`warning_${n}_description`] ? ' · ' + esc(String(s[`warning_${n}_description`]).replace(/^Es (tritt|besteht) /, (m) => m)) : ''}</small></span>${det ? cv : ''}</div>` +
+        (det ? `<div class="det"><div><p>${esc(det)}</p></div></div>` : '') }); });
     (card._L || []).filter((w) => w.type === 'nina').forEach((w) => { const c = ninaCol(w.severity, w.headline);
-      rows.push({ lv: w.level || 0, html: `<div class="r"><span class="wi"><img src="${esc(C.nina_logo)}" width="22" alt=""></span><span class="nm"><span class="l1"><span style="color:${c}">${esc(w.headline)}</span><span></span></span><small>NINA${w.level ? ' · Stufe ' + w.level : ''}</small></span></div><div class="det"></div>` }); });
+      rows.push({ lv: w.level || 0, html: `<div class="row"><span class="wi"><img src="${esc(C.nina_logo)}" width="22" alt=""></span><span class="nm"><span class="l1"><span style="color:${c}">${esc(w.headline)}</span><span></span></span><small>NINA${w.level ? ' · Stufe ' + w.level : ''}</small></span></div>` }); });
     rows.sort((a, b) => b.lv - a.lv);
     const lu = s.last_update ? new Date(s.last_update) : null;
-    const liste = rows.length ? rows.map((x) => x.html).join('') : `<div class="r"><span class="wi"><ha-icon icon="mdi:check-circle-outline" style="color:#30d158"></ha-icon></span><span class="nm">Keine Warnung für ${esc(s.region_name || 'deinen Ort')}<small>laut DWD</small></span></div>`;
-    r.innerHTML = `<style>${SCSS}</style><div class="dim"></div><div class="sh" role="dialog" aria-label="Unwetterwarnungen"><div class="gr"></div>
-      <div class="hd"><b>Unwetterwarnungen</b><button class="x" data-zu="1" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>
-      <div class="map"><div class="mi"><div class="ld" style="aspect-ratio:${(KAB.x1 - KAB.x0) / (KAB.y1 - KAB.y0)}">Karte wird geladen …</div></div></div>
-      <div class="lg"><span><i style="background:#ffd60a"></i>Wetterwarnung</span><span><i style="background:#f56300"></i>markant</span><span><i style="background:#ff453a"></i>Unwetter</span><span><i style="background:#bf5af2"></i>extrem</span><span class="src">DWD${lu && !isNaN(lu) ? ' · ' + hm(lu) : ''}</span></div>
-      <div class="box">${liste}</div>
-      <div class="ft"><span>${esc(s.region_name || '')}</span></div></div>`;
-    const zu = () => { host.style.pointerEvents = 'none'; wrap.classList.remove('on'); document.removeEventListener('keydown', esc1); setTimeout(() => host.remove(), 450); };
-    // Wrapper fuer die Klasse 'on' (Ein-/Ausblenden)
-    const wrap = document.createElement('div'); wrap.style.cssText = 'position:absolute;inset:0'; while (r.childNodes.length > 1) wrap.appendChild(r.childNodes[1]); r.appendChild(wrap);
+    const liste = rows.length ? rows.map((x) => x.html).join('') : `<div class="row"><span class="wi"><ha-icon icon="mdi:check-circle-outline" style="color:#30d158"></ha-icon></span><span class="nm">Keine Warnung<small>laut Deutschem Wetterdienst</small></span></div>`;
+    r.innerHTML = `<style>${SCSS}</style><div class="w"><div class="dim"></div><div class="sh" role="dialog" aria-label="Unwetterwarnungen"><div class="gr"></div>
+      <div class="top"><h2>Unwetterwarnungen</h2><button class="x" data-zu="1" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>
+      <div class="map"><div class="ld" style="aspect-ratio:${(KAB.x1 - KAB.x0) / (KAB.y1 - KAB.y0)}">Karte wird geladen …</div></div>
+      <div class="chips"><span><i style="background:#ffd60a"></i>Wetterwarnung</span><span><i style="background:#f56300"></i>markant</span><span><i style="background:#ff453a"></i>Unwetter</span><span><i style="background:#bf5af2"></i>extrem</span></div>
+      <div class="sec">Für ${esc(ort)}</div><div class="list">${liste}</div>
+      <div class="foot">Deutscher Wetterdienst${lu && !isNaN(lu) ? ' · Stand ' + hm(lu) : ''}</div></div></div>`;
+    const wrap = r.querySelector('.w'), sh = r.querySelector('.sh');
+    const zu = () => { host.style.pointerEvents = 'none'; wrap.classList.remove('drag'); sh.style.transform = ''; wrap.classList.remove('on'); document.removeEventListener('keydown', esc1); setTimeout(() => host.remove(), 480); };
     const esc1 = (e) => { if (e.key === 'Escape') zu(); };
     r.addEventListener('click', (e) => {
       if (e.target.closest('[data-zu]') || e.target.classList.contains('dim')) { zu(); return; }
-      const rw = e.target.closest('.r'); if (rw && rw.nextElementSibling && rw.nextElementSibling.classList.contains('det') && rw.nextElementSibling.textContent.trim()) rw.classList.toggle('op');
+      const rw = e.target.closest('.row.k'); if (rw) rw.classList.toggle('op');
     });
+    // nach unten wischen schliesst (nur wenn ganz oben gescrollt)
+    let y0 = null, dy = 0;
+    sh.addEventListener('touchstart', (e) => { if (sh.scrollTop > 0 || window.innerWidth >= 700) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+    sh.addEventListener('touchmove', (e) => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 4) { wrap.classList.add('drag'); sh.style.transform = `translateY(${dy}px)`; } }, { passive: true });
+    sh.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; wrap.classList.remove('drag'); if (dy > 110) zu(); else sh.style.transform = ''; });
     document.addEventListener('keydown', esc1);
     document.body.appendChild(host); requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('on')));
-    warnKarte(H, cam).then((k) => { const mi = r.querySelector('.mi'); if (!mi) return;
-      mi.innerHTML = k ? `<img src="${k.img}" alt="Warnkarte Deutschland"><i class="mk" style="left:${k.ex.toFixed(2)}%;top:${k.ey.toFixed(2)}%"></i><i class="ml" style="left:${k.ex.toFixed(2)}%;top:${k.ey.toFixed(2)}%">${esc(C.ort || 'Elm')}</i>` : '<div class="ld" style="padding:30px 0">Karte nicht verfügbar</div>'; })
-      .catch(() => { const mi = r.querySelector('.mi'); if (mi) mi.innerHTML = '<div class="ld" style="padding:30px 0">Karte nicht verfügbar</div>'; });
+    const fehl = () => { const m = r.querySelector('.map'); if (m) m.innerHTML = '<div class="ld" style="padding:30px 0">Karte nicht verfügbar</div>'; };
+    warnKarte(H, cam).then((k) => { const m = r.querySelector('.map'); if (!m) return; if (!k) { fehl(); return; }
+      m.innerHTML = `<img src="${k.img}" alt="Warnkarte Deutschland"><i class="ie" style="left:${k.ex.toFixed(2)}%;top:${k.ey.toFixed(2)}%"></i><i class="il" style="left:${k.ex.toFixed(2)}%;top:${k.ey.toFixed(2)}%">${esc(ort)}</i>`; }).catch(fehl);
   }
 
   class WarnungTickerCard extends HTMLElement {
