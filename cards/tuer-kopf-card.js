@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.47 (02.12.2026): Abfall – Symbolspalte bleibt bei zwei Tonnen 40 px breit (Symbole ragen mittig etwas ueber), Name rueckt nicht mehr nach rechts.
 // tuer-kopf-card v3.46 (02.12.2026): Abfall – zweites Tonnen-Symbol weiter rechts, keine Ueberlappung mehr.
 // tuer-kopf-card v3.45 (02.12.2026): Abfall – zwei Tonnen am selben Tag: beide Symbole in voller Groesse (24 px) nebeneinander, leicht uebereinander mit feinem Rand; Name bleibt in der Flucht.
 // tuer-kopf-card v3.44 (02.12.2026): Personen-Leiste blendet sich aus, solange die Warnkarte des Tickers offen ist.
@@ -498,7 +499,7 @@
     .ic { flex:0 0 40px; height:40px; position:relative; display:flex; align-items:center; justify-content:center; }
     .ic ha-icon { --mdc-icon-size:24px; display:flex; }
     .ic.zwei ha-icon { --mdc-icon-size:24px; flex:none; } /* v3.45: zwei Tonnen gleich gross (24 px) nebeneinander, leicht uebereinander */
-    .ic.zwei { gap:1px; } .ic.zwei ha-icon + ha-icon { margin-left:0; } /* v3.46: ohne Ueberlappung direkt nebeneinander */
+    .ic.zwei { gap:1px; width:40px; min-width:0; max-width:40px; overflow:visible; } .ic.zwei ha-icon + ha-icon { margin-left:0; } /* v3.46: ohne Ueberlappung direkt nebeneinander */
     .nm { flex:1; min-width:0; font-size:14px; line-height:1.3; color:var(--primary-text-color); }
     .nm small { display:block; font-size:12px; color:var(--secondary-text-color); }
     .pl { flex:none; font-size:12px; font-weight:500; border-radius:9px; padding:3px 9px; background:rgba(118,118,128,.28); color:var(--primary-text-color); white-space:nowrap; }
