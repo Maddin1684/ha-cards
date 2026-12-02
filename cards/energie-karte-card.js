@@ -1,3 +1,4 @@
+// energie-karte-card v10.17 (02.12.2026): Option haus_mix – Verlauf: Netz/Batterie mit Anteil am Hausverbrauch, Solar mit Eigenverbrauchsquote in Klammern; neue Kachel 'Hausverbrauch' unter den vier Kacheln (Solar direkt / Batterie-Entladung / Netz mit kWh und %, davon Enyaq, gestapelte Balken). Batterie laedt nur aus Solar (Gartenhaus).
 // energie-karte-card v10.16 (02.12.2026): Aufklapp-Pfeil der schmalen Haus-Kachel rechtsbuendig unter der Linie (Zeile 'kWh heute') statt neben der Linie.
 // energie-karte-card v10.15 (02.12.2026): aufgeklappte schmale Haus-Kachel zeigt neben der Leistung auch den Anteil in Prozent.
 // energie-karte-card v10.14 (02.12.2026): schmale Hausverbrauch-Kachel (iPhone/iPad) – kleiner Pfeil hinter der Aufteilungs-Linie; Antippen zeigt 4 s die Aufteilung (Quelle, Leistung), zweites Antippen oeffnet die Details.
@@ -37,6 +38,7 @@
     car_power: 'sensor.wallbox_modbus_ladeleistung', car_day: 'sensor.wallbox_tagesverbrauch', car_soc: 'sensor.enyaq_batterieladezustand', car_grid_power: 'sensor.enyaq_netzladeleistung',
     stat_grid: 'sensor.bezug_stromnetz', stat_solar: ['sensor.smart_plug_2212096903668551080548e1e9b26bfc_energy', 'sensor.system_alt_ertrag_gesamt'],
     stat_charge: 'sensor.aufladeleistung_integral', stat_discharge: 'sensor.entladeleistung_integral', stat_water: 'sensor.watermeter_value',
+    stat_export: 'sensor.integral_einspeisung_plus', stat_car: 'sensor.wallbox_tagesverbrauch', haus_mix: false,
   };
   // Testszenarien (W, L/min, Tageswerte)
   const SIM = {
@@ -261,6 +263,13 @@
     .mxa { position:relative; height:12px; margin-top:9px; font-size:9.5px; line-height:12px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
     .mxa span { position:absolute; top:0; transform:translateX(-50%); white-space:nowrap; }
     .mxa span.l { transform:none; } .mxa span.r { transform:translateX(-100%); }
+    /* v10.17: Option haus_mix – Prozent in Klammern an den Tageswerten, Hausverbrauch-Kachel (Herkunft) unter den vier Kacheln */
+    .mt .v.vq { display:flex; flex-wrap:wrap; align-items:baseline; column-gap:5px; white-space:normal; } .mt .v .pq, .mt .v.v2 .pq { font-size:11px; font-weight:500; color:var(--secondary-text-color); margin-left:0; white-space:nowrap; }
+    .mt.hv { grid-column:1/-1; } .mt.hv .n ha-icon { color:#fff; }
+    .hvt { display:flex; align-items:baseline; justify-content:space-between; gap:8px; } .hve { font-size:11px; color:var(--secondary-text-color); white-space:nowrap; } .hve i { display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:4px; vertical-align:1px; } .hve b { font-weight:600; margin-left:2px; }
+    .hvl { display:flex; gap:2px; height:4px; border-radius:2px; overflow:hidden; background:rgba(118,118,128,.3); margin:0 0 6px; } .hvl i { display:block; height:100%; border-radius:2px; }
+    .hvs { display:flex; flex-direction:column; gap:3px; margin:0 0 8px; } .hvs .lg { display:grid; grid-template-columns:10px 1fr auto 38px; align-items:center; font-size:11px; line-height:14px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; } .hvs .lg i { width:6px; height:6px; border-radius:50%; } .hvs .lg b { font-weight:600; text-align:right; } .hvs .lg em { font-style:normal; text-align:right; }
+    .bc .stk { position:absolute; left:0; right:0; bottom:0; display:flex; flex-direction:column-reverse; border-radius:3px; overflow:hidden; background:rgba(118,118,128,.22); transition:opacity .2s; } .bc .stk i { display:block; flex:none; } .bars.sel .bc .stk { opacity:.3; } .bars.sel .bc.on .stk { opacity:1; }
     .ld { font-size:12px; color:var(--secondary-text-color); padding:20px 0; text-align:center; }
   `;
 
@@ -528,7 +537,7 @@
       if (this._statAt[rng] && Date.now() - this._statAt[rng] < 600000) { this._chart(); return; }
       this._statAt[rng] = Date.now();
       const R = this._range(rng);
-      const ids = [c.stat_grid, ...c.stat_solar, c.stat_charge, c.stat_discharge, c.stat_water].filter(Boolean);
+      const ids = [c.stat_grid, ...c.stat_solar, c.stat_charge, c.stat_discharge, c.stat_water, ...(c.haus_mix ? [c.stat_export, c.stat_car] : [])].filter(Boolean);
       try {
         // eine Periode frueher starten, damit der Zaehlerstand vor dem ersten Balken bekannt ist
         const pre = new Date(+R.start - (R.period === 'hour' ? 3600e3 : 864e5));
@@ -555,11 +564,14 @@
         if (cur >= 0 && D.last[id] != null && st != null && !isNaN(parseFloat(st))) out[cur] += Math.max(0, parseFloat(st) - D.last[id]); return out; };
       const sol = Array(R.n).fill(0); c.stat_solar.forEach((id) => v(id).forEach((x, i) => { sol[i] += x; }));
       const st = this._hass.states[c.stat_water], fac = st && st.attributes.unit_of_measurement === 'm³' ? 1000 : 1;
-      return [
+      const T = [
         { k: 'grid', n: 'Netz', icon: 'mdi:transmission-tower-import', c: C.red, unit: 'kWh', dec: 1, v: v(c.stat_grid) },
         { k: 'solar', n: 'Solar', icon: 'mdi:solar-power-variant', c: C.solar, unit: 'kWh', dec: 1, v: sol },
         { k: 'bat', n: 'Batterie', icon: 'mdi:battery-sync-outline', c: C.lila, unit: 'kWh', dec: 1, v: v(c.stat_discharge), v2: c.stat_charge ? v(c.stat_charge) : null, c2: C.green }, // v9.4: geladen (gruen, oben) + entladen (lila, unten)
         { k: 'water', n: 'Wasser', icon: 'mdi:water', c: C.blue, unit: 'L', dec: 0, v: v(c.stat_water).map((x) => x * fac) }];
+      // v10.17: Hausverbrauch-Mix – Batterie laedt nur aus Solar (Gartenhaus), nie aus dem Netz: Solar direkt = Ertrag - Einspeisung - Ladung; Batterie = Entladung; Netz = Bezug
+      if (c.haus_mix) T.mix = { exp: c.stat_export ? v(c.stat_export) : Array(R.n).fill(0), car: c.stat_car ? v(c.stat_car) : Array(R.n).fill(0) };
+      return T;
     }
     _chart() {
       if (!this._root || !this._c.charts) return;
@@ -576,6 +588,18 @@
       const ax = R.period === 'hour' ? [[0, '0', 'l'], [6, '6'], [12, '12'], [18, '18']].map(([i, l, k]) => `<span class="${k || ''}" style="left:${(i / 24 * 100).toFixed(2)}%">${l}</span>`).join('')
         : n === 7 ? Array.from({ length: 7 }, (_, i) => `<span style="left:${ctr(i)}%">${WD[R.step(i).getDay()]}</span>`).join('')
         : [0, 7, 14, 21, 28].filter((i) => i < n).map((i) => `<span style="left:${ctr(i)}%">${i + 1}.</span>`).join('');
+      const M = tiles.mix; let mixH = '', pq = {};
+      if (M) { const g = tiles[0].v, so = tiles[1].v, dis = tiles[2].v, chg = tiles[2].v2 || Array(n).fill(0);
+        const sd = so.map((x, i) => Math.max(0, x - M.exp[i] - chg[i])), hs = sd.map((x, i) => x + dis[i] + g[i]);
+        const pick = (a) => (sel == null ? sum(a) : a[sel]), H = pick(hs), P = (x) => (H > 0 ? Math.round(x / H * 100) : 0), soT = pick(so), exT = pick(M.exp);
+        pq = { grid: H > 0 ? `${P(pick(g))} %` : '', bat: H > 0 ? `${P(pick(dis))} %` : '', solar: soT > 0.05 ? `${Math.max(0, Math.min(100, Math.round((soT - exT) / soT * 100)))} % selbst genutzt` : '' };
+        const src = [['Solar direkt', pick(sd), C.solar], ['Batterie', pick(dis), C.lila], ['Netz', pick(g), C.red]], cv = pick(M.car);
+        const mxh = Math.max(...hs.filter((_, i) => this._cur == null || i <= Math.max(this._cur, 0)), 0.0001);
+        const sb = hs.map((h, i) => { const e = !(h > 0), k = 40 / mxh; return `<div class="bc${e ? ' e' : ''}${sel === i ? ' on' : ''}${i === cn ? ' cur' : ''}" data-i="${i}" style="margin:0 ${gap / 2}px"><div class="stk"${e ? ' style="height:3px"' : ''}>${e ? '' : [[g[i], C.red], [dis[i], C.lila], [sd[i], C.solar]].map(([x, col]) => `<i style="height:${(x * k).toFixed(1)}px;background:${col}"></i>`).join('')}</div></div>`; }).join('');
+        mixH = `<div class="mt hv" style="--c:#ffffff"><div class="n"><ha-icon icon="mdi:home-lightning-bolt-outline"></ha-icon>Hausverbrauch</div><div class="hvt"><div class="v" style="color:#fff">${dc(H, 1)}<span>kWh</span></div>${cv > 0.05 ? `<div class="hve"><i style="background:${C.cyan}"></i>davon Enyaq <b style="color:${C.cyan}">${dc(cv, 1)} kWh</b></div>` : ''}</div>`
+          + `<div class="hvl">${src.filter(([, x]) => x > 0.005).map(([, x, col]) => `<i style="flex-grow:${Math.round(x * 1000)};background:${col}"></i>`).join('')}</div>`
+          + `<div class="hvs">${src.map(([nm, x, col]) => `<span class="lg"><i style="background:${col}"></i>${nm}<b style="color:${x > 0.005 ? col : 'rgba(235,235,245,.6)'}">${dc(x, x > 0 && x < 1 ? 2 : 1)} kWh</b><em>${P(x)} %</em></span>`).join('')}</div>`
+          + `<div class="mc"><div class="bars${sel != null ? ' sel' : ''}">${sb}</div></div><div class="mxa">${ax}</div></div>`; }
       const html = tiles.map((t) => {
         if (t.v2) { // v9.4: Akku gespiegelt – Ladung nach oben (gruen), Entladung nach unten (lila)
           const mx2 = Math.max(...t.v, ...t.v2), H2 = 19, hh = (x) => (x > 0 && mx2 > 0 ? Math.max(2, x / mx2 * H2) : 0);
@@ -583,13 +607,14 @@
           // v10.0: kleine Mengen mit 2 Nachkommastellen (sonst steht 0,0 obwohl ein Balken da ist)
           const fk = (x) => (x > 0 && x < 1 ? dc(x, 2) : dc(x, 1));
           const bars2 = t.v.map((d, i) => `<div class="bc m${d > 0 || t.v2[i] > 0 ? '' : ' e'}${sel === i ? ' on' : ''}${i === cn ? ' cur' : ''}" data-i="${i}" style="margin:0 ${gap / 2}px"><div class="up" style="height:${hh(t.v2[i])}px;--c:${t.c2}"></div><div class="dn" style="height:${hh(d)}px"></div></div>`).join('');
-          return `<div class="mt mt2" style="--c:${t.c};--c2:${t.c2}"><div class="n"><ha-icon icon="${t.icon}" style="color:${t.c2}"></ha-icon>${t.n}</div><div class="v v2"><b style="color:${t.c2}"><i>↑</i>${fk(vu)}<span>kWh</span></b><b><i>↓</i>${fk(vd)}<span>kWh</span></b></div><div class="mc"><div class="ml"></div><div class="bars${sel != null ? ' sel' : ''}">${bars2}</div></div><div class="mxa">${ax}</div></div>`;
+          return `<div class="mt mt2" style="--c:${t.c};--c2:${t.c2}"><div class="n"><ha-icon icon="${t.icon}" style="color:${t.c2}"></ha-icon>${t.n}</div><div class="v v2"><b style="color:${t.c2}"><i>↑</i>${fk(vu)}<span>kWh</span></b><b><i>↓</i>${fk(vd)}<span>kWh</span></b>${pq.bat ? `<span class="pq">(${pq.bat})</span>` : ''}</div><div class="mc"><div class="ml"></div><div class="bars${sel != null ? ' sel' : ''}">${bars2}</div></div><div class="mxa">${ax}</div></div>`;
         }
         const mx = Math.max(...t.v), val = sel == null ? sum(t.v) : t.v[sel];
         const bars = t.v.map((v, i) => `<div class="bc${v > 0 ? '' : ' e'}${sel === i ? ' on' : ''}${i === cn ? ' cur' : ''}" data-i="${i}" style="margin:0 ${gap / 2}px"><div class="st" style="height:${v > 0 && mx > 0 ? Math.max(3, v / mx * 40) : 3}px"></div></div>`).join('');
         const vt = t.unit === 'L' && val >= 1000 && sel == null ? `${dc(val / 1000, 2)}<span>m³</span>` : `${dc(val, t.dec)}<span>${t.unit}</span>`;
-        return `<div class="mt" style="--c:${t.c}"><div class="n"><ha-icon icon="${t.icon}"></ha-icon>${t.n}</div><div class="v">${vt}</div><div class="mc"><div class="bars${sel != null ? ' sel' : ''}">${bars}</div></div><div class="mxa">${ax}</div></div>`;
-      }).join('');
+        const q = pq[t.k];
+        return `<div class="mt" style="--c:${t.c}"><div class="n"><ha-icon icon="${t.icon}"></ha-icon>${t.n}</div><div class="v${q ? ' vq' : ''}">${vt}${q ? `<span class="pq">(${q})</span>` : ''}</div><div class="mc"><div class="bars${sel != null ? ' sel' : ''}">${bars}</div></div><div class="mxa">${ax}</div></div>`;
+      }).join('') + mixH;
       this._set('g4', 'html', html);
       // Schieberegler: letzte Stufe = Gesamt (Standard), davor die Stunden / Tage bis jetzt
       const sl = this._root.getElementById('sl');
