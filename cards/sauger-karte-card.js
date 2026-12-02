@@ -1,3 +1,4 @@
+// sauger-karte-card v3.40 (02.12.2026): Zwischenwaesche des Mopps (Sauger meldet dabei 'returning') wird als 'Mopp wird zwischendurch gewaschen' angezeigt
 // sauger-karte-card v3.39 (02.12.2026): Hindernisse vor einem Fehler bleiben sichtbar – ein Fehler beendet die Reinigung nicht, der Ausgangsstand wird erst in der Station verworfen
 // sauger-karte-card v3.38 (02.12.2026): Zustand mit Zusatzzeile (unterwegs: aktueller Raum, in der Station: lädt / wäscht Mopp / entleert); naechste Reinigung nur, wenn der Sauger in der Station steht; Fehler ohne Hinweis auf den roten Ring
 // sauger-karte-card v3.37 (01.12.2026): Hindernis-Hinweis im einheitlichen Stil (Ecken 10, Abstand 6/10, Icon 16, Hintergrund 14 %)
@@ -278,9 +279,9 @@
     // v3.38: Zusatzzeile im Zustand – unterwegs der aktuelle Raum, in der Station was die Station gerade tut
     _zx(v) { const g = (k) => { const o = this._st(k); return o && !['unavailable', 'unknown', ''].includes(o.state) ? o.state : ''; };
       if (['cleaning', 'paused'].includes(v.state)) { const r = g('current_room'); return r ? 'in ' + r : ''; }
-      if (v.state === 'returning') return 'fährt zur Station';
-      if (v.state !== 'docked') return '';
       const w = g('self_wash_base_status'), e = g('auto_empty_status'), c = g('charging_status');
+      if (v.state === 'returning') return w && w !== 'idle' ? (/dry/i.test(w) ? 'Station trocknet den Mopp' : 'Mopp wird zwischendurch gewaschen') : 'fährt zur Station'; // v3.40: Zwischenwaesche laeuft als 'returning'
+      if (v.state !== 'docked') return '';
       if (w && w !== 'idle') return /dry/i.test(w) ? 'Station trocknet den Mopp' : /wash/i.test(w) ? 'Station wäscht den Mopp' : 'Station arbeitet';
       if (e && e !== 'idle') return 'Station entleert den Staubbehälter';
       return c === 'charging' ? 'in der Station · lädt' : 'in der Station'; }
