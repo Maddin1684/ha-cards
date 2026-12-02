@@ -1,3 +1,4 @@
+// kamera-live-card v3.35 (02.12.2026): Tier-Erkennung gelb statt rot – Alarm-Chip (gelb mit dunkler Schrift, wird rot sobald eine Person dazukommt, zurueck gelb wenn nur noch Tier), Kachel-Symbol/-Text und Leuchtrand.
 // kamera-live-card (30.11.2026): Groessen/Rundungen vereinheitlicht – Chips wie Pillen (30 px, 13 px, Rundung 15).
 // kamera-live-card v3.34 (02.12.2026): Tier-Symbol/-Zaehler entfallen, wenn der KI-Text eine Person, aber kein Tier nennt (Reolink hielt z. B. ein Kind fuer ein Tier).
 // kamera-live-card v3.33 (02.12.2026): zusammengefasste Abläufe (mehrere SD-Dateien) haben eine durchgehende Zeitleiste über alle Teile (Gesamtdauer, Spulen springt in den richtigen Teil), Titel zeigt Teil x/y.
@@ -24,6 +25,9 @@
     .pic canvas.on { opacity:1; }
     .pic.det { animation:kl-ring 1.4s ease-in-out infinite; }
     .pic.det::after { content:""; position:absolute; inset:0; border-radius:6px; box-shadow:inset 0 0 0 1.5px #ff453a; }
+    .pic.det.ani { animation-name:kl-ring-y; }
+    .pic.det.ani::after { box-shadow:inset 0 0 0 1.5px #ffd60a; }
+    @keyframes kl-ring-y { 0%,100% { box-shadow:0 0 7px 1px rgba(255,214,10,.75); } 50% { box-shadow:0 0 2px 0 rgba(255,214,10,.2); } }
     @keyframes kl-ring { 0%,100% { box-shadow:0 0 7px 1px rgba(255,69,58,.75); } 50% { box-shadow:0 0 2px 0 rgba(255,69,58,.2); } }
     .n { grid-area:n; font-size:var(--kl-fn); line-height:1; color:#fff; white-space:nowrap; align-self:end; }
     .st { grid-area:st; display:inline-flex; align-items:center; gap:4px; font-size:var(--kl-fs); line-height:1; white-space:nowrap; overflow:hidden; min-width:0; }
@@ -45,13 +49,15 @@
     .kc { display:inline-flex; align-items:center; height:26px; box-sizing:border-box; padding:0 4px; border-radius:999px; overflow:hidden; white-space:nowrap;
       color:#fff; font-size:12px; font-weight:600; background:rgba(0,0,0,.75); border:1px solid rgba(255,255,255,.18);
       -webkit-backdrop-filter:blur(10px) saturate(1.4); backdrop-filter:blur(10px) saturate(1.4); opacity:0; transform:scale(.6);
-      transition:background-color .5s, box-shadow .5s, opacity .3s, transform .4s cubic-bezier(.3,1.4,.5,1); }
+      transition:background-color .5s, color .5s, box-shadow .5s, opacity .3s, transform .4s cubic-bezier(.3,1.4,.5,1); }
     .kc.show { opacity:1; transform:none; }
+    .kc.yel { background:#ffd60a; color:#1c1c1e; border-color:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:0 3px 10px rgba(0,0,0,.35); }
+    .kc.yel .sg ha-icon { color:#1c1c1e; }
     .kc.red { background:#ff453a; border-color:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:0 3px 10px rgba(0,0,0,.35); }
     .kc .sg { display:inline-flex; align-items:center; max-width:0; opacity:0; overflow:hidden; margin-left:0; transition:max-width .45s cubic-bezier(.4,0,.2,1), opacity .3s, margin-left .45s; }
     .kc .sg.in { max-width:200px; opacity:1; }
     .kc .sg.in ~ .sg.in { margin-left:6px; }
-    .kc .sg ha-icon { --mdc-icon-size:15px; flex:0 0 16px; width:16px; display:inline-flex; justify-content:center; color:#fff; }
+    .kc .sg ha-icon { --mdc-icon-size:15px; flex:0 0 16px; width:16px; display:inline-flex; justify-content:center; color:#fff; transition:color .5s; }
     .kc .sg span { max-width:0; padding:0; opacity:0; overflow:hidden; transition:max-width .55s cubic-bezier(.4,0,.2,1), padding .55s, opacity .2s; }
     .kc .sg.open span { max-width:130px; padding:0 4px 0 6px; opacity:1; transition:max-width .55s cubic-bezier(.4,0,.2,1), padding .55s, opacity .3s .2s; }
     .bar { position:absolute; left:50%; bottom:8px; transform:translate(-50%,6px); max-width:calc(100% - 16px); box-sizing:border-box; display:flex; align-items:center; gap:2px;
@@ -787,6 +793,8 @@
       const keys = act.map((d) => d.entity);
       const order = (m.cam.detections || []).map((x) => x.entity);
       const raf2 = (f) => requestAnimationFrame(() => requestAnimationFrame(f));
+      // v3.35: nur Tiere -> gelb, sobald eine Person (o. a.) dabei ist -> rot
+      const tone = () => { const v = Object.values(S); if (!v.length) return; const red = v.some((o) => !o.ani); C.classList.toggle('red', red); C.classList.toggle('yel', !red); };
       (m.cam.detections || []).forEach((d) => {
         if (!keys.includes(d.entity) || S[d.entity]) return;
         const el = document.createElement('span');
@@ -794,16 +802,16 @@
         el.innerHTML = `<ha-icon icon="${d.icon}"></ha-icon><span>${String(d.label || 'Bewegung').replace(/[<>&]/g, '')} erkannt</span>`;
         const next = order.slice(order.indexOf(d.entity) + 1).map((e) => S[e]).find(Boolean);
         C.insertBefore(el, next ? next.el : null);
-        const k = { el, t: [] };
+        const k = { el, t: [], ani: this._ani(d) };
         S[d.entity] = k;
         const first = !m.kOn; m.kOn = true;
-        if (first) { clearTimeout(m.kHide); C.classList.remove('red'); raf2(() => C.classList.add('show')); }
+        if (first) { clearTimeout(m.kHide); C.classList.remove('red', 'yel'); raf2(() => C.classList.add('show')); }
         raf2(() => el.classList.add('in'));
         const now = Date.now();
         const at = Math.max(now + (first ? 300 : 50), m.kBusy || 0);
         m.kBusy = at + 1500;
         k.t.push(setTimeout(() => {
-          C.classList.add('red');
+          tone();
           Object.values(S).forEach((o) => { if (o !== k) o.el.classList.remove('open'); });
           el.classList.add('open');
         }, at - now));
@@ -821,9 +829,11 @@
       if (last) {
         m.kOn = false; m.kBusy = 0;
         C.classList.remove('show');
-        m.kHide = setTimeout(() => { if (!m.kOn) C.classList.remove('red'); }, 400);
-      }
+        m.kHide = setTimeout(() => { if (!m.kOn) C.classList.remove('red', 'yel'); }, 400);
+      } else if (C.classList.contains('red') || C.classList.contains('yel')) tone();
     }
+
+    _ani(d) { return /pet|tier|animal/i.test(String(d.icon || '') + ' ' + String(d.label || '')); }
 
     _rel(t) {
       const m = Math.round((Date.now() - t) / 60000);
@@ -874,11 +884,12 @@
         const hold = (d) => this._on(d.entity) || (Date.now() - this._ts(d.ts)) < 60000;
         const act = dets.filter(hold);
         m.pic.classList.toggle('det', act.length > 0);
+        m.pic.classList.toggle('ani', act.length > 0 && act.every((d) => this._ani(d)));
 
         const st = m.tile.querySelector('.st');
         if (act.length) {
-          st.innerHTML = act.map((d) => ic(d.icon, '#ff453a', fs + 2)).join('') +
-            (act.length === 1 ? `<span style="color:#ff6961">${act[0].label}</span>` : '');
+          st.innerHTML = act.map((d) => ic(d.icon, this._ani(d) ? '#ffd60a' : '#ff453a', fs + 2)).join('') +
+            (act.length === 1 ? `<span style="color:${this._ani(act[0]) ? '#ffd60a' : '#ff6961'}">${act[0].label}</span>` : '');
         } else {
           const s = cam.status || {};
           const off = !H.states[cam.camera] || H.states[cam.camera].state === 'unavailable';
