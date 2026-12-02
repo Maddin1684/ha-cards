@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.45 (02.12.2026): Abfall – zwei Tonnen am selben Tag: beide Symbole in voller Groesse (24 px) nebeneinander, leicht uebereinander mit feinem Rand; Name bleibt in der Flucht.
 // tuer-kopf-card v3.44 (02.12.2026): Personen-Leiste blendet sich aus, solange die Warnkarte des Tickers offen ist.
 // tuer-kopf-card v3.43 (02.12.2026): Abfall-Karte – Symbol und Text wieder mittig (Wunsch Martin); Zeilen-Karte bleibt oben buendig.
 // tuer-kopf-card v3.42 (02.12.2026): Zeilen-Karte und Abfall-Karte – Symbol auf Hoehe der ersten Zeile, Text oben buendig (wie Wetterstation).
@@ -495,8 +496,8 @@
     .r { display:flex; align-items:center; gap:16px; min-height:44px; padding:2px 8px; border-radius:10px; background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .ic { flex:0 0 40px; height:40px; position:relative; display:flex; align-items:center; justify-content:center; }
     .ic ha-icon { --mdc-icon-size:24px; display:flex; }
-    .ic.zwei ha-icon:first-child { --mdc-icon-size:22px; position:absolute; left:6px; top:5px; }
-    .ic.zwei ha-icon + ha-icon { --mdc-icon-size:17px; position:absolute; left:20px; top:19px; filter:drop-shadow(0 0 1.5px rgba(0,0,0,.9)) drop-shadow(0 0 1px rgba(0,0,0,.9)); }
+    .ic.zwei ha-icon { --mdc-icon-size:24px; flex:none; } /* v3.45: zwei Tonnen gleich gross (24 px) nebeneinander, leicht uebereinander */
+    .ic.zwei ha-icon + ha-icon { margin-left:-10px; filter:drop-shadow(-1.5px 0 0 rgba(44,44,48,1)); }
     .nm { flex:1; min-width:0; font-size:14px; line-height:1.3; color:var(--primary-text-color); }
     .nm small { display:block; font-size:12px; color:var(--secondary-text-color); }
     .pl { flex:none; font-size:12px; font-weight:500; border-radius:9px; padding:3px 9px; background:rgba(118,118,128,.28); color:var(--primary-text-color); white-space:nowrap; }
