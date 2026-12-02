@@ -1,3 +1,4 @@
+// rollo-kopf-card v2.8 (02.12.2026): Symbol und Text wieder mittig (Wunsch Martin).
 // rollo-kopf-card v2.7 (02.12.2026): Symbol auf Hoehe der ersten Zeile, Text oben buendig (wie Wetterstation).
 // rollo-kopf-card v2.6 (02.12.2026): an heissen Sonnentagen (ueber 25 °C, Strahlung ueber 400 W/m², alle Rollos offen) heisst die Pille 'Sonnenschutz · Alle schließen'
 // rollo-kopf-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
@@ -99,8 +100,8 @@
   const esc = (x) => String(x == null ? '' : x).replace(/[<>&"]/g, (ch) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[ch]));
   const RCSS = `.rl{display:flex;flex-direction:column;gap:4px;padding:0 16px 8px;overflow:hidden}
     .rw{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;column-gap:12px;box-sizing:border-box;min-height:40px;margin:0 -8px;padding:2px 8px;border-radius:10px;background:rgba(118,118,128,.12)}
-    .ri{width:40px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer;align-self:start}.ri ha-icon{--mdc-icon-size:24px;display:flex}
-    .rn{flex:1;min-width:0;font-size:14px;line-height:1.3;cursor:pointer;color:var(--primary-text-color);align-self:start;padding:11px 0 5px}.rn small{display:block;font-size:12px;color:var(--secondary-text-color)}
+    .ri{width:40px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer}.ri ha-icon{--mdc-icon-size:24px;display:flex}
+    .rn{flex:1;min-width:0;font-size:14px;line-height:1.3;cursor:pointer;color:var(--primary-text-color)}.rn small{display:block;font-size:12px;color:var(--secondary-text-color)}
     .rbs{display:grid;grid-template-columns:repeat(3,32px);justify-self:end}.rb{width:32px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--primary-text-color);-webkit-tap-highlight-color:transparent}.rb ha-icon{--mdc-icon-size:24px;display:flex}
     .rb:active{opacity:.5}.rb.aus{opacity:0;pointer-events:none}
     .rb.auf ha-icon{animation:rauf 1.2s ease-out infinite}.rb.zu ha-icon{animation:rzu 1.2s ease-out infinite}

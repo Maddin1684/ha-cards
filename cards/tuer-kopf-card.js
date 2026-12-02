@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.43 (02.12.2026): Abfall-Karte – Symbol und Text wieder mittig (Wunsch Martin); Zeilen-Karte bleibt oben buendig.
 // tuer-kopf-card v3.42 (02.12.2026): Zeilen-Karte und Abfall-Karte – Symbol auf Hoehe der ersten Zeile, Text oben buendig (wie Wetterstation).
 // tuer-kopf-card v3.41 (02.12.2026): zeilen-karte – Zeilenhoehe einheitlich 44 px (wie Rollos, Sauger, Wetterstation)
 // tuer-kopf-card v3.40 (02.12.2026): zeilen-karte – Wert rechts (Restzeit, Uhrzeit, Zustand) immer in der ersten Zeile statt mittig
@@ -490,12 +491,12 @@
     ha-card { padding:0 0 12px; }
     .hd { font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color)); }
     .wrap { padding:0 8px; display:flex; flex-direction:column; gap:4px; }
-    .r { display:flex; align-items:center; gap:16px; min-height:44px; padding:0 8px; border-radius:10px; background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
-    .ic { flex:0 0 40px; height:44px; position:relative; display:flex; align-items:center; justify-content:center; align-self:flex-start; }
+    .r { display:flex; align-items:center; gap:16px; min-height:44px; padding:2px 8px; border-radius:10px; background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .ic { flex:0 0 40px; height:40px; position:relative; display:flex; align-items:center; justify-content:center; }
     .ic ha-icon { --mdc-icon-size:24px; display:flex; }
-    .ic.zwei ha-icon:first-child { --mdc-icon-size:22px; position:absolute; left:6px; top:7px; }
-    .ic.zwei ha-icon + ha-icon { --mdc-icon-size:17px; position:absolute; left:20px; top:21px; filter:drop-shadow(0 0 1.5px rgba(0,0,0,.9)) drop-shadow(0 0 1px rgba(0,0,0,.9)); }
-    .nm { flex:1; min-width:0; font-size:14px; line-height:1.3; color:var(--primary-text-color); align-self:flex-start; padding:13px 0 5px; }
+    .ic.zwei ha-icon:first-child { --mdc-icon-size:22px; position:absolute; left:6px; top:5px; }
+    .ic.zwei ha-icon + ha-icon { --mdc-icon-size:17px; position:absolute; left:20px; top:19px; filter:drop-shadow(0 0 1.5px rgba(0,0,0,.9)) drop-shadow(0 0 1px rgba(0,0,0,.9)); }
+    .nm { flex:1; min-width:0; font-size:14px; line-height:1.3; color:var(--primary-text-color); }
     .nm small { display:block; font-size:12px; color:var(--secondary-text-color); }
     .pl { flex:none; font-size:12px; font-weight:500; border-radius:9px; padding:3px 9px; background:rgba(118,118,128,.28); color:var(--primary-text-color); white-space:nowrap; }
     .pl.rot { background:rgba(255,69,58,.25); color:${RED}; }
