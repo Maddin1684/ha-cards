@@ -1,4 +1,4 @@
-// schnellwahl-card v3.4 (03.12.2026): voruebergehende Diagnose je Wischgeste.
+// schnellwahl-card v3.5 (03.12.2026): Diagnose entfernt; wird das Nachlaufen der Seite per Finger gestoppt, bleibt die Leiste sofort voll sichtbar und greifbar (iOS gibt diese erste Beruehrung nicht an das Dashboard weiter).
 // schnellwahl-card v3.3 (03.12.2026): fluessiges Wischen (Reiter laufen per GPU-transform statt scrollLeft, Bewegung pro Bild, iOS-Schwung mit Gummiband) und kurze Vibration je Bereich beim Wischen.
 // schnellwahl-card v3.2 (03.12.2026): Daumen-Tipps zaehlen bis 22 px Bewegung (vorher 8 px), senkrechtes Wischen auf der Leiste scrollt wieder die Seite; Diagnose entfernt.
 // schnellwahl-card v3.0 (02.12.2026): reagiert sofort, auch waehrend das Dashboard noch nachlaeuft – Tippen/Wischen werden selbst ausgewertet; Wischflaeche oben wieder 40 px.
@@ -173,14 +173,12 @@
       row.addEventListener('touchcancel', () => { T = null; this._wisch = false; this._sx(this._x || 0, true); }, { passive: true });
       // Maus/Trackpad (Desktop): waagrechtes Scrollen
       row.addEventListener('wheel', (e) => { const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : (e.shiftKey ? e.deltaY : 0); if (!d) return; e.preventDefault(); halt(); this._sx((this._x || 0) + d, false); }, { passive: false });
-      // v3.4 DIAGNOSE (voruebergehend): je Geste eine Zeile ins HA-Log
-      if (!window.__swD) { window.__swD = true; let n = 0, G = null;
-        const lg = (m) => { if (n++ > 40) return; try { this._hass.callService('system_log', 'write', { logger: 'schnellwahl', level: 'warning', message: m }); } catch (x) {} };
-        window.addEventListener('scroll', () => { this._lsc = performance.now(); }, { capture: true, passive: true });
-        row.addEventListener('touchstart', (e) => { G = { t: performance.now(), x: e.touches[0].clientX, mv: 0, nc: 0, dx: 0, sc: Math.round(performance.now() - (this._lsc || 0)), sy: window.scrollY }; }, { capture: true, passive: true });
-        row.addEventListener('touchmove', (e) => { if (!G) return; G.mv++; if (!e.cancelable) G.nc++; G.dx = Math.round(e.touches[0].clientX - G.x); }, { capture: true, passive: true });
-        const fin = (art) => () => { if (!G) return; lg(`geste ${art}: seitScroll=${G.sc}ms moves=${G.mv} nichtCancelbar=${G.nc} dx=${G.dx} dauer=${Math.round(performance.now() - G.t)}ms seiteBewegt=${Math.round(window.scrollY - G.sy)}px`); G = null; };
-        row.addEventListener('touchend', fin('ende'), { capture: true, passive: true }); row.addEventListener('touchcancel', fin('ABBRUCH'), { capture: true, passive: true });
+      // v3.5: iOS schluckt die erste Beruehrung, solange die Seite nachlaeuft (sie stoppt nur das Scrollen).
+      // Erkennen: Seite war schnell und steht ploetzlich -> Leiste bleibt sofort voll sichtbar, der naechste Wisch greift direkt.
+      this._halt = halt;
+      if (!this._stopW) { this._stopW = true; let ly = null, lt = 0, sp = 0, to = 0;
+        window.addEventListener('scroll', () => { const y = window.scrollY, t = performance.now(); if (ly != null && t > lt) sp = Math.abs(y - ly) / (t - lt); ly = y; lt = t; clearTimeout(to);
+          to = setTimeout(() => { const b = this._P && this._P.shadowRoot && this._P.shadowRoot.getElementById('bar'); if (sp > 0.6 && b && b.classList.contains('show') && !this._homeAus) this._halt(); sp = 0; }, 90); }, { passive: true });
       }
       const hm = r.getElementById('home'); let H = null;
       hm.addEventListener('touchstart', (e) => { const t = e.touches[0]; H = { x: t.clientX, y: t.clientY }; }, { passive: true });
