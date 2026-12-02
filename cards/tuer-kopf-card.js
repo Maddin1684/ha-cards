@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.50 (02.12.2026): kombi-karte-card Option css – Stil direkt in der Karte statt per uix; Personen-Leiste erscheint sofort (kein Warten auf uix).
 // tuer-kopf-card v3.49 (02.12.2026): Abfall – erstes Symbol steht in jeder Zeile an derselben Stelle (Standard), weitere Tonnen daneben nach rechts; Namen aller Zeilen ruecken gemeinsam nach rechts.
 // tuer-kopf-card v3.48 (02.12.2026): Abfall – Symbolspalte passt sich an: bei 2 (oder 3) Tonnen an einem Tag fuer alle Zeilen breiter, sonst Standard 40 px; Namen immer in einer Flucht; bis 3 Symbole.
 // tuer-kopf-card v3.47 (02.12.2026): Abfall – Symbolspalte bleibt bei zwei Tonnen 40 px breit (Symbole ragen mittig etwas ueber), Name rueckt nicht mehr nach rechts.
@@ -265,7 +266,9 @@
     async _build() {
       const c = this._c, sig = JSON.stringify(c.cards); if (sig === this._sig) return; this._sig = sig; this._built = true;
       const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
-      if (!r.querySelector('ha-card')) r.innerHTML = '<style>:host{display:block} ha-card{display:flex;flex-direction:column} #w{display:flex;flex-direction:column}</style><ha-card><div id="w"></div></ha-card>';
+      if (!r.querySelector('ha-card')) { r.innerHTML = '<style>:host{display:block} ha-card{display:flex;flex-direction:column} #w{display:flex;flex-direction:column}</style><style id="eig"></style><ha-card><div id="w"></div></ha-card>'; }
+      // v3.50: Option css – eigener Stil direkt in der Karte (wirkt sofort beim ersten Zeichnen, ohne auf uix zu warten)
+      { const st = r.getElementById('eig'); if (st && st.textContent !== (c.css || '')) st.textContent = c.css || ''; }
       const H = window.loadCardHelpers ? await window.loadCardHelpers() : null;
       if (!H || sig !== this._sig) return;
       const els = c.cards.map((cc, i) => {
@@ -277,7 +280,7 @@
       this._els = els; r.getElementById('w').replaceChildren(...els); this._polish();
       // fest positionierte Kombi (z. B. Personen oben im Kopf): erst zeigen, wenn der uix-Stil greift - kein Aufblitzen links im Abschnitt
       const hc = r.querySelector('ha-card');
-      if (/position:\s*fixed/.test(JSON.stringify(c.uix || ''))) {
+      if (!c.css && /position:\s*fixed/.test(JSON.stringify(c.uix || ''))) {
         if (!this._shown) { hc.style.opacity = '0'; const t0 = Date.now();
           const chk = () => { if (getComputedStyle(hc).position === 'fixed' || Date.now() - t0 > 3000) { hc.style.transition = 'opacity .2s'; hc.style.opacity = ''; this._shown = true; } else requestAnimationFrame(chk); };
           requestAnimationFrame(chk); }
