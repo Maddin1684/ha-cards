@@ -1,4 +1,5 @@
 // kamera-live-card (30.11.2026): Groessen/Rundungen vereinheitlicht – Chips wie Pillen (30 px, 13 px, Rundung 15).
+// kamera-live-card v3.33 (02.12.2026): zusammengefasste Abläufe (mehrere SD-Dateien) haben eine durchgehende Zeitleiste über alle Teile (Gesamtdauer, Spulen springt in den richtigen Teil), Titel zeigt Teil x/y.
 // kamera-live-card v3.31 (30.11.2026): Erkennungs-Chips (Bewegungsmeldung) wieder wie vor v3.29 (dunkel, ohne Glas/Lichtkante); Steuerleiste bleibt im Glas-Design.
 // kamera-live-card v3.30 (29.11.2026): Steuerleiste und Erkennungs-Chips durchsichtiger (Glas wie Schnellwahl); roter Alarm-Chip bleibt deckend, mit Lichtkante.
 // kamera-live-card v3.29 (29.11.2026): Steuerleiste und Erkennungs-Chips im Glas-Design der Schnellwahl (Milchglas, Apple-Lichtkante oben, weicher Schatten).
@@ -597,10 +598,10 @@
           const tierNur = (x) => x.types.includes('Animal') && !x.types.includes('Person') && !x.types.includes('Vehicle');
           const gap = p ? c.start - (p.start + p.dur) : 0;
           if (p && p.ci === c.ci && (gap <= (this._c.merge_gap_s != null ? Number(this._c.merge_gap_s) : 30) || (tierNur(p) && tierNur(c) && gap <= (this._c.merge_gap_tier_s != null ? Number(this._c.merge_gap_tier_s) : 300)))) {
-            p.parts.push(c.id);
+            p.parts.push(c.id); p.po.push(c.start - p.start); p.pd.push(c.dur);
             p.dur = Math.max(p.dur, c.start + c.dur - p.start);
             c.types.forEach((t) => { if (!p.types.includes(t)) p.types.push(t); });
-          } else { c.parts = [c.id]; merged.push(c); }
+          } else { c.parts = [c.id]; c.po = [0]; c.pd = [c.dur]; merged.push(c); }
         });
         all.length = 0;
         merged.sort((a, b) => b.start - a.start).forEach((c) => all.push(c));
@@ -695,8 +696,11 @@
       P.querySelector('.pl').textContent = 'Clip wird von der Kamera geladen …';
       P.classList.add('on');
       this._tl.playing = clip.id; this._tlRender();
-      const q = this._pq = { ids: clip.parts && clip.parts.length ? clip.parts : [clip.id], i: 0 };
-      v.onended = () => { if (this._pq === q && q.i < q.ids.length - 1) { q.i++; this._playPart(q); } };
+      const ids = clip.parts && clip.parts.length ? clip.parts : [clip.id];
+      const multi = ids.length > 1 && Array.isArray(clip.po) && clip.po.length === ids.length;
+      const titel = P.querySelector('.pt').textContent;
+      const q = this._pq = { ids, i: 0, po: multi ? clip.po : null, pd: multi ? clip.pd : null, total: multi ? Math.max(clip.dur, clip.po[ids.length - 1] + clip.pd[ids.length - 1]) : 0, titel, seek: 0 };
+      v.onended = () => { if (this._pq === q && q.i < q.ids.length - 1) { q.i++; q.seek = 0; this._playPart(q); } };
       this._playPart(q);
     }
 
@@ -706,6 +710,9 @@
         const r = await this._hass.callWS({ type: 'media_source/resolve_media', media_content_id: q.ids[q.i], expires: 3600 });
         if (this._pq !== q) return;
         const url = this._hass.hassUrl ? this._hass.hassUrl(r.url) : r.url;
+        if (q.ids.length > 1) P.querySelector('.pt').textContent = q.titel + ' · Teil ' + (q.i + 1) + '/' + q.ids.length;
+        const sk0 = q.seek || 0; q.seek = 0;
+        if (sk0 > 0) v.addEventListener('loadedmetadata', () => { try { v.currentTime = Math.min(sk0, Math.max(0, (v.duration || sk0) - 0.2)); } catch (e) {} }, { once: true });
         v.src = url;
         v.onplaying = () => { P.querySelector('.pl').textContent = ''; };
         v.onerror = () => { P.querySelector('.pl').textContent = 'Clip konnte nicht geladen werden.'; };
@@ -720,7 +727,15 @@
       const t1 = P.querySelector('.t1'), t2 = P.querySelector('.t2');
       const f = (x) => { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
       let drag = false;
-      const tog = () => { if (v.paused || v.ended) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } else v.pause(); };
+      // Gesamtzeit ueber alle Teile eines zusammengefassten Ablaufs (v3.33)
+      const gq = () => (this._pq && this._pq.po ? this._pq : null);
+      const gpos = () => { const q = gq(); return q ? q.po[q.i] + (v.currentTime || 0) : v.currentTime; };
+      const gdur = () => { const q = gq(); return q ? q.total : v.duration; };
+      const tog = () => {
+        const q = gq();
+        if (v.ended && q && q.i === q.ids.length - 1) { q.i = 0; q.seek = 0; this._playPart(q); return; }
+        if (v.paused || v.ended) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } else v.pause();
+      };
       P.querySelector('.pp').addEventListener('click', (ev) => { ev.stopPropagation(); tog(); });
       v.addEventListener('click', tog);
       P.querySelector('.fs').addEventListener('click', (ev) => {
@@ -729,13 +744,23 @@
       });
       v.addEventListener('play', () => pp.setAttribute('icon', 'mdi:pause'));
       v.addEventListener('pause', () => pp.setAttribute('icon', 'mdi:play'));
-      v.addEventListener('ended', () => pp.setAttribute('icon', 'mdi:replay'));
-      v.addEventListener('loadedmetadata', () => { t2.textContent = f(v.duration); });
+      v.addEventListener('ended', () => { const q = gq(); if (!q || q.i === q.ids.length - 1) pp.setAttribute('icon', 'mdi:replay'); });
+      v.addEventListener('loadedmetadata', () => { t2.textContent = f(gdur()); });
       v.addEventListener('timeupdate', () => {
-        t1.textContent = f(v.currentTime);
-        if (!drag && v.duration) sk.value = String(Math.round(v.currentTime / v.duration * 1000));
+        const d = gdur(), g = gpos();
+        t1.textContent = f(g);
+        if (!drag && d) sk.value = String(Math.round(g / d * 1000));
       });
-      sk.addEventListener('input', () => { drag = true; if (v.duration) { v.currentTime = sk.value / 1000 * v.duration; t1.textContent = f(v.currentTime); } });
+      sk.addEventListener('input', () => {
+        drag = true;
+        const q = gq(), d = gdur(); if (!d) return;
+        const g = sk.value / 1000 * d;
+        t1.textContent = f(g);
+        if (!q) { v.currentTime = g; return; }
+        let j = 0; q.po.forEach((o, n) => { if (g >= o) j = n; });
+        if (j === q.i) v.currentTime = Math.max(0, g - q.po[j]);
+        else { clearTimeout(this._skT); this._skT = setTimeout(() => { if (this._pq !== q) return; q.i = j; q.seek = Math.max(0, g - q.po[j]); this._playPart(q); }, 250); }
+      });
       sk.addEventListener('change', () => { drag = false; });
       sk.addEventListener('click', (ev) => ev.stopPropagation());
       this._pcReset = () => { pp.setAttribute('icon', 'mdi:play'); sk.value = '0'; t1.textContent = '0:00'; t2.textContent = '0:00'; };
