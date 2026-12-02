@@ -1,3 +1,4 @@
+// multimedia-card v1.40 (02.12.2026): Aktions-Pillen im Kopf – 'Radio ausschalten' (Soundbar spielt Radio) und 'TV ausschalten' (Fernseher an), nur wenn etwas laeuft
 // multimedia-card v1.29 (30.11.2026): Geraete starten nach dem Neuladen immer zugeklappt.
 // multimedia-card v1.28 (30.11.2026): Toniebox-Popup – Balken im Farbverlauf wie Soundbar-Lautstaerke, Schalter passen wieder in die Karte.
 // multimedia-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
@@ -22,6 +23,10 @@
     :host { display:block; container-type:inline-size; }
     ha-card { padding:4px 0 8px; overflow:hidden; }
     .hd { font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color)); }
+    .hdp { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:48px; } .hdp > span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .akb { display:flex; gap:8px; flex:0 0 auto; }
+    .akp { flex:0 0 auto; display:flex; align-items:center; gap:6px; height:30px; padding:0 12px 0 10px; border:0; border-radius:15px; background:rgba(118,118,128,.24); color:var(--primary-text-color); font:inherit; font-size:13px; line-height:1; letter-spacing:0; cursor:pointer; -webkit-tap-highlight-color:transparent; white-space:nowrap; }
+    .akp ha-icon { --mdc-icon-size:16px; display:flex; } .akp:active { opacity:.6; }
     .body { padding:0 16px; }
     .nw { white-space:nowrap; }
     .r { display:flex; align-items:flex-start; min-height:40px; column-gap:16px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
@@ -198,6 +203,9 @@
         if (this._c.radio_helper) H.callService('input_text', 'set_value', { entity_id: this._c.radio_helper, value: r.station === false ? '' : r.name });
         return;
       }
+      const ak = t.closest('[data-akp]');
+      if (ak) { ev.stopPropagation(); H.callService('media_player', 'turn_off', { entity_id: ak.dataset.e });
+        if (ak.dataset.akp === 'radio' && this._c.radio_helper) H.callService('input_text', 'set_value', { entity_id: this._c.radio_helper, value: '' }); return; }
       const off = t.closest('[data-off]');
       if (off) {
         ev.stopPropagation();
@@ -231,8 +239,16 @@
 
     _html() {
       const H = this._hass, out = [];
-      if (this._c.title !== false) out.push(`<div class="hd">${esc(this._c.title || 'Multimedia')}</div>`);
       const sender = this._c.radio_helper && H.states[this._c.radio_helper] ? H.states[this._c.radio_helper].state : '';
+      // v1.40: Aktions-Pillen im Kopf – nur wenn etwas laeuft (Radio ausschalten, TV ausschalten)
+      const on = (e) => { const x = H.states[e]; return !!x && ['on', 'playing', 'paused', 'buffering'].includes(x.state); };
+      const TVRE = /_tv\b|_tv_|television|webos/i, tvs = this._c.devices.filter((d) => TVRE.test(d.entity) && on(d.entity)), tvOn = tvs.length > 0;
+      const pills = [];
+      if (this._c.pillen !== false) {
+        this._c.devices.filter((d) => Array.isArray(d.radio) && d.radio.length && on(d.entity) && (sender || !tvOn)).forEach((d) => pills.push(`<button class="akp" data-akp="radio" data-e="${esc(d.entity)}"><ha-icon icon="mdi:radio-off" style="color:${C.red}"></ha-icon>Radio ausschalten</button>`));
+        tvs.forEach((d) => pills.push(`<button class="akp" data-akp="tv" data-e="${esc(d.entity)}"><ha-icon icon="mdi:television-off" style="color:${C.red}"></ha-icon>${tvs.length > 1 ? esc(d.name || 'TV') + ' ausschalten' : 'TV ausschalten'}</button>`));
+      }
+      if (this._c.title !== false || pills.length) out.push(`<div class="hd hdp"><span>${this._c.title !== false ? esc(this._c.title || 'Multimedia') : ''}</span><span class="akb">${pills.join('')}</span></div>`);
       const rows = this._c.devices.map((d, i) => {
         const s = H.states[d.entity], st = s ? s.state : 'unavailable', a = (s && s.attributes) || {};
         const act = ACTIVE.includes(st), green = st === 'on' || st === 'playing';

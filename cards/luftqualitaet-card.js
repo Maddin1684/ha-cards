@@ -1,3 +1,4 @@
+// luftqualitaet-card (02.12.2026): Aktions-Pille 'Leise-Modus aktivieren', wenn der Luftreiniger auf voller Stufe laeuft; Modus 'Schlaf' heisst jetzt 'Leise'
 // luftqualitaet-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // luftqualitaet-card v1.15 (30.11.2026): Luftreiniger mit Schnellwahl des Modus (Auto / Schlaf / Favorit) unter der Zeile; Schalter bleiben.
 // luftqualitaet-card v1.14 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
@@ -22,6 +23,10 @@
     .sx { flex:0 0 calc(100% - 56px); min-width:0; margin:-12px 0 4px 56px; font-size:12px; line-height:1.35; color:var(--secondary-text-color); }
     ha-card { padding:4px 0 8px; overflow:hidden; }
     .hd { font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color)); }
+    .hdp { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:48px; } .hdp > span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .akb { display:flex; gap:8px; flex:0 0 auto; }
+    .akp { flex:0 0 auto; display:flex; align-items:center; gap:6px; height:30px; padding:0 12px 0 10px; border:0; border-radius:15px; background:rgba(118,118,128,.24); color:var(--primary-text-color); font:inherit; font-size:13px; line-height:1; letter-spacing:0; cursor:pointer; -webkit-tap-highlight-color:transparent; white-space:nowrap; }
+    .akp ha-icon { --mdc-icon-size:16px; display:flex; } .akp:active { opacity:.6; }
     .body { padding:0 16px 4px; }
     .body > .r { padding:0 8px; margin:0 -8px 4px; border-radius:10px; background:rgba(118,118,128,.12); }
     .body > .r:last-child { margin-bottom:4px; }
@@ -79,7 +84,7 @@
   const num = (v, d = 0) => { const n = parseFloat(v); return isNaN(n) ? d : n; };
   const hhmm = (dt) => String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
   const ico = (icon, cls = '', col = '') => `<ha-icon icon="${icon}"${cls ? ` class="${cls}"` : ''}${col ? ` style="color:${col}"` : ''}></ha-icon>`;
-  const MODI = { Auto: 'Auto', Sleep: 'Schlaf', Favorite: 'Favorit' };
+  const MODI = { Auto: 'Auto', Sleep: 'Leise', Favorite: 'Favorit' }; // v: 'Schlaf' heisst jetzt 'Leise' (Wohnzimmer)
   const cap = (t) => { t = String(t || ''); return t.charAt(0).toUpperCase() + t.slice(1); };
 
   class LuftqualitaetCard extends HTMLElement {
@@ -121,7 +126,7 @@
 
     _render() {
       const H = this._hass; if (!H || !this._c) return;
-      const sig = Object.values(this._e).map((id) => { const s = H.states[id]; return s ? s.state + '|' + (s.attributes.preset_mode || '') : '-'; }).join(';') + '|' + new Date().getMinutes();
+      const sig = Object.values(this._e).map((id) => { const s = H.states[id]; return s ? s.state + '|' + (s.attributes.preset_mode || '') + '|' + (s.attributes.percentage || '') : '-'; }).join(';') + '|' + new Date().getMinutes();
       if (sig === this._sig) return;
       this._sig = sig;
       try {
@@ -139,6 +144,8 @@
       }
     }
     _click(ev) {
+      const ak = ev.target.closest('[data-akp="leise"]');
+      if (ak) { ev.stopPropagation(); this._hass.callService('fan', 'set_preset_mode', { entity_id: this._e.purifier, preset_mode: 'Sleep' }); return; }
       const pb = ev.target.closest('[data-preset]');
       if (pb) { ev.stopPropagation(); this._hass.callService('fan', 'set_preset_mode', { entity_id: this._e.purifier, preset_mode: pb.dataset.preset }); return; }
       const sw = ev.target.closest('[data-toggle]');
@@ -173,7 +180,10 @@
 
     _html() {
       const E = this._e, out = [];
-      if (this._c.title !== false) out.push(`<div class="hd">${esc(this._c.title || 'Luftqualität Wohnen')}</div>`);
+      // Aktions-Pille: Luftreiniger laeuft auf voller Stufe (laut) -> 'Leise-Modus aktivieren'
+      const lp = this._v('purifier') === 'on' && this._a('purifier', 'preset_mode') !== 'Sleep' && ((+this._a('purifier', 'percentage') || 0) >= 99 || +this._a('purifier', 'air_purifier.fan_level') >= 3) && (this._a('purifier', 'preset_modes') || []).includes('Sleep') && this._c.pillen !== false
+        ? `<button class="akp" data-akp="leise"><ha-icon icon="mdi:volume-low" style="color:#30d158"></ha-icon>Leise-Modus aktivieren</button>` : '';
+      if (this._c.title !== false || lp) out.push(`<div class="hd hdp"><span>${this._c.title !== false ? esc(this._c.title || 'Luftqualität Wohnen') : ''}</span><span class="akb">${lp}</span></div>`);
       const rows = [];
       // Hinweis 'Bitte lüften' als erste Zeile unter dem Titel: gelb, ab 1600 ppm rot (wie Waschgang-Hinweis)
       if (this._v('luften') === 'on') {
