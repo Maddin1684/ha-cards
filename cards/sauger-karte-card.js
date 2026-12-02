@@ -1,3 +1,4 @@
+// sauger-karte-card v3.55 (02.12.2026): Zeilen-Layout – Fehler als kleiner roter Kasten eingerueckt unter der Sauger-Zeile (wie Hindernisse)
 // sauger-karte-card v3.54 (02.12.2026): Zeilen-Layout – Fehler steht in der Zeile Saugroboter (rot), Wassertank als eingerueckter Hinweis darunter
 // sauger-karte-card v3.53 (02.12.2026): Zeilen-Layout – 'xx % geschafft' bzw. 'noch xx min' direkt ueber dem Balken
 // sauger-karte-card v3.52 (02.12.2026): Zeilen-Layout – Akku immer oben rechts, Fortschritt als gruenes 'xx % geschafft' im Untertext, keine eigene Akku-Zeile
@@ -421,13 +422,14 @@
         const zx2 = String(zx || '').split(' · ').filter((x) => x && !String(zt).toLowerCase().includes(x.toLowerCase()) && !x.toLowerCase().includes(String(zt).toLowerCase())).join(' · ');
         // v3.52: Akku immer oben rechts (Symbol + %), Fortschritt als gruenes Wort im Untertext, Balken zeigt was gerade passiert
         let sec = esc([zt, zx2].filter(Boolean).join(' · ')), ex = '';
-        if (fe) { const wo = this._wo(v, V); sec = `<b style="color:${C.red};font-weight:500">${esc(fmt(er))}</b>` + (wo ? ' · ' + esc(wo) : ''); }
+        // v3.55: Fehler als kleiner eingerueckter Kasten unter der Zeile (wie Hindernisse)
+        const erH = fe ? (() => { const wo = this._wo(v, V); return `<div class="zh zin" style="--c:${C.red};background:${C.red}24"><ha-icon icon="mdi:alert-circle-outline"></ha-icon><span><b>${esc(fmt(er))}</b>${wo ? ' · ' + esc(wo) : ''}</span></div>`; })() : '';
         // v3.53: Fortschritt-Text direkt ueber dem Balken
         if (rn && ok(pr)) { if (ok(ar)) sec += ' · ' + esc(ar.state) + ' m²'; ex = `<div class="zbt" style="color:${C.green}">${esc(pr.state)} % geschafft</div>` + gbar(+pr.state); }
         else if (tr) { ex = `<div class="zbt">${ok(dl) ? 'noch ' + esc(dl.state) + ' min' : esc(dp.state) + ' %'}</div>` + gbar(+dp.state); }
         else { const cs = this._st('charging_status'); if (ba != null && ba < 100 && (V.charging || (cs && cs.state === 'charging'))) ex = gbar(ba); }
         const bic = ba == null ? '' : `<ha-icon class="zak" icon="${V.charging ? 'mdi:battery-charging' : ba >= 95 ? 'mdi:battery' : 'mdi:battery-' + Math.max(10, Math.round(ba / 10) * 10)}"></ha-icon>`;
-        h += row('mdi:robot-vacuum', rn ? C.green : fe ? C.red : '', this._c.title || 'Saugroboter', sec, ba != null ? bic + ba + ' %' : '', ba != null ? bcol : '', ex + lwH + (rn ? obsH : ''), this._c.entity); }
+        h += row('mdi:robot-vacuum', rn ? C.green : fe ? C.red : '', this._c.title || 'Saugroboter', sec, ba != null ? bic + ba + ' %' : '', ba != null ? bcol : '', ex + erH + lwH + (rn ? obsH : ''), this._c.entity); }
       // Letzte Reinigung (mit Erfolg: gruenes Symbol, Zeitraum, CleanGenius, nicht gereinigte Raeume)
       if (!rn) {
         let last = '–', sub = [ok(ar) ? ar.state + ' m²' : '', ok(ct) ? ct.state + ' min' : ''].filter(Boolean).join(' · '), okc = '', d0 = ok(hi) ? new Date(hi.state) : null;
