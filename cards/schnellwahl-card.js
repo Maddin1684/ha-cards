@@ -1,3 +1,4 @@
+// schnellwahl-card v3.8 (03.12.2026): Auswahl-Pille gleitet fluessig – Position per GPU-transform statt left, weichere iOS-Kurve ohne Ueberschwingen.
 // schnellwahl-card v3.7 (03.12.2026): noch fluessiger – Randverlauf-Maske entfernt (iOS maskierte die laufende Spur jedes Bild neu), Finger wird ohne Bild-Verzoegerung verfolgt.
 // schnellwahl-card v3.6 (03.12.2026): smootherer Lauf – Reiter-Positionen nur einmal pro Geste gemessen (kein Layout pro Bild), laengerer iOS-Auslauf.
 // schnellwahl-card v3.5 (03.12.2026): Diagnose entfernt; wird das Nachlaufen der Seite per Finger gestoppt, bleibt die Leiste sofort voll sichtbar und greifbar (iOS gibt diese erste Beruehrung nicht an das Dashboard weiter).
@@ -58,7 +59,7 @@
     .bar.show:not(.idle) .row { --pt:40px; } /* v3.0: wieder 40 px */ /* v2.7: sichtbar -> Wischflaeche 40 px nach oben (Daumen landet oft ueber der Pille); unsichtbar bleibt 14 px, damit die Kopfzeile bedienbar bleibt */
     .trk { position:relative; display:flex; align-items:center; height:100%; flex:none; will-change:transform; transform:translate3d(0,0,0); -webkit-backface-visibility:hidden; backface-visibility:hidden; contain:layout style; }
     .lens { position:absolute; z-index:1; top:5px; left:0; width:0; height:34px; border-radius:17px; opacity:0; pointer-events:none;
-      transition:left .45s cubic-bezier(.3,1.25,.4,1), width .45s cubic-bezier(.3,1.25,.4,1), opacity .25s;
+      will-change:transform, width; transition:transform .42s cubic-bezier(.32,.72,0,1), width .42s cubic-bezier(.32,.72,0,1), opacity .25s; /* v3.8: Position per GPU-transform statt left, iOS-Kurve ohne Ueberschwingen */
       background:rgba(118,118,128,.28); box-shadow:inset 0 1px 0 rgba(255,255,255,.18); }
     .row button { position:relative; z-index:2; flex:none; height:34px; font:inherit; font-size:13.5px; font-weight:500; border:0; background:none; padding:0 13px; border-radius:17px; cursor:pointer; color:rgba(255,255,255,.78);
       transition:color .3s, transform .15s; white-space:nowrap; }
@@ -281,7 +282,7 @@
       const row = r.getElementById('row'), bs = [...row.querySelectorAll('button')]; bs.forEach((b, k) => b.classList.toggle('on', k === i));
       const b = bs[i], ln = r.getElementById('lens');
       // v2.1: Glas-Linse gleitet unter den aktiven Reiter
-      if (ln) { if (b && !b.hidden) { ln.style.left = b.offsetLeft + 'px'; ln.style.width = b.offsetWidth + 'px'; ln.style.opacity = '1'; } else ln.style.opacity = '0'; }
+      if (ln) { if (b && !b.hidden) { ln.style.transform = `translate3d(${b.offsetLeft}px,0,0)`; ln.style.width = b.offsetWidth + 'px'; ln.style.opacity = '1'; } else ln.style.opacity = '0'; }
       const fing = !lock && Date.now() - (this._ut || 0) < 3000; // v2.4: nicht wegscrollen, waehrend/kurz nachdem der Finger die Leiste bewegt
       if (fing) {} else if (b) this._sx(b.offsetLeft - row.clientWidth / 2 + b.offsetWidth / 2, true);
       else if (i < 0) this._sx(0, true);
