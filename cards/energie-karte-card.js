@@ -1,3 +1,4 @@
+// energie-karte-card v10.18 (02.12.2026): Solar-Kachel im Verlauf zeigt den Anteil von 'Solar direkt' am Hausverbrauch statt der Eigenverbrauchsquote.
 // energie-karte-card v10.17 (02.12.2026): Option haus_mix – Verlauf: Netz/Batterie mit Anteil am Hausverbrauch, Solar mit Eigenverbrauchsquote in Klammern; neue Kachel 'Hausverbrauch' unter den vier Kacheln (Solar direkt / Batterie-Entladung / Netz mit kWh und %, davon Enyaq, gestapelte Balken). Batterie laedt nur aus Solar (Gartenhaus).
 // energie-karte-card v10.16 (02.12.2026): Aufklapp-Pfeil der schmalen Haus-Kachel rechtsbuendig unter der Linie (Zeile 'kWh heute') statt neben der Linie.
 // energie-karte-card v10.15 (02.12.2026): aufgeklappte schmale Haus-Kachel zeigt neben der Leistung auch den Anteil in Prozent.
@@ -592,7 +593,7 @@
       if (M) { const g = tiles[0].v, so = tiles[1].v, dis = tiles[2].v, chg = tiles[2].v2 || Array(n).fill(0);
         const sd = so.map((x, i) => Math.max(0, x - M.exp[i] - chg[i])), hs = sd.map((x, i) => x + dis[i] + g[i]);
         const pick = (a) => (sel == null ? sum(a) : a[sel]), H = pick(hs), P = (x) => (H > 0 ? Math.round(x / H * 100) : 0), soT = pick(so), exT = pick(M.exp);
-        pq = { grid: H > 0 ? `${P(pick(g))} %` : '', bat: H > 0 ? `${P(pick(dis))} %` : '', solar: soT > 0.05 ? `${Math.max(0, Math.min(100, Math.round((soT - exT) / soT * 100)))} % selbst genutzt` : '' };
+        pq = { grid: H > 0 ? `${P(pick(g))} %` : '', bat: H > 0 ? `${P(pick(dis))} %` : '', solar: H > 0 ? `${P(pick(sd))} %` : '' }; // v10.18: Solar = Anteil 'Solar direkt' am Hausverbrauch (Solar + Batterie + Netz = 100 %)
         const src = [['Solar direkt', pick(sd), C.solar], ['Batterie', pick(dis), C.lila], ['Netz', pick(g), C.red]], cv = pick(M.car);
         const mxh = Math.max(...hs.filter((_, i) => this._cur == null || i <= Math.max(this._cur, 0)), 0.0001);
         const sb = hs.map((h, i) => { const e = !(h > 0), k = 40 / mxh; return `<div class="bc${e ? ' e' : ''}${sel === i ? ' on' : ''}${i === cn ? ' cur' : ''}" data-i="${i}" style="margin:0 ${gap / 2}px"><div class="stk"${e ? ' style="height:3px"' : ''}>${e ? '' : [[g[i], C.red], [dis[i], C.lila], [sd[i], C.solar]].map(([x, col]) => `<i style="height:${(x * k).toFixed(1)}px;background:${col}"></i>`).join('')}</div></div>`; }).join('');
