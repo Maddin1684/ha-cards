@@ -1,3 +1,4 @@
+// sauger-karte-card v3.47 (02.12.2026): Zeilen-Layout – Akku-Symbol am Prozentwert, Hindernisse eingerueckt an der zugehoerigen Zeile, Test-Tasten (test: true) zum Durchspielen der Zustaende
 // sauger-karte-card v3.46 (02.12.2026): Option layout: zeilen – Darstellung wie Waschmaschine/Trockner (Zeilen statt Kacheln), zuerst im Test-Bereich
 // sauger-karte-card v3.45 (02.12.2026): kein Akku-Balken bei 100 %; Hindernis-Hinweis bricht in schmalen Kacheln (iPad) sauber um statt '23 Hin…'
 // sauger-karte-card v3.44 (02.12.2026): Restzeit bzw. Fortschritt unter dem Balken statt in der Zeile darueber
@@ -128,6 +129,10 @@
     .zh { display:flex; align-items:center; gap:8px; width:100%; box-sizing:border-box; border:0; border-radius:10px; padding:6px 10px; font:inherit; font-size:12px; line-height:1.35; color:var(--secondary-text-color); text-align:left; -webkit-tap-highlight-color:transparent; }
     button.zh { cursor:pointer; }
     .zh ha-icon { --mdc-icon-size:16px; flex:none; display:flex; color:var(--c); } .zh span { flex:1; min-width:0; } .zh b { font-weight:500; color:var(--c); }
+    .zv .zak { --mdc-icon-size:15px; display:inline-flex; vertical-align:-2px; margin-right:3px; transform:rotate(90deg); }
+    .zh.zin { width:calc(100% - 56px); margin:0 0 8px 56px; }
+    .zt { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:4px; align-items:center; } .zt span { font-size:11px; color:var(--secondary-text-color); margin-right:2px; }
+    .zt button { border:0; border-radius:12px; padding:4px 9px; font:inherit; font-size:11px; background:rgba(118,118,128,.24); color:var(--primary-text-color); cursor:pointer; } .zt button.on { background:#f56300; color:#fff; }
     :host([zl]) .md { height:44px; gap:16px; padding:0 8px; border-radius:10px; font-size:14px; color:var(--primary-text-color); }
     :host([zl]) .md .mi { flex:0 0 40px; --mdc-icon-size:22px; justify-content:center; }
     :host([zl]) .md b { font-size:14px; }
@@ -273,7 +278,7 @@
       set('.acts', '');
     }
 
-    _st(k) { return this._hass.states[this._c.entity.replace('vacuum.', 'sensor.') + '_' + k]; }
+    _st(k) { if (this._sim && this._sim.st && k in this._sim.st) { const x = this._sim.st[k]; return x == null ? undefined : { state: String(x), attributes: {}, sim: true }; } return this._hass.states[this._c.entity.replace('vacuum.', 'sensor.') + '_' + k]; }
     // v3.22: letzte gute Karte je Etage (Raumformen + Kalibrierung + Station), damit die Karte bei Fehler/offline nicht leer bleibt
     _flr() { return (this._hass.states[this._c.floor || 'input_select.karte'] || {}).state || ''; }
     _saveSnap(A, key) { const f = this._flr(), cp = A.calibration_points && A.calibration_points.length ? A.calibration_points : (() => { try { return JSON.parse(this._calKey(A) || 'null'); } catch (e) { return null; } })();
@@ -367,7 +372,22 @@
     }
     // v3.46: Layout 'zeilen' – wie Waschmaschine/Trockner/Wetterstation: jede Angabe eine Zeile (Symbol | Name + grau | Wert rechts), Hinweise volle Breite
     _zeilen(v, V) {
-      const H = this._hass, r = this.shadowRoot, ok = (o) => o && !['unavailable', 'unknown', ''].includes(o.state), fmt = (o) => (H.formatEntityState ? H.formatEntityState(o) : o.state);
+      // v3.47: Test-Tasten (Option test: true) – Zustaende durchspielen, ohne den Sauger zu bewegen
+      const SIM = { station: ['docked', { battery_level: 100, charging: false }, { state: 'Aufladen abgeschlossen', charging_status: 'charged' }],
+        laedt: ['docked', { battery_level: 46, charging: true }, { state: 'Lädt', charging_status: 'charging' }],
+        reinigt: ['cleaning', { battery_level: 72 }, { state: 'Reinigt', cleaning_progress: 45, cleaned_area: 20, current_room: 'Wohnen' }],
+        waesche: ['returning', { battery_level: 60 }, { state: 'Mopp waschen', cleaning_progress: 60, cleaned_area: 31, self_wash_base_status: 'washing' }],
+        pausiert: ['paused', { battery_level: 55 }, { state: 'Pausiert', cleaning_progress: 30, cleaned_area: 14, current_room: 'Küche' }],
+        trocknet: ['docked', { battery_level: 100 }, { state: 'Trocknen', drying_progress: 8, drying_left: 118, self_wash_base_status: 'drying' }],
+        fehler: ['error', { battery_level: 38 }, { state: 'Fehler', error: 'Hauptbürste blockiert' }],
+        wasser: ['docked', { battery_level: 100 }, { state: 'Aufladen abgeschlossen', low_water_warning: 'Frischwassertank leer' }],
+        hindernisse: ['docked', { battery_level: 100 }, { state: 'Aufladen abgeschlossen' }, 5] };
+      const NAM = { echt: 'Echt', station: 'Station', laedt: 'Lädt', reinigt: 'Reinigt', waesche: 'Mopp waschen', pausiert: 'Pause', trocknet: 'Trocknet', fehler: 'Fehler', wasser: 'Wasser leer', hindernisse: 'Hindernisse' };
+      const sm = this._c.test && this._simK && SIM[this._simK];
+      if (sm) { const base = { cleaning_progress: null, drying_progress: null, drying_left: null, error: 'no_error', low_water_warning: 'no_warning', self_wash_base_status: 'idle', auto_empty_status: 'idle', current_room: null };
+        this._sim = { st: Object.assign(base, sm[2]), obs: sm[3] || 0 }; V = Object.assign({}, V, sm[1]); v = Object.assign({}, v, { state: sm[0], last_changed: new Date().toISOString(), attributes: V }); }
+      else this._sim = null;
+      const H = this._hass, r = this.shadowRoot, ok = (o) => o && !['unavailable', 'unknown', ''].includes(o.state), fmt = (o) => (o.sim || !H.formatEntityState ? o.state : H.formatEntityState(o));
       this.setAttribute('zl', '');
       const hm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
       const tag = (d) => { const t = new Date(); return d.toDateString() === t.toDateString() ? 'heute' : d.toDateString() === new Date(t - 864e5).toDateString() ? 'gestern' : d.toDateString() === new Date(+t + 864e5).toDateString() ? 'morgen' : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.'; };
@@ -382,13 +402,17 @@
       // Fehler und Wassertank als Hinweis ganz oben
       if (fe) { const wo = this._wo(v, V); h += hint('mdi:alert-circle-outline', C.red, fmt(er), wo, false); }
       if (ok(lw) && lw.state !== 'no_warning') h += hint('mdi:water-alert', C.yellow, 'Wassertank', fmt(lw), false);
+      // v3.47: Hindernisse als eingerueckter Hinweis an der Zeile, zu der sie gehoeren (laufende bzw. letzte Reinigung) – wie bei der Wetterstation
+      const onN = this._sim ? this._sim.obs : (this._obsN || 0);
+      const obsH = onN ? `<button class="zh zin" data-og="1" style="--c:${C.red};background:${C.red}24"><ha-icon icon="mdi:alert-outline"></ha-icon><span><b>${onN} Hindernis${onN === 1 ? '' : 'se'}</b></span><ha-icon icon="mdi:chevron-${this._og ? 'down' : 'right'}"></ha-icon></button>` : '';
       // Saugroboter: was er tut, rechts Fortschritt (laeuft) oder Akku
       { const zt = ok(zs) ? fmt(zs) : (STATE[v.state] || v.state), zx = this._zx(v);
         let sec = [zt, zx].filter(Boolean).join(' · '), val, vc, ex = '';
         if (rn && ok(pr)) { val = pr.state + ' %'; vc = C.green; if (ok(ar)) sec += ' · ' + ar.state + ' m²'; ex = gbar(+pr.state); }
         else if (tr) { val = ok(dl) ? 'noch ' + dl.state + ' min' : dp.state + ' %'; vc = ''; ex = gbar(+dp.state); }
         else { val = ba != null ? ba + ' %' : ''; vc = ba != null ? bcol : ''; }
-        h += row('mdi:robot-vacuum', rn ? C.green : fe ? C.red : '', this._c.title || 'Saugroboter', sec, esc(val), vc, ex, this._c.entity); }
+        const bic = ba == null ? '' : `<ha-icon class="zak" icon="${V.charging ? 'mdi:battery-charging' : ba >= 95 ? 'mdi:battery' : 'mdi:battery-' + Math.max(10, Math.round(ba / 10) * 10)}"></ha-icon>`;
+        h += row('mdi:robot-vacuum', rn ? C.green : fe ? C.red : '', this._c.title || 'Saugroboter', sec, (!(rn && ok(pr)) && !tr ? bic : '') + esc(val), vc, ex + (rn ? obsH : ''), this._c.entity); }
       // Akku eigene Zeile, wenn oben Fortschritt/Trocknung steht
       if (ba != null && ((rn && ok(pr)) || tr)) h += row(V.charging ? 'mdi:battery-charging' : 'mdi:battery' + (ba >= 95 ? '' : '-' + Math.max(10, Math.round(ba / 10) * 10)), '', 'Akku', '', ba + ' %', bcol);
       // Letzte Reinigung (mit Erfolg: gruenes Symbol, Zeitraum, CleanGenius, nicht gereinigte Raeume)
@@ -403,13 +427,13 @@
             const WHY = (t) => /carpet/i.test(t) ? 'Teppich' : /door/i.test(t) ? 'Tür zu' : /threshold/i.test(t) ? 'Schwelle' : /obstacle/i.test(t) ? 'Hindernis' : 'nicht erreichbar';
             const bl = Object.entries(L.blocked_rooms || {}).map(([id, t]) => (this._roomName(id, MA) || 'Raum ' + id) + ' (' + WHY(t) + ')');
             sub = [hm(ld) + (d1 ? '–' + hm(d1) : ''), L.cleaned_area, L.cleaning_time, /clean ?genius/i.test(L.cleanup_method || '') ? 'CleanGenius' : ''].filter(Boolean).join(' · ') + (bl.length ? ' · nicht gereinigt: ' + bl.join(', ') : ''); } }
-        h += row(okc ? 'mdi:check-circle-outline' : 'mdi:history', okc, 'Letzte Reinigung', sub, esc(last), '');
+        h += row(okc ? 'mdi:check-circle-outline' : 'mdi:history', okc, 'Letzte Reinigung', sub, esc(last), '', obsH);
       }
       // Hindernisse (gehoeren zur letzten bzw. laufenden Reinigung)
-      { const on = this._obsN || 0; if (on) h += hint('mdi:alert-outline', C.red, on + ' Hindernis' + (on === 1 ? '' : 'se'), rn ? 'bei dieser Reinigung' : 'bei der letzten Reinigung', true); }
       // Naechste Reinigung (nur in der Station)
       { const nx = v.state === 'docked' ? this._next() : null;
         if (nx) h += row('mdi:calendar-clock', '', 'Nächste Reinigung', '', esc(nx.aus ? 'Zeitplan aus' : tag(nx.d) + ' ' + hm(nx.d)), nx.aus ? 'var(--secondary-text-color)' : ''); }
+      if (this._c.test) h = `<div class="zt"><span>Test</span>${Object.keys(NAM).map((k) => `<button data-sim="${k}" class="${(this._simK || 'echt') === k ? 'on' : ''}">${NAM[k]}</button>`).join('')}</div>` + h;
       const t = r.querySelector('.tiles'); t.classList.add('zl'); if (t.innerHTML !== h) t.innerHTML = h;
       const ks = H.states[this._c.floor || 'input_select.karte'];
       const fl = ks && (ks.attributes.options || []).length > 1 ? ks.attributes.options.map((o) => `<button class="${o === ks.state ? 'on' : ''}" data-floor="${esc(o)}">${esc(o)}</button>`).join('') : '';
@@ -732,6 +756,7 @@
     _call(d, s, data) { this._hass.callService(d, s, Object.assign({ entity_id: this._c.entity }, data || {})); }
     _click(e) {
       const A = (this._hass.states[this._c.map] || {}).attributes || {}, r = this.shadowRoot, lb = r.querySelector('.lb');
+      { const sb = e.target.closest('[data-sim]'); if (sb) { this._simK = sb.dataset.sim === 'echt' ? null : sb.dataset.sim; this._render(); return; } }
       if (e.target.closest('[data-og]')) { this._og = !this._og; this._render(); return; }
       { const zm = e.target.closest('[data-zm]'); if (zm) { this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: zm.dataset.zm }, bubbles: true, composed: true })); return; } }
       const pin = e.target.closest('.pin, .ogt');
