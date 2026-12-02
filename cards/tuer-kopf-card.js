@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.39 (02.12.2026): neue aktion-kopf-card (Titel + dynamische Aktions-Pillen); warmwasser-row Option solar_hinweis: false (Hinweis wird dann zur Pille im Kopf)
 // tuer-kopf-card v3.38 (02.12.2026): Geraete-Karten ohne Status-Pille 'laeuft/geplant' – Pillen nur fuer Aktionen (z. B. Geleert)
 // tuer-kopf-card v3.37 (02.12.2026): Geraete-Symbol ohne Kreis und ohne Puls (wie die anderen Zeilen-Symbole), Fortschritt von Rot nach Gruen (gruen rechts = fertig)
 // tuer-kopf-card v3.36 (02.12.2026): zeilen-karte-card Geraete (Waschmaschine/Trockner) als Zeilen wie Wetterstation/Rollos – jeder Wert eigene Zeile, Status-Pille laeuft/geplant, geplanter Start und fertig erkannt, Ende nur Uhrzeit
@@ -426,7 +427,7 @@
       let hint = '';
       if (na) hint = box(C.red, 'mdi:battery-alert-variant-outline', `<b>${na ? 'Warmwasser-Schalter nicht erreichbar' : 'Batterie Warmwasser-Schalter fast leer'}</b><small>Batterie ${isNaN(bv) ? '–' : bv + ' %'}${na && s ? ' · seit ' + new Date(s.last_changed).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }) : ''} – bitte wechseln</small>`);
       else if (on) hint = '';
-      else if (!isNaN(tv) && tv < Z && hour >= 9 && !steigt) hint = box(C.yellow, 'mdi:weather-sunny-off', `<b>Solar schafft heute keine ${Z} °C</b><small>Puffer ${f1(tv)} °C – Warmwasser zuschalten?</small>`, '<button data-on="1">Einschalten</button>');
+      else if (this._c.solar_hinweis !== false && !isNaN(tv) && tv < Z && hour >= 9 && !steigt) hint = box(C.yellow, 'mdi:weather-sunny-off', `<b>Solar schafft heute keine ${Z} °C</b><small>Puffer ${f1(tv)} °C – Warmwasser zuschalten?</small>`, '<button data-on="1">Einschalten</button>');
 
       // Tendenz wie Temperatur-/Luftdrucktendenz (gleiche Bilder): Aenderung je Stunde aus dem Verlauf
       let rate = NaN; if (!isNaN(tv) && P.length > 1) { const ref = vor1h || P[0], dt = (Date.now() - ref[0]) / 3600000; if (dt >= 0.25) rate = (tv - ref[1]) / dt; }
@@ -1528,4 +1529,66 @@
   customElements.define(TAG, M);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: TAG, name: 'Hinweis-Muster', description: 'Alle Hinweisarten im einheitlichen Stil (Test-Bereich)' });
+})();
+
+/* ---------- aktion-kopf-card (02.12.2026): Kartentitel mit Aktions-Pillen, die nur erscheinen, wenn die Aktion gerade sinnvoll ist ----------
+   Aussehen wie 'Alle schließen' (Rollos) / 'Haustür öffnen': graue Pille, farbiges Symbol – kein Hinweis-Kasten.
+   Konfiguration: title, pillen: [{ text, icon, farbe, wenn: [Bedingung], aktion: {service, data} | aktionen: [...] }]
+   Bedingung: { entity, attribute?, state | state_not | below | above } · { zeit_ab: 20, zeit_bis: 6 } · { oder: [Bedingungen] } */
+(() => {
+  const TAG = 'aktion-kopf-card';
+  if (customElements.get(TAG)) return;
+  const CSS = `
+    :host { display:block; }
+    ha-card { background:none; box-shadow:none; border:none; }
+    .hd { font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color));
+      display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:48px; }
+    .hd > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .bt { display:flex; gap:8px; flex:0 0 auto; }
+    .off { flex:0 0 auto; display:flex; align-items:center; gap:6px; height:30px; padding:0 12px 0 10px; border:0; border-radius:15px; background:rgba(118,118,128,.24);
+      color:var(--primary-text-color); font:inherit; font-size:13px; line-height:1; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:opacity .2s; white-space:nowrap; }
+    .off ha-icon { --mdc-icon-size:16px; display:flex; }
+    .off:active { opacity:.6; } .off.busy { opacity:.45; pointer-events:none; }
+  `;
+  const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  class K extends HTMLElement {
+    setConfig(c) { this._c = Object.assign({ title: '', pillen: [] }, c || {}); this._last = ''; }
+    getCardSize() { return 1; }
+    getGridOptions() { return { columns: 12, rows: 'auto' }; }
+    set hass(h) { this._h = h; this._r(); }
+    connectedCallback() { clearInterval(this._iv); this._iv = setInterval(() => this._r(), 60000); }
+    disconnectedCallback() { clearInterval(this._iv); }
+    _ok(b) {
+      if (!b) return true;
+      if (Array.isArray(b.oder)) return b.oder.some((x) => this._ok(x));
+      if (b.zeit_ab != null || b.zeit_bis != null) { const h = new Date().getHours() + new Date().getMinutes() / 60, a = b.zeit_ab != null ? +b.zeit_ab : 0, e = b.zeit_bis != null ? +b.zeit_bis : 24;
+        return a <= e ? h >= a && h < e : h >= a || h < e; }
+      const s = this._h.states[b.entity]; if (!s) return false;
+      const v = b.attribute ? s.attributes[b.attribute] : s.state;
+      if (b.state != null) return [].concat(b.state).map(String).includes(String(v));
+      if (b.state_not != null) return ![].concat(b.state_not).map(String).includes(String(v));
+      const n = parseFloat(v); if (isNaN(n)) return false;
+      if (b.below != null && !(n < +b.below)) return false;
+      if (b.above != null && !(n > +b.above)) return false;
+      return true;
+    }
+    _r() {
+      if (!this._h || !this._c) return;
+      const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
+      if (!r.querySelector('ha-card')) { r.innerHTML = `<style>${CSS}</style><ha-card></ha-card>`; r.querySelector('ha-card').addEventListener('click', (e) => this._click(e)); }
+      const P = (this._c.pillen || []).map((p, i) => [p, i]).filter(([p]) => (p.wenn || []).every((b) => this._ok(b)));
+      const bt = P.map(([p, i]) => `<button class="off${this._busy === i ? ' busy' : ''}" data-i="${i}" aria-label="${esc(p.text)}"><ha-icon icon="${esc(p.icon || 'mdi:gesture-tap')}" style="color:${esc(p.farbe || '#30d158')}"></ha-icon>${esc(p.text)}</button>`).join('');
+      const html = `<div class="hd"><span>${esc(this._c.title)}</span><div class="bt">${bt}</div></div>`;
+      if (html !== this._last) { r.querySelector('ha-card').innerHTML = html; this._last = html; }
+    }
+    async _click(e) {
+      const b = e.target.closest('[data-i]'); if (!b) return; const p = this._c.pillen[+b.dataset.i]; if (!p) return;
+      this._busy = +b.dataset.i; this._r();
+      try { for (const a of [].concat(p.aktionen || p.aktion || [])) { const [d, sv] = String(a.service).split('.'); await this._h.callService(d, sv, a.data || {}); } } catch (er) {}
+      setTimeout(() => { this._busy = null; this._last = ''; this._r(); }, 1500);
+    }
+  }
+  customElements.define(TAG, K);
+  window.customCards = window.customCards || [];
+  window.customCards.push({ type: TAG, name: 'Kopf mit Aktions-Pillen', description: 'Kartentitel mit Pillen, die nur bei passender Lage erscheinen' });
 })();
