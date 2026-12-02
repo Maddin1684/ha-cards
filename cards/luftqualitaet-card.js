@@ -1,3 +1,4 @@
+// luftqualitaet-card v1.19 (02.12.2026): Pille heisst 'Leise aktivieren'
 // luftqualitaet-card (02.12.2026): Aktions-Pille 'Leise-Modus aktivieren', wenn der Luftreiniger auf voller Stufe laeuft; Modus 'Schlaf' heisst jetzt 'Leise'
 // luftqualitaet-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // luftqualitaet-card v1.15 (30.11.2026): Luftreiniger mit Schnellwahl des Modus (Auto / Schlaf / Favorit) unter der Zeile; Schalter bleiben.
@@ -182,7 +183,7 @@
       const E = this._e, out = [];
       // Aktions-Pille: Luftreiniger laeuft auf voller Stufe (laut) -> 'Leise-Modus aktivieren'
       const lp = this._v('purifier') === 'on' && this._a('purifier', 'preset_mode') !== 'Sleep' && ((+this._a('purifier', 'percentage') || 0) >= 99 || +this._a('purifier', 'air_purifier.fan_level') >= 3) && (this._a('purifier', 'preset_modes') || []).includes('Sleep') && this._c.pillen !== false
-        ? `<button class="akp" data-akp="leise"><ha-icon icon="mdi:volume-low" style="color:#30d158"></ha-icon>Leise-Modus aktivieren</button>` : '';
+        ? `<button class="akp" data-akp="leise"><ha-icon icon="mdi:volume-low" style="color:#30d158"></ha-icon>Leise aktivieren</button>` : '';
       if (this._c.title !== false || lp) out.push(`<div class="hd hdp"><span>${this._c.title !== false ? esc(this._c.title || 'Luftqualität Wohnen') : ''}</span><span class="akb">${lp}</span></div>`);
       const rows = [];
       // Hinweis 'Bitte lüften' als erste Zeile unter dem Titel: gelb, ab 1600 ppm rot (wie Waschgang-Hinweis)
