@@ -1,3 +1,4 @@
+// schnellwahl-card v3.6 (03.12.2026): smootherer Lauf – Reiter-Positionen nur einmal pro Geste gemessen (kein Layout pro Bild), laengerer iOS-Auslauf.
 // schnellwahl-card v3.5 (03.12.2026): Diagnose entfernt; wird das Nachlaufen der Seite per Finger gestoppt, bleibt die Leiste sofort voll sichtbar und greifbar (iOS gibt diese erste Beruehrung nicht an das Dashboard weiter).
 // schnellwahl-card v3.3 (03.12.2026): fluessiges Wischen (Reiter laufen per GPU-transform statt scrollLeft, Bewegung pro Bild, iOS-Schwung mit Gummiband) und kurze Vibration je Bereich beim Wischen.
 // schnellwahl-card v3.2 (03.12.2026): Daumen-Tipps zaehlen bis 22 px Bewegung (vorher 8 px), senkrechtes Wischen auf der Leiste scrollt wieder die Seite; Diagnose entfernt.
@@ -55,7 +56,7 @@
       --pt:14px; padding:var(--pt) 2px 30px; margin:calc(-1 * var(--pt)) 0 -30px; height:calc(100% + var(--pt) + 30px); box-sizing:border-box; /* v2.7: obere Wischflaeche ueber --pt */ /* v2.6: unten 30 px statt 14 px */ /* v2.5: Wisch-/Tippflaeche 14 px ueber und unter die Pille hinaus */
       -webkit-mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 12px), transparent); mask:linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 12px), transparent); }
     .bar.show:not(.idle) .row { --pt:40px; } /* v3.0: wieder 40 px */ /* v2.7: sichtbar -> Wischflaeche 40 px nach oben (Daumen landet oft ueber der Pille); unsichtbar bleibt 14 px, damit die Kopfzeile bedienbar bleibt */
-    .trk { position:relative; display:flex; align-items:center; height:100%; flex:none; will-change:transform; transform:translate3d(0,0,0); }
+    .trk { position:relative; display:flex; align-items:center; height:100%; flex:none; will-change:transform; transform:translate3d(0,0,0); -webkit-backface-visibility:hidden; backface-visibility:hidden; contain:layout style; }
     .lens { position:absolute; z-index:1; top:5px; left:0; width:0; height:34px; border-radius:17px; opacity:0; pointer-events:none;
       transition:left .45s cubic-bezier(.3,1.25,.4,1), width .45s cubic-bezier(.3,1.25,.4,1), opacity .25s;
       background:rgba(118,118,128,.28); box-shadow:inset 0 1px 0 rgba(255,255,255,.18); }
@@ -140,7 +141,7 @@
       // (iOS verschluckt sonst den ersten Tipp/Wisch, solange die Seite noch scrollt)
       const row = r.getElementById('row'); let T = null;
       const tap = (x) => { const b = [...row.querySelectorAll('button[data-i]')].filter((n) => !n.hidden).find((n) => { const q = n.getBoundingClientRect(); return x >= q.left - 2 && x <= q.right + 2; }); if (b) this._go(+b.dataset.i); };
-      row.addEventListener('touchstart', (e) => { const t = e.touches[0]; cancelAnimationFrame(this._ir); cancelAnimationFrame(this._mr); this._sx(this._cx(), false, true); this._wisch = true; this._hk = null; this._tick(); T = { x: t.clientX, y: t.clientY, sl: this._x || 0, ax: '', lx: t.clientX, lt: performance.now(), t0: performance.now(), v: 0, nx: null }; }, { passive: true });
+      row.addEventListener('touchstart', (e) => { const t = e.touches[0]; cancelAnimationFrame(this._ir); cancelAnimationFrame(this._mr); this._geo(); this._sx(this._cx(), false, true); this._wisch = true; this._hk = null; this._tick(); T = { x: t.clientX, y: t.clientY, sl: this._x || 0, ax: '', lx: t.clientX, lt: performance.now(), t0: performance.now(), v: 0, nx: null }; }, { passive: true });
       row.addEventListener('touchmove', (e) => {
         if (!T) return; const t = e.touches[0], dx = t.clientX - T.x, now = performance.now();
         // v3.2: Richtung erst nach 12 px festlegen; senkrecht = Seite scrollen lassen (nicht blockieren)
@@ -149,7 +150,7 @@
           if (e.cancelable) e.preventDefault();
           const dt = now - T.lt; if (dt > 0) { const vn = (t.clientX - T.lx) / dt; T.v = T.v * 0.3 + vn * 0.7; } T.lx = t.clientX; T.lt = now;
           // Gummiband an den Enden, Bewegung gebuendelt pro Bild (fluessig)
-          let x = T.sl - dx; const mx = this._max(); if (x < 0) x *= 0.35; else if (x > mx) x = mx + (x - mx) * 0.35; T.nx = x;
+          let x = T.sl - dx; const mx = this._G ? this._G.mx : this._max(); if (x < 0) x *= 0.35; else if (x > mx) x = mx + (x - mx) * 0.35; T.nx = x;
           if (!this._mr) this._mr = requestAnimationFrame(() => { this._mr = 0; if (T && T.nx != null) this._sx(T.nx, false, true); });
         }
       }, { passive: false });
@@ -162,8 +163,8 @@
         // Schwung nach dem Wischen (zeitbasiert, wie iOS), am Ende weich zurueckfedern
         let v = performance.now() - S.lt > 90 ? 0 : -S.v, last = performance.now();
         const step = (now) => {
-          const dt = Math.min(32, now - last); last = now; const mx = this._max(); let x = this._x + v * dt;
-          if (x < 0 || x > mx) v *= Math.pow(0.82, dt / 16); else v *= Math.pow(0.95, dt / 16);
+          const dt = Math.min(32, now - last); last = now; const mx = this._G ? this._G.mx : this._max(); let x = this._x + v * dt;
+          if (x < 0 || x > mx) v *= Math.pow(0.8, dt / 16); else v *= Math.pow(0.9975, dt); /* v3.6: iOS-Auslauf */
           this._sx(x, false, true);
           if (Math.abs(v) > 0.02 && x > -60 && x < mx + 60) { this._ir = requestAnimationFrame(step); return; }
           this._sx(x, true); setTimeout(() => { this._wisch = false; }, 460);
@@ -259,6 +260,8 @@
     }
     // v3.3: Spur verschieben (x = Versatz nach links, wie scrollLeft); anim = weich gleiten
     _cx() { const r = this._P && this._P.shadowRoot, t = r && r.getElementById('trk'); if (!t) return 0; const m = getComputedStyle(t).transform; const p = m && m !== 'none' ? m.match(/-?[\d.]+/g) : null; return p ? -parseFloat(p[4]) : (this._x || 0); }
+    // v3.6: Mitte jedes Reiters und Maximalversatz einmal pro Geste messen
+    _geo() { const r = this._P && this._P.shadowRoot, row = r && r.getElementById('row'); if (!row) return; this._G = { mx: this._max(), m: row.clientWidth / 2, b: [...row.querySelectorAll('button[data-i]')].map((b, j) => ({ j, l: b.offsetLeft, r: b.offsetLeft + b.offsetWidth, h: b.hidden })) }; }
     _max() { const r = this._P && this._P.shadowRoot, row = r && r.getElementById('row'), t = r && r.getElementById('trk'); return row && t ? Math.max(0, t.scrollWidth - row.clientWidth) : 0; }
     _sx(x, anim, roh) {
       const r = this._P && this._P.shadowRoot, t = r && r.getElementById('trk'); if (!t) return;
@@ -268,8 +271,8 @@
     }
     // v3.3: kurze Vibration, wenn beim Wischen ein Bereich die Mitte ueberschreitet (HA-App: haptic, sonst navigator.vibrate)
     _tick() {
-      if (!this._wisch) return; const r = this._P.shadowRoot, row = r.getElementById('row'), q = row.getBoundingClientRect(), m = q.left + q.width / 2;
-      let k = -1; [...row.querySelectorAll('button[data-i]')].forEach((b, j) => { if (b.hidden) return; const z = b.getBoundingClientRect(); if (m >= z.left && m < z.right) k = j; });
+      if (!this._wisch || !this._G) return; const m = (this._x || 0) + this._G.m; let k = -1;
+      for (const b of this._G.b) if (!b.h && m >= b.l && m < b.r) { k = b.j; break; }
       if (k >= 0 && k !== this._hk) { if (this._hk != null) { window.dispatchEvent(new CustomEvent('haptic', { detail: 'selection' })); try { navigator.vibrate && navigator.vibrate(8); } catch (x) {} } this._hk = k; }
     }
     _mark(i, lock) {
