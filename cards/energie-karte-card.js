@@ -1,3 +1,4 @@
+// energie-karte-card v10.25 (02.12.2026): Option haus_mix – Batterie-Kachel im Verlauf aus Sicht des Hauses wie Netz: Entladung oben (lila, mit Anteil), Laden unten (gruen).
 // energie-karte-card v10.24 (02.12.2026): Aufteilungs-Linien (Haus, Solar, Hausverbrauch) mit sanftem Verlauf je Abschnitt statt voller Farben.
 // energie-karte-card v10.23 (02.12.2026): Netz-Kachel im Verlauf wie Zaehler und Live-Kachel – Bezug oben (rot), Einspeisung unten (gruen); keine kW-Zahl mehr auf der Einspeise-Linie oben (steht in der Netz-Kachel).
 // energie-karte-card v10.22 (02.12.2026): Simulations-Leiste mit Knopf 'Verlauf-Test' – erfundener sonniger Tag fuer die Kacheln unten (Einspeisung, Batterie, Enyaq, Prozente) zum Ansehen.
@@ -581,9 +582,11 @@
         { k: 'bat', n: 'Batterie', icon: 'mdi:battery-sync-outline', c: C.lila, unit: 'kWh', dec: 1, v: v(c.stat_discharge), v2: c.stat_charge ? v(c.stat_charge) : null, c2: C.green }, // v9.4: geladen (gruen, oben) + entladen (lila, unten)
         { k: 'water', n: 'Wasser', icon: 'mdi:water', c: C.blue, unit: 'L', dec: 0, v: v(c.stat_water).map((x) => x * fac) }];
       // v10.17: Hausverbrauch-Mix – Batterie laedt nur aus Solar (Gartenhaus), nie aus dem Netz: Solar direkt = Ertrag - Einspeisung - Ladung; Batterie = Entladung; Netz = Bezug
-      if (c.haus_mix) T.mix = { grid: T[0].v, exp: c.stat_export ? v(c.stat_export) : Array(R.n).fill(0), car: c.stat_car ? v(c.stat_car) : Array(R.n).fill(0) };
+      if (c.haus_mix) T.mix = { grid: T[0].v, dis: T[2].v, chg: T[2].v2 || Array(R.n).fill(0), exp: c.stat_export ? v(c.stat_export) : Array(R.n).fill(0), car: c.stat_car ? v(c.stat_car) : Array(R.n).fill(0) };
       // v10.21: Netz-Kachel zeigt Einspeisung (gruen, nach oben) nur, wenn im Zeitraum eingespeist wurde
       // v10.23: wie Zaehler/Live-Kachel – Bezug (+) nach oben rot, Einspeisung (−) nach unten gruen
+      // v10.25: Batterie aus Sicht des Hauses wie Netz – Entladung (liefert ins Haus) oben lila, Laden unten gruen
+      if (T.mix && T[2].v2) Object.assign(T[2], { v: T.mix.chg, v2: T.mix.dis, c2: C.lila, cd: C.green, ic1: C.lila, sw: true });
       if (T.mix && sum(T.mix.exp) > 0.01) Object.assign(T[0], { v: T.mix.exp, v2: T.mix.grid, c2: C.red, cd: C.green, ic1: C.red, ex: true });
       return T;
     }
@@ -616,14 +619,15 @@
         : n === 7 ? Array.from({ length: 7 }, (_, i) => `<span style="left:${ctr(i)}%">${WD[R.step(i).getDay()]}</span>`).join('')
         : [0, 7, 14, 21, 28].filter((i) => i < n).map((i) => `<span style="left:${ctr(i)}%">${i + 1}.</span>`).join('');
       const M = tiles.mix; let mixH = '', pq = {}, pu = {};
-      if (M) { const g = M.grid, so = tiles[1].v, dis = tiles[2].v, chg = tiles[2].v2 || Array(n).fill(0);
+      if (M) { const g = M.grid, so = tiles[1].v, dis = M.dis, chg = M.chg;
         const sd = so.map((x, i) => Math.max(0, x - M.exp[i] - chg[i])), hs = sd.map((x, i) => x + dis[i] + g[i]);
         const pick = (a) => (sel == null ? sum(a) : a[sel]), H = pick(hs), P = (x) => (H > 0 ? Math.round(x / H * 100) : 0), soT = pick(so), exT = pick(M.exp);
         if (rng === 'tag') { const Ht = sum(hs), pd = (x) => (Ht > 0 ? Math.round(x / Ht * 100) : null), np = { grid: pd(sum(g)), solar: pd(sum(sd)), bat: pd(sum(dis)) };
           if (JSON.stringify(np) !== JSON.stringify(this._mixDay)) { this._mixDay = np; requestAnimationFrame(() => this._render()); } } // v10.19: Tagesanteile fuer die Live-Kacheln oben
         const exP = soT > 0.05 && pick(M.exp) > 0 ? `${Math.round(pick(M.exp) / soT * 100)} %` : '', gP = H > 0 ? `${P(pick(g))} %` : '';
         if (tiles[0].ex) { pu.grid = gP; } // Bezug oben
-        pq = { grid: tiles[0].ex ? exP : gP, bat: H > 0 ? `${P(pick(dis))} %` : '', solar: H > 0 ? `${P(pick(sd))} %` : '' }; // v10.18: Solar = Anteil 'Solar direkt' am Hausverbrauch (Solar + Batterie + Netz = 100 %)
+        if (tiles[2].sw) { pu.bat = H > 0 ? `${P(pick(dis))} %` : ''; } // Entladung oben
+        pq = { grid: tiles[0].ex ? exP : gP, bat: tiles[2].sw ? '' : H > 0 ? `${P(pick(dis))} %` : '', solar: H > 0 ? `${P(pick(sd))} %` : '' }; // v10.18: Solar = Anteil 'Solar direkt' am Hausverbrauch (Solar + Batterie + Netz = 100 %)
         const src = [['Solar direkt', pick(sd), C.solar], ['Batterie', pick(dis), C.lila], ['Netz', pick(g), C.red]], cv = pick(M.car);
         const mxh = Math.max(...hs.filter((_, i) => this._cur == null || i <= Math.max(this._cur, 0)), 0.0001);
         const sb = hs.map((h, i) => { const e = !(h > 0), k = 40 / mxh; return `<div class="bc${e ? ' e' : ''}${sel === i ? ' on' : ''}${i === cn ? ' cur' : ''}" data-i="${i}" style="margin:0 ${gap / 2}px"><div class="stk"${e ? ' style="height:3px"' : ''}>${e ? '' : [[g[i], C.red], [dis[i], C.lila], [sd[i], C.solar]].map(([x, col]) => `<i style="height:${(x * k).toFixed(1)}px;background:${col}"></i>`).join('')}</div></div>`; }).join('');
