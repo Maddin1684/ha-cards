@@ -1,3 +1,4 @@
+// wetter-karte-card v1.92 (02.12.2026): bei neuem Messwert der Wetterstation einmaliger Glanz ueber 'GARTEN' und kurzes Aufleuchten der Temperatur
 // wetter-karte-card v1.91 (02.12.2026): Temperatur bleibt exakt auf Hoehe von 'Bewoelkt' (Ausrichtung misst die Zahl statt die Hoehe von 'GARTEN')
 // wetter-karte-card v1.90 (02.12.2026): 'GARTEN' 3 px naeher an der Zahl
 // wetter-karte-card v1.89 (02.12.2026): 'GARTEN' noch kleiner (6,5 px)
@@ -170,6 +171,11 @@
     .cur .ck, .tmp .ck { font-size:10px; font-weight:500; letter-spacing:.06em; text-transform:uppercase; color:var(--secondary-text-color); line-height:13px; white-space:nowrap; }
     .tmp .tg { display:flex; align-items:flex-end; } .tmp .tl { display:flex; flex-direction:column; align-items:flex-start; } .tmp .tg .si { margin:0 -7px -5px -3px; }
     .tmp .tl .ck { font-size:6.5px; line-height:7px; letter-spacing:.09em; margin:0 0 -3px 1px; }
+    /* v1.92: Glanz bei neuem Messwert */
+    .tmp .tl .ck.go { background:linear-gradient(100deg, var(--secondary-text-color) 40%, #fff 50%, var(--secondary-text-color) 60%); background-size:300% 100%; background-position:100% 0; -webkit-background-clip:text; background-clip:text; color:transparent; animation:wk-sh 1.2s ease-in-out 1 forwards; }
+    @keyframes wk-sh { from { background-position:100% 0; } to { background-position:0 0; } }
+    .tmp .tv0 { transition:color .6s, text-shadow .6s; } .tmp .tv0.go { color:#fff; text-shadow:0 0 8px rgba(255,255,255,.35); }
+    @media (prefers-reduced-motion: reduce) { .tmp .tl .ck.go { animation:none; } }
     .tmp .lq { display:flex; flex-direction:column; align-items:flex-end; justify-content:center; margin-right:6px; line-height:9px; text-align:right; } .tmp .lq b { font-size:7.5px; font-weight:600; letter-spacing:.08em; color:#30d158; } .tmp .lq span { font-size:9px; color:var(--secondary-text-color); margin-top:1px; }
     .tmp .lv { width:7px; height:7px; border-radius:50%; background:#8e8e93; flex:none; margin-right:6px; align-self:center; } .tmp .lv.on { background:#30d158; animation:wklv 2s ease-out infinite; }
     @keyframes wklv { 0% { box-shadow:0 0 0 0 rgba(48,209,88,.55); } 70% { box-shadow:0 0 0 6px rgba(48,209,88,0); } 100% { box-shadow:0 0 0 0 rgba(48,209,88,0); } }
@@ -609,6 +615,10 @@
         : tval <= -10 ? [C.purple, 'mdi:snowflake-thermometer', 'Strenger Frost'] : tval <= -5 ? [C.blue, 'mdi:snowflake-thermometer', 'Frost'] : null;
       const tpath = (this._c.trend_icons_path || '').replace(/\/$/, '');
             this._set('tmp', isNaN(tval) ? '' : `<div class="tg"><div class="tl">${this._c.temp_label ? `<div class="ck">${esc(this._c.temp_label)}</div>` : ''}<span class="tv0">${String(Math.round(tval * 10) / 10).replace('.', ',').replace('-', '−')} °C</span></div>${tpath ? `<span class="si" data-src="${esc(tpath)}/${TRI[trs] || 'thermometer-glass.svg'}" data-f="mdi:thermometer"></span>` : ''}</div>${tw ? `<div class="th" style="color:${tw[0]};background:${tw[0]}26">${ico(tw[1])}${tw[2]}</div>` : ''}`);
+      // v1.92: neuer Messwert der Wetterstation (last_updated aendert sich) -> einmal Glanz ueber 'GARTEN', Zahl leuchtet kurz auf
+      { const lu = ts ? (ts.last_reported || ts.last_updated) : ''; if (lu && this._tLu && lu !== this._tLu && !this._ttest) requestAnimationFrame(() => { const r = this._root, k = r && r.querySelector('#tmp .ck'), v = r && r.querySelector('#tmp .tv0');
+          [k, v].forEach((e) => { if (!e) return; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }); clearTimeout(this._tGo); this._tGo = setTimeout(() => { if (v) v.classList.remove('go'); }, 900); });
+        if (lu) this._tLu = lu; }
       this._set('spk', this._c.temp_chart === false ? '' : this._spark());
       
       // naechste Stunden
