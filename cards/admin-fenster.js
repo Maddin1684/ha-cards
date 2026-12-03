@@ -1,4 +1,4 @@
-// admin-fenster.js v1.2 – Verwaltungsfenster im Stil der Aufguss-Karte
+// admin-fenster.js v2.0 – Verwaltungsfenster im Stil der Aufguss-Karte
 //  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
 //  • Abfallkalender: ICS per Link ersetzen (downloader → www/elm2026.ics, dann waste_collection_schedule.fetch_data), Kalender-Foto in input_text.abfallkalender_bild
 // Oeffnen: tap_action { action: fire-dom-event, admin_fenster: 'ki' | 'abfall' } oder window.adminFenster.oeffnen(hass, art)
@@ -119,6 +119,9 @@
     .voll { overflow:auto; border-radius:16px; margin-top:6px; } .voll img { display:block; width:100%; }
     .zoom .voll img { width:200%; }
     .rot { color:#ff453a; }
+    .kbox { margin-top:12px; display:flex; flex-direction:column; gap:12px; --ha-card-background:rgba(118,118,128,.14); --card-background-color:rgba(118,118,128,.14); --ha-card-box-shadow:none; --ha-card-border-width:0; --ha-card-border-radius:16px; }
+    .kbox > div { display:flex; flex-direction:column; gap:12px; }
+    .seg.viel button { font-size:12px; padding:0 2px; }
   `;
 
   function rahmen(h, titel) {
@@ -145,12 +148,18 @@
   // ---------- KI-Anweisungen ----------
   const korrTeile = (it) => { const d = it.description || ''; const p = d.split(' · ').filter((x) => !/^key=/.test(x)); const ki = (p[0] || '').replace(/^KI:\s*/, ''); return { ki, ort: p.slice(1).join(' · ') }; };
 
-  function kiFenster(h) {
-    const F = rahmen(h, 'KI-Anweisungen'), { r, sh, fo } = F;
-    let tab = 'hinw', sort = false, busy = false, cur = null;
+  function kiFenster(h, opt) {
+    opt = opt || {};
+    const F = rahmen(h, 'Kamera-KI'), { r, sh, fo } = F;
+    let tab = 'hinw', sort = false, busy = false, cur = null, trainBox = null;
     const zeichnen = () => {
+      if (tab === 'train') {
+        sh.innerHTML = F.kopf('Kamera-KI') + segHtml() + '<div class="kbox" id="tb"></div>';
+        if (!trainBox) { trainBox = document.createElement('div'); karten(opt.training, trainBox); }
+        r.getElementById('tb').appendChild(trainBox); return;
+      }
       const H = store(HINW), K = store(KORR), L = tab === 'hinw' ? H.items : K.items, n = L.length;
-      const seg = `<div class="seg"><button class="${tab === 'hinw' ? 'on' : ''}" data-tab="hinw">Hinweise · ${H.items.length}</button><button class="${tab === 'korr' ? 'on' : ''}" data-tab="korr">Korrekturen · ${K.items.length}</button></div>`;
+      const seg = segHtml();
       let rows = '';
       if (tab === 'hinw') {
         rows = (sort ? '' : `<div class="row add" data-neu="1" tabindex="0"><span class="th"><ha-icon icon="mdi:plus"></ha-icon></span><span class="nm">Neuer Hinweis</span></div>`) +
@@ -160,12 +169,13 @@
       }
       const geladen = tab === 'hinw' ? H.geladen : K.geladen;
       const leer = !geladen ? '<div class="row"><span class="nm">wird geladen …</span></div>' : (!n && tab === 'korr' ? '<div class="row"><span class="nm">Keine Korrekturen</span></div>' : '');
-      sh.innerHTML = F.kopf('KI-Anweisungen', tab === 'hinw' && n > 1 ? `<button class="tb y" data-sort="1">${sort ? 'Fertig' : 'Sortieren'}</button>` : '') + seg +
+      sh.innerHTML = F.kopf('Kamera-KI', tab === 'hinw' && n > 1 ? `<button class="tb y" data-sort="1">${sort ? 'Fertig' : 'Sortieren'}</button>` : '') + seg +
         `<div class="sec">${tab === 'hinw' ? 'Was die Kamera-KI über euer Grundstück wissen soll' : 'So hättest du es beschrieben – neueste oben'}</div>
         <div class="list${sort ? ' ed' : ''}">${rows}${leer}</div>
         <p class="hint">${tab === 'hinw' ? (sort ? 'Pfeile ändern die Reihenfolge' : 'Antippen zum Ändern. Die KI liest alle Hinweise bei jeder Meldung mit.') : 'Antippen zum Ändern, Löschen oder als festen Hinweis übernehmen.'}</p>
         ${tab === 'korr' && n ? '<button class="dbtn" data-alle="1">Alle Korrekturen löschen</button>' : ''}<p class="err" id="err"></p>`;
     };
+    const segHtml = () => { const H = store(HINW), K = store(KORR); return `<div class="seg"><button class="${tab === 'hinw' ? 'on' : ''}" data-tab="hinw">Hinweise · ${H.items.length}</button><button class="${tab === 'korr' ? 'on' : ''}" data-tab="korr">Korrekturen · ${K.items.length}</button>${opt.training ? `<button class="${tab === 'train' ? 'on' : ''}" data-tab="train">Training</button>` : ''}</div>`; };
     const formHinweis = (it) => {
       cur = it ? { uid: it.uid, t: it.summary } : { t: '' };
       fo.innerHTML = F.fkopf(it ? 'Hinweis ändern' : 'Neuer Hinweis') + `<div class="sec">Hinweis</div><div class="fl"><textarea id="ft" placeholder="z. B. Hinter dem Gartenhaus steht der Komposter – Personen dort sind meist wir.">${esc(cur.t)}</textarea></div>
@@ -221,8 +231,10 @@
         const L = store(tab === 'hinw' ? HINW : KORR).items, it = L.find((x) => x.uid === row.dataset.uid); if (!it) return;
         if (tab === 'hinw') formHinweis(it); else formKorr(it); }
     });
-    [HINW, KORR].forEach((id) => { laden(h, id, zeichnen); if (!store(id).geladen) holen(h, id).catch(F.fehler); });
-    F.beimZu.push(() => [HINW, KORR].forEach((id) => store(id).hoerer.delete(zeichnen)));
+    const neu = () => { if (tab !== 'train') zeichnen(); };
+    if (opt.tab) tab = opt.tab;
+    [HINW, KORR].forEach((id) => { laden(h, id, neu); if (!store(id).geladen) holen(h, id).catch(F.fehler); });
+    F.beimZu.push(() => { [HINW, KORR].forEach((id) => store(id).hoerer.delete(neu)); if (trainBox) LIVE.delete(trainBox); });
     zeichnen(); F.zeigen();
   }
 
@@ -289,8 +301,33 @@
     zeichnen(); F.zeigen(); if (admin) laden0();
   }
 
-  const oeffnen = (h, art, opt) => { if (!h) return; opt = opt || {}; if (art === 'ki') { if (h.user && h.user.is_admin) kiFenster(h); } else if (art === 'abfall') abfallFenster(h, opt); };
-  window.adminFenster = { oeffnen };
+  // ---------- Lovelace-Karten in Fenstern ----------
+  const LIVE = new Set(); let HASS = null;
+  const hassSetzen = (h) => { HASS = h; LIVE.forEach((box) => box.querySelectorAll(':scope > *').forEach((el) => { try { el.hass = h; } catch (e) {} })); };
+  const karten = (liste, box) => {
+    LIVE.add(box);
+    (async () => { const hp = window.loadCardHelpers ? await window.loadCardHelpers() : null;
+      for (const c of (liste || [])) { let el;
+        try { el = hp ? hp.createCardElement(c) : document.createElement(c.type && c.type.startsWith('custom:') ? c.type.slice(7) : 'hui-' + c.type + '-card'); if (!hp && el.setConfig) el.setConfig(c); }
+        catch (e) { el = document.createElement('div'); el.textContent = 'Karte nicht ladbar: ' + (e.message || e); }
+        el.hass = HASS; box.appendChild(el); } })();
+  };
+  // tabs: [{ name, karten: [...] }], start: Index
+  function kartenFenster(h, titel, tabs, start, extra) {
+    const F = rahmen(h, titel), { r, sh } = F; let tab = start || 0; const boxen = {};
+    const zeichnen = () => {
+      sh.innerHTML = F.kopf(titel) + (tabs.length > 1 ? `<div class="seg${tabs.length > 3 ? ' viel' : ''}">${tabs.map((t, i) => `<button class="${i === tab ? 'on' : ''}" data-kt="${i}">${esc(t.name)}</button>`).join('')}</div>` : '') + (extra || '') + '<div class="kbox" id="kb"></div>';
+      if (!boxen[tab]) { boxen[tab] = document.createElement('div'); karten(tabs[tab].karten, boxen[tab]); }
+      r.getElementById('kb').appendChild(boxen[tab]); sh.scrollTop = 0;
+    };
+    r.addEventListener('click', (e) => { const b = e.target.closest('[data-kt]'); if (b) { tab = +b.dataset.kt; zeichnen(); return; }
+      if (e.target.closest('[data-sensor]')) { const ev = new Event('hass-more-info', { bubbles: true, composed: true }); ev.detail = { entityId: 'sensor.wetter_dashboard_text', view: 'settings' }; (document.querySelector('home-assistant') || document.body).dispatchEvent(ev); } });
+    F.beimZu.push(() => Object.values(boxen).forEach((b) => LIVE.delete(b)));
+    zeichnen(); F.zeigen(); return F;
+  }
+
+  const oeffnen = (h, art, opt) => { if (!h) return; opt = opt || {}; if (!HASS) HASS = h; if (art === 'ki') { if (h.user && h.user.is_admin) kiFenster(h, opt); } else if (art === 'abfall') abfallFenster(h, opt); };
+  window.adminFenster = { oeffnen, hass: hassSetzen, kartenFenster };
   window.addEventListener('ll-custom', (e) => { const d = e.detail || {}; if (!d.admin_fenster) return;
     const ha = document.querySelector('home-assistant'); const h = ha && ha.hass; if (h) oeffnen(h, d.admin_fenster, { bearbeiten: !!d.bearbeiten }); });
 
@@ -300,5 +337,107 @@
     set hass(h) { const u = bildUrl(h); if (u === this._u) return; this._u = u;
       if (!this.shadowRoot) this.attachShadow({ mode: 'open' }).innerHTML = '<style>ha-card{overflow:hidden} img{display:block;width:100%}</style><ha-card><img alt="Abfallkalender"></ha-card>';
       this.shadowRoot.querySelector('img').src = u; }
+  });
+
+  // ---------- Admin-Portal-Karte ----------
+  // { type: custom:admin-portal-card, status_karte: {...}, training: [...], kalibrierung: [...], nachschlagen: [{ name, icon, karten: [...] }] }
+  const G = '#30d158', Y = '#ff9f0a', R = '#ff453a';
+  const PCSS = `
+    :host { display:block; }
+    .card { color:var(--primary-text-color); }
+    .stat { border-radius:18px; background:rgba(118,118,128,.16); overflow:hidden; }
+    .sh { display:flex; align-items:center; gap:12px; padding:12px 14px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .dot { flex:none; width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+    .dot ha-icon { --mdc-icon-size:18px; display:flex; }
+    .sh .t { flex:1; min-width:0; font-size:15px; font-weight:600; } .sh .t small { display:block; font-weight:400; font-size:12.5px; opacity:.65; margin-top:1px; }
+    .chev { opacity:.5; display:flex; transition:transform .25s; } .open .chev { transform:rotate(90deg); }
+    .sb { display:none; } .open .sb { display:block; }
+    .it { display:flex; align-items:center; gap:10px; padding:9px 14px; border-top:.5px solid rgba(127,127,127,.3); font-size:14px; cursor:pointer; }
+    .it ha-icon { --mdc-icon-size:18px; display:flex; } .it span { flex:1; } .it em { font-style:normal; font-size:12.5px; opacity:.6; }
+    .chips { border-top:.5px solid rgba(127,127,127,.3); padding:6px 0 4px; }
+    .lbl { font-size:11px; letter-spacing:.08em; text-transform:uppercase; opacity:.55; margin:20px 6px 8px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+    .tile { position:relative; border-radius:18px; padding:13px; background:rgba(118,118,128,.16); cursor:pointer; min-height:92px; display:flex; flex-direction:column; justify-content:space-between; transition:transform .12s; -webkit-tap-highlight-color:transparent; }
+    .tile:active { transform:scale(.97); }
+    .ic { width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:rgba(245,99,0,.18); color:#f56300; } .ic ha-icon { --mdc-icon-size:20px; display:flex; }
+    .n { font-size:15px; font-weight:600; margin-top:10px; line-height:1.2; } .s { font-size:12px; opacity:.65; margin-top:2px; } .s.w { color:#ff9f0a; opacity:1; }
+    .pt { position:absolute; top:12px; right:12px; width:9px; height:9px; border-radius:50%; background:#f56300; box-shadow:0 0 8px #f56300; }
+    .docs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+    .doc { border-radius:14px; padding:10px 2px 9px; background:rgba(118,118,128,.12); text-align:center; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .doc ha-icon { --mdc-icon-size:20px; opacity:.75; display:flex; justify-content:center; } .doc span { font-size:11.5px; display:block; margin-top:4px; line-height:1.15; opacity:.85; }
+  `;
+  const alterMin = (s) => s ? (Date.now() - Date.parse(s.last_updated || s.last_changed)) / 60000 : Infinity;
+  const fmtMin = (m) => !isFinite(m) ? '–' : m < 60 ? Math.round(m) + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' Tage';
+  const schlecht = (s) => !s || s.state === 'unavailable' || s.state === 'unknown';
+  let ICSINFO = null, ICSZEIT = 0, ANL = null, ANLZEIT = 0;
+  const icsHolen = async () => { if (Date.now() - ICSZEIT < 30 * 60000) return; ICSZEIT = Date.now();
+    try { ICSINFO = icsLesen(await (await fetch(`/local/${ICS_DATEI}?t=${Date.now()}`, { cache: 'no-store' })).text()); } catch (e) {} };
+  const anlHolen = async (h) => { if (Date.now() - ANLZEIT < 10 * 60000) return; ANLZEIT = Date.now();
+    try { const r = await h.callWS({ type: 'todo/item/list', entity_id: 'todo.elmo_anlasse' }); const L = (r.items || []).filter((i) => i.status !== 'completed');
+      ANL = { n: L.length, an: L.filter((i) => { try { return JSON.parse(i.description || '{}').an !== false; } catch (e) { return true; } }).length }; } catch (e) {} };
+
+  if (!customElements.get('admin-portal-card')) customElements.define('admin-portal-card', class extends HTMLElement {
+    setConfig(c) { this._c = c || {}; this._sig = ''; }
+    getCardSize() { return 8; }
+    getGridOptions() { return { columns: 'full' }; }
+    set hass(h) { this._h = h; hassSetzen(h); if (this._st) this._st.hass = h;
+      const jetzt = Date.now(); if (this._t && jetzt - this._t < 4000) return; this._t = jetzt;
+      icsHolen().then(() => this._r()); anlHolen(h).then(() => this._r()); this._r(); }
+    _probleme() {
+      const h = this._h, S = h.states, P = [];
+      const t = S['sensor.wetter_dashboard_text'];
+      if (schlecht(t)) P.push(['mdi:text-box-remove-outline', 'Wettertext fehlt', R, '']);
+      else { const len = String(t.state).length; if (len >= 230) P.push(['mdi:text-box-outline', 'Wettertext zu lang', Y, len + '/255']);
+        const m = (Date.now() - Date.parse(t.last_changed)) / 60000; if (m >= 30) P.push(['mdi:timer-sand', 'Wettertext nicht neu', Y, fmtMin(m)]); }
+      let gw = Infinity; for (const k in S) if (k.startsWith('sensor.gw1100a') && !schlecht(S[k])) gw = Math.min(gw, alterMin(S[k]));
+      const Q = [['Wetterstation', gw, 60], ['Nowcast', alterMin(S['sensor.dwd_nowcast_minuten_forecast']), 30], ['DWD', alterMin(S['weather.schluchtern_elm']), 720],
+        ['Fusion-AI', alterMin(S['weather.weather_fusion_ai_elm']), 360], ['ELMO Radar', Math.max(alterMin(S['sensor.elmo_radar_bilder']) / 30, alterMin(S['sensor.elmo_radar_wetterdaten']) / 180) * 30, 30]];
+      Q.forEach(([n, m, g]) => { if (m > g) P.push(['mdi:radar', n + ' veraltet', R, n === 'ELMO Radar' ? fmtMin(alterMin(S['sensor.elmo_radar_bilder'])) : fmtMin(m)]); });
+      if (ICSINFO && ICSINFO.bis && (tag0(ICSINFO.bis) - tag0(new Date())) / 864e5 < 45) P.push(['mdi:truck-cargo-container', 'Abfallkalender läuft aus', Y, dlang(ICSINFO.bis), 'abf']);
+      const korr = +((S[KORR] || {}).state) || 0; if (korr >= 20) P.push(['mdi:cctv', korr + ' Korrekturen offen', Y, 'aufräumen', 'ki']);
+      return P;
+    }
+    _kacheln() {
+      const S = this._h.states, P = this._P, w = (id) => P.some((p) => p[4] === id);
+      const hw = +((S[HINW] || {}).state) || 0, kr = +((S[KORR] || {}).state) || 0, au = +((S['todo.sauna_aufgusse'] || {}).state) || 0;
+      const sel = S['input_select.sauna_aufguss_hintergrund'], heute = sel && sel.state && !schlecht(sel) ? ' · heute ' + sel.state : '';
+      const t = S['sensor.wetter_dashboard_text'], len = schlecht(t) ? 0 : String(t.state).length;
+      return [
+        ['elmo', 'ELMO-Studio', 'mdi:home-lightning-bolt', ANL ? `${ANL.an} von ${ANL.n} Anlässen aktiv` : 'Testen · Kalender · Positionen'],
+        ['ki', 'Kamera-KI', 'mdi:cctv', `${hw} Hinweise · ${kr} Korrekturen`, w('ki')],
+        ['auf', 'Sauna-Aufgüsse', 'phu:sauna-bucket', `${au}${heute}`],
+        ['abf', 'Abfallkalender', 'mdi:truck-cargo-container', ICSINFO && ICSINFO.bis ? 'Termine bis ' + dlang(ICSINFO.bis) : 'Termine & Foto', w('abf')],
+        ['kal', 'Kalibrierung', 'mdi:tune-variant', `Wettertext ${len}/255`],
+      ];
+    }
+    _r() {
+      if (!this._h) return; const P = this._P = this._probleme(), K = this._kacheln(), D = this._c.nachschlagen || [];
+      const sig = JSON.stringify([P, K, !!this._auf]); if (sig === this._sig) return; this._sig = sig;
+      if (!this.shadowRoot) { this.attachShadow({ mode: 'open' }).innerHTML = `<style>${PCSS}</style><div class="card"><div id="st"></div><div class="lbl">Werkzeuge</div><div class="grid" id="gr"></div>${D.length ? '<div class="lbl">Nachschlagen</div><div class="docs" id="dc"></div>' : ''}</div>`;
+        this.shadowRoot.addEventListener('click', (e) => this._klick(e));
+        if (this._c.status_karte) { const box = document.createElement('div'); box.className = 'chips'; this._chips = box;
+          (async () => { const hp = window.loadCardHelpers ? await window.loadCardHelpers() : null; if (!hp) return; this._st = hp.createCardElement(this._c.status_karte); this._st.hass = this._h; box.appendChild(this._st); })(); } }
+      const R0 = this.shadowRoot, ok = !P.length;
+      const stat = R0.getElementById('st');
+      stat.innerHTML = `<div class="stat${this._auf ? ' open' : ''}"><div class="sh" data-auf="1"><span class="dot" style="background:${ok ? 'rgba(48,209,88,.18);color:' + G : 'rgba(255,159,10,.18);color:' + Y}"><ha-icon icon="${ok ? 'mdi:check' : 'mdi:alert'}"></ha-icon></span>
+        <span class="t">${ok ? 'Alles OK' : P.length === 1 ? P[0][1] : P.length + ' Dinge brauchen dich'}<small>${ok ? 'Wettertext, Quellen und Listen im grünen Bereich' : esc(P.map((p) => p[1]).join(' · '))}</small></span><span class="chev"><ha-icon icon="mdi:chevron-right"></ha-icon></span></div>
+        <div class="sb">${P.map((p) => `<div class="it"${p[4] ? ` data-go="${p[4]}"` : ''}><ha-icon icon="${p[0]}" style="color:${p[2]}"></ha-icon><span>${esc(p[1])}</span><em>${esc(p[3])}</em></div>`).join('')}<div id="ch"></div></div></div>`;
+      if (this._chips) R0.getElementById('ch').appendChild(this._chips);
+      R0.getElementById('gr').innerHTML = K.map(([id, n, ic, s, w]) => `<div class="tile" data-go="${id}" role="button" tabindex="0">${w ? '<span class="pt"></span>' : ''}<span class="ic"><ha-icon icon="${ic}"></ha-icon></span><div><div class="n">${n}</div><div class="s${w ? ' w' : ''}">${esc(s)}</div></div></div>`).join('');
+      const dc = R0.getElementById('dc'); if (dc && !dc.childElementCount) dc.innerHTML = D.map((d, i) => `<div class="doc" data-doc="${i}" role="button" tabindex="0"><ha-icon icon="${esc(d.icon || 'mdi:book-open-variant')}"></ha-icon><span>${esc(d.name)}</span></div>`).join('');
+    }
+    _klick(e) {
+      const h = this._h, t = e.target;
+      if (t.closest('[data-auf]')) { this._auf = !this._auf; this._sig = ''; this._r(); return; }
+      const d = t.closest('[data-doc]'); if (d) { const D = this._c.nachschlagen || []; kartenFenster(h, 'Nachschlagen', D.map((x) => ({ name: x.name, karten: x.karten })), +d.dataset.doc); return; }
+      const g = t.closest('[data-go]'); if (!g) return; const id = g.dataset.go;
+      if (id === 'elmo') { const u = navigator.userAgent || '', ip = /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1);
+        history.pushState(null, '', ip ? '/elmo-test-ipad/elmo-ipad' : '/elmo-test/elmo'); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }
+      else if (id === 'ki') kiFenster(h, { training: this._c.training, tab: this._c.training && !this._P.some((p) => p[4] === 'ki') ? 'hinw' : 'korr' });
+      else if (id === 'auf') { if (window.saunaAufguesse) window.saunaAufguesse.oeffnen(h, { bearbeiten: true }); }
+      else if (id === 'abf') abfallFenster(h, { bearbeiten: true });
+      else if (id === 'kal') kartenFenster(h, 'Kalibrierung', [{ name: 'Kalibrierung', karten: this._c.kalibrierung || [] }], 0,
+        '<button class="gbtn" data-sensor="1" style="margin-top:8px">Wettertext-Sensor einstellen</button>');
+    }
   });
 })();
