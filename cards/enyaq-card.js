@@ -1,3 +1,4 @@
+// enyaq-card v1.5 (03.12.2026): Zustand kompakt (Option kompakt: true – alles zu = eine Zeile, Offenes klappt auf); Klima: Abfahrt planen (Pille, Fenster wie Waschmaschine, abschaltbar) und blauer Frost-Hinweis aus der Stunden-Vorhersage.
 // enyaq-card v1.4 (03.12.2026): Ladegrenzen-Wahl entfernt (Ladegrenze nur noch als Info unter dem Ladestand).
 // enyaq-card v1.3 (03.12.2026): neuer Bereich 'kosten' (Ladekosten: letzte Ladung, Monat, Jahr, Durchschnittspreis).
 // enyaq-card v1.2 (03.12.2026): Ladestatus kompakt – kurzer Status ('Kein Kabel', 'Bereit', 'Lädt'), Zusatzzeile 'Wallbox · Leerlauf' mit Grossschreibung, Ladetyp nur beim Laden.
@@ -19,6 +20,8 @@
     wb_modus: 'select.wallbox_ladestation_modus', grenzen: [80, 90, 100],
     k_datum: 'sensor.enyaq_datum_letzte_ladung', k_dauer: 'sensor.enyaq_dauer_letzte_ladung', k_energie: 'input_number.enyaq_letzte_ladung_energie', k_kosten: 'sensor.enyaq_ladekosten_letzte_ladung',
     m_energie: 'sensor.wallbox_enyaq_ladeenergie_monat', m_kosten: 'sensor.enyaq_ladekosten_monat', m_anzahl: 'sensor.enyaq_ladevorgange_monat', m_schnitt: 'sensor.enyaq_ladekosten_monatsdurchschnitt',
+    ab_aktiv: 'input_boolean.enyaq_vorklimatisierung_aktiv', ab_zeit: 'input_datetime.enyaq_abfahrt', ab_datum: 'input_datetime.enyaq_abfahrt_datum', ab_tage: 'input_select.enyaq_abfahrt_tage',
+    ab_bed: 'input_select.enyaq_abfahrt_bedingung', vorlauf: 20, wetter: 'weather.weather_fusion_ai_elm', aussen: 'sensor.wohnen_wohnen_wohnen_aussen_temperature',
     j_kosten: 'sensor.enyaq_netzladekosten_jahr', preis: 'sensor.enyaq_ladepreis_effektiv',
   };
   const TITEL = { zustand: 'Zustand', klima: 'Klima', laden: 'Laden', kosten: 'Ladekosten' };
@@ -55,6 +58,18 @@
     .sg { display:flex; padding:2px; border-radius:9px; background:rgba(118,118,128,.18); margin:0 -8px 8px; }
     .sg button { flex:1; border:0; background:none; color:var(--secondary-text-color); font:inherit; font-size:13px; padding:5px 8px; border-radius:7px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .sg button.on { background:rgba(118,118,128,.36); color:var(--primary-text-color); font-weight:500; }
+    .pn { display:grid; grid-template-rows:0fr; transition:grid-template-rows .3s ease; } .pn.on { grid-template-rows:1fr; } .pn > div { overflow:hidden; min-height:0; }
+    .box { background:rgba(118,118,128,.12); border-radius:10px; padding:10px 10px 12px; margin:4px -8px 8px; } .box .sg { margin:0 0 8px; }
+    .tm { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+    .tm label, .cv { display:block; border-radius:10px; padding:6px 10px; } .tm label { background:rgba(118,118,128,.18); } .cv { background:rgba(118,118,128,.1); }
+    .tm span { display:block; font-size:11px; color:var(--secondary-text-color); }
+    .tm input { width:100%; box-sizing:border-box; border:0; background:none; color:var(--primary-text-color); font:inherit; font-size:20px; padding:2px 0; color-scheme:dark; }
+    .cv b { display:block; font-size:20px; font-weight:400; padding:2px 0; } .tm i { display:block; font-style:normal; font-size:11px; color:var(--secondary-text-color); min-height:13px; }
+    .ac { display:flex; gap:8px; justify-content:flex-end; align-items:center; }
+    .bt { border:0; border-radius:15px; height:30px; padding:0 14px; font:inherit; font-size:13px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; -webkit-tap-highlight-color:transparent; }
+    .bt.ok { background:${C.green}; color:#000; } .bt.del { background:rgba(255,69,58,.2); color:${C.red}; }
+    .hw.blau { background:rgba(10,132,255,.16); color:${C.blue}; }
+    .r .chev { --mdc-icon-size:18px; color:var(--secondary-text-color); display:flex; }
     .bar { height:6px; border-radius:3px; background:rgba(128,128,128,.3); overflow:hidden; margin:6px 0 2px; }
     .bar i { display:block; height:100%; border-radius:3px; background:linear-gradient(to right, ${C.red}, ${C.yellow}, ${C.green}); }
   `;
@@ -63,9 +78,13 @@
     setConfig(c) { this._c = Object.assign({}, DEF, c || {}); this._b = TITEL[this._c.bereich] ? this._c.bereich : 'zustand'; }
     getCardSize() { return this._b === 'zustand' ? 5 : 4; }
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
-    set hass(h) { this._hass = h; this._render(); }
+    set hass(h) { this._hass = h; if (this._b === 'klima' && !this._unsub && !this._subBusy) this._sub(); this._render(); }
+    async _sub() { this._subBusy = true;
+      try { this._unsub = await this._hass.connection.subscribeMessage((m) => { this._fc = (m && m.forecast) || []; this._render(); },
+        { type: 'weather/subscribe_forecast', forecast_type: 'hourly', entity_id: this._c.wetter }); } catch (e) {}
+      this._subBusy = false; }
     connectedCallback() { this._t = setInterval(() => this._render(true), 30000); }
-    disconnectedCallback() { clearInterval(this._t); clearInterval(this._tick); this._tick = null; }
+    disconnectedCallback() { clearInterval(this._t); clearInterval(this._tick); this._tick = null; if (this._unsub) { try { this._unsub(); } catch (e) {} this._unsub = null; } }
     _s(k) { return this._hass.states[this._c[k]]; }
     _v(k) { const s = this._s(k); return s ? s.state : ''; }
 
@@ -76,38 +95,80 @@
     }
 
     _zustand() {
-      const R = [], offen = [];
+      const L = [];
       const auf = (k, n, iz, ia, tz, ta) => { const s = this._s(k); if (!s) return; const on = s.state === 'on', unb = !ok(s);
-        if (on) offen.push(n);
-        R.push(this._row({ e: this._c[k], n, i: on ? ia : iz, c: unb ? C.gray : on ? C.red : C.green, st: unb ? '–' : on ? ta : tz, sc: on ? C.red : '',
-          hw: on ? ['rot', 'mdi:alert-circle-outline', `${n} ${ta.toLowerCase()} · ${seit(s.last_changed)}`] : null })); };
+        L.push({ n, on, html: this._row({ e: this._c[k], n, i: on ? ia : iz, c: unb ? C.gray : on ? C.red : C.green, st: unb ? '–' : on ? ta : tz, sc: on ? C.red : '',
+          hw: on ? ['rot', 'mdi:alert-circle-outline', `${n} ${ta.toLowerCase()} · ${seit(s.last_changed)}`] : null }) }); };
       auf('schloss', 'Schloss', 'mdi:lock', 'mdi:lock-open-variant', 'Abgeschlossen', 'Offen');
       auf('tueren', 'Türen', 'mdi:car-door-lock', 'mdi:car-door', 'Zu', 'Offen');
       auf('fenster', 'Fenster', 'mdi:window-closed-variant', 'mdi:window-open-variant', 'Zu', 'Offen');
       auf('kofferraum', 'Kofferraum', 'mdi:car-back', 'mdi:car-back', 'Zu', 'Offen');
       auf('haube', 'Haube', 'mdi:car-select', 'mdi:car-select', 'Zu', 'Offen');
       const l = this._s('licht'); if (l) { const on = l.state === 'on';
-        R.push(this._row({ e: this._c.licht, n: 'Licht', i: on ? 'mdi:car-light-high' : 'mdi:car-light-dimmed', c: on ? C.yellow : '', st: on ? 'An' : 'Aus', sc: on ? C.yellow : '',
-          hw: on ? ['gelb', 'mdi:car-light-high', `Licht an · ${seit(l.last_changed)}`] : null })); }
-      const k = this._s('kabel'); if (k) { const on = k.state === 'on';
-        R.push(this._row({ e: this._c.kabel, n: 'Ladekabel', i: 'mdi:ev-plug-type2', c: on ? C.green : '', st: on ? 'Eingesteckt' : 'Nicht eingesteckt', sc: on ? C.green : '' })); }
-      return { pills: '', rows: R.join('') };
+        L.push({ n: 'Licht', on, licht: true, html: this._row({ e: this._c.licht, n: 'Licht', i: on ? 'mdi:car-light-high' : 'mdi:car-light-dimmed', c: on ? C.yellow : '', st: on ? 'An' : 'Aus', sc: on ? C.yellow : '',
+          hw: on ? ['gelb', 'mdi:car-light-high', `Licht an · ${seit(l.last_changed)}`] : null }) }); }
+      const k = this._s('kabel'), kab = k && k.state === 'on';
+      const kabRow = k ? this._row({ e: this._c.kabel, n: 'Ladekabel', i: 'mdi:ev-plug-type2', c: kab ? C.green : '', st: kab ? 'Eingesteckt' : 'Nicht eingesteckt', sc: kab ? C.green : '' }) : '';
+      if (!this._c.kompakt || this._auf) {
+        const zu = this._c.kompakt ? `<div class="r" data-a="zu"><div class="bd"><ha-icon icon="mdi:chevron-up" style="color:var(--secondary-text-color)"></ha-icon></div><div class="nm" style="color:var(--secondary-text-color)">Weniger anzeigen</div><div class="st"></div></div>` : '';
+        return { pills: '', rows: L.map((x) => x.html).join('') + kabRow + zu };
+      }
+      const offen = L.filter((x) => x.on), rest = L.filter((x) => !x.on && !x.licht).map((x) => x.n), lichtAus = L.some((x) => x.licht && !x.on);
+      const sub = [rest.length ? rest.join(', ') : '', lichtAus ? 'Licht aus' : '', k ? (kab ? 'Kabel eingesteckt' : 'Kabel nicht eingesteckt') : ''].filter(Boolean).join(' · ');
+      const sum = (t) => `<div class="r" data-a="auf"><div class="bd"><ha-icon icon="mdi:shield-check" style="color:${C.green}"></ha-icon></div><div class="nm">${t}<small>${esc(sub)}</small></div><div class="st"><ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></div></div>`;
+      return { pills: '', rows: offen.length ? offen.map((x) => x.html).join('') + sum('Rest zu') : sum('Alles zu und abgeschlossen') };
     }
 
+    _frost() {
+      const F = this._fc; if (!F || !F.length) return null;
+      const jetzt = new Date(), morgens = jetzt.getHours() < 9, tag = new Date(jetzt); if (!morgens) tag.setDate(tag.getDate() + 1);
+      const W = F.filter((f) => { const d = new Date(f.datetime); return d.toDateString() === tag.toDateString() && d.getHours() >= 5 && d.getHours() <= 9 && (!morgens || d >= jetzt - 36e5); });
+      let min = Math.min(...W.map((f) => f.temperature)), feucht = Math.max(...W.map((f) => f.humidity || 0));
+      if (morgens) { const a = num(this._s('aussen')); if (!isNaN(a)) min = Math.min(isFinite(min) ? min : a, a); }
+      if (!isFinite(min)) return null;
+      const wann = morgens ? 'heute früh' : 'morgen früh', t = `${min < 0 ? '−' : ''}${de(Math.abs(min), 0)} °C`;
+      if (min <= 0) return `Frost ${wann} · ${t} · Scheiben vereist`;
+      if (min <= 2 && feucht >= 90) return `Glätte möglich ${wann} · ${t} · Scheiben können vereisen`;
+      return null;
+    }
+    _abInfo() {
+      const z = this._v('ab_zeit').slice(0, 5), tg = this._v('ab_tage'), bd = this._v('ab_bed');
+      const [h, m] = (z || '06:45').split(':').map(Number), st = new Date(); st.setHours(h, m - (this._c.vorlauf || 20), 0, 0);
+      let wann = tg === 'Arbeitstage' ? 'Mo–Fr' : tg === 'Jeden Tag' ? 'täglich' : '';
+      if (tg === 'Nur morgen') { const d = this._v('ab_datum'); const dd = d ? new Date(d + 'T00:00') : null, t0 = new Date(); t0.setHours(0, 0, 0, 0);
+        const k = dd ? Math.round((dd - t0) / 864e5) : 1; wann = k === 0 ? 'heute' : k === 1 ? 'morgen' : dd ? `${dd.getDate()}.${dd.getMonth() + 1}.` : 'einmal'; }
+      return { z, tg, bd, start: hm(st), wann };
+    }
     _klima() {
       const s = this._s('klima'); if (!s) return { pills: '', rows: this._row({ n: 'Klimatisierung', i: 'mdi:car-defrost-front', st: 'nicht gefunden' }) };
       const an = s.state !== 'off' && ok(s), a = s.attributes || {}, ziel = parseFloat(a.temperature), act = a.hvac_action;
       const farbe = act === 'heating' ? C.red : act === 'cooling' ? C.blue : an ? C.green : '';
       const zt = isNaN(ziel) ? '' : `${de(ziel, ziel % 1 ? 1 : 0)} °C`;
-      const pills = an ? `<button class="pl" data-a="klima_aus"><ha-icon icon="mdi:fan-off" style="color:${C.red}"></ha-icon>Klima stoppen</button>`
+      const abAn = this._v('ab_aktiv') === 'on', hatAb = !!this._s('ab_zeit');
+      let pills = hatAb ? `<button class="pl" data-a="ab_panel"><ha-icon icon="mdi:car-clock" style="color:${C.green}"></ha-icon>Abfahrt</button>` : '';
+      pills += an ? `<button class="pl" data-a="klima_aus"><ha-icon icon="mdi:fan-off" style="color:${C.red}"></ha-icon>Klima stoppen</button>`
         : `<button class="pl" data-a="klima_an"><ha-icon icon="mdi:fan" style="color:${C.red}"></ha-icon>Klima starten${zt ? ' · ' + zt : ''}</button>`;
       const st = !an ? 'Aus' : act === 'heating' ? 'Heizt' : act === 'cooling' ? 'Kühlt' : 'Läuft';
-      let rows = this._row({ e: this._c.klima, n: 'Klimatisierung', sub: zt ? `Ziel ${zt}` : '', i: 'mdi:car-defrost-front', c: farbe, st, sc: farbe });
+      const fr = this._frost();
+      let rows = this._row({ e: this._c.klima, n: 'Klimatisierung', sub: zt ? `Ziel ${zt}` : '', i: 'mdi:car-defrost-front', c: farbe, st, sc: farbe, hw: fr ? ['blau', 'mdi:snowflake', fr] : null });
       rows += `<div class="sg">${(this._c.temps || []).map((t) => `<button data-a="temp" data-t="${t}" class="${t === ziel ? 'on' : ''}">${t} °C</button>`).join('')}</div>`;
       const e = this._s('klima_ende'), ende = ok(e) ? new Date(e.state) : null;
       if (an && ende && ende > Date.now()) { const m = Math.round((ende - Date.now()) / 6e4);
         rows += this._row({ e: this._c.klima_ende, n: 'Restzeit', sub: `läuft bis ${hm(ende)} Uhr`, i: 'mdi:fan-clock', st: dauer(m) }); }
+      if (hatAb && abAn) { const I = this._abInfo();
+        rows += `<div class="r" data-a="ab_panel"><div class="bd"><ha-icon icon="mdi:car-clock" style="color:${C.green}"></ha-icon></div><div class="nm">Abfahrt<small>${esc(I.wann)} · Klima ab ${I.start}${I.bd && I.bd !== 'immer' ? ' · ' + esc(I.bd) : ''}</small></div><div class="st" style="color:${C.green}">${esc(I.z)} Uhr</div></div>`; }
+      rows += this._panel(abAn);
       return { pills, rows };
+    }
+    _panel(abAn) {
+      if (!this._open) return '<div class="pn"><div></div></div>';
+      const f = this._f, [h, m] = f.zeit.split(':').map(Number), st = new Date(); st.setHours(h, m - (this._c.vorlauf || 20), 0, 0);
+      const seg = (k, opts) => `<div class="sg">${opts.map((o) => `<button data-a="f" data-k="${k}" data-v="${esc(o[0])}" class="${f[k] === o[0] ? 'on' : ''}">${esc(o[1])}</button>`).join('')}</div>`;
+      return `<div class="pn on"><div><div class="box">${seg('tage', [['Arbeitstage', 'Arbeitstage'], ['Jeden Tag', 'Jeden Tag'], ['Nur morgen', 'Nur morgen']])}`
+        + `<div class="tm"><label><span>Abfahrt</span><input type="time" data-t="zeit" value="${esc(f.zeit)}"><i></i></label><div class="cv"><span>Klima ab</span><b>${hm(st)}</b><i>${this._c.vorlauf || 20} Min vorher</i></div></div>`
+        + seg('bed', [['immer', 'immer'], ['unter 5 °C', 'unter 5 °C'], ['bei Frost', 'bei Frost']])
+        + `<div class="ac">${abAn ? `<button class="bt del" data-a="ab_aus"><ha-icon icon="mdi:close"></ha-icon>Deaktivieren</button>` : ''}<button class="bt ok" data-a="ab_save"><ha-icon icon="mdi:check"></ha-icon>${abAn ? 'Speichern' : 'Aktivieren'}</button></div>`
+        + `</div></div></div>`;
     }
 
     _laden() {
@@ -154,6 +215,7 @@
         const r = this.attachShadow({ mode: 'open' });
         r.innerHTML = `<style>${CSS}</style><ha-card><div class="hd"><div class="ttl"></div><span class="pls"></span></div><div class="rows"></div></ha-card>`;
         r.querySelector('ha-card').addEventListener('click', (e) => this._click(e));
+        r.querySelector('ha-card').addEventListener('change', (e) => { if (e.target.dataset.t === 'zeit' && e.target.value && this._f) { this._f.zeit = e.target.value; this._render(); } });
       }
       const r = this.shadowRoot, set = (sel, html) => { const e = r.querySelector(sel); if (e && e.innerHTML !== html) e.innerHTML = html; };
       const d = this._b === 'klima' ? this._klima() : this._b === 'laden' ? this._laden() : this._b === 'kosten' ? this._kosten() : this._zustand();
@@ -166,13 +228,29 @@
 
     _click(ev) {
       const H = this._hass, c = this._c, b = ev.target.closest('button'), row = ev.target.closest('.r');
-      if (b) { const a = b.dataset.a; ev.stopPropagation(); b.classList.add('busy'); setTimeout(() => b.classList.remove('busy'), 4000);
+      if (ev.target.closest('input')) return;
+      const a = (b && b.dataset.a) || (row && row.dataset.a);
+      if (a === 'auf' || a === 'zu') { this._auf = a === 'auf'; this._render(); return; }
+      if (a === 'ab_panel') { this._open = !this._open;
+        if (this._open) this._f = { zeit: (this._v('ab_zeit') || '06:45').slice(0, 5), tage: this._v('ab_tage') || 'Arbeitstage', bed: this._v('ab_bed') || 'unter 5 °C' };
+        this._render(); return; }
+      if (a === 'f') { this._f[b.dataset.k] = b.dataset.v; this._render(); return; }
+      if (a === 'ab_aus') { H.callService('input_boolean', 'turn_off', { entity_id: c.ab_aktiv }); this._open = false; this._render(); return; }
+      if (a === 'ab_save') { const f = this._f, [h, m] = f.zeit.split(':').map(Number), now = new Date(), d = new Date(); d.setHours(h, m - (c.vorlauf || 20), 0, 0);
+        if (d <= now) d.setDate(d.getDate() + 1);
+        const p2d = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+        Promise.all([H.callService('input_datetime', 'set_datetime', { entity_id: c.ab_zeit, time: f.zeit + ':00' }),
+          H.callService('input_select', 'select_option', { entity_id: c.ab_tage, option: f.tage }),
+          H.callService('input_select', 'select_option', { entity_id: c.ab_bed, option: f.bed }),
+          H.callService('input_datetime', 'set_datetime', { entity_id: c.ab_datum, date: p2d })])
+          .then(() => H.callService('input_boolean', 'turn_on', { entity_id: c.ab_aktiv }));
+        this._open = false; this._render(); return; }
+      if (b) { ev.stopPropagation(); b.classList.add('busy'); setTimeout(() => b.classList.remove('busy'), 4000);
         if (a === 'klima_an') H.callService('climate', 'turn_on', { entity_id: c.klima });
         else if (a === 'klima_aus') H.callService('climate', 'turn_off', { entity_id: c.klima });
         else if (a === 'temp') H.callService('climate', 'set_temperature', { entity_id: c.klima, temperature: parseFloat(b.dataset.t) });
         else if (a === 'laden_an') H.callService('switch', 'turn_on', { entity_id: c.laden });
         else if (a === 'laden_aus') H.callService('switch', 'turn_off', { entity_id: c.laden });
-        else if (a === 'grenze') H.callService('number', 'set_value', { entity_id: c.ladegrenze, value: parseFloat(b.dataset.g) });
         return; }
       if (row && row.dataset.e) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: row.dataset.e }, bubbles: true, composed: true }));
     }
