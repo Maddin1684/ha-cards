@@ -1,3 +1,4 @@
+// kamera-live-card v3.38 (03.12.2026): Aufnahme-Zeitplan – Steuer-Knopf mit zeitplan: (schedule.*) bekommt einen Ring (rot = Anteil des laufenden Zeitfensters, voll = manuell/niemand zu Hause, grau = wartet); unter dem Bild Tagesleiste 0–24 Uhr (geplante Aufnahme rot, Vergangenes gedaempft, weisser Strich = jetzt, Punkte = Person/Tier heute); Tippen auf den Knopf oder die Leiste oeffnet ein Untermenue mit Status, Schaltern Aufnahme/Automatik (automatik: automation.*), Zeitstrahl Heute/Morgen und 'Zeitplan bearbeiten'.
 // kamera-live-card v3.37 (02.12.2026): Ersetzte WebRTC-Camera-Player werden sauber beendet (vorher liefen sie wegen background:true unsichtbar weiter); im Heimnetz startet der Player direkt nur WebRTC statt WebRTC+MSE parallel (beseitigt InvalidStateError video-rtc.js:452 auf iOS) – liefert WebRTC kein Bild, nimmt der naechste Versuch wieder die Automatik. Abschaltbar mit webrtc_only_local: false.
 // kamera-live-card v3.36 (02.12.2026): Alarm-Chip ohne dunkle Start-Pille – erscheint direkt gelb (Tier) bzw. rot (Person), Text klappt gleich mit auf.
 // kamera-live-card v3.35 (02.12.2026): Tier-Erkennung gelb statt rot – Alarm-Chip (gelb mit dunkler Schrift, wird rot sobald eine Person dazukommt, zurueck gelb wenn nur noch Tier), Kachel-Symbol/-Text und Leuchtrand.
@@ -74,6 +75,39 @@
     .bar .prog { position:absolute; left:16px; right:16px; bottom:2px; height:2px; border-radius:1px; background:rgba(255,255,255,.5); transform-origin:left; transform:scaleX(0); }
     .bar .prog { display:none; }
     @keyframes kl-prog { from { transform:scaleX(1); } to { transform:scaleX(0); } }
+    /* v3.38: Aufnahme-Zeitplan – Ring am Aufnahme-Knopf, Tagesleiste unter dem Bild, Untermenue mit Schaltern */
+    .bar button.zr { position:relative; }
+    .bar button.zr::before { content:""; position:absolute; inset:1px; border-radius:50%; pointer-events:none;
+      background:conic-gradient(var(--rc,#ff453a) calc(var(--rp,0) * 1%), rgba(255,255,255,.24) 0);
+      -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px)); mask:radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px)); }
+    .zp { margin:10px 6px 0; }
+    .zp:empty { display:none; }
+    .zbw { cursor:pointer; padding:2px 0; -webkit-tap-highlight-color:transparent; }
+    .zb { position:relative; height:6px; border-radius:3px; background:rgba(118,118,128,.28); }
+    .zb i { position:absolute; top:0; bottom:0; border-radius:3px; background:#ff453a; }
+    .zb i.v { opacity:.35; }
+    .zb.p i { background:rgba(142,142,147,.5); }
+    .zb b { position:absolute; top:-3px; width:2px; height:12px; margin-left:-1px; border-radius:1px; background:#fff; z-index:2; }
+    .zb u { position:absolute; top:50%; width:7px; height:7px; margin:-3.5px 0 0 -3.5px; border-radius:50%; background:var(--c); box-shadow:0 0 0 1.5px rgba(0,0,0,.6); z-index:1; }
+    .zax { position:relative; height:12px; margin-top:4px; font-size:10px; line-height:12px; color:rgba(255,255,255,.5); }
+    .zax span { position:absolute; transform:translateX(-50%); white-space:nowrap; } .zax span:first-child { transform:none; } .zax span:last-child { transform:translateX(-100%); }
+    .zs { display:none; margin-top:10px; padding:10px; border-radius:14px; background:rgba(118,118,128,.14); }
+    .zp.open .zs { display:block; }
+    .zs .hd { display:flex; align-items:center; gap:10px; }
+    .zs .hd > ha-icon { --mdc-icon-size:22px; flex:0 0 28px; display:flex; justify-content:center; }
+    .zs .tx { flex:1; min-width:0; font-size:14px; line-height:1.3; color:#fff; }
+    .zs .tx small { display:block; font-size:12px; color:rgba(255,255,255,.6); }
+    .zs .x { all:unset; cursor:pointer; display:inline-flex; padding:5px; border-radius:50%; background:rgba(255,255,255,.1); -webkit-tap-highlight-color:transparent; }
+    .zs .x ha-icon { --mdc-icon-size:16px; color:#fff; }
+    .zs .sw { display:flex; align-items:center; gap:10px; margin-top:8px; padding:7px 8px; border-radius:10px; background:rgba(118,118,128,.14); }
+    .zs .sw > ha-icon { --mdc-icon-size:20px; flex:0 0 28px; display:flex; justify-content:center; color:rgba(255,255,255,.8); }
+    .zs .sw .tx { font-size:13px; } .zs .sw .tx small { font-size:11px; color:rgba(255,255,255,.55); }
+    .zs .tg { all:unset; cursor:pointer; position:relative; flex:0 0 46px; width:46px; height:28px; border-radius:14px; background:rgba(120,120,128,.36); transition:background .25s; -webkit-tap-highlight-color:transparent; }
+    .zs .tg::after { content:""; position:absolute; top:2px; left:2px; width:24px; height:24px; border-radius:50%; background:#fff; box-shadow:0 2px 5px rgba(0,0,0,.3); transition:transform .25s; }
+    .zs .tg.on { background:var(--tc,#30d158); } .zs .tg.on::after { transform:translateX(18px); }
+    .zs .dl { display:grid; grid-template-columns:44px minmax(0,1fr); align-items:center; gap:10px 8px; margin:14px 2px 0; font-size:11px; color:rgba(255,255,255,.6); }
+    .zs .ft { all:unset; box-sizing:border-box; cursor:pointer; width:100%; display:flex; align-items:center; justify-content:center; gap:6px; margin-top:12px; padding:8px; border-radius:10px; background:rgba(118,118,128,.14); font-size:13px; color:#0a84ff; -webkit-tap-highlight-color:transparent; }
+    .zs .ft ha-icon { --mdc-icon-size:16px; }
     .tl { margin-top:6px; }
     .tlt { all:unset; box-sizing:border-box; cursor:pointer; width:100%; display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:10px; font-size:13px; color:#fff; -webkit-tap-highlight-color:transparent; }
     .tlt ha-icon { --mdc-icon-size:18px; color:rgba(255,255,255,.8); }
@@ -155,6 +189,12 @@
     return null;
   };
 
+  // v3.38: Zeitplan-Hilfen
+  const ZD = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'], ZW = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  const zmi = (t) => { const [a, b] = String(t).split(':').map(Number); return a * 60 + (b || 0); };
+  const zhm = (x) => String(Math.floor(x / 60) % 24).padStart(2, '0') + ':' + String(Math.floor(x % 60)).padStart(2, '0');
+  const zdauer = (x) => (x < 60 ? x + ' Min.' : Math.floor(x / 60) + ' Std.' + (x % 60 ? ' ' + (x % 60) + ' Min.' : ''));
+
   class KameraLiveCard extends HTMLElement {
     setConfig(c) {
       if (!c || !Array.isArray(c.cameras) || !c.cameras.length) throw new Error('cameras fehlt');
@@ -225,7 +265,7 @@
       const c = this._c;
       const compact = !!c.compact;
       const root = this.shadowRoot || this.attachShadow({ mode: 'open' });
-      root.innerHTML = `<style>${CSS}</style><ha-card><div class="tiles"></div><div class="main"><div class="player"><video playsinline></video><div class="pl"></div><div class="pt"></div><button class="px" aria-label="Clip schliessen"><ha-icon icon="mdi:close"></ha-icon></button><div class="pc"><button class="pp" aria-label="Wiedergabe/Pause"><ha-icon icon="mdi:play"></ha-icon></button><span class="tm t1">0:00</span><input class="sk" type="range" min="0" max="1000" value="0" aria-label="Position"><span class="tm t2">0:00</span><button class="fs" aria-label="Vollbild"><ha-icon icon="mdi:fullscreen"></ha-icon></button></div></div></div><div class="tl"></div><div class="dbg" style="font-size:10px;color:rgba(255,255,255,.55);padding:4px 6px 2px"></div></ha-card>`;
+      root.innerHTML = `<style>${CSS}</style><ha-card><div class="tiles"></div><div class="main"><div class="player"><video playsinline></video><div class="pl"></div><div class="pt"></div><button class="px" aria-label="Clip schliessen"><ha-icon icon="mdi:close"></ha-icon></button><div class="pc"><button class="pp" aria-label="Wiedergabe/Pause"><ha-icon icon="mdi:play"></ha-icon></button><span class="tm t1">0:00</span><input class="sk" type="range" min="0" max="1000" value="0" aria-label="Position"><span class="tm t2">0:00</span><button class="fs" aria-label="Vollbild"><ha-icon icon="mdi:fullscreen"></ha-icon></button></div></div></div><div class="zp"></div><div class="tl"></div><div class="dbg" style="font-size:10px;color:rgba(255,255,255,.55);padding:4px 6px 2px"></div></ha-card>`;
       this._dbgEl = c.debug ? root.querySelector('.dbg') : null;
       this._bornAt = Date.now();
       const card = root.querySelector('ha-card');
@@ -280,7 +320,8 @@
           const b = document.createElement('button');
           b.setAttribute('aria-label', ctl.name || ctl.icon);
           b.innerHTML = '<ha-icon></ha-icon>';
-          b.addEventListener('click', (ev) => { ev.stopPropagation(); this._haptic(); if (ctl.more_info) this._barHide(m); else this._barKick(m); this._run(ctl); });
+          if (ctl.zeitplan) b.classList.add('zr');
+          b.addEventListener('click', (ev) => { ev.stopPropagation(); this._haptic(); if (ctl.zeitplan) { this._barKick(m); this._zpOpen = !this._zpOpen; this._zk = ''; this._zRender(); return; } if (ctl.more_info) this._barHide(m); else this._barKick(m); this._run(ctl); });
           m.bar.appendChild(b);
           m.btns.push({ ctl, b });
         });
@@ -302,6 +343,8 @@
       main.appendChild(this._player);
       this._pcInit(this._player);
       if (c.timeline) this._tlInit(root.querySelector('.tl'));
+      this._zp = root.querySelector('.zp');
+      this._zp.addEventListener('click', (ev) => this._zClick(ev));
     }
 
     async _makeStream(m) {
@@ -943,6 +986,117 @@
           if (b.style.backgroundColor !== bg) b.style.backgroundColor = bg;
         });
       });
+      this._zRender();
+    }
+
+    // ---------- v3.38: Aufnahme-Zeitplan (Steuer-Knopf mit zeitplan: schedule.*, optional automatik: automation.*, anwesenheit: zone.home) ----------
+    _zCtl(m) { return m ? (m.cam.controls || []).find((x) => x.zeitplan) : null; }
+    async _zLoad(id) {
+      this._zw = this._zw || {};
+      const c = this._zw[id];
+      if (c && (c.busy || Date.now() - c.t < 1800000)) return;
+      this._zw[id] = Object.assign({}, c || {}, { busy: true });
+      try {
+        const L = await this._hass.callWS({ type: 'schedule/list' });
+        const fn = (this._hass.states[id] || { attributes: {} }).attributes.friendly_name;
+        const e = (L || []).find((x) => 'schedule.' + x.id === id || (x.name && x.name === fn));
+        this._zw[id] = { t: Date.now(), d: e || null };
+      } catch (er) { this._zw[id] = { t: Date.now(), d: null }; }
+      this._zk = ''; this._zRender();
+    }
+    _zSeg(id, day) {
+      const w = this._zw && this._zw[id] && this._zw[id].d;
+      return ((w && w[ZD[day]]) || []).map((x) => [zmi(x.from), /^24/.test(x.to) ? 1440 : zmi(x.to)]);
+    }
+    // Zeitfenster gestern bis +7 Tage als Minuten ab heute 0 Uhr, ueber Mitternacht zusammengefasst
+    _zIv(id) {
+      const d = new Date().getDay(), a = [];
+      for (let k = -1; k < 8; k++) this._zSeg(id, (d + k + 7) % 7).forEach(([s, e]) => a.push([s + k * 1440, e + k * 1440]));
+      a.sort((x, y) => x[0] - y[0]);
+      const r = [];
+      a.forEach((v) => { const l = r[r.length - 1]; if (l && v[0] <= l[1]) l[1] = Math.max(l[1], v[1]); else r.push(v.slice()); });
+      return r;
+    }
+    _zWhen(t) {
+      let k = Math.floor(t / 1440), s = zhm(t - k * 1440);
+      if (t > 0 && t % 1440 === 0) { k -= 1; s = '24:00'; }
+      const day = (new Date().getDay() + k) % 7;
+      return (k <= 0 ? '' : k === 1 ? 'morgen ' : ZW[day] + ' ') + s + ' Uhr';
+    }
+    _zState(ctl) {
+      const H = this._hass, id = ctl.zeitplan;
+      this._zLoad(id);
+      const recE = ctl.state_entity || ctl.entity, rec = this._on(recE), plan = this._on(id);
+      const an = H.states[ctl.anwesenheit || 'zone.home'];
+      const home = !an || !(an.state === '0' || an.state === 'off' || an.state === 'not_home');
+      const auto = ctl.automatik ? this._on(ctl.automatik) : true;
+      const d = new Date(), now = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
+      const iv = this._zIv(id), cur = iv.find(([a, b]) => now >= a && now < b), nx = iv.find(([a]) => a > now);
+      const ne = H.states[id] && H.states[id].attributes.next_event;
+      const neT = ne ? (new Date(ne).getTime() - new Date(d).setHours(0, 0, 0, 0)) / 60000 : null;
+      let sub, rp = 0;
+      if (rec) rp = plan && cur ? Math.max(3, Math.min(100, (now - cur[0]) / (cur[1] - cur[0]) * 100)) : 100;
+      if (rec && plan) sub = cur || neT != null ? 'läuft · Zeitplan bis ' + this._zWhen(cur ? cur[1] : Math.round(neT)) : 'läuft · Zeitplan aktiv';
+      else if (rec && !home) sub = 'läuft · niemand zu Hause';
+      else if (rec) sub = 'läuft · manuell eingeschaltet';
+      else if (!auto) sub = 'aus · Automatik ist aus';
+      else if (nx || neT != null) { const t = nx ? nx[0] : Math.round(neT), m = Math.round(t - now); sub = 'Start ' + this._zWhen(t) + (m < 1440 ? ' · in ' + zdauer(m) : ''); }
+      else sub = 'aus';
+      return { rec, recE, plan, home, auto, now, rp, sub };
+    }
+    _zBar(id, k, now, dots) {
+      const S = this._zSeg(id, (new Date().getDay() + k) % 7);
+      return `<div class="zb">${S.map(([a, b]) => `<i${k === 0 && b <= now ? ' class="v"' : ''} style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></i>`).join('')}${dots || ''}${k === 0 ? `<b style="left:${(now / 14.4).toFixed(2)}%"></b>` : ''}</div>`;
+    }
+    _zRender() {
+      if (!this._hass || !this._cams || !this._zp) return;
+      // Ring an allen Aufnahme-Knoepfen
+      this._cams.forEach((mm) => mm.btns.forEach(({ ctl, b }) => {
+        if (!ctl.zeitplan) return;
+        const z = this._zState(ctl), rp = String(Math.round(z.rp));
+        if (b.style.getPropertyValue('--rp') !== rp) b.style.setProperty('--rp', rp);
+      }));
+      const sel = this._sel(), ci = this._cams.findIndex((x) => x.cam.name === sel), m = this._cams[ci], ctl = this._zCtl(m);
+      if (!ctl) { if (this._zk !== '-') { this._zk = '-'; this._zp.innerHTML = ''; this._zp.classList.remove('open'); } return; }
+      const z = this._zState(ctl), now = z.now;
+      const T = this._tl, tk = new Date(); tk.setHours(0, 0, 0, 0);
+      const tc = T && T.cache[tk.toDateString()];
+      const clips = ((tc && tc.clips) || []).filter((c) => c.ci === ci && !c.fa && c.types.some((t) => t === 'Person' || t === 'Animal'));
+      const dots = clips.map((c) => `<u style="left:${(c.start / 864).toFixed(2)}%;--c:${c.types.includes('Person') ? '#ff453a' : '#ffd60a'}"></u>`).join('');
+      const ax = '<div class="zax"><span>0 Uhr</span><span style="left:25%">6</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24 Uhr</span></div>';
+      const has = this._zSeg(ctl.zeitplan, new Date().getDay()).length || this._zSeg(ctl.zeitplan, (new Date().getDay() + 1) % 7).length;
+      const open = !!this._zpOpen;
+      const key = [sel, open, z.rec, z.plan, z.home, z.auto, z.sub, Math.floor(now / 5), dots, has].join('|');
+      if (key === this._zk) return;
+      this._zk = key;
+      const nm = m.cam.name;
+      const tg = (a, on, col) => `<button class="tg${on ? ' on' : ''}" data-a="${a}" style="--tc:${col}" aria-label="umschalten"></button>`;
+      this._zp.classList.toggle('open', open);
+      this._zp.innerHTML =
+        (has && !open ? `<div class="zbw" data-a="t">${this._zBar(ctl.zeitplan, 0, now, dots)}${ax}</div>` : '') +
+        `<div class="zs">
+          <div class="hd"><ha-icon icon="${z.rec ? 'mdi:cctv' : 'mdi:cctv-off'}" style="color:${z.rec ? '#ff453a' : 'rgba(255,255,255,.7)'}"></ha-icon>
+            <span class="tx">Aufnahme ${nm}<small>${z.sub}</small></span><button class="x" data-a="x" aria-label="schliessen"><ha-icon icon="mdi:close"></ha-icon></button></div>
+          <div class="sw"><ha-icon icon="mdi:record-rec"></ha-icon><span class="tx">Aufnahme<small>${z.rec ? 'läuft' : 'aus'}</small></span>${tg('rec', z.rec, '#ff453a')}</div>
+          ${ctl.automatik ? `<div class="sw"><ha-icon icon="mdi:calendar-clock"></ha-icon><span class="tx">Automatik<small>Zeitplan oder niemand zu Hause</small></span>${tg('auto', z.auto, '#30d158')}</div>` : ''}
+          ${has ? `<div class="dl"><span>Heute</span>${this._zBar(ctl.zeitplan, 0, now, dots)}<span>Morgen</span>${this._zBar(ctl.zeitplan, 1, now, '')}<span></span>${ax}</div>` : ''}
+          <button class="ft" data-a="e"><ha-icon icon="mdi:pencil"></ha-icon>Zeitplan bearbeiten</button>
+        </div>`;
+    }
+    _zClick(ev) {
+      const el = ev.target.closest('[data-a]'); if (!el) return;
+      const m = this._cams.find((x) => x.cam.name === this._sel()), ctl = this._zCtl(m); if (!ctl) return;
+      const a = el.dataset.a;
+      this._haptic();
+      if (a === 't') { this._zpOpen = !this._zpOpen; this._zk = ''; this._zRender(); return; }
+      if (a === 'x') { this._zpOpen = false; this._zk = ''; this._zRender(); return; }
+      if (a === 'e') { this._run({ more_info: ctl.zeitplan }); return; }
+      if (a === 'rec' || a === 'auto') {
+        el.classList.toggle('on');
+        const e = a === 'rec' ? (ctl.entity || ctl.state_entity) : ctl.automatik;
+        const [dm] = e.split('.');
+        this._hass.callService(dm === 'automation' ? 'automation' : 'homeassistant', 'toggle', { entity_id: e });
+      }
     }
   }
 
