@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.54 (03.12.2026): eigene Symbole auch als svg:NAME (/local/icons/); Temperatur am Windmesser mit Wetterstation-Symbol.
 // wetterstation-liste-card v2.53 (03.12.2026): Pollen-Symbole ohne hass-fontawesome (SVG aus /local/icons/pollen/, folgen der Textfarbe).
 // wetterstation-liste-card v2.52 (02.12.2026): Zeilenhoehe einheitlich 44 px (2 px Innenabstand oben/unten)
 // wetterstation-liste-card v2.51 (01.12.2026): Hinweiszeilen im einheitlichen Stil – Titel in Warnfarbe (500), Details grau, Hintergrund 14 %, Abstand 6/10
@@ -312,7 +313,7 @@
   const fmt = (v, d = 1) => num(v).toFixed(d).replace('.', ',');
   const hhmm = (dt) => String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
   // v2.53: Pollen-Symbole (fapro:*) als SVG-Maske aus /local/icons/pollen/ – hass-fontawesome nicht mehr noetig
-  const ico = (icon, cls = '', col = '') => { if (String(icon).startsWith('fapro:')) { const u = `url(/local/icons/pollen/${String(icon).slice(6)}.svg) center/contain no-repeat`; return `<ha-icon${cls ? ` class="${cls}"` : ''} style="display:inline-block;flex:none;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);background:currentColor;-webkit-mask:${u};mask:${u};${col ? `color:${col};` : ''}"></ha-icon>`; } return `<ha-icon icon="${icon}"${cls ? ` class="${cls}"` : ''}${col ? ` style="color:${col}"` : ''}></ha-icon>`; };
+  const ico = (icon, cls = '', col = '') => { if (/^(fapro|svg):/.test(String(icon))) { const n = String(icon), u = `url(/local/icons/${n.startsWith('fapro:') ? 'pollen/' + n.slice(6) : n.slice(4)}.svg) center/contain no-repeat`; return `<ha-icon${cls ? ` class="${cls}"` : ''} style="display:inline-block;flex:none;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);background:currentColor;-webkit-mask:${u};mask:${u};${col ? `color:${col};` : ''}"></ha-icon>`; } return `<ha-icon icon="${icon}"${cls ? ` class="${cls}"` : ''}${col ? ` style="color:${col}"` : ''}></ha-icon>`; };
   const rel = (d) => { if (!d) return ''; const m = Math.round((Date.now() - d) / 60000); return m < 1 ? 'Gerade eben' : m < 60 ? `Vor ${m} Minute${m === 1 ? '' : 'n'}` : m < 1440 ? `Vor ${Math.round(m / 60)} Stunde${Math.round(m / 60) === 1 ? '' : 'n'}` : `Vor ${Math.round(m / 1440)} Tag${Math.round(m / 1440) === 1 ? '' : 'en'}`; };
 
   class WetterstationListeCard extends HTMLElement {
@@ -1223,7 +1224,7 @@
         return `<div data-more="${id}" title="${esc(n)}">${ico(icon, '', v === 0 ? 'var(--secondary-text-color)' : c)}<span class="dt">${[1, 2, 3].map((k) => `<i style="${v >= k - 0.5 ? `background:${c}` : ''}"></i>`).join('')}</span></div>`; }).join('');
       out.push(this._fold('klima', 'Klima',
         this._row(E.temp_trend, tPic ? `<img class="tr" src="${esc(tPic)}" alt="">` : ico('mdi:thermometer'), `Temperaturtendenz${this._trendSec('temp_trend', E.temp_main, '°C')}`, this._trendSt('temp_trend')) +
-        this._row(E.temp, ico('mdi:wind-turbine'), 'Temperatur am Windmesser', `<div class="st">${fmt(temp)} °C</div>`) +
+        this._row(E.temp, ico('svg:windmesser'), 'Temperatur am Windmesser', `<div class="st">${fmt(temp)} °C</div>`) +
         this._row(E.dewpoint, ico('mdi:water-opacity'), `Taupunkt<span class="sec"><span class="nw">Abstand ${fmt(spread)} °C</span> · <span class="nw">${spread <= 1.5 ? (temp <= 0 ? 'Reif / Nebel bildet sich' : 'Nebel / Tau bildet sich') : spread <= 4 ? 'feuchte Luft' : 'trockene Luft'}</span></span>`,
           `<div class="st">${fmt(dew)} °C</div>`) +
         this._row(E.humidity, ico('mdi:water-percent'), 'Luftfeuchte Außen',
