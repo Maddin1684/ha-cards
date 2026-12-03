@@ -1,3 +1,4 @@
+// sauna-card v2.10 (03.12.2026): bei 'Holz nachlegen!' zeigt die Temperatur-Zeile Holzscheite (svg:holz, orange) statt des Thermometers.
 // sauna-card v2.9 (03.12.2026): Saunagaenge wieder mit dem Original-Symbol (Person mit Pfeil) aus /local/icons/sauna-gang.svg – ohne hass-fontawesome.
 // sauna-card v2.8 (03.12.2026): Saunagaenge-Symbol mdi:walk statt Font Awesome (hass-fontawesome entfaellt).
 // sauna-card v2.7 (03.12.2026): Vollbild-Seite zeigt wieder die Liste.
@@ -289,7 +290,7 @@
       const sub = holz ? 'Holz nachlegen!' : reached && (heizt || t >= 40) ? 'Temperatur erreicht' : heizt ? (done ? 'heizt nach' : 'heizt') : t >= 40 ? 'kühlt ab' : 'aus';
       const tc = t >= 80 || heizt ? C.red : t >= 40 ? C.orange : '';
       const open = this._chartOpen();
-      jetzt += this._row(E.temp, ico('mdi:thermometer', tc), `Temperatur<span class="sec"${sub === 'Temperatur erreicht' ? ` style="color:${C.green}"` : holz ? ` style="color:${C.orange}"` : ''}>${esc(sub)}</span>`,
+      jetzt += this._row(E.temp, holz ? ico('svg:holz', C.orange) : ico('mdi:thermometer', tc), `Temperatur<span class="sec"${sub === 'Temperatur erreicht' ? ` style="color:${C.green}"` : holz ? ` style="color:${C.orange}"` : ''}>${esc(sub)}</span>`,
         `<div class="st"><span${tc ? ` style="color:${tc}"` : ''}>${fmt(t)}</span><small>°C</small>${PM}</div><div class="ex"><div>${open || this._chartHad ? this._chart() : ''}</div></div>`,
         open ? ' open' : '', 'data-chart="1"');
       if (open) this._chartHad = true;
