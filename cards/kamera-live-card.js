@@ -1,3 +1,4 @@
+// kamera-live-card v3.42 (03.12.2026): Ring am Aufnahme-Knopf nur noch bei laufender Aufnahme (kein grauer Ring mehr im Wartezustand).
 // kamera-live-card v3.41 (03.12.2026): Aufnahme wegen Abwesenheit (niemand zu Hause, aus dem Verlauf von zone.home) rot schraffiert in der Aufnahmen-Zeitleiste und im Untermenue (Heute); Legende unter der Zeitleiste.
 // kamera-live-card v3.40 (03.12.2026): Aufnahme-Untermenue nur fuer aufnahme_nutzer (andere sehen Symbol + Ring, Knopf ohne Funktion); Schliessen-X rund; keine Erkennungs-Punkte mehr im Untermenue.
 // kamera-live-card v3.39 (03.12.2026): Tagesleiste unter dem Bild entfernt; stattdessen in der Aufnahmen-Zeitleiste je Kamera-Spur die geplante Aufnahmezeit rot schattiert. Ring und Untermenue (Tippen auf Aufnahme-Knopf) bleiben.
@@ -80,7 +81,7 @@
     @keyframes kl-prog { from { transform:scaleX(1); } to { transform:scaleX(0); } }
     /* v3.38: Aufnahme-Zeitplan – Ring am Aufnahme-Knopf, Tagesleiste unter dem Bild, Untermenue mit Schaltern */
     .bar button.zr { position:relative; }
-    .bar button.zr::before { content:""; position:absolute; inset:1px; border-radius:50%; pointer-events:none;
+    .bar button.zr.rr::before { content:""; position:absolute; inset:1px; border-radius:50%; pointer-events:none;
       background:conic-gradient(var(--rc,#ff453a) calc(var(--rp,0) * 1%), rgba(255,255,255,.24) 0);
       -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px)); mask:radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px)); }
     .zp { margin:10px 6px 0; }
@@ -1108,6 +1109,7 @@
         if (!ctl.zeitplan) return;
         const z = this._zState(ctl), rp = String(Math.round(z.rp));
         if (b.style.getPropertyValue('--rp') !== rp) b.style.setProperty('--rp', rp);
+        b.classList.toggle('rr', z.rec);
       }));
       const sel = this._sel(), ci = this._cams.findIndex((x) => x.cam.name === sel), m = this._cams[ci], ctl = this._zCtl(m);
       if (!ctl) { if (this._zk !== '-') { this._zk = '-'; this._zp.innerHTML = ''; this._zp.classList.remove('open'); } return; }
