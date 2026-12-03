@@ -1,4 +1,4 @@
-// admin-fenster.js v3.5 – Verwaltungsfenster im Stil der Aufguss-Karte
+// admin-fenster.js v3.6 – Verwaltungsfenster im Stil der Aufguss-Karte
 //  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
 //  • Abfallkalender: ICS per Link ersetzen (downloader → www/elm2026.ics, dann waste_collection_schedule.fetch_data), Kalender-Foto in input_text.abfallkalender_bild
 // Oeffnen: tap_action { action: fire-dom-event, admin_fenster: 'ki' | 'abfall' } oder window.adminFenster.oeffnen(hass, art)
@@ -168,7 +168,9 @@
     sh.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; wrap.classList.remove('drag'); if (dy > 110) F.zu(); else sh.style.transform = ''; });
     r.addEventListener('click', (e) => { if (e.target.closest('[data-zu]')) F.zu(); else if (e.target.closest('[data-fx]')) fo.classList.remove('auf'); });
     document.addEventListener('keydown', esc1);
-    F.zeigen = () => { window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: true } })); document.body.appendChild(host); requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('on'))); };
+    F.zeigen = () => { window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: true } }));
+      // im HA-Baum einhaengen: HA-Karten (Markdown, Diagramme) holen sich dort ihre Daten-Kontexte – ausserhalb bleiben sie leer
+      const ha = document.querySelector('home-assistant'); (ha && ha.shadowRoot ? ha.shadowRoot : document.body).appendChild(host); requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('on'))); };
     F.zur = '<button class="zur" data-zu="1" aria-label="Zurück"><ha-icon icon="mdi:chevron-left"></ha-icon>Zurück</button>';
     F.kopf = (t, extra) => `<div class="top">${F.zur}<h2>${esc(t)}</h2><span class="platz">${extra || ''}</span></div>`;
     F.fkopf = (t, rechts) => `<div class="gr"></div><div class="top"><button class="tb" data-fx="1">${rechts === false ? 'Zurück' : 'Abbrechen'}</button><h2>${esc(t)}</h2>${rechts === false ? '<span style="width:70px"></span>' : '<button class="tb y" data-fs="1">Sichern</button>'}</div>`;
