@@ -1,4 +1,4 @@
-// admin-fenster.js v3.7 – Verwaltungsfenster im Stil der Aufguss-Karte
+// admin-fenster.js v3.8 – Verwaltungsfenster im Stil der Aufguss-Karte
 //  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
 //  • Abfallkalender: ICS per Link ersetzen (downloader → www/elm2026.ics, dann waste_collection_schedule.fetch_data), Kalender-Foto in input_text.abfallkalender_bild
 // Oeffnen: tap_action { action: fire-dom-event, admin_fenster: 'ki' | 'abfall' } oder window.adminFenster.oeffnen(hass, art)
@@ -439,11 +439,11 @@
     .ur { display:flex; flex-direction:column; gap:6px; margin-bottom:12px; } .ut { font-size:11px; letter-spacing:.08em; text-transform:uppercase; opacity:.55; text-align:center; }
     .chips .chiprow { overflow:visible !important; padding:0 6px !important; }
     .chips .chiprow > div { display:grid !important; grid-template-columns:repeat(auto-fit,minmax(98px,1fr)); gap:8px !important; width:100% !important; padding:0 !important; margin:0 !important; }
-    .chips .chiprow > div > span { position:relative; display:flex !important; flex-direction:column; align-items:flex-start !important; justify-content:flex-start; gap:3px !important; min-height:58px; box-sizing:border-box;
-      padding:10px 11px !important; border-radius:12px !important; white-space:normal !important; text-align:left; background:rgba(20,36,100,.5) !important; font-size:11.5px !important; line-height:1.2; }
+    .chips .chiprow > div > span { position:relative; display:flex !important; flex-direction:column; align-items:flex-start !important; justify-content:flex-start; gap:3px !important; min-height:50px; box-sizing:border-box;
+      padding:10px 11px !important; border-radius:12px !important; white-space:normal !important; text-align:left; background:rgba(20,36,100,.5) !important; font-size:10.5px !important; line-height:1.2; }
     .chips .chiprow > div > span > span:nth-child(1):not(:only-child) { position:absolute; top:10px; right:10px; }
     .chips .chiprow > div > span > span:nth-child(2) { opacity:.7; }
-    .chips .chiprow > div > span > span:nth-child(3) { font-size:15px; font-weight:700; overflow-wrap:anywhere; hyphens:auto; -webkit-hyphens:auto; }
+    .chips .chiprow > div > span > span:nth-child(3) { font-size:13px; font-weight:700; overflow-wrap:anywhere; hyphens:auto; -webkit-hyphens:auto; }
     .chips .chiprow > div > span > span:nth-child(2) { padding-right:12px; }
     .chips .chiprow > div > span > ha-icon { --mdc-icon-size:20px !important; margin-bottom:auto; }
     /* Bausteine: klein, dezent, eckig */
@@ -524,7 +524,7 @@
       const tage = (d) => { const n = Math.round((tag0(d) - tag0(new Date())) / 864e5); return n <= 0 ? 'heute' : n === 1 ? 'morgen' : `in ${n} Tagen`; };
       return this._reihe('Anlässe', [this._kachel('Jetzt', st && st.laeuft.length ? st.laeuft.join(', ') : 'nichts', st && st.laeuft.length ? G : N),
         this._kachel('Nächster', st && st.naechst ? `${st.naechst[1]} · ${tage(st.naechst[0])}` : '–', B),
-        this._kachel('Aktiv', ANL ? `${ANL.an} von ${ANL.n}` : '–', ANL && ANL.an < ANL.n ? Y : G)]); }
+        this._kachel('Eingeschaltet', ANL ? `${ANL.an} von ${ANL.n}` : '–', ANL && ANL.an < ANL.n ? Y : G)]); }
     _kacheln() {
       const S = this._h.states, P = this._P, w = (id) => P.some((p) => p[4] === id);
       const hw = +((S[HINW] || {}).state) || 0, kr = +((S[KORR] || {}).state) || 0, au = +((S['todo.sauna_aufgusse'] || {}).state) || 0;
