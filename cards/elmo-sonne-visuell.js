@@ -1,3 +1,4 @@
+// elmo-sonne-visuell v1.25 (03.12.2026): Aufklapp-Bereich waechst nicht mehr bei jedem Update (min-height inkl. Innenabstand).
 // ELMO Sonne visuell v1.24 (23.11.2026: Nacht als erstes Glied der Kette - 8 Kreise, nachts leuchtet jetzt einer)
 // v1.23 (23.11.2026: Modell 3.0 - Lichtskala ohne gelernte Bewoelkt-Grenze, Kamera gilt ueber der Schattengrenze bis 60 Min, Wechsel-Modus nicht mehr in der Kette, Meldung = Messpunkt)
 // v1.22 (19.11.2026: Wiese vorne, Berge mit Kammlinie, freier Himmel hinter dem Haus, 8°-Linie statt Schraffur; v1.21 Sterne nachts, farbiger Horizont; v1.20 kleine erkennbare Baeume auf den Bergen; v1.19 Hindernisse als Berge mit Wald statt Haeuser; v1.18 Gelaende, Nachbarhaeuser; v1.17 Strasse unter dem Haus; v1.16 Station kleiner; v1.15 Station auf dem Dach als Ecowitt-Station gezeichnet, Hoehe halten gegen Springen; v1.14 Sonne gelb; v1.13 Dorf; v1.12 weiche Flaeche; v1.11: Sonnenbogen als Panorama nach Himmelsrichtung - Haeuser/Baeume je Richtung, Haus mit Station, Messfenster heute; Klappe-Karte seit v1.10a)
@@ -38,7 +39,7 @@ const ico = (n, c, s) => '<svg width="' + (s || 18) + '" height="' + (s || 18) +
 const uhr = (t) => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // v1.15: haelt die aktuelle Hoehe eines Elements 1,5 s als Mindesthoehe, damit ein Neuaufbau (oder nachladende Inhalte) die Seite nicht verschiebt
-const halten = (el, ms) => { try { const h = el.getBoundingClientRect().height; if (h > 0) { el.style.minHeight = Math.ceil(h) + 'px'; clearTimeout(el._haltT); el._haltT = setTimeout(() => { el.style.minHeight = ''; }, ms || 1500); } } catch (e) { /* egal */ } };
+const halten = (el, ms) => { try { el.style.boxSizing = 'border-box'; const h = el.getBoundingClientRect().height; if (h > 0) { el.style.minHeight = Math.ceil(h) + 'px'; clearTimeout(el._haltT); el._haltT = setTimeout(() => { el.style.minHeight = ''; }, ms || 1500); } } catch (e) { /* egal */ } };
 
 const BASIS_CSS = ':host{display:block}ha-card{background:none;box-shadow:none;border:none;container-type:inline-size}'
   + '.w{padding:16px 16px 8px;display:flex;flex-direction:column;gap:16px;color:var(--primary-text-color)}'
@@ -504,7 +505,7 @@ class ElmoKlappeCard extends HTMLElement {
     try { const v = localStorage.getItem(this._key); if (v !== null) o = v === '1'; } catch (e) { /* ohne Speicher: Standard */ }
     this._offen = o;
     this._root.innerHTML = '<style>:host{display:block}.k{display:flex;align-items:center;gap:8px;width:100%;padding:10px 16px;background:none;border:none;color:var(--primary-text-color);font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}'
-      + '.k svg{flex:none;transition:transform .2s ease;color:var(--secondary-text-color)}.k.an svg{transform:rotate(90deg)}.k span{flex:1;min-width:0}.b{padding:0 4px 6px}.b[hidden]{display:none}</style>'
+      + '.k svg{flex:none;transition:transform .2s ease;color:var(--secondary-text-color)}.k.an svg{transform:rotate(90deg)}.k span{flex:1;min-width:0}.b{padding:0 4px 6px;box-sizing:border-box}.b[hidden]{display:none}</style>'
       + '<button class="k" type="button" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span></span></button><div class="b" hidden></div>';
     this._btn = this._root.querySelector('.k');
     this._body = this._root.querySelector('.b');
