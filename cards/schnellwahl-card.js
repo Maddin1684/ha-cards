@@ -1,3 +1,4 @@
+// schnellwahl-card v4.9 (03.12.2026): Kapsel und Raster in Matt – Milchglas ohne Rand und Lichtkante, nur weicher Schatten.
 // schnellwahl-card v4.8 (03.12.2026): Ziehen auf der Kapsel wieder entfernt (nur Tippen).
 // schnellwahl-card v4.7 (03.12.2026): Kapsel faded weich aus (1,1 s) und gleitet dabei in den Rand; Ausblenden beginnt erst, wenn das Dashboard steht.
 // schnellwahl-card v4.6 (03.12.2026): Daumen auf der Rand-Kapsel hoch/runter ziehen springt live durch die Bereiche (wie A–Z-Index in Kontakten), mit Namensblase und Vibrations-Tick; Tippen oeffnet weiter das Raster.
@@ -88,12 +89,11 @@
     /* v4.5: Rand-Kapsel – schmal, halb in den rechten Rand geschoben, Liquid Glass; Name bricht um statt abgeschnitten */
     .knopf { position:fixed; right:-16px; top:calc(50% - 38px); z-index:9; width:64px; min-height:76px; padding:8px 16px 8px 4px; border-radius:24px; box-sizing:border-box; cursor:pointer;
       display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font:inherit; color:rgba(255,255,255,.88); transform:translateX(14px);
-      background:linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.04)), rgba(22,22,34,.58); border:1px solid rgba(255,255,255,.2);
-      -webkit-backdrop-filter:blur(26px) saturate(1.8) brightness(1.08); backdrop-filter:blur(26px) saturate(1.8) brightness(1.08);
-      box-shadow:inset 0 1px 0 rgba(255,255,255,.4), inset 0 -1px 0 rgba(255,255,255,.06), 0 14px 34px rgba(0,0,0,.42), 0 2px 6px rgba(0,0,0,.28); }
+      background:rgba(30,30,44,.5); border:0; /* v4.9: Matt – Milchglas ohne Rand und Lichtkante, nur weicher Schatten */
+      -webkit-backdrop-filter:blur(30px) saturate(1.6); backdrop-filter:blur(30px) saturate(1.6); box-shadow:0 10px 30px rgba(0,0,0,.35); }
     .knopf.show { transform:none; }
     .knopf ha-icon { --mdc-icon-size:19px; display:flex; }
-    .knopf .kt { width:42px; font-size:9px; font-weight:600; line-height:10.5px; text-align:center; color:rgba(255,255,255,.66); -webkit-hyphens:auto; hyphens:auto; overflow-wrap:break-word; transition:color .6s; }
+    .knopf .kt { width:42px; font-size:9px; font-weight:600; line-height:10.5px; text-align:center; color:rgba(255,255,255,.7); -webkit-hyphens:auto; hyphens:auto; overflow-wrap:break-word; transition:color .6s; }
     .knopf.neu .kt { color:#fff; }
     .knopf::before { content:''; position:absolute; inset:-14px 0 -14px -16px; border-radius:28px; } /* groessere Tippflaeche */
     .knopf:active { transform:translateX(-2px) scale(.97); }
@@ -118,6 +118,7 @@
     .raster.oben { left:50%; transform:translate(-50%,-10px) scale(.96); transform-origin:top center; }
     .raster.oben.offen { transform:translate(-50%,0); }
     .raster.offen { opacity:1; pointer-events:auto; }
+    .raster.glas { background:rgba(30,30,44,.62); border:0; -webkit-backdrop-filter:blur(30px) saturate(1.6); backdrop-filter:blur(30px) saturate(1.6); box-shadow:0 18px 44px rgba(0,0,0,.42); }
     .raster.rechts { width:min(360px, calc(100vw - 72px)); } /* neben dem Knopf, auch auf dem iPhone */
     .raster button { border:0; font:inherit; font-size:11px; /* v4.4: lange Namen passen auch neben der Kachel */ font-weight:500; color:rgba(255,255,255,.85); background:rgba(118,118,128,.16); border-radius:16px; height:66px; padding:4px;
       display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; cursor:pointer; transition:transform .12s, background .2s; text-align:center; line-height:1.15; }
