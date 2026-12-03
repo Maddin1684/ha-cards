@@ -1,3 +1,4 @@
+// admin-fenster.js v3.10 – (v3.10: Admin-Portal auf breiten Bildschirmen zweispaltig, Werkzeuge in einer Reihe)
 // admin-fenster.js v3.9 – (v3.9: Diagnose-Logeintrag fuer Statistik-Graphen entfernt)
 // v3.8 – Verwaltungsfenster im Stil der Aufguss-Karte
 //  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
@@ -423,8 +424,16 @@
   // { type: custom:admin-portal-card, status_karte: {...}, training: [...], kalibrierung: [...], nachschlagen: [{ name, icon, karten: [...] }] }
   const G = '#30d158', Y = '#ff9f0a', R = '#ff453a';
   const PCSS = `
-    :host { display:block; }
+    :host { display:block; container-type:inline-size; }
     .card { color:var(--primary-text-color); }
+    /* v3.10: breite Ansicht (iPad) – Status und Nachschlagen nebeneinander, Werkzeuge in einer Reihe */
+    @container (min-width:640px) {
+      .card { display:grid; grid-template-columns:1fr 1fr; column-gap:14px; grid-template-areas:"st ln" "st dc" "lw lw" "gr gr"; align-items:start; }
+      .card:has(.stat.open) { grid-template-areas:"st st" "ln ln" "dc dc" "lw lw" "gr gr"; }
+      #st { grid-area:st; } .lbl.ln { grid-area:ln; margin-top:0; } #dc { grid-area:dc; } .lbl.lw { grid-area:lw; } #gr { grid-area:gr; }
+      #gr { grid-template-columns:repeat(5,minmax(0,1fr)); }
+      .tile { min-height:104px; }
+    }
     .stat { border-radius:18px; background:linear-gradient(135deg,rgba(14,30,90,.55),rgba(8,14,48,.55)); border:1px solid rgba(64,156,255,.28); box-shadow:0 0 18px rgba(30,110,255,.18), inset 0 .5px 0 rgba(255,255,255,.18); overflow:hidden; -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); }
     .sh { display:flex; align-items:center; gap:12px; padding:12px 14px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .dot { flex:none; width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
@@ -542,7 +551,7 @@
     _r() {
       if (!this._h) return; const P = this._P = this._probleme(), K = this._kacheln(), D = this._c.nachschlagen || [];
       const sig = JSON.stringify([P, K, !!this._auf, this._auf ? Date.now() : 0]); if (sig === this._sig) return; this._sig = sig;
-      if (!this.shadowRoot) { this.attachShadow({ mode: 'open' }).innerHTML = `<style>${PCSS}</style><div class="card"><div id="st"></div><div class="lbl">Werkzeuge</div><div class="grid" id="gr"></div>${D.length ? '<div class="lbl">Nachschlagen</div><div class="docs" id="dc"></div>' : ''}</div>`;
+      if (!this.shadowRoot) { this.attachShadow({ mode: 'open' }).innerHTML = `<style>${PCSS}</style><div class="card"><div id="st"></div><div class="lbl lw">Werkzeuge</div><div class="grid" id="gr"></div>${D.length ? '<div class="lbl ln">Nachschlagen</div><div class="docs" id="dc"></div>' : ''}</div>`;
         this.shadowRoot.addEventListener('click', (e) => this._klick(e));
         // Status-Chips flach darstellen: Vorlage der bisherigen Karte direkt ausfuehren (keine Karte in der Karte)
         if (this._c.status_karte) { const box = document.createElement('div'); box.className = 'chips'; box.lang = 'de'; this._chips = box;
