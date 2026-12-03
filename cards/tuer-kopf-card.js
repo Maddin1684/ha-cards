@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.54 (03.12.2026): 'Uhr' hinter Uhrzeiten – zeitplan-row (naechster Start, Zeitplan bis, Achse) und warmwasser-row (40 °C ca., Verlauf-Anzeige, Achse).
 // tuer-kopf-card v3.53 (03.12.2026): zeitplan-row – Tagesleiste ohne Verlauf: Zeitfenster einfarbig gruen, bereits vergangene gedaempft (35 %); pausiert weiter grau schraffiert.
 // tuer-kopf-card v3.52 (03.12.2026): neue Zeile zeitplan-row (Zirkulation) – naechster Start / laeuft bis, Tagesleiste 0–24 Uhr, pausiert (niemand zu Hause) grau schraffiert mit Pause-Zeichen.
 // tuer-kopf-card v3.51 (02.12.2026): kombi-karte-card mit Option css – Theme-Rahmen/Glas hinter der Personen-Leiste sicher aus (Inline-Stil).
@@ -437,7 +438,7 @@
           `<line x1="0" x2="${W}" y1="${Y(Z).toFixed(1)}" y2="${Y(Z).toFixed(1)}" stroke="${C.red}" stroke-width="1" stroke-dasharray="4 3"/><text x="${W - 2}" y="${(Y(Z) - 3).toFixed(1)}" fill="${C.red}" font-size="9" text-anchor="end">${Z} °C Ziel</text>` +
           `<path d="${d}L${X(last[0]).toFixed(1)},${Hh}L${Math.max(0, X(P[0][0])).toFixed(1)},${Hh}Z" fill="url(#wwf)"/><path d="${d}" fill="none" stroke="${C.blue}" stroke-width="1.6" stroke-linejoin="round"/>` +
           `<circle cx="${X(last[0]).toFixed(1)}" cy="${Y(last[1]).toFixed(1)}" r="3" fill="${C.blue}" stroke="#fff" stroke-width="1"/>`; }
-      const ax = [0, 6, 12, 18].map((k) => { const d = new Date(t0 + k * 3600000); return `<span style="left:${(k / 24 * 100).toFixed(1)}%;${k ? 'transform:translateX(-50%)' : ''}">${d.getHours()}${k ? '' : ' Uhr'}</span>`; }).join('') + '<span style="right:0">jetzt</span>';
+      const ax = [0, 6, 12, 18].map((k) => { const d = new Date(t0 + k * 3600000); return `<span style="left:${(k / 24 * 100).toFixed(1)}%;${k ? 'transform:translateX(-50%)' : ''}">${d.getHours()} Uhr</span>`; }).join('') + '<span style="right:0">jetzt</span>';
       // Hinweis (Vorrang: Schalter nicht erreichbar/Batterie, heizt, Solar reicht nicht, Fuehler-Batterie)
       const bv = b ? parseFloat(b.state) : NaN, hour = new Date().getHours();
       const vor1h = P.filter((p) => p[0] <= Date.now() - 3600000).pop(), steigt = vor1h && !isNaN(tv) && tv - vor1h[1] > 1;
@@ -454,7 +455,7 @@
       const rc = rate > 0.05 ? C.red : rate < -0.05 ? C.blue : 'var(--secondary-text-color)';
       const eta = rate >= 0.5 && tv < Z ? new Date(Date.now() + (Z - tv) / rate * 3600000) : null;
       const pz = [isNaN(rate) ? '' : `<b style="color:${rc}">${rate > 0.05 ? '+' : rate < -0.05 ? '−' : '±'}${f1(Math.abs(rate))} °C/h</b>`, isNaN(mx) ? '' : 'max. heute ' + f1(mx) + ' °C',
-        eta && eta.getDate() === new Date().getDate() ? `<b style="color:${C.red}">${Z} °C</b> ca. ${hm(eta)}` : ''].filter(Boolean).map((x) => `<span class="nw">${x}</span>`).join(' · ');
+        eta && eta.getDate() === new Date().getDate() ? `<b style="color:${C.red}">${Z} °C</b> ca. ${hm(eta)} Uhr` : ''].filter(Boolean).map((x) => `<span class="nw">${x}</span>`).join(' · ');
       const HEISS = +(this._c.heiss || 70); // ab hier Tag 'Verbruehungsgefahr' + Temperatur rot
       const ip = (this._c.trend_icons_path || '/local/icons2').replace(/\/$/, '');
       const pf = isNaN(tv) ? '' : `<div class="pf" data-more="t"><span class="pn">Solar-Puffer<small>${pz}</small></span><span class="pr"><span class="tr0"><span class="tv0" style="color:${tv >= HEISS ? C.red : tv < Z ? C.blue : 'var(--primary-text-color)'}">${f1(tv)} °C</span>${tn ? `<img src="${ip}/${TRI[tn]}" alt="${tn}" title="${tn}">` : ''}</span>` +
@@ -472,7 +473,7 @@
       const x = fx * rc.width, y = G.Y(q[1]) / G.Hh * rc.height, d = new Date(tm);
       pl.querySelector('.sl').style.left = x + 'px'; const sd = pl.querySelector('.sd'); sd.style.left = x + 'px'; sd.style.top = y + 'px';
       const wa = (G.ON || []).some(([a, e]) => tm >= a && tm <= e);
-      const st = pl.querySelector('.st'); st.innerHTML = `${hm(d)} · <b>${f1(q[1])} °C</b>${wa ? ` · <b style="color:${C.green}">Warmwasser an</b>` : ''}`; const w = st.offsetWidth || 90; st.style.left = Math.min(rc.width - w / 2, Math.max(w / 2, x)) + 'px';
+      const st = pl.querySelector('.st'); st.innerHTML = `${hm(d)} Uhr · <b>${f1(q[1])} °C</b>${wa ? ` · <b style="color:${C.green}">Warmwasser an</b>` : ''}`; const w = st.offsetWidth || 90; st.style.left = Math.min(rc.width - w / 2, Math.max(w / 2, x)) + 'px';
       pl.classList.add('k');
     }
     _click(e) {
@@ -1677,12 +1678,12 @@
         for (const [a] of L) { const t = a + k * 1440; if (t > now && !(a === 0 && prev.some(([, b]) => b === 1440))) { nx = { t, k, dd }; break; } } }
       let sub;
       if (!home) sub = 'pausiert · niemand zu Hause';
-      else if (on && cur) sub = `<span style="color:${G}">an</span> · Zeitplan bis ${hm(cur[1] === 1440 ? 1440 : cur[1]).replace(/^00:00$/, '24:00')}`;
+      else if (on && cur) sub = `<span style="color:${G}">an</span> · Zeitplan bis ${hm(cur[1] === 1440 ? 1440 : cur[1]).replace(/^00:00$/, '24:00')} Uhr`;
       else if (on) sub = `<span style="color:${G}">an</span> · außerhalb des Zeitplans`;
-      else if (nx) sub = `nächster Start ${nx.k === 0 ? '' : nx.k === 1 ? 'morgen ' : WD[nx.dd] + ' '}${hm(nx.t % 1440)}${nx.k === 0 ? ' · in ' + dauer(nx.t - now) : ''}`;
+      else if (nx) sub = `nächster Start ${nx.k === 0 ? '' : nx.k === 1 ? 'morgen ' : WD[nx.dd] + ' '}${hm(nx.t % 1440)} Uhr${nx.k === 0 ? ' · in ' + dauer(nx.t - now) : ''}`;
       else sub = plan ? 'Zeitplan aktiv' : 'aus';
       const icon = on ? C.icon_an : C.icon_aus, col = on ? G : !home ? '#8e8e93' : 'var(--primary-text-color)';
-      const bar = S.length ? `<div class="tl"><div class="bar${!home ? ' p' : ''}">${S.map(([a, b]) => `<i${b <= now ? ' class="v"' : ''} style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></i>`).join('')}<b style="left:${(now / 14.4).toFixed(2)}%"></b></div><div class="ax"><span>0</span><span style="left:25%">6</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24 Uhr</span></div></div>` : '';
+      const bar = S.length ? `<div class="tl"><div class="bar${!home ? ' p' : ''}">${S.map(([a, b]) => `<i${b <= now ? ' class="v"' : ''} style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></i>`).join('')}<b style="left:${(now / 14.4).toFixed(2)}%"></b></div><div class="ax"><span>0 Uhr</span><span style="left:25%">6 Uhr</span><span style="left:50%">12 Uhr</span><span style="left:75%">18 Uhr</span><span style="left:100%">24 Uhr</span></div></div>` : '';
       const k = [icon, col, !home, C.name, sub, bar].join('|'); if (k === this._k) return; this._k = k;
       if (!this.shadowRoot) { const r = this.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}</style><div class="t"><span class="ic" data-m="1"></span><span class="nm" data-m="1"></span><ha-entity-toggle></ha-entity-toggle></div><div id="tl"></div>`;
         r.addEventListener('click', (e) => { if (e.target.closest('[data-m]')) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: C.entity }, bubbles: true, composed: true })); }); }
