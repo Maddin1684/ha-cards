@@ -1,3 +1,4 @@
+// kamera-live-card v3.48 (04.12.2026): Aufnahme-Untermenue mit den normalen HA-Schaltern (ha-switch) statt eigener, groesserer Schalter.
 // kamera-live-card v3.47 (03.12.2026): heller Strich am oberen Bildrand weg – Rahmen/Glanzkante des Themes an der Video-Karte (ha-card) unterdrueckt.
 // kamera-live-card v3.46 (03.12.2026): Fortschrittsring dezenter – Linie 2 statt 3, Spur blasser, Rot leicht gedaempft.
 // kamera-live-card v3.45 (03.12.2026): Aufnahme-Ring als Fortschrittskreis (Variante A, Apple-Aktivitaetsring): dunkle Spur, roter Bogen mit runden Enden ab 12 Uhr, nur bei laufender Aufnahme.
@@ -364,6 +365,7 @@
       if (c.timeline) this._tlInit(root.querySelector('.tl'));
       this._zp = root.querySelector('.zp');
       this._zp.addEventListener('click', (ev) => this._zClick(ev));
+      this._zp.addEventListener('change', (ev) => this._zChange(ev));
     }
 
     async _makeStream(m) {
@@ -1131,7 +1133,7 @@
       if (key === this._zk) return;
       this._zk = key;
       const nm = m.cam.name;
-      const tg = (a, on, col) => `<button class="tg${on ? ' on' : ''}" data-a="${a}" style="--tc:${col}" aria-label="umschalten"></button>`;
+      const tg = (a) => `<ha-switch data-s="${a}" aria-label="umschalten"></ha-switch>`;
       this._zp.classList.toggle('open', open);
       if (!open) { this._zp.innerHTML = ''; return; }
       this._zp.innerHTML =
@@ -1139,11 +1141,20 @@
         `<div class="zs">
           <div class="hd"><ha-icon icon="${z.rec ? 'mdi:cctv' : 'mdi:cctv-off'}" style="color:${z.rec ? '#ff453a' : 'rgba(255,255,255,.7)'}"></ha-icon>
             <span class="tx">Aufnahme ${nm}<small>${z.sub}</small></span><button class="x" data-a="x" aria-label="schliessen"><ha-icon icon="mdi:close"></ha-icon></button></div>
-          <div class="sw"><ha-icon icon="mdi:record-rec"></ha-icon><span class="tx">Aufnahme<small>${z.rec ? 'läuft' : 'aus'}</small></span>${tg('rec', z.rec, '#ff453a')}</div>
-          ${ctl.automatik ? `<div class="sw"><ha-icon icon="mdi:calendar-clock"></ha-icon><span class="tx">Automatik<small>Zeitplan oder niemand zu Hause</small></span>${tg('auto', z.auto, '#30d158')}</div>` : ''}
+          <div class="sw"><ha-icon icon="mdi:record-rec"></ha-icon><span class="tx">Aufnahme<small>${z.rec ? 'läuft' : 'aus'}</small></span>${tg('rec')}</div>
+          ${ctl.automatik ? `<div class="sw"><ha-icon icon="mdi:calendar-clock"></ha-icon><span class="tx">Automatik<small>Zeitplan oder niemand zu Hause</small></span>${tg('auto')}</div>` : ''}
           ${has ? `<div class="dl"><span>Heute</span>${this._zBar(ctl.zeitplan, 0, now, '')}<span>Morgen</span>${this._zBar(ctl.zeitplan, 1, now, '')}<span></span>${ax}</div>` : ''}
           <button class="ft" data-a="e"><ha-icon icon="mdi:pencil"></ha-icon>Zeitplan bearbeiten</button>
         </div>`;
+      // v3.48: Standard-Schalter von HA (ha-switch) statt eigener groesserer Schalter
+      this._zp.querySelectorAll('ha-switch').forEach((w) => { w.checked = w.dataset.s === 'rec' ? z.rec : z.auto; });
+    }
+    _zChange(ev) {
+      const w = ev.target && ev.target.closest && ev.target.closest('ha-switch[data-s]'); if (!w || !this._zDarf()) return;
+      const m = this._cams.find((x) => x.cam.name === this._sel()), ctl = this._zCtl(m); if (!ctl) return;
+      const e = w.dataset.s === 'rec' ? (ctl.entity || ctl.state_entity) : ctl.automatik; if (!e) return;
+      this._haptic();
+      this._hass.callService(e.split('.')[0] === 'automation' ? 'automation' : 'homeassistant', w.checked ? 'turn_on' : 'turn_off', { entity_id: e });
     }
     _zClick(ev) {
       const el = ev.target.closest('[data-a]'); if (!el || !this._zDarf()) return;
