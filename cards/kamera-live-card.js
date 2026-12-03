@@ -1,3 +1,4 @@
+// kamera-live-card v3.40 (03.12.2026): Aufnahme-Untermenue nur fuer aufnahme_nutzer (andere sehen Symbol + Ring, Knopf ohne Funktion); Schliessen-X rund; keine Erkennungs-Punkte mehr im Untermenue.
 // kamera-live-card v3.39 (03.12.2026): Tagesleiste unter dem Bild entfernt; stattdessen in der Aufnahmen-Zeitleiste je Kamera-Spur die geplante Aufnahmezeit rot schattiert. Ring und Untermenue (Tippen auf Aufnahme-Knopf) bleiben.
 // kamera-live-card v3.38 (03.12.2026): Aufnahme-Zeitplan – Steuer-Knopf mit zeitplan: (schedule.*) bekommt einen Ring (rot = Anteil des laufenden Zeitfensters, voll = manuell/niemand zu Hause, grau = wartet); unter dem Bild Tagesleiste 0–24 Uhr (geplante Aufnahme rot, Vergangenes gedaempft, weisser Strich = jetzt, Punkte = Person/Tier heute); Tippen auf den Knopf oder die Leiste oeffnet ein Untermenue mit Status, Schaltern Aufnahme/Automatik (automatik: automation.*), Zeitstrahl Heute/Morgen und 'Zeitplan bearbeiten'.
 // kamera-live-card v3.37 (02.12.2026): Ersetzte WebRTC-Camera-Player werden sauber beendet (vorher liefen sie wegen background:true unsichtbar weiter); im Heimnetz startet der Player direkt nur WebRTC statt WebRTC+MSE parallel (beseitigt InvalidStateError video-rtc.js:452 auf iOS) – liefert WebRTC kein Bild, nimmt der naechste Versuch wieder die Automatik. Abschaltbar mit webrtc_only_local: false.
@@ -98,7 +99,7 @@
     .zs .hd > ha-icon { --mdc-icon-size:22px; flex:0 0 28px; display:flex; justify-content:center; }
     .zs .tx { flex:1; min-width:0; font-size:14px; line-height:1.3; color:#fff; }
     .zs .tx small { display:block; font-size:12px; color:rgba(255,255,255,.6); }
-    .zs .x { all:unset; cursor:pointer; display:inline-flex; padding:5px; border-radius:50%; background:rgba(255,255,255,.1); -webkit-tap-highlight-color:transparent; }
+    .zs .x { all:unset; box-sizing:border-box; cursor:pointer; flex:0 0 28px; width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; padding:0; border-radius:50%; background:rgba(255,255,255,.1); -webkit-tap-highlight-color:transparent; }
     .zs .x ha-icon { --mdc-icon-size:16px; color:#fff; }
     .zs .sw { display:flex; align-items:center; gap:10px; margin-top:8px; padding:7px 8px; border-radius:10px; background:rgba(118,118,128,.14); }
     .zs .sw > ha-icon { --mdc-icon-size:20px; flex:0 0 28px; display:flex; justify-content:center; color:rgba(255,255,255,.8); }
@@ -323,7 +324,7 @@
           b.setAttribute('aria-label', ctl.name || ctl.icon);
           b.innerHTML = '<ha-icon></ha-icon>';
           if (ctl.zeitplan) b.classList.add('zr');
-          b.addEventListener('click', (ev) => { ev.stopPropagation(); this._haptic(); if (ctl.zeitplan) { this._barKick(m); this._zpOpen = !this._zpOpen; this._zk = ''; this._zRender(); return; } if (ctl.more_info) this._barHide(m); else this._barKick(m); this._run(ctl); });
+          b.addEventListener('click', (ev) => { ev.stopPropagation(); this._haptic(); if (ctl.zeitplan) { this._barKick(m); if (!this._zDarf()) return; this._zpOpen = !this._zpOpen; this._zk = ''; this._zRender(); return; } if (ctl.more_info) this._barHide(m); else this._barKick(m); this._run(ctl); });
           m.bar.appendChild(b);
           m.btns.push({ ctl, b });
         });
@@ -997,6 +998,8 @@
     }
 
     // ---------- v3.38: Aufnahme-Zeitplan (Steuer-Knopf mit zeitplan: schedule.*, optional automatik: automation.*, anwesenheit: zone.home) ----------
+    // v3.40: Untermenue nur fuer berechtigte Nutzer (aufnahme_nutzer: [user_id, ...]); andere sehen nur Symbol + Ring
+    _zDarf() { const L = this._c.aufnahme_nutzer; return !Array.isArray(L) || !L.length || !!(this._hass && this._hass.user && L.includes(this._hass.user.id)); }
     _zCtl(m) { return m ? (m.cam.controls || []).find((x) => x.zeitplan) : null; }
     async _zLoad(id) {
       this._zw = this._zw || {};
@@ -1067,14 +1070,10 @@
       const sel = this._sel(), ci = this._cams.findIndex((x) => x.cam.name === sel), m = this._cams[ci], ctl = this._zCtl(m);
       if (!ctl) { if (this._zk !== '-') { this._zk = '-'; this._zp.innerHTML = ''; this._zp.classList.remove('open'); } return; }
       const z = this._zState(ctl), now = z.now;
-      const T = this._tl, tk = new Date(); tk.setHours(0, 0, 0, 0);
-      const tc = T && T.cache[tk.toDateString()];
-      const clips = ((tc && tc.clips) || []).filter((c) => c.ci === ci && !c.fa && c.types.some((t) => t === 'Person' || t === 'Animal'));
-      const dots = clips.map((c) => `<u style="left:${(c.start / 864).toFixed(2)}%;--c:${c.types.includes('Person') ? '#ff453a' : '#ffd60a'}"></u>`).join('');
       const ax = '<div class="zax"><span>0 Uhr</span><span style="left:25%">6</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24 Uhr</span></div>';
       const has = this._zSeg(ctl.zeitplan, new Date().getDay()).length || this._zSeg(ctl.zeitplan, (new Date().getDay() + 1) % 7).length;
-      const open = !!this._zpOpen;
-      const key = [sel, open, z.rec, z.plan, z.home, z.auto, z.sub, Math.floor(now / 5), dots, has].join('|');
+      const open = !!this._zpOpen && this._zDarf();
+      const key = [sel, open, z.rec, z.plan, z.home, z.auto, z.sub, Math.floor(now / 5), has].join('|');
       if (key === this._zk) return;
       this._zk = key;
       const nm = m.cam.name;
@@ -1088,12 +1087,12 @@
             <span class="tx">Aufnahme ${nm}<small>${z.sub}</small></span><button class="x" data-a="x" aria-label="schliessen"><ha-icon icon="mdi:close"></ha-icon></button></div>
           <div class="sw"><ha-icon icon="mdi:record-rec"></ha-icon><span class="tx">Aufnahme<small>${z.rec ? 'läuft' : 'aus'}</small></span>${tg('rec', z.rec, '#ff453a')}</div>
           ${ctl.automatik ? `<div class="sw"><ha-icon icon="mdi:calendar-clock"></ha-icon><span class="tx">Automatik<small>Zeitplan oder niemand zu Hause</small></span>${tg('auto', z.auto, '#30d158')}</div>` : ''}
-          ${has ? `<div class="dl"><span>Heute</span>${this._zBar(ctl.zeitplan, 0, now, dots)}<span>Morgen</span>${this._zBar(ctl.zeitplan, 1, now, '')}<span></span>${ax}</div>` : ''}
+          ${has ? `<div class="dl"><span>Heute</span>${this._zBar(ctl.zeitplan, 0, now, '')}<span>Morgen</span>${this._zBar(ctl.zeitplan, 1, now, '')}<span></span>${ax}</div>` : ''}
           <button class="ft" data-a="e"><ha-icon icon="mdi:pencil"></ha-icon>Zeitplan bearbeiten</button>
         </div>`;
     }
     _zClick(ev) {
-      const el = ev.target.closest('[data-a]'); if (!el) return;
+      const el = ev.target.closest('[data-a]'); if (!el || !this._zDarf()) return;
       const m = this._cams.find((x) => x.cam.name === this._sel()), ctl = this._zCtl(m); if (!ctl) return;
       const a = el.dataset.a;
       this._haptic();
