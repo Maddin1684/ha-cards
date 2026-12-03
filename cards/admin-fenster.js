@@ -1,4 +1,4 @@
-// admin-fenster.js v3.2 – Verwaltungsfenster im Stil der Aufguss-Karte
+// admin-fenster.js v3.3 – Verwaltungsfenster im Stil der Aufguss-Karte
 //  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
 //  • Abfallkalender: ICS per Link ersetzen (downloader → www/elm2026.ics, dann waste_collection_schedule.fetch_data), Kalender-Foto in input_text.abfallkalender_bild
 // Oeffnen: tap_action { action: fire-dom-event, admin_fenster: 'ki' | 'abfall' } oder window.adminFenster.oeffnen(hass, art)
@@ -429,7 +429,14 @@
     .it { display:flex; align-items:center; gap:10px; padding:9px 14px; border-top:.5px solid rgba(127,127,127,.3); font-size:14px; cursor:pointer; }
     .it ha-icon { --mdc-icon-size:18px; display:flex; } .it span { flex:1; } .it em { font-style:normal; font-size:12.5px; opacity:.6; }
     .chips { border-top:.5px solid rgba(64,156,255,.22); padding:10px 8px 12px; }
-    .chips .chiprow { overflow:visible !important; } .chips .chiprow > div { flex-wrap:wrap !important; width:auto !important; justify-content:center; padding:0 !important; }
+    .chips .chiprow { overflow:visible !important; padding:0 6px !important; }
+    .chips .chiprow > div { display:grid !important; grid-template-columns:repeat(auto-fill,minmax(98px,1fr)); gap:8px !important; width:100% !important; padding:0 !important; margin:0 !important; }
+    .chips .chiprow > div > span { position:relative; display:flex !important; flex-direction:column; align-items:flex-start !important; justify-content:flex-end; gap:3px !important; min-height:58px; box-sizing:border-box;
+      padding:10px 11px !important; border-radius:12px !important; white-space:normal !important; text-align:left; background:rgba(20,36,100,.5) !important; font-size:11.5px !important; line-height:1.2; }
+    .chips .chiprow > div > span > span:nth-child(1):not(:only-child) { position:absolute; top:10px; right:10px; }
+    .chips .chiprow > div > span > span:nth-child(2) { opacity:.7; }
+    .chips .chiprow > div > span > span:nth-child(3) { font-size:16px; font-weight:700; }
+    .chips .chiprow > div > span > ha-icon { --mdc-icon-size:20px !important; margin-bottom:auto; }
     .lbl { font-size:11px; letter-spacing:.12em; text-transform:uppercase; margin:20px 6px 8px; font-weight:600; background:linear-gradient(90deg,#3d8bff,#22d3ee,#39e58c); -webkit-background-clip:text; background-clip:text; color:transparent; width:max-content; }
     .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
     .tile { position:relative; border-radius:18px; padding:13px; background:linear-gradient(150deg,rgba(14,30,90,.6),rgba(8,12,44,.6)); border:1px solid color-mix(in srgb, var(--c) 38%, transparent); box-shadow:0 0 16px color-mix(in srgb, var(--c) 18%, transparent), inset 0 .5px 0 rgba(255,255,255,.16); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); cursor:pointer; min-height:92px; display:flex; flex-direction:column; justify-content:space-between; transition:transform .12s; -webkit-tap-highlight-color:transparent; }
