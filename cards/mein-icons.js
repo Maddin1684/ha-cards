@@ -1,9 +1,11 @@
+// mein-icons v1.1 (03.12.2026): + sauna-person (pinhead:person-sitting-in-steam-sauna).
 // mein-icons v1.0 (03.12.2026): eigenes Icon-Set "mein:" fuer das normale HA-Icon-Menue.
 // Die SVG-Dateien liegen in /config/www/icons/ (bzw. Unterordnern) und werden beim ersten Gebrauch geladen.
 // Neues Icon: SVG nach /config/www/icons/ legen und unten in ICONS eintragen (Name -> Datei ohne .svg).
 (() => {
   const ICONS = {
     'tealight': 'tealight',
+    'sauna-person': 'sauna-person',
     'sauna-gang': 'sauna-gang',
     'pollen-ambrosia': 'pollen/ambrosia',
     'pollen-beifuss': 'pollen/beifuss',
