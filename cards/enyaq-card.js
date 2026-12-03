@@ -1,3 +1,4 @@
+// enyaq-card v1.1 (03.12.2026): Schnellwahl Temperatur/Ladegrenze als eckige Segment-Leiste (wie Waschmaschine) statt Pillen; Ladestand-Icon weiss; Klima-starten-Icon rot.
 // enyaq-card v1.0 (03.12.2026): Enyaq-Bereiche im Stil der Waschmaschinen-/Sauger-Karte (Titel, Aktionspillen oben rechts, graue Zeilen, Hinweise darunter).
 // Option bereich: 'zustand' | 'klima' | 'laden'. Daten aus der offiziellen Skoda-Integration und der Wallbox (Modbus).
 // Pillen nur fuer Aktionen: Klima starten/stoppen, Laden starten/stoppen (nur mit Kabel). Schnellwahl Temperatur und Ladegrenze als kleine Knoepfe.
@@ -45,9 +46,9 @@
     .hw { display:flex; align-items:center; gap:8px; margin:-2px -8px 6px 40px; border-radius:10px; font-size:12px; font-weight:500; line-height:1.35; padding:6px 10px; }
     .hw ha-icon { --mdc-icon-size:16px; display:flex; flex:none; }
     .hw.rot { background:rgba(255,69,58,.14); color:${C.red}; } .hw.gelb { background:rgba(255,214,10,.14); color:${C.yellow}; } .hw.gruen { background:rgba(48,209,88,.14); color:${C.green}; }
-    .qk { display:flex; gap:6px; flex-wrap:wrap; margin:2px 0 8px 48px; }
-    .qk button { border:0; font:inherit; font-size:13px; padding:5px 11px; border-radius:15px; background:rgba(118,118,128,.24); color:var(--primary-text-color); cursor:pointer; -webkit-tap-highlight-color:transparent; }
-    .qk button.on { background:rgba(48,209,88,.3); }
+    .sg { display:flex; padding:2px; border-radius:9px; background:rgba(118,118,128,.18); margin:0 -8px 8px; }
+    .sg button { flex:1; border:0; background:none; color:var(--secondary-text-color); font:inherit; font-size:13px; padding:5px 8px; border-radius:7px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .sg button.on { background:rgba(118,118,128,.36); color:var(--primary-text-color); font-weight:500; }
     .bar { height:6px; border-radius:3px; background:rgba(128,128,128,.3); overflow:hidden; margin:6px 0 2px; }
     .bar i { display:block; height:100%; border-radius:3px; background:linear-gradient(to right, ${C.red}, ${C.yellow}, ${C.green}); }
   `;
@@ -93,10 +94,10 @@
       const farbe = act === 'heating' ? C.red : act === 'cooling' ? C.blue : an ? C.green : '';
       const zt = isNaN(ziel) ? '' : `${de(ziel, ziel % 1 ? 1 : 0)} °C`;
       const pills = an ? `<button class="pl" data-a="klima_aus"><ha-icon icon="mdi:fan-off" style="color:${C.red}"></ha-icon>Klima stoppen</button>`
-        : `<button class="pl" data-a="klima_an"><ha-icon icon="mdi:fan" style="color:${C.green}"></ha-icon>Klima starten${zt ? ' · ' + zt : ''}</button>`;
+        : `<button class="pl" data-a="klima_an"><ha-icon icon="mdi:fan" style="color:${C.red}"></ha-icon>Klima starten${zt ? ' · ' + zt : ''}</button>`;
       const st = !an ? 'Aus' : act === 'heating' ? 'Heizt' : act === 'cooling' ? 'Kühlt' : 'Läuft';
       let rows = this._row({ e: this._c.klima, n: 'Klimatisierung', sub: zt ? `Ziel ${zt}` : '', i: 'mdi:car-defrost-front', c: farbe, st, sc: farbe });
-      rows += `<div class="qk">${(this._c.temps || []).map((t) => `<button data-a="temp" data-t="${t}" class="${t === ziel ? 'on' : ''}">${t} °C</button>`).join('')}</div>`;
+      rows += `<div class="sg">${(this._c.temps || []).map((t) => `<button data-a="temp" data-t="${t}" class="${t === ziel ? 'on' : ''}">${t} °C</button>`).join('')}</div>`;
       const e = this._s('klima_ende'), ende = ok(e) ? new Date(e.state) : null;
       if (an && ende && ende > Date.now()) { const m = Math.round((ende - Date.now()) / 6e4);
         rows += this._row({ e: this._c.klima_ende, n: 'Restzeit', sub: `läuft bis ${hm(ende)} Uhr`, i: 'mdi:fan-clock', st: dauer(m) }); }
@@ -114,10 +115,10 @@
         i: laedt ? 'mdi:flash' : 'mdi:ev-plug-type2', c: laedt ? C.green : lz === 'charging_interrupted' ? C.red : '', st: LZ[lz] || (laedt ? 'Lädt' : '–'), sc: laedt ? C.green : '' });
       if (laedt && kw > 0) rows += this._row({ e: this._c.ladeleistung, n: 'Ladeleistung', i: 'mdi:flash', c: C.green, st: `${de(kw, 1)} kW` });
       const pct = !isNaN(soc) && gr > 0 ? Math.max(0, Math.min(100, soc / gr * 100)) : 0;
-      rows += `<div class="r" data-e="${esc(this._c.soc)}"><div class="bd"><ha-icon icon="mdi:battery-charging-medium" style="color:${C.cyan}"></ha-icon></div><div class="nm">Ladestand`
+      rows += `<div class="r" data-e="${esc(this._c.soc)}"><div class="bd"><ha-icon icon="mdi:battery-charging-medium" style="color:#fff"></ha-icon></div><div class="nm">Ladestand`
         + `<div class="bar"><i style="width:${pct}%;background-size:${pct > 0 ? 10000 / pct : 100}% 100%"></i></div><small>${isNaN(rw) ? '' : `${de(rw)} km Reichweite · `}Ladegrenze ${isNaN(gr) ? '–' : de(gr) + ' %'}</small></div>`
         + `<div class="st">${isNaN(soc) ? '–' : de(soc) + ' %'}</div></div>`;
-      rows += `<div class="qk">${(this._c.grenzen || []).map((g) => `<button data-a="grenze" data-g="${g}" class="${g === gr ? 'on' : ''}">bis ${g} %</button>`).join('')}</div>`;
+      rows += `<div class="sg">${(this._c.grenzen || []).map((g) => `<button data-a="grenze" data-g="${g}" class="${g === gr ? 'on' : ''}">bis ${g} %</button>`).join('')}</div>`;
       const v = this._s('voll'), ende = ok(v) ? new Date(v.state) : null;
       if (laedt && ende && ende > Date.now()) rows += this._row({ e: this._c.voll, n: 'Restzeit', sub: `voll um ${hm(ende)} Uhr`, i: 'mdi:timer-outline', st: dauer(Math.round((ende - Date.now()) / 6e4)) });
       if (laedt) rows += this._row({ e: this._c.wb_dauer, n: 'Lädt seit', i: 'mdi:timer-play-outline', st: `<span id="el">${this._el()}</span>` });
