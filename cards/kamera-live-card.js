@@ -1,3 +1,4 @@
+// kamera-live-card v3.39 (03.12.2026): Tagesleiste unter dem Bild entfernt; stattdessen in der Aufnahmen-Zeitleiste je Kamera-Spur die geplante Aufnahmezeit rot schattiert. Ring und Untermenue (Tippen auf Aufnahme-Knopf) bleiben.
 // kamera-live-card v3.38 (03.12.2026): Aufnahme-Zeitplan – Steuer-Knopf mit zeitplan: (schedule.*) bekommt einen Ring (rot = Anteil des laufenden Zeitfensters, voll = manuell/niemand zu Hause, grau = wartet); unter dem Bild Tagesleiste 0–24 Uhr (geplante Aufnahme rot, Vergangenes gedaempft, weisser Strich = jetzt, Punkte = Person/Tier heute); Tippen auf den Knopf oder die Leiste oeffnet ein Untermenue mit Status, Schaltern Aufnahme/Automatik (automatik: automation.*), Zeitstrahl Heute/Morgen und 'Zeitplan bearbeiten'.
 // kamera-live-card v3.37 (02.12.2026): Ersetzte WebRTC-Camera-Player werden sauber beendet (vorher liefen sie wegen background:true unsichtbar weiter); im Heimnetz startet der Player direkt nur WebRTC statt WebRTC+MSE parallel (beseitigt InvalidStateError video-rtc.js:452 auf iOS) – liefert WebRTC kein Bild, nimmt der naechste Versuch wieder die Automatik. Abschaltbar mit webrtc_only_local: false.
 // kamera-live-card v3.36 (02.12.2026): Alarm-Chip ohne dunkle Start-Pille – erscheint direkt gelb (Tier) bzw. rot (Person), Text klappt gleich mit auf.
@@ -141,6 +142,7 @@
     .bar24 .tick span { position:absolute; top:calc(100% + 3px); left:0; transform:translateX(-50%); font-size:9px; color:rgba(255,255,255,.45); white-space:nowrap; }
     .bar24 .tick.first span { transform:none; }
     .bar24 .tick.last span { left:auto; right:0; transform:none; }
+    .bar24 .zsh { position:absolute; background:rgba(255,69,58,.24); pointer-events:none; }
     .bar24 .dot { all:unset; cursor:pointer; position:absolute; height:16px; width:14px; margin-left:-7px; }
     .bar24 .dot::after { content:""; position:absolute; left:6px; top:2px; bottom:2px; width:2px; border-radius:1px; background:var(--c); }
     .bar24 .now { position:absolute; bottom:calc(100% - 4px); transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; line-height:1; color:#f56300; pointer-events:none; }
@@ -748,12 +750,17 @@
       const laneH = 18;
       const tcol = (c) => (c.types.includes('Person') ? '#ff6961' : '#ffd60a');
       const dots = vis.map((c) => `<button class="dot" data-id="${encodeURIComponent(c.id)}" aria-label="${c.cam} ${c.time}" style="left:${c.start / 864}%;top:${lanes.indexOf(c.ci) * laneH + 3}px;--c:${tcol(c)}"></button>`).join('');
+      // v3.39: geplante Aufnahmezeit je Kamera rot schattiert (aktueller Zeitplan, Wochentag des angezeigten Tags)
+      const zsh = lanes.map((ci, li) => {
+        const zc = this._zCtl(this._cams[ci]); if (!zc) return '';
+        return this._zSeg(zc.zeitplan, d.getDay()).map(([a, e]) => `<div class="zsh" style="top:${li * laneH + 3}px;height:${laneH - 2}px;left:${(a / 14.4).toFixed(2)}%;width:${((e - a) / 14.4).toFixed(2)}%"></div>`).join('');
+      }).join('');
       const laneLines = lanes.slice(1).map((ci, i) => `<div class="lane" style="top:${(i + 1) * laneH + 2}px"></div>`).join('');
       const laneLbl = lanes.map((ci) => `<span><i style="background:${this._tlColor(ci)}"></i>${this._cams[ci].cam.name}</span>`).join('');
       const fmt = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
       const rows = vis.map((c) => `<button class="row${T.playing === c.id ? ' play' : ''}" data-id="${encodeURIComponent(c.id)}"><span>${c.time}</span><span class="cam"><i style="background:${this._tlColor(c.ci)}"></i>${c.cam}</span><span class="ty"><span class="ics">${['Person', 'Animal'].filter((t) => c.types.includes(t)).map((t) => `<ha-icon icon="${tyIcon[t][0]}" style="color:${tyIcon[t][1]}"></ha-icon>`).join('')}</span>${c.ki ? `<span class="ki">${String(c.ki).replace(/[<>&]/g, '')}</span>` : ''}</span><span class="du">${fmt(c.dur)}</span></button>`).join('');
       b.innerHTML = `<div class="tlnav"><button class="chip nav" data-nav="1" aria-label="Tag zurueck">‹</button><span class="day">${dayLbl}</span><button class="chip nav" data-nav="-1" aria-label="Tag vor"${T.day === 0 ? ' disabled style="opacity:.3"' : ''}>›</button>${camChips}</div>
-        <div class="tlg"><div class="lanes">${laneLbl}</div><div class="bar24" style="height:${lanes.length * laneH + 4}px">${ticks}${laneLines}${nowPos !== null ? `<div class="now${nowPos > 93 ? ' r' : nowPos < 7 ? ' l' : ''}" style="left:${nowPos}%"><span>jetzt</span><ha-icon icon="mdi:chevron-down"></ha-icon></div>` : ''}${dots}</div></div>
+        <div class="tlg"><div class="lanes">${laneLbl}</div><div class="bar24" style="height:${lanes.length * laneH + 4}px">${zsh}${ticks}${laneLines}${nowPos !== null ? `<div class="now${nowPos > 93 ? ' r' : nowPos < 7 ? ' l' : ''}" style="left:${nowPos}%"><span>jetzt</span><ha-icon icon="mdi:chevron-down"></ha-icon></div>` : ''}${dots}</div></div>
         <div class="list">${T.loading ? '<div class="empty">Lade Aufnahmen …</div>' : (rows || '<div class="empty">Keine Aufnahmen an diesem Tag.</div>')}</div>`;
     }
 
@@ -1003,6 +1010,7 @@
         this._zw[id] = { t: Date.now(), d: e || null };
       } catch (er) { this._zw[id] = { t: Date.now(), d: null }; }
       this._zk = ''; this._zRender();
+      if (this._tl && this._tl.open) this._tlRender();
     }
     _zSeg(id, day) {
       const w = this._zw && this._zw[id] && this._zw[id].d;
@@ -1072,8 +1080,9 @@
       const nm = m.cam.name;
       const tg = (a, on, col) => `<button class="tg${on ? ' on' : ''}" data-a="${a}" style="--tc:${col}" aria-label="umschalten"></button>`;
       this._zp.classList.toggle('open', open);
+      if (!open) { this._zp.innerHTML = ''; return; }
       this._zp.innerHTML =
-        (has && !open ? `<div class="zbw" data-a="t">${this._zBar(ctl.zeitplan, 0, now, dots)}${ax}</div>` : '') +
+        
         `<div class="zs">
           <div class="hd"><ha-icon icon="${z.rec ? 'mdi:cctv' : 'mdi:cctv-off'}" style="color:${z.rec ? '#ff453a' : 'rgba(255,255,255,.7)'}"></ha-icon>
             <span class="tx">Aufnahme ${nm}<small>${z.sub}</small></span><button class="x" data-a="x" aria-label="schliessen"><ha-icon icon="mdi:close"></ha-icon></button></div>
