@@ -1,3 +1,4 @@
+// schnellwahl-card v4.6 (03.12.2026): Daumen auf der Rand-Kapsel hoch/runter ziehen springt live durch die Bereiche (wie A–Z-Index in Kontakten), mit Namensblase und Vibrations-Tick; Tippen oeffnet weiter das Raster.
 // schnellwahl-card v4.5 (03.12.2026): Knopf als Rand-Kapsel (Liquid Glass, halb im rechten Rand), blendet zuegig aus und ist danach nicht mehr tippbar.
 // schnellwahl-card v4.4 (03.12.2026): Knopf als Kachel – Symbol oben, Bereichsname darunter; Breite richtet sich nach dem laengsten Namen (nichts abgeschnitten).
 // schnellwahl-card v4.3 (03.12.2026): Bereichsname klein mittig unter dem Knopf (lange Namen etwas kleiner).
@@ -94,6 +95,15 @@
     .knopf.neu .kt { color:#fff; }
     .knopf::before { content:''; position:absolute; inset:-14px 0 -14px -16px; border-radius:28px; } /* groessere Tippflaeche */
     .knopf:active { transform:translateX(-2px) scale(.97); }
+    .knopf { touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+    /* v4.6: Daumen auf der Kapsel hoch/runter ziehen = durch die Bereiche springen (wie der A–Z-Index in Kontakten) */
+    .blase { position:fixed; right:58px; top:50%; z-index:10; height:44px; padding:0 16px 0 12px; display:flex; align-items:center; gap:8px; border-radius:22px; box-sizing:border-box;
+      font-size:15px; font-weight:600; color:#fff; white-space:nowrap; pointer-events:none; opacity:0; transform:translateX(10px) scale(.94); transform-origin:right center;
+      transition:opacity .15s, transform .22s cubic-bezier(.32,.72,0,1), top .06s linear;
+      background:linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05)), rgba(22,22,34,.7); border:1px solid rgba(255,255,255,.22);
+      -webkit-backdrop-filter:blur(26px) saturate(1.8); backdrop-filter:blur(26px) saturate(1.8); box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 14px 34px rgba(0,0,0,.45); }
+    .blase.an { opacity:1; transform:none; }
+    .blase ha-icon { --mdc-icon-size:20px; display:flex; color:rgba(255,255,255,.85); }
     /* zuegig weg und dann wirklich nicht mehr im Weg (keine unsichtbare Nachlaufzeit) */
     .knopf.fx.show.idle:not(.offen) { transition:opacity .3s ease-out, transform .3s, visibility 0s linear .3s; visibility:hidden; pointer-events:none; }
     .pa { position:fixed; top:0; left:50%; z-index:9; height:38px; display:flex; align-items:center; gap:6px; padding:0 10px 0 5px; border-radius:999px; cursor:pointer; box-sizing:border-box;
@@ -184,7 +194,7 @@
       if (this.isConnected && !this._P.isConnected) document.body.appendChild(this._P);
       const r = this._P.shadowRoot;
       r.innerHTML = `<style>${CSS}</style><div class="bar" id="bar"><button class="home on" id="home" aria-label="Nach oben"><ha-icon icon="mdi:home"></ha-icon></button><div class="row" id="row"><span class="lens" id="lens"></span></div></div>` + (this._neu() ? `<div class="dim" id="dim"></div><div class="raster glas" id="raster"></div>` : '')
-        + (this._knopf() ? `<button class="knopf fx" id="knopf" lang="de" aria-label="Bereich waehlen"><ha-icon id="kicon" icon="mdi:view-grid-outline"></ha-icon><span class="kt" id="kt">Start</span></button>` : '')
+        + (this._knopf() ? `<div class="blase" id="blase"></div><button class="knopf fx" id="knopf" lang="de" aria-label="Bereich waehlen"><ha-icon id="kicon" icon="mdi:view-grid-outline"></ha-icon><span class="kt" id="kt">Start</span></button>` : '')
         + (this._pille() ? `<button class="pa glas fx" id="pa" aria-label="Bereich waehlen"><span class="pi"><ha-icon id="pico" icon="mdi:home"></ha-icon></span><span id="ptxt">Start</span><span class="pv"><ha-icon icon="mdi:chevron-down"></ha-icon></span></button>` : '');
       // v2.0: Home -> Leiste sofort weg und bis oben (Szenen-Chips sichtbar) nicht wieder einblenden
       const homeGo = () => { this._homeAus = true; this._hov = false; r.getElementById('bar').classList.add('idle', 'weg'); this._go(-1); };
@@ -254,7 +264,30 @@
           this._mark(this._act); [dim, ra, ...fx].forEach((e) => e.classList.add('offen')); window.dispatchEvent(new CustomEvent('haptic', { detail: 'light' })); };
         this._zu = () => { if (!this._offen) return; this._offen = false; [dim, ra, ...fx].forEach((e) => e.classList.remove('offen')); this._hov = false; this._update(); };
         const kn = r.getElementById('knopf'), pa = r.getElementById('pa');
-        if (kn) kn.addEventListener('click', () => (this._offen ? this._zu() : auf('rechts')));
+        if (kn) kn.addEventListener('click', () => { if (Date.now() - (this._zEnde || 0) < 450) return; this._offen ? this._zu() : auf('rechts'); });
+        const bl = r.getElementById('blase');
+        if (kn && bl) {
+          let S = null;
+          const esc = (x) => String(x).replace(/[<>&"]/g, '');
+          kn.addEventListener('touchstart', (e) => {
+            const t = e.touches[0], vis = this._targets().map((x, k) => (x.el ? k : -1)).filter((k) => k >= 0);
+            S = { y: t.clientY, vis, p0: vis.indexOf(this._act), p: null, an: false }; this._hov = true; clearTimeout(this._ht);
+          }, { passive: true });
+          kn.addEventListener('touchmove', (e) => {
+            if (!S) return; const t = e.touches[0], dy = t.clientY - S.y;
+            if (!S.an && Math.abs(dy) > 10) { S.an = true; if (this._offen) this._zu(); this._hov = true; bl.classList.add('an'); }
+            if (!S.an) return; if (e.cancelable) e.preventDefault();
+            let p = S.p0 + Math.round(dy / 26); p = Math.max(-1, Math.min(S.vis.length - 1, p));
+            bl.style.top = (Math.max(70, Math.min(window.innerHeight - 70, t.clientY)) - 22) + 'px';
+            if (p !== S.p) {
+              S.p = p; const i = p < 0 ? -1 : S.vis[p], it = i >= 0 ? (this._items() || [])[i] : null;
+              bl.innerHTML = `<ha-icon icon="${esc(it && it.icon ? it.icon : 'mdi:arrow-collapse-up')}"></ha-icon>${esc(it ? it.name : 'Ganz nach oben')}`;
+              window.dispatchEvent(new CustomEvent('haptic', { detail: 'selection' })); this._go(i, true);
+            }
+          }, { passive: false });
+          const ende = (e) => { if (!S) return; const war = S.an; S = null; bl.classList.remove('an'); if (war) { this._zEnde = Date.now(); if (e && e.cancelable) e.preventDefault(); } this._hov = false; this._update(); };
+          kn.addEventListener('touchend', ende, { passive: false }); kn.addEventListener('touchcancel', ende, { passive: true });
+        }
         if (pa) pa.addEventListener('click', () => (this._offen ? this._zu() : auf('oben')));
         dim.addEventListener('click', () => this._zu());
         ra.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i; this._zu(); window.dispatchEvent(new CustomEvent('haptic', { detail: 'selection' })); if (i < 0) homeGo(); else this._go(i); });
@@ -312,13 +345,13 @@
     }
     _safe() { if (this._sa == null) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden'; document.body.appendChild(d); this._sa = d.getBoundingClientRect().height || 0; d.remove(); } return this._sa; }
     _off() { return this._headerBottom() + (this._pille() ? 6 + 38 : this._knopf() ? 4 : 6 + 44) + (Number(this._c.abstand) || 0); }
-    _go(i) {
+    _go(i, sofort) {
       const T = this._targets(), t = T[i];
       const sc = this._scroller(t && t.el ? t.el : this);
       let y = 0;
       if (i >= 0) { if (!t || !t.el) return; const top = t.el.getBoundingClientRect().top; y = (sc ? sc.scrollTop - sc.getBoundingClientRect().top : window.scrollY) + top - this._off(); }
       y = Math.max(0, Math.round(y));
-      this._sprung = Date.now(); if (sc) sc.scrollTo({ top: y, behavior: 'smooth' }); else window.scrollTo({ top: y, behavior: 'smooth' });
+      this._sprung = Date.now(); const bh = sofort ? 'auto' : 'smooth'; if (sc) sc.scrollTo({ top: y, behavior: bh }); else window.scrollTo({ top: y, behavior: bh });
       this._mark(i, true);
     }
     _update() {
