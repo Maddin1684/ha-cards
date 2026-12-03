@@ -1,0 +1,282 @@
+// admin-fenster.js v1.0 – Verwaltungsfenster im Stil der Aufguss-Karte
+//  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
+//  • Abfallkalender: Termine aus calendar.ics_4 (Fallback: sensor.abfall*), Kalender-Foto in input_text.abfallkalender_bild
+// Oeffnen: tap_action { action: fire-dom-event, admin_fenster: 'ki' | 'abfall' } oder window.adminFenster.oeffnen(hass, art)
+// Karte fuer popup-card: { type: custom:abfall-kalender-bild }
+(() => {
+  if (window.adminFenster) return;
+  const HINW = 'todo.kamera_ki_hinweise', KORR = 'todo.kamera_ki_korrekturen';
+  const KAL = 'calendar.ics_4', BILD = 'input_text.abfallkalender_bild', BILD0 = '/local/IMG_8063.jpeg';
+  const ART = {
+    Restmuell: ['Restmüll', 'mdi:trash-can', '#8e8e93', '#fff', 'sensor.abfallrestmuell'],
+    BioTonne: ['Biotonne', 'mdi:leaf', '#8d6e4a', '#fff', 'sensor.abfallbiotonne'],
+    PapierTonne: ['Papiertonne', 'mdi:newspaper-variant-outline', '#0a84ff', '#fff', 'sensor.abfallpapiertonne'],
+    GelberSack: ['Gelber Sack', 'mdi:recycle', '#ffd60a', '#000', 'sensor.abfallgelbersack'],
+  };
+  const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], MO = ['Jan', 'Feb', 'März', 'Apr', 'Mai', 'Juni', 'Juli', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+  const tag0 = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+  const ymd = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const inTagen = (d) => { const n = Math.round((tag0(d) - tag0(new Date())) / 864e5); return n === 0 ? 'heute' : n === 1 ? 'morgen' : `in ${n} Tagen`; };
+  const datum = (d) => `${WT[d.getDay()]}, ${d.getDate()}. ${MO[d.getMonth()]}`;
+
+  // ---------- Todo-Listen live halten ----------
+  const T = {};
+  const store = (id) => T[id] || (T[id] = { items: [], geladen: false, hoerer: new Set(), unsub: null, laeuft: false });
+  const setze = (id, items) => { const s = store(id); s.items = (items || []).filter((i) => i.status !== 'completed'); s.geladen = true; s.hoerer.forEach((f) => { try { f(); } catch (e) {} }); };
+  const holen = async (h, id) => { const r = await h.callWS({ type: 'todo/item/list', entity_id: id }); setze(id, r.items); };
+  const laden = (h, id, cb) => { const s = store(id); if (cb) s.hoerer.add(cb);
+    if (s.unsub || s.laeuft || !h || !h.states[id]) return; s.laeuft = true;
+    h.connection.subscribeMessage((m) => setze(id, m.items), { type: 'todo/item/subscribe', entity_id: id })
+      .then((u) => { s.unsub = u; }).catch(() => holen(h, id).catch(() => {})).finally(() => { s.laeuft = false; }); };
+
+  // Foto hochladen (Kalender: gross lassen, Original ausliefern)
+  const hochladen = (h, file, max) => new Promise((ok, no) => {
+    const im = new Image(), u = URL.createObjectURL(file);
+    im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      c.toBlob(async (b) => { try { const fd = new FormData(); fd.append('file', b, 'kalender.jpg');
+        const r = h.fetchWithAuth ? await h.fetchWithAuth('/api/image/upload', { method: 'POST', body: fd })
+          : await fetch('/api/image/upload', { method: 'POST', body: fd, headers: { Authorization: 'Bearer ' + h.auth.data.access_token } });
+        if (!r.ok) throw new Error('Upload ' + r.status); const j = await r.json(); ok(`/api/image/serve/${j.id}/original`); } catch (e) { no(e); } }, 'image/jpeg', 0.9); };
+    im.onerror = () => { URL.revokeObjectURL(u); no(new Error('Bild nicht lesbar')); }; im.src = u;
+  });
+  const bildUrl = (h) => { const s = h && h.states[BILD]; const v = s && s.state; return v && v !== 'unknown' && v !== 'unavailable' ? v : BILD0; };
+
+  const CSS = `    :host { position:fixed; inset:0; z-index:999; font-family:var(--paper-font-body1_-_font-family, -apple-system, system-ui, sans-serif); color:#fff; -webkit-font-smoothing:antialiased; }
+    .w { position:absolute; inset:0; }
+    .dim { position:absolute; inset:0; background:rgba(0,0,0,.35); opacity:0; transition:opacity .3s; }
+    .sh, .fo { position:absolute; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); max-height:calc(100% - 64px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none;
+      border-radius:34px; padding:0 16px 24px; box-sizing:border-box; background:rgba(30,30,34,.72); -webkit-backdrop-filter:blur(40px) saturate(1.6); backdrop-filter:blur(40px) saturate(1.6);
+      box-shadow:inset 0 .5px 0 rgba(255,255,255,.28), inset 0 0 0 .5px rgba(255,255,255,.1), 0 20px 60px rgba(0,0,0,.5); transform:translateY(calc(100% + 20px)); transition:transform .45s cubic-bezier(.2,.9,.25,1); }
+    .fo { background:rgba(36,36,40,.94); transform:translateX(110%); transition:transform .38s cubic-bezier(.2,.9,.25,1); z-index:2; height:calc(100% - 64px); }
+    .sh::-webkit-scrollbar, .fo::-webkit-scrollbar { display:none; }
+    .on .dim { opacity:1; } .on .sh { transform:none; } .fo.auf { transform:none; }
+    .drag .sh { transition:none; }
+    @media (min-width:700px) { .sh, .fo { left:50%; right:auto; width:460px; bottom:auto; top:50%; max-height:calc(100% - 80px); transform:translate(-50%,-46%); opacity:0; transition:transform .35s cubic-bezier(.2,.9,.25,1), opacity .25s; }
+      .fo { height:min(760px, calc(100% - 80px)); } .on .sh { transform:translate(-50%,-50%); opacity:1; } .fo.auf { transform:translate(-50%,-50%); opacity:1; } .gr { visibility:hidden; } }
+    .gr { width:36px; height:5px; border-radius:3px; background:rgba(235,235,245,.28); margin:7px auto 0; }
+    .top { display:flex; align-items:center; gap:10px; padding:10px 0 6px; }
+    .top h2 { flex:1; margin:0; font-size:22px; font-weight:700; letter-spacing:-.02em; line-height:1.2; }
+    .fo .top h2 { text-align:center; font-size:17px; font-weight:600; }
+    .tb { flex:none; height:32px; border-radius:16px; border:0; padding:0 12px; background:rgba(120,120,128,.32); color:#fff; font:inherit; font-size:14px; font-weight:600; cursor:pointer; box-shadow:inset 0 .5px 0 rgba(255,255,255,.25); -webkit-tap-highlight-color:transparent; }
+    .tb.y { color:#f56300; } .tb:disabled { opacity:.4; } /* v2.2: Bearbeiten/Fertig/Sichern in Martins Orange */
+    .x { flex:none; width:32px; height:32px; border-radius:50%; border:0; padding:0; background:rgba(120,120,128,.32); color:rgba(235,235,245,.75); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:inset 0 .5px 0 rgba(255,255,255,.25); -webkit-tap-highlight-color:transparent; }
+    .x ha-icon { --mdc-icon-size:18px; display:flex; }
+    .hero { position:relative; height:160px; border-radius:20px; overflow:hidden; margin:6px 0 0; display:flex; align-items:flex-end; padding:14px; background-size:cover; background-position:center; }
+    .hero::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg, transparent 30%, rgba(0,0,0,.7)); }
+    .hero div { position:relative; z-index:1; } .hero small { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:rgba(255,255,255,.75); }
+    .hero strong { display:block; font-size:22px; line-height:1.15; font-weight:700; } .hero span { font-size:13px; color:rgba(255,255,255,.85); }
+    .chips { display:flex; gap:6px; flex-wrap:wrap; margin:12px 0 0; }
+    .chips button { border:0; font:inherit; font-size:12.5px; color:rgba(235,235,245,.75); padding:5px 11px; border-radius:14px; background:rgba(118,118,128,.18); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .chips button.on { background:#fff; color:#111; }
+    .sec { font-size:12px; color:rgba(235,235,245,.6); text-transform:uppercase; letter-spacing:.02em; margin:20px 16px 6px; }
+    .list { border-radius:14px; background:rgba(118,118,128,.16); overflow:hidden; }
+    .row { position:relative; display:flex; align-items:center; gap:12px; min-height:56px; padding:6px 12px 6px 10px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .row + .row::before { content:''; position:absolute; top:0; left:62px; right:0; height:.5px; background:rgba(84,84,88,.6); }
+    .th { flex:0 0 40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; background-size:cover; background-position:center; color:rgba(255,255,255,.9); }
+    .th ha-icon { --mdc-icon-size:20px; display:flex; }
+    .nm { flex:1; min-width:0; font-size:15px; line-height:1.25; } .nm small { display:block; font-size:12px; color:rgba(235,235,245,.6); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .neu { display:inline-block; font-size:10px; font-weight:700; color:#000; background:#f56300; border-radius:6px; padding:1px 5px; margin-left:6px; vertical-align:2px; }
+    .ok { color:#30d158; display:flex; } .ok ha-icon { --mdc-icon-size:20px; }
+    .mv { display:none; flex:none; width:30px; height:30px; border-radius:50%; border:0; padding:0; background:rgba(118,118,128,.24); color:rgba(235,235,245,.8); align-items:center; justify-content:center; cursor:pointer; }
+    .mv ha-icon { --mdc-icon-size:18px; display:flex; } .mv:disabled { opacity:.25; }
+    .ed .mv { display:flex; } .ed .ok { display:none; }
+    .add { color:#30d158; font-weight:600; } .add .th { background:rgba(48,209,88,.18); color:#30d158; }
+    .hint { font-size:12px; color:rgba(235,235,245,.6); margin:8px 16px 0; }
+    .pic { position:relative; height:170px; border-radius:20px; margin:6px 0 0; display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; background-size:cover; background-position:center; }
+    .pic span { display:flex; align-items:center; gap:6px; font-size:14px; font-weight:600; background:rgba(0,0,0,.38); padding:6px 12px; border-radius:14px; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
+    .pic span ha-icon { --mdc-icon-size:18px; display:flex; } .pic input { display:none; }
+    .fl { border-radius:14px; background:rgba(118,118,128,.16); overflow:hidden; }
+    .fr { position:relative; display:flex; align-items:center; gap:12px; min-height:46px; padding:0 14px; }
+    .fr + .fr::before { content:''; position:absolute; top:0; left:14px; right:0; height:.5px; background:rgba(84,84,88,.6); }
+    .fr label { flex:0 0 72px; font-size:15px; } .fr label.l { flex:1; }
+    .fr input { flex:1; min-width:0; background:none; border:0; color:#fff; font:inherit; font-size:16px; padding:12px 0; outline:none; }
+    .fr input::placeholder { color:rgba(235,235,245,.3); }
+    .sw { flex:none; width:51px; height:31px; border-radius:16px; background:rgba(120,120,128,.32); position:relative; border:0; cursor:pointer; transition:background .2s; padding:0; }
+    .sw::after { content:''; position:absolute; top:2px; left:2px; width:27px; height:27px; border-radius:50%; background:#fff; transition:transform .2s; box-shadow:0 2px 6px rgba(0,0,0,.3); }
+    .sw.on { background:#30d158; } .sw.on::after { transform:translateX(20px); }
+    .icons { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:8px; padding:12px; }
+    .icons button { height:44px; border-radius:12px; border:0; background:rgba(118,118,128,.2); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+    .icons button.on { background:#fff; color:#111; } .icons ha-icon { --mdc-icon-size:22px; display:flex; }
+    .dbtn { width:100%; height:46px; margin-top:20px; border:0; border-radius:14px; background:rgba(118,118,128,.16); color:#ff453a; font:inherit; font-size:16px; font-weight:600; cursor:pointer; }
+    .err { color:#ff453a; font-size:13px; margin:10px 16px 0; min-height:16px; }
+    button:focus-visible, .row:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+    .seg { display:flex; background:rgba(118,118,128,.24); border-radius:9px; padding:2px; margin:8px 0 0; }
+    .seg button { flex:1; border:0; background:none; color:#fff; font:inherit; font-size:13px; font-weight:600; height:30px; border-radius:7px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .seg button.on { background:rgba(99,99,102,.9); box-shadow:0 3px 8px rgba(0,0,0,.12); }
+    .tx { flex:1; min-width:0; font-size:15px; line-height:1.3; padding:6px 0; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+    .tx small { display:block; font-size:12px; color:rgba(235,235,245,.6); margin-top:2px; }
+    .tx b { font-weight:600; }
+    textarea { width:100%; box-sizing:border-box; min-height:140px; resize:vertical; background:none; border:0; color:#fff; font:inherit; font-size:16px; line-height:1.35; padding:12px 14px; outline:none; }
+    textarea::placeholder { color:rgba(235,235,245,.3); }
+    .ki { margin:0; padding:12px 14px; font-size:14px; color:rgba(235,235,245,.75); line-height:1.35; }
+    .gbtn { width:100%; height:46px; margin-top:12px; border:0; border-radius:14px; background:rgba(118,118,128,.16); color:#f56300; font:inherit; font-size:16px; font-weight:600; cursor:pointer; }
+    .warn { display:flex; gap:10px; align-items:flex-start; margin:12px 0 0; padding:12px 14px; border-radius:14px; background:rgba(255,159,10,.16); color:#ffd60a; font-size:13.5px; line-height:1.35; }
+    .warn ha-icon { --mdc-icon-size:20px; display:flex; flex:none; }
+    .dat { flex:none; text-align:right; font-size:13px; color:rgba(235,235,245,.6); }
+    .kbild { display:block; width:100%; border-radius:16px; cursor:zoom-in; background:rgba(118,118,128,.16); min-height:120px; object-fit:cover; max-height:220px; }
+    .voll { overflow:auto; border-radius:16px; margin-top:6px; } .voll img { display:block; width:100%; }
+    .zoom .voll img { width:200%; }
+    .rot { color:#ff453a; }
+  `;
+
+  function rahmen(h, titel) {
+    const host = document.createElement('div'), r = host.attachShadow({ mode: 'open' });
+    r.innerHTML = `<style>${CSS}</style><div class="w"><div class="dim"></div><div class="sh" role="dialog" aria-label="${esc(titel)}"></div><div class="fo" role="dialog"></div></div>`;
+    const wrap = r.querySelector('.w'), sh = r.querySelector('.sh'), fo = r.querySelector('.fo');
+    const F = { host, r, wrap, sh, fo, beimZu: [] };
+    F.zu = () => { window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: false } })); host.style.pointerEvents = 'none'; wrap.classList.remove('drag'); sh.style.transform = ''; fo.classList.remove('auf'); wrap.classList.remove('on');
+      F.beimZu.forEach((f) => f()); document.removeEventListener('keydown', esc1); setTimeout(() => host.remove(), 480); };
+    const esc1 = (e) => { if (e.key === 'Escape') { if (fo.classList.contains('auf')) fo.classList.remove('auf'); else F.zu(); } };
+    F.fehler = (e) => { const x = r.getElementById('ferr') && fo.classList.contains('auf') ? r.getElementById('ferr') : r.getElementById('err'); if (x) x.textContent = 'Fehler: ' + (e && e.message ? e.message : e); };
+    let y0 = null, dy = 0;
+    sh.addEventListener('touchstart', (e) => { if (sh.scrollTop > 0 || window.innerWidth >= 700) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+    sh.addEventListener('touchmove', (e) => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 4) { wrap.classList.add('drag'); sh.style.transform = `translateY(${dy}px)`; } }, { passive: true });
+    sh.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; wrap.classList.remove('drag'); if (dy > 110) F.zu(); else sh.style.transform = ''; });
+    r.addEventListener('click', (e) => { if (e.target.closest('[data-zu]') || e.target.classList.contains('dim')) F.zu(); else if (e.target.closest('[data-fx]')) fo.classList.remove('auf'); });
+    document.addEventListener('keydown', esc1);
+    F.zeigen = () => { window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: true } })); document.body.appendChild(host); requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('on'))); };
+    F.kopf = (t, extra) => `<div class="gr"></div><div class="top"><h2>${esc(t)}</h2>${extra || ''}<button class="x" data-zu="1" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>`;
+    F.fkopf = (t, rechts) => `<div class="gr"></div><div class="top"><button class="tb" data-fx="1">${rechts === false ? 'Zurück' : 'Abbrechen'}</button><h2>${esc(t)}</h2>${rechts === false ? '<span style="width:70px"></span>' : '<button class="tb y" data-fs="1">Sichern</button>'}</div>`;
+    return F;
+  }
+
+  // ---------- KI-Anweisungen ----------
+  const korrTeile = (it) => { const d = it.description || ''; const p = d.split(' · ').filter((x) => !/^key=/.test(x)); const ki = (p[0] || '').replace(/^KI:\s*/, ''); return { ki, ort: p.slice(1).join(' · ') }; };
+
+  function kiFenster(h) {
+    const F = rahmen(h, 'KI-Anweisungen'), { r, sh, fo } = F;
+    let tab = 'hinw', sort = false, busy = false, cur = null;
+    const zeichnen = () => {
+      const H = store(HINW), K = store(KORR), L = tab === 'hinw' ? H.items : K.items, n = L.length;
+      const seg = `<div class="seg"><button class="${tab === 'hinw' ? 'on' : ''}" data-tab="hinw">Hinweise · ${H.items.length}</button><button class="${tab === 'korr' ? 'on' : ''}" data-tab="korr">Korrekturen · ${K.items.length}</button></div>`;
+      let rows = '';
+      if (tab === 'hinw') {
+        rows = (sort ? '' : `<div class="row add" data-neu="1" tabindex="0"><span class="th"><ha-icon icon="mdi:plus"></ha-icon></span><span class="nm">Neuer Hinweis</span></div>`) +
+          L.map((it, i) => `<div class="row" data-uid="${esc(it.uid)}" tabindex="0"><span class="th" style="background:rgba(10,132,255,.18);color:#0a84ff"><ha-icon icon="mdi:lightbulb-on-outline"></ha-icon></span><span class="tx">${esc(it.summary)}</span><button class="mv" data-hoch="${i}" ${i === 0 ? 'disabled' : ''} aria-label="nach oben"><ha-icon icon="mdi:chevron-up"></ha-icon></button><button class="mv" data-runter="${i}" ${i === n - 1 ? 'disabled' : ''} aria-label="nach unten"><ha-icon icon="mdi:chevron-down"></ha-icon></button></div>`).join('');
+      } else {
+        rows = L.slice().reverse().map((it) => { const t = korrTeile(it); return `<div class="row" data-uid="${esc(it.uid)}" tabindex="0"><span class="th" style="background:rgba(48,209,88,.16);color:#30d158"><ha-icon icon="mdi:check-decagram-outline"></ha-icon></span><span class="tx"><b>${esc(it.summary)}</b><small>KI sah: ${esc(t.ki)}${t.ort ? ' · ' + esc(t.ort) : ''}</small></span></div>`; }).join('');
+      }
+      const geladen = tab === 'hinw' ? H.geladen : K.geladen;
+      const leer = !geladen ? '<div class="row"><span class="nm">wird geladen …</span></div>' : (!n && tab === 'korr' ? '<div class="row"><span class="nm">Keine Korrekturen</span></div>' : '');
+      sh.innerHTML = F.kopf('KI-Anweisungen', tab === 'hinw' && n > 1 ? `<button class="tb y" data-sort="1">${sort ? 'Fertig' : 'Sortieren'}</button>` : '') + seg +
+        `<div class="sec">${tab === 'hinw' ? 'Was die Kamera-KI über euer Grundstück wissen soll' : 'So hättest du es beschrieben – neueste oben'}</div>
+        <div class="list${sort ? ' ed' : ''}">${rows}${leer}</div>
+        <p class="hint">${tab === 'hinw' ? (sort ? 'Pfeile ändern die Reihenfolge' : 'Antippen zum Ändern. Die KI liest alle Hinweise bei jeder Meldung mit.') : 'Antippen zum Ändern, Löschen oder als festen Hinweis übernehmen.'}</p>
+        ${tab === 'korr' && n ? '<button class="dbtn" data-alle="1">Alle Korrekturen löschen</button>' : ''}<p class="err" id="err"></p>`;
+    };
+    const formHinweis = (it) => {
+      cur = it ? { uid: it.uid, t: it.summary } : { t: '' };
+      fo.innerHTML = F.fkopf(it ? 'Hinweis ändern' : 'Neuer Hinweis') + `<div class="sec">Hinweis</div><div class="fl"><textarea id="ft" placeholder="z. B. Hinter dem Gartenhaus steht der Komposter – Personen dort sind meist wir.">${esc(cur.t)}</textarea></div>
+        <p class="hint">Kurz und konkret: Ort, was dort normal ist, was ein Fehlalarm ist.</p>${it ? '<button class="dbtn" data-del="1">Hinweis löschen</button>' : ''}<p class="err" id="ferr"></p>`;
+      fo.scrollTop = 0; fo.classList.add('auf'); fo.dataset.art = 'hinw';
+    };
+    const formKorr = (it) => {
+      const t = korrTeile(it); cur = { uid: it.uid, t: it.summary, d: it.description || '' };
+      fo.innerHTML = F.fkopf('Korrektur') + `<div class="sec">Richtige Beschreibung</div><div class="fl"><textarea id="ft" style="min-height:90px">${esc(cur.t)}</textarea></div>
+        <div class="sec">Das hat die KI gesagt</div><div class="fl"><p class="ki">${esc(t.ki)}${t.ort ? '<br><small>' + esc(t.ort) + '</small>' : ''}</p></div>
+        <button class="gbtn" data-uebern="1">Als festen Hinweis übernehmen</button><button class="dbtn" data-del="1">Korrektur löschen</button><p class="err" id="ferr"></p>`;
+      fo.scrollTop = 0; fo.classList.add('auf'); fo.dataset.art = 'korr';
+    };
+    const sichern = async () => {
+      if (busy) return; const txt = r.getElementById('ft').value.replace(/\s+/g, ' ').trim(); if (!txt) { r.getElementById('ft').focus(); return; }
+      const id = fo.dataset.art === 'hinw' ? HINW : KORR; busy = true;
+      try {
+        if (cur.uid) await h.callService('todo', 'update_item', { entity_id: id, item: cur.uid, rename: txt });
+        else await h.callService('todo', 'add_item', { entity_id: id, item: txt });
+        await holen(h, id); busy = false; fo.classList.remove('auf'); zeichnen();
+      } catch (e) { busy = false; F.fehler(e); }
+    };
+    const loeschen = async () => {
+      const b = fo.querySelector('[data-del]'); if (busy || !cur || !cur.uid) return; if (!b.dataset.sicher) { b.dataset.sicher = '1'; b.textContent = 'Wirklich löschen?'; return; }
+      const id = fo.dataset.art === 'hinw' ? HINW : KORR; busy = true;
+      try { await h.callService('todo', 'remove_item', { entity_id: id, item: [cur.uid] }); await holen(h, id); busy = false; fo.classList.remove('auf'); zeichnen(); } catch (e) { busy = false; F.fehler(e); }
+    };
+    const uebernehmen = async () => {
+      if (busy) return; const txt = r.getElementById('ft').value.replace(/\s+/g, ' ').trim(); if (!txt) return; busy = true;
+      try { await h.callService('todo', 'add_item', { entity_id: HINW, item: txt }); await holen(h, HINW); busy = false; fo.classList.remove('auf'); tab = 'hinw'; zeichnen(); } catch (e) { busy = false; F.fehler(e); }
+    };
+    const verschieben = async (i, d) => {
+      if (busy) return; const L = store(HINW).items, j = i + d; if (j < 0 || j >= L.length) return; busy = true;
+      try { const m = { type: 'todo/item/move', entity_id: HINW, uid: L[i].uid }; const vor = d < 0 ? (j > 0 ? L[j - 1].uid : null) : L[j].uid; if (vor) m.previous_uid = vor;
+        await h.callWS(m); await holen(h, HINW); busy = false; zeichnen(); } catch (e) { busy = false; F.fehler(e); }
+    };
+    const alleWeg = async (b) => {
+      if (busy) return; if (!b.dataset.sicher) { b.dataset.sicher = '1'; b.textContent = `Wirklich alle ${store(KORR).items.length} löschen?`; return; } busy = true;
+      try { await h.callService('todo', 'remove_item', { entity_id: KORR, item: store(KORR).items.map((x) => x.uid) }); await holen(h, KORR); busy = false; zeichnen(); } catch (e) { busy = false; F.fehler(e); }
+    };
+    r.addEventListener('click', (e) => {
+      const t = e.target;
+      const tb = t.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; sort = false; zeichnen(); return; }
+      if (t.closest('[data-sort]')) { sort = !sort; zeichnen(); return; }
+      const hb = t.closest('[data-hoch]'); if (hb) { verschieben(+hb.dataset.hoch, -1); return; }
+      const rb = t.closest('[data-runter]'); if (rb) { verschieben(+rb.dataset.runter, 1); return; }
+      if (t.closest('[data-neu]')) { formHinweis(null); return; }
+      if (t.closest('[data-fs]')) { sichern(); return; }
+      if (t.closest('[data-del]')) { loeschen(); return; }
+      if (t.closest('[data-uebern]')) { uebernehmen(); return; }
+      const al = t.closest('[data-alle]'); if (al) { alleWeg(al); return; }
+      const row = t.closest('[data-uid]'); if (row && sh.contains(row) && !sort) {
+        const L = store(tab === 'hinw' ? HINW : KORR).items, it = L.find((x) => x.uid === row.dataset.uid); if (!it) return;
+        if (tab === 'hinw') formHinweis(it); else formKorr(it); }
+    });
+    [HINW, KORR].forEach((id) => { laden(h, id, zeichnen); if (!store(id).geladen) holen(h, id).catch(F.fehler); });
+    F.beimZu.push(() => [HINW, KORR].forEach((id) => store(id).hoerer.delete(zeichnen)));
+    zeichnen(); F.zeigen();
+  }
+
+  // ---------- Abfallkalender ----------
+  const termineSensoren = (h) => { const out = [];
+    Object.entries(ART).forEach(([k, a]) => { const s = h.states[a[4]]; if (!s) return; Object.keys(s.attributes || {}).forEach((x) => { if (/^\d{4}-\d{2}-\d{2}$/.test(x)) out.push({ d: ymd(x), k }); }); });
+    return out; };
+  const termineKalender = async (h) => {
+    const a = tag0(new Date()), b = new Date(a.getTime() + 400 * 864e5);
+    const ev = await h.callApi('GET', `calendars/${KAL}?start=${encodeURIComponent(a.toISOString())}&end=${encodeURIComponent(b.toISOString())}`);
+    return (ev || []).map((e) => { const s = e.start && (e.start.date || e.start.dateTime || e.start); return { d: ymd(String(s).slice(0, 10)), k: String(e.summary || '').replace(/\s+/g, '') }; }).filter((x) => ART[x.k]);
+  };
+
+  function abfallFenster(h, opt) {
+    const F = rahmen(h, 'Abfallkalender'), { r, sh, fo } = F;
+    const admin = !!(h.user && h.user.is_admin) && !!opt.bearbeiten;
+    let T = null, busy = false;
+    const zeile = (t) => { const a = ART[t.k]; return `<div class="row"><span class="th" style="background:${a[2]};color:${a[3]}"><ha-icon icon="${a[1]}"></ha-icon></span><span class="nm">${a[0]}<small>${datum(t.d)}</small></span><span class="dat">${inTagen(t.d)}</span></div>`; };
+    const zeichnen = () => {
+      const L = (T || termineSensoren(h)).filter((t) => tag0(t.d) >= tag0(new Date())).sort((x, y) => x.d - y.d);
+      const naechst = L[0], gleich = naechst ? L.filter((t) => +tag0(t.d) === +tag0(naechst.d)) : [];
+      const letzt = L.length ? L[L.length - 1].d : null, rest = letzt ? Math.round((tag0(letzt) - tag0(new Date())) / 864e5) : 0;
+      const a0 = naechst && ART[naechst.k];
+      const hero = naechst ? `<div class="hero" style="height:120px;background:linear-gradient(135deg,${a0[2]},rgba(40,40,46,.9))"><div><small>Nächste Abholung · ${inTagen(naechst.d)}</small><strong>${gleich.map((t) => ART[t.k][0]).join(' + ')}</strong><span>${datum(naechst.d)}</span></div></div>` : '';
+      const warn = !L.length || rest < 45 ? `<div class="warn"><ha-icon icon="mdi:calendar-alert"></ha-icon><span>${L.length ? `Die Termine reichen nur bis ${datum(letzt)}.` : 'Keine kommenden Termine gefunden.'} ${admin ? 'Den neuen Jahreskalender (ICS) bitte in der Abfall-Integration hinterlegen – das Foto allein liefert keine Termine.' : ''}</span></div>` : '';
+      const nach = {}; L.forEach((t) => { const m = `${MO[t.d.getMonth()]} ${t.d.getFullYear()}`; (nach[m] = nach[m] || []).push(t); });
+      const listen = Object.entries(nach).slice(0, 4).map(([m, ts]) => `<div class="sec">${m}</div><div class="list">${ts.map(zeile).join('')}</div>`).join('');
+      sh.innerHTML = F.kopf('Abfallkalender') + hero + warn + listen + (T ? '' : '<p class="hint">Termine werden geladen …</p>') +
+        `<div class="sec">Kalender Elm</div><img class="kbild" src="${esc(bildUrl(h))}" alt="Abfallkalender" data-voll="1">
+        ${admin ? '<label class="gbtn" style="display:flex;align-items:center;justify-content:center;gap:8px" id="upl"><ha-icon icon="mdi:camera"></ha-icon><span>Kalender-Foto ersetzen</span><input type="file" accept="image/*" id="datei" style="display:none"></label>' : ''}
+        <p class="hint">Foto antippen für die große Ansicht.</p><p class="err" id="err"></p>`;
+      const dat = r.getElementById('datei'); if (dat) dat.addEventListener('change', hoch);
+    };
+    const hoch = async (e) => { const f = e.target.files && e.target.files[0]; if (!f || busy) return; busy = true; const s = r.querySelector('#upl span'); s.textContent = 'wird geladen …';
+      try { const u = await hochladen(h, f, 2400); await h.callService('input_text', 'set_value', { entity_id: BILD, value: u }); busy = false; setTimeout(zeichnen, 400); }
+      catch (er) { busy = false; s.textContent = 'Kalender-Foto ersetzen'; F.fehler(er); } };
+    r.addEventListener('click', (e) => {
+      if (e.target.closest('[data-voll]')) { fo.innerHTML = F.fkopf('Kalender Elm', false) + `<div class="voll"><img src="${esc(bildUrl(h))}" alt="Abfallkalender" data-z="1"></div><p class="hint">Doppelt tippen zum Vergrößern.</p>`; fo.scrollTop = 0; fo.classList.add('auf'); return; }
+    });
+    r.addEventListener('dblclick', (e) => { if (e.target.closest('[data-z]')) fo.classList.toggle('zoom'); });
+    zeichnen(); F.zeigen();
+    termineKalender(h).then((x) => { T = x.length ? x : termineSensoren(h); zeichnen(); }).catch(() => { T = termineSensoren(h); zeichnen(); });
+  }
+
+  const oeffnen = (h, art, opt) => { if (!h) return; opt = opt || {}; if (art === 'ki') { if (h.user && h.user.is_admin) kiFenster(h); } else if (art === 'abfall') abfallFenster(h, opt); };
+  window.adminFenster = { oeffnen };
+  window.addEventListener('ll-custom', (e) => { const d = e.detail || {}; if (!d.admin_fenster) return;
+    const ha = document.querySelector('home-assistant'); const h = ha && ha.hass; if (h) oeffnen(h, d.admin_fenster, { bearbeiten: !!d.bearbeiten }); });
+
+  // Karte: aktuelles Kalender-Foto (fuer die bestehenden popup-cards)
+  if (!customElements.get('abfall-kalender-bild')) customElements.define('abfall-kalender-bild', class extends HTMLElement {
+    setConfig(c) { this._c = c || {}; } getCardSize() { return 6; }
+    set hass(h) { const u = bildUrl(h); if (u === this._u) return; this._u = u;
+      if (!this.shadowRoot) this.attachShadow({ mode: 'open' }).innerHTML = '<style>ha-card{overflow:hidden} img{display:block;width:100%}</style><ha-card><img alt="Abfallkalender"></ha-card>';
+      this.shadowRoot.querySelector('img').src = u; }
+  });
+})();
