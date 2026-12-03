@@ -1,4 +1,4 @@
-// admin-fenster.js v3.3 – Verwaltungsfenster im Stil der Aufguss-Karte
+// admin-fenster.js v3.4 – Verwaltungsfenster im Stil der Aufguss-Karte
 //  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
 //  • Abfallkalender: ICS per Link ersetzen (downloader → www/elm2026.ics, dann waste_collection_schedule.fetch_data), Kalender-Foto in input_text.abfallkalender_bild
 // Oeffnen: tap_action { action: fire-dom-event, admin_fenster: 'ki' | 'abfall' } oder window.adminFenster.oeffnen(hass, art)
@@ -121,7 +121,7 @@
     .zoom .voll img { width:200%; }
     .rot { color:#ff453a; }
     .kbox { margin-top:12px; display:flex; flex-direction:column; gap:12px; --ha-card-background:rgba(118,118,128,.14); --card-background-color:rgba(118,118,128,.14); --ha-card-box-shadow:none; --ha-card-border-width:0; --ha-card-border-radius:16px; }
-    .kbox > div { display:flex; flex-direction:column; gap:12px; }
+    .kbox > div, .kombi { display:flex; flex-direction:column; gap:12px; }
     .seg.viel button { font-size:12px; padding:0 2px; }
     .sh > .kopf { position:sticky; top:0; z-index:5; margin:0 -16px; padding:0 16px 8px; background:rgba(30,30,34,.95); -webkit-backdrop-filter:blur(24px); backdrop-filter:blur(24px); }
     .kopf .top { padding:10px 0 6px; }
@@ -333,18 +333,19 @@
 
   // ---------- Lovelace-Karten in Fenstern ----------
   const LIVE = new Set(); let HASS = null;
-  const hassSetzen = (h) => { HASS = h; LIVE.forEach((box) => box.querySelectorAll(':scope > *').forEach((el) => { try { el.hass = h; } catch (e) {} })); };
+  const hassSetzen = (h) => { HASS = h; LIVE.forEach((box) => box.querySelectorAll(':scope > *, :scope > .kombi > *').forEach((el) => { if (el.classList.contains('kombi')) return; try { el.hass = h; } catch (e) {} })); };
   const karten = (liste, box) => {
     LIVE.add(box);
     (async () => { const hp = window.loadCardHelpers ? await window.loadCardHelpers() : null;
       // Eingebaute Karten werden in HA nachgeladen und melden sich dann mit 'll-rebuild' – dann neu erzeugen.
       const mk = (c) => { let el;
         if (c && c.type === 'markdown') return mdKarte(c, box);
-        if (c && c.type === 'custom:kombi-karte-card' && (c.cards || []).every((x) => x.type === 'markdown')) { const w = document.createElement('div'); w.style.cssText = 'display:flex;flex-direction:column;gap:12px'; c.cards.forEach((x) => w.appendChild(mdKarte(x, box))); return w; }
+        // Kombi-Karten aufloesen: Kinder selbst erzeugen (Diagramme/Markdown laden sonst im Fenster nicht sauber)
+        if (c && c.type === 'custom:kombi-karte-card') { const w = document.createElement('div'); w.className = 'kombi'; (c.cards || []).forEach((x) => w.appendChild(mk(x))); return w; }
         try { el = hp ? hp.createCardElement(c) : document.createElement(c.type && c.type.startsWith('custom:') ? c.type.slice(7) : 'hui-' + c.type + '-card'); if (!hp && el.setConfig) el.setConfig(c); }
         catch (e) { el = document.createElement('div'); el.textContent = 'Karte nicht ladbar: ' + (e.message || e); return el; }
         el.addEventListener('ll-rebuild', (ev) => { ev.stopPropagation(); const n = mk(c); el.replaceWith(n); }, { once: true });
-        el.hass = HASS; return el; };
+        el.hass = HASS; if (c && c.type === 'statistics-graph') setTimeout(() => diagGraph(el), 6000); return el; };
       for (const c of (liste || [])) box.appendChild(mk(c));
       // Diagramme (statistics-graph) zeichnen sich erst nach einer Groessenaenderung – kurz anstossen
       [400, 1000, 2000].forEach((ms) => setTimeout(() => { box.style.width = 'calc(100% - 1px)'; requestAnimationFrame(() => { box.style.width = ''; window.dispatchEvent(new Event('resize')); }); }, ms)); })();
@@ -368,6 +369,7 @@
     } else zeigen(txt);
     return card;
   };
+  const diagGraph = (el) => { try { const sr = el.shadowRoot; const cb = sr && sr.querySelector('statistics-chart, ha-chart-base'); diag(`graph ${el.tagName} w=${el.offsetWidth} h=${el.offsetHeight} sr=${!!sr} chart=${cb ? cb.tagName + ' ' + cb.offsetWidth + 'x' + cb.offsetHeight : 'keins'} txt=${sr ? sr.textContent.trim().slice(0, 60) : ''}`); } catch (e) { diag('graph ' + e.message); } };
   // Diagnose in das HA-Systemprotokoll (nur fuer Fehlersuche)
   const diag = (msg) => { try { if (HASS) HASS.callService('system_log', 'write', { message: 'admin-fenster: ' + msg, level: 'warning', logger: 'admin_fenster' }); } catch (e) {} };
 
