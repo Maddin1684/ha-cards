@@ -1,3 +1,4 @@
+// schnellwahl-card v4.5 (03.12.2026): Knopf als Rand-Kapsel (Liquid Glass, halb im rechten Rand), blendet zuegig aus und ist danach nicht mehr tippbar.
 // schnellwahl-card v4.4 (03.12.2026): Knopf als Kachel – Symbol oben, Bereichsname darunter; Breite richtet sich nach dem laengsten Namen (nichts abgeschnitten).
 // schnellwahl-card v4.3 (03.12.2026): Bereichsname klein mittig unter dem Knopf (lange Namen etwas kleiner).
 // schnellwahl-card v4.2 (03.12.2026): Bereichsname am Knopf dezenter – 10,5 px, halbtransparent, ohne Hintergrund.
@@ -81,15 +82,20 @@
     .fx.show:not(.idle), .fx.offen { opacity:1; pointer-events:auto; visibility:visible; }
     .fx.show.idle:not(.offen) { transition:opacity .7s ease-out, transform .3s, visibility 0s linear 4.7s; visibility:hidden; pointer-events:auto; }
     .fx.show.idle.weg { transition:opacity .15s, visibility 0s linear .15s; }
-    .knopf { position:fixed; right:12px; top:calc(50% - 28px); z-index:9; width:var(--kw, 66px); height:56px; border-radius:16px; padding:0 6px; box-sizing:border-box; cursor:pointer; color:rgba(255,255,255,.82);
-      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font:inherit; transform:scale(.85); transform-origin:right center; } /* v4.4: Kachel mit Symbol und Name darunter */
-    .knopf .kt, .ktm { font-size:9px; font-weight:600; line-height:11px; letter-spacing:.01em; white-space:nowrap; color:rgba(255,255,255,.62); transition:color .6s; }
-    .knopf.neu .kt { color:rgba(255,255,255,.95); }
-    .ktm { position:absolute; visibility:hidden; pointer-events:none; left:-999px; top:0; }
-    .knopf.show { transform:scale(1); }
-    .knopf ha-icon { --mdc-icon-size:21px; display:flex; }
-    .knopf::before { content:''; position:absolute; inset:-16px -12px -16px -16px; border-radius:22px; } /* groessere Tippflaeche */
-    .knopf:active { transform:scale(.92); }
+    /* v4.5: Rand-Kapsel – schmal, halb in den rechten Rand geschoben, Liquid Glass; Name bricht um statt abgeschnitten */
+    .knopf { position:fixed; right:-16px; top:calc(50% - 38px); z-index:9; width:64px; min-height:76px; padding:8px 16px 8px 4px; border-radius:24px; box-sizing:border-box; cursor:pointer;
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font:inherit; color:rgba(255,255,255,.88); transform:translateX(14px);
+      background:linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.04)), rgba(22,22,34,.58); border:1px solid rgba(255,255,255,.2);
+      -webkit-backdrop-filter:blur(26px) saturate(1.8) brightness(1.08); backdrop-filter:blur(26px) saturate(1.8) brightness(1.08);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.4), inset 0 -1px 0 rgba(255,255,255,.06), 0 14px 34px rgba(0,0,0,.42), 0 2px 6px rgba(0,0,0,.28); }
+    .knopf.show { transform:none; }
+    .knopf ha-icon { --mdc-icon-size:19px; display:flex; }
+    .knopf .kt { width:42px; font-size:9px; font-weight:600; line-height:10.5px; text-align:center; color:rgba(255,255,255,.66); -webkit-hyphens:auto; hyphens:auto; overflow-wrap:break-word; transition:color .6s; }
+    .knopf.neu .kt { color:#fff; }
+    .knopf::before { content:''; position:absolute; inset:-14px 0 -14px -16px; border-radius:28px; } /* groessere Tippflaeche */
+    .knopf:active { transform:translateX(-2px) scale(.97); }
+    /* zuegig weg und dann wirklich nicht mehr im Weg (keine unsichtbare Nachlaufzeit) */
+    .knopf.fx.show.idle:not(.offen) { transition:opacity .3s ease-out, transform .3s, visibility 0s linear .3s; visibility:hidden; pointer-events:none; }
     .pa { position:fixed; top:0; left:50%; z-index:9; height:38px; display:flex; align-items:center; gap:6px; padding:0 10px 0 5px; border-radius:999px; cursor:pointer; box-sizing:border-box;
       font:inherit; font-size:14px; font-weight:600; color:rgba(255,255,255,.9); transform:translate(-50%,-6px); }
     .pa.show { transform:translate(-50%,0); }
@@ -104,12 +110,12 @@
     .raster { position:fixed; z-index:10; width:min(360px, calc(100vw - 24px)); max-height:78vh; overflow-y:auto; box-sizing:border-box; padding:10px; border-radius:26px;
       display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; -webkit-backdrop-filter:blur(28px) saturate(1.4); backdrop-filter:blur(28px) saturate(1.4);
       box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 20px 50px rgba(0,0,0,.5); opacity:0; pointer-events:none; transition:opacity .2s, transform .32s cubic-bezier(.32,.72,0,1); }
-    .raster.rechts { right:calc(var(--kw, 66px) + 22px); top:50%; transform:translate(10px,-50%) scale(.96); transform-origin:right center; }
+    .raster.rechts { right:60px; top:50%; transform:translate(10px,-50%) scale(.96); transform-origin:right center; }
     .raster.rechts.offen { transform:translate(0,-50%); }
     .raster.oben { left:50%; transform:translate(-50%,-10px) scale(.96); transform-origin:top center; }
     .raster.oben.offen { transform:translate(-50%,0); }
     .raster.offen { opacity:1; pointer-events:auto; }
-    .raster.rechts { width:min(360px, calc(100vw - var(--kw, 66px) - 34px)); } /* neben dem Knopf, auch auf dem iPhone */
+    .raster.rechts { width:min(360px, calc(100vw - 72px)); } /* neben dem Knopf, auch auf dem iPhone */
     .raster button { border:0; font:inherit; font-size:11px; /* v4.4: lange Namen passen auch neben der Kachel */ font-weight:500; color:rgba(255,255,255,.85); background:rgba(118,118,128,.16); border-radius:16px; height:66px; padding:4px;
       display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; cursor:pointer; transition:transform .12s, background .2s; text-align:center; line-height:1.15; }
     .raster button ha-icon { --mdc-icon-size:22px; color:rgba(255,255,255,.72); display:flex; }
@@ -178,7 +184,7 @@
       if (this.isConnected && !this._P.isConnected) document.body.appendChild(this._P);
       const r = this._P.shadowRoot;
       r.innerHTML = `<style>${CSS}</style><div class="bar" id="bar"><button class="home on" id="home" aria-label="Nach oben"><ha-icon icon="mdi:home"></ha-icon></button><div class="row" id="row"><span class="lens" id="lens"></span></div></div>` + (this._neu() ? `<div class="dim" id="dim"></div><div class="raster glas" id="raster"></div>` : '')
-        + (this._knopf() ? `<span class="ktm" id="ktm"></span><button class="knopf glas fx" id="knopf" aria-label="Bereich waehlen"><ha-icon id="kicon" icon="mdi:view-grid-outline"></ha-icon><span class="kt" id="kt">Start</span></button>` : '')
+        + (this._knopf() ? `<button class="knopf fx" id="knopf" lang="de" aria-label="Bereich waehlen"><ha-icon id="kicon" icon="mdi:view-grid-outline"></ha-icon><span class="kt" id="kt">Start</span></button>` : '')
         + (this._pille() ? `<button class="pa glas fx" id="pa" aria-label="Bereich waehlen"><span class="pi"><ha-icon id="pico" icon="mdi:home"></ha-icon></span><span id="ptxt">Start</span><span class="pv"><ha-icon icon="mdi:chevron-down"></ha-icon></span></button>` : '');
       // v2.0: Home -> Leiste sofort weg und bis oben (Szenen-Chips sichtbar) nicht wieder einblenden
       const homeGo = () => { this._homeAus = true; this._hov = false; r.getElementById('bar').classList.add('idle', 'weg'); this._go(-1); };
@@ -267,8 +273,6 @@
       const ra = r.getElementById('raster');
       if (ra) { const rh = `<button class="ob" data-i="-1"><ha-icon icon="mdi:home"></ha-icon>Ganz nach oben</button>` + I.map((x, i) => `<button data-i="${i}"><ha-icon icon="${String(x.icon || 'mdi:circle-small').replace(/[<>&"]/g, '')}"></ha-icon>${String(x.name).replace(/[<>&"]/g, '')}</button>`).join('');
         if (ra.innerHTML !== rh) ra.innerHTML = rh; }
-      const tm = r.getElementById('ktm');
-      if (tm) requestAnimationFrame(() => { let w = 0; ['Start', ...I.map((x) => String(x.name))].forEach((n) => { tm.textContent = n; w = Math.max(w, tm.offsetWidth); }); tm.textContent = ''; if (w) this._P.style.setProperty('--kw', Math.max(60, Math.ceil(w) + 16) + 'px'); });
     }
     // Ueberschriften in der Ansicht suchen und den Bereichen zuordnen
     _findTargets() {
