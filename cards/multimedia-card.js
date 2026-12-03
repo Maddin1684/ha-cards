@@ -1,3 +1,4 @@
+// multimedia-card v1.42 (03.12.2026): Geraete-Symbol auch als eigene SVG (icon: svg:NAME aus /local/icons/).
 // multimedia-card v1.41 (02.12.2026): Zeilenhoehe einheitlich 44 px
 // multimedia-card v1.40 (02.12.2026): Aktions-Pillen im Kopf – 'Radio ausschalten' (Soundbar spielt Radio) und 'TV ausschalten' (Fernseher an), nur wenn etwas laeuft
 // multimedia-card v1.29 (30.11.2026): Geraete starten nach dem Neuladen immer zugeklappt.
@@ -102,7 +103,10 @@
       if (!sr.querySelector('style[data-flach]')) { const st = document.createElement('style'); st.dataset.flach = '1'; st.textContent = 'ha-card::before,ha-card::after{content:none!important}'; sr.appendChild(st); } return true; }
     let ok = false; [...(sr ? sr.children : []), ...el.children].forEach((x) => { if (x.nodeType === 1 && x.localName !== 'style') ok = FLAT(x, d + 1) || ok; }); return ok; };
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-  const ico = (icon, col = '') => `<ha-icon icon="${esc(icon)}"${col ? ` style="color:${col}"` : ''}></ha-icon>`;
+  // v1.42: svg:NAME = eigenes Symbol aus /local/icons/NAME.svg (als Maske, folgt der Textfarbe; auch Strich-Icons)
+  const ico = (icon, col = '') => { if (String(icon).startsWith('svg:')) { const u = `url(/local/icons/${esc(String(icon).slice(4))}.svg) center/contain no-repeat`;
+    return `<ha-icon style="display:inline-block;flex:none;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);background:currentColor;-webkit-mask:${u};mask:${u};${col ? `color:${col};` : ''}"></ha-icon>`; }
+    return `<ha-icon icon="${esc(icon)}"${col ? ` style="color:${col}"` : ''}></ha-icon>`; };
   // Senderlogo-Kandidaten aus dem Sendernamen (Dateinamen wie im Paket tv-logo/tv-logos: klein, Bindestriche, -de)
   const slug = (n) => String(n || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
     .replace(/\+/g, ' plus ').replace(/&/g, ' and ').replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
