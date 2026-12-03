@@ -1,3 +1,4 @@
+// kamera-live-card v3.43 (03.12.2026): WebRTC-only jetzt auch unterwegs (nicht nur im Heimnetz) – beseitigt InvalidStateError video-rtc.js:452 auch bei Zugriff ueber Mobilfunk; liefert WebRTC kein Bild, nimmt der naechste Versuch wieder die Automatik. Optionen: webrtc_only: false (aus) / 'local' (nur Heimnetz wie v3.37).
 // kamera-live-card v3.42 (03.12.2026): Ring am Aufnahme-Knopf nur noch bei laufender Aufnahme (kein grauer Ring mehr im Wartezustand).
 // kamera-live-card v3.41 (03.12.2026): Aufnahme wegen Abwesenheit (niemand zu Hause, aus dem Verlauf von zone.home) rot schraffiert in der Aufnahmen-Zeitleiste und im Untermenue (Heute); Legende unter der Zeitleiste.
 // kamera-live-card v3.40 (03.12.2026): Aufnahme-Untermenue nur fuer aufnahme_nutzer (andere sehen Symbol + Ring, Knopf ohne Funktion); Schliessen-X rund; keine Erkennungs-Punkte mehr im Untermenue.
@@ -380,7 +381,9 @@
         const src = cam.restream ? { url: 'rtsp://127.0.0.1:18554/' + cam.restream + '?video' } : { entity: cam.camera };
         // v3.37: im Heimnetz nur WebRTC (gewinnt ohnehin, spart die parallele MSE-Verbindung und deren Fehler);
         // hat WebRTC-only schon einmal kein Bild geliefert, wieder Automatik (WebRTC+MSE+HLS+MJPEG)
-        m.wonly = this._c.webrtc_only_local !== false && !m.wonlyFail && this._isLocal();
+        // v3.43: auch unterwegs (Mobilfunk/extern) zuerst nur WebRTC – Ausweichen auf Automatik bleibt wie gehabt
+        const wo = this._c.webrtc_only !== undefined ? this._c.webrtc_only : (this._c.webrtc_only_local === false ? false : true);
+        m.wonly = wo !== false && !m.wonlyFail && (wo === 'local' ? this._isLocal() : true);
         if (m.wonly) src.mode = 'webrtc';
         m.card.setConfig({ ...src, media: 'video', muted: true, ui: false, background: true, intersection: 0, digital_ptz: false,
           style: ':host,ha-card,video-rtc{display:block;height:100%;background:#1c1c1e} video{width:100%!important;height:100%!important;object-fit:cover!important}' +

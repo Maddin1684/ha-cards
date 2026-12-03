@@ -1,4 +1,5 @@
-// admin-fenster.js v3.8 – Verwaltungsfenster im Stil der Aufguss-Karte
+// admin-fenster.js v3.9 – (v3.9: Diagnose-Logeintrag fuer Statistik-Graphen entfernt)
+// v3.8 – Verwaltungsfenster im Stil der Aufguss-Karte
 //  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
 //  • Abfallkalender: ICS per Link ersetzen (downloader → www/elm2026.ics, dann waste_collection_schedule.fetch_data), Kalender-Foto in input_text.abfallkalender_bild
 // Oeffnen: tap_action { action: fire-dom-event, admin_fenster: 'ki' | 'abfall' } oder window.adminFenster.oeffnen(hass, art)
@@ -348,7 +349,7 @@
         try { el = hp ? hp.createCardElement(c) : document.createElement(c.type && c.type.startsWith('custom:') ? c.type.slice(7) : 'hui-' + c.type + '-card'); if (!hp && el.setConfig) el.setConfig(c); }
         catch (e) { el = document.createElement('div'); el.textContent = 'Karte nicht ladbar: ' + (e.message || e); return el; }
         el.addEventListener('ll-rebuild', (ev) => { ev.stopPropagation(); const n = mk(c); el.replaceWith(n); }, { once: true });
-        el.hass = HASS; if (c && c.type === 'statistics-graph') setTimeout(() => diagGraph(el), 6000); return el; };
+        el.hass = HASS; return el; };
       for (const c of (liste || [])) box.appendChild(mk(c));
       // Diagramme (statistics-graph) zeichnen sich erst nach einer Groessenaenderung – kurz anstossen
       })();
