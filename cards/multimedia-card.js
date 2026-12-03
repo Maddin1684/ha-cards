@@ -1,3 +1,4 @@
+// multimedia-card v1.44 (03.12.2026): Toniebox ohne Tonie-Bild mit mdi:music-box-outline.
 // multimedia-card v1.43 (03.12.2026): Live-TV mit mdi:television, Toniebox ohne Tonie-Bild mit mdi:music-box.
 // multimedia-card v1.42 (03.12.2026): Geraete-Symbol auch als eigene SVG (icon: svg:NAME aus /local/icons/).
 // multimedia-card v1.41 (02.12.2026): Zeilenhoehe einheitlich 44 px
@@ -535,7 +536,7 @@ ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico(
       const play = s && s.state === 'playing', paused = s && (s.state === 'paused' || a.paused);
       const img = (a.placement && a.placement.tonie && a.placement.tonie.imageUrl) || a.entity_picture || '';
       const pic = q('pic');
-      if (pic.dataset.src !== img) { pic.dataset.src = img; pic.innerHTML = img ? `<img src="${img}" alt="">` : '<div class="ph"><ha-icon icon="mdi:music-box"></ha-icon></div>'; }
+      if (pic.dataset.src !== img) { pic.dataset.src = img; pic.innerHTML = img ? `<img src="${img}" alt="">` : '<div class="ph"><ha-icon icon="mdi:music-box-outline"></ha-icon></div>'; }
       q('ti').textContent = a.media_artist || (a.placement && a.placement.tonie && a.placement.tonie.name) || (play || paused ? 'Toniebox' : 'Kein Tonie aufgelegt');
       q('ch').textContent = a.media_title || '';
       const stx = q('stx');
