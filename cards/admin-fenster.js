@@ -1,4 +1,4 @@
-// admin-fenster.js v2.6 – Verwaltungsfenster im Stil der Aufguss-Karte
+// admin-fenster.js v2.7 – Verwaltungsfenster im Stil der Aufguss-Karte
 //  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
 //  • Abfallkalender: ICS per Link ersetzen (downloader → www/elm2026.ics, dann waste_collection_schedule.fetch_data), Kalender-Foto in input_text.abfallkalender_bild
 // Oeffnen: tap_action { action: fire-dom-event, admin_fenster: 'ki' | 'abfall' } oder window.adminFenster.oeffnen(hass, art)
@@ -405,7 +405,7 @@
     .sb { display:none; } .open .sb { display:block; }
     .it { display:flex; align-items:center; gap:10px; padding:9px 14px; border-top:.5px solid rgba(127,127,127,.3); font-size:14px; cursor:pointer; }
     .it ha-icon { --mdc-icon-size:18px; display:flex; } .it span { flex:1; } .it em { font-style:normal; font-size:12.5px; opacity:.6; }
-    .chips { border-top:.5px solid rgba(127,127,127,.3); padding:6px 0 4px; }
+    .chips { border-top:.5px solid rgba(64,156,255,.22); padding:4px 0 6px; }
     .lbl { font-size:11px; letter-spacing:.12em; text-transform:uppercase; margin:20px 6px 8px; font-weight:600; background:linear-gradient(90deg,#3d8bff,#22d3ee,#39e58c); -webkit-background-clip:text; background-clip:text; color:transparent; width:max-content; }
     .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
     .tile { position:relative; border-radius:18px; padding:13px; background:linear-gradient(150deg,rgba(14,30,90,.6),rgba(8,12,44,.6)); border:1px solid color-mix(in srgb, var(--c) 38%, transparent); box-shadow:0 0 16px color-mix(in srgb, var(--c) 18%, transparent), inset 0 .5px 0 rgba(255,255,255,.16); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); cursor:pointer; min-height:92px; display:flex; flex-direction:column; justify-content:space-between; transition:transform .12s; -webkit-tap-highlight-color:transparent; }
@@ -466,12 +466,16 @@
       if (!this.shadowRoot) { this.attachShadow({ mode: 'open' }).innerHTML = `<style>${PCSS}</style><div class="card"><div id="st"></div><div class="lbl">Werkzeuge</div><div class="grid" id="gr"></div>${D.length ? '<div class="lbl">Nachschlagen</div><div class="docs" id="dc"></div>' : ''}</div>`;
         this.shadowRoot.addEventListener('click', (e) => this._klick(e));
         if (this._c.status_karte) { const box = document.createElement('div'); box.className = 'chips'; this._chips = box;
-          (async () => { const hp = window.loadCardHelpers ? await window.loadCardHelpers() : null; if (!hp) return; this._st = hp.createCardElement(this._c.status_karte); this._st.hass = this._h; box.appendChild(this._st); })(); } }
+          (async () => { const hp = window.loadCardHelpers ? await window.loadCardHelpers() : null; if (!hp) return; this._st = hp.createCardElement(this._c.status_karte); this._st.hass = this._h; box.appendChild(this._st);
+            // Theme-Glas der inneren Karte ausschalten (sonst Karte in der Karte)
+            const glatt = () => { const hc = this._st.shadowRoot && this._st.shadowRoot.querySelector('ha-card'); if (!hc) return false;
+              [['background', 'none'], ['box-shadow', 'none'], ['border', 'none'], ['border-radius', '0'], ['backdrop-filter', 'none'], ['-webkit-backdrop-filter', 'none']].forEach(([k, v]) => hc.style.setProperty(k, v, 'important')); return true; };
+            let n = 0; const tick = () => { glatt(); if (++n < 12) setTimeout(tick, 500); }; tick(); })(); } }
       const R0 = this.shadowRoot, ok = !P.length;
       const stat = R0.getElementById('st');
       stat.innerHTML = `<div class="stat${this._auf ? ' open' : ''}"><div class="sh" data-auf="1"><span class="dot" style="background:${ok ? 'rgba(48,209,88,.18);color:' + G : 'rgba(255,159,10,.18);color:' + Y}"><ha-icon icon="${ok ? 'mdi:check' : 'mdi:alert'}"></ha-icon></span>
         <span class="t">${ok ? 'Alles OK' : P.length === 1 ? P[0][1] : P.length + ' Dinge brauchen dich'}<small>${ok ? 'Wettertext, Quellen und Listen im grünen Bereich' : P.length === 1 ? esc(P[0][3] ? 'Stand: ' + P[0][3] : '') : esc(P.map((p) => p[1]).join(' · '))}</small></span><span class="chev"><ha-icon icon="mdi:chevron-right"></ha-icon></span></div>
-        <div class="sb">${P.map((p) => `<div class="it"${p[4] ? ` data-go="${p[4]}"` : ''}><ha-icon icon="${p[0]}" style="color:${p[2]}"></ha-icon><span>${esc(p[1])}</span><em>${esc(p[3])}</em></div>`).join('')}<div id="ch"></div></div></div>`;
+        <div class="sb">${(P.length > 1 ? P : []).map((p) => `<div class="it"${p[4] ? ` data-go="${p[4]}"` : ''}><ha-icon icon="${p[0]}" style="color:${p[2]}"></ha-icon><span>${esc(p[1])}</span><em>${esc(p[3])}</em></div>`).join('')}<div id="ch"></div></div></div>`;
       if (this._chips) R0.getElementById('ch').appendChild(this._chips);
       const FARBE = { elmo: '#3d8bff', ki: '#22d3ee', auf: '#ff9a3c', abf: '#39e58c', kal: '#a78bfa' };
       R0.getElementById('gr').innerHTML = K.map(([id, n, ic, s, w]) => `<div class="tile" style="--c:${FARBE[id]}" data-go="${id}" role="button" tabindex="0">${w ? '<span class="pt"></span>' : ''}<span class="ic"><ha-icon icon="${ic}"></ha-icon></span><div><div class="n">${n}</div><div class="s${w ? ' w' : ''}">${esc(s)}</div></div></div>`).join('');
