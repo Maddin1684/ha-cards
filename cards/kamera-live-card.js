@@ -1,3 +1,4 @@
+// kamera-live-card v3.46 (03.12.2026): Fortschrittsring dezenter – Linie 2 statt 3, Spur blasser, Rot leicht gedaempft.
 // kamera-live-card v3.45 (03.12.2026): Aufnahme-Ring als Fortschrittskreis (Variante A, Apple-Aktivitaetsring): dunkle Spur, roter Bogen mit runden Enden ab 12 Uhr, nur bei laufender Aufnahme.
 // kamera-live-card v3.44 (03.12.2026): Aufnahme-Knopf ohne roten Hintergrund – nur rotes Symbol + roter Ring.
 // kamera-live-card v3.43 (03.12.2026): WebRTC-only jetzt auch unterwegs (nicht nur im Heimnetz) – beseitigt InvalidStateError video-rtc.js:452 auch bei Zugriff ueber Mobilfunk; liefert WebRTC kein Bild, nimmt der naechste Versuch wieder die Automatik. Optionen: webrtc_only: false (aus) / 'local' (nur Heimnetz wie v3.37).
@@ -87,8 +88,8 @@
     /* v3.45: Fortschrittsring wie Apple-Aktivitaetsring – dunkle Spur, roter Bogen mit runden Enden ab 12 Uhr */
     .bar button.zr > svg { position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); pointer-events:none; overflow:visible; display:none; }
     .bar button.zr.rr > svg { display:block; }
-    .bar button.zr > svg .tr { fill:none; stroke:rgba(255,255,255,.2); stroke-width:3; }
-    .bar button.zr > svg .pg { fill:none; stroke:#ff453a; stroke-width:3; stroke-linecap:round; stroke-dasharray:100 100; transition:stroke-dashoffset .6s ease; }
+    .bar button.zr > svg .tr { fill:none; stroke:rgba(255,255,255,.1); stroke-width:2; }
+    .bar button.zr > svg .pg { fill:none; stroke:rgba(255,69,58,.85); stroke-width:2; stroke-linecap:round; stroke-dasharray:100 100; transition:stroke-dashoffset .6s ease; }
     .zp { margin:10px 6px 0; }
     .zp:empty { display:none; }
     .zbw { cursor:pointer; padding:2px 0; -webkit-tap-highlight-color:transparent; }
