@@ -1,3 +1,4 @@
+// sauna-card v2.8 (03.12.2026): Saunagaenge-Symbol mdi:walk statt Font Awesome (hass-fontawesome entfaellt).
 // sauna-card v2.7 (03.12.2026): Vollbild-Seite zeigt wieder die Liste.
 // sauna-card v2.6 (03.12.2026): Aufguss-Fenster aus dem Admin-Portal als Vollbild-Seite mit Zurueck-Knopf.
 // sauna-card v2.5 (03.12.2026): Fenster schliesst nur noch ueber das X (kein Wischen, kein Tippen daneben).
@@ -322,7 +323,7 @@
           heute += `<div class="r" data-more="${esc(E.ablauf)}"><div class="ab"><div style="font-size:14px;margin-bottom:6px">Ablauf</div>
             <div class="bar">${bar}</div><div class="bl">${bl}</div><div class="tt"><span>${ico('mdi:play-circle-outline')}${hhmm(new Date(blocks[0][1]))}</span><span>${this._on('session') || last[2] ? 'jetzt' : hhmm(new Date(blocks[blocks.length - 1][2]))}${ico(this._on('session') || last[2] ? 'mdi:clock-outline' : 'mdi:stop-circle-outline')}</span></div><div class="lg"><span>${hs ? `<span style="color:${C.orange}">●</span> ${hs} min Aufheizen · ` : ''}<span style="color:${C.gang}">●</span> ${gs} min Gang · <span style="color:${C.blue}">●</span> ${ps} min Pause</span></div></div></div>`;
         }
-        heute += this._row(E.gaenge, ico('fas:person-walking-arrow-right'), 'Saunagänge', `<div class="st">${gn}</div>`);
+        heute += this._row(E.gaenge, ico('mdi:walk'), 'Saunagänge', `<div class="st">${gn}</div>`);
         if (ok(zt) && zt !== 'nicht gestartet') heute += this._row(E.zeit, ico('mdi:timer-sand'), 'Saunazeit', `<div class="st">${esc(zt.replace(/,\s*/g, ' '))}</div>`);
         out.push(this._fold('heute', 'Heute', 'phu:sauna-bucket', heute));
       }
