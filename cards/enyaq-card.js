@@ -1,3 +1,4 @@
+// enyaq-card v1.3 (03.12.2026): neuer Bereich 'kosten' (Ladekosten: letzte Ladung, Monat, Jahr, Durchschnittspreis).
 // enyaq-card v1.2 (03.12.2026): Ladestatus kompakt – kurzer Status ('Kein Kabel', 'Bereit', 'Lädt'), Zusatzzeile 'Wallbox · Leerlauf' mit Grossschreibung, Ladetyp nur beim Laden.
 // enyaq-card v1.1 (03.12.2026): Schnellwahl Temperatur/Ladegrenze als eckige Segment-Leiste (wie Waschmaschine) statt Pillen; Ladestand-Icon weiss; Klima-starten-Icon rot.
 // enyaq-card v1.0 (03.12.2026): Enyaq-Bereiche im Stil der Waschmaschinen-/Sauger-Karte (Titel, Aktionspillen oben rechts, graue Zeilen, Hinweise darunter).
@@ -15,8 +16,11 @@
     reichweite: 'sensor.enyaq_elektrische_reichweite', ladegrenze: 'number.enyaq_ladegrenze', voll: 'sensor.enyaq_zeit_bis_vollladung', laden: 'switch.enyaq_wird_geladen',
     prognose: 'sensor.enyaq_voraussichtliche_ladung', wb_status: 'sensor.wallbox_modbus_ladestatus', wb_dauer: 'sensor.wallbox_modbus_dauer_ladesitzung',
     wb_modus: 'select.wallbox_ladestation_modus', grenzen: [80, 90, 100],
+    k_datum: 'sensor.enyaq_datum_letzte_ladung', k_dauer: 'sensor.enyaq_dauer_letzte_ladung', k_energie: 'input_number.enyaq_letzte_ladung_energie', k_kosten: 'sensor.enyaq_ladekosten_letzte_ladung',
+    m_energie: 'sensor.wallbox_enyaq_ladeenergie_monat', m_kosten: 'sensor.enyaq_ladekosten_monat', m_anzahl: 'sensor.enyaq_ladevorgange_monat', m_schnitt: 'sensor.enyaq_ladekosten_monatsdurchschnitt',
+    j_kosten: 'sensor.enyaq_netzladekosten_jahr', preis: 'sensor.enyaq_ladepreis_effektiv',
   };
-  const TITEL = { zustand: 'Zustand', klima: 'Klima', laden: 'Laden' };
+  const TITEL = { zustand: 'Zustand', klima: 'Klima', laden: 'Laden', kosten: 'Ladekosten' };
   const LZ = { charging: 'Lädt', connect_cable: 'Kein Kabel', ready_for_charging: 'Bereit', conserving: 'Voll', discharging: 'Entlädt', charging_interrupted: 'Unterbrochen' };
   const LT = { ac: 'AC', dc: 'DC', off: 'Aus', not_charging: '' };
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -129,6 +133,17 @@
       return { pills, rows, laedt };
     }
 
+    _kosten() {
+      const n = (k) => num(this._s(k)), eur = (x) => isNaN(x) ? '–' : `${de(x, 2)} €`, kwh = (x) => isNaN(x) ? '–' : `${de(x, 1)} kWh`;
+      const dt = this._v('k_datum'), du = this._v('k_dauer'), an = n('m_anzahl'), ms = n('m_schnitt'), pr = n('preis');
+      let rows = this._row({ e: this._c.k_kosten, n: 'Letzte Ladung', sub: [ok(this._s('k_datum')) ? esc(dt) : '', ok(this._s('k_dauer')) ? esc(du) : '', kwh(n('k_energie'))].filter((x) => x && x !== '–').join(' · '),
+        i: 'mdi:calendar-check', st: eur(n('k_kosten')) });
+      rows += this._row({ e: this._c.m_kosten, n: 'Dieser Monat', sub: `${kwh(n('m_energie'))} · ${isNaN(an) ? '–' : de(an)} ${an === 1 ? 'Ladung' : 'Ladungen'}`, i: 'mdi:calendar-month', st: eur(n('m_kosten')) });
+      rows += this._row({ e: this._c.j_kosten, n: 'Dieses Jahr', sub: isNaN(ms) ? '' : `Ø ${eur(ms)} pro Monat`, i: 'mdi:calendar-range', st: eur(n('j_kosten')) });
+      rows += this._row({ e: this._c.preis, n: 'Ø Preis', sub: 'nur Arbeitspreis, zum Ladezeitpunkt', i: 'mdi:cash-check', st: isNaN(pr) ? '–' : `${de(pr, 1)} ct/kWh` });
+      return { pills: '', rows };
+    }
+
     _el() { const s = this._s('wb_dauer'); if (!ok(s)) return '–';
       const t = Math.max(0, Math.floor((Date.now() - (Date.parse(s.last_updated) - parseFloat(s.state) * 1000)) / 1000));
       return `${p2(Math.floor(t / 3600))}:${p2(Math.floor(t % 3600 / 60))}:${p2(t % 60)}`; }
@@ -141,7 +156,7 @@
         r.querySelector('ha-card').addEventListener('click', (e) => this._click(e));
       }
       const r = this.shadowRoot, set = (sel, html) => { const e = r.querySelector(sel); if (e && e.innerHTML !== html) e.innerHTML = html; };
-      const d = this._b === 'klima' ? this._klima() : this._b === 'laden' ? this._laden() : this._zustand();
+      const d = this._b === 'klima' ? this._klima() : this._b === 'laden' ? this._laden() : this._b === 'kosten' ? this._kosten() : this._zustand();
       set('.ttl', esc(this._c.title || TITEL[this._b])); set('.pls', d.pills); set('.rows', d.rows);
       if (this._b === 'laden') {
         if (d.laedt && !this._tick) this._tick = setInterval(() => { const e = this.shadowRoot && this.shadowRoot.getElementById('el'); if (e) e.textContent = this._el(); }, 1000);
