@@ -1,3 +1,4 @@
+// schnellwahl-card v4.0 (03.12.2026): neuer Modus 'knopf' (modus: knopf) – dezenter runder Knopf unten rechts, gleiche Ein-/Ausblend-Regeln wie die Leiste; Tipp oeffnet Raster aller Bereiche (nur Tippen, kein Wischen). Ohne modus bleibt die Pille oben.
 // schnellwahl-card v3.8 (03.12.2026): Auswahl-Pille gleitet fluessig – Position per GPU-transform statt left, weichere iOS-Kurve ohne Ueberschwingen.
 // schnellwahl-card v3.7 (03.12.2026): noch fluessiger – Randverlauf-Maske entfernt (iOS maskierte die laufende Spur jedes Bild neu), Finger wird ohne Bild-Verzoegerung verfolgt.
 // schnellwahl-card v3.6 (03.12.2026): smootherer Lauf – Reiter-Positionen nur einmal pro Geste gemessen (kein Layout pro Bild), laengerer iOS-Auslauf.
@@ -67,6 +68,35 @@
     .row button[hidden] { display:none; }
     .row button.on { color:#fff; }
     button { -webkit-tap-highlight-color:transparent; }
+    /* v4.0: Modus Knopf – runder Knopf unten rechts (Daumenzone), Tipp oeffnet ein Raster aller Bereiche */
+    .bar.aus { display:none !important; }
+    .knopf { position:fixed; right:16px; bottom:calc(env(safe-area-inset-bottom, 0px) + 20px); z-index:9; width:54px; height:54px; border-radius:50%; padding:0; cursor:pointer;
+      background:var(--ha-card-background, var(--card-background-color, rgba(28,28,40,.72))); border:var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, rgba(255,255,255,.12));
+      -webkit-backdrop-filter:var(--ha-card-backdrop-filter, blur(20px) saturate(1.3)); backdrop-filter:var(--ha-card-backdrop-filter, blur(20px) saturate(1.3));
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.22), 0 8px 24px rgba(0,0,0,.32); color:rgba(255,255,255,.82); display:flex; align-items:center; justify-content:center;
+      opacity:0; pointer-events:none; transform:scale(.85); transition:opacity .3s, transform .3s cubic-bezier(.32,.72,0,1); }
+    .knopf ha-icon { --mdc-icon-size:24px; display:flex; }
+    .knopf::before { content:''; position:absolute; inset:-16px; border-radius:50%; } /* groessere Tippflaeche */
+    .knopf.show { transform:scale(1); }
+    .knopf.show:not(.idle), .knopf.offen { opacity:1; pointer-events:auto; visibility:visible; }
+    .knopf.show.idle:not(.offen) { transition:opacity .7s ease-out, transform .3s, visibility 0s linear 4.7s; visibility:hidden; pointer-events:auto; }
+    .knopf.show.idle.weg { transition:opacity .15s, visibility 0s linear .15s; }
+    .knopf:active { transform:scale(.92); }
+    .dim { position:fixed; inset:0; z-index:9; background:rgba(0,0,0,.32); opacity:0; pointer-events:none; transition:opacity .25s; }
+    .dim.offen { opacity:1; pointer-events:auto; }
+    .raster { position:fixed; right:12px; bottom:calc(env(safe-area-inset-bottom, 0px) + 86px); z-index:10; width:min(360px, calc(100vw - 24px)); max-height:70vh; overflow-y:auto; box-sizing:border-box; padding:10px; border-radius:26px;
+      display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px;
+      background:var(--ha-card-background, var(--card-background-color, rgba(36,36,46,.86))); border:var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, rgba(255,255,255,.12));
+      -webkit-backdrop-filter:blur(28px) saturate(1.4); backdrop-filter:blur(28px) saturate(1.4); box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 20px 50px rgba(0,0,0,.5);
+      opacity:0; pointer-events:none; transform:translateY(14px) scale(.96); transform-origin:bottom right; transition:opacity .2s, transform .32s cubic-bezier(.32,.72,0,1); }
+    .raster.offen { opacity:1; pointer-events:auto; transform:none; }
+    .raster button { border:0; font:inherit; font-size:12.5px; font-weight:500; color:rgba(255,255,255,.85); background:rgba(118,118,128,.16); border-radius:16px; height:68px; padding:4px;
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; cursor:pointer; transition:transform .12s, background .2s; text-align:center; line-height:1.15; }
+    .raster button ha-icon { --mdc-icon-size:22px; color:rgba(255,255,255,.72); display:flex; }
+    .raster button:active { transform:scale(.94); }
+    .raster button.on { background:rgba(118,118,128,.42); color:#fff; } .raster button.on ha-icon { color:#fff; }
+    .raster button[hidden] { display:none; }
+    .raster .oben { grid-column:1/-1; height:42px; flex-direction:row; gap:8px; background:rgba(118,118,128,.1); }
   `;
 
   // Elemente auch durch Shadow-DOMs hindurch finden
@@ -127,7 +157,7 @@
       if (!this._P) { this._P = document.createElement('div'); this._P.className = 'schnellwahl-portal'; this._P.attachShadow({ mode: 'open' }); }
       if (this.isConnected && !this._P.isConnected) document.body.appendChild(this._P);
       const r = this._P.shadowRoot;
-      r.innerHTML = `<style>${CSS}</style><div class="bar" id="bar"><button class="home on" id="home" aria-label="Nach oben"><ha-icon icon="mdi:home"></ha-icon></button><div class="row" id="row"><span class="lens" id="lens"></span></div></div>`;
+      r.innerHTML = `<style>${CSS}</style><div class="bar" id="bar"><button class="home on" id="home" aria-label="Nach oben"><ha-icon icon="mdi:home"></ha-icon></button><div class="row" id="row"><span class="lens" id="lens"></span></div></div>` + (this._knopf() ? `<div class="dim" id="dim"></div><div class="raster" id="raster"></div><button class="knopf" id="knopf" aria-label="Bereich waehlen"><ha-icon icon="${this._c.knopf_icon || 'mdi:view-grid-outline'}"></ha-icon></button>` : '');
       // v2.0: Home -> Leiste sofort weg und bis oben (Szenen-Chips sichtbar) nicht wieder einblenden
       const homeGo = () => { this._homeAus = true; this._hov = false; r.getElementById('bar').classList.add('idle', 'weg'); this._go(-1); };
       r.getElementById('home').addEventListener('click', homeGo);
@@ -185,13 +215,30 @@
       const hm = r.getElementById('home'); let H = null;
       hm.addEventListener('touchstart', (e) => { const t = e.touches[0]; H = { x: t.clientX, y: t.clientY }; }, { passive: true });
       hm.addEventListener('touchend', (e) => { if (!H) return; const t = e.changedTouches[0], ok = Math.hypot(t.clientX - H.x, t.clientY - H.y) < 22; H = null; if (e.cancelable) e.preventDefault(); if (ok) homeGo(); }, { passive: false });
+      if (this._knopf()) {
+        bar.classList.add('aus');
+        const kn = r.getElementById('knopf'), dim = r.getElementById('dim'), ra = r.getElementById('raster');
+        // Knopf folgt denselben Regeln wie die Leiste (einblenden beim Scrollen, ausfaden, Home blendet aus)
+        const sync = () => { ['show', 'idle', 'weg'].forEach((c) => kn.classList.toggle(c, bar.classList.contains(c))); };
+        new MutationObserver(sync).observe(bar, { attributes: true, attributeFilter: ['class'] }); sync();
+        const auf = () => { this._offen = true; this._hov = true; clearTimeout(this._ht); this._mark(this._act); [kn, dim, ra].forEach((e) => e.classList.add('offen')); window.dispatchEvent(new CustomEvent('haptic', { detail: 'light' })); };
+        this._zu = () => { if (!this._offen) return; this._offen = false; [kn, dim, ra].forEach((e) => e.classList.remove('offen')); this._hov = false; this._update(); };
+        kn.addEventListener('click', () => (this._offen ? this._zu() : auf()));
+        dim.addEventListener('click', () => this._zu());
+        ra.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i; this._zu(); window.dispatchEvent(new CustomEvent('haptic', { detail: 'selection' })); if (i < 0) homeGo(); else this._go(i); });
+        window.addEventListener('scroll', () => { if (this._offen && Date.now() - (this._sprung || 0) > 900) this._zu(); }, { passive: true, capture: true });
+      }
       this._built = true; this._tg = null; this._act = -2; this._renderRow();
     }
+    _knopf() { return String(this._c.modus || '').toLowerCase() === 'knopf'; }
     _renderRow() {
       const r = this._P && this._P.shadowRoot; if (!r) return;
       const I = this._items() || (this._findTargets() || []).map((t) => ({ name: t.name }));
       const h = '<span class="lens" id="lens"></span>' + I.map((x, i) => `<button data-i="${i}">${String(x.name).replace(/[<>&"]/g, '')}</button>`).join('');
       const row = r.getElementById('row'), hh = `<div class="trk" id="trk">${h}</div>`; if (row.innerHTML !== hh) { row.innerHTML = hh; this._act = -2; this._x = 0; this._tr = null; }
+      const ra = r.getElementById('raster');
+      if (ra) { const rh = `<button class="oben" data-i="-1"><ha-icon icon="mdi:home"></ha-icon>Ganz nach oben</button>` + I.map((x, i) => `<button data-i="${i}"><ha-icon icon="${String(x.icon || 'mdi:circle-small').replace(/[<>&"]/g, '')}"></ha-icon>${String(x.name).replace(/[<>&"]/g, '')}</button>`).join('');
+        if (ra.innerHTML !== rh) ra.innerHTML = rh; }
     }
     // Ueberschriften in der Ansicht suchen und den Bereichen zuordnen
     _findTargets() {
@@ -214,6 +261,7 @@
         // v1.9: nur Bereiche zeigen, die fuer den angemeldeten Benutzer sichtbar sind (ausgeblendete Abschnitte haben keine Ueberschrift auf der Seite)
         const r = this._P && this._P.shadowRoot, row = r && r.getElementById('row');
         if (row && this._tg) [...row.querySelectorAll('button')].forEach((b, k) => { const v = !!(this._tg[k] && this._tg[k].el); if (b.hidden === v) b.hidden = !v; });
+        const ra = r && r.getElementById('raster'); if (ra && this._tg) [...ra.querySelectorAll('button[data-i]')].forEach((b) => { const k = +b.dataset.i; if (k < 0) return; const v = !!(this._tg[k] && this._tg[k].el); if (b.hidden === v) b.hidden = !v; });
       }
       return this._tg || [];
     }
@@ -229,14 +277,14 @@
       return null; // Fenster
     }
     _safe() { if (this._sa == null) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden'; document.body.appendChild(d); this._sa = d.getBoundingClientRect().height || 0; d.remove(); } return this._sa; }
-    _off() { return this._headerBottom() + 6 + 44 + (Number(this._c.abstand) || 0); }
+    _off() { return this._headerBottom() + (this._knopf() ? 4 : 6 + 44) + (Number(this._c.abstand) || 0); }
     _go(i) {
       const T = this._targets(), t = T[i];
       const sc = this._scroller(t && t.el ? t.el : this);
       let y = 0;
       if (i >= 0) { if (!t || !t.el) return; const top = t.el.getBoundingClientRect().top; y = (sc ? sc.scrollTop - sc.getBoundingClientRect().top : window.scrollY) + top - this._off(); }
       y = Math.max(0, Math.round(y));
-      if (sc) sc.scrollTo({ top: y, behavior: 'smooth' }); else window.scrollTo({ top: y, behavior: 'smooth' });
+      this._sprung = Date.now(); if (sc) sc.scrollTo({ top: y, behavior: 'smooth' }); else window.scrollTo({ top: y, behavior: 'smooth' });
       this._mark(i, true);
     }
     _update() {
@@ -279,6 +327,7 @@
     _mark(i, lock) {
       const r = this._P && this._P.shadowRoot; if (!r) return; this._act = i;
       r.getElementById('home').classList.toggle('on', i < 0);
+      const ra = r.getElementById('raster'); if (ra) [...ra.querySelectorAll('button[data-i]')].forEach((b) => b.classList.toggle('on', +b.dataset.i === i));
       const row = r.getElementById('row'), bs = [...row.querySelectorAll('button')]; bs.forEach((b, k) => b.classList.toggle('on', k === i));
       const b = bs[i], ln = r.getElementById('lens');
       // v2.1: Glas-Linse gleitet unter den aktiven Reiter
