@@ -1,4 +1,4 @@
-// admin-fenster.js v3.4 – Verwaltungsfenster im Stil der Aufguss-Karte
+// admin-fenster.js v3.5 – Verwaltungsfenster im Stil der Aufguss-Karte
 //  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
 //  • Abfallkalender: ICS per Link ersetzen (downloader → www/elm2026.ics, dann waste_collection_schedule.fetch_data), Kalender-Foto in input_text.abfallkalender_bild
 // Oeffnen: tap_action { action: fire-dom-event, admin_fenster: 'ki' | 'abfall' } oder window.adminFenster.oeffnen(hass, art)
@@ -439,6 +439,11 @@
     .chips .chiprow > div > span > span:nth-child(2) { opacity:.7; }
     .chips .chiprow > div > span > span:nth-child(3) { font-size:16px; font-weight:700; }
     .chips .chiprow > div > span > ha-icon { --mdc-icon-size:20px !important; margin-bottom:auto; }
+    /* Bausteine: klein, dezent, eckig */
+    .chips .chiprow > div:has(> span > ha-icon) { display:flex !important; flex-wrap:wrap !important; justify-content:center; gap:6px !important; }
+    .chips .chiprow > div > span:has(> ha-icon) { flex-direction:row !important; align-items:center !important; min-height:0 !important; gap:5px !important; padding:5px 8px !important; border-radius:7px !important;
+      font-size:11px !important; background:rgba(20,36,100,.28) !important; opacity:.85; border-color:rgba(127,160,255,.22) !important; }
+    .chips .chiprow > div > span:has(> ha-icon) > ha-icon { --mdc-icon-size:13px !important; margin:0 !important; }
     .lbl { font-size:11px; letter-spacing:.12em; text-transform:uppercase; margin:20px 6px 8px; font-weight:600; background:linear-gradient(90deg,#3d8bff,#22d3ee,#39e58c); -webkit-background-clip:text; background-clip:text; color:transparent; width:max-content; }
     .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
     .tile { position:relative; border-radius:18px; padding:13px; background:linear-gradient(150deg,rgba(14,30,90,.6),rgba(8,12,44,.6)); border:1px solid color-mix(in srgb, var(--c) 38%, transparent); box-shadow:0 0 16px color-mix(in srgb, var(--c) 18%, transparent), inset 0 .5px 0 rgba(255,255,255,.16); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); cursor:pointer; min-height:92px; display:flex; flex-direction:column; justify-content:space-between; transition:transform .12s; -webkit-tap-highlight-color:transparent; }
