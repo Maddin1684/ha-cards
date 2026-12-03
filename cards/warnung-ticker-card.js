@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.29 (03.12.2026): Fenster schliesst nur noch ueber das X (kein Wischen, kein Tippen daneben).
 // warnung-ticker-card v1.28 (03.12.2026): Kopfzeile mit Schliessen-Knopf bleibt beim Scrollen oben stehen.
 // warnung-ticker-card v1.27 (02.12.2026): Warnkarte auch von aussen aufrufbar (window.warnkarteOeffnen) – fuer das Kartensymbol in den Warnungen der Wetterkarte.
 // warnung-ticker-card v1.26 (02.12.2026): Warnkarte liegt ueber allem; solange sie offen ist, blendet sich die Personen-Leiste aus (Ereignis 'warnkarte-fenster').
@@ -259,12 +260,12 @@
     const zu = () => { window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: false } })); host.style.pointerEvents = 'none'; wrap.classList.remove('drag'); sh.style.transform = ''; wrap.classList.remove('on'); document.removeEventListener('keydown', esc1); setTimeout(() => host.remove(), 480); };
     const esc1 = (e) => { if (e.key === 'Escape') zu(); };
     r.addEventListener('click', (e) => {
-      if (e.target.closest('[data-zu]') || e.target.classList.contains('dim')) { zu(); return; }
+      if (e.target.closest('[data-zu]')) { zu(); return; }
       const rw = e.target.closest('.row.k'); if (rw) rw.classList.toggle('op');
     });
     // nach unten wischen schliesst (nur wenn ganz oben gescrollt)
     let y0 = null, dy = 0;
-    sh.addEventListener('touchstart', (e) => { if (sh.scrollTop > 0 || window.innerWidth >= 700) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+    sh.addEventListener('touchstart', (e) => { if (true) { y0 = null; return; } /* Wischen schliesst nicht mehr */ y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
     sh.addEventListener('touchmove', (e) => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 4) { wrap.classList.add('drag'); sh.style.transform = `translateY(${dy}px)`; } }, { passive: true });
     sh.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; wrap.classList.remove('drag'); if (dy > 110) zu(); else sh.style.transform = ''; });
     document.addEventListener('keydown', esc1);

@@ -1,3 +1,4 @@
+// sauna-card v2.5 (03.12.2026): Fenster schliesst nur noch ueber das X (kein Wischen, kein Tippen daneben).
 // sauna-card v2.4 (03.12.2026): Kopfzeile mit Schliessen-Knopf bleibt beim Scrollen oben stehen.
 // sauna-card v2.3 (03.12.2026): NEU-Markierung mit schwarzer Schrift.
 // sauna-card v2.2 (03.12.2026): Bearbeiten, Fertig und Sichern im Aufguss-Fenster in Martins Orange.
@@ -584,7 +585,7 @@
     };
     r.addEventListener('click', (e) => {
       const t = e.target;
-      if (t.closest('[data-zu]') || t.classList.contains('dim')) { zu(); return; }
+      if (t.closest('[data-zu]')) { zu(); return; }
       const f = t.closest('[data-f]'); if (f) { filt = f.dataset.f; zeichnen(); return; }
       if (t.closest('[data-ed]')) { edit = !edit; zeichnen(); return; }
       const hb = t.closest('[data-hoch]'); if (hb) { verschieben(+hb.dataset.hoch, -1); return; }
@@ -603,7 +604,7 @@
     });
     // nach unten wischen schliesst (nur ganz oben, nicht im Formular)
     let y0 = null, dy = 0;
-    sh.addEventListener('touchstart', (e) => { if (sh.scrollTop > 0 || window.innerWidth >= 700) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+    sh.addEventListener('touchstart', (e) => { if (true) { y0 = null; return; } /* Wischen schliesst nicht mehr */ y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
     sh.addEventListener('touchmove', (e) => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 4) { wrap.classList.add('drag'); sh.style.transform = `translateY(${dy}px)`; } }, { passive: true });
     sh.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; wrap.classList.remove('drag'); if (dy > 110) zu(); else sh.style.transform = ''; });
     document.addEventListener('keydown', esc1);

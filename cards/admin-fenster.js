@@ -1,4 +1,4 @@
-// admin-fenster.js v2.5 – Verwaltungsfenster im Stil der Aufguss-Karte
+// admin-fenster.js v2.6 – Verwaltungsfenster im Stil der Aufguss-Karte
 //  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
 //  • Abfallkalender: ICS per Link ersetzen (downloader → www/elm2026.ics, dann waste_collection_schedule.fetch_data), Kalender-Foto in input_text.abfallkalender_bild
 // Oeffnen: tap_action { action: fire-dom-event, admin_fenster: 'ki' | 'abfall' } oder window.adminFenster.oeffnen(hass, art)
@@ -127,8 +127,8 @@
     .kopf .top { padding:10px 0 6px; }
     .sprung { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding:2px 0 2px; -webkit-overflow-scrolling:touch; }
     .sprung::-webkit-scrollbar { display:none; }
-    .sprung button { flex:none; border:0; font:inherit; font-size:12.5px; color:rgba(235,235,245,.85); padding:6px 12px; border-radius:14px; background:rgba(34,211,238,.14); box-shadow:inset 0 0 0 1px rgba(34,211,238,.28); cursor:pointer; white-space:nowrap; -webkit-tap-highlight-color:transparent; }
-    .sprung button.on { background:#22d3ee; color:#00121a; }
+    .sprung button { flex:none; border:0; font:inherit; font-size:12.5px; color:#cfe3ff; padding:6px 12px; border-radius:14px; background:linear-gradient(150deg,rgba(14,30,90,.75),rgba(8,12,44,.75)); box-shadow:inset 0 0 0 1px rgba(64,156,255,.38), 0 0 10px rgba(30,110,255,.15); cursor:pointer; white-space:nowrap; -webkit-tap-highlight-color:transparent; }
+    .sprung button.on { background:linear-gradient(90deg,#3d8bff,#22d3ee 60%,#39e58c); color:#fff; font-weight:600; box-shadow:0 0 12px rgba(34,211,238,.45); }
   `;
 
   function rahmen(h, titel) {
@@ -141,10 +141,10 @@
     const esc1 = (e) => { if (e.key === 'Escape') { if (fo.classList.contains('auf')) fo.classList.remove('auf'); else F.zu(); } };
     F.fehler = (e) => { const x = r.getElementById('ferr') && fo.classList.contains('auf') ? r.getElementById('ferr') : r.getElementById('err'); if (x) x.textContent = 'Fehler: ' + (e && e.message ? e.message : e); };
     let y0 = null, dy = 0;
-    sh.addEventListener('touchstart', (e) => { if (sh.scrollTop > 0 || window.innerWidth >= 700) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+    sh.addEventListener('touchstart', (e) => { if (true) { y0 = null; return; } /* Wischen schliesst nicht mehr */ y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
     sh.addEventListener('touchmove', (e) => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 4) { wrap.classList.add('drag'); sh.style.transform = `translateY(${dy}px)`; } }, { passive: true });
     sh.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; wrap.classList.remove('drag'); if (dy > 110) F.zu(); else sh.style.transform = ''; });
-    r.addEventListener('click', (e) => { if (e.target.closest('[data-zu]') || e.target.classList.contains('dim')) F.zu(); else if (e.target.closest('[data-fx]')) fo.classList.remove('auf'); });
+    r.addEventListener('click', (e) => { if (e.target.closest('[data-zu]')) F.zu(); else if (e.target.closest('[data-fx]')) fo.classList.remove('auf'); });
     document.addEventListener('keydown', esc1);
     F.zeigen = () => { window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: true } })); document.body.appendChild(host); requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('on'))); };
     F.kopf = (t, extra) => `<div class="gr"></div><div class="top"><h2>${esc(t)}</h2>${extra || ''}<button class="x" data-zu="1" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>`;
