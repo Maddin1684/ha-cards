@@ -1,4 +1,4 @@
-// admin-fenster.js v2.7 – Verwaltungsfenster im Stil der Aufguss-Karte
+// admin-fenster.js v3.0 – Verwaltungsfenster im Stil der Aufguss-Karte
 //  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
 //  • Abfallkalender: ICS per Link ersetzen (downloader → www/elm2026.ics, dann waste_collection_schedule.fetch_data), Kalender-Foto in input_text.abfallkalender_bild
 // Oeffnen: tap_action { action: fire-dom-event, admin_fenster: 'ki' | 'abfall' } oder window.adminFenster.oeffnen(hass, art)
@@ -129,6 +129,28 @@
     .sprung::-webkit-scrollbar { display:none; }
     .sprung button { flex:none; border:0; font:inherit; font-size:12.5px; color:#cfe3ff; padding:6px 12px; border-radius:14px; background:linear-gradient(150deg,rgba(14,30,90,.75),rgba(8,12,44,.75)); box-shadow:inset 0 0 0 1px rgba(64,156,255,.38), 0 0 10px rgba(30,110,255,.15); cursor:pointer; white-space:nowrap; -webkit-tap-highlight-color:transparent; }
     .sprung button.on { background:linear-gradient(90deg,#3d8bff,#22d3ee 60%,#39e58c); color:#fff; font-weight:600; box-shadow:0 0 12px rgba(34,211,238,.45); }
+    /* ---- v3.0 Vollbild-Seiten (wie iOS-Einstellungen) ---- */
+    :host { --px: max(16px, calc((100vw - 760px) / 2)); }
+    .dim { display:none; }
+    .sh, .fo { left:0 !important; right:0 !important; top:0 !important; bottom:0 !important; width:auto !important; height:100% !important; max-height:none !important;
+      border-radius:0 !important; padding:0 var(--px) calc(28px + env(safe-area-inset-bottom)) !important; opacity:1 !important;
+      background:linear-gradient(170deg,#0a1140 0%,#130e4a 45%,#1c0e3e 100%) !important; box-shadow:none !important;
+      transform:translateX(100%) !important; transition:transform .38s cubic-bezier(.2,.9,.25,1) !important; }
+    .fo { background:linear-gradient(170deg,#0c1446 0%,#160f50 60%,#1e1044 100%) !important; }
+    .on .sh, .fo.auf { transform:none !important; }
+    .gr { display:none !important; }
+    .sh > .top, .fo > .top, .sh > .kopf { position:sticky; top:0; z-index:5; margin:0 calc(-1 * var(--px)) !important; padding:calc(env(safe-area-inset-top) + 8px) var(--px) 8px !important;
+      background:rgba(10,16,56,.9) !important; -webkit-backdrop-filter:blur(24px) saturate(1.6); backdrop-filter:blur(24px) saturate(1.6); box-shadow:0 .5px 0 rgba(64,156,255,.25); }
+    .sh > .kopf > .top { padding:0 0 8px; }
+    .top { min-height:40px; }
+    .sh .top h2 { font-size:17px !important; font-weight:600; text-align:center; }
+    .zur { flex:none; display:flex; align-items:center; gap:0; border:0; background:none; color:#22d3ee; font:inherit; font-size:16px; padding:6px 8px 6px 0; cursor:pointer; -webkit-tap-highlight-color:transparent; min-width:84px; }
+    .zur ha-icon { --mdc-icon-size:26px; display:flex; margin-left:-6px; }
+    .platz { flex:none; min-width:84px; display:flex; justify-content:flex-end; }
+    .list, .fl { background:rgba(20,36,100,.42) !important; box-shadow:inset 0 0 0 1px rgba(64,156,255,.18); }
+    .seg { background:rgba(20,36,100,.55) !important; }
+    .seg button.on { background:linear-gradient(90deg,#3d8bff,#22d3ee) !important; }
+    .kbox { --ha-card-background:rgba(20,36,100,.42); --card-background-color:rgba(20,36,100,.42); }
   `;
 
   function rahmen(h, titel) {
@@ -147,7 +169,8 @@
     r.addEventListener('click', (e) => { if (e.target.closest('[data-zu]')) F.zu(); else if (e.target.closest('[data-fx]')) fo.classList.remove('auf'); });
     document.addEventListener('keydown', esc1);
     F.zeigen = () => { window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: true } })); document.body.appendChild(host); requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('on'))); };
-    F.kopf = (t, extra) => `<div class="gr"></div><div class="top"><h2>${esc(t)}</h2>${extra || ''}<button class="x" data-zu="1" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>`;
+    F.zur = '<button class="zur" data-zu="1" aria-label="Zurück"><ha-icon icon="mdi:chevron-left"></ha-icon>Zurück</button>';
+    F.kopf = (t, extra) => `<div class="top">${F.zur}<h2>${esc(t)}</h2><span class="platz">${extra || ''}</span></div>`;
     F.fkopf = (t, rechts) => `<div class="gr"></div><div class="top"><button class="tb" data-fx="1">${rechts === false ? 'Zurück' : 'Abbrechen'}</button><h2>${esc(t)}</h2>${rechts === false ? '<span style="width:70px"></span>' : '<button class="tb y" data-fs="1">Sichern</button>'}</div>`;
     return F;
   }
@@ -364,7 +387,7 @@
       requestAnimationFrame(() => sh.scrollTo({ top: el.getBoundingClientRect().top - sh.getBoundingClientRect().top + sh.scrollTop - off - 10, behavior: 'smooth' }));
       [...r.querySelectorAll('[data-sp]')].forEach((b, j) => b.classList.toggle('on', j === i)); };
     const zeichnen = () => {
-      sh.innerHTML = (sprung ? `<div class="gr"></div><div class="kopf"><div class="top"><h2>${esc(titel)}</h2><button class="x" data-zu="1" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="sprung" id="sp" hidden></div></div>` : F.kopf(titel)) + (tabs.length > 1 ? `<div class="seg${tabs.length > 3 ? ' viel' : ''}">${tabs.map((t, i) => `<button class="${i === tab ? 'on' : ''}" data-kt="${i}">${esc(t.name)}</button>`).join('')}</div>` : '') + (extra || '') + '<div class="kbox" id="kb"></div>';
+      sh.innerHTML = (sprung ? `<div class="kopf"><div class="top">${F.zur}<h2>${esc(titel)}</h2><span class="platz"></span></div><div class="sprung" id="sp" hidden></div></div>` : F.kopf(titel)) + (tabs.length > 1 ? `<div class="seg${tabs.length > 3 ? ' viel' : ''}">${tabs.map((t, i) => `<button class="${i === tab ? 'on' : ''}" data-kt="${i}">${esc(t.name)}</button>`).join('')}</div>` : '') + (extra || '') + '<div class="kbox" id="kb"></div>';
       if (!boxen[tab]) { boxen[tab] = document.createElement('div'); karten(tabs[tab].karten, boxen[tab]); }
       r.getElementById('kb').appendChild(boxen[tab]); sh.scrollTop = 0;
       if (sprung) { let n = 0; const versuch = () => { if (sprungBauen() || ++n > 20) return; setTimeout(versuch, 500); }; setTimeout(versuch, 300); }
