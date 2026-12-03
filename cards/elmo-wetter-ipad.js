@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.7 (03.12.2026): Schleier-Hof/-Ring/-Streifen in .elmo-sl-clip (Host-Karte v3.2 schneidet an der Kartenkante ab).
 // elmo-wetter-ipad v1.6 (30.11.2026): Frost-Hausbild erst ab <= 0 °C (vorher <= 1 °C), zurueck ab >= +1 °C.
 // elmo-wetter-ipad v1.5 (30.11.2026): meldet das gewaehlte Hausbild an die Energie-Karte (elmo-haus / elmo_haus_key) wie die Desktop-Variante.
 // elmo-wetter-ipad v1.4 (30.11.2026): Weihnachtsbaum-Position aus dem Admin-Editor (POS.bb/POS.br).
@@ -982,7 +983,7 @@ window.__ELMO_IPAD = {
       const slHof = `<div class="schleier-hof" style="${slC} width:${schleierStufe === 'dicht' ? 48 : 36}%; opacity:1;"></div>`;
       const slRing = schleierStufe === 'dicht' ? `<div class="schleier-ring" style="${slC}"></div>` : '';
       const slSonne = schleierStufe === 'dicht' ? `<div style="position:absolute; inset:0; opacity:.6; filter:blur(1.2px) saturate(.5); pointer-events:none;">${sunLayer}</div>` : sunLayer;
-      sunLayer = slRing + slHof + slSonne;
+      sunLayer = `<div class="elmo-sl-clip" style="position:absolute; inset:0; pointer-events:none;">${slRing}${slHof}</div>` + slSonne; // v3.2: Hof/Ring an der Kartenkante abschneiden
     }
     if (condition === 'partlycloudy' && !schleierStufe) {
       sunBackHtml += sunLayer;
@@ -1122,8 +1123,10 @@ window.__ELMO_IPAD = {
     const slDicht = schleierStufe === 'dicht';
     const slStreifen = [[-8, -8, 72, 5], [-4, 32, 60, 2], [1, -12, 58, 3], [5, 36, 70, 6], [10, 0, 54, 2], [14, -8, 64, 4], [19, 40, 52, 2]]; // nur im Wolkenbereich ueber dem Dach (wie die Quellwolken, top -10..14 %)
     backHtml += `<style>@keyframes elmo-sl-drift{from{transform:translateX(-5%) rotate(-9deg)}to{transform:translateX(5%) rotate(-9deg)}}.schleier-hof{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.55) 0%,rgba(255,250,232,.28) 24%,rgba(255,255,255,.08) 50%,transparent 70%)}.schleier-ring{position:absolute;width:58%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:radial-gradient(circle,transparent 60%,rgba(255,240,220,.09) 64%,rgba(200,225,255,.06) 67%,transparent 71%)}.schleier-streif{position:absolute;border-radius:50%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7) 35%,rgba(255,255,255,.82) 55%,transparent);animation:elmo-sl-drift 60s ease-in-out infinite alternate}</style>`;
+    backHtml += `<div class="elmo-sl-clip" style="position:absolute; inset:0; pointer-events:none;">`; // v3.2: Schleier bleibt in der Karte
     backHtml += `<div class="schleier-milch" style="position:absolute; inset:-30% -10% 50% -10%; pointer-events:none; opacity:${slDicht ? 1 : 0.5}; background:radial-gradient(closest-side at 50% 45%, rgba(235,240,250,.18), rgba(235,240,250,.06) 60%, transparent);"></div>`;
     backHtml += slStreifen.map(([top, left, width, h], i) => `<div class="schleier-streif" style="top:${top}%; left:${left}%; width:${width}%; height:${h}px; filter:blur(${h > 4 ? 3 : 1.5}px); opacity:${slDicht ? 0.7 : 0.5}; animation-delay:${(-((nowSec + i * 9) % 60)).toFixed(1)}s;"></div>`).join('');
+    backHtml += `</div>`;
   }
 
   if (showStars || TEST.sterne || TEST.blauestunde || TEST.mondbogen) {
