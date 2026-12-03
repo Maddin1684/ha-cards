@@ -1,3 +1,4 @@
+// schnellwahl-card v4.4 (03.12.2026): Knopf als Kachel – Symbol oben, Bereichsname darunter; Breite richtet sich nach dem laengsten Namen (nichts abgeschnitten).
 // schnellwahl-card v4.3 (03.12.2026): Bereichsname klein mittig unter dem Knopf (lange Namen etwas kleiner).
 // schnellwahl-card v4.2 (03.12.2026): Bereichsname am Knopf dezenter – 10,5 px, halbtransparent, ohne Hintergrund.
 // schnellwahl-card v4.1 (03.12.2026): Knopf rechts mittig mit Bereichsname daneben und Bereichssymbol im Knopf; neuer Modus pille (Pille oben zeigt Bereich, Tipp oeffnet Raster); modus 'knopf pille' zeigt beides zum Testen.
@@ -80,19 +81,15 @@
     .fx.show:not(.idle), .fx.offen { opacity:1; pointer-events:auto; visibility:visible; }
     .fx.show.idle:not(.offen) { transition:opacity .7s ease-out, transform .3s, visibility 0s linear 4.7s; visibility:hidden; pointer-events:auto; }
     .fx.show.idle.weg { transition:opacity .15s, visibility 0s linear .15s; }
-    .knopf { position:fixed; right:12px; top:calc(50% - 25px); z-index:9; width:50px; height:50px; border-radius:50%; padding:0; cursor:pointer; color:rgba(255,255,255,.82);
-      display:flex; align-items:center; justify-content:center; transform:scale(.85); }
+    .knopf { position:fixed; right:12px; top:calc(50% - 28px); z-index:9; width:var(--kw, 66px); height:56px; border-radius:16px; padding:0 6px; box-sizing:border-box; cursor:pointer; color:rgba(255,255,255,.82);
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font:inherit; transform:scale(.85); transform-origin:right center; } /* v4.4: Kachel mit Symbol und Name darunter */
+    .knopf .kt, .ktm { font-size:9px; font-weight:600; line-height:11px; letter-spacing:.01em; white-space:nowrap; color:rgba(255,255,255,.62); transition:color .6s; }
+    .knopf.neu .kt { color:rgba(255,255,255,.95); }
+    .ktm { position:absolute; visibility:hidden; pointer-events:none; left:-999px; top:0; }
     .knopf.show { transform:scale(1); }
-    .knopf ha-icon { --mdc-icon-size:23px; display:flex; }
-    .knopf::before { content:''; position:absolute; inset:-16px -12px -16px -16px; border-radius:50%; } /* groessere Tippflaeche */
+    .knopf ha-icon { --mdc-icon-size:21px; display:flex; }
+    .knopf::before { content:''; position:absolute; inset:-16px -12px -16px -16px; border-radius:22px; } /* groessere Tippflaeche */
     .knopf:active { transform:scale(.92); }
-    .kname { position:fixed; right:3px; width:68px; top:calc(50% + 29px); z-index:9; height:14px; padding:0; box-sizing:border-box; text-align:center; /* v4.3: mittig unter dem Knopf wie bei App-Symbolen */
-      font-size:9.5px; font-weight:500; letter-spacing:0; line-height:14px; color:rgba(255,255,255,.5); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none !important;
-      text-shadow:0 1px 3px rgba(0,0,0,.6); transform:translateY(-4px); transition:opacity .3s, transform .3s, color .6s; }
-    .kname.show { transform:none; }
-    .kname.offen { opacity:0 !important; }
-    .kname.neu { color:rgba(255,255,255,.85); }
-    .kname.lang { font-size:8.5px; }
     .pa { position:fixed; top:0; left:50%; z-index:9; height:38px; display:flex; align-items:center; gap:6px; padding:0 10px 0 5px; border-radius:999px; cursor:pointer; box-sizing:border-box;
       font:inherit; font-size:14px; font-weight:600; color:rgba(255,255,255,.9); transform:translate(-50%,-6px); }
     .pa.show { transform:translate(-50%,0); }
@@ -107,13 +104,13 @@
     .raster { position:fixed; z-index:10; width:min(360px, calc(100vw - 24px)); max-height:78vh; overflow-y:auto; box-sizing:border-box; padding:10px; border-radius:26px;
       display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; -webkit-backdrop-filter:blur(28px) saturate(1.4); backdrop-filter:blur(28px) saturate(1.4);
       box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 20px 50px rgba(0,0,0,.5); opacity:0; pointer-events:none; transition:opacity .2s, transform .32s cubic-bezier(.32,.72,0,1); }
-    .raster.rechts { right:72px; top:50%; transform:translate(10px,-50%) scale(.96); transform-origin:right center; }
+    .raster.rechts { right:calc(var(--kw, 66px) + 22px); top:50%; transform:translate(10px,-50%) scale(.96); transform-origin:right center; }
     .raster.rechts.offen { transform:translate(0,-50%); }
     .raster.oben { left:50%; transform:translate(-50%,-10px) scale(.96); transform-origin:top center; }
     .raster.oben.offen { transform:translate(-50%,0); }
     .raster.offen { opacity:1; pointer-events:auto; }
-    .raster.rechts { width:min(360px, calc(100vw - 84px)); } /* neben dem Knopf, auch auf dem iPhone */
-    .raster button { border:0; font:inherit; font-size:12.5px; font-weight:500; color:rgba(255,255,255,.85); background:rgba(118,118,128,.16); border-radius:16px; height:66px; padding:4px;
+    .raster.rechts { width:min(360px, calc(100vw - var(--kw, 66px) - 34px)); } /* neben dem Knopf, auch auf dem iPhone */
+    .raster button { border:0; font:inherit; font-size:11px; /* v4.4: lange Namen passen auch neben der Kachel */ font-weight:500; color:rgba(255,255,255,.85); background:rgba(118,118,128,.16); border-radius:16px; height:66px; padding:4px;
       display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; cursor:pointer; transition:transform .12s, background .2s; text-align:center; line-height:1.15; }
     .raster button ha-icon { --mdc-icon-size:22px; color:rgba(255,255,255,.72); display:flex; }
     .raster button:active { transform:scale(.94); }
@@ -181,7 +178,7 @@
       if (this.isConnected && !this._P.isConnected) document.body.appendChild(this._P);
       const r = this._P.shadowRoot;
       r.innerHTML = `<style>${CSS}</style><div class="bar" id="bar"><button class="home on" id="home" aria-label="Nach oben"><ha-icon icon="mdi:home"></ha-icon></button><div class="row" id="row"><span class="lens" id="lens"></span></div></div>` + (this._neu() ? `<div class="dim" id="dim"></div><div class="raster glas" id="raster"></div>` : '')
-        + (this._knopf() ? `<span class="kname fx" id="kname"></span><button class="knopf glas fx" id="knopf" aria-label="Bereich waehlen"><ha-icon id="kicon" icon="mdi:view-grid-outline"></ha-icon></button>` : '')
+        + (this._knopf() ? `<span class="ktm" id="ktm"></span><button class="knopf glas fx" id="knopf" aria-label="Bereich waehlen"><ha-icon id="kicon" icon="mdi:view-grid-outline"></ha-icon><span class="kt" id="kt">Start</span></button>` : '')
         + (this._pille() ? `<button class="pa glas fx" id="pa" aria-label="Bereich waehlen"><span class="pi"><ha-icon id="pico" icon="mdi:home"></ha-icon></span><span id="ptxt">Start</span><span class="pv"><ha-icon icon="mdi:chevron-down"></ha-icon></span></button>` : '');
       // v2.0: Home -> Leiste sofort weg und bis oben (Szenen-Chips sichtbar) nicht wieder einblenden
       const homeGo = () => { this._homeAus = true; this._hov = false; r.getElementById('bar').classList.add('idle', 'weg'); this._go(-1); };
@@ -270,6 +267,8 @@
       const ra = r.getElementById('raster');
       if (ra) { const rh = `<button class="ob" data-i="-1"><ha-icon icon="mdi:home"></ha-icon>Ganz nach oben</button>` + I.map((x, i) => `<button data-i="${i}"><ha-icon icon="${String(x.icon || 'mdi:circle-small').replace(/[<>&"]/g, '')}"></ha-icon>${String(x.name).replace(/[<>&"]/g, '')}</button>`).join('');
         if (ra.innerHTML !== rh) ra.innerHTML = rh; }
+      const tm = r.getElementById('ktm');
+      if (tm) requestAnimationFrame(() => { let w = 0; ['Start', ...I.map((x) => String(x.name))].forEach((n) => { tm.textContent = n; w = Math.max(w, tm.offsetWidth); }); tm.textContent = ''; if (w) this._P.style.setProperty('--kw', Math.max(60, Math.ceil(w) + 16) + 'px'); });
     }
     // Ueberschriften in der Ansicht suchen und den Bereichen zuordnen
     _findTargets() {
@@ -361,8 +360,8 @@
       r.getElementById('home').classList.toggle('on', i < 0);
       const ra = r.getElementById('raster'); if (ra) [...ra.querySelectorAll('button[data-i]')].forEach((b) => b.classList.toggle('on', +b.dataset.i === i));
       if (this._neu()) { const I = this._items() || [], it = i >= 0 ? I[i] : null, nm = it ? it.name : 'Start', ic = it && it.icon ? it.icon : 'mdi:home';
-        const kn = r.getElementById('kname'), ki = r.getElementById('kicon'), pt = r.getElementById('ptxt'), pi = r.getElementById('pico');
-        if (kn && kn.textContent !== nm) { kn.textContent = nm; kn.classList.toggle('lang', nm.length > 11); kn.classList.add('neu'); clearTimeout(this._nt); this._nt = setTimeout(() => kn.classList.remove('neu'), 900); }
+        const kt = r.getElementById('kt'), kb = r.getElementById('knopf'), ki = r.getElementById('kicon'), pt = r.getElementById('ptxt'), pi = r.getElementById('pico');
+        if (kt && kt.textContent !== nm) { kt.textContent = nm; kb.classList.add('neu'); clearTimeout(this._nt); this._nt = setTimeout(() => kb.classList.remove('neu'), 900); }
         if (ki && this._c.knopf_symbol !== 'fest') { const k = it && it.icon ? it.icon : 'mdi:view-grid-outline'; if (ki.getAttribute('icon') !== k) ki.setAttribute('icon', k); }
         if (pt && pt.textContent !== nm) pt.textContent = nm; if (pi && pi.getAttribute('icon') !== ic) pi.setAttribute('icon', ic); }
       const row = r.getElementById('row'), bs = [...row.querySelectorAll('button')]; bs.forEach((b, k) => b.classList.toggle('on', k === i));
