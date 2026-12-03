@@ -1,6 +1,6 @@
-// admin-fenster.js v1.1 – Verwaltungsfenster im Stil der Aufguss-Karte
+// admin-fenster.js v1.2 – Verwaltungsfenster im Stil der Aufguss-Karte
 //  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
-//  • Abfallkalender: Termine aus calendar.ics_4 (Fallback: sensor.abfall*), Kalender-Foto in input_text.abfallkalender_bild
+//  • Abfallkalender: ICS per Link ersetzen (downloader → www/elm2026.ics, dann waste_collection_schedule.fetch_data), Kalender-Foto in input_text.abfallkalender_bild
 // Oeffnen: tap_action { action: fire-dom-event, admin_fenster: 'ki' | 'abfall' } oder window.adminFenster.oeffnen(hass, art)
 // Karte fuer popup-card: { type: custom:abfall-kalender-bild }
 (() => {
@@ -227,44 +227,66 @@
   }
 
   // ---------- Abfallkalender ----------
-  const termineSensoren = (h) => { const out = [];
-    Object.entries(ART).forEach(([k, a]) => { const s = h.states[a[4]]; if (!s) return; Object.keys(s.attributes || {}).forEach((x) => { if (/^\d{4}-\d{2}-\d{2}$/.test(x)) out.push({ d: ymd(x), k }); }); });
-    return out; };
-  const termineKalender = async (h) => {
-    const a = tag0(new Date()), b = new Date(a.getTime() + 400 * 864e5);
-    const ev = await h.callApi('GET', `calendars/${KAL}?start=${encodeURIComponent(a.toISOString())}&end=${encodeURIComponent(b.toISOString())}`);
-    return (ev || []).map((e) => { const s = e.start && (e.start.date || e.start.dateTime || e.start); return { d: ymd(String(s).slice(0, 10)), k: String(e.summary || '').replace(/\s+/g, '') }; }).filter((x) => ART[x.k]);
-  };
+  // ICS: Der Downloader legt Dateien in /config/www ab (wie bei den Karten). Die Abfall-Integration liest www/elm2026.ics.
+  const ICS_DATEI = 'elm2026.ics', ICS_TEST = 'abfall-pruefen.ics';
+  const icsLesen = (txt) => { const ds = [], arten = {}; (txt.split(/BEGIN:VEVENT/).slice(1)).forEach((b) => {
+      const m = b.match(/DTSTART[^:\r\n]*:(\d{4})(\d{2})(\d{2})/); if (!m) return; ds.push(new Date(+m[1], +m[2] - 1, +m[3]));
+      const s = (b.match(/SUMMARY[^:\r\n]*:([^\r\n]*)/) || [])[1]; if (s) arten[s.trim()] = (arten[s.trim()] || 0) + 1; });
+    ds.sort((a, b) => a - b); return { n: ds.length, von: ds[0], bis: ds[ds.length - 1], arten }; };
+  const warten = async (h, datei, vorher) => { for (let i = 0; i < 20; i++) { await new Promise((r) => setTimeout(r, 700));
+      try { const r = await fetch(`/local/${datei}?t=${Date.now()}`, { cache: 'no-store' }); if (r.ok) { const t = await r.text(); if (t !== vorher && /BEGIN:VCALENDAR/.test(t)) return t; } } catch (e) {} }
+    throw new Error('Datei kam nicht an – Link prüfen'); };
+  const dlang = (d) => d ? `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}` : '–';
 
   function abfallFenster(h, opt) {
-    const F = rahmen(h, 'Abfallkalender'), { r, sh, fo } = F;
+    const F = rahmen(h, 'Abfallkalender'), { r, sh } = F, fo = F.fo;
     const admin = !!(h.user && h.user.is_admin) && !!opt.bearbeiten;
-    let T = null, busy = false;
-    const zeile = (t) => { const a = ART[t.k]; return `<div class="row"><span class="th" style="background:${a[2]};color:${a[3]}"><ha-icon icon="${a[1]}"></ha-icon></span><span class="nm">${a[0]}<small>${datum(t.d)}</small></span><span class="dat">${inTagen(t.d)}</span></div>`; };
+    let akt = null, test = null, busy = false, ok = '';
     const zeichnen = () => {
-      const L = (T || termineSensoren(h)).filter((t) => tag0(t.d) >= tag0(new Date())).sort((x, y) => x.d - y.d);
-      const naechst = L[0], gleich = naechst ? L.filter((t) => +tag0(t.d) === +tag0(naechst.d)) : [];
-      const letzt = L.length ? L[L.length - 1].d : null, rest = letzt ? Math.round((tag0(letzt) - tag0(new Date())) / 864e5) : 0;
-      const a0 = naechst && ART[naechst.k];
-      const hero = naechst ? `<div class="hero" style="height:120px;background:linear-gradient(135deg,${a0[2]},rgba(40,40,46,.9))"><div><small>Nächste Abholung · ${inTagen(naechst.d)}</small><strong>${gleich.map((t) => ART[t.k][0]).join(' + ')}</strong><span>${datum(naechst.d)}</span></div></div>` : '';
-      const warn = !L.length || rest < 45 ? `<div class="warn"><ha-icon icon="mdi:calendar-alert"></ha-icon><span>${L.length ? `Die Termine reichen nur bis ${datum(letzt)}.` : 'Keine kommenden Termine gefunden.'} ${admin ? 'Den neuen Jahreskalender (ICS) bitte in der Abfall-Integration hinterlegen – das Foto allein liefert keine Termine.' : ''}</span></div>` : '';
-      const nach = {}; L.forEach((t) => { const m = `${MO[t.d.getMonth()]} ${t.d.getFullYear()}`; (nach[m] = nach[m] || []).push(t); });
-      const listen = Object.entries(nach).slice(0, 4).map(([m, ts]) => `<div class="sec">${m}</div><div class="list">${ts.map(zeile).join('')}</div>`).join('');
-      sh.innerHTML = F.kopf('Abfallkalender') + hero + warn + listen + (T ? '' : '<p class="hint">Termine werden geladen …</p>') +
-        `<div class="sec">Kalender Elm</div><img class="kbild" src="${esc(bildUrl(h))}" alt="Abfallkalender" data-voll="1">
+      const st = akt ? `${akt.n} Termine · ${dlang(akt.von)} bis ${dlang(akt.bis)}` : 'wird geprüft …';
+      const alt = akt && akt.bis && (tag0(akt.bis) - tag0(new Date())) / 864e5 < 45;
+      sh.innerHTML = F.kopf('Abfallkalender') +
+        (admin ? `<div class="sec">Termine (ICS)</div><div class="list"><div class="row"><span class="th" style="background:${alt ? 'rgba(255,159,10,.2);color:#ff9f0a' : 'rgba(48,209,88,.16);color:#30d158'}"><ha-icon icon="${alt ? 'mdi:calendar-alert' : 'mdi:calendar-check'}"></ha-icon></span><span class="nm">Aktueller Kalender<small>${st}</small></span></div></div>
+        ${alt ? '<p class="hint" style="color:#ff9f0a">Läuft bald aus – neuen Jahreskalender einspielen.</p>' : ''}
+        <div class="sec">Neuen Kalender einspielen</div><div class="fl"><div class="fr"><input id="url" type="url" inputmode="url" placeholder="ICS-Link der Stadt einfügen" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>
+        ${test ? `<div class="list" style="margin-top:10px"><div class="row"><span class="th" style="background:rgba(10,132,255,.18);color:#0a84ff"><ha-icon icon="mdi:file-check-outline"></ha-icon></span><span class="nm">${test.n} Termine gefunden<small>${dlang(test.von)} bis ${dlang(test.bis)} · ${Object.keys(test.arten).map(esc).join(', ')}</small></span></div></div>
+          <button class="gbtn" data-ueb="1" style="background:#f56300;color:#000">Übernehmen</button>` : '<button class="gbtn" data-pruef="1">Link prüfen</button>'}
+        <p class="hint">${ok ? esc(ok) : 'Der Link wird erst geprüft. Erst „Übernehmen“ ersetzt den Kalender.'}</p>` : '') +
+        `<div class="sec">Kalender Elm (Foto)</div><img class="kbild" src="${esc(bildUrl(h))}" alt="Abfallkalender" data-voll="1">
         ${admin ? '<label class="gbtn" style="display:flex;align-items:center;justify-content:center;gap:8px" id="upl"><ha-icon icon="mdi:camera"></ha-icon><span>Kalender-Foto ersetzen</span><input type="file" accept="image/*" id="datei" style="display:none"></label>' : ''}
         <p class="hint">Foto antippen für die große Ansicht.</p><p class="err" id="err"></p>`;
       const dat = r.getElementById('datei'); if (dat) dat.addEventListener('change', hoch);
+      if (F._url && r.getElementById('url')) r.getElementById('url').value = F._url;
+    };
+    const fehler = (e) => { busy = false; F.fehler(e); };
+    const laden0 = async () => { try { const t = await (await fetch(`/local/${ICS_DATEI}?t=${Date.now()}`, { cache: 'no-store' })).text(); akt = icsLesen(t); } catch (e) { akt = { n: 0 }; } zeichnen(); };
+    const pruefen = async () => {
+      const u = (r.getElementById('url').value || '').trim(); F._url = u; if (!/^https?:\/\//i.test(u)) { fehler('Bitte einen Link mit https:// einfügen'); return; }
+      if (busy) return; busy = true; const b = r.querySelector('[data-pruef]'); b.textContent = 'wird geladen …';
+      try { let vorher = ''; try { vorher = await (await fetch(`/local/${ICS_TEST}?t=${Date.now()}`, { cache: 'no-store' })).text(); } catch (e) {}
+        await h.callService('downloader', 'download_file', { url: u, filename: ICS_TEST, overwrite: true });
+        const t = await warten(h, ICS_TEST, vorher); const x = icsLesen(t); if (!x.n) throw new Error('Keine Termine in der Datei');
+        test = x; busy = false; ok = ''; zeichnen(); } catch (e) { b.textContent = 'Link prüfen'; fehler(e); }
+    };
+    const uebernehmen = async () => {
+      if (busy || !test) return; busy = true; const b = r.querySelector('[data-ueb]'); b.textContent = 'wird übernommen …';
+      try { let vorher = ''; try { vorher = await (await fetch(`/local/${ICS_DATEI}?t=${Date.now()}`, { cache: 'no-store' })).text(); } catch (e) {}
+        await h.callService('downloader', 'download_file', { url: F._url, filename: ICS_DATEI, overwrite: true });
+        const t = await warten(h, ICS_DATEI, vorher); akt = icsLesen(t);
+        await h.callService('waste_collection_schedule', 'fetch_data', {});
+        test = null; busy = false; ok = 'Übernommen – die Startseite zeigt die neuen Termine.'; zeichnen(); } catch (e) { b.textContent = 'Übernehmen'; fehler(e); }
     };
     const hoch = async (e) => { const f = e.target.files && e.target.files[0]; if (!f || busy) return; busy = true; const s = r.querySelector('#upl span'); s.textContent = 'wird geladen …';
       try { const u = await hochladen(h, f, 2400); await h.callService('input_text', 'set_value', { entity_id: BILD, value: u }); busy = false; setTimeout(zeichnen, 400); }
       catch (er) { busy = false; s.textContent = 'Kalender-Foto ersetzen'; F.fehler(er); } };
     r.addEventListener('click', (e) => {
-      if (e.target.closest('[data-voll]')) { fo.innerHTML = F.fkopf('Kalender Elm', false) + `<div class="voll"><img src="${esc(bildUrl(h))}" alt="Abfallkalender" data-z="1"></div><p class="hint">Doppelt tippen zum Vergrößern.</p>`; fo.scrollTop = 0; fo.classList.add('auf'); return; }
+      if (e.target.closest('[data-pruef]')) { pruefen(); return; }
+      if (e.target.closest('[data-ueb]')) { uebernehmen(); return; }
+      if (e.target.closest('[data-voll]')) { fo.innerHTML = F.fkopf('Kalender Elm', false) + `<div class="voll"><img src="${esc(bildUrl(h))}" alt="Abfallkalender" data-z="1"></div><p class="hint">Doppelt tippen zum Vergrößern.</p>`; fo.scrollTop = 0; fo.classList.add('auf'); }
     });
+    r.addEventListener('input', (e) => { if (e.target.id === 'url') { F._url = e.target.value; if (test) { test = null; zeichnen(); r.getElementById('url').focus(); } } });
     r.addEventListener('dblclick', (e) => { if (e.target.closest('[data-z]')) fo.classList.toggle('zoom'); });
-    zeichnen(); F.zeigen();
-    termineKalender(h).then((x) => { T = x.length ? x : termineSensoren(h); zeichnen(); }).catch(() => { T = termineSensoren(h); zeichnen(); });
+    zeichnen(); F.zeigen(); if (admin) laden0();
   }
 
   const oeffnen = (h, art, opt) => { if (!h) return; opt = opt || {}; if (art === 'ki') { if (h.user && h.user.is_admin) kiFenster(h); } else if (art === 'abfall') abfallFenster(h, opt); };
