@@ -1,3 +1,4 @@
+// kamera-live-card v3.41 (03.12.2026): Aufnahme wegen Abwesenheit (niemand zu Hause, aus dem Verlauf von zone.home) rot schraffiert in der Aufnahmen-Zeitleiste und im Untermenue (Heute); Legende unter der Zeitleiste.
 // kamera-live-card v3.40 (03.12.2026): Aufnahme-Untermenue nur fuer aufnahme_nutzer (andere sehen Symbol + Ring, Knopf ohne Funktion); Schliessen-X rund; keine Erkennungs-Punkte mehr im Untermenue.
 // kamera-live-card v3.39 (03.12.2026): Tagesleiste unter dem Bild entfernt; stattdessen in der Aufnahmen-Zeitleiste je Kamera-Spur die geplante Aufnahmezeit rot schattiert. Ring und Untermenue (Tippen auf Aufnahme-Knopf) bleiben.
 // kamera-live-card v3.38 (03.12.2026): Aufnahme-Zeitplan – Steuer-Knopf mit zeitplan: (schedule.*) bekommt einen Ring (rot = Anteil des laufenden Zeitfensters, voll = manuell/niemand zu Hause, grau = wartet); unter dem Bild Tagesleiste 0–24 Uhr (geplante Aufnahme rot, Vergangenes gedaempft, weisser Strich = jetzt, Punkte = Person/Tier heute); Tippen auf den Knopf oder die Leiste oeffnet ein Untermenue mit Status, Schaltern Aufnahme/Automatik (automatik: automation.*), Zeitstrahl Heute/Morgen und 'Zeitplan bearbeiten'.
@@ -143,6 +144,13 @@
     .bar24 .tick span { position:absolute; top:calc(100% + 3px); left:0; transform:translateX(-50%); font-size:9px; color:rgba(255,255,255,.45); white-space:nowrap; }
     .bar24 .tick.first span { transform:none; }
     .bar24 .tick.last span { left:auto; right:0; transform:none; }
+    .bar24 .zab { position:absolute; background:repeating-linear-gradient(135deg, rgba(255,69,58,.75) 0 2px, rgba(255,69,58,.12) 2px 5px); pointer-events:none; }
+    .zb s { position:absolute; top:0; bottom:0; border-radius:3px; background:repeating-linear-gradient(135deg, rgba(255,69,58,.75) 0 2px, rgba(255,69,58,.12) 2px 5px); }
+    .zlg { display:flex; gap:14px; margin:20px 0 0 48px; font-size:10px; color:rgba(255,255,255,.6); }
+    .zlg span { display:inline-flex; align-items:center; gap:5px; }
+    .zlg i { width:14px; height:8px; border-radius:2px; display:inline-block; }
+    .zlg i.a { background:rgba(255,69,58,.24); } .zlg i.b { background:repeating-linear-gradient(135deg, rgba(255,69,58,.75) 0 2px, rgba(255,69,58,.12) 2px 5px); }
+    .zlg + .list { margin-top:10px; }
     .bar24 .zsh { position:absolute; background:rgba(255,69,58,.24); pointer-events:none; }
     .bar24 .dot { all:unset; cursor:pointer; position:absolute; height:16px; width:14px; margin-left:-7px; }
     .bar24 .dot::after { content:""; position:absolute; left:6px; top:2px; bottom:2px; width:2px; border-radius:1px; background:var(--c); }
@@ -756,12 +764,15 @@
         const zc = this._zCtl(this._cams[ci]); if (!zc) return '';
         return this._zSeg(zc.zeitplan, d.getDay()).map(([a, e]) => `<div class="zsh" style="top:${li * laneH + 3}px;height:${laneH - 2}px;left:${(a / 14.4).toFixed(2)}%;width:${((e - a) / 14.4).toFixed(2)}%"></div>`).join('');
       }).join('');
+      const zab = this._zAbs(d);
+      const zabH = lanes.map((ci, li) => (this._zCtl(this._cams[ci]) ? zab.map(([a, e]) => `<div class="zab" style="top:${li * laneH + 3}px;height:${laneH - 2}px;left:${(a / 14.4).toFixed(2)}%;width:${((e - a) / 14.4).toFixed(2)}%"></div>`).join('') : '')).join('');
+      const zlg = lanes.some((ci) => this._zCtl(this._cams[ci])) ? '<div class="zlg"><span><i class="a"></i>Aufnahme nach Zeitplan</span><span><i class="b"></i>Aufnahme, niemand zu Hause</span></div>' : '';
       const laneLines = lanes.slice(1).map((ci, i) => `<div class="lane" style="top:${(i + 1) * laneH + 2}px"></div>`).join('');
       const laneLbl = lanes.map((ci) => `<span><i style="background:${this._tlColor(ci)}"></i>${this._cams[ci].cam.name}</span>`).join('');
       const fmt = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
       const rows = vis.map((c) => `<button class="row${T.playing === c.id ? ' play' : ''}" data-id="${encodeURIComponent(c.id)}"><span>${c.time}</span><span class="cam"><i style="background:${this._tlColor(c.ci)}"></i>${c.cam}</span><span class="ty"><span class="ics">${['Person', 'Animal'].filter((t) => c.types.includes(t)).map((t) => `<ha-icon icon="${tyIcon[t][0]}" style="color:${tyIcon[t][1]}"></ha-icon>`).join('')}</span>${c.ki ? `<span class="ki">${String(c.ki).replace(/[<>&]/g, '')}</span>` : ''}</span><span class="du">${fmt(c.dur)}</span></button>`).join('');
       b.innerHTML = `<div class="tlnav"><button class="chip nav" data-nav="1" aria-label="Tag zurueck">‹</button><span class="day">${dayLbl}</span><button class="chip nav" data-nav="-1" aria-label="Tag vor"${T.day === 0 ? ' disabled style="opacity:.3"' : ''}>›</button>${camChips}</div>
-        <div class="tlg"><div class="lanes">${laneLbl}</div><div class="bar24" style="height:${lanes.length * laneH + 4}px">${zsh}${ticks}${laneLines}${nowPos !== null ? `<div class="now${nowPos > 93 ? ' r' : nowPos < 7 ? ' l' : ''}" style="left:${nowPos}%"><span>jetzt</span><ha-icon icon="mdi:chevron-down"></ha-icon></div>` : ''}${dots}</div></div>
+        <div class="tlg"><div class="lanes">${laneLbl}</div><div class="bar24" style="height:${lanes.length * laneH + 4}px">${zsh}${zabH}${ticks}${laneLines}${nowPos !== null ? `<div class="now${nowPos > 93 ? ' r' : nowPos < 7 ? ' l' : ''}" style="left:${nowPos}%"><span>jetzt</span><ha-icon icon="mdi:chevron-down"></ha-icon></div>` : ''}${dots}</div></div>${zlg}
         <div class="list">${T.loading ? '<div class="empty">Lade Aufnahmen …</div>' : (rows || '<div class="empty">Keine Aufnahmen an diesem Tag.</div>')}</div>`;
     }
 
@@ -1015,6 +1026,36 @@
       this._zk = ''; this._zRender();
       if (this._tl && this._tl.open) this._tlRender();
     }
+    // v3.41: Zeiten 'niemand zu Hause' (Anwesenheit = 0) eines Tages aus dem Verlauf, Minuten ab 0 Uhr
+    _zAbs(d) {
+      const day = new Date(d); day.setHours(0, 0, 0, 0);
+      const key = day.toDateString(), today = key === new Date().toDateString();
+      this._za = this._za || {};
+      const c = this._za[key];
+      if (c && (c.busy || Date.now() - c.t < (today ? 300000 : 86400000))) return c.iv || [];
+      this._za[key] = Object.assign({}, c || {}, { busy: true });
+      const ctl = (this._cams || []).map((m) => this._zCtl(m)).find(Boolean);
+      const ent = (ctl && ctl.anwesenheit) || 'zone.home';
+      const end = today ? new Date() : new Date(day.getTime() + 86400000);
+      const weg = (v) => v === '0' || v === 'off' || v === 'not_home';
+      this._hass.callWS({ type: 'history/history_during_period', start_time: day.toISOString(), end_time: end.toISOString(), entity_ids: [ent], minimal_response: true, no_attributes: true, include_start_time_state: true })
+        .then((r) => {
+          const L = (r && r[ent]) || [], iv = [];
+          const t0 = day.getTime(), tEnd = (end.getTime() - t0) / 60000;
+          L.forEach((x, i) => {
+            const st = x.s !== undefined ? x.s : x.state;
+            const ts = x.lu !== undefined ? x.lu * 1000 : new Date(x.last_updated || x.last_changed).getTime();
+            const nx = L[i + 1], te = nx ? (nx.lu !== undefined ? nx.lu * 1000 : new Date(nx.last_updated || nx.last_changed).getTime()) : null;
+            if (!weg(st)) return;
+            const a = Math.max(0, (ts - t0) / 60000), e = te ? Math.min(1440, (te - t0) / 60000) : Math.min(1440, tEnd);
+            if (e > a) iv.push([a, e]);
+          });
+          this._za[key] = { t: Date.now(), iv };
+        })
+        .catch(() => { this._za[key] = { t: Date.now(), iv: [] }; })
+        .then(() => { this._zk = ''; this._zRender(); if (this._tl && this._tl.open) this._tlRender(); });
+      return (c && c.iv) || [];
+    }
     _zSeg(id, day) {
       const w = this._zw && this._zw[id] && this._zw[id].d;
       return ((w && w[ZD[day]]) || []).map((x) => [zmi(x.from), /^24/.test(x.to) ? 1440 : zmi(x.to)]);
@@ -1057,7 +1098,8 @@
     }
     _zBar(id, k, now, dots) {
       const S = this._zSeg(id, (new Date().getDay() + k) % 7);
-      return `<div class="zb">${S.map(([a, b]) => `<i${k === 0 && b <= now ? ' class="v"' : ''} style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></i>`).join('')}${dots || ''}${k === 0 ? `<b style="left:${(now / 14.4).toFixed(2)}%"></b>` : ''}</div>`;
+      const ab = k === 0 ? this._zAbs(new Date()).map(([a, e]) => `<s style="left:${(a / 14.4).toFixed(2)}%;width:${((e - a) / 14.4).toFixed(2)}%"></s>`).join('') : '';
+      return `<div class="zb">${ab}${S.map(([a, b]) => `<i${k === 0 && b <= now ? ' class="v"' : ''} style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></i>`).join('')}${dots || ''}${k === 0 ? `<b style="left:${(now / 14.4).toFixed(2)}%"></b>` : ''}</div>`;
     }
     _zRender() {
       if (!this._hass || !this._cams || !this._zp) return;
