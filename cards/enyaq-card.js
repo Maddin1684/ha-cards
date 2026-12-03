@@ -1,3 +1,4 @@
+// enyaq-card v1.8 (03.12.2026): Hinweise sitzen jetzt in der Zeile (wie Wetterstation: farbiger Kasten unter dem Text, fett farbiger Titel · grauer Zusatz).
 // enyaq-card v1.7 (03.12.2026): Vorlauf = Klima-Laufzeit laut Auto (input_number.enyaq_klima_laufzeit, gelernt) statt fester 20 Min; Abfahrt-Fenster wird bei Updates nicht mehr neu gezeichnet (Zeitwahl bleibt offen).
 // enyaq-card v1.6 (03.12.2026): Abfahrt-Pille entfernt (Titel wurde auf dem iPad abgeschnitten) – Abfahrt ist jetzt immer eine Zeile (grün mit Uhrzeit oder grau 'Aus'), Tipp öffnet das Fenster; Titel wird nicht mehr zusammengedrückt.
 // enyaq-card v1.5 (03.12.2026): Zustand kompakt (Option kompakt: true – alles zu = eine Zeile, Offenes klappt auf); Klima: Abfahrt planen (Pille, Fenster wie Waschmaschine, abschaltbar) und blauer Frost-Hinweis aus der Stunden-Vorhersage.
@@ -48,15 +49,14 @@
       color:var(--primary-text-color); font:inherit; font-size:13px; line-height:1; cursor:pointer; -webkit-tap-highlight-color:transparent; white-space:nowrap; transition:opacity .2s, background .2s; }
     .pl ha-icon { --mdc-icon-size:16px; display:flex; }
     .pl:active { opacity:.6; } .pl.busy { opacity:.5; pointer-events:none; }
-    .r { display:flex; align-items:center; gap:16px; min-height:40px; padding:2px 8px; margin:0 -8px 4px; border-radius:10px; background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .r .wn { flex:0 0 calc(100% - 56px); box-sizing:border-box; margin:-3px 0 8px 56px; border-radius:10px; padding:6px 10px; font-size:12px; line-height:1.35; display:flex; gap:8px; align-items:center; color:var(--secondary-text-color); }
+    .r .wn ha-icon { --mdc-icon-size:16px; flex:0 0 16px; display:flex; color:var(--c); } .r .wn b { font-weight:500; color:var(--c); }
+    .r { display:flex; flex-wrap:wrap; align-items:center; column-gap:16px; min-height:40px; padding:2px 8px; margin:0 -8px 4px; border-radius:10px; background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .r .bd { flex:0 0 40px; height:40px; display:flex; align-items:center; justify-content:center; align-self:flex-start; }
     .r .bd ha-icon { --mdc-icon-size:24px; color:var(--state-icon-color, #44739e); display:flex; }
     .r .nm { flex:1; min-width:0; font-size:14px; line-height:1.3; padding:11px 0 5px; align-self:flex-start; }
     .r .nm small { display:block; font-size:12px; color:var(--secondary-text-color); }
     .r .st { font-size:14px; white-space:nowrap; text-align:right; align-self:flex-start; padding-top:11px; }
-    .hw { display:flex; align-items:center; gap:8px; margin:-2px -8px 6px 40px; border-radius:10px; font-size:12px; font-weight:500; line-height:1.35; padding:6px 10px; }
-    .hw ha-icon { --mdc-icon-size:16px; display:flex; flex:none; }
-    .hw.rot { background:rgba(255,69,58,.14); color:${C.red}; } .hw.gelb { background:rgba(255,214,10,.14); color:${C.yellow}; } .hw.gruen { background:rgba(48,209,88,.14); color:${C.green}; }
     .sg { display:flex; padding:2px; border-radius:9px; background:rgba(118,118,128,.18); margin:0 -8px 8px; }
     .sg button { flex:1; border:0; background:none; color:var(--secondary-text-color); font:inherit; font-size:13px; padding:5px 8px; border-radius:7px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .sg button.on { background:rgba(118,118,128,.36); color:var(--primary-text-color); font-weight:500; }
@@ -70,7 +70,6 @@
     .ac { display:flex; gap:8px; justify-content:flex-end; align-items:center; }
     .bt { border:0; border-radius:15px; height:30px; padding:0 14px; font:inherit; font-size:13px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; -webkit-tap-highlight-color:transparent; }
     .bt.ok { background:${C.green}; color:#000; } .bt.del { background:rgba(255,69,58,.2); color:${C.red}; }
-    .hw.blau { background:rgba(10,132,255,.16); color:${C.blue}; }
     .r .chev { --mdc-icon-size:18px; color:var(--secondary-text-color); display:flex; }
     .bar { height:6px; border-radius:3px; background:rgba(128,128,128,.3); overflow:hidden; margin:6px 0 2px; }
     .bar i { display:block; height:100%; border-radius:3px; background:linear-gradient(to right, ${C.red}, ${C.yellow}, ${C.green}); }
@@ -92,15 +91,15 @@
 
     _row(o) {
       return `<div class="r" data-e="${esc(o.e || '')}"><div class="bd"><ha-icon icon="${o.i}" style="${o.c ? `color:${o.c}` : ''}"></ha-icon></div>`
-        + `<div class="nm">${esc(o.n)}${o.sub ? `<small>${o.sub}</small>` : ''}</div><div class="st" style="${o.sc ? `color:${o.sc}` : ''}">${o.st || ''}</div></div>`
-        + (o.hw ? `<div class="hw ${o.hw[0]}"><ha-icon icon="${o.hw[1]}"></ha-icon><span>${o.hw[2]}</span></div>` : '');
+        + `<div class="nm">${esc(o.n)}${o.sub ? `<small>${o.sub}</small>` : ''}</div><div class="st" style="${o.sc ? `color:${o.sc}` : ''}">${o.st || ''}</div>`
+        + (o.hw ? `<div class="wn" style="--c:${o.hw[0]};background:${o.hw[0]}24"><ha-icon icon="${o.hw[1]}"></ha-icon><span><b>${o.hw[2]}</b>${o.hw[3] ? ' · ' + o.hw[3] : ''}</span></div>` : '') + `</div>`;
     }
 
     _zustand() {
       const L = [];
       const auf = (k, n, iz, ia, tz, ta) => { const s = this._s(k); if (!s) return; const on = s.state === 'on', unb = !ok(s);
         L.push({ n, on, html: this._row({ e: this._c[k], n, i: on ? ia : iz, c: unb ? C.gray : on ? C.red : C.green, st: unb ? '–' : on ? ta : tz, sc: on ? C.red : '',
-          hw: on ? ['rot', 'mdi:alert-circle-outline', `${n} ${ta.toLowerCase()} · ${seit(s.last_changed)}`] : null }) }); };
+          hw: on ? [C.red, 'mdi:alert-circle-outline', `${n} ${ta.toLowerCase()}`, seit(s.last_changed)] : null }) }); };
       auf('schloss', 'Schloss', 'mdi:lock', 'mdi:lock-open-variant', 'Abgeschlossen', 'Offen');
       auf('tueren', 'Türen', 'mdi:car-door-lock', 'mdi:car-door', 'Zu', 'Offen');
       auf('fenster', 'Fenster', 'mdi:window-closed-variant', 'mdi:window-open-variant', 'Zu', 'Offen');
@@ -108,7 +107,7 @@
       auf('haube', 'Haube', 'mdi:car-select', 'mdi:car-select', 'Zu', 'Offen');
       const l = this._s('licht'); if (l) { const on = l.state === 'on';
         L.push({ n: 'Licht', on, licht: true, html: this._row({ e: this._c.licht, n: 'Licht', i: on ? 'mdi:car-light-high' : 'mdi:car-light-dimmed', c: on ? C.yellow : '', st: on ? 'An' : 'Aus', sc: on ? C.yellow : '',
-          hw: on ? ['gelb', 'mdi:car-light-high', `Licht an · ${seit(l.last_changed)}`] : null }) }); }
+          hw: on ? [C.yellow, 'mdi:car-light-high', 'Licht an', seit(l.last_changed)] : null }) }); }
       const k = this._s('kabel'), kab = k && k.state === 'on';
       const kabRow = k ? this._row({ e: this._c.kabel, n: 'Ladekabel', i: 'mdi:ev-plug-type2', c: kab ? C.green : '', st: kab ? 'Eingesteckt' : 'Nicht eingesteckt', sc: kab ? C.green : '' }) : '';
       if (!this._c.kompakt || this._auf) {
@@ -129,8 +128,8 @@
       if (morgens) { const a = num(this._s('aussen')); if (!isNaN(a)) min = Math.min(isFinite(min) ? min : a, a); }
       if (!isFinite(min)) return null;
       const wann = morgens ? 'heute früh' : 'morgen früh', t = `${min < 0 ? '−' : ''}${de(Math.abs(min), 0)} °C`;
-      if (min <= 0) return `Frost ${wann} · ${t} · Scheiben vereist`;
-      if (min <= 2 && feucht >= 90) return `Glätte möglich ${wann} · ${t} · Scheiben können vereisen`;
+      if (min <= 0) return [`Frost ${wann}`, `${t} · Scheiben vereist`];
+      if (min <= 2 && feucht >= 90) return [`Glätte möglich ${wann}`, `${t} · Scheiben können vereisen`];
       return null;
     }
     _vl() { const v = num(this._s('laufzeit')); return isNaN(v) ? 30 : Math.round(v); }
@@ -153,7 +152,7 @@
         : `<button class="pl" data-a="klima_an"><ha-icon icon="mdi:fan" style="color:${C.red}"></ha-icon>Klima starten${zt ? ' · ' + zt : ''}</button>`;
       const st = !an ? 'Aus' : act === 'heating' ? 'Heizt' : act === 'cooling' ? 'Kühlt' : 'Läuft';
       const fr = this._frost();
-      let rows = this._row({ e: this._c.klima, n: 'Klimatisierung', sub: zt ? `Ziel ${zt}` : '', i: 'mdi:car-defrost-front', c: farbe, st, sc: farbe, hw: fr ? ['blau', 'mdi:snowflake', fr] : null });
+      let rows = this._row({ e: this._c.klima, n: 'Klimatisierung', sub: zt ? `Ziel ${zt}` : '', i: 'mdi:car-defrost-front', c: farbe, st, sc: farbe, hw: fr ? [C.blue, 'mdi:snowflake', fr[0], fr[1]] : null });
       rows += `<div class="sg">${(this._c.temps || []).map((t) => `<button data-a="temp" data-t="${t}" class="${t === ziel ? 'on' : ''}">${t} °C</button>`).join('')}</div>`;
       const e = this._s('klima_ende'), ende = ok(e) ? new Date(e.state) : null;
       if (an && ende && ende > Date.now()) { const m = Math.round((ende - Date.now()) / 6e4);
@@ -182,7 +181,8 @@
         : `<button class="pl" data-a="laden_an"><ha-icon icon="mdi:ev-station" style="color:${C.green}"></ha-icon>Laden starten</button>`;
       const typ = LT[this._v('ladetyp')] || '';
       let rows = this._row({ e: this._c.ladezustand, n: 'Ladestatus', sub: [laedt && typ ? `${typ}-Laden` : '', wb && !['unknown', 'unavailable'].includes(wb) ? `Wallbox · ${esc(wb)}` : ''].filter(Boolean).join(' · '),
-        i: laedt ? 'mdi:flash' : 'mdi:ev-plug-type2', c: laedt ? C.green : lz === 'charging_interrupted' ? C.red : '', st: laedt ? 'Lädt' : (LZ[lz] || '–'), sc: laedt ? C.green : lz === 'charging_interrupted' ? C.red : '' });
+        i: laedt ? 'mdi:flash' : 'mdi:ev-plug-type2', c: laedt ? C.green : lz === 'charging_interrupted' ? C.red : '', st: laedt ? 'Lädt' : (LZ[lz] || '–'), sc: laedt ? C.green : lz === 'charging_interrupted' ? C.red : '',
+        hw: lz === 'charging_interrupted' ? [C.red, 'mdi:alert-circle-outline', 'Laden unterbrochen', 'Kabel und Wallbox prüfen'] : null });
       if (laedt && kw > 0) rows += this._row({ e: this._c.ladeleistung, n: 'Ladeleistung', i: 'mdi:flash', c: C.green, st: `${de(kw, 1)} kW` });
       const pct = !isNaN(soc) && gr > 0 ? Math.max(0, Math.min(100, soc / gr * 100)) : 0;
       rows += `<div class="r" data-e="${esc(this._c.soc)}"><div class="bd"><ha-icon icon="mdi:battery-charging-medium" style="color:#fff"></ha-icon></div><div class="nm">Ladestand`
@@ -192,8 +192,7 @@
       if (laedt && ende && ende > Date.now()) rows += this._row({ e: this._c.voll, n: 'Restzeit', sub: `voll um ${hm(ende)} Uhr`, i: 'mdi:timer-outline', st: dauer(Math.round((ende - Date.now()) / 6e4)) });
       if (laedt) rows += this._row({ e: this._c.wb_dauer, n: 'Lädt seit', i: 'mdi:timer-play-outline', st: `<span id="el">${this._el()}</span>` });
       else { const p = this._v('prognose'); if (p && !['unknown', 'unavailable'].includes(p)) rows += this._row({ e: this._c.prognose, n: 'Nächste Ladung', i: 'mdi:calendar-clock',
-        st: esc(p), sc: p === 'Jetzt laden' ? C.yellow : '', hw: p === 'Jetzt laden' && !kabel ? ['gelb', 'mdi:ev-station', 'Akku unter 20 % · Kabel einstecken'] : null }); }
-      if (lz === 'charging_interrupted') rows += `<div class="hw rot"><ha-icon icon="mdi:alert-circle-outline"></ha-icon><span>Laden unterbrochen</span></div>`;
+        st: esc(p), sc: p === 'Jetzt laden' ? C.yellow : '', hw: p === 'Jetzt laden' && !kabel ? [C.yellow, 'mdi:ev-station', 'Akku unter 20 %', 'Kabel einstecken'] : null }); }
       return { pills, rows, laedt };
     }
 
