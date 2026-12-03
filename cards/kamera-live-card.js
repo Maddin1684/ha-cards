@@ -1,3 +1,4 @@
+// kamera-live-card v3.47 (03.12.2026): heller Strich am oberen Bildrand weg – Rahmen/Glanzkante des Themes an der Video-Karte (ha-card) unterdrueckt.
 // kamera-live-card v3.46 (03.12.2026): Fortschrittsring dezenter – Linie 2 statt 3, Spur blasser, Rot leicht gedaempft.
 // kamera-live-card v3.45 (03.12.2026): Aufnahme-Ring als Fortschrittskreis (Variante A, Apple-Aktivitaetsring): dunkle Spur, roter Bogen mit runden Enden ab 12 Uhr, nur bei laufender Aufnahme.
 // kamera-live-card v3.44 (03.12.2026): Aufnahme-Knopf ohne roten Hintergrund – nur rotes Symbol + roter Ring.
@@ -49,7 +50,7 @@
     .layer { position:absolute; inset:0; opacity:0; pointer-events:none; transition:opacity .15s; }
     .layer.sel { opacity:1; }
     .layer > .cardwrap { position:absolute; inset:0; }
-    .layer > .cardwrap > * { display:block; height:100%; --ha-card-border-radius:0; --ha-card-box-shadow:none; --ha-card-border-width:0; }
+    .layer > .cardwrap > * { display:block; height:100%; --ha-card-border-radius:0; --ha-card-box-shadow:none; --ha-card-border-width:0; --ha-card-border-color:transparent; border:0 !important; box-shadow:none !important; }
     .poster { position:absolute; inset:0; background:#1c1c1e center/cover no-repeat; pointer-events:none; transition:opacity .25s; }
     .poster.off { opacity:0; }
     .ov { position:absolute; inset:0; pointer-events:auto; -webkit-tap-highlight-color:transparent; }
@@ -391,7 +392,7 @@
         m.wonly = wo !== false && !m.wonlyFail && (wo === 'local' ? this._isLocal() : true);
         if (m.wonly) src.mode = 'webrtc';
         m.card.setConfig({ ...src, media: 'video', muted: true, ui: false, background: true, intersection: 0, digital_ptz: false,
-          style: ':host,ha-card,video-rtc{display:block;height:100%;background:#1c1c1e} video{width:100%!important;height:100%!important;object-fit:cover!important}' +
+          style: ':host,ha-card,video-rtc{display:block;height:100%;background:#1c1c1e} ha-card{border:0!important;box-shadow:none!important;outline:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#1c1c1e!important} ha-card::before,ha-card::after{display:none!important} video{width:100%!important;height:100%!important;object-fit:cover!important}' +
             ' .header,.mode,.screenshot,.fullscreen,.pictureinpicture,.ptz,.shortcuts,.controls{display:none!important}' +
             ' video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit-media-controls-start-playback-button,video::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none;opacity:0!important}' });
       } else {
