@@ -1,3 +1,4 @@
+// enyaq-card v1.2 (03.12.2026): Ladestatus kompakt – kurzer Status ('Kein Kabel', 'Bereit', 'Lädt'), Zusatzzeile 'Wallbox · Leerlauf' mit Grossschreibung, Ladetyp nur beim Laden.
 // enyaq-card v1.1 (03.12.2026): Schnellwahl Temperatur/Ladegrenze als eckige Segment-Leiste (wie Waschmaschine) statt Pillen; Ladestand-Icon weiss; Klima-starten-Icon rot.
 // enyaq-card v1.0 (03.12.2026): Enyaq-Bereiche im Stil der Waschmaschinen-/Sauger-Karte (Titel, Aktionspillen oben rechts, graue Zeilen, Hinweise darunter).
 // Option bereich: 'zustand' | 'klima' | 'laden'. Daten aus der offiziellen Skoda-Integration und der Wallbox (Modbus).
@@ -16,7 +17,7 @@
     wb_modus: 'select.wallbox_ladestation_modus', grenzen: [80, 90, 100],
   };
   const TITEL = { zustand: 'Zustand', klima: 'Klima', laden: 'Laden' };
-  const LZ = { charging: 'Lädt', connect_cable: 'Kabel nicht eingesteckt', ready_for_charging: 'Bereit zum Laden', conserving: 'Ladegrenze erreicht', discharging: 'Entlädt', charging_interrupted: 'Laden unterbrochen' };
+  const LZ = { charging: 'Lädt', connect_cable: 'Kein Kabel', ready_for_charging: 'Bereit', conserving: 'Voll', discharging: 'Entlädt', charging_interrupted: 'Unterbrochen' };
   const LT = { ac: 'AC', dc: 'DC', off: 'Aus', not_charging: '' };
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const p2 = (n) => String(n).padStart(2, '0');
@@ -111,8 +112,8 @@
       if (kabel && this._s('laden')) pills = laedt ? `<button class="pl" data-a="laden_aus"><ha-icon icon="mdi:stop-circle-outline" style="color:${C.red}"></ha-icon>Laden stoppen</button>`
         : `<button class="pl" data-a="laden_an"><ha-icon icon="mdi:ev-station" style="color:${C.green}"></ha-icon>Laden starten</button>`;
       const typ = LT[this._v('ladetyp')] || '';
-      let rows = this._row({ e: this._c.ladezustand, n: 'Ladestatus', sub: [typ, wb && wb !== 'unknown' ? `Wallbox ${wb.toLowerCase()}` : ''].filter(Boolean).join(' · '),
-        i: laedt ? 'mdi:flash' : 'mdi:ev-plug-type2', c: laedt ? C.green : lz === 'charging_interrupted' ? C.red : '', st: LZ[lz] || (laedt ? 'Lädt' : '–'), sc: laedt ? C.green : '' });
+      let rows = this._row({ e: this._c.ladezustand, n: 'Ladestatus', sub: [laedt && typ ? `${typ}-Laden` : '', wb && !['unknown', 'unavailable'].includes(wb) ? `Wallbox · ${esc(wb)}` : ''].filter(Boolean).join(' · '),
+        i: laedt ? 'mdi:flash' : 'mdi:ev-plug-type2', c: laedt ? C.green : lz === 'charging_interrupted' ? C.red : '', st: laedt ? 'Lädt' : (LZ[lz] || '–'), sc: laedt ? C.green : lz === 'charging_interrupted' ? C.red : '' });
       if (laedt && kw > 0) rows += this._row({ e: this._c.ladeleistung, n: 'Ladeleistung', i: 'mdi:flash', c: C.green, st: `${de(kw, 1)} kW` });
       const pct = !isNaN(soc) && gr > 0 ? Math.max(0, Math.min(100, soc / gr * 100)) : 0;
       rows += `<div class="r" data-e="${esc(this._c.soc)}"><div class="bd"><ha-icon icon="mdi:battery-charging-medium" style="color:#fff"></ha-icon></div><div class="nm">Ladestand`
