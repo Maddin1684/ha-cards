@@ -1,3 +1,4 @@
+// sauna-card v2.11 (03.12.2026): Aktueller Gang mit Sauna-Person, Duftfamilie Frucht mit Zitrusfrucht, Saunatage mit Sauna-Huette.
 // sauna-card v2.10 (03.12.2026): bei 'Holz nachlegen!' zeigt die Temperatur-Zeile Holzscheite (svg:holz, orange) statt des Thermometers.
 // sauna-card v2.9 (03.12.2026): Saunagaenge wieder mit dem Original-Symbol (Person mit Pfeil) aus /local/icons/sauna-gang.svg – ohne hass-fontawesome.
 // sauna-card v2.8 (03.12.2026): Saunagaenge-Symbol mdi:walk statt Font Awesome (hass-fontawesome entfaellt).
@@ -302,7 +303,7 @@
           `<div class="st">${m ? `${m[1]} <small>min</small>` : esc(az)}</div><div class="pg"><i style="width:${w.toFixed(1)}%;background:linear-gradient(90deg,${C.green} 0%,${C.yellow} 50%,${C.red} 100%);background-size:${(10000 / w).toFixed(1)}% 100%"></i></div>`);
       }
       const gd = this._v('gang_dauer'), gm = /^(\d+)\.\s*Gang\D*(\d+)/.exec(gd), pm = /^Abkühlpause\D*(\d+)/.exec(gd);
-      if (gm || pm || this._on('gang_aktiv')) jetzt += this._row(E.gang_dauer, ico(pm ? 'mdi:cup-water' : 'mdi:timer-play-outline', pm ? C.blue : C.gang, pm ? 'a-fill' : 'a-pulse'), pm ? 'Abkühlpause' : 'Aktueller Gang',
+      if (gm || pm || this._on('gang_aktiv')) jetzt += this._row(E.gang_dauer, ico(pm ? 'mdi:cup-water' : 'svg:sauna-person', pm ? C.blue : C.gang, pm ? 'a-fill' : 'a-pulse'), pm ? 'Abkühlpause' : 'Aktueller Gang',
         `<div class="st" style="color:${pm ? C.blue : C.gang}">${gm ? `Gang ${gm[1]} · ${gm[2]} min` : pm ? `${pm[1]} min` : esc(gd)}</div>`);
       out.push(this._fold('jetzt', 'Jetzt', 'mdi:fire', jetzt));
 
@@ -360,7 +361,7 @@
       /* ---------- Saison ---------- */
       const ts = this._s('tage'), le = this._v('letzte');
       if (ts) out.push(this._fold('saison', 'Saison ' + new Date().getFullYear(), 'mdi:chart-bar',
-        this._row(E.tage, ico('mdi:home-roof'), `Saunatage${ok(le) ? `<span class="sec">letzte Sauna ${esc(le)}</span>` : ''}`, `<div class="st">${esc(ts.state)}</div>`)));
+        this._row(E.tage, ico('svg:sauna-huette'), `Saunatage${ok(le) ? `<span class="sec">letzte Sauna ${esc(le)}</span>` : ''}`, `<div class="st">${esc(ts.state)}</div>`)));
       return out.join('');
     }
 
@@ -427,7 +428,7 @@
 (() => {
   if (window.saunaAufguesse) return;
   const LISTE = 'todo.sauna_aufgusse', AUSWAHL = 'input_select.sauna_aufguss_hintergrund';
-  const FAM = { frisch: ['Frisch', 'mdi:snowflake', '#5ac8fa', '#0a84ff'], wald: ['Wald', 'mdi:pine-tree', '#30d158', '#1a5e38'], frucht: ['Frucht', 'mdi:food-apple', '#ff9f0a', '#ff375f'],
+  const FAM = { frisch: ['Frisch', 'mdi:snowflake', '#5ac8fa', '#0a84ff'], wald: ['Wald', 'mdi:pine-tree', '#30d158', '#1a5e38'], frucht: ['Frucht', 'mdi:fruit-citrus', '#ff9f0a', '#ff375f'],
     blumig: ['Blumig', 'mdi:flower', '#bf5af2', '#5e5ce6'], kraeftig: ['Kräftig', 'mdi:fire', '#ff453a', '#7a1f00'], orient: ['Orient', 'mdi:weather-night', '#ffd60a', '#a05a00'] };
   const ICONS = ['mdi:water', 'mdi:leaf', 'mdi:pine-tree', 'mdi:food-apple', 'mdi:fruit-citrus', 'mdi:fruit-cherries', 'mdi:flower', 'mdi:flower-tulip', 'mdi:snowflake', 'mdi:fire', 'mdi:weather-night', 'mdi:spa'];
   const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
