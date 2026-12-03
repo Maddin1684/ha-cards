@@ -1,4 +1,4 @@
-// admin-fenster.js v2.0 – Verwaltungsfenster im Stil der Aufguss-Karte
+// admin-fenster.js v2.1 – Verwaltungsfenster im Stil der Aufguss-Karte
 //  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
 //  • Abfallkalender: ICS per Link ersetzen (downloader → www/elm2026.ics, dann waste_collection_schedule.fetch_data), Kalender-Foto in input_text.abfallkalender_bild
 // Oeffnen: tap_action { action: fire-dom-event, admin_fenster: 'ki' | 'abfall' } oder window.adminFenster.oeffnen(hass, art)
@@ -345,7 +345,7 @@
   const PCSS = `
     :host { display:block; }
     .card { color:var(--primary-text-color); }
-    .stat { border-radius:18px; background:rgba(118,118,128,.16); overflow:hidden; }
+    .stat { border-radius:18px; background:linear-gradient(135deg,rgba(14,30,90,.55),rgba(8,14,48,.55)); border:1px solid rgba(64,156,255,.28); box-shadow:0 0 18px rgba(30,110,255,.18), inset 0 .5px 0 rgba(255,255,255,.18); overflow:hidden; -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); }
     .sh { display:flex; align-items:center; gap:12px; padding:12px 14px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .dot { flex:none; width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
     .dot ha-icon { --mdc-icon-size:18px; display:flex; }
@@ -355,16 +355,16 @@
     .it { display:flex; align-items:center; gap:10px; padding:9px 14px; border-top:.5px solid rgba(127,127,127,.3); font-size:14px; cursor:pointer; }
     .it ha-icon { --mdc-icon-size:18px; display:flex; } .it span { flex:1; } .it em { font-style:normal; font-size:12.5px; opacity:.6; }
     .chips { border-top:.5px solid rgba(127,127,127,.3); padding:6px 0 4px; }
-    .lbl { font-size:11px; letter-spacing:.08em; text-transform:uppercase; opacity:.55; margin:20px 6px 8px; }
+    .lbl { font-size:11px; letter-spacing:.12em; text-transform:uppercase; margin:20px 6px 8px; font-weight:600; background:linear-gradient(90deg,#3d8bff,#22d3ee,#39e58c); -webkit-background-clip:text; background-clip:text; color:transparent; width:max-content; }
     .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
-    .tile { position:relative; border-radius:18px; padding:13px; background:rgba(118,118,128,.16); cursor:pointer; min-height:92px; display:flex; flex-direction:column; justify-content:space-between; transition:transform .12s; -webkit-tap-highlight-color:transparent; }
+    .tile { position:relative; border-radius:18px; padding:13px; background:linear-gradient(150deg,rgba(14,30,90,.6),rgba(8,12,44,.6)); border:1px solid color-mix(in srgb, var(--c) 38%, transparent); box-shadow:0 0 16px color-mix(in srgb, var(--c) 18%, transparent), inset 0 .5px 0 rgba(255,255,255,.16); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); cursor:pointer; min-height:92px; display:flex; flex-direction:column; justify-content:space-between; transition:transform .12s; -webkit-tap-highlight-color:transparent; }
     .tile:active { transform:scale(.97); }
-    .ic { width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:rgba(245,99,0,.18); color:#f56300; } .ic ha-icon { --mdc-icon-size:20px; display:flex; }
-    .n { font-size:15px; font-weight:600; margin-top:10px; line-height:1.2; } .s { font-size:12px; opacity:.65; margin-top:2px; } .s.w { color:#ff9f0a; opacity:1; }
-    .pt { position:absolute; top:12px; right:12px; width:9px; height:9px; border-radius:50%; background:#f56300; box-shadow:0 0 8px #f56300; }
+    .ic { width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:color-mix(in srgb, var(--c) 20%, transparent); color:var(--c); box-shadow:0 0 12px color-mix(in srgb, var(--c) 35%, transparent); } .ic ha-icon { --mdc-icon-size:20px; display:flex; }
+    .n { font-size:15px; font-weight:600; margin-top:10px; line-height:1.2; } .s { font-size:12px; opacity:.65; margin-top:2px; } .s.w { color:#ffb340; opacity:1; }
+    .pt { position:absolute; top:12px; right:12px; width:9px; height:9px; border-radius:50%; background:#ffb340; box-shadow:0 0 10px #ff9f0a; }
     .docs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
-    .doc { border-radius:14px; padding:10px 2px 9px; background:rgba(118,118,128,.12); text-align:center; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-    .doc ha-icon { --mdc-icon-size:20px; opacity:.75; display:flex; justify-content:center; } .doc span { font-size:11.5px; display:block; margin-top:4px; line-height:1.15; opacity:.85; }
+    .doc { border-radius:14px; padding:10px 2px 9px; background:rgba(10,22,70,.5); border:1px solid rgba(34,211,238,.22); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); text-align:center; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .doc ha-icon { --mdc-icon-size:20px; color:#22d3ee; display:flex; justify-content:center; } .doc span { font-size:11.5px; display:block; margin-top:4px; line-height:1.15; opacity:.85; }
   `;
   const alterMin = (s) => s ? (Date.now() - Date.parse(s.last_updated || s.last_changed)) / 60000 : Infinity;
   const fmtMin = (m) => !isFinite(m) ? '–' : m < 60 ? Math.round(m) + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' Tage';
@@ -423,7 +423,8 @@
         <span class="t">${ok ? 'Alles OK' : P.length === 1 ? P[0][1] : P.length + ' Dinge brauchen dich'}<small>${ok ? 'Wettertext, Quellen und Listen im grünen Bereich' : esc(P.map((p) => p[1]).join(' · '))}</small></span><span class="chev"><ha-icon icon="mdi:chevron-right"></ha-icon></span></div>
         <div class="sb">${P.map((p) => `<div class="it"${p[4] ? ` data-go="${p[4]}"` : ''}><ha-icon icon="${p[0]}" style="color:${p[2]}"></ha-icon><span>${esc(p[1])}</span><em>${esc(p[3])}</em></div>`).join('')}<div id="ch"></div></div></div>`;
       if (this._chips) R0.getElementById('ch').appendChild(this._chips);
-      R0.getElementById('gr').innerHTML = K.map(([id, n, ic, s, w]) => `<div class="tile" data-go="${id}" role="button" tabindex="0">${w ? '<span class="pt"></span>' : ''}<span class="ic"><ha-icon icon="${ic}"></ha-icon></span><div><div class="n">${n}</div><div class="s${w ? ' w' : ''}">${esc(s)}</div></div></div>`).join('');
+      const FARBE = { elmo: '#3d8bff', ki: '#22d3ee', auf: '#ff9a3c', abf: '#39e58c', kal: '#a78bfa' };
+      R0.getElementById('gr').innerHTML = K.map(([id, n, ic, s, w]) => `<div class="tile" style="--c:${FARBE[id]}" data-go="${id}" role="button" tabindex="0">${w ? '<span class="pt"></span>' : ''}<span class="ic"><ha-icon icon="${ic}"></ha-icon></span><div><div class="n">${n}</div><div class="s${w ? ' w' : ''}">${esc(s)}</div></div></div>`).join('');
       const dc = R0.getElementById('dc'); if (dc && !dc.childElementCount) dc.innerHTML = D.map((d, i) => `<div class="doc" data-doc="${i}" role="button" tabindex="0"><ha-icon icon="${esc(d.icon || 'mdi:book-open-variant')}"></ha-icon><span>${esc(d.name)}</span></div>`).join('');
     }
     _klick(e) {
