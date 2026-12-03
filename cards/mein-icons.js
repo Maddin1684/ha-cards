@@ -1,0 +1,39 @@
+// mein-icons v1.0 (03.12.2026): eigenes Icon-Set "mein:" fuer das normale HA-Icon-Menue.
+// Die SVG-Dateien liegen in /config/www/icons/ (bzw. Unterordnern) und werden beim ersten Gebrauch geladen.
+// Neues Icon: SVG nach /config/www/icons/ legen und unten in ICONS eintragen (Name -> Datei ohne .svg).
+(() => {
+  const ICONS = {
+    'tealight': 'tealight',
+    'sauna-gang': 'sauna-gang',
+    'pollen-ambrosia': 'pollen/ambrosia',
+    'pollen-beifuss': 'pollen/beifuss',
+    'pollen-birke': 'pollen/birke',
+    'pollen-erle': 'pollen/erle',
+    'pollen-esche': 'pollen/esche',
+    'pollen-gras': 'pollen/gras',
+    'pollen-hasel': 'pollen/hasel',
+    'pollen-roggen': 'pollen/roggen',
+  };
+  const cache = {};
+  const load = (name) => {
+    if (cache[name]) return cache[name];
+    const file = ICONS[name];
+    if (!file) return Promise.resolve({ path: '' });
+    cache[name] = fetch(`/local/icons/${file}.svg?v=1`)
+      .then((r) => (r.ok ? r.text() : ''))
+      .then((txt) => {
+        const doc = new DOMParser().parseFromString(txt, 'image/svg+xml');
+        const svg = doc.querySelector('svg');
+        if (!svg) return { path: '' };
+        const path = [...svg.querySelectorAll('path')].map((p) => p.getAttribute('d') || '').join(' ');
+        return { path, viewBox: svg.getAttribute('viewBox') || '0 0 24 24' };
+      })
+      .catch(() => ({ path: '' }));
+    return cache[name];
+  };
+  window.customIcons = window.customIcons || {};
+  window.customIcons.mein = {
+    getIcon: (name) => load(name),
+    getIconList: async () => Object.keys(ICONS).map((name) => ({ name })),
+  };
+})();
