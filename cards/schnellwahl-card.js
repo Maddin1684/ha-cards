@@ -1,3 +1,4 @@
+// schnellwahl-card v4.2 (03.12.2026): Bereichsname am Knopf dezenter – 10,5 px, halbtransparent, ohne Hintergrund.
 // schnellwahl-card v4.1 (03.12.2026): Knopf rechts mittig mit Bereichsname daneben und Bereichssymbol im Knopf; neuer Modus pille (Pille oben zeigt Bereich, Tipp oeffnet Raster); modus 'knopf pille' zeigt beides zum Testen.
 // schnellwahl-card v4.0 (03.12.2026): neuer Modus 'knopf' (modus: knopf) – dezenter runder Knopf unten rechts, gleiche Ein-/Ausblend-Regeln wie die Leiste; Tipp oeffnet Raster aller Bereiche (nur Tippen, kein Wischen). Ohne modus bleibt die Pille oben.
 // schnellwahl-card v3.8 (03.12.2026): Auswahl-Pille gleitet fluessig – Position per GPU-transform statt left, weichere iOS-Kurve ohne Ueberschwingen.
@@ -84,12 +85,12 @@
     .knopf ha-icon { --mdc-icon-size:23px; display:flex; }
     .knopf::before { content:''; position:absolute; inset:-16px -12px -16px -16px; border-radius:50%; } /* groessere Tippflaeche */
     .knopf:active { transform:scale(.92); }
-    .kname { position:fixed; right:70px; top:calc(50% - 12px); z-index:9; height:24px; max-width:44vw; padding:0 10px; border-radius:12px; box-sizing:border-box;
-      font-size:12px; font-weight:500; line-height:24px; color:rgba(255,255,255,.72); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none !important;
-      background:rgba(28,28,40,.45); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); transform:translateX(6px); }
+    .kname { position:fixed; right:68px; top:calc(50% - 8px); z-index:9; height:16px; max-width:40vw; padding:0; box-sizing:border-box; /* v4.2: dezenter – klein, ohne Hintergrund */
+      font-size:10.5px; font-weight:500; letter-spacing:.02em; line-height:16px; color:rgba(255,255,255,.5); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none !important;
+      text-shadow:0 1px 3px rgba(0,0,0,.6); transform:translateX(6px); transition:opacity .3s, transform .3s, color .6s; }
     .kname.show { transform:none; }
     .kname.offen { opacity:0 !important; }
-    .kname.neu { color:#fff; }
+    .kname.neu { color:rgba(255,255,255,.85); }
     .pa { position:fixed; top:0; left:50%; z-index:9; height:38px; display:flex; align-items:center; gap:6px; padding:0 10px 0 5px; border-radius:999px; cursor:pointer; box-sizing:border-box;
       font:inherit; font-size:14px; font-weight:600; color:rgba(255,255,255,.9); transform:translate(-50%,-6px); }
     .pa.show { transform:translate(-50%,0); }
