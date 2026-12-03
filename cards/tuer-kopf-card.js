@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.52 (03.12.2026): neue Zeile zeitplan-row (Zirkulation) – naechster Start / laeuft bis, Tagesleiste 0–24 Uhr, pausiert (niemand zu Hause) grau schraffiert mit Pause-Zeichen.
 // tuer-kopf-card v3.51 (02.12.2026): kombi-karte-card mit Option css – Theme-Rahmen/Glas hinter der Personen-Leiste sicher aus (Inline-Stil).
 // tuer-kopf-card v3.50 (02.12.2026): kombi-karte-card Option css – Stil direkt in der Karte statt per uix; Personen-Leiste erscheint sofort (kein Warten auf uix).
 // tuer-kopf-card v3.49 (02.12.2026): Abfall – erstes Symbol steht in jeder Zeile an derselben Stelle (Standard), weitere Tonnen daneben nach rechts; Namen aller Zeilen ruecken gemeinsam nach rechts.
@@ -1616,4 +1617,80 @@
   customElements.define(TAG, K);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: TAG, name: 'Kopf mit Aktions-Pillen', description: 'Kartentitel mit Pillen, die nur bei passender Lage erscheinen' });
+})();
+
+/* ---------- zeitplan-row (03.12.2026): Zeile fuer Entitaeten-Karten – Schalter nach Zeitplan (z. B. Zirkulation) mit Tagesleiste ----------
+   Zeigt unter dem Namen, wann der Zeitplan als Naechstes startet bzw. bis wann er laeuft, darunter eine Leiste 0–24 Uhr (geplante Zeiten gruen, weisser Strich = jetzt).
+   Ist niemand zu Hause (anwesenheit, Standard zone.home = 0), sind die Zeiten grau schraffiert und am Symbol steht ein Pause-Zeichen.
+   Konfiguration: type: custom:zeitplan-row, entity (switch), zeitplan (schedule.*), name, icon_an, icon_aus, anwesenheit */
+(() => {
+  const TAG = 'zeitplan-row';
+  if (customElements.get(TAG)) return;
+  const G = '#30d158';
+  const CSS = `
+    :host { display:block; }
+    .t { display:flex; align-items:center; gap:16px; min-height:44px; }
+    .ic { position:relative; flex:0 0 40px; height:40px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+    .ic ha-icon { --mdc-icon-size:24px; display:flex; }
+    .pb { position:absolute; left:26px; top:24px; width:13px; height:13px; border-radius:50%; background:#1c1c1e; display:flex; align-items:center; justify-content:center; }
+    .pb ha-icon { --mdc-icon-size:13px; color:#8e8e93; }
+    .nm { flex:1; min-width:0; font-size:14px; line-height:1.3; color:var(--primary-text-color); cursor:pointer; }
+    .nm small { display:block; font-size:12px; color:var(--secondary-text-color); }
+    ha-entity-toggle { flex:none; }
+    .tl { margin:0 0 9px 56px; }
+    .bar { position:relative; height:6px; border-radius:3px; background:rgba(118,118,128,.28); }
+    .bar i { position:absolute; top:0; bottom:0; border-radius:3px; background:linear-gradient(90deg, rgba(48,209,88,.35), rgba(48,209,88,.7)); }
+    .bar.p i { background:repeating-linear-gradient(135deg, rgba(142,142,147,.55) 0 3px, rgba(142,142,147,.15) 3px 6px); }
+    .bar b { position:absolute; top:-3px; width:2px; height:12px; margin-left:-1px; border-radius:1px; background:#fff; }
+    .ax { position:relative; height:12px; margin-top:4px; font-size:10px; line-height:12px; color:var(--secondary-text-color); }
+    .ax span { position:absolute; transform:translateX(-50%); white-space:nowrap; } .ax span:first-child { transform:none; } .ax span:last-child { transform:translateX(-100%); }
+  `;
+  const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'], WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  const mi = (t) => { const [a, b] = String(t).split(':').map(Number); return a * 60 + (b || 0); };
+  const hm = (x) => String(Math.floor(x / 60) % 24).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
+  const dauer = (x) => (x < 60 ? x + ' Min.' : Math.floor(x / 60) + ' Std.' + (x % 60 ? ' ' + (x % 60) + ' Min.' : ''));
+  const cache = {};
+  class Z extends HTMLElement {
+    setConfig(c) { if (!c || !c.entity || !c.zeitplan) throw new Error('entity und zeitplan noetig'); this._c = Object.assign({ anwesenheit: 'zone.home', icon_an: 'mdi:pipe', icon_aus: 'mdi:pipe-disconnected' }, c); this._k = ''; }
+    set hass(h) { this._h = h; this._load(); this._r(); const t = this.shadowRoot && this.shadowRoot.querySelector('ha-entity-toggle'); if (t) { t.hass = h; t.stateObj = h.states[this._c.entity]; } }
+    connectedCallback() { clearInterval(this._iv); this._iv = setInterval(() => { this._k = ''; this._r(); }, 60000); }
+    disconnectedCallback() { clearInterval(this._iv); }
+    // Wochenplan aus der Zeitplan-Liste (einmal laden, alle 30 Min. neu)
+    async _load() {
+      const id = this._c.zeitplan, c = cache[id]; if (!this._h || (c && (c.busy || Date.now() - c.t < 1800000))) { if (c && c.d) this._w = c.d; return; }
+      cache[id] = Object.assign(c || {}, { busy: true });
+      try { const L = await this._h.callWS({ type: 'schedule/list' }), e = (L || []).find((x) => 'schedule.' + x.id === id || x.entity_id === id || (x.name && this._h.states[id] && this._h.states[id].attributes.friendly_name === x.name));
+        cache[id] = { t: Date.now(), d: e || null }; this._w = e || null; this._k = ''; this._r(); }
+      catch (er) { cache[id] = { t: Date.now(), d: null }; }
+    }
+    _seg(day) { return ((this._w && this._w[DAYS[day]]) || []).map((x) => [mi(x.from), x.to === '24:00:00' || x.to === '24:00' ? 1440 : mi(x.to)]); }
+    _r() {
+      const H = this._h, C = this._c; if (!H || !C) return;
+      const s = H.states[C.entity], sp = H.states[C.zeitplan], an = H.states[C.anwesenheit];
+      const d = new Date(), now = d.getHours() * 60 + d.getMinutes(), day = d.getDay();
+      const on = s && s.state === 'on', home = !an || !(an.state === '0' || an.state === 'off' || an.state === 'not_home'), plan = sp && sp.state === 'on';
+      const S = this._seg(day), cur = S.find(([a, b]) => now >= a && now < b);
+      // naechster Start (bis 7 Tage voraus); Start um 0:00 direkt nach 24:00 des Vortags zaehlt nicht als neuer Start
+      let nx = null;
+      for (let k = 0; k < 8 && !nx; k++) { const dd = (day + k) % 7, L = this._seg(dd), prev = this._seg((dd + 6) % 7);
+        for (const [a] of L) { const t = a + k * 1440; if (t > now && !(a === 0 && prev.some(([, b]) => b === 1440))) { nx = { t, k, dd }; break; } } }
+      let sub;
+      if (!home) sub = 'pausiert · niemand zu Hause';
+      else if (on && cur) sub = `<span style="color:${G}">an</span> · Zeitplan bis ${hm(cur[1] === 1440 ? 1440 : cur[1]).replace(/^00:00$/, '24:00')}`;
+      else if (on) sub = `<span style="color:${G}">an</span> · außerhalb des Zeitplans`;
+      else if (nx) sub = `nächster Start ${nx.k === 0 ? '' : nx.k === 1 ? 'morgen ' : WD[nx.dd] + ' '}${hm(nx.t % 1440)}${nx.k === 0 ? ' · in ' + dauer(nx.t - now) : ''}`;
+      else sub = plan ? 'Zeitplan aktiv' : 'aus';
+      const icon = on ? C.icon_an : C.icon_aus, col = on ? G : !home ? '#8e8e93' : 'var(--primary-text-color)';
+      const bar = S.length ? `<div class="tl"><div class="bar${!home ? ' p' : ''}">${S.map(([a, b]) => `<i style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></i>`).join('')}<b style="left:${(now / 14.4).toFixed(2)}%"></b></div><div class="ax"><span>0</span><span style="left:25%">6</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24 Uhr</span></div></div>` : '';
+      const k = [icon, col, !home, C.name, sub, bar].join('|'); if (k === this._k) return; this._k = k;
+      if (!this.shadowRoot) { const r = this.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}</style><div class="t"><span class="ic" data-m="1"></span><span class="nm" data-m="1"></span><ha-entity-toggle></ha-entity-toggle></div><div id="tl"></div>`;
+        r.addEventListener('click', (e) => { if (e.target.closest('[data-m]')) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: C.entity }, bubbles: true, composed: true })); }); }
+      const r = this.shadowRoot;
+      r.querySelector('.ic').innerHTML = `<ha-icon icon="${icon}" style="color:${col}"></ha-icon>${!home ? '<span class="pb"><ha-icon icon="mdi:pause-circle"></ha-icon></span>' : ''}`;
+      r.querySelector('.nm').innerHTML = `${C.name || (s && s.attributes.friendly_name) || ''}<small>${sub}</small>`;
+      r.getElementById('tl').innerHTML = bar;
+      const t = r.querySelector('ha-entity-toggle'); if (t) { t.hass = H; t.stateObj = s; }
+    }
+  }
+  customElements.define(TAG, Z);
 })();
