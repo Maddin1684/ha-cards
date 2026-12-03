@@ -44,7 +44,7 @@
   };
   // v1.6: alle Symbole gleich nach dem Laden im Hintergrund vorladen (Speicher + Browser-Cache),
   // dazu die SVGs, die eigene Karten direkt als Maske nutzen (svg:NAME) – damit erscheinen sie ohne Verzoegerung
-  const EXTRA = ['holz', 'soundbar', 'oled-tv-3', 'tv-schlafen-farbe', 'windmesser'];
+  const EXTRA = ['holz', 'soundbar', 'oled-tv-3', 'tv-schlafen', 'windmesser'];
   const preload = () => { Object.keys(ICONS).forEach((n) => load(n)); Object.values(ICONS).concat(EXTRA).forEach((f) => fetch(`/local/icons/${f}.svg`).catch(() => {})); };
   (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(preload);
   window.customIcons = window.customIcons || {};
