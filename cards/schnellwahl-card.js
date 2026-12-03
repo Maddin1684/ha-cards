@@ -1,3 +1,4 @@
+// schnellwahl-card v4.11 (03.12.2026): Kapsel etwas aufgehellt.
 // schnellwahl-card v4.10 (03.12.2026): Kapsel hebt sich etwas mehr ab – dichteres Mattglas, tieferer Schatten.
 // schnellwahl-card v4.9 (03.12.2026): Kapsel und Raster in Matt – Milchglas ohne Rand und Lichtkante, nur weicher Schatten.
 // schnellwahl-card v4.8 (03.12.2026): Ziehen auf der Kapsel wieder entfernt (nur Tippen).
@@ -90,7 +91,7 @@
     /* v4.5: Rand-Kapsel – schmal, halb in den rechten Rand geschoben, Liquid Glass; Name bricht um statt abgeschnitten */
     .knopf { position:fixed; right:-16px; top:calc(50% - 38px); z-index:9; width:64px; min-height:76px; padding:8px 16px 8px 4px; border-radius:24px; box-sizing:border-box; cursor:pointer;
       display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font:inherit; color:rgba(255,255,255,.88); transform:translateX(14px);
-      background:rgba(24,22,38,.68); border:0; /* v4.10: Matt, etwas dichter und mit tieferem Schatten – hebt sich ab, Werte darunter scheinen nicht mehr durch */
+      background:rgba(48,46,66,.58); border:0; /* v4.11: etwas heller */ /* v4.10: Matt, etwas dichter und mit tieferem Schatten – hebt sich ab, Werte darunter scheinen nicht mehr durch */
       -webkit-backdrop-filter:blur(34px) saturate(1.5); backdrop-filter:blur(34px) saturate(1.5); box-shadow:0 12px 34px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.25); }
     .knopf.show { transform:none; }
     .knopf ha-icon { --mdc-icon-size:19px; display:flex; }
