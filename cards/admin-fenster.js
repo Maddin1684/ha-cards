@@ -1,4 +1,4 @@
-// admin-fenster.js v2.4 – Verwaltungsfenster im Stil der Aufguss-Karte
+// admin-fenster.js v2.5 – Verwaltungsfenster im Stil der Aufguss-Karte
 //  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
 //  • Abfallkalender: ICS per Link ersetzen (downloader → www/elm2026.ics, dann waste_collection_schedule.fetch_data), Kalender-Foto in input_text.abfallkalender_bild
 // Oeffnen: tap_action { action: fire-dom-event, admin_fenster: 'ki' | 'abfall' } oder window.adminFenster.oeffnen(hass, art)
@@ -57,7 +57,7 @@
       .fo { height:min(760px, calc(100% - 80px)); } .on .sh { transform:translate(-50%,-50%); opacity:1; } .fo.auf { transform:translate(-50%,-50%); opacity:1; } .gr { visibility:hidden; } }
     .gr { width:36px; height:5px; border-radius:3px; background:rgba(235,235,245,.28); margin:7px auto 0; }
     .top { display:flex; align-items:center; gap:10px; padding:10px 0 6px; }
-    .sh > .top, .fo > .top { position:sticky; top:0; z-index:5; margin:0 -16px; padding:10px 16px 8px; background:rgba(30,30,34,.82); -webkit-backdrop-filter:blur(24px); backdrop-filter:blur(24px); }
+    .sh > .top, .fo > .top { position:sticky; top:0; z-index:5; margin:0 -16px; padding:10px 16px 8px; background:rgba(30,30,34,.95); -webkit-backdrop-filter:blur(24px); backdrop-filter:blur(24px); }
     .top h2 { flex:1; margin:0; font-size:22px; font-weight:700; letter-spacing:-.02em; line-height:1.2; }
     .fo .top h2 { text-align:center; font-size:17px; font-weight:600; }
     .tb { flex:none; height:32px; border-radius:16px; border:0; padding:0 12px; background:rgba(120,120,128,.32); color:#fff; font:inherit; font-size:14px; font-weight:600; cursor:pointer; box-shadow:inset 0 .5px 0 rgba(255,255,255,.25); -webkit-tap-highlight-color:transparent; }
@@ -123,6 +123,12 @@
     .kbox { margin-top:12px; display:flex; flex-direction:column; gap:12px; --ha-card-background:rgba(118,118,128,.14); --card-background-color:rgba(118,118,128,.14); --ha-card-box-shadow:none; --ha-card-border-width:0; --ha-card-border-radius:16px; }
     .kbox > div { display:flex; flex-direction:column; gap:12px; }
     .seg.viel button { font-size:12px; padding:0 2px; }
+    .sh > .kopf { position:sticky; top:0; z-index:5; margin:0 -16px; padding:0 16px 8px; background:rgba(30,30,34,.95); -webkit-backdrop-filter:blur(24px); backdrop-filter:blur(24px); }
+    .kopf .top { padding:10px 0 6px; }
+    .sprung { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding:2px 0 2px; -webkit-overflow-scrolling:touch; }
+    .sprung::-webkit-scrollbar { display:none; }
+    .sprung button { flex:none; border:0; font:inherit; font-size:12.5px; color:rgba(235,235,245,.85); padding:6px 12px; border-radius:14px; background:rgba(34,211,238,.14); box-shadow:inset 0 0 0 1px rgba(34,211,238,.28); cursor:pointer; white-space:nowrap; -webkit-tap-highlight-color:transparent; }
+    .sprung button.on { background:#22d3ee; color:#00121a; }
   `;
 
   function rahmen(h, titel) {
@@ -343,14 +349,28 @@
   const diag = (msg) => { try { if (HASS) HASS.callService('system_log', 'write', { message: 'admin-fenster: ' + msg, level: 'warning', logger: 'admin_fenster' }); } catch (e) {} };
 
   // tabs: [{ name, karten: [...] }], start: Index
-  function kartenFenster(h, titel, tabs, start, extra) {
-    const F = rahmen(h, titel), { r, sh } = F; let tab = start || 0; const boxen = {};
+  // Sprungmarken: Ueberschriften und oberste Aufklapp-Titel im Inhalt (auch in Shadow-DOMs)
+  const tiefSuchen = (root, out) => { if (!root) return out; root.querySelectorAll('*').forEach((el) => {
+      if (/^H[1-3]$/.test(el.tagName) || (el.tagName === 'SUMMARY' && el.parentElement && !(el.parentElement.parentElement && el.parentElement.parentElement.closest('details')))) out.push(el);
+      if (el.shadowRoot) tiefSuchen(el.shadowRoot, out); }); return out; };
+  function kartenFenster(h, titel, tabs, start, extra, sprung) {
+    const F = rahmen(h, titel), { r, sh } = F; let tab = start || 0; const boxen = {}; let marken = [];
+    const sprungBauen = () => { const box = boxen[tab], sp = r.getElementById('sp'); if (!box || !sp) return false;
+      marken = tiefSuchen(box, []).filter((el) => el.textContent.trim()).slice(0, 40);
+      if (!marken.length) return false;
+      sp.innerHTML = marken.map((el, i) => `<button data-sp="${i}">${esc(el.textContent.trim().replace(/\s+/g, ' ').slice(0, 42))}</button>`).join(''); sp.hidden = false; return true; };
+    const springen = (i) => { const el = marken[i]; if (!el) return; const d = el.tagName === 'SUMMARY' ? el.parentElement : el.closest('details'); if (d && !d.open) d.open = true;
+      const kopf = r.querySelector('.kopf'), off = kopf ? kopf.offsetHeight : 60;
+      requestAnimationFrame(() => sh.scrollTo({ top: el.getBoundingClientRect().top - sh.getBoundingClientRect().top + sh.scrollTop - off - 10, behavior: 'smooth' }));
+      [...r.querySelectorAll('[data-sp]')].forEach((b, j) => b.classList.toggle('on', j === i)); };
     const zeichnen = () => {
-      sh.innerHTML = F.kopf(titel) + (tabs.length > 1 ? `<div class="seg${tabs.length > 3 ? ' viel' : ''}">${tabs.map((t, i) => `<button class="${i === tab ? 'on' : ''}" data-kt="${i}">${esc(t.name)}</button>`).join('')}</div>` : '') + (extra || '') + '<div class="kbox" id="kb"></div>';
+      sh.innerHTML = (sprung ? `<div class="gr"></div><div class="kopf"><div class="top"><h2>${esc(titel)}</h2><button class="x" data-zu="1" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="sprung" id="sp" hidden></div></div>` : F.kopf(titel)) + (tabs.length > 1 ? `<div class="seg${tabs.length > 3 ? ' viel' : ''}">${tabs.map((t, i) => `<button class="${i === tab ? 'on' : ''}" data-kt="${i}">${esc(t.name)}</button>`).join('')}</div>` : '') + (extra || '') + '<div class="kbox" id="kb"></div>';
       if (!boxen[tab]) { boxen[tab] = document.createElement('div'); karten(tabs[tab].karten, boxen[tab]); }
       r.getElementById('kb').appendChild(boxen[tab]); sh.scrollTop = 0;
+      if (sprung) { let n = 0; const versuch = () => { if (sprungBauen() || ++n > 20) return; setTimeout(versuch, 500); }; setTimeout(versuch, 300); }
     };
     r.addEventListener('click', (e) => { const b = e.target.closest('[data-kt]'); if (b) { tab = +b.dataset.kt; zeichnen(); return; }
+      const sp = e.target.closest('[data-sp]'); if (sp) { springen(+sp.dataset.sp); return; }
       if (e.target.closest('[data-sensor]')) { const ev = new Event('hass-more-info', { bubbles: true, composed: true }); ev.detail = { entityId: 'sensor.wetter_dashboard_text', view: 'settings' }; (document.querySelector('home-assistant') || document.body).dispatchEvent(ev); } });
     F.beimZu.push(() => Object.values(boxen).forEach((b) => { LIVE.delete(b); (b._unsubs || []).forEach((u) => { try { u(); } catch (e) {} }); }));
     setTimeout(() => { const b = boxen[tab]; if (!b) return; const leer = [...b.querySelectorAll('.mdz')].filter((z) => { const m = z.firstElementChild; return !m || (m.shadowRoot ? !m.shadowRoot.textContent.trim() : !m.textContent.trim()); }).length; if (leer) diag(`${titel}/${tabs[tab].name}: ${leer} Markdown leer`); }, 5000);
@@ -460,7 +480,7 @@
     _klick(e) {
       const h = this._h, t = e.target;
       if (t.closest('[data-auf]')) { this._auf = !this._auf; this._sig = ''; this._r(); return; }
-      const d = t.closest('[data-doc]'); if (d) { const D = this._c.nachschlagen || []; kartenFenster(h, 'Nachschlagen', D.map((x) => ({ name: x.name, karten: x.karten })), +d.dataset.doc); return; }
+      const d = t.closest('[data-doc]'); if (d) { const D = this._c.nachschlagen || []; const x = D[+d.dataset.doc]; kartenFenster(h, x.titel || x.name, [{ name: x.name, karten: x.karten }], 0, '', true); return; }
       const g = t.closest('[data-go]'); if (!g) return; const id = g.dataset.go;
       if (id === 'elmo') { const u = navigator.userAgent || '', ip = /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1);
         history.pushState(null, '', ip ? '/elmo-test-ipad/elmo-ipad' : '/elmo-test/elmo'); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }
