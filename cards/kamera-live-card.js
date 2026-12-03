@@ -1,3 +1,4 @@
+// kamera-live-card v3.45 (03.12.2026): Aufnahme-Ring als Fortschrittskreis (Variante A, Apple-Aktivitaetsring): dunkle Spur, roter Bogen mit runden Enden ab 12 Uhr, nur bei laufender Aufnahme.
 // kamera-live-card v3.44 (03.12.2026): Aufnahme-Knopf ohne roten Hintergrund – nur rotes Symbol + roter Ring.
 // kamera-live-card v3.43 (03.12.2026): WebRTC-only jetzt auch unterwegs (nicht nur im Heimnetz) – beseitigt InvalidStateError video-rtc.js:452 auch bei Zugriff ueber Mobilfunk; liefert WebRTC kein Bild, nimmt der naechste Versuch wieder die Automatik. Optionen: webrtc_only: false (aus) / 'local' (nur Heimnetz wie v3.37).
 // kamera-live-card v3.42 (03.12.2026): Ring am Aufnahme-Knopf nur noch bei laufender Aufnahme (kein grauer Ring mehr im Wartezustand).
@@ -83,9 +84,11 @@
     @keyframes kl-prog { from { transform:scaleX(1); } to { transform:scaleX(0); } }
     /* v3.38: Aufnahme-Zeitplan – Ring am Aufnahme-Knopf, Tagesleiste unter dem Bild, Untermenue mit Schaltern */
     .bar button.zr { position:relative; }
-    .bar button.zr.rr::before { content:""; position:absolute; inset:1px; border-radius:50%; pointer-events:none;
-      background:conic-gradient(var(--rc,#ff453a) calc(var(--rp,0) * 1%), rgba(255,255,255,.24) 0);
-      -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px)); mask:radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px)); }
+    /* v3.45: Fortschrittsring wie Apple-Aktivitaetsring – dunkle Spur, roter Bogen mit runden Enden ab 12 Uhr */
+    .bar button.zr > svg { position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); pointer-events:none; overflow:visible; display:none; }
+    .bar button.zr.rr > svg { display:block; }
+    .bar button.zr > svg .tr { fill:none; stroke:rgba(255,255,255,.2); stroke-width:3; }
+    .bar button.zr > svg .pg { fill:none; stroke:#ff453a; stroke-width:3; stroke-linecap:round; stroke-dasharray:100 100; transition:stroke-dashoffset .6s ease; }
     .zp { margin:10px 6px 0; }
     .zp:empty { display:none; }
     .zbw { cursor:pointer; padding:2px 0; -webkit-tap-highlight-color:transparent; }
@@ -334,7 +337,7 @@
           const b = document.createElement('button');
           b.setAttribute('aria-label', ctl.name || ctl.icon);
           b.innerHTML = '<ha-icon></ha-icon>';
-          if (ctl.zeitplan) b.classList.add('zr');
+          if (ctl.zeitplan) { b.classList.add('zr'); b.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 34 34" aria-hidden="true"><circle class="tr" cx="17" cy="17" r="14.5"/><circle class="pg" cx="17" cy="17" r="14.5" pathLength="100" stroke-dashoffset="100"/></svg>'); }
           b.addEventListener('click', (ev) => { ev.stopPropagation(); this._haptic(); if (ctl.zeitplan) { this._barKick(m); if (!this._zDarf()) return; this._zpOpen = !this._zpOpen; this._zk = ''; this._zRender(); return; } if (ctl.more_info) this._barHide(m); else this._barKick(m); this._run(ctl); });
           m.bar.appendChild(b);
           m.btns.push({ ctl, b });
@@ -1112,7 +1115,8 @@
       this._cams.forEach((mm) => mm.btns.forEach(({ ctl, b }) => {
         if (!ctl.zeitplan) return;
         const z = this._zState(ctl), rp = String(Math.round(z.rp));
-        if (b.style.getPropertyValue('--rp') !== rp) b.style.setProperty('--rp', rp);
+        const pg = b.querySelector('svg .pg'), off = String(100 - Number(rp));
+        if (pg && pg.getAttribute('stroke-dashoffset') !== off) pg.setAttribute('stroke-dashoffset', off);
         b.classList.toggle('rr', z.rec);
       }));
       const sel = this._sel(), ci = this._cams.findIndex((x) => x.cam.name === sel), m = this._cams[ci], ctl = this._zCtl(m);
