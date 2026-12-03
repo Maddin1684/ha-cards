@@ -1,4 +1,4 @@
-// admin-fenster.js v2.2 – Verwaltungsfenster im Stil der Aufguss-Karte
+// admin-fenster.js v2.3 – Verwaltungsfenster im Stil der Aufguss-Karte
 //  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
 //  • Abfallkalender: ICS per Link ersetzen (downloader → www/elm2026.ics, dann waste_collection_schedule.fetch_data), Kalender-Foto in input_text.abfallkalender_bild
 // Oeffnen: tap_action { action: fire-dom-event, admin_fenster: 'ki' | 'abfall' } oder window.adminFenster.oeffnen(hass, art)
@@ -175,7 +175,7 @@
         <p class="hint">${tab === 'hinw' ? (sort ? 'Pfeile ändern die Reihenfolge' : 'Antippen zum Ändern. Die KI liest alle Hinweise bei jeder Meldung mit.') : 'Antippen zum Ändern, Löschen oder als festen Hinweis übernehmen.'}</p>
         ${tab === 'korr' && n ? '<button class="dbtn" data-alle="1">Alle Korrekturen löschen</button>' : ''}<p class="err" id="err"></p>`;
     };
-    const segHtml = () => { const H = store(HINW), K = store(KORR); return `<div class="seg"><button class="${tab === 'hinw' ? 'on' : ''}" data-tab="hinw">Hinweise · ${H.items.length}</button><button class="${tab === 'korr' ? 'on' : ''}" data-tab="korr">Korrekturen · ${K.items.length}</button>${opt.training ? `<button class="${tab === 'train' ? 'on' : ''}" data-tab="train">Training</button>` : ''}</div>`; };
+    const segHtml = () => { const H = store(HINW), K = store(KORR); return `<div class="seg">${opt.training ? `<button class="${tab === 'train' ? 'on' : ''}" data-tab="train">Training</button>` : ''}<button class="${tab === 'hinw' ? 'on' : ''}" data-tab="hinw">Hinweise · ${H.items.length}</button><button class="${tab === 'korr' ? 'on' : ''}" data-tab="korr">Korrekturen · ${K.items.length}</button></div>`; };
     const formHinweis = (it) => {
       cur = it ? { uid: it.uid, t: it.summary } : { t: '' };
       fo.innerHTML = F.fkopf(it ? 'Hinweis ändern' : 'Neuer Hinweis') + `<div class="sec">Hinweis</div><div class="fl"><textarea id="ft" placeholder="z. B. Hinter dem Gartenhaus steht der Komposter – Personen dort sind meist wir.">${esc(cur.t)}</textarea></div>
@@ -313,7 +313,9 @@
         catch (e) { el = document.createElement('div'); el.textContent = 'Karte nicht ladbar: ' + (e.message || e); return el; }
         el.addEventListener('ll-rebuild', (ev) => { ev.stopPropagation(); const n = mk(c); el.replaceWith(n); }, { once: true });
         el.hass = HASS; return el; };
-      for (const c of (liste || [])) box.appendChild(mk(c)); })();
+      for (const c of (liste || [])) box.appendChild(mk(c));
+      // Diagramme (statistics-graph) zeichnen sich erst nach einer Groessenaenderung – kurz anstossen
+      [400, 1000, 2000].forEach((ms) => setTimeout(() => { box.style.width = 'calc(100% - 1px)'; requestAnimationFrame(() => { box.style.width = ''; window.dispatchEvent(new Event('resize')); }); }, ms)); })();
   };
   // tabs: [{ name, karten: [...] }], start: Index
   function kartenFenster(h, titel, tabs, start, extra) {
@@ -436,7 +438,7 @@
       const g = t.closest('[data-go]'); if (!g) return; const id = g.dataset.go;
       if (id === 'elmo') { const u = navigator.userAgent || '', ip = /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1);
         history.pushState(null, '', ip ? '/elmo-test-ipad/elmo-ipad' : '/elmo-test/elmo'); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }
-      else if (id === 'ki') kiFenster(h, { training: this._c.training, tab: 'hinw' });
+      else if (id === 'ki') kiFenster(h, { training: this._c.training, tab: this._c.training ? 'train' : 'hinw' });
       else if (id === 'auf') { if (window.saunaAufguesse) window.saunaAufguesse.oeffnen(h, { bearbeiten: true }); }
       else if (id === 'abf') abfallFenster(h, { bearbeiten: true });
       else if (id === 'kal') kartenFenster(h, 'Kalibrierung', [{ name: 'Kalibrierung', karten: this._c.kalibrierung || [] }], 0,
