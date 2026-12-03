@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.55 (03.12.2026): zeitplan-row – Symbol zittert wieder, solange die Zirkulation laeuft (wie Mischer).
 // tuer-kopf-card v3.54 (03.12.2026): 'Uhr' hinter Uhrzeiten – zeitplan-row (naechster Start, Zeitplan bis, Achse) und warmwasser-row (40 °C ca., Verlauf-Anzeige, Achse).
 // tuer-kopf-card v3.53 (03.12.2026): zeitplan-row – Tagesleiste ohne Verlauf: Zeitfenster einfarbig gruen, bereits vergangene gedaempft (35 %); pausiert weiter grau schraffiert.
 // tuer-kopf-card v3.52 (03.12.2026): neue Zeile zeitplan-row (Zirkulation) – naechster Start / laeuft bis, Tagesleiste 0–24 Uhr, pausiert (niemand zu Hause) grau schraffiert mit Pause-Zeichen.
@@ -1634,6 +1635,10 @@
     .t { display:flex; align-items:center; gap:16px; min-height:44px; }
     .ic { position:relative; flex:0 0 40px; height:40px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
     .ic ha-icon { --mdc-icon-size:24px; display:flex; }
+    /* v3.55: laeuft -> Symbol zittert wie beim Mischer (Pumpe arbeitet) */
+    @keyframes zr { 0%,10%,20%,30%,40%,50%,60%,70%,80%,90%,100% { transform:translate(0,0); } 5% { transform:translate(.3px,-.4px); } 15% { transform:translate(-.4px,.2px); } 25% { transform:translate(.2px,.4px); } 35% { transform:translate(-.3px,-.3px); } 45% { transform:translate(.4px,.1px); } 55% { transform:translate(-.2px,.4px); } 65% { transform:translate(.3px,-.2px); } 75% { transform:translate(-.4px,-.1px); } 85% { transform:translate(.1px,.3px); } 95% { transform:translate(-.3px,.3px); } }
+    .ic ha-icon.an { animation:zr 1s linear infinite; }
+    @media (prefers-reduced-motion: reduce) { .ic ha-icon.an { animation:none; } }
     .pb { position:absolute; left:26px; top:24px; width:13px; height:13px; border-radius:50%; background:#1c1c1e; display:flex; align-items:center; justify-content:center; }
     .pb ha-icon { --mdc-icon-size:13px; color:#8e8e93; }
     .nm { flex:1; min-width:0; font-size:14px; line-height:1.3; color:var(--primary-text-color); cursor:pointer; }
@@ -1688,7 +1693,7 @@
       if (!this.shadowRoot) { const r = this.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}</style><div class="t"><span class="ic" data-m="1"></span><span class="nm" data-m="1"></span><ha-entity-toggle></ha-entity-toggle></div><div id="tl"></div>`;
         r.addEventListener('click', (e) => { if (e.target.closest('[data-m]')) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: C.entity }, bubbles: true, composed: true })); }); }
       const r = this.shadowRoot;
-      r.querySelector('.ic').innerHTML = `<ha-icon icon="${icon}" style="color:${col}"></ha-icon>${!home ? '<span class="pb"><ha-icon icon="mdi:pause-circle"></ha-icon></span>' : ''}`;
+      r.querySelector('.ic').innerHTML = `<ha-icon${on ? ' class="an"' : ''} icon="${icon}" style="color:${col}"></ha-icon>${!home ? '<span class="pb"><ha-icon icon="mdi:pause-circle"></ha-icon></span>' : ''}`;
       r.querySelector('.nm').innerHTML = `${C.name || (s && s.attributes.friendly_name) || ''}<small>${sub}</small>`;
       r.getElementById('tl').innerHTML = bar;
       const t = r.querySelector('ha-entity-toggle'); if (t) { t.hass = H; t.stateObj = s; }
