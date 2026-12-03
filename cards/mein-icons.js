@@ -1,3 +1,4 @@
+// mein-icons v1.5 (03.12.2026): + wohnen (fluent-emoji-high-contrast:couch-and-lamp).
 // mein-icons v1.4 (03.12.2026): + sauna-huette (pinhead:cabin-with-chimney).
 // mein-icons v1.3 (03.12.2026): + esstisch (pinhead:table-with-chairs).
 // mein-icons v1.2 (03.12.2026): + loewe (emojione-monotone:lion-face).
@@ -12,6 +13,7 @@
     'loewe': 'loewe',
     'esstisch': 'esstisch',
     'sauna-huette': 'sauna-huette',
+    'wohnen': 'wohnen',
     'sauna-gang': 'sauna-gang',
     'pollen-ambrosia': 'pollen/ambrosia',
     'pollen-beifuss': 'pollen/beifuss',
