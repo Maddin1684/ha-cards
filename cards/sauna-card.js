@@ -1,3 +1,4 @@
+// sauna-card v2.9 (03.12.2026): Saunagaenge wieder mit dem Original-Symbol (Person mit Pfeil) aus /local/icons/sauna-gang.svg – ohne hass-fontawesome.
 // sauna-card v2.8 (03.12.2026): Saunagaenge-Symbol mdi:walk statt Font Awesome (hass-fontawesome entfaellt).
 // sauna-card v2.7 (03.12.2026): Vollbild-Seite zeigt wieder die Liste.
 // sauna-card v2.6 (03.12.2026): Aufguss-Fenster aus dem Admin-Portal als Vollbild-Seite mit Zurueck-Knopf.
@@ -160,7 +161,10 @@
   const fmt = (v, d = 1) => num(v).toFixed(d).replace('.', ',');
   const hhmm = (dt) => String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
   const ok = (v) => v != null && !['', 'unknown', 'unavailable'].includes(v);
-  const ico = (icon, col = '', cls = '') => `<ha-icon icon="${icon}"${cls ? ` class="${cls}"` : ''}${col ? ` style="color:${col}"` : ''}></ha-icon>`;
+  // v2.9: svg:NAME = eigenes Symbol aus /local/icons/NAME.svg (als Maske, folgt der Textfarbe) – ohne hass-fontawesome
+  const ico = (icon, col = '', cls = '') => { if (String(icon).startsWith('svg:')) { const u = `url(/local/icons/${String(icon).slice(4)}.svg) center/contain no-repeat`;
+    return `<ha-icon${cls ? ` class="${cls}"` : ''} style="display:inline-block;flex:none;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);background:currentColor;-webkit-mask:${u};mask:${u};${col ? `color:${col};` : ''}"></ha-icon>`; }
+    return `<ha-icon icon="${icon}"${cls ? ` class="${cls}"` : ''}${col ? ` style="color:${col}"` : ''}></ha-icon>`; };
   // Lichtfarben: aktuelle Farbe fuer das Symbol, Auswahl fuer die Lampe
   const k2rgb = (k) => { const t = k / 100; const r = t <= 66 ? 255 : 329.7 * Math.pow(t - 60, -0.1332); const g = t <= 66 ? 99.47 * Math.log(t) - 161.1 : 288.1 * Math.pow(t - 60, -0.0755); const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5 * Math.log(t - 10) - 305;
     return [r, g, b].map((x) => Math.max(0, Math.min(255, Math.round(x)))); };
@@ -323,7 +327,7 @@
           heute += `<div class="r" data-more="${esc(E.ablauf)}"><div class="ab"><div style="font-size:14px;margin-bottom:6px">Ablauf</div>
             <div class="bar">${bar}</div><div class="bl">${bl}</div><div class="tt"><span>${ico('mdi:play-circle-outline')}${hhmm(new Date(blocks[0][1]))}</span><span>${this._on('session') || last[2] ? 'jetzt' : hhmm(new Date(blocks[blocks.length - 1][2]))}${ico(this._on('session') || last[2] ? 'mdi:clock-outline' : 'mdi:stop-circle-outline')}</span></div><div class="lg"><span>${hs ? `<span style="color:${C.orange}">●</span> ${hs} min Aufheizen · ` : ''}<span style="color:${C.gang}">●</span> ${gs} min Gang · <span style="color:${C.blue}">●</span> ${ps} min Pause</span></div></div></div>`;
         }
-        heute += this._row(E.gaenge, ico('mdi:walk'), 'Saunagänge', `<div class="st">${gn}</div>`);
+        heute += this._row(E.gaenge, ico('svg:sauna-gang'), 'Saunagänge', `<div class="st">${gn}</div>`);
         if (ok(zt) && zt !== 'nicht gestartet') heute += this._row(E.zeit, ico('mdi:timer-sand'), 'Saunazeit', `<div class="st">${esc(zt.replace(/,\s*/g, ' '))}</div>`);
         out.push(this._fold('heute', 'Heute', 'phu:sauna-bucket', heute));
       }
