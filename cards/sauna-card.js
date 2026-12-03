@@ -1,3 +1,4 @@
+// sauna-card v2.1 (03.12.2026): NEU-Markierung in Martins Orange; Personen-Leiste blendet sich aus, solange das Aufguss-Fenster offen ist.
 // sauna-card v2.0 (03.12.2026): neues Aufguss-Fenster (Glas-Sheet wie Unwetter) mit Auswahl, Duft-Familien und Bearbeiten-Modus (nur Admin) – Daten in todo.sauna_aufgusse, Fotos ueber HA-Bildablage, input_select wird mitgefuehrt.
 // sauna-card (01.12.2026): Hinweiszeile im einheitlichen Stil – Titel rot (500), Details grau, Abstand 6/10
 // sauna-card (30.11.2026): Bereiche auf-/zuklappen mit Plus/Minus im Kreis statt 'Anzeigen'/'Einklappen'.
@@ -483,7 +484,7 @@
     .th { flex:0 0 40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; background-size:cover; background-position:center; color:rgba(255,255,255,.9); }
     .th ha-icon { --mdc-icon-size:20px; display:flex; }
     .nm { flex:1; min-width:0; font-size:15px; line-height:1.25; } .nm small { display:block; font-size:12px; color:rgba(235,235,245,.6); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .neu { display:inline-block; font-size:10px; font-weight:700; color:#111; background:#ffd60a; border-radius:6px; padding:1px 5px; margin-left:6px; vertical-align:2px; }
+    .neu { display:inline-block; font-size:10px; font-weight:700; color:#fff; background:#f56300; border-radius:6px; padding:1px 5px; margin-left:6px; vertical-align:2px; }
     .ok { color:#30d158; display:flex; } .ok ha-icon { --mdc-icon-size:20px; }
     .mv { display:none; flex:none; width:30px; height:30px; border-radius:50%; border:0; padding:0; background:rgba(118,118,128,.24); color:rgba(235,235,245,.8); align-items:center; justify-content:center; cursor:pointer; }
     .mv ha-icon { --mdc-icon-size:18px; display:flex; } .mv:disabled { opacity:.25; }
@@ -551,7 +552,7 @@
         try { cur.bild = await hochladen(h, f); p.style.background = ''; p.style.backgroundImage = `url('${cur.bild}')`; p.querySelector('span').innerHTML = '<ha-icon icon="mdi:camera"></ha-icon>Foto ändern'; }
         catch (er) { p.querySelector('span').innerHTML = '<ha-icon icon="mdi:camera"></ha-icon>Foto wählen'; fehler(er); } });
     };
-    const zu = () => { host.style.pointerEvents = 'none'; wrap.classList.remove('drag'); sh.style.transform = ''; fo.classList.remove('auf'); wrap.classList.remove('on'); S.hoerer.delete(zeichnen); document.removeEventListener('keydown', esc1); setTimeout(() => host.remove(), 480); };
+    const zu = () => { window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: false } })); host.style.pointerEvents = 'none'; wrap.classList.remove('drag'); sh.style.transform = ''; fo.classList.remove('auf'); wrap.classList.remove('on'); S.hoerer.delete(zeichnen); document.removeEventListener('keydown', esc1); setTimeout(() => host.remove(), 480); };
     const esc1 = (e) => { if (e.key === 'Escape') { if (fo.classList.contains('auf')) fo.classList.remove('auf'); else zu(); } };
     const sichern = async () => {
       if (busy) return; const name = r.getElementById('fn').value.trim(); cur.duft = r.getElementById('fd').value.trim();
@@ -604,6 +605,7 @@
     document.addEventListener('keydown', esc1);
     S.hoerer.add(zeichnen); zeichnen();
     if (!S.geladen) holen(h).catch(fehler);
+    window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: true } })); // Personen-Leiste ausblenden, solange das Fenster offen ist
     document.body.appendChild(host); requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('on')));
   }
   window.saunaAufguesse = { laden, oeffnen };
