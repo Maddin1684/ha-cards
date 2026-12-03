@@ -1,4 +1,4 @@
-// admin-fenster.js v2.3 – Verwaltungsfenster im Stil der Aufguss-Karte
+// admin-fenster.js v2.4 – Verwaltungsfenster im Stil der Aufguss-Karte
 //  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
 //  • Abfallkalender: ICS per Link ersetzen (downloader → www/elm2026.ics, dann waste_collection_schedule.fetch_data), Kalender-Foto in input_text.abfallkalender_bild
 // Oeffnen: tap_action { action: fire-dom-event, admin_fenster: 'ki' | 'abfall' } oder window.adminFenster.oeffnen(hass, art)
@@ -57,6 +57,7 @@
       .fo { height:min(760px, calc(100% - 80px)); } .on .sh { transform:translate(-50%,-50%); opacity:1; } .fo.auf { transform:translate(-50%,-50%); opacity:1; } .gr { visibility:hidden; } }
     .gr { width:36px; height:5px; border-radius:3px; background:rgba(235,235,245,.28); margin:7px auto 0; }
     .top { display:flex; align-items:center; gap:10px; padding:10px 0 6px; }
+    .sh > .top, .fo > .top { position:sticky; top:0; z-index:5; margin:0 -16px; padding:10px 16px 8px; background:rgba(30,30,34,.82); -webkit-backdrop-filter:blur(24px); backdrop-filter:blur(24px); }
     .top h2 { flex:1; margin:0; font-size:22px; font-weight:700; letter-spacing:-.02em; line-height:1.2; }
     .fo .top h2 { text-align:center; font-size:17px; font-weight:600; }
     .tb { flex:none; height:32px; border-radius:16px; border:0; padding:0 12px; background:rgba(120,120,128,.32); color:#fff; font:inherit; font-size:14px; font-weight:600; cursor:pointer; box-shadow:inset 0 .5px 0 rgba(255,255,255,.25); -webkit-tap-highlight-color:transparent; }
@@ -309,6 +310,8 @@
     (async () => { const hp = window.loadCardHelpers ? await window.loadCardHelpers() : null;
       // Eingebaute Karten werden in HA nachgeladen und melden sich dann mit 'll-rebuild' – dann neu erzeugen.
       const mk = (c) => { let el;
+        if (c && c.type === 'markdown') return mdKarte(c, box);
+        if (c && c.type === 'custom:kombi-karte-card' && (c.cards || []).every((x) => x.type === 'markdown')) { const w = document.createElement('div'); w.style.cssText = 'display:flex;flex-direction:column;gap:12px'; c.cards.forEach((x) => w.appendChild(mdKarte(x, box))); return w; }
         try { el = hp ? hp.createCardElement(c) : document.createElement(c.type && c.type.startsWith('custom:') ? c.type.slice(7) : 'hui-' + c.type + '-card'); if (!hp && el.setConfig) el.setConfig(c); }
         catch (e) { el = document.createElement('div'); el.textContent = 'Karte nicht ladbar: ' + (e.message || e); return el; }
         el.addEventListener('ll-rebuild', (ev) => { ev.stopPropagation(); const n = mk(c); el.replaceWith(n); }, { once: true });
@@ -317,6 +320,28 @@
       // Diagramme (statistics-graph) zeichnen sich erst nach einer Groessenaenderung – kurz anstossen
       [400, 1000, 2000].forEach((ms) => setTimeout(() => { box.style.width = 'calc(100% - 1px)'; requestAnimationFrame(() => { box.style.width = ''; window.dispatchEvent(new Event('resize')); }); }, ms)); })();
   };
+  // Markdown selbst darstellen (ha-markdown + render_template) – die HA-Markdown-Karte blieb im Fenster leer
+  const mdKarte = (c, box) => {
+    const card = document.createElement('ha-card'); card.style.cssText = 'display:block;padding:14px 16px;overflow:hidden';
+    if (c.title) { const t = document.createElement('div'); t.textContent = c.title; t.style.cssText = 'font-size:18px;font-weight:600;margin:2px 0 8px'; card.appendChild(t); }
+    const ziel = document.createElement('div'); ziel.className = 'mdz'; card.appendChild(ziel);
+    const zeigen = async (txt) => {
+      try { if (!customElements.get('ha-markdown')) { const hp = window.loadCardHelpers ? await window.loadCardHelpers() : null; if (hp) hp.createCardElement({ type: 'markdown', content: '' });
+          await Promise.race([customElements.whenDefined('ha-markdown'), new Promise((r) => setTimeout(r, 6000))]); }
+        if (customElements.get('ha-markdown')) { let md = ziel.firstElementChild; if (!md || md.tagName !== 'HA-MARKDOWN') { ziel.innerHTML = ''; md = document.createElement('ha-markdown'); md.breaks = true; ziel.appendChild(md); } md.content = txt; }
+        else { ziel.style.whiteSpace = 'pre-wrap'; ziel.textContent = txt; diag('ha-markdown fehlt'); } } catch (e) { ziel.textContent = 'Fehler: ' + (e.message || e); diag('md ' + (e.message || e)); } };
+    const txt = String(c.content || '');
+    if (/\{\{|\{%/.test(txt) && HASS) {
+      ziel.textContent = 'wird geladen …';
+      HASS.connection.subscribeMessage((m) => { if (m && m.result != null) zeigen(String(m.result)); else if (m && m.error) zeigen('Template-Fehler: ' + m.error); },
+        { type: 'render_template', template: txt, strict: false, report_errors: true })
+        .then((u) => { (box._unsubs = box._unsubs || []).push(u); }).catch((e) => { zeigen('Template-Fehler: ' + (e.message || e.code || e)); });
+    } else zeigen(txt);
+    return card;
+  };
+  // Diagnose in das HA-Systemprotokoll (nur fuer Fehlersuche)
+  const diag = (msg) => { try { if (HASS) HASS.callService('system_log', 'write', { message: 'admin-fenster: ' + msg, level: 'warning', logger: 'admin_fenster' }); } catch (e) {} };
+
   // tabs: [{ name, karten: [...] }], start: Index
   function kartenFenster(h, titel, tabs, start, extra) {
     const F = rahmen(h, titel), { r, sh } = F; let tab = start || 0; const boxen = {};
@@ -327,7 +352,8 @@
     };
     r.addEventListener('click', (e) => { const b = e.target.closest('[data-kt]'); if (b) { tab = +b.dataset.kt; zeichnen(); return; }
       if (e.target.closest('[data-sensor]')) { const ev = new Event('hass-more-info', { bubbles: true, composed: true }); ev.detail = { entityId: 'sensor.wetter_dashboard_text', view: 'settings' }; (document.querySelector('home-assistant') || document.body).dispatchEvent(ev); } });
-    F.beimZu.push(() => Object.values(boxen).forEach((b) => LIVE.delete(b)));
+    F.beimZu.push(() => Object.values(boxen).forEach((b) => { LIVE.delete(b); (b._unsubs || []).forEach((u) => { try { u(); } catch (e) {} }); }));
+    setTimeout(() => { const b = boxen[tab]; if (!b) return; const leer = [...b.querySelectorAll('.mdz')].filter((z) => { const m = z.firstElementChild; return !m || (m.shadowRoot ? !m.shadowRoot.textContent.trim() : !m.textContent.trim()); }).length; if (leer) diag(`${titel}/${tabs[tab].name}: ${leer} Markdown leer`); }, 5000);
     zeichnen(); F.zeigen(); return F;
   }
 
@@ -424,7 +450,7 @@
       const R0 = this.shadowRoot, ok = !P.length;
       const stat = R0.getElementById('st');
       stat.innerHTML = `<div class="stat${this._auf ? ' open' : ''}"><div class="sh" data-auf="1"><span class="dot" style="background:${ok ? 'rgba(48,209,88,.18);color:' + G : 'rgba(255,159,10,.18);color:' + Y}"><ha-icon icon="${ok ? 'mdi:check' : 'mdi:alert'}"></ha-icon></span>
-        <span class="t">${ok ? 'Alles OK' : P.length === 1 ? P[0][1] : P.length + ' Dinge brauchen dich'}<small>${ok ? 'Wettertext, Quellen und Listen im grünen Bereich' : esc(P.map((p) => p[1]).join(' · '))}</small></span><span class="chev"><ha-icon icon="mdi:chevron-right"></ha-icon></span></div>
+        <span class="t">${ok ? 'Alles OK' : P.length === 1 ? P[0][1] : P.length + ' Dinge brauchen dich'}<small>${ok ? 'Wettertext, Quellen und Listen im grünen Bereich' : P.length === 1 ? esc(P[0][3] ? 'Stand: ' + P[0][3] : '') : esc(P.map((p) => p[1]).join(' · '))}</small></span><span class="chev"><ha-icon icon="mdi:chevron-right"></ha-icon></span></div>
         <div class="sb">${P.map((p) => `<div class="it"${p[4] ? ` data-go="${p[4]}"` : ''}><ha-icon icon="${p[0]}" style="color:${p[2]}"></ha-icon><span>${esc(p[1])}</span><em>${esc(p[3])}</em></div>`).join('')}<div id="ch"></div></div></div>`;
       if (this._chips) R0.getElementById('ch').appendChild(this._chips);
       const FARBE = { elmo: '#3d8bff', ki: '#22d3ee', auf: '#ff9a3c', abf: '#39e58c', kal: '#a78bfa' };

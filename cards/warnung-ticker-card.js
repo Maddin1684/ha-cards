@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.28 (03.12.2026): Kopfzeile mit Schliessen-Knopf bleibt beim Scrollen oben stehen.
 // warnung-ticker-card v1.27 (02.12.2026): Warnkarte auch von aussen aufrufbar (window.warnkarteOeffnen) – fuer das Kartensymbol in den Warnungen der Wetterkarte.
 // warnung-ticker-card v1.26 (02.12.2026): Warnkarte liegt ueber allem; solange sie offen ist, blendet sich die Personen-Leiste aus (Ereignis 'warnkarte-fenster').
 // warnung-ticker-card v1.25 (02.12.2026): Warnkarte ohne Quellenhinweis-Rest unten links; Suedspitze (Allgaeu) nicht mehr abgeschnitten.
@@ -197,6 +198,7 @@
       .on .sh { transform:translate(-50%,-50%); opacity:1; } .gr { visibility:hidden; } }
     .gr { width:36px; height:5px; border-radius:3px; background:rgba(235,235,245,.28); margin:7px auto 0; }
     .top { display:flex; align-items:center; gap:10px; padding:10px 0 6px; }
+    .sh > .top, .fo > .top { position:sticky; top:0; z-index:5; margin:0 -16px; padding:10px 16px 8px; background:rgba(30,30,34,.82); -webkit-backdrop-filter:blur(24px); backdrop-filter:blur(24px); } /* Schliessen-Knopf bleibt beim Scrollen sichtbar */
     .top h2 { flex:1; margin:0; font-size:22px; font-weight:700; letter-spacing:-.02em; line-height:1.2; }
     .x { flex:none; width:32px; height:32px; border-radius:50%; border:0; padding:0; background:rgba(120,120,128,.32); color:rgba(235,235,245,.75); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:inset 0 .5px 0 rgba(255,255,255,.25); -webkit-tap-highlight-color:transparent; }
     .x ha-icon { --mdc-icon-size:18px; display:flex; }
