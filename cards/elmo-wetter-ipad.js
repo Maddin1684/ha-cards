@@ -92,6 +92,8 @@ window.__ELMO_IPAD = {
     hausBewoelktTag: false,
     hausTag: false,
   }, TESTX || {});
+  // ELMO-Studio (03.12.2026): Anlaesse aus dem Kalender (todo.elmo_anlasse) – an/aus und eigener Zeitraum
+  const KAL = (k, orig) => { if (!window.__elmoKalOk) return orig; let d; try { d = nowDate; } catch (e) { d = new Date(); } return window.__elmoKalOk(k, orig, d, sun); };
   // v1.1: solange ein Wetter-/Himmel-/Licht-Test aktiv ist, echtes Wetter ausblenden (TESTX.__echt = true -> echtes Wetter bleibt)
   const TX = !!TESTX && !TESTX.__echt && ['regen','schnee','schneeschauer','sonne','wolken','wind','blitz','regenbogen','nebel','bodennebel','frost','frostfx','schleier','schleierdicht','sterne','mond','mondbogen','sternbild','iss','polarlicht','goldenestunde','blauestunde','abendrot','morgenrot'].some((k) => TESTX[k]);
 
@@ -734,7 +736,7 @@ window.__ELMO_IPAD = {
   // Ab 200 Kranichen zwei Keile. CRANE_SCALE: Groesse der Voegel (Geraetwert).
   const CRANE_SCALE = 0.62;
   const kranichN = Number(states['sensor.kraniche_uber_elm']?.state ?? 0) || 0;
-  if (kranichN > 0 || TEST.kraniche) {
+  if ((kranichN > 0 && KAL('kraniche', true)) || TEST.kraniche) {
     const craneSpring = new Date().getMonth() < 6;
     const craneColor = sun === 'below_horizon' ? 'rgba(226,233,240,0.8)' : 'rgba(244,247,250,0.94)';
     const craneCycle = 26;
@@ -777,7 +779,7 @@ window.__ELMO_IPAD = {
   const firstAdvent = new Date(fourthAdvent);
   firstAdvent.setDate(fourthAdvent.getDate() - 21);
   const secondChristmasDay = new Date(xmasYear, 11, 26, 23, 59, 59);
-  const showChristmasTree = (nowDate >= firstAdvent && nowDate <= secondChristmasDay) || TEST.weihnachtsbaum;
+  const showChristmasTree = KAL('weihnachtsbaum', (nowDate >= firstAdvent && nowDate <= secondChristmasDay)) || TEST.weihnachtsbaum;
 
   const treeAspect = 1024 / 1536;
   const treeMarginPct = (1 - treeAspect) / 2 * 100;
@@ -1313,12 +1315,12 @@ window.__ELMO_IPAD = {
   const isDec24 = nowDate.getMonth() === 11 && nowDate.getDate() === 24;
   const isDec25 = nowDate.getMonth() === 11 && nowDate.getDate() === 25;
   const sunRisingNow = states['sun.sun']?.attributes?.rising ?? true;
-  const showSanta = (isDec24 && sun === 'below_horizon') || (isDec25 && sun === 'below_horizon' && sunRisingNow) || TEST.santa;
+  const showSanta = KAL('santa', (isDec24 && sun === 'below_horizon') || (isDec25 && sun === 'below_horizon' && sunRisingNow)) || TEST.santa;
   const santaHtml = showSanta ? `<div class="santa-sleigh" style="top:${santaTop}%; animation-delay:${santaDelay}s;"></div>` : '';
   const isDec31 = nowDate.getMonth() === 11 && nowDate.getDate() === 31;
   const isJan1 = nowDate.getMonth() === 0 && nowDate.getDate() === 1;
   const isJan2 = nowDate.getMonth() === 0 && nowDate.getDate() === 2;
-  const showFireworks = (isDec31 && sun === 'below_horizon') || isJan1 || (isJan2 && sun === 'below_horizon' && sunRisingNow) || TEST.feuerwerk;
+  const showFireworks = KAL('feuerwerk', (isDec31 && sun === 'below_horizon') || isJan1 || (isJan2 && sun === 'below_horizon' && sunRisingNow)) || TEST.feuerwerk;
   const fireworkCycle = 6;
   const fireworkCount = 3;
   const fireworkParticles = 26;
@@ -1355,7 +1357,7 @@ window.__ELMO_IPAD = {
   const isRamonaGeb = nowDate.getMonth() === 5 && nowDate.getDate() === 17;
   const isEmilianGeb = nowDate.getMonth() === 5 && nowDate.getDate() === 5;
   const isSabineGeb = nowDate.getMonth() === 4 && nowDate.getDate() === 1;
-  const showBalloons = isMartinGeb || isRamonaGeb || isEmilianGeb || isSabineGeb || TEST.ballons;
+  const showBalloons = KAL('ballons', isMartinGeb || isRamonaGeb || isEmilianGeb || isSabineGeb) || TEST.ballons;
   const balloonCount = 5;
   const balloonCycle = 10;
   const balloonColors = ['#ff453a', '#ffd60a', '#32d74b', '#0a84ff', '#ff375f', '#bf5af2'];
@@ -1371,7 +1373,7 @@ window.__ELMO_IPAD = {
     balloonsHtml += `<div class="balloon" style="left:${bLeft}%; background:${bColor}; animation-delay:${bDelay}s;"></div>`;
   }
   }
-  const isHochzeitstag = (nowDate.getMonth() === 7 && nowDate.getDate() === 17) || TEST.herzfeuerwerk;
+  const isHochzeitstag = KAL('herzfeuerwerk', (nowDate.getMonth() === 7 && nowDate.getDate() === 17)) || TEST.herzfeuerwerk;
   const weddingCyclePhase = 3;
   const weddingCycleTotal = weddingCyclePhase * 3;
   const weddingBucket = Math.floor(nowSec / weddingCycleTotal);
@@ -1428,7 +1430,7 @@ window.__ELMO_IPAD = {
   }
   const isOct31 = nowDate.getMonth() === 9 && nowDate.getDate() === 31;
   const isNov1 = nowDate.getMonth() === 10 && nowDate.getDate() === 1;
-  const showHalloween = (isOct31 && sun === 'below_horizon') || (isNov1 && sun === 'below_horizon' && sunRisingNow) || TEST.halloween;
+  const showHalloween = KAL('halloween', (isOct31 && sun === 'below_horizon') || (isNov1 && sun === 'below_horizon' && sunRisingNow)) || TEST.halloween;
   const pumpkinHtml = showHalloween ? `<div class="pumpkin"></div>` : '';
   const batCount = 4;
   let batsHtml = '';
@@ -1464,7 +1466,7 @@ window.__ELMO_IPAD = {
 
   const isDec6 = nowDate.getMonth() === 11 && nowDate.getDate() === 6;
   const isDec7 = nowDate.getMonth() === 11 && nowDate.getDate() === 7;
-  const showNikolaus = (isDec6 && !(sun === 'below_horizon' && sunRisingNow)) || (isDec7 && sun === 'below_horizon' && sunRisingNow) || TEST.nikolaus;
+  const showNikolaus = KAL('nikolaus', (isDec6 && !(sun === 'below_horizon' && sunRisingNow)) || (isDec7 && sun === 'below_horizon' && sunRisingNow)) || TEST.nikolaus;
   const nikolausTopByHouse = {
     '/local/elmo/haus-nacht.webp': 6,
     '/local/elmo/haus-regen-nacht.webp': 5,
@@ -1513,7 +1515,7 @@ window.__ELMO_IPAD = {
   const isOstersonntag = isSameDate(nowDate, ostersonntag);
   const isOstermontag = isSameDate(nowDate, ostermontag);
   const isDienstagNachOstern = isSameDate(nowDate, dienstagNachOstern);
-  const showHase = (isKarfreitag && !(sun === 'below_horizon' && sunRisingNow)) || isKarsamstag || isOstersonntag || isOstermontag || (isDienstagNachOstern && sun === 'below_horizon' && sunRisingNow) || TEST.hase;
+  const showHase = KAL('hase', (isKarfreitag && !(sun === 'below_horizon' && sunRisingNow)) || isKarsamstag || isOstersonntag || isOstermontag || (isDienstagNachOstern && sun === 'below_horizon' && sunRisingNow)) || TEST.hase;
   const haseHtml = showHase ? `<div class="hase" style="animation-delay:${haseCrossDelay}s, ${haseHopDelay}s;"></div>` : '';
   // Schleier ohne Quellwolken (25.11.2026): keine Quellwolken, der Himmel bekommt stattdessen Schleierstreifen
   const showClouds = ((!TX || !!(TESTX && TESTX.__cond)) && (condition === 'cloudy' || condition === 'partlycloudy') && !schleierStufe) || showRain || showSnow || TEST.wolken;

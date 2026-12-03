@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.0 (03.12.2026): ELMO-Studio (test: studio) – Testen mit Tageszeit-Regler, Kalender der Anlaesse (todo.elmo_anlasse, an/aus und eigener Zeitraum, gilt auch im Dashboard), Positionen direkt auf dem Haus ziehen (Desktop/iPad umschaltbar, fuer alle Hausbilder uebernehmen).
 // elmo-wetter-card v2.27 (01.12.2026): Karten-Huelle (Glas, Schatten, Lichtkante) sofort beim Laden statt erst nach dem Theme-Stil.
 // elmo-wetter-card v2.14 (30.11.2026): Frost-Hausbild erst ab <= 0 °C (vorher <= 1 °C), zurueck ab >= +1 °C – Desktop und iPad.
 // elmo-wetter-card v2.13 (30.11.2026): iPad-Variante meldet das Hausbild an die Energie-Karte (vorher zeigte die Energie-Karte am iPad ein veraltetes Bild).
@@ -124,6 +125,8 @@ window.__ELMO_IPAD = {
     hausBewoelktTag: false,
     hausTag: false,
   }, TESTX || {});
+  // ELMO-Studio (03.12.2026): Anlaesse aus dem Kalender (todo.elmo_anlasse) – an/aus und eigener Zeitraum
+  const KAL = (k, orig) => { if (!window.__elmoKalOk) return orig; let d; try { d = nowDate; } catch (e) { d = new Date(); } return window.__elmoKalOk(k, orig, d, sun); };
   // v1.1: solange ein Wetter-/Himmel-/Licht-Test aktiv ist, echtes Wetter ausblenden (TESTX.__echt = true -> echtes Wetter bleibt)
   const TX = !!TESTX && !TESTX.__echt && ['regen','schnee','schneeschauer','sonne','wolken','wind','blitz','regenbogen','nebel','bodennebel','frost','frostfx','schleier','schleierdicht','sterne','mond','mondbogen','sternbild','iss','polarlicht','goldenestunde','blauestunde','abendrot','morgenrot'].some((k) => TESTX[k]);
 
@@ -766,7 +769,7 @@ window.__ELMO_IPAD = {
   // Ab 200 Kranichen zwei Keile. CRANE_SCALE: Groesse der Voegel (Geraetwert).
   const CRANE_SCALE = 0.62;
   const kranichN = Number(states['sensor.kraniche_uber_elm']?.state ?? 0) || 0;
-  if (kranichN > 0 || TEST.kraniche) {
+  if ((kranichN > 0 && KAL('kraniche', true)) || TEST.kraniche) {
     const craneSpring = new Date().getMonth() < 6;
     const craneColor = sun === 'below_horizon' ? 'rgba(226,233,240,0.8)' : 'rgba(244,247,250,0.94)';
     const craneCycle = 26;
@@ -809,7 +812,7 @@ window.__ELMO_IPAD = {
   const firstAdvent = new Date(fourthAdvent);
   firstAdvent.setDate(fourthAdvent.getDate() - 21);
   const secondChristmasDay = new Date(xmasYear, 11, 26, 23, 59, 59);
-  const showChristmasTree = (nowDate >= firstAdvent && nowDate <= secondChristmasDay) || TEST.weihnachtsbaum;
+  const showChristmasTree = KAL('weihnachtsbaum', (nowDate >= firstAdvent && nowDate <= secondChristmasDay)) || TEST.weihnachtsbaum;
 
   const treeAspect = 1024 / 1536;
   const treeMarginPct = (1 - treeAspect) / 2 * 100;
@@ -1345,12 +1348,12 @@ window.__ELMO_IPAD = {
   const isDec24 = nowDate.getMonth() === 11 && nowDate.getDate() === 24;
   const isDec25 = nowDate.getMonth() === 11 && nowDate.getDate() === 25;
   const sunRisingNow = states['sun.sun']?.attributes?.rising ?? true;
-  const showSanta = (isDec24 && sun === 'below_horizon') || (isDec25 && sun === 'below_horizon' && sunRisingNow) || TEST.santa;
+  const showSanta = KAL('santa', (isDec24 && sun === 'below_horizon') || (isDec25 && sun === 'below_horizon' && sunRisingNow)) || TEST.santa;
   const santaHtml = showSanta ? `<div class="santa-sleigh" style="top:${santaTop}%; animation-delay:${santaDelay}s;"></div>` : '';
   const isDec31 = nowDate.getMonth() === 11 && nowDate.getDate() === 31;
   const isJan1 = nowDate.getMonth() === 0 && nowDate.getDate() === 1;
   const isJan2 = nowDate.getMonth() === 0 && nowDate.getDate() === 2;
-  const showFireworks = (isDec31 && sun === 'below_horizon') || isJan1 || (isJan2 && sun === 'below_horizon' && sunRisingNow) || TEST.feuerwerk;
+  const showFireworks = KAL('feuerwerk', (isDec31 && sun === 'below_horizon') || isJan1 || (isJan2 && sun === 'below_horizon' && sunRisingNow)) || TEST.feuerwerk;
   const fireworkCycle = 6;
   const fireworkCount = 3;
   const fireworkParticles = 26;
@@ -1387,7 +1390,7 @@ window.__ELMO_IPAD = {
   const isRamonaGeb = nowDate.getMonth() === 5 && nowDate.getDate() === 17;
   const isEmilianGeb = nowDate.getMonth() === 5 && nowDate.getDate() === 5;
   const isSabineGeb = nowDate.getMonth() === 4 && nowDate.getDate() === 1;
-  const showBalloons = isMartinGeb || isRamonaGeb || isEmilianGeb || isSabineGeb || TEST.ballons;
+  const showBalloons = KAL('ballons', isMartinGeb || isRamonaGeb || isEmilianGeb || isSabineGeb) || TEST.ballons;
   const balloonCount = 5;
   const balloonCycle = 10;
   const balloonColors = ['#ff453a', '#ffd60a', '#32d74b', '#0a84ff', '#ff375f', '#bf5af2'];
@@ -1403,7 +1406,7 @@ window.__ELMO_IPAD = {
     balloonsHtml += `<div class="balloon" style="left:${bLeft}%; background:${bColor}; animation-delay:${bDelay}s;"></div>`;
   }
   }
-  const isHochzeitstag = (nowDate.getMonth() === 7 && nowDate.getDate() === 17) || TEST.herzfeuerwerk;
+  const isHochzeitstag = KAL('herzfeuerwerk', (nowDate.getMonth() === 7 && nowDate.getDate() === 17)) || TEST.herzfeuerwerk;
   const weddingCyclePhase = 3;
   const weddingCycleTotal = weddingCyclePhase * 3;
   const weddingBucket = Math.floor(nowSec / weddingCycleTotal);
@@ -1460,7 +1463,7 @@ window.__ELMO_IPAD = {
   }
   const isOct31 = nowDate.getMonth() === 9 && nowDate.getDate() === 31;
   const isNov1 = nowDate.getMonth() === 10 && nowDate.getDate() === 1;
-  const showHalloween = (isOct31 && sun === 'below_horizon') || (isNov1 && sun === 'below_horizon' && sunRisingNow) || TEST.halloween;
+  const showHalloween = KAL('halloween', (isOct31 && sun === 'below_horizon') || (isNov1 && sun === 'below_horizon' && sunRisingNow)) || TEST.halloween;
   const pumpkinHtml = showHalloween ? `<div class="pumpkin"></div>` : '';
   const batCount = 4;
   let batsHtml = '';
@@ -1496,7 +1499,7 @@ window.__ELMO_IPAD = {
 
   const isDec6 = nowDate.getMonth() === 11 && nowDate.getDate() === 6;
   const isDec7 = nowDate.getMonth() === 11 && nowDate.getDate() === 7;
-  const showNikolaus = (isDec6 && !(sun === 'below_horizon' && sunRisingNow)) || (isDec7 && sun === 'below_horizon' && sunRisingNow) || TEST.nikolaus;
+  const showNikolaus = KAL('nikolaus', (isDec6 && !(sun === 'below_horizon' && sunRisingNow)) || (isDec7 && sun === 'below_horizon' && sunRisingNow)) || TEST.nikolaus;
   const nikolausTopByHouse = {
     '/local/elmo/haus-nacht.webp': 6,
     '/local/elmo/haus-regen-nacht.webp': 5,
@@ -1545,7 +1548,7 @@ window.__ELMO_IPAD = {
   const isOstersonntag = isSameDate(nowDate, ostersonntag);
   const isOstermontag = isSameDate(nowDate, ostermontag);
   const isDienstagNachOstern = isSameDate(nowDate, dienstagNachOstern);
-  const showHase = (isKarfreitag && !(sun === 'below_horizon' && sunRisingNow)) || isKarsamstag || isOstersonntag || isOstermontag || (isDienstagNachOstern && sun === 'below_horizon' && sunRisingNow) || TEST.hase;
+  const showHase = KAL('hase', (isKarfreitag && !(sun === 'below_horizon' && sunRisingNow)) || isKarsamstag || isOstersonntag || isOstermontag || (isDienstagNachOstern && sun === 'below_horizon' && sunRisingNow)) || TEST.hase;
   const haseHtml = showHase ? `<div class="hase" style="animation-delay:${haseCrossDelay}s, ${haseHopDelay}s;"></div>` : '';
   // Schleier ohne Quellwolken (25.11.2026): keine Quellwolken, der Himmel bekommt stattdessen Schleierstreifen
   const showClouds = ((!TX || !!(TESTX && TESTX.__cond)) && (condition === 'cloudy' || condition === 'partlycloudy') && !schleierStufe) || showRain || showSnow || TEST.wolken;
@@ -2414,6 +2417,8 @@ window.__ELMO_IPAD = {
     hausNacht: false,
     hausBewoelktTag:false,
     hausTag: false          }, TESTX || {});
+  // ELMO-Studio (03.12.2026): Anlaesse aus dem Kalender (todo.elmo_anlasse) – an/aus und eigener Zeitraum
+  const KAL = (k, orig) => { if (!window.__elmoKalOk) return orig; let d; try { d = nowDate; } catch (e) { d = new Date(); } return window.__elmoKalOk(k, orig, d, sun); };
   // v1.1: solange ein Wetter-/Himmel-/Licht-Test aktiv ist, echtes Wetter ausblenden (TESTX.__echt = true -> echtes Wetter bleibt)
   const TX = !!TESTX && !TESTX.__echt && ['regen','schnee','schneeschauer','sonne','wolken','wind','blitz','regenbogen','nebel','bodennebel','frost','frostfx','schleier','schleierdicht','sterne','mond','mondbogen','sternbild','iss','polarlicht','goldenestunde','blauestunde','abendrot','morgenrot'].some((k) => TESTX[k]);
 
@@ -3095,7 +3100,7 @@ window.__ELMO_IPAD = {
   // Ab 200 Kranichen zwei Keile. CRANE_SCALE: Groesse der Voegel (Geraetwert).
   const CRANE_SCALE = 1;
   const kranichN = Number(states['sensor.kraniche_uber_elm']?.state ?? 0) || 0;
-  if (kranichN > 0 || TEST.kraniche) {
+  if ((kranichN > 0 && KAL('kraniche', true)) || TEST.kraniche) {
     const craneSpring = new Date().getMonth() < 6;
     const craneColor = sun === 'below_horizon' ? 'rgba(226,233,240,0.8)' : 'rgba(244,247,250,0.94)';
     const craneCycle = 26;
@@ -3142,7 +3147,7 @@ window.__ELMO_IPAD = {
   const firstAdvent = new Date(fourthAdvent);
   firstAdvent.setDate(fourthAdvent.getDate() - 21);
   const secondChristmasDay = new Date(xmasYear, 11, 26, 23, 59, 59);
-  const showChristmasTree = (nowDate >= firstAdvent && nowDate <= secondChristmasDay) || TEST.weihnachtsbaum;
+  const showChristmasTree = KAL('weihnachtsbaum', (nowDate >= firstAdvent && nowDate <= secondChristmasDay)) || TEST.weihnachtsbaum;
 
   // ==== WEIHNACHTSBAUM (TESTWEISE, 30.08.2026) ====
   // Testplatzierung im Hof neben dem Haus, mit funkelnden Lichtern.
@@ -3717,7 +3722,7 @@ window.__ELMO_IPAD = {
   const isDec24 = nowDate.getMonth() === 11 && nowDate.getDate() === 24;
   const isDec25 = nowDate.getMonth() === 11 && nowDate.getDate() === 25;
   const sunRisingNow = states['sun.sun']?.attributes?.rising ?? true;
-  const showSanta = (isDec24 && sun === 'below_horizon') || (isDec25 && sun === 'below_horizon' && sunRisingNow) || TEST.santa;
+  const showSanta = KAL('santa', (isDec24 && sun === 'below_horizon') || (isDec25 && sun === 'below_horizon' && sunRisingNow)) || TEST.santa;
   const santaHtml = showSanta ? `<div class="santa-sleigh" style="top:${santaTop}%; animation-delay:${santaDelay}s;"></div>` : '';
 
   // ==== BUNTES FEUERWERK (30.08.2026) ====
@@ -3733,7 +3738,7 @@ window.__ELMO_IPAD = {
   const isDec31 = nowDate.getMonth() === 11 && nowDate.getDate() === 31;
   const isJan1 = nowDate.getMonth() === 0 && nowDate.getDate() === 1;
   const isJan2 = nowDate.getMonth() === 0 && nowDate.getDate() === 2;
-  const showFireworks = (isDec31 && sun === 'below_horizon') || isJan1 || (isJan2 && sun === 'below_horizon' && sunRisingNow) || TEST.feuerwerk;
+  const showFireworks = KAL('feuerwerk', (isDec31 && sun === 'below_horizon') || isJan1 || (isJan2 && sun === 'below_horizon' && sunRisingNow)) || TEST.feuerwerk;
   const fireworkCycle = 6;
   const fireworkCount = 3;
   const fireworkParticles = 26;
@@ -3774,7 +3779,7 @@ window.__ELMO_IPAD = {
   const isRamonaGeb = nowDate.getMonth() === 5 && nowDate.getDate() === 17;
   const isEmilianGeb = nowDate.getMonth() === 5 && nowDate.getDate() === 5;
   const isSabineGeb = nowDate.getMonth() === 4 && nowDate.getDate() === 1;
-  const showBalloons = isMartinGeb || isRamonaGeb || isEmilianGeb || isSabineGeb || TEST.ballons;
+  const showBalloons = KAL('ballons', isMartinGeb || isRamonaGeb || isEmilianGeb || isSabineGeb) || TEST.ballons;
   const balloonCount = 5;
   const balloonCycle = 10;
   const balloonColors = ['#ff453a', '#ffd60a', '#32d74b', '#0a84ff', '#ff375f', '#bf5af2'];
@@ -3801,7 +3806,7 @@ window.__ELMO_IPAD = {
   // als CSS-Variablen mit, das Keyframe selbst schaltet zwischen den drei
   // Dritteln der Laufzeit um.
   // Bedingung: nur am Hochzeitstag (17.08.), ganztaegig.
-  const isHochzeitstag = (nowDate.getMonth() === 7 && nowDate.getDate() === 17) || TEST.herzfeuerwerk;
+  const isHochzeitstag = KAL('herzfeuerwerk', (nowDate.getMonth() === 7 && nowDate.getDate() === 17)) || TEST.herzfeuerwerk;
   const weddingCyclePhase = 3;
   const weddingCycleTotal = weddingCyclePhase * 3;
   const weddingBucket = Math.floor(nowSec / weddingCycleTotal);
@@ -3866,7 +3871,7 @@ window.__ELMO_IPAD = {
   // damit Abend/Nacht des 01.11. selbst nicht erneut greift).
   const isOct31 = nowDate.getMonth() === 9 && nowDate.getDate() === 31;
   const isNov1 = nowDate.getMonth() === 10 && nowDate.getDate() === 1;
-  const showHalloween = (isOct31 && sun === 'below_horizon') || (isNov1 && sun === 'below_horizon' && sunRisingNow) || TEST.halloween;
+  const showHalloween = KAL('halloween', (isOct31 && sun === 'below_horizon') || (isNov1 && sun === 'below_horizon' && sunRisingNow)) || TEST.halloween;
   const pumpkinHtml = showHalloween ? `<div class="pumpkin"></div>` : '';
   const batCount = 4;
   let batsHtml = '';
@@ -3923,7 +3928,7 @@ window.__ELMO_IPAD = {
   // (nach dessen Sonnenaufgang) nicht mehr greift.
   const isDec6 = nowDate.getMonth() === 11 && nowDate.getDate() === 6;
   const isDec7 = nowDate.getMonth() === 11 && nowDate.getDate() === 7;
-  const showNikolaus = (isDec6 && !(sun === 'below_horizon' && sunRisingNow)) || (isDec7 && sun === 'below_horizon' && sunRisingNow) || TEST.nikolaus;
+  const showNikolaus = KAL('nikolaus', (isDec6 && !(sun === 'below_horizon' && sunRisingNow)) || (isDec7 && sun === 'below_horizon' && sunRisingNow)) || TEST.nikolaus;
   const nikolausTopByHouse = {
     '/local/elmo/haus-nacht.webp': 6,
     '/local/elmo/haus-regen-nacht.webp': 5,
@@ -3983,7 +3988,7 @@ window.__ELMO_IPAD = {
   const isOstersonntag = isSameDate(nowDate, ostersonntag);
   const isOstermontag = isSameDate(nowDate, ostermontag);
   const isDienstagNachOstern = isSameDate(nowDate, dienstagNachOstern);
-  const showHase = (isKarfreitag && !(sun === 'below_horizon' && sunRisingNow)) || isKarsamstag || isOstersonntag || isOstermontag || (isDienstagNachOstern && sun === 'below_horizon' && sunRisingNow) || TEST.hase;
+  const showHase = KAL('hase', (isKarfreitag && !(sun === 'below_horizon' && sunRisingNow)) || isKarsamstag || isOstersonntag || isOstermontag || (isDienstagNachOstern && sun === 'below_horizon' && sunRisingNow)) || TEST.hase;
   const haseHtml = showHase ? `<div class="hase" style="animation-delay:${haseCrossDelay}s, ${haseHopDelay}s;"></div>` : '';
   // Schleier ohne Quellwolken (25.11.2026): keine Quellwolken, der Himmel bekommt stattdessen Schleierstreifen
   const showClouds = ((!TX || !!(TESTX && TESTX.__cond)) && (condition === 'cloudy' || condition === 'partlycloudy') && !schleierStufe) || showRain || showSnow || TEST.wolken;
@@ -4756,6 +4761,63 @@ let saunaHtml = '';
     :host([pm]) #grid .sauna-steam, :host([pm]) #grid .nikolaus-dach { outline:1px dashed rgba(245,99,0,.9); }
   `;
 
+  // ===== ELMO-Studio (03.12.2026): Anlaesse-Kalender (todo.elmo_anlasse) =====
+  // Eintrag: Name + JSON {key, an, von:'MM-TT', bis:'MM-TT', dunkel, regel}. Ohne von/bis gilt die eingebaute Regel.
+  const KAL_ID = 'todo.elmo_anlasse';
+  const KS = window.__elmoKalS = window.__elmoKalS || { items: [], data: {}, hoerer: new Set(), unsub: null, laeuft: false };
+  const kalSetze = (items) => { KS.items = (items || []).filter((i) => i.status !== 'completed').map((i) => { let d = {}; try { d = JSON.parse(i.description || '{}') || {}; } catch (e) {} return Object.assign({ uid: i.uid, name: i.summary }, d); });
+    KS.data = {}; KS.items.forEach((x) => { if (x.key) KS.data[x.key] = x; }); KS.hoerer.forEach((f) => { try { f(); } catch (e) {} }); };
+  const kalLaden = (h, cb) => { if (cb) KS.hoerer.add(cb); if (KS.unsub || KS.laeuft || !h || !h.states[KAL_ID] || !h.connection) return; KS.laeuft = true;
+    h.connection.subscribeMessage((m) => kalSetze(m.items), { type: 'todo/item/subscribe', entity_id: KAL_ID }).then((u) => { KS.unsub = u; }).catch(() => {}).finally(() => { KS.laeuft = false; }); };
+  window.__elmoKalOk = (k, orig, now, sun) => { const d = KS.data[k]; if (!d) return orig; if (d.an === false) return false;
+    if (d.von && d.bis) { const md = String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      const inR = d.von <= d.bis ? md >= d.von && md <= d.bis : md >= d.von || md <= d.bis; return inR && (!d.dunkel || sun === 'below_horizon'); }
+    return orig; };
+  const MON = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+  const mdTxt = (md) => { const [m, d] = String(md || '').split('-').map(Number); return m && d ? `${d}. ${MON[m - 1]}` : ''; };
+  const KAL_EMO = { nikolaus: '🎅', weihnachtsbaum: '🎄', santa: '🛷', feuerwerk: '🎆', halloween: '🎃', hase: '🐰', ballons: '🎈', herzfeuerwerk: '💞', kraniche: '🕊️' };
+  const KAL_FEST = ['hase', 'ballons', 'kraniche']; // Termine werden berechnet/kommen von aussen -> nur an/aus
+  const STUDIO = `
+    .stu { margin-top:12px; padding:14px; border-radius:28px; background:rgba(30,30,44,.55); -webkit-backdrop-filter:blur(30px); backdrop-filter:blur(30px); box-shadow:inset 0 .5px 0 rgba(255,255,255,.25), 0 18px 44px rgba(0,0,0,.35); color:#fff; font-size:14px; }
+    .stu .seg { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); background:rgba(118,118,128,.24); border-radius:10px; padding:2px; gap:2px; }
+    .stu .seg button { border:0; background:none; color:#fff; font:inherit; font-size:14px; font-weight:600; height:34px; border-radius:8px; cursor:pointer; }
+    .stu .seg button.on { background:rgba(99,99,102,.9); }
+    .stu .sec { font-size:12px; color:rgba(235,235,245,.6); text-transform:uppercase; letter-spacing:.02em; margin:16px 6px 6px; }
+    .stu .chips { display:flex; flex-wrap:wrap; gap:6px; }
+    .stu .chip { border:0; font:inherit; font-size:13.5px; color:rgba(235,235,245,.85); min-height:34px; padding:0 12px; border-radius:17px; background:rgba(118,118,128,.18); cursor:pointer; }
+    .stu .chip.on { background:#fff; color:#111; }
+    .stu .list { border-radius:14px; background:rgba(118,118,128,.16); overflow:hidden; }
+    .stu .row { position:relative; display:flex; align-items:center; gap:12px; min-height:52px; padding:6px 14px; cursor:pointer; }
+    .stu .row + .row::before { content:''; position:absolute; top:0; left:56px; right:0; height:.5px; background:rgba(84,84,88,.6); }
+    .stu .ri { flex:0 0 30px; font-size:22px; text-align:center; }
+    .stu .rn { flex:1; min-width:0; font-size:15px; line-height:1.25; } .stu .rn small { display:block; font-size:12px; color:rgba(235,235,245,.6); }
+    .stu .sw { flex:none; width:51px; height:31px; border-radius:16px; background:rgba(120,120,128,.32); position:relative; border:0; cursor:pointer; transition:background .2s; padding:0; }
+    .stu .sw::after { content:''; position:absolute; top:2px; left:2px; width:27px; height:27px; border-radius:50%; background:#fff; transition:transform .2s; box-shadow:0 2px 6px rgba(0,0,0,.3); }
+    .stu .sw.on { background:#30d158; } .stu .sw.on::after { transform:translateX(20px); }
+    .stu .ob { flex:none; border:0; background:rgba(245,99,0,.18); color:#f56300; font:inherit; font-size:13px; font-weight:600; height:30px; padding:0 12px; border-radius:15px; cursor:pointer; }
+    .stu .sl { display:flex; align-items:center; gap:10px; padding:10px 14px; } .stu .sl input { flex:1; accent-color:#f56300; } .stu .sl span { font-size:14px; font-variant-numeric:tabular-nums; min-width:52px; text-align:right; }
+    .stu .pad { display:grid; grid-template-columns:repeat(3, 44px); grid-template-rows:repeat(3, 44px); gap:6px; justify-content:center; margin:10px auto 0; }
+    .stu .pad button { border:0; border-radius:12px; background:rgba(118,118,128,.24); color:#fff; font-size:18px; cursor:pointer; } .stu .pad i { display:flex; align-items:center; justify-content:center; font-size:11px; color:rgba(235,235,245,.6); font-style:normal; }
+    .stu .pos { display:flex; gap:10px; align-items:center; justify-content:space-between; margin-top:10px; font-size:13px; color:rgba(235,235,245,.6); font-variant-numeric:tabular-nums; }
+    .stu .act { display:flex; gap:8px; margin-top:12px; }
+    .stu .btn { flex:1; border:0; min-height:44px; border-radius:12px; font:inherit; font-weight:600; font-size:15px; cursor:pointer; background:rgba(118,118,128,.2); color:#fff; }
+    .stu .btn.o { background:#f56300; color:#000; }
+    .stu .hint { font-size:12.5px; color:rgba(235,235,245,.6); margin:10px 6px 0; } .stu .hint.err { color:#ff453a; }
+    .stu button:focus-visible, .stu input:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+    .ksh { position:fixed; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); max-width:460px; margin:0 auto; border-radius:30px; padding:8px 16px 20px; background:rgba(36,36,40,.95); -webkit-backdrop-filter:blur(40px); backdrop-filter:blur(40px); box-shadow:0 20px 60px rgba(0,0,0,.6); z-index:999; color:#fff; font-size:15px; }
+    .ksh .top { display:flex; align-items:center; gap:10px; padding:8px 0 4px; } .ksh h2 { flex:1; margin:0; font-size:17px; text-align:center; font-weight:600; }
+    .ksh .tb { border:0; height:32px; padding:0 12px; border-radius:16px; background:rgba(120,120,128,.32); color:#fff; font:inherit; font-weight:600; font-size:14px; cursor:pointer; } .ksh .tb.o { color:#f56300; }
+    .ksh .fl { border-radius:14px; background:rgba(118,118,128,.16); overflow:hidden; margin-top:8px; }
+    .ksh .fr { position:relative; display:flex; align-items:center; gap:10px; min-height:46px; padding:0 14px; } .ksh .fr + .fr::before { content:''; position:absolute; top:0; left:14px; right:0; height:.5px; background:rgba(84,84,88,.6); }
+    .ksh .fr label { flex:1; } .ksh input[type=date] { background:rgba(118,118,128,.24); border:0; border-radius:8px; color:#fff; font:inherit; font-size:16px; padding:6px 10px; }
+    .ksh .sw { flex:none; width:51px; height:31px; border-radius:16px; background:rgba(120,120,128,.32); position:relative; border:0; cursor:pointer; padding:0; }
+    .ksh .sw::after { content:''; position:absolute; top:2px; left:2px; width:27px; height:27px; border-radius:50%; background:#fff; transition:transform .2s; } .ksh .sw.on { background:#30d158; } .ksh .sw.on::after { transform:translateX(20px); }
+    .ksh .hint { font-size:12.5px; color:rgba(235,235,245,.6); margin:10px 6px 0; } .ksh .dim { display:none; }
+    :host([pm]) ha-card { touch-action:none; }
+  `;
+  const HAUS_KEYS = ['hausTag', 'hausBewoelktTag', 'hausRegenTag', 'hausSonnigFrostTag', 'hausBewoelktFrostTag', 'hausSonnigSchneeTag', 'hausBewoelktSchneeTag', 'hausNacht', 'hausRegenNacht', 'hausFrostNacht', 'hausSchneeNacht'];
+  const PM_EL = [['sauna', '♨️', 'Sauna-Dampf'], ['nik', '🎅', 'Nikolaus'], ['baum', '🎄', 'Weihnachtsbaum']];
+
   class ElmoWetterCard extends HTMLElement {
     setConfig(c) { this._c = Object.assign({}, c || {}); this._t = this._t || {}; this._sig = ''; this._last = null; if (this._root) this._build(); }
     getCardSize() { return 6; }
@@ -4763,22 +4825,24 @@ let saunaHtml = '';
     static getStubConfig() { return {}; }
     connectedCallback() { clearInterval(this._iv); this._iv = setInterval(() => this._render(true), 60000); if (this._hass) this._render(true); }
     disconnectedCallback() { clearInterval(this._iv); }
-    set hass(h) { this._hass = h; if (!this._root) this._build(); this._render(); }
+    set hass(h) { this._hass = h; if (!this._kalCb) { this._kalCb = () => { this._render(true); if (this._studio()) this._tpanel(); }; } kalLaden(h, this._kalCb); if (!this._root) this._build(); this._render(); }
+    _studio() { return this._c.test === 'studio'; }
 
     _build() {
       const r = this.shadowRoot || this.attachShadow({ mode: 'open' }); this._root = r;
       const ip = this._ipad();
       if (ip && !window.__ELMO_IPAD) { r.innerHTML = LOADER(this._lastHausFast()); if (!this._ipLoading) { this._ipLoading = true; (window.__elmoIpadP || (window.__elmoIpadP = import(IPAD_URL))).then(() => { this._ipLoading = false; this._build(); this._render(true); }).catch((e) => { r.innerHTML = `<ha-card class="err">iPad-Variante nicht ladbar: ${e && e.message}</ha-card>`; }); } return; }
       const css = ip ? window.__ELMO_IPAD.CSS : CSS, pad = ip ? '8px 10px 8px 2px' : '10px 14px 10px 4px';
-      const internal = this._c.test === true;
-      r.innerHTML = `<style>${BASE}</style><style>${css}</style><style>ha-card{padding:${pad}}</style><ha-card><div id="container"><div id="grid"></div></div></ha-card>${internal ? '<div class="tst' + (this._tZu ? ' zu' : '') + '" id="tst"></div>' : ''}`;
+      const internal = this._c.test === true, studio = this._studio();
+      r.innerHTML = `<style>${BASE}</style><style>${css}</style>${studio ? `<style>${STUDIO}</style>` : ''}<style>ha-card{padding:${pad}}</style><ha-card><div id="container"><div id="grid"></div></div></ha-card>${internal ? '<div class="tst' + (this._tZu ? ' zu' : '') + '" id="tst"></div>' : ''}${studio ? '<div class="stu" id="tst"></div>' : ''}`;
       this._grid = r.getElementById('grid'); this._last = null; this._sig = '';
       if (this._c.test === 'extern') window.__elmoReg[this._c.gruppe || 'standard'] = this;
       const card = r.querySelector('ha-card');
       // Doppeltipp -> Wetter-Doku (wie double_tap_action der button-card)
       let lt = 0;
       card.addEventListener('click', (ev) => { if (this._pm) { this._posClick(ev); return; } const n = Date.now(); if (n - lt < 320) { lt = 0; this._nav(); } else lt = n; });
-      if (internal) this._attachPanel(r.getElementById('tst'));
+      if (internal || studio) this._attachPanel(r.getElementById('tst'));
+      if (studio) this._dragInit(card);
       else if (this._panelEl) this._tpanel();
     }
     // v2.8: Hausbild ohne Verzoegerung: gleiches Bild wie vorher -> bereits geladenes Element weiterverwenden;
@@ -4800,6 +4864,7 @@ let saunaHtml = '';
 
     /* ---------- Test-Schalter ---------- */
     _tpanel() {
+      if (this._studio()) { this._stuPanel(); return; }
       const t = this._t, on = Object.keys(t).filter((k) => t[k]).length;
       let h = `<div class="hd" data-tz="1"><span>Test ${on ? `· ${on} aktiv` : ''}</span><span>${this._tZu ? 'Anzeigen' : 'Einklappen'}</span></div>`;
       GROUPS.forEach(([g, keys]) => { h += `<div class="lb">${g}</div><div class="gr">${keys.map((k) => `<button data-k="${k}" data-g="${g}" class="${t[k] ? 'on' : ''}">${LBL[k] || k}</button>`).join('')}</div>`; });
@@ -4821,6 +4886,7 @@ let saunaHtml = '';
       if (this._panelEl) this._panelEl.innerHTML = h;
     }
     _tclick(ev) {
+      if (this._studio() && this._stuClick(ev)) return;
       if (ev.target.closest('[data-tz]')) { this._tZu = !this._tZu; this._panelEl.classList.toggle('zu', this._tZu); this._tpanel(); return; }
       if (ev.target.closest('[data-clr]')) { this._t = {}; this._pm = null; this.removeAttribute('pm'); this._tpanel(); this._render(true); return; }
       if (ev.target.closest('[data-echt]')) { if (this._t.__echt) delete this._t.__echt; else this._t.__echt = true; this._tpanel(); this._render(true); return; }
@@ -4835,7 +4901,7 @@ let saunaHtml = '';
       if (v) this._t[k] = true; else delete this._t[k];
       this._tpanel(); this._render(true);
     }
-    _tchange(ev) { const s = ev.target.dataset && ev.target.dataset.s; if (!s) return; const v = ev.target.value || ''; if (v) this._t[s] = s === 'grussDatum' && v.length === 16 ? v + ':00' : v; else delete this._t[s]; this._render(true); }
+    _tchange(ev) { if (ev.target.dataset && ev.target.dataset.hr != null) { this._t.__h = +ev.target.value; this._render(true); this._tpanel(); return; } const s = ev.target.dataset && ev.target.dataset.s; if (!s) return; const v = ev.target.value || ''; if (v) this._t[s] = s === 'grussDatum' && v.length === 16 ? v + ':00' : v; else delete this._t[s]; this._render(true); }
 
     /* ---------- Positionen ---------- */
     _houseKey() { const im = this._grid && this._grid.querySelector('.house-image img'); const m = im && /\/([^/]+)\.(?:png|webp)/.exec(im.dataset.o || im.getAttribute('src') || ''); return m ? m[1] : ''; }
@@ -4858,7 +4924,7 @@ let saunaHtml = '';
       const cur = (k, css) => (e[k] != null ? e[k] : parseFloat(css) / (k.endsWith('t') ? par.offsetHeight : par.offsetWidth) * 100);
       const cs = getComputedStyle(el), top = cur(a[0], cs.top), left = this._pm === 'sauna' ? (e.sl != null ? e.sl : (el.offsetLeft / par.offsetWidth * 100)) : cur(a[1], cs.left);
       this._posSet(top + dy, left + dx); }
-    _posSave() { const txt = posText(this._posAll()); if (txt.length > 255) return; this._saved = txt; this._hass.callService('input_text', 'set_value', { entity_id: this._posId(), value: txt }); }
+    _posSave() { const txt = posText(this._posAll()); if (txt.length > 255) { this._posErr = 'Zu viele Positionen für den Speicher (max. 255 Zeichen) – bitte ein Hausbild auf Standard setzen.'; this._dirty = false; this._tpanel(); return; } this._posErr = ''; this._saved = txt; this._hass.callService('input_text', 'set_value', { entity_id: this._posId(), value: txt }); }
 
     /* ---------- v2.3: Tippen durch die Karte (Option tippen_v2) ----------
        1. Neu-Zeichnen waehrend des Tippens setzt den Text sofort auf den aktuellen Stand (kein Neustart, kein Sprung)
@@ -4900,7 +4966,7 @@ let saunaHtml = '';
     /* ---------- Tageszeit/Himmel fuer Tests simulieren (v1.4) ---------- */
     _sim() {
       const H = this._hass, t = Object.assign({}, this._t || {});
-      if (!this._panelEl || t.__echt || !Object.keys(t).some((k) => t[k] && k[0] !== '_')) return { states: H.states, t };
+      if (!this._panelEl || t.__echt || !(t.__h != null || Object.keys(t).some((k) => t[k] && k[0] !== '_'))) return { states: H.states, t };
       const any = (...k) => k.some((x) => t[x]);
       // Glut/Daemmerung/Glutfarbe ohne Sonnenstand-Test -> Abendrot dazu, sonst sieht man nichts
       if (any('glut_leicht', 'glut_kraeftig', 'glutfarbe', 'daemmerung_golden', 'daemmerung_rot', 'daemmerung_dunst') && !any('goldenestunde', 'abendrot', 'morgenrot')) t.abendrot = true;
@@ -4912,6 +4978,9 @@ let saunaHtml = '';
       else if (any('sterne', 'mond', 'mondbogen', 'sternbild', 'polarlicht', 'iss', 'santa', 'feuerwerk', 'halloween', 'bodennebel')) { sun = { state: 'below_horizon', elevation: -20, rising: false };
         if (!any('regen', 'schnee', 'schneeschauer', 'blitz', 'wolken', 'nebel', 'bodennebel')) t.sterne = true; }
       else if (any('sonne', 'schleier', 'schleierdicht', 'regenbogen')) { sun = { state: 'above_horizon', elevation: 25, rising: false }; if (t.regenbogen) t.sonne = true; }
+      // ELMO-Studio: Tageszeit-Regler (Stunde -> Sonnenhoehe), nur wenn kein anderer Test den Sonnenstand vorgibt
+      if (!sun && t.__h != null) { const h = t.__h, el = h >= 6 && h <= 18 ? Math.round(45 * Math.sin(Math.PI * (h - 6) / 12) - 3) : (h > 18 && h < 20) || (h > 4 && h < 6) ? -4 : -25;
+        sun = { state: el > 0 ? 'above_horizon' : 'below_horizon', elevation: el, rising: h < 12 }; }
       // Himmel: gefaerbte Wolken brauchen 'teils bewoelkt'
       if (any('glut_leicht', 'glut_kraeftig', 'glutfarbe', 'wolkenton', 'goldenestunde', 'abendrot', 'morgenrot', 'wolken')) t.__cond = 'partlycloudy';
       else if (sun && sun.state === 'above_horizon') t.__cond = 'sunny';
@@ -4920,6 +4989,88 @@ let saunaHtml = '';
       const s0 = H.states['sun.sun'] || { attributes: {} };
       const states = Object.assign({}, H.states, { 'sun.sun': Object.assign({}, s0, { state: sun.state, attributes: Object.assign({}, s0.attributes, { elevation: sun.elevation, rising: sun.rising }) }) });
       return { states, t };
+    }
+
+    /* ---------- ELMO-Studio ---------- */
+    _stuPanel() {
+      const el = this._panelEl; if (!el) return; const t = this._t, tab = this._tab || 'test', esc = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      let h = `<div class="seg">${[['test', 'Testen'], ['kal', 'Kalender'], ['pos', 'Positionen']].map(([k, n]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+      if (tab === 'test') {
+        const hr = t.__h != null ? t.__h : new Date().getHours();
+        h += `<div class="sec">Tageszeit</div><div class="list"><div class="sl"><span style="min-width:auto">🌙</span><input type="range" min="0" max="23" step="1" value="${hr}" data-hr="1" aria-label="Tageszeit"><span>${t.__h != null ? hr + ':00' : 'echt'}</span></div></div>`;
+        GROUPS.filter(([g]) => g !== 'Hausbild (eins)').forEach(([g, keys]) => { h += `<div class="sec">${g === 'Besonderes' ? 'Anlässe & Besonderes' : g}</div><div class="chips">${keys.map((k) => `<button class="chip${t[k] ? ' on' : ''}" data-k="${k}" data-g="${g}">${LBL[k] || k}</button>`).join('')}</div>`; });
+        const n = Object.keys(t).filter((k) => t[k] && k[0] !== '_').length + (t.__h != null ? 1 : 0);
+        h += `<div class="act"><button class="btn" data-clr="1">Alles zurück</button><button class="btn${t.__echt ? ' o' : ''}" data-echt="1">${t.__echt ? 'Echtes Wetter: dabei' : 'Echtes Wetter dazu'}</button></div><p class="hint">${n ? n + ' Test' + (n > 1 ? 's' : '') + ' aktiv · ' : ''}Tests gelten nur hier – das Dashboard zeigt weiter das echte Wetter.</p>`;
+      } else if (tab === 'kal') {
+        const L = KS.items;
+        h += `<div class="sec">Anlässe im Jahr</div><div class="list">${L.length ? L.map((a) => `<div class="row" data-kedit="${esc(a.uid)}"><span class="ri">${KAL_EMO[a.key] || '✨'}</span><span class="rn">${esc(a.name)}<small>${a.von && a.bis ? `${mdTxt(a.von)} bis ${mdTxt(a.bis)}${a.dunkel ? ' · nur bei Dunkelheit' : ''} · eigener Zeitraum` : esc(a.regel || 'eingebaute Regel')}</small></span><button class="ob" data-vor="${esc(a.key)}">Vorschau</button><button class="sw${a.an !== false ? ' on' : ''}" data-kan="${esc(a.uid)}" aria-label="${esc(a.name)} an/aus"></button></div>`).join('') : '<div class="row"><span class="rn">Kalender wird geladen …</span></div>'}</div>
+          <p class="hint">Antippen öffnet die Termine. Schalter aus = der Effekt kommt nicht, bis du ihn wieder einschaltest.</p>`;
+      } else {
+        const pm = this._pm || 'sauna', hk = this._houseKey(), e = this._posAll()[hk] || {}, ak = pm === 'sauna' ? ['st', 'sl'] : pm === 'baum' ? ['bb', 'br'] : ['nt', 'nl'];
+        const hkT = HAUS_KEYS.find((k) => t[k]) || '';
+        h += `<div class="sec">Element</div><div class="chips">${PM_EL.map(([k, em, n]) => `<button class="chip${pm === k ? ' on' : ''}" data-pm2="${k}">${em} ${n}</button>`).join('')}</div>
+          <div class="sec">Hausbild</div><div class="chips">${HAUS_KEYS.map((k) => `<button class="chip${hkT === k ? ' on' : ''}" data-hk="${k}">${LBL[k]}</button>`).join('')}</div>
+          <div class="sec">Gerät</div><div class="chips">${[['desktop', 'Desktop'], ['ipad', 'iPad']].map(([k, n]) => `<button class="chip${(this._c.geraet || 'desktop') === k ? ' on' : ''}" data-dev="${k}">${n}</button>`).join('')}</div>
+          <div class="pos"><span>${PM_EL.find((x) => x[0] === pm)[1]} ${hk || '–'}</span><span>${pm === 'baum' ? 'unten' : 'oben'} ${e[ak[0]] != null ? r1(e[ak[0]]) + ' %' : 'Std.'} · ${pm === 'baum' ? 'rechts' : 'links'} ${e[ak[1]] != null ? r1(e[ak[1]]) + ' %' : 'Std.'}</span></div>
+          <div class="pad"><span></span><button data-mv="0,-0.5" aria-label="hoch">▲</button><span></span><button data-mv="-0.5,0" aria-label="links">◀</button><i>fein</i><button data-mv="0.5,0" aria-label="rechts">▶</button><span></span><button data-mv="0,0.5" aria-label="runter">▼</button><span></span></div>
+          <div class="act"><button class="btn" data-reset="1">Auf Standard</button><button class="btn o" data-alle="1">Für alle Hausbilder</button></div>
+          <p class="hint${this._posErr ? ' err' : ''}">${this._posErr || (this._dirty ? 'speichert …' : 'Element auf dem Haus mit dem Finger ziehen – wird beim Loslassen gespeichert und gilt sofort auf allen Geräten.')}</p>`;
+      }
+      el.innerHTML = h;
+    }
+    _stuClick(ev) {
+      const T = ev.target, q = (s) => T.closest(s);
+      const tb = q('[data-tab]'); if (tb) { this._tab = tb.dataset.tab; if (this._tab === 'pos') { this._pmSet(this._pm || 'sauna'); } else { this._pm = null; this.removeAttribute('pm'); this._render(true); } this._tpanel(); return true; }
+      const p2 = q('[data-pm2]'); if (p2) { this._pmSet(p2.dataset.pm2); this._tpanel(); return true; }
+      const hk = q('[data-hk]'); if (hk) { HAUS_KEYS.forEach((k) => { delete this._t[k]; }); this._t[hk.dataset.hk] = true; this._render(true); this._tpanel(); return true; }
+      const dv = q('[data-dev]'); if (dv) { if ((this._c.geraet || 'desktop') !== dv.dataset.dev) { this._c = Object.assign({}, this._c, { geraet: dv.dataset.dev }); this._pe = {}; this._build(); this._render(true); if (this._pm) this.setAttribute('pm', ''); } return true; }
+      if (q('[data-alle]')) { this._posAlle(); return true; }
+      const vo = q('[data-vor]'); if (vo) { const k = vo.dataset.vor; this._t = { [k]: true }; this._tab = 'test'; this._pm = null; this.removeAttribute('pm'); this._render(true); this._tpanel(); this.scrollIntoView({ behavior: 'smooth', block: 'start' }); return true; }
+      const ka = q('[data-kan]'); if (ka) { const a = KS.items.find((x) => x.uid === ka.dataset.kan); if (a) this._kalSpeichern(a, { an: a.an === false }); return true; }
+      const ke = q('[data-kedit]'); if (ke) { const a = KS.items.find((x) => x.uid === ke.dataset.kedit); if (a) this._kalSheet(a); return true; }
+      return false;
+    }
+    _pmSet(m) { this._pm = m; this.setAttribute('pm', ''); if (m === 'sauna') this._t.sauna = true; if (m === 'nik') this._t.nikolaus = true; if (m === 'baum') this._t.weihnachtsbaum = true; this._render(true); }
+    // ziehen: Finger/Maus auf dem Haus setzt die Position laufend (pro Bild), gespeichert wird nach dem Loslassen
+    _dragInit(card) {
+      let on = false, raf = 0, last = null;
+      const mv = () => { raf = 0; if (last) this._posClick(last); };
+      card.addEventListener('pointerdown', (e) => { if (!this._pm) return; on = true; last = e; try { card.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); this._posClick(e); });
+      card.addEventListener('pointermove', (e) => { if (!on) return; last = { clientX: e.clientX, clientY: e.clientY }; if (!raf) raf = requestAnimationFrame(mv); });
+      const up = () => { if (!on) return; on = false; this._posAuto(); };
+      card.addEventListener('pointerup', up); card.addEventListener('pointercancel', up);
+    }
+    _posAlle() {
+      const hk = this._houseKey(), e = this._posAll()[hk] || {}, ak = this._pm === 'sauna' ? ['st', 'sl'] : this._pm === 'baum' ? ['bb', 'br'] : ['nt', 'nl'];
+      if (e[ak[0]] == null && e[ak[1]] == null) { this._posErr = 'Erst auf diesem Hausbild verschieben, dann für alle übernehmen.'; this._tpanel(); return; }
+      this._pe = this._pe || {}; HAEUSER.forEach((h) => { const x = (this._pe[h] = this._pe[h] || {}); x[ak[0]] = e[ak[0]] != null ? e[ak[0]] : null; x[ak[1]] = e[ak[1]] != null ? e[ak[1]] : null; });
+      this._posErr = ''; this._dirty = true; this._tpanel(); this._posAuto();
+    }
+    async _kalSpeichern(a, neu) {
+      const d = Object.assign({ key: a.key, an: a.an !== false, von: a.von || '', bis: a.bis || '', dunkel: !!a.dunkel, regel: a.regel || '' }, neu);
+      if (!d.von || !d.bis) { delete d.von; delete d.bis; }
+      try { await this._hass.callService('todo', 'update_item', { entity_id: KAL_ID, item: a.uid, description: JSON.stringify(d) }); } catch (e) { this._posErr = 'Speichern ging nicht: ' + (e && e.message); this._tpanel(); }
+    }
+    _kalSheet(a) {
+      const r = this._root, old = r.querySelector('.ksh'); if (old) old.remove();
+      const fest = KAL_FEST.includes(a.key), y = new Date().getFullYear(), dv = (md) => (md ? `${y}-${md}` : '');
+      const own = !!(a.von && a.bis);
+      const sh = document.createElement('div'); sh.className = 'ksh'; sh.setAttribute('role', 'dialog');
+      sh.innerHTML = `<div class="top"><button class="tb" data-kx="1">Abbrechen</button><h2>${KAL_EMO[a.key] || ''} ${String(a.name).replace(/[<>&]/g, '')}</h2><button class="tb o" data-ks="1">Sichern</button></div>
+        <div class="fl"><div class="fr"><label>Eingeschaltet</label><button class="sw${a.an !== false ? ' on' : ''}" data-k1="an"></button></div>
+        ${fest ? '' : `<div class="fr"><label>Eigener Zeitraum</label><button class="sw${own ? ' on' : ''}" data-k1="own"></button></div>
+        <div class="fr"><label>Beginn</label><input type="date" id="kv" value="${dv(a.von)}"></div><div class="fr"><label>Ende</label><input type="date" id="kb" value="${dv(a.bis)}"></div>
+        <div class="fr"><label>Nur bei Dunkelheit</label><button class="sw${a.dunkel ? ' on' : ''}" data-k1="dunkel"></button></div>`}</div>
+        <p class="hint">${fest ? 'Dieser Termin wird automatisch bestimmt – hier nur an/aus.' : 'Ohne eigenen Zeitraum gilt die eingebaute Regel: ' + String(a.regel || '').replace(/[<>&]/g, '') + '. Das Jahr spielt keine Rolle, der Zeitraum gilt jedes Jahr.'}</p>`;
+      const st = { an: a.an !== false, own, dunkel: !!a.dunkel };
+      sh.addEventListener('click', async (ev) => {
+        const b = ev.target.closest('[data-k1]'); if (b) { const k = b.dataset.k1; st[k] = !st[k]; b.classList.toggle('on', st[k]); return; }
+        if (ev.target.closest('[data-kx]')) { sh.remove(); return; }
+        if (ev.target.closest('[data-ks]')) { const md = (id) => { const v = (sh.querySelector('#' + id) || {}).value || ''; return v ? v.slice(5) : ''; };
+          const neu = { an: st.an, dunkel: st.dunkel }; if (!fest && st.own) { neu.von = md('kv'); neu.bis = md('kb'); if (!neu.von || !neu.bis) { sh.querySelector('.hint').textContent = 'Bitte Beginn und Ende wählen.'; return; } } else { neu.von = ''; neu.bis = ''; }
+          await this._kalSpeichern(a, neu); sh.remove(); }
+      });
+      r.appendChild(sh);
     }
 
     /* ---------- Zeichnen ---------- */
