@@ -1,3 +1,4 @@
+// schnellwahl-card v4.7 (03.12.2026): Kapsel faded weich aus (1,1 s) und gleitet dabei in den Rand; Ausblenden beginnt erst, wenn das Dashboard steht.
 // schnellwahl-card v4.6 (03.12.2026): Daumen auf der Rand-Kapsel hoch/runter ziehen springt live durch die Bereiche (wie A–Z-Index in Kontakten), mit Namensblase und Vibrations-Tick; Tippen oeffnet weiter das Raster.
 // schnellwahl-card v4.5 (03.12.2026): Knopf als Rand-Kapsel (Liquid Glass, halb im rechten Rand), blendet zuegig aus und ist danach nicht mehr tippbar.
 // schnellwahl-card v4.4 (03.12.2026): Knopf als Kachel – Symbol oben, Bereichsname darunter; Breite richtet sich nach dem laengsten Namen (nichts abgeschnitten).
@@ -105,7 +106,7 @@
     .blase.an { opacity:1; transform:none; }
     .blase ha-icon { --mdc-icon-size:20px; display:flex; color:rgba(255,255,255,.85); }
     /* zuegig weg und dann wirklich nicht mehr im Weg (keine unsichtbare Nachlaufzeit) */
-    .knopf.fx.show.idle:not(.offen) { transition:opacity .3s ease-out, transform .3s, visibility 0s linear .3s; visibility:hidden; pointer-events:none; }
+    .knopf.fx.show.idle:not(.offen) { opacity:0; transform:translateX(14px); transition:opacity 1.1s cubic-bezier(.4,0,.6,1), transform 1.1s cubic-bezier(.4,0,.6,1), visibility 0s linear 1.1s; visibility:hidden; pointer-events:auto; } /* v4.7: weiches Ausfaden, gleitet dabei sanft in den Rand; waehrend des Fadens noch tippbar */
     .pa { position:fixed; top:0; left:50%; z-index:9; height:38px; display:flex; align-items:center; gap:6px; padding:0 10px 0 5px; border-radius:999px; cursor:pointer; box-sizing:border-box;
       font:inherit; font-size:14px; font-weight:600; color:rgba(255,255,255,.9); transform:translate(-50%,-6px); }
     .pa.show { transform:translate(-50%,0); }
