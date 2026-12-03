@@ -1,3 +1,4 @@
+// luftqualitaet-card v1.22 (03.12.2026): Hinweis 'Wassertank leer' in der Luftbefeuchter-Zeile (Option entities.tank_hinweis) statt eigener Hinweis-Karte.
 // luftqualitaet-card v1.21 (02.12.2026): Pille 'Leise aktivieren' schon ab Stufe 2 (vorher erst ab Stufe 3).
 // luftqualitaet-card v1.20 (02.12.2026): Zeilenhoehe einheitlich 44 px
 // luftqualitaet-card v1.19 (02.12.2026): Pille heisst 'Leise aktivieren'
@@ -14,7 +15,7 @@
 
   const C = { green: '#30d158', yellow: '#ffd60a', orange: '#ff9f0a', red: '#ff453a', purple: '#bf5af2', blue: '#0a84ff', gray: '#8e8e93', gray2: '#636366', gray3: '#aeaeb2' };
   const DEF = {
-    humidifier: 'input_boolean.luftbefeuchter', tank: 'binary_sensor.luftbefeuchter_wohnen_water_empty',
+    humidifier: 'input_boolean.luftbefeuchter', tank: 'binary_sensor.luftbefeuchter_wohnen_water_empty', tank_hinweis: 'binary_sensor.luftbefeuchter_wohnen_water_empty',
     purifier: 'fan.zhimi_mb3_0651_air_purifier_2', pm25: 'sensor.zhimi_mb3_0651_pm25_2', pm25_text: 'sensor.luftqualitat_pm2_5',
     co2: 'sensor.wohnen_co2', co2_text: 'sensor.luftqualitat_co2', luften: 'input_boolean.luften',
   };
@@ -37,6 +38,8 @@
     .r { display:flex; flex-wrap:wrap; align-items:flex-start; min-height:40px; column-gap:16px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .r > .st { padding-top:10px; }
     .r > .sw { margin-top:5px; }
+    .th { flex:0 0 calc(100% - 56px); box-sizing:border-box; display:flex; align-items:center; gap:8px; margin:-2px 0 8px 56px; padding:6px 10px; border-radius:10px; background:rgba(255,69,58,.14); font-size:12px; line-height:1.35; color:var(--secondary-text-color); }
+    .th ha-icon { --mdc-icon-size:16px; display:flex; flex:none; color:#ff453a; } .th b { font-weight:500; color:#ff453a; }
     .bd { flex:0 0 40px; width:40px; height:40px; display:flex; align-items:center; justify-content:center; }
     .bd ha-icon { --mdc-icon-size:24px; color:var(--state-icon-color, var(--paper-item-icon-color, #44739e)); display:inline-flex; }
     .nm { flex:1; min-width:0; font-size:14px; line-height:1.3; padding:10px 0 4px; color:var(--primary-text-color); }
@@ -201,7 +204,9 @@
 
       if (this._s('humidifier')) {
         const on = this._v('humidifier') === 'on';
-        rows.push(this._row(E.humidifier, ico(this._a('humidifier', 'icon') || 'mdi:air-humidifier', '', on ? C.green : ''), esc(this._a('humidifier', 'friendly_name') || 'Luftbefeuchter'), sw('humidifier')));
+        rows.push(this._row(E.humidifier, ico(this._a('humidifier', 'icon') || 'mdi:air-humidifier', '', on ? C.green : ''), esc(this._a('humidifier', 'friendly_name') || 'Luftbefeuchter'), sw('humidifier') +
+          // v1.22: Hinweis 'Wassertank leer' direkt in der Luftbefeuchter-Zeile (im selben Kaestchen) statt eigener Karte
+          (this._v('tank_hinweis') === 'on' ? (() => { const d = new Date(this._s('tank_hinweis').last_changed); return `<div class="th"><ha-icon icon="mdi:water-off"></ha-icon><span><b>Wassertank leer</b> · Luftbefeuchter stoppt${isNaN(d) ? '' : ' · seit ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' Uhr'}</span></div>`; })() : '')));
       }
       if (this._s('tank')) {
         const empty = this._v('tank') === 'on';
