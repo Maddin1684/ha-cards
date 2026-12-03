@@ -1,3 +1,4 @@
+// sauna-card v2.2 (03.12.2026): Bearbeiten, Fertig und Sichern im Aufguss-Fenster in Martins Orange.
 // sauna-card v2.1 (03.12.2026): NEU-Markierung in Martins Orange; Personen-Leiste blendet sich aus, solange das Aufguss-Fenster offen ist.
 // sauna-card v2.0 (03.12.2026): neues Aufguss-Fenster (Glas-Sheet wie Unwetter) mit Auswahl, Duft-Familien und Bearbeiten-Modus (nur Admin) – Daten in todo.sauna_aufgusse, Fotos ueber HA-Bildablage, input_select wird mitgefuehrt.
 // sauna-card (01.12.2026): Hinweiszeile im einheitlichen Stil – Titel rot (500), Details grau, Abstand 6/10
@@ -467,7 +468,7 @@
     .top h2 { flex:1; margin:0; font-size:22px; font-weight:700; letter-spacing:-.02em; line-height:1.2; }
     .fo .top h2 { text-align:center; font-size:17px; font-weight:600; }
     .tb { flex:none; height:32px; border-radius:16px; border:0; padding:0 12px; background:rgba(120,120,128,.32); color:#fff; font:inherit; font-size:14px; font-weight:600; cursor:pointer; box-shadow:inset 0 .5px 0 rgba(255,255,255,.25); -webkit-tap-highlight-color:transparent; }
-    .tb.y { color:#ffd60a; } .tb:disabled { opacity:.4; }
+    .tb.y { color:#f56300; } .tb:disabled { opacity:.4; } /* v2.2: Bearbeiten/Fertig/Sichern in Martins Orange */
     .x { flex:none; width:32px; height:32px; border-radius:50%; border:0; padding:0; background:rgba(120,120,128,.32); color:rgba(235,235,245,.75); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:inset 0 .5px 0 rgba(255,255,255,.25); -webkit-tap-highlight-color:transparent; }
     .x ha-icon { --mdc-icon-size:18px; display:flex; }
     .hero { position:relative; height:160px; border-radius:20px; overflow:hidden; margin:6px 0 0; display:flex; align-items:flex-end; padding:14px; background-size:cover; background-position:center; }
