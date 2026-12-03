@@ -1,4 +1,4 @@
-// admin-fenster.js v1.0 – Verwaltungsfenster im Stil der Aufguss-Karte
+// admin-fenster.js v1.1 – Verwaltungsfenster im Stil der Aufguss-Karte
 //  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
 //  • Abfallkalender: Termine aus calendar.ics_4 (Fallback: sensor.abfall*), Kalender-Foto in input_text.abfallkalender_bild
 // Oeffnen: tap_action { action: fire-dom-event, admin_fenster: 'ki' | 'abfall' } oder window.adminFenster.oeffnen(hass, art)
@@ -105,7 +105,7 @@
     .seg { display:flex; background:rgba(118,118,128,.24); border-radius:9px; padding:2px; margin:8px 0 0; }
     .seg button { flex:1; border:0; background:none; color:#fff; font:inherit; font-size:13px; font-weight:600; height:30px; border-radius:7px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .seg button.on { background:rgba(99,99,102,.9); box-shadow:0 3px 8px rgba(0,0,0,.12); }
-    .tx { flex:1; min-width:0; font-size:15px; line-height:1.3; padding:6px 0; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+    .tx { flex:1; min-width:0; font-size:15px; line-height:1.3; padding:8px 0; overflow-wrap:anywhere; }
     .tx small { display:block; font-size:12px; color:rgba(235,235,245,.6); margin-top:2px; }
     .tx b { font-weight:600; }
     textarea { width:100%; box-sizing:border-box; min-height:140px; resize:vertical; background:none; border:0; color:#fff; font:inherit; font-size:16px; line-height:1.35; padding:12px 14px; outline:none; }
