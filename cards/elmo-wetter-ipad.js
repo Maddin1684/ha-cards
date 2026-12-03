@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.8 (03.12.2026): Mondhof (Variante A) bei Bodennebel/lueckigem Himmel.
 // elmo-wetter-ipad v1.7 (03.12.2026): Schleier-Hof/-Ring/-Streifen in .elmo-sl-clip (Host-Karte v3.2 schneidet an der Kartenkante ab).
 // elmo-wetter-ipad v1.6 (30.11.2026): Frost-Hausbild erst ab <= 0 °C (vorher <= 1 °C), zurueck ab >= +1 °C.
 // elmo-wetter-ipad v1.5 (30.11.2026): meldet das gewaehlte Hausbild an die Energie-Karte (elmo-haus / elmo_haus_key) wie die Desktop-Variante.
@@ -1303,7 +1304,11 @@ window.__ELMO_IPAD = {
       const fogSkyPart = backHtml.slice(fogSkyStart);
       backHtml = backHtml.slice(0, fogSkyStart) + `<div class="fog-sky-dim" style="position:absolute; inset:0; z-index:2; pointer-events:none; opacity:${fogSky === 'bodennebel' ? 0.6 : 0.35};">${fogSkyPart}</div>`;
       if (moonGapPos) {
-        backHtml += `<div class="fog-moon-veil" style="position:absolute; z-index:3; left:${moonGapPos.left.toFixed(1)}%; top:${moonGapPos.top.toFixed(1)}%; width:16%; aspect-ratio:1; transform:translate(-50%,-50%); border-radius:50%; pointer-events:none; background:radial-gradient(circle, rgba(225,228,236,0.32) 0%, rgba(225,228,236,0.16) 40%, rgba(225,228,236,0) 70%);"></div>`;
+        // Mondhof (03.12.2026, Variante A): Hof 28 % + feiner 22°-Ring, Mond leicht weich, an der Kartenkante abgeschnitten
+        { const mC = `left:${moonGapPos.left.toFixed(1)}%; top:${moonGapPos.top.toFixed(1)}%; aspect-ratio:1; transform:translate(-50%,-50%); border-radius:50%; pointer-events:none; position:absolute;`;
+          backHtml += `<style>.fog-sky-dim .moon-phase{filter:blur(.6px)}</style><div class="elmo-sl-clip" style="position:absolute; inset:0; z-index:3; pointer-events:none;">`
+            + `<div class="fog-moon-ring" style="${mC} width:44%; background:radial-gradient(circle, transparent 60%, rgba(240,236,228,0.10) 64%, rgba(210,225,250,0.07) 67%, transparent 71%);"></div>`
+            + `<div class="fog-moon-veil" style="${mC} width:28%; background:radial-gradient(circle, rgba(232,234,242,0.42) 0%, rgba(225,228,236,0.2) 30%, rgba(225,228,236,0.06) 55%, rgba(225,228,236,0) 70%);"></div></div>`; }
       }
     }
   }
