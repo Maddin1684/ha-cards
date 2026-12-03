@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.58 (03.12.2026): zeitplan-row – Hinweis zur Schraffur in eigener Zeile mit kleinem schraffiertem Muster: 'aus, niemand zu Hause'.
 // tuer-kopf-card v3.57 (03.12.2026): zeitplan-row – rueckwirkend grau schraffiert, wo im Zeitplan niemand zu Hause und die Pumpe aus war (Verlauf von Schalter + Anwesenheit); darunter 'heute gelaufen: …' (Laufzeit des Schalters heute).
 // tuer-kopf-card v3.56 (03.12.2026): Log-Hinweis hass-fontawesome – wird nicht mehr gebraucht, kann deinstalliert werden.
 // tuer-kopf-card v3.55 (03.12.2026): zeitplan-row – Symbol zittert wieder, solange die Zirkulation laeuft (wie Mischer).
@@ -1655,6 +1656,8 @@
     .bar s { position:absolute; top:0; bottom:0; border-radius:3px; background:repeating-linear-gradient(135deg, #aeaeb2 0 2px, #3a3a3c 2px 4px); }
     .rt { margin-top:4px; font-size:11px; line-height:14px; color:var(--secondary-text-color); }
     .rt b { font-weight:600; color:var(--primary-text-color); }
+    .rt.lg { display:flex; align-items:center; gap:6px; margin-top:2px; }
+    .rt.lg i { flex:none; width:16px; height:6px; border-radius:3px; background:repeating-linear-gradient(135deg, #aeaeb2 0 2px, #3a3a3c 2px 4px); }
     .ax { position:relative; height:12px; margin-top:4px; font-size:10px; line-height:12px; color:var(--secondary-text-color); }
     .ax span { position:absolute; transform:translateX(-50%); white-space:nowrap; } .ax span:first-child { transform:none; } .ax span:last-child { transform:translateX(-100%); }
   `;
@@ -1721,7 +1724,7 @@
       const pz = cut(cut(S.map(([a, b]) => [a, Math.min(b, now)]).filter(([a, b]) => b > a), hv.weg), aus(hv.on)).filter(([a, b]) => b - a >= 1);
       const lauf = Math.round(hv.on.reduce((t, [a, b]) => t + (b - a), 0) + (on && hv.end ? Math.max(0, now - hv.end) : 0));
       const sch = pz.map(([a, b]) => `<s style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></s>`).join('');
-      const bar = S.length ? `<div class="tl"><div class="bar${!home ? ' p' : ''}">${S.map(([a, b]) => `<i${b <= now ? ' class="v"' : ''} style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></i>`).join('')}${sch}<b style="left:${(now / 14.4).toFixed(2)}%"></b></div><div class="ax"><span>0 Uhr</span><span style="left:25%">6 Uhr</span><span style="left:50%">12 Uhr</span><span style="left:75%">18 Uhr</span><span style="left:100%">24 Uhr</span></div>${this._hv ? `<div class="rt">heute gelaufen: <b>${lauf ? dauer(lauf) : '–'}</b>${pz.length ? ' · schraffiert: aus, niemand da' : ''}</div>` : ''}</div>` : '';
+      const bar = S.length ? `<div class="tl"><div class="bar${!home ? ' p' : ''}">${S.map(([a, b]) => `<i${b <= now ? ' class="v"' : ''} style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></i>`).join('')}${sch}<b style="left:${(now / 14.4).toFixed(2)}%"></b></div><div class="ax"><span>0 Uhr</span><span style="left:25%">6 Uhr</span><span style="left:50%">12 Uhr</span><span style="left:75%">18 Uhr</span><span style="left:100%">24 Uhr</span></div>${this._hv ? `<div class="rt">heute gelaufen: <b>${lauf ? dauer(lauf) : '–'}</b></div>${pz.length ? '<div class="rt lg"><i></i>aus, niemand zu Hause</div>' : ''}` : ''}</div>` : '';
       const k = [icon, col, !home, C.name, sub, bar].join('|'); if (k === this._k) return; this._k = k;
       if (!this.shadowRoot) { const r = this.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}</style><div class="t"><span class="ic" data-m="1"></span><span class="nm" data-m="1"></span><ha-entity-toggle></ha-entity-toggle></div><div id="tl"></div>`;
         r.addEventListener('click', (e) => { if (e.target.closest('[data-m]')) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: C.entity }, bubbles: true, composed: true })); }); }
