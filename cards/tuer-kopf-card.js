@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.57 (03.12.2026): zeitplan-row – rueckwirkend grau schraffiert, wo im Zeitplan niemand zu Hause und die Pumpe aus war (Verlauf von Schalter + Anwesenheit); darunter 'heute gelaufen: …' (Laufzeit des Schalters heute).
 // tuer-kopf-card v3.56 (03.12.2026): Log-Hinweis hass-fontawesome – wird nicht mehr gebraucht, kann deinstalliert werden.
 // tuer-kopf-card v3.55 (03.12.2026): zeitplan-row – Symbol zittert wieder, solange die Zirkulation laeuft (wie Mischer).
 // tuer-kopf-card v3.54 (03.12.2026): 'Uhr' hinter Uhrzeiten – zeitplan-row (naechster Start, Zeitplan bis, Achse) und warmwasser-row (40 °C ca., Verlauf-Anzeige, Achse).
@@ -1650,6 +1651,10 @@
     .bar i { position:absolute; top:0; bottom:0; border-radius:3px; background:#30d158; } .bar:not(.p) i.v { opacity:.35; } /* v3.53: einfarbig, Vergangenes gedaempft */
     .bar.p i { background:repeating-linear-gradient(135deg, rgba(142,142,147,.55) 0 3px, rgba(142,142,147,.15) 3px 6px); }
     .bar b { position:absolute; top:-3px; width:2px; height:12px; margin-left:-1px; border-radius:1px; background:#fff; }
+    /* v3.57: rueckwirkend – im Zeitplan, aber aus, weil niemand zu Hause: grau schraffiert */
+    .bar s { position:absolute; top:0; bottom:0; border-radius:3px; background:repeating-linear-gradient(135deg, #aeaeb2 0 2px, #3a3a3c 2px 4px); }
+    .rt { margin-top:4px; font-size:11px; line-height:14px; color:var(--secondary-text-color); }
+    .rt b { font-weight:600; color:var(--primary-text-color); }
     .ax { position:relative; height:12px; margin-top:4px; font-size:10px; line-height:12px; color:var(--secondary-text-color); }
     .ax span { position:absolute; transform:translateX(-50%); white-space:nowrap; } .ax span:first-child { transform:none; } .ax span:last-child { transform:translateX(-100%); }
   `;
@@ -1660,7 +1665,7 @@
   const cache = {};
   class Z extends HTMLElement {
     setConfig(c) { if (!c || !c.entity || !c.zeitplan) throw new Error('entity und zeitplan noetig'); this._c = Object.assign({ anwesenheit: 'zone.home', icon_an: 'mdi:pipe', icon_aus: 'mdi:pipe-disconnected' }, c); this._k = ''; }
-    set hass(h) { this._h = h; this._load(); this._r(); const t = this.shadowRoot && this.shadowRoot.querySelector('ha-entity-toggle'); if (t) { t.hass = h; t.stateObj = h.states[this._c.entity]; } }
+    set hass(h) { this._h = h; this._load(); this._hist(); this._r(); const t = this.shadowRoot && this.shadowRoot.querySelector('ha-entity-toggle'); if (t) { t.hass = h; t.stateObj = h.states[this._c.entity]; } }
     connectedCallback() { clearInterval(this._iv); this._iv = setInterval(() => { this._k = ''; this._r(); }, 60000); }
     disconnectedCallback() { clearInterval(this._iv); }
     // Wochenplan aus der Zeitplan-Liste (einmal laden, alle 30 Min. neu)
@@ -1670,6 +1675,27 @@
       try { const L = await this._h.callWS({ type: 'schedule/list' }), e = (L || []).find((x) => 'schedule.' + x.id === id || x.entity_id === id || (x.name && this._h.states[id] && this._h.states[id].attributes.friendly_name === x.name));
         cache[id] = { t: Date.now(), d: e || null }; this._w = e || null; this._k = ''; this._r(); }
       catch (er) { cache[id] = { t: Date.now(), d: null }; }
+    }
+    // v3.57: heutiger Verlauf von Schalter + Anwesenheit (alle 5 Min. bzw. bei Schaltwechsel neu)
+    async _hist() {
+      const H = this._h, C = this._c; if (!H || this._hb) return;
+      const s = H.states[C.entity], sk = s ? s.last_changed : '';
+      if (this._hv && this._hv.sk === sk && Date.now() - this._hv.t < 300000) return;
+      this._hb = true;
+      const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+      const ents = [C.entity, C.anwesenheit];
+      try {
+        const r = await H.callWS({ type: 'history/history_during_period', start_time: d0.toISOString(), end_time: new Date().toISOString(), entity_ids: ents, minimal_response: true, no_attributes: true, include_start_time_state: true });
+        const iv = (L, f) => { const out = [], end = (Date.now() - d0.getTime()) / 60000;
+          (L || []).forEach((x, i) => { const ts = (x.lu !== undefined ? x.lu * 1000 : new Date(x.last_updated || x.last_changed).getTime());
+            const n = L[i + 1], te = n ? (n.lu !== undefined ? n.lu * 1000 : new Date(n.last_updated || n.last_changed).getTime()) : null;
+            if (!f(x.s !== undefined ? x.s : x.state)) return;
+            const a = Math.max(0, (ts - d0.getTime()) / 60000), e = te ? (te - d0.getTime()) / 60000 : end;
+            if (e > a) out.push([a, Math.min(1440, e)]); });
+          return out; };
+        this._hv = { t: Date.now(), sk, end: (Date.now() - d0.getTime()) / 60000, on: iv(r[C.entity], (v) => v === 'on'), weg: iv(r[C.anwesenheit], (v) => v === '0' || v === 'off' || v === 'not_home') };
+      } catch (e) { this._hv = { t: Date.now(), sk, end: (Date.now() - d0.getTime()) / 60000, on: [], weg: [] }; }
+      this._hb = false; this._k = ''; this._r();
     }
     _seg(day) { return ((this._w && this._w[DAYS[day]]) || []).map((x) => [mi(x.from), x.to === '24:00:00' || x.to === '24:00' ? 1440 : mi(x.to)]); }
     _r() {
@@ -1689,7 +1715,13 @@
       else if (nx) sub = `nächster Start ${nx.k === 0 ? '' : nx.k === 1 ? 'morgen ' : WD[nx.dd] + ' '}${hm(nx.t % 1440)} Uhr${nx.k === 0 ? ' · in ' + dauer(nx.t - now) : ''}`;
       else sub = plan ? 'Zeitplan aktiv' : 'aus';
       const icon = on ? C.icon_an : C.icon_aus, col = on ? G : !home ? '#8e8e93' : 'var(--primary-text-color)';
-      const bar = S.length ? `<div class="tl"><div class="bar${!home ? ' p' : ''}">${S.map(([a, b]) => `<i${b <= now ? ' class="v"' : ''} style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></i>`).join('')}<b style="left:${(now / 14.4).toFixed(2)}%"></b></div><div class="ax"><span>0 Uhr</span><span style="left:25%">6 Uhr</span><span style="left:50%">12 Uhr</span><span style="left:75%">18 Uhr</span><span style="left:100%">24 Uhr</span></div></div>` : '';
+      // v3.57: Zeitplan-Stuecke, in denen niemand zu Hause und die Pumpe aus war (nur Vergangenes)
+      const hv = this._hv || { on: [], weg: [] }, cut = (A, B) => { const o = []; A.forEach(([a, b]) => B.forEach(([c, e]) => { const x = Math.max(a, c), y = Math.min(b, e); if (y > x) o.push([x, y]); })); return o; };
+      const aus = (L) => { const o = []; let p = 0; L.slice().sort((x, y) => x[0] - y[0]).forEach(([a, b]) => { if (a > p) o.push([p, a]); p = Math.max(p, b); }); if (p < now) o.push([p, now]); return o; };
+      const pz = cut(cut(S.map(([a, b]) => [a, Math.min(b, now)]).filter(([a, b]) => b > a), hv.weg), aus(hv.on)).filter(([a, b]) => b - a >= 1);
+      const lauf = Math.round(hv.on.reduce((t, [a, b]) => t + (b - a), 0) + (on && hv.end ? Math.max(0, now - hv.end) : 0));
+      const sch = pz.map(([a, b]) => `<s style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></s>`).join('');
+      const bar = S.length ? `<div class="tl"><div class="bar${!home ? ' p' : ''}">${S.map(([a, b]) => `<i${b <= now ? ' class="v"' : ''} style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></i>`).join('')}${sch}<b style="left:${(now / 14.4).toFixed(2)}%"></b></div><div class="ax"><span>0 Uhr</span><span style="left:25%">6 Uhr</span><span style="left:50%">12 Uhr</span><span style="left:75%">18 Uhr</span><span style="left:100%">24 Uhr</span></div>${this._hv ? `<div class="rt">heute gelaufen: <b>${lauf ? dauer(lauf) : '–'}</b>${pz.length ? ' · schraffiert: aus, niemand da' : ''}</div>` : ''}</div>` : '';
       const k = [icon, col, !home, C.name, sub, bar].join('|'); if (k === this._k) return; this._k = k;
       if (!this.shadowRoot) { const r = this.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}</style><div class="t"><span class="ic" data-m="1"></span><span class="nm" data-m="1"></span><ha-entity-toggle></ha-entity-toggle></div><div id="tl"></div>`;
         r.addEventListener('click', (e) => { if (e.target.closest('[data-m]')) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: C.entity }, bubbles: true, composed: true })); }); }
