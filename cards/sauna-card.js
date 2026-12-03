@@ -1,3 +1,4 @@
+// sauna-card v2.0 (03.12.2026): neues Aufguss-Fenster (Glas-Sheet wie Unwetter) mit Auswahl, Duft-Familien und Bearbeiten-Modus (nur Admin) – Daten in todo.sauna_aufgusse, Fotos ueber HA-Bildablage, input_select wird mitgefuehrt.
 // sauna-card (01.12.2026): Hinweiszeile im einheitlichen Stil – Titel rot (500), Details grau, Abstand 6/10
 // sauna-card (30.11.2026): Bereiche auf-/zuklappen mit Plus/Minus im Kreis statt 'Anzeigen'/'Einklappen'.
 // sauna-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
@@ -45,7 +46,9 @@
     'Höllenfeuer': 'Eukalyptus, Japanische Pfefferminze, Birke, Wacholder, Myrte, Zedernholz, Zitrone', 'Maracuja': 'Maracuja', 'Blutorange': 'Blutorange', 'Zitrone-Orange': 'Zitrone, Orange', 'Johannisbeere': 'Johannisbeere',
     'Sanibel': 'Zitrone, Limette, Menthol', 'Süße Wüstenbrise': 'Pfirsichblüten, Waldhonig', '1001 Nacht': 'Zeder, Patschuli, Zitrone, Eukalyptus', 'Ruhequelle': 'Lavendel, Mandarine, Zeder', 'Wohlfühlzauber': 'Lavendel, Orange',
     'Quartett der Sinne': 'Lavendel, Eukalyptus, Johannisbeere, Zeder', 'Alpenkräuter Symphonie': 'Alpenkräuter-Mix', 'Frischekick': 'Zitrone, Limette, Minze, Menthol', 'Tropenmelodie': 'Kiwi, Passionsfrucht', 'Sommerwald': 'Zitrone, Brombeere', 'Fichtenessenz': 'Fichtennadel' };
-  const img = (o) => (BILD[o] ? `/local/sauna/${BILD[o]}.png` : '');
+  // v2.0: Bild/Duft zuerst aus der Aufguss-Liste (todo.sauna_aufgusse), sonst wie bisher
+  const img = (o) => { const a = window.__aufg && window.__aufg.map[o]; if (a && a.bild) return a.bild; return BILD[o] ? `/local/sauna/${BILD[o]}.png` : ''; };
+  const duft = (o) => { const a = window.__aufg && window.__aufg.map[o]; return (a && a.duft) || DUFT[o] || ''; };
 
   const CSS = `
     :host { display:block; }
@@ -168,7 +171,7 @@
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
     connectedCallback() { this._iv = setInterval(() => { this._sig = ''; this._render(); }, 60000); }
     disconnectedCallback() { clearInterval(this._iv); }
-    set hass(h) { this._hass = h; this._render(); }
+    set hass(h) { this._hass = h; if (window.saunaAufguesse) window.saunaAufguesse.laden(h, () => this._render()); this._render(); }
     _s(k) { const id = this._e[k]; return id ? this._hass.states[id] : undefined; }
     _v(k) { const s = this._s(k); return s ? s.state : ''; }
     _on(k) { return this._v(k) === 'on'; }
@@ -323,7 +326,7 @@
         const cur = as.state, opts = (as.attributes.options || []), aOpen = this._aufMan != null ? this._aufMan : false, b = img(cur);
         const tiles = opts.map((o) => `<button class="${o === cur ? 'on' : ''}" data-aufguss="${esc(o)}"><i${img(o) ? ` style="background-image:url('${img(o)}')"` : ' class="no"'}>${img(o) ? '' : ico('mdi:cancel')}</i>${esc(o || 'Kein')}</button>`).join('');
         out.push(this._fold('aufguss', 'Aufguss', 'mdi:water-outline',
-          this._row(E.aufguss, b ? `<span class="th" style="background-image:url('${b}')"></span>` : ico('mdi:water-off-outline'), `${esc(cur || 'Kein Aufguss')}<span class="sec">${cur ? esc(DUFT[cur] || '') : 'antippen zum Auswählen'}</span>`,
+          this._row(E.aufguss, b ? `<span class="th" style="background-image:url('${b}')"></span>` : ico('mdi:water-off-outline'), `${esc(cur || 'Kein Aufguss')}<span class="sec">${cur ? esc(duft(cur)) : 'antippen zum Auswählen'}</span>`,
             `<div class="st">${PM}</div><div class="ex"><div><div class="tl">${tiles}</div></div></div>`, aOpen ? ' open' : '', 'data-auf="1"')));
       }
 
@@ -402,4 +405,227 @@
   customElements.define(TAG + '-editor', Ed);
   const C = customElements.get(TAG);
   if (C && !C.getConfigElement) C.getConfigElement = () => document.createElement(TAG + '-editor');
+})();
+
+// ---------- v2.0 (03.12.2026): Aufguss-Fenster ----------
+// Daten: todo.sauna_aufgusse – je Eintrag Name (summary) und JSON in der Beschreibung {duft, familie, icon, bild, neu}.
+// Auswahl: input_select.sauna_aufguss_hintergrund (Optionen werden beim Bearbeiten mitgefuehrt).
+// Oeffnen: tap_action { action: fire-dom-event, sauna_aufguesse: true } (optional bearbeiten: true) oder window.saunaAufguesse.oeffnen(hass, {bearbeiten})
+(() => {
+  if (window.saunaAufguesse) return;
+  const LISTE = 'todo.sauna_aufgusse', AUSWAHL = 'input_select.sauna_aufguss_hintergrund';
+  const FAM = { frisch: ['Frisch', 'mdi:snowflake', '#5ac8fa', '#0a84ff'], wald: ['Wald', 'mdi:pine-tree', '#30d158', '#1a5e38'], frucht: ['Frucht', 'mdi:food-apple', '#ff9f0a', '#ff375f'],
+    blumig: ['Blumig', 'mdi:flower', '#bf5af2', '#5e5ce6'], kraeftig: ['Kräftig', 'mdi:fire', '#ff453a', '#7a1f00'], orient: ['Orient', 'mdi:weather-night', '#ffd60a', '#a05a00'] };
+  const ICONS = ['mdi:water', 'mdi:leaf', 'mdi:pine-tree', 'mdi:food-apple', 'mdi:fruit-citrus', 'mdi:fruit-cherries', 'mdi:flower', 'mdi:flower-tulip', 'mdi:snowflake', 'mdi:fire', 'mdi:weather-night', 'mdi:spa'];
+  const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const verlauf = (f) => { const F = FAM[f] || FAM.frisch; return `linear-gradient(135deg,${F[2]},${F[3]})`; };
+  const S = window.__aufg = { list: [], map: {}, geladen: false, hoerer: new Set(), unsub: null };
+  const parse = (it) => { let d = {}; try { d = JSON.parse(it.description || '{}') || {}; } catch (e) { d = { duft: it.description || '' }; }
+    return { uid: it.uid, n: it.summary, duft: d.duft || '', familie: FAM[d.familie] ? d.familie : 'frisch', icon: d.icon || '', bild: d.bild || '', neu: !!d.neu }; };
+  const setze = (items) => { S.list = (items || []).filter((i) => i.status !== 'completed').map(parse); S.map = {}; S.list.forEach((a) => { S.map[a.n] = a; }); S.geladen = true; S.hoerer.forEach((f) => { try { f(); } catch (e) {} }); };
+  const holen = async (h) => { const r = await h.callWS({ type: 'todo/item/list', entity_id: LISTE }); setze(r.items); };
+  const laden = (h, cb) => {
+    if (cb) S.hoerer.add(cb);
+    if (S.unsub || S.laeuft || !h || !h.states[LISTE]) return; S.laeuft = true;
+    h.connection.subscribeMessage((m) => setze(m.items), { type: 'todo/item/subscribe', entity_id: LISTE })
+      .then((u) => { S.unsub = u; }).catch(() => holen(h).catch(() => {})).finally(() => { S.laeuft = false; });
+  };
+  const json = (a) => JSON.stringify({ duft: a.duft || '', familie: a.familie, icon: a.icon || '', bild: a.bild || '', neu: !!a.neu });
+  // input_select mitfuehren (nur Admin)
+  const auswahlSync = async (h, namen) => {
+    const L = await h.callWS({ type: 'input_select/list' }); const e = (L || []).find((x) => 'input_select.' + x.id === AUSWAHL) || (L || []).find((x) => x.name === 'Aufguss');
+    if (!e) return; await h.callWS({ type: 'input_select/update', input_select_id: e.id, name: e.name, icon: e.icon, options: ['', ...namen] });
+  };
+  // Foto verkleinern (max. 1280 px, JPEG) und in die HA-Bildablage laden
+  const hochladen = (h, file) => new Promise((ok, no) => {
+    const im = new Image(), u = URL.createObjectURL(file);
+    im.onload = () => { const k = Math.min(1, 1280 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      c.toBlob(async (b) => { try { const fd = new FormData(); fd.append('file', b, 'aufguss.jpg');
+        const r = h.fetchWithAuth ? await h.fetchWithAuth('/api/image/upload', { method: 'POST', body: fd })
+          : await fetch('/api/image/upload', { method: 'POST', body: fd, headers: { Authorization: 'Bearer ' + h.auth.data.access_token } });
+        if (!r.ok) throw new Error('Upload ' + r.status); const j = await r.json(); ok(`/api/image/serve/${j.id}/512x512`); } catch (e) { no(e); } }, 'image/jpeg', 0.86); };
+    im.onerror = () => { URL.revokeObjectURL(u); no(new Error('Bild nicht lesbar')); }; im.src = u;
+  });
+
+  const CSS = `
+    :host { position:fixed; inset:0; z-index:999; font-family:var(--paper-font-body1_-_font-family, -apple-system, system-ui, sans-serif); color:#fff; -webkit-font-smoothing:antialiased; }
+    .w { position:absolute; inset:0; }
+    .dim { position:absolute; inset:0; background:rgba(0,0,0,.35); opacity:0; transition:opacity .3s; }
+    .sh, .fo { position:absolute; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); max-height:calc(100% - 64px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none;
+      border-radius:34px; padding:0 16px 24px; box-sizing:border-box; background:rgba(30,30,34,.72); -webkit-backdrop-filter:blur(40px) saturate(1.6); backdrop-filter:blur(40px) saturate(1.6);
+      box-shadow:inset 0 .5px 0 rgba(255,255,255,.28), inset 0 0 0 .5px rgba(255,255,255,.1), 0 20px 60px rgba(0,0,0,.5); transform:translateY(calc(100% + 20px)); transition:transform .45s cubic-bezier(.2,.9,.25,1); }
+    .fo { background:rgba(36,36,40,.94); transform:translateX(110%); transition:transform .38s cubic-bezier(.2,.9,.25,1); z-index:2; height:calc(100% - 64px); }
+    .sh::-webkit-scrollbar, .fo::-webkit-scrollbar { display:none; }
+    .on .dim { opacity:1; } .on .sh { transform:none; } .fo.auf { transform:none; }
+    .drag .sh { transition:none; }
+    @media (min-width:700px) { .sh, .fo { left:50%; right:auto; width:460px; bottom:auto; top:50%; max-height:calc(100% - 80px); transform:translate(-50%,-46%); opacity:0; transition:transform .35s cubic-bezier(.2,.9,.25,1), opacity .25s; }
+      .fo { height:min(760px, calc(100% - 80px)); } .on .sh { transform:translate(-50%,-50%); opacity:1; } .fo.auf { transform:translate(-50%,-50%); opacity:1; } .gr { visibility:hidden; } }
+    .gr { width:36px; height:5px; border-radius:3px; background:rgba(235,235,245,.28); margin:7px auto 0; }
+    .top { display:flex; align-items:center; gap:10px; padding:10px 0 6px; }
+    .top h2 { flex:1; margin:0; font-size:22px; font-weight:700; letter-spacing:-.02em; line-height:1.2; }
+    .fo .top h2 { text-align:center; font-size:17px; font-weight:600; }
+    .tb { flex:none; height:32px; border-radius:16px; border:0; padding:0 12px; background:rgba(120,120,128,.32); color:#fff; font:inherit; font-size:14px; font-weight:600; cursor:pointer; box-shadow:inset 0 .5px 0 rgba(255,255,255,.25); -webkit-tap-highlight-color:transparent; }
+    .tb.y { color:#ffd60a; } .tb:disabled { opacity:.4; }
+    .x { flex:none; width:32px; height:32px; border-radius:50%; border:0; padding:0; background:rgba(120,120,128,.32); color:rgba(235,235,245,.75); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:inset 0 .5px 0 rgba(255,255,255,.25); -webkit-tap-highlight-color:transparent; }
+    .x ha-icon { --mdc-icon-size:18px; display:flex; }
+    .hero { position:relative; height:160px; border-radius:20px; overflow:hidden; margin:6px 0 0; display:flex; align-items:flex-end; padding:14px; background-size:cover; background-position:center; }
+    .hero::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg, transparent 30%, rgba(0,0,0,.7)); }
+    .hero div { position:relative; z-index:1; } .hero small { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:rgba(255,255,255,.75); }
+    .hero strong { display:block; font-size:22px; line-height:1.15; font-weight:700; } .hero span { font-size:13px; color:rgba(255,255,255,.85); }
+    .chips { display:flex; gap:6px; flex-wrap:wrap; margin:12px 0 0; }
+    .chips button { border:0; font:inherit; font-size:12.5px; color:rgba(235,235,245,.75); padding:5px 11px; border-radius:14px; background:rgba(118,118,128,.18); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .chips button.on { background:#fff; color:#111; }
+    .sec { font-size:12px; color:rgba(235,235,245,.6); text-transform:uppercase; letter-spacing:.02em; margin:20px 16px 6px; }
+    .list { border-radius:14px; background:rgba(118,118,128,.16); overflow:hidden; }
+    .row { position:relative; display:flex; align-items:center; gap:12px; min-height:56px; padding:6px 12px 6px 10px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .row + .row::before { content:''; position:absolute; top:0; left:62px; right:0; height:.5px; background:rgba(84,84,88,.6); }
+    .th { flex:0 0 40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; background-size:cover; background-position:center; color:rgba(255,255,255,.9); }
+    .th ha-icon { --mdc-icon-size:20px; display:flex; }
+    .nm { flex:1; min-width:0; font-size:15px; line-height:1.25; } .nm small { display:block; font-size:12px; color:rgba(235,235,245,.6); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .neu { display:inline-block; font-size:10px; font-weight:700; color:#111; background:#ffd60a; border-radius:6px; padding:1px 5px; margin-left:6px; vertical-align:2px; }
+    .ok { color:#30d158; display:flex; } .ok ha-icon { --mdc-icon-size:20px; }
+    .mv { display:none; flex:none; width:30px; height:30px; border-radius:50%; border:0; padding:0; background:rgba(118,118,128,.24); color:rgba(235,235,245,.8); align-items:center; justify-content:center; cursor:pointer; }
+    .mv ha-icon { --mdc-icon-size:18px; display:flex; } .mv:disabled { opacity:.25; }
+    .ed .mv { display:flex; } .ed .ok { display:none; }
+    .add { color:#30d158; font-weight:600; } .add .th { background:rgba(48,209,88,.18); color:#30d158; }
+    .hint { font-size:12px; color:rgba(235,235,245,.6); margin:8px 16px 0; }
+    .pic { position:relative; height:170px; border-radius:20px; margin:6px 0 0; display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; background-size:cover; background-position:center; }
+    .pic span { display:flex; align-items:center; gap:6px; font-size:14px; font-weight:600; background:rgba(0,0,0,.38); padding:6px 12px; border-radius:14px; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
+    .pic span ha-icon { --mdc-icon-size:18px; display:flex; } .pic input { display:none; }
+    .fl { border-radius:14px; background:rgba(118,118,128,.16); overflow:hidden; }
+    .fr { position:relative; display:flex; align-items:center; gap:12px; min-height:46px; padding:0 14px; }
+    .fr + .fr::before { content:''; position:absolute; top:0; left:14px; right:0; height:.5px; background:rgba(84,84,88,.6); }
+    .fr label { flex:0 0 72px; font-size:15px; } .fr label.l { flex:1; }
+    .fr input { flex:1; min-width:0; background:none; border:0; color:#fff; font:inherit; font-size:16px; padding:12px 0; outline:none; }
+    .fr input::placeholder { color:rgba(235,235,245,.3); }
+    .sw { flex:none; width:51px; height:31px; border-radius:16px; background:rgba(120,120,128,.32); position:relative; border:0; cursor:pointer; transition:background .2s; padding:0; }
+    .sw::after { content:''; position:absolute; top:2px; left:2px; width:27px; height:27px; border-radius:50%; background:#fff; transition:transform .2s; box-shadow:0 2px 6px rgba(0,0,0,.3); }
+    .sw.on { background:#30d158; } .sw.on::after { transform:translateX(20px); }
+    .icons { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:8px; padding:12px; }
+    .icons button { height:44px; border-radius:12px; border:0; background:rgba(118,118,128,.2); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+    .icons button.on { background:#fff; color:#111; } .icons ha-icon { --mdc-icon-size:22px; display:flex; }
+    .dbtn { width:100%; height:46px; margin-top:20px; border:0; border-radius:14px; background:rgba(118,118,128,.16); color:#ff453a; font:inherit; font-size:16px; font-weight:600; cursor:pointer; }
+    .err { color:#ff453a; font-size:13px; margin:10px 16px 0; min-height:16px; }
+    button:focus-visible, .row:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  `;
+
+  function oeffnen(h, opt) {
+    opt = opt || {}; if (!h) return;
+    const admin = !!(h.user && h.user.is_admin);
+    let edit = !!opt.bearbeiten && admin, filt = 'alle', cur = null, busy = false;
+    laden(h);
+    const host = document.createElement('div'), r = host.attachShadow({ mode: 'open' });
+    r.innerHTML = `<style>${CSS}</style><div class="w"><div class="dim"></div><div class="sh" role="dialog" aria-label="Sauna-Aufgüsse"></div><div class="fo" role="dialog" aria-label="Aufguss bearbeiten"></div></div>`;
+    const wrap = r.querySelector('.w'), sh = r.querySelector('.sh'), fo = r.querySelector('.fo');
+    const gewaehlt = () => { const st = h.states[AUSWAHL]; return st ? st.state : ''; };
+    const thumb = (a) => a.bild ? `<span class="th" style="background-image:url('${esc(a.bild)}')"></span>` : `<span class="th" style="background:${verlauf(a.familie)}"><ha-icon icon="${esc(a.icon || FAM[a.familie][1])}"></ha-icon></span>`;
+    const zeichnen = () => {
+      const g = gewaehlt(), ga = S.map[g], L = S.list, n = L.length;
+      const LL = edit || filt === 'alle' ? L : L.filter((a) => a.familie === filt);
+      const hero = edit ? '' : `<div class="hero" style="${ga ? (ga.bild ? `background-image:url('${esc(ga.bild)}')` : `background:${verlauf(ga.familie)}`) : 'background:rgba(118,118,128,.2)'}"><div><small>Heute in der Sauna</small><strong>${esc(ga ? ga.n : (g || 'Kein Aufguss'))}</strong><span>${esc(ga ? ga.duft : (g ? '' : 'unten einen auswählen'))}</span></div></div>`;
+      const chips = edit ? '' : `<div class="chips">${[['alle', 'Alle'], ...Object.entries(FAM).filter(([k]) => L.some((a) => a.familie === k)).map(([k, v]) => [k, v[0]])].map(([k, t]) => `<button class="${filt === k ? 'on' : ''}" data-f="${k}">${t}</button>`).join('')}</div>`;
+      const rows = (edit ? `<div class="row add" data-neu="1" tabindex="0">${'<span class="th"><ha-icon icon="mdi:plus"></ha-icon></span>'}<span class="nm">Neuer Aufguss</span></div>` : '') +
+        LL.map((a) => { const i = L.indexOf(a); return `<div class="row" data-n="${esc(a.n)}" tabindex="0">${thumb(a)}<span class="nm">${esc(a.n)}${a.neu ? '<span class="neu">NEU</span>' : ''}<small>${esc(a.duft)}</small></span>${a.n === g ? '<span class="ok"><ha-icon icon="mdi:check"></ha-icon></span>' : ''}<button class="mv" data-hoch="${i}" ${i === 0 ? 'disabled' : ''} aria-label="nach oben"><ha-icon icon="mdi:chevron-up"></ha-icon></button><button class="mv" data-runter="${i}" ${i === n - 1 ? 'disabled' : ''} aria-label="nach unten"><ha-icon icon="mdi:chevron-down"></ha-icon></button></div>`; }).join('');
+      const keine = !S.geladen ? '<div class="row"><span class="nm">wird geladen …</span></div>' : (!LL.length && !edit ? '<div class="row"><span class="nm">Keine Aufgüsse in dieser Familie</span></div>' : '');
+      sh.innerHTML = `<div class="gr"></div><div class="top"><h2>Aufgüsse</h2>${admin && opt.bearbeiten ? `<button class="tb y" data-ed="1">${edit ? 'Fertig' : 'Bearbeiten'}</button>` : ''}<button class="x" data-zu="1" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>
+        ${hero}${chips}<div class="sec">${edit ? 'Aufgüsse bearbeiten' : (filt === 'alle' ? 'Alle Aufgüsse' : FAM[filt][0]) + ' · ' + LL.length}</div>
+        <div class="list${edit ? ' ed' : ''}">${rows}${keine}</div>
+        <p class="hint">${edit ? 'Antippen zum Ändern · Pfeile zum Sortieren' : 'Antippen wählt den Aufguss für heute.'}</p><p class="err" id="err"></p>`;
+    };
+    const fehler = (e) => { const x = r.getElementById('err') || r.getElementById('ferr'); if (x) x.textContent = 'Fehler: ' + (e && e.message ? e.message : e); busy = false; };
+    const formular = (a) => {
+      cur = a ? Object.assign({}, a) : { n: '', duft: '', familie: 'frisch', icon: '', bild: '', neu: true };
+      const vor = cur.bild ? `background-image:url('${esc(cur.bild)}')` : `background:${verlauf(cur.familie)}`;
+      fo.innerHTML = `<div class="gr"></div><div class="top"><button class="tb" data-fx="1">Abbrechen</button><h2>${a ? 'Aufguss ändern' : 'Neuer Aufguss'}</h2><button class="tb y" data-fs="1">Sichern</button></div>
+        <label class="pic" id="pic" style="${vor}"><span><ha-icon icon="mdi:camera"></ha-icon>${cur.bild ? 'Foto ändern' : 'Foto wählen'}</span><input type="file" accept="image/*" id="datei"></label>
+        <div class="sec">Angaben</div>
+        <div class="fl"><div class="fr"><label for="fn">Name</label><input id="fn" value="${esc(cur.n)}" placeholder="z. B. Zirbe Alpenglühen" autocomplete="off"></div>
+        <div class="fr"><label for="fd">Duft</label><input id="fd" value="${esc(cur.duft)}" placeholder="z. B. Zirbe, Honig" autocomplete="off"></div>
+        <div class="fr"><label class="l">Als neu zeigen</label><button class="sw${cur.neu ? ' on' : ''}" data-sw="1" aria-label="Als neu zeigen"></button></div></div>
+        <div class="sec">Familie</div><div class="chips" style="margin:0" id="ff">${Object.entries(FAM).map(([k, v]) => `<button class="${cur.familie === k ? 'on' : ''}" data-ff="${k}">${v[0]}</button>`).join('')}</div>
+        <div class="sec">Symbol (wenn kein Foto)</div><div class="fl"><div class="icons" id="fi">${ICONS.map((i) => `<button class="${(cur.icon || FAM[cur.familie][1]) === i ? 'on' : ''}" data-ic="${i}" aria-label="${i}"><ha-icon icon="${i}"></ha-icon></button>`).join('')}</div></div>
+        ${a ? '<button class="dbtn" data-del="1">Aufguss löschen</button>' : ''}<p class="err" id="ferr"></p>`;
+      fo.scrollTop = 0; fo.classList.add('auf');
+      r.getElementById('datei').addEventListener('change', async (e) => { const f = e.target.files && e.target.files[0]; if (!f) return; const p = r.getElementById('pic'); p.querySelector('span').innerHTML = '<ha-icon icon="mdi:progress-upload"></ha-icon>wird geladen …';
+        try { cur.bild = await hochladen(h, f); p.style.background = ''; p.style.backgroundImage = `url('${cur.bild}')`; p.querySelector('span').innerHTML = '<ha-icon icon="mdi:camera"></ha-icon>Foto ändern'; }
+        catch (er) { p.querySelector('span').innerHTML = '<ha-icon icon="mdi:camera"></ha-icon>Foto wählen'; fehler(er); } });
+    };
+    const zu = () => { host.style.pointerEvents = 'none'; wrap.classList.remove('drag'); sh.style.transform = ''; fo.classList.remove('auf'); wrap.classList.remove('on'); S.hoerer.delete(zeichnen); document.removeEventListener('keydown', esc1); setTimeout(() => host.remove(), 480); };
+    const esc1 = (e) => { if (e.key === 'Escape') { if (fo.classList.contains('auf')) fo.classList.remove('auf'); else zu(); } };
+    const sichern = async () => {
+      if (busy) return; const name = r.getElementById('fn').value.trim(); cur.duft = r.getElementById('fd').value.trim();
+      if (!name) { r.getElementById('fn').focus(); return; }
+      if (S.list.some((x) => x.n.toLowerCase() === name.toLowerCase() && x.uid !== cur.uid)) { fehler('Den Namen gibt es schon'); return; }
+      busy = true; const alt = cur.uid ? cur.n : null;
+      try {
+        if (cur.uid) await h.callService('todo', 'update_item', { entity_id: LISTE, item: cur.uid, rename: name, description: json(cur) });
+        else { await h.callService('todo', 'add_item', { entity_id: LISTE, item: name, description: json(cur) }); await holen(h);
+          const neu = S.list.find((x) => x.n === name); if (neu && S.list[0] && S.list[0].uid !== neu.uid) await h.callWS({ type: 'todo/item/move', entity_id: LISTE, uid: neu.uid }); }
+        await holen(h); const namen = S.list.map((x) => x.n); await auswahlSync(h, namen);
+        if (alt && alt !== name && gewaehlt() === alt) await h.callService('input_select', 'select_option', { entity_id: AUSWAHL, option: name });
+        busy = false; fo.classList.remove('auf'); zeichnen();
+      } catch (e) { fehler(e); }
+    };
+    const loeschen = async () => {
+      if (busy || !cur || !cur.uid) return; if (!fo.querySelector('[data-del]').dataset.sicher) { const b = fo.querySelector('[data-del]'); b.dataset.sicher = '1'; b.textContent = 'Wirklich löschen?'; return; }
+      busy = true; try { const war = gewaehlt() === cur.n; await h.callService('todo', 'remove_item', { entity_id: LISTE, item: [cur.uid] }); await holen(h);
+        if (war) await h.callService('input_select', 'select_option', { entity_id: AUSWAHL, option: '' }); await auswahlSync(h, S.list.map((x) => x.n)); busy = false; fo.classList.remove('auf'); zeichnen(); } catch (e) { fehler(e); }
+    };
+    const verschieben = async (i, d) => {
+      if (busy) return; const L = S.list, j = i + d; if (j < 0 || j >= L.length) return; busy = true;
+      try { const a = L[i], vor = d < 0 ? (j > 0 ? L[j - 1].uid : null) : L[j].uid; const m = { type: 'todo/item/move', entity_id: LISTE, uid: a.uid }; if (vor) m.previous_uid = vor;
+        await h.callWS(m); await holen(h); await auswahlSync(h, S.list.map((x) => x.n)); busy = false; zeichnen(); } catch (e) { fehler(e); }
+    };
+    r.addEventListener('click', (e) => {
+      const t = e.target;
+      if (t.closest('[data-zu]') || t.classList.contains('dim')) { zu(); return; }
+      const f = t.closest('[data-f]'); if (f) { filt = f.dataset.f; zeichnen(); return; }
+      if (t.closest('[data-ed]')) { edit = !edit; zeichnen(); return; }
+      const hb = t.closest('[data-hoch]'); if (hb) { verschieben(+hb.dataset.hoch, -1); return; }
+      const rb = t.closest('[data-runter]'); if (rb) { verschieben(+rb.dataset.runter, 1); return; }
+      if (t.closest('[data-neu]')) { formular(null); return; }
+      if (t.closest('[data-fx]')) { fo.classList.remove('auf'); return; }
+      if (t.closest('[data-fs]')) { sichern(); return; }
+      if (t.closest('[data-del]')) { loeschen(); return; }
+      if (t.closest('[data-sw]')) { cur.neu = !cur.neu; t.closest('[data-sw]').classList.toggle('on', cur.neu); return; }
+      const ff = t.closest('[data-ff]'); if (ff) { cur.familie = ff.dataset.ff; [...r.getElementById('ff').children].forEach((b) => b.classList.toggle('on', b === ff)); if (!cur.bild) r.getElementById('pic').style.background = verlauf(cur.familie); return; }
+      const ic = t.closest('[data-ic]'); if (ic) { cur.icon = ic.dataset.ic; [...r.getElementById('fi').children].forEach((b) => b.classList.toggle('on', b === ic)); return; }
+      const row = t.closest('[data-n]'); if (row && sh.contains(row)) { const a = S.map[row.dataset.n]; if (!a) return;
+        if (edit) { formular(a); return; }
+        const neu = gewaehlt() === a.n ? '' : a.n; h.callService('input_select', 'select_option', { entity_id: AUSWAHL, option: neu });
+        window.dispatchEvent(new CustomEvent('haptic', { detail: 'selection' })); setTimeout(zeichnen, 250); }
+    });
+    // nach unten wischen schliesst (nur ganz oben, nicht im Formular)
+    let y0 = null, dy = 0;
+    sh.addEventListener('touchstart', (e) => { if (sh.scrollTop > 0 || window.innerWidth >= 700) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+    sh.addEventListener('touchmove', (e) => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 4) { wrap.classList.add('drag'); sh.style.transform = `translateY(${dy}px)`; } }, { passive: true });
+    sh.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; wrap.classList.remove('drag'); if (dy > 110) zu(); else sh.style.transform = ''; });
+    document.addEventListener('keydown', esc1);
+    S.hoerer.add(zeichnen); zeichnen();
+    if (!S.geladen) holen(h).catch(fehler);
+    document.body.appendChild(host); requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('on')));
+  }
+  window.saunaAufguesse = { laden, oeffnen };
+  // Tipp-Aktion aus dem Dashboard: tap_action { action: fire-dom-event, sauna_aufguesse: true, bearbeiten: true|false }
+  window.addEventListener('ll-custom', (e) => { const d = e.detail || {}; if (!d.sauna_aufguesse) return;
+    const ha = document.querySelector('home-assistant'); const h = ha && ha.hass; if (h) oeffnen(h, { bearbeiten: !!d.bearbeiten }); });
+
+  // Admin-Karte: Aufguesse verwalten (fuer das Zugriffe-Dashboard)
+  const TAG = 'sauna-aufguss-verwaltung';
+  if (!customElements.get(TAG)) customElements.define(TAG, class extends HTMLElement {
+    setConfig(c) { this._c = c || {}; }
+    getCardSize() { return 2; }
+    set hass(h) { this._h = h; laden(h, () => this._r()); this._r(); }
+    _r() {
+      if (!this._h) return; if (!this.shadowRoot) { this.attachShadow({ mode: 'open' }).innerHTML = `<style>
+        ha-card { padding:16px; display:flex; align-items:center; gap:14px; cursor:pointer; }
+        .t { flex:0 0 44px; height:44px; border-radius:12px; background:rgba(245,99,0,.18); display:flex; align-items:center; justify-content:center; color:#f56300; } .t ha-icon { --mdc-icon-size:26px; display:flex; }
+        .n { flex:1; font-size:16px; font-weight:500; } .n small { display:block; font-size:13px; color:var(--secondary-text-color); font-weight:400; }
+        .c { color:var(--secondary-text-color); display:flex; } </style>
+        <ha-card tabindex="0" role="button"><span class="t"><ha-icon icon="phu:sauna-bucket"></ha-icon></span><span class="n">Sauna-Aufgüsse<small id="z"></small></span><span class="c"><ha-icon icon="mdi:chevron-right"></ha-icon></span></ha-card>`;
+        this.shadowRoot.querySelector('ha-card').addEventListener('click', () => oeffnen(this._h, { bearbeiten: true })); }
+      const z = this.shadowRoot.getElementById('z'), t = S.geladen ? `${S.list.length} Aufgüsse · antippen zum Bearbeiten` : 'wird geladen …'; if (z.textContent !== t) z.textContent = t;
+    }
+  });
 })();
