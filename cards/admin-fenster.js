@@ -1,4 +1,4 @@
-// admin-fenster.js v3.0 – Verwaltungsfenster im Stil der Aufguss-Karte
+// admin-fenster.js v3.1 – Verwaltungsfenster im Stil der Aufguss-Karte
 //  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
 //  • Abfallkalender: ICS per Link ersetzen (downloader → www/elm2026.ics, dann waste_collection_schedule.fetch_data), Kalender-Foto in input_text.abfallkalender_bild
 // Oeffnen: tap_action { action: fire-dom-event, admin_fenster: 'ki' | 'abfall' } oder window.adminFenster.oeffnen(hass, art)
@@ -428,7 +428,8 @@
     .sb { display:none; } .open .sb { display:block; }
     .it { display:flex; align-items:center; gap:10px; padding:9px 14px; border-top:.5px solid rgba(127,127,127,.3); font-size:14px; cursor:pointer; }
     .it ha-icon { --mdc-icon-size:18px; display:flex; } .it span { flex:1; } .it em { font-style:normal; font-size:12.5px; opacity:.6; }
-    .chips { border-top:.5px solid rgba(64,156,255,.22); padding:4px 0 6px; }
+    .chips { border-top:.5px solid rgba(64,156,255,.22); padding:10px 8px 12px; }
+    .chips .chiprow { overflow:visible !important; } .chips .chiprow > div { flex-wrap:wrap !important; width:auto !important; justify-content:center; padding:0 !important; }
     .lbl { font-size:11px; letter-spacing:.12em; text-transform:uppercase; margin:20px 6px 8px; font-weight:600; background:linear-gradient(90deg,#3d8bff,#22d3ee,#39e58c); -webkit-background-clip:text; background-clip:text; color:transparent; width:max-content; }
     .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
     .tile { position:relative; border-radius:18px; padding:13px; background:linear-gradient(150deg,rgba(14,30,90,.6),rgba(8,12,44,.6)); border:1px solid color-mix(in srgb, var(--c) 38%, transparent); box-shadow:0 0 16px color-mix(in srgb, var(--c) 18%, transparent), inset 0 .5px 0 rgba(255,255,255,.16); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); cursor:pointer; min-height:92px; display:flex; flex-direction:column; justify-content:space-between; transition:transform .12s; -webkit-tap-highlight-color:transparent; }
@@ -454,15 +455,14 @@
     setConfig(c) { this._c = c || {}; this._sig = ''; }
     getCardSize() { return 8; }
     getGridOptions() { return { columns: 'full' }; }
-    set hass(h) { this._h = h; hassSetzen(h); if (this._st) this._st.hass = h;
+    set hass(h) { this._h = h; hassSetzen(h);
       const jetzt = Date.now(); if (this._t && jetzt - this._t < 4000) return; this._t = jetzt;
       icsHolen().then(() => this._r()); anlHolen(h).then(() => this._r()); this._r(); }
     _probleme() {
       const h = this._h, S = h.states, P = [];
       const t = S['sensor.wetter_dashboard_text'];
       if (schlecht(t)) P.push(['mdi:text-box-remove-outline', 'Wettertext fehlt', R, '']);
-      else { const len = String(t.state).length; if (len >= 230) P.push(['mdi:text-box-outline', 'Wettertext zu lang', Y, len + '/255']);
-        const m = (Date.now() - Date.parse(t.last_changed)) / 60000; if (m >= 30) P.push(['mdi:timer-sand', 'Wettertext nicht neu', Y, fmtMin(m)]); }
+      else { const m = (Date.now() - Date.parse(t.last_changed)) / 60000; if (m >= 30) P.push(['mdi:timer-sand', 'Wettertext nicht neu', Y, fmtMin(m)]); }
       let gw = Infinity; for (const k in S) if (k.startsWith('sensor.gw1100a') && !schlecht(S[k])) gw = Math.min(gw, alterMin(S[k]));
       const Q = [['Wetterstation', gw, 60], ['Nowcast', alterMin(S['sensor.dwd_nowcast_minuten_forecast']), 30], ['DWD', alterMin(S['weather.schluchtern_elm']), 720],
         ['Fusion-AI', alterMin(S['weather.weather_fusion_ai_elm']), 360], ['ELMO Radar', Math.max(alterMin(S['sensor.elmo_radar_bilder']) / 30, alterMin(S['sensor.elmo_radar_wetterdaten']) / 180) * 30, 30]];
@@ -485,21 +485,20 @@
     }
     _r() {
       if (!this._h) return; const P = this._P = this._probleme(), K = this._kacheln(), D = this._c.nachschlagen || [];
-      const sig = JSON.stringify([P, K, !!this._auf]); if (sig === this._sig) return; this._sig = sig;
+      const sig = JSON.stringify([P, K, !!this._auf, this._auf ? Date.now() : 0]); if (sig === this._sig) return; this._sig = sig;
       if (!this.shadowRoot) { this.attachShadow({ mode: 'open' }).innerHTML = `<style>${PCSS}</style><div class="card"><div id="st"></div><div class="lbl">Werkzeuge</div><div class="grid" id="gr"></div>${D.length ? '<div class="lbl">Nachschlagen</div><div class="docs" id="dc"></div>' : ''}</div>`;
         this.shadowRoot.addEventListener('click', (e) => this._klick(e));
+        // Status-Chips flach darstellen: Vorlage der bisherigen Karte direkt ausfuehren (keine Karte in der Karte)
         if (this._c.status_karte) { const box = document.createElement('div'); box.className = 'chips'; this._chips = box;
-          (async () => { const hp = window.loadCardHelpers ? await window.loadCardHelpers() : null; if (!hp) return; this._st = hp.createCardElement(this._c.status_karte); this._st.hass = this._h; box.appendChild(this._st);
-            // Theme-Glas der inneren Karte ausschalten (sonst Karte in der Karte)
-            const glatt = () => { const hc = this._st.shadowRoot && this._st.shadowRoot.querySelector('ha-card'); if (!hc) return false;
-              [['background', 'none'], ['box-shadow', 'none'], ['border', 'none'], ['border-radius', '0'], ['backdrop-filter', 'none'], ['-webkit-backdrop-filter', 'none']].forEach(([k, v]) => hc.style.setProperty(k, v, 'important')); return true; };
-            let n = 0; const tick = () => { glatt(); if (++n < 12) setTimeout(tick, 500); }; tick(); })(); } }
+          try { const cf = (this._c.status_karte.custom_fields || {}).st || ''; const body = String(cf).trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
+            this._stFn = new Function('states', 'hass', 'user', 'entity', 'variables', body); } catch (e) { this._stFn = null; } } }
       const R0 = this.shadowRoot, ok = !P.length;
       const stat = R0.getElementById('st');
       stat.innerHTML = `<div class="stat${this._auf ? ' open' : ''}"><div class="sh" data-auf="1"><span class="dot" style="background:${ok ? 'rgba(48,209,88,.18);color:' + G : 'rgba(255,159,10,.18);color:' + Y}"><ha-icon icon="${ok ? 'mdi:check' : 'mdi:alert'}"></ha-icon></span>
         <span class="t">${ok ? 'Alles OK' : P.length === 1 ? P[0][1] : P.length + ' Dinge brauchen dich'}<small>${ok ? 'Wettertext, Quellen und Listen im grünen Bereich' : P.length === 1 ? esc(P[0][3] ? 'Stand: ' + P[0][3] : '') : esc(P.map((p) => p[1]).join(' · '))}</small></span><span class="chev"><ha-icon icon="mdi:chevron-right"></ha-icon></span></div>
         <div class="sb">${(P.length > 1 ? P : []).map((p) => `<div class="it"${p[4] ? ` data-go="${p[4]}"` : ''}><ha-icon icon="${p[0]}" style="color:${p[2]}"></ha-icon><span>${esc(p[1])}</span><em>${esc(p[3])}</em></div>`).join('')}<div id="ch"></div></div></div>`;
-      if (this._chips) R0.getElementById('ch').appendChild(this._chips);
+      if (this._chips) { if (this._stFn && this._auf) { try { this._chips.innerHTML = this._stFn(this._h.states, this._h, this._h.user, this._h.states['sensor.wetter_dashboard_text'], {}); } catch (e) { this._chips.textContent = ''; } }
+        R0.getElementById('ch').appendChild(this._chips); }
       const FARBE = { elmo: '#3d8bff', ki: '#22d3ee', auf: '#ff9a3c', abf: '#39e58c', kal: '#a78bfa' };
       R0.getElementById('gr').innerHTML = K.map(([id, n, ic, s, w]) => `<div class="tile" style="--c:${FARBE[id]}" data-go="${id}" role="button" tabindex="0">${w ? '<span class="pt"></span>' : ''}<span class="ic"><ha-icon icon="${ic}"></ha-icon></span><div><div class="n">${n}</div><div class="s${w ? ' w' : ''}">${esc(s)}</div></div></div>`).join('');
       const dc = R0.getElementById('dc'); if (dc && !dc.childElementCount) dc.innerHTML = D.map((d, i) => `<div class="doc" data-doc="${i}" role="button" tabindex="0"><ha-icon icon="${esc(d.icon || 'mdi:book-open-variant')}"></ha-icon><span>${esc(d.name)}</span></div>`).join('');
