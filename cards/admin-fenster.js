@@ -1,3 +1,4 @@
+// admin-fenster.js v3.11 – (v3.11: iPad – Status volle Breite, Nachschlagen unter den Werkzeugen)
 // admin-fenster.js v3.10 – (v3.10: Admin-Portal auf breiten Bildschirmen zweispaltig, Werkzeuge in einer Reihe)
 // admin-fenster.js v3.9 – (v3.9: Diagnose-Logeintrag fuer Statistik-Graphen entfernt)
 // v3.8 – Verwaltungsfenster im Stil der Aufguss-Karte
@@ -426,11 +427,8 @@
   const PCSS = `
     :host { display:block; container-type:inline-size; }
     .card { color:var(--primary-text-color); }
-    /* v3.10: breite Ansicht (iPad) – Status und Nachschlagen nebeneinander, Werkzeuge in einer Reihe */
+    /* v3.11: breite Ansicht (iPad) – Status volle Breite, Werkzeuge in einer Reihe, Nachschlagen darunter */
     @container (min-width:640px) {
-      .card { display:grid; grid-template-columns:1fr 1fr; column-gap:14px; grid-template-areas:"st ln" "st dc" "lw lw" "gr gr"; align-items:start; }
-      .card:has(.stat.open) { grid-template-areas:"st st" "ln ln" "dc dc" "lw lw" "gr gr"; }
-      #st { grid-area:st; } .lbl.ln { grid-area:ln; margin-top:0; } #dc { grid-area:dc; } .lbl.lw { grid-area:lw; } #gr { grid-area:gr; }
       #gr { grid-template-columns:repeat(5,minmax(0,1fr)); }
       .tile { min-height:104px; }
     }
