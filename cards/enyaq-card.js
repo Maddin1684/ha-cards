@@ -1,3 +1,4 @@
+// enyaq-card v1.6 (03.12.2026): Abfahrt-Pille entfernt (Titel wurde auf dem iPad abgeschnitten) – Abfahrt ist jetzt immer eine Zeile (grün mit Uhrzeit oder grau 'Aus'), Tipp öffnet das Fenster; Titel wird nicht mehr zusammengedrückt.
 // enyaq-card v1.5 (03.12.2026): Zustand kompakt (Option kompakt: true – alles zu = eine Zeile, Offenes klappt auf); Klima: Abfahrt planen (Pille, Fenster wie Waschmaschine, abschaltbar) und blauer Frost-Hinweis aus der Stunden-Vorhersage.
 // enyaq-card v1.4 (03.12.2026): Ladegrenzen-Wahl entfernt (Ladegrenze nur noch als Info unter dem Ladestand).
 // enyaq-card v1.3 (03.12.2026): neuer Bereich 'kosten' (Ladekosten: letzte Ladung, Monat, Jahr, Durchschnittspreis).
@@ -40,7 +41,7 @@
     :host { display:block; }
     ha-card { padding:4px 16px 12px; overflow:visible; }
     .hd { display:flex; align-items:center; gap:8px; padding:12px 0 4px; }
-    .ttl { flex:1; min-width:0; font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; color:var(--ha-card-header-color, var(--primary-text-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .ttl { flex:1 0 auto; min-width:0; font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; color:var(--ha-card-header-color, var(--primary-text-color)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .pls { display:flex; gap:8px; }
     .pl { flex:0 0 auto; display:inline-flex; align-items:center; gap:6px; height:30px; box-sizing:border-box; padding:0 12px 0 10px; border:0; border-radius:15px; background:rgba(118,118,128,.24);
       color:var(--primary-text-color); font:inherit; font-size:13px; line-height:1; cursor:pointer; -webkit-tap-highlight-color:transparent; white-space:nowrap; transition:opacity .2s, background .2s; }
@@ -145,7 +146,7 @@
       const farbe = act === 'heating' ? C.red : act === 'cooling' ? C.blue : an ? C.green : '';
       const zt = isNaN(ziel) ? '' : `${de(ziel, ziel % 1 ? 1 : 0)} °C`;
       const abAn = this._v('ab_aktiv') === 'on', hatAb = !!this._s('ab_zeit');
-      let pills = hatAb ? `<button class="pl" data-a="ab_panel"><ha-icon icon="mdi:car-clock" style="color:${C.green}"></ha-icon>Abfahrt</button>` : '';
+      let pills = '';
       pills += an ? `<button class="pl" data-a="klima_aus"><ha-icon icon="mdi:fan-off" style="color:${C.red}"></ha-icon>Klima stoppen</button>`
         : `<button class="pl" data-a="klima_an"><ha-icon icon="mdi:fan" style="color:${C.red}"></ha-icon>Klima starten${zt ? ' · ' + zt : ''}</button>`;
       const st = !an ? 'Aus' : act === 'heating' ? 'Heizt' : act === 'cooling' ? 'Kühlt' : 'Läuft';
@@ -155,8 +156,9 @@
       const e = this._s('klima_ende'), ende = ok(e) ? new Date(e.state) : null;
       if (an && ende && ende > Date.now()) { const m = Math.round((ende - Date.now()) / 6e4);
         rows += this._row({ e: this._c.klima_ende, n: 'Restzeit', sub: `läuft bis ${hm(ende)} Uhr`, i: 'mdi:fan-clock', st: dauer(m) }); }
-      if (hatAb && abAn) { const I = this._abInfo();
-        rows += `<div class="r" data-a="ab_panel"><div class="bd"><ha-icon icon="mdi:car-clock" style="color:${C.green}"></ha-icon></div><div class="nm">Abfahrt<small>${esc(I.wann)} · Klima ab ${I.start}${I.bd && I.bd !== 'immer' ? ' · ' + esc(I.bd) : ''}</small></div><div class="st" style="color:${C.green}">${esc(I.z)} Uhr</div></div>`; }
+      if (hatAb) { const I = this._abInfo();
+        rows += abAn ? `<div class="r" data-a="ab_panel"><div class="bd"><ha-icon icon="mdi:car-clock" style="color:${C.green}"></ha-icon></div><div class="nm">Abfahrt<small>${esc(I.wann)} · Klima ab ${I.start}${I.bd && I.bd !== 'immer' ? ' · ' + esc(I.bd) : ''}</small></div><div class="st" style="color:${C.green}">${esc(I.z)} Uhr</div></div>`
+          : `<div class="r" data-a="ab_panel"><div class="bd"><ha-icon icon="mdi:car-clock"></ha-icon></div><div class="nm">Abfahrt<small>Vorklimatisierung aus · tippen zum Planen</small></div><div class="st">Aus</div></div>`; }
       rows += this._panel(abAn);
       return { pills, rows };
     }
