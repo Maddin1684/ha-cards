@@ -1,3 +1,4 @@
+// enyaq-card v1.4 (03.12.2026): Ladegrenzen-Wahl entfernt (Ladegrenze nur noch als Info unter dem Ladestand).
 // enyaq-card v1.3 (03.12.2026): neuer Bereich 'kosten' (Ladekosten: letzte Ladung, Monat, Jahr, Durchschnittspreis).
 // enyaq-card v1.2 (03.12.2026): Ladestatus kompakt – kurzer Status ('Kein Kabel', 'Bereit', 'Lädt'), Zusatzzeile 'Wallbox · Leerlauf' mit Grossschreibung, Ladetyp nur beim Laden.
 // enyaq-card v1.1 (03.12.2026): Schnellwahl Temperatur/Ladegrenze als eckige Segment-Leiste (wie Waschmaschine) statt Pillen; Ladestand-Icon weiss; Klima-starten-Icon rot.
@@ -123,7 +124,6 @@
       rows += `<div class="r" data-e="${esc(this._c.soc)}"><div class="bd"><ha-icon icon="mdi:battery-charging-medium" style="color:#fff"></ha-icon></div><div class="nm">Ladestand`
         + `<div class="bar"><i style="width:${pct}%;background-size:${pct > 0 ? 10000 / pct : 100}% 100%"></i></div><small>${isNaN(rw) ? '' : `${de(rw)} km Reichweite · `}Ladegrenze ${isNaN(gr) ? '–' : de(gr) + ' %'}</small></div>`
         + `<div class="st">${isNaN(soc) ? '–' : de(soc) + ' %'}</div></div>`;
-      rows += `<div class="sg">${(this._c.grenzen || []).map((g) => `<button data-a="grenze" data-g="${g}" class="${g === gr ? 'on' : ''}">bis ${g} %</button>`).join('')}</div>`;
       const v = this._s('voll'), ende = ok(v) ? new Date(v.state) : null;
       if (laedt && ende && ende > Date.now()) rows += this._row({ e: this._c.voll, n: 'Restzeit', sub: `voll um ${hm(ende)} Uhr`, i: 'mdi:timer-outline', st: dauer(Math.round((ende - Date.now()) / 6e4)) });
       if (laedt) rows += this._row({ e: this._c.wb_dauer, n: 'Lädt seit', i: 'mdi:timer-play-outline', st: `<span id="el">${this._el()}</span>` });
