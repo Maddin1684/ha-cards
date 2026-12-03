@@ -1,3 +1,4 @@
+// enyaq-card v1.7 (03.12.2026): Vorlauf = Klima-Laufzeit laut Auto (input_number.enyaq_klima_laufzeit, gelernt) statt fester 20 Min; Abfahrt-Fenster wird bei Updates nicht mehr neu gezeichnet (Zeitwahl bleibt offen).
 // enyaq-card v1.6 (03.12.2026): Abfahrt-Pille entfernt (Titel wurde auf dem iPad abgeschnitten) – Abfahrt ist jetzt immer eine Zeile (grün mit Uhrzeit oder grau 'Aus'), Tipp öffnet das Fenster; Titel wird nicht mehr zusammengedrückt.
 // enyaq-card v1.5 (03.12.2026): Zustand kompakt (Option kompakt: true – alles zu = eine Zeile, Offenes klappt auf); Klima: Abfahrt planen (Pille, Fenster wie Waschmaschine, abschaltbar) und blauer Frost-Hinweis aus der Stunden-Vorhersage.
 // enyaq-card v1.4 (03.12.2026): Ladegrenzen-Wahl entfernt (Ladegrenze nur noch als Info unter dem Ladestand).
@@ -22,7 +23,7 @@
     k_datum: 'sensor.enyaq_datum_letzte_ladung', k_dauer: 'sensor.enyaq_dauer_letzte_ladung', k_energie: 'input_number.enyaq_letzte_ladung_energie', k_kosten: 'sensor.enyaq_ladekosten_letzte_ladung',
     m_energie: 'sensor.wallbox_enyaq_ladeenergie_monat', m_kosten: 'sensor.enyaq_ladekosten_monat', m_anzahl: 'sensor.enyaq_ladevorgange_monat', m_schnitt: 'sensor.enyaq_ladekosten_monatsdurchschnitt',
     ab_aktiv: 'input_boolean.enyaq_vorklimatisierung_aktiv', ab_zeit: 'input_datetime.enyaq_abfahrt', ab_datum: 'input_datetime.enyaq_abfahrt_datum', ab_tage: 'input_select.enyaq_abfahrt_tage',
-    ab_bed: 'input_select.enyaq_abfahrt_bedingung', vorlauf: 20, wetter: 'weather.weather_fusion_ai_elm', aussen: 'sensor.wohnen_wohnen_wohnen_aussen_temperature',
+    ab_bed: 'input_select.enyaq_abfahrt_bedingung', laufzeit: 'input_number.enyaq_klima_laufzeit', wetter: 'weather.weather_fusion_ai_elm', aussen: 'sensor.wohnen_wohnen_wohnen_aussen_temperature',
     j_kosten: 'sensor.enyaq_netzladekosten_jahr', preis: 'sensor.enyaq_ladepreis_effektiv',
   };
   const TITEL = { zustand: 'Zustand', klima: 'Klima', laden: 'Laden', kosten: 'Ladekosten' };
@@ -132,9 +133,10 @@
       if (min <= 2 && feucht >= 90) return `Glätte möglich ${wann} · ${t} · Scheiben können vereisen`;
       return null;
     }
+    _vl() { const v = num(this._s('laufzeit')); return isNaN(v) ? 30 : Math.round(v); }
     _abInfo() {
       const z = this._v('ab_zeit').slice(0, 5), tg = this._v('ab_tage'), bd = this._v('ab_bed');
-      const [h, m] = (z || '06:45').split(':').map(Number), st = new Date(); st.setHours(h, m - (this._c.vorlauf || 20), 0, 0);
+      const [h, m] = (z || '06:45').split(':').map(Number), st = new Date(); st.setHours(h, m - this._vl(), 0, 0);
       let wann = tg === 'Arbeitstage' ? 'Mo–Fr' : tg === 'Jeden Tag' ? 'täglich' : '';
       if (tg === 'Nur morgen') { const d = this._v('ab_datum'); const dd = d ? new Date(d + 'T00:00') : null, t0 = new Date(); t0.setHours(0, 0, 0, 0);
         const k = dd ? Math.round((dd - t0) / 864e5) : 1; wann = k === 0 ? 'heute' : k === 1 ? 'morgen' : dd ? `${dd.getDate()}.${dd.getMonth() + 1}.` : 'einmal'; }
@@ -159,15 +161,14 @@
       if (hatAb) { const I = this._abInfo();
         rows += abAn ? `<div class="r" data-a="ab_panel"><div class="bd"><ha-icon icon="mdi:car-clock" style="color:${C.green}"></ha-icon></div><div class="nm">Abfahrt<small>${esc(I.wann)} · Klima ab ${I.start}${I.bd && I.bd !== 'immer' ? ' · ' + esc(I.bd) : ''}</small></div><div class="st" style="color:${C.green}">${esc(I.z)} Uhr</div></div>`
           : `<div class="r" data-a="ab_panel"><div class="bd"><ha-icon icon="mdi:car-clock"></ha-icon></div><div class="nm">Abfahrt<small>Vorklimatisierung aus · tippen zum Planen</small></div><div class="st">Aus</div></div>`; }
-      rows += this._panel(abAn);
-      return { pills, rows };
+      return { pills, rows, panel: this._panel(abAn), pkey: [this._open, this._f && this._f.tage, this._f && this._f.bed, abAn, this._vl()].join('|') };
     }
     _panel(abAn) {
       if (!this._open) return '<div class="pn"><div></div></div>';
-      const f = this._f, [h, m] = f.zeit.split(':').map(Number), st = new Date(); st.setHours(h, m - (this._c.vorlauf || 20), 0, 0);
+      const f = this._f, [h, m] = f.zeit.split(':').map(Number), st = new Date(); st.setHours(h, m - this._vl(), 0, 0);
       const seg = (k, opts) => `<div class="sg">${opts.map((o) => `<button data-a="f" data-k="${k}" data-v="${esc(o[0])}" class="${f[k] === o[0] ? 'on' : ''}">${esc(o[1])}</button>`).join('')}</div>`;
       return `<div class="pn on"><div><div class="box">${seg('tage', [['Arbeitstage', 'Arbeitstage'], ['Jeden Tag', 'Jeden Tag'], ['Nur morgen', 'Nur morgen']])}`
-        + `<div class="tm"><label><span>Abfahrt</span><input type="time" data-t="zeit" value="${esc(f.zeit)}"><i></i></label><div class="cv"><span>Klima ab</span><b>${hm(st)}</b><i>${this._c.vorlauf || 20} Min vorher</i></div></div>`
+        + `<div class="tm"><label><span>Abfahrt</span><input type="time" data-t="zeit" value="${esc(f.zeit)}"><i></i></label><div class="cv"><span>Klima ab</span><b id="kab">${hm(st)}</b><i>${this._vl()} Min vorher · Laufzeit laut Auto</i></div></div>`
         + seg('bed', [['immer', 'immer'], ['unter 5 °C', 'unter 5 °C'], ['bei Frost', 'bei Frost']])
         + `<div class="ac">${abAn ? `<button class="bt del" data-a="ab_aus"><ha-icon icon="mdi:close"></ha-icon>Deaktivieren</button>` : ''}<button class="bt ok" data-a="ab_save"><ha-icon icon="mdi:check"></ha-icon>${abAn ? 'Speichern' : 'Aktivieren'}</button></div>`
         + `</div></div></div>`;
@@ -215,13 +216,16 @@
       const H = this._hass; if (!H || !this._c) return;
       if (!this.shadowRoot) {
         const r = this.attachShadow({ mode: 'open' });
-        r.innerHTML = `<style>${CSS}</style><ha-card><div class="hd"><div class="ttl"></div><span class="pls"></span></div><div class="rows"></div></ha-card>`;
+        r.innerHTML = `<style>${CSS}</style><ha-card><div class="hd"><div class="ttl"></div><span class="pls"></span></div><div class="rows"></div><div class="pnx"></div></ha-card>`;
         r.querySelector('ha-card').addEventListener('click', (e) => this._click(e));
-        r.querySelector('ha-card').addEventListener('change', (e) => { if (e.target.dataset.t === 'zeit' && e.target.value && this._f) { this._f.zeit = e.target.value; this._render(); } });
+        const tz = (e) => { if (e.target.dataset.t === 'zeit' && e.target.value && this._f) { this._f.zeit = e.target.value;
+          const [h, m] = this._f.zeit.split(':').map(Number), st = new Date(); st.setHours(h, m - this._vl(), 0, 0); const k = this.shadowRoot.getElementById('kab'); if (k) k.textContent = hm(st); } };
+        r.querySelector('ha-card').addEventListener('input', tz); r.querySelector('ha-card').addEventListener('change', tz);
       }
       const r = this.shadowRoot, set = (sel, html) => { const e = r.querySelector(sel); if (e && e.innerHTML !== html) e.innerHTML = html; };
       const d = this._b === 'klima' ? this._klima() : this._b === 'laden' ? this._laden() : this._b === 'kosten' ? this._kosten() : this._zustand();
       set('.ttl', esc(this._c.title || TITEL[this._b])); set('.pls', d.pills); set('.rows', d.rows);
+      if (d.pkey !== undefined) { if (this._pk !== d.pkey) { this._pk = d.pkey; const x = r.querySelector('.pnx'); if (x) x.innerHTML = d.panel; } }
       if (this._b === 'laden') {
         if (d.laedt && !this._tick) this._tick = setInterval(() => { const e = this.shadowRoot && this.shadowRoot.getElementById('el'); if (e) e.textContent = this._el(); }, 1000);
         if (!d.laedt && this._tick) { clearInterval(this._tick); this._tick = null; }
@@ -238,7 +242,7 @@
         this._render(); return; }
       if (a === 'f') { this._f[b.dataset.k] = b.dataset.v; this._render(); return; }
       if (a === 'ab_aus') { H.callService('input_boolean', 'turn_off', { entity_id: c.ab_aktiv }); this._open = false; this._render(); return; }
-      if (a === 'ab_save') { const f = this._f, [h, m] = f.zeit.split(':').map(Number), now = new Date(), d = new Date(); d.setHours(h, m - (c.vorlauf || 20), 0, 0);
+      if (a === 'ab_save') { const f = this._f, [h, m] = f.zeit.split(':').map(Number), now = new Date(), d = new Date(); d.setHours(h, m - this._vl(), 0, 0);
         if (d <= now) d.setDate(d.getDate() + 1);
         const p2d = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
         Promise.all([H.callService('input_datetime', 'set_datetime', { entity_id: c.ab_zeit, time: f.zeit + ':00' }),
