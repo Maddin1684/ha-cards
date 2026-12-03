@@ -1,3 +1,4 @@
+// mein-icons v1.2 (03.12.2026): + loewe (emojione-monotone:lion-face).
 // mein-icons v1.1 (03.12.2026): + sauna-person (pinhead:person-sitting-in-steam-sauna).
 // mein-icons v1.0 (03.12.2026): eigenes Icon-Set "mein:" fuer das normale HA-Icon-Menue.
 // Die SVG-Dateien liegen in /config/www/icons/ (bzw. Unterordnern) und werden beim ersten Gebrauch geladen.
@@ -6,6 +7,7 @@
   const ICONS = {
     'tealight': 'tealight',
     'sauna-person': 'sauna-person',
+    'loewe': 'loewe',
     'sauna-gang': 'sauna-gang',
     'pollen-ambrosia': 'pollen/ambrosia',
     'pollen-beifuss': 'pollen/beifuss',
