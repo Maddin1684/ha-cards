@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.56 (03.12.2026): Log-Hinweis hass-fontawesome – wird nicht mehr gebraucht, kann deinstalliert werden.
 // tuer-kopf-card v3.55 (03.12.2026): zeitplan-row – Symbol zittert wieder, solange die Zirkulation laeuft (wie Mischer).
 // tuer-kopf-card v3.54 (03.12.2026): 'Uhr' hinter Uhrzeiten – zeitplan-row (naechster Start, Zeitplan bis, Achse) und warmwasser-row (40 °C ca., Verlauf-Anzeige, Achse).
 // tuer-kopf-card v3.53 (03.12.2026): zeitplan-row – Tagesleiste ohne Verlauf: Zeitfenster einfarbig gruen, bereits vergangene gedaempft (35 %); pausiert weiter grau schraffiert.
@@ -1322,7 +1323,7 @@
       { const L = (D.LOG || []).filter((x) => ['ERROR', 'CRITICAL', 'WARNING'].includes(x.level)), it = [];
         const KL = [
           [/cannot be converted to the unit of previously compiled|developer_statistics/i, 'h', 'Langzeit-Statistik wird nicht mehr aufgezeichnet – dem Sensor fehlt die Einheit (z. B. kWh). Betrifft Energie-Auswertungen.'],
-          [/hass-fontawesome/i, 'p', 'fontawesome wird nicht mehr gepflegt, aber noch gebraucht (Sauna-Symbol, Pollen-Symbole) – NICHT deinstallieren. Bei Gelegenheit auf hass-custom_icons umziehen.'],
+          [/hass-fontawesome/i, 'h', 'fontawesome wird nicht mehr gebraucht (Sauna-Symbol und Pollen-Symbole seit 03.12.2026 ohne) – kann deinstalliert werden.'],
           [/taking over 10 seconds|is too large .* skipping/i, 'o', 'Nur ein Hinweis (Start dauerte etwas länger bzw. Datei zu groß für ein Prüf-Tool) – kein Fehler.'],
           [/repository has been removed|no longer maintained|deprecated by the owner/i, 'h', 'Erweiterung wird nicht mehr gepflegt – im Marketplace deinstallieren (vorher prüfen, ob eine Karte sie noch nutzt).'],
           [/Referenced entities .* missing|not currently available/i, 'p', 'Eine Automation oder ein Skript nutzt eine Entität, die es nicht (mehr) gibt.'],

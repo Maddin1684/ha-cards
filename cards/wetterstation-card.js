@@ -1,3 +1,4 @@
+// wetterstation-card v1.6.4 (03.12.2026): Pollen-Symbole ohne hass-fontawesome (SVG aus /local/icons/pollen/, folgen der Textfarbe).
 // wetterstation-card v1.6.3 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // wetterstation-card v1.6.2 (22.11.2026: Temperaturaenderung 1 h, Druck 3 h; v1.6.1: Tendenz-Icon buendig; v1.6: Tendenz-Bild als Kachel-Icon, Aenderung der letzten 3 h aus History, Max-Linie gestrichelt in Stufenbalken) – Wetterstation im Apple-Stil: Sektionen Himmel/Klima/Niederschlag/Blitze/Wind aufklappbar,
 // Sonnenbogen mit ± min zu gestern (selbst berechnet aus hass.config), UV nur tagsueber, Balken mit Dreieck (aktuell) + gestrichelter Linie (max. heute),
@@ -139,7 +140,8 @@
   const hhmm = (dt) => String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
   const hm = (h) => { const t = Math.max(0, Math.round(h * 60)); return `${Math.floor(t / 60)} h ${t % 60} min`; };
   const dtxt = (d) => (d === 0 ? '±0 min' : (d > 0 ? '+' : '−') + Math.abs(d) + ' min');
-  const ico = (icon, cls = '', col = '', extra = '') => `<ha-icon icon="${icon}"${cls ? ` class="${cls}"` : ''} style="${col ? `color:${col};` : ''}${extra}"></ha-icon>`;
+  // v1.6.4: Pollen-Symbole (fapro:*) als SVG-Maske aus /local/icons/pollen/ – hass-fontawesome nicht mehr noetig
+  const ico = (icon, cls = '', col = '', extra = '') => { if (String(icon).startsWith('fapro:')) { const u = `url(/local/icons/pollen/${String(icon).slice(6)}.svg) center/contain no-repeat`; return `<ha-icon${cls ? ` class="${cls}"` : ''} style="display:inline-block;flex:none;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);background:currentColor;-webkit-mask:${u};mask:${u};${col ? `color:${col};` : ''}${extra}"></ha-icon>`; } return `<ha-icon icon="${icon}"${cls ? ` class="${cls}"` : ''} style="${col ? `color:${col};` : ''}${extra}"></ha-icon>`; };
 
   /* Sonnenauf-/untergang (Sunrise-Gleichung, Genauigkeit ~1 min) */
   function sunTimes(day, lat, lon) {

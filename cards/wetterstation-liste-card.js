@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.53 (03.12.2026): Pollen-Symbole ohne hass-fontawesome (SVG aus /local/icons/pollen/, folgen der Textfarbe).
 // wetterstation-liste-card v2.52 (02.12.2026): Zeilenhoehe einheitlich 44 px (2 px Innenabstand oben/unten)
 // wetterstation-liste-card v2.51 (01.12.2026): Hinweiszeilen im einheitlichen Stil – Titel in Warnfarbe (500), Details grau, Hintergrund 14 %, Abstand 6/10
 // wetterstation-liste-card v2.50 (01.12.2026): Animation nach aktuellem Wert wie die Farbe – Windhose ab 39 (schneller ab 62), Boeen-Symbol ab 50 (schneller ab 65), keine Daueranimation mehr durch Tagesmax
@@ -310,7 +311,8 @@
   const num = (v, d = 0) => { const n = parseFloat(v); return isNaN(n) ? d : n; };
   const fmt = (v, d = 1) => num(v).toFixed(d).replace('.', ',');
   const hhmm = (dt) => String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
-  const ico = (icon, cls = '', col = '') => `<ha-icon icon="${icon}"${cls ? ` class="${cls}"` : ''}${col ? ` style="color:${col}"` : ''}></ha-icon>`;
+  // v2.53: Pollen-Symbole (fapro:*) als SVG-Maske aus /local/icons/pollen/ – hass-fontawesome nicht mehr noetig
+  const ico = (icon, cls = '', col = '') => { if (String(icon).startsWith('fapro:')) { const u = `url(/local/icons/pollen/${String(icon).slice(6)}.svg) center/contain no-repeat`; return `<ha-icon${cls ? ` class="${cls}"` : ''} style="display:inline-block;flex:none;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);background:currentColor;-webkit-mask:${u};mask:${u};${col ? `color:${col};` : ''}"></ha-icon>`; } return `<ha-icon icon="${icon}"${cls ? ` class="${cls}"` : ''}${col ? ` style="color:${col}"` : ''}></ha-icon>`; };
   const rel = (d) => { if (!d) return ''; const m = Math.round((Date.now() - d) / 60000); return m < 1 ? 'Gerade eben' : m < 60 ? `Vor ${m} Minute${m === 1 ? '' : 'n'}` : m < 1440 ? `Vor ${Math.round(m / 60)} Stunde${Math.round(m / 60) === 1 ? '' : 'n'}` : `Vor ${Math.round(m / 1440)} Tag${Math.round(m / 1440) === 1 ? '' : 'en'}`; };
 
   class WetterstationListeCard extends HTMLElement {
