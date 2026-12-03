@@ -1,3 +1,4 @@
+// mein-icons v1.6 (03.12.2026): alle Symbole werden im Hintergrund vorgeladen (wie MDI sofort da).
 // mein-icons v1.5 (03.12.2026): + wohnen (fluent-emoji-high-contrast:couch-and-lamp).
 // mein-icons v1.4 (03.12.2026): + sauna-huette (pinhead:cabin-with-chimney).
 // mein-icons v1.3 (03.12.2026): + esstisch (pinhead:table-with-chairs).
@@ -41,6 +42,11 @@
       .catch(() => ({ path: '' }));
     return cache[name];
   };
+  // v1.6: alle Symbole gleich nach dem Laden im Hintergrund vorladen (Speicher + Browser-Cache),
+  // dazu die SVGs, die eigene Karten direkt als Maske nutzen (svg:NAME) – damit erscheinen sie ohne Verzoegerung
+  const EXTRA = ['holz', 'soundbar', 'oled-tv-3', 'tv-schlafen-farbe', 'windmesser'];
+  const preload = () => { Object.keys(ICONS).forEach((n) => load(n)); EXTRA.forEach((n) => fetch(`/local/icons/${n}.svg`).catch(() => {})); };
+  (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(preload);
   window.customIcons = window.customIcons || {};
   window.customIcons.mein = {
     getIcon: (name) => load(name),
