@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.5 (03.12.2026): Studio auf breiten Flaechen: Karte links in Spaltenbreite (angeheftet), Steuerung rechts ueber die restliche Breite, Abschnitte zweispaltig.
 // elmo-wetter-card v3.4 (03.12.2026): Schleier, Sonnenhof und Mondhof enden rechts am Divider (nicht mehr ueber den Text).
 // elmo-wetter-card v3.3 (03.12.2026): Mondhof (Variante A) bei Bodennebel/lueckigem Himmel – Hof 28 % + feiner 22°-Ring, Mond leicht weich; Studio-Test „Mondhof“ unter Himmel.
 // elmo-wetter-card v3.2 (03.12.2026): Schleier dicht/leicht bleibt in der Karte (Hof, Ring und Streifen werden an der Kartenkante mit runden Ecken abgeschnitten).
@@ -4794,6 +4795,14 @@ let saunaHtml = '';
   const KAL_EMO = { nikolaus: '🎅', weihnachtsbaum: '🎄', santa: '🛷', feuerwerk: '🎆', halloween: '🎃', hase: '🐰', ballons: '🎈', herzfeuerwerk: '💞', kraniche: '🕊️' };
   const KAL_FEST = ['hase', 'ballons', 'kraniche']; // Termine werden berechnet/kommen von aussen -> nur an/aus
   const STUDIO = `
+    :host { display:block; container-type:inline-size; }
+    .stu .bd { margin-top:14px; } .stu .bk { break-inside:avoid; margin-bottom:14px; } .stu .bk > .sec:first-child { margin-top:0; }
+    @container (min-width:820px) {
+      .stw { display:grid; grid-template-columns:calc((100% - 2 * var(--column-gap, 32px)) / 3) minmax(0,1fr); column-gap:var(--column-gap, 32px); align-items:start; }
+      .stw > .stu { margin-top:0; }
+      .stu .bd { columns:2 260px; column-gap:22px; }
+      .stu .act { max-width:520px; }
+    }
     ha-card.pin { background:linear-gradient(160deg,rgba(14,24,72,.94),rgba(24,12,64,.94)) !important; -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); border-radius:18px !important; box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 0 0 1px rgba(64,156,255,.3) !important; }
     .stu { margin-top:12px; padding:14px; border-radius:28px; background:rgba(30,30,44,.55); -webkit-backdrop-filter:blur(30px); backdrop-filter:blur(30px); box-shadow:inset 0 .5px 0 rgba(255,255,255,.25), 0 18px 44px rgba(0,0,0,.35); color:#fff; font-size:14px; }
     .stu .seg { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); background:rgba(118,118,128,.24); border-radius:10px; padding:2px; gap:2px; }
@@ -4851,7 +4860,7 @@ let saunaHtml = '';
       if (ip && !window.__ELMO_IPAD) { r.innerHTML = LOADER(this._lastHausFast()); if (!this._ipLoading) { this._ipLoading = true; (window.__elmoIpadP || (window.__elmoIpadP = import(IPAD_URL))).then(() => { this._ipLoading = false; this._build(); this._render(true); }).catch((e) => { r.innerHTML = `<ha-card class="err">iPad-Variante nicht ladbar: ${e && e.message}</ha-card>`; }); } return; }
       const css = ip ? window.__ELMO_IPAD.CSS : CSS, pad = ip ? '8px 10px 8px 2px' : '10px 14px 10px 4px';
       const internal = this._c.test === true, studio = this._studio();
-      r.innerHTML = `<style>${BASE}</style><style>${css}</style>${studio ? `<style>${STUDIO}</style>` : ''}<style>ha-card{padding:${pad}}</style><ha-card><div id="container"><div id="grid"></div></div></ha-card>${internal ? '<div class="tst' + (this._tZu ? ' zu' : '') + '" id="tst"></div>' : ''}${studio ? '<div class="stu" id="tst"></div>' : ''}`;
+      r.innerHTML = `<style>${BASE}</style><style>${css}</style>${studio ? `<style>${STUDIO}</style>` : ''}<style>ha-card{padding:${pad}}</style>${studio ? '<div class="stw"><div class="stl">' : ''}<ha-card><div id="container"><div id="grid"></div></div></ha-card>${internal ? '<div class="tst' + (this._tZu ? ' zu' : '') + '" id="tst"></div>' : ''}${studio ? '</div><div class="stu" id="tst"></div></div>' : ''}`;
       if (this._slRO) { this._slRO.disconnect(); this._slRO = null; } this._grid = r.getElementById('grid'); this._last = null; this._sig = '';
       if (this._c.test === 'extern') window.__elmoReg[this._c.gruppe || 'standard'] = this;
       const card = r.querySelector('ha-card');
@@ -5015,8 +5024,9 @@ let saunaHtml = '';
       let h = `<div class="seg">${[['test', 'Testen'], ['kal', 'Kalender'], ['pos', 'Positionen']].map(([k, n]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
       if (tab === 'test') {
         const hr = t.__h != null ? t.__h : new Date().getHours();
-        h += `<div class="sec">Tageszeit</div><div class="list"><div class="sl"><span style="min-width:auto">🌙</span><input type="range" min="0" max="23" step="1" value="${hr}" data-hr="1" aria-label="Tageszeit"><span>${t.__h != null ? hr + ':00' : 'echt'}</span></div></div>`;
-        GROUPS.filter(([g]) => g !== 'Hausbild (eins)').forEach(([g, keys]) => { h += `<div class="sec">${g === 'Besonderes' ? 'Anlässe & Besonderes' : g}</div><div class="chips">${keys.map((k) => `<button class="chip${t[k] ? ' on' : ''}" data-k="${k}" data-g="${g}">${LBL[k] || k}</button>`).join('')}</div>`; });
+        h += `<div class="bd"><div class="bk"><div class="sec">Tageszeit</div><div class="list"><div class="sl"><span style="min-width:auto">🌙</span><input type="range" min="0" max="23" step="1" value="${hr}" data-hr="1" aria-label="Tageszeit"><span>${t.__h != null ? hr + ':00' : 'echt'}</span></div></div></div>`;
+        GROUPS.filter(([g]) => g !== 'Hausbild (eins)').forEach(([g, keys]) => { h += `<div class="bk"><div class="sec">${g === 'Besonderes' ? 'Anlässe & Besonderes' : g}</div><div class="chips">${keys.map((k) => `<button class="chip${t[k] ? ' on' : ''}" data-k="${k}" data-g="${g}">${LBL[k] || k}</button>`).join('')}</div></div>`; });
+        h += '</div>';
         const n = Object.keys(t).filter((k) => t[k] && k[0] !== '_').length + (t.__h != null ? 1 : 0);
         h += `<div class="act"><button class="btn" data-clr="1">Alles zurück</button><button class="btn${t.__echt ? ' o' : ''}" data-echt="1">${t.__echt ? 'Echtes Wetter: dabei' : 'Echtes Wetter dazu'}</button></div><p class="hint">${n ? n + ' Test' + (n > 1 ? 's' : '') + ' aktiv · ' : ''}Tests gelten nur hier – das Dashboard zeigt weiter das echte Wetter.</p>`;
       } else if (tab === 'kal') {
@@ -5026,13 +5036,13 @@ let saunaHtml = '';
       } else {
         const pm = this._pm || 'sauna', hk = this._houseKey(), e = this._posAll()[hk] || {}, ak = pm === 'sauna' ? ['st', 'sl'] : pm === 'baum' ? ['bb', 'br'] : ['nt', 'nl'];
         const hkT = HAUS_KEYS.find((k) => t[k]) || '';
-        h += `<div class="sec">Element</div><div class="chips">${PM_EL.map(([k, em, n]) => `<button class="chip${pm === k ? ' on' : ''}" data-pm2="${k}">${em} ${n}</button>`).join('')}</div>
+        h += `<div class="bd"><div class="bk"><div class="sec">Element</div><div class="chips">${PM_EL.map(([k, em, n]) => `<button class="chip${pm === k ? ' on' : ''}" data-pm2="${k}">${em} ${n}</button>`).join('')}</div>
           <div class="sec">Hausbild</div><div class="chips">${HAUS_KEYS.map((k) => `<button class="chip${hkT === k ? ' on' : ''}" data-hk="${k}">${LBL[k]}</button>`).join('')}</div>
-          <div class="sec">Gerät</div><div class="chips">${[['desktop', 'Desktop'], ['ipad', 'iPad']].map(([k, n]) => `<button class="chip${(this._c.geraet || 'desktop') === k ? ' on' : ''}" data-dev="${k}">${n}</button>`).join('')}</div>
-          <div class="pos"><span>${PM_EL.find((x) => x[0] === pm)[1]} ${hk || '–'}</span><span>${pm === 'baum' ? 'unten' : 'oben'} ${e[ak[0]] != null ? r1(e[ak[0]]) + ' %' : 'Std.'} · ${pm === 'baum' ? 'rechts' : 'links'} ${e[ak[1]] != null ? r1(e[ak[1]]) + ' %' : 'Std.'}</span></div>
+          <div class="sec">Gerät</div><div class="chips">${[['desktop', 'Desktop'], ['ipad', 'iPad']].map(([k, n]) => `<button class="chip${(this._c.geraet || 'desktop') === k ? ' on' : ''}" data-dev="${k}">${n}</button>`).join('')}</div></div>
+          <div class="bk"><div class="pos"><span>${PM_EL.find((x) => x[0] === pm)[1]} ${hk || '–'}</span><span>${pm === 'baum' ? 'unten' : 'oben'} ${e[ak[0]] != null ? r1(e[ak[0]]) + ' %' : 'Std.'} · ${pm === 'baum' ? 'rechts' : 'links'} ${e[ak[1]] != null ? r1(e[ak[1]]) + ' %' : 'Std.'}</span></div>
           <div class="pad"><span></span><button data-mv="0,-0.5" aria-label="hoch">▲</button><span></span><button data-mv="-0.5,0" aria-label="links">◀</button><i>fein</i><button data-mv="0.5,0" aria-label="rechts">▶</button><span></span><button data-mv="0,0.5" aria-label="runter">▼</button><span></span></div>
           <div class="act"><button class="btn" data-reset="1">Auf Standard</button><button class="btn o" data-alle="1">Für alle Hausbilder</button></div>
-          <p class="hint${this._posErr ? ' err' : ''}">${this._posErr || (this._dirty ? 'speichert …' : 'Element auf dem Haus mit dem Finger ziehen – wird beim Loslassen gespeichert und gilt sofort auf allen Geräten.')}</p>`;
+          <p class="hint${this._posErr ? ' err' : ''}">${this._posErr || (this._dirty ? 'speichert …' : 'Element auf dem Haus mit dem Finger ziehen – wird beim Loslassen gespeichert und gilt sofort auf allen Geräten.')}</p></div></div>`;
       }
       el.innerHTML = h;
     }
