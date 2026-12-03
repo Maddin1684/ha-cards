@@ -1,4 +1,4 @@
-// admin-fenster.js v3.1 – Verwaltungsfenster im Stil der Aufguss-Karte
+// admin-fenster.js v3.2 – Verwaltungsfenster im Stil der Aufguss-Karte
 //  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
 //  • Abfallkalender: ICS per Link ersetzen (downloader → www/elm2026.ics, dann waste_collection_schedule.fetch_data), Kalender-Foto in input_text.abfallkalender_bild
 // Oeffnen: tap_action { action: fire-dom-event, admin_fenster: 'ki' | 'abfall' } oder window.adminFenster.oeffnen(hass, art)
@@ -511,7 +511,7 @@
       if (id === 'elmo') { const u = navigator.userAgent || '', ip = /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1);
         history.pushState(null, '', ip ? '/elmo-test-ipad/elmo-ipad' : '/elmo-test/elmo'); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }
       else if (id === 'ki') kiFenster(h, { training: this._c.training, tab: this._c.training ? 'train' : 'hinw' });
-      else if (id === 'auf') { if (window.saunaAufguesse) window.saunaAufguesse.oeffnen(h, { bearbeiten: true }); }
+      else if (id === 'auf') { if (window.saunaAufguesse) window.saunaAufguesse.oeffnen(h, { bearbeiten: true, vollbild: true }); }
       else if (id === 'abf') abfallFenster(h, { bearbeiten: true });
       else if (id === 'kal') kartenFenster(h, 'Kalibrierung', [{ name: 'Kalibrierung', karten: this._c.kalibrierung || [] }], 0,
         '<button class="gbtn" data-sensor="1" style="margin-top:8px">Wettertext-Sensor einstellen</button>');

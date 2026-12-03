@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.1 (03.12.2026): ELMO-Studio – Karte bleibt beim Scrollen oben angeheftet, Panel laeuft darunter.
 // elmo-wetter-card v3.0 (03.12.2026): ELMO-Studio (test: studio) – Testen mit Tageszeit-Regler, Kalender der Anlaesse (todo.elmo_anlasse, an/aus und eigener Zeitraum, gilt auch im Dashboard), Positionen direkt auf dem Haus ziehen (Desktop/iPad umschaltbar, fuer alle Hausbilder uebernehmen).
 // elmo-wetter-card v2.27 (01.12.2026): Karten-Huelle (Glas, Schatten, Lichtkante) sofort beim Laden statt erst nach dem Theme-Stil.
 // elmo-wetter-card v2.14 (30.11.2026): Frost-Hausbild erst ab <= 0 °C (vorher <= 1 °C), zurueck ab >= +1 °C – Desktop und iPad.
@@ -4778,6 +4779,7 @@ let saunaHtml = '';
   const KAL_EMO = { nikolaus: '🎅', weihnachtsbaum: '🎄', santa: '🛷', feuerwerk: '🎆', halloween: '🎃', hase: '🐰', ballons: '🎈', herzfeuerwerk: '💞', kraniche: '🕊️' };
   const KAL_FEST = ['hase', 'ballons', 'kraniche']; // Termine werden berechnet/kommen von aussen -> nur an/aus
   const STUDIO = `
+    ha-card.pin { background:linear-gradient(160deg,rgba(14,24,72,.94),rgba(24,12,64,.94)) !important; -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); border-radius:18px !important; box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 0 0 1px rgba(64,156,255,.3) !important; }
     .stu { margin-top:12px; padding:14px; border-radius:28px; background:rgba(30,30,44,.55); -webkit-backdrop-filter:blur(30px); backdrop-filter:blur(30px); box-shadow:inset 0 .5px 0 rgba(255,255,255,.25), 0 18px 44px rgba(0,0,0,.35); color:#fff; font-size:14px; }
     .stu .seg { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); background:rgba(118,118,128,.24); border-radius:10px; padding:2px; gap:2px; }
     .stu .seg button { border:0; background:none; color:#fff; font:inherit; font-size:14px; font-weight:600; height:34px; border-radius:8px; cursor:pointer; }
@@ -4823,8 +4825,8 @@ let saunaHtml = '';
     getCardSize() { return 6; }
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
     static getStubConfig() { return {}; }
-    connectedCallback() { clearInterval(this._iv); this._iv = setInterval(() => this._render(true), 60000); if (this._hass) this._render(true); }
-    disconnectedCallback() { clearInterval(this._iv); }
+    connectedCallback() { clearInterval(this._iv); this._iv = setInterval(() => this._render(true), 60000); if (this._hass) this._render(true); if (this._root && this._c && this._c.test === 'studio' && !this._pinAus) { const c = this._root.querySelector('ha-card'); if (c) this._pinInit(c); } }
+    disconnectedCallback() { clearInterval(this._iv); if (this._pinAus) { this._pinAus(); this._pinAus = null; } }
     set hass(h) { this._hass = h; if (!this._kalCb) { this._kalCb = () => { this._render(true); if (this._studio()) this._tpanel(); }; } kalLaden(h, this._kalCb); if (!this._root) this._build(); this._render(); }
     _studio() { return this._c.test === 'studio'; }
 
@@ -4842,7 +4844,7 @@ let saunaHtml = '';
       let lt = 0;
       card.addEventListener('click', (ev) => { if (this._pm) { this._posClick(ev); return; } const n = Date.now(); if (n - lt < 320) { lt = 0; this._nav(); } else lt = n; });
       if (internal || studio) this._attachPanel(r.getElementById('tst'));
-      if (studio) this._dragInit(card);
+      if (studio) { this._dragInit(card); this._pinInit(card); }
       else if (this._panelEl) this._tpanel();
     }
     // v2.8: Hausbild ohne Verzoegerung: gleiches Bild wie vorher -> bereits geladenes Element weiterverwenden;
@@ -5032,6 +5034,26 @@ let saunaHtml = '';
     }
     _pmSet(m) { this._pm = m; this.setAttribute('pm', ''); if (m === 'sauna') this._t.sauna = true; if (m === 'nik') this._t.nikolaus = true; if (m === 'baum') this._t.weihnachtsbaum = true; this._render(true); }
     // ziehen: Finger/Maus auf dem Haus setzt die Position laufend (pro Bild), gespeichert wird nach dem Loslassen
+    // v3.1: im Studio bleibt die Karte oben angeheftet, das Panel scrollt darunter durch
+    _pinInit(card) {
+      if (this._pinAus) this._pinAus();
+      const host = this, spacer = document.createElement('div'); spacer.style.cssText = 'display:none'; card.before(spacer);
+      const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;left:0;width:1px;height:1px;visibility:hidden;pointer-events:none;top:calc(var(--header-height, 56px) + env(safe-area-inset-top, 0px))';
+      this._root.appendChild(probe);
+      let fest = false, raf = 0;
+      const lagen = () => { raf = 0; if (!host.isConnected) return;
+        const oben = probe.getBoundingClientRect().top + 6;
+        const ref = (fest ? spacer : card).getBoundingClientRect(), hr = host.getBoundingClientRect();
+        const soll = ref.top < oben && hr.bottom > oben + ref.height + 40;
+        if (soll && !fest) { spacer.style.cssText = `display:block;height:${card.offsetHeight}px`; fest = true; }
+        else if (!soll && fest) { spacer.style.cssText = 'display:none'; fest = false; card.removeAttribute('style'); card.classList.remove('pin'); }
+        if (fest) { const sr = spacer.getBoundingClientRect(); card.classList.add('pin');
+          card.style.cssText = `position:fixed;z-index:6;top:${oben}px;left:${sr.left}px;width:${sr.width}px;box-sizing:border-box;padding:${getComputedStyle(card).padding}`; } };
+      const an = () => { if (!raf) raf = requestAnimationFrame(lagen); };
+      document.addEventListener('scroll', an, { capture: true, passive: true }); window.addEventListener('resize', an, { passive: true });
+      this._pinAus = () => { document.removeEventListener('scroll', an, { capture: true }); window.removeEventListener('resize', an); };
+      setTimeout(an, 300);
+    }
     _dragInit(card) {
       let on = false, raf = 0, last = null;
       const mv = () => { raf = 0; if (last) this._posClick(last); };

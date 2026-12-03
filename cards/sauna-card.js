@@ -1,3 +1,4 @@
+// sauna-card v2.6 (03.12.2026): Aufguss-Fenster aus dem Admin-Portal als Vollbild-Seite mit Zurueck-Knopf.
 // sauna-card v2.5 (03.12.2026): Fenster schliesst nur noch ueber das X (kein Wischen, kein Tippen daneben).
 // sauna-card v2.4 (03.12.2026): Kopfzeile mit Schliessen-Knopf bleibt beim Scrollen oben stehen.
 // sauna-card v2.3 (03.12.2026): NEU-Markierung mit schwarzer Schrift.
@@ -516,13 +517,30 @@
     button:focus-visible, .row:focus-visible { outline:2px solid #fff; outline-offset:2px; }
   `;
 
+  // v2.6: Vollbild-Seite (aus dem Admin-Portal), gleiche Optik wie die Portal-Seiten
+  const VOLL = `
+    :host([voll]) { --px: max(16px, calc((100vw - 760px) / 2)); }
+    :host([voll]) .dim { display:none; }
+    :host([voll]) .sh, :host([voll]) .fo { left:0 !important; right:0 !important; top:0 !important; bottom:0 !important; width:auto !important; height:100% !important; max-height:none !important;
+      border-radius:0 !important; padding:0 var(--px) calc(28px + env(safe-area-inset-bottom)) !important; opacity:1 !important;
+      background:linear-gradient(170deg,#0a1140 0%,#130e4a 45%,#1c0e3e 100%) !important; box-shadow:none !important;
+      transform:translateX(100%) !important; transition:transform .38s cubic-bezier(.2,.9,.25,1) !important; }
+    :host([voll]) .on .sh, :host([voll]) .fo.auf { transform:none !important; }
+    :host([voll]) .gr { display:none !important; }
+    :host([voll]) .sh > .top, :host([voll]) .fo > .top { margin:0 calc(-1 * var(--px)) !important; padding:calc(env(safe-area-inset-top) + 8px) var(--px) 8px !important; background:rgba(10,16,56,.9) !important; box-shadow:0 .5px 0 rgba(64,156,255,.25); }
+    :host([voll]) .sh .top h2 { font-size:17px; font-weight:600; text-align:center; }
+    .zur { flex:none; display:flex; align-items:center; border:0; background:none; color:#22d3ee; font:inherit; font-size:16px; padding:6px 8px 6px 0; cursor:pointer; min-width:84px; -webkit-tap-highlight-color:transparent; }
+    .zur ha-icon { --mdc-icon-size:26px; display:flex; margin-left:-6px; }
+    .platz { flex:none; min-width:84px; display:flex; justify-content:flex-end; }
+    :host([voll]) .list, :host([voll]) .fl { background:rgba(20,36,100,.42); box-shadow:inset 0 0 0 1px rgba(64,156,255,.18); }
+  `;
   function oeffnen(h, opt) {
     opt = opt || {}; if (!h) return;
     const admin = !!(h.user && h.user.is_admin);
     let edit = !!opt.bearbeiten && admin, filt = 'alle', cur = null, busy = false;
     laden(h);
-    const host = document.createElement('div'), r = host.attachShadow({ mode: 'open' });
-    r.innerHTML = `<style>${CSS}</style><div class="w"><div class="dim"></div><div class="sh" role="dialog" aria-label="Sauna-Aufgüsse"></div><div class="fo" role="dialog" aria-label="Aufguss bearbeiten"></div></div>`;
+    const host = document.createElement('div'), r = host.attachShadow({ mode: 'open' }); if (opt.vollbild) host.setAttribute('voll', '');
+    r.innerHTML = `<style>${CSS}${VOLL}</style><div class="w"><div class="dim"></div><div class="sh" role="dialog" aria-label="Sauna-Aufgüsse"></div><div class="fo" role="dialog" aria-label="Aufguss bearbeiten"></div></div>`;
     const wrap = r.querySelector('.w'), sh = r.querySelector('.sh'), fo = r.querySelector('.fo');
     const gewaehlt = () => { const st = h.states[AUSWAHL]; return st ? st.state : ''; };
     const thumb = (a) => a.bild ? `<span class="th" style="background-image:url('${esc(a.bild)}')"></span>` : `<span class="th" style="background:${verlauf(a.familie)}"><ha-icon icon="${esc(a.icon || FAM[a.familie][1])}"></ha-icon></span>`;
@@ -534,7 +552,7 @@
       const rows = (edit ? `<div class="row add" data-neu="1" tabindex="0">${'<span class="th"><ha-icon icon="mdi:plus"></ha-icon></span>'}<span class="nm">Neuer Aufguss</span></div>` : '') +
         LL.map((a) => { const i = L.indexOf(a); return `<div class="row" data-n="${esc(a.n)}" tabindex="0">${thumb(a)}<span class="nm">${esc(a.n)}${a.neu ? '<span class="neu">NEU</span>' : ''}<small>${esc(a.duft)}</small></span>${a.n === g ? '<span class="ok"><ha-icon icon="mdi:check"></ha-icon></span>' : ''}<button class="mv" data-hoch="${i}" ${i === 0 ? 'disabled' : ''} aria-label="nach oben"><ha-icon icon="mdi:chevron-up"></ha-icon></button><button class="mv" data-runter="${i}" ${i === n - 1 ? 'disabled' : ''} aria-label="nach unten"><ha-icon icon="mdi:chevron-down"></ha-icon></button></div>`; }).join('');
       const keine = !S.geladen ? '<div class="row"><span class="nm">wird geladen …</span></div>' : (!LL.length && !edit ? '<div class="row"><span class="nm">Keine Aufgüsse in dieser Familie</span></div>' : '');
-      sh.innerHTML = `<div class="gr"></div><div class="top"><h2>Aufgüsse</h2>${admin && opt.bearbeiten ? `<button class="tb y" data-ed="1">${edit ? 'Fertig' : 'Bearbeiten'}</button>` : ''}<button class="x" data-zu="1" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>
+      sh.innerHTML = opt.vollbild ? `<div class="top"><button class="zur" data-zu="1" aria-label="Zurück"><ha-icon icon="mdi:chevron-left"></ha-icon>Zurück</button><h2>Aufgüsse</h2><span class="platz">${admin && opt.bearbeiten ? `<button class="tb y" data-ed="1">${edit ? 'Fertig' : 'Bearbeiten'}</button>` : ''}</span></div>` : `<div class="gr"></div><div class="top"><h2>Aufgüsse</h2>${admin && opt.bearbeiten ? `<button class="tb y" data-ed="1">${edit ? 'Fertig' : 'Bearbeiten'}</button>` : ''}<button class="x" data-zu="1" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>
         ${hero}${chips}<div class="sec">${edit ? 'Aufgüsse bearbeiten' : (filt === 'alle' ? 'Alle Aufgüsse' : FAM[filt][0]) + ' · ' + LL.length}</div>
         <div class="list${edit ? ' ed' : ''}">${rows}${keine}</div>
         <p class="hint">${edit ? 'Antippen zum Ändern · Pfeile zum Sortieren' : 'Antippen wählt den Aufguss für heute.'}</p><p class="err" id="err"></p>`;
