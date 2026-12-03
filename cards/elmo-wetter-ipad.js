@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.9 (03.12.2026): Divider mit Klasse elmo-divider (Schleier-/Mondhof-Clip endet dort).
 // elmo-wetter-ipad v1.8 (03.12.2026): Mondhof (Variante A) bei Bodennebel/lueckigem Himmel.
 // elmo-wetter-ipad v1.7 (03.12.2026): Schleier-Hof/-Ring/-Streifen in .elmo-sl-clip (Host-Karte v3.2 schneidet an der Kartenkante ab).
 // elmo-wetter-ipad v1.6 (30.11.2026): Frost-Hausbild erst ab <= 0 °C (vorher <= 1 °C), zurueck ab >= +1 °C.
@@ -2144,7 +2145,7 @@ window.__ELMO_IPAD = {
     </div>
 
     <!-- DIVIDER -->
-    <div style="
+    <div class="elmo-divider" style="
       position:relative;
       z-index:1;
       width:1px;

@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.4 (03.12.2026): Schleier, Sonnenhof und Mondhof enden rechts am Divider (nicht mehr ueber den Text).
 // elmo-wetter-card v3.3 (03.12.2026): Mondhof (Variante A) bei Bodennebel/lueckigem Himmel – Hof 28 % + feiner 22°-Ring, Mond leicht weich; Studio-Test „Mondhof“ unter Himmel.
 // elmo-wetter-card v3.2 (03.12.2026): Schleier dicht/leicht bleibt in der Karte (Hof, Ring und Streifen werden an der Kartenkante mit runden Ecken abgeschnitten).
 // elmo-wetter-card v3.1 (03.12.2026): ELMO-Studio – Karte bleibt beim Scrollen oben angeheftet, Panel laeuft darunter.
@@ -2178,7 +2179,7 @@ window.__ELMO_IPAD = {
     </div>
 
     <!-- DIVIDER -->
-    <div style="
+    <div class="elmo-divider" style="
       position:relative;
       z-index:1;
       width:1px;
@@ -2311,7 +2312,7 @@ window.__ELMO_IPAD = {
   // v1.1: Hausbilder fuer den Positions-Editor (Reihenfolge = Kurzcode im input_text)
   const HAEUSER = ['haus-tag', 'haus-bewoelkt-tag', 'haus-regen-tag', 'haus-sonnig-frost-tag', 'haus-bewoelkt-frost-tag', 'haus-sonnig-schnee-tag', 'haus-bewoelkt-schnee-tag', 'haus-nacht', 'haus-regen-nacht', 'haus-frost-nacht', 'haus-schnee-nacht'];
   const POS_IDS = { desktop: 'input_text.elmo_positionen', ipad: 'input_text.elmo_positionen_ipad' };
-  const IPAD_URL = '/local/cards/elmo-wetter-ipad.js?v=1.8';
+  const IPAD_URL = '/local/cards/elmo-wetter-ipad.js?v=1.9';
   window.__elmoReg = window.__elmoReg || {};
   // v2.0: iPad-Variante sofort beim Laden der Ressource mitladen (parallel, nicht erst wenn die Karte gezeichnet wird)
   // v2.6: iPad-Variante ist oben in diese Datei eingebaut (kein Nachladen mehr); import(IPAD_URL) nur noch als Rueckfall
@@ -4656,7 +4657,7 @@ let saunaHtml = '';
     </div>
 
     <!-- DIVIDER -->
-    <div style="
+    <div class="elmo-divider" style="
       position:relative;
       z-index:1;
       width:1px;
@@ -5142,11 +5143,14 @@ let saunaHtml = '';
       const card = g.closest('ha-card'); if (!card) return;
       const cr = card.getBoundingClientRect(); if (!cr.width) return;
       const cs = getComputedStyle(card), rd = (k) => (parseFloat(cs[k]) || 0) + 'px';
-      const round = `round ${rd('borderTopLeftRadius')} ${rd('borderTopRightRadius')} ${rd('borderBottomRightRadius')} ${rd('borderBottomLeftRadius')}`;
       els.forEach((el) => {
         const r = el.getBoundingClientRect();
-        const t = r.top - cr.top, l = r.left - cr.left, rr = cr.right - r.right, b = cr.bottom - r.bottom;
-        const v = `inset(${(-t).toFixed(1)}px ${(-rr).toFixed(1)}px ${(-b).toFixed(1)}px ${(-l).toFixed(1)}px ${round})`;
+        const t = r.top - cr.top, l = r.left - cr.left, b = cr.bottom - r.bottom;
+        // v3.4: rechts am Divider (Hausbereich) abschneiden, sonst an der Kartenkante
+        const dv = g.querySelector('.elmo-divider'), dr = dv && dv.getBoundingClientRect();
+        const xr = dr && dr.left > r.left ? dr.left - 1 : cr.right;
+        const rr = r.right - xr;
+        const v = `inset(${(-t).toFixed(1)}px ${rr.toFixed(1)}px ${(-b).toFixed(1)}px ${(-l).toFixed(1)}px round ${rd('borderTopLeftRadius')} 0 0 ${rd('borderBottomLeftRadius')})`;
         el.style.clipPath = v; el.style.webkitClipPath = v;
       });
     };
