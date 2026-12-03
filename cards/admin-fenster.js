@@ -1,4 +1,4 @@
-// admin-fenster.js v2.1 – Verwaltungsfenster im Stil der Aufguss-Karte
+// admin-fenster.js v2.2 – Verwaltungsfenster im Stil der Aufguss-Karte
 //  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
 //  • Abfallkalender: ICS per Link ersetzen (downloader → www/elm2026.ics, dann waste_collection_schedule.fetch_data), Kalender-Foto in input_text.abfallkalender_bild
 // Oeffnen: tap_action { action: fire-dom-event, admin_fenster: 'ki' | 'abfall' } oder window.adminFenster.oeffnen(hass, art)
@@ -307,10 +307,13 @@
   const karten = (liste, box) => {
     LIVE.add(box);
     (async () => { const hp = window.loadCardHelpers ? await window.loadCardHelpers() : null;
-      for (const c of (liste || [])) { let el;
+      // Eingebaute Karten werden in HA nachgeladen und melden sich dann mit 'll-rebuild' – dann neu erzeugen.
+      const mk = (c) => { let el;
         try { el = hp ? hp.createCardElement(c) : document.createElement(c.type && c.type.startsWith('custom:') ? c.type.slice(7) : 'hui-' + c.type + '-card'); if (!hp && el.setConfig) el.setConfig(c); }
-        catch (e) { el = document.createElement('div'); el.textContent = 'Karte nicht ladbar: ' + (e.message || e); }
-        el.hass = HASS; box.appendChild(el); } })();
+        catch (e) { el = document.createElement('div'); el.textContent = 'Karte nicht ladbar: ' + (e.message || e); return el; }
+        el.addEventListener('ll-rebuild', (ev) => { ev.stopPropagation(); const n = mk(c); el.replaceWith(n); }, { once: true });
+        el.hass = HASS; return el; };
+      for (const c of (liste || [])) box.appendChild(mk(c)); })();
   };
   // tabs: [{ name, karten: [...] }], start: Index
   function kartenFenster(h, titel, tabs, start, extra) {
@@ -394,7 +397,6 @@
         ['Fusion-AI', alterMin(S['weather.weather_fusion_ai_elm']), 360], ['ELMO Radar', Math.max(alterMin(S['sensor.elmo_radar_bilder']) / 30, alterMin(S['sensor.elmo_radar_wetterdaten']) / 180) * 30, 30]];
       Q.forEach(([n, m, g]) => { if (m > g) P.push(['mdi:radar', n + ' veraltet', R, n === 'ELMO Radar' ? fmtMin(alterMin(S['sensor.elmo_radar_bilder'])) : fmtMin(m)]); });
       if (ICSINFO && ICSINFO.bis && (tag0(ICSINFO.bis) - tag0(new Date())) / 864e5 < 45) P.push(['mdi:truck-cargo-container', 'Abfallkalender läuft aus', Y, dlang(ICSINFO.bis), 'abf']);
-      const korr = +((S[KORR] || {}).state) || 0; if (korr >= 20) P.push(['mdi:cctv', korr + ' Korrekturen offen', Y, 'aufräumen', 'ki']);
       return P;
     }
     _kacheln() {
@@ -434,7 +436,7 @@
       const g = t.closest('[data-go]'); if (!g) return; const id = g.dataset.go;
       if (id === 'elmo') { const u = navigator.userAgent || '', ip = /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1);
         history.pushState(null, '', ip ? '/elmo-test-ipad/elmo-ipad' : '/elmo-test/elmo'); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }
-      else if (id === 'ki') kiFenster(h, { training: this._c.training, tab: this._c.training && !this._P.some((p) => p[4] === 'ki') ? 'hinw' : 'korr' });
+      else if (id === 'ki') kiFenster(h, { training: this._c.training, tab: 'hinw' });
       else if (id === 'auf') { if (window.saunaAufguesse) window.saunaAufguesse.oeffnen(h, { bearbeiten: true }); }
       else if (id === 'abf') abfallFenster(h, { bearbeiten: true });
       else if (id === 'kal') kartenFenster(h, 'Kalibrierung', [{ name: 'Kalibrierung', karten: this._c.kalibrierung || [] }], 0,
