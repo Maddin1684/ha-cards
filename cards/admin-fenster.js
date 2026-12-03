@@ -1,4 +1,4 @@
-// admin-fenster.js v3.6 – Verwaltungsfenster im Stil der Aufguss-Karte
+// admin-fenster.js v3.7 – Verwaltungsfenster im Stil der Aufguss-Karte
 //  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
 //  • Abfallkalender: ICS per Link ersetzen (downloader → www/elm2026.ics, dann waste_collection_schedule.fetch_data), Kalender-Foto in input_text.abfallkalender_bild
 // Oeffnen: tap_action { action: fire-dom-event, admin_fenster: 'ki' | 'abfall' } oder window.adminFenster.oeffnen(hass, art)
@@ -135,12 +135,12 @@
     .sh, .fo { left:0 !important; right:0 !important; top:0 !important; bottom:0 !important; width:auto !important; height:100% !important; max-height:none !important;
       border-radius:0 !important; padding:0 var(--px) calc(28px + env(safe-area-inset-bottom)) !important; opacity:1 !important;
       background:linear-gradient(170deg,#0a1140 0%,#130e4a 45%,#1c0e3e 100%) !important; box-shadow:none !important;
-      transform:translateX(100%) !important; transition:transform .38s cubic-bezier(.2,.9,.25,1) !important; }
+      transform:translateX(100%) !important; transition:transform .38s cubic-bezier(.2,.9,.25,1) !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
     .fo { background:linear-gradient(170deg,#0c1446 0%,#160f50 60%,#1e1044 100%) !important; }
     .on .sh, .fo.auf { transform:none !important; }
     .gr { display:none !important; }
     .sh > .top, .fo > .top, .sh > .kopf { position:sticky; top:0; z-index:5; margin:0 calc(-1 * var(--px)) !important; padding:calc(env(safe-area-inset-top) + 8px) var(--px) 8px !important;
-      background:rgba(10,16,56,.9) !important; -webkit-backdrop-filter:blur(24px) saturate(1.6); backdrop-filter:blur(24px) saturate(1.6); box-shadow:0 .5px 0 rgba(64,156,255,.25); }
+      background:#0b1244 !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; box-shadow:0 .5px 0 rgba(64,156,255,.25); }
     .sh > .kopf > .top { padding:0 0 8px; }
     .top { min-height:40px; }
     .sh .top h2 { font-size:17px !important; font-weight:600; text-align:center; }
@@ -335,7 +335,8 @@
 
   // ---------- Lovelace-Karten in Fenstern ----------
   const LIVE = new Set(); let HASS = null;
-  const hassSetzen = (h) => { HASS = h; LIVE.forEach((box) => box.querySelectorAll(':scope > *, :scope > .kombi > *').forEach((el) => { if (el.classList.contains('kombi')) return; try { el.hass = h; } catch (e) {} })); };
+  let hassT = 0, hassW = null;
+  const hassSetzen = (h) => { HASS = h; const jetzt = Date.now(); if (jetzt - hassT < 1500) { if (!hassW) hassW = setTimeout(() => { hassW = null; hassSetzen(HASS); }, 1600); return; } hassT = jetzt; LIVE.forEach((box) => box.querySelectorAll(':scope > *, :scope > .kombi > *').forEach((el) => { if (el.classList.contains('kombi')) return; try { el.hass = h; } catch (e) {} })); };
   const karten = (liste, box) => {
     LIVE.add(box);
     (async () => { const hp = window.loadCardHelpers ? await window.loadCardHelpers() : null;
@@ -350,7 +351,7 @@
         el.hass = HASS; if (c && c.type === 'statistics-graph') setTimeout(() => diagGraph(el), 6000); return el; };
       for (const c of (liste || [])) box.appendChild(mk(c));
       // Diagramme (statistics-graph) zeichnen sich erst nach einer Groessenaenderung – kurz anstossen
-      [400, 1000, 2000].forEach((ms) => setTimeout(() => { box.style.width = 'calc(100% - 1px)'; requestAnimationFrame(() => { box.style.width = ''; window.dispatchEvent(new Event('resize')); }); }, ms)); })();
+      })();
   };
   // Markdown selbst darstellen (ha-markdown + render_template) – die HA-Markdown-Karte blieb im Fenster leer
   const mdKarte = (c, box) => {
@@ -432,14 +433,18 @@
     .sb { display:none; } .open .sb { display:block; }
     .it { display:flex; align-items:center; gap:10px; padding:9px 14px; border-top:.5px solid rgba(127,127,127,.3); font-size:14px; cursor:pointer; }
     .it ha-icon { --mdc-icon-size:18px; display:flex; } .it span { flex:1; } .it em { font-style:normal; font-size:12.5px; opacity:.6; }
-    .chips { border-top:.5px solid rgba(64,156,255,.22); padding:10px 8px 12px; }
+    .chips { border-top:.5px solid rgba(64,156,255,.22); padding:4px 8px 12px; }
+    .grp { padding:12px 0 6px; } .grp + .grp { border-top:.5px solid rgba(64,156,255,.18); margin-top:6px; }
+    .gt { font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; margin:0 6px 10px; background:linear-gradient(90deg,#3d8bff,#22d3ee,#39e58c); -webkit-background-clip:text; background-clip:text; color:transparent; width:max-content; }
+    .ur { display:flex; flex-direction:column; gap:6px; margin-bottom:12px; } .ut { font-size:11px; letter-spacing:.08em; text-transform:uppercase; opacity:.55; text-align:center; }
     .chips .chiprow { overflow:visible !important; padding:0 6px !important; }
-    .chips .chiprow > div { display:grid !important; grid-template-columns:repeat(auto-fill,minmax(98px,1fr)); gap:8px !important; width:100% !important; padding:0 !important; margin:0 !important; }
-    .chips .chiprow > div > span { position:relative; display:flex !important; flex-direction:column; align-items:flex-start !important; justify-content:flex-end; gap:3px !important; min-height:58px; box-sizing:border-box;
+    .chips .chiprow > div { display:grid !important; grid-template-columns:repeat(auto-fit,minmax(98px,1fr)); gap:8px !important; width:100% !important; padding:0 !important; margin:0 !important; }
+    .chips .chiprow > div > span { position:relative; display:flex !important; flex-direction:column; align-items:flex-start !important; justify-content:flex-start; gap:3px !important; min-height:58px; box-sizing:border-box;
       padding:10px 11px !important; border-radius:12px !important; white-space:normal !important; text-align:left; background:rgba(20,36,100,.5) !important; font-size:11.5px !important; line-height:1.2; }
     .chips .chiprow > div > span > span:nth-child(1):not(:only-child) { position:absolute; top:10px; right:10px; }
     .chips .chiprow > div > span > span:nth-child(2) { opacity:.7; }
-    .chips .chiprow > div > span > span:nth-child(3) { font-size:16px; font-weight:700; }
+    .chips .chiprow > div > span > span:nth-child(3) { font-size:15px; font-weight:700; overflow-wrap:anywhere; hyphens:auto; -webkit-hyphens:auto; }
+    .chips .chiprow > div > span > span:nth-child(2) { padding-right:12px; }
     .chips .chiprow > div > span > ha-icon { --mdc-icon-size:20px !important; margin-bottom:auto; }
     /* Bausteine: klein, dezent, eckig */
     .chips .chiprow > div:has(> span > ha-icon) { display:flex !important; flex-wrap:wrap !important; justify-content:center; gap:6px !important; }
@@ -465,7 +470,26 @@
     try { ICSINFO = icsLesen(await (await fetch(`/local/${ICS_DATEI}?t=${Date.now()}`, { cache: 'no-store' })).text()); } catch (e) {} };
   const anlHolen = async (h) => { if (Date.now() - ANLZEIT < 10 * 60000) return; ANLZEIT = Date.now();
     try { const r = await h.callWS({ type: 'todo/item/list', entity_id: 'todo.elmo_anlasse' }); const L = (r.items || []).filter((i) => i.status !== 'completed');
-      ANL = { n: L.length, an: L.filter((i) => { try { return JSON.parse(i.description || '{}').an !== false; } catch (e) { return true; } }).length }; } catch (e) {} };
+      const liste = L.map((i) => { let d = {}; try { d = JSON.parse(i.description || '{}') || {}; } catch (e) {} return { n: i.summary, key: d.key, an: d.an !== false, von: d.von, bis: d.bis }; });
+      ANL = { n: L.length, an: liste.filter((x) => x.an).length, liste }; } catch (e) {} };
+
+  // Kamera-KI: Meldungen aus todo.kamera_ki (Titel 'Ort|Unixzeit')
+  let KI = null, KIZEIT = 0;
+  const kiHolen = async (h) => { if (Date.now() - KIZEIT < 5 * 60000) return; KIZEIT = Date.now();
+    try { const r = await h.callWS({ type: 'todo/item/list', entity_id: 'todo.kamera_ki' }); const ts = (r.items || []).map((i) => +String(i.summary || '').split('|')[1] || 0).filter(Boolean);
+      const jetzt = Date.now() / 1000; KI = { letzte: ts.length ? Math.max(...ts) * 1000 : 0, tag: ts.filter((t) => jetzt - t < 86400).length }; } catch (e) {} };
+  // ELMO-Anlaesse: Zeitfenster wie in der Karte (eigene Zeitraeume haben Vorrang)
+  const ostern = (y) => { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), hh = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - hh - k) % 7, m = Math.floor((a + 11 * hh + 22 * l) / 451), mo = Math.floor((hh + l - 7 * m + 114) / 31), da = ((hh + l - 7 * m + 114) % 31) + 1; return new Date(y, mo - 1, da); };
+  const advent1 = (y) => { const d = new Date(y, 11, 24); d.setDate(24 - d.getDay() - 21); return d; };
+  const D = (y, m, d, h = 0) => new Date(y, m - 1, d, h);
+  const FENSTER = { nikolaus: (y) => [D(y, 12, 6), D(y, 12, 7, 9)], weihnachtsbaum: (y) => [advent1(y), D(y, 12, 26, 23)], santa: (y) => [D(y, 12, 24, 17), D(y, 12, 25, 9)],
+    feuerwerk: (y) => [D(y, 12, 31, 18), D(y + 1, 1, 2, 9)], halloween: (y) => [D(y, 10, 31, 17), D(y, 11, 1, 9)],
+    hase: (y) => { const o = ostern(y); return [new Date(o.getFullYear(), o.getMonth(), o.getDate() - 2), new Date(o.getFullYear(), o.getMonth(), o.getDate() + 1, 23)]; }, herzfeuerwerk: (y) => [D(y, 8, 17), D(y, 8, 17, 23)] };
+  const anlStand = () => { if (!ANL || !ANL.liste) return null; const jetzt = new Date(), y = jetzt.getFullYear(); const laeuft = [], kommt = [];
+    ANL.liste.forEach((a) => { if (!a.an) return; let fx = FENSTER[a.key];
+      if (a.von && a.bis) { const [vm, vd] = a.von.split('-').map(Number), [bm, bd] = a.bis.split('-').map(Number); fx = (yy) => { const v = D(yy, vm, vd), b = D(yy + ((bm < vm || (bm === vm && bd < vd)) ? 1 : 0), bm, bd, 23); return [v, b]; }; }
+      if (!fx) return; [y - 1, y, y + 1].forEach((yy) => { const [v, b] = fx(yy); if (jetzt >= v && jetzt <= b) laeuft.push(a.n); else if (v > jetzt) kommt.push([v, a.n]); }); });
+    kommt.sort((p, q) => p[0] - q[0]); return { laeuft: [...new Set(laeuft)], naechst: kommt[0] || null }; };
 
   if (!customElements.get('admin-portal-card')) customElements.define('admin-portal-card', class extends HTMLElement {
     setConfig(c) { this._c = c || {}; this._sig = ''; }
@@ -473,7 +497,7 @@
     getGridOptions() { return { columns: 'full' }; }
     set hass(h) { this._h = h; hassSetzen(h);
       const jetzt = Date.now(); if (this._t && jetzt - this._t < 4000) return; this._t = jetzt;
-      icsHolen().then(() => this._r()); anlHolen(h).then(() => this._r()); this._r(); }
+      icsHolen().then(() => this._r()); anlHolen(h).then(() => this._r()); kiHolen(h).then(() => this._r()); this._r(); }
     _probleme() {
       const h = this._h, S = h.states, P = [];
       const t = S['sensor.wetter_dashboard_text'];
@@ -483,9 +507,24 @@
       const Q = [['Wetterstation', gw, 60], ['Nowcast', alterMin(S['sensor.dwd_nowcast_minuten_forecast']), 30], ['DWD', alterMin(S['weather.schluchtern_elm']), 720],
         ['Fusion-AI', alterMin(S['weather.weather_fusion_ai_elm']), 360], ['ELMO Radar', Math.max(alterMin(S['sensor.elmo_radar_bilder']) / 30, alterMin(S['sensor.elmo_radar_wetterdaten']) / 180) * 30, 30]];
       Q.forEach(([n, m, g]) => { if (m > g) P.push(['mdi:radar', n + ' veraltet', R, n === 'ELMO Radar' ? fmtMin(alterMin(S['sensor.elmo_radar_bilder'])) : fmtMin(m)]); });
+      if (KI && KI.letzte && Date.now() - KI.letzte > 48 * 3600e3) P.push(['mdi:cctv-off', 'Kamera-KI meldet nichts', R, fmtMin((Date.now() - KI.letzte) / 60000), 'ki']);
       if (ICSINFO && ICSINFO.bis && (tag0(ICSINFO.bis) - tag0(new Date())) / 864e5 < 45) P.push(['mdi:truck-cargo-container', 'Abfallkalender läuft aus', Y, dlang(ICSINFO.bis), 'abf']);
       return P;
     }
+    _kachel(label, wert, c) { return `<span style="border:1px solid ${c}55"><span style="width:8px;height:8px;border-radius:50%;background:${c};box-shadow:0 0 6px ${c}"></span><span>${esc(label)}</span><span>${esc(wert)}</span></span>`; }
+    _reihe(titel, kacheln) { return `<div class="ur"><div class="ut">${esc(titel)}</div><div class="chiprow"><div>${kacheln.join('')}</div></div></div>`; }
+    _kiHtml() { const S = this._h.states, B = '#64a8ff', N = '#8e8e93';
+      const alt = KI && KI.letzte ? (Date.now() - KI.letzte) / 60000 : Infinity, ac = !isFinite(alt) ? N : alt <= 720 ? G : alt <= 2880 ? Y : R;
+      const sw = (id) => { const x = S[id]; return !x || schlecht(x) ? ['–', N] : x.state === 'on' ? ['an', G] : ['aus', Y]; };
+      const hof = sw('switch.reolink_trackmix_poe_aufzeichnen'), gar = sw('switch.garten_aufzeichnen_2');
+      return this._reihe('Erkennung', [this._kachel('Zuletzt', isFinite(alt) ? (alt < 1 ? 'jetzt' : 'vor ' + fmtMin(alt)) : '–', ac), this._kachel('Letzte 24 h', KI ? String(KI.tag) : '–', B)]) +
+        this._reihe('Aufzeichnung', [this._kachel('Hof', hof[0], hof[1]), this._kachel('Garten', gar[0], gar[1])]) +
+        this._reihe('Lernen', [this._kachel('Hinweise', String(+((S[HINW] || {}).state) || 0), B), this._kachel('Korrekturen', String(+((S[KORR] || {}).state) || 0), B)]); }
+    _elmoHtml() { const st = anlStand(), B = '#64a8ff', N = '#8e8e93';
+      const tage = (d) => { const n = Math.round((tag0(d) - tag0(new Date())) / 864e5); return n <= 0 ? 'heute' : n === 1 ? 'morgen' : `in ${n} Tagen`; };
+      return this._reihe('Anlässe', [this._kachel('Jetzt', st && st.laeuft.length ? st.laeuft.join(', ') : 'nichts', st && st.laeuft.length ? G : N),
+        this._kachel('Nächster', st && st.naechst ? `${st.naechst[1]} · ${tage(st.naechst[0])}` : '–', B),
+        this._kachel('Aktiv', ANL ? `${ANL.an} von ${ANL.n}` : '–', ANL && ANL.an < ANL.n ? Y : G)]); }
     _kacheln() {
       const S = this._h.states, P = this._P, w = (id) => P.some((p) => p[4] === id);
       const hw = +((S[HINW] || {}).state) || 0, kr = +((S[KORR] || {}).state) || 0, au = +((S['todo.sauna_aufgusse'] || {}).state) || 0;
@@ -505,7 +544,7 @@
       if (!this.shadowRoot) { this.attachShadow({ mode: 'open' }).innerHTML = `<style>${PCSS}</style><div class="card"><div id="st"></div><div class="lbl">Werkzeuge</div><div class="grid" id="gr"></div>${D.length ? '<div class="lbl">Nachschlagen</div><div class="docs" id="dc"></div>' : ''}</div>`;
         this.shadowRoot.addEventListener('click', (e) => this._klick(e));
         // Status-Chips flach darstellen: Vorlage der bisherigen Karte direkt ausfuehren (keine Karte in der Karte)
-        if (this._c.status_karte) { const box = document.createElement('div'); box.className = 'chips'; this._chips = box;
+        if (this._c.status_karte) { const box = document.createElement('div'); box.className = 'chips'; box.lang = 'de'; this._chips = box;
           try { const cf = (this._c.status_karte.custom_fields || {}).st || ''; const body = String(cf).trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
             this._stFn = new Function('states', 'hass', 'user', 'entity', 'variables', body); } catch (e) { this._stFn = null; } } }
       const R0 = this.shadowRoot, ok = !P.length;
@@ -513,7 +552,8 @@
       stat.innerHTML = `<div class="stat${this._auf ? ' open' : ''}"><div class="sh" data-auf="1"><span class="dot" style="background:${ok ? 'rgba(48,209,88,.18);color:' + G : 'rgba(255,159,10,.18);color:' + Y}"><ha-icon icon="${ok ? 'mdi:check' : 'mdi:alert'}"></ha-icon></span>
         <span class="t">${ok ? 'Alles OK' : P.length === 1 ? P[0][1] : P.length + ' Dinge brauchen dich'}<small>${ok ? 'Wettertext, Quellen und Listen im grünen Bereich' : P.length === 1 ? esc(P[0][3] ? 'Stand: ' + P[0][3] : '') : esc(P.map((p) => p[1]).join(' · '))}</small></span><span class="chev"><ha-icon icon="mdi:chevron-right"></ha-icon></span></div>
         <div class="sb">${(P.length > 1 ? P : []).map((p) => `<div class="it"${p[4] ? ` data-go="${p[4]}"` : ''}><ha-icon icon="${p[0]}" style="color:${p[2]}"></ha-icon><span>${esc(p[1])}</span><em>${esc(p[3])}</em></div>`).join('')}<div id="ch"></div></div></div>`;
-      if (this._chips) { if (this._stFn && this._auf) { try { this._chips.innerHTML = this._stFn(this._h.states, this._h, this._h.user, this._h.states['sensor.wetter_dashboard_text'], {}); } catch (e) { this._chips.textContent = ''; } }
+      if (this._chips) { if (this._auf) { let wk = ''; if (this._stFn) { try { wk = this._stFn(this._h.states, this._h, this._h.user, this._h.states['sensor.wetter_dashboard_text'], {}); } catch (e) {} }
+          this._chips.innerHTML = `<div class="grp"><div class="gt">Wetter-KI</div>${wk}</div><div class="grp"><div class="gt">Kamera-KI</div>${this._kiHtml()}</div><div class="grp"><div class="gt">ELMO</div>${this._elmoHtml()}</div>`; }
         R0.getElementById('ch').appendChild(this._chips); }
       const FARBE = { elmo: '#3d8bff', ki: '#22d3ee', auf: '#ff9a3c', abf: '#39e58c', kal: '#a78bfa' };
       R0.getElementById('gr').innerHTML = K.map(([id, n, ic, s, w]) => `<div class="tile" style="--c:${FARBE[id]}" data-go="${id}" role="button" tabindex="0">${w ? '<span class="pt"></span>' : ''}<span class="ic"><ha-icon icon="${ic}"></ha-icon></span><div><div class="n">${n}</div><div class="s${w ? ' w' : ''}">${esc(s)}</div></div></div>`).join('');
