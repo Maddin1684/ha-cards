@@ -1,3 +1,4 @@
+// kamera-live-card v3.44 (03.12.2026): Aufnahme-Knopf ohne roten Hintergrund – nur rotes Symbol + roter Ring.
 // kamera-live-card v3.43 (03.12.2026): WebRTC-only jetzt auch unterwegs (nicht nur im Heimnetz) – beseitigt InvalidStateError video-rtc.js:452 auch bei Zugriff ueber Mobilfunk; liefert WebRTC kein Bild, nimmt der naechste Versuch wieder die Automatik. Optionen: webrtc_only: false (aus) / 'local' (nur Heimnetz wie v3.37).
 // kamera-live-card v3.42 (03.12.2026): Ring am Aufnahme-Knopf nur noch bei laufender Aufnahme (kein grauer Ring mehr im Wartezustand).
 // kamera-live-card v3.41 (03.12.2026): Aufnahme wegen Abwesenheit (niemand zu Hause, aus dem Verlauf von zone.home) rot schraffiert in der Aufnahmen-Zeitleiste und im Untermenue (Heute); Legende unter der Zeitleiste.
@@ -1005,7 +1006,7 @@
           const el = b.querySelector('ha-icon');
           if (el.getAttribute('icon') !== icon) el.setAttribute('icon', icon);
           el.style.color = on && ctl.color_on ? ctl.color_on : '#fff';
-          const bg = on && ctl.color_on ? this._tint(ctl.color_on, 0.24) : '';
+          const bg = on && ctl.color_on && !ctl.zeitplan ? this._tint(ctl.color_on, 0.24) : '';
           if (b.style.backgroundColor !== bg) b.style.backgroundColor = bg;
         });
       });
