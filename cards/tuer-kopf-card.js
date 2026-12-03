@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.53 (03.12.2026): zeitplan-row – Tagesleiste ohne Verlauf: Zeitfenster einfarbig gruen, bereits vergangene gedaempft (35 %); pausiert weiter grau schraffiert.
 // tuer-kopf-card v3.52 (03.12.2026): neue Zeile zeitplan-row (Zirkulation) – naechster Start / laeuft bis, Tagesleiste 0–24 Uhr, pausiert (niemand zu Hause) grau schraffiert mit Pause-Zeichen.
 // tuer-kopf-card v3.51 (02.12.2026): kombi-karte-card mit Option css – Theme-Rahmen/Glas hinter der Personen-Leiste sicher aus (Inline-Stil).
 // tuer-kopf-card v3.50 (02.12.2026): kombi-karte-card Option css – Stil direkt in der Karte statt per uix; Personen-Leiste erscheint sofort (kein Warten auf uix).
@@ -1639,7 +1640,7 @@
     ha-entity-toggle { flex:none; }
     .tl { margin:0 0 9px 56px; }
     .bar { position:relative; height:6px; border-radius:3px; background:rgba(118,118,128,.28); }
-    .bar i { position:absolute; top:0; bottom:0; border-radius:3px; background:linear-gradient(90deg, rgba(48,209,88,.35), rgba(48,209,88,.7)); }
+    .bar i { position:absolute; top:0; bottom:0; border-radius:3px; background:#30d158; } .bar:not(.p) i.v { opacity:.35; } /* v3.53: einfarbig, Vergangenes gedaempft */
     .bar.p i { background:repeating-linear-gradient(135deg, rgba(142,142,147,.55) 0 3px, rgba(142,142,147,.15) 3px 6px); }
     .bar b { position:absolute; top:-3px; width:2px; height:12px; margin-left:-1px; border-radius:1px; background:#fff; }
     .ax { position:relative; height:12px; margin-top:4px; font-size:10px; line-height:12px; color:var(--secondary-text-color); }
@@ -1681,7 +1682,7 @@
       else if (nx) sub = `nächster Start ${nx.k === 0 ? '' : nx.k === 1 ? 'morgen ' : WD[nx.dd] + ' '}${hm(nx.t % 1440)}${nx.k === 0 ? ' · in ' + dauer(nx.t - now) : ''}`;
       else sub = plan ? 'Zeitplan aktiv' : 'aus';
       const icon = on ? C.icon_an : C.icon_aus, col = on ? G : !home ? '#8e8e93' : 'var(--primary-text-color)';
-      const bar = S.length ? `<div class="tl"><div class="bar${!home ? ' p' : ''}">${S.map(([a, b]) => `<i style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></i>`).join('')}<b style="left:${(now / 14.4).toFixed(2)}%"></b></div><div class="ax"><span>0</span><span style="left:25%">6</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24 Uhr</span></div></div>` : '';
+      const bar = S.length ? `<div class="tl"><div class="bar${!home ? ' p' : ''}">${S.map(([a, b]) => `<i${b <= now ? ' class="v"' : ''} style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></i>`).join('')}<b style="left:${(now / 14.4).toFixed(2)}%"></b></div><div class="ax"><span>0</span><span style="left:25%">6</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24 Uhr</span></div></div>` : '';
       const k = [icon, col, !home, C.name, sub, bar].join('|'); if (k === this._k) return; this._k = k;
       if (!this.shadowRoot) { const r = this.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}</style><div class="t"><span class="ic" data-m="1"></span><span class="nm" data-m="1"></span><ha-entity-toggle></ha-entity-toggle></div><div id="tl"></div>`;
         r.addEventListener('click', (e) => { if (e.target.closest('[data-m]')) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: C.entity }, bubbles: true, composed: true })); }); }
