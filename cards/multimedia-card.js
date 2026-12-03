@@ -1,3 +1,4 @@
+// multimedia-card v1.43 (03.12.2026): Live-TV mit mdi:television, Toniebox ohne Tonie-Bild mit mdi:music-box.
 // multimedia-card v1.42 (03.12.2026): Geraete-Symbol auch als eigene SVG (icon: svg:NAME aus /local/icons/).
 // multimedia-card v1.41 (02.12.2026): Zeilenhoehe einheitlich 44 px
 // multimedia-card v1.40 (02.12.2026): Aktions-Pillen im Kopf – 'Radio ausschalten' (Soundbar spielt Radio) und 'TV ausschalten' (Fernseher an), nur wenn etwas laeuft
@@ -132,7 +133,7 @@
     'com.webos.app.photovideo': 'Media Player', 'com.webos.app.music': 'Musik', 'com.webos.app.browser': 'Browser', 'com.webos.app.screensaver': 'Bildschirmschoner',
     'netflix': 'Netflix', 'youtube.leanback.v4': 'YouTube', 'amazon': 'Prime Video', 'com.disney.disneyplus-prod': 'Disney+', 'de.ard.mediathek': 'ARD Mediathek' };
   // Kleines Icon vor dem App-Text, wenn der TV nur app_id meldet
-  const APPICON = { 'com.webos.app.recordings': ['mdi:record-circle-outline', '#ff453a'], 'com.webos.app.livetv': ['mdi:television-classic', ''], 'com.webos.app.tvguide': ['mdi:television-guide', ''],
+  const APPICON = { 'com.webos.app.recordings': ['mdi:record-circle-outline', '#ff453a'], 'com.webos.app.livetv': ['mdi:television', ''], 'com.webos.app.tvguide': ['mdi:television-guide', ''],
     'com.webos.app.hdmi1': ['mdi:hdmi-port', ''], 'com.webos.app.hdmi2': ['mdi:hdmi-port', ''], 'com.webos.app.hdmi3': ['mdi:hdmi-port', ''], 'com.webos.app.hdmi4': ['mdi:hdmi-port', ''],
     'com.webos.app.mediadiscovery': ['mdi:folder-play-outline', ''], 'com.webos.app.photovideo': ['mdi:folder-play-outline', ''], 'com.webos.app.music': ['mdi:music', ''], 'com.webos.app.browser': ['mdi:web', ''] };
   const appName = (id) => { if (!id) return ''; if (APPS[id]) return APPS[id]; const t = String(id).split('.').pop().replace(/[-_]+/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
@@ -534,7 +535,7 @@ ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico(
       const play = s && s.state === 'playing', paused = s && (s.state === 'paused' || a.paused);
       const img = (a.placement && a.placement.tonie && a.placement.tonie.imageUrl) || a.entity_picture || '';
       const pic = q('pic');
-      if (pic.dataset.src !== img) { pic.dataset.src = img; pic.innerHTML = img ? `<img src="${img}" alt="">` : '<div class="ph"><ha-icon icon="mdi:cube-outline"></ha-icon></div>'; }
+      if (pic.dataset.src !== img) { pic.dataset.src = img; pic.innerHTML = img ? `<img src="${img}" alt="">` : '<div class="ph"><ha-icon icon="mdi:music-box"></ha-icon></div>'; }
       q('ti').textContent = a.media_artist || (a.placement && a.placement.tonie && a.placement.tonie.name) || (play || paused ? 'Toniebox' : 'Kein Tonie aufgelegt');
       q('ch').textContent = a.media_title || '';
       const stx = q('stx');
