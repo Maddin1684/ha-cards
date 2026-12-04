@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.60 (04.12.2026): Hinweise mit Tag – 'seit gestern 22:30 Uhr', 'seit Montag 22:30 Uhr' statt nur 'seit 22:30' (Zeilen-Karte, Rauchmelder).
 // tuer-kopf-card v3.60 (04.12.2026): raumklima-karte – Raum-Symbole koennen svg:NAME sein (eigene Datei aus /local/icons).
 // tuer-kopf-card v3.59 (03.12.2026): zeitplan-row – Hinweis 'aus, niemand zu Hause' direkt unter der Zeitleiste, darunter 'heute gelaufen'.
 // tuer-kopf-card v3.58 (03.12.2026): zeitplan-row – Hinweis zur Schraffur in eigener Zeile mit kleinem schraffiertem Muster: 'aus, niemand zu Hause'.
@@ -82,6 +83,10 @@
 // 'Wirklich öffnen?' + 'Abbrechen' (geht nach 5 s von selbst zurueck), erst der zweite Tipp drueckt input_button.turoffner.
 // Ein Dienstaufruf passiert nur beim Tippen, nie beim Anzeigen.
 // Konfiguration: title, button (Standard input_button.turoffner), name, icon, color.
+// Zeitangabe fuer Hinweise: heute 'seit 22:30 Uhr', sonst 'seit gestern 22:30 Uhr', 'seit Montag 22:30 Uhr', aelter 'seit 28.11. 22:30 Uhr'
+const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const n = new Date(), dd = Math.round((new Date(n.toDateString()) - new Date(d.toDateString())) / 864e5);
+  const tag = dd <= 0 ? '' : dd === 1 ? 'gestern ' : dd < 7 ? ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()] + ' ' : d.getDate() + '.' + (d.getMonth() + 1) + '. ';
+  return 'seit ' + tag + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' Uhr'; };
 (() => {
   const TAG = 'tuer-kopf-card';
   if (customElements.get(TAG)) return;
@@ -807,7 +812,7 @@
       const ok = Array.isArray(z.state) ? z.state.includes(s.state) : z.state != null ? s.state === String(z.state) : s.state === 'on';
       if (!ok) return '';
       const [fc, bg] = FARBE[z.farbe || 'rot'] || FARBE.rot, d = new Date(s.last_changed);
-      const seit = z.seit !== false && !isNaN(d) ? 'seit ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : '';
+      const seit = z.seit !== false && !isNaN(d) ? SEIT_TXT(d) : '';
       return `<div class="h" style="--c:${fc};background:${bg}"><ha-icon icon="${esc(z.icon || 'mdi:alert-circle-outline')}"></ha-icon><span><b>${esc(z.text)}</b><small>${esc([z.sub, seit].filter(Boolean).join(' · '))}</small></span></div>`;
     }
     _r() {
@@ -894,7 +899,7 @@
       if (!an.length) { this.setAttribute('leer', ''); if (this.shadowRoot) this.shadowRoot.innerHTML = ''; return; }
       this.removeAttribute('leer');
       const t0 = Math.min(...an.map((m) => Date.parse(h.states[m.entity].last_changed))), d = new Date(t0);
-      const seit = isNaN(d) ? '' : 'seit ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      const seit = isNaN(d) ? '' : SEIT_TXT(d);
       const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
       r.innerHTML = `<style>${CSS}</style><ha-card><div class="w"><div class="ai"><ha-icon icon="${this._c.icon || 'phu:smoke-detector'}"></ha-icon></div><div class="tx"><b>${this._c.titel || 'Rauchmelder ausgelöst!'}</b><small>${[seit, an.length === 1 ? '1 Melder' : an.length + ' Melder'].filter(Boolean).join(' · ')}</small>` +
         `<div class="rm">${an.map((m) => `<span>${String(m.name || h.states[m.entity].attributes.friendly_name).replace(/[<>&"]/g, '')}</span>`).join('')}</div></div></div></ha-card>`;

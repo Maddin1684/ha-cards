@@ -1,3 +1,4 @@
+// luftqualitaet-card v1.23 (04.12.2026): Wassertank-Hinweis mit Tag ('seit gestern 22:30 Uhr').
 // luftqualitaet-card v1.22 (03.12.2026): Hinweis 'Wassertank leer' in der Luftbefeuchter-Zeile (Option entities.tank_hinweis) statt eigener Hinweis-Karte.
 // luftqualitaet-card v1.21 (02.12.2026): Pille 'Leise aktivieren' schon ab Stufe 2 (vorher erst ab Stufe 3).
 // luftqualitaet-card v1.20 (02.12.2026): Zeilenhoehe einheitlich 44 px
@@ -9,6 +10,10 @@
 // luftqualitaet-card v1.13 (27.11.2026: Hinweis 'Bitte lüften' als erste Zeile unter dem Titel, gelb bzw. rot ab 1600 ppm; v1.12 (24.11.2026: jede Zeile als leicht aufgehelltes Kaestchen im Apple-Grau (118,118,128 / 12 %, Radius 10, 4 px Abstand) wie in der Wetterstation; v1.11: Skalen 6 px hoch, rund, 3 px Luecke, Dreieck mit weichem Schatten, Max-Linie 16 px; v1.10 (23.11.2026): Schalter 80 %, gleich gross wie die Schalter der Entitaetenkarten; v1.9: Schalter 68 %; v1.8: Schalter als ha-switch im Theme-Stil wie die uebrigen Karten; v1.7: Legende ersetzt durch Inline-Symbol vor dem Max-Wert; v1.6: Max-Werte gecacht gegen Nachrutschen beim Laden; v1.5: kein Springen mehr – DOM wird nur noch gezielt aktualisiert; v1.4: Skalen mit Farbverlauf ueber die Stufen; v1.3: Umbruch ohne Trennstriche, Wert immer auf Hoehe der ersten Namenszeile; v1.2: lange Namen umbrechen; v1.1: Untertext ueber volle Breite, schmale Karte (iPad) mit kleineren Zusatztexten und sauberen Umbruechen; v1.0) – Luftqualitaet Wohnen als Entitaetenliste im Stil der wetterstation-liste-card:
 // Schalter fuer Luftbefeuchter/Luftreiniger, Wassertank, Feinstaub und CO2 mit Stufenskala
 // (erreichte Stufen kraeftig, Rest blass, Dreieck = aktuell, gestrichelt = max. heute), Bewertungstext als Untertext.
+// Zeitangabe fuer Hinweise: heute 'seit 22:30 Uhr', sonst 'seit gestern 22:30 Uhr', 'seit Montag 22:30 Uhr', aelter 'seit 28.11. 22:30 Uhr'
+const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const n = new Date(), dd = Math.round((new Date(n.toDateString()) - new Date(d.toDateString())) / 864e5);
+  const tag = dd <= 0 ? '' : dd === 1 ? 'gestern ' : dd < 7 ? ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()] + ' ' : d.getDate() + '.' + (d.getMonth() + 1) + '. ';
+  return 'seit ' + tag + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' Uhr'; };
 (() => {
   const TAG = 'luftqualitaet-card';
   if (customElements.get(TAG)) return;
@@ -206,7 +211,7 @@
         const on = this._v('humidifier') === 'on';
         rows.push(this._row(E.humidifier, ico(this._a('humidifier', 'icon') || 'mdi:air-humidifier', '', on ? C.green : ''), esc(this._a('humidifier', 'friendly_name') || 'Luftbefeuchter'), sw('humidifier') +
           // v1.22: Hinweis 'Wassertank leer' direkt in der Luftbefeuchter-Zeile (im selben Kaestchen) statt eigener Karte
-          (this._v('tank_hinweis') === 'on' ? (() => { const d = new Date(this._s('tank_hinweis').last_changed); return `<div class="th"><ha-icon icon="mdi:water-off"></ha-icon><span><b>Wassertank leer</b> · Luftbefeuchter stoppt${isNaN(d) ? '' : ' · seit ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' Uhr'}</span></div>`; })() : '')));
+          (this._v('tank_hinweis') === 'on' ? (() => { const d = new Date(this._s('tank_hinweis').last_changed); return `<div class="th"><ha-icon icon="mdi:water-off"></ha-icon><span><b>Wassertank leer</b> · Luftbefeuchter stoppt${isNaN(d) ? '' : ' · ' + SEIT_TXT(d)}</span></div>`; })() : '')));
       }
       if (this._s('tank')) {
         const empty = this._v('tank') === 'on';

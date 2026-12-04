@@ -1,3 +1,4 @@
+// sauger-karte-card v3.58 (04.12.2026): Fehler-Hinweis mit Tag ('seit gestern 22:30 Uhr').
 // sauger-karte-card v3.57 (04.12.2026): Hindernisse – kurzer Halt in der Station mitten in der Reinigung setzte die Zaehlung zurueck (nur noch die Hindernisse danach, z. B. Bad); Ausgangsstand gilt jetzt fuer die ganze Reinigung.
 // sauger-karte-card v3.57 (04.12.2026): Hindernisse – kurzer Halt in der Station mitten in der Reinigung setzte die Zaehlung zurueck (nur noch Bad); Ausgangsstand jetzt fest am Beginn der Reinigung.
 // sauger-karte-card v3.56 (02.12.2026): Zeilen-Symbole sitzen auf Hoehe der ersten Zeile (wie Wetterstation), Text oben buendig.
@@ -81,6 +82,10 @@
 // Hindernisse als orange Symbole: Antippen oeffnet direkt das Foto des Saugers (Art, Trefferquote, Raum) mit 'Ignorieren';
 // Raeume antippen = auswaehlen, Knopf startet nur diese Raeume (dreame_vacuum.vacuum_clean_segment), sonst 'Alle reinigen'.
 // Konfiguration: entity (vacuum.*), map (camera.*_map), optional title.
+// Zeitangabe fuer Hinweise: heute 'seit 22:30 Uhr', sonst 'seit gestern 22:30 Uhr', 'seit Montag 22:30 Uhr', aelter 'seit 28.11. 22:30 Uhr'
+const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const n = new Date(), dd = Math.round((new Date(n.toDateString()) - new Date(d.toDateString())) / 864e5);
+  const tag = dd <= 0 ? '' : dd === 1 ? 'gestern ' : dd < 7 ? ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()] + ' ' : d.getDate() + '.' + (d.getMonth() + 1) + '. ';
+  return 'seit ' + tag + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' Uhr'; };
 (() => {
   const TAG = 'sauger-karte-card';
   if (customElements.get(TAG)) return;
@@ -306,7 +311,7 @@
     _wo(v, V) { const A = (this._hass.states[this._c.map] || {}).attributes || {}, p = this._pos(A, V), c = A.charger_position || ((this._snap(this._flr()) || { A: {} }).A.charger_position), sp = this._savedPos(V);
       const rs = this._st('current_room'), room = (rs && !['unavailable', 'unknown', ''].includes(rs.state) && rs.state) || (sp && sp.room) || '';
       const d = p && c ? Math.hypot(p.x - c.x, p.y - c.y) / 1000 : null, t = new Date(v.last_changed);
-      return [room ? 'steht in ' + room : '', d != null ? (d < 0.4 ? 'an der Station' : 'ca. ' + d.toFixed(1).replace('.', ',') + ' m von der Station') : '', !isNaN(t) ? 'seit ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') : ''].filter(Boolean).join(' · '); }
+      return [room ? 'steht in ' + room : '', d != null ? (d < 0.4 ? 'an der Station' : 'ca. ' + d.toFixed(1).replace('.', ',') + ' m von der Station') : '', !isNaN(t) ? SEIT_TXT(t) : ''].filter(Boolean).join(' · '); }
     // v3.30: naechster Termin aus der Zeitplan-Automation (Zeit-Ausloeser mit Wochentagen); Konfiguration alle 30 min neu lesen
     _next() {
       const H = this._hass, id = this._c.zeitplan; if (!id || !H.states[id]) return null;

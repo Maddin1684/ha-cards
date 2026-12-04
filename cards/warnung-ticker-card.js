@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.30 (04.12.2026): Einsatz 'seit …' mit Tag, wenn nicht von heute.
 // warnung-ticker-card v1.29 (03.12.2026): Fenster schliesst nur noch ueber das X (kein Wischen, kein Tippen daneben).
 // warnung-ticker-card v1.28 (03.12.2026): Kopfzeile mit Schliessen-Knopf bleibt beim Scrollen oben stehen.
 // warnung-ticker-card v1.27 (02.12.2026): Warnkarte auch von aussen aufrufbar (window.warnkarteOeffnen) – fuer das Kartensymbol in den Warnungen der Wetterkarte.
@@ -33,6 +34,10 @@
 // DWD: Stufe als Pille, Ueberschrift in Warnfarbe, Zeitraum grau; beginnt die Warnung spaeter, steht 'ab xx:xx' als umrandete Pille davor.
 // NINA mit eigenem Logo ohne Hinterlegung. Icons nach der DWD-Icon-Map des bisherigen Tickers.
 // Konfiguration: test: true -> Testleiste mit Schaltern; speed (px/s, Standard 55); nina_logo, fw_logo.
+// Zeitangabe fuer Hinweise: heute 'seit 22:30 Uhr', sonst 'seit gestern 22:30 Uhr', 'seit Montag 22:30 Uhr', aelter 'seit 28.11. 22:30 Uhr'
+const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const n = new Date(), dd = Math.round((new Date(n.toDateString()) - new Date(d.toDateString())) / 864e5);
+  const tag = dd <= 0 ? '' : dd === 1 ? 'gestern ' : dd < 7 ? ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()] + ' ' : d.getDate() + '.' + (d.getMonth() + 1) + '. ';
+  return 'seit ' + tag + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' Uhr'; };
 (() => {
   const TAG = 'warnung-ticker-card';
   if (customElements.get(TAG)) return;
@@ -330,7 +335,7 @@
           pre += `<span class="ab" style="border-color:${c};color:${c}">ab ${tg(a)}${hm(a)} · ${cd}</span>`; if (e && !isNaN(e)) zt = 'bis ' + tg(e) + hm(e); }
         else if (e && !isNaN(e)) { zt = 'bis ' + tg(e) + hm(e); const m = Math.round((e - n) / 60000); if (m > 0 && m <= 12 * 60) zt += ' · noch ' + dauer(m); } }
       // v1.21: Einsatzdauer ('seit 14:32 · 38 Min.')
-      if (w.type === 'feuerwehr' && w.since) { const a = new Date(w.since); if (!isNaN(a)) zt = 'seit ' + hm(a) + ' · ' + dauer(Math.max(0, Math.round((Date.now() - a) / 60000))); }
+      if (w.type === 'feuerwehr' && w.since) { const a = new Date(w.since); if (!isNaN(a)) zt = SEIT_TXT(a) + ' · ' + dauer(Math.max(0, Math.round((Date.now() - a) / 60000))); }
       return `${pre}<span style="color:${c}">${esc(w.headline)}</span>${zt ? `<span class="zt">${zt}</span>` : ''}`;
     }
     _icon(w) {
