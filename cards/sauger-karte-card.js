@@ -1,3 +1,5 @@
+// sauger-karte-card v3.57 (04.12.2026): Hindernisse – kurzer Halt in der Station mitten in der Reinigung setzte die Zaehlung zurueck (nur noch die Hindernisse danach, z. B. Bad); Ausgangsstand gilt jetzt fuer die ganze Reinigung.
+// sauger-karte-card v3.57 (04.12.2026): Hindernisse – kurzer Halt in der Station mitten in der Reinigung setzte die Zaehlung zurueck (nur noch Bad); Ausgangsstand jetzt fest am Beginn der Reinigung.
 // sauger-karte-card v3.56 (02.12.2026): Zeilen-Symbole sitzen auf Hoehe der ersten Zeile (wie Wetterstation), Text oben buendig.
 // sauger-karte-card v3.55 (02.12.2026): Zeilen-Layout – Fehler als kleiner roter Kasten eingerueckt unter der Sauger-Zeile (wie Hindernisse)
 // sauger-karte-card v3.54 (02.12.2026): Zeilen-Layout – Fehler steht in der Zeile Saugroboter (rot), Wassertank als eingerueckter Hinweis darunter
@@ -524,15 +526,24 @@
         const o = O[k], pk = Object.keys(P).find((p) => p.split(':')[0].trim() === k);
         return { id: k, x: o.x, y: o.y, type: o.type || 'Hindernis', p: o.possibility, room: o.room || '', pic: pk ? P[pk] : '', icon: OBST.find(([re]) => re.test(o.type || ''))[1], gelb: /partikel|particle|dust|krümel/i.test(o.type || '') };
       });
+      const v0d = this._hass.states[this._c.entity];
+      if (v0d && v0d.state === 'docked' && Date.now() - Date.parse(v0d.last_changed) > 600000) try { localStorage.removeItem('skc-obs-base-' + (A.map_id || '')); } catch (e) {} // v3.57: erst nach 10 Min. in der Station
       const ck = 'skc-obs-' + (A.map_id || ''), bk = 'skc-obs-base-' + (A.map_id || ''), ids = (L) => L.map((o) => String(o.id) + '@' + o.x + ',' + o.y);
       const v = this._hass.states[this._c.entity], run = v && ['cleaning', 'paused', 'returning', 'error'].includes(v.state); // v3.39: Fehler unterbricht die Reinigung nur – Hindernisse davor gehoeren zur selben Reinigung
       const today = (t) => !!t && new Date(t).toDateString() === new Date().toDateString();
       // v3.14: laeuft eine Reinigung, nur Hindernisse zeigen, die in DIESER Reinigung neu dazugekommen sind
       // (die Karte liefert sonst noch die alten Hindernisse der letzten Reinigung dieser Etage, z. B. vom 27.11.)
+      // v3.57: Ausgangsstand gehoert zum BEGINN der Reinigung. Ein kurzer Halt in der Station (Mopp waschen, Wasser) hat ihn verworfen und neu gesetzt –
+      // danach zaehlten nur noch die Hindernisse nach dem Halt (z. B. nur Bad). Verworfen wird er jetzt erst, wenn der Sauger 10 Min. in der Station steht.
       if (run) { let base = null; try { base = JSON.parse(localStorage.getItem(bk) || 'null'); } catch (e) {}
-        if (!base || !today(base.t)) { base = { t: Date.now(), ids: ids(live) }; try { localStorage.setItem(bk, JSON.stringify(base)); } catch (e) {} }
+        const ctS = this._hass.states[this._c.entity.replace('vacuum.', 'sensor.') + '_cleaning_time'], ctm = ctS ? parseFloat(ctS.state) : NaN;
+        // gueltig nur fuer diese Reinigung: von heute, neue Fassung, und nicht aelter als Reinigungsdauer + 30 Min. Pausen (sonst eine fruehere Reinigung)
+        if (!base || base.v !== 2 || !today(base.t) || (!isNaN(ctm) && (Date.now() - base.t) / 60000 > ctm + 30)) {
+          // Karte erst waehrend der Reinigung geoeffnet: Ausgangsstand = zuletzt gemerkte Hindernisse von VOR dieser Reinigung
+          let c0 = null; try { c0 = JSON.parse(localStorage.getItem(ck) || 'null'); } catch (e) {}
+          const vor = !isNaN(ctm) && ctm >= 5, alt = vor && c0 && Array.isArray(c0.list) && c0.t < Date.now() - ctm * 60000 ? ids(c0.list) : [];
+          base = { v: 2, t: vor ? Date.now() - ctm * 60000 : Date.now(), ids: vor ? alt : ids(live) }; try { localStorage.setItem(bk, JSON.stringify(base)); } catch (e) {} }
         const B = new Set(base.ids); return live.filter((o) => !B.has(ids([o])[0])); }
-      if (v && v.state === 'docked') try { localStorage.removeItem(bk); } catch (e) {} // Ausgangsstand erst verwerfen, wenn die Reinigung wirklich vorbei ist (Sauger in der Station)
       // nicht am Laufen: nur zeigen, wenn diese Hindernisse (dieser Etage) heute zum ersten Mal gesehen wurden
       let c = null; try { c = JSON.parse(localStorage.getItem(ck) || 'null'); } catch (e) {}
       if (c && !c.sig && Array.isArray(c.list)) { c.sig = JSON.stringify(ids(c.list)); try { localStorage.setItem(ck, JSON.stringify(c)); } catch (e) {} } // alte Speicherstaende ohne Kennung uebernehmen
