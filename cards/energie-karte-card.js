@@ -1,3 +1,4 @@
+// energie-karte-card v10.31 (04.12.2026): Netz-Kachel (Verlauf) – Strommast-Symbol wechselt: Export (gruen), wenn im Zeitraum/Balken mehr eingespeist als bezogen wurde, sonst Import (rot).
 // energie-karte-card v10.30 (02.12.2026): Hauskachel (schmal) – jeder Tipp wechselt zwischen Linie und Aufteilung; bleibt offen bis zum naechsten Tipp.
 // energie-karte-card v10.29 (02.12.2026): Ladestand-Symbol so hoch wie die Ziffern (9 px, auf der Grundlinie).
 // energie-karte-card v10.28 (02.12.2026): Ladestand-Symbol kleiner (10 px).
@@ -647,7 +648,9 @@
           // v10.0: kleine Mengen mit 2 Nachkommastellen (sonst steht 0,0 obwohl ein Balken da ist)
           const fk = (x) => (x > 0 && x < 1 ? dc(x, 2) : dc(x, 1));
           const bars2 = t.v.map((d, i) => `<div class="bc m${d > 0 || t.v2[i] > 0 ? '' : ' e'}${sel === i ? ' on' : ''}${i === cn ? ' cur' : ''}" data-i="${i}" style="margin:0 ${gap / 2}px"><div class="up" style="height:${hh(t.v2[i])}px;--c:${t.c2}"></div><div class="dn" style="height:${hh(d)}px${t.cd ? ';--c:' + t.cd : ''}"></div></div>`).join('');
-          return `<div class="mt mt2" style="--c:${t.c};--c2:${t.c2}"><div class="n"><ha-icon icon="${t.icon}" style="color:${t.ic1 || t.c2}"></ha-icon>${t.n}</div><div class="v v2"><b style="color:${t.c2}"><i>↑</i>${fk(vu)}<span>kWh</span></b>${pu[t.k] ? `<span class="pq">(${pu[t.k]})</span>` : ''}<b${t.cd ? ` style="color:${t.cd}"` : ''}><i>↓</i>${fk(vd)}<span>kWh</span></b>${pq[t.k] ? `<span class="pq">(${pq[t.k]})</span>` : ''}</div><div class="mc"><div class="ml"></div><div class="bars${sel != null ? ' sel' : ''}">${bars2}</div></div><div class="mxa">${ax}</div></div>`;
+          // v10.31: Netz-Kachel – Strommast je nach Ueberwiegen: Einspeisung (Export, gruen) oder Bezug (Import, rot)
+          const ico = t.ex ? (vd > vu ? ['mdi:transmission-tower-export', t.cd || C.green] : ['mdi:transmission-tower-import', t.c2]) : [t.icon, t.ic1 || t.c2];
+          return `<div class="mt mt2" style="--c:${t.c};--c2:${t.c2}"><div class="n"><ha-icon icon="${ico[0]}" style="color:${ico[1]}"></ha-icon>${t.n}</div><div class="v v2"><b style="color:${t.c2}"><i>↑</i>${fk(vu)}<span>kWh</span></b>${pu[t.k] ? `<span class="pq">(${pu[t.k]})</span>` : ''}<b${t.cd ? ` style="color:${t.cd}"` : ''}><i>↓</i>${fk(vd)}<span>kWh</span></b>${pq[t.k] ? `<span class="pq">(${pq[t.k]})</span>` : ''}</div><div class="mc"><div class="ml"></div><div class="bars${sel != null ? ' sel' : ''}">${bars2}</div></div><div class="mxa">${ax}</div></div>`;
         }
         const mx = Math.max(...t.v), val = sel == null ? sum(t.v) : t.v[sel];
         const bars = t.v.map((v, i) => `<div class="bc${v > 0 ? '' : ' e'}${sel === i ? ' on' : ''}${i === cn ? ' cur' : ''}" data-i="${i}" style="margin:0 ${gap / 2}px"><div class="st" style="height:${v > 0 && mx > 0 ? Math.max(3, v / mx * 40) : 3}px"></div></div>`).join('');
