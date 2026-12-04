@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.62 (04.12.2026): zeitplan-row – bei Pause (niemand zu Hause) nur kuenftige Zeitplan-Stuecke schraffiert, Vergangenes bleibt gruen (gedaempft).
 // tuer-kopf-card v3.61 (04.12.2026): Hinweise mit Tag – 'seit gestern 22:30 Uhr', 'seit Montag 22:30 Uhr' statt nur 'seit 22:30' (Zeilen-Karte, Rauchmelder).
 // tuer-kopf-card v3.60 (04.12.2026): raumklima-karte – Raum-Symbole koennen svg:NAME sein (eigene Datei aus /local/icons).
 // tuer-kopf-card v3.59 (03.12.2026): zeitplan-row – Hinweis 'aus, niemand zu Hause' direkt unter der Zeitleiste, darunter 'heute gelaufen'.
@@ -1657,8 +1658,8 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
     ha-entity-toggle { flex:none; }
     .tl { margin:0 0 9px 56px; }
     .bar { position:relative; height:6px; border-radius:3px; background:rgba(118,118,128,.28); }
-    .bar i { position:absolute; top:0; bottom:0; border-radius:3px; background:#30d158; } .bar:not(.p) i.v { opacity:.35; } /* v3.53: einfarbig, Vergangenes gedaempft */
-    .bar.p i { background:repeating-linear-gradient(135deg, rgba(142,142,147,.55) 0 3px, rgba(142,142,147,.15) 3px 6px); }
+    .bar i { position:absolute; top:0; bottom:0; border-radius:3px; background:#30d158; } .bar i.v { opacity:.35; } /* v3.53: einfarbig, Vergangenes gedaempft */
+    .bar.p i.f { background:repeating-linear-gradient(135deg, rgba(142,142,147,.55) 0 3px, rgba(142,142,147,.15) 3px 6px); }
     .bar b { position:absolute; top:-3px; width:2px; height:12px; margin-left:-1px; border-radius:1px; background:#fff; }
     /* v3.57: rueckwirkend – im Zeitplan, aber aus, weil niemand zu Hause: grau schraffiert */
     .bar s { position:absolute; top:0; bottom:0; border-radius:3px; background:repeating-linear-gradient(135deg, #aeaeb2 0 2px, #3a3a3c 2px 4px); }
@@ -1732,7 +1733,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
       const pz = cut(cut(S.map(([a, b]) => [a, Math.min(b, now)]).filter(([a, b]) => b > a), hv.weg), aus(hv.on)).filter(([a, b]) => b - a >= 1);
       const lauf = Math.round(hv.on.reduce((t, [a, b]) => t + (b - a), 0) + (on && hv.end ? Math.max(0, now - hv.end) : 0));
       const sch = pz.map(([a, b]) => `<s style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></s>`).join('');
-      const bar = S.length ? `<div class="tl"><div class="bar${!home ? ' p' : ''}">${S.map(([a, b]) => `<i${b <= now ? ' class="v"' : ''} style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></i>`).join('')}${sch}<b style="left:${(now / 14.4).toFixed(2)}%"></b></div><div class="ax"><span>0 Uhr</span><span style="left:25%">6 Uhr</span><span style="left:50%">12 Uhr</span><span style="left:75%">18 Uhr</span><span style="left:100%">24 Uhr</span></div>${this._hv ? `${pz.length ? '<div class="rt lg"><i></i>aus, niemand zu Hause</div>' : ''}<div class="rt">heute gelaufen: <b>${lauf ? dauer(lauf) : '–'}</b></div>` : ''}</div>` : '';
+      const bar = S.length ? `<div class="tl"><div class="bar${!home ? ' p' : ''}">${S.flatMap(([a, b]) => (!home && a < now && b > now) ? [[a, now], [now, b]] : [[a, b]]).map(([a, b]) => `<i class="${b <= now ? 'v' : (!home ? 'f' : '')}" style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></i>`).join('')}${sch}<b style="left:${(now / 14.4).toFixed(2)}%"></b></div><div class="ax"><span>0 Uhr</span><span style="left:25%">6 Uhr</span><span style="left:50%">12 Uhr</span><span style="left:75%">18 Uhr</span><span style="left:100%">24 Uhr</span></div>${this._hv ? `${pz.length ? '<div class="rt lg"><i></i>aus, niemand zu Hause</div>' : ''}<div class="rt">heute gelaufen: <b>${lauf ? dauer(lauf) : '–'}</b></div>` : ''}</div>` : '';
       const k = [icon, col, !home, C.name, sub, bar].join('|'); if (k === this._k) return; this._k = k;
       if (!this.shadowRoot) { const r = this.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}</style><div class="t"><span class="ic" data-m="1"></span><span class="nm" data-m="1"></span><ha-entity-toggle></ha-entity-toggle></div><div id="tl"></div>`;
         r.addEventListener('click', (e) => { if (e.target.closest('[data-m]')) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: C.entity }, bubbles: true, composed: true })); }); }
