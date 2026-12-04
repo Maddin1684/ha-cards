@@ -1,3 +1,4 @@
+// kamera-live-card v3.50 (04.12.2026): Ring nur bei Aufnahme nach Zeitplan; bei Abwesenheit oder manuell nur rotes Symbol ohne Ring.
 // kamera-live-card v3.49 (04.12.2026): voller Aufnahme-Ring ohne Naht bei 12 Uhr (bei 100 % durchgehender Kreis statt Bogen mit runden Enden).
 // kamera-live-card v3.48 (04.12.2026): Aufnahme-Untermenue mit den normalen HA-Schaltern (ha-switch) statt eigener, groesserer Schalter.
 // kamera-live-card v3.47 (03.12.2026): heller Strich am oberen Bildrand weg – Rahmen/Glanzkante des Themes an der Video-Karte (ha-card) unterdrueckt.
@@ -1123,7 +1124,7 @@
         const pg = b.querySelector('svg .pg'), off = String(100 - Number(rp));
         if (pg && pg.getAttribute('stroke-dashoffset') !== off) pg.setAttribute('stroke-dashoffset', off);
         if (pg) { const voll = Number(rp) >= 100, da = voll ? 'none' : ''; if (pg.style.strokeDasharray !== da) pg.style.strokeDasharray = da; }
-        b.classList.toggle('rr', z.rec);
+        b.classList.toggle('rr', z.rec && z.plan);
       }));
       const sel = this._sel(), ci = this._cams.findIndex((x) => x.cam.name === sel), m = this._cams[ci], ctl = this._zCtl(m);
       if (!ctl) { if (this._zk !== '-') { this._zk = '-'; this._zp.innerHTML = ''; this._zp.classList.remove('open'); } return; }
