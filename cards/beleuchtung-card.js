@@ -1,3 +1,4 @@
+// beleuchtung-card v2.6 (04.12.2026): Kategorie-Symbole koennen svg:NAME sein (eigene Datei aus /local/icons, z. B. svg:loewe-tw).
 // beleuchtung-card v2.5 (30.11.2026): Raeume starten nach dem Neuladen immer zugeklappt.
 // beleuchtung-card v2.4 (30.11.2026): Lampen reagieren sofort beim Antippen (Zustand wird gleich angezeigt, bis HA ihn bestaetigt).
 // beleuchtung-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
@@ -75,6 +76,8 @@
     for (let i = an.length - 1; i >= bn.length; i--) a.removeChild(an[i]);
   };
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  // v2.6: svg:NAME = eigenes Symbol aus /local/icons/NAME.svg (Maske, folgt der Textfarbe)
+  const svgIc = (ic, px) => String(ic).startsWith('svg:') ? `<span style="display:inline-block;flex:none;width:${px}px;height:${px}px;background:currentColor;-webkit-mask:url(/local/icons/${String(ic).slice(4).replace(/[^\w.-]/g, '')}.svg) center/contain no-repeat;mask:url(/local/icons/${String(ic).slice(4).replace(/[^\w.-]/g, '')}.svg) center/contain no-repeat"></span>` : `<ha-icon icon="${esc(ic)}"></ha-icon>`;
 
   class BeleuchtungCard extends HTMLElement {
     setConfig(c) {
@@ -166,7 +169,7 @@
       const rows = this._c.rooms.map((r, i) => {
         const on = this._lights(r).filter((id) => { const x = this._st(id); return x && x.state === 'on'; }).length;
         const txt = on === 0 ? 'alle aus' : on === 1 ? '1 Licht an' : `${on} Lichter an`;
-        return `<div class="room${this._open[i] ? ' open' : ''}"><div class="r" data-i="${i}"><div class="bd"><ha-icon icon="${esc(r.icon || 'mdi:lightbulb-group')}"></ha-icon></div>
+        return `<div class="room${this._open[i] ? ' open' : ''}"><div class="r" data-i="${i}"><div class="bd">${svgIc(r.icon || 'mdi:lightbulb-group', 24)}</div>
           <div class="nm">${esc(r.name)}</div><div class="st" style="color:${on ? C.yellow : 'var(--secondary-text-color)'}">${txt}</div>
           <div class="pc"><ha-icon class="p" icon="mdi:plus-circle-outline"></ha-icon><ha-icon class="m" icon="mdi:minus-circle-outline"></ha-icon></div></div>
           <div class="fb"><div class="fi">${this._open[i] ? this._lamps(r) : ''}</div></div></div>`;
@@ -220,7 +223,7 @@
         r.addEventListener('input', (ev) => { const t = ev.target;
           if (t.dataset.title !== undefined) { this._c.title = t.value; return this._emit(); }
           if (!t.dataset.f) return; this._c.rooms[+t.dataset.r][t.dataset.f] = t.value;
-          if (t.dataset.f === 'icon') { const ic = t.closest('.eh').querySelector('.ic ha-icon'); if (ic) ic.setAttribute('icon', t.value || 'mdi:lightbulb-group'); }
+          if (t.dataset.f === 'icon') { const ic = t.closest('.eh').querySelector('.ic ha-icon'); if (ic) ic.setAttribute('icon', t.value || 'mdi:lightbulb-group'); else { const w = t.closest('.eh').querySelector('.ic'); if (w) w.innerHTML = svgIc(t.value || 'mdi:lightbulb-group', 22); } }
           this._emit(); });
         r.addEventListener('change', (ev) => { const t = ev.target; if (t.dataset.add === undefined || !t.value) return;
           const rm = this._c.rooms[+t.dataset.add]; rm.cards = rm.cards || []; rm.cards.push(Object.assign(this._tpl(), { entity: t.value })); this._emit(true); });
@@ -229,7 +232,7 @@
       const lights = Object.keys(H.states).filter((id) => id.startsWith('light.')).sort((a, b) => fn(a).localeCompare(fn(b), 'de'));
       r.querySelector('.wrap').innerHTML = `<div class="row"><label>Titel</label><input class="t" data-title value="${esc(this._c.title || '')}" placeholder="Beleuchtung"></div>`
         + D.map((rm, i) => { const used = (rm.cards || []).map((k) => k.entity);
-          return `<div class="eroom"><div class="eh"><div class="ic"><ha-icon icon="${esc(rm.icon || 'mdi:lightbulb-group')}"></ha-icon></div>
+          return `<div class="eroom"><div class="eh"><div class="ic">${svgIc(rm.icon || 'mdi:lightbulb-group', 22)}</div>
             <input class="n" data-f="name" data-r="${i}" value="${esc(rm.name || '')}" placeholder="Name"><input class="i" data-f="icon" data-r="${i}" value="${esc(rm.icon || '')}" placeholder="mdi:…">
             <button class="ib" data-e="up" data-r="${i}"${i ? '' : ' disabled'} title="nach oben"><ha-icon icon="mdi:chevron-up"></ha-icon></button>
             <button class="ib" data-e="down" data-r="${i}"${i < D.length - 1 ? '' : ' disabled'} title="nach unten"><ha-icon icon="mdi:chevron-down"></ha-icon></button>

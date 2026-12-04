@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.60 (04.12.2026): raumklima-karte – Raum-Symbole koennen svg:NAME sein (eigene Datei aus /local/icons).
 // tuer-kopf-card v3.59 (03.12.2026): zeitplan-row – Hinweis 'aus, niemand zu Hause' direkt unter der Zeitleiste, darunter 'heute gelaufen'.
 // tuer-kopf-card v3.58 (03.12.2026): zeitplan-row – Hinweis zur Schraffur in eigener Zeile mit kleinem schraffiertem Muster: 'aus, niemand zu Hause'.
 // tuer-kopf-card v3.57 (03.12.2026): zeitplan-row – rueckwirkend grau schraffiert, wo im Zeitplan niemand zu Hause und die Pumpe aus war (Verlauf von Schalter + Anwesenheit); darunter 'heute gelaufen: …' (Laufzeit des Schalters heute).
@@ -611,6 +612,7 @@
 //   pfeil_temp: [blau_unter, gruen_bis, gelb_bis], temp_farbe (Standard true), feuchte_farbe (Standard true), skala_ab (Temperatur-Skala erst ab diesem Wert) }]
 (() => {
   const TAG = 'raumklima-karte-card';
+  const svgIc = (ic, px) => String(ic).startsWith('svg:') ? `<span style="display:inline-block;flex:none;width:${px}px;height:${px}px;background:currentColor;-webkit-mask:url(/local/icons/${String(ic).slice(4).replace(/[^\w.-]/g, '')}.svg) center/contain no-repeat;mask:url(/local/icons/${String(ic).slice(4).replace(/[^\w.-]/g, '')}.svg) center/contain no-repeat"></span>` : `<ha-icon icon="${esc(ic)}"></ha-icon>`;
   if (customElements.get(TAG)) return;
   const B = '#1481ee', G = '#30d158', Y = '#ffd60a', R = '#ff453a';
   const CSS = `
@@ -668,7 +670,7 @@
       });
       // Geruest (Symbol, Name) nur einmal bauen – danach nur die Werte tauschen (kein Flackern der Symbole)
       const card = this.shadowRoot.querySelector('ha-card'), gs = JSON.stringify([C.title, C.raeume.map((r) => [r.name, r.icon, r.temperatur, r.feuchte])]);
-      if (this._gs !== gs) { this._gs = gs; card.innerHTML = (C.title ? `<div class="hd">${esc(C.title)}</div>` : '') + '<div class="w">' + C.raeume.map((r) => `<div class="rw" data-e="${esc(r.temperatur || r.feuchte)}"><div class="tp"><span class="ic"><ha-icon icon="${esc(r.icon || 'mdi:home-thermometer')}"></ha-icon></span><span class="nm">${esc(r.name || '')}</span></div><span class="dy"></span></div>`).join('') + '</div>'; this._dy = []; }
+      if (this._gs !== gs) { this._gs = gs; card.innerHTML = (C.title ? `<div class="hd">${esc(C.title)}</div>` : '') + '<div class="w">' + C.raeume.map((r) => `<div class="rw" data-e="${esc(r.temperatur || r.feuchte)}"><div class="tp"><span class="ic">${svgIc(r.icon || 'mdi:home-thermometer', 20)}</span><span class="nm">${esc(r.name || '')}</span></div><span class="dy"></span></div>`).join('') + '</div>'; this._dy = []; }
       card.querySelectorAll('.dy').forEach((d, i) => { if (this._dy[i] !== rows[i]) { d.innerHTML = rows[i]; this._dy[i] = rows[i]; } });
     }
   }
