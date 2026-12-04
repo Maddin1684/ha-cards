@@ -1,3 +1,4 @@
+// rollo-kopf-card v2.12 (04.12.2026): Pfeil-Animation laeuft wieder sauber – Zeilen werden waehrend der Fahrt nicht mehr jede Sekunde neu gezeichnet, sondern nur gezielt geaendert.
 // rollo-kopf-card v2.11 (02.12.2026): Pfeil am Anschlag ausgegraut (25 %, nicht antippbar) statt ausgeblendet – beide Pfeile stehen immer an derselben Stelle.
 // rollo-kopf-card v2.10 (02.12.2026): Stopp links neben den Pfeilen (nur waehrend der Fahrt, rot) – Pfeile bleiben eng zusammen am rechten Rand.
 // rollo-kopf-card v2.9 (02.12.2026): Stopp-Knopf nur waehrend das Rollo faehrt (oeffnet/schliesst), sonst ausgeblendet – Platz bleibt, Pfeile springen nicht.
@@ -134,18 +135,30 @@
       const L = this._c.entities.map((x) => (typeof x === 'string' ? { entity: x } : x)).filter((o) => o && o.entity);
       const sig = JSON.stringify(L.map((o) => { const s = H.states[o.entity]; return s ? [s.state, s.attributes.current_position] : 0; }));
       if (sig === this._rsig) return; this._rsig = sig;
-      ed.innerHTML = '<div class="rl">' + L.map((o) => {
-        const s = H.states[o.entity]; if (!s) return '';
+      // v2.12: Zeilen nur beim ersten Mal aufbauen, danach gezielt aendern – vorher wurde bei jeder Positionsmeldung (waehrend der Fahrt jede Sekunde)
+      // alles neu gezeichnet, die Pfeil-Animation startete dadurch staendig von vorn und ruckelte
+      const D = L.map((o) => {
+        const s = H.states[o.entity]; if (!s) return null;
         const p = s.attributes.current_position, na = ['unavailable', 'unknown'].includes(s.state);
         let ic, col = '#ff453a';
         if (p === 100) { ic = 'phu:blind-tilt-open'; col = '#fff'; } else if (p === 0) ic = 'phu:blind-tilt-closed'; else if (p == null) ic = 'phu:shutter-50';
         else { const z = 100 - p; ic = 'phu:shutter-' + (z <= 5 ? 0 : z > 95 ? 100 : Math.round(z / 10) * 10); }
-        const nm = o.name || s.attributes.friendly_name || o.entity, e = esc(o.entity);
         const sub = na ? '<span style="color:#ff453a">nicht erreichbar</span>' : s.state === 'opening' ? 'öffnet …' : s.state === 'closing' ? 'schließt …' : p == null ? esc(s.state) : p + ' % offen';
-        const bt = (a, i, cls) => `<span class="rb${cls}" data-c="${e}" data-a="${a}" role="button" aria-label="${a}"><ha-icon icon="${i}"></ha-icon></span>`;
-        return `<div class="rw"><span class="ri" data-m="${e}"><ha-icon icon="${o.icon && o.icon !== 'phu:shutter-0' ? esc(o.icon) : ic}" style="color:${col}"></ha-icon></span><span class="rn" data-m="${e}">${esc(nm)}<small>${sub}</small></span>` +
-          '<span class="rbs">' + bt('stop_cover', 'mdi:stop', ['opening', 'closing'].includes(s.state) ? ' st' : ' aus') + bt('open_cover', 'mdi:arrow-up', p === 100 ? ' grau' : s.state === 'opening' ? ' auf' : '') + bt('close_cover', 'mdi:arrow-down', p === 0 ? ' grau' : s.state === 'closing' ? ' zu' : '') + '</span></div>';
-      }).join('') + '</div>';
+        return { o, e: esc(o.entity), nm: esc(o.name || s.attributes.friendly_name || o.entity), ic: o.icon && o.icon !== 'phu:shutter-0' ? esc(o.icon) : ic, col, sub,
+          cls: [['opening', 'closing'].includes(s.state) ? ' st' : ' aus', p === 100 ? ' grau' : s.state === 'opening' ? ' auf' : '', p === 0 ? ' grau' : s.state === 'closing' ? ' zu' : ''] };
+      }).filter(Boolean);
+      const key = D.map((d) => d.e + '|' + d.nm).join(';'), rl = ed.querySelector('.rl');
+      if (rl && this._rkey === key) {
+        D.forEach((d, n) => { const rw = rl.children[n]; if (!rw) return;
+          const hi = rw.querySelector('.ri ha-icon'); if (hi.getAttribute('icon') !== d.ic) hi.setAttribute('icon', d.ic); if (hi.style.color !== d.col) hi.style.color = d.col;
+          const sm = rw.querySelector('.rn small'); if (sm.innerHTML !== d.sub) sm.innerHTML = d.sub;
+          rw.querySelectorAll('.rb').forEach((b, m) => { const c = 'rb' + d.cls[m]; if (b.className !== c) b.className = c; }); });
+        return;
+      }
+      this._rkey = key;
+      const ACT = [['stop_cover', 'mdi:stop'], ['open_cover', 'mdi:arrow-up'], ['close_cover', 'mdi:arrow-down']];
+      ed.innerHTML = '<div class="rl">' + D.map((d) => `<div class="rw"><span class="ri" data-m="${d.e}"><ha-icon icon="${d.ic}" style="color:${d.col}"></ha-icon></span><span class="rn" data-m="${d.e}">${d.nm}<small>${d.sub}</small></span>` +
+        '<span class="rbs">' + ACT.map(([a, i], m) => `<span class="rb${d.cls[m]}" data-c="${d.e}" data-a="${a}" role="button" aria-label="${a}"><ha-icon icon="${i}"></ha-icon></span>`).join('') + '</span></div>').join('') + '</div>';
     }
     _click(ev) {
       const b = ev.target.closest('[data-a]'); if (b) { this._hass.callService('cover', b.dataset.a, { entity_id: b.dataset.c }); return; }
