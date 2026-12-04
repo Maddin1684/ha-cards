@@ -1,4 +1,4 @@
-// tuer-kopf-card v3.60 (04.12.2026): Hinweise mit Tag – 'seit gestern 22:30 Uhr', 'seit Montag 22:30 Uhr' statt nur 'seit 22:30' (Zeilen-Karte, Rauchmelder).
+// tuer-kopf-card v3.61 (04.12.2026): Hinweise mit Tag – 'seit gestern 22:30 Uhr', 'seit Montag 22:30 Uhr' statt nur 'seit 22:30' (Zeilen-Karte, Rauchmelder).
 // tuer-kopf-card v3.60 (04.12.2026): raumklima-karte – Raum-Symbole koennen svg:NAME sein (eigene Datei aus /local/icons).
 // tuer-kopf-card v3.59 (03.12.2026): zeitplan-row – Hinweis 'aus, niemand zu Hause' direkt unter der Zeitleiste, darunter 'heute gelaufen'.
 // tuer-kopf-card v3.58 (03.12.2026): zeitplan-row – Hinweis zur Schraffur in eigener Zeile mit kleinem schraffiertem Muster: 'aus, niemand zu Hause'.
