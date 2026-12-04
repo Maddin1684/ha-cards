@@ -1,3 +1,4 @@
+// wind-kompass-card v1.30 (04.12.2026): Zusammenfassung abwechslungsreicher – mehrere Formulierungen je Lage (wechselt stuendlich), Verlauf (frischte auf / flaute ab) und Wind im Moment.
 // wind-kompass-card v1.29 (04.12.2026): Zusammenfassung ohne doppeltes 'windstill' – 'überwiegend windstill (xx % der Zeit), zwischendurch Wind bis …'.
 // wind-kompass-card v1.28 (01.12.2026): Mittelwind (Nadel, Windrose 'Wind', Legende) nach Beaufort/Kuestenwarnung – gelb ab 39, orange ab 62, rot ab 89, lila ab 118; Boeen weiter nach DWD (50/65/105/140)
 // wind-kompass-card v1.27 (01.12.2026): Farben und Boeen-Woerter genau nach DWD – Windboeen ab 50 gelb, Sturmboeen ab 65 / schwere ab 90 orange, orkanartige ab 105 / Orkanboeen ab 120 rot, extreme Orkanboeen ab 140 lila
@@ -154,20 +155,20 @@
         const D = ser(this._c.direction_entity), S = ser(this._c.speed_entity), G = this._c.gust_entity ? ser(this._c.gust_entity) : [];
         // gleichmaessig abtasten (je nach Zeitraum 1–5 min) und Richtung/Geschwindigkeit paaren
         const step = hrs <= 3 ? 60000 : hrs <= 24 ? 120000 : 300000;
-        const cnt = Array.from({ length: 16 }, () => BW.map(() => 0)), gcnt = Array.from({ length: 16 }, () => BINS.map(() => 0)), gb = BINS.map(() => 0); let calm = 0, n = 0, i = 0, j = 0, q = 0, d = null, s = null, g = null, gn = 0, gcalm = 0, smax = 0, sum = 0;
+        const cnt = Array.from({ length: 16 }, () => BW.map(() => 0)), gcnt = Array.from({ length: 16 }, () => BINS.map(() => 0)), gb = BINS.map(() => 0); let sA = 0, nA = 0, sB = 0, nB = 0, calm = 0, n = 0, i = 0, j = 0, q = 0, d = null, s = null, g = null, gn = 0, gcalm = 0, smax = 0, sum = 0;
         for (let t = from; t <= now; t += step) {
           while (i < D.length && D[i].t <= t) d = D[i++].v;
           while (j < S.length && S[j].t <= t) s = S[j++].v;
           while (q < G.length && G[q].t <= t) g = G[q++].v;
           if (g != null) { gn++; if (g < 1) gcalm++; else { const gi = BINS.findIndex((x) => g < x.to); gb[gi]++; if (d != null) gcnt[Math.round((((d % 360) + 360) % 360) / 22.5) % 16][gi]++; } }
           if (d == null || s == null) continue;
-          n++; sum += s; smax = Math.max(smax, s);
+          n++; sum += s; smax = Math.max(smax, s); if (t < (from + now) / 2) { sA += s; nA++; } else { sB += s; nB++; }
           if (s < 1) { calm++; continue; }
           const sec = Math.round((((d % 360) + 360) % 360) / 22.5) % 16, b = BW.findIndex((x) => s < x.to);
           cnt[sec][b]++;
         }
         const gmax = G.filter((x) => x.t >= from).reduce((m, x) => Math.max(m, x.v), 0);
-        if (per === this._per) { this._hist = { cnt, gcnt, calm, n, smax, avg: n ? sum / n : 0, gmax, gb, gn, gcalm }; this._last.k = null; this._render(true); }
+        if (per === this._per) { this._hist = { cnt, gcnt, calm, n, smax, avg: n ? sum / n : 0, gmax, gb, gn, gcalm, a1: nA ? sA / nA : null, a2: nB ? sB / nB : null }; this._last.k = null; this._render(true); }
       } catch (e) { console.warn(TAG, e); }
       this._busy = false;
     }
@@ -256,47 +257,67 @@
         const LB = useG ? BINS : BW, sums = useG ? (h.gb || []) : BW.map((_, b) => h.cnt.reduce((m, a) => m + a[b], 0)); // Legende passend zur gewaehlten Anzeige (Wind / Boeen)
         this._set('lg', `<span><i style="background:${CALM}"></i>still</span>` + LB.map((b, i) => (sums[i] ? `<span><i style="background:${b.c}"></i>${b.l} km/h</span>` : '')).join(''));
       } else { this._set('lg', c.rose && past ? '<span>lädt …</span>' : ''); }
-      this._set('sum', c.rose && past && h && h.n ? `<ha-icon icon="mdi:information-outline"></ha-icon><span>${this._summary(h)}</span>` : '');
+      this._set('sum', c.rose && past && h && h.n ? `<ha-icon icon="mdi:information-outline"></ha-icon><span>${this._summary(h, sp)}</span>` : '');
     }
     // v1.16: Zusammenfassung des gewaehlten Zeitraums in Worten
-    _summary(h) {
-      const ZT = { '1h': 'In der letzten Stunde', '3h': 'In den letzten 3 Stunden', '24h': 'In den letzten 24 Stunden', '72h': 'In den letzten 3 Tagen' }[this._per] || 'Zuletzt';
+    // v1.30: abwechslungsreicher – mehrere Formulierungen je Lage (stuendlich wechselnd, kein Flackern), Verlauf (frischte auf / flaute ab) und Hinweis auf den Wind jetzt
+    _summary(h, now) {
+      const per = this._per, d0 = new Date(), seed = [...(per + d0.toDateString() + d0.getHours())].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+      let k = 0; const pick = (a) => a[(seed + 13 * k++) % a.length];
+      const ZTs = { '1h': ['In der letzten Stunde', 'Während der letzten Stunde', 'Im Lauf der letzten Stunde'], '3h': ['In den letzten drei Stunden', 'Während der letzten drei Stunden', 'Im Lauf der letzten drei Stunden'],
+        '24h': ['In den letzten 24 Stunden', 'Über den ganzen Tag gesehen', 'Im Lauf der letzten 24 Stunden'], '72h': ['In den letzten drei Tagen', 'Über die letzten drei Tage', 'Im Lauf der letzten drei Tage'] }[per] || ['Zuletzt'];
+      const ZT = pick(ZTs), zt = ZT.charAt(0).toLowerCase() + ZT.slice(1);
       const R8 = ['Nord', 'Nordost', 'Ost', 'Südost', 'Süd', 'Südwest', 'West', 'Nordwest'];
-      const f = (v) => Math.round(v), still = h.calm / h.n, avg = h.avg, gm = h.gmax || 0;
+      const f = (v) => Math.round(v), still = h.calm / h.n, avg = h.avg, gm = h.gmax || 0, pc = Math.round(still * 100);
       const sek = h.cnt.map((a) => a.reduce((x, y) => x + y, 0)), tot = sek.reduce((x, y) => x + y, 0);
-      const r8 = R8.map((_, k) => sek[(2 * k + 15) % 16] / 2 + sek[2 * k] + sek[(2 * k + 1) % 16] / 2);
-      const top = r8.indexOf(Math.max(...r8)), anteil = tot ? r8[top] / tot : 0;
-      const ri = tot && anteil >= 0.35 ? `, ${anteil >= 0.6 ? 'meist' : 'vorwiegend'} aus <b>${R8[top]}</b>` : tot ? ', aus wechselnden Richtungen' : '';
-      if (still >= 0.8 && gm < 12) return `${ZT} war es <b>windstill</b>.`;
-      // Formulierung nach Beaufort (Mittelwind)
-      const W = avg < 2 ? ['war es', 'nahezu windstill'] : avg < 6 ? ['wehte', 'nur ein schwacher Wind'] : avg < 12 ? ['wehte', 'eine leichte Brise'] : avg < 20 ? ['wehte', 'ein mäßiger Wind']
-        : avg < 29 ? ['wehte', 'ein frischer Wind'] : avg < 39 ? ['wehte', 'ein starker Wind'] : avg < 50 ? ['war es', 'sehr windig'] : avg < 62 ? ['war es', 'stürmisch'] : avg < 75 ? ['herrschte', 'Sturm'] : avg < 89 ? ['herrschte', 'schwerer Sturm'] : ['herrschte', 'orkanartiger Sturm'];
-      let t = `${ZT} ${W[0]} <b>${W[1]}</b> (Ø ${f(avg)} km/h${h.smax >= avg + 3 ? `, in Spitzen ${f(h.smax)} km/h` : ''})${ri}.`;
-      // v1.29: kein doppeltes 'windstill' – bei kaum Wind und vielen stillen Phasen ein Satz mit Zeitanteil
-      if (avg < 2 && still >= 0.4) t = `${ZT} war es <b>überwiegend windstill</b> (${Math.round(still * 100)} % der Zeit)${h.smax >= avg + 3 ? `, zwischendurch Wind bis ${f(h.smax)} km/h` : ''}${ri}.`;
-      else if (still >= 0.4 && avg < 12) t += ' Zwischendurch war es immer wieder windstill.';
+      const r8 = R8.map((_, i) => sek[(2 * i + 15) % 16] / 2 + sek[2 * i] + sek[(2 * i + 1) % 16] / 2);
+      const top = r8.indexOf(Math.max(...r8)), anteil = tot ? r8[top] / tot : 0, RB = `<b>${R8[top]}</b>`;
+      const ri = tot && anteil >= 0.35 ? pick(anteil >= 0.6 ? [`, meist aus ${RB}`, `, fast immer aus ${RB}`, ` – klar aus ${RB}`] : [`, vorwiegend aus ${RB}`, `, überwiegend aus ${RB}`, ` – hauptsächlich aus ${RB}`])
+        : tot ? pick([', aus wechselnden Richtungen', ', ohne feste Richtung', ' – die Richtung wechselte ständig']) : '';
+      const sp = h.smax >= avg + 3 ? f(h.smax) : 0;
+      // Wind jetzt (nur wenn er deutlich vom Zeitraum abweicht)
+      const jetzt = now == null ? '' : avg >= 6 && now < 1 ? ' ' + pick(['Im Moment ist es windstill.', 'Gerade hat sich der Wind ganz gelegt.', 'Aktuell rührt sich nichts.'])
+        : now >= 12 && now >= avg * 2 ? ' ' + pick([`Gerade weht es mit ${f(now)} km/h deutlich kräftiger.`, `Im Moment legt der Wind zu – ${f(now)} km/h.`, `Aktuell ${f(now)} km/h, spürbar mehr als zuvor.`]) : '';
+      // Verlauf: erste gegen zweite Haelfte des Zeitraums
+      const a1 = h.a1, a2 = h.a2, dv = a1 != null && a2 != null ? a2 - a1 : 0, sw = Math.max(3, (a1 || 0) * 0.4);
+      const trend = avg < 2 ? '' : dv >= sw ? ' ' + pick(['Zum Ende hin frischte der Wind spürbar auf.', 'Gegen Ende legte der Wind zu.', 'In der zweiten Hälfte wurde es windiger.'])
+        : dv <= -sw ? ' ' + pick(['Zuletzt ließ der Wind deutlich nach.', 'Gegen Ende flaute es ab.', 'In der zweiten Hälfte wurde es ruhiger.']) : '';
+      if (still >= 0.8 && gm < 12) return pick([`${ZT} war es <b>vollkommen windstill</b>.`, `${ZT} regte sich <b>kein Lüftchen</b>.`, `<b>Flaute</b> – ${zt} bewegte sich kaum ein Blatt.`]) + jetzt;
+      let t;
+      if (avg < 2 && still >= 0.4) t = pick([`${ZT} war es <b>überwiegend windstill</b> (${pc} % der Zeit)`, `${ZT} herrschte meist <b>Flaute</b>, ${pc} % der Zeit ganz ohne Wind`, `Ruhige Luft: ${zt} war es zu ${pc} % <b>windstill</b>`])
+        + (sp ? pick([`, zwischendurch Wind bis ${sp} km/h`, `, nur ab und zu frischte es auf bis ${sp} km/h`, `, selten mehr als ein Hauch (höchstens ${sp} km/h)`]) : '') + ri + '.';
+      else {
+        // Formulierung nach Beaufort (Mittelwind), je Stufe mehrere Woerter
+        const W = avg < 2 ? ['kaum Wind', 'nur ein Hauch', 'fast kein Wind'] : avg < 6 ? ['ein schwacher Wind', 'ein laues Lüftchen', 'ein leichter Hauch'] : avg < 12 ? ['eine leichte Brise', 'eine sanfte Brise', 'ein leichter Wind']
+          : avg < 20 ? ['ein mäßiger Wind', 'spürbarer Wind', 'eine frische Brise'] : avg < 29 ? ['ein frischer Wind', 'ein kräftiger Wind', 'ordentlich Wind'] : avg < 39 ? ['ein starker Wind', 'kräftiger, böiger Wind']
+          : avg < 50 ? ['steifer Wind', 'sehr kräftiger Wind'] : avg < 62 ? ['stürmischer Wind'] : avg < 75 ? ['Sturm'] : avg < 89 ? ['schwerer Sturm'] : ['orkanartiger Sturm'];
+        const w = pick(W), wc = w.charAt(0).toUpperCase() + w.slice(1), sx = sp ? pick([`, in Spitzen ${sp} km/h`, `, zeitweise ${sp} km/h`, ` bei Spitzen bis ${sp} km/h`]) : '';
+        t = pick([`${ZT} wehte <b>${w}</b> (Ø ${f(avg)} km/h${sx})${ri}.`, `<b>${wc}</b> ${zt}: im Schnitt ${f(avg)} km/h${sx}${ri}.`, `${ZT} herrschte <b>${w}</b> mit durchschnittlich ${f(avg)} km/h${sx}${ri}.`]);
+        if (still >= 0.4 && avg < 12) t += ' ' + pick(['Zwischendurch war es immer wieder windstill.', 'Dazwischen gab es immer wieder ruhige Phasen.', 'Mehrmals schlief der Wind ganz ein.']);
+      }
+      t += trend;
       // Boeen: Wortwahl nach Zeitanteil (wie die %-Balken), nicht nur nach der staerksten Boe
-      const gb = h.gb || [], gn = h.gn || 0, ant = (k) => gn ? gb.slice(k).reduce((x, y) => x + y, 0) / gn : 0;
+      const gb = h.gb || [], gn = h.gn || 0, ant = (i) => gn ? gb.slice(i).reduce((x, y) => x + y, 0) / gn : 0;
       const p29 = ant(4), p50 = ant(5), p62 = ant(6), pz = (v) => (v < 0.01 ? 'unter 1' : Math.round(v * 100)) + ' % der Zeit';
-      const oft = (p) => (p >= 0.25 ? 'Immer wieder' : p >= 0.08 ? 'Zeitweise' : 'Nur vereinzelt und kurz');
+      const oft = (p) => (p >= 0.25 ? pick(['Immer wieder', 'Häufig']) : p >= 0.08 ? pick(['Zeitweise', 'Phasenweise']) : pick(['Nur vereinzelt und kurz', 'Ganz vereinzelt']));
+      const art = (g) => `<b style="color:${wcol(g)}">${g >= 140 ? 'extreme Orkanböen' : g >= 120 ? 'Orkanböen' : g >= 105 ? 'orkanartige Böen' : g >= 90 ? 'schwere Sturmböen' : 'Sturmböen'}</b>`;
+      const leicht = () => ' ' + pick([`Nur leichte Böen bis ${f(gm)} km/h.`, `Die Böen blieben harmlos – höchstens ${f(gm)} km/h.`, `Selbst die Böen kamen nicht über ${f(gm)} km/h.`]);
+      const kaum = () => ' ' + pick(['Es gab kaum Böen.', 'Nennenswerte Böen blieben aus.', 'Böen? Fehlanzeige.']);
       if (!gn) {
-        if (gm >= 65) t += ` Es gab <b style="color:${wcol(gm)}">${gm >= 140 ? 'extreme Orkanböen' : gm >= 120 ? 'Orkanböen' : gm >= 105 ? 'orkanartige Böen' : gm >= 90 ? 'schwere Sturmböen' : 'Sturmböen'}</b> bis ${f(gm)} km/h.`;
-        else if (gm >= 50) t += ` Es gab <b style="color:${C.yellow}">Windböen</b> bis ${f(gm)} km/h.`;
-        else if (gm >= 29) t += ` Es gab Böen bis ${f(gm)} km/h.`;
-        else if (gm >= 12) t += ` Nur leichte Böen bis ${f(gm)} km/h.`;
-        else t += ' Es gab kaum Böen.';
-      } else if (gm >= 65) {
-        const art = `<b style="color:${wcol(gm)}">${gm >= 140 ? 'extreme Orkanböen' : gm >= 120 ? 'Orkanböen' : gm >= 105 ? 'orkanartige Böen' : gm >= 90 ? 'schwere Sturmböen' : 'Sturmböen'}</b>`;
-        t += ` ${oft(p62)} gab es ${art} bis ${f(gm)} km/h (${pz(p62)}).`;
-      } else if (gm >= 50) {
-        t += ` ${oft(p50)} gab es <b style="color:${C.yellow}">Windböen</b> bis ${f(gm)} km/h (${pz(p50)}).`;
-      } else if (gm >= 29) {
-        if (p29 >= 0.25) t += ` Es war <b>böig</b>, Böen bis ${f(gm)} km/h (${pz(p29)} über 28 km/h).`;
-        else if (p29 >= 0.08) t += ` Zeitweise kamen <b>kräftige Böen</b> bis ${f(gm)} km/h auf (${pz(p29)}).`;
-        else t += ` Nur vereinzelt kurze Böen bis ${f(gm)} km/h (${pz(p29)}), sonst leichte Böen.`;
-      } else if (gm >= 12) t += ` Nur leichte Böen bis ${f(gm)} km/h.`;
-      else t += ' Es gab kaum Böen.';
-      return t;
+        if (gm >= 65) t += ' ' + pick([`Es gab ${art(gm)} bis ${f(gm)} km/h.`, `Dabei traten ${art(gm)} bis ${f(gm)} km/h auf.`]);
+        else if (gm >= 50) t += ' ' + pick([`Es gab <b style="color:${C.yellow}">Windböen</b> bis ${f(gm)} km/h.`, `Einzelne <b style="color:${C.yellow}">Windböen</b> erreichten ${f(gm)} km/h.`]);
+        else if (gm >= 29) t += ' ' + pick([`Es gab Böen bis ${f(gm)} km/h.`, `Die stärkste Böe brachte es auf ${f(gm)} km/h.`]);
+        else if (gm >= 12) t += leicht();
+        else t += kaum();
+      } else if (gm >= 65) t += ` ${oft(p62)} ${pick(['gab es', 'fegten'])} ${art(gm)} bis ${f(gm)} km/h ${pick(['', 'übers Haus '])}(${pz(p62)}).`.replace('  ', ' ');
+      else if (gm >= 50) t += ` ${oft(p50)} ${pick(['gab es', 'kamen'])} <b style="color:${C.yellow}">Windböen</b> bis ${f(gm)} km/h (${pz(p50)}).`;
+      else if (gm >= 29) {
+        if (p29 >= 0.25) t += ' ' + pick([`Es war <b>böig</b>, Böen bis ${f(gm)} km/h (${pz(p29)} über 28 km/h).`, `Ziemlich <b>böig</b>: ${pz(p29)} über 28 km/h, in der Spitze ${f(gm)} km/h.`]);
+        else if (p29 >= 0.08) t += ' ' + pick([`Zeitweise kamen <b>kräftige Böen</b> bis ${f(gm)} km/h auf (${pz(p29)}).`, `Ab und zu fuhren <b>kräftige Böen</b> bis ${f(gm)} km/h dazwischen (${pz(p29)}).`]);
+        else t += ' ' + pick([`Nur vereinzelt kurze Böen bis ${f(gm)} km/h (${pz(p29)}), sonst leichte Böen.`, `Eine kurze Böe erreichte ${f(gm)} km/h – sonst blieb es bei leichten Böen.`]);
+      } else if (gm >= 12) t += leicht();
+      else t += kaum();
+      return t + jetzt;
     }
   }
   customElements.define(TAG, WindKompassCard);
