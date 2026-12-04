@@ -1,3 +1,4 @@
+// wind-kompass-card v1.29 (04.12.2026): Zusammenfassung ohne doppeltes 'windstill' – 'überwiegend windstill (xx % der Zeit), zwischendurch Wind bis …'.
 // wind-kompass-card v1.28 (01.12.2026): Mittelwind (Nadel, Windrose 'Wind', Legende) nach Beaufort/Kuestenwarnung – gelb ab 39, orange ab 62, rot ab 89, lila ab 118; Boeen weiter nach DWD (50/65/105/140)
 // wind-kompass-card v1.27 (01.12.2026): Farben und Boeen-Woerter genau nach DWD – Windboeen ab 50 gelb, Sturmboeen ab 65 / schwere ab 90 orange, orkanartige ab 105 / Orkanboeen ab 120 rot, extreme Orkanboeen ab 140 lila
 // wind-kompass-card v1.26 (01.12.2026): Orange (#f56300, wie DWD-Stufe 2) fuer 62–88 km/h, Rot ab 89 – gleiche Windfarben wie Wetterstation und Wetterkarte
@@ -271,7 +272,9 @@
       const W = avg < 2 ? ['war es', 'nahezu windstill'] : avg < 6 ? ['wehte', 'nur ein schwacher Wind'] : avg < 12 ? ['wehte', 'eine leichte Brise'] : avg < 20 ? ['wehte', 'ein mäßiger Wind']
         : avg < 29 ? ['wehte', 'ein frischer Wind'] : avg < 39 ? ['wehte', 'ein starker Wind'] : avg < 50 ? ['war es', 'sehr windig'] : avg < 62 ? ['war es', 'stürmisch'] : avg < 75 ? ['herrschte', 'Sturm'] : avg < 89 ? ['herrschte', 'schwerer Sturm'] : ['herrschte', 'orkanartiger Sturm'];
       let t = `${ZT} ${W[0]} <b>${W[1]}</b> (Ø ${f(avg)} km/h${h.smax >= avg + 3 ? `, in Spitzen ${f(h.smax)} km/h` : ''})${ri}.`;
-      if (still >= 0.4 && avg < 12) t += ' Zwischendurch war es immer wieder windstill.';
+      // v1.29: kein doppeltes 'windstill' – bei kaum Wind und vielen stillen Phasen ein Satz mit Zeitanteil
+      if (avg < 2 && still >= 0.4) t = `${ZT} war es <b>überwiegend windstill</b> (${Math.round(still * 100)} % der Zeit)${h.smax >= avg + 3 ? `, zwischendurch Wind bis ${f(h.smax)} km/h` : ''}${ri}.`;
+      else if (still >= 0.4 && avg < 12) t += ' Zwischendurch war es immer wieder windstill.';
       // Boeen: Wortwahl nach Zeitanteil (wie die %-Balken), nicht nur nach der staerksten Boe
       const gb = h.gb || [], gn = h.gn || 0, ant = (k) => gn ? gb.slice(k).reduce((x, y) => x + y, 0) / gn : 0;
       const p29 = ant(4), p50 = ant(5), p62 = ant(6), pz = (v) => (v < 0.01 ? 'unter 1' : Math.round(v * 100)) + ' % der Zeit';
