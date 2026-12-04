@@ -1,3 +1,4 @@
+// rollo-kopf-card v2.13 (04.12.2026): Pfeil waehrend der Fahrt gleitet weich in Fahrtrichtung (Variante B) statt sich aufzubauen.
 // rollo-kopf-card v2.12 (04.12.2026): Pfeil-Animation laeuft wieder sauber – Zeilen werden waehrend der Fahrt nicht mehr jede Sekunde neu gezeichnet, sondern nur gezielt geaendert.
 // rollo-kopf-card v2.11 (02.12.2026): Pfeil am Anschlag ausgegraut (25 %, nicht antippbar) statt ausgeblendet – beide Pfeile stehen immer an derselben Stelle.
 // rollo-kopf-card v2.10 (02.12.2026): Stopp links neben den Pfeilen (nur waehrend der Fahrt, rot) – Pfeile bleiben eng zusammen am rechten Rand.
@@ -108,8 +109,8 @@
     .rn{flex:1;min-width:0;font-size:14px;line-height:1.3;cursor:pointer;color:var(--primary-text-color)}.rn small{display:block;font-size:12px;color:var(--secondary-text-color)}
     .rbs{display:grid;grid-template-columns:repeat(3,32px);justify-self:end}.rb{width:32px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--primary-text-color);-webkit-tap-highlight-color:transparent}.rb ha-icon{--mdc-icon-size:24px;display:flex}
     .rb:active{opacity:.5}.rb.aus{opacity:0;pointer-events:none}.rb.st{color:#ff453a}.rb.grau{opacity:.25;pointer-events:none}
-    .rb.auf ha-icon{animation:rauf 1.2s ease-out infinite}.rb.zu ha-icon{animation:rzu 1.2s ease-out infinite}
-    @keyframes rauf{0%{clip-path:inset(100% 0 0 0)}100%{clip-path:inset(0 0 0 0)}}@keyframes rzu{0%{clip-path:inset(0 0 100% 0)}100%{clip-path:inset(0 0 0 0)}}`;
+    .rb{overflow:hidden}.rb.auf ha-icon{animation:rauf 1.4s cubic-bezier(.4,0,.2,1) infinite}.rb.zu ha-icon{animation:rzu 1.4s cubic-bezier(.4,0,.2,1) infinite}
+    @keyframes rauf{0%{transform:translateY(8px);opacity:0}30%{opacity:1}70%{opacity:1}100%{transform:translateY(-8px);opacity:0}}@keyframes rzu{0%{transform:translateY(-8px);opacity:0}30%{opacity:1}70%{opacity:1}100%{transform:translateY(8px);opacity:0}}`;
   const KOPF = (c) => ({ title: c.title, script: c.script, covers: c.entities.map((x) => (typeof x === 'string' ? x : x.entity)).filter(Boolean) });
   const DEF = { title: 'Rollos', script: 'script.rollos_alle' };
   class K extends HTMLElement {
