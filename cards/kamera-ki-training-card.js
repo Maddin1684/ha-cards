@@ -1,3 +1,4 @@
+// kamera-ki-training-card v1.11 (04.12.2026): ein KI-Eintrag umfasst alle SD-Gruppen, die bis 75 s nach der Erkennung beginnen (KI-Clip 15 s Vorlauf + 75 s); keine Zeile 'Keine KI-Beschreibung' mehr fuer den zweiten Teil.
 // kamera-ki-training-card v1.10 (04.12.2026): Hinweise/Korrekturen erscheinen sofort (nicht erst nach der SD-Suche); antwortet die SD-Karte einer Kamera nicht, bleiben deren Eintraege sichtbar (ohne Clip) mit Hinweis 'SD-Karte nicht erreichbar'.
 // kamera-ki-training-card v1.9 (02.12.2026): SD-Dateien eines Ablaufs (Luecke <= 30 s, reine Tier-Clips <= 5 Min, wie kamera-live-card) werden zu einem KI-Eintrag zusammengefasst und nacheinander abgespielt (Teil 1/2 ...) - vorher nur die erste Datei.
 // kamera-ki-training-card (01.12.2026): Hinweis 'Aufzeichnen aus' im einheitlichen Stil (12 px, Titel gelb, Details grau, Ecken 10)
@@ -192,7 +193,7 @@
             if (!/Person|Animal/.test(g.ty)) return;
             const ts = Math.round(base + g.st);
             if (jetzt - ts > 2 * 86400) return;
-            const hit = matched.some((it) => it.cam === cam.name && (g.ids.includes(it.clip) || (it.ts >= ts - 20 && it.ts <= base + g.end + 60)));
+            const hit = matched.some((it) => it.cam === cam.name && (g.ids.some((x) => (it.clips || []).includes(x)) || (it.ts >= ts - 20 && it.ts <= base + g.end + 60) || (ts >= it.ts - 20 && ts <= it.ts + 75)));
             if (!hit) out.push({ summary: cam.name + '|' + ts, cam: cam.name, ts, text: '', clip: g.ids[0], clips: g.ids, synth: true });
           });
         }
@@ -219,11 +220,17 @@
       const day = new Date(d); day.setHours(0, 0, 0, 0);
       const t = it.ts - day.getTime() / 1000;
       let best = null, bd = 1e9;
-      this._groups(await this._day(cam, d)).forEach((g) => {
+      const gs = this._groups(await this._day(cam, d));
+      gs.forEach((g) => {
         const dd = t - g.st; if (dd < -20 || dd > (g.end - g.st) + 60) return;
         if (Math.abs(dd) < bd) { bd = Math.abs(dd); best = g; }
       });
-      return best;
+      // v1.11: der KI-Clip (15 s Vorlauf + 75 s) deckt auch SD-Gruppen ab, die bis 75 s nach der Erkennung beginnen
+      const mehr = gs.filter((g) => g !== best && g.st - t >= -20 && g.st - t <= 75).sort((a, b) => a.st - b.st);
+      if (!best && !mehr.length) return null;
+      const alle = (best ? [best] : []).concat(mehr).sort((a, b) => a.st - b.st);
+      if (alle.length === 1) return alle[0];
+      return Object.assign({}, alle[0], { ids: [].concat(...alle.map((g) => g.ids)), end: Math.max(...alle.map((g) => g.end)), ty: alle.map((g) => g.ty).join(' ') });
     }
 
     async _load() {

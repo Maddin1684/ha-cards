@@ -1,3 +1,4 @@
+// kamera-live-card v3.51 (04.12.2026): KI-Text auch an SD-Dateien, die bis 75 s nach der Erkennung beginnen (KI-Clip deckt 15 s Vorlauf + 75 s ab).
 // kamera-live-card v3.50 (04.12.2026): Ring nur bei Aufnahme nach Zeitplan; bei Abwesenheit oder manuell nur rotes Symbol ohne Ring.
 // kamera-live-card v3.49 (04.12.2026): voller Aufnahme-Ring ohne Naht bei 12 Uhr (bei 100 % durchgehender Kreis statt Bogen mit runden Enden).
 // kamera-live-card v3.48 (04.12.2026): Aufnahme-Untermenue mit den normalen HA-Schaltern (ha-switch) statt eigener, groesserer Schalter.
@@ -718,7 +719,8 @@
               ki.forEach((k) => {
                 if (k.cam !== c.cam) return;
                 const dd = k.ts - t0;
-                if (dd < -20 || dd > c.dur + 60) return;
+                // v3.51: der KI-Clip (15 s Vorlauf + 75 s) deckt auch SD-Dateien ab, die bis 75 s nach der Erkennung beginnen
+                if ((dd < -20 || dd > c.dur + 60) && (dd < -75 || dd > 20)) return;
                 const ad = Math.abs(dd); if (ad < bd) { bd = ad; best = k; }
               });
               if (best) { c.fa = /^(✓\s*)?Fehlalarm/i.test(best.text); c.ki = String(best.text).replace(/^✓\s*/, ''); }
