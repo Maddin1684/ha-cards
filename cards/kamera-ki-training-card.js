@@ -1,3 +1,4 @@
+// kamera-ki-training-card v1.10 (04.12.2026): Hinweise/Korrekturen erscheinen sofort (nicht erst nach der SD-Suche); antwortet die SD-Karte einer Kamera nicht, bleiben deren Eintraege sichtbar (ohne Clip) mit Hinweis 'SD-Karte nicht erreichbar'.
 // kamera-ki-training-card v1.9 (02.12.2026): SD-Dateien eines Ablaufs (Luecke <= 30 s, reine Tier-Clips <= 5 Min, wie kamera-live-card) werden zu einem KI-Eintrag zusammengefasst und nacheinander abgespielt (Teil 1/2 ...) - vorher nur die erste Datei.
 // kamera-ki-training-card (01.12.2026): Hinweis 'Aufzeichnen aus' im einheitlichen Stil (12 px, Titel gelb, Details grau, Ecken 10)
 // kamera-ki-training-card v1.7 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
@@ -235,13 +236,17 @@
 
     async _load2() {
       const [items, korr, hinw] = await Promise.all([this._list(this._c.todo), this._list(this._c.korrekturen), this._list(this._c.hinweise)]);
+      this._s.korr = korr; this._s.hinw = hinw;
+      if (!this._s.edit) this._render();
       const all = items.map((i) => {
         const p = String(i.summary || '').split('|');
         return { summary: i.summary, cam: p[0], ts: Number(p[1]) || 0, text: i.description || '' };
       }).filter((i) => i.ts).sort((a, b) => b.ts - a.ts);
       const clips = await Promise.all(all.map((it) => this._clipFor(it)));
       all.forEach((it, n) => { const g = clips[n]; it.clip = g ? g.ids[0] : null; it.clips = g ? g.ids : []; });
-      const matched = all.filter((it) => it.clip);
+      const sdFehler = (it) => { const d = new Date(it.ts * 1000); const c = (this._dc || {})[it.cam + '|' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate()]; return !!(c && c.ok === false); };
+      const matched = all.filter((it) => it.clip || sdFehler(it));
+      this._s.sdFehler = [...new Set(all.filter((it) => !it.clip && sdFehler(it)).map((it) => it.cam))];
       let synth = [];
       try { synth = await this._ohneKi(matched); } catch (e) { synth = []; }
       this._s.items = matched.concat(synth).sort((a, b) => b.ts - a.ts);
@@ -329,7 +334,7 @@
           nhb = `<button class="nh${run ? ' run' : ''}" data-nh="${esc(it.summary)}" aria-label="KI-Beschreibung neu erstellen"><ha-icon icon="${run ? 'mdi:loading' : 'mdi:refresh'}"></ha-icon>${run ? 'KI arbeitet …' : 'KI neu'}</button>`;
         }
         const tb = this._thumb(it.clip);
-        return `<div class="row${fa && !ed ? ' dim' : ''}"><button class="th" data-play="${esc(it.summary)}" data-clip="${esc(it.clip)}"${tb ? ` style="background-image:url('${tb}')"` : ''} aria-label="Clip abspielen"><span><ha-icon icon="mdi:play"></ha-icon></span></button>
+        return `<div class="row${fa && !ed ? ' dim' : ''}"><button class="th" data-play="${esc(it.summary)}"${it.clip ? ` data-clip="${esc(it.clip)}"` : ''}${tb ? ` style="background-image:url('${tb}')"` : ''} aria-label="Clip abspielen"><span><ha-icon icon="mdi:play"></ha-icon></span></button>
           <div class="mid"><div class="meta">${this._fmt(it.ts)} · ${esc(it.cam)}${nhb}</div>${mid}</div>
           ${btns ? `<div class="btns">${btns}</div>` : ''}</div>`;
       }).join('');
@@ -339,6 +344,7 @@
       this._body.innerHTML = `
         <div class="hd"><span class="h1">Kamera-KI Training</span><span class="lock"><ha-icon icon="mdi:lock-outline"></ha-icon>nur Martin</span></div>
         <div class="kpi"><div><b>${korrN}</b><span>Korrekturen</span></div><div><b>${fehl}</b><span>Fehlalarme</span></div><div><b>${total}</b><span>mit Clip</span></div><div><b>${quote}</b><span>stimmen</span></div></div>
+        ${(S.sdFehler || []).length ? `<div class="warn"><ha-icon icon="mdi:sd"></ha-icon><span><b>SD-Karte nicht erreichbar</b> · ${S.sdFehler.join(' und ')} – Einträge ohne Clip</span></div>` : ''}
         ${aus.length ? `<div class="warn"><ha-icon icon="mdi:record-rec"></ha-icon><span><b>Aufzeichnen aus</b> · ${aus.join(' und ')} – die KI wertet dort nichts aus</span></div>` : ''}
         ${toast}
         <div class="sub"><span>${S.all ? 'Alle (14 Tage)' : 'Letzte 24 Stunden'} · ${S.showFa ? 'nur Fehlalarme' : 'ohne Fehlalarme · ✎ korrigieren · ✕ Fehlalarm'}</span><span class="tgs"><button class="tg${S.showFa ? ' on' : ''}" data-showfa="1">Fehlalarme (${faZeit})</button><button class="tg" data-all="1">${S.all ? '24 Std' : 'Alle'}</button></span></div>
