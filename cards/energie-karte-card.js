@@ -1,3 +1,4 @@
+// energie-karte-card v10.48 (05.12.2026): Hausverbrauch-Kachel – Enyaq als eigener cyanfarbener Anteil in Balken, Leiste und Legende (aus dem Netz-Bezug herausgerechnet; Netz (Haus) + Enyaq + Solar + Batterie = 100 %).
 // energie-karte-card v10.47 (05.12.2026): alle Kacheln wie die Enyaq-Kachel – unten links der Wert, rechts der Zusatz (Anteil %, Ladestand, laedt/entlaedt) ohne Trennpunkt; Batterie-Symbol 8 px direkt an der Zahl; schmale Leerzeichen vor Einheiten.
 // energie-karte-card v10.46 (05.12.2026): Enyaq-Kachel – Batterie-Symbol 8 px, schmale Leerzeichen vor % und kWh, damit '27,9 kWh 🔋43 %' auf dem iPhone ganz passt.
 // energie-karte-card v10.45 (05.12.2026): Enyaq-Kachel – Batterie-Symbol direkt an der Ladestand-Zahl.
@@ -672,10 +673,11 @@
         if (tiles[0].ex) { pu.grid = gP; } // Bezug oben
         if (tiles[2].sw) { pu.bat = H > 0 ? `${P(pick(dis))} %` : ''; } // Entladung oben
         pq = { grid: tiles[0].ex ? exP : gP, bat: tiles[2].sw ? '' : H > 0 ? `${P(pick(dis))} %` : '', solar: H > 0 ? `${P(pick(sd))} %` : '' }; // v10.18: Solar = Anteil 'Solar direkt' am Hausverbrauch (Solar + Batterie + Netz = 100 %)
-        const src = [['Solar direkt', pick(sd), C.solar], ['Batterie', pick(dis), C.lila], ['Netz', pick(g), C.red]], cv = pick(M.car);
+        const en = g.map((x, i) => Math.min(x, Math.max(0, M.car[i] || 0))), gh = g.map((x, i) => x - en[i]), cv = pick(en); // v10.48: Enyaq als eigener Anteil (aus dem Netz-Bezug)
+        const src = [['Solar direkt', pick(sd), C.solar], ['Batterie', pick(dis), C.lila], [cv > 0.05 ? 'Netz (Haus)' : 'Netz', pick(gh), C.red]].concat(cv > 0.05 ? [['Enyaq', cv, C.cyan]] : []);
         const mxh = Math.max(...hs.filter((_, i) => this._cur == null || i <= Math.max(this._cur, 0)), 0.0001);
-        const sb = hs.map((h, i) => { const e = !(h > 0), k = 40 / mxh; return `<div class="bc${e ? ' e' : ''}${sel === i ? ' on' : ''}${i === cn ? ' cur' : ''}" data-i="${i}" style="margin:0 ${gap / 2}px"><div class="stk"${e ? ' style="height:3px"' : ''}>${e ? '' : [[g[i], C.red], [dis[i], C.lila], [sd[i], C.solar]].map(([x, col]) => `<i style="height:${(x * k).toFixed(1)}px;background:${col}"></i>`).join('')}</div></div>`; }).join('');
-        mixH = `<div class="mt hv" style="--c:#ffffff"><div class="n"><ha-icon icon="mdi:home-lightning-bolt-outline"></ha-icon>Hausverbrauch</div><div class="hvt"><div class="v" style="color:#fff">${dc(H, 1)}<span>kWh</span></div>${cv > 0.05 ? `<div class="hve"><i style="background:${C.cyan}"></i>davon Enyaq <b style="color:${C.cyan}">${dc(cv, 1)} kWh</b></div>` : ''}</div>`
+        const sb = hs.map((h, i) => { const e = !(h > 0), k = 40 / mxh; return `<div class="bc${e ? ' e' : ''}${sel === i ? ' on' : ''}${i === cn ? ' cur' : ''}" data-i="${i}" style="margin:0 ${gap / 2}px"><div class="stk"${e ? ' style="height:3px"' : ''}>${e ? '' : [[en[i], C.cyan], [gh[i], C.red], [dis[i], C.lila], [sd[i], C.solar]].map(([x, col]) => `<i style="height:${(x * k).toFixed(1)}px;background:${col}"></i>`).join('')}</div></div>`; }).join('');
+        mixH = `<div class="mt hv" style="--c:#ffffff"><div class="n"><ha-icon icon="mdi:home-lightning-bolt-outline"></ha-icon>Hausverbrauch</div><div class="hvt"><div class="v" style="color:#fff">${dc(H, 1)}<span>kWh</span></div></div>`
           + `<div class="hvl">${src.filter(([, x]) => x > 0.005).map(([, x, col]) => `<i style="flex-grow:${Math.round(x * 1000)};background:${col}"></i>`).join('')}</div>`
           + `<div class="hvs">${src.map(([nm, x, col]) => `<span class="lg"><i style="background:${col}"></i>${nm}<b style="color:${x > 0.005 ? col : 'rgba(235,235,245,.6)'}">${dc(x, x > 0 && x < 1 ? 2 : 1)} kWh</b><em>${P(x)} %</em></span>`).join('')}</div>`
           + `<div class="mc"><div class="bars${sel != null ? ' sel' : ''}">${sb}</div></div><div class="mxa">${ax}</div></div>`; }
