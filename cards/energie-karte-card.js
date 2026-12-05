@@ -1,3 +1,4 @@
+// energie-karte-card v10.47 (05.12.2026): alle Kacheln wie die Enyaq-Kachel – unten links der Wert, rechts der Zusatz (Anteil %, Ladestand, laedt/entlaedt) ohne Trennpunkt; Batterie-Symbol 8 px direkt an der Zahl; schmale Leerzeichen vor Einheiten.
 // energie-karte-card v10.46 (05.12.2026): Enyaq-Kachel – Batterie-Symbol 8 px, schmale Leerzeichen vor % und kWh, damit '27,9 kWh 🔋43 %' auf dem iPhone ganz passt.
 // energie-karte-card v10.45 (05.12.2026): Enyaq-Kachel – Batterie-Symbol direkt an der Ladestand-Zahl.
 // energie-karte-card v10.44 (05.12.2026): Enyaq-Kachel – Ladestand rechts direkt ueber der Ladeleiste (links kWh), nicht mehr unter dem Titel.
@@ -307,11 +308,11 @@
     .hvl { display:flex; gap:2px; height:4px; border-radius:2px; overflow:hidden; background:rgba(118,118,128,.3); margin:0 0 6px; } .hvl i { display:block; height:100%; border-radius:2px; }
     .hvs { display:flex; flex-direction:column; gap:3px; margin:0 0 8px; } .hvs .lg { display:grid; grid-template-columns:10px 1fr auto 38px; align-items:center; font-size:11px; line-height:14px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; } .hvs .lg i { width:6px; height:6px; border-radius:50%; } .hvs .lg b { font-weight:600; text-align:right; } .hvs .lg em { font-style:normal; text-align:right; }
     .bc .stk { position:absolute; left:0; right:0; bottom:0; display:flex; flex-direction:column-reverse; border-radius:3px; overflow:hidden; background:rgba(118,118,128,.22); transition:opacity .2s; } .bc .stk i { display:block; flex:none; } .mt.hv .bc .stk:not(:empty) { background:none; -webkit-mask-image:linear-gradient(to top, rgba(0,0,0,.35), #000 40px); mask-image:linear-gradient(to top, rgba(0,0,0,.35), #000 40px); } /* v10.20: Verlauf schwach unten -> kraeftig oben wie die anderen Kacheln */ .bars.sel .bc .stk { opacity:.3; } .bars.sel .bc.on .stk { opacity:1; }
-    .tk .td .lpq { margin-left:4px; color:rgba(235,235,245,.4); } .nar .tk .td .hz { display:none; } /* schmal: 'heute' weg, damit der Anteil passt */ /* v10.19: Tagesanteil am Hausverbrauch klein und dezent */
+    .tk .td .lpq { float:right; margin-left:3px; } /* v10.47: Zusatzwert rechtsbuendig wie beim Enyaq */ .nar .tk .td .hz { display:none; } /* schmal: 'heute' weg, damit der Anteil passt */ /* v10.19: Tagesanteil am Hausverbrauch klein und dezent */
     /* v10.24: Aufteilungs-Linien sanft – jeder Abschnitt laeuft von zart (links) nach satt (rechts), Variante A */
     .tk .mx i, .tk .spb i, .hvl i { -webkit-mask-image:linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,.85)); mask-image:linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,.85)); }
     .tk .cs { position:absolute; right:10px; top:12px; z-index:1; font-size:10.5px; line-height:12px; color:rgba(235,235,245,.6); white-space:nowrap; font-variant-numeric:tabular-nums; } .tk .cs .bi { --mdc-icon-size:9px; width:9px; height:9px; display:inline-flex; vertical-align:-1px; margin-right:2px; }
-    .tk .td .bi { --mdc-icon-size:9px; width:9px; height:9px; display:inline-flex; vertical-align:-1px; margin-right:2px; color:rgba(235,235,245,.6); }
+    .tk .td .bi { --mdc-icon-size:8px; width:8px; height:8px; display:inline-flex; vertical-align:0; margin-right:0; color:rgba(235,235,245,.6); }
     .ld { font-size:12px; color:var(--secondary-text-color); padding:20px 0; text-align:center; }
   `;
 
@@ -534,13 +535,13 @@
       const icon = (k, name, col) => { this._set('i-' + k, 'icon', MDI[name]); this._set('i-' + k, 'color', col); };
       // Solar
       const sOn = s.solar > 0; tk('solar', C.solar, sOn, 'sol'); icon('solar', 'solar', sOn ? C.solar : C.t2);
-      val('solar', fmtW(s.solar), sOn ? C.solar : C.t2); const mp = (k) => (this._c.haus_mix && this._mixDay && this._mixDay[k] != null && !this._sim ? `<span class="lpq">· ${this._mixDay[k]} %</span>` : ''); this._set('d-solar', 'html', `${dc(s.sday)} kWh heute${mp('solar')}`);
+      val('solar', fmtW(s.solar), sOn ? C.solar : C.t2); const mp = (k) => (this._c.haus_mix && this._mixDay && this._mixDay[k] != null && !this._sim ? `<span class="lpq">${this._mixDay[k]}\u202f%</span>` : ''); this._set('d-solar', 'html', `${mp('solar')}${dc(s.sday)}\u202fkWh heute`);
       this._set('rays', 'cls', 'rays' + (sOn ? '' : ' off')); this._set('sp', 'cls', 'sp' + (s.sd > 0 || s.sg > 0 ? '' : ' off'));
       this._set('sd', 'html', fmtW(s.sd)); this._set('sd', 'cls', s.sd > 0 ? '' : 'z'); this._set('sg', 'html', fmtW(s.sg)); this._set('sg', 'cls', s.sg > 0 ? '' : 'z');
       this._set('sdb', 'flexGrow', String(s.sd)); this._set('sgb', 'flexGrow', String(s.sg));
       // Netz
       const gCol = s.grid > 0 ? C.red : s.grid < 0 ? C.green : C.t2; tk('grid', gCol, s.grid !== 0, ''); icon('grid', 'grid', s.grid ? gCol : C.t2);
-      val('grid', fmtW(s.grid), gCol); this._set('d-grid', 'html', mp('grid') ? `${dc(s.gday)} kWh<span class="hz"> heute</span>${mp('grid')}` : `${dc(s.gday)} kWh heute`);
+      val('grid', fmtW(s.grid), gCol); this._set('d-grid', 'html', mp('grid') ? `${mp('grid')}${dc(s.gday)}\u202fkWh<span class="hz"> heute</span>` : `${dc(s.gday)}\u202fkWh heute`);
       this._set('gs', 'html', s.grid > 0 ? 'Bezug' : s.grid < 0 ? 'Einspeisung' : ''); this._set('gs', 'color', gCol);
       // Haus: Herkunft jetzt
       tk('home', '#fff', false, 'hs' + (this._c.haus_kachel === 'breit' ? ' hb' + (this._hbSm ? ' sm' + (this._hOpen ? ' op' : '') : '') : '')); this._set('n-home', 'html', this._g && this._g.house && !this._homeShort ? 'Hausverbrauch' : 'Haus');
@@ -556,24 +557,24 @@
         if (act.length >= 3 && !this._hbSm) this._set('n-home', 'html', 'Haus'); // drei Quellen: Liste reicht bis zur Titelzeile
         const tot = act.reduce((m, [v]) => m + v, 0);
         this._set('hp', 'html', L.map(([v, col]) => `<span class="spr"><span><i class="dot" style="background:${col}"></i>${NM[col] || ''}</span><span><b style="color:${v > 0.5 ? col : 'rgba(235,235,245,.6)'}">${fmtW(v)}</b><span class="pc">${tot > 0 ? Math.round(v / tot * 100) : 0} %</span></span></span>`).join('') + `<span class="spb">${act.map(([v, col]) => `<i style="flex-grow:${Math.round(v)};background:${col}"></i>`).join('')}</span>`);
-        this._set('d-home', 'html', (this._hbSm ? `<span class="jr"><span class="mx">${act.map(([v, col]) => `<i style="flex-grow:${Math.round(v)};background:${col}"></i>`).join('')}</span></span><span class="hl">${dc(s.hday)} kWh heute<ha-icon class="hx" icon="mdi:chevron-right"></ha-icon></span>` : `${dc(s.hday)} kWh heute`));
+        this._set('d-home', 'html', (this._hbSm ? `<span class="jr"><span class="mx">${act.map(([v, col]) => `<i style="flex-grow:${Math.round(v)};background:${col}"></i>`).join('')}</span></span><span class="hl">${dc(s.hday)}\u202fkWh heute<ha-icon class="hx" icon="mdi:chevron-right"></ha-icon></span>` : `${dc(s.hday)}\u202fkWh heute`));
         if (this._hbSm && this._hOpen) this._set('n-home', 'html', 'Haus · ' + fmtW(f.home));
         { const th = this._root.getElementById('t-home'), sm = !!th && th.clientWidth > 0 && th.clientWidth < 190; if (sm !== !!this._hbSm) { this._hbSm = sm; requestAnimationFrame(() => this._render && this._render(true)); } }
       } else
-      this._set('d-home', 'html', `<span class="jr" style="margin:0 0 2px"><span>jetzt</span><span class="mx">${parts.map(([v, col]) => v > 0 ? `<i style="flex-grow:${Math.round(v)};background:${col}"></i>` : '').join('')}</span></span>${dc(s.hday)} kWh heute`);
+      this._set('d-home', 'html', `<span class="jr" style="margin:0 0 2px"><span>jetzt</span><span class="mx">${parts.map(([v, col]) => v > 0 ? `<i style="flex-grow:${Math.round(v)};background:${col}"></i>` : '').join('')}</span></span>${dc(s.hday)}\u202fkWh heute`);
       // Batterie
       const bCol = s.bat > 0 ? C.green : s.bat < 0 ? C.lila : 'rgba(118,118,128,.6)'; tk('bat', bCol, s.bat !== 0, 'bt'); icon('bat', 'bat', s.bat ? bCol : C.t2);
-      val('bat', fmtW(s.bat), s.bat ? bCol : C.t2); this._set('d-bat', 'html', `<ha-icon class="bi" icon="${MDI.bat}"></ha-icon>${s.soc} %${s.bat > 0 ? ' · lädt' : s.bat < 0 ? ' · entlädt' : ''}`); // v10.27: Batterie-Symbol kennzeichnet den Ladestand
+      val('bat', fmtW(s.bat), s.bat ? bCol : C.t2); this._set('d-bat', 'html', `${s.bat > 0 ? '<span class="lpq">lädt</span>' : s.bat < 0 ? '<span class="lpq">entlädt</span>' : ''}<ha-icon class="bi" icon="${MDI.bat}"></ha-icon>${s.soc}\u202f%`); // v10.27: Batterie-Symbol kennzeichnet den Ladestand
       this._set('bfill', 'height', (s.soc >= 20 ? s.soc : 0) + '%'); this._set('bfill', 'display', s.soc >= 20 ? '' : 'none'); /* v9.2: Fuellung/Welle erst ab 20 % (darunter nur eine Linie ueber dem Balken) */ this._set('bfill', '--fc', bCol); // v8.6: bei 10 % (Reserve) Welle ganz weg (die Welle sass sonst noch am Boden)
       this._set('bsoc', 'width', Math.max(0.5, s.soc) + '%'); this._set('bsoc', '--sc', s.bat ? bCol : '#8e8e93');
       // Wasser
       const wOn = s.water > 0; tk('water', C.blue, wOn, ''); icon('water', 'water', wOn ? C.blue : C.t2);
-      val('water', dc(s.water, 0) + ' L/min', wOn ? C.blue : C.t2); this._set('d-water', 'html', `${s.wday} L heute`); this._set('rip', 'cls', 'rip' + (wOn ? '' : ' off'));
+      val('water', dc(s.water, 0) + ' L/min', wOn ? C.blue : C.t2); this._set('d-water', 'html', `${s.wday}\u202fL heute`); this._set('rip', 'cls', 'rip' + (wOn ? '' : ' off'));
       // Enyaq
       const cOn = s.wall > 0; tk('car', C.cyan, cOn, 'cr' + (s.weg ? ' weg' : '')); icon('car', cOn ? 'ev' : 'car', cOn ? C.cyan : C.t2);
       this._set('cgs', 'html', s.weg ? 'unterwegs' : ''); this._set('cgs', 'color', C.t2); // v10.6: wie 'Bezug' bei Netz
-      if (s.weg) { val('car', `${s.car} %`, C.t2); this._set('d-car', 'html', s.km ? `${s.km} km` : 'Akku'); }
-      else { val('car', cOn ? fmtW(s.wall) : `${s.car} %`, cOn ? C.cyan : C.t2); this._set('d-car', 'html', cOn ? `<span style="float:right;margin-left:3px"><ha-icon class="bi" icon="mdi:battery-medium" style="margin-right:0;--mdc-icon-size:8px;width:8px;height:8px"></ha-icon>${s.car}\u202f%</span>${dc(s.wallday)}\u202fkWh` : s.wallday > 0 ? `${dc(s.wallday)} kWh heute` : 'Akku'); }
+      if (s.weg) { val('car', `${s.car} %`, C.t2); this._set('d-car', 'html', s.km ? `${s.km}\u202fkm` : 'Akku'); }
+      else { val('car', cOn ? fmtW(s.wall) : `${s.car} %`, cOn ? C.cyan : C.t2); this._set('d-car', 'html', cOn ? `<span class="lpq"><ha-icon class="bi" icon="mdi:battery-medium"></ha-icon>${s.car}\u202f%</span>${dc(s.wallday)}\u202fkWh` : s.wallday > 0 ? `${dc(s.wallday)}\u202fkWh heute` : 'Akku'); }
       // v10.44: Ladestand beim Laden rechts direkt ueber der Ladeleiste, links die geladenen kWh
       this._set('csoc', 'width', Math.max(0.5, s.car) + '%'); this._set('ctip', 'left', Math.max(0.5, s.car) + '%'); if (cOn) this._set('csoc2', '--ct', WALL_T + 's'); this._set('csoc', '--sc', C.cyan); this._set('csoc', 'cls', cOn ? 'chg' : '');
     }
