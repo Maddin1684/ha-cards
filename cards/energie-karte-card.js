@@ -1,3 +1,4 @@
+// energie-karte-card v10.35 (05.12.2026): Enyaq-Kachel laedt mit Lichtwelle (heller Streif + Spitze blitzt, Tempo nach Ladeleistung) statt Streifen; Option fluss: 'welle' (heller Streif) / 'welle_farbe' (Streif in Linienfarbe) fuer die Linien.
 // energie-karte-card v10.34 (05.12.2026): Option fluss: 'doppel' – ab Erfahrungswert je Fluss laufen zwei Kometen versetzt; Variante 'fein' wieder entfernt.
 // energie-karte-card v10.32 (05.12.2026): Option fluss: 'puls' – Leuchtpuls auf den Linien (Gluehpunkt mit Lichthof) statt Komet; zuerst im Test-Bereich.
 // energie-karte-card v10.31 (04.12.2026): Netz-Kachel (Verlauf) – Strommast-Symbol wechselt: Export (gruen), wenn im Zeitraum/Balken mehr eingespeist als bezogen wurde, sonst Import (rot).
@@ -197,6 +198,7 @@
     .tk .hp .pc { display:none; } .tk.hb.sm.op .hp .pc { display:inline-block; min-width:28px; text-align:right; margin-left:6px; font-weight:400; color:rgba(235,235,245,.6); font-variant-numeric:tabular-nums; } .hm .tk.hs.hb.sm .jr { margin:3px 0 2px; }
     .hm .tk:not(.hs) { padding:8px 8px 7px; } .hm .tk:not(.hs) .td { font-size:9.5px; letter-spacing:-.01em; } .hm .tk:not(.hs) .soc2 { left:8px; right:8px; } .hm .tk .gs { top:23px; left:32px; font-size:9.5px; letter-spacing:-.01em; } .hm.nar .tk .gs { left:30px; font-size:9px; } .hm.nar .tk:not(.hs) { padding:8px 6px 7px; } .hm.nar .tk:not(.hs) .td { font-size:9px; letter-spacing:-.02em; }
     @keyframes comet { from { stroke-dashoffset:100; } to { stroke-dashoffset:0; } }
+    @keyframes welle { from { stroke-dashoffset:160; } to { stroke-dashoffset:0; } }
     @keyframes breath { 0%,100% { stroke-opacity:.4; } 50% { stroke-opacity:.65; } }
     .tk { position:absolute; border-radius:16px; padding:9px 10px 8px; overflow:hidden; background:rgba(118,118,128,.12); box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
       display:flex; flex-direction:column; transition:background .4s, box-shadow .4s; cursor:pointer; box-sizing:border-box; color:#fff; }
@@ -225,12 +227,16 @@
     .tk .fill { position:absolute; left:0; right:0; bottom:0; background:var(--fc); opacity:.22; transition:height .8s, background .4s; } /* v9.3: Deckkraft auf der ganzen Gruppe -> keine doppelte Linie, wo Welle und Flaeche ueberlappen */
     .tk .fill .wave { position:absolute; left:0; top:-6px; width:200%; height:7px; fill:var(--fc); animation:wave 3s linear infinite; }
     @keyframes wave { from { transform:translateX(0); } to { transform:translateX(-50%); } }
-    .tk .soc2 { position:absolute; left:10px; right:10px; bottom:5px; height:3px; border-radius:2px; background:rgba(118,118,128,.3); overflow:hidden; z-index:1; }
+    .tk .soc2 { position:absolute; left:10px; right:10px; bottom:5px; height:3px; border-radius:2px; background:rgba(118,118,128,.3); z-index:1; }
     .tk .soc2 i { display:block; height:100%; border-radius:2px; transition:width .8s, background .4s; background:linear-gradient(90deg, color-mix(in srgb, var(--sc) 35%, transparent), var(--sc)); }
     .tk .soc2 i { position:relative; overflow:hidden; }
     .tk.cr .soc2 i { background:linear-gradient(90deg, rgba(22,120,140,.55) 0%, rgb(64,200,224) 70%, rgb(170,238,250) 100%); }
-    .tk.cr .soc2 i.chg::after { background:repeating-linear-gradient(90deg, rgba(200,245,255,.28) 0 6px, transparent 6px 12px); background-size:24px 100%; }
-    .tk .soc2 i.chg::after { content:''; position:absolute; inset:0; background:repeating-linear-gradient(90deg, rgba(255,255,255,.35) 0 6px, transparent 6px 12px); background-size:24px 100%; animation:stripes .8s linear infinite; }
+    /* v10.35: Lade-Animation Lichtwelle – heller Streif laeuft durch den Balken, Spitze blitzt kurz auf; Tempo nach Ladeleistung (--ct) */
+    .tk .soc2 i.chg::after { content:''; position:absolute; top:0; bottom:0; width:40%; left:-40%; background:linear-gradient(90deg, transparent, rgba(230,252,255,.95), transparent); animation:swp var(--ct, 2s) ease-in infinite; }
+    @keyframes swp { 0% { left:-40%; } 80%, 100% { left:100%; } }
+    .tk .soc2 b.tip { position:absolute; top:50%; width:8px; height:8px; margin:-4px 0 0 -4px; border-radius:50%; background:rgba(170,238,250,.9); filter:blur(2px); opacity:0; pointer-events:none; }
+    .tk .soc2 i.chg ~ b.tip { animation:tipf var(--ct, 2s) ease-out infinite; }
+    @keyframes tipf { 0%, 70% { opacity:0; transform:scale(.6); } 82% { opacity:.9; transform:scale(1.2); } 100% { opacity:0; transform:scale(1.6); } }
     @keyframes stripes { from { background-position:0 0; } to { background-position:24px 0; } }
     .tk .rays { position:absolute; left:-34px; top:-56px; width:110px; height:110px; border-radius:50%; background:repeating-conic-gradient(rgba(251,191,36,.18) 0deg 6deg, transparent 6deg 20deg);
       -webkit-mask:radial-gradient(circle, transparent 18%, #000 30%, transparent 70%); mask:radial-gradient(circle, transparent 18%, #000 30%, transparent 70%); animation:rot 18s linear infinite; transition:opacity .6s; }
@@ -334,7 +340,7 @@
         + tile('home', 'Haus', 'hs' + (c.haus_kachel === 'breit' ? ' hb' : ''), c.haus_kachel === 'breit' ? '<span class="sp hp" id="hp"></span>' : '')
         + tile('bat', 'Batterie', 'bt', `<span class="fill" id="bfill"><svg class="wave" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M0,5 Q15,0 30,5 T60,5 T90,5 T120,5 V10 H0Z"/></svg></span><span class="soc2"><i id="bsoc"></i></span>`)
         + tile('water', 'Wasser', '', `<span class="rip off" id="rip"><svg viewBox="0 0 120 12" preserveAspectRatio="none"><path d="M0,6 Q10,0 20,6 T40,6 T60,6 T80,6 T100,6 T120,6 V12 H0Z"/></svg></span>`)
-        + tile('car', 'Enyaq', 'cr', `<span class="gs" id="cgs"></span><span class="soc2"><i id="csoc"></i></span>`);
+        + tile('car', 'Enyaq', 'cr', `<span class="gs" id="cgs"></span><span class="soc2" id="csoc2"><i id="csoc"></i><b class="tip" id="ctip"></b></span>`);
       r.innerHTML = `<style>${CSS}</style><ha-card>
         <div class="hd"><div class="ttl">${c.title || ''}</div>${c.link ? `<span class="pl" id="lnk">${ic('chart', 'currentColor')}${c.link_label || ''}</span>` : ''}</div>
         ${c.simulation ? `<div class="sim" id="sim"></div>` : ''}
@@ -458,6 +464,11 @@
           h = `<path d="${d}" fill="none" stroke="${col}" stroke-opacity=".22" stroke-width="1.4"/>`
             + `<path d="${d}" pathLength="100" fill="none" stroke="${col}" stroke-opacity=".8" stroke-width="6" stroke-linecap="round" stroke-dasharray="6 94" filter="url(#gl)" style="${an(0)}"/>`
             + `<path d="${d}" pathLength="100" fill="none" stroke="${col}" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3 97" style="${an(t * 0.015)}"/>`;
+        } else if (on && (this._c.fluss === 'welle' || this._c.fluss === 'welle_farbe')) { // v10.35: Lichtwelle wie Enyaq-Ladebalken – weicher Streif (Mitte hell, Enden weich) laeuft ueber die Linie, danach kurze Pause
+          const hell = this._c.fluss === 'welle', Lm = !d.includes('C') ? 30 : 22, n = 10, sc = hell ? '#fff' : col, op = hell ? 0.13 : 0.16;
+          h = (hell ? `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" style="animation:breath ${(t * 1.2).toFixed(2)}s ease-in-out infinite"/>`
+            : `<path d="${d}" fill="none" stroke="${col}" stroke-opacity=".3" stroke-width="2.2" stroke-linecap="round"/>`) + '<g filter="url(#gl)">'
+            + Array.from({ length: n }, (_, j) => Lm * (1 - j / n)).map((L) => `<path d="${d}" pathLength="100" fill="none" stroke="${sc}" stroke-opacity="${op}" stroke-width="${hell ? 2 : 2.6}" stroke-linecap="round" stroke-dasharray="${L.toFixed(2)} ${(160 - L).toFixed(2)}" style="animation:welle ${(t * 1.3).toFixed(2)}s linear infinite;animation-delay:-${(t * 1.3 * (Lm - L) / 2 / 160).toFixed(3)}s"/>`).join('') + '</g>';
         } else if (on) {
           const short = !d.includes('C');
           const [tl, ld, n, op] = short ? [58, 40, 28, 0.032] : [70, 22, 16, 0.07];
@@ -549,7 +560,7 @@
       this._set('cgs', 'html', s.weg ? 'unterwegs' : ''); this._set('cgs', 'color', C.t2); // v10.6: wie 'Bezug' bei Netz
       if (s.weg) { val('car', `${s.car} %`, C.t2); this._set('d-car', 'html', s.km ? `${s.km} km` : 'Akku'); }
       else { val('car', cOn ? fmtW(s.wall) : `${s.car} %`, cOn ? C.cyan : C.t2); this._set('d-car', 'html', cOn || s.wallday > 0 ? `${dc(s.wallday)} kWh · <ha-icon class="bi" icon="mdi:battery-medium"></ha-icon>${s.car} %` : 'Akku'); }
-      this._set('csoc', 'width', Math.max(0.5, s.car) + '%'); this._set('csoc', '--sc', C.cyan); this._set('csoc', 'cls', cOn ? 'chg' : '');
+      this._set('csoc', 'width', Math.max(0.5, s.car) + '%'); this._set('ctip', 'left', Math.max(0.5, s.car) + '%'); if (cOn) this._set('csoc2', '--ct', durOf(s.wall) + 's'); this._set('csoc', '--sc', C.cyan); this._set('csoc', 'cls', cOn ? 'chg' : '');
     }
 
     /* ---------- Diagramme aus der Langzeitstatistik ---------- */
