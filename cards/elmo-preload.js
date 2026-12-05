@@ -1,3 +1,4 @@
+// elmo-preload v1.5 (05.12.2026): Symbole vorwaermen – zuletzt gesehene Symbole werden beim Start unsichtbar gezeichnet, damit Karten nicht erst leer erscheinen (siehe Ende der Datei).
 // elmo-preload v1.4 (01.12.2026): Ueberschriften zeigen nur so viele Abzeichen, wie in die Zeile passen (siehe Ende der Datei).
 // elmo-preload v1.3 (01.12.2026): Hoehen-Gedaechtnis – nachladende Karten halten beim Neuladen ihren Platz frei (kein Springen; siehe Ende der Datei).
 // elmo-preload v1.2 (01.12.2026): Hintergrundbild als WebP mit Sofort-Vorschau (siehe Ende der Datei).
@@ -121,4 +122,38 @@
     const up = C.prototype.updated;
     C.prototype.updated = function () { const r = up ? up.apply(this, arguments) : undefined; try { if (ro && !this.__fitRo) { this.__fitRo = true; ro.observe(this); } plan(this); } catch (e) {} return r; }; };
   if (customElements.get('hui-heading-card')) hook(); else customElements.whenDefined('hui-heading-card').then(hook).catch(() => {});
+})();
+
+// v1.5 (05.12.2026): Symbole vorwaermen – die Symbole, die beim letzten Mal auf den Dashboards zu sehen waren, werden gleich beim Start
+// unsichtbar einmal gezeichnet. Dadurch liegen MDI-Pakete und eigene Symbol-Sets (phu:, mein:, hue: ...) schon bereit, wenn die Karten zeichnen,
+// statt dass jede Karte erst leer erscheint und die Symbole nach und nach nachladen. Die Liste wird nach dem Laden neu gesammelt (bis 600 Symbole).
+(() => {
+  if (window.__elmoIco) return; window.__elmoIco = true;
+  const LS = 'elmo-icons-v1';
+  let list = []; try { list = JSON.parse(localStorage.getItem(LS) || '[]') || []; } catch (e) { list = []; }
+  const warm = () => {
+    if (!list.length) return;
+    const box = document.createElement('div');
+    box.setAttribute('aria-hidden', 'true');
+    box.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;contain:strict';
+    list.forEach((n) => { const e = document.createElement('ha-icon'); e.setAttribute('icon', n); box.appendChild(e); });
+    (document.body || document.documentElement).appendChild(box);
+    setTimeout(() => box.remove(), 20000); // geladene Symbole bleiben im Speicher des Frontends
+  };
+  customElements.whenDefined('ha-icon').then(warm).catch(() => {});
+  // Sammeln: alle ha-icon in allen Shadow-Roots der Seite, einmal ca. 8 s und 40 s nach dem Laden
+  const collect = () => {
+    const seen = new Set(), stack = [document];
+    for (let k = 0; k < 20000 && stack.length; k++) {
+      const root = stack.pop(); const all = root.querySelectorAll ? root.querySelectorAll('*') : [];
+      for (const el of all) {
+        if (el.localName === 'ha-icon' || el.localName === 'ha-state-icon') { const n = el.icon || el.getAttribute('icon'); if (n && /^[a-z0-9-]+:[a-z0-9-]+$/.test(n)) seen.add(n); }
+        if (el.shadowRoot) stack.push(el.shadowRoot);
+      }
+    }
+    if (!seen.size) return;
+    const merged = [...new Set([...seen, ...list])].slice(0, 600);
+    list = merged; try { localStorage.setItem(LS, JSON.stringify(merged)); } catch (e) {}
+  };
+  setTimeout(collect, 8000); setTimeout(collect, 40000);
 })();
