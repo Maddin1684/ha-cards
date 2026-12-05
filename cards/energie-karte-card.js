@@ -1,4 +1,4 @@
-// energie-karte-card v10.33 (05.12.2026): Option fluss: 'fein' – Komet mit hellem Kopf, Breite nach Leistung (Erfahrungswerte je Fluss), ruhige Grundlinie.
+// energie-karte-card v10.34 (05.12.2026): Option fluss: 'doppel' – ab Erfahrungswert je Fluss laufen zwei Kometen versetzt; Variante 'fein' wieder entfernt.
 // energie-karte-card v10.32 (05.12.2026): Option fluss: 'puls' – Leuchtpuls auf den Linien (Gluehpunkt mit Lichthof) statt Komet; zuerst im Test-Bereich.
 // energie-karte-card v10.31 (04.12.2026): Netz-Kachel (Verlauf) – Strommast-Symbol wechselt: Export (gruen), wenn im Zeitraum/Balken mehr eingespeist als bezogen wurde, sonst Import (rot).
 // energie-karte-card v10.30 (02.12.2026): Hauskachel (schmal) – jeder Tipp wechselt zwischen Linie und Aufteilung; bleibt offen bis zum naechsten Tipp.
@@ -161,8 +161,8 @@
     return { Wd, VH: VHh, T, house: { x: x0, y: y0, w: HW, h: HH }, back: [0, 4], link, flows: FKEYS.map(([k, col], i) => [P[i], k, col]).concat(extra) };
   }
   // Dauer je Leistung (0,75 – 6 s wie bisher, log), in Stufen damit die Animation nicht bei jeder kleinen Aenderung neu startet
-  // v10.33: Erfahrungswerte (Statistik 6 Monate) fuer volle Linienbreite je Fluss – Solar ~2,5 kW Spitze, Akku 1,8/0,8 kW, Netz Haus ~5 kW, Einspeisung ~1,2 kW, Wasser l/min*120, Wallbox 11 kW
-  const FMAX = { sToHome: 2000, sToBat: 1500, sToGrid: 1000, gToHome: 5000, gToBat: 1500, bToHome: 800, water: 15 * 120, wall: 11000 };
+  // v10.34: Doppelkomet – ab dieser Leistung je Fluss laufen zwei Kometen (Erfahrungswerte Statistik 6 Monate: Solar ~2,5 kW Spitze, Akku 1,9/0,8 kW, Einspeisung ~1,3 kW, Wasser l/min*120, Wallbox 11 kW)
+  const FDBL = { sToHome: 1000, sToBat: 700, sToGrid: 500, gToHome: 2500, gToBat: 700, bToHome: 400, water: 8 * 120, wall: 5500 };
   const durOf = (w) => { const k = Math.min(1, Math.log10(1 + w) / Math.log10(20001)); return Math.round((3.2 - 2.4 * k) * 5) / 5; };
 
   const CSS = `
@@ -449,7 +449,7 @@
       if (this._g && this._g.house) W.sToHome = f.sToHome + f.sToGrid;
       if (!this._g) return;
       this._g.flows.forEach(([d, key, col], i) => {
-        const w = W[key], on = w > 0.5, t = on ? durOf(w) : 0, sig = key === 'wall' && s.weg ? 'weg' : on ? 'a' + t : 'z';
+        const w = W[key], on = w > 0.5, t = on ? durOf(w) : 0, dbl = on && this._c.fluss === 'doppel' && w >= (FDBL[key] || 2000), sig = key === 'wall' && s.weg ? 'weg' : on ? 'a' + t + (dbl ? 'd' : '') : 'z';
         if (key === 'wall' && s.weg) { if (this._fl[i] !== sig) { this._fl[i] = sig; this._set('f' + i, 'html', ''); } return; } // v10.5: Enyaq weg -> keine Linie ins Leere
         if (this._fl[i] === sig) return; this._fl[i] = sig;
         let h;
@@ -458,19 +458,13 @@
           h = `<path d="${d}" fill="none" stroke="${col}" stroke-opacity=".22" stroke-width="1.4"/>`
             + `<path d="${d}" pathLength="100" fill="none" stroke="${col}" stroke-opacity=".8" stroke-width="6" stroke-linecap="round" stroke-dasharray="6 94" filter="url(#gl)" style="${an(0)}"/>`
             + `<path d="${d}" pathLength="100" fill="none" stroke="${col}" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3 97" style="${an(t * 0.015)}"/>`;
-        } else if (on && this._c.fluss === 'fein') { // v10.33: Komet fein – heller Kopf, Breite nach Leistung (Erfahrungswerte je Fluss), ruhige Grundlinie
-          const short = !d.includes('C');
-          const [tl, ld, n, op] = short ? [58, 40, 28, 0.032] : [70, 22, 16, 0.07];
-          const k = Math.sqrt(Math.min(1, w / (FMAX[key] || 3000))), sw = +(1.4 + 1.8 * k).toFixed(2), hl = 1.6;
-          const an = (dl) => `animation:comet ${t}s linear infinite;animation-delay:-${dl.toFixed(3)}s`;
-          h = `<path d="${d}" fill="none" stroke="${col}" stroke-opacity=".3" stroke-width="${(sw * 0.75).toFixed(2)}" stroke-linecap="round"/><g filter="url(#gl)">`
-            + Array.from({ length: n }, (_, j) => [tl * (1 - j / n), ld * (1 - j / n)]).map(([a, b]) => `<path d="${d}" pathLength="100" fill="none" stroke="${col}" stroke-opacity="${op}" stroke-width="${sw}" stroke-dasharray="${(a + b).toFixed(2)} ${(100 - a - b).toFixed(2)}" style="${an(t * (tl - a) / 100)}"/>`).join('')
-            + `<path d="${d}" pathLength="100" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="${(sw + 0.6).toFixed(2)}" stroke-linecap="round" stroke-dasharray="${hl} ${100 - hl}" style="${an(t * (tl + ld - hl) / 100)}"/></g>`;
         } else if (on) {
           const short = !d.includes('C');
           const [tl, ld, n, op] = short ? [58, 40, 28, 0.032] : [70, 22, 16, 0.07];
-          h = `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" style="animation:breath ${(t * 1.2).toFixed(2)}s ease-in-out infinite"/><g filter="url(#gl)">`
-            + Array.from({ length: n }, (_, j) => [tl * (1 - j / n), ld * (1 - j / n)]).map(([a, b]) => `<path d="${d}" pathLength="100" fill="none" stroke="${col}" stroke-opacity="${op}" stroke-width="2.2" stroke-dasharray="${(a + b).toFixed(2)} ${(100 - a - b).toFixed(2)}" style="animation:comet ${t}s linear infinite;animation-delay:-${(t * (tl - a) / 100).toFixed(3)}s"/>`).join('') + '</g>';
+          let off = 0; // v10.34: Doppelkomet = zweiter Komet um halbe Laufzeit versetzt
+          h = `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" style="animation:breath ${(t * 1.2).toFixed(2)}s ease-in-out infinite"/><g filter="url(#gl)">#K#`;
+          const mk = () => Array.from({ length: n }, (_, j) => [tl * (1 - j / n), ld * (1 - j / n)]).map(([a, b]) => `<path d="${d}" pathLength="100" fill="none" stroke="${col}" stroke-opacity="${op}" stroke-width="2.2" stroke-dasharray="${(a + b).toFixed(2)} ${(100 - a - b).toFixed(2)}" style="animation:comet ${t}s linear infinite;animation-delay:-${(t * (tl - a) / 100 + off).toFixed(3)}s"/>`).join('');
+          h = h.replace('#K#', (dbl ? [0, t / 2] : [0]).map((v) => { off = v; return mk(); }).join('')) + '</g>';
         } else h = this._g.house && (key === 'gToBat' || key === 'sToGrid') ? '' : `<path d="${d}" fill="none" stroke="rgba(189,189,189,.35)" stroke-width="1" stroke-dasharray="2 4"/>`;
         this._set('f' + i, 'html', h);
       });
