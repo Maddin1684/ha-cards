@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.63 (05.12.2026): Hinweis 'Badfenster schließen' mit Symbol Schneeflocke mit Ausrufezeichen (mdi:snowflake-alert) statt offenem Fenster.
 // tuer-kopf-card v3.62 (04.12.2026): zeitplan-row – bei Pause (niemand zu Hause) nur kuenftige Zeitplan-Stuecke schraffiert, Vergangenes bleibt gruen (gedaempft).
 // tuer-kopf-card v3.61 (04.12.2026): Hinweise mit Tag – 'seit gestern 22:30 Uhr', 'seit Montag 22:30 Uhr' statt nur 'seit 22:30' (Zeilen-Karte, Rauchmelder).
 // tuer-kopf-card v3.60 (04.12.2026): raumklima-karte – Raum-Symbole koennen svg:NAME sein (eigene Datei aus /local/icons).
@@ -175,7 +176,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
       const zu = st(B.schliessen_flag) === 'on' && auf, ta = num(B.aussen);
       // v1.3: Hinweis direkt in der Badfenster-Zeile (unter Name/Zeit, im selben Kaestchen), Kaestchen rot (offen / schliessen) bzw. gelb (feucht, Fenster zu)
       let col = '', rgb = '', icon = '', t = '';
-      if (zu) { col = '#ff453a'; rgb = '255,69,58'; icon = 'mdi:window-open-variant'; t = `<b style="font-weight:500">Badfenster schließen</b> · draußen ${isNaN(ta) ? '–' : f1(ta) + ' °C'}${feucht && !isNaN(rf) ? ' · ' + f1(rf) + ' %' : ''}`; }
+      if (zu) { col = '#ff453a'; rgb = '255,69,58'; icon = 'mdi:snowflake-alert'; t = `<b style="font-weight:500">Badfenster schließen</b> · draußen ${isNaN(ta) ? '–' : f1(ta) + ' °C'}${feucht && !isNaN(rf) ? ' · ' + f1(rf) + ' %' : ''}`; }
       else if (feucht) { col = '#ffd60a'; rgb = auf ? '255,69,58' : '255,214,10'; icon = 'mdi:water-percent-alert'; t = `<b style="font-weight:500">Hohe Luftfeuchte ${isNaN(rf) ? '' : f1(rf) + ' %'}</b> · ${auf ? 'wird gelüftet' : 'bitte lüften'}`; }
       else if (auf) { rgb = '255,69,58'; }
       const idx = (this._c.entities || []).findIndex((x) => (typeof x === 'string' ? x : x && x.entity) === B.fenster);
