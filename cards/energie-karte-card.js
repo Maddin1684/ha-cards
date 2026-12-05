@@ -1,3 +1,4 @@
+// energie-karte-card v10.45 (05.12.2026): Enyaq-Kachel – Batterie-Symbol direkt an der Ladestand-Zahl.
 // energie-karte-card v10.44 (05.12.2026): Enyaq-Kachel – Ladestand rechts direkt ueber der Ladeleiste (links kWh), nicht mehr unter dem Titel.
 // energie-karte-card v10.43 (05.12.2026): Enyaq-Kachel – Ladestand als Zusatzzeile unter dem Titel (wie 'Bezug' bei Netz) statt rechts oben (ueberlappte den Titel).
 // energie-karte-card v10.42 (05.12.2026): Enyaq-Kachel – Ladestand beim Laden oben rechts neben dem Titel, unten nur 'xx kWh heute' (war auf dem iPhone abgeschnitten).
@@ -571,7 +572,7 @@
       const cOn = s.wall > 0; tk('car', C.cyan, cOn, 'cr' + (s.weg ? ' weg' : '')); icon('car', cOn ? 'ev' : 'car', cOn ? C.cyan : C.t2);
       this._set('cgs', 'html', s.weg ? 'unterwegs' : ''); this._set('cgs', 'color', C.t2); // v10.6: wie 'Bezug' bei Netz
       if (s.weg) { val('car', `${s.car} %`, C.t2); this._set('d-car', 'html', s.km ? `${s.km} km` : 'Akku'); }
-      else { val('car', cOn ? fmtW(s.wall) : `${s.car} %`, cOn ? C.cyan : C.t2); this._set('d-car', 'html', cOn ? `<span style="float:right;margin-left:6px"><ha-icon class="bi" icon="mdi:battery-medium"></ha-icon>${s.car} %</span>${dc(s.wallday)} kWh` : s.wallday > 0 ? `${dc(s.wallday)} kWh heute` : 'Akku'); }
+      else { val('car', cOn ? fmtW(s.wall) : `${s.car} %`, cOn ? C.cyan : C.t2); this._set('d-car', 'html', cOn ? `<span style="float:right;margin-left:6px"><ha-icon class="bi" icon="mdi:battery-medium" style="margin-right:0"></ha-icon>${s.car} %</span>${dc(s.wallday)} kWh` : s.wallday > 0 ? `${dc(s.wallday)} kWh heute` : 'Akku'); }
       // v10.44: Ladestand beim Laden rechts direkt ueber der Ladeleiste, links die geladenen kWh
       this._set('csoc', 'width', Math.max(0.5, s.car) + '%'); this._set('ctip', 'left', Math.max(0.5, s.car) + '%'); if (cOn) this._set('csoc2', '--ct', WALL_T + 's'); this._set('csoc', '--sc', C.cyan); this._set('csoc', 'cls', cOn ? 'chg' : '');
     }
