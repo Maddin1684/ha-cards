@@ -1,3 +1,4 @@
+// energie-karte-card v10.36 (05.12.2026): Lichtwelle-Linien mit mehreren Wellen (Option wellen: 1-4 oder 'auto' = 2, ab Erfahrungswert je Fluss 3).
 // energie-karte-card v10.35 (05.12.2026): Enyaq-Kachel laedt mit Lichtwelle (heller Streif + Spitze blitzt, Tempo nach Ladeleistung) statt Streifen; Option fluss: 'welle' (heller Streif) / 'welle_farbe' (Streif in Linienfarbe) fuer die Linien.
 // energie-karte-card v10.34 (05.12.2026): Option fluss: 'doppel' – ab Erfahrungswert je Fluss laufen zwei Kometen versetzt; Variante 'fein' wieder entfernt.
 // energie-karte-card v10.32 (05.12.2026): Option fluss: 'puls' – Leuchtpuls auf den Linien (Gluehpunkt mit Lichthof) statt Komet; zuerst im Test-Bereich.
@@ -455,7 +456,7 @@
       if (this._g && this._g.house) W.sToHome = f.sToHome + f.sToGrid;
       if (!this._g) return;
       this._g.flows.forEach(([d, key, col], i) => {
-        const w = W[key], on = w > 0.5, t = on ? durOf(w) : 0, dbl = on && this._c.fluss === 'doppel' && w >= (FDBL[key] || 2000), sig = key === 'wall' && s.weg ? 'weg' : on ? 'a' + t + (dbl ? 'd' : '') : 'z';
+        const w = W[key], on = w > 0.5, t = on ? durOf(w) : 0, dbl = on && this._c.fluss === 'doppel' && w >= (FDBL[key] || 2000), wv = !on ? 1 : this._c.wellen === 'auto' ? (w >= (FDBL[key] || 2000) ? 3 : 2) : Math.max(1, Math.min(4, +this._c.wellen || 1)), sig = key === 'wall' && s.weg ? 'weg' : on ? 'a' + t + (dbl ? 'd' : '') + 'w' + wv : 'z';
         if (key === 'wall' && s.weg) { if (this._fl[i] !== sig) { this._fl[i] = sig; this._set('f' + i, 'html', ''); } return; } // v10.5: Enyaq weg -> keine Linie ins Leere
         if (this._fl[i] === sig) return; this._fl[i] = sig;
         let h;
@@ -464,11 +465,11 @@
           h = `<path d="${d}" fill="none" stroke="${col}" stroke-opacity=".22" stroke-width="1.4"/>`
             + `<path d="${d}" pathLength="100" fill="none" stroke="${col}" stroke-opacity=".8" stroke-width="6" stroke-linecap="round" stroke-dasharray="6 94" filter="url(#gl)" style="${an(0)}"/>`
             + `<path d="${d}" pathLength="100" fill="none" stroke="${col}" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3 97" style="${an(t * 0.015)}"/>`;
-        } else if (on && (this._c.fluss === 'welle' || this._c.fluss === 'welle_farbe')) { // v10.35: Lichtwelle wie Enyaq-Ladebalken – weicher Streif (Mitte hell, Enden weich) laeuft ueber die Linie, danach kurze Pause
+        } else if (on && (this._c.fluss === 'welle' || this._c.fluss === 'welle_farbe')) { // v10.36: Option wellen (Zahl 1-4 oder 'auto' = 2, ab Erfahrungswert 3) – mehrere Wellen hintereinander; v10.35: Lichtwelle wie Enyaq-Ladebalken – weicher Streif (Mitte hell, Enden weich) laeuft ueber die Linie, danach kurze Pause
           const hell = this._c.fluss === 'welle', Lm = !d.includes('C') ? 30 : 22, n = 10, sc = hell ? '#fff' : col, op = hell ? 0.13 : 0.16;
           h = (hell ? `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" style="animation:breath ${(t * 1.2).toFixed(2)}s ease-in-out infinite"/>`
             : `<path d="${d}" fill="none" stroke="${col}" stroke-opacity=".3" stroke-width="2.2" stroke-linecap="round"/>`) + '<g filter="url(#gl)">'
-            + Array.from({ length: n }, (_, j) => Lm * (1 - j / n)).map((L) => `<path d="${d}" pathLength="100" fill="none" stroke="${sc}" stroke-opacity="${op}" stroke-width="${hell ? 2 : 2.6}" stroke-linecap="round" stroke-dasharray="${L.toFixed(2)} ${(160 - L).toFixed(2)}" style="animation:welle ${(t * 1.3).toFixed(2)}s linear infinite;animation-delay:-${(t * 1.3 * (Lm - L) / 2 / 160).toFixed(3)}s"/>`).join('') + '</g>';
+            + Array.from({ length: n }, (_, j) => Lm * (1 - j / n)).map((L) => `<path d="${d}" pathLength="100" fill="none" stroke="${sc}" stroke-opacity="${op}" stroke-width="${hell ? 2 : 2.6}" stroke-linecap="round" stroke-dasharray="${L.toFixed(2)} ${(160 / wv - L).toFixed(2)}" style="animation:welle ${(t * 1.3).toFixed(2)}s linear infinite;animation-delay:-${(t * 1.3 * (Lm - L) / 2 / 160).toFixed(3)}s"/>`).join('') + '</g>';
         } else if (on) {
           const short = !d.includes('C');
           const [tl, ld, n, op] = short ? [58, 40, 28, 0.032] : [70, 22, 16, 0.07];
