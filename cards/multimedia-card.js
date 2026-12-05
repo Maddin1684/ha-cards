@@ -1,3 +1,4 @@
+// multimedia-card v1.45 (05.12.2026): Live TV mit Sendung aus dem XMLTV-EPG (Option epg: true) – zugeklappt Senderlogo + Sendungsname, aufgeklappt Block 'Läuft gerade' mit Zeiten, Fortschritt und 'Danach'.
 // multimedia-card v1.44 (03.12.2026): Toniebox ohne Tonie-Bild mit mdi:music-box-outline.
 // multimedia-card v1.43 (03.12.2026): Live-TV mit mdi:television, Toniebox ohne Tonie-Bild mit mdi:music-box.
 // multimedia-card v1.42 (03.12.2026): Geraete-Symbol auch als eigene SVG (icon: svg:NAME aus /local/icons/).
@@ -83,6 +84,20 @@
     .dev.open .fb { grid-template-rows:1fr; }
     .fi { overflow:hidden; min-height:0; }
     .fi > * { display:block; margin:0; --ha-card-background:transparent; --card-background-color:transparent; --ha-card-box-shadow:none; --ha-card-border-width:0; --ha-card-border-color:transparent; --ha-card-backdrop-filter:none; --control-border-radius:9px; --icon-border-radius:9px; }
+    .epg { margin:4px 0 8px; padding:12px 14px; border-radius:10px; background:rgba(118,118,128,.12); }
+    .epg .el { display:inline-flex; align-items:center; gap:6px; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:${C.red}; }
+    .epg .el i { width:6px; height:6px; border-radius:50%; background:${C.red}; animation:epgp 1.6s infinite; }
+    @keyframes epgp { 50% { opacity:.25; } }
+    .epg .et { font-family:'Space Grotesk Variable','Space Grotesk',-apple-system,sans-serif; font-size:18px; font-weight:600; line-height:1.25; margin-top:5px; color:var(--primary-text-color); }
+    .epg .eg { font-size:12px; color:var(--secondary-text-color); margin-top:2px; }
+    .epg .ep { height:5px; border-radius:3px; background:rgba(255,255,255,.12); margin-top:10px; overflow:hidden; }
+    .epg .ep b { display:block; height:100%; border-radius:3px; background:linear-gradient(90deg,#0a84ff,#64d2ff); }
+    .epg .ez { display:flex; justify-content:space-between; font-size:11px; color:var(--secondary-text-color); margin-top:5px; font-variant-numeric:tabular-nums; }
+    .epg .ez .rs { color:var(--primary-text-color); font-weight:600; }
+    .epg .en { display:flex; gap:10px; align-items:baseline; margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,.07); font-size:13px; color:var(--primary-text-color); min-width:0; }
+    .epg .en .tm { font-size:12px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; flex:none; }
+    .epg .en .nt { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .epg .en .l { font-size:10px; font-weight:700; letter-spacing:.06em; color:var(--secondary-text-color); opacity:.7; text-transform:uppercase; margin-right:6px; }
     @container (max-width: 400px) { .nm .sec { font-size:11px; } .tk { font-size:9px; } }
   `;
 
@@ -141,6 +156,40 @@
   // Schriftzug-Logos der Apps (Dateien in /local/applogos/, .svg oder .png)
   const WORDMARK = { netflix: 'netflix', amazon: 'prime-video', 'prime video': 'prime-video', 'youtube.leanback.v4': 'youtube', youtube: 'youtube', 'com.disney.disneyplus-prod': 'disney-plus', 'disney+': 'disney-plus' };
   const hhmm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  // v1.45: EPG (Integration XMLTV EPG, Sensoren sensor.<sender>_de_program_current / _upcoming)
+  const enorm = (n) => String(n || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .replace(/\(.*?\)/g, ' ').replace(/\+/g, 'plus').replace(/\b(u?hd|sd)\b/g, ' ').replace(/[^a-z0-9]+/g, '');
+  // LG-Sendernamen, die anders heissen als im EPG (Ziel = Sensor-Kuerzel)
+  const EPGALIAS = { pro7: 'prosieben', pro7maxx: 'prosieben_maxx', rtl2: 'rtlzwei', rtlii: 'rtlzwei', kabel1: 'kabel_eins', kabel1doku: 'kabel_eins_doku', ard: 'das_erste', erste: 'das_erste',
+    rtlnitro: 'nitro', eurosport: 'eurosport_1', weltdoku: 'n24_doku', nickelodeon: 'nick', servustv: 'servus_tv_oesterreich', servustvdeutschland: 'servus_tv_oesterreich', rtltelevision: 'rtl',
+    nitv: 'ntv', euronews: 'euronews_ger', france24: 'france_24_engl', aljazeeraenglish: 'al_jazeera', cnn: 'cnn_international', bbcworld: 'bbc_world_news', nhkworld: 'nhk_world_tv', weltderwunder: 'welt_der_wunder_tv' };
+  // Regionale Dritte (WDR Koeln, SWR BW, NDR FS NDS, BR Sued, hr-fernsehen, MDR Sachsen, rbb Berlin ...)
+  const EPGREG = [['swr', 'swrsr'], ['sr', 'swrsr'], ['wdr', 'wdr'], ['ndr', 'ndr'], ['mdr', 'mdr'], ['rbb', 'rbb'], ['br', 'br'], ['hr', 'hr']];
+  const epgFind = (H, name, map) => {
+    const ok = (e) => H.states[e] && !['unavailable', 'unknown'].includes(H.states[e].state);
+    if (map && map[name]) { const e = String(map[name]).includes('.') ? map[name] : `sensor.${map[name]}_de_program_current`; return ok(e) ? e : null; }
+    const k = enorm(name), id = (sl) => `sensor.${sl}_de_program_current`;
+    if (!k) return null;
+    if (EPGALIAS[k] && ok(id(EPGALIAS[k]))) return id(EPGALIAS[k]);
+    const idx = {};
+    Object.keys(H.states).forEach((e) => { const m = /^sensor\.(.+)_de_program_current$/.exec(e); if (!m || !ok(e)) return;
+      idx[m[1].replace(/_/g, '')] = e; const fn = enorm(String(H.states[e].attributes.friendly_name || '').replace(/ aktuelles Programm$/i, '')); if (fn && !idx[fn]) idx[fn] = e; });
+    if (idx[k]) return idx[k];
+    for (const [p, sl] of EPGREG) if (k.startsWith(p) && ok(id(sl))) return id(sl);
+    let best = ''; Object.keys(idx).forEach((x) => { if (x.length >= 3 && k.startsWith(x) && x.length > best.length) best = x; });
+    return best ? idx[best] : null;
+  };
+  const epgGet = (H, name, map) => {
+    const ce = epgFind(H, name, map); if (!ce) return null;
+    const rd = (e) => { const s = H.states[e]; if (!s || ['unavailable', 'unknown'].includes(s.state)) return null; const a = s.attributes;
+      const st = new Date(a.start), en = new Date(a.end); return { title: a.title || s.state, sub: a.subtitle || '', cat: Array.isArray(a.category) ? a.category[0] : (a.category || ''), st, en }; };
+    let cur = rd(ce), nxt = rd(ce.replace(/_current$/, '_upcoming'));
+    const now = Date.now();
+    if (cur && cur.en.getTime() <= now && nxt && nxt.st.getTime() <= now) { cur = nxt; nxt = null; }
+    if (!cur || isNaN(cur.st) || isNaN(cur.en)) return null;
+    if (nxt && (isNaN(nxt.st) || nxt.st.getTime() < cur.en.getTime() - 60000)) nxt = null;
+    return { cur, nxt };
+  };
 
   class MultimediaCard extends HTMLElement {
     setConfig(c) {
@@ -263,6 +312,7 @@
         const pic = act && a.entity_picture ? a.entity_picture : '';
         const live = act && d.channel_logos && (/live\s*tv/i.test(String(a.source || a.app_name || '')) || a.app_id === 'com.webos.app.livetv') && a.media_title && a.media_title !== a.source;
         const ai = act && !(a.app_name || a.source) && APPICON[a.app_id];
+        const ep = live && d.epg ? epgGet(H, a.media_title, d.epg_map) : null;
         // Links immer das Geraete-Icon; was laeuft, kommt klein vor den Text darunter
         const badge = ico(d.icon || a.icon || 'mdi:speaker');
         let th = pic ? `<img class="th${d.round_picture ? ' rnd' : ''}" src="${esc(pic)}" alt="">` : '';
@@ -283,7 +333,7 @@
             if (wk && !this._badWm.has(wk)) { const base = d.app_logos || '/local/applogos/';
               const lt = wk === 'youtube' ? this._wmLight(base + wk + '.svg') : undefined;
               t1 = `<img class="th wm${lt === null ? ' inv' : ''}" src="${esc(lt || base + wk + '.svg')}"${lt === '' ? ' style="opacity:0"' : ''} data-alt="${esc(base + wk)}.png" data-wm="${wk}" alt="${esc(app)}">`; }
-            const title = a.media_title && a.media_title !== app ? a.media_title : '';
+            const title = ep ? ep.cur.title : (a.media_title && a.media_title !== app ? a.media_title : '');
             const artist = a.media_artist && a.media_artist !== title && a.media_artist !== app ? a.media_artist : '';
             const hasWm = wk && !this._badWm.has(wk);
             // Bild (Tonie/Cover) gross links neben Titel + Folge/Interpret
@@ -329,6 +379,13 @@ ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico(
               <button data-vol="1" data-max="${vm}" data-ent="${esc(d.entity)}" aria-label="Lauter">+</button></div></div>`;
           }
           ex = `<div class="ex">${rad}${vol}</div>`;
+        }
+        if (ep && this._open[i]) {
+          const c = ep.cur, now = Date.now(), tot = c.en - c.st, pct = tot > 0 ? Math.max(0, Math.min(100, (now - c.st) / tot * 100)) : 0, rest = Math.max(0, Math.ceil((c.en - now) / 60000));
+          const g = [c.sub, c.cat].filter(Boolean).join(' · ');
+          ex += `<div class="epg"><span class="el"><i></i>Läuft gerade</span><div class="et">${esc(c.title)}</div>${g ? `<div class="eg">${esc(g)}</div>` : ''}
+            <div class="ep"><b style="width:${pct.toFixed(1)}%"></b></div><div class="ez"><span>${hhmm(c.st)}</span><span class="rs">${rest >= 60 ? `noch ${Math.floor(rest / 60)} Std. ${rest % 60} Min.` : `noch ${rest} Min.`}</span><span>${hhmm(c.en)}</span></div>
+            ${ep.nxt ? `<div class="en"><span class="tm">${hhmm(ep.nxt.st)}</span><span class="nt"><span class="l">Danach</span>${esc(ep.nxt.title)}</span></div>` : ''}</div>`;
         }
         const fold = d.card ? `<div class="fb"><div class="fi" data-slot="${i}" data-keep></div></div>` : '';
         return `<div class="dev${this._open[i] ? ' open' : ''}">${row}${ex}${fold}</div>`;
