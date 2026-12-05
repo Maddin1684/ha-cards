@@ -1,3 +1,4 @@
+// multimedia-card v1.49 (05.12.2026): Sendungsname bricht eingerueckt unter dem Text um (haengender Einzug neben dem Senderlogo).
 // multimedia-card v1.48 (05.12.2026): Live-TV-Sendung zugeklappt ueber die volle Kartenbreite statt schmaler Spalte.
 // multimedia-card v1.47 (05.12.2026): EPG-Balken als Verlauf hellorange -> Martins Orange, 'Läuft gerade' gruen.
 // multimedia-card v1.46 (05.12.2026): EPG-Fortschrittsbalken weiss (wie Toniebox) statt blauem Verlauf.
@@ -52,6 +53,7 @@
     .th.wm { width:auto; height:13px; max-width:76px; object-fit:contain; background:none; border-radius:0; vertical-align:-1px; }
     .th.inv { filter:invert(1) hue-rotate(180deg); }
     .r.wide { flex-wrap:wrap; }
+    .hg { display:flex; align-items:flex-start; } .hg > .th { flex:none; margin-top:-1px; } .hg > span { min-width:0; }
     .sub { flex:0 0 calc(100% - 56px); min-width:0; margin:-8px 0 6px 56px; font-size:12px; line-height:1.35; color:var(--secondary-text-color); }
     .sub .sec { display:block; }
     .sub .sec b { font-weight:500; }
@@ -341,7 +343,7 @@
             const hasWm = wk && !this._badWm.has(wk);
             // Bild (Tonie/Cover) gross links neben Titel + Folge/Interpret
             if (title && pic && !live && !hasWm && th.startsWith('<img')) { lines.push({ blk: `<img class="tb${d.round_picture ? ' rnd' : ''}" src="${esc(pic)}" alt=""><span class="bt"><span>${esc(title)}</span>${artist ? `<span>${esc(artist)}</span>` : ''}${app ? `<span>${esc(app)}</span>` : ''}</span>` }); }
-            else if (title) { lines.push(t1 + esc(title)); if (artist) lines.push(esc(artist)); if (app && !hasWm && !live) lines.push(esc(app)); }
+            else if (title) { lines.push(ep ? `<span class="hg">${t1}<span>${esc(title)}</span></span>` : t1 + esc(title)); // v1.49: Umbruch eingerueckt unter dem Text, nicht unter dem Logo if (artist) lines.push(esc(artist)); if (app && !hasWm && !live) lines.push(esc(app)); }
             else if (hasWm) { lines.push(t1); if (artist) lines.push(esc(artist)); }
             else if (app || t1) { lines.push(t1 + esc(app)); if (artist) lines.push(esc(artist)); }
           }
