@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.31 (05.12.2026): Einsatz – roter Glow pulsiert jetzt sichtbar um den Ticker (wie Kamera-Karte); vorher vom Theme verdeckt.
 // warnung-ticker-card v1.30 (04.12.2026): Einsatz 'seit …' mit Tag, wenn nicht von heute.
 // warnung-ticker-card v1.29 (03.12.2026): Fenster schliesst nur noch ueber das X (kein Wischen, kein Tippen daneben).
 // warnung-ticker-card v1.28 (03.12.2026): Kopfzeile mit Schliessen-Knopf bleibt beim Scrollen oben stehen.
@@ -109,7 +110,8 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
     :host { display:block; }
     :host([leer]) { display:none; }
     ha-card { position:relative; padding:0; overflow:visible; } /* v1.13: wieder eigene Karte im Kartenstil, aber hoeher */
-    ha-card.fw { animation:wt-ring 1.4s ease-in-out infinite; }
+    /* v1.31: Glow am Kartenrahmen des Elements selbst (das Theme ueberschreibt box-shadow der ha-card mit !important) */
+    :host([fw]) { border-radius:var(--ha-card-border-radius, 12px); animation:wt-ring 1.4s ease-in-out infinite; }
     ha-card.fw::after { content:''; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px rgba(255,69,58,.85); pointer-events:none; }
     @keyframes wt-ring { 0%,100% { box-shadow:0 0 7px 1px rgba(255,69,58,.75); } 50% { box-shadow:0 0 2px 0 rgba(255,69,58,.2); } }
     .bn { position:relative; border-radius:var(--ha-card-border-radius, 12px); display:flex; align-items:center; gap:12px; height:56px; padding:0 18px 0 16px; overflow:hidden; box-sizing:border-box; }
@@ -381,12 +383,12 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
       if (sig === this._sig) return; this._sig = sig; this._L = L;
       const bn = r.getElementById('bn');
       if (!L.length) { this.toggleAttribute('leer', !this._c.test); r.getElementById('rl').innerHTML = this._c.test ? '<span class="leer">Keine Warnungen</span>' : '';
-        [...r.getElementById('ic').children].forEach((x) => r.getElementById('icv').appendChild(x)); r.getElementById('ic').style.background = 'transparent'; r.getElementById('dots').innerHTML = ''; bn.classList.remove('fw'); r.querySelector('ha-card').classList.remove('fw'); if (this._anim) { this._anim.onfinish = null; this._anim.cancel(); this._anim = null; } return; }
+        [...r.getElementById('ic').children].forEach((x) => r.getElementById('icv').appendChild(x)); r.getElementById('ic').style.background = 'transparent'; r.getElementById('dots').innerHTML = ''; bn.classList.remove('fw'); r.querySelector('ha-card').classList.remove('fw'); this.removeAttribute('fw'); if (this._anim) { this._anim.onfinish = null; this._anim.cancel(); this._anim = null; } return; }
       this.removeAttribute('leer');
       const fw = L.some((w) => w.type === 'feuerwehr'), card = r.querySelector('ha-card');
-      if (fw !== card.classList.contains('fw')) { bn.classList.toggle('fw', fw); card.classList.toggle('fw', fw);
+      if (fw !== card.classList.contains('fw')) { bn.classList.toggle('fw', fw); card.classList.toggle('fw', fw); this.toggleAttribute('fw', fw);
         // Rand und Feuerwehrauto im selben Takt: beide Animationen auf die volle Sekunde der Seiten-Zeitleiste ausrichten
-        const d = -((performance.now() % 1400) / 1000).toFixed(3) + 's'; card.style.animationDelay = d; const fi = r.querySelector('.fwi'); if (fi) fi.style.animationDelay = d; }
+        const d = -((performance.now() % 1400) / 1000).toFixed(3) + 's'; card.style.animationDelay = d; this.style.animationDelay = d; const fi = r.querySelector('.fwi'); if (fi) fi.style.animationDelay = d; }
       r.getElementById('dots').innerHTML = L.length > 1 ? L.map(() => '<i></i>').join('') : '';
       // v1.1: je Warnung ein Durchlauf (4 s von rechts herein, links hinaus), dann die naechste
       if (!(this._i < L.length)) this._i = 0; this._load();

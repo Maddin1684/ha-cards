@@ -1,3 +1,4 @@
+// kamera-live-card v3.52 (05.12.2026): Erkennungs-Rahmen duenner (1 px, leicht transparent) wie beim Ticker; Glow bleibt.
 // kamera-live-card v3.51 (04.12.2026): KI-Text auch an SD-Dateien, die bis 75 s nach der Erkennung beginnen (KI-Clip deckt 15 s Vorlauf + 75 s ab).
 // kamera-live-card v3.50 (04.12.2026): Ring nur bei Aufnahme nach Zeitplan; bei Abwesenheit oder manuell nur rotes Symbol ohne Ring.
 // kamera-live-card v3.49 (04.12.2026): voller Aufnahme-Ring ohne Naht bei 12 Uhr (bei 100 % durchgehender Kreis statt Bogen mit runden Enden).
@@ -40,9 +41,9 @@
     .pic canvas { position:absolute; inset:0; width:100%; height:100%; opacity:0; transition:opacity .3s; }
     .pic canvas.on { opacity:1; }
     .pic.det { animation:kl-ring 1.4s ease-in-out infinite; }
-    .pic.det::after { content:""; position:absolute; inset:0; border-radius:6px; box-shadow:inset 0 0 0 1.5px #ff453a; }
+    .pic.det::after { content:""; position:absolute; inset:0; border-radius:6px; box-shadow:inset 0 0 0 1px rgba(255,69,58,.85); }
     .pic.det.ani { animation-name:kl-ring-y; }
-    .pic.det.ani::after { box-shadow:inset 0 0 0 1.5px #ffd60a; }
+    .pic.det.ani::after { box-shadow:inset 0 0 0 1px rgba(255,214,10,.85); }
     @keyframes kl-ring-y { 0%,100% { box-shadow:0 0 7px 1px rgba(255,214,10,.75); } 50% { box-shadow:0 0 2px 0 rgba(255,214,10,.2); } }
     @keyframes kl-ring { 0%,100% { box-shadow:0 0 7px 1px rgba(255,69,58,.75); } 50% { box-shadow:0 0 2px 0 rgba(255,69,58,.2); } }
     .n { grid-area:n; font-size:var(--kl-fn); line-height:1; color:#fff; white-space:nowrap; align-self:end; }
