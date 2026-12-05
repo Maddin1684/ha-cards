@@ -1,3 +1,4 @@
+// sauger-karte-card v3.61 (05.12.2026): Wassertank 'Gefüllt' als Pille oben rechts (wie 'Geleert' bei der Waschmaschine) statt Knopf im Hinweis.
 // sauger-karte-card v3.60 (05.12.2026): Hinweis 'Wassertank füllen' – Zeile 'Nächste Reinigung' gelb mit Knopf 'Gefüllt', wenn seit dem Füllen so viele Reinigungen liefen wie die Grenze (Standard 2).
 // sauger-karte-card v3.59 (05.12.2026): Naechste Reinigung als 'Morgen 05:30 Uhr'; heute/morgen Zeile gruen hervorgehoben.
 // sauger-karte-card v3.58 (04.12.2026): Fehler-Hinweis mit Tag ('seit gestern 22:30 Uhr').
@@ -296,6 +297,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
       else if (st === 'paused') acts = pill('start', 'Fortsetzen', 'mdi:robot-vacuum', C.green) + pill('home', 'Zur Station', 'mdi:robot-vacuum', C.red);
       else if (st === 'returning') acts = pill('pause', 'Anhalten', 'mdi:robot-vacuum', C.yellow);
       else acts = pill(n ? 'rooms' : 'start', n ? (n === 1 ? 'Raum' : n + ' Räume') + ' reinigen' : 'Alle reinigen', 'mdi:robot-vacuum', C.green);
+      { const fw = this._fuell(v); if (fw != null) acts = pill('fill', 'Gefüllt', 'mdi:check', C.green) + acts; } // v3.61: Wassertank-Bestaetigung als Pille oben rechts wie 'Geleert' bei der Waschmaschine
       set('.hb', acts);
       set('.acts', '');
     }
@@ -316,6 +318,14 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
       const d = p && c ? Math.hypot(p.x - c.x, p.y - c.y) / 1000 : null, t = new Date(v.last_changed);
       return [room ? 'steht in ' + room : '', d != null ? (d < 0.4 ? 'an der Station' : 'ca. ' + d.toFixed(1).replace('.', ',') + ' m von der Station') : '', !isNaN(t) ? SEIT_TXT(t) : ''].filter(Boolean).join(' · '); }
     // v3.30: naechster Termin aus der Zeitplan-Automation (Zeit-Ausloeser mit Wochentagen); Konfiguration alle 30 min neu lesen
+    // v3.61: Wassertank fuellen faellig? (naechste Reinigung heute/morgen und Zaehler >= Grenze) – fuer Pille oben und Hinweis
+    _fuell(v) {
+      const H = this._hass, nx = v && v.state === 'docked' ? this._next() : null; if (!nx || nx.aus) return null;
+      const t = new Date(), ds = nx.d.toDateString(); if (ds !== t.toDateString() && ds !== new Date(+t + 864e5).toDateString()) return null;
+      const wz = H.states[this._c.wasser_zaehler || 'counter.sauger_reinigungen_seit_fullen'], wg = H.states[this._c.wasser_grenze || 'input_number.sauger_wassertank_grenze'];
+      const wn = wz ? parseInt(wz.state, 10) : NaN, wgn = wg ? parseFloat(wg.state) : NaN;
+      return !isNaN(wn) && !isNaN(wgn) && wn >= wgn ? wn : null;
+    }
     _next() {
       const H = this._hass, id = this._c.zeitplan; if (!id || !H.states[id]) return null;
       if ((!this._zp || Date.now() - this._zp.t > 1800000) && !this._zpB) { this._zpB = true;
@@ -463,7 +473,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
           // v3.60: Wassertank fuellen – vor der Reinigung, wenn seit dem letzten Fuellen so viele Reinigungen gelaufen sind wie die Grenze (Zaehler + Grenze aus der Automation)
           const wz = H.states[this._c.wasser_zaehler || 'counter.sauger_reinigungen_seit_fullen'], wg = H.states[this._c.wasser_grenze || 'input_number.sauger_wassertank_grenze'];
           const wn = wz ? parseInt(wz.state, 10) : NaN, wgn = wg ? parseFloat(wg.state) : NaN, fuell = bald && !isNaN(wn) && !isNaN(wgn) && wn >= wgn;
-          const fc = fuell ? C.yellow : C.green, fx = fuell ? `<div class="zh zin" style="--c:${C.yellow};background:${C.yellow}29"><ha-icon icon="mdi:water-plus-outline"></ha-icon><span><b>Wassertank füllen</b> · ${wn} Reinigung${wn === 1 ? '' : 'en'} seit dem letzten Füllen</span><button class="zfb" data-fill="1">Gefüllt</button></div>` : '';
+          const fc = fuell ? C.yellow : C.green, fx = fuell ? `<div class="zh zin" style="--c:${C.yellow};background:${C.yellow}29"><ha-icon icon="mdi:water-plus-outline"></ha-icon><span><b>Wassertank füllen</b> · ${wn} Reinigung${wn === 1 ? '' : 'en'} seit dem letzten Füllen</span></div>` : '';
           let rr = row('mdi:calendar-clock', bald ? fc : '', 'Nächste Reinigung', '', esc(tx), nx.aus ? 'var(--secondary-text-color)' : bald ? fc : '', fx);
           if (bald) rr = rr.replace('<div class="zr"', `<div class="zr" style="background:${fuell ? 'rgba(255,214,10,.14)' : 'rgba(48,209,88,.14)'}"`); h += rr; } }
       if (this._c.test) h = `<div class="zt"><span>Test</span>${Object.keys(NAM).map((k) => `<button data-sim="${k}" class="${(this._simK || 'echt') === k ? 'on' : ''}">${NAM[k]}</button>`).join('')}</div>` + h;
@@ -821,6 +831,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
         if (a === 'start') this._call('vacuum', 'start');
         else if (a === 'pause') this._call('vacuum', 'pause');
         else if (a === 'home') this._call('vacuum', 'return_to_base');
+        else if (a === 'fill') this._hass.callService('counter', 'reset', { entity_id: this._c.wasser_zaehler || 'counter.sauger_reinigungen_seit_fullen' });
         else if (a === 'rooms') { this._call('dreame_vacuum', 'vacuum_clean_segment', { segments: [...this._sel].map(Number) }); this._sel.clear(); this._sig = ''; this._render(); } }
     }
   }

@@ -1,3 +1,4 @@
+// energie-karte-card v10.40 (05.12.2026): Hofbild ohne Enyaq – fehlgeschlagenes Laden wird nach 5 Min erneut versucht (vorher bis zum Neuladen gesperrt); Bilder ohne Auto neu auf HA geladen.
 // energie-karte-card v10.39 (05.12.2026): Haus-Modus: bei Einspeisung keine graue gepunktete Bezug-Linie mehr ueber der gruenen Einspeise-Linie (gleicher Weg).
 // energie-karte-card v10.38 (05.12.2026): Lichtwelle: eine laengere Welle, fast ohne Pause, Tempo nach Leistung (Enyaq fest ruhig).
 // energie-karte-card v10.37 (05.12.2026): Lichtwellen laufen als enge Gruppe (Abstand gut eine Wellenlaenge) mit Pause dazwischen; Enyaq (Linie + Kachel) mit fester ruhiger Laufzeit 2,6 s.
@@ -510,12 +511,12 @@
         if (c.haus_wetter && !this._sim) { let ek = window.__elmoHaus; if (!ek) { try { ek = localStorage.getItem('elmo_haus_key') || ''; } catch (er) { ek = ''; } }
           const k = HWK[ek] || (nacht ? 'nacht' : 'bewoelkt'); hsrc = c.haus_wetter + k + (c.haus_wetter_endung || '-520.webp');
           // v10.4: Enyaq unterwegs -> Hofbild ohne Auto (gleicher Name + '-ohne-auto'); fehlt das Bild, bleibt das normale
-          if (s.weg && c.haus_ohne_auto !== false) { const alt = c.haus_wetter + k + (c.haus_ohne_auto || '-ohne-auto') + (c.haus_wetter_endung || '-520.webp'); if (!(this._noImg || {})[alt]) hsrc = alt; } }
+          if (s.weg && c.haus_ohne_auto !== false) { const alt = c.haus_wetter + k + (c.haus_ohne_auto || '-ohne-auto') + (c.haus_wetter_endung || '-520.webp'); if (!(Date.now() - ((this._noImg || {})[alt] || 0) < 300000)) hsrc = alt; } }
         if (this._last['hbild|src'] !== hsrc && this._hWant !== hsrc) { const e = this._root.getElementById('hbild');
           if (e && e.getAttribute('src') === hsrc) this._last['hbild|src'] = hsrc;
           else { // erst fertig laden und dekodieren, dann tauschen (kein Aufblitzen)
             this._hWant = hsrc; const im = new Image(); im.src = hsrc; (im.decode ? im.decode() : Promise.resolve()).then(() => true, () => false).then((ok) => { if (this._hWant !== hsrc) return; this._hWant = null;
-              if (ok || im.naturalWidth) this._set('hbild', 'src', hsrc); else { (this._noImg = this._noImg || {})[hsrc] = true; this._render(); } }); }
+              if (ok || im.naturalWidth) this._set('hbild', 'src', hsrc); else { (this._noImg = this._noImg || {})[hsrc] = Date.now(); setTimeout(() => this._render(), 300500); this._render(); } }); }
           try { localStorage.setItem('ek_haus_last', hsrc); const L = JSON.parse(localStorage.getItem('ek_haus') || '[]') || []; if (!L.includes(hsrc)) localStorage.setItem('ek_haus', JSON.stringify([hsrc, ...L].slice(0, 6))); } catch (er) {} }
       }
       // Kacheln
