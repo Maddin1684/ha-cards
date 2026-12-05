@@ -343,7 +343,7 @@
             const hasWm = wk && !this._badWm.has(wk);
             // Bild (Tonie/Cover) gross links neben Titel + Folge/Interpret
             if (title && pic && !live && !hasWm && th.startsWith('<img')) { lines.push({ blk: `<img class="tb${d.round_picture ? ' rnd' : ''}" src="${esc(pic)}" alt=""><span class="bt"><span>${esc(title)}</span>${artist ? `<span>${esc(artist)}</span>` : ''}${app ? `<span>${esc(app)}</span>` : ''}</span>` }); }
-            else if (title) { lines.push(ep ? `<span class="hg">${t1}<span>${esc(title)}</span></span>` : t1 + esc(title)); // v1.49: Umbruch eingerueckt unter dem Text, nicht unter dem Logo if (artist) lines.push(esc(artist)); if (app && !hasWm && !live) lines.push(esc(app)); }
+            else if (title) { lines.push(ep ? `<span class="hg">${t1}<span>${esc(title)}</span></span>` : t1 + esc(title)); /* v1.49: Umbruch eingerueckt unter dem Text */ if (artist) lines.push(esc(artist)); if (app && !hasWm && !live) lines.push(esc(app)); }
             else if (hasWm) { lines.push(t1); if (artist) lines.push(esc(artist)); }
             else if (app || t1) { lines.push(t1 + esc(app)); if (artist) lines.push(esc(artist)); }
           }
