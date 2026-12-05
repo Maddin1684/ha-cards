@@ -1,3 +1,4 @@
+// sauger-karte-card v3.63 (05.12.2026): Mopp-Waesche nach Ende (Sauger zurueck in die Station gestellt, meldet 'cleaning') gilt nicht mehr als neue Reinigung – Karte, Fahrspur und Hindernisse des Tages bleiben stehen; neue Reinigung erst bei task_status 'cleaning'.
 // sauger-karte-card v3.62 (05.12.2026): 'seit' im Fehler-Hinweis aus dem Verlauf – ein HA-Neustart setzt die Zeit nicht mehr zurueck.
 // sauger-karte-card v3.61 (05.12.2026): Wassertank 'Gefüllt' als Pille oben rechts (wie 'Geleert' bei der Waschmaschine) statt Knopf im Hinweis.
 // sauger-karte-card v3.60 (05.12.2026): Hinweis 'Wassertank füllen' – Zeile 'Nächste Reinigung' gelb mit Knopf 'Gefüllt', wenn seit dem Füllen so viele Reinigungen liefen wie die Grenze (Standard 2).
@@ -334,6 +335,9 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       const wn = wz ? parseInt(wz.state, 10) : NaN, wgn = wg ? parseFloat(wg.state) : NaN;
       return !isNaN(wn) && !isNaN(wgn) && wn >= wgn ? wn : null;
     }
+    // v3.63: laeuft wirklich eine Reinigung? Steht der Sauger nach dem Ende wieder in der Station und waescht den Mopp, meldet er 'cleaning',
+    // die Aufgabe (task_status) bleibt aber 'completed' – das ist keine neue Reinigung (Karte und Hindernisse des Tages bleiben stehen)
+    _rn(v) { if (!v || !['cleaning', 'paused', 'returning'].includes(v.state)) return false; if (this._sim) return true; const t = this._st('task_status'); return !(t && t.state === 'completed'); }
     _next() {
       const H = this._hass, id = this._c.zeitplan; if (!id || !H.states[id]) return null;
       if ((!this._zp || Date.now() - this._zp.t > 1800000) && !this._zpB) { this._zpB = true;
@@ -351,10 +355,10 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
     }
     // v3.38: Zusatzzeile im Zustand – unterwegs der aktuelle Raum, in der Station was die Station gerade tut
     _zx(v) { const g = (k) => { const o = this._st(k); return o && !['unavailable', 'unknown', ''].includes(o.state) ? o.state : ''; };
-      if (['cleaning', 'paused'].includes(v.state)) { const r = g('current_room'); return r ? 'in ' + r : ''; }
+      if (['cleaning', 'paused'].includes(v.state) && this._rn(v)) { const r = g('current_room'); return r ? 'in ' + r : ''; }
       const w = g('self_wash_base_status'), e = g('auto_empty_status'), c = g('charging_status');
       if (v.state === 'returning') return w && w !== 'idle' ? (/dry/i.test(w) ? 'Station trocknet den Mopp' : 'Mopp wird zwischendurch gewaschen') : 'fährt zur Station'; // v3.40: Zwischenwaesche laeuft als 'returning'
-      if (v.state !== 'docked') return '';
+      if (v.state !== 'docked' && !(v.state === 'cleaning' && !this._rn(v))) return ''; // v3.63: 'cleaning' nach Ende = Station waescht den Mopp
       if (w && w !== 'idle') return /dry/i.test(w) ? 'Station trocknet den Mopp' : /wash/i.test(w) ? 'Station wäscht den Mopp' : 'Station arbeitet';
       if (e && e !== 'idle') return 'Station entleert den Staubbehälter';
       return c === 'charging' ? 'in der Station · lädt' : 'in der Station'; }
@@ -370,7 +374,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       const ak = ba != null ? `<span class="ak" style="color:${bcol}"><ha-icon icon="${V.charging ? 'mdi:battery-charging' : ba > 90 ? 'mdi:battery' : 'mdi:battery-' + Math.max(10, Math.round(ba / 10) * 10)}"></ha-icon>${ba} %</span>` : '';
       let h = `<div class="tile"><small><ha-icon icon="mdi:information-outline"></ha-icon>Zustand${ak}</small><b>${esc(ok(zs) ? fmt(zs) : (STATE[v.state] || v.state))}</b>${(() => {
         // v3.43: Balken zeigt, was gerade passiert – Reinigung (Fortschritt), Trocknung (Fortschritt), sonst Akku
-        const zx = this._zx(v), rn = ['cleaning', 'paused', 'returning'].includes(v.state), tr = ok(dp) && +dp.state < 100;
+        const zx = this._zx(v), rn = this._rn(v), tr = ok(dp) && +dp.state < 100;
         let z2 = '', zb = ba != null && ba < 100 ? bar(ba, 'grad') : ''; // v3.45: voll geladen -> kein Akku-Balken
         if (rn && ok(pr)) { z2 = [pr.state + ' %', ok(ar) ? ar.state + ' m²' : ''].filter(Boolean).join(' · '); zb = bar(+pr.state, 'grad'); }
         else if (tr) { z2 = ok(dl) ? 'noch ' + dl.state + ' min' : dp.state + ' %'; zb = bar(+dp.state, 'grad'); }
@@ -379,7 +383,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       let extra = [ok(ar) ? ar.state + ' m²' : '', ok(ct) ? ct.state + ' min' : ''].filter(Boolean).join(' · ');
       // v3.16: heutige Reinigung dieser Etage aus dem Verlauf, wenn sie neuer ist als der Eintrag der Integration (z. B. Dachgeschoss ohne Station)
       { const map = V.selected_map, R = (this._ct && this._ct.runs || []).filter((u) => u.map === map && u.end && (u.area > 0 || u.time > 0)).pop(), hd = ok(hi) ? new Date(hi.state) : null;
-        if (R && !['cleaning', 'paused', 'returning'].includes(v.state) && (!hd || isNaN(hd) || R.start > +hd + 60000)) { const d = new Date(R.start);
+        if (R && !this._rn(v) && (!hd || isNaN(hd) || R.start > +hd + 60000)) { const d = new Date(R.start);
           last = 'heute ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); extra = [R.area ? R.area + ' m²' : '', R.time ? R.time + ' min' : ''].filter(Boolean).join(' · '); } }
       { const on = this._obsN || 0;
         const nx = v.state === 'docked' ? this._next() : null; // v3.38: naechster Termin nur, wenn der Sauger in der Station steht
@@ -391,7 +395,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       if (ok(lw) && lw.state !== 'no_warning') h += tile('mdi:water-alert', 'Wassertank', fmt(lw), '', 'al w');
       if (ok(er) && er.state !== 'no_error') { const wo = this._wo(v, V); h += tile('mdi:alert-circle-outline', 'Fehler', fmt(er), wo ? `<span class="sx">${esc(wo)}</span>` : '', 'al w'); }
       // v2.9: am Tag einer erfolgreichen Reinigung gruener Kasten mit kurzer Zusammenfassung (aus dem Reinigungsverlauf)
-      if (ok(hi) && !['cleaning', 'paused', 'returning'].includes(v.state)) {
+      if (ok(hi) && !this._rn(v)) {
         const L = Object.values(hi.attributes || {}).filter((x) => x && typeof x === 'object' && x.timestamp).sort((a, b) => b.timestamp - a.timestamp)[0];
         const d0 = L && new Date(L.timestamp * 1000), td = new Date();
         if (L && L.completed && d0.toDateString() === td.toDateString() && parseFloat(L.cleaned_area) > 0) {
@@ -437,7 +441,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       const zs = this._st('state'), hi = this._st('cleaning_history'), ar = this._st('cleaned_area'), ct = this._st('cleaning_time');
       const pr = this._st('cleaning_progress'), dp = this._st('drying_progress'), dl = this._st('drying_left'), lw = this._st('low_water_warning'), er = this._st('error');
       const ba = V.battery_level != null ? V.battery_level : V.battery, bcol = ba > 50 ? C.green : ba > 20 ? C.yellow : C.red;
-      const rn = ['cleaning', 'paused', 'returning'].includes(v.state), tr = ok(dp) && +dp.state < 100, fe = ok(er) && er.state !== 'no_error';
+      const rn = this._rn(v), tr = ok(dp) && +dp.state < 100, fe = ok(er) && er.state !== 'no_error';
       let h = '';
       // Fehler und Wassertank als Hinweis ganz oben
       // v3.54: Fehler gehoert zum Zustand (Zeile Saugroboter), Wassertank als eingerueckter Hinweis darunter
@@ -524,7 +528,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
     // v3.15: "heute gereinigt" je Etage aus dem Verlauf des Saugers (cleaning_history wird nur bei Rueckkehr zur Station gesetzt –
     // im Dachgeschoss ohne Station blieb die Reinigung von heute unsichtbar)
     _heute() { const v = this._hass.states[this._c.entity], day = new Date().toDateString(); if (!v) return false;
-      const run = ['cleaning', 'paused', 'returning'].includes(v.state), map = v.attributes.selected_map || '';
+      const run = this._rn(v), map = v.attributes.selected_map || '';
       if (!this._ct || this._ct.day !== day) { this._ct = { day, maps: new Set(), ok: false, t: 0 }; }
       if (run) { if (map) this._ct.maps.add(map); this._ctRun = true; return true; }
       // v3.20: Verlauf enthaelt 'selected_map' nicht (wird von der Integration nicht aufgezeichnet) -> heute gereinigte Etage aus den Sicherungen der Automation erkennen
@@ -562,7 +566,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       const v0d = this._hass.states[this._c.entity];
       if (v0d && v0d.state === 'docked' && Date.now() - Date.parse(v0d.last_changed) > 600000) try { localStorage.removeItem('skc-obs-base-' + (A.map_id || '')); } catch (e) {} // v3.57: erst nach 10 Min. in der Station
       const ck = 'skc-obs-' + (A.map_id || ''), bk = 'skc-obs-base-' + (A.map_id || ''), ids = (L) => L.map((o) => String(o.id) + '@' + o.x + ',' + o.y);
-      const v = this._hass.states[this._c.entity], run = v && ['cleaning', 'paused', 'returning', 'error'].includes(v.state); // v3.39: Fehler unterbricht die Reinigung nur – Hindernisse davor gehoeren zur selben Reinigung
+      const v = this._hass.states[this._c.entity], run = v && (this._rn(v) || v.state === 'error'); // v3.39: Fehler unterbricht die Reinigung nur – Hindernisse davor gehoeren zur selben Reinigung
       const today = (t) => !!t && new Date(t).toDateString() === new Date().toDateString();
       // v3.14: laeuft eine Reinigung, nur Hindernisse zeigen, die in DIESER Reinigung neu dazugekommen sind
       // (die Karte liefert sonst noch die alten Hindernisse der letzten Reinigung dieser Etage, z. B. vom 27.11.)
@@ -767,7 +771,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
         const c2 = document.createElement('canvas'); c2.width = W; c2.height = Hh; c2.getContext('2d').putImageData(mop, 0, 0);
         const c3 = document.createElement('canvas'); c3.width = W; c3.height = Hh; c3.getContext('2d').putImageData(pth, 0, 0);
         cx.clearRect(0, 0, W, Hh); cx.filter = 'blur(3px)'; cx.globalAlpha = 0.26; cx.drawImage(c2, 0, 0); cx.filter = 'none'; cx.globalAlpha = 1; cx.drawImage(c3, 0, 0);
-        const tk = 'skc-tr-' + (A.map_id || ''), v = this._hass.states[this._c.entity], running = v && ['cleaning', 'paused', 'returning'].includes(v.state);
+        const tk = 'skc-tr-' + (A.map_id || ''), v = this._hass.states[this._c.entity], running = v && this._rn(v);
         if (n > 50) { this._trail = cv.toDataURL(); try { const h = document.createElement('canvas'); h.width = W / 2; h.height = Hh / 2; h.getContext('2d').drawImage(cv, 0, 0, W / 2, Hh / 2); localStorage.setItem(tk, h.toDataURL()); } catch (e) {} }
         // v3.17: keine Spur im Kartenbild -> gesichertes Kartenbild dieser Etage (Automation 'Sauger Karte – Reinigung sichern'), wenn die Etage heute gereinigt wurde
         else if (!running && !bild && this._heute() && v && v.attributes.selected_map) { this._trBusy = false; return this._loadTrail(A, key, '/local/sauger/' + slug(v.attributes.selected_map) + '.png?d=' + new Date().toDateString().replace(/ /g, '')); }
@@ -794,7 +798,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       const G = this._geo, tf = this._tf(A); if (!tf) return;
       const P = (x, y) => { const p = tf(x, y); return [p[0] / G.S, p[1] / G.S]; };
       const pct = (p) => `left:${f1((p[0] - G.vb[0]) / G.vb[2] * 100)}%;top:${f1((p[1] - G.vb[1]) / G.vb[3] * 100)}%`;
-      const obs = this._obstacles(A), vp = this._pos(A, V), cpos = A.charger_position, run = v.state === 'cleaning', fe = v.state === 'error' || v.state === 'unavailable';
+      const obs = this._obstacles(A), vp = this._pos(A, V), cpos = A.charger_position, run = v.state === 'cleaning' && this._rn(v), fe = v.state === 'error' || v.state === 'unavailable';
       const heute = this._heute();
       const sig = JSON.stringify([obs.map((o) => [o.id, o.x, o.y, o.pic]), vp, cpos, [...this._sel], run && V.current_segment, A.rooms && Object.keys(A.rooms), heute, fe]);
       if (sig === this._sig) return; this._sig = sig;
