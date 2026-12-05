@@ -1,3 +1,4 @@
+// energie-karte-card v10.37 (05.12.2026): Lichtwellen laufen als enge Gruppe (Abstand gut eine Wellenlaenge) mit Pause dazwischen; Enyaq (Linie + Kachel) mit fester ruhiger Laufzeit 2,6 s.
 // energie-karte-card v10.36 (05.12.2026): Lichtwelle-Linien mit mehreren Wellen (Option wellen: 1-4 oder 'auto' = 2, ab Erfahrungswert je Fluss 3).
 // energie-karte-card v10.35 (05.12.2026): Enyaq-Kachel laedt mit Lichtwelle (heller Streif + Spitze blitzt, Tempo nach Ladeleistung) statt Streifen; Option fluss: 'welle' (heller Streif) / 'welle_farbe' (Streif in Linienfarbe) fuer die Linien.
 // energie-karte-card v10.34 (05.12.2026): Option fluss: 'doppel' – ab Erfahrungswert je Fluss laufen zwei Kometen versetzt; Variante 'fein' wieder entfernt.
@@ -165,6 +166,7 @@
   // Dauer je Leistung (0,75 – 6 s wie bisher, log), in Stufen damit die Animation nicht bei jeder kleinen Aenderung neu startet
   // v10.34: Doppelkomet – ab dieser Leistung je Fluss laufen zwei Kometen (Erfahrungswerte Statistik 6 Monate: Solar ~2,5 kW Spitze, Akku 1,9/0,8 kW, Einspeisung ~1,3 kW, Wasser l/min*120, Wallbox 11 kW)
   const FDBL = { sToHome: 1000, sToBat: 700, sToGrid: 500, gToHome: 2500, gToBat: 700, bToHome: 400, water: 8 * 120, wall: 5500 };
+  const WALL_T = 2.6; // v10.37: Enyaq laedt fast immer mit ~11 kW -> feste, ruhige Laufzeit statt Hoechsttempo (Linie und Kachel)
   const durOf = (w) => { const k = Math.min(1, Math.log10(1 + w) / Math.log10(20001)); return Math.round((3.2 - 2.4 * k) * 5) / 5; };
 
   const CSS = `
@@ -456,7 +458,7 @@
       if (this._g && this._g.house) W.sToHome = f.sToHome + f.sToGrid;
       if (!this._g) return;
       this._g.flows.forEach(([d, key, col], i) => {
-        const w = W[key], on = w > 0.5, t = on ? durOf(w) : 0, dbl = on && this._c.fluss === 'doppel' && w >= (FDBL[key] || 2000), wv = !on ? 1 : this._c.wellen === 'auto' ? (w >= (FDBL[key] || 2000) ? 3 : 2) : Math.max(1, Math.min(4, +this._c.wellen || 1)), sig = key === 'wall' && s.weg ? 'weg' : on ? 'a' + t + (dbl ? 'd' : '') + 'w' + wv : 'z';
+        const w = W[key], on = w > 0.5, t = on ? (key === 'wall' ? WALL_T : durOf(w)) : 0, dbl = on && this._c.fluss === 'doppel' && w >= (FDBL[key] || 2000), wv = !on ? 1 : this._c.wellen === 'auto' ? (w >= (FDBL[key] || 2000) ? 3 : 2) : Math.max(1, Math.min(4, +this._c.wellen || 1)), sig = key === 'wall' && s.weg ? 'weg' : on ? 'a' + t + (dbl ? 'd' : '') + 'w' + wv : 'z';
         if (key === 'wall' && s.weg) { if (this._fl[i] !== sig) { this._fl[i] = sig; this._set('f' + i, 'html', ''); } return; } // v10.5: Enyaq weg -> keine Linie ins Leere
         if (this._fl[i] === sig) return; this._fl[i] = sig;
         let h;
@@ -469,7 +471,7 @@
           const hell = this._c.fluss === 'welle', Lm = !d.includes('C') ? 30 : 22, n = 10, sc = hell ? '#fff' : col, op = hell ? 0.13 : 0.16;
           h = (hell ? `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" style="animation:breath ${(t * 1.2).toFixed(2)}s ease-in-out infinite"/>`
             : `<path d="${d}" fill="none" stroke="${col}" stroke-opacity=".3" stroke-width="2.2" stroke-linecap="round"/>`) + '<g filter="url(#gl)">'
-            + Array.from({ length: n }, (_, j) => Lm * (1 - j / n)).map((L) => `<path d="${d}" pathLength="100" fill="none" stroke="${sc}" stroke-opacity="${op}" stroke-width="${hell ? 2 : 2.6}" stroke-linecap="round" stroke-dasharray="${L.toFixed(2)} ${(160 / wv - L).toFixed(2)}" style="animation:welle ${(t * 1.3).toFixed(2)}s linear infinite;animation-delay:-${(t * 1.3 * (Lm - L) / 2 / 160).toFixed(3)}s"/>`).join('') + '</g>';
+            + Array.from({ length: n }, (_, j) => Lm * (1 - j / n)).map((L) => `<path d="${d}" pathLength="100" fill="none" stroke="${sc}" stroke-opacity="${op}" stroke-width="${hell ? 2 : 2.6}" stroke-linecap="round" stroke-dasharray="${[...Array.from({ length: wv - 1 }, () => [L, Lm * 1.15 - L]).flat(), L, 160 - (wv - 1) * Lm * 1.15 - L].map((x) => x.toFixed(2)).join(' ')}" style="animation:welle ${(t * 1.3).toFixed(2)}s linear infinite;animation-delay:-${(t * 1.3 * (Lm - L) / 2 / 160).toFixed(3)}s"/>`).join('') + '</g>';
         } else if (on) {
           const short = !d.includes('C');
           const [tl, ld, n, op] = short ? [58, 40, 28, 0.032] : [70, 22, 16, 0.07];
@@ -561,7 +563,7 @@
       this._set('cgs', 'html', s.weg ? 'unterwegs' : ''); this._set('cgs', 'color', C.t2); // v10.6: wie 'Bezug' bei Netz
       if (s.weg) { val('car', `${s.car} %`, C.t2); this._set('d-car', 'html', s.km ? `${s.km} km` : 'Akku'); }
       else { val('car', cOn ? fmtW(s.wall) : `${s.car} %`, cOn ? C.cyan : C.t2); this._set('d-car', 'html', cOn || s.wallday > 0 ? `${dc(s.wallday)} kWh · <ha-icon class="bi" icon="mdi:battery-medium"></ha-icon>${s.car} %` : 'Akku'); }
-      this._set('csoc', 'width', Math.max(0.5, s.car) + '%'); this._set('ctip', 'left', Math.max(0.5, s.car) + '%'); if (cOn) this._set('csoc2', '--ct', durOf(s.wall) + 's'); this._set('csoc', '--sc', C.cyan); this._set('csoc', 'cls', cOn ? 'chg' : '');
+      this._set('csoc', 'width', Math.max(0.5, s.car) + '%'); this._set('ctip', 'left', Math.max(0.5, s.car) + '%'); if (cOn) this._set('csoc2', '--ct', WALL_T + 's'); this._set('csoc', '--sc', C.cyan); this._set('csoc', 'cls', cOn ? 'chg' : '');
     }
 
     /* ---------- Diagramme aus der Langzeitstatistik ---------- */
