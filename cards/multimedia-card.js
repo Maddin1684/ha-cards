@@ -1,3 +1,4 @@
+// multimedia-card v1.48 (05.12.2026): Live-TV-Sendung zugeklappt ueber die volle Kartenbreite statt schmaler Spalte.
 // multimedia-card v1.47 (05.12.2026): EPG-Balken als Verlauf hellorange -> Martins Orange, 'Läuft gerade' gruen.
 // multimedia-card v1.46 (05.12.2026): EPG-Fortschrittsbalken weiss (wie Toniebox) statt blauem Verlauf.
 // multimedia-card v1.45 (05.12.2026): Live TV mit Sendung aus dem XMLTV-EPG (Option epg: true) – zugeklappt Senderlogo + Sendungsname, aufgeklappt Block 'Läuft gerade' mit Zeiten, Fortschritt und 'Danach'.
@@ -359,7 +360,7 @@
         }
         const sec = lines.map((l) => (l && l.blk ? `<span class="sec blk">${l.blk}</span>` : `<span class="sec">${l}</span>`)).join('');
         // Mit grossem Bild (Tonie/Cover): Untertext ueber die volle Breite unter Name + Status
-        const wide = lines.some((l) => l && l.blk);
+        const wide = lines.some((l) => l && l.blk) || !!ep; // v1.48: Sendung ueber die volle Breite (unter dem Status), wie Saugroboter
         const row = `<div class="r${wide ? ' wide' : ''}" data-i="${i}"><div class="bd">${badge}</div><div class="nm">${esc(d.name || a.friendly_name || d.entity)}${wide ? '' : sec}</div>
           <div class="st" style="${green ? `color:${C.green}` : ''}">${esc(STATE[st] || st)}</div><div class="chev"><ha-icon class="p" icon="mdi:plus-circle-outline"></ha-icon><ha-icon class="m" icon="mdi:minus-circle-outline"></ha-icon></div>${wide ? `<div class="sub">${sec}</div>` : ''}</div>`;
         // Radio + Lautstaerke (nur wenn an)
