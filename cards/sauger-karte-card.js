@@ -1,3 +1,4 @@
+// sauger-karte-card v3.62 (05.12.2026): 'seit' im Fehler-Hinweis aus dem Verlauf – ein HA-Neustart setzt die Zeit nicht mehr zurueck.
 // sauger-karte-card v3.61 (05.12.2026): Wassertank 'Gefüllt' als Pille oben rechts (wie 'Geleert' bei der Waschmaschine) statt Knopf im Hinweis.
 // sauger-karte-card v3.60 (05.12.2026): Hinweis 'Wassertank füllen' – Zeile 'Nächste Reinigung' gelb mit Knopf 'Gefüllt', wenn seit dem Füllen so viele Reinigungen liefen wie die Grenze (Standard 2).
 // sauger-karte-card v3.59 (05.12.2026): Naechste Reinigung als 'Morgen 05:30 Uhr'; heute/morgen Zeile gruen hervorgehoben.
@@ -89,6 +90,13 @@
 const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const n = new Date(), dd = Math.round((new Date(n.toDateString()) - new Date(d.toDateString())) / 864e5);
   const tag = dd <= 0 ? '' : dd === 1 ? 'gestern ' : dd < 7 ? ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()] + ' ' : d.getDate() + '.' + (d.getMonth() + 1) + '. ';
   return 'seit ' + tag + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' Uhr'; };
+// Echtes 'seit': last_changed wird bei einem HA-Neustart neu gesetzt -> letzte echte Aenderung aus dem Verlauf (nicht verfuegbar/unbekannt zaehlen nicht), bis 14 Tage zurueck; geteilt von allen Karten
+if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, cb) => { const s = hass && hass.states[eid]; if (!s) return NaN; const lc = Date.parse(s.last_changed), k = eid + '|' + s.state + '|' + lc;
+  if (k in M) return M[k]; if (W[k]) { if (cb) W[k].push(cb); return lc; } W[k] = cb ? [cb] : [];
+  hass.callWS({ type: 'history/history_during_period', start_time: new Date(lc - 14 * 864e5).toISOString(), end_time: new Date(lc + 1000).toISOString(), entity_ids: [eid], minimal_response: true, no_attributes: true, significant_changes_only: false })
+    .then((r) => { const L = (r && r[eid]) || []; let t = lc; for (let i = L.length - 1; i >= 0; i--) { const x = L[i]; if (x.s === s.state) t = (x.lc || x.lu) * 1000; else if (x.s !== 'unavailable' && x.s !== 'unknown') break; } M[k] = Math.min(t, lc); })
+    .catch(() => { M[k] = lc; }).finally(() => { (W[k] || []).forEach((f) => { try { f(); } catch (e) {} }); delete W[k]; });
+  return lc; }; }
 (() => {
   const TAG = 'sauger-karte-card';
   if (customElements.get(TAG)) return;
@@ -315,7 +323,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
     _pos(A, V) { const live = A.vacuum_position; if (live && live.x != null) return live; const s = this._savedPos(V); return s ? { x: s.x, y: s.y, a: s.a, saved: s.t } : null; }
     _wo(v, V) { const A = (this._hass.states[this._c.map] || {}).attributes || {}, p = this._pos(A, V), c = A.charger_position || ((this._snap(this._flr()) || { A: {} }).A.charger_position), sp = this._savedPos(V);
       const rs = this._st('current_room'), room = (rs && !['unavailable', 'unknown', ''].includes(rs.state) && rs.state) || (sp && sp.room) || '';
-      const d = p && c ? Math.hypot(p.x - c.x, p.y - c.y) / 1000 : null, t = new Date(v.last_changed);
+      const d = p && c ? Math.hypot(p.x - c.x, p.y - c.y) / 1000 : null, t = new Date(v.attributes === (this._hass.states[this._c.entity] || {}).attributes ? window.__echtSeit(this._hass, this._c.entity, () => this._render()) : v.last_changed);
       return [room ? 'steht in ' + room : '', d != null ? (d < 0.4 ? 'an der Station' : 'ca. ' + d.toFixed(1).replace('.', ',') + ' m von der Station') : '', !isNaN(t) ? SEIT_TXT(t) : ''].filter(Boolean).join(' · '); }
     // v3.30: naechster Termin aus der Zeitplan-Automation (Zeit-Ausloeser mit Wochentagen); Konfiguration alle 30 min neu lesen
     // v3.61: Wassertank fuellen faellig? (naechste Reinigung heute/morgen und Zaehler >= Grenze) – fuer Pille oben und Hinweis

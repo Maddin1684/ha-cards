@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.64 (05.12.2026): 'seit' in Hinweisen und Rauchmelder aus dem Verlauf – ein HA-Neustart setzt die Zeit nicht mehr zurueck.
 // tuer-kopf-card v3.63 (05.12.2026): Hinweis 'Badfenster schließen' mit Symbol Schneeflocke mit Ausrufezeichen (mdi:snowflake-alert) statt offenem Fenster.
 // tuer-kopf-card v3.62 (04.12.2026): zeitplan-row – bei Pause (niemand zu Hause) nur kuenftige Zeitplan-Stuecke schraffiert, Vergangenes bleibt gruen (gedaempft).
 // tuer-kopf-card v3.61 (04.12.2026): Hinweise mit Tag – 'seit gestern 22:30 Uhr', 'seit Montag 22:30 Uhr' statt nur 'seit 22:30' (Zeilen-Karte, Rauchmelder).
@@ -89,6 +90,13 @@
 const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const n = new Date(), dd = Math.round((new Date(n.toDateString()) - new Date(d.toDateString())) / 864e5);
   const tag = dd <= 0 ? '' : dd === 1 ? 'gestern ' : dd < 7 ? ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()] + ' ' : d.getDate() + '.' + (d.getMonth() + 1) + '. ';
   return 'seit ' + tag + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' Uhr'; };
+// Echtes 'seit': last_changed wird bei einem HA-Neustart neu gesetzt -> letzte echte Aenderung aus dem Verlauf (nicht verfuegbar/unbekannt zaehlen nicht), bis 14 Tage zurueck; geteilt von allen Karten
+if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, cb) => { const s = hass && hass.states[eid]; if (!s) return NaN; const lc = Date.parse(s.last_changed), k = eid + '|' + s.state + '|' + lc;
+  if (k in M) return M[k]; if (W[k]) { if (cb) W[k].push(cb); return lc; } W[k] = cb ? [cb] : [];
+  hass.callWS({ type: 'history/history_during_period', start_time: new Date(lc - 14 * 864e5).toISOString(), end_time: new Date(lc + 1000).toISOString(), entity_ids: [eid], minimal_response: true, no_attributes: true, significant_changes_only: false })
+    .then((r) => { const L = (r && r[eid]) || []; let t = lc; for (let i = L.length - 1; i >= 0; i--) { const x = L[i]; if (x.s === s.state) t = (x.lc || x.lu) * 1000; else if (x.s !== 'unavailable' && x.s !== 'unknown') break; } M[k] = Math.min(t, lc); })
+    .catch(() => { M[k] = lc; }).finally(() => { (W[k] || []).forEach((f) => { try { f(); } catch (e) {} }); delete W[k]; });
+  return lc; }; }
 (() => {
   const TAG = 'tuer-kopf-card';
   if (customElements.get(TAG)) return;
@@ -813,7 +821,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
       const s = this._s(z.entity); if (!s) return '';
       const ok = Array.isArray(z.state) ? z.state.includes(s.state) : z.state != null ? s.state === String(z.state) : s.state === 'on';
       if (!ok) return '';
-      const [fc, bg] = FARBE[z.farbe || 'rot'] || FARBE.rot, d = new Date(s.last_changed);
+      const [fc, bg] = FARBE[z.farbe || 'rot'] || FARBE.rot, d = new Date(window.__echtSeit(this._h, z.entity, () => { this._k = ''; this._r(); }));
       const seit = z.seit !== false && !isNaN(d) ? SEIT_TXT(d) : '';
       return `<div class="h" style="--c:${fc};background:${bg}"><ha-icon icon="${esc(z.icon || 'mdi:alert-circle-outline')}"></ha-icon><span><b>${esc(z.text)}</b><small>${esc([z.sub, seit].filter(Boolean).join(' · '))}</small></span></div>`;
     }
@@ -900,7 +908,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
       if (k === this._k) return; this._k = k;
       if (!an.length) { this.setAttribute('leer', ''); if (this.shadowRoot) this.shadowRoot.innerHTML = ''; return; }
       this.removeAttribute('leer');
-      const t0 = Math.min(...an.map((m) => Date.parse(h.states[m.entity].last_changed))), d = new Date(t0);
+      const t0 = Math.min(...an.map((m) => window.__echtSeit(h, m.entity, () => { this._k = ''; this.hass = this._h; }))), d = new Date(t0);
       const seit = isNaN(d) ? '' : SEIT_TXT(d);
       const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
       r.innerHTML = `<style>${CSS}</style><ha-card><div class="w"><div class="ai"><ha-icon icon="${this._c.icon || 'phu:smoke-detector'}"></ha-icon></div><div class="tx"><b>${this._c.titel || 'Rauchmelder ausgelöst!'}</b><small>${[seit, an.length === 1 ? '1 Melder' : an.length + ' Melder'].filter(Boolean).join(' · ')}</small>` +

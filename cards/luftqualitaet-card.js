@@ -1,3 +1,4 @@
+// luftqualitaet-card v1.24 (05.12.2026): 'seit' im Wassertank-Hinweis aus dem Verlauf – ein HA-Neustart setzt die Zeit nicht mehr zurueck.
 // luftqualitaet-card v1.23 (04.12.2026): Wassertank-Hinweis mit Tag ('seit gestern 22:30 Uhr').
 // luftqualitaet-card v1.22 (03.12.2026): Hinweis 'Wassertank leer' in der Luftbefeuchter-Zeile (Option entities.tank_hinweis) statt eigener Hinweis-Karte.
 // luftqualitaet-card v1.21 (02.12.2026): Pille 'Leise aktivieren' schon ab Stufe 2 (vorher erst ab Stufe 3).
@@ -14,6 +15,13 @@
 const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const n = new Date(), dd = Math.round((new Date(n.toDateString()) - new Date(d.toDateString())) / 864e5);
   const tag = dd <= 0 ? '' : dd === 1 ? 'gestern ' : dd < 7 ? ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()] + ' ' : d.getDate() + '.' + (d.getMonth() + 1) + '. ';
   return 'seit ' + tag + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' Uhr'; };
+// Echtes 'seit': last_changed wird bei einem HA-Neustart neu gesetzt -> letzte echte Aenderung aus dem Verlauf (nicht verfuegbar/unbekannt zaehlen nicht), bis 14 Tage zurueck; geteilt von allen Karten
+if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, cb) => { const s = hass && hass.states[eid]; if (!s) return NaN; const lc = Date.parse(s.last_changed), k = eid + '|' + s.state + '|' + lc;
+  if (k in M) return M[k]; if (W[k]) { if (cb) W[k].push(cb); return lc; } W[k] = cb ? [cb] : [];
+  hass.callWS({ type: 'history/history_during_period', start_time: new Date(lc - 14 * 864e5).toISOString(), end_time: new Date(lc + 1000).toISOString(), entity_ids: [eid], minimal_response: true, no_attributes: true, significant_changes_only: false })
+    .then((r) => { const L = (r && r[eid]) || []; let t = lc; for (let i = L.length - 1; i >= 0; i--) { const x = L[i]; if (x.s === s.state) t = (x.lc || x.lu) * 1000; else if (x.s !== 'unavailable' && x.s !== 'unknown') break; } M[k] = Math.min(t, lc); })
+    .catch(() => { M[k] = lc; }).finally(() => { (W[k] || []).forEach((f) => { try { f(); } catch (e) {} }); delete W[k]; });
+  return lc; }; }
 (() => {
   const TAG = 'luftqualitaet-card';
   if (customElements.get(TAG)) return;
@@ -211,7 +219,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
         const on = this._v('humidifier') === 'on';
         rows.push(this._row(E.humidifier, ico(this._a('humidifier', 'icon') || 'mdi:air-humidifier', '', on ? C.green : ''), esc(this._a('humidifier', 'friendly_name') || 'Luftbefeuchter'), sw('humidifier') +
           // v1.22: Hinweis 'Wassertank leer' direkt in der Luftbefeuchter-Zeile (im selben Kaestchen) statt eigener Karte
-          (this._v('tank_hinweis') === 'on' ? (() => { const d = new Date(this._s('tank_hinweis').last_changed); return `<div class="th"><ha-icon icon="mdi:water-off"></ha-icon><span><b>Wassertank leer</b> · Luftbefeuchter stoppt${isNaN(d) ? '' : ' · ' + SEIT_TXT(d)}</span></div>`; })() : '')));
+          (this._v('tank_hinweis') === 'on' ? (() => { const d = new Date(window.__echtSeit(this._hass, this._e.tank_hinweis, () => { this._sig = ''; this._render(); })); return `<div class="th"><ha-icon icon="mdi:water-off"></ha-icon><span><b>Wassertank leer</b> · Luftbefeuchter stoppt${isNaN(d) ? '' : ' · ' + SEIT_TXT(d)}</span></div>`; })() : '')));
       }
       if (this._s('tank')) {
         const empty = this._v('tank') === 'on';
