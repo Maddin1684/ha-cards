@@ -1,3 +1,4 @@
+// multimedia-card v1.46 (05.12.2026): EPG-Fortschrittsbalken weiss (wie Toniebox) statt blauem Verlauf.
 // multimedia-card v1.45 (05.12.2026): Live TV mit Sendung aus dem XMLTV-EPG (Option epg: true) – zugeklappt Senderlogo + Sendungsname, aufgeklappt Block 'Läuft gerade' mit Zeiten, Fortschritt und 'Danach'.
 // multimedia-card v1.44 (03.12.2026): Toniebox ohne Tonie-Bild mit mdi:music-box-outline.
 // multimedia-card v1.43 (03.12.2026): Live-TV mit mdi:television, Toniebox ohne Tonie-Bild mit mdi:music-box.
@@ -90,8 +91,8 @@
     @keyframes epgp { 50% { opacity:.25; } }
     .epg .et { font-family:'Space Grotesk Variable','Space Grotesk',-apple-system,sans-serif; font-size:18px; font-weight:600; line-height:1.25; margin-top:5px; color:var(--primary-text-color); }
     .epg .eg { font-size:12px; color:var(--secondary-text-color); margin-top:2px; }
-    .epg .ep { height:5px; border-radius:3px; background:rgba(255,255,255,.12); margin-top:10px; overflow:hidden; }
-    .epg .ep b { display:block; height:100%; border-radius:3px; background:linear-gradient(90deg,#0a84ff,#64d2ff); }
+    .epg .ep { height:4px; border-radius:2px; background:rgba(255,255,255,.15); margin-top:10px; overflow:hidden; }
+    .epg .ep b { display:block; height:100%; border-radius:2px; background:#fff; } /* v1.46: weiss wie Toniebox-Fortschritt statt Blau */
     .epg .ez { display:flex; justify-content:space-between; font-size:11px; color:var(--secondary-text-color); margin-top:5px; font-variant-numeric:tabular-nums; }
     .epg .ez .rs { color:var(--primary-text-color); font-weight:600; }
     .epg .en { display:flex; gap:10px; align-items:baseline; margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,.07); font-size:13px; color:var(--primary-text-color); min-width:0; }
