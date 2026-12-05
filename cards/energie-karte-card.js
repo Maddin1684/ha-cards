@@ -1,3 +1,4 @@
+// energie-karte-card v10.32 (05.12.2026): Option fluss: 'puls' – Leuchtpuls auf den Linien (Gluehpunkt mit Lichthof) statt Komet; zuerst im Test-Bereich.
 // energie-karte-card v10.31 (04.12.2026): Netz-Kachel (Verlauf) – Strommast-Symbol wechselt: Export (gruen), wenn im Zeitraum/Balken mehr eingespeist als bezogen wurde, sonst Import (rot).
 // energie-karte-card v10.30 (02.12.2026): Hauskachel (schmal) – jeder Tipp wechselt zwischen Linie und Aufteilung; bleibt offen bis zum naechsten Tipp.
 // energie-karte-card v10.29 (02.12.2026): Ladestand-Symbol so hoch wie die Ziffern (9 px, auf der Grundlinie).
@@ -449,7 +450,12 @@
         if (key === 'wall' && s.weg) { if (this._fl[i] !== sig) { this._fl[i] = sig; this._set('f' + i, 'html', ''); } return; } // v10.5: Enyaq weg -> keine Linie ins Leere
         if (this._fl[i] === sig) return; this._fl[i] = sig;
         let h;
-        if (on) {
+        if (on && this._c.fluss === 'puls') { // v10.32: Variante Leuchtpuls – weicher Gluehpunkt mit Lichthof wandert ueber eine zarte Linie
+          const an = (dly) => `animation:comet ${t}s linear infinite;animation-delay:-${dly.toFixed(3)}s`;
+          h = `<path d="${d}" fill="none" stroke="${col}" stroke-opacity=".22" stroke-width="1.4"/>`
+            + `<path d="${d}" pathLength="100" fill="none" stroke="${col}" stroke-opacity=".8" stroke-width="6" stroke-linecap="round" stroke-dasharray="6 94" filter="url(#gl)" style="${an(0)}"/>`
+            + `<path d="${d}" pathLength="100" fill="none" stroke="${col}" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3 97" style="${an(t * 0.015)}"/>`;
+        } else if (on) {
           const short = !d.includes('C');
           const [tl, ld, n, op] = short ? [58, 40, 28, 0.032] : [70, 22, 16, 0.07];
           h = `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" style="animation:breath ${(t * 1.2).toFixed(2)}s ease-in-out infinite"/><g filter="url(#gl)">`
