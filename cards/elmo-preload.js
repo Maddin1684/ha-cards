@@ -1,4 +1,4 @@
-// elmo-preload v1.5 (05.12.2026): Symbole vorwaermen – zuletzt gesehene Symbole werden beim Start unsichtbar gezeichnet, damit Karten nicht erst leer erscheinen (siehe Ende der Datei).
+// elmo-preload v1.6 (06.12.2026): Symbol-Gedaechtnis – einmal gesehene Symbole (SVG-Pfad) werden auf dem Geraet gemerkt und beim Start sofort gezeichnet, ohne Warten auf den Server (ersetzt v1.5 Vorwaermen; siehe Ende der Datei).
 // elmo-preload v1.4 (01.12.2026): Ueberschriften zeigen nur so viele Abzeichen, wie in die Zeile passen (siehe Ende der Datei).
 // elmo-preload v1.3 (01.12.2026): Hoehen-Gedaechtnis – nachladende Karten halten beim Neuladen ihren Platz frei (kein Springen; siehe Ende der Datei).
 // elmo-preload v1.2 (01.12.2026): Hintergrundbild als WebP mit Sofort-Vorschau (siehe Ende der Datei).
@@ -124,36 +124,44 @@
   if (customElements.get('hui-heading-card')) hook(); else customElements.whenDefined('hui-heading-card').then(hook).catch(() => {});
 })();
 
-// v1.5 (05.12.2026): Symbole vorwaermen – die Symbole, die beim letzten Mal auf den Dashboards zu sehen waren, werden gleich beim Start
-// unsichtbar einmal gezeichnet. Dadurch liegen MDI-Pakete und eigene Symbol-Sets (phu:, mein:, hue: ...) schon bereit, wenn die Karten zeichnen,
-// statt dass jede Karte erst leer erscheint und die Symbole nach und nach nachladen. Die Liste wird nach dem Laden neu gesammelt (bis 600 Symbole).
+// v1.6 (06.12.2026): Symbol-Gedaechtnis – Symbole erscheinen sofort.
+// Home Assistant holt MDI-Symbole beim Start paketweise vom Server; am iPad standen sie hinter den Kartendateien an (6-15 s leer).
+// Jetzt merkt sich das Geraet die Zeichnung (SVG-Pfad) jedes Symbols, das einmal angezeigt wurde, und ha-icon zeichnet es beim
+// naechsten Start sofort aus diesem Gedaechtnis – ohne auf den Server zu warten. Unbekannte Symbole laden wie bisher.
+// Gesammelt wird 8 s, 40 s und alle 5 Min. nach dem Laden (bis 1500 Symbole, im Browser-Speicher des Geraets).
 (() => {
   if (window.__elmoIco) return; window.__elmoIco = true;
-  const LS = 'elmo-icons-v1';
-  let list = []; try { list = JSON.parse(localStorage.getItem(LS) || '[]') || []; } catch (e) { list = []; }
-  const warm = () => {
-    if (!list.length) return;
-    const box = document.createElement('div');
-    box.setAttribute('aria-hidden', 'true');
-    box.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;contain:strict';
-    list.forEach((n) => { const e = document.createElement('ha-icon'); e.setAttribute('icon', n); box.appendChild(e); });
-    (document.body || document.documentElement).appendChild(box);
-    setTimeout(() => box.remove(), 20000); // geladene Symbole bleiben im Speicher des Frontends
+  const LS = 'elmo-icopath-v1';
+  let M = {}; try { M = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { M = {}; }
+  try { localStorage.removeItem('elmo-icons-v1'); } catch (e) {} // alte Liste (v1.5)
+  const patch = () => {
+    const C = customElements.get('ha-icon'); const P = C && C.prototype; if (!P || P.__elmoIco) return;
+    const orig = P._loadIcon; if (typeof orig !== 'function') return; P.__elmoIco = true;
+    P._loadIcon = function () {
+      const m = this.icon && M[this.icon];
+      if (m && m.d) { this._legacy = false; this._path = m.d; this._secondaryPath = m.s || undefined; this._viewBox = m.v || undefined; return; }
+      return orig.apply(this, arguments);
+    };
   };
-  customElements.whenDefined('ha-icon').then(warm).catch(() => {});
-  // Sammeln: alle ha-icon in allen Shadow-Roots der Seite, einmal ca. 8 s und 40 s nach dem Laden
+  if (customElements.get('ha-icon')) patch(); else customElements.whenDefined('ha-icon').then(patch).catch(() => {});
   const collect = () => {
-    const seen = new Set(), stack = [document];
-    for (let k = 0; k < 20000 && stack.length; k++) {
+    let neu = 0; const stack = [document];
+    for (let k = 0; k < 30000 && stack.length; k++) {
       const root = stack.pop(); const all = root.querySelectorAll ? root.querySelectorAll('*') : [];
       for (const el of all) {
-        if (el.localName === 'ha-icon' || el.localName === 'ha-state-icon') { const n = el.icon || el.getAttribute('icon'); if (n && /^[a-z0-9-]+:[a-z0-9-]+$/.test(n)) seen.add(n); }
+        if (el.localName === 'ha-icon' && el.icon && !M[el.icon] && /^[a-z0-9-]+:[a-z0-9-]+$/.test(el.icon)) {
+          try { const sv = el.shadowRoot && el.shadowRoot.querySelector('ha-svg-icon'); const sr = sv && sv.shadowRoot;
+            const ps = sr ? [...sr.querySelectorAll('path')].map((x) => x.getAttribute('d')).filter(Boolean) : [];
+            const svg = sr && sr.querySelector('svg'), vb = svg && svg.getAttribute('viewBox');
+            if (ps.length && ps[0].length > 10) { M[el.icon] = { d: ps.length > 1 ? ps[1] : ps[0], s: ps.length > 1 ? ps[0] : undefined, v: vb && vb !== '0 0 24 24' ? vb : undefined }; neu++; }
+          } catch (e) {}
+        }
         if (el.shadowRoot) stack.push(el.shadowRoot);
       }
     }
-    if (!seen.size) return;
-    const merged = [...new Set([...seen, ...list])].slice(0, 600);
-    list = merged; try { localStorage.setItem(LS, JSON.stringify(merged)); } catch (e) {}
+    if (!neu) return;
+    const keys = Object.keys(M); if (keys.length > 1500) keys.slice(0, keys.length - 1500).forEach((k) => delete M[k]);
+    try { localStorage.setItem(LS, JSON.stringify(M)); } catch (e) {}
   };
-  setTimeout(collect, 8000); setTimeout(collect, 40000);
+  setTimeout(collect, 8000); setTimeout(collect, 40000); setInterval(collect, 300000);
 })();
