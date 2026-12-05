@@ -1,3 +1,4 @@
+// energie-karte-card v10.41 (05.12.2026): Enyaq-Kachel – Trennpunkt vor dem Ladestand entfernt, damit '20,9 kWh 🔋 34 %' auf schmalen Kacheln (iPhone) ganz lesbar bleibt.
 // energie-karte-card v10.40 (05.12.2026): Hofbild ohne Enyaq – fehlgeschlagenes Laden wird nach 5 Min erneut versucht (vorher bis zum Neuladen gesperrt); Bilder ohne Auto neu auf HA geladen.
 // energie-karte-card v10.39 (05.12.2026): Haus-Modus: bei Einspeisung keine graue gepunktete Bezug-Linie mehr ueber der gruenen Einspeise-Linie (gleicher Weg).
 // energie-karte-card v10.38 (05.12.2026): Lichtwelle: eine laengere Welle, fast ohne Pause, Tempo nach Leistung (Enyaq fest ruhig).
@@ -566,7 +567,7 @@
       const cOn = s.wall > 0; tk('car', C.cyan, cOn, 'cr' + (s.weg ? ' weg' : '')); icon('car', cOn ? 'ev' : 'car', cOn ? C.cyan : C.t2);
       this._set('cgs', 'html', s.weg ? 'unterwegs' : ''); this._set('cgs', 'color', C.t2); // v10.6: wie 'Bezug' bei Netz
       if (s.weg) { val('car', `${s.car} %`, C.t2); this._set('d-car', 'html', s.km ? `${s.km} km` : 'Akku'); }
-      else { val('car', cOn ? fmtW(s.wall) : `${s.car} %`, cOn ? C.cyan : C.t2); this._set('d-car', 'html', cOn || s.wallday > 0 ? `${dc(s.wallday)} kWh · <ha-icon class="bi" icon="mdi:battery-medium"></ha-icon>${s.car} %` : 'Akku'); }
+      else { val('car', cOn ? fmtW(s.wall) : `${s.car} %`, cOn ? C.cyan : C.t2); this._set('d-car', 'html', cOn || s.wallday > 0 ? `${dc(s.wallday)} kWh<ha-icon class="bi" icon="mdi:battery-medium" style="margin-left:5px"></ha-icon>${s.car} %` : 'Akku'); }
       this._set('csoc', 'width', Math.max(0.5, s.car) + '%'); this._set('ctip', 'left', Math.max(0.5, s.car) + '%'); if (cOn) this._set('csoc2', '--ct', WALL_T + 's'); this._set('csoc', '--sc', C.cyan); this._set('csoc', 'cls', cOn ? 'chg' : '');
     }
 
