@@ -1,3 +1,4 @@
+// energie-karte-card v10.42 (05.12.2026): Enyaq-Kachel – Ladestand beim Laden oben rechts neben dem Titel, unten nur 'xx kWh heute' (war auf dem iPhone abgeschnitten).
 // energie-karte-card v10.41 (05.12.2026): Enyaq-Kachel – Trennpunkt vor dem Ladestand entfernt, damit '20,9 kWh 🔋 34 %' auf schmalen Kacheln (iPhone) ganz lesbar bleibt.
 // energie-karte-card v10.40 (05.12.2026): Hofbild ohne Enyaq – fehlgeschlagenes Laden wird nach 5 Min erneut versucht (vorher bis zum Neuladen gesperrt); Bilder ohne Auto neu auf HA geladen.
 // energie-karte-card v10.39 (05.12.2026): Haus-Modus: bei Einspeisung keine graue gepunktete Bezug-Linie mehr ueber der gruenen Einspeise-Linie (gleicher Weg).
@@ -305,6 +306,7 @@
     .tk .td .lpq { margin-left:4px; color:rgba(235,235,245,.4); } .nar .tk .td .hz { display:none; } /* schmal: 'heute' weg, damit der Anteil passt */ /* v10.19: Tagesanteil am Hausverbrauch klein und dezent */
     /* v10.24: Aufteilungs-Linien sanft – jeder Abschnitt laeuft von zart (links) nach satt (rechts), Variante A */
     .tk .mx i, .tk .spb i, .hvl i { -webkit-mask-image:linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,.85)); mask-image:linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,.85)); }
+    .tk .cs { position:absolute; right:10px; top:12px; z-index:1; font-size:10.5px; line-height:12px; color:rgba(235,235,245,.6); white-space:nowrap; font-variant-numeric:tabular-nums; } .tk .cs .bi { --mdc-icon-size:9px; width:9px; height:9px; display:inline-flex; vertical-align:-1px; margin-right:2px; }
     .tk .td .bi { --mdc-icon-size:9px; width:9px; height:9px; display:inline-flex; vertical-align:-1px; margin-right:2px; color:rgba(235,235,245,.6); }
     .ld { font-size:12px; color:var(--secondary-text-color); padding:20px 0; text-align:center; }
   `;
@@ -348,7 +350,7 @@
         + tile('home', 'Haus', 'hs' + (c.haus_kachel === 'breit' ? ' hb' : ''), c.haus_kachel === 'breit' ? '<span class="sp hp" id="hp"></span>' : '')
         + tile('bat', 'Batterie', 'bt', `<span class="fill" id="bfill"><svg class="wave" viewBox="0 0 120 10" preserveAspectRatio="none"><path d="M0,5 Q15,0 30,5 T60,5 T90,5 T120,5 V10 H0Z"/></svg></span><span class="soc2"><i id="bsoc"></i></span>`)
         + tile('water', 'Wasser', '', `<span class="rip off" id="rip"><svg viewBox="0 0 120 12" preserveAspectRatio="none"><path d="M0,6 Q10,0 20,6 T40,6 T60,6 T80,6 T100,6 T120,6 V12 H0Z"/></svg></span>`)
-        + tile('car', 'Enyaq', 'cr', `<span class="gs" id="cgs"></span><span class="soc2" id="csoc2"><i id="csoc"></i><b class="tip" id="ctip"></b></span>`);
+        + tile('car', 'Enyaq', 'cr', `<span class="gs" id="cgs"></span><span class="cs" id="csv"></span><span class="soc2" id="csoc2"><i id="csoc"></i><b class="tip" id="ctip"></b></span>`);
       r.innerHTML = `<style>${CSS}</style><ha-card>
         <div class="hd"><div class="ttl">${c.title || ''}</div>${c.link ? `<span class="pl" id="lnk">${ic('chart', 'currentColor')}${c.link_label || ''}</span>` : ''}</div>
         ${c.simulation ? `<div class="sim" id="sim"></div>` : ''}
@@ -567,7 +569,8 @@
       const cOn = s.wall > 0; tk('car', C.cyan, cOn, 'cr' + (s.weg ? ' weg' : '')); icon('car', cOn ? 'ev' : 'car', cOn ? C.cyan : C.t2);
       this._set('cgs', 'html', s.weg ? 'unterwegs' : ''); this._set('cgs', 'color', C.t2); // v10.6: wie 'Bezug' bei Netz
       if (s.weg) { val('car', `${s.car} %`, C.t2); this._set('d-car', 'html', s.km ? `${s.km} km` : 'Akku'); }
-      else { val('car', cOn ? fmtW(s.wall) : `${s.car} %`, cOn ? C.cyan : C.t2); this._set('d-car', 'html', cOn || s.wallday > 0 ? `${dc(s.wallday)} kWh<ha-icon class="bi" icon="mdi:battery-medium" style="margin-left:5px"></ha-icon>${s.car} %` : 'Akku'); }
+      else { val('car', cOn ? fmtW(s.wall) : `${s.car} %`, cOn ? C.cyan : C.t2); this._set('d-car', 'html', cOn || s.wallday > 0 ? `${dc(s.wallday)} kWh heute` : 'Akku'); }
+      this._set('csv', 'html', cOn && !s.weg ? `<ha-icon class="bi" icon="mdi:battery-medium"></ha-icon>${s.car} %` : ''); // v10.42: Ladestand beim Laden rechts oben neben 'Enyaq' – unten war kein Platz
       this._set('csoc', 'width', Math.max(0.5, s.car) + '%'); this._set('ctip', 'left', Math.max(0.5, s.car) + '%'); if (cOn) this._set('csoc2', '--ct', WALL_T + 's'); this._set('csoc', '--sc', C.cyan); this._set('csoc', 'cls', cOn ? 'chg' : '');
     }
 
