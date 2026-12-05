@@ -1,3 +1,4 @@
+// sauger-karte-card v3.59 (05.12.2026): Naechste Reinigung als 'Morgen 05:30 Uhr'; heute/morgen Zeile gruen hervorgehoben.
 // sauger-karte-card v3.58 (04.12.2026): Fehler-Hinweis mit Tag ('seit gestern 22:30 Uhr').
 // sauger-karte-card v3.57 (04.12.2026): Hindernisse – kurzer Halt in der Station mitten in der Reinigung setzte die Zaehlung zurueck (nur noch die Hindernisse danach, z. B. Bad); Ausgangsstand gilt jetzt fuer die ganze Reinigung.
 // sauger-karte-card v3.57 (04.12.2026): Hindernisse – kurzer Halt in der Station mitten in der Reinigung setzte die Zaehlung zurueck (nur noch Bad); Ausgangsstand jetzt fest am Beginn der Reinigung.
@@ -455,7 +456,10 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
       // Hindernisse (gehoeren zur letzten bzw. laufenden Reinigung)
       // Naechste Reinigung (nur in der Station)
       { const nx = v.state === 'docked' ? this._next() : null;
-        if (nx) h += row('mdi:calendar-clock', '', 'Nächste Reinigung', '', esc(nx.aus ? 'Zeitplan aus' : tag(nx.d) + ' ' + hm(nx.d)), nx.aus ? 'var(--secondary-text-color)' : ''); }
+        // v3.59: 'Morgen 05:30 Uhr'; heute oder morgen Zeile gruen hervorgehoben (bereit, laeuft von selbst)
+        if (nx) { const t0 = tag(nx.d), bald = !nx.aus && (t0 === 'heute' || t0 === 'morgen'), tx = nx.aus ? 'Zeitplan aus' : t0.charAt(0).toUpperCase() + t0.slice(1) + ' ' + hm(nx.d) + ' Uhr';
+          let rr = row('mdi:calendar-clock', bald ? C.green : '', 'Nächste Reinigung', '', esc(tx), nx.aus ? 'var(--secondary-text-color)' : bald ? C.green : '');
+          if (bald) rr = rr.replace('<div class="zr"', `<div class="zr" style="background:rgba(48,209,88,.14)"`); h += rr; } }
       if (this._c.test) h = `<div class="zt"><span>Test</span>${Object.keys(NAM).map((k) => `<button data-sim="${k}" class="${(this._simK || 'echt') === k ? 'on' : ''}">${NAM[k]}</button>`).join('')}</div>` + h;
       const t = r.querySelector('.tiles'); t.classList.add('zl'); if (t.innerHTML !== h) t.innerHTML = h;
       const ks = H.states[this._c.floor || 'input_select.karte'];
