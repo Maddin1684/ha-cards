@@ -1,3 +1,4 @@
+// energie-karte-card v10.38 (05.12.2026): Lichtwelle: eine laengere Welle, fast ohne Pause, Tempo nach Leistung (Enyaq fest ruhig).
 // energie-karte-card v10.37 (05.12.2026): Lichtwellen laufen als enge Gruppe (Abstand gut eine Wellenlaenge) mit Pause dazwischen; Enyaq (Linie + Kachel) mit fester ruhiger Laufzeit 2,6 s.
 // energie-karte-card v10.36 (05.12.2026): Lichtwelle-Linien mit mehreren Wellen (Option wellen: 1-4 oder 'auto' = 2, ab Erfahrungswert je Fluss 3).
 // energie-karte-card v10.35 (05.12.2026): Enyaq-Kachel laedt mit Lichtwelle (heller Streif + Spitze blitzt, Tempo nach Ladeleistung) statt Streifen; Option fluss: 'welle' (heller Streif) / 'welle_farbe' (Streif in Linienfarbe) fuer die Linien.
@@ -166,6 +167,7 @@
   // Dauer je Leistung (0,75 – 6 s wie bisher, log), in Stufen damit die Animation nicht bei jeder kleinen Aenderung neu startet
   // v10.34: Doppelkomet – ab dieser Leistung je Fluss laufen zwei Kometen (Erfahrungswerte Statistik 6 Monate: Solar ~2,5 kW Spitze, Akku 1,9/0,8 kW, Einspeisung ~1,3 kW, Wasser l/min*120, Wallbox 11 kW)
   const FDBL = { sToHome: 1000, sToBat: 700, sToGrid: 500, gToHome: 2500, gToBat: 700, bToHome: 400, water: 8 * 120, wall: 5500 };
+  const WP = 140; // v10.38: Periode der Lichtwelle – Welle laeuft fast ohne Pause nach
   const WALL_T = 2.6; // v10.37: Enyaq laedt fast immer mit ~11 kW -> feste, ruhige Laufzeit statt Hoechsttempo (Linie und Kachel)
   const durOf = (w) => { const k = Math.min(1, Math.log10(1 + w) / Math.log10(20001)); return Math.round((3.2 - 2.4 * k) * 5) / 5; };
 
@@ -201,7 +203,7 @@
     .tk .hp .pc { display:none; } .tk.hb.sm.op .hp .pc { display:inline-block; min-width:28px; text-align:right; margin-left:6px; font-weight:400; color:rgba(235,235,245,.6); font-variant-numeric:tabular-nums; } .hm .tk.hs.hb.sm .jr { margin:3px 0 2px; }
     .hm .tk:not(.hs) { padding:8px 8px 7px; } .hm .tk:not(.hs) .td { font-size:9.5px; letter-spacing:-.01em; } .hm .tk:not(.hs) .soc2 { left:8px; right:8px; } .hm .tk .gs { top:23px; left:32px; font-size:9.5px; letter-spacing:-.01em; } .hm.nar .tk .gs { left:30px; font-size:9px; } .hm.nar .tk:not(.hs) { padding:8px 6px 7px; } .hm.nar .tk:not(.hs) .td { font-size:9px; letter-spacing:-.02em; }
     @keyframes comet { from { stroke-dashoffset:100; } to { stroke-dashoffset:0; } }
-    @keyframes welle { from { stroke-dashoffset:160; } to { stroke-dashoffset:0; } }
+    @keyframes welle { from { stroke-dashoffset:140; } to { stroke-dashoffset:0; } }
     @keyframes breath { 0%,100% { stroke-opacity:.4; } 50% { stroke-opacity:.65; } }
     .tk { position:absolute; border-radius:16px; padding:9px 10px 8px; overflow:hidden; background:rgba(118,118,128,.12); box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
       display:flex; flex-direction:column; transition:background .4s, box-shadow .4s; cursor:pointer; box-sizing:border-box; color:#fff; }
@@ -468,10 +470,10 @@
             + `<path d="${d}" pathLength="100" fill="none" stroke="${col}" stroke-opacity=".8" stroke-width="6" stroke-linecap="round" stroke-dasharray="6 94" filter="url(#gl)" style="${an(0)}"/>`
             + `<path d="${d}" pathLength="100" fill="none" stroke="${col}" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3 97" style="${an(t * 0.015)}"/>`;
         } else if (on && (this._c.fluss === 'welle' || this._c.fluss === 'welle_farbe')) { // v10.36: Option wellen (Zahl 1-4 oder 'auto' = 2, ab Erfahrungswert 3) – mehrere Wellen hintereinander; v10.35: Lichtwelle wie Enyaq-Ladebalken – weicher Streif (Mitte hell, Enden weich) laeuft ueber die Linie, danach kurze Pause
-          const hell = this._c.fluss === 'welle', Lm = !d.includes('C') ? 30 : 22, n = 10, sc = hell ? '#fff' : col, op = hell ? 0.13 : 0.16;
+          const hell = this._c.fluss === 'welle', Lm = !d.includes('C') ? 44 : 36, n = 10, sc = hell ? '#fff' : col, op = hell ? 0.13 : 0.16;
           h = (hell ? `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" style="animation:breath ${(t * 1.2).toFixed(2)}s ease-in-out infinite"/>`
             : `<path d="${d}" fill="none" stroke="${col}" stroke-opacity=".3" stroke-width="2.2" stroke-linecap="round"/>`) + '<g filter="url(#gl)">'
-            + Array.from({ length: n }, (_, j) => Lm * (1 - j / n)).map((L) => `<path d="${d}" pathLength="100" fill="none" stroke="${sc}" stroke-opacity="${op}" stroke-width="${hell ? 2 : 2.6}" stroke-linecap="round" stroke-dasharray="${[...Array.from({ length: wv - 1 }, () => [L, Lm * 1.15 - L]).flat(), L, 160 - (wv - 1) * Lm * 1.15 - L].map((x) => x.toFixed(2)).join(' ')}" style="animation:welle ${(t * 1.3).toFixed(2)}s linear infinite;animation-delay:-${(t * 1.3 * (Lm - L) / 2 / 160).toFixed(3)}s"/>`).join('') + '</g>';
+            + Array.from({ length: n }, (_, j) => Lm * (1 - j / n)).map((L) => `<path d="${d}" pathLength="100" fill="none" stroke="${sc}" stroke-opacity="${op}" stroke-width="${hell ? 2 : 2.6}" stroke-linecap="round" stroke-dasharray="${[...Array.from({ length: wv - 1 }, () => [L, Lm * 1.15 - L]).flat(), L, WP - (wv - 1) * Lm * 1.15 - L].map((x) => x.toFixed(2)).join(' ')}" style="animation:welle ${(t * 1.3).toFixed(2)}s linear infinite;animation-delay:-${(t * 1.3 * (Lm - L) / 2 / WP).toFixed(3)}s"/>`).join('') + '</g>';
         } else if (on) {
           const short = !d.includes('C');
           const [tl, ld, n, op] = short ? [58, 40, 28, 0.032] : [70, 22, 16, 0.07];
