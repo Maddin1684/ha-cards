@@ -1,3 +1,4 @@
+// energie-karte-card v10.39 (05.12.2026): Haus-Modus: bei Einspeisung keine graue gepunktete Bezug-Linie mehr ueber der gruenen Einspeise-Linie (gleicher Weg).
 // energie-karte-card v10.38 (05.12.2026): Lichtwelle: eine laengere Welle, fast ohne Pause, Tempo nach Leistung (Enyaq fest ruhig).
 // energie-karte-card v10.37 (05.12.2026): Lichtwellen laufen als enge Gruppe (Abstand gut eine Wellenlaenge) mit Pause dazwischen; Enyaq (Linie + Kachel) mit fester ruhiger Laufzeit 2,6 s.
 // energie-karte-card v10.36 (05.12.2026): Lichtwelle-Linien mit mehreren Wellen (Option wellen: 1-4 oder 'auto' = 2, ab Erfahrungswert je Fluss 3).
@@ -460,7 +461,7 @@
       if (this._g && this._g.house) W.sToHome = f.sToHome + f.sToGrid;
       if (!this._g) return;
       this._g.flows.forEach(([d, key, col], i) => {
-        const w = W[key], on = w > 0.5, t = on ? (key === 'wall' ? WALL_T : durOf(w)) : 0, dbl = on && this._c.fluss === 'doppel' && w >= (FDBL[key] || 2000), wv = !on ? 1 : this._c.wellen === 'auto' ? (w >= (FDBL[key] || 2000) ? 3 : 2) : Math.max(1, Math.min(4, +this._c.wellen || 1)), sig = key === 'wall' && s.weg ? 'weg' : on ? 'a' + t + (dbl ? 'd' : '') + 'w' + wv : 'z';
+        const w = W[key], on = w > 0.5, t = on ? (key === 'wall' ? WALL_T : durOf(w)) : 0, dbl = on && this._c.fluss === 'doppel' && w >= (FDBL[key] || 2000), hid = !on && this._g.house && key === 'gToHome' && W.sToGrid > 0.5, wv = !on ? 1 : this._c.wellen === 'auto' ? (w >= (FDBL[key] || 2000) ? 3 : 2) : Math.max(1, Math.min(4, +this._c.wellen || 1)), sig = key === 'wall' && s.weg ? 'weg' : on ? 'a' + t + (dbl ? 'd' : '') + 'w' + wv : 'z' + (hid ? 'x' : '');
         if (key === 'wall' && s.weg) { if (this._fl[i] !== sig) { this._fl[i] = sig; this._set('f' + i, 'html', ''); } return; } // v10.5: Enyaq weg -> keine Linie ins Leere
         if (this._fl[i] === sig) return; this._fl[i] = sig;
         let h;
@@ -481,7 +482,7 @@
           h = `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" style="animation:breath ${(t * 1.2).toFixed(2)}s ease-in-out infinite"/><g filter="url(#gl)">#K#`;
           const mk = () => Array.from({ length: n }, (_, j) => [tl * (1 - j / n), ld * (1 - j / n)]).map(([a, b]) => `<path d="${d}" pathLength="100" fill="none" stroke="${col}" stroke-opacity="${op}" stroke-width="2.2" stroke-dasharray="${(a + b).toFixed(2)} ${(100 - a - b).toFixed(2)}" style="animation:comet ${t}s linear infinite;animation-delay:-${(t * (tl - a) / 100 + off).toFixed(3)}s"/>`).join('');
           h = h.replace('#K#', (dbl ? [0, t / 2] : [0]).map((v) => { off = v; return mk(); }).join('')) + '</g>';
-        } else h = this._g.house && (key === 'gToBat' || key === 'sToGrid') ? '' : `<path d="${d}" fill="none" stroke="rgba(189,189,189,.35)" stroke-width="1" stroke-dasharray="2 4"/>`;
+        } else h = hid || this._g.house && (key === 'gToBat' || key === 'sToGrid') ? '' : `<path d="${d}" fill="none" stroke="rgba(189,189,189,.35)" stroke-width="1" stroke-dasharray="2 4"/>`;
         this._set('f' + i, 'html', h);
       });
       // v9.7: Aufteilung des Solarstroms klein auf den Linien – nur wenn Solar gerade auf mindestens zwei Ziele verteilt wird
