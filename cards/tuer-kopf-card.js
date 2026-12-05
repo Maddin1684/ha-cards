@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.65 (06.12.2026): Abfall – 'Rausgestellt' als Pille oben rechts (wie Waschmaschine/Sauger), Hinweis ohne Knopf.
 // tuer-kopf-card v3.64 (05.12.2026): 'seit' in Hinweisen und Rauchmelder aus dem Verlauf – ein HA-Neustart setzt die Zeit nicht mehr zurueck.
 // tuer-kopf-card v3.63 (05.12.2026): Hinweis 'Badfenster schließen' mit Symbol Schneeflocke mit Ausrufezeichen (mdi:snowflake-alert) statt offenem Fenster.
 // tuer-kopf-card v3.62 (04.12.2026): zeitplan-row – bei Pause (niemand zu Hause) nur kuenftige Zeitplan-Stuecke schraffiert, Vergangenes bleibt gruen (gedaempft).
@@ -527,6 +528,9 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
     ha-card { padding:0 0 12px; }
     .hd { font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color)); }
     .wrap { padding:0 8px; display:flex; flex-direction:column; gap:4px; }
+    .hdp { display:flex; align-items:center; justify-content:space-between; gap:12px; } .hdp > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .kb { flex:none; display:flex; align-items:center; gap:6px; height:30px; padding:0 12px 0 10px; border:0; border-radius:15px; background:rgba(118,118,128,.24); color:var(--primary-text-color); font:inherit; font-size:13px; line-height:1; letter-spacing:0; cursor:pointer; -webkit-tap-highlight-color:transparent; white-space:nowrap; }
+    .kb ha-icon { --mdc-icon-size:16px; display:flex; } .kb:active { opacity:.6; }
     .r { display:flex; align-items:center; gap:16px; min-height:44px; padding:2px 8px; border-radius:10px; background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .ic { flex:0 0 var(--icw, 40px); height:40px; position:relative; display:flex; align-items:center; justify-content:flex-start; padding-left:8px; box-sizing:border-box; } /* v3.48: Spaltenbreite je Karte – bei 2 oder 3 Tonnen an einem Tag fuer alle Zeilen breiter */
     .ic ha-icon { --mdc-icon-size:24px; display:flex; }
@@ -582,10 +586,11 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       const ic = (ii) => `<span class="ic${ii.length > 1 ? ' zwei' : ''}">${ii.slice(0, 3).map((i) => `<ha-icon icon="${T[i].icon}" style="color:${T[i].color}"></ha-icon>`).join('')}</span>`;
       const rows = ks.map((k) => { const d = dd(k), ii = nx[k]; return `<div class="r" data-e="${T[ii[0]].entity}">${ic(ii)}<span class="nm">${nm(ii)}<small>${WT[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.</small></span>${pill(diff(k))}</div>`; }).join('');
       // Hinweis am Vorabend (bzw. am Abholtag vormittags)
-      let hint = ''; const erl = ls.get('abfall_erledigt');
+      let hint = '', ek = ''; const erl = ls.get('abfall_erledigt');
       const km = key(new Date(heute.getTime() + 86400000)), kh = key(heute);
-      if (nx[km] && erl !== km) hint = `<div class="h"><ha-icon icon="mdi:walk"></ha-icon><span><b>Heute Abend rausstellen</b><small>${nx[km].map((i) => esc(T[i].name)).join(' und ')} ${nx[km].length > 1 ? 'werden' : 'wird'} morgen abgeholt</small></span><button data-erl="${km}">Erledigt</button></div>`;
-      else if (nx[kh] && now.getHours() < 12 && erl !== kh) hint = `<div class="h"><ha-icon icon="mdi:walk"></ha-icon><span><b>Heute ist Abholung</b><small>${nx[kh].map((i) => esc(T[i].name)).join(' und ')} – steht die Tonne draußen?</small></span><button data-erl="${kh}">Erledigt</button></div>`;
+      // v3.65: Bestaetigung als Pille 'Rausgestellt' oben rechts (wie 'Geleert' Waschmaschine, 'Gefüllt' Sauger); Hinweis ohne Knopf
+      if (nx[km] && erl !== km) { ek = km; hint = `<div class="h"><ha-icon icon="mdi:walk"></ha-icon><span><b>Heute Abend rausstellen</b><small>${nx[km].map((i) => esc(T[i].name)).join(' und ')} ${nx[km].length > 1 ? 'werden' : 'wird'} morgen abgeholt</small></span></div>`; }
+      else if (nx[kh] && now.getHours() < 12 && erl !== kh) { ek = kh; hint = `<div class="h"><ha-icon icon="mdi:walk"></ha-icon><span><b>Heute ist Abholung</b><small>${nx[kh].map((i) => esc(T[i].name)).join(' und ')} – steht die Tonne draußen?</small></span></div>`; }
       // Kalender (Montag dieser Woche, N Wochen)
       const W = Math.max(1, Math.min(8, +this._c.wochen || 4)), st = new Date(heute); st.setDate(st.getDate() - ((st.getDay() + 6) % 7));
       let cells = '', anz = 0;
@@ -596,7 +601,8 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
         cells += `<div class="${cls}"${bg ? ` style="background:${bg}"` : ''} title="${esc(ii.map((i) => T[i].name).join(' + '))}">${d.getDate()}</div>`; }
       const kal = this._open ? `<div class="kal"><div class="g">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((w) => `<div class="wt">${w}</div>`).join('')}${cells}</div><div class="lg">${T.map((t) => `<span><i style="background:${t.color}"></i>${esc(t.name)}</span>`).join('')}</div></div>` : '';
       const kz = `<div class="kz" data-k="1"><ha-icon icon="mdi:calendar-month-outline"></ha-icon><span class="nm">${this._open ? 'Kalender ausblenden' : 'Kalender zeigen'}<small>${W} Wochen · ${anz} Abholung${anz === 1 ? '' : 'en'}</small></span><ha-icon class="pm" icon="${this._open ? 'mdi:minus-circle-outline' : 'mdi:plus-circle-outline'}"></ha-icon></div>`;
-      this.shadowRoot.querySelector('ha-card').innerHTML = (this._c.title ? `<div class="hd">${esc(this._c.title)}</div>` : '') + `<div class="wrap">${hint}${rows || '<div class="r"><span class="nm">Keine Termine</span></div>'}</div>` + kz + kal;
+      const rpl = ek ? `<button class="kb" data-erl="${ek}"><ha-icon icon="mdi:check" style="color:#30d158"></ha-icon>Rausgestellt</button>` : '';
+      this.shadowRoot.querySelector('ha-card').innerHTML = (this._c.title || rpl ? `<div class="hd hdp"><span>${esc(this._c.title || '')}</span>${rpl}</div>` : '') + `<div class="wrap">${hint}${rows || '<div class="r"><span class="nm">Keine Termine</span></div>'}</div>` + kz + kal;
     }
     _click(e) {
       const b = e.target.closest('[data-erl]'); if (b) { e.stopPropagation(); ls.set('abfall_erledigt', b.dataset.erl); this._sig = ''; this._render(); return; }
