@@ -1,3 +1,4 @@
+// sauger-karte-card v3.60 (05.12.2026): Hinweis 'Wassertank füllen' – Zeile 'Nächste Reinigung' gelb mit Knopf 'Gefüllt', wenn seit dem Füllen so viele Reinigungen liefen wie die Grenze (Standard 2).
 // sauger-karte-card v3.59 (05.12.2026): Naechste Reinigung als 'Morgen 05:30 Uhr'; heute/morgen Zeile gruen hervorgehoben.
 // sauger-karte-card v3.58 (04.12.2026): Fehler-Hinweis mit Tag ('seit gestern 22:30 Uhr').
 // sauger-karte-card v3.57 (04.12.2026): Hindernisse – kurzer Halt in der Station mitten in der Reinigung setzte die Zaehlung zurueck (nur noch die Hindernisse danach, z. B. Bad); Ausgangsstand gilt jetzt fuer die ganze Reinigung.
@@ -151,6 +152,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
     .zh ha-icon { --mdc-icon-size:16px; flex:none; display:flex; color:var(--c); } .zh span { flex:1; min-width:0; } .zh b { font-weight:500; color:var(--c); }
     .zv .zak { --mdc-icon-size:15px; display:inline-flex; vertical-align:-2px; margin-right:3px; transform:rotate(90deg); }
     .zh.zin { width:calc(100% - 56px); margin:0 0 8px 56px; }
+    .zh .zfb { flex:none; border:0; border-radius:14px; padding:4px 10px; font:inherit; font-size:12px; font-weight:500; color:#1c1c1e; background:#ffd60a; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .zt { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:4px; align-items:center; } .zt span { font-size:11px; color:var(--secondary-text-color); margin-right:2px; }
     .zt button { border:0; border-radius:12px; padding:4px 9px; font:inherit; font-size:11px; background:rgba(118,118,128,.24); color:var(--primary-text-color); cursor:pointer; } .zt button.on { background:#f56300; color:#fff; }
     :host([zl]) .md { height:44px; gap:16px; padding:0 8px; border-radius:10px; font-size:14px; color:var(--primary-text-color); }
@@ -458,8 +460,12 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
       { const nx = v.state === 'docked' ? this._next() : null;
         // v3.59: 'Morgen 05:30 Uhr'; heute oder morgen Zeile gruen hervorgehoben (bereit, laeuft von selbst)
         if (nx) { const t0 = tag(nx.d), bald = !nx.aus && (t0 === 'heute' || t0 === 'morgen'), tx = nx.aus ? 'Zeitplan aus' : t0.charAt(0).toUpperCase() + t0.slice(1) + ' ' + hm(nx.d) + ' Uhr';
-          let rr = row('mdi:calendar-clock', bald ? C.green : '', 'Nächste Reinigung', '', esc(tx), nx.aus ? 'var(--secondary-text-color)' : bald ? C.green : '');
-          if (bald) rr = rr.replace('<div class="zr"', `<div class="zr" style="background:rgba(48,209,88,.14)"`); h += rr; } }
+          // v3.60: Wassertank fuellen – vor der Reinigung, wenn seit dem letzten Fuellen so viele Reinigungen gelaufen sind wie die Grenze (Zaehler + Grenze aus der Automation)
+          const wz = H.states[this._c.wasser_zaehler || 'counter.sauger_reinigungen_seit_fullen'], wg = H.states[this._c.wasser_grenze || 'input_number.sauger_wassertank_grenze'];
+          const wn = wz ? parseInt(wz.state, 10) : NaN, wgn = wg ? parseFloat(wg.state) : NaN, fuell = bald && !isNaN(wn) && !isNaN(wgn) && wn >= wgn;
+          const fc = fuell ? C.yellow : C.green, fx = fuell ? `<div class="zh zin" style="--c:${C.yellow};background:${C.yellow}29"><ha-icon icon="mdi:water-plus-outline"></ha-icon><span><b>Wassertank füllen</b> · ${wn} Reinigung${wn === 1 ? '' : 'en'} seit dem letzten Füllen</span><button class="zfb" data-fill="1">Gefüllt</button></div>` : '';
+          let rr = row('mdi:calendar-clock', bald ? fc : '', 'Nächste Reinigung', '', esc(tx), nx.aus ? 'var(--secondary-text-color)' : bald ? fc : '', fx);
+          if (bald) rr = rr.replace('<div class="zr"', `<div class="zr" style="background:${fuell ? 'rgba(255,214,10,.14)' : 'rgba(48,209,88,.14)'}"`); h += rr; } }
       if (this._c.test) h = `<div class="zt"><span>Test</span>${Object.keys(NAM).map((k) => `<button data-sim="${k}" class="${(this._simK || 'echt') === k ? 'on' : ''}">${NAM[k]}</button>`).join('')}</div>` + h;
       const t = r.querySelector('.tiles'); t.classList.add('zl'); if (t.innerHTML !== h) t.innerHTML = h;
       const ks = H.states[this._c.floor || 'input_select.karte'];
@@ -793,6 +799,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
     _click(e) {
       const A = (this._hass.states[this._c.map] || {}).attributes || {}, r = this.shadowRoot, lb = r.querySelector('.lb');
       { const sb = e.target.closest('[data-sim]'); if (sb) { this._simK = sb.dataset.sim === 'echt' ? null : sb.dataset.sim; this._render(); return; } }
+      if (e.target.closest('[data-fill]')) { this._hass.callService('counter', 'reset', { entity_id: this._c.wasser_zaehler || 'counter.sauger_reinigungen_seit_fullen' }); return; } // v3.60: Wassertank gefuellt
       if (e.target.closest('[data-og]')) { this._og = !this._og; this._render(); return; }
       { const zm = e.target.closest('[data-zm]'); if (zm) { this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: zm.dataset.zm }, bubbles: true, composed: true })); return; } }
       const pin = e.target.closest('.pin, .ogt');
