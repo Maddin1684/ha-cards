@@ -1,3 +1,4 @@
+// sauger-karte-card v3.64 (05.12.2026): gemerkte Fahrspur und Hindernisse je Etage getrennt (gleiche map_id bei OG/DG legte die OG-Spur auf die DG-Karte).
 // sauger-karte-card v3.63 (05.12.2026): Mopp-Waesche nach Ende (Sauger zurueck in die Station gestellt, meldet 'cleaning') gilt nicht mehr als neue Reinigung – Karte, Fahrspur und Hindernisse des Tages bleiben stehen; neue Reinigung erst bei task_status 'cleaning'.
 // sauger-karte-card v3.62 (05.12.2026): 'seit' im Fehler-Hinweis aus dem Verlauf – ein HA-Neustart setzt die Zeit nicht mehr zurueck.
 // sauger-karte-card v3.61 (05.12.2026): Wassertank 'Gefüllt' als Pille oben rechts (wie 'Geleert' bei der Waschmaschine) statt Knopf im Hinweis.
@@ -337,6 +338,8 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
     }
     // v3.63: laeuft wirklich eine Reinigung? Steht der Sauger nach dem Ende wieder in der Station und waescht den Mopp, meldet er 'cleaning',
     // die Aufgabe (task_status) bleibt aber 'completed' – das ist keine neue Reinigung (Karte und Hindernisse des Tages bleiben stehen)
+    // v3.64: Speicher-Schluessel je Etage + Karte – beide Etagen haben teils dieselbe map_id, sonst lag die Fahrspur vom Obergeschoss auf dem Dachgeschoss
+    _mk(A) { const v = this._hass.states[this._c.entity]; return slug((v && v.attributes.selected_map) || this._flr()) + '-' + (A.map_id || ''); }
     _rn(v) { if (!v || !['cleaning', 'paused', 'returning'].includes(v.state)) return false; if (this._sim) return true; const t = this._st('task_status'); return !(t && t.state === 'completed'); }
     _next() {
       const H = this._hass, id = this._c.zeitplan; if (!id || !H.states[id]) return null;
@@ -564,8 +567,8 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
         return { id: k, x: o.x, y: o.y, type: o.type || 'Hindernis', p: o.possibility, room: o.room || '', pic: pk ? P[pk] : '', icon: OBST.find(([re]) => re.test(o.type || ''))[1], gelb: /partikel|particle|dust|krümel/i.test(o.type || '') };
       });
       const v0d = this._hass.states[this._c.entity];
-      if (v0d && v0d.state === 'docked' && Date.now() - Date.parse(v0d.last_changed) > 600000) try { localStorage.removeItem('skc-obs-base-' + (A.map_id || '')); } catch (e) {} // v3.57: erst nach 10 Min. in der Station
-      const ck = 'skc-obs-' + (A.map_id || ''), bk = 'skc-obs-base-' + (A.map_id || ''), ids = (L) => L.map((o) => String(o.id) + '@' + o.x + ',' + o.y);
+      if (v0d && v0d.state === 'docked' && Date.now() - Date.parse(v0d.last_changed) > 600000) try { localStorage.removeItem('skc-obs-base-' + this._mk(A)); } catch (e) {} // v3.57: erst nach 10 Min. in der Station
+      const ck = 'skc-obs-' + this._mk(A), bk = 'skc-obs-base-' + this._mk(A), ids = (L) => L.map((o) => String(o.id) + '@' + o.x + ',' + o.y);
       const v = this._hass.states[this._c.entity], run = v && (this._rn(v) || v.state === 'error'); // v3.39: Fehler unterbricht die Reinigung nur – Hindernisse davor gehoeren zur selben Reinigung
       const today = (t) => !!t && new Date(t).toDateString() === new Date().toDateString();
       // v3.14: laeuft eine Reinigung, nur Hindernisse zeigen, die in DIESER Reinigung neu dazugekommen sind
@@ -771,7 +774,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
         const c2 = document.createElement('canvas'); c2.width = W; c2.height = Hh; c2.getContext('2d').putImageData(mop, 0, 0);
         const c3 = document.createElement('canvas'); c3.width = W; c3.height = Hh; c3.getContext('2d').putImageData(pth, 0, 0);
         cx.clearRect(0, 0, W, Hh); cx.filter = 'blur(3px)'; cx.globalAlpha = 0.26; cx.drawImage(c2, 0, 0); cx.filter = 'none'; cx.globalAlpha = 1; cx.drawImage(c3, 0, 0);
-        const tk = 'skc-tr-' + (A.map_id || ''), v = this._hass.states[this._c.entity], running = v && this._rn(v);
+        const tk = 'skc-tr-' + this._mk(A), v = this._hass.states[this._c.entity], running = v && this._rn(v);
         if (n > 50) { this._trail = cv.toDataURL(); try { const h = document.createElement('canvas'); h.width = W / 2; h.height = Hh / 2; h.getContext('2d').drawImage(cv, 0, 0, W / 2, Hh / 2); localStorage.setItem(tk, h.toDataURL()); } catch (e) {} }
         // v3.17: keine Spur im Kartenbild -> gesichertes Kartenbild dieser Etage (Automation 'Sauger Karte – Reinigung sichern'), wenn die Etage heute gereinigt wurde
         else if (!running && !bild && this._heute() && v && v.attributes.selected_map) { this._trBusy = false; return this._loadTrail(A, key, '/local/sauger/' + slug(v.attributes.selected_map) + '.png?d=' + new Date().toDateString().replace(/ /g, '')); }
