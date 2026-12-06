@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.67 (06.12.2026): Abfall-Hinweis mit Symbol Person mit Pfeil (mdi:account-arrow-right).
 // tuer-kopf-card v3.66 (06.12.2026): Abfall – Hinweis eingerueckt unter der Tonne statt ueber der ganzen Karte, kurzer Text.
 // tuer-kopf-card v3.65 (06.12.2026): Abfall – 'Rausgestellt' als Pille oben rechts (wie Waschmaschine/Sauger), Hinweis ohne Knopf.
 // tuer-kopf-card v3.64 (05.12.2026): 'seit' in Hinweisen und Rauchmelder aus dem Verlauf – ein HA-Neustart setzt die Zeit nicht mehr zurueck.
@@ -591,7 +592,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       const km = key(new Date(heute.getTime() + 86400000)), kh = key(heute);
       if (nx[km] && erl !== km) { ek = km; eh = '<b>Heute Abend rausstellen</b>'; }
       else if (nx[kh] && now.getHours() < 12 && erl !== kh) { ek = kh; eh = '<b>Heute Abholung</b> · steht die Tonne draußen?'; }
-      const rows = ks.map((k) => { const d = dd(k), ii = nx[k]; return `<div class="r" data-e="${T[ii[0]].entity}">${ic(ii)}<span class="nm">${nm(ii)}<small>${WT[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.</small></span>${pill(diff(k))}${k === ek ? `<div class="h hin"><ha-icon icon="mdi:walk"></ha-icon><span>${eh}</span></div>` : ''}</div>`; }).join('');
+      const rows = ks.map((k) => { const d = dd(k), ii = nx[k]; return `<div class="r" data-e="${T[ii[0]].entity}">${ic(ii)}<span class="nm">${nm(ii)}<small>${WT[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.</small></span>${pill(diff(k))}${k === ek ? `<div class="h hin"><ha-icon icon="mdi:account-arrow-right"></ha-icon><span>${eh}</span></div>` : ''}</div>`; }).join('');
       // Kalender (Montag dieser Woche, N Wochen)
       const W = Math.max(1, Math.min(8, +this._c.wochen || 4)), st = new Date(heute); st.setDate(st.getDate() - ((st.getDay() + 6) % 7));
       let cells = '', anz = 0;
