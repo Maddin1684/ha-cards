@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.72 (06.12.2026): zeitplan-row Lernplan – kuerzer: 'ab und zu · wieder 17:00 Uhr · in 2 Min.' (passt in eine Zeile).
 // tuer-kopf-card v3.71 (06.12.2026): zeitplan-row Lernplan – 'nächster Lauf' bei ab und zu mit Restzeit (in X Min.).
 // tuer-kopf-card v3.70 (06.12.2026): zeitplan-row Lernplan – zusaetzlich echte Laufzeit der letzten 7 Tage (bzw. seit Lernplan-Start, hochgerechnet) statt nur geplanter Ersparnis.
 // tuer-kopf-card v3.69 (06.12.2026): zeitplan-row – Lernplan (lernplan: input_text.zirkulation_lernplan): Strahl zeigt gelernten Plan (an / ab und zu), Untertitel mit Grund, aufklappbarer Bereich 'Lernplan' mit Tagen, Begruendungen und Unterschied zum festen Zeitplan.
@@ -1872,7 +1873,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
         const SL = this._segL(L, day), cs = SL.find(([a, b]) => now >= a && now < b), bis = (x) => (x >= 1440 ? '24:00' : hm(x));
         if (cs && cs[2] === 'a') { const nx2 = SL.find(([a]) => a === cs[1]); sub = `<span style="color:${G}">an</span> · bis ${bis(cs[1])} Uhr${nx2 && nx2[2] === 't' ? ', danach ab und zu' : ''}`; }
         else if (cs && cs[2] === 't') { const p = now % 30 < 5; const n30 = (Math.floor(now / 30) + 1) * 30;
-          sub = p || on ? `<span style="color:${G}">kurz an</span> · ab und zu bis ${bis(cs[1])} Uhr` : `ab und zu · nächster Lauf ${bis(n30)} Uhr · in ${dauer(n30 - now)}`; }
+          sub = p || on ? `<span style="color:${G}">kurz an</span> · ab und zu bis ${bis(cs[1])} Uhr` : `ab und zu · wieder ${bis(n30)} Uhr · in ${dauer(n30 - now)}`; }
         else if (on) sub = `<span style="color:${G}">an</span> · geht gleich aus`;
         else if (nx) sub = `aus · nächster Start ${nx.k === 0 ? '' : nx.k === 1 ? 'morgen ' : WD[nx.dd] + ' '}${hm(nx.t % 1440)} Uhr${nx.k === 0 ? ' · in ' + dauer(nx.t - now) : ''}`;
         else sub = 'aus';
