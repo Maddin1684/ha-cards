@@ -1,3 +1,4 @@
+// wetter-karte-card v2.09 (06.12.2026): Temperatur-Hinweis ab -5 °C heisst 'Starker Frost', neu ab -20 °C 'Extremer Frost' (lila, Warnsymbol).
 // wetter-karte-card v2.08 (06.12.2026): Ausblick zeigt je Stunde auch die Niederschlagsmenge (Schnee cm / Regen mm); Vorhersage-Tag antippen klappt dessen Stunden auf (wischbar, mit Kurzfazit Schnee/Regen ab ...).
 // wetter-karte-card v2.07 (06.12.2026): Vorhersage-Niederschlag aus der Stundenvorhersage der Wetter-Entitaet (Schnee/Regen je Stunde nach Zustand und Temperatur) statt Open-Meteo; Mischniederschlag zweizeilig (❄ cm + 💧 mm) mit zweifarbigem Balken; Schnee ab 0,5 cm.
 // wetter-karte-card v2.06 (06.12.2026): Frostbereich unter 0 °C ganz dezent blau (#0a84ff, 9 % nach unten ausblendend).
@@ -650,7 +651,7 @@
       const tval = this._ttest && this._ttest !== 'live' ? Number(this._ttest) : ts ? num(ts.state, NaN) : NaN, trs = tr ? tr.state : '';
       // v1.55: Hinweis zur aktuellen Temperatur
       const PF = '#8c34fd', tw = isNaN(tval) ? null : tval >= 38 ? [C.purple, 'mdi:alert', 'Extreme Hitze', 1] : tval >= 35 ? [C.red, 'mdi:thermometer-chevron-up', 'Starke Hitze'] : tval >= 30 ? [C.orange, 'mdi:thermometer-chevron-up', 'Hitze']
-        : tval <= -10 ? [C.purple, 'mdi:alert', 'Strenger Frost', 1] : tval <= -5 ? [C.blue, 'mdi:snowflake-thermometer', 'Frost'] : null;
+        : tval <= -20 ? [C.purple, 'mdi:alert', 'Extremer Frost', 1] : tval <= -10 ? [C.purple, 'mdi:alert', 'Strenger Frost', 1] : tval <= -5 ? [C.blue, 'mdi:snowflake-thermometer', 'Starker Frost'] : null;
       const tpath = (this._c.trend_icons_path || '').replace(/\/$/, '');
             this._set('tmp', isNaN(tval) ? '' : `<div class="tg"><div class="tl">${this._c.temp_label ? `<div class="ck">${esc(this._c.temp_label)}</div>` : ''}<span class="tv0">${String(Math.round(tval * 10) / 10).replace('.', ',').replace('-', '−')} °C</span></div>${tpath ? `<span class="si" data-src="${esc(tpath)}/${TRI[trs] || 'thermometer-glass.svg'}" data-f="mdi:thermometer"></span>` : ''}</div>${tw ? `<div class="th" style="color:${tw[0]};background:${tw[0]}26">${ico(tw[1])}${tw[2]}</div>` : ''}`);
       // v1.92: neuer Messwert der Wetterstation (last_updated aendert sich) -> einmal Glanz ueber 'GARTEN', Zahl leuchtet kurz auf
