@@ -1,3 +1,4 @@
+// sauger-karte-card v3.65 (06.12.2026): Warn-Kacheln (z. B. Wassertank leer) blinken nicht mehr – bleiben rot.
 // sauger-karte-card v3.64 (05.12.2026): gemerkte Fahrspur und Hindernisse je Etage getrennt (gleiche map_id bei OG/DG legte die OG-Spur auf die DG-Karte).
 // sauger-karte-card v3.63 (05.12.2026): Mopp-Waesche nach Ende (Sauger zurueck in die Station gestellt, meldet 'cleaning') gilt nicht mehr als neue Reinigung – Karte, Fahrspur und Hindernisse des Tages bleiben stehen; neue Reinigung erst bei task_status 'cleaning'.
 // sauger-karte-card v3.62 (05.12.2026): 'seit' im Fehler-Hinweis aus dem Verlauf – ein HA-Neustart setzt die Zeit nicht mehr zurueck.
@@ -185,7 +186,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
     .tile.ok small, .tile.ok small ha-icon { color:${C.green}; }
     .tile.ok .sx { color:var(--secondary-text-color); }
     .tile.al b, .tile.al small { color:${C.red}; }
-    .tile.al ha-icon { animation:skbl 1s steps(1) infinite; }
+    .tile.al ha-icon { } /* v3.65: kein Blinken mehr bei Warnung (Gesamtkonzept: rot statt Dauerblinken) */
     @keyframes skbl { 50% { opacity:0; } }
     .mm { position:relative; display:inline-flex; }
     .menu { position:absolute; top:calc(100% + 6px); left:0; z-index:6; min-width:210px; background:#2c2c2e; border-radius:12px; padding:4px; box-shadow:0 8px 24px rgba(0,0,0,.45); display:none; }
