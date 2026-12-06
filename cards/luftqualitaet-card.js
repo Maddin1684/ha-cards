@@ -1,3 +1,4 @@
+// luftqualitaet-card v1.26 (06.12.2026): kein Dauerblinken mehr ab 1600 ppm (Luefte-Hinweis und CO2-Symbol).
 // luftqualitaet-card v1.25 (06.12.2026): CO2-Zeile mit Symbol mdi:molecule-co2.
 // luftqualitaet-card v1.24 (05.12.2026): 'seit' im Wassertank-Hinweis aus dem Verlauf – ein HA-Neustart setzt die Zeit nicht mehr zurueck.
 // luftqualitaet-card v1.23 (04.12.2026): Wassertank-Hinweis mit Tag ('seit gestern 22:30 Uhr').
@@ -210,7 +211,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
         const v = num(this._v('co2')), rot = v >= 1600, cc = rot ? C.red : C.yellow, rgb = rot ? '255,69,58' : '255,214,10';
         const ls = this._s('luften'), min = ls ? Math.max(0, Math.round((Date.now() - new Date(ls.last_changed)) / 60000)) : null;
         const seit = min == null ? '' : min < 60 ? min + ' Min.' : min < 2880 ? Math.round(min / 60) + ' Std.' : Math.round(min / 1440) + ' Tagen';
-        rows.push(`<div class="r al" style="background:rgba(${rgb},.16)"><div class="bd">${ico('mdi:window-open-variant', rot ? 'a-blink' : '', cc)}</div>`
+        rows.push(`<div class="r al" style="background:rgba(${rgb},.16)"><div class="bd">${ico('mdi:window-open-variant', '', cc)}</div>`
           + `<div class="nm"><span style="color:${cc};font-weight:500">Bitte lüften!</span><span class="sec">Hoher CO₂-Gehalt${isNaN(v) ? '' : ' · ' + Math.round(v) + ' ppm'}</span></div>`
           + (seit ? `<div class="st" style="color:var(--secondary-text-color);font-size:12px">seit ${seit}</div>` : '') + '</div>');
       }
@@ -246,7 +247,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       if (this._s('co2')) {
         const v = num(this._v('co2')), col = (x) => (x <= 1099 ? C.green : x <= 1599 ? C.yellow : C.red), m = this._mx && this._mx[E.co2];
         const txt = this._v('co2_text');
-        rows.push(this._row(E.co2, ico('mdi:molecule-co2', v >= 1600 ? 'a-blink' : '', v > 1099 ? col(v) : ''),
+        rows.push(this._row(E.co2, ico('mdi:molecule-co2', '', v > 1099 ? col(v) : ''),
           `CO₂<span class="sec">${txt ? `Luftqualität <b style="color:${col(v)};font-weight:500">${esc(txt)}</b>` : ''}${this._maxLine('co2', 'ppm', col)}</span>`,
           `<div class="st"><span style="color:${col(v)}">${Math.round(v)}</span><small>ppm</small></div>` +
           this._scale(400, 2000, [{ to: 1100, c: C.green }, { to: 1600, c: C.yellow }, { to: 2000, c: C.red }], Math.min(Math.max(v, 400), 2000), m ? Math.min(Math.max(m.v, 400), 2000) : null,
