@@ -1,3 +1,4 @@
+// wetter-karte-card v1.99 (06.12.2026): Frostbereich transparenter (6 %), 0-Rasterlinie etwas dezenter.
 // wetter-karte-card v1.98 (06.12.2026): 24-h-Verlauf – Raster auf runden Werten, bei Frost liegt eine Rasterlinie genau auf 0 (keine Doppellinie); Frostbereich mit Verlauf nach unten ausblendend.
 // wetter-karte-card v1.97 (06.12.2026): 24-h-Verlauf – Bereich unter 0 °C leicht transparent hinterlegt mit feiner durchgezogener Kante statt gestrichelter blauer 0°-Linie (Verwechslung mit Gestern-Kurve).
 // wetter-karte-card v1.96 (06.12.2026): Temperaturverlauf (letzte 24 h) mit 0-Grad-Linie wie in der Vorhersage – fein gestrichelt hellblau, '0°' an der Achse, wenn Platz ist.
@@ -449,10 +450,10 @@
       // v1.98: Raster auf runden Werten (Schritt 0,5/1/2/5/10 °C) – geht die Kurve ueber und unter 0, liegt eine Rasterlinie genau auf 0 (keine Doppellinie)
       const stp = [0.5, 1, 2, 5, 10, 20].find((s) => sp / s <= 3.5) || 20, tks = []; for (let v = Math.ceil(lo / stp) * stp; v <= hi + 1e-9; v += stp) tks.push(Math.round(v * 10) / 10);
       if (tks.length < 2) tks.splice(0, tks.length, lo, hi);
-      let grid = tks.map((v) => `<line x1="0" x2="100" y1="${Y(v).toFixed(2)}" y2="${Y(v).toFixed(2)}" stroke="rgba(255,255,255,${v === 0 && lo < 0 && hi > 0 ? '.22' : '.12'})" stroke-width=".8" vector-effect="non-scaling-stroke"/>`).join('');
+      let grid = tks.map((v) => `<line x1="0" x2="100" y1="${Y(v).toFixed(2)}" y2="${Y(v).toFixed(2)}" stroke="rgba(255,255,255,${v === 0 && lo < 0 && hi > 0 ? '.18' : '.12'})" stroke-width=".8" vector-effect="non-scaling-stroke"/>`).join('');
       // v1.96: 0-Grad-Linie wie in der Vorhersage (fein gestrichelt, hellblau), wenn der Verlauf ueber und unter 0 °C liegt
       const z0 = lo < 0 && hi > 0 ? Y(0) : null, gz = 'wkz' + (this._gid || (this._gid = Math.random().toString(36).slice(2, 7)));
-      if (z0 != null) grid = `<defs><linearGradient id="${gz}" x1="0" y1="${z0.toFixed(2)}" x2="0" y2="87" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect x="0" y="${z0.toFixed(2)}" width="100" height="${Math.max(0, 87 - z0).toFixed(2)}" fill="url(#${gz})"/>` + grid; // v1.98: Frostbereich unter 0 mit Verlauf (oben leicht, nach unten ausblendend)
+      if (z0 != null) grid = `<defs><linearGradient id="${gz}" x1="0" y1="${z0.toFixed(2)}" x2="0" y2="87" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect x="0" y="${z0.toFixed(2)}" width="100" height="${Math.max(0, 87 - z0).toFixed(2)}" fill="url(#${gz})"/>` + grid; // v1.98: Frostbereich unter 0 mit Verlauf (oben leicht, nach unten ausblendend)
       const d0 = new Date(H.from); d0.setMinutes(0, 0, 0); for (let tm = d0.getTime(); tm <= H.to; tm += 3600000) { if (new Date(tm).getHours() % 3) continue; const x = X(tm); if (x > 1 && x < 99) grid += `<line x1="${x.toFixed(2)}" x2="${x.toFixed(2)}" y1="15" y2="87" stroke="rgba(255,255,255,.08)" stroke-width=".8" vector-effect="non-scaling-stroke"/>`; }
       const svg = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="${g}l" x1="0" y1="${Y(hi)}" x2="0" y2="${Y(lo)}" gradientUnits="userSpaceOnUse">${stops}</linearGradient>
         <linearGradient id="${g}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient>
