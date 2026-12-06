@@ -1,3 +1,4 @@
+// mein-icons v1.8 (06.12.2026): Abfall-Icons mit Rand wie MDI (waren zu gross).
 // mein-icons v1.7 (06.12.2026): + Abfall (Pinhead): abfall-rest, abfall-papier, abfall-bio, abfall-gelb, abfall-kalender.
 // mein-icons v1.6 (03.12.2026): alle Symbole werden im Hintergrund vorgeladen (wie MDI sofort da).
 // mein-icons v1.5 (03.12.2026): + wohnen (fluent-emoji-high-contrast:couch-and-lamp).
@@ -31,6 +32,7 @@
     'abfall-gelb': 'abfall-gelb', // pinhead:wheelie-bin-and-drink-bottle-and-can
     'abfall-kalender': 'abfall-kalender', // pinhead:calendar-with-wheelie-bin
   };
+  const PAD = ['abfall-rest', 'abfall-papier', 'abfall-bio', 'abfall-gelb', 'abfall-kalender'];
   const cache = {};
   const load = (name) => {
     if (cache[name]) return cache[name];
@@ -43,7 +45,14 @@
         const svg = doc.querySelector('svg');
         if (!svg) return { path: '' };
         const path = [...svg.querySelectorAll('path')].map((p) => p.getAttribute('d') || '').join(' ');
-        return { path, viewBox: svg.getAttribute('viewBox') || '0 0 24 24' };
+        let viewBox = svg.getAttribute('viewBox') || '0 0 24 24';
+        // v1.8: randlose Icons (Pinhead 15x15) bekommen Rand wie MDI (2 von 24 je Seite) -> gleiche optische Groesse
+        if (PAD.includes(name)) {
+          const [x, y, w, h] = viewBox.split(/[ ,]+/).map(Number);
+          const px = w / 10, py = h / 10;
+          viewBox = `${x - px} ${y - py} ${w + 2 * px} ${h + 2 * py}`;
+        }
+        return { path, viewBox };
       })
       .catch(() => ({ path: '' }));
     return cache[name];
