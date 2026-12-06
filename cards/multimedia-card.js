@@ -1,3 +1,4 @@
+// multimedia-card v1.51 (06.12.2026): Soundbar – Favoriten/Lautstaerke nur aufgeklappt, Option auto_open klappt bei Wiedergabe automatisch auf.
 // multimedia-card v1.50 (06.12.2026): EPG-Balken einfarbig Orange, Deckkraft von schwach zu kraeftig.
 // multimedia-card v1.49 (05.12.2026): Sendungsname bricht eingerueckt unter dem Text um (haengender Einzug neben dem Senderlogo).
 // multimedia-card v1.48 (05.12.2026): Live-TV-Sendung zugeklappt ueber die volle Kartenbreite statt schmaler Spalte.
@@ -314,6 +315,8 @@
       const rows = this._c.devices.map((d, i) => {
         const s = H.states[d.entity], st = s ? s.state : 'unavailable', a = (s && s.attributes) || {};
         const act = ACTIVE.includes(st), green = st === 'on' || st === 'playing';
+        // v1.51: auto_open – bei Start der Wiedergabe aufklappen, beim Ausschalten zuklappen (von Hand zuklappen bleibt bis zum naechsten Start)
+        if (d.auto_open) { this._prevAct = this._prevAct || {}; const was = this._prevAct[i]; if (act !== was) { if (act) this._open[i] = true; else if (was) this._open[i] = false; } this._prevAct[i] = act; }
         // Bild der aktuellen Wiedergabe
         const pic = act && a.entity_picture ? a.entity_picture : '';
         const live = act && d.channel_logos && (/live\s*tv/i.test(String(a.source || a.app_name || '')) || a.app_id === 'com.webos.app.livetv') && a.media_title && a.media_title !== a.source;
@@ -368,7 +371,7 @@
           <div class="st" style="${green ? `color:${C.green}` : ''}">${esc(STATE[st] || st)}</div><div class="chev"><ha-icon class="p" icon="mdi:plus-circle-outline"></ha-icon><ha-icon class="m" icon="mdi:minus-circle-outline"></ha-icon></div>${wide ? `<div class="sub">${sec}</div>` : ''}</div>`;
         // Radio + Lautstaerke (nur wenn an)
         let ex = '';
-        if ((act && (d.radio || d.volume)) || (d.radio && this._open[i])) {
+        if (this._open[i] && (d.radio || (act && d.volume))) { // v1.51: Favoriten + Lautstaerke nur noch im aufgeklappten Bereich
           let rad = '';
           if (d.radio) rad = `<div class="rad">${d.radio.map((r, k) => `<button data-dev="${i}" data-radio="${k}" class="${act && (sender === r.name || (r.station === false && (!sender || sender === 'unknown') && new RegExp(r.name, 'i').test(String(a.media_title || '') + ' ' + String(a.app_name || '')))) ? 'on' : ''}" aria-label="${esc(r.name)}"><img src="${esc(r.image)}" alt=""></button>`).join('')}
 ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico('mdi:power')}</button>` : ''}</div>`;
