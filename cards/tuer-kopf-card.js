@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.73 (06.12.2026): zeitplan-row Lernplan – Texte 'läuft bis …' / 'läuft ab …' statt an/aus/nächster Start.
 // tuer-kopf-card v3.72 (06.12.2026): zeitplan-row Lernplan – kuerzer: 'ab und zu · wieder 17:00 Uhr · in 2 Min.' (passt in eine Zeile).
 // tuer-kopf-card v3.71 (06.12.2026): zeitplan-row Lernplan – 'nächster Lauf' bei ab und zu mit Restzeit (in X Min.).
 // tuer-kopf-card v3.70 (06.12.2026): zeitplan-row Lernplan – zusaetzlich echte Laufzeit der letzten 7 Tage (bzw. seit Lernplan-Start, hochgerechnet) statt nur geplanter Ersparnis.
@@ -1871,11 +1872,12 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       const L = this._L();
       if (L && home) {
         const SL = this._segL(L, day), cs = SL.find(([a, b]) => now >= a && now < b), bis = (x) => (x >= 1440 ? '24:00' : hm(x));
-        if (cs && cs[2] === 'a') { const nx2 = SL.find(([a]) => a === cs[1]); sub = `<span style="color:${G}">an</span> · bis ${bis(cs[1])} Uhr${nx2 && nx2[2] === 't' ? ', danach ab und zu' : ''}`; }
+        if (cs && cs[2] === 'a') { const nx2 = SL.find(([a]) => a === cs[1]); sub = `<span style="color:${G}">läuft bis ${bis(cs[1])} Uhr</span>${nx2 && nx2[2] === 't' ? ' · danach ab und zu' : ''}`; }
         else if (cs && cs[2] === 't') { const p = now % 30 < 5; const n30 = (Math.floor(now / 30) + 1) * 30;
-          sub = p || on ? `<span style="color:${G}">kurz an</span> · ab und zu bis ${bis(cs[1])} Uhr` : `ab und zu · wieder ${bis(n30)} Uhr · in ${dauer(n30 - now)}`; }
-        else if (on) sub = `<span style="color:${G}">an</span> · geht gleich aus`;
-        else if (nx) sub = `aus · nächster Start ${nx.k === 0 ? '' : nx.k === 1 ? 'morgen ' : WD[nx.dd] + ' '}${hm(nx.t % 1440)} Uhr${nx.k === 0 ? ' · in ' + dauer(nx.t - now) : ''}`;
+          const pe = Math.floor(now / 30) * 30 + 5;
+          sub = p || on ? `<span style="color:${G}">läuft bis ${bis(pe)} Uhr</span> · ab und zu` : `ab und zu · läuft ab ${bis(n30)} Uhr · in ${dauer(n30 - now)}`; }
+        else if (on) sub = `<span style="color:${G}">läuft</span> · geht gleich aus`;
+        else if (nx) sub = `läuft ab ${nx.k === 0 ? '' : nx.k === 1 ? 'morgen ' : WD[nx.dd] + ' '}${hm(nx.t % 1440)} Uhr${nx.k === 0 ? ' · in ' + dauer(nx.t - now) : ''}`;
         else sub = 'aus';
       }
       const icon = on ? C.icon_an : C.icon_aus, col = on ? G : !home ? '#8e8e93' : 'var(--primary-text-color)';
