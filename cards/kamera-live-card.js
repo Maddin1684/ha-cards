@@ -1,3 +1,4 @@
+// kamera-live-card v3.53 (06.12.2026): Speicher schonen gegen iOS-Neuladen – Streams parken nach 20 s im Hintergrund bzw. 15 s nach Entfernen aus dem Dashboard (Standbild bleibt, Neustart sofort beim Zurueckkommen); HD-Vollbild-Vorwaermen erst nach Tippen aufs Bild statt dauerhaft; Kacheln zeigen den Sub-Stream direkt als Video (fluessig, ohne 30x/s Canvas-Kopie); Standbild-Cache alle 2 min statt 30 s.
 // kamera-live-card v3.52 (05.12.2026): Erkennungs-Rahmen duenner (1 px, leicht transparent) wie beim Ticker; Glow bleibt.
 // kamera-live-card v3.51 (04.12.2026): KI-Text auch an SD-Dateien, die bis 75 s nach der Erkennung beginnen (KI-Clip deckt 15 s Vorlauf + 75 s ab).
 // kamera-live-card v3.50 (04.12.2026): Ring nur bei Aufnahme nach Zeitplan; bei Abwesenheit oder manuell nur rotes Symbol ohne Ring.
@@ -40,6 +41,8 @@
       background:#1c1c1e center/cover no-repeat; }
     .pic canvas { position:absolute; inset:0; width:100%; height:100%; opacity:0; transition:opacity .3s; }
     .pic canvas.on { opacity:1; }
+    .pic video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .3s; pointer-events:none; }
+    .pic video.on { opacity:1; }
     .pic.det { animation:kl-ring 1.4s ease-in-out infinite; }
     .pic.det::after { content:""; position:absolute; inset:0; border-radius:6px; box-shadow:inset 0 0 0 1px rgba(255,69,58,.85); }
     .pic.det.ani { animation-name:kl-ring-y; }
@@ -246,14 +249,54 @@
     getCardSize() { return 6; }
     getGridOptions() { return { columns: 'full', rows: 'auto' }; }
 
+    // v3.53: Speicher schonen (iOS beendet sonst den Web-Prozess -> Dashboard laedt neu und springt nach oben).
+    // Streams werden geparkt, wenn die App im Hintergrund ist oder die Karte nicht mehr im Dashboard haengt,
+    // und beim Zurueckkommen sofort neu gestartet; bis dahin steht das zuletzt gespeicherte Standbild.
     connectedCallback() {
-      this._vis = () => { if (!document.hidden) (this._cams || []).forEach((m) => { m.lastAdv = Date.now(); }); };
+      clearTimeout(this._parkT);
+      this._vis = () => {
+        clearTimeout(this._hidT);
+        if (!document.hidden) { (this._cams || []).forEach((m) => { m.lastAdv = Date.now(); }); this._unpark(); return; }
+        this._hidT = setTimeout(() => { if (document.hidden) this._park(); }, (Number(this._c && this._c.park_hidden_s) || 20) * 1000);
+      };
       document.addEventListener('visibilitychange', this._vis);
       const fps = Math.min(30, Math.max(1, Number(this._c && this._c.thumb_fps) || 5));
       this._iv = setInterval(() => this._grab(), Math.round(1000 / fps));
       this._iv2 = setInterval(() => { this._update(); this._tlBg(); }, 30000);
+      this._unpark();
     }
-    disconnectedCallback() { clearInterval(this._iv); clearInterval(this._iv2); document.removeEventListener('visibilitychange', this._vis); }
+    disconnectedCallback() {
+      clearInterval(this._iv); clearInterval(this._iv2); clearTimeout(this._hidT);
+      document.removeEventListener('visibilitychange', this._vis);
+      clearTimeout(this._parkT);
+      this._parkT = setTimeout(() => { if (!this.isConnected) this._park(); }, 15000);
+    }
+
+    _park() {
+      if (this._parked || !this._cams) return;
+      this._parked = true;
+      this._cams.forEach((m) => {
+        if (m.warm) { this._kill(m.warmCard); m.warm.remove(); m.warm = null; m.warmCard = null; }
+        if (m.susp) return;
+        this._tvOff(m);
+        this._kill(m.card); m.card = null; m.video = null;
+        m.ready = false; m.kind = null; m.rtcAt = 0;
+        m.poster.classList.remove('off'); m.canvas.classList.remove('on');
+      });
+    }
+
+    _tvOff(m) {
+      if (!m.tv) return;
+      m.tv.classList.remove('on');
+      try { m.tv.pause(); } catch (e) {}
+      m.tv.srcObject = null;
+    }
+
+    _unpark() {
+      if (!this._parked || !this._cams) return;
+      this._parked = false;
+      this._cams.forEach((m) => { if (!m.susp && !m.card) { m.restarts = 0; this._makeStream(m); } });
+    }
 
     set hass(h) {
       this._hass = h;
@@ -312,12 +355,13 @@
         const t = document.createElement('button');
         t.className = 'tile';
         t.setAttribute('aria-label', cam.name + ' anzeigen');
-        t.innerHTML = `<div class="pic"><canvas width="${compact ? 108 : 132}" height="${compact ? 76 : 92}"></canvas></div><span class="n"></span><span class="st"></span><span class="l"></span>`;
+        t.innerHTML = `<div class="pic"><canvas width="${compact ? 108 : 132}" height="${compact ? 76 : 92}"></canvas><video muted playsinline autoplay disablepictureinpicture></video></div><span class="n"></span><span class="st"></span><span class="l"></span>`;
         t.querySelector('.n').textContent = cam.name;
         t.addEventListener('click', () => { this._haptic(); this._select(cam.name); });
         tiles.appendChild(t);
         m.tile = t; m.pic = t.querySelector('.pic'); m.canvas = t.querySelector('canvas');
         m.ctx = m.canvas.getContext('2d');
+        m.tv = t.querySelector('video'); m.tv.muted = true;
 
         const layer = document.createElement('div');
         layer.className = 'layer';
@@ -375,6 +419,7 @@
     async _makeStream(m) {
       const cam = m.cam;
       m.t0 = Date.now();
+      this._tvOff(m);
       try {
       const useW = this._c.live_source === 'webrtc_camera' && !m.forceHa;
       let wOk = false;
@@ -410,6 +455,8 @@
           m.card.setConfig(cfg);
         }
       }
+      // v3.53: waehrend des Aufbaus geparkt (App in den Hintergrund) -> nicht mehr anhaengen
+      if (this._parked) { this._kill(m.card); m.card = null; return; }
       if (this._hass) m.card.hass = this._hass;
       const wrap = m.layer.querySelector('.cardwrap');
       Array.from(wrap.children).forEach((el) => { if (el !== m.card) this._kill(el); });
@@ -423,8 +470,10 @@
 
     _grab() {
       const now = Date.now();
-      if (this._audio && now - (this._lastGrab || 0) < 200) return;
+      // v3.53: laufen alle Kacheln als Video, reicht die Kontrollschleife 5x/s
+      if ((this._audio || this._allTv) && now - (this._lastGrab || 0) < 200) return;
       this._lastGrab = now;
+      this._allTv = !!(this._cams && this._cams.length && this._cams.every((m) => m.tv && m.tv.classList.contains('on')));
       (this._cams || []).forEach((m) => {
         if (!m.card) { m.dbg = m.susp ? 'pausiert (Vollbild offen)' : 'Karte fehlt'; return this._dbgShow(); }
         if (!m.video || !m.video.isConnected || (m.kind !== 'webrtc' && !m.rtcAt && now - (m.pickAt || 0) > 500)) this._pick(m, now);
@@ -439,14 +488,21 @@
           const cw = m.canvas.width, ch = m.canvas.height;
           const s = Math.max(cw / vw, ch / vh);
           const w = vw * s, h = vh * s;
-          m.ctx.drawImage(v, (cw - w) / 2, (ch - h) / 2, w, h);
+          // v3.53: Kachel zeigt den laufenden Sub-Stream direkt als Video (gleicher MediaStream, kein Kopieren) –
+          // fluessig mit voller Bildrate; das Canvas wird dann nur noch 1x/s fuer Helligkeitspruefung und Cache gezeichnet
+          const ms = !isImg && v.srcObject;
+          if (ms && m.tv && m.tv.srcObject !== ms) { m.tv.srcObject = ms; const p = m.tv.play(); if (p && p.catch) p.catch(() => {}); }
+          if (!ms && m.tv && m.tv.srcObject) this._tvOff(m);
+          const tvLive = !!(ms && m.tv && m.tv.classList.contains('on') && m.tv.readyState >= 2);
+          if (!tvLive || now - (m.drawAt || 0) >= 1000) { m.drawAt = now; m.ctx.drawImage(v, (cw - w) / 2, (ch - h) / 2, w, h); }
           if (!m.canvas.classList.contains('on') && this._dark(m) && now - (m.t0 || 0) < 10000) { m.dbg = 'Bild noch dunkel'; return this._dbgShow(); }
           m.canvas.classList.add('on');
+          if (ms && m.tv && m.tv.readyState >= 2 && !m.tv.classList.contains('on')) m.tv.classList.add('on');
           const waitRtc = m.hasRtc && m.kind !== 'webrtc' && now - (m.startedAt || now) < (this._c.webrtc_wait || 20) * 1000;
           if (!m.ready && !waitRtc && (isImg || (v.readyState >= 2 && v.currentTime >= (this._c.reveal_after != null ? Number(this._c.reveal_after) : 0.3)))) {
             m.ready = true; m.poster.classList.add('off');
           }
-          if (m.ready && now - (m.savedAt || 0) > 30000) { m.savedAt = now; this._save(m, v, vw, vh); }
+          if (m.ready && now - (m.savedAt || 0) > 120000) { m.savedAt = now; this._save(m, v, vw, vh); }
           const so = !isImg && v.srcObject;
           const at = so && so.getAudioTracks ? so.getAudioTracks().length : '?';
           m.dbg = (m.mode === 'go2rtc' ? 'go2rtc ' : '') + ({ webrtc: 'WebRTC', hls: 'HLS', img: 'MJPEG-Bild' }[m.kind] || 'Video') + (m.rtcAt ? ' (nach ' + (m.rtcAt / 1000).toFixed(1) + ' s)' : waitRtc ? ' · warte auf WebRTC' : '') + ' ' + vw + 'x' + vh + (isImg ? '' : ' · Audio-Spuren ' + at + ' · ' + (v.muted ? 'stumm' : 'Ton an') + (m.audErr ? ' (' + m.audErr + ')' : ''));
@@ -590,6 +646,9 @@
       m.bar.style.setProperty('--ki', Math.max(14, Math.round(kb * 0.58)) + 'px');
       m.bar.classList.add('open');
       this._barKick(m);
+      // v3.53: jetzt das Vollbild vorwaermen (bleibt 60 s nach dem letzten Tippen bestehen)
+      m.warmUntil = Date.now() + 60000;
+      if (this._c.live_source === 'webrtc_camera' && this._c.warm_fullscreen !== false && !m.warm && !this._parked) this._warm(m);
     }
 
     _barKick(m) {
@@ -609,7 +668,7 @@
     _suspend() {
       const hit = (this._cams || []).filter((m) => m.mode === 'go2rtc' && m.card);
       if (!hit.length) return;
-      hit.forEach((m) => { this._kill(m.card); m.card = null; m.video = null; m.susp = true; });
+      hit.forEach((m) => { this._tvOff(m); this._kill(m.card); m.card = null; m.video = null; m.susp = true; });
       const done = () => {
         window.removeEventListener('dialog-closed', onClose);
         clearTimeout(this._suspT);
@@ -967,7 +1026,9 @@
         m.layer.classList.toggle('sel', isSel);
         if (!isSel && m.bar.classList.contains('open')) this._barHide(m);
         if (this._c.live_source === 'webrtc_camera' && this._c.warm_fullscreen !== false) {
-          const keep = isSel || Date.now() - (this._bornAt || 0) < 30000;
+          // v3.53: HD-Vorwaermen fuers Vollbild erst nach Tippen aufs Bild (Leiste offen) und nur fuer die gewaehlte Kamera –
+          // vorher lief dauerhaft ein zusaetzlicher HD-Stream (beim Start sogar fuer beide Kameras)
+          const keep = isSel && !this._parked && Date.now() < (m.warmUntil || 0);
           if (keep && !m.warm) this._warm(m);
           if (!keep && m.warm) { m.warm.remove(); m.warm = null; m.warmCard = null; }
         }
