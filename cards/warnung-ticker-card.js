@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.32 (06.12.2026): Warnkarten-Fenster laesst sich zuverlaessig am X schliessen – X reagiert direkt auf Touch, Fenster liegt ganz oben (ueber Kopfleisten), nie zwei Fenster uebereinander, Abstand zur Notch.
 // warnung-ticker-card v1.31 (05.12.2026): Einsatz – roter Glow pulsiert jetzt sichtbar um den Ticker (wie Kamera-Karte); vorher vom Theme verdeckt.
 // warnung-ticker-card v1.30 (04.12.2026): Einsatz 'seit …' mit Tag, wenn nicht von heute.
 // warnung-ticker-card v1.29 (03.12.2026): Fenster schliesst nur noch ueber das X (kein Wischen, kein Tippen daneben).
@@ -191,10 +192,10 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
     kartenCache[cam] = res; return res;
   }
   const SCSS = `
-    :host { position:fixed; inset:0; z-index:999; font-family:var(--paper-font-body1_-_font-family, -apple-system, system-ui, sans-serif); color:#fff; -webkit-font-smoothing:antialiased; }
+    :host { position:fixed; inset:0; z-index:2147483000; font-family:var(--paper-font-body1_-_font-family, -apple-system, system-ui, sans-serif); color:#fff; -webkit-font-smoothing:antialiased; }
     .w { position:absolute; inset:0; }
     .dim { position:absolute; inset:0; background:rgba(0,0,0,.35); opacity:0; transition:opacity .3s; }
-    .sh { position:absolute; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); max-height:calc(100% - 64px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none;
+    .sh { position:absolute; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); max-height:calc(100% - 64px - env(safe-area-inset-top)); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none;
       border-radius:34px; padding:0 16px 20px; box-sizing:border-box;
       background:rgba(30,30,34,.72); -webkit-backdrop-filter:blur(40px) saturate(1.6); backdrop-filter:blur(40px) saturate(1.6);
       box-shadow:inset 0 .5px 0 rgba(255,255,255,.28), inset 0 0 0 .5px rgba(255,255,255,.1), 0 20px 60px rgba(0,0,0,.5);
@@ -266,8 +267,11 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
     const wrap = r.querySelector('.w'), sh = r.querySelector('.sh');
     const zu = () => { window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: false } })); host.style.pointerEvents = 'none'; wrap.classList.remove('drag'); sh.style.transform = ''; wrap.classList.remove('on'); document.removeEventListener('keydown', esc1); setTimeout(() => host.remove(), 480); };
     const esc1 = (e) => { if (e.key === 'Escape') zu(); };
+    // v1.32: X reagiert sofort auch auf Touch (pointerup) – auf iPhone/iPad kam der Klick teils nicht an
+    let zuL = false; const zuX = () => { if (zuL) return; zuL = true; zu(); };
+    r.querySelector('[data-zu]').addEventListener('pointerup', (e) => { e.preventDefault(); e.stopPropagation(); zuX(); });
     r.addEventListener('click', (e) => {
-      if (e.target.closest('[data-zu]')) { zu(); return; }
+      if (e.target.closest('[data-zu]')) { zuX(); return; }
       const rw = e.target.closest('.row.k'); if (rw) rw.classList.toggle('op');
     });
     // nach unten wischen schliesst (nur wenn ganz oben gescrollt)
@@ -277,6 +281,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
     sh.addEventListener('touchend', () => { if (y0 == null) return; y0 = null; wrap.classList.remove('drag'); if (dy > 110) zu(); else sh.style.transform = ''; });
     document.addEventListener('keydown', esc1);
     window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: true } })); // v1.26: Personen-Leiste kurz ausblenden
+    document.querySelectorAll('.warnkarte-fenster').forEach((o) => o.remove()); // v1.32: nie zwei Fenster uebereinander (sonst schliesst das X nur das obere)
     document.body.appendChild(host); requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('on')));
     const fehl = () => { const m = r.querySelector('.map'); if (m) m.innerHTML = '<div class="ld" style="padding:30px 0">Karte nicht verfügbar</div>'; };
     warnKarte(H, cam).then((k) => { const m = r.querySelector('.map'); if (!m) return; if (!k) { fehl(); return; }
