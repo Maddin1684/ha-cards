@@ -1,3 +1,4 @@
+// wetter-karte-card v2.05 (06.12.2026): Linien/Verlaeufe ab -5 °C wieder altes Lila #8c34fd (deutlicher Abstand zu Indigo).
 // wetter-karte-card v2.04 (06.12.2026): Temperatur-Pillen ohne Rahmen (Warnsymbol bei strengem Frost / extremer Hitze bleibt).
 // wetter-karte-card v2.03 (06.12.2026): Linien/Verlaeufe ab -5 °C Mischung Indigo/Purple #7d3cf0; Temperatur-Pillen wieder in den bisherigen Warnfarben (Frost blau, strenger Frost und extreme Hitze lila #bf5af2), Rahmen + Warnsymbol bleiben.
 // wetter-karte-card v2.02 (06.12.2026): Vergleich – Lila wieder das bisherige #8c34fd (Kurve, Vorhersage, Frost-Pillen) statt Apple Purple #af52de.
@@ -69,7 +70,7 @@
   };
   // Farbschwellen wie Aussentemperatur-Grafik (statistics-graph-chart-card)
   // v2.0: Apple-Farben – ab -5 Purple #af52de, -2 Indigo #5e5ce6, 1 Blue #0a84ff, 6 Cyan #64d2ff, 14 Green, 19 Yellow, 25 Orange #ff9f0a, 30 Wetter-Orange #f56300, 35 Red
-  const TH = [[-5, [125, 60, 240]], [-2, [94, 92, 230]], [1, [10, 132, 255]], [6, [100, 210, 255]], [14, [48, 209, 88]], [19, [255, 214, 10]], [25, [255, 159, 10]], [30, [245, 99, 0]], [35, [255, 69, 58]]];
+  const TH = [[-5, [140, 52, 253]], [-2, [94, 92, 230]], [1, [10, 132, 255]], [6, [100, 210, 255]], [14, [48, 209, 88]], [19, [255, 214, 10]], [25, [255, 159, 10]], [30, [245, 99, 0]], [35, [255, 69, 58]]];
   const tc = (v) => {
     if (v <= TH[0][0]) return `rgb(${TH[0][1]})`;
     for (let i = 1; i < TH.length; i++) if (v <= TH[i][0]) { const a = TH[i - 1], b = TH[i], f = (v - a[0]) / (b[0] - a[0]); return `rgb(${a[1].map((x, k) => Math.round(x + (b[1][k] - x) * f))})`; }
