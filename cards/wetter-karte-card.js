@@ -1,3 +1,4 @@
+// wetter-karte-card v1.96 (06.12.2026): Temperaturverlauf (letzte 24 h) mit 0-Grad-Linie wie in der Vorhersage – fein gestrichelt hellblau, '0°' an der Achse, wenn Platz ist.
 // wetter-karte-card v1.95 (02.12.2026): Kartensymbol links unter dem Warn-Symbol (Spalte des Symbols), kleiner (15 px) und dezenter (45 %) – Text verschiebt sich nicht.
 // wetter-karte-card v1.94 (02.12.2026): Kartensymbol ohne eigene Zeile – unten rechts auf Hoehe der letzten Textzeile.
 // wetter-karte-card v1.93 (02.12.2026): aufgeklappte DWD-Warnung mit kleinem Kartensymbol unten rechts – oeffnet die Warnkarte des Tickers.
@@ -444,6 +445,9 @@
       const lst = t[t.length - 1];
       // Gitter: 3 waagerecht, senkrecht alle 6 h (volle Stunden)
       let grid = [19, 51, 83].map((y) => `<line x1="0" x2="100" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.12)" stroke-width=".8" vector-effect="non-scaling-stroke"/>`).join('');
+      // v1.96: 0-Grad-Linie wie in der Vorhersage (fein gestrichelt, hellblau), wenn der Verlauf ueber und unter 0 °C liegt
+      const z0 = lo < 0 && hi > 0 ? Y(0) : null;
+      if (z0 != null) grid += `<line x1="0" x2="100" y1="${z0.toFixed(2)}" y2="${z0.toFixed(2)}" stroke="rgba(100,210,255,.45)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
       const d0 = new Date(H.from); d0.setMinutes(0, 0, 0); for (let tm = d0.getTime(); tm <= H.to; tm += 3600000) { if (new Date(tm).getHours() % 3) continue; const x = X(tm); if (x > 1 && x < 99) grid += `<line x1="${x.toFixed(2)}" x2="${x.toFixed(2)}" y1="15" y2="87" stroke="rgba(255,255,255,.08)" stroke-width=".8" vector-effect="non-scaling-stroke"/>`; }
       const svg = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="${g}l" x1="0" y1="${Y(hi)}" x2="0" y2="${Y(lo)}" gradientUnits="userSpaceOnUse">${stops}</linearGradient>
         <linearGradient id="${g}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient>
@@ -462,7 +466,7 @@
       const f1 = (v) => String(Math.round(v * 10) / 10).replace('.', ',').replace('-', '−') + '°';
       // v1.69: Legende als kleine Tabelle – Zeilen Heute / Gestern, Spalten Min / Max / Ø (Werte untereinander)
       const row = (lb, a, dash) => { const v = st(a); return v ? `<span class="ll lgr"><i class="sw${dash ? ' d' : ''}" style="--c1:${tc(v[0])};--c2:${tc(v[2])}"></i>${lb}</span><span><b>${f1(v[0])}</b></span><span><b>${f1(v[2])}</b></span><span><b>${f1(v[1])}</b></span>` : ''; };
-      const yl = [[19, hi], [51, (hi + lo) / 2], [83, lo]].map(([y, v]) => `<span style="top:${y}%">${String(Math.round(v * 10) / 10).replace('.', ',').replace('-', '−')}°</span>`).join('');
+      const yl = (z0 != null && [19, 51, 83].every((y) => Math.abs(y - z0) > 7) ? `<span style="top:${z0.toFixed(1)}%;color:rgba(100,210,255,.75)">0°</span>` : '') + [[19, hi], [51, (hi + lo) / 2], [83, lo]].map(([y, v]) => `<span style="top:${y}%">${String(Math.round(v * 10) / 10).replace('.', ',').replace('-', '−')}°</span>`).join('');
       return `<div class="spk"><div class="yax">${yl}</div><div class="spi">${svg}${lab(mx, true)}${lab(mn, false)}<i class="scl"></i><i class="scd"></i><i class="scy"></i><span class="sct"></span></div></div><div class="sax">${ax}</div>`;
     }
 
