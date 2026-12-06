@@ -1,3 +1,4 @@
+// mein-icons v1.7 (06.12.2026): + Abfall (Pinhead): abfall-rest, abfall-papier, abfall-bio, abfall-gelb, abfall-kalender.
 // mein-icons v1.6 (03.12.2026): alle Symbole werden im Hintergrund vorgeladen (wie MDI sofort da).
 // mein-icons v1.5 (03.12.2026): + wohnen (fluent-emoji-high-contrast:couch-and-lamp).
 // mein-icons v1.4 (03.12.2026): + sauna-huette (pinhead:cabin-with-chimney).
@@ -24,6 +25,11 @@
     'pollen-gras': 'pollen/gras',
     'pollen-hasel': 'pollen/hasel',
     'pollen-roggen': 'pollen/roggen',
+    'abfall-rest': 'abfall-rest', // pinhead:wheelie-bin-and-bag-of-trash
+    'abfall-papier': 'abfall-papier', // pinhead:wheelie-bin
+    'abfall-bio': 'abfall-bio', // pinhead:wheelie-bin-and-apple-core
+    'abfall-gelb': 'abfall-gelb', // pinhead:wheelie-bin-and-drink-bottle-and-can
+    'abfall-kalender': 'abfall-kalender', // pinhead:calendar-with-wheelie-bin
   };
   const cache = {};
   const load = (name) => {
