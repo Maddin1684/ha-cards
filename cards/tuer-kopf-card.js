@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.75 (06.12.2026): Abfall – 'Rausgestellt' wird in HA gespeichert (input_text.abfall_rausgestellt) und gilt damit auf Desktop, iPad und Handy gleichzeitig.
 // tuer-kopf-card v3.74 (06.12.2026): zeitplan-row Lernplan – Fixzeiten (schedule.zirkulation_fixzeiten) laufen immer und erscheinen im Strahl, Untertitel und aufgeklappten Bereich ('fest').
 // tuer-kopf-card v3.73 (06.12.2026): zeitplan-row Lernplan – Texte 'läuft bis …' / 'läuft ab …' statt an/aus/nächster Start.
 // tuer-kopf-card v3.72 (06.12.2026): zeitplan-row Lernplan – kuerzer: 'ab und zu · wieder 17:00 Uhr · in 2 Min.' (passt in eine Zeile).
@@ -577,12 +578,14 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
     set hass(h) { this._h = h; this._render(); }
     connectedCallback() { this._iv = setInterval(() => { this._sig = ''; this._render(); }, 600000); }
     disconnectedCallback() { clearInterval(this._iv); }
+    // v3.75: 'Rausgestellt' in HA gespeichert (input_text.abfall_rausgestellt) – gilt auf allen Geraeten; ohne Helfer wie bisher nur im Browser
+    _erl() { const ee = (this._c && this._c.erledigt_entity) || 'input_text.abfall_rausgestellt', st = this._hass && this._hass.states[ee]; return st && st.state && !['unknown', 'unavailable'].includes(st.state) ? st.state : ls.get('abfall_erledigt'); }
     _render() {
       const H = this._h; if (!H || !this._c) return;
       const now = new Date(), heute = day0(now), T = this._T;
       // alle Termine aus den Attributen
       const ev = {}; T.forEach((t, i) => { const s = H.states[t.entity]; if (!s) return; Object.keys(s.attributes || {}).forEach((k) => { if (/^\d{4}-\d{2}-\d{2}$/.test(k)) (ev[k] = ev[k] || []).includes(i) || ev[k].push(i); }); });
-      const sig = JSON.stringify([ev, key(heute), now.getHours() < 12, this._open, ls.get('abfall_erledigt')]);
+      const sig = JSON.stringify([ev, key(heute), now.getHours() < 12, this._open, this._erl()]);
       if (sig === this._sig) return; this._sig = sig;
       if (!this.shadowRoot) { const r = this.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}</style><ha-card></ha-card>`; r.querySelector('ha-card').addEventListener('click', (e) => this._click(e)); }
       const dd = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -595,7 +598,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       const nm = (ii) => ii.length > 1 ? ii.map((i) => `<span style="color:${T[i].color}">${esc(T[i].name)}</span>`).join(' + ') : esc(T[ii[0]].name);
       const ic = (ii) => `<span class="ic${ii.length > 1 ? ' zwei' : ''}">${ii.slice(0, 3).map((i) => `<ha-icon icon="${T[i].icon}" style="color:${T[i].color}"></ha-icon>`).join('')}</span>`;
       // v3.66: Hinweis eingerueckt in der Zeile der Tonne (wie Luftbefeuchter/Badfenster), kurzer Text; Bestaetigung als Pille 'Rausgestellt' oben rechts
-      let ek = '', eh = ''; const erl = ls.get('abfall_erledigt');
+      let ek = '', eh = ''; const erl = this._erl();
       const km = key(new Date(heute.getTime() + 86400000)), kh = key(heute);
       if (nx[km] && erl !== km) { ek = km; eh = '<b>Heute Abend rausstellen</b>'; }
       else if (nx[kh] && now.getHours() < 12 && erl !== kh) { ek = kh; eh = '<b>Heute Abholung</b> · steht die Tonne draußen?'; }
@@ -614,7 +617,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       this.shadowRoot.querySelector('ha-card').innerHTML = (this._c.title || rpl ? `<div class="hd hdp"><span>${esc(this._c.title || '')}</span>${rpl}</div>` : '') + `<div class="wrap">${rows || '<div class="r"><span class="nm">Keine Termine</span></div>'}</div>` + kz + kal;
     }
     _click(e) {
-      const b = e.target.closest('[data-erl]'); if (b) { e.stopPropagation(); ls.set('abfall_erledigt', b.dataset.erl); this._sig = ''; this._render(); return; }
+      const b = e.target.closest('[data-erl]'); if (b) { e.stopPropagation(); ls.set('abfall_erledigt', b.dataset.erl); const ee = this._c.erledigt_entity || 'input_text.abfall_rausgestellt'; if (this._hass.states[ee]) this._hass.callService('input_text', 'set_value', { entity_id: ee, value: b.dataset.erl }); this._sig = ''; this._render(); return; }
       if (e.target.closest('[data-k]')) { this._open = !this._open; this._render(); return; }
       const r = e.target.closest('[data-e]'); if (r) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: r.dataset.e }, bubbles: true, composed: true }));
     }
