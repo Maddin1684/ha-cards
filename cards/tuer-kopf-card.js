@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.70 (06.12.2026): zeitplan-row Lernplan – zusaetzlich echte Laufzeit der letzten 7 Tage (bzw. seit Lernplan-Start, hochgerechnet) statt nur geplanter Ersparnis.
 // tuer-kopf-card v3.69 (06.12.2026): zeitplan-row – Lernplan (lernplan: input_text.zirkulation_lernplan): Strahl zeigt gelernten Plan (an / ab und zu), Untertitel mit Grund, aufklappbarer Bereich 'Lernplan' mit Tagen, Begruendungen und Unterschied zum festen Zeitplan.
 // tuer-kopf-card v3.68 (06.12.2026): Abfall-Hinweis wieder mit gehender Person (mdi:walk).
 // tuer-kopf-card v3.67 (06.12.2026): Abfall-Hinweis mit Symbol Person mit Pfeil (mdi:account-arrow-right).
@@ -1716,6 +1717,8 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
     .lp .cg li { display:flex; gap:8px; padding:4px 0; font-size:12.5px; }
     .lp .cg .tg { flex:none; font-size:10px; font-weight:700; padding:2px 6px; border-radius:5px; height:fit-content; margin-top:1px; }
     .lp .cg .tg.n { background:rgba(255,159,10,.18); color:#ff9f0a; } .lp .cg .tg.s { background:rgba(48,209,88,.16); color:#30d158; }
+    .lp .ec { margin-top:10px; padding:8px 10px; border-radius:10px; background:rgba(48,209,88,.10); font-size:12.5px; color:var(--secondary-text-color); }
+    .lp .ec b { color:var(--primary-text-color); font-weight:600; } .lp .ec b.g { color:#30d158; }
     .lp .ft { margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,.08); font-size:11.5px; color:var(--secondary-text-color); }
   `;
   const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'], WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -1789,8 +1792,35 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       return o; }
     _seg(day) { const L = this._L(); if (L) return this._segL(L, day).map(([a, b]) => [a, b]);
       return ((this._w && this._w[DAYS[day]]) || []).map((x) => [mi(x.from), x.to === '24:00:00' || x.to === '24:00' ? 1440 : mi(x.to)]); }
+    // v3.70: echte Laufzeit – letzte 7 Tage bzw. seit der Lernmodus an ist (alle 10 Min. neu)
+    async _woche() {
+      const H = this._h, C = this._c; if (!H || this._wb || (this._wo && Date.now() - this._wo.t < 600000)) return;
+      this._wb = true; const t1 = Date.now(), t0 = t1 - 7 * 864e5;
+      try {
+        const r = await H.callWS({ type: 'history/history_during_period', start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(), entity_ids: [C.entity, C.lernmodus], minimal_response: true, no_attributes: true, include_start_time_state: true });
+        const ts = (x) => (x.lu !== undefined ? x.lu * 1000 : new Date(x.last_updated || x.last_changed).getTime()), st = (x) => (x.s !== undefined ? x.s : x.state);
+        // Start des Lernmodus: Beginn der letzten durchgehenden 'an'-Phase (unavailable/unknown zaehlen nicht als Unterbrechung)
+        let von = null; (r[C.lernmodus] || []).forEach((x) => { const v = st(x); if (v === 'on') { if (von === null) von = Math.max(t0, ts(x)); } else if (v === 'off') von = null; });
+        if (von === null) von = t1;
+        let ms = 0; const L = r[C.entity] || [];
+        L.forEach((x, i) => { if (st(x) !== 'on') return; const a = Math.max(von, ts(x)), e = L[i + 1] ? ts(L[i + 1]) : t1; if (e > a) ms += e - a; });
+        this._wo = { t: Date.now(), von, std: ms / 36e5, tage: (t1 - von) / 864e5 };
+      } catch (e) { this._wo = { t: Date.now(), fehler: true }; }
+      this._wb = false; this._k = ''; this._r();
+    }
+    _echt(ow) {
+      const w = this._wo; if (!w) return '<div class="ec">Echte Laufzeit wird geladen …</div>'; if (w.fehler) return '';
+      const f = (x) => (x < 10 ? x.toLocaleString('de-DE', { maximumFractionDigits: 1 }) : Math.round(x)), st = (x) => (x < 1 ? Math.round(x * 60) + ' Min.' : f(x) + ' Std.');
+      const seit = new Date(w.von).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ', ' + new Date(w.von).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+      if (w.tage >= 6.95) { const p = ow > 0 ? Math.round((1 - w.std / ow) * 100) : 0;
+        return `<div class="ec">Letzte 7 Tage wirklich gelaufen: <b>${st(w.std)}</b> statt ca. ${Math.round(ow)} Std. nach festem Zeitplan – <b class="g">${p >= 0 ? '−' + p : '+' + -p} %</b> echt gespart.</div>`; }
+      if (w.tage >= 1) { const hw = w.std / w.tage * 7, p = ow > 0 ? Math.round((1 - hw / ow) * 100) : 0;
+        return `<div class="ec">Seit der Lernplan läuft (${seit}): <b>${st(w.std)}</b> gelaufen – hochgerechnet ca. <b>${Math.round(hw)} Std.</b> pro Woche, also <b class="g">${p >= 0 ? '−' + p : '+' + -p} %</b>. Ab 7 Tagen steht hier die echte Wochenzahl.</div>`; }
+      return `<div class="ec">Seit der Lernplan läuft (${seit}): <b>${st(w.std)}</b> gelaufen. Eine Hochrechnung gibt es ab morgen, die echte Wochenzahl nach 7 Tagen.</div>`;
+    }
     // aufklappbarer Bereich
     _panel(L, jd) {
+      this._woche();
       const md = this._tag === null ? (jd + 6) % 7 : this._tag, heute = (jd + 6) % 7, d = new Date(), nh = d.getHours();
       let nw = 0, ow = 0; for (let i = 0; i < 168; i++) { const c = L.p[i]; nw += c === 'a' ? 1 : c === 't' ? 1 / 6 : 0; const f = L.f[i]; ow += f === '1' ? 1 : f === 'h' ? 0.5 : 0; }
       const sp = ow > 0 ? Math.round((1 - nw / ow) * 100) : 0;
@@ -1807,7 +1837,8 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       let zl = ''; if (L.z && L.z.state && L.z.state !== 'unknown') { const z = new Date(String(L.z.state).replace(' ', 'T')); if (!isNaN(z)) { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const dt = Math.round((t0 - new Date(z.getFullYear(), z.getMonth(), z.getDate())) / 864e5);
         zl = (dt <= 0 ? 'heute' : dt === 1 ? 'gestern' : 'am ' + z.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })) + ' ' + z.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'; } }
       return `<div class="lp">
-        <div class="sv"><b class="p">${sp > 0 ? '−' + sp : '+' + -sp} %</b><span>Die Pumpe läuft ca. <b>${Math.round(nw)} statt ${Math.round(ow)} Std.</b> pro Woche – warmes Wasser gibt's trotzdem, wenn ihr es braucht.</span></div>
+        <div class="sv"><b class="p">${sp > 0 ? '−' + sp : '+' + -sp} %</b><span>Laut Plan läuft die Pumpe ca. <b>${Math.round(nw)} statt ${Math.round(ow)} Std.</b> pro Woche – warmes Wasser gibt's trotzdem, wenn ihr es braucht.</span></div>
+        ${this._echt(ow)}
         <div class="dy">${LK.map((x, i) => `<span data-d="${i}" class="${i === md ? 'a' : ''}${i === heute ? ' h' : ''}">${x}</span>`).join('')}</div>
         <div class="bar">${bar}${md === heute ? `<b style="left:${((nh * 60 + d.getMinutes()) / 14.4).toFixed(2)}%"></b>` : ''}</div>
         <div class="ax"><span>0 Uhr</span><span style="left:25%">6</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24 Uhr</span></div>
