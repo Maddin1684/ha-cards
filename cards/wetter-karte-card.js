@@ -1,3 +1,4 @@
+// wetter-karte-card v2.0 (06.12.2026): Temperaturfarben (Kurve, Vorhersage, Stundenleiste) auf Apple-Farben – Lila (Purple #af52de) schon ab -5 °C, Indigo, Blau bei 0, Cyan, Gruen, Gelb, Orange ab 25, Wetter-Orange ab 30, Rot ab 35; Pillen: Frost ab -5 lila, strenger Frost ab -10 und extreme Hitze ab 38 mit Rahmen und Warnsymbol.
 // wetter-karte-card v1.99 (06.12.2026): Frostbereich transparenter (6 %), 0-Rasterlinie etwas dezenter.
 // wetter-karte-card v1.98 (06.12.2026): 24-h-Verlauf – Raster auf runden Werten, bei Frost liegt eine Rasterlinie genau auf 0 (keine Doppellinie); Frostbereich mit Verlauf nach unten ausblendend.
 // wetter-karte-card v1.97 (06.12.2026): 24-h-Verlauf – Bereich unter 0 °C leicht transparent hinterlegt mit feiner durchgezogener Kante statt gestrichelter blauer 0°-Linie (Verwechslung mit Gestern-Kurve).
@@ -63,7 +64,8 @@
     nina_match: 'warning_schluchtern_stadt_main_kinzig_kreis_hessen_', temp_quelle: '', verlauf_quelle: '', ort_label: '', temp_label: 'Garten', title: 'Wetter Elm', forecast_style: 'balken', hours: 5, days: 7, test: false,
   };
   // Farbschwellen wie Aussentemperatur-Grafik (statistics-graph-chart-card)
-  const TH = [[-10, [140, 52, 253]], [-5, [140, 52, 253]], [2, [10, 132, 255]], [5, [66, 245, 227]], [10, [121, 210, 179]], [14, [48, 209, 88]], [19, [255, 214, 10]], [30, [255, 99, 0]], [35, [255, 69, 58]]];
+  // v2.0: Apple-Farben – ab -5 Purple #af52de, -2 Indigo #5e5ce6, 1 Blue #0a84ff, 6 Cyan #64d2ff, 14 Green, 19 Yellow, 25 Orange #ff9f0a, 30 Wetter-Orange #f56300, 35 Red
+  const TH = [[-5, [175, 82, 222]], [-2, [94, 92, 230]], [1, [10, 132, 255]], [6, [100, 210, 255]], [14, [48, 209, 88]], [19, [255, 214, 10]], [25, [255, 159, 10]], [30, [245, 99, 0]], [35, [255, 69, 58]]];
   const tc = (v) => {
     if (v <= TH[0][0]) return `rgb(${TH[0][1]})`;
     for (let i = 1; i < TH.length; i++) if (v <= TH[i][0]) { const a = TH[i - 1], b = TH[i], f = (v - a[0]) / (b[0] - a[0]); return `rgb(${a[1].map((x, k) => Math.round(x + (b[1][k] - x) * f))})`; }
@@ -627,10 +629,10 @@
       const ts = this._hass.states[this._c.temperature_entity], tr = this._hass.states[this._c.trend_entity];
       const tval = this._ttest && this._ttest !== 'live' ? Number(this._ttest) : ts ? num(ts.state, NaN) : NaN, trs = tr ? tr.state : '';
       // v1.55: Hinweis zur aktuellen Temperatur
-      const tw = isNaN(tval) ? null : tval >= 38 ? [C.purple, 'mdi:thermometer-alert', 'Extreme Hitze'] : tval >= 35 ? [C.red, 'mdi:thermometer-chevron-up', 'Starke Hitze'] : tval >= 30 ? [C.orange, 'mdi:thermometer-chevron-up', 'Hitze']
-        : tval <= -10 ? [C.purple, 'mdi:snowflake-thermometer', 'Strenger Frost'] : tval <= -5 ? [C.blue, 'mdi:snowflake-thermometer', 'Frost'] : null;
+      const PF = '#af52de', tw = isNaN(tval) ? null : tval >= 38 ? [C.red, 'mdi:alert', 'Extreme Hitze', 1] : tval >= 35 ? [C.red, 'mdi:thermometer-chevron-up', 'Starke Hitze'] : tval >= 30 ? [C.orange, 'mdi:thermometer-chevron-up', 'Hitze']
+        : tval <= -10 ? [PF, 'mdi:alert', 'Strenger Frost', 1] : tval <= -5 ? [PF, 'mdi:snowflake-thermometer', 'Frost'] : null;
       const tpath = (this._c.trend_icons_path || '').replace(/\/$/, '');
-            this._set('tmp', isNaN(tval) ? '' : `<div class="tg"><div class="tl">${this._c.temp_label ? `<div class="ck">${esc(this._c.temp_label)}</div>` : ''}<span class="tv0">${String(Math.round(tval * 10) / 10).replace('.', ',').replace('-', '−')} °C</span></div>${tpath ? `<span class="si" data-src="${esc(tpath)}/${TRI[trs] || 'thermometer-glass.svg'}" data-f="mdi:thermometer"></span>` : ''}</div>${tw ? `<div class="th" style="color:${tw[0]};background:${tw[0]}26">${ico(tw[1])}${tw[2]}</div>` : ''}`);
+            this._set('tmp', isNaN(tval) ? '' : `<div class="tg"><div class="tl">${this._c.temp_label ? `<div class="ck">${esc(this._c.temp_label)}</div>` : ''}<span class="tv0">${String(Math.round(tval * 10) / 10).replace('.', ',').replace('-', '−')} °C</span></div>${tpath ? `<span class="si" data-src="${esc(tpath)}/${TRI[trs] || 'thermometer-glass.svg'}" data-f="mdi:thermometer"></span>` : ''}</div>${tw ? `<div class="th" style="color:${tw[0]};background:${tw[0]}26${tw[3] ? `;box-shadow:inset 0 0 0 1px ${tw[0]}` : ''}">${ico(tw[1])}${tw[2]}</div>` : ''}`);
       // v1.92: neuer Messwert der Wetterstation (last_updated aendert sich) -> einmal Glanz ueber 'GARTEN', Zahl leuchtet kurz auf
       { const lu = ts ? (ts.last_reported || ts.last_updated) : ''; if (lu && this._tLu && lu !== this._tLu && !this._ttest) requestAnimationFrame(() => { const r = this._root, k = r && r.querySelector('#tmp .ck'), v = r && r.querySelector('#tmp .tv0');
           [k, v].forEach((e) => { if (!e) return; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }); clearTimeout(this._tGo); this._tGo = setTimeout(() => { if (v) v.classList.remove('go'); }, 900); });
