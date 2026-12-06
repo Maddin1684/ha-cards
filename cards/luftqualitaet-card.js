@@ -1,3 +1,4 @@
+// luftqualitaet-card v1.27 (06.12.2026): Hinweis 'Bitte lüften!' mit Symbol mdi:arrow-expand-horizontal.
 // luftqualitaet-card v1.26 (06.12.2026): kein Dauerblinken mehr ab 1600 ppm (Luefte-Hinweis und CO2-Symbol).
 // luftqualitaet-card v1.25 (06.12.2026): CO2-Zeile mit Symbol mdi:molecule-co2.
 // luftqualitaet-card v1.24 (05.12.2026): 'seit' im Wassertank-Hinweis aus dem Verlauf – ein HA-Neustart setzt die Zeit nicht mehr zurueck.
@@ -211,7 +212,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
         const v = num(this._v('co2')), rot = v >= 1600, cc = rot ? C.red : C.yellow, rgb = rot ? '255,69,58' : '255,214,10';
         const ls = this._s('luften'), min = ls ? Math.max(0, Math.round((Date.now() - new Date(ls.last_changed)) / 60000)) : null;
         const seit = min == null ? '' : min < 60 ? min + ' Min.' : min < 2880 ? Math.round(min / 60) + ' Std.' : Math.round(min / 1440) + ' Tagen';
-        rows.push(`<div class="r al" style="background:rgba(${rgb},.16)"><div class="bd">${ico('mdi:window-open-variant', '', cc)}</div>`
+        rows.push(`<div class="r al" style="background:rgba(${rgb},.16)"><div class="bd">${ico('mdi:arrow-expand-horizontal', '', cc)}</div>`
           + `<div class="nm"><span style="color:${cc};font-weight:500">Bitte lüften!</span><span class="sec">Hoher CO₂-Gehalt${isNaN(v) ? '' : ' · ' + Math.round(v) + ' ppm'}</span></div>`
           + (seit ? `<div class="st" style="color:var(--secondary-text-color);font-size:12px">seit ${seit}</div>` : '') + '</div>');
       }
