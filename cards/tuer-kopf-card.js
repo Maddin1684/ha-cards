@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.69 (06.12.2026): zeitplan-row – Lernplan (lernplan: input_text.zirkulation_lernplan): Strahl zeigt gelernten Plan (an / ab und zu), Untertitel mit Grund, aufklappbarer Bereich 'Lernplan' mit Tagen, Begruendungen und Unterschied zum festen Zeitplan.
 // tuer-kopf-card v3.68 (06.12.2026): Abfall-Hinweis wieder mit gehender Person (mdi:walk).
 // tuer-kopf-card v3.67 (06.12.2026): Abfall-Hinweis mit Symbol Person mit Pfeil (mdi:account-arrow-right).
 // tuer-kopf-card v3.66 (06.12.2026): Abfall – Hinweis eingerueckt unter der Tonne statt ueber der ganzen Karte, kurzer Text.
@@ -1687,14 +1688,63 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
     .rt.lg i { flex:none; width:16px; height:6px; border-radius:3px; background:repeating-linear-gradient(135deg, #aeaeb2 0 2px, #3a3a3c 2px 4px); }
     .ax { position:relative; height:12px; margin-top:4px; font-size:10px; line-height:12px; color:var(--secondary-text-color); }
     .ax span { position:absolute; transform:translateX(-50%); white-space:nowrap; } .ax span:first-child { transform:none; } .ax span:last-child { transform:translateX(-100%); }
+
+    /* v3.69 Lernplan */
+    .bar i.tz { background:repeating-linear-gradient(90deg, #30d158 0 2px, rgba(48,209,88,.28) 2px 6px); }
+    .rw { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .lx { flex:none; font-size:11px; line-height:14px; color:var(--secondary-text-color); cursor:pointer; display:flex; align-items:center; gap:2px; margin-top:4px; -webkit-tap-highlight-color:transparent; }
+    .lx ha-icon { --mdc-icon-size:15px; transition:transform .2s; }
+    .lx.o ha-icon { transform:rotate(90deg); }
+    .lp { margin:6px 0 10px 56px; padding:10px 12px; border-radius:12px; background:rgba(118,118,128,.12); font-size:13px; line-height:1.4; color:var(--primary-text-color); }
+    .lp .sv { display:flex; align-items:center; gap:10px; }
+    .lp .sv b.p { font-size:20px; font-weight:600; color:#30d158; white-space:nowrap; font-family:'Space Grotesk Variable','Space Grotesk',system-ui,sans-serif; }
+    .lp .sv span { font-size:12px; color:var(--secondary-text-color); } .lp .sv span b { color:var(--primary-text-color); font-weight:600; }
+    .lp .dy { display:flex; gap:4px; margin:12px 0 8px; }
+    .lp .dy span { flex:1; text-align:center; font-size:12px; font-weight:600; padding:5px 0; border-radius:8px; background:rgba(118,118,128,.24); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .lp .dy span.a { background:#30d158; color:#000; }
+    .lp .dy span.h:not(.a) { box-shadow:inset 0 0 0 1.5px #30d158; }
+    .lp .lg { display:flex; gap:12px; font-size:11px; color:var(--secondary-text-color); margin-top:6px; }
+    .lp .lg span { display:flex; align-items:center; gap:5px; } .lp .lg i { width:14px; height:6px; border-radius:3px; background:#30d158; } .lp .lg i.tz { background:repeating-linear-gradient(90deg, #30d158 0 2px, rgba(48,209,88,.28) 2px 6px); } .lp .lg i.o { background:rgba(118,118,128,.28); }
+    .lp ul { list-style:none; margin:8px 0 0; padding:0; }
+    .lp .bl li { display:flex; gap:10px; padding:7px 0; border-top:1px solid rgba(255,255,255,.06); }
+    .lp .bl li:first-child { border-top:0; }
+    .lp .bl em { flex:none; width:4px; border-radius:2px; background:rgba(118,118,128,.35); } .lp .bl em.a { background:#30d158; } .lp .bl em.t { background:repeating-linear-gradient(180deg, #30d158 0 3px, rgba(48,209,88,.28) 3px 6px); }
+    .lp .bl .z { font-weight:600; } .lp .bl .z small { font-weight:500; color:var(--secondary-text-color); margin-left:6px; }
+    .lp .bl .w { font-size:12px; color:var(--secondary-text-color); }
+    .lp .bl li.j { background:rgba(255,255,255,.04); border-radius:8px; margin:0 -6px; padding-left:6px; padding-right:6px; }
+    .lp .hd { margin-top:12px; font-size:12px; font-weight:600; color:var(--secondary-text-color); }
+    .lp .cg li { display:flex; gap:8px; padding:4px 0; font-size:12.5px; }
+    .lp .cg .tg { flex:none; font-size:10px; font-weight:700; padding:2px 6px; border-radius:5px; height:fit-content; margin-top:1px; }
+    .lp .cg .tg.n { background:rgba(255,159,10,.18); color:#ff9f0a; } .lp .cg .tg.s { background:rgba(48,209,88,.16); color:#30d158; }
+    .lp .ft { margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,.08); font-size:11.5px; color:var(--secondary-text-color); }
   `;
   const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'], WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
   const mi = (t) => { const [a, b] = String(t).split(':').map(Number); return a * 60 + (b || 0); };
   const hm = (x) => String(Math.floor(x / 60) % 24).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
   const dauer = (x) => (x < 60 ? x + ' Min.' : Math.floor(x / 60) + ' Std.' + (x % 60 ? ' ' + (x % 60) + ' Min.' : ''));
   const cache = {};
+  // v3.69 Lernplan: 168 Zeichen (Mo 0 Uhr … So 23 Uhr) a = an, t = ab und zu, 0 = aus
+  const LD = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'], LK = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  const LT = ['Montagen', 'Dienstagen', 'Mittwochen', 'Donnerstagen', 'Freitagen', 'Samstagen', 'Sonntagen'];
+  const hh = (h) => String(h).padStart(2, '0') + ':00';
+  const lvl = (L, md, h) => L.p[md * 24 + h];
+  const luecke = (L, i) => { const k = +L.t[i] || 0, n = +L.n[i] || 0; return L.p[i] === 't' && n >= 2 && !(k >= 2 && k / n >= 0.2); };
+  const zuWenig = (L, i) => (+L.n[i] || 0) < 2;
+  // Bloecke eines Tages (md: 0 = Mo): gleiche Stufe zusammenfassen
+  const bloecke = (L, md) => { const o = []; let a = 0;
+    const key = (h) => lvl(L, md, h) + (luecke(L, md * 24 + h) ? 'g' : '') + (zuWenig(L, md * 24 + h) ? 'w' : '');
+    for (let h = 1; h <= 24; h++) if (h === 24 || key(h) !== key(a)) { const r = []; for (let x = a; x < h; x++) r.push(md * 24 + x);
+      o.push({ a, b: h, l: lvl(L, md, a), g: luecke(L, md * 24 + a), w: zuWenig(L, md * 24 + a), k: r.reduce((t, i) => t + (+L.t[i] || 0), 0), n: r.reduce((t, i) => t + (+L.n[i] || 0), 0) }); a = h; }
+    return o; };
+  const grund = (b, md) => {
+    if (b.w) return 'Noch zu wenig Messdaten – hier gilt der feste Zeitplan.';
+    if (b.g) return 'Kurze Pause zwischen zwei Zeiten mit Bedarf – die Pumpe läuft ab und zu, damit das Wasser warm bleibt.';
+    if (b.l === 'a') return 'Hier braucht ihr fast immer warmes Wasser' + (b.b - b.a === 1 ? ` (an ${b.k} von ${b.n} ${LT[md]}).` : '.');
+    if (b.l === 't') return 'Hier braucht ihr manchmal Wasser. Die Pumpe läuft alle 30 Minuten kurz (5 Min.), das Wasser ist schnell warm.';
+    return 'Hier braucht ihr kaum Wasser – die Pumpe bleibt aus.';
+  };
   class Z extends HTMLElement {
-    setConfig(c) { if (!c || !c.entity || !c.zeitplan) throw new Error('entity und zeitplan noetig'); this._c = Object.assign({ anwesenheit: 'zone.home', icon_an: 'mdi:pipe', icon_aus: 'mdi:pipe-disconnected' }, c); this._k = ''; }
+    setConfig(c) { if (!c || !c.entity || !c.zeitplan) throw new Error('entity und zeitplan noetig'); this._c = Object.assign({ anwesenheit: 'zone.home', icon_an: 'mdi:pipe', icon_aus: 'mdi:pipe-disconnected', lern_treffer: 'input_text.zirkulation_lern_treffer', lern_tage: 'input_text.zirkulation_lern_tage', festplan: 'input_text.zirkulation_festplan', lernmodus: 'input_boolean.zirkulation_lernmodus', gelernt: 'input_datetime.zirkulation_zuletzt_gelernt' }, c); this._k = ''; this._auf = false; this._tag = null; }
     set hass(h) { this._h = h; this._load(); this._hist(); this._r(); const t = this.shadowRoot && this.shadowRoot.querySelector('ha-entity-toggle'); if (t) { t.hass = h; t.stateObj = h.states[this._c.entity]; } }
     connectedCallback() { clearInterval(this._iv); this._iv = setInterval(() => { this._k = ''; this._r(); }, 60000); }
     disconnectedCallback() { clearInterval(this._iv); }
@@ -1727,7 +1777,47 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       } catch (e) { this._hv = { t: Date.now(), sk, end: (Date.now() - d0.getTime()) / 60000, on: [], weg: [] }; }
       this._hb = false; this._k = ''; this._r();
     }
-    _seg(day) { return ((this._w && this._w[DAYS[day]]) || []).map((x) => [mi(x.from), x.to === '24:00:00' || x.to === '24:00' ? 1440 : mi(x.to)]); }
+    // v3.69: gelernter Plan, wenn Lernmodus an und Plan gueltig
+    _L() { const H = this._h, C = this._c; if (!H || !C.lernplan) return null; const m = H.states[C.lernmodus]; if (!m || m.state !== 'on') return null;
+      const g = (e) => { const x = H.states[e]; return x ? String(x.state) : ''; }, p = g(C.lernplan); if (p.length !== 168) return null;
+      const t = g(C.lern_treffer), n = g(C.lern_tage); return { p, t: t.length === 168 ? t : '0'.repeat(168), n: n.length === 168 ? n : '0'.repeat(168), f: g(C.festplan), z: H.states[C.gelernt] }; }
+    // Abschnitte [von, bis, Stufe] in Minuten fuer einen JS-Wochentag (0 = So); 'a' nach Pause startet 10 Min. frueher (Vorlauf)
+    _segL(L, day) { const md = (day + 6) % 7, o = [];
+      for (let h = 0; h < 24; h++) { const l = lvl(L, md, h); if (l === '0') continue; const last = o[o.length - 1];
+        if (last && last[2] === l && last[1] === h * 60) last[1] = h * 60 + 60; else o.push([h * 60, h * 60 + 60, l]); }
+      o.forEach((x) => { if (x[2] === 'a' && x[0] > 0 && lvl(L, md, x[0] / 60 - 1) !== 'a') x[0] -= 10; });
+      return o; }
+    _seg(day) { const L = this._L(); if (L) return this._segL(L, day).map(([a, b]) => [a, b]);
+      return ((this._w && this._w[DAYS[day]]) || []).map((x) => [mi(x.from), x.to === '24:00:00' || x.to === '24:00' ? 1440 : mi(x.to)]); }
+    // aufklappbarer Bereich
+    _panel(L, jd) {
+      const md = this._tag === null ? (jd + 6) % 7 : this._tag, heute = (jd + 6) % 7, d = new Date(), nh = d.getHours();
+      let nw = 0, ow = 0; for (let i = 0; i < 168; i++) { const c = L.p[i]; nw += c === 'a' ? 1 : c === 't' ? 1 / 6 : 0; const f = L.f[i]; ow += f === '1' ? 1 : f === 'h' ? 0.5 : 0; }
+      const sp = ow > 0 ? Math.round((1 - nw / ow) * 100) : 0;
+      const B = bloecke(L, md), nm = { a: 'an', t: 'ab und zu', 0: 'aus' };
+      const bar = Array.from({ length: 24 }, (_, h) => { const l = lvl(L, md, h); return l === '0' ? '' : `<i class="${l === 't' ? 'tz' : ''}" style="left:${(h / 0.24).toFixed(2)}%;width:${(1 / 0.24).toFixed(2)}%"></i>`; }).join('');
+      const old = (h) => { const f = L.f[md * 24 + h]; return f === '1' ? 1 : f === 'h' ? 0.5 : 0; };
+      const rng = (pr) => { const r = []; let a = null; for (let h = 0; h <= 24; h++) { const p = h < 24 && pr(h); if (p && a === null) a = h; if (!p && a !== null) { r.push([a, h]); a = null; } } return r; };
+      const cg = [];
+      if (L.f.length === 168) {
+        rng((h) => !old(h) && lvl(L, md, h) !== '0').forEach(([a, b]) => cg.push(`<li><span class="tg n">NEU</span><span>${a}–${b} Uhr läuft die Pumpe jetzt ${lvl(L, md, a) === 'a' ? 'auch' : 'ab und zu'} – da wurde ${lvl(L, md, a) === 'a' ? 'oft' : 'manchmal'} Wasser gebraucht.</span></li>`));
+        rng((h) => old(h) > 0 && lvl(L, md, h) === '0').forEach(([a, b]) => cg.push(`<li><span class="tg s">SPART</span><span>${a}–${b} Uhr bleibt die Pumpe aus – da wurde kaum Wasser gebraucht.</span></li>`));
+        rng((h) => old(h) === 1 && lvl(L, md, h) === 't').forEach(([a, b]) => cg.push(`<li><span class="tg s">SPART</span><span>${a}–${b} Uhr läuft sie nur noch ab und zu statt die ganze Zeit.</span></li>`));
+      }
+      let zl = ''; if (L.z && L.z.state && L.z.state !== 'unknown') { const z = new Date(String(L.z.state).replace(' ', 'T')); if (!isNaN(z)) { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const dt = Math.round((t0 - new Date(z.getFullYear(), z.getMonth(), z.getDate())) / 864e5);
+        zl = (dt <= 0 ? 'heute' : dt === 1 ? 'gestern' : 'am ' + z.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })) + ' ' + z.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'; } }
+      return `<div class="lp">
+        <div class="sv"><b class="p">${sp > 0 ? '−' + sp : '+' + -sp} %</b><span>Die Pumpe läuft ca. <b>${Math.round(nw)} statt ${Math.round(ow)} Std.</b> pro Woche – warmes Wasser gibt's trotzdem, wenn ihr es braucht.</span></div>
+        <div class="dy">${LK.map((x, i) => `<span data-d="${i}" class="${i === md ? 'a' : ''}${i === heute ? ' h' : ''}">${x}</span>`).join('')}</div>
+        <div class="bar">${bar}${md === heute ? `<b style="left:${((nh * 60 + d.getMinutes()) / 14.4).toFixed(2)}%"></b>` : ''}</div>
+        <div class="ax"><span>0 Uhr</span><span style="left:25%">6</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24 Uhr</span></div>
+        <div class="lg"><span><i></i>an</span><span><i class="tz"></i>ab und zu</span><span><i class="o"></i>aus</span></div>
+        <ul class="bl">${B.map((b) => `<li class="${md === heute && nh >= b.a && nh < b.b ? 'j' : ''}"><em class="${b.l === '0' ? '' : b.l}"></em><div><div class="z">${hh(b.a)} – ${hh(b.b)}<small>${nm[b.l]}</small></div><div class="w">${grund(b, md)}</div></div></li>`).join('')}</ul>
+        <div class="hd">Anders als bisher am ${LD[md]}</div>
+        <ul class="cg">${cg.length ? cg.join('') : '<li><span style="color:var(--secondary-text-color)">Keine Änderung.</span></li>'}</ul>
+        <div class="ft">Der Plan schaut jede Nacht um 3 Uhr nach, wann ihr in den letzten 4 Wochen Wasser gebraucht habt, und stellt die Pumpe danach ein.${zl ? ' Zuletzt gelernt ' + zl + '.' : ''} Ist niemand zu Hause, bleibt sie aus.</div>
+      </div>`;
+    }
     _r() {
       const H = this._h, C = this._c; if (!H || !C) return;
       const s = H.states[C.entity], sp = H.states[C.zeitplan], an = H.states[C.anwesenheit];
@@ -1744,6 +1834,17 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       else if (on) sub = `<span style="color:${G}">an</span> · außerhalb des Zeitplans`;
       else if (nx) sub = `nächster Start ${nx.k === 0 ? '' : nx.k === 1 ? 'morgen ' : WD[nx.dd] + ' '}${hm(nx.t % 1440)} Uhr${nx.k === 0 ? ' · in ' + dauer(nx.t - now) : ''}`;
       else sub = plan ? 'Zeitplan aktiv' : 'aus';
+      // v3.69: Untertitel nach Lernplan
+      const L = this._L();
+      if (L && home) {
+        const SL = this._segL(L, day), cs = SL.find(([a, b]) => now >= a && now < b), bis = (x) => (x >= 1440 ? '24:00' : hm(x));
+        if (cs && cs[2] === 'a') { const nx2 = SL.find(([a]) => a === cs[1]); sub = `<span style="color:${G}">an</span> · bis ${bis(cs[1])} Uhr${nx2 && nx2[2] === 't' ? ', danach ab und zu' : ''}`; }
+        else if (cs && cs[2] === 't') { const p = now % 30 < 5; const n30 = (Math.floor(now / 30) + 1) * 30;
+          sub = p || on ? `<span style="color:${G}">kurz an</span> · ab und zu bis ${bis(cs[1])} Uhr` : `ab und zu · nächster Lauf ${bis(n30)} Uhr`; }
+        else if (on) sub = `<span style="color:${G}">an</span> · geht gleich aus`;
+        else if (nx) sub = `aus · nächster Start ${nx.k === 0 ? '' : nx.k === 1 ? 'morgen ' : WD[nx.dd] + ' '}${hm(nx.t % 1440)} Uhr${nx.k === 0 ? ' · in ' + dauer(nx.t - now) : ''}`;
+        else sub = 'aus';
+      }
       const icon = on ? C.icon_an : C.icon_aus, col = on ? G : !home ? '#8e8e93' : 'var(--primary-text-color)';
       // v3.57: Zeitplan-Stuecke, in denen niemand zu Hause und die Pumpe aus war (nur Vergangenes)
       const hv = this._hv || { on: [], weg: [] }, cut = (A, B) => { const o = []; A.forEach(([a, b]) => B.forEach(([c, e]) => { const x = Math.max(a, c), y = Math.min(b, e); if (y > x) o.push([x, y]); })); return o; };
@@ -1751,10 +1852,13 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       const pz = cut(cut(S.map(([a, b]) => [a, Math.min(b, now)]).filter(([a, b]) => b > a), hv.weg), aus(hv.on)).filter(([a, b]) => b - a >= 1);
       const lauf = Math.round(hv.on.reduce((t, [a, b]) => t + (b - a), 0) + (on && hv.end ? Math.max(0, now - hv.end) : 0));
       const sch = pz.map(([a, b]) => `<s style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></s>`).join('');
-      const bar = S.length ? `<div class="tl"><div class="bar${!home ? ' p' : ''}">${S.flatMap(([a, b]) => (!home && a < now && b > now) ? [[a, now], [now, b]] : [[a, b]]).map(([a, b]) => `<i class="${b <= now ? 'v' : (!home ? 'f' : '')}" style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></i>`).join('')}${sch}<b style="left:${(now / 14.4).toFixed(2)}%"></b></div><div class="ax"><span>0 Uhr</span><span style="left:25%">6 Uhr</span><span style="left:50%">12 Uhr</span><span style="left:75%">18 Uhr</span><span style="left:100%">24 Uhr</span></div>${this._hv ? `${pz.length ? '<div class="rt lg"><i></i>aus, niemand zu Hause</div>' : ''}<div class="rt">heute gelaufen: <b>${lauf ? dauer(lauf) : '–'}</b></div>` : ''}</div>` : '';
+      const bar = S.length ? `<div class="tl"><div class="bar${!home ? ' p' : ''}">${(L ? this._segL(L, day) : S.map(([a, b]) => [a, b, 'a'])).flatMap(([a, b, l]) => (!home && a < now && b > now) ? [[a, now, l], [now, b, l]] : [[a, b, l]]).map(([a, b, l]) => `<i class="${b <= now ? 'v' : (!home ? 'f' : '')}${l === 't' && home ? ' tz' : ''}" style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></i>`).join('')}${sch}<b style="left:${(now / 14.4).toFixed(2)}%"></b></div><div class="ax"><span>0 Uhr</span><span style="left:25%">6 Uhr</span><span style="left:50%">12 Uhr</span><span style="left:75%">18 Uhr</span><span style="left:100%">24 Uhr</span></div>${this._hv ? `${pz.length ? '<div class="rt lg"><i></i>aus, niemand zu Hause</div>' : ''}<div class="rw"><div class="rt">heute gelaufen: <b>${lauf ? dauer(lauf) : '–'}</b></div>${L ? `<div class="lx${this._auf ? ' o' : ''}" data-x="1">Lernplan<ha-icon icon="mdi:chevron-right"></ha-icon></div>` : ''}</div>` : (L ? `<div class="rw"><span></span><div class="lx${this._auf ? ' o' : ''}" data-x="1">Lernplan<ha-icon icon="mdi:chevron-right"></ha-icon></div></div>` : '')}</div>${L && this._auf ? this._panel(L, day) : ''}` : '';
       const k = [icon, col, !home, C.name, sub, bar].join('|'); if (k === this._k) return; this._k = k;
       if (!this.shadowRoot) { const r = this.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}</style><div class="t"><span class="ic" data-m="1"></span><span class="nm" data-m="1"></span><ha-entity-toggle></ha-entity-toggle></div><div id="tl"></div>`;
-        r.addEventListener('click', (e) => { if (e.target.closest('[data-m]')) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: C.entity }, bubbles: true, composed: true })); }); }
+        r.addEventListener('click', (e) => { const x = e.target.closest('[data-x]'), dd = e.target.closest('[data-d]');
+          if (x) { e.stopPropagation(); this._auf = !this._auf; if (!this._auf) this._tag = null; this._k = ''; this._r(); return; }
+          if (dd) { e.stopPropagation(); this._tag = +dd.dataset.d; this._k = ''; this._r(); return; }
+          if (e.target.closest('[data-m]')) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: this._c.entity }, bubbles: true, composed: true })); }); }
       const r = this.shadowRoot;
       r.querySelector('.ic').innerHTML = `<ha-icon${on ? ' class="an"' : ''} icon="${icon}" style="color:${col}"></ha-icon>${!home ? '<span class="pb"><ha-icon icon="mdi:pause-circle"></ha-icon></span>' : ''}`;
       r.querySelector('.nm').innerHTML = `${C.name || (s && s.attributes.friendly_name) || ''}<small>${sub}</small>`;
