@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.78 (06.12.2026): Abfall – Pinhead-Symbole: Restmüll Tonne mit Müllbeutel, Papier Tonne, Bio Tonne mit Apfelrest, Gelber Sack Tonne mit Flasche und Dose, Kalender mit Tonne.
 // tuer-kopf-card v3.77 (06.12.2026): Abfall – Symbole und Namen in der Liste weiss (Tonnenfarben nur noch im Kalender), Restmüll als Sack, Papier als offener Karton.
 // tuer-kopf-card v3.76 (06.12.2026): Heizung/Haustechnik ohne Dauerbewegung – Zirkulation zittert nicht mehr, Warmwasser ohne Herzschlag, Schalter-Zeilen ohne Puls (Farben bleiben).
 // tuer-kopf-card v3.75 (06.12.2026): Abfall – 'Rausgestellt' wird in HA gespeichert (input_text.abfall_rausgestellt) und gilt damit auf Desktop, iPad und Handy gleichzeitig.
@@ -529,10 +530,10 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
   if (customElements.get(TAG)) return;
   const RED = '#ff453a', ORANGE = '#f56300';
   const DEF = [
-    { entity: 'sensor.abfallrestmuell', name: 'Restmüll', icon: 'mdi:sack', color: '#8e8e93' },
-    { entity: 'sensor.abfallpapiertonne', name: 'Papier', icon: 'mdi:package-variant', color: '#0a84ff' },
-    { entity: 'sensor.abfallbiotonne', name: 'Bio', icon: 'mdi:leaf', color: '#a2845e' },
-    { entity: 'sensor.abfallgelbersack', name: 'Gelber Sack', icon: 'mdi:recycle', color: '#ffd60a' },
+    { entity: 'sensor.abfallrestmuell', name: 'Restmüll', icon: 'pinhead:wheelie-bin-and-bag-of-trash', color: '#8e8e93' },
+    { entity: 'sensor.abfallpapiertonne', name: 'Papier', icon: 'pinhead:wheelie-bin', color: '#0a84ff' },
+    { entity: 'sensor.abfallbiotonne', name: 'Bio', icon: 'pinhead:wheelie-bin-and-apple-core', color: '#a2845e' },
+    { entity: 'sensor.abfallgelbersack', name: 'Gelber Sack', icon: 'pinhead:wheelie-bin-and-drink-bottle-and-can', color: '#ffd60a' },
   ];
   const WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
   const CSS = `
@@ -614,7 +615,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
         const cls = ['c', ii.length ? 'f' : '', ii.length === 1 && /ffd60a/i.test(cols[0]) ? 'hy' : '', k === kh ? 't' : '', past && k !== kh ? 'v' : ''].filter(Boolean).join(' ');
         cells += `<div class="${cls}"${bg ? ` style="background:${bg}"` : ''} title="${esc(ii.map((i) => T[i].name).join(' + '))}">${d.getDate()}</div>`; }
       const kal = this._open ? `<div class="kal"><div class="g">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((w) => `<div class="wt">${w}</div>`).join('')}${cells}</div><div class="lg">${T.map((t) => `<span><i style="background:${t.color}"></i>${esc(t.name)}</span>`).join('')}</div></div>` : '';
-      const kz = `<div class="kz" data-k="1"><ha-icon icon="mdi:calendar-month-outline"></ha-icon><span class="nm">${this._open ? 'Kalender ausblenden' : 'Kalender zeigen'}<small>${W} Wochen · ${anz} Abholung${anz === 1 ? '' : 'en'}</small></span><ha-icon class="pm" icon="${this._open ? 'mdi:minus-circle-outline' : 'mdi:plus-circle-outline'}"></ha-icon></div>`;
+      const kz = `<div class="kz" data-k="1"><ha-icon icon="pinhead:calendar-with-wheelie-bin"></ha-icon><span class="nm">${this._open ? 'Kalender ausblenden' : 'Kalender zeigen'}<small>${W} Wochen · ${anz} Abholung${anz === 1 ? '' : 'en'}</small></span><ha-icon class="pm" icon="${this._open ? 'mdi:minus-circle-outline' : 'mdi:plus-circle-outline'}"></ha-icon></div>`;
       const rpl = ek ? `<button class="kb" data-erl="${ek}"><ha-icon icon="mdi:check" style="color:#30d158"></ha-icon>Rausgestellt</button>` : '';
       this.shadowRoot.querySelector('ha-card').innerHTML = (this._c.title || rpl ? `<div class="hd hdp"><span>${esc(this._c.title || '')}</span>${rpl}</div>` : '') + `<div class="wrap">${rows || '<div class="r"><span class="nm">Keine Termine</span></div>'}</div>` + kz + kal;
     }
