@@ -1,3 +1,4 @@
+// energie-karte-card v10.49 (06.12.2026): Monats-/Wochenansicht – Heute-Punkt bei Netz und Batterie sitzt direkt unter dem Balken (gespiegelte Balken), nicht mehr am unteren Rand.
 // energie-karte-card v10.48 (05.12.2026): Hausverbrauch-Kachel – Enyaq als eigener cyanfarbener Anteil in Balken, Leiste und Legende (aus dem Netz-Bezug herausgerechnet; Netz (Haus) + Enyaq + Solar + Batterie = 100 %).
 // energie-karte-card v10.47 (05.12.2026): alle Kacheln wie die Enyaq-Kachel – unten links der Wert, rechts der Zusatz (Anteil %, Ladestand, laedt/entlaedt) ohne Trennpunkt; Batterie-Symbol 8 px direkt an der Zahl; schmale Leerzeichen vor Einheiten.
 // energie-karte-card v10.46 (05.12.2026): Enyaq-Kachel – Batterie-Symbol 8 px, schmale Leerzeichen vor % und kWh, damit '27,9 kWh 🔋43 %' auf dem iPhone ganz passt.
@@ -298,6 +299,7 @@
     .bc.m .dn { top:50%; border-radius:0 0 3px 3px; background:linear-gradient(to top, var(--c), color-mix(in srgb, var(--c) 35%, transparent)); }
     .bars.sel .bc.m .up, .bars.sel .bc.m .dn { opacity:.3; } .bars.sel .bc.m.on .up, .bars.sel .bc.m.on .dn { opacity:1; }
     .bars.sel .bc .st { opacity:.3; } .bars.sel .bc.on .st { opacity:1; }
+    .bc.m.cur::after { bottom:auto; top:calc(50% + var(--db, 0px) + 3px); } /* v10.49: gespiegelte Kacheln (Netz, Batterie) – Punkt direkt unter dem Balken statt am unteren Rand */
     .bc.cur::after { content:''; position:absolute; left:50%; bottom:-6px; margin-left:-2px; width:4px; height:4px; border-radius:50%; background:#fff; opacity:.9; }
     .mxa { position:relative; height:12px; margin-top:9px; font-size:9.5px; line-height:12px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
     .mxa span { position:absolute; top:0; transform:translateX(-50%); white-space:nowrap; }
@@ -687,7 +689,7 @@
           const vu = sel == null ? sum(t.v2) : t.v2[sel], vd = sel == null ? sum(t.v) : t.v[sel];
           // v10.0: kleine Mengen mit 2 Nachkommastellen (sonst steht 0,0 obwohl ein Balken da ist)
           const fk = (x) => (x > 0 && x < 1 ? dc(x, 2) : dc(x, 1));
-          const bars2 = t.v.map((d, i) => `<div class="bc m${d > 0 || t.v2[i] > 0 ? '' : ' e'}${sel === i ? ' on' : ''}${i === cn ? ' cur' : ''}" data-i="${i}" style="margin:0 ${gap / 2}px"><div class="up" style="height:${hh(t.v2[i])}px;--c:${t.c2}"></div><div class="dn" style="height:${hh(d)}px${t.cd ? ';--c:' + t.cd : ''}"></div></div>`).join('');
+          const bars2 = t.v.map((d, i) => `<div class="bc m${d > 0 || t.v2[i] > 0 ? '' : ' e'}${sel === i ? ' on' : ''}${i === cn ? ' cur' : ''}" data-i="${i}" style="margin:0 ${gap / 2}px${i === cn ? `;--db:${hh(d)}px` : ''}"><div class="up" style="height:${hh(t.v2[i])}px;--c:${t.c2}"></div><div class="dn" style="height:${hh(d)}px${t.cd ? ';--c:' + t.cd : ''}"></div></div>`).join('');
           // v10.31: Netz-Kachel – Strommast je nach Ueberwiegen: Einspeisung (Export, gruen) oder Bezug (Import, rot)
           const ico = t.ex ? (vd > vu ? ['mdi:transmission-tower-export', t.cd || C.green] : ['mdi:transmission-tower-import', t.c2]) : [t.icon, t.ic1 || t.c2];
           return `<div class="mt mt2" style="--c:${t.c};--c2:${t.c2}"><div class="n"><ha-icon icon="${ico[0]}" style="color:${ico[1]}"></ha-icon>${t.n}</div><div class="v v2"><b style="color:${t.c2}"><i>↑</i>${fk(vu)}<span>kWh</span></b>${pu[t.k] ? `<span class="pq">(${pu[t.k]})</span>` : ''}<b${t.cd ? ` style="color:${t.cd}"` : ''}><i>↓</i>${fk(vd)}<span>kWh</span></b>${pq[t.k] ? `<span class="pq">(${pq[t.k]})</span>` : ''}</div><div class="mc"><div class="ml"></div><div class="bars${sel != null ? ' sel' : ''}">${bars2}</div></div><div class="mxa">${ax}</div></div>`;
