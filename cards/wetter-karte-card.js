@@ -1,3 +1,4 @@
+// wetter-karte-card v2.08 (06.12.2026): Ausblick zeigt je Stunde auch die Niederschlagsmenge (Schnee cm / Regen mm); Vorhersage-Tag antippen klappt dessen Stunden auf (wischbar, mit Kurzfazit Schnee/Regen ab ...).
 // wetter-karte-card v2.07 (06.12.2026): Vorhersage-Niederschlag aus der Stundenvorhersage der Wetter-Entitaet (Schnee/Regen je Stunde nach Zustand und Temperatur) statt Open-Meteo; Mischniederschlag zweizeilig (❄ cm + 💧 mm) mit zweifarbigem Balken; Schnee ab 0,5 cm.
 // wetter-karte-card v2.06 (06.12.2026): Frostbereich unter 0 °C ganz dezent blau (#0a84ff, 9 % nach unten ausblendend).
 // wetter-karte-card v2.05 (06.12.2026): Linien/Verlaeufe ab -5 °C wieder altes Lila #8c34fd (deutlicher Abstand zu Indigo).
@@ -73,6 +74,10 @@
   // Farbschwellen wie Aussentemperatur-Grafik (statistics-graph-chart-card)
   // v2.0: Apple-Farben – ab -5 Purple #af52de, -2 Indigo #5e5ce6, 1 Blue #0a84ff, 6 Cyan #64d2ff, 14 Green, 19 Yellow, 25 Orange #ff9f0a, 30 Wetter-Orange #f56300, 35 Red
   const TH = [[-5, [140, 52, 253]], [-2, [94, 92, 230]], [1, [10, 132, 255]], [6, [100, 210, 255]], [14, [48, 209, 88]], [19, [255, 214, 10]], [25, [255, 159, 10]], [30, [245, 99, 0]], [35, [255, 69, 58]]];
+  // v2.08: Schnee-/Regenanteil einer Stunde (Zustand, Temperatur) und Neuschnee in cm je mm Wasser
+  const SFR = (c, t) => (/^snowy$/.test(c) ? 1 : c === 'snowy-rainy' ? 0.5 : /rainy|pouring|hail/.test(c) ? 0 : t <= 0.5 ? 1 : t >= 2 ? 0 : (2 - t) / 1.5);
+  const SRT = (t) => (t <= -5 ? 1.5 : t <= -2 ? 1 : 0.7);
+  const WDL = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
   const tc = (v) => {
     if (v <= TH[0][0]) return `rgb(${TH[0][1]})`;
     for (let i = 1; i < TH.length; i++) if (v <= TH[i][0]) { const a = TH[i - 1], b = TH[i], f = (v - a[0]) / (b[0] - a[0]); return `rgb(${a[1].map((x, k) => Math.round(x + (b[1][k] - x) * f))})`; }
@@ -294,6 +299,12 @@
       .h img, .h ha-icon, .h .si, .h .si svg { width:22px; height:22px; --mdc-icon-size:20px; }
     }
     @container (max-width: 300px) { .h:nth-child(n+5) { display:none; } .h:nth-child(4) .tb { border-radius:0 2px 2px 0; margin-right:6px; } }
+    .h .pa { font-size:11px; line-height:13px; color:var(--secondary-text-color); white-space:nowrap; display:flex; align-items:center; gap:1px; font-variant-numeric:tabular-nums; } .h .pa small { font-size:9px; } .h .pa ha-icon { --mdc-icon-size:9px; width:9px; height:9px; display:flex; }
+    .cg .cc.dc { cursor:pointer; border-radius:8px; padding:2px 0; -webkit-tap-highlight-color:transparent; transition:background .2s; } .cg .cc.dc.sel { background:rgba(255,255,255,.1); }
+    .dp { background:rgba(118,118,128,.14); border-radius:10px; padding:8px 4px 8px; margin:0 0 10px; }
+    .dpt { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 6px 6px; font-size:12px; color:var(--secondary-text-color); } .dpt b { font-weight:500; color:var(--primary-text-color); }
+    .dpx { display:flex; cursor:pointer; padding:2px; } .dpx ha-icon { --mdc-icon-size:16px; display:flex; }
+    .dh { display:flex; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; } .dh::-webkit-scrollbar { display:none; } .dh .h { flex:0 0 48px; display:flex !important; }
     .cg { display:grid; text-align:center; font-variant-numeric:tabular-nums; }
     .cc { display:flex; flex-direction:column; align-items:center; min-width:0; }
     .cg .d { font-size:15px; color:var(--primary-text-color); }
@@ -549,6 +560,8 @@
     }
     _click(ev) {
       const t = ev.target;
+      if (t.closest('[data-dayx]')) { this._dsel = null; this._render(true); return; }
+      const dy = t.closest('[data-day]'); if (dy) { const k = Number(dy.dataset.day); this._dsel = this._dsel === k ? null : k; this._render(true); return; }
       const sg = t.closest('[data-seg]'); if (sg) { this._seg = sg.dataset.seg; this._segUpd(); requestAnimationFrame(() => this._segUpd()); return; }
       const tb = t.closest('[data-t]'); if (tb) { this._test = tb.dataset.t; this._render(true); return; }
       const ttb = t.closest('[data-tt]'); if (ttb) { this._ttest = ttb.dataset.tt; this._render(true); return; }
@@ -648,7 +661,7 @@
       
       // naechste Stunden
       const hf = (this._fc.hourly || []).filter((x) => Date.parse(x.datetime) > Date.now()).slice(0, Math.max(3, num(this._c.hours, 5)));
-      const it = hf.map((x) => { const d = new Date(x.datetime); return { d, t: num(x.temperature), c: this._cond(x.condition, this._isNightAt(d)), p: Math.round(num(x.precipitation_probability)) }; });
+      const it = hf.map((x) => { const d = new Date(x.datetime); return this._hItem(x); });
       // Sonnenauf-/-untergang an passender Stelle einfuegen (Temperatur dazwischen interpoliert)
       const su = this._hass.states[this._c.sun];
       if (su && it.length > 1) {
@@ -660,14 +673,7 @@
           it.splice(j, 0, { d: ev, t: A ? A.t + (B.t - A.t) * f : B.t, c: ic, sun: lb, col });
         });
       }
-      const T = it.map((x) => x.t);
-      const hrs = it.map((x, i) => {
-        // Verlaufsbalken: Farbe gleitet von Stunde zu Stunde (Temperaturfarben der Aussentemperatur-Grafik)
-        const t = T[i], a = i ? (T[i - 1] + t) / 2 : t, b = i < T.length - 1 ? (T[i + 1] + t) / 2 : t;
-        const top = x.sun ? `<span class="t" style="color:${x.col}">${hhmm(x.d)}</span>${this._img(x.c)}<span class="p" style="color:${x.col}">${x.sun}</span>`
-          : `<span class="t">${x.d.getHours()} Uhr</span>${this._img(x.c)}<span class="p${x.p >= 30 ? ' wet' : ''}">${x.p} %</span>`;
-        return `<div class="h">${top}<i class="tb" style="background:linear-gradient(90deg,${tc(a)},${tc(t)},${tc(b)})"><b style="background:${tc(t)}"></b></i><span class="tv">${r0(t)}°</span></div>`;
-      }).join('');
+      const hrs = this._hCols(it);
       this._set('hrs', hrs);
       this._segUpd(); this._alignTop();
     }
@@ -767,13 +773,41 @@
       } catch (e) { console.warn(TAG, 'Open-Meteo Schnee', e); }
       this._snowBusy = false;
     }
+    // v2.08: Stunde aufbereiten (inkl. Niederschlagsmenge: Schnee in cm, sonst mm)
+    _hItem(x) {
+      const d = new Date(x.datetime), t = num(x.temperature), pr = num(x.precipitation), f = SFR(x.condition || '', t);
+      return { d, t, c: this._cond(x.condition, this._isNightAt(d)), p: Math.round(num(x.precipitation_probability)), pr, sn: f >= 0.5, cm: pr * f * SRT(t) };
+    }
+    _hCols(it) {
+      const T = it.map((x) => x.t);
+      return it.map((x, i) => {
+        // Verlaufsbalken: Farbe gleitet von Stunde zu Stunde (Temperaturfarben der Aussentemperatur-Grafik)
+        const t = T[i], a = i ? (T[i - 1] + t) / 2 : t, b = i < T.length - 1 ? (T[i + 1] + t) / 2 : t;
+        const am = x.sun ? '&nbsp;' : x.pr < 0.05 ? '–' : x.sn ? `<ha-icon icon="mdi:snowflake" style="color:#fff"></ha-icon>${dc(Math.max(0.1, x.cm))}<small> cm</small>` : `<ha-icon icon="mdi:water" style="color:${C.blue}"></ha-icon>${dc(Math.max(0.1, x.pr))}<small> mm</small>`;
+        const top = x.sun ? `<span class="t" style="color:${x.col}">${hhmm(x.d)}</span>${this._img(x.c)}<span class="p" style="color:${x.col}">${x.sun}</span>`
+          : `<span class="t">${x.d.getHours()} Uhr</span>${this._img(x.c)}<span class="p${x.p >= 30 ? ' wet' : ''}">${x.p} %</span>`;
+        return `<div class="h">${top}<span class="pa">${am}</span><i class="tb" style="background:linear-gradient(90deg,${tc(a)},${tc(t)},${tc(b)})"><b style="background:${tc(t)}"></b></i><span class="tv">${r0(t)}°</span></div>`;
+      }).join('');
+    }
+    // v2.08: Stunden eines angetippten Vorhersagetags
+    _dayPanel(D) {
+      const x = D.find((q) => q.i === this._dsel); if (!x) return '';
+      const nm = this._dayName(x) === 'Heute' ? 'Heute' : WDL[x.d.getDay()];
+      const it = (this._fc.hourly || []).filter((h) => sameDay(new Date(h.datetime), x.d) && Date.parse(h.datetime) > Date.now() - 3600000).map((h) => this._hItem(h));
+      let sum = 'Keine Stundenwerte für diesen Tag';
+      if (it.length) {
+        const w = it.filter((h) => h.pr >= 0.1), fs = w.find((h) => h.sn), fr = w.find((h) => !h.sn);
+        const p = []; if (fs) p.push(`Schnee ab ca. ${fs.d.getHours()} Uhr`); if (fr) p.push(`Regen ab ca. ${fr.d.getHours()} Uhr`);
+        if (fs && fr && fr.d < fs.d) p.reverse(); sum = p.length ? p.join(', ') : 'Kein nennenswerter Niederschlag';
+      }
+      return `<div class="dp"><div class="dpt"><span><b>${nm}</b> · ${sum}</span><span class="dpx" data-dayx="1"><ha-icon icon="mdi:close"></ha-icon></span></div>${it.length ? `<div class="dh">${this._hCols(it)}</div>` : ''}</div>`;
+    }
     // v2.07: Schnee/Regen aus der Stundenvorhersage der eigenen Wetter-Entitaet (KI) statt Open-Meteo – je Stunde Zustand + Temperatur -> Schnee- bzw. Regenanteil,
     // Neuschnee temperaturabhaengig (um 0 °C 0,7 cm je mm, bis -5 °C 1 cm, darunter 1,5 cm); Tagessumme bleibt die der Entitaet
     _days(we) {
       const D = (this._fc.daily || []).slice(0, Math.max(3, num(this._c.days, 7)));
       const key = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-      const fr = (c, t) => (/^snowy$/.test(c) ? 1 : c === 'snowy-rainy' ? 0.5 : /rainy|pouring|hail/.test(c) ? 0 : t <= 0.5 ? 1 : t >= 2 ? 0 : (2 - t) / 1.5);
-      const rt = (t) => (t <= -5 ? 1.5 : t <= -2 ? 1 : 0.7);
+      const fr = SFR, rt = SRT;
       const H = {}; (this._fc.hourly || []).forEach((h) => { const p = num(h.precipitation); if (p <= 0) return; const d = new Date(h.datetime), k = key(d), t = num(h.temperature, 0), f = fr(h.condition || '', t);
         const o = H[k] || (H[k] = { p: 0, sw: 0, cm: 0 }); o.p += p; o.sw += p * f; o.cm += p * f * rt(t); });
       return D.map((x, i) => {
@@ -794,7 +828,7 @@
       const fw = this._fw || (this._root.getElementById('fl') || {}).clientWidth || 0, n = D.length;
       // nur ganze Tage sichtbar: so viele Spalten wie (mind. 54 px) passen, Rest per Wischen, rastet tageweise ein
       const k = fw ? Math.max(3, Math.min(n, Math.floor(fw / 54))) : n, iw = k < n ? `width:${(fw * n / k).toFixed(1)}px` : 'width:100%';
-      this._set('fl', `<div class="fsc${k < n ? ' snap' : ''}"><div class="fin" style="${iw}">${this._chart(D, tNow, style)}</div></div>`);
+      this._set('fl', `<div class="fsc${k < n ? ' snap' : ''}"><div class="fin" style="${iw}">${this._chart(D, tNow, style)}</div></div>${this._dayPanel(D)}`);
     }
     _dayName(x) { return x.i === 0 && sameDay(x.d, new Date()) ? 'Heute' : WD[x.d.getDay()]; }
     _chart(D, tNow, mode) {
@@ -804,7 +838,7 @@
       const pMax = Math.max(2, ...D.map((x) => x.pr));
       const wc = (v) => (v < 39 ? C.green : v < 62 ? C.yellow : v < 89 ? C.orange : v < 118 ? C.red : C.purple); // v1.54: Mittelwind der Vorhersage nach Beaufort/Kuestenwarnung (wie Windstaerke in der Wetterstation)
       // Kopf: Tag + Icon
-      let s = `<div class="cg" style="${col}">${D.map((x) => `<div class="cc"><div class="d${this._dayName(x) === 'Heute' ? ' n' : ''}">${this._dayName(x)}</div>${this._img(x.cond)}</div>`).join('')}</div>`;
+      let s = `<div class="cg" style="${col}">${D.map((x) => `<div class="cc dc${this._dsel === x.i ? ' sel' : ''}" data-day="${x.i}"><div class="d${this._dayName(x) === 'Heute' ? ' n' : ''}">${this._dayName(x)}</div>${this._img(x.cond)}</div>`).join('')}</div>`;
       // Diagramm
       s += `<div class="ca" style="height:${CH}px">`;
       for (let i = 1; i < n; i++) s += `<i class="sp" style="left:${(i / n * 100).toFixed(2)}%"></i>`;
