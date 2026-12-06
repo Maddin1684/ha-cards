@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.56 (06.12.2026): 'gesamt' steht direkt hinter mm in einer Zeile (nicht mehr darunter, kollidierte mit 'jetzt')
 // wetterstation-liste-card v2.55 (06.12.2026): 'Regen je Stunde' – Tau-/Reif-Kippung (input_boolean.regen_tau_artefakt an) als blasser grauer Balken 'Tauwasser', zaehlt nicht als Regen (gesamt 0 mm, Untertitel 'trocken · Tauwasser … mm um … Uhr', Symbol schmelzende Schneeflocke); bei echtem Regen hebt die Automation das auf
 // wetterstation-liste-card v2.54 (03.12.2026): eigene Symbole auch als svg:NAME (/local/icons/); Temperatur am Windmesser mit Wetterstation-Symbol.
 // wetterstation-liste-card v2.53 (03.12.2026): Pollen-Symbole ohne hass-fontawesome (SVG aus /local/icons/pollen/, folgen der Textfarbe).
@@ -1254,7 +1255,7 @@
         (() => { const rb = this._rainBars(); if (rb && rb.tot <= 0 && !rb.tau && rh <= 0) return ''; // v2.31/v2.35: nur zeigen, wenn es heute geregnet hat
           if (!rb) return rh > 0 ? this._row(E.rain_hour, ico('mdi:weather-pouring', rh >= 7 ? 'a-rain' : '', rh >= 7 ? C.blue : ''), 'Regen letzte Stunde', `<div class="st">${fmt(rh)}<small>mm</small></div>` + rW) : '';
           // v2.30: Regen je Stunde (24 Balken, Farbverlauf, Tippen/Wischen zeigt Uhrzeit + Menge) statt Skala 'Regen letzte Stunde'
-          return this._row(E.rain_day, (rh >= 7 ? ico('mdi:weather-pouring', 'a-rain', C.blue) : rb.tau && rb.tot <= 0 ? ico('mdi:snowflake-melt', '', C.gray3) : ico('mdi:chart-bar')), `Regen je Stunde<span class="sec">${rb.sub}</span>`, `<div class="st2" style="padding-top:10px"><div class="st">${fmt(rb.tot)}<small>mm</small></div><small>gesamt</small></div>` + rb.html + rW); })() +
+          return this._row(E.rain_day, (rh >= 7 ? ico('mdi:weather-pouring', 'a-rain', C.blue) : rb.tau && rb.tot <= 0 ? ico('mdi:snowflake-melt', '', C.gray3) : ico('mdi:chart-bar')), `Regen je Stunde<span class="sec">${rb.sub}</span>`, `<div class="st2" style="padding-top:10px"><div class="st">${fmt(rb.tot)}<small>mm gesamt</small></div></div>` + rb.html + rW); })() +
         this._row(E.pegel, ico(pTr > 0 ? 'mdi:waves-arrow-up' : pTr < 0 ? 'mdi:wave-arrow-down' : 'mdi:waves', pTr > 0 ? 'a-up' : pTr < 0 ? 'a-down' : '', pegC),
           `Pegelstand Elmbach${pm ? `<span class="sec"><span class="nw">max. heute <i class="dsh"></i><b style="color:${pm.v >= 70 ? C.red : pm.v >= 50 ? C.yellow : 'var(--primary-text-color)'};font-weight:500">${fmt(pm.v)} cm</b></span> <span class="nw">um ${hhmm(pm.t)}</span></span>` : ''}`,
           `<div class="st2" style="flex-direction:row;align-items:flex-start;gap:10px;padding:10px 0 4px"><div style="text-align:right"><div class="st"><span style="color:${pegC || 'var(--primary-text-color)'}">${fmt(peg)}</span><small>cm</small></div>
