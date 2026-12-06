@@ -1,3 +1,4 @@
+// wetter-karte-card v2.01 (06.12.2026): 24-h-Kurve zeigt den Temperatur-Farbverlauf jetzt auch auf iPhone/iPad (Linie als Maske ueber Farbverlauf-Flaeche).
 // wetter-karte-card v2.0 (06.12.2026): Temperaturfarben (Kurve, Vorhersage, Stundenleiste) auf Apple-Farben – Lila (Purple #af52de) schon ab -5 °C, Indigo, Blau bei 0, Cyan, Gruen, Gelb, Orange ab 25, Wetter-Orange ab 30, Rot ab 35; Pillen: Frost ab -5 lila, strenger Frost ab -10 und extreme Hitze ab 38 mit Rahmen und Warnsymbol.
 // wetter-karte-card v1.99 (06.12.2026): Frostbereich transparenter (6 %), 0-Rasterlinie etwas dezenter.
 // wetter-karte-card v1.98 (06.12.2026): 24-h-Verlauf – Raster auf runden Werten, bei Frost liegt eine Rasterlinie genau auf 0 (keine Doppellinie); Frostbereich mit Verlauf nach unten ausblendend.
@@ -460,9 +461,9 @@
       const svg = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="${g}l" x1="0" y1="${Y(hi)}" x2="0" y2="${Y(lo)}" gradientUnits="userSpaceOnUse">${stops}</linearGradient>
         <linearGradient id="${g}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient>
         <mask id="${g}m"><rect width="100" height="100" fill="url(#${g}a)"/></mask></defs>${grid}
-        ${H.yest.length > 1 ? `<path d="${line(H.yest)}" fill="none" stroke="url(#${g}l)" stroke-opacity=".75" stroke-width="1.2" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>` : ''}
+        ${H.yest.length > 1 ? `<mask id="${g}y" maskUnits="userSpaceOnUse" x="-5" y="-5" width="110" height="110"><path d="${line(H.yest)}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.2" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/></mask><rect x="0" y="0" width="100" height="100" fill="url(#${g}l)" mask="url(#${g}y)"/>` : ''}
         <path d="${line(t)}L${X(lst.t).toFixed(2)},87L${X(t[0].t).toFixed(2)},87Z" fill="url(#${g}l)" mask="url(#${g}m)"/>
-        <path d="${line(t)}" fill="none" stroke="url(#${g}l)" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+        <mask id="${g}t" maskUnits="userSpaceOnUse" x="-5" y="-5" width="110" height="110"><path d="${line(t)}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></mask><rect x="0" y="0" width="100" height="100" fill="url(#${g}l)" mask="url(#${g}t)"/></svg>`; // v2.01: Linie als Maske ueber Farbflaeche – Safari/iOS zeichnet Farbverlauf auf Linien mit non-scaling-stroke sonst einfarbig
       // Max/Min (letzte 24 h) mit Uhrzeit
       let mx = t[0], mn = t[0]; t.forEach((p) => { if (p.v > mx.v) mx = p; if (p.v < mn.v) mn = p; });
       const lab = (p, top) => { const x = X(p.t), tr = x < 18 ? '0' : x > 82 ? '-100%' : '-50%';
