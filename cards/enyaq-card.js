@@ -1,3 +1,4 @@
+// enyaq-card v1.9 (06.12.2026): Frost-Hinweis zeitabhängig – Warnung für den nächsten Morgen erst ab 18 Uhr (bis 5 Uhr); 5–10 Uhr 'Frost auf den Scheiben' mit aktueller Außentemperatur; tagsüber kein Hinweis.
 // enyaq-card v1.8 (03.12.2026): Hinweise sitzen jetzt in der Zeile (wie Wetterstation: farbiger Kasten unter dem Text, fett farbiger Titel · grauer Zusatz).
 // enyaq-card v1.7 (03.12.2026): Vorlauf = Klima-Laufzeit laut Auto (input_number.enyaq_klima_laufzeit, gelernt) statt fester 20 Min; Abfahrt-Fenster wird bei Updates nicht mehr neu gezeichnet (Zeitwahl bleibt offen).
 // enyaq-card v1.6 (03.12.2026): Abfahrt-Pille entfernt (Titel wurde auf dem iPad abgeschnitten) – Abfahrt ist jetzt immer eine Zeile (grün mit Uhrzeit oder grau 'Aus'), Tipp öffnet das Fenster; Titel wird nicht mehr zusammengedrückt.
@@ -121,15 +122,28 @@
     }
 
     _frost() {
-      const F = this._fc; if (!F || !F.length) return null;
-      const jetzt = new Date(), morgens = jetzt.getHours() < 9, tag = new Date(jetzt); if (!morgens) tag.setDate(tag.getDate() + 1);
-      const W = F.filter((f) => { const d = new Date(f.datetime); return d.toDateString() === tag.toDateString() && d.getHours() >= 5 && d.getHours() <= 9 && (!morgens || d >= jetzt - 36e5); });
-      let min = Math.min(...W.map((f) => f.temperature)), feucht = Math.max(...W.map((f) => f.humidity || 0));
-      if (morgens) { const a = num(this._s('aussen')); if (!isNaN(a)) min = Math.min(isFinite(min) ? min : a, a); }
+      // 18–5 Uhr: Vorhersage für den kommenden Morgen · 5–10 Uhr: aktueller Frost auf den Scheiben · 10–18 Uhr: nichts
+      const jetzt = new Date(), h = jetzt.getHours(), F = this._fc || [];
+      const grad = (v) => `${v < 0 ? '−' : ''}${de(Math.abs(v), 0)} °C`;
+      if (h >= 5 && h < 10) {
+        const nah = F.filter((f) => Math.abs(new Date(f.datetime) - jetzt) <= 36e5);
+        let a = num(this._s('aussen'));
+        if (isNaN(a) && nah.length) a = Number(nah[0].temperature);
+        if (isNaN(a)) return null;
+        const feucht = nah.length ? (nah[0].humidity || 0) : 0;
+        if (a <= 0) return ['Frost auf den Scheiben', grad(a)];
+        if (a <= 2 && feucht >= 90) return ['Scheiben evtl. vereist', grad(a)];
+        return null;
+      }
+      if (h >= 10 && h < 18) return null;
+      if (!F.length) return null;
+      const tag = new Date(jetzt); if (h >= 18) tag.setDate(tag.getDate() + 1);
+      const W = F.filter((f) => { const d = new Date(f.datetime); return d.toDateString() === tag.toDateString() && d.getHours() >= 5 && d.getHours() <= 9; });
+      const min = Math.min(...W.map((f) => f.temperature)), feucht = Math.max(...W.map((f) => f.humidity || 0));
       if (!isFinite(min)) return null;
-      const wann = morgens ? 'heute früh' : 'morgen früh', t = `${min < 0 ? '−' : ''}${de(Math.abs(min), 0)} °C`;
-      if (min <= 0) return [`Frost ${wann}`, `${t} · Scheiben vereist`];
-      if (min <= 2 && feucht >= 90) return [`Glätte möglich ${wann}`, `${t} · Scheiben können vereisen`];
+      const wann = h >= 18 ? 'morgen früh' : 'heute früh';
+      if (min <= 0) return [`Frost ${wann}`, `${grad(min)} · Scheiben vereist`];
+      if (min <= 2 && feucht >= 90) return [`Glätte möglich ${wann}`, `${grad(min)} · Scheiben können vereisen`];
       return null;
     }
     _vl() { const v = num(this._s('laufzeit')); return isNaN(v) ? 30 : Math.round(v); }
