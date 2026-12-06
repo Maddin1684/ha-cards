@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.55 (06.12.2026): 'Regen je Stunde' – Tau-/Reif-Kippung (input_boolean.regen_tau_artefakt an) als blasser grauer Balken 'Tauwasser', zaehlt nicht als Regen (gesamt 0 mm, Untertitel 'trocken · Tauwasser … mm um … Uhr', Symbol schmelzende Schneeflocke); bei echtem Regen hebt die Automation das auf
 // wetterstation-liste-card v2.54 (03.12.2026): eigene Symbole auch als svg:NAME (/local/icons/); Temperatur am Windmesser mit Wetterstation-Symbol.
 // wetterstation-liste-card v2.53 (03.12.2026): Pollen-Symbole ohne hass-fontawesome (SVG aus /local/icons/pollen/, folgen der Textfarbe).
 // wetterstation-liste-card v2.52 (02.12.2026): Zeilenhoehe einheitlich 44 px (2 px Innenabstand oben/unten)
@@ -52,7 +53,7 @@
     temp_trend: 'sensor.temperaturtendenz', pressure_trend: 'sensor.luftdrucktendenz',
     temp_main: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', pressure: 'sensor.gw1100a_v2_2_5_relative_pressure',
     temp: 'sensor.gw1100a_v2_2_5_outdoor_temperature', dewpoint: 'sensor.gw1100a_dewpoint_1', humidity: 'sensor.gw1100a_v2_2_5_humidity',
-    rain_prob: 'sensor.regenwahrscheinlichkeit', rain_start: 'sensor.beginn_niederschlag', rain_hour: 'sensor.gw1100a_v2_2_5_hourly_rain_rate', rain_day: 'sensor.gw1100a_v2_2_5_daily_rain_rate',
+    rain_prob: 'sensor.regenwahrscheinlichkeit', rain_start: 'sensor.beginn_niederschlag', rain_hour: 'sensor.gw1100a_v2_2_5_hourly_rain_rate', rain_day: 'sensor.gw1100a_v2_2_5_daily_rain_rate', rain_artefakt: 'input_boolean.regen_tau_artefakt',
     pegel: 'sensor.elm_elmbach_pegelstand', pegel_trend: 'sensor.pegelstand_statistik',
     lightning: 'sensor.blitze', lightning_anim: 'input_boolean.blitze',
     lightning_last: 'sensor.gw1100a_v2_2_5_last_lightning_strike', lightning_dist: 'sensor.gw1100a_v2_2_5_lightning_strike_distance',
@@ -112,6 +113,7 @@
     .rbs { position:relative; height:50px; display:flex; align-items:flex-end; gap:2px; border-bottom:.5px solid rgba(235,235,245,.25); touch-action:none; cursor:pointer; }
     .rbs i { flex:1; border-radius:2px 2px 0 0; transition:opacity .15s; }
     .rbs i.on { background:linear-gradient(0deg,rgba(10,132,255,.35) 0%,${C.blue} 100%); }
+    .rbs i.tau { background:rgba(235,235,245,.32); }
     .rbs i.dry { height:1px; background:rgba(235,235,245,.18); }
     .rbn { position:absolute; top:-4px; bottom:0; width:0; border-left:1px dashed rgba(255,255,255,.75); pointer-events:none; }
     .rbn b { position:absolute; top:-15px; left:0; transform:translateX(-50%); font-size:10px; line-height:11px; font-weight:400; color:#fff; white-space:nowrap; }
@@ -452,18 +454,20 @@
     _rainBars() {
       if (!this._rain) { try { const c = JSON.parse(localStorage.getItem('wslc-rain') || 'null'); const m0 = new Date(); m0.setHours(0, 0, 0, 0); if (c && c.start === +m0) this._rain = c; } catch (e) {} }
       const R = this._rain; if (!R) return '';
-      const v = R.v, mx = Math.max(...v), tot = v.reduce((a, b) => a + b, 0), hh = (k) => new Date(R.start + k * 3600000).getHours();
-      const im = v.indexOf(mx), sub = mx > 0 ? `heute · max. <b style="color:${C.blue};font-weight:500">${fmt(mx)} mm</b> um ${hh(im)} Uhr` : 'heute · trocken';
+      // v2.55: Tau-/Reif-Kippung (input_boolean.regen_tau_artefakt an) ist Tauwasser, kein Regen – blasser grauer Balken, Summe Regen 0
+      const tauOn = this._v('rain_artefakt') === 'on';
+      const v = R.v, mx = Math.max(...v), sum = v.reduce((a, b) => a + b, 0), tot = tauOn ? 0 : sum, tau = tauOn ? Math.round(sum * 10) / 10 : 0, hh = (k) => new Date(R.start + k * 3600000).getHours();
+      const im = v.indexOf(mx), sub = tauOn && mx > 0 ? `heute · trocken · <span style="color:${C.gray3}">Tauwasser ${fmt(tau)} mm um ${hh(im)} Uhr</span>` : mx > 0 ? `heute · max. <b style="color:${C.blue};font-weight:500">${fmt(mx)} mm</b> um ${hh(im)} Uhr` : 'heute · trocken';
       const cur = Math.min(23, Math.floor((Date.now() - R.start) / 3600000));
       // v2.32: Achse links in mm (gerundeter Hoechstwert), Balken relativ dazu
       const top = mx <= 0.5 ? 0.5 : mx <= 1 ? 1 : mx <= 2 ? 2 : mx <= 5 ? 5 : Math.ceil(mx / 5) * 5, yv = (y) => 50 - y / top * 48;
       const yax = `<div class="rby">${[top, top / 2, 0].map((y) => `<span style="top:${yv(y).toFixed(1)}px">${fmt(y)}</span>`).join('')}</div>` + [top, top / 2].map((y) => `<i class="rbg" style="top:${yv(y).toFixed(1)}px"></i>`).join('');
-      const bars = v.map((x, k) => k > cur ? '<i class="dry" style="opacity:.25"></i>' : x > 0 ? `<i class="on" style="height:${Math.max(3, x / top * 48).toFixed(1)}px"></i>` : '<i class="dry"></i>').join('');
+      const bars = v.map((x, k) => k > cur ? '<i class="dry" style="opacity:.25"></i>' : x > 0 ? `<i class="${tauOn ? 'tau' : 'on'}" style="height:${Math.max(3, x / top * 48).toFixed(1)}px"></i>` : '<i class="dry"></i>').join('');
       // v2.37: Jetzt-Markierung (gestrichelte Linie mit 'jetzt'), Achsenzahlen in der Naehe werden ausgeblendet
       const np = Math.max(0, Math.min(100, (Date.now() - R.start) / 86400000 * 100)), nb = np < 6 ? 'translateX(-2px)' : np > 94 ? 'translateX(calc(-100% + 2px))' : 'translateX(-50%)';
       const now = `<span class="rbn" style="left:${np.toFixed(2)}%"><b style="transform:${nb}">jetzt</b></span>`;
       const ax = [0, 6, 12, 18].map((k) => { const x = (k + 0.5) / 24 * 100; return `<span style="left:${x}%;transform:translateX(${k ? '-50%' : '0'})${Math.abs(x - np) < 7 ? ';opacity:0' : ''}">${hh(k)}${k ? '' : ' Uhr'}</span>`; }).join('') + `<span style="right:0${np > 93 ? ';opacity:0' : ''}">24</span>`;
-      return { sub, tot, html: `<div class="rbw"><div class="rbt"></div>${yax}<div class="rbs" data-rain="${R.start}|${v.join(',')}">${bars}${now}<span class="rbl"></span></div><div class="rbx">${ax}</div></div>` };
+      return { sub, tot, tau, html: `<div class="rbw"><div class="rbt"></div>${yax}<div class="rbs" data-rain="${R.start}|${v.join(',')}|${tauOn ? 'tau' : ''}">${bars}${now}<span class="rbl"></span></div><div class="rbx">${ax}</div></div>` };
     }
     // Tippen/Wischen ueber die Balken: Linie + Blase mit Uhrzeit und Menge (wie Energie-Kacheln)
     _rainScrub(ev, end) {
@@ -471,11 +475,11 @@
       const w = el.parentElement, tip = w.querySelector('.rbt'), ln = el.querySelector('.rbl'), bars = [...el.querySelectorAll('i')];
       if (end) { clearTimeout(this._rbT); this._rbT = setTimeout(() => { bars.forEach((b) => { b.style.opacity = ''; }); tip.style.opacity = 0; ln.style.opacity = 0; this._rbEl = null; }, 1500); return; }
       this._rbEl = el; clearTimeout(this._rbT);
-      const [st, vs] = el.dataset.rain.split('|'), v = vs.split(',').map(Number), r = el.getBoundingClientRect();
+      const [st, vs, tw] = el.dataset.rain.split('|'), v = vs.split(',').map(Number), r = el.getBoundingClientRect();
       const i = Math.max(0, Math.min(Math.min(23, Math.floor((Date.now() - +st) / 3600000)), Math.floor((ev.clientX - r.left) / r.width * 24))), h = new Date(+st + i * 3600000).getHours(), cx = (i + 0.5) / 24 * 100;
       bars.forEach((b, k) => { b.style.opacity = k === i ? '1' : '.45'; });
       ln.style.left = cx + '%'; ln.style.opacity = 1; tip.style.left = (30 + Math.max(44, Math.min(r.width - 44, cx / 100 * r.width))) + 'px'; tip.style.opacity = 1;
-      tip.innerHTML = `<b>${String(h).padStart(2, '0')}–${String((h + 1) % 24).padStart(2, '0')} Uhr</b> · ${v[i] > 0 ? fmt(v[i]) + ' mm' : 'trocken'}`;
+      tip.innerHTML = `<b>${String(h).padStart(2, '0')}–${String((h + 1) % 24).padStart(2, '0')} Uhr</b> · ${v[i] > 0 ? fmt(v[i]) + (tw === 'tau' ? ' mm Tauwasser' : ' mm') : 'trocken'}`;
     }
     async _hist() {
       if (!this._hass || this._histBusy || Date.now() - (this._histAt || 0) < 600000) return;
@@ -1212,7 +1216,7 @@
       // v2.29: Hoch-Zone gelb, sobald es unter dem Hoch wirklich sonnig/klar ist, sonst hellgrau
       const hSon = !!pw && pw[2] === C.green, hNacht = this._v('sun') === 'below_horizon';
       const pHint = pw ? `<div class="wn" style="--c:${pw[2]};background:${pw[2]}24">${ico(pw[3])}<span><b>${pw[0]}</b> · ${pw[1]}</span></div>` : '';
-      const rh = rh0;
+      const rh = this._v('rain_artefakt') === 'on' ? 0 : rh0; // v2.55: Tau-/Reif-Kippung ist kein Regen
       const rT = `${fmt(rh)} mm in der letzten Stunde`;
       const rW = rh >= 40 ? wnL(C.purple, 'mdi:weather-pouring', 'Extrem heftiger Starkregen', rT) : rh >= 25 ? wnL(C.red, 'mdi:weather-pouring', 'Heftiger Starkregen', rT)
         : rh >= 15 ? wnL(C.orange, 'mdi:weather-pouring', 'Starkregen', rT) : rh >= 7 ? wnL(C.blue, 'mdi:weather-pouring', 'Kräftiger Regen', rT) : '';
@@ -1247,10 +1251,10 @@
       out.push(this._fold('niederschlag', 'Niederschlag',
         this._row(E.rain_prob, ico('mdi:weather-partly-rainy'), 'Wahrscheinlichkeit Niederschlag', this._ring(num(this._v('rain_prob')), C.blue)) +
         this._row(E.rain_start, ico('mdi:cloud-clock'), 'Beginn Niederschlag', `<div class="st" style="color:${/regnet|schneit/.test(st) ? C.blue : 'var(--primary-text-color)'}">${esc(st)}</div>`) +
-        (() => { const rb = this._rainBars(); if (rb && rb.tot <= 0 && rh <= 0) return ''; // v2.31/v2.35: nur zeigen, wenn es heute geregnet hat
+        (() => { const rb = this._rainBars(); if (rb && rb.tot <= 0 && !rb.tau && rh <= 0) return ''; // v2.31/v2.35: nur zeigen, wenn es heute geregnet hat
           if (!rb) return rh > 0 ? this._row(E.rain_hour, ico('mdi:weather-pouring', rh >= 7 ? 'a-rain' : '', rh >= 7 ? C.blue : ''), 'Regen letzte Stunde', `<div class="st">${fmt(rh)}<small>mm</small></div>` + rW) : '';
           // v2.30: Regen je Stunde (24 Balken, Farbverlauf, Tippen/Wischen zeigt Uhrzeit + Menge) statt Skala 'Regen letzte Stunde'
-          return this._row(E.rain_day, (rh >= 7 ? ico('mdi:weather-pouring', 'a-rain', C.blue) : ico('mdi:chart-bar')), `Regen je Stunde<span class="sec">${rb.sub}</span>`, `<div class="st2" style="padding-top:10px"><div class="st">${fmt(rb.tot)}<small>mm</small></div><small>gesamt</small></div>` + rb.html + rW); })() +
+          return this._row(E.rain_day, (rh >= 7 ? ico('mdi:weather-pouring', 'a-rain', C.blue) : rb.tau && rb.tot <= 0 ? ico('mdi:snowflake-melt', '', C.gray3) : ico('mdi:chart-bar')), `Regen je Stunde<span class="sec">${rb.sub}</span>`, `<div class="st2" style="padding-top:10px"><div class="st">${fmt(rb.tot)}<small>mm</small></div><small>gesamt</small></div>` + rb.html + rW); })() +
         this._row(E.pegel, ico(pTr > 0 ? 'mdi:waves-arrow-up' : pTr < 0 ? 'mdi:wave-arrow-down' : 'mdi:waves', pTr > 0 ? 'a-up' : pTr < 0 ? 'a-down' : '', pegC),
           `Pegelstand Elmbach${pm ? `<span class="sec"><span class="nw">max. heute <i class="dsh"></i><b style="color:${pm.v >= 70 ? C.red : pm.v >= 50 ? C.yellow : 'var(--primary-text-color)'};font-weight:500">${fmt(pm.v)} cm</b></span> <span class="nw">um ${hhmm(pm.t)}</span></span>` : ''}`,
           `<div class="st2" style="flex-direction:row;align-items:flex-start;gap:10px;padding:10px 0 4px"><div style="text-align:right"><div class="st"><span style="color:${pegC || 'var(--primary-text-color)'}">${fmt(peg)}</span><small>cm</small></div>
