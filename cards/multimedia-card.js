@@ -1,3 +1,4 @@
+// multimedia-card v1.50 (06.12.2026): EPG-Balken einfarbig Orange, Deckkraft von schwach zu kraeftig.
 // multimedia-card v1.49 (05.12.2026): Sendungsname bricht eingerueckt unter dem Text um (haengender Einzug neben dem Senderlogo).
 // multimedia-card v1.48 (05.12.2026): Live-TV-Sendung zugeklappt ueber die volle Kartenbreite statt schmaler Spalte.
 // multimedia-card v1.47 (05.12.2026): EPG-Balken als Verlauf hellorange -> Martins Orange, 'Läuft gerade' gruen.
@@ -96,7 +97,7 @@
     .epg .et { font-family:'Space Grotesk Variable','Space Grotesk',-apple-system,sans-serif; font-size:18px; font-weight:600; line-height:1.25; margin-top:5px; color:var(--primary-text-color); }
     .epg .eg { font-size:12px; color:var(--secondary-text-color); margin-top:2px; }
     .epg .ep { height:4px; border-radius:2px; background:rgba(255,255,255,.15); margin-top:10px; overflow:hidden; }
-    .epg .ep b { display:block; height:100%; border-radius:2px; background:linear-gradient(90deg,#ffb340,#f56300); } /* v1.47: Verlauf in Martins Orange */
+    .epg .ep b { display:block; height:100%; border-radius:2px; background:linear-gradient(90deg,rgba(245,99,0,.2),#f56300); } /* v1.50: Martins Orange, von schwach zu kraeftig */
     .epg .ez { display:flex; justify-content:space-between; font-size:11px; color:var(--secondary-text-color); margin-top:5px; font-variant-numeric:tabular-nums; }
     .epg .ez .rs { color:var(--primary-text-color); font-weight:600; }
     .epg .en { display:flex; gap:10px; align-items:baseline; margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,.07); font-size:13px; color:var(--primary-text-color); min-width:0; }
