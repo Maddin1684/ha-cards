@@ -1,3 +1,4 @@
+// enyaq-card v1.10 (06.12.2026): Klimatisierung abgeschaltet = rot 'Aus' (auch wenn das Auto nach Ablauf noch heat_cool meldet, hvac_action aber off ist).
 // enyaq-card v1.9 (06.12.2026): Frost-Hinweis zeitabhängig – Warnung für den nächsten Morgen erst ab 18 Uhr (bis 5 Uhr); 5–10 Uhr 'Frost auf den Scheiben' mit aktueller Außentemperatur; tagsüber kein Hinweis.
 // enyaq-card v1.8 (03.12.2026): Hinweise sitzen jetzt in der Zeile (wie Wetterstation: farbiger Kasten unter dem Text, fett farbiger Titel · grauer Zusatz).
 // enyaq-card v1.7 (03.12.2026): Vorlauf = Klima-Laufzeit laut Auto (input_number.enyaq_klima_laufzeit, gelernt) statt fester 20 Min; Abfahrt-Fenster wird bei Updates nicht mehr neu gezeichnet (Zeitwahl bleibt offen).
@@ -157,8 +158,9 @@
     }
     _klima() {
       const s = this._s('klima'); if (!s) return { pills: '', rows: this._row({ n: 'Klimatisierung', i: 'mdi:car-defrost-front', st: 'nicht gefunden' }) };
-      const an = s.state !== 'off' && ok(s), a = s.attributes || {}, ziel = parseFloat(a.temperature), act = a.hvac_action;
-      const farbe = act === 'heating' ? C.red : act === 'cooling' ? C.blue : an ? C.green : '';
+      const a = s.attributes || {}, ziel = parseFloat(a.temperature), act = a.hvac_action;
+      const an = ok(s) && s.state !== 'off' && act !== 'off'; // Auto meldet nach Ablauf weiter heat_cool, aber hvac_action off
+      const farbe = !an ? C.red : act === 'heating' ? C.red : act === 'cooling' ? C.blue : C.green;
       const zt = isNaN(ziel) ? '' : `${de(ziel, ziel % 1 ? 1 : 0)} °C`;
       const abAn = this._v('ab_aktiv') === 'on', hatAb = !!this._s('ab_zeit');
       let pills = '';
