@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.74 (06.12.2026): zeitplan-row Lernplan – Fixzeiten (schedule.zirkulation_fixzeiten) laufen immer und erscheinen im Strahl, Untertitel und aufgeklappten Bereich ('fest').
 // tuer-kopf-card v3.73 (06.12.2026): zeitplan-row Lernplan – Texte 'läuft bis …' / 'läuft ab …' statt an/aus/nächster Start.
 // tuer-kopf-card v3.72 (06.12.2026): zeitplan-row Lernplan – kuerzer: 'ab und zu · wieder 17:00 Uhr · in 2 Min.' (passt in eine Zeile).
 // tuer-kopf-card v3.71 (06.12.2026): zeitplan-row Lernplan – 'nächster Lauf' bei ab und zu mit Restzeit (in X Min.).
@@ -1750,8 +1751,8 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
     return 'Hier braucht ihr kaum Wasser – die Pumpe bleibt aus.';
   };
   class Z extends HTMLElement {
-    setConfig(c) { if (!c || !c.entity || !c.zeitplan) throw new Error('entity und zeitplan noetig'); this._c = Object.assign({ anwesenheit: 'zone.home', icon_an: 'mdi:pipe', icon_aus: 'mdi:pipe-disconnected', lern_treffer: 'input_text.zirkulation_lern_treffer', lern_tage: 'input_text.zirkulation_lern_tage', festplan: 'input_text.zirkulation_festplan', lernmodus: 'input_boolean.zirkulation_lernmodus', gelernt: 'input_datetime.zirkulation_zuletzt_gelernt' }, c); this._k = ''; this._auf = false; this._tag = null; }
-    set hass(h) { this._h = h; this._load(); this._hist(); this._r(); const t = this.shadowRoot && this.shadowRoot.querySelector('ha-entity-toggle'); if (t) { t.hass = h; t.stateObj = h.states[this._c.entity]; } }
+    setConfig(c) { if (!c || !c.entity || !c.zeitplan) throw new Error('entity und zeitplan noetig'); this._c = Object.assign({ anwesenheit: 'zone.home', icon_an: 'mdi:pipe', icon_aus: 'mdi:pipe-disconnected', lern_treffer: 'input_text.zirkulation_lern_treffer', lern_tage: 'input_text.zirkulation_lern_tage', festplan: 'input_text.zirkulation_festplan', lernmodus: 'input_boolean.zirkulation_lernmodus', gelernt: 'input_datetime.zirkulation_zuletzt_gelernt', fixzeiten: 'schedule.zirkulation_fixzeiten' }, c); this._k = ''; this._auf = false; this._tag = null; }
+    set hass(h) { this._h = h; this._load(); this._loadFx(); this._hist(); this._r(); const t = this.shadowRoot && this.shadowRoot.querySelector('ha-entity-toggle'); if (t) { t.hass = h; t.stateObj = h.states[this._c.entity]; } }
     connectedCallback() { clearInterval(this._iv); this._iv = setInterval(() => { this._k = ''; this._r(); }, 60000); }
     disconnectedCallback() { clearInterval(this._iv); }
     // Wochenplan aus der Zeitplan-Liste (einmal laden, alle 30 Min. neu)
@@ -1787,11 +1788,25 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
     _L() { const H = this._h, C = this._c; if (!H || !C.lernplan) return null; const m = H.states[C.lernmodus]; if (!m || m.state !== 'on') return null;
       const g = (e) => { const x = H.states[e]; return x ? String(x.state) : ''; }, p = g(C.lernplan); if (p.length !== 168) return null;
       const t = g(C.lern_treffer), n = g(C.lern_tage); return { p, t: t.length === 168 ? t : '0'.repeat(168), n: n.length === 168 ? n : '0'.repeat(168), f: g(C.festplan), z: H.states[C.gelernt] }; }
-    // Abschnitte [von, bis, Stufe] in Minuten fuer einen JS-Wochentag (0 = So); 'a' nach Pause startet 10 Min. frueher (Vorlauf)
-    _segL(L, day) { const md = (day + 6) % 7, o = [];
-      for (let h = 0; h < 24; h++) { const l = lvl(L, md, h); if (l === '0') continue; const last = o[o.length - 1];
-        if (last && last[2] === l && last[1] === h * 60) last[1] = h * 60 + 60; else o.push([h * 60, h * 60 + 60, l]); }
-      o.forEach((x) => { if (x[2] === 'a' && x[0] > 0 && lvl(L, md, x[0] / 60 - 1) !== 'a') x[0] -= 10; });
+    // v3.74: Fixzeiten aus der Zeitplan-Liste (wie _load)
+    async _loadFx() {
+      const id = this._c.fixzeiten; if (!id || !this._h) return; const key = 'fx:' + id, c = cache[key];
+      if (c && (c.busy || Date.now() - c.t < 1800000)) { if (c && c.d) this._fx = c.d; return; }
+      cache[key] = Object.assign(c || {}, { busy: true });
+      try { const Lst = await this._h.callWS({ type: 'schedule/list' }), e = (Lst || []).find((x) => 'schedule.' + x.id === id || x.entity_id === id);
+        cache[key] = { t: Date.now(), d: e || null }; this._fx = e || null; this._k = ''; this._r(); }
+      catch (er) { cache[key] = { t: Date.now(), d: null }; }
+    }
+    _fxSeg(day) { return ((this._fx && this._fx[DAYS[day]]) || []).map((x) => [mi(x.from), x.to === '24:00:00' || x.to === '24:00' ? 1440 : mi(x.to)]); }
+    // Minuten-Raster eines JS-Wochentags (0 = So): '0' aus, 't' ab und zu, 'a' an (mit 10 Min. Vorlauf), 'f' Fixzeit (mit 10 Min. Vorlauf)
+    _tagArr(L, day) { const md = (day + 6) % 7, A = new Array(1440).fill('0');
+      for (let h = 0; h < 24; h++) { const l = lvl(L, md, h); if (l !== '0') A.fill(l, h * 60, h * 60 + 60); }
+      for (let h = 1; h < 24; h++) if (lvl(L, md, h) === 'a' && lvl(L, md, h - 1) !== 'a') A.fill('a', h * 60 - 10, h * 60);
+      this._fxSeg(day).forEach(([a, b]) => A.fill('f', Math.max(0, a - 10), b));
+      return A; }
+    // Abschnitte [von, bis, Stufe] in Minuten
+    _segL(L, day) { const A = this._tagArr(L, day), o = []; let a = 0;
+      for (let m = 1; m <= 1440; m++) if (m === 1440 || A[m] !== A[a]) { if (A[a] !== '0') o.push([a, m, A[a]]); a = m; }
       return o; }
     _seg(day) { const L = this._L(); if (L) return this._segL(L, day).map(([a, b]) => [a, b]);
       return ((this._w && this._w[DAYS[day]]) || []).map((x) => [mi(x.from), x.to === '24:00:00' || x.to === '24:00' ? 1440 : mi(x.to)]); }
@@ -1825,10 +1840,12 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
     _panel(L, jd) {
       this._woche();
       const md = this._tag === null ? (jd + 6) % 7 : this._tag, heute = (jd + 6) % 7, d = new Date(), nh = d.getHours();
-      let nw = 0, ow = 0; for (let i = 0; i < 168; i++) { const c = L.p[i]; nw += c === 'a' ? 1 : c === 't' ? 1 / 6 : 0; const f = L.f[i]; ow += f === '1' ? 1 : f === 'h' ? 0.5 : 0; }
+      let nw = 0, ow = 0; for (let i = 0; i < 168; i++) { const f = L.f[i]; ow += f === '1' ? 1 : f === 'h' ? 0.5 : 0; }
+      for (let j = 0; j < 7; j++) this._tagArr(L, j).forEach((c) => { nw += c === 'a' || c === 'f' ? 1 / 60 : c === 't' ? 1 / 360 : 0; });
+      const sj = (md + 1) % 7, FX = this._fxSeg(sj);
       const sp = ow > 0 ? Math.round((1 - nw / ow) * 100) : 0;
       const B = bloecke(L, md), nm = { a: 'an', t: 'ab und zu', 0: 'aus' };
-      const bar = Array.from({ length: 24 }, (_, h) => { const l = lvl(L, md, h); return l === '0' ? '' : `<i class="${l === 't' ? 'tz' : ''}" style="left:${(h / 0.24).toFixed(2)}%;width:${(1 / 0.24).toFixed(2)}%"></i>`; }).join('');
+      const bar = this._segL(L, sj).map(([a, b, l]) => `<i class="${l === 't' ? 'tz' : ''}" style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></i>`).join('');
       const old = (h) => { const f = L.f[md * 24 + h]; return f === '1' ? 1 : f === 'h' ? 0.5 : 0; };
       const rng = (pr) => { const r = []; let a = null; for (let h = 0; h <= 24; h++) { const p = h < 24 && pr(h); if (p && a === null) a = h; if (!p && a !== null) { r.push([a, h]); a = null; } } return r; };
       const cg = [];
@@ -1846,7 +1863,8 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
         <div class="bar">${bar}${md === heute ? `<b style="left:${((nh * 60 + d.getMinutes()) / 14.4).toFixed(2)}%"></b>` : ''}</div>
         <div class="ax"><span>0 Uhr</span><span style="left:25%">6</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24 Uhr</span></div>
         <div class="lg"><span><i></i>an</span><span><i class="tz"></i>ab und zu</span><span><i class="o"></i>aus</span></div>
-        <ul class="bl">${B.map((b) => `<li class="${md === heute && nh >= b.a && nh < b.b ? 'j' : ''}"><em class="${b.l === '0' ? '' : b.l}"></em><div><div class="z">${hh(b.a)} – ${hh(b.b)}<small>${nm[b.l]}</small></div><div class="w">${grund(b, md)}</div></div></li>`).join('')}</ul>
+        ${FX.length ? `<div class="ec" style="background:rgba(48,209,88,.10)"><b>Fixzeit ${FX.map(([a, b]) => hm(a) + '–' + (b >= 1440 ? '24:00' : hm(b))).join(', ')} Uhr</b> – läuft immer (z. B. vor der Arbeit), egal was der Plan gelernt hat. Änderbar im Helfer „Zirkulation Fixzeiten“.</div>` : ''}
+        <ul class="bl">${B.map((b) => `<li class="${md === heute && nh >= b.a && nh < b.b ? 'j' : ''}"><em class="${b.l === '0' ? '' : b.l}"></em><div><div class="z">${hh(b.a)} – ${hh(b.b)}<small>${nm[b.l]}</small></div><div class="w">${grund(b, md)}${b.l !== 'a' && FX.some(([x, y]) => x < b.b * 60 && y > b.a * 60) ? ' <b style="color:#30d158;font-weight:600">Ausnahme: Fixzeit ' + FX.filter(([x, y]) => x < b.b * 60 && y > b.a * 60).map(([x, y]) => hm(x) + '–' + (y >= 1440 ? '24:00' : hm(y))).join(', ') + ' Uhr läuft trotzdem.</b>' : ''}</div></div></li>`).join('')}</ul>
         <div class="hd">Anders als bisher am ${LD[md]}</div>
         <ul class="cg">${cg.length ? cg.join('') : '<li><span style="color:var(--secondary-text-color)">Keine Änderung.</span></li>'}</ul>
         <div class="ft">Der Plan schaut jede Nacht um 3 Uhr nach, wann ihr in den letzten 4 Wochen Wasser gebraucht habt, und stellt die Pumpe danach ein.${zl ? ' Zuletzt gelernt ' + zl + '.' : ''} Ist niemand zu Hause, bleibt sie aus.</div>
@@ -1871,9 +1889,11 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       // v3.69: Untertitel nach Lernplan
       const L = this._L();
       if (L && home) {
-        const SL = this._segL(L, day), cs = SL.find(([a, b]) => now >= a && now < b), bis = (x) => (x >= 1440 ? '24:00' : hm(x));
-        if (cs && cs[2] === 'a') { const nx2 = SL.find(([a]) => a === cs[1]); sub = `<span style="color:${G}">läuft bis ${bis(cs[1])} Uhr</span>${nx2 && nx2[2] === 't' ? ' · danach ab und zu' : ''}`; }
-        else if (cs && cs[2] === 't') { const p = now % 30 < 5; const n30 = (Math.floor(now / 30) + 1) * 30;
+        const A = this._tagArr(L, day), cur = A[now], bis = (x) => (x >= 1440 ? '24:00' : hm(x));
+        if (cur === 'a' || cur === 'f') { let e = now; while (e < 1440 && (A[e] === 'a' || A[e] === 'f')) e++;
+          const fest = A.slice(now, e).includes('f');
+          sub = `<span style="color:${G}">läuft bis ${bis(e)} Uhr</span>${fest ? ' · Fixzeit' : ''}${e < 1440 && A[e] === 't' ? ' · danach ab und zu' : ''}`; }
+        else if (cur === 't') { const p = now % 30 < 5; const n30 = (Math.floor(now / 30) + 1) * 30;
           const pe = Math.floor(now / 30) * 30 + 5;
           sub = p || on ? `<span style="color:${G}">läuft bis ${bis(pe)} Uhr</span> · ab und zu` : `ab und zu · läuft ab ${bis(n30)} Uhr · in ${dauer(n30 - now)}`; }
         else if (on) sub = `<span style="color:${G}">läuft</span> · geht gleich aus`;
