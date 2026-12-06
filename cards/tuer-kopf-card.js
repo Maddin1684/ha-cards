@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.77 (06.12.2026): Abfall – Symbole und Namen in der Liste weiss (Tonnenfarben nur noch im Kalender), Restmüll als Sack, Papier als offener Karton.
 // tuer-kopf-card v3.76 (06.12.2026): Heizung/Haustechnik ohne Dauerbewegung – Zirkulation zittert nicht mehr, Warmwasser ohne Herzschlag, Schalter-Zeilen ohne Puls (Farben bleiben).
 // tuer-kopf-card v3.75 (06.12.2026): Abfall – 'Rausgestellt' wird in HA gespeichert (input_text.abfall_rausgestellt) und gilt damit auf Desktop, iPad und Handy gleichzeitig.
 // tuer-kopf-card v3.74 (06.12.2026): zeitplan-row Lernplan – Fixzeiten (schedule.zirkulation_fixzeiten) laufen immer und erscheinen im Strahl, Untertitel und aufgeklappten Bereich ('fest').
@@ -528,8 +529,8 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
   if (customElements.get(TAG)) return;
   const RED = '#ff453a', ORANGE = '#f56300';
   const DEF = [
-    { entity: 'sensor.abfallrestmuell', name: 'Restmüll', icon: 'mdi:trash-can', color: '#8e8e93' },
-    { entity: 'sensor.abfallpapiertonne', name: 'Papier', icon: 'mdi:trash-can', color: '#0a84ff' },
+    { entity: 'sensor.abfallrestmuell', name: 'Restmüll', icon: 'mdi:sack', color: '#8e8e93' },
+    { entity: 'sensor.abfallpapiertonne', name: 'Papier', icon: 'mdi:package-variant', color: '#0a84ff' },
     { entity: 'sensor.abfallbiotonne', name: 'Bio', icon: 'mdi:leaf', color: '#a2845e' },
     { entity: 'sensor.abfallgelbersack', name: 'Gelber Sack', icon: 'mdi:recycle', color: '#ffd60a' },
   ];
@@ -596,8 +597,8 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       const ks = Object.keys(nx).sort();
       { const mx = Math.min(3, Math.max(1, ...ks.map((k) => nx[k].length))); this.style.setProperty('--icw', (16 + mx * 24 + (mx - 1)) + 'px'); } // v3.48: alle Namen in einer Flucht
       const pill = (n) => n === 0 ? '<span class="pl rot">heute</span>' : n === 1 ? '<span class="pl rot">morgen</span>' : `<span class="pl">in ${n} Tagen</span>`;
-      const nm = (ii) => ii.length > 1 ? ii.map((i) => `<span style="color:${T[i].color}">${esc(T[i].name)}</span>`).join(' + ') : esc(T[ii[0]].name);
-      const ic = (ii) => `<span class="ic${ii.length > 1 ? ' zwei' : ''}">${ii.slice(0, 3).map((i) => `<ha-icon icon="${T[i].icon}" style="color:${T[i].color}"></ha-icon>`).join('')}</span>`;
+      const nm = (ii) => ii.map((i) => esc(T[i].name)).join(' + '); // v3.77: Namen ohne Tonnenfarbe (Farbe nur im Kalender)
+      const ic = (ii) => `<span class="ic${ii.length > 1 ? ' zwei' : ''}">${ii.slice(0, 3).map((i) => `<ha-icon icon="${T[i].icon}" style="color:${this._c.icon_farbe ? T[i].color : 'var(--primary-text-color)'}"></ha-icon>`).join('')}</span>`; // v3.77: Symbole weiss wie in den anderen Karten
       // v3.66: Hinweis eingerueckt in der Zeile der Tonne (wie Luftbefeuchter/Badfenster), kurzer Text; Bestaetigung als Pille 'Rausgestellt' oben rechts
       let ek = '', eh = ''; const erl = this._erl();
       const km = key(new Date(heute.getTime() + 86400000)), kh = key(heute);
