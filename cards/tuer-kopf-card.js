@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.76 (06.12.2026): Heizung/Haustechnik ohne Dauerbewegung – Zirkulation zittert nicht mehr, Warmwasser ohne Herzschlag, Schalter-Zeilen ohne Puls (Farben bleiben).
 // tuer-kopf-card v3.75 (06.12.2026): Abfall – 'Rausgestellt' wird in HA gespeichert (input_text.abfall_rausgestellt) und gilt damit auf Desktop, iPad und Handy gleichzeitig.
 // tuer-kopf-card v3.74 (06.12.2026): zeitplan-row Lernplan – Fixzeiten (schedule.zirkulation_fixzeiten) laufen immer und erscheinen im Strahl, Untertitel und aufgeklappten Bereich ('fest').
 // tuer-kopf-card v3.73 (06.12.2026): zeitplan-row Lernplan – Texte 'läuft bis …' / 'läuft ab …' statt an/aus/nächster Start.
@@ -370,7 +371,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
     .ic { flex:0 0 40px; display:flex; justify-content:center; padding-top:1px; } /* Oberkante Symbol = Oberkante 'Warmwasser' */
     .sw, .tv { align-self:center; }
     .ic ha-icon { --mdc-icon-size:24px; color:var(--state-icon-color, #fff); display:flex; }
-    .ic.on ha-icon { color:${C.red}; animation:wwb 1.3s ease-out infinite both; transform-origin:50% 60%; }
+    .ic.on ha-icon { color:${C.red}; } /* v3.76: kein Herzschlag mehr (Gesamtkonzept: keine Dauerbewegung) */
     @keyframes wwb { 0% { transform:scale(1); } 10% { transform:scale(1.1); } 17% { transform:scale(1.05); } 33% { transform:scale(1.25); } 60% { transform:scale(1); } }
     .nm { flex:1; min-width:0; font-size:14px; line-height:1.3; color:var(--primary-text-color); cursor:pointer; }
     .nm small { display:block; font-size:12px; color:var(--secondary-text-color); }
@@ -743,7 +744,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
     .ic:active { transform:scale(.92); }
     .ic ha-icon { --mdc-icon-size:20px; display:flex; color:var(--primary-text-color); }
     .ic.on { background:rgba(48,209,88,.2); } .ic.on ha-icon { color:${G}; }
-    .ic.on.pu { animation:zkpu 2.4s ease-in-out infinite; }
+    .ic.on.pu { } /* v3.76: kein Dauerpuls mehr (Gesamtkonzept) */
     @keyframes zkpu { 50% { box-shadow:0 0 0 5px rgba(48,209,88,.13); } }
     .ic.na { opacity:.4; cursor:default; }
     .ic.sm { flex-basis:30px; width:30px; height:30px; margin-left:3px; } .ic.sm ha-icon { --mdc-icon-size:17px; }
@@ -1676,7 +1677,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
     .ic ha-icon { --mdc-icon-size:24px; display:flex; }
     /* v3.55: laeuft -> Symbol zittert wie beim Mischer (Pumpe arbeitet) */
     @keyframes zr { 0%,10%,20%,30%,40%,50%,60%,70%,80%,90%,100% { transform:translate(0,0); } 5% { transform:translate(.3px,-.4px); } 15% { transform:translate(-.4px,.2px); } 25% { transform:translate(.2px,.4px); } 35% { transform:translate(-.3px,-.3px); } 45% { transform:translate(.4px,.1px); } 55% { transform:translate(-.2px,.4px); } 65% { transform:translate(.3px,-.2px); } 75% { transform:translate(-.4px,-.1px); } 85% { transform:translate(.1px,.3px); } 95% { transform:translate(-.3px,.3px); } }
-    .ic ha-icon.an { animation:zr 1s linear infinite; }
+    .ic ha-icon.an { } /* v3.76: kein Zittern mehr (Gesamtkonzept) */
     @media (prefers-reduced-motion: reduce) { .ic ha-icon.an { animation:none; } }
     .pb { position:absolute; left:26px; top:24px; width:13px; height:13px; border-radius:50%; background:#1c1c1e; display:flex; align-items:center; justify-content:center; }
     .pb ha-icon { --mdc-icon-size:13px; color:#8e8e93; }
