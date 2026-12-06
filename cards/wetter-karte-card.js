@@ -1,3 +1,4 @@
+// wetter-karte-card v2.07 (06.12.2026): Vorhersage-Niederschlag aus der Stundenvorhersage der Wetter-Entitaet (Schnee/Regen je Stunde nach Zustand und Temperatur) statt Open-Meteo; Mischniederschlag zweizeilig (❄ cm + 💧 mm) mit zweifarbigem Balken; Schnee ab 0,5 cm.
 // wetter-karte-card v2.06 (06.12.2026): Frostbereich unter 0 °C ganz dezent blau (#0a84ff, 9 % nach unten ausblendend).
 // wetter-karte-card v2.05 (06.12.2026): Linien/Verlaeufe ab -5 °C wieder altes Lila #8c34fd (deutlicher Abstand zu Indigo).
 // wetter-karte-card v2.04 (06.12.2026): Temperatur-Pillen ohne Rahmen (Warnsymbol bei strengem Frost / extremer Hitze bleibt).
@@ -766,17 +767,22 @@
       } catch (e) { console.warn(TAG, 'Open-Meteo Schnee', e); }
       this._snowBusy = false;
     }
+    // v2.07: Schnee/Regen aus der Stundenvorhersage der eigenen Wetter-Entitaet (KI) statt Open-Meteo – je Stunde Zustand + Temperatur -> Schnee- bzw. Regenanteil,
+    // Neuschnee temperaturabhaengig (um 0 °C 0,7 cm je mm, bis -5 °C 1 cm, darunter 1,5 cm); Tagessumme bleibt die der Entitaet
     _days(we) {
       const D = (this._fc.daily || []).slice(0, Math.max(3, num(this._c.days, 7)));
-      this._loadSnow(we);
-      const key = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const key = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+      const fr = (c, t) => (/^snowy$/.test(c) ? 1 : c === 'snowy-rainy' ? 0.5 : /rainy|pouring|hail/.test(c) ? 0 : t <= 0.5 ? 1 : t >= 2 ? 0 : (2 - t) / 1.5);
+      const rt = (t) => (t <= -5 ? 1.5 : t <= -2 ? 1 : 0.7);
+      const H = {}; (this._fc.hourly || []).forEach((h) => { const p = num(h.precipitation); if (p <= 0) return; const d = new Date(h.datetime), k = key(d), t = num(h.temperature, 0), f = fr(h.condition || '', t);
+        const o = H[k] || (H[k] = { p: 0, sw: 0, cm: 0 }); o.p += p; o.sw += p * f; o.cm += p * f * rt(t); });
       return D.map((x, i) => {
-        const d = new Date(x.datetime), pr = num(x.precipitation), om = this._snow && this._snow[key(d)];
-        // Schnee, wenn Open-Meteo Neuschnee meldet und dieser mind. die Haelfte des Niederschlags ausmacht (1 cm Neuschnee ~ 0,7 mm Wasser)
-        let snow = false, cm = 0;
-        if (om) { cm = om.cm; snow = cm >= 0.1 && cm * 0.7 >= 0.5 * Math.max(om.mm, 0.01); }
-        else snow = /snowy/.test(x.condition || '') && pr >= 0.05;
-        return { ws: num(x.wind_speed, NaN), wb: num(x.wind_bearing, NaN), d, i, cond: x.condition, hi: num(x.temperature), lo: num(x.templow, num(x.temperature) - 3), pr, pp: Math.round(num(x.precipitation_probability)), snow, cm: om ? cm : NaN };
+        const d = new Date(x.datetime), pr = num(x.precipitation), hi = num(x.temperature), lo = num(x.templow, hi - 3), h = H[key(d)];
+        let share, cmw;
+        if (h && h.p >= 0.05) { share = h.sw / h.p; cmw = h.sw > 0 ? h.cm / h.sw : 0.7; }
+        else { const c = x.condition || ''; share = c === 'snowy' ? 1 : c === 'snowy-rainy' ? 0.5 : 0; cmw = rt((hi + lo) / 2); }
+        const sw = pr * share, cm = sw * cmw, rain = pr - sw, snow = cm >= 0.5;
+        return { ws: num(x.wind_speed, NaN), wb: num(x.wind_bearing, NaN), d, i, cond: x.condition, hi, lo, pr, pp: Math.round(num(x.precipitation_probability)), snow, cm, sw: snow ? sw : 0, rain: snow ? rain : pr };
       });
     }
     _fcast(we) {
@@ -817,10 +823,12 @@
       }
       D.forEach((x, i) => { s += `<span class="vh" style="left:${X(i)}%;top:${(y(x.hi) - 21).toFixed(1)}px">${r0(x.hi)}°</span><span class="vl" style="left:${X(i)}%;top:${(y(x.lo) + 7).toFixed(1)}px">${r0(x.lo)}°</span>`; });
       s += `</div>`;
-      // Niederschlag
+      // Niederschlag (v2.07: Mischniederschlag – Balken oben weiss = Schnee, unten blau = Regen; darunter cm Neuschnee und mm Regen)
       s += `<div class="cg pr" style="${col}">${D.map((x) => {
-        const h = x.pr > 0.04 ? Math.max(3, x.pr / pMax * 12) : 0, c = x.snow ? '#fff' : C.blue, cb = x.snow ? 'rgba(255,255,255,.55)' : 'rgba(10,132,255,.55)';
-        return `<div class="cc"><div class="pb"><span style="height:${h.toFixed(1)}px;background:${cb}"></span></div><div class="pv"><ha-icon icon="${x.snow ? 'mdi:snowflake' : 'mdi:water'}" style="color:${c}"></ha-icon>${x.snow && !isNaN(x.cm) ? dc(x.cm) + '<small> cm</small>' : dc(x.pr) + '<small> mm</small>'}</div></div>`;
+        const h = x.pr > 0.04 ? Math.max(3, x.pr / pMax * 12) : 0, hs = x.snow ? Math.max(2, h * x.sw / Math.max(x.pr, 0.01)) : 0;
+        const sv = x.snow ? `<div class="pv"><ha-icon icon="mdi:snowflake" style="color:#fff"></ha-icon>${dc(x.cm)}<small> cm</small></div>` : '';
+        const rv = !x.snow || x.rain >= 0.1 ? `<div class="pv"${x.snow ? ' style="margin-top:1px"' : ''}><ha-icon icon="mdi:water" style="color:${C.blue}"></ha-icon>${dc(x.rain)}<small> mm</small></div>` : '';
+        return `<div class="cc"><div class="pb" style="flex-direction:column;justify-content:flex-end">${hs ? `<span style="height:${hs.toFixed(1)}px;background:rgba(255,255,255,.55);border-radius:${h - hs > 0.5 ? '2px 2px 0 0' : '2px'}"></span>` : ''}${h - hs > 0.5 ? `<span style="height:${(h - hs).toFixed(1)}px;background:rgba(10,132,255,.55);border-radius:${hs ? '0 0 2px 2px' : '2px'}"></span>` : ''}</div>${sv}${rv}</div>`;
       }).join('')}</div>`;
       // Wind
       s += `<div class="cg wd" style="${col}">${D.map((x) => isNaN(x.ws) ? '<div class="cc"></div>' : `<div class="cc"><span class="wa"><ha-icon icon="mdi:navigation" style="color:${wc(x.ws)};transform:rotate(${isNaN(x.wb) ? 0 : Math.round(x.wb + 180)}deg)"></ha-icon></span><span class="wv">${Math.round(x.ws)}<small> km/h</small></span></div>`).join('')}</div>`;
