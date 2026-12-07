@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.33 (07.12.2026): DWD-Vorabinformationen (sensor.stadt_schluchtern_vorwarnstufe, Option vorab_sensor) laufen im Ticker mit und stehen in der Warnkarte ('Vorabinformation · Stufe x').
 // warnung-ticker-card v1.32 (06.12.2026): Warnkarten-Fenster laesst sich zuverlaessig am X schliessen – X reagiert direkt auf Touch, Fenster liegt ganz oben (ueber Kopfleisten), nie zwei Fenster uebereinander, Abstand zur Notch.
 // warnung-ticker-card v1.31 (05.12.2026): Einsatz – roter Glow pulsiert jetzt sichtbar um den Ticker (wie Kamera-Karte); vorher vom Theme verdeckt.
 // warnung-ticker-card v1.30 (04.12.2026): Einsatz 'seit …' mit Tag, wenn nicht von heute.
@@ -242,17 +243,18 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
   `;
   const tc = (s) => String(s || '').toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
   function warnFenster(card) {
-    const H = card._hass, C = card._c, cam = C.karte_kamera || 'camera.www_dwd_de', ws = C.warn_sensor || 'sensor.stadt_schluchtern_aktuelle_warnstufe', ort = C.ort || 'Elm';
+    const H = card._hass, C = card._c, cam = C.karte_kamera || 'camera.www_dwd_de', ws = C.warn_sensor || 'sensor.stadt_schluchtern_aktuelle_warnstufe', ort = C.ort || 'Elm', vs = C.vorab_sensor || 'sensor.stadt_schluchtern_vorwarnstufe';
     const host = document.createElement('div'); host.className = 'warnkarte-fenster';
     const r = host.attachShadow({ mode: 'open' });
     const s = (H.states[ws] || {}).attributes || {}, now = new Date(), rows = [];
     const cv = '<span class="cv"><ha-icon icon="mdi:chevron-down"></ha-icon></span>';
-    [1, 2, 3, 4, 5, 6].forEach((n) => { const code = Number(s[`warning_${n}_type`]); if (!code) return; const lv = Number(s[`warning_${n}_level`] || 0), c = colOf(lv);
+    // v1.33: DWD-Vorabinformationen (Vorwarnstufe) mit in der Liste
+    [[s, false], [(H.states[vs] || {}).attributes || {}, true]].forEach(([s, vb]) => [1, 2, 3, 4, 5, 6].forEach((n) => { const code = Number(s[`warning_${n}_type`]); if (!code) return; const lv = Number(s[`warning_${n}_level`] || 0), c = colOf(lv);
       const a = s[`warning_${n}_start`] ? new Date(s[`warning_${n}_start`]) : null, e = s[`warning_${n}_end`] ? new Date(s[`warning_${n}_end`]) : null;
       const zeit = a && a > now ? 'ab ' + tg(a) + hm(a) : e && !isNaN(e) ? 'bis ' + tg(e) + hm(e) : '';
       const det = String(s[`warning_${n}_instruction`] || '').replace(/Hinweis auf:\s*/i, '').replace(/\s*Handlungsempfehlungen:\s*/i, ' · ').trim();
-      rows.push({ lv, html: `<div class="row${det ? ' k' : ''}"><span class="wi"><ha-icon icon="${iconOf(code)}" style="color:${c}"></ha-icon></span><span class="nm"><span class="l1"><span>${esc(tc(s[`warning_${n}_name`] || ''))}</span><span>${zeit}</span></span><small>Stufe ${lv}${s[`warning_${n}_description`] ? ' · ' + esc(String(s[`warning_${n}_description`]).replace(/^Es (tritt|besteht) /, (m) => m)) : ''}</small></span>${det ? cv : ''}</div>` +
-        (det ? `<div class="det"><div><p>${esc(det)}</p></div></div>` : '') }); });
+      rows.push({ lv, html: `<div class="row${det ? ' k' : ''}"><span class="wi"><ha-icon icon="${iconOf(code)}" style="color:${c}"></ha-icon></span><span class="nm"><span class="l1"><span>${esc(tc(s[`warning_${n}_name`] || ''))}</span><span>${zeit}</span></span><small>${vb ? 'Vorabinformation · ' : ''}Stufe ${lv}${s[`warning_${n}_description`] ? ' · ' + esc(String(s[`warning_${n}_description`]).replace(/^Es (tritt|besteht) /, (m) => m)) : ''}</small></span>${det ? cv : ''}</div>` +
+        (det ? `<div class="det"><div><p>${esc(det)}</p></div></div>` : '') }); }));
     (card._L || []).filter((w) => w.type === 'nina').forEach((w) => { const c = ninaCol(w.severity, w.headline);
       rows.push({ lv: w.level || 0, html: `<div class="row"><span class="wi"><img src="${esc(C.nina_logo)}" width="22" alt=""></span><span class="nm"><span class="l1"><span style="color:${c}">${esc(w.headline)}</span><span></span></span><small>NINA${w.level ? ' · Stufe ' + w.level : ''}</small></span></div>` }); });
     rows.sort((a, b) => b.lv - a.lv);
@@ -314,6 +316,10 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
       const s = (st('sensor.stadt_schluchtern_aktuelle_warnstufe') || {}).attributes || {}, sState = (st('sensor.stadt_schluchtern_aktuelle_warnstufe') || {}).state;
       [1, 2, 3, 4].forEach((n) => { const code = Number(s[`warning_${n}_type`]), head = s[`warning_${n}_headline`];
         if (code && head) raw.push({ type: 'dwd', code, headline: head, level: Number(s[`warning_${n}_level`] || (n === 1 ? sState : 0)), start: s[`warning_${n}_start`], end: s[`warning_${n}_end`] }); });
+      // v1.33: DWD-Vorabinformation (eigener Sensor) – laeuft wie eine Vorwarnung mit 'ab … · in …'
+      const v = (st((this._c && this._c.vorab_sensor) || 'sensor.stadt_schluchtern_vorwarnstufe') || {}).attributes || {};
+      [1, 2, 3, 4].forEach((n) => { const code = Number(v[`warning_${n}_type`]), head = v[`warning_${n}_headline`];
+        if (code && head) raw.push({ type: 'dwd', vorab: true, code, headline: head, level: Number(v[`warning_${n}_level`] || 0), start: v[`warning_${n}_start`], end: v[`warning_${n}_end`] }); });
       // NINA
       const P = 'sensor.schluchtern_stadt_main_kinzig_kreis_hessen_';
       [1, 2, 3].forEach((n) => { const b = st('binary_sensor.warning_schluchtern_stadt_main_kinzig_kreis_hessen_' + n), head = (st(P + 'uberschrift_' + n) || {}).state, sv = (st(P + 'schweregrad_' + n) || {}).state;
