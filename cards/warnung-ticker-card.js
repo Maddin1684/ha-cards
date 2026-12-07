@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.42 (07.12.2026): Symbolwechsel weich – altes Symbol blendet aus, neues blendet ein und waechst leicht auf.
 // warnung-ticker-card v1.41 (07.12.2026): Tempo etwas langsamer – Standard 150 statt 180 px/s.
 // warnung-ticker-card v1.40 (07.12.2026): Ticker liegt in der Stapelreihenfolge ueber den Nachbarkarten – ELMO-Effekte direkt darunter liessen ihn auf dem iPad ruckeln.
 // warnung-ticker-card v1.39 (07.12.2026): Modus klassisch (modus: klassisch) – Technik wie der alte YAML-Ticker: kleine Einzel-Elemente, alle vorab gezeichnet, kein Band, kein Rand-Verlauf.
@@ -128,6 +129,8 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
     .bn.fw { background:rgba(255,69,58,.12); }
     .ic { position:relative; flex:0 0 28px; width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center; transition:background .3s, color .3s; }
     .ic ha-icon { --mdc-icon-size:18px; display:flex; }
+    .ic > * { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); transition:opacity .35s ease, transform .45s cubic-bezier(.2,.9,.25,1.2), color .35s; } /* v1.42 */
+    .ic > .wt-pre, .ic > .wt-out { opacity:0; transform:translate(-50%,-50%) scale(.55); }
     .ic img { display:block; }
     .ic.blink > * { animation:wt-bl 1s steps(1) infinite; }
     @keyframes wt-bl { 0% { opacity:1; } 50% { opacity:.22; } }
@@ -479,7 +482,13 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
     }
     _show(w, D, rest) {
       const r = this.shadowRoot;
-      const ic = r.getElementById('ic'), I = this._icon(w); ic.style.background = I.bg; ic.style.boxShadow = I.bd || ''; { const el = this._icEl(I.key), hv = r.getElementById('icv'); [...ic.children].forEach((x) => { if (x !== el) hv.appendChild(x); }); el.style.color = I.col; if (el.parentNode !== ic) ic.appendChild(el); } ic.classList.toggle('blink', !!I.blink);
+      const ic = r.getElementById('ic'), I = this._icon(w); ic.style.background = I.bg; ic.style.boxShadow = I.bd || ''; { const el = this._icEl(I.key), hv = r.getElementById('icv');
+        // v1.42: Symbolwechsel weich – altes blendet aus und schrumpft, neues blendet ein und waechst auf (Variante C)
+        if (el.parentNode === ic && !el.classList.contains('wt-out')) el.style.color = I.col;
+        else {
+          [...ic.children].forEach((x) => { if (x === el) return; x.classList.add('wt-out'); clearTimeout(x._wtT); x._wtT = setTimeout(() => { if (x.classList.contains('wt-out') && x.parentNode === ic) { x.classList.remove('wt-out'); hv.appendChild(x); } }, 480); });
+          clearTimeout(el._wtT); el.classList.remove('wt-out'); el.classList.add('wt-pre'); el.style.color = I.col; ic.appendChild(el); void el.offsetWidth; el.classList.remove('wt-pre');
+        } } ic.classList.toggle('blink', !!I.blink);
       { const ds = r.getElementById('dots'); ds.style.setProperty('--d', D + 's'); [...ds.children].forEach((d) => { d.classList.remove('on'); d.style.animationDelay = ''; }); const cur = ds.children[this._i]; if (cur) { void cur.offsetWidth; cur.style.setProperty('--dl', -(D - rest) + 's'); cur.classList.add('on'); } }
     }
   }
