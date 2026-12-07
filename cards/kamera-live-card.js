@@ -1,4 +1,4 @@
-// kamera-live-card v3.54 (07.12.2026): Dynamic Island 'KI-Kamerafahrt' in Cyan (#32ade6), blendet sich wie die Erkennungs-Pillen ein, solange die Sonnen-Kamera-Runde die Kameras schwenkt (Person/Tier haben Vorrang).
+// kamera-live-card v3.54 (07.12.2026): Dynamic Island 'KI-Kamerafahrt' im ELMO-Farbverlauf (fliesst einmal beim Einblenden durch), blendet sich wie die Erkennungs-Pillen ein, solange die Sonnen-Kamera-Runde die Kameras schwenkt (Person/Tier haben Vorrang).
 // kamera-live-card v3.53 (06.12.2026): Speicher schonen gegen iOS-Neuladen – Streams parken nach 20 s im Hintergrund bzw. 15 s nach Entfernen aus dem Dashboard (Standbild bleibt, Neustart sofort beim Zurueckkommen); HD-Vollbild-Vorwaermen erst nach Tippen aufs Bild statt dauerhaft; Kacheln zeigen den Sub-Stream direkt als Video (fluessig, ohne 30x/s Canvas-Kopie); Standbild-Cache alle 2 min statt 30 s.
 // kamera-live-card v3.52 (05.12.2026): Erkennungs-Rahmen duenner (1 px, leicht transparent) wie beim Ticker; Glow bleibt.
 // kamera-live-card v3.51 (04.12.2026): KI-Text auch an SD-Dateien, die bis 75 s nach der Erkennung beginnen (KI-Clip deckt 15 s Vorlauf + 75 s ab).
@@ -72,7 +72,8 @@
       -webkit-backdrop-filter:blur(10px) saturate(1.4); backdrop-filter:blur(10px) saturate(1.4); opacity:0; transform:scale(.6);
       transition:background-color .5s, color .5s, box-shadow .5s, opacity .3s, transform .4s cubic-bezier(.3,1.4,.5,1); }
     .kc.show { opacity:1; transform:none; }
-    .kc.cyan { background:#32ade6; border-color:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:0 3px 10px rgba(0,0,0,.35); }
+    .kc.cyan { background:linear-gradient(90deg,#2196f3,#1565c0,#30d158,#00e5ff,#30d158,#2196f3); background-size:300% 100%; background-position:100% 50%; border-color:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:0 3px 10px rgba(0,0,0,.35); animation:kc-elmo 3s ease-in-out 1 both; }
+    @keyframes kc-elmo { from { background-position:0% 50%; } to { background-position:100% 50%; } }
     .kc.yel { background:#ffd60a; color:#1c1c1e; border-color:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:0 3px 10px rgba(0,0,0,.35); }
     .kc.yel .sg ha-icon { color:#1c1c1e; }
     .kc.red { background:#ff453a; border-color:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:0 3px 10px rgba(0,0,0,.35); }
@@ -961,7 +962,7 @@
       const order = (m.cam.detections || []).map((x) => x.entity);
       const raf2 = (f) => requestAnimationFrame(() => requestAnimationFrame(f));
       // v3.35: nur Tiere -> gelb, sobald eine Person (o. a.) dabei ist -> rot
-      // v3.54: reine KI-Kamerafahrt -> cyan; Person rot, Tier gelb haben Vorrang
+      // v3.54: reine KI-Kamerafahrt -> ELMO-Verlauf (Klasse cyan); Person rot, Tier gelb haben Vorrang
       const tone = () => { const v = Object.values(S); if (!v.length) return; const ki = v.every((o) => o.ki), red = !ki && v.some((o) => !o.ani && !o.ki); C.classList.toggle('cyan', ki); C.classList.toggle('red', red); C.classList.toggle('yel', !ki && !red); };
       (m.cam.detections || []).concat(act.filter((d) => d.ki)).forEach((d) => {
         if (!keys.includes(d.entity) || S[d.entity]) return;
