@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.36 (07.12.2026): Ruckeln behoben – alle Meldungen auf einem durchgehenden Band (CSS-Animation, einmal gezeichnet), keine Luecken mehr beim Wechsel; v1.35-Ebenen-Trick zurueck.
 // warnung-ticker-card v1.35 (07.12.2026): Lauftext ruckelfrei – Strecke in festen Pixeln statt calc(%), Laufbereich als eigene Grafik-Ebene (contain).
 // warnung-ticker-card v1.34 (07.12.2026): Jede Meldung laeuft mit gleichem Tempo (180 px/s, Option speed) statt fester 4 s – lange Texte rasen nicht mehr.
 // warnung-ticker-card v1.33 (07.12.2026): DWD-Vorabinformationen (sensor.stadt_schluchtern_vorwarnstufe, Option vorab_sensor) laufen im Ticker mit und stehen in der Warnkarte ('Vorabinformation · Stufe x').
@@ -125,10 +126,10 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
     .ic img { display:block; }
     .ic.blink > * { animation:wt-bl 1s steps(1) infinite; }
     @keyframes wt-bl { 0% { opacity:1; } 50% { opacity:.22; } }
-    .vp { flex:1; min-width:0; height:100%; position:relative; overflow:hidden; contain:layout paint; transform:translateZ(0);
+    .vp { flex:1; min-width:0; height:100%; position:relative; overflow:hidden;
       -webkit-mask:linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 16px), transparent); mask:linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 16px), transparent); }
     .rail { position:absolute; top:0; left:100%; height:100%; display:inline-flex; align-items:center; white-space:nowrap; will-change:transform; backface-visibility:hidden; -webkit-backface-visibility:hidden; -webkit-font-smoothing:antialiased; font-size:15px; }
-    .it { display:inline-flex; align-items:center; }
+    .it { display:inline-flex; align-items:center; flex:none; }
     .lv { font-size:11px; font-weight:500; line-height:14px; padding:2px 7px; border-radius:8px; margin-right:7px; }
     .ab { font-size:11px; font-weight:500; line-height:14px; padding:1px 7px; border-radius:8px; margin-right:7px; border:1px solid; }
     .zt { color:rgba(235,235,245,.55); margin-left:8px; font-size:13px; }
@@ -141,7 +142,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
     .dots i { position:relative; width:5px; height:5px; border-radius:3px; background:rgba(255,255,255,.16); display:block; overflow:hidden; transition:width .35s cubic-bezier(.3,1.2,.4,1); }
     /* v1.17: aktiver Punkt wird zur kleinen Pille und fuellt sich in der Anzeigedauer, dann geht es zum naechsten */
     .dots i.on { width:13px; }
-    .dots i.on::after { content:''; position:absolute; inset:0; border-radius:inherit; background:rgba(255,255,255,.62); transform-origin:left center; transform:scaleX(0); animation:wt-fill var(--d, 4s) linear forwards; }
+    .dots i.on::after { content:''; position:absolute; inset:0; border-radius:inherit; background:rgba(255,255,255,.62); transform-origin:left center; transform:scaleX(0); animation:wt-fill var(--d, 4s) linear var(--dl, 0s) forwards; }
     @keyframes wt-fill { to { transform:scaleX(1); } }
     @media (prefers-reduced-motion: reduce) { .dots i.on::after { animation:none; transform:none; } }
     .tst { display:flex; flex-wrap:wrap; gap:6px; padding:12px 2px 2px; }
@@ -299,7 +300,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
     getCardSize() { return 1; }
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
     connectedCallback() { if (this._L && this._L.length && !this._anim) this._load(); }
-    disconnectedCallback() { if (this._anim) { this._anim.onfinish = null; this._anim.cancel(); this._anim = null; } }
+    disconnectedCallback() { this._stop(); if (this._ro) { this._ro.disconnect(); this._ro = null; } }
     set hass(h) { this._hass = h; window._warnTicker = this; this._render(); }
 
     _items() {
@@ -372,7 +373,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
       const H = this._hass; if (!H || !this._c) return;
       if (!this.shadowRoot) {
         const r = this.attachShadow({ mode: 'open' });
-        r.innerHTML = `<style>${CSS}</style><ha-card><div class="bn" id="bn"><div class="ic" id="ic"></div><div id="icv" style="position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none"></div><div class="vp" id="vp"><div class="rail" id="rl"></div></div><ha-icon class="fwi" icon="mdi:fire-truck"></ha-icon><div class="dots" id="dots"></div><ha-icon class="mpi" icon="mdi:chevron-right"></ha-icon><div class="ask" id="ask"><span>Einsatz beenden?</span><button data-a="nein">Nein</button><button class="ja" data-a="ja">Ja</button></div></div></ha-card>${this._c.test ? '<div class="tst" id="tst"></div>' : ''}`;
+        r.innerHTML = `<style>${CSS}</style><style id="kf"></style><ha-card><div class="bn" id="bn"><div class="ic" id="ic"></div><div id="icv" style="position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none"></div><div class="vp" id="vp"><div class="rail" id="rl"></div></div><ha-icon class="fwi" icon="mdi:fire-truck"></ha-icon><div class="dots" id="dots"></div><ha-icon class="mpi" icon="mdi:chevron-right"></ha-icon><div class="ask" id="ask"><span>Einsatz beenden?</span><button data-a="nein">Nein</button><button class="ja" data-a="ja">Ja</button></div></div></ha-card>${this._c.test ? '<div class="tst" id="tst"></div>' : ''}`;
         [...new Set(Object.values(ICONS).concat(['mdi:alert', 'nina']))].forEach((k) => this._icEl(k)); // alle Symbole vorab zeichnen
         const tst = r.getElementById('tst'); if (tst) tst.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return;
           if (b.dataset.t === 'live') this._T = {}; else this._T[b.dataset.t] = !this._T[b.dataset.t]; this._sig = null; this._render(); });
@@ -396,7 +397,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
       if (sig === this._sig) return; this._sig = sig; this._L = L;
       const bn = r.getElementById('bn');
       if (!L.length) { this.toggleAttribute('leer', !this._c.test); r.getElementById('rl').innerHTML = this._c.test ? '<span class="leer">Keine Warnungen</span>' : '';
-        [...r.getElementById('ic').children].forEach((x) => r.getElementById('icv').appendChild(x)); r.getElementById('ic').style.background = 'transparent'; r.getElementById('dots').innerHTML = ''; bn.classList.remove('fw'); r.querySelector('ha-card').classList.remove('fw'); this.removeAttribute('fw'); if (this._anim) { this._anim.onfinish = null; this._anim.cancel(); this._anim = null; } return; }
+        [...r.getElementById('ic').children].forEach((x) => r.getElementById('icv').appendChild(x)); r.getElementById('ic').style.background = 'transparent'; r.getElementById('dots').innerHTML = ''; bn.classList.remove('fw'); r.querySelector('ha-card').classList.remove('fw'); this.removeAttribute('fw'); this._stop(); r.getElementById('rl').style.transform = ''; return; }
       this.removeAttribute('leer');
       const fw = L.some((w) => w.type === 'feuerwehr'), card = r.querySelector('ha-card');
       if (fw !== card.classList.contains('fw')) { bn.classList.toggle('fw', fw); card.classList.toggle('fw', fw); this.toggleAttribute('fw', fw);
@@ -404,24 +405,42 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
         const d = -((performance.now() % 1400) / 1000).toFixed(3) + 's'; card.style.animationDelay = d; this.style.animationDelay = d; const fi = r.querySelector('.fwi'); if (fi) fi.style.animationDelay = d; }
       r.getElementById('dots').innerHTML = L.length > 1 ? L.map(() => '<i></i>').join('') : '';
       // v1.1: je Warnung ein Durchlauf (4 s von rechts herein, links hinaus), dann die naechste
-      if (!(this._i < L.length)) this._i = 0; this._load();
+      this._load();
     }
+    // v1.36: alle Meldungen auf EINEM durchgehenden Band, einmal gezeichnet, laeuft als CSS-Animation endlos (Grafikkarte).
+    // Abstand zwischen zwei Meldungen = Feldbreite -> wie vorher: die naechste kommt rechts herein, sobald die vorige links hinaus ist.
+    // Neu aufgebaut wird nur bei neuen Daten/Breite oder am Rundenende (dann ist das Band ganz ausserhalb), nie mitten im Lauf.
+    _stop() { clearTimeout(this._tT); this._tT = null; this._anim = null; const r = this.shadowRoot, rl = r && r.getElementById('rl'); if (rl) rl.style.animation = 'none'; }
     _load() {
-      const r = this.shadowRoot, w = this._L && this._L[this._i]; if (!r || !w) return;
-      const rl = r.getElementById('rl'); rl.innerHTML = `<span class="it">${this._html(w)}</span>`;
-      const vw = r.getElementById('vp').clientWidth, tw = rl.scrollWidth;
-      // v1.34: gleiches Tempo fuer jede Meldung (px/s) statt fester Dauer – lange Texte laufen nicht mehr schneller
-      const D = Math.max(1500, ((vw + tw) / (Number(this._c && this._c.speed) || 180)) * 1000);
+      const r = this.shadowRoot, L = this._L; if (!r || !L || !L.length) return;
+      const vp = r.getElementById('vp'), rl = r.getElementById('rl'), vw = vp.clientWidth;
       if (!vw) { requestAnimationFrame(() => { if (this.isConnected) this._load(); }); return; } // noch nicht sichtbar -> naechstes Bild
-      // v1.3: Text startet am rechten Rand (left:100%) und faehrt um Feldbreite + eigene Breite (-100%) nach links -> immer ganz hinaus
-      // v1.2: Web-Animation statt Bild-fuer-Bild-Rechnung -> Browser bewegt den Text selbst (Compositor), auch wenn die Seite gerade rechnet
-      if (this._anim) { this._anim.onfinish = null; this._anim.cancel(); }
-      // v1.35: Strecke in festen Pixeln (kein calc mit %) -> Safari schiebt nur die fertige Ebene, ohne Neuberechnung je Bild
-      const dist = Math.ceil(vw + tw);
-      this._anim = rl.animate([{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(${-dist}px,0,0)` }], { duration: D, easing: 'linear', fill: 'forwards' });
-      const my = this._anim; this._anim.onfinish = () => { if (my !== this._anim || !this._L || !this._L.length) return; this._i = (this._i + 1) % this._L.length; this._load(); };
+      const v = Number(this._c && this._c.speed) || 180, html = L.map((w) => this._html(w));
+      rl.style.animation = 'none';
+      rl.innerHTML = html.map((h) => `<span class="it" style="margin-right:${vw}px">${h}</span>`).join('');
+      const its = [...rl.children], o = [0];
+      its.forEach((e) => o.push(o[o.length - 1] + Math.ceil(e.getBoundingClientRect().width) + vw));
+      const tot = o[o.length - 1], dur = tot / v; this._o = o; this._v = v; this._htmlNow = html.join('|'); this._vw = vw; this._built = Date.now();
+      const k = 'wt-run-' + (this._kn = (this._kn || 0) + 1);
+      r.getElementById('kf').textContent = `@keyframes ${k} { from { transform:translate3d(0,0,0); } to { transform:translate3d(${-tot}px,0,0); } }`;
+      void rl.offsetWidth; rl.style.animation = `${k} ${dur.toFixed(3)}s linear infinite`;
+      this._anim = (rl.getAnimations && rl.getAnimations()[0]) || { t0: performance.now() };
+      this._i = -1; this._tick();
+      if (!this._ro && window.ResizeObserver) { this._ro = new ResizeObserver(() => { const w = vp.clientWidth; if (this._anim && w && Math.abs(w - (this._vw || 0)) > 2) this._load(); }); this._ro.observe(vp); }
+    }
+    _tick() {
+      clearTimeout(this._tT); const A = this._anim, o = this._o, v = this._v, L = this._L; if (!A || !o || !L || !L.length) return;
+      const tot = o[o.length - 1], ms = A.currentTime != null ? Number(A.currentTime) : performance.now() - A.t0;
+      const px = ((ms / 1000) * v) % tot; let i = 0; while (i < L.length - 1 && px >= o[i + 1] - 0.5) i++;
+      // Rundenende: Band ist ganz draussen -> Texte (z. B. 'noch 3 Std.') frisch bauen, nur wenn sich etwas geaendert hat
+      if (i < this._i && Date.now() - (this._built || 0) > 300e3 && L.map((w) => this._html(w)).join('|') !== this._htmlNow) { this._load(); return; } // hoechstens alle 5 Min. neu zeichnen
+      if (i !== this._i) { this._i = i; this._show(L[i], (o[i + 1] - o[i]) / v, ((o[i + 1] - px) / v)); }
+      this._tT = setTimeout(() => this._tick(), Math.max(30, ((o[i + 1] - px) / v) * 1000 + 15));
+    }
+    _show(w, D, rest) {
+      const r = this.shadowRoot;
       const ic = r.getElementById('ic'), I = this._icon(w); ic.style.background = I.bg; ic.style.boxShadow = I.bd || ''; { const el = this._icEl(I.key), hv = r.getElementById('icv'); [...ic.children].forEach((x) => { if (x !== el) hv.appendChild(x); }); el.style.color = I.col; if (el.parentNode !== ic) ic.appendChild(el); } ic.classList.toggle('blink', !!I.blink);
-      { const ds = r.getElementById('dots'); ds.style.setProperty('--d', (D / 1000) + 's'); [...ds.children].forEach((d) => d.classList.remove('on')); const cur = ds.children[this._i]; if (cur) { void cur.offsetWidth; cur.classList.add('on'); } }
+      { const ds = r.getElementById('dots'); ds.style.setProperty('--d', D + 's'); [...ds.children].forEach((d) => { d.classList.remove('on'); d.style.animationDelay = ''; }); const cur = ds.children[this._i]; if (cur) { void cur.offsetWidth; cur.style.setProperty('--dl', -(D - rest) + 's'); cur.classList.add('on'); } }
     }
   }
   customElements.define(TAG, WarnungTickerCard);
