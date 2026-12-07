@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.83 (07.12.2026): zeitplan-row Lernplan – Apple-Farben: Tags kraeftiger getoent, Schaltflaechen iOS-Stil (eintragen/aendern gelb getoent, Speichern gruen gefuellt, Loeschen rot getoent, Abbrechen grau), weg/zu Hause als graues iOS-Segment.
 // tuer-kopf-card v3.82 (07.12.2026): zeitplan-row Lernplan – Urlaub (weg / zu Hause, von–bis) im Aufklapper, nur Admin bearbeitet; Strahl/Untertitel zeigen den Urlaubsplan (weg: an -> ab und zu, auch ohne Anwesenheit; zu Hause: werktags plus Wochenend-Muster; Fixzeit aus).
 // tuer-kopf-card v3.81 (07.12.2026): zeitplan-row Lernplan – neuer Abschnitt 'Zuletzt gelernt': was sich beim letzten Lernen geaendert hat (Vergleich mit dem vorherigen Plan aus dem Verlauf), Eintrag antippen = Tag auswaehlen.
 // tuer-kopf-card v3.80 (07.12.2026): Abfall – nur noch Erinnerung am Vorabend; Hinweis 'Heute Abholung · steht die Tonne draußen?' entfernt.
@@ -1729,7 +1730,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
     .lp .hd { margin-top:12px; font-size:12px; font-weight:600; color:var(--secondary-text-color); }
     .lp .cg li { display:flex; gap:8px; padding:4px 0; font-size:12.5px; }
     .lp .cg .tg { flex:none; font-size:10px; font-weight:700; padding:2px 6px; border-radius:5px; height:fit-content; margin-top:1px; }
-    .lp .cg .tg.n { background:rgba(255,159,10,.18); color:#ff9f0a; } .lp .cg .tg.s { background:rgba(48,209,88,.16); color:#30d158; }
+    .lp .cg .tg.n { background:rgba(255,159,10,.22); color:#ff9f0a; } .lp .cg .tg.s { background:rgba(48,209,88,.22); color:#30d158; }
     .lp .ec { margin-top:10px; padding:8px 10px; border-radius:10px; background:rgba(48,209,88,.10); font-size:12.5px; color:var(--secondary-text-color); }
     .lp .ec b { color:var(--primary-text-color); font-weight:600; } .lp .ec b.g { color:#30d158; }
     /* v3.82 Urlaub */
@@ -1739,9 +1740,10 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
     .lp .ur .tx { flex:1; min-width:0; font-size:12px; color:var(--secondary-text-color); } .lp .ur .tx b { display:block; font-size:13px; font-weight:600; color:var(--primary-text-color); }
     .lp .pl { flex:none; height:30px; padding:0 12px; border-radius:15px; background:rgba(118,118,128,.3); display:inline-flex; align-items:center; gap:5px; font-size:13px; color:var(--primary-text-color); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .lp .pl ha-icon { --mdc-icon-size:16px; display:flex; }
+    .lp .pl.y { background:rgba(255,214,10,.2); color:#ffd60a; } .lp .pl.r { background:rgba(255,69,58,.2); color:#ff453a; } .lp .pl.f { background:#30d158; color:#000; font-weight:600; }
     .lp .ue { margin-bottom:10px; padding:10px; border-radius:10px; background:rgba(118,118,128,.16); }
     .lp .uh { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; } .lp .uh ha-icon { --mdc-icon-size:18px; }
-    .lp .sg { display:flex; gap:4px; margin-top:10px; } .lp .sg span { flex:1; text-align:center; font-size:12px; font-weight:600; padding:6px 0; border-radius:8px; background:rgba(118,118,128,.24); cursor:pointer; -webkit-tap-highlight-color:transparent; } .lp .sg span.a { background:#30d158; color:#000; }
+    .lp .sg { display:flex; margin-top:10px; padding:2px; border-radius:9px; background:rgba(118,118,128,.24); } .lp .sg span { flex:1; text-align:center; font-size:12px; font-weight:600; padding:6px 0; border-radius:7px; cursor:pointer; -webkit-tap-highlight-color:transparent; } .lp .sg span.a { background:#636366; color:#fff; }
     .lp .ud { display:flex; gap:8px; margin-top:8px; } .lp .ud label { flex:1; min-width:0; font-size:11px; color:var(--secondary-text-color); }
     .lp .ud input { display:block; box-sizing:border-box; width:100%; margin-top:3px; height:32px; border:0; border-radius:8px; background:rgba(118,118,128,.28); color:var(--primary-text-color); font:14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif; padding:0 8px; color-scheme:dark; -webkit-appearance:none; }
     .lp .un { font-size:11.5px; color:var(--secondary-text-color); margin-top:8px; }
@@ -1851,9 +1853,9 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
           <div class="ud"><label>von<input type="date" data-uv="von" value="${E.von}"></label><label>bis (einschließlich)<input type="date" data-uv="bis" value="${E.bis}"></label></div>
           <div class="un">${E.art === 'weg' ? 'Die Pumpe läuft sparsamer: statt „an“ nur ab und zu – auch wenn von euch niemand zu Hause ist (anderer Haushalt).' : 'Ihr seid zu Hause: werktags läuft die Pumpe zusätzlich wie am Wochenende.'} Die Fixzeit fällt weg, die Tage zählen nicht zum Lernen.</div>
           ${E.err ? `<div class="un" style="color:#ff453a">${E.err}</div>` : ''}
-          <div class="ub">${U ? '<span class="pl" data-uk="del"><ha-icon icon="mdi:delete-outline" style="color:#ff453a"></ha-icon>Löschen</span>' : ''}<span class="pl" data-uk="cancel">Abbrechen</span><span class="pl" data-uk="save"><ha-icon icon="mdi:check" style="color:#30d158"></ha-icon>Speichern</span></div>
+          <div class="ub">${U ? '<span class="pl r" data-uk="del">Löschen</span>' : ''}<span class="pl" data-uk="cancel">Abbrechen</span><span class="pl f" data-uk="save">Speichern</span></div>
         </div>`;
-      const pill = adm ? `<span class="pl" data-uk="edit"><ha-icon icon="mdi:pencil" style="color:#ffd60a"></ha-icon>${U ? 'ändern' : 'eintragen'}</span>` : '';
+      const pill = adm ? `<span class="pl y" data-uk="edit">${U ? 'ändern' : 'eintragen'}</span>` : '';
       if (!U) return `<div class="ur">${fl}<div class="tx"><b>Urlaub</b>nicht eingetragen</div>${pill}</div>`;
       const was = U.art === 'weg' ? 'Pumpe läuft sparsamer' : 'werktags wie am Wochenende';
       if (!U.aktiv) return `<div class="ur">${fl}<div class="tx"><b>Urlaub ab ${dm(U.von)} · ${U.art}</b>bis ${dm(U.bis)} · dann ${was}</div>${pill}</div>`;
