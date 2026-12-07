@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.35 (07.12.2026): Lauftext ruckelfrei – Strecke in festen Pixeln statt calc(%), Laufbereich als eigene Grafik-Ebene (contain).
 // warnung-ticker-card v1.34 (07.12.2026): Jede Meldung laeuft mit gleichem Tempo (180 px/s, Option speed) statt fester 4 s – lange Texte rasen nicht mehr.
 // warnung-ticker-card v1.33 (07.12.2026): DWD-Vorabinformationen (sensor.stadt_schluchtern_vorwarnstufe, Option vorab_sensor) laufen im Ticker mit und stehen in der Warnkarte ('Vorabinformation · Stufe x').
 // warnung-ticker-card v1.32 (06.12.2026): Warnkarten-Fenster laesst sich zuverlaessig am X schliessen – X reagiert direkt auf Touch, Fenster liegt ganz oben (ueber Kopfleisten), nie zwei Fenster uebereinander, Abstand zur Notch.
@@ -124,9 +125,9 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
     .ic img { display:block; }
     .ic.blink > * { animation:wt-bl 1s steps(1) infinite; }
     @keyframes wt-bl { 0% { opacity:1; } 50% { opacity:.22; } }
-    .vp { flex:1; min-width:0; height:100%; position:relative; overflow:hidden;
+    .vp { flex:1; min-width:0; height:100%; position:relative; overflow:hidden; contain:layout paint; transform:translateZ(0);
       -webkit-mask:linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 16px), transparent); mask:linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 16px), transparent); }
-    .rail { position:absolute; top:0; left:100%; height:100%; display:inline-flex; align-items:center; white-space:nowrap; will-change:transform; backface-visibility:hidden; font-size:15px; }
+    .rail { position:absolute; top:0; left:100%; height:100%; display:inline-flex; align-items:center; white-space:nowrap; will-change:transform; backface-visibility:hidden; -webkit-backface-visibility:hidden; -webkit-font-smoothing:antialiased; font-size:15px; }
     .it { display:inline-flex; align-items:center; }
     .lv { font-size:11px; font-weight:500; line-height:14px; padding:2px 7px; border-radius:8px; margin-right:7px; }
     .ab { font-size:11px; font-weight:500; line-height:14px; padding:1px 7px; border-radius:8px; margin-right:7px; border:1px solid; }
@@ -415,7 +416,9 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
       // v1.3: Text startet am rechten Rand (left:100%) und faehrt um Feldbreite + eigene Breite (-100%) nach links -> immer ganz hinaus
       // v1.2: Web-Animation statt Bild-fuer-Bild-Rechnung -> Browser bewegt den Text selbst (Compositor), auch wenn die Seite gerade rechnet
       if (this._anim) { this._anim.onfinish = null; this._anim.cancel(); }
-      this._anim = rl.animate([{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(calc(-100% - ${vw}px),0,0)` }], { duration: D, easing: 'linear', fill: 'forwards' });
+      // v1.35: Strecke in festen Pixeln (kein calc mit %) -> Safari schiebt nur die fertige Ebene, ohne Neuberechnung je Bild
+      const dist = Math.ceil(vw + tw);
+      this._anim = rl.animate([{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(${-dist}px,0,0)` }], { duration: D, easing: 'linear', fill: 'forwards' });
       const my = this._anim; this._anim.onfinish = () => { if (my !== this._anim || !this._L || !this._L.length) return; this._i = (this._i + 1) % this._L.length; this._load(); };
       const ic = r.getElementById('ic'), I = this._icon(w); ic.style.background = I.bg; ic.style.boxShadow = I.bd || ''; { const el = this._icEl(I.key), hv = r.getElementById('icv'); [...ic.children].forEach((x) => { if (x !== el) hv.appendChild(x); }); el.style.color = I.col; if (el.parentNode !== ic) ic.appendChild(el); } ic.classList.toggle('blink', !!I.blink);
       { const ds = r.getElementById('dots'); ds.style.setProperty('--d', (D / 1000) + 's'); [...ds.children].forEach((d) => d.classList.remove('on')); const cur = ds.children[this._i]; if (cur) { void cur.offsetWidth; cur.classList.add('on'); } }
