@@ -1,4 +1,5 @@
 // sauger-karte-card v3.65 (06.12.2026): Warn-Kacheln (z. B. Wassertank leer) blinken nicht mehr – bleiben rot.
+// sauger-karte-card v3.65 (07.12.2026): Hindernisfotos laden sofort – Vorschaubilder werden schon beim Oeffnen des Dashboards im Hintergrund geholt (4 parallel statt einzeln nacheinander), bleiben gemerkt und laden nicht mehr bei jedem Token-Wechsel neu; Grossbild erst im Vollbild.
 // sauger-karte-card v3.64 (05.12.2026): gemerkte Fahrspur und Hindernisse je Etage getrennt (gleiche map_id bei OG/DG legte die OG-Spur auf die DG-Karte).
 // sauger-karte-card v3.63 (05.12.2026): Mopp-Waesche nach Ende (Sauger zurueck in die Station gestellt, meldet 'cleaning') gilt nicht mehr als neue Reinigung – Karte, Fahrspur und Hindernisse des Tages bleiben stehen; neue Reinigung erst bei task_status 'cleaning'.
 // sauger-karte-card v3.62 (05.12.2026): 'seit' im Fehler-Hinweis aus dem Verlauf – ein HA-Neustart setzt die Zeit nicht mehr zurueck.
@@ -112,6 +113,9 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
   const MODE = { 'Sweeping': 'Saugen', 'Mopping': 'Wischen', 'Sweeping and mopping': 'Saugen + Wischen', 'Mopping after sweeping': 'Erst saugen, dann wischen' };
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const slug = (t) => String(t || '').toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  // v3.65: Hindernis-Vorschaubilder (480 px) im Speicher, Schluessel id@x,y (unabhaengig vom wechselnden Zugriffs-Token)
+  const TH = new Map(), TP = new Map(), TF = new Map(), OK = (o) => String(o.id) + '@' + o.x + ',' + o.y;
+  const Q = { n: 0, w: [] }, LIM = (fn) => new Promise((res) => { const go = () => { Q.n++; fn().finally(() => { Q.n--; res(); const nx = Q.w.shift(); if (nx) nx(); }); }; Q.n < 4 ? go() : Q.w.push(go); });
   const f1 = (v) => (Math.round(v * 10) / 10).toString();
 
   const CSS = `
@@ -567,6 +571,10 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
         const o = O[k], pk = Object.keys(P).find((p) => p.split(':')[0].trim() === k);
         return { id: k, x: o.x, y: o.y, type: o.type || 'Hindernis', p: o.possibility, room: o.room || '', pic: pk ? P[pk] : '', icon: OBST.find(([re]) => re.test(o.type || ''))[1], gelb: /partikel|particle|dust|krümel/i.test(o.type || '') };
       });
+      { const ck0 = 'skc-obs-' + this._mk(A);
+        if (this._thK !== ck0) { this._thK = ck0; try { const c0 = JSON.parse(localStorage.getItem(ck0) || 'null'); ((c0 && c0.list) || []).forEach((o) => { if (o.pic && /^data:/.test(o.pic) && !TH.has(OK(o))) TH.set(OK(o), o.pic); }); } catch (e) {} }
+        live.forEach((o) => { o.big = o.pic; o.pic = TH.get(OK(o)) || ''; });
+        live.slice().sort((a, b) => String(a.room).localeCompare(String(b.room)) || (+a.id - +b.id)).forEach((o) => this._thumb(o)); }
       const v0d = this._hass.states[this._c.entity];
       if (v0d && v0d.state === 'docked' && Date.now() - Date.parse(v0d.last_changed) > 600000) try { localStorage.removeItem('skc-obs-base-' + this._mk(A)); } catch (e) {} // v3.57: erst nach 10 Min. in der Station
       const ck = 'skc-obs-' + this._mk(A), bk = 'skc-obs-base-' + this._mk(A), ids = (L) => L.map((o) => String(o.id) + '@' + o.x + ',' + o.y);
@@ -600,14 +608,17 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       const sig = JSON.stringify(live.map((o) => String(o.id) + '@' + o.x + ',' + o.y));
       if (prev && prev.sig === sig) return; // gleiche Hindernisse wie gemerkt -> Zeitpunkt des ersten Sehens behalten
       if (ck + sig === this._obsSig || this._obsBusy) return; this._obsSig = ck + sig; this._obsBusy = true;
-      const list = [];
-      for (const o of live) { let pic = o.pic;
-        if (pic) try { const bm = await createImageBitmap(await (await fetch(pic)).blob()), k = Math.min(1, 480 / bm.width), c = document.createElement('canvas');
-          c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); pic = c.toDataURL('image/jpeg', 0.72); } catch (e) {}
-        list.push(Object.assign({}, o, { pic })); }
+      await Promise.all(live.map((o) => this._thumb(o)));
+      const list = live.map((o) => Object.assign({}, o, { pic: TH.get(OK(o)) || '', big: undefined }));
       try { localStorage.setItem(ck, JSON.stringify({ t: Date.now(), sig, list })); } catch (e) {}
       this._obsC = { k: ck, list }; this._obsBusy = false;
     }
+    // v3.65: Vorschaubild eines Hindernisses holen (max. 4 gleichzeitig), danach Karte einmal neu zeichnen
+    _thumb(o) { const k = OK(o); if (TH.has(k) || !o.big) return Promise.resolve(); if (TP.has(k)) return TP.get(k); if (Date.now() - (TF.get(k) || 0) < 30000) return Promise.resolve();
+      const p = LIM(async () => { try { const rs = await fetch(o.big); if (!rs.ok) throw 0; const bm = await createImageBitmap(await rs.blob()), q = Math.min(1, 480 / bm.width), c = document.createElement('canvas');
+          c.width = Math.round(bm.width * q); c.height = Math.round(bm.height * q); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); TH.set(k, c.toDataURL('image/jpeg', 0.72)); this._kick(); } catch (e) { TF.set(k, Date.now()); } finally { TP.delete(k); } });
+      TP.set(k, p); return p; }
+    _kick() { if (!this._rq) this._rq = requestAnimationFrame(() => { this._rq = 0; this._render(); }); }
     // Saugerkoordinaten (mm) -> Kartenbild-Pixel ueber die drei Kalibrierpunkte
     _calKey(A) { try { return localStorage.getItem('skc-cal-' + (A.map_id || '')) || ''; } catch (e) { return ''; } }
     // Umkehrung: Kartenbild-Pixel -> Saugerkoordinaten (mm)
@@ -832,7 +843,9 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       if (pin) { const o = this._obstacles(A).find((q) => q.id === pin.dataset.obs); if (!o) return;
         lb.innerHTML = `<div class="lbx"><div class="lbp">${o.pic ? `<img src="${esc(o.pic)}" alt="">` : `<ha-icon icon="${o.icon}" style="--mdc-icon-size:44px"></ha-icon>`}<button class="x" data-close="1" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>
           <div class="lbi"><div><b>${esc(o.type)}</b><span>${esc([o.room, o.p != null ? o.p + ' %' : ''].filter(Boolean).join(' · '))}</span></div></div></div>`;
-        lb.classList.add('on'); return; }
+        lb.classList.add('on');
+        if (o.big) { const im = new Image(); im.onload = () => { const t = lb.querySelector('.lbp img'); if (t && lb.classList.contains('on')) t.src = o.big; else if (!t) { const bx = lb.querySelector('.lbp'); const ic = bx && bx.querySelector('ha-icon'); if (ic) { const n = document.createElement('img'); n.src = o.big; n.alt = ''; ic.replaceWith(n); } } }; im.src = o.big; }
+        return; }
       if (e.target.closest('[data-close]') || e.target === lb) { lb.classList.remove('on'); return; }
       const mb = e.target.closest('[data-mode]');
       if (mb) { this._menu = false; this._setMode(mb.dataset.mode); this._render(); return; }
