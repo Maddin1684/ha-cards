@@ -1,3 +1,4 @@
+// wetter-karte-card v2.12 (07.12.2026): Schnee/Regen fallen nur noch bis zum Ende ihres Bereichs; Effekt-Bereich als eigene Ebene, damit Safari (iPad) nichts unten herauslaufen laesst.
 // wetter-karte-card v2.11 (07.12.2026): Effekte (Wolken, Regen, Schnee) mit festen Keyframes statt var(), Wolken ohne Weichzeichner, Effekt-Bereich schneidet auch auf dem iPad sauber ab (Schnee lief aus der Karte) – entlastet Safari, Warn-Ticker ruckelt nicht.
 // wetter-karte-card v2.10 (06.12.2026): Temperatur-Hinweis ab -5 °C heisst 'Kräftiger Frost' (wie der Wetter-Text).
 // wetter-karte-card v2.09 (06.12.2026): Temperatur-Hinweis ab -5 °C heisst 'Starker Frost', neu ab -20 °C 'Extremer Frost' (lila, Warnsymbol).
@@ -126,7 +127,7 @@
     .tst button.on { background:${C.orange}; color:#fff; }
     .hero { position:relative; margin:0 16px; padding:10px 12px 12px; border-radius:12px; overflow:hidden; background:rgba(118,118,128,.09); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .htop { position:relative; margin:-10px -12px 0; padding:10px 12px 10px; border-radius:12px 12px 0 0; overflow:hidden; }
-    .efx { position:absolute; inset:0; overflow:hidden; clip-path:inset(0); -webkit-clip-path:inset(0); isolation:isolate; pointer-events:none; -webkit-mask-image:linear-gradient(#000 65%, transparent); mask-image:linear-gradient(#000 65%, transparent); }
+    .efx { position:absolute; inset:0; overflow:hidden; clip-path:inset(0); -webkit-clip-path:inset(0); isolation:isolate; transform:translateZ(0); will-change:transform; /* v2.12: eigene Ebene -> Safari schneidet Flocken sicher ab */ pointer-events:none; -webkit-mask-image:linear-gradient(#000 65%, transparent); mask-image:linear-gradient(#000 65%, transparent); }
     .efx > div { position:absolute; pointer-events:none; }
     /* Effekte wie ELMO-Hauskarte (Regen, Schnee, Wolken, Sterne, Sternschnuppe, Sonne, Blitz, Nebel) */
     .cloud { z-index:1; left:-45%; aspect-ratio:2.7/1; background:radial-gradient(ellipse at center, rgba(var(--cloud-rgb,255,255,255),.95) 0%, rgba(var(--cloud-rgb,255,255,255),.55) 55%, rgba(var(--cloud-rgb,255,255,255),0) 80%); border-radius:50%;
@@ -879,7 +880,7 @@
       const rain = /rainy|pouring|hail|lightning/.test(c) && c !== 'snowy-rainy', snow = /snowy/.test(c), storm = /lightning|exceptional/.test(c);
       const fog = c === 'fog', partly = /partlycloudy/.test(c), sun = c === 'sunny' || (c === 'partlycloudy' && !night), stars = c === 'clear-night' || (partly && night);
       const showClouds = c === 'cloudy' || partly || rain || snow || /windy/.test(c);
-      const fall = Math.max(130, (this._root.getElementById('hero') || {}).clientHeight || 130);
+      const fall = Math.max(80, ((this._root.getElementById('fx') || {}).clientHeight || 130) + 6); // v2.12: Fallweg nur bis zum Ende des Effekt-Bereichs (vorher ganze Kartenhoehe)
       let h = '';
       if (stars) {
         // v1.62: mehr Sterne, jeder 8. heller mit kraeftigem Funkeln; zwei Sternschnuppen versetzt
