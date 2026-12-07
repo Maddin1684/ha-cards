@@ -45,7 +45,7 @@ Ressource in HA jeweils `/local/cards/<datei>?v=<version>` (Radar: `/local/leafl
 | `enyaq-card.js` | Enyaq: Akku, Laden, Klimatisierung, Hinweise |
 | `arbeitsweg-route-card.js` | Arbeitsweg-Route (TomTom; Schlüssel nur in der Kartenkonfiguration) |
 | `kamera-live-card.js` | Kamera-Livebilder, Aufnahmen, Dynamic Island |
-| `kamera-ki-training-card.js` | KI-Kamera-Auswertung trainieren, KI-Stellplatz-Karte |
+| `kamera-ki-training-card.js` | KI-Kamera-Auswertung trainieren, KI-Stellplatz-Karte (Admin „KI · Zustände“; Nachkontrolle beim Heimkommen schaltet sich über Bewertungen selbst ein/aus) |
 
 ## Weitere Ordner
 
