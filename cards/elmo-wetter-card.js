@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.22 (07.12.2026): Streaming flotter (ca. 4 s, kuerzere Pausen, schnelleres Einblenden), Woerter werden nur an Ort und Stelle scharf (kein Aufsteigen) – Variante D.
 // elmo-wetter-card v3.21 (07.12.2026): Wettertext wie Apple Intelligence – Wort fuer Wort in Schueben (1-3 Woerter, kurze Pausen, nach Satzende Denkpause), jedes Wort steigt weich aus Unschaerfe auf, blau auftauchend und gruen ausgluehend.
 // elmo-wetter-card v3.20 (07.12.2026): Wettertext erscheint Buchstabe fuer Buchstabe wie Apple Intelligence – weiche Lichtkante, jeder Buchstabe taucht blau auf und glueht gruen aus (Kante blau, Schweif gruen); Safari-sicher ohne Clip/Variablen in Animationen.
 // elmo-wetter-card v3.19 (07.12.2026): Text-Erscheinen Safari-fest: Schrift ist sofort weiss, nur Deckkraft/Unschaerfe animiert, Farbband liegt als Ebene darueber und blendet aus (keine Farb-/Filter-Animation der Schrift mehr -> keine haengenden, verschwommenen Woerter). Band-Verlauf mit deutlicherem Gruen.
@@ -5001,13 +5002,13 @@ let saunaHtml = '';
     _tyPlan(text) { const W = text.split(' '); let h = 7; for (const c of text) h = (h * 31 + c.charCodeAt(0)) % 233280;
       const rnd = () => (h = (h * 9301 + 49297) % 233280) / 233280; const T = []; let t = 0, i = 0;
       while (i < W.length) { const n = 1 + Math.floor(rnd() * 3); let end = false;
-        for (let k = 0; k < n && i < W.length; k++, i++) { T.push(t); t += 0.07; if (/[.!?]$/.test(W[i])) { end = true; i++; break; } }
-        t += 0.16 + rnd() * 0.24 + (end ? 0.55 : 0); }
+        for (let k = 0; k < n && i < W.length; k++, i++) { T.push(t); t += 0.04; if (/[.!?]$/.test(W[i])) { end = true; i++; break; } }
+        t += 0.07 + rnd() * 0.11 + (end ? 0.28 : 0); }
       return T; }
     _tyRun() {
       const ty = this._ty; ty.T = this._tyPlan(ty.text); ty.t0 = performance.now(); ty.n = 1; this._tyPaint();
       this._wmTalk(true);
-      const ms = Math.round((ty.T[ty.T.length - 1] || 0) * 1000) + 1600 + 150;
+      const ms = Math.round((ty.T[ty.T.length - 1] || 0) * 1000) + 1300 + 150;
       setTimeout(() => { if (this._ty !== ty) return; ty.end = true; this._wmTalk(false); this._tyPaint();
         if (this._tyPend) { this._tyPend = false; this._sig = ''; this._render(true); }
         setTimeout(() => { if (this._ty === ty) { ty.done = true; this._tyPaint(); } }, 300); }, ms);
@@ -5019,7 +5020,7 @@ let saunaHtml = '';
       const W = ty.text.split(' ');
       if (el._tyB !== ty) { el._tyB = ty; el._tyGo = null; el.classList.remove('ty-an');
         const esc = (x) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-        el.innerHTML = `<style>.ty-w{position:relative;display:inline-block;opacity:0}.ty-w::after{content:attr(data-t);position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;opacity:0;color:#4a8dff}.ty-an .ty-w{animation:ty-rv .75s cubic-bezier(.2,.7,.2,1) var(--d,0s) both}.ty-an .ty-w::after{animation:ty-gl 1.6s ease-in-out var(--d,0s) both,ty-bg 1.6s ease-in-out var(--d,0s) both}@keyframes ty-rv{0%{opacity:0;filter:blur(.2em);transform:translateY(.25em)}99%{filter:blur(0)}100%{opacity:1;filter:none;transform:none}}@keyframes ty-gl{0%{opacity:0}12%{opacity:1}40%{opacity:1}100%{opacity:0}}@keyframes ty-bg{0%,15%{color:#4a8dff}55%,100%{color:#3ddc6e}}@media (prefers-reduced-motion:reduce){.ty-an .ty-w{animation:none;opacity:1}.ty-w::after{display:none}}</style>${W.map((w) => `<span class="ty-w" data-t="${esc(w)}">${esc(w)}</span>`).join(' ')}${ty.suf ? '<br>&nbsp;' : ''}`; }
+        el.innerHTML = `<style>.ty-w{position:relative;display:inline-block;opacity:0}.ty-w::after{content:attr(data-t);position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;opacity:0;color:#4a8dff}.ty-an .ty-w{animation:ty-rv .6s cubic-bezier(.2,.7,.2,1) var(--d,0s) both}.ty-an .ty-w::after{animation:ty-gl 1.3s ease-in-out var(--d,0s) both,ty-bg 1.3s ease-in-out var(--d,0s) both}@keyframes ty-rv{0%{opacity:0;filter:blur(.2em)}99%{filter:blur(0)}100%{opacity:1;filter:none}}@keyframes ty-gl{0%{opacity:0}12%{opacity:1}40%{opacity:1}100%{opacity:0}}@keyframes ty-bg{0%,15%{color:#4a8dff}55%,100%{color:#3ddc6e}}@media (prefers-reduced-motion:reduce){.ty-an .ty-w{animation:none;opacity:1}.ty-w::after{display:none}}</style>${W.map((w) => `<span class="ty-w" data-t="${esc(w)}">${esc(w)}</span>`).join(' ')}${ty.suf ? '<br>&nbsp;' : ''}`; }
       if (ty.wait || el._tyGo === ty) return;
       el._tyGo = ty;
       const ws = el.querySelectorAll('.ty-w'), el0 = (performance.now() - (ty.t0 || performance.now())) / 1000, T = ty.T || [];
