@@ -1,3 +1,4 @@
+// wetter-karte-card v2.11 (07.12.2026): Effekte (Wolken, Regen, Schnee) mit festen Keyframes statt var(), Wolken ohne Weichzeichner, Effekt-Bereich schneidet auch auf dem iPad sauber ab (Schnee lief aus der Karte) – entlastet Safari, Warn-Ticker ruckelt nicht.
 // wetter-karte-card v2.10 (06.12.2026): Temperatur-Hinweis ab -5 °C heisst 'Kräftiger Frost' (wie der Wetter-Text).
 // wetter-karte-card v2.09 (06.12.2026): Temperatur-Hinweis ab -5 °C heisst 'Starker Frost', neu ab -20 °C 'Extremer Frost' (lila, Warnsymbol).
 // wetter-karte-card v2.08 (06.12.2026): Ausblick zeigt je Stunde auch die Niederschlagsmenge (Schnee cm / Regen mm); Vorhersage-Tag antippen klappt dessen Stunden auf (wischbar, mit Kurzfazit Schnee/Regen ab ...).
@@ -125,10 +126,10 @@
     .tst button.on { background:${C.orange}; color:#fff; }
     .hero { position:relative; margin:0 16px; padding:10px 12px 12px; border-radius:12px; overflow:hidden; background:rgba(118,118,128,.09); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .htop { position:relative; margin:-10px -12px 0; padding:10px 12px 10px; border-radius:12px 12px 0 0; overflow:hidden; }
-    .efx { position:absolute; inset:0; overflow:hidden; pointer-events:none; -webkit-mask-image:linear-gradient(#000 65%, transparent); mask-image:linear-gradient(#000 65%, transparent); }
+    .efx { position:absolute; inset:0; overflow:hidden; clip-path:inset(0); -webkit-clip-path:inset(0); isolation:isolate; pointer-events:none; -webkit-mask-image:linear-gradient(#000 65%, transparent); mask-image:linear-gradient(#000 65%, transparent); }
     .efx > div { position:absolute; pointer-events:none; }
     /* Effekte wie ELMO-Hauskarte (Regen, Schnee, Wolken, Sterne, Sternschnuppe, Sonne, Blitz, Nebel) */
-    .cloud { z-index:1; left:-45%; aspect-ratio:2.7/1; background:radial-gradient(ellipse at center, rgba(var(--cloud-rgb,255,255,255),.95) 0%, rgba(var(--cloud-rgb,255,255,255),.55) 55%, rgba(var(--cloud-rgb,255,255,255),0) 80%); border-radius:50%; filter:blur(var(--cb,2.4px));
+    .cloud { z-index:1; left:-45%; aspect-ratio:2.7/1; background:radial-gradient(ellipse at center, rgba(var(--cloud-rgb,255,255,255),.95) 0%, rgba(var(--cloud-rgb,255,255,255),.55) 55%, rgba(var(--cloud-rgb,255,255,255),0) 80%); border-radius:50%;
       animation-name:wk-cloud-drift; animation-timing-function:linear; animation-iteration-count:infinite; will-change:transform, opacity; backface-visibility:hidden; }
     .cloud::before, .cloud::after { content:""; position:absolute; background:inherit; border-radius:50%; }
     .cloud::before { width:55%; height:170%; top:-55%; left:12%; }
@@ -912,21 +913,25 @@
           const goldSh = phase === 'm' ? ['255,196,206', '255,176,186', '255,214,214', '250,160,175'] : ['255,190,150', '255,168,120', '255,206,170', '245,150,105'];
           const rgb = stormy ? (storm ? (night ? ['92,96,112', '78,82,98', '104,108,124', '86,90,106'] : ['128,133,148', '110,115,132', '96,101,118', '142,146,160']) : night ? nightRainSh : rainSh)[Math.floor(R() * 4)] : night ? nightSh[Math.floor(R() * 4)] : golden ? goldSh[Math.floor(R() * 4)] : (i === dark ? '175,172,168' : '255,255,255');
           const fl = storm, fp = fP.toFixed(2), fd = (-(((now + fOff + i * fP / n + R() * 0.8) % Number(fp)))).toFixed(2);
-          h += `<div class="cloud${fl ? ' flash l' : ''}" style="top:${top}px;width:${wp.toFixed(0)}px;--cb:${(wp / 50).toFixed(1)}px;--cloud-opacity:${op.toFixed(2)};--cloud-rgb:${rgb};left:-${(wp * 0.6).toFixed(0)}px;--dx:${(W * 1.04 + wp * 0.2).toFixed(0)}px;animation-duration:${d.toFixed(1)}s${fl ? ', ' + fp + 's' : ''};animation-delay:${del}s${fl ? ', ' + fd + 's' : ''}"></div>`;
+          const kx = (W * 1.04 + wp * 0.2).toFixed(0), ko = op.toFixed(2), kn = `wkc${kx}o${ko.replace('.', '')}`; // v2.11: feste Zahlen statt var() in Keyframes (Safari/iPad)
+          h += `<style>@keyframes ${kn}{0%{transform:translate3d(0,0,0);opacity:0}16%{opacity:${ko}}93%{opacity:${ko}}100%{transform:translate3d(${kx}px,0,0);opacity:0}}</style>`;
+          h += `<div class="cloud${fl ? ' flash l' : ''}" style="animation-name:${fl ? kn + ', wk-cloud-flash-l' : kn};top:${top}px;width:${wp.toFixed(0)}px;--cb:${(wp / 50).toFixed(1)}px;--cloud-opacity:${op.toFixed(2)};--cloud-rgb:${rgb};left:-${(wp * 0.6).toFixed(0)}px;--dx:${(W * 1.04 + wp * 0.2).toFixed(0)}px;animation-duration:${d.toFixed(1)}s${fl ? ', ' + fp + 's' : ''};animation-delay:${del}s${fl ? ', ' + fd + 's' : ''}"></div>`;
         }
       }
       if (rain) {
+        h += `<style>@keyframes wkr${fall}{0%{transform:translateY(0);opacity:0}10%{opacity:1}90%{opacity:.9}97%{opacity:.5}100%{transform:translateY(${fall}px);opacity:0}}</style>`;
         const n = c === 'pouring' || storm ? 46 : 34, gap = 108 / n; let cur = -4;
         for (let i = 0; i < n; i++) {
           cur += gap * (0.45 + R() * 1.1);
           const d = (c === 'pouring' || storm ? 0.42 : 0.6) + R() * 0.12, len = (9 + R() * 5).toFixed(1);
-          h += `<div class="rain-drop" style="left:${cur.toFixed(1)}%;width:1.5px;height:${len}px;--fall:${fall}px;--drop-alpha:${(0.75 + R() * 0.25).toFixed(2)};--glow-alpha:${(0.55 + R() * 0.4).toFixed(2)};animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 0.37)}s"></div>`;
+          h += `<div class="rain-drop" style="animation-name:wkr${fall};left:${cur.toFixed(1)}%;width:1.5px;height:${len}px;--fall:${fall}px;--drop-alpha:${(0.75 + R() * 0.25).toFixed(2)};--glow-alpha:${(0.55 + R() * 0.4).toFixed(2)};animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 0.37)}s"></div>`;
         }
       }
       if (snow) {
+        h += `<style>@keyframes wks${fall}{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}50%{transform:translate(8px,${fall / 2}px)}100%{transform:translate(-6px,${fall}px);opacity:.3}}</style>`;
         for (let i = 0; i < 48; i++) {
           const sz = (1.6 + R() * 1.8).toFixed(1), d = 3.5 + R() * 2.5;
-          h += `<div class="snow-flake" style="left:${(R() * 104).toFixed(1)}%;width:${sz}px;height:${sz}px;--fall:${fall}px;animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 0.9)}s"></div>`;
+          h += `<div class="snow-flake" style="animation-name:wks${fall};left:${(R() * 104).toFixed(1)}%;width:${sz}px;height:${sz}px;--fall:${fall}px;animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 0.9)}s"></div>`;
         }
       }
       if (fog) {
