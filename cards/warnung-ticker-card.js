@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.34 (07.12.2026): Jede Meldung laeuft mit gleichem Tempo (180 px/s, Option speed) statt fester 4 s – lange Texte rasen nicht mehr.
 // warnung-ticker-card v1.33 (07.12.2026): DWD-Vorabinformationen (sensor.stadt_schluchtern_vorwarnstufe, Option vorab_sensor) laufen im Ticker mit und stehen in der Warnkarte ('Vorabinformation · Stufe x').
 // warnung-ticker-card v1.32 (06.12.2026): Warnkarten-Fenster laesst sich zuverlaessig am X schliessen – X reagiert direkt auf Touch, Fenster liegt ganz oben (ueber Kopfleisten), nie zwei Fenster uebereinander, Abstand zur Notch.
 // warnung-ticker-card v1.31 (05.12.2026): Einsatz – roter Glow pulsiert jetzt sichtbar um den Ticker (wie Kamera-Karte); vorher vom Theme verdeckt.
@@ -36,7 +37,7 @@
 // Symbol links passend zur vorderen Warnung, Punkte rechts zeigen welche. Feuerwehr-Einsatz: Rand und Symbol blinken.
 // DWD: Stufe als Pille, Ueberschrift in Warnfarbe, Zeitraum grau; beginnt die Warnung spaeter, steht 'ab xx:xx' als umrandete Pille davor.
 // NINA mit eigenem Logo ohne Hinterlegung. Icons nach der DWD-Icon-Map des bisherigen Tickers.
-// Konfiguration: test: true -> Testleiste mit Schaltern; speed (px/s, Standard 55); nina_logo, fw_logo.
+// Konfiguration: test: true -> Testleiste mit Schaltern; speed (px/s, Standard 180 – gleiches Tempo fuer jede Meldung); nina_logo, fw_logo.
 // Zeitangabe fuer Hinweise: heute 'seit 22:30 Uhr', sonst 'seit gestern 22:30 Uhr', 'seit Montag 22:30 Uhr', aelter 'seit 28.11. 22:30 Uhr'
 const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const n = new Date(), dd = Math.round((new Date(n.toDateString()) - new Date(d.toDateString())) / 864e5);
   const tag = dd <= 0 ? '' : dd === 1 ? 'gestern ' : dd < 7 ? ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()] + ' ' : d.getDate() + '.' + (d.getMonth() + 1) + '. ';
@@ -293,7 +294,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
   // v1.27: von aussen oeffnen (z. B. Wetterkarte): window.warnkarteOeffnen(hass) – nutzt den zuletzt gezeichneten Ticker (Einstellungen, NINA-Meldungen)
   window.warnkarteOeffnen = (hass) => { const t = window._warnTicker; warnFenster(t && t._hass ? t : { _hass: hass, _c: { nina_logo: '/local/IMG_0074.png' }, _L: [] }); };
   class WarnungTickerCard extends HTMLElement {
-    setConfig(c) { this._c = Object.assign({ speed: 55, nina_logo: '/local/IMG_0074.png', fw_logo: '/local/code-red.svg' }, c || {}); this._T = this._T || {}; this._sig = null; }
+    setConfig(c) { this._c = Object.assign({ speed: 180, nina_logo: '/local/IMG_0074.png', fw_logo: '/local/code-red.svg' }, c || {}); this._T = this._T || {}; this._sig = null; }
     getCardSize() { return 1; }
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
     connectedCallback() { if (this._L && this._L.length && !this._anim) this._load(); }
@@ -407,7 +408,9 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
     _load() {
       const r = this.shadowRoot, w = this._L && this._L[this._i]; if (!r || !w) return;
       const rl = r.getElementById('rl'); rl.innerHTML = `<span class="it">${this._html(w)}</span>`;
-      const vw = r.getElementById('vp').clientWidth, D = ((this._c && this._c.dauer) || 4) * 1000;
+      const vw = r.getElementById('vp').clientWidth, tw = rl.scrollWidth;
+      // v1.34: gleiches Tempo fuer jede Meldung (px/s) statt fester Dauer – lange Texte laufen nicht mehr schneller
+      const D = Math.max(1500, ((vw + tw) / (Number(this._c && this._c.speed) || 180)) * 1000);
       if (!vw) { requestAnimationFrame(() => { if (this.isConnected) this._load(); }); return; } // noch nicht sichtbar -> naechstes Bild
       // v1.3: Text startet am rechten Rand (left:100%) und faehrt um Feldbreite + eigene Breite (-100%) nach links -> immer ganz hinaus
       // v1.2: Web-Animation statt Bild-fuer-Bild-Rechnung -> Browser bewegt den Text selbst (Compositor), auch wenn die Seite gerade rechnet
@@ -425,7 +428,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
 
 // ---------- visueller Editor (29.11.2026): Felder fuer die wichtigsten Optionen, alle uebrigen unter 'Weitere Optionen' ----------
 (() => {
-  const TAG = "warnung-ticker-card", SCHEMA = [{"type": "grid", "name": "", "schema": [{"name": "speed", "selector": {"number": {"mode": "box", "step": "any", "unit_of_measurement": "px/s"}}}, {"name": "dauer", "selector": {"number": {"mode": "box", "step": "any", "unit_of_measurement": "s"}}}]}, {"name": "vorwarnung_vorn", "selector": {"number": {"mode": "box", "step": "any", "unit_of_measurement": "h"}}}, {"type": "grid", "name": "", "schema": [{"name": "einsatz_entity", "selector": {"entity": {"domain": "input_boolean"}}}, {"name": "beenden_user", "selector": {"text": {}}}]}, {"type": "grid", "name": "", "schema": [{"name": "nina_logo", "selector": {"text": {}}}, {"name": "fw_logo", "selector": {"text": {}}}]}, {"name": "test", "selector": {"boolean": {}}}], LBL = {"speed": "Laufgeschwindigkeit", "dauer": "Anzeigedauer je Meldung", "vorwarnung_vorn": "Vorwarnung vorziehen (innerhalb von)", "einsatz_entity": "Feuerwehr-Einsatz", "beenden_user": "Einsatz beenden durch (Benutzer)", "nina_logo": "NINA-Logo", "fw_logo": "Feuerwehr-Logo", "test": "Testmodus", "title": "Titel"};
+  const TAG = "warnung-ticker-card", SCHEMA = [{"type": "grid", "name": "", "schema": [{"name": "speed", "selector": {"number": {"mode": "box", "step": "any", "unit_of_measurement": "px/s"}}}]}, {"name": "vorwarnung_vorn", "selector": {"number": {"mode": "box", "step": "any", "unit_of_measurement": "h"}}}, {"type": "grid", "name": "", "schema": [{"name": "einsatz_entity", "selector": {"entity": {"domain": "input_boolean"}}}, {"name": "beenden_user", "selector": {"text": {}}}]}, {"type": "grid", "name": "", "schema": [{"name": "nina_logo", "selector": {"text": {}}}, {"name": "fw_logo", "selector": {"text": {}}}]}, {"name": "test", "selector": {"boolean": {}}}], LBL = {"speed": "Laufgeschwindigkeit", "dauer": "Anzeigedauer je Meldung", "vorwarnung_vorn": "Vorwarnung vorziehen (innerhalb von)", "einsatz_entity": "Feuerwehr-Einsatz", "beenden_user": "Einsatz beenden durch (Benutzer)", "nina_logo": "NINA-Logo", "fw_logo": "Feuerwehr-Logo", "test": "Testmodus", "title": "Titel"};
   if (customElements.get(TAG + '-editor')) return;
   const known = new Set(), walk = (a) => a.forEach((s) => { if (s.schema) walk(s.schema); else known.add(s.name); }); walk(SCHEMA);
   const SKIP = ['type', 'uix', 'card_mod', 'visibility', 'grid_options', 'view_layout', 'layout_options', 'disabled'];
