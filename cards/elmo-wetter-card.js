@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.35 (07.12.2026): test_aus zusaetzlich nebel, wolken, himmel.
 // elmo-wetter-card v3.34 (07.12.2026): Testoption test_aus (punkt, schrift, ki, uhr, text, alles) schaltet Animationsgruppen ab – Suche nach dem Ticker-Ruckeln auf dem iPad.
 // elmo-wetter-card v3.33 (07.12.2026): Fertig-Signal – auslaufender Ring laeuft weiter nach aussen (bis 5,5-fach statt 2,4-fach, 1,4 s) und verblasst dabei.
 // elmo-wetter-card v3.32 (07.12.2026): Punkt etwas tiefer (top -0,1 em statt -0,2 em), mittiger zur ELMO-Schrift.
@@ -4895,7 +4896,10 @@ let saunaHtml = '';
       // v3.34 (Test, Ticker-Ruckeln auf dem iPad): test_aus schaltet Animationsgruppen ab (laufen einmal sofort ans Ende, dann Ruhe)
       { const G = { punkt: '.elmo-live-dot,.elmo-live-dot::before,.elmo-live-dot::after', schrift: '.elmo-glow-sweep,.elmo-glow-sweep::before,.elmo-glow-sweep::after',
           ki: '.ki-inline,.ki-inline::before,.ki-telescope-svg,.ki-telescope-svg *,.ki-glint-core,.ki-glint-echo', uhr: '.elmo-clk-colon,.elmo-clk-line > span,.elmo-clk-sunpulse',
-          text: '.w-char,.w-char::after,.ty-an .ty-w,.ty-an .ty-w::after,.ld-w::after,.ld-s', alles: '*,*::before,*::after' };
+          text: '.w-char,.w-char::after,.ty-an .ty-w,.ty-an .ty-w::after,.ld-w::after,.ld-s', alles: '*,*::before,*::after',
+          nebel: '.elmo-sl-clip,.elmo-sl-clip *,.elmo-sl-clip *::before,.elmo-sl-clip *::after,[class*="schleier"],[class*="schleier"]::before,[class*="schleier"]::after,.fog-band,[style*="elmo-sl-drift"]',
+          wolken: '.cloud,.cloud *,.cloud::before,.cloud::after',
+          himmel: '.star,.planet-dot,.elmo-glint,.elmo-glint::before,.elmo-glint::after,[style*="elmo-sky-lbl"],[style*="elmo-gl-"],[style*="airplane"],[style*="iss-fly"],.iss-dot,[style*="elmo-sp-"],[class*="elmo-sp"]' };
         const ta = this._c.test_aus, L = (Array.isArray(ta) ? ta : String(ta || '').split(',')).map((x) => x.trim()).filter((x) => G[x]);
         if (L.length) { const st = document.createElement('style'); st.textContent = L.map((k) => `${G[k]}{animation-delay:0s!important;animation-duration:.001s!important;animation-iteration-count:1!important;transition:none!important}`).join('\n'); r.appendChild(st); } }
       if (this._slRO) { this._slRO.disconnect(); this._slRO = null; } this._grid = r.getElementById('grid'); this._last = null; this._sig = '';
