@@ -1,0 +1,59 @@
+# Arbeitsweise
+
+## Kommunikation
+
+- Kurze Signale: „Los“ = starten, „Weiter“ = weitermachen, „ja“ = ausführen, „abbruch“ = abbrechen.
+- Zügig arbeiten, keine unnötigen Rückfragen zwischendurch.
+- Neue Designs zuerst als HTML-Mockup; live erst auf ausdrücklichen Auftrag.
+- Am Ende eines Themas („Abschluss“): neue dauerhafte Entscheidungen kurz in `docs/` eintragen.
+
+## Dashboards
+
+| Name | url_path | Nutzung |
+|---|---|---|
+| Übersicht | `lovelace` | Desktop und iPhone, alle Nutzer |
+| iPad | `dashboard-ipad` | nur Martin |
+| Test | `test-bereich` | neue Karten erst hier ausprobieren |
+| Wetter-Doku / Admin-Portal | `wetter-doku` | Doku, Versionsverlauf, Admin-Werkzeuge (nur Martin) |
+
+- Änderungen immer in `lovelace` **und** `dashboard-ipad`. Reihenfolge: Desktop testen, dann aufs iPad spiegeln.
+- iPad hat eigene, kleinere Effektgrößen (Kommentarblock in der iPad-Karte) – beim Spiegeln nie mit Desktop-Werten überschreiben.
+- Sichtbarkeit pro Nutzer über das Admin-Dashboard „Zugriffe“; Helfer dafür in der Kategorie „Dashboard-Zugriffe“.
+
+## Karten-Workflow (seit 24.11.2026)
+
+1. Datei hier in `cards/` (bzw. `leaflet/`) ändern, Versionszeile oben ergänzen: `// <name> vX.Y (TT.MM.JJJJ): was geändert`.
+2. Syntax prüfen: `node --check cards/<datei>.js`.
+3. Commit + Push auf `main`.
+4. In HA: `downloader.download_file` mit URL `https://raw.githubusercontent.com/Maddin1684/ha-cards/main/cards/<datei>`, Unterordner `cards` (bzw. `leaflet`), überschreiben.
+5. Dashboard-Ressource `/local/cards/<datei>?v=<neu>` hochzählen.
+6. Nicht inline in Dashboards bauen, Martin keine Dateien zum Hochladen schicken.
+- `python_scripts/` nicht per Downloader (landet sonst öffentlich in `www`) – von Hand kopieren, dann `python_script.reload`.
+
+## Schreiben nach HA (MCP)
+
+- Vor jeder Schreib-Session `ha_get_skill_guide` frisch holen (BestPracticeKey rotiert).
+- `config_hash` direkt vor jedem Schreiben frisch mit `ha_config_get_dashboard(force_reload=True)` holen – alte Hashes führen zu stillen No-Ops.
+- Gezielte Änderungen mit `python_transform`; Pfade per Schlüssel-Prüfung suchen statt fest indexieren.
+- Nach dem Schreiben gegenlesen (alte/neue Ankertexte vorhanden?), Debug-Felder wieder entfernen.
+- Große Dashboards nicht komplett in den Chat laden – gezielt den Abschnitt abrufen.
+- Template-Helfer: `helper_id` ist die Integrations-Entry-ID, nicht die Entity-ID.
+
+## Prüfen vor Auslieferung
+
+- Jinja: `python3 -c "import jinja2,sys; jinja2.Environment().parse(open(sys.argv[1]).read())" datei.jinja`.
+- button-card-JS: `[[[`/`]]]` entfernen, in `function testfn(states){…}` packen, `node --check`.
+- Einzelne Template-Blöcke mit `ha_eval_template` gegen Live-Werte testen statt das ganze Template zu schicken.
+
+## Verlauf abfragen (`ha_get_history`)
+
+- Stundenwerte: `source: statistics`, `statistic_types: ['mean','max']`.
+- An/Aus-Wechsel mit Zeitstempel: Rohverlauf ohne `source`.
+- Kurze `unavailable`-Phasen: `significant_changes_only: False` mit engem Zeitfenster.
+
+## Grundsätze
+
+- Erst vorhandene Helfer/Sensoren suchen, dann neue bauen.
+- Kalibrierung lieber automatisch als manuelles Nachjustieren.
+- Admin-Karten kompakt, Erklärungen als Aufklapper.
+- Nur Martin darf Admin-Funktionen (Sauna-Aufgüsse bearbeiten, Kamera-Aufnahme schalten); andere sehen nur den Status.

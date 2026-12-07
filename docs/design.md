@@ -1,0 +1,52 @@
+# Designkonzept (Stand 07.12.2026)
+
+Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, Apple-Designsprache, Glas/Blur-Optik. Kein Flackern, keine unnötigen Animationen, kein Dauerblinken.
+
+## Farben
+
+| Farbe | Wert | Verwendung |
+|---|---|---|
+| Grün | `#30d158` | erledigt / bereit / läuft, optionale Aktion |
+| Gelb | `#ffd60a` | Achtung / Empfehlung, Tiere (Kamera), Bearbeiten |
+| Rot | `#ff453a` | dringend / Frist / Problem / Sicherheit, Personen (Kamera), Löschen/Schließen |
+| Orange | `#f56300` („mein Orange“, statt Apple-Orange) | **nur Wetter**: DWD-Stufe 2, Wind, UV, Blitz, Goldene Stunde |
+| Blau | `#0a84ff` | kalt / Wasser / Frost – **nicht** für „geplant“ |
+| Lila | `#bf5af2` | Extremstufen (z. B. Böen ab 140, extremer Frost) |
+| Weiß/Grau | – | Info |
+
+- Kein Hellblau/Cyan, kein Schwarz als Signalfarbe.
+- **Ausnahmen Cyan:** `rgb(64,200,224)` nur für den Enyaq und seine Batterie. KI-Farbe = Verlauf des ELMO-Schriftzugs (Blau → Grün → Cyan), z. B. Wort „KI“ in Titeln, Dynamic-Island-Pille „KI-Kamerafahrt“ (fließt einmal beim Einblenden durch).
+- Wind/Böen wie Wetterstation: Böen ab 65 orange, 105 rot, 140 lila · Mittelwind ab 62 orange, 89 rot, 118 lila.
+- Fortschrittsbalken: links Rot → rechts Grün (= fertig).
+- Aufteilungs-Linien (z. B. Herkunft Hausverbrauch): nicht knallig, jeder Abschnitt sanft von zart nach satt, kleine Lücken.
+
+## Zeilen und Schrift
+
+- Zeile wie Wetterstation: graue Box `rgba(118,118,128,.12)`, Radius 10, Höhe 44 px, Icon frei (ohne Kreis) in 40-px-Spalte.
+- Wert/Status in der ersten Zeile neben dem Namen (nicht mittig), Untertext darunter über volle Breite.
+- Zusatzangaben grau mit Trennpunkt „·“ (z. B. „6,5 kWh heute · 57 %“); Klammern nur direkt neben einem großen Wert.
+- Schriftgrößen: Werte/Titel 14 px · Zweittext 12 px grau · Labels 11 px. Kartentitel aus dem Theme (`--ha-card-header-font-size`).
+- Schriften: System-Stack (`-apple-system, BlinkMacSystemFont`), Überschriften Space Grotesk Variable. Theming über UIX (`ios26.yaml`), nicht card_mod.
+- Icons: die schon genutzten verwenden; keine Pulsier-Effekte bei Geräten. Eigenes Icon-Set `mein:` (`cards/mein-icons.js`, Quellen von Iconify) bzw. `svg:NAME` aus `/local/icons`; kein hass-fontawesome.
+
+## Aktionspillen (oben rechts)
+
+- Nur für Aktionen (erforderlich oder möglich), dynamisch eingeblendet – nie Status.
+- Graue Pille mit farbigem Icon; Texte mit „zuschalten / abschalten / anschalten / aktivieren“ (z. B. „Leise aktivieren“, „Sonnenschutz · Alle schließen“).
+- Größen: Pille 30 px hoch, 13 px Schrift, Rundung 15.
+
+## Hinweise
+
+- Kleine Kästen, eingerückt unter der zugehörigen Zeile (wie Wetterstation / Hindernisse beim Sauger), Farbe nach Bedeutung (s. o.).
+- Zeitangaben mit Tag, wenn nicht heute: „seit gestern 22:30“, „seit Montag 22:30“.
+
+## Akuthinweis-Kachel (Footer)
+
+- Glas-Kachel: Radius 16, `rgba(28,28,40,.35)`, Blur; Icon ohne Kreis; Titel 14 px + graue Zusatzzeile 12 px.
+- Immer nur eine Meldung (kein „+2“). Türen sofort, Balkon ausgenommen. Gewitter nur ca. 1 Minute nach Blitz.
+- Farben: Stromausfall, Person, Tür rot · Tier gelb · Blitz orange · Wind nach Wetterstation-Stufen.
+
+## Kamera-Alarm-Chip (Dynamic Island)
+
+- Erscheint direkt in seiner Farbe (Tier gelb mit dunkler Schrift, rot sobald Person dabei), keine dunkle Start-Pille.
+- Blitz-Meldung: 3× aufblinken beim Erscheinen, danach nur Symbol ruhig pulsieren.

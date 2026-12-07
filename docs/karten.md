@@ -1,0 +1,58 @@
+# Eigene Karten
+
+Ressource in HA jeweils `/local/cards/<datei>?v=<version>` (Radar: `/local/leaflet/…`). Aktuelle Version steht oben in jeder Datei.
+
+## Wetter
+
+| Datei | Inhalt |
+|---|---|
+| `elmo-wetter-card.js` | ELMO-Wetterkarte Desktop (Haus mit Wetter-Effekten, Studio) |
+| `elmo-wetter-ipad.js` | ELMO-Wetterkarte iPad (kleinere Effektgrößen) |
+| `elmo-frost-fx.js` | Eisblumen/Frost-Effekte über dem Frost-Hausbild |
+| `elmo-sonne-visuell.js` | Sonnen-Visualisierung, Jetzt-, Feedback- und Klapp-Karte |
+| `elmo-sonnen-cam-card.js` | Sonnen-Kamera-Auswertung (Giebel, Schlüchtern, Kohlewald, Hof) |
+| `elmo-kalibrierung-card.js` | Kalibrierung Sonnenklassifikation (Admin) |
+| `elmo-preload.js` | Vorladen, Höhen- und Symbol-Gedächtnis gegen Springen |
+| `../leaflet/elmo-radar-card.js` | eigene Radarkarte (Leaflet 1.9.4) |
+| `wetter-karte-card.js` | Wetter-Vorhersage (Weather Fusion AI), Ausblick, Hinweise |
+| `wetterstation-card.js` | Wetterstation im Apple-Stil |
+| `wetterstation-liste-card.js` | Wetterstation als Liste (Regen je Stunde u. a.) |
+| `wind-kompass-card.js` | Windrose, Böen, Zusammenfassung |
+| `luftqualitaet-card.js` | Raumluft (CO₂, Luftentfeuchter-Tank) |
+| `warnung-ticker-card.js` | Warnungs-Laufband (DWD, NINA, Feuerwehr-Einsatz) |
+
+## Haus
+
+| Datei | Inhalt |
+|---|---|
+| `tuer-kopf-card.js` | Kopfbereich: Türen, Akuthinweise, Abfall |
+| `schnellwahl-card.js` | Daumen-Kapsel mit Bereichs-Raster (Übersicht) |
+| `alarm-kompakt-card.js` | Alarmanlage kompakt |
+| `beleuchtung-card.js` | Licht nach Räumen |
+| `rollo-kopf-card.js` | Rollläden |
+| `sauger-karte-card.js` | Saugroboter mit Karte, Fahrspur, Hindernisfotos |
+| `waschmaschine-plan-card.js` | Waschmaschine planen (Miele MobileStart) |
+| `sauna-card.js` | Sauna: Gänge, Aufgüsse, Temperatur |
+| `multimedia-card.js` | TV, Soundbar, Toniebox, Live-TV-EPG |
+| `mein-icons.js` | eigenes Icon-Set `mein:` |
+| `admin-fenster.js` | Admin-Portal / Verwaltungsfenster, Abfallkalender-Bild |
+
+## Energie, Auto, Kamera
+
+| Datei | Inhalt |
+|---|---|
+| `energie-karte-card.js` | Energie-Karte (Solar, Batterie, Netz, Wallbox, Enyaq) |
+| `enyaq-card.js` | Enyaq: Akku, Laden, Klimatisierung, Hinweise |
+| `arbeitsweg-route-card.js` | Arbeitsweg-Route (TomTom; Schlüssel nur in der Kartenkonfiguration) |
+| `kamera-live-card.js` | Kamera-Livebilder, Aufnahmen, Dynamic Island |
+| `kamera-ki-training-card.js` | KI-Kamera-Auswertung trainieren, KI-Stellplatz-Karte |
+
+## Weitere Ordner
+
+| Ordner | Inhalt |
+|---|---|
+| `icons/` | eigene SVG-Symbole (`svg:NAME`) |
+| `images/` | Hintergrund- und Energie-Hofbilder |
+| `bilder/` | weitere Bilder |
+| `python_scripts/` | `set_state.py` – nicht per Downloader, von Hand kopieren |
+| `tools/` | `bundle-elmo.py` |
