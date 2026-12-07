@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.20 (07.12.2026): Wettertext erscheint Buchstabe fuer Buchstabe wie Apple Intelligence – weiche Lichtkante, jeder Buchstabe taucht blau auf und glueht gruen aus (Kante blau, Schweif gruen); Safari-sicher ohne Clip/Variablen in Animationen.
 // elmo-wetter-card v3.19 (07.12.2026): Text-Erscheinen Safari-fest: Schrift ist sofort weiss, nur Deckkraft/Unschaerfe animiert, Farbband liegt als Ebene darueber und blendet aus (keine Farb-/Filter-Animation der Schrift mehr -> keine haengenden, verschwommenen Woerter). Band-Verlauf mit deutlicherem Gruen.
 // elmo-wetter-card v3.18 (07.12.2026): Fix – in Safari (iPad/iPhone) wurden fertig erschienene Woerter wieder unsichtbar, bis der ganze Text durch war (Farbe per CSS-Variable in der Animation griff dort nicht). Endfarbe jetzt fest.
 // elmo-wetter-card v3.17 (07.12.2026): Wettertext ruhiger und fluessiger – 180 ms je Wort, laengere, weichere Ueberblendung (2 s / Lichtband 3,2 s), weniger Unschaerfe; ca. 8,5 s.
@@ -4998,7 +4999,7 @@ let saunaHtml = '';
     _tyRun() {
       const ty = this._ty; ty.t0 = performance.now(); ty.n = 1; this._tyPaint();
       this._wmTalk(true);
-      const N = ty.text.split(' ').length, ms = (N - 1) * 180 + 3200 + 150;
+      const N = ty.text.split(' ').length, ms = (N - 1) * 180 + 1900 + 150;
       setTimeout(() => { if (this._ty !== ty) return; ty.end = true; this._wmTalk(false); this._tyPaint();
         if (this._tyPend) { this._tyPend = false; this._sig = ''; this._render(true); }
         setTimeout(() => { if (this._ty === ty) { ty.done = true; this._tyPaint(); } }, 300); }, ms);
@@ -5010,17 +5011,13 @@ let saunaHtml = '';
       const W = ty.text.split(' ');
       if (el._tyB !== ty) { el._tyB = ty; el._tyGo = null; el.classList.remove('ty-an');
         const esc = (x) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-        el.innerHTML = `<style>.ty-w{position:relative;display:inline-block;opacity:0}.ty-w::after{content:attr(data-t);position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;opacity:0;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;background-image:linear-gradient(100deg,#8cc8ff 0%,#7aa6ff 22%,#4fe08a 48%,#5af0b4 74%,#8cf5ff 100%);background-size:var(--bs,100%) 100%;background-position:var(--bp,0) 0}.ty-an .ty-w{animation:ty-rv 2s cubic-bezier(.25,.6,.3,1) var(--d,0s) both}.ty-an .ty-w::after{animation:ty-gl 3.2s ease-in-out var(--d,0s) both}@keyframes ty-rv{0%{opacity:0;filter:blur(.22em)}99%{filter:blur(0)}100%{opacity:1;filter:none}}@keyframes ty-gl{0%{opacity:0}12%{opacity:1}45%{opacity:1}100%{opacity:0}}@media (prefers-reduced-motion:reduce){.ty-an .ty-w{animation:none;opacity:1}.ty-w::after{display:none}}</style>${W.map((w) => `<span class="ty-w" data-t="${esc(w)}">${esc(w)}</span>`).join(' ')}${ty.suf ? '<br>&nbsp;' : ''}`; }
+        el.innerHTML = `<style>.ty-w{display:inline-block;white-space:nowrap}.ty-u{position:relative;display:inline-block;opacity:0}.ty-u::after{content:attr(data-t);position:absolute;left:0;top:0;white-space:pre;pointer-events:none;opacity:0;color:#4a8dff}.ty-an .ty-u{animation:ty-rv 1.1s ease-out var(--d,0s) both}.ty-an .ty-u::after{animation:ty-gl 1.9s ease-in-out var(--d,0s) both,ty-bg 1.9s ease-in-out var(--d,0s) both}@keyframes ty-rv{0%{opacity:0;filter:blur(.18em)}99%{filter:blur(0)}100%{opacity:1;filter:none}}@keyframes ty-gl{0%{opacity:0}10%{opacity:1}35%{opacity:1}100%{opacity:0}}@keyframes ty-bg{0%,15%{color:#4a8dff}55%,100%{color:#3ddc6e}}@media (prefers-reduced-motion:reduce){.ty-an .ty-u{animation:none;opacity:1}.ty-u::after{display:none}}</style>${W.map((w) => `<span class="ty-w">${[...w].map((c) => `<span class="ty-u" data-t="${esc(c)}">${esc(c)}</span>`).join('')}</span>`).join(' ')}${ty.suf ? '<br>&nbsp;' : ''}`; }
       if (ty.wait || el._tyGo === ty) return;
       el._tyGo = ty;
-      // Pastell-Verlauf je Wort (fuer den Schein) und durchgehendes Farbband ueber die Zeile
-      const S = [[0, [140, 200, 255]], [0.28, [127, 168, 255]], [0.62, [140, 240, 170]], [1, [140, 245, 255]]];
-      const col = (t, a) => { t = Math.max(0, Math.min(1, t)); for (let i = 1; i < S.length; i++) if (t <= S[i][0]) { const [x, cx] = S[i - 1], [y, cy] = S[i], f = (t - x) / (y - x); return `rgba(${cx.map((v, j) => Math.round(v + (cy[j] - v) * f)).join(',')},${a})`; } return `rgba(140,245,255,${a})`; };
-      const ws = el.querySelectorAll('.ty-w'), N = ws.length, cw = el.clientWidth, el0 = (performance.now() - (ty.t0 || performance.now())) / 1000;
-      el.style.setProperty('--tc', getComputedStyle(el).color);
-      ws.forEach((w, i) => { const t = N > 1 ? i / (N - 1) : 0;
-        w.style.setProperty('--d', (i * 0.18 - el0).toFixed(3) + 's'); w.style.setProperty('--bs', cw + 'px'); w.style.setProperty('--bp', (-w.offsetLeft) + 'px');
-        w.style.setProperty('--c', col(t, 0.5)); w.style.setProperty('--c9', col(t, 0.9)); });
+      // v3.20: Buchstabe fuer Buchstabe, gleiche Gesamtdauer wie Wort fuer Wort (180 ms je Wort)
+      const us = el.querySelectorAll('.ty-u'), n = us.length, el0 = (performance.now() - (ty.t0 || performance.now())) / 1000;
+      const step = n > 1 ? ((W.length - 1) * 0.18) / (n - 1) : 0;
+      us.forEach((u, i) => u.style.setProperty('--d', (i * step - el0).toFixed(3) + 's'));
       el.classList.add('ty-an');
     }
 
