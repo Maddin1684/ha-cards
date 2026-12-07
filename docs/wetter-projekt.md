@@ -14,7 +14,7 @@
 - Radar: `leaflet/elmo-radar-card.js` (Nowcast, Wind, Wolken, Blitze, Flugzeuge).
 - Wettertext erscheint „flüssig“ wie Apple Intelligence (seit 07.12.2026, Option `tippen_v2`): Wörter weich aus Unschärfe, heller ELMO-Pastellverlauf (`#8cc8ff → #7fa8ff → #8cf0aa → #8cf5ff`) als durchgehendes Lichtband, kurz aufstrahlend; 120 ms je Wort (Überblendung 1,4 / 2,4 s, gesamt ca. 6 s), nur CSS-Animationen. Kein Tipp-Cursor mehr.
 - ELMO-Schriftzug (seit 07.12.2026): grau in Ruhe, halbfett, ELMO-Verlauf mit hellem Blau (`#2196f3 0 % → #2f7dff 30 % → #30d158 62 % → #00e5ff`, kein Dunkelblau – verschwindet auf dem Glas) blendet nur alle 20 s für ca. 4 s weich ein (sonst zu bunt); kein Filter auf der Verlaufsschrift (Safari). Beim Sprechen bleibt der Schriftzug unverändert.
-- Grüner Punkt neben ELMO (= ELMO ist aufmerksam): 3 px neben ELMO, atmet ruhig (3,5 s, gedimmt ↔ hell, leicht größer mit Schein), kein Ring. Während der Wettertext erscheint, „spricht“ der Punkt: atmet schneller (0,9 s), größer (160 %), Farbe Blau ↔ Grün.
+- Grüner Punkt neben ELMO (= ELMO ist aufmerksam): 3 px neben ELMO, atmet ruhig (3,5 s, gedimmt ↔ hell, leicht größer mit Schein), kein Ring. Während der Wettertext erscheint, „spricht“ der Punkt: pulsiert im Silben-Takt (kurz – kurz – lang – Pause, 1,8 s, bis 170 %) und wechselt dabei weich zwischen ELMO-Blau `#2f7dff` und Grün (2,6 s).
 - ELMO blickt nach Westen; Sonne und Mond immer sichtbar; Sterne ohne Namen, funkeln mit dezentem Strahlenkreuz.
 
 ## wetter-doku (Admin-Portal)
