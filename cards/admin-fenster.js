@@ -1,16 +1,17 @@
+// admin-fenster.js v3.13 – (v3.13, 07.12.2026: Abfallkalender kommt jetzt aus der Integration Waste Collection Schedule "Abfall Elm" (Main-Kinzig-Kreis, calendar.abfall_elm) statt aus der ICS-Datei; ICS-Einspielen entfernt, dafür Quelle, Terminzeitraum, letzter Abruf und "Jetzt abrufen")
 // admin-fenster.js v3.12 – (v3.12: Bereiche 'KI · Ereignisse' (Kamera-KI) und neu 'KI · Zustände' (Option zustaende: Sonnen-Kamera, Stellplatz); Wort 'KI' in Titeln im ELMO-Verlauf)
 // admin-fenster.js v3.11 – (v3.11: iPad – Status volle Breite, Nachschlagen unter den Werkzeugen)
 // admin-fenster.js v3.10 – (v3.10: Admin-Portal auf breiten Bildschirmen zweispaltig, Werkzeuge in einer Reihe)
 // admin-fenster.js v3.9 – (v3.9: Diagnose-Logeintrag fuer Statistik-Graphen entfernt)
 // v3.8 – Verwaltungsfenster im Stil der Aufguss-Karte
 //  • KI-Anweisungen: todo.kamera_ki_hinweise (Hinweise) + todo.kamera_ki_korrekturen (Korrekturen)
-//  • Abfallkalender: ICS per Link ersetzen (downloader → www/elm2026.ics, dann waste_collection_schedule.fetch_data), Kalender-Foto in input_text.abfallkalender_bild
+//  • Abfallkalender: Termine aus der Integration "Abfall Elm" (calendar.abfall_elm, Abruf per waste_collection_schedule.fetch_data), Kalender-Foto in input_text.abfallkalender_bild
 // Oeffnen: tap_action { action: fire-dom-event, admin_fenster: 'ki' | 'abfall' } oder window.adminFenster.oeffnen(hass, art)
 // Karte fuer popup-card: { type: custom:abfall-kalender-bild }
 (() => {
   if (window.adminFenster) return;
   const HINW = 'todo.kamera_ki_hinweise', KORR = 'todo.kamera_ki_korrekturen';
-  const KAL = 'calendar.ics_4', BILD = 'input_text.abfallkalender_bild', BILD0 = '/local/IMG_8063.jpeg';
+  const KAL = 'calendar.abfall_elm', KAL_SENS = 'sensor.abfallrestmuell', BILD = 'input_text.abfallkalender_bild', BILD0 = '/local/IMG_8063.jpeg';
   const ART = {
     Restmuell: ['Restmüll', 'mdi:trash-can', '#8e8e93', '#fff', 'sensor.abfallrestmuell'],
     BioTonne: ['Biotonne', 'mdi:leaf', '#8d6e4a', '#fff', 'sensor.abfallbiotonne'],
@@ -278,64 +279,55 @@
   }
 
   // ---------- Abfallkalender ----------
-  // ICS: Der Downloader legt Dateien in /config/www ab (wie bei den Karten). Die Abfall-Integration liest www/elm2026.ics.
-  const ICS_DATEI = 'elm2026.ics', ICS_TEST = 'abfall-pruefen.ics';
-  const icsLesen = (txt) => { const ds = [], arten = {}; (txt.split(/BEGIN:VEVENT/).slice(1)).forEach((b) => {
-      const m = b.match(/DTSTART[^:\r\n]*:(\d{4})(\d{2})(\d{2})/); if (!m) return; ds.push(new Date(+m[1], +m[2] - 1, +m[3]));
-      const s = (b.match(/SUMMARY[^:\r\n]*:([^\r\n]*)/) || [])[1]; if (s) arten[s.trim()] = (arten[s.trim()] || 0) + 1; });
-    ds.sort((a, b) => a - b); return { n: ds.length, von: ds[0], bis: ds[ds.length - 1], arten }; };
-  const warten = async (h, datei, vorher) => { for (let i = 0; i < 20; i++) { await new Promise((r) => setTimeout(r, 700));
-      try { const r = await fetch(`/local/${datei}?t=${Date.now()}`, { cache: 'no-store' }); if (r.ok) { const t = await r.text(); if (t !== vorher && /BEGIN:VCALENDAR/.test(t)) return t; } } catch (e) {} }
-    throw new Error('Datei kam nicht an – Link prüfen'); };
+  // Termine kommen aus der Integration Waste Collection Schedule (Main-Kinzig-Kreis, Elm) – kein ICS mehr.
+  const kalLesen = async (h) => { const v = new Date(); v.setHours(0, 0, 0, 0); const b = new Date(v); b.setFullYear(b.getFullYear() + 2);
+    const L = await h.callApi('GET', `calendars/${KAL}?start=${encodeURIComponent(v.toISOString())}&end=${encodeURIComponent(b.toISOString())}`);
+    const ds = [], arten = {}; (L || []).forEach((e) => { const d = (e.start && (e.start.date || e.start.dateTime)) || ''; const m = d.match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return;
+      ds.push(new Date(+m[1], +m[2] - 1, +m[3])); const s = String(e.summary || '').trim(); if (s) arten[s] = (arten[s] || 0) + 1; });
+    ds.sort((x, y) => x - y); return { n: ds.length, von: ds[0], bis: ds[ds.length - 1], arten }; };
+  const abruf = (h) => { const s = h.states[KAL_SENS], a = s && s.attributes && s.attributes.attribution; const m = a && String(a).match(/(\d{2})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2})/);
+    return m ? new Date(2000 + +m[3], +m[1] - 1, +m[2], +m[4], +m[5]) : null; };
   const dlang = (d) => d ? `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}` : '–';
+  const zeit = (d) => d ? `${dlang(d)}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} Uhr` : '–';
 
   function abfallFenster(h, opt) {
     const F = rahmen(h, 'Abfallkalender'), { r, sh } = F, fo = F.fo;
     const admin = !!(h.user && h.user.is_admin) && !!opt.bearbeiten;
-    let akt = null, test = null, busy = false, ok = '';
+    let akt = null, busy = false, ok = '';
     const zeichnen = () => {
-      const st = akt ? `${akt.n} Termine · ${dlang(akt.von)} bis ${dlang(akt.bis)}` : 'wird geprüft …';
-      const alt = akt && akt.bis && (tag0(akt.bis) - tag0(new Date())) / 864e5 < 45;
+      const st = akt ? (akt.n ? `${akt.n} Termine · ${dlang(akt.von)} bis ${dlang(akt.bis)}` : 'keine Termine gefunden') : 'wird geprüft …';
+      const ab = abruf(h), abAlt = !ab || (Date.now() - ab) / 864e5 > 3;
+      const alt = akt && (!akt.n || (akt.bis && (tag0(akt.bis) - tag0(new Date())) / 864e5 < 45));
+      const ark = akt && akt.n ? Object.keys(akt.arten).map((k) => `${esc(k)} ${akt.arten[k]}`).join(' · ') : '';
+      const zl = (ic, c, nm, sm) => `<div class="row"><span class="th" style="background:${c === 'y' ? 'rgba(255,159,10,.2);color:#ff9f0a' : c === 'b' ? 'rgba(10,132,255,.18);color:#0a84ff' : 'rgba(48,209,88,.16);color:#30d158'}"><ha-icon icon="${ic}"></ha-icon></span><span class="nm">${nm}<small>${sm}</small></span></div>`;
       sh.innerHTML = F.kopf('Abfallkalender') +
-        (admin ? `<div class="sec">Termine (ICS)</div><div class="list"><div class="row"><span class="th" style="background:${alt ? 'rgba(255,159,10,.2);color:#ff9f0a' : 'rgba(48,209,88,.16);color:#30d158'}"><ha-icon icon="${alt ? 'mdi:calendar-alert' : 'mdi:calendar-check'}"></ha-icon></span><span class="nm">Aktueller Kalender<small>${st}</small></span></div></div>
-        ${alt ? '<p class="hint" style="color:#ff9f0a">Läuft bald aus – neuen Jahreskalender einspielen.</p>' : ''}
-        <div class="sec">Neuen Kalender einspielen</div><div class="fl"><div class="fr"><input id="url" type="url" inputmode="url" placeholder="ICS-Link der Stadt einfügen" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>
-        ${test ? `<div class="list" style="margin-top:10px"><div class="row"><span class="th" style="background:rgba(10,132,255,.18);color:#0a84ff"><ha-icon icon="mdi:file-check-outline"></ha-icon></span><span class="nm">${test.n} Termine gefunden<small>${dlang(test.von)} bis ${dlang(test.bis)} · ${Object.keys(test.arten).map(esc).join(', ')}</small></span></div></div>
-          <button class="gbtn" data-ueb="1" style="background:#f56300;color:#000">Übernehmen</button>` : '<button class="gbtn" data-pruef="1">Link prüfen</button>'}
-        <p class="hint">${ok ? esc(ok) : 'Der Link wird erst geprüft. Erst „Übernehmen“ ersetzt den Kalender.'}</p>` : '') +
+        (admin ? `<div class="sec">Termine (Integration)</div><div class="list">
+          ${zl('mdi:cloud-sync-outline', 'b', 'Quelle', 'Abfall Elm · Main-Kinzig-Kreis')}
+          ${zl(alt ? 'mdi:calendar-alert' : 'mdi:calendar-check', alt ? 'y' : 'g', 'Termine', st)}
+          ${zl(abAlt ? 'mdi:update' : 'mdi:check-circle-outline', abAlt ? 'y' : 'g', 'Letzter Abruf', zeit(ab))}
+        </div>
+        ${ark ? `<p class="hint">${ark}</p>` : ''}
+        ${alt ? '<p class="hint" style="color:#ff9f0a">Der Kreis hat noch keine weiteren Termine veröffentlicht – die Integration holt sie automatisch, sobald es sie gibt.</p>' : ''}
+        <button class="gbtn" data-abruf="1">Jetzt abrufen</button>
+        <p class="hint">${ok ? esc(ok) : 'Die Termine werden jede Nacht automatisch abgerufen.'}</p>` : '') +
         `<div class="sec">Kalender Elm (Foto)</div><img class="kbild" src="${esc(bildUrl(h))}" alt="Abfallkalender" data-voll="1">
         ${admin ? '<label class="gbtn" style="display:flex;align-items:center;justify-content:center;gap:8px" id="upl"><ha-icon icon="mdi:camera"></ha-icon><span>Kalender-Foto ersetzen</span><input type="file" accept="image/*" id="datei" style="display:none"></label>' : ''}
         <p class="hint">Foto antippen für die große Ansicht.</p><p class="err" id="err"></p>`;
       const dat = r.getElementById('datei'); if (dat) dat.addEventListener('change', hoch);
-      if (F._url && r.getElementById('url')) r.getElementById('url').value = F._url;
     };
-    const fehler = (e) => { busy = false; F.fehler(e); };
-    const laden0 = async () => { try { const t = await (await fetch(`/local/${ICS_DATEI}?t=${Date.now()}`, { cache: 'no-store' })).text(); akt = icsLesen(t); } catch (e) { akt = { n: 0 }; } zeichnen(); };
-    const pruefen = async () => {
-      const u = (r.getElementById('url').value || '').trim(); F._url = u; if (!/^https?:\/\//i.test(u)) { fehler('Bitte einen Link mit https:// einfügen'); return; }
-      if (busy) return; busy = true; const b = r.querySelector('[data-pruef]'); b.textContent = 'wird geladen …';
-      try { let vorher = ''; try { vorher = await (await fetch(`/local/${ICS_TEST}?t=${Date.now()}`, { cache: 'no-store' })).text(); } catch (e) {}
-        await h.callService('downloader', 'download_file', { url: u, filename: ICS_TEST, overwrite: true });
-        const t = await warten(h, ICS_TEST, vorher); const x = icsLesen(t); if (!x.n) throw new Error('Keine Termine in der Datei');
-        test = x; busy = false; ok = ''; zeichnen(); } catch (e) { b.textContent = 'Link prüfen'; fehler(e); }
-    };
-    const uebernehmen = async () => {
-      if (busy || !test) return; busy = true; const b = r.querySelector('[data-ueb]'); b.textContent = 'wird übernommen …';
-      try { let vorher = ''; try { vorher = await (await fetch(`/local/${ICS_DATEI}?t=${Date.now()}`, { cache: 'no-store' })).text(); } catch (e) {}
-        await h.callService('downloader', 'download_file', { url: F._url, filename: ICS_DATEI, overwrite: true });
-        const t = await warten(h, ICS_DATEI, vorher); akt = icsLesen(t);
-        await h.callService('waste_collection_schedule', 'fetch_data', {});
-        test = null; busy = false; ok = 'Übernommen – die Startseite zeigt die neuen Termine.'; zeichnen(); } catch (e) { b.textContent = 'Übernehmen'; fehler(e); }
+    const laden0 = async () => { try { akt = await kalLesen(h); } catch (e) { akt = { n: 0, arten: {} }; } zeichnen(); };
+    const abrufen = async () => {
+      if (busy) return; busy = true; const b = r.querySelector('[data-abruf]'); b.textContent = 'wird abgerufen …';
+      try { await h.callService('waste_collection_schedule', 'fetch_data', {}); await new Promise((x) => setTimeout(x, 2500));
+        akt = await kalLesen(h); ICSZEIT = 0; busy = false; ok = 'Abgerufen – die Startseite zeigt die aktuellen Termine.'; zeichnen(); } catch (e) { b.textContent = 'Jetzt abrufen'; busy = false; F.fehler(e); }
     };
     const hoch = async (e) => { const f = e.target.files && e.target.files[0]; if (!f || busy) return; busy = true; const s = r.querySelector('#upl span'); s.textContent = 'wird geladen …';
       try { const u = await hochladen(h, f, 2400); await h.callService('input_text', 'set_value', { entity_id: BILD, value: u }); busy = false; setTimeout(zeichnen, 400); }
       catch (er) { busy = false; s.textContent = 'Kalender-Foto ersetzen'; F.fehler(er); } };
     r.addEventListener('click', (e) => {
-      if (e.target.closest('[data-pruef]')) { pruefen(); return; }
-      if (e.target.closest('[data-ueb]')) { uebernehmen(); return; }
+      if (e.target.closest('[data-abruf]')) { abrufen(); return; }
       if (e.target.closest('[data-voll]')) { fo.innerHTML = F.fkopf('Kalender Elm', false) + `<div class="voll"><img src="${esc(bildUrl(h))}" alt="Abfallkalender" data-z="1"></div><p class="hint">Doppelt tippen zum Vergrößern.</p>`; fo.scrollTop = 0; fo.classList.add('auf'); }
     });
-    r.addEventListener('input', (e) => { if (e.target.id === 'url') { F._url = e.target.value; if (test) { test = null; zeichnen(); r.getElementById('url').focus(); } } });
     r.addEventListener('dblclick', (e) => { if (e.target.closest('[data-z]')) fo.classList.toggle('zoom'); });
     zeichnen(); F.zeigen(); if (admin) laden0();
   }
@@ -479,8 +471,8 @@
   const fmtMin = (m) => !isFinite(m) ? '–' : m < 60 ? Math.round(m) + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' Tage';
   const schlecht = (s) => !s || s.state === 'unavailable' || s.state === 'unknown';
   let ICSINFO = null, ICSZEIT = 0, ANL = null, ANLZEIT = 0;
-  const icsHolen = async () => { if (Date.now() - ICSZEIT < 30 * 60000) return; ICSZEIT = Date.now();
-    try { ICSINFO = icsLesen(await (await fetch(`/local/${ICS_DATEI}?t=${Date.now()}`, { cache: 'no-store' })).text()); } catch (e) {} };
+  const icsHolen = async (h) => { if (Date.now() - ICSZEIT < 30 * 60000) return; ICSZEIT = Date.now();
+    try { ICSINFO = await kalLesen(h); } catch (e) {} };
   const anlHolen = async (h) => { if (Date.now() - ANLZEIT < 10 * 60000) return; ANLZEIT = Date.now();
     try { const r = await h.callWS({ type: 'todo/item/list', entity_id: 'todo.elmo_anlasse' }); const L = (r.items || []).filter((i) => i.status !== 'completed');
       const liste = L.map((i) => { let d = {}; try { d = JSON.parse(i.description || '{}') || {}; } catch (e) {} return { n: i.summary, key: d.key, an: d.an !== false, von: d.von, bis: d.bis }; });
@@ -510,7 +502,7 @@
     getGridOptions() { return { columns: 'full' }; }
     set hass(h) { this._h = h; hassSetzen(h);
       const jetzt = Date.now(); if (this._t && jetzt - this._t < 4000) return; this._t = jetzt;
-      icsHolen().then(() => this._r()); anlHolen(h).then(() => this._r()); kiHolen(h).then(() => this._r()); this._r(); }
+      icsHolen(h).then(() => this._r()); anlHolen(h).then(() => this._r()); kiHolen(h).then(() => this._r()); this._r(); }
     _probleme() {
       const h = this._h, S = h.states, P = [];
       const t = S['sensor.wetter_dashboard_text'];
@@ -522,6 +514,7 @@
       Q.forEach(([n, m, g]) => { if (m > g) P.push(['mdi:radar', n + ' veraltet', R, n === 'ELMO Radar' ? fmtMin(alterMin(S['sensor.elmo_radar_bilder'])) : fmtMin(m)]); });
       if (KI && KI.letzte && Date.now() - KI.letzte > 48 * 3600e3) P.push(['mdi:cctv-off', 'Kamera-KI meldet nichts', R, fmtMin((Date.now() - KI.letzte) / 60000), 'ki']);
       if (ICSINFO && ICSINFO.bis && (tag0(ICSINFO.bis) - tag0(new Date())) / 864e5 < 45) P.push(['mdi:truck-cargo-container', 'Abfallkalender läuft aus', Y, dlang(ICSINFO.bis), 'abf']);
+      { const ab = abruf(h); if (!ab || (Date.now() - ab) / 864e5 > 3) P.push(['mdi:truck-cargo-container', 'Abfall-Abruf hängt', Y, ab ? zeit(ab) : 'nie', 'abf']); }
       return P;
     }
     _kachel(label, wert, c) { return `<span style="border:1px solid ${c}55"><span style="width:8px;height:8px;border-radius:50%;background:${c};box-shadow:0 0 6px ${c}"></span><span>${esc(label)}</span><span>${esc(wert)}</span></span>`; }

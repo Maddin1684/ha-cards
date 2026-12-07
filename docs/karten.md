@@ -35,7 +35,7 @@ Ressource in HA jeweils `/local/cards/<datei>?v=<version>` (Radar: `/local/leafl
 | `sauna-card.js` | Sauna: Gänge, Aufgüsse, Temperatur |
 | `multimedia-card.js` | TV, Soundbar, Toniebox, Live-TV-EPG |
 | `mein-icons.js` | eigenes Icon-Set `mein:` |
-| `admin-fenster.js` | Admin-Portal / Verwaltungsfenster, Abfallkalender-Bild |
+| `admin-fenster.js` | Admin-Portal / Verwaltungsfenster, Abfallkalender (Termine aus Integration „Abfall Elm“ = Waste Collection Schedule Main-Kinzig-Kreis, `calendar.abfall_elm`; Sensoren `sensor.abfall*` gehören zur Integration, alte ICS-Sensoren heißen `*_ics_alt`), Abfallkalender-Bild |
 
 ## Energie, Auto, Kamera
 
