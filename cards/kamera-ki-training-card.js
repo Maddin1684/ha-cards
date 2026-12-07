@@ -1,3 +1,4 @@
+// kamera-ki-training-card v1.14 (07.12.2026): ki-stellplatz-card v1.1 – Nachkontrolle beim Heimkommen schaltet sich nach Bewertungen selbst ein/aus.
 // kamera-ki-training-card v1.13 (07.12.2026): SD-Abfrage wartet 25 s und fragt einmal nach, bevor der Hinweis kommt; Hinweis heisst 'antwortet gerade nicht' und verschwindet nach erfolgreichem Neuversuch (jede Minute).
 // kamera-ki-training-card v1.12 (07.12.2026): Wort 'KI' im ELMO-Verlauf (Titel, 'KI neu', fliessend bei 'KI arbeitet', Feste Hinweise); neue Karte ki-stellplatz-card (KI · Zustaende, Enyaq-Stellplatz) in derselben Datei.
 // kamera-ki-training-card v1.11 (04.12.2026): ein KI-Eintrag umfasst alle SD-Gruppen, die bis 75 s nach der Erkennung beginnen (KI-Clip 15 s Vorlauf + 75 s); keine Zeile 'Keine KI-Beschreibung' mehr fuer den zweiten Teil.
@@ -613,6 +614,7 @@
   if (C && !C.getConfigElement) C.getConfigElement = () => document.createElement(TAG + '-editor');
 })();
 
+// ---------- ki-stellplatz-card v1.1 (07.12.2026): Nachkontrolle nach 5 Min lernt aus deinen Bewertungen (input_boolean.enyaq_hof_nachkontrolle)
 // ---------- ki-stellplatz-card v1.0 (07.12.2026): KI · Zustaende – Enyaq-Stellplatz per Hof-Kamera ----------
 // Eine Zeile (Status, letzte Pruefung mit KI-Sicherheit); Antippen klappt die letzten Pruefungen auf (Bild, Begruendung der KI, stimmt/falsch).
 // Daten: Logbuch von input_select.enyaq_hof_kamera (JSON aus automation.enyaq_hof_kamera_abgleich), Bilder /media/sonnen_cam/enyaq_hof_*.jpg.
@@ -652,7 +654,7 @@
     .big img { max-width:96vw; max-height:90vh; border-radius:12px; }
   `;
   class KiStellplatzCard extends HTMLElement {
-    setConfig(c) { this._c = Object.assign({ entity: 'input_select.enyaq_hof_kamera', tracker: 'device_tracker.enyaq', name: 'Enyaq-Stellplatz', tage: 7 }, c || {}); this._open = !!this._c.offen; }
+    setConfig(c) { this._c = Object.assign({ entity: 'input_select.enyaq_hof_kamera', tracker: 'device_tracker.enyaq', nachkontrolle: 'input_boolean.enyaq_hof_nachkontrolle', name: 'Enyaq-Stellplatz', tage: 7 }, c || {}); this._open = !!this._c.offen; }
     getCardSize() { return 1; }
     set hass(h) { const first = !this._h; this._h = h; const s = h.states[this._c.entity], k = s ? s.last_updated : '';
       if (first || k !== this._k) { this._k = k; this._load(); } else this._r(); }
@@ -672,7 +674,7 @@
     }
     _r() {
       if (!this._h) return; const L = this._L || [], s = this._h.states[this._c.entity], tr = this._h.states[this._c.tracker];
-      const sig = JSON.stringify([this._open, s && s.state, tr && tr.state, L.map((x) => [x.d, x.u, !!(this._imgs || {})[x.d]])]); if (sig === this._sig) return; this._sig = sig;
+      const nks = this._c.nachkontrolle && this._h.states[this._c.nachkontrolle], sig = JSON.stringify([this._open, nks && nks.state, s && s.state, tr && tr.state, L.map((x) => [x.d, x.u, !!(this._imgs || {})[x.d]])]); if (sig === this._sig) return; this._sig = sig;
       if (!this.shadowRoot) { this.attachShadow({ mode: 'open' }); this.shadowRoot.addEventListener('click', (e) => this._klick(e)); }
       // Status: neuere Quelle gewinnt (wie Energie-Karte)
       const kam = s && ['da', 'weg'].includes(s.state) ? s.state : null, kNeu = kam && tr && new Date(s.last_changed) > new Date(tr.last_changed);
@@ -686,7 +688,7 @@
         return `<div class="r"><div class="th" data-img="${esc(x.d)}"${img ? ` style="background-image:url('${img}')"` : ''}></div><div class="m"><div class="k"><span>${tag(x.t)}${hm(x.t)} Uhr · ${esc(x.p || '')} ${AN[x.a] || ''}${x.v > 1 ? ' · 2. Versuch' : ''}</span><span class="p"${c ? ` style="color:${c};background:${c}33"` : ''}>${was(x)} · ${x.s} %</span></div>`
           + `<small>${esc(x.b)}</small>${x.r !== 'unsicher' ? `<div class="bt"><button data-bew="${esc(x.d)}" data-u="ok" class="${x.u === 'ok' ? 'on' : ''}">✓ stimmt</button><button data-bew="${esc(x.d)}" data-u="falsch" data-i="${i}" class="${x.u === 'falsch' ? 'no' : ''}">✗ falsch</button></div>` : ''}</div></div>`; }).join('');
       this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card class="${this._open ? 'open' : ''}"><button class="hd" data-tg="1"><ha-icon icon="mdi:car-search"></ha-icon><span class="tx">${esc(this._c.name)}<small>${sub}</small></span>${pill}<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></button>
-        <div class="ls">${rows || '<div class="leer">Geprüft wird, wenn Martin oder Ramona gehen oder kommen und Skoda noch die alte Position meldet.</div>'}</div></ha-card>`;
+        <div class="ls">${nks ? `<div class="leer">Nachkontrolle beim Heimkommen nach 5 Min: <b>${nks.state === 'on' ? 'an' : 'aus'}</b> · geht an, wenn du „Platz leer“ als falsch markierst; aus nach 3 unnötigen Nachkontrollen</div>` : ''}${rows || '<div class="leer">Geprüft wird, wenn Martin oder Ramona gehen oder kommen und Skoda noch die alte Position meldet.</div>'}</div></ha-card>`;
     }
     _klick(e) {
       const t = e.target;
@@ -698,6 +700,12 @@
       this._h.callService('logbook', 'log', { name: 'Enyaq Hof-Kamera', entity_id: this._c.entity, message: JSON.stringify({ bew: d, u }) });
       // falsch bei der neuesten Pruefung: Status sofort umstellen
       if (u === 'falsch' && bw.dataset.i === '0' && ['da', 'weg'].includes(x.r)) this._h.callService('input_select', 'select_option', { entity_id: this._c.entity, option: x.r === 'da' ? 'weg' : 'da' });
+      // v1.1: Nachkontrolle nach 5 Min lernt mit – falsche Heimkehr-Pruefung 'Platz leer' (Auto stand noch nicht da) schaltet sie ein,
+      // 3 bestaetigte Nachkontrollen ohne neues Ergebnis schalten sie wieder aus
+      const nk = this._c.nachkontrolle, L = this._L || [];
+      if (nk && u === 'falsch' && x.a === 'da' && x.r === 'weg') this._h.callService('input_boolean', 'turn_on', { entity_id: nk });
+      if (nk && u === 'ok') { const unnoetig = L.filter((y) => y.a === 'da' && y.v === 2 && y.u === 'ok' && L.some((z) => z.a === 'da' && z.v === 1 && z.r === y.r && y.t - z.t > 0 && y.t - z.t < 9 * 60000)).length;
+        if (unnoetig >= 3 && this._h.states[nk] && this._h.states[nk].state === 'on') this._h.callService('input_boolean', 'turn_off', { entity_id: nk }); }
     }
   }
   customElements.define(TAG, KiStellplatzCard);
