@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.34 (07.12.2026): Testoption test_aus (punkt, schrift, ki, uhr, text, alles) schaltet Animationsgruppen ab – Suche nach dem Ticker-Ruckeln auf dem iPad.
 // elmo-wetter-card v3.33 (07.12.2026): Fertig-Signal – auslaufender Ring laeuft weiter nach aussen (bis 5,5-fach statt 2,4-fach, 1,4 s) und verblasst dabei.
 // elmo-wetter-card v3.32 (07.12.2026): Punkt etwas tiefer (top -0,1 em statt -0,2 em), mittiger zur ELMO-Schrift.
 // elmo-wetter-card v3.31 (07.12.2026): Punkt groesser (2,2 px); Blitz pro Wort-Schub kraeftiger, kurz (0,24 s, damit jeder Schub einzeln sichtbar ist) und um 0,14 s verzoegert, damit er mit dem sichtbaren Auftauchen der Woerter zusammenfaellt.
@@ -4891,6 +4892,12 @@ let saunaHtml = '';
       const css = ip ? window.__ELMO_IPAD.CSS : CSS, pad = ip ? '8px 10px 8px 2px' : '10px 14px 10px 4px';
       const internal = this._c.test === true, studio = this._studio();
       r.innerHTML = `<style>${BASE}</style><style>${css}</style><style>${ELMO_WM}</style>${studio ? `<style>${STUDIO}</style>` : ''}<style>ha-card{padding:${pad}}</style>${studio ? '<div class="stw"><div class="stl">' : ''}<ha-card><div id="container"><div id="grid"></div></div></ha-card>${internal ? '<div class="tst' + (this._tZu ? ' zu' : '') + '" id="tst"></div>' : ''}${studio ? '</div><div class="stu" id="tst"></div></div>' : ''}`;
+      // v3.34 (Test, Ticker-Ruckeln auf dem iPad): test_aus schaltet Animationsgruppen ab (laufen einmal sofort ans Ende, dann Ruhe)
+      { const G = { punkt: '.elmo-live-dot,.elmo-live-dot::before,.elmo-live-dot::after', schrift: '.elmo-glow-sweep,.elmo-glow-sweep::before,.elmo-glow-sweep::after',
+          ki: '.ki-inline,.ki-inline::before,.ki-telescope-svg,.ki-telescope-svg *,.ki-glint-core,.ki-glint-echo', uhr: '.elmo-clk-colon,.elmo-clk-line > span,.elmo-clk-sunpulse',
+          text: '.w-char,.w-char::after,.ty-an .ty-w,.ty-an .ty-w::after,.ld-w::after,.ld-s', alles: '*,*::before,*::after' };
+        const ta = this._c.test_aus, L = (Array.isArray(ta) ? ta : String(ta || '').split(',')).map((x) => x.trim()).filter((x) => G[x]);
+        if (L.length) { const st = document.createElement('style'); st.textContent = L.map((k) => `${G[k]}{animation-delay:0s!important;animation-duration:.001s!important;animation-iteration-count:1!important;transition:none!important}`).join('\n'); r.appendChild(st); } }
       if (this._slRO) { this._slRO.disconnect(); this._slRO = null; } this._grid = r.getElementById('grid'); this._last = null; this._sig = '';
       if (this._c.test === 'extern') window.__elmoReg[this._c.gruppe || 'standard'] = this;
       const card = r.querySelector('ha-card');
