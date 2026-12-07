@@ -164,7 +164,7 @@
       const prev = c && c.list;
       const p = (async () => {
         try {
-          // v1.13: SD-Karten (v. a. Garten, WLAN) antworten manchmal langsam – 25 s warten und einmal nachfragen, bevor 'nicht erreichbar' kommt
+          // v1.13: SD-Karten antworten manchmal langsam (z. B. nach HA-Neustart) – 25 s warten und einmal nachfragen, bevor 'nicht erreichbar' kommt
           const frag = () => Promise.race([
             this._hass.callWS({ type: 'media_source/browse_media', media_content_id: id }),
             new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 25000)),
