@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.38 (07.12.2026): Testoptionen maske: false und ebene: false (Ruckel-Suche auf dem iPad).
 // warnung-ticker-card v1.37 (07.12.2026): Symbol und Punkte wechseln rechtzeitig, bevor die naechste Meldung hereinlaeuft.
 // warnung-ticker-card v1.36 (07.12.2026): Ruckeln behoben – alle Meldungen auf einem durchgehenden Band (CSS-Animation, einmal gezeichnet), keine Luecken mehr beim Wechsel; v1.35-Ebenen-Trick zurueck.
 // warnung-ticker-card v1.35 (07.12.2026): Lauftext ruckelfrei – Strecke in festen Pixeln statt calc(%), Laufbereich als eigene Grafik-Ebene (contain).
@@ -131,6 +132,9 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
       -webkit-mask:linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 16px), transparent); mask:linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 16px), transparent); }
     .rail { position:absolute; top:0; left:100%; height:100%; display:inline-flex; align-items:center; white-space:nowrap; will-change:transform; backface-visibility:hidden; -webkit-backface-visibility:hidden; -webkit-font-smoothing:antialiased; font-size:15px; }
     .it { display:inline-flex; align-items:center; flex:none; }
+    /* v1.38 Testoptionen: maske:false -> kein Ausblend-Verlauf am Rand; ebene:false -> keine eigene Grafik-Ebene vorgeben */
+    :host([ohnemaske]) .vp { -webkit-mask:none; mask:none; }
+    :host([flach]) .rail { will-change:auto; backface-visibility:visible; -webkit-backface-visibility:visible; }
     .lv { font-size:11px; font-weight:500; line-height:14px; padding:2px 7px; border-radius:8px; margin-right:7px; }
     .ab { font-size:11px; font-weight:500; line-height:14px; padding:1px 7px; border-radius:8px; margin-right:7px; border:1px solid; }
     .zt { color:rgba(235,235,245,.55); margin-left:8px; font-size:13px; }
@@ -297,7 +301,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
   // v1.27: von aussen oeffnen (z. B. Wetterkarte): window.warnkarteOeffnen(hass) – nutzt den zuletzt gezeichneten Ticker (Einstellungen, NINA-Meldungen)
   window.warnkarteOeffnen = (hass) => { const t = window._warnTicker; warnFenster(t && t._hass ? t : { _hass: hass, _c: { nina_logo: '/local/IMG_0074.png' }, _L: [] }); };
   class WarnungTickerCard extends HTMLElement {
-    setConfig(c) { this._c = Object.assign({ speed: 180, nina_logo: '/local/IMG_0074.png', fw_logo: '/local/code-red.svg' }, c || {}); this._T = this._T || {}; this._sig = null; }
+    setConfig(c) { this._c = Object.assign({ speed: 180, nina_logo: '/local/IMG_0074.png', fw_logo: '/local/code-red.svg' }, c || {}); this._T = this._T || {}; this._sig = null; this.toggleAttribute('ohnemaske', this._c.maske === false); this.toggleAttribute('flach', this._c.ebene === false); }
     getCardSize() { return 1; }
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
     connectedCallback() { if (this._L && this._L.length && !this._anim) this._load(); }
