@@ -1,3 +1,4 @@
+// wetter-karte-card v2.13 (07.12.2026): Schnee-Effekt weniger und dezenter (26 statt 48 Flocken, kleiner, transparenter, schwaecherer Schein, etwas langsamer).
 // wetter-karte-card v2.12 (07.12.2026): Schnee/Regen fallen nur noch bis zum Ende ihres Bereichs; Effekt-Bereich als eigene Ebene, damit Safari (iPad) nichts unten herauslaufen laesst.
 // wetter-karte-card v2.11 (07.12.2026): Effekte (Wolken, Regen, Schnee) mit festen Keyframes statt var(), Wolken ohne Weichzeichner, Effekt-Bereich schneidet auch auf dem iPad sauber ab (Schnee lief aus der Karte) – entlastet Safari, Warn-Ticker ruckelt nicht.
 // wetter-karte-card v2.10 (06.12.2026): Temperatur-Hinweis ab -5 °C heisst 'Kräftiger Frost' (wie der Wetter-Text).
@@ -144,9 +145,9 @@
     .rain-drop { z-index:2; top:-6%; border-radius:1px; background:linear-gradient(to bottom, rgba(190,225,255,0), rgba(170,215,255,var(--drop-alpha,1))); box-shadow:0 0 3px rgba(120,190,255,calc(var(--glow-alpha,1) * .6));
       animation-name:wk-rain; animation-timing-function:linear; animation-iteration-count:infinite; will-change:transform, opacity; backface-visibility:hidden; }
     @keyframes wk-rain { 0% { transform:translateY(0); opacity:0; } 10% { opacity:1; } 90% { opacity:.9; } 97% { opacity:.5; } 100% { transform:translateY(var(--fall,130px)); opacity:0; } }
-    .snow-flake { z-index:2; top:-4%; border-radius:50%; background:radial-gradient(circle, #fff 40%, rgba(255,255,255,.75)); box-shadow:0 0 3px rgba(170,205,255,.9), 0 0 1px rgba(120,170,255,.9);
+    .snow-flake { z-index:2; top:-4%; border-radius:50%; background:radial-gradient(circle, rgba(255,255,255,.9) 35%, rgba(255,255,255,.45)); box-shadow:0 0 2px rgba(190,215,255,.45);
       animation-name:wk-snow; animation-timing-function:linear; animation-iteration-count:infinite; will-change:transform, opacity; backface-visibility:hidden; }
-    @keyframes wk-snow { 0% { transform:translate(0,0); opacity:0; } 10% { opacity:.9; } 50% { transform:translate(8px, calc(var(--fall,130px) / 2)); } 100% { transform:translate(-6px, var(--fall,130px)); opacity:.3; } }
+    @keyframes wk-snow { 0% { transform:translate(0,0); opacity:0; } 10% { opacity:.6; } 50% { transform:translate(8px, calc(var(--fall,130px) / 2)); } 100% { transform:translate(-6px, var(--fall,130px)); opacity:.15; } }
     .star { z-index:0; border-radius:50%; background:#fff; box-shadow:0 0 3px rgba(255,255,255,.8); animation-name:wk-star; animation-timing-function:ease-in-out; animation-iteration-count:infinite; }
     @keyframes wk-star { 0%, 100% { opacity:.25; transform:scale(.88); } 50% { opacity:.6; transform:scale(1.08); } }
     .star.br { box-shadow:0 0 3px rgba(220,232,255,.6); animation-name:wk-star-br; }
@@ -929,10 +930,10 @@
         }
       }
       if (snow) {
-        h += `<style>@keyframes wks${fall}{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}50%{transform:translate(8px,${fall / 2}px)}100%{transform:translate(-6px,${fall}px);opacity:.3}}</style>`;
-        for (let i = 0; i < 48; i++) {
-          const sz = (1.6 + R() * 1.8).toFixed(1), d = 3.5 + R() * 2.5;
-          h += `<div class="snow-flake" style="animation-name:wks${fall};left:${(R() * 104).toFixed(1)}%;width:${sz}px;height:${sz}px;--fall:${fall}px;animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 0.9)}s"></div>`;
+        h += `<style>@keyframes wks${fall}{0%{transform:translate(0,0);opacity:0}10%{opacity:.6}50%{transform:translate(8px,${fall / 2}px)}100%{transform:translate(-6px,${fall}px);opacity:.15}}</style>`;
+        for (let i = 0; i < 26; i++) {
+          const sz = (1.2 + R() * 1.3).toFixed(1), d = 4.5 + R() * 2.5;
+          h += `<div class="snow-flake" style="animation-name:wks${fall};left:${(R() * 104).toFixed(1)}%;width:${sz}px;height:${sz}px;--fall:${fall}px;animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 1.6)}s"></div>`;
         }
       }
       if (fog) {
