@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.10 (07.12.2026): Wolken ziehen mit festen Keyframes je Wolke (statt var()) – Safari spielt sie auf der Grafikkarte ab, Warn-Ticker ruckelt nicht mehr.
 // elmo-wetter-ipad v1.9 (03.12.2026): Divider mit Klasse elmo-divider (Schleier-/Mondhof-Clip endet dort).
 // elmo-wetter-ipad v1.8 (03.12.2026): Mondhof (Variante A) bei Bodennebel/lueckigem Himmel.
 // elmo-wetter-ipad v1.7 (03.12.2026): Schleier-Hof/-Ring/-Streifen in .elmo-sl-clip (Host-Karte v3.2 schneidet an der Kartenkante ab).
@@ -1612,7 +1613,11 @@ window.__ELMO_IPAD = {
         : `${delay}s`;
 
       const travelPx = ((endLeft - startLeft) / 100 * 80).toFixed(0);
-      return `<div class="${cloudClass}" style="top:${top}%; width:${width}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb};${cloudGlowCss} --travel-x:${travelPx}px; animation-duration:${animDuration}; animation-delay:${animDelay};"></div>`;
+      // Ticker-Ruckeln iPad (07.12.2026): Keyframes mit festen Zahlen statt var() – Safari kann var()-Keyframes nicht auf der Grafikkarte abspielen
+      const kfN = `ecd${i}t${travelPx}o${String(opacity).replace(".", "")}`;
+      const kfCss = `@keyframes ${kfN}{0%{transform:translateX(0);opacity:0}16%{opacity:${opacity}}93%{opacity:${opacity}}100%{transform:translateX(${travelPx}px);opacity:0}}`;
+      const animName = isFlashingCloud ? `${kfN}, cloud-lightning-pulse` : kfN;
+      return `<style>${kfCss}</style><div class="${cloudClass}" style="top:${top}%; width:${width}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb};${cloudGlowCss} --travel-x:${travelPx}px; animation-name:${animName}; animation-duration:${animDuration}; animation-delay:${animDelay};"></div>`;
     }).join('');
     if (isPartly) {
       backHtml += sunBackHtml + cloudsMarkup;

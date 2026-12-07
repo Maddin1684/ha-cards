@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.36 (07.12.2026): Wolken ziehen mit festen Keyframes je Wolke (statt var()) – Safari spielt sie auf der Grafikkarte ab, Warn-Ticker ruckelt auf dem iPad nicht mehr; iPad-Variante v1.10.
 // elmo-wetter-card v3.35 (07.12.2026): test_aus zusaetzlich nebel, wolken, himmel.
 // elmo-wetter-card v3.34 (07.12.2026): Testoption test_aus (punkt, schrift, ki, uhr, text, alles) schaltet Animationsgruppen ab – Suche nach dem Ticker-Ruckeln auf dem iPad.
 // elmo-wetter-card v3.33 (07.12.2026): Fertig-Signal – auslaufender Ring laeuft weiter nach aussen (bis 5,5-fach statt 2,4-fach, 1,4 s) und verblasst dabei.
@@ -1677,7 +1678,11 @@ window.__ELMO_IPAD = {
         : `${delay}s`;
 
       const travelPx = ((endLeft - startLeft) / 100 * 80).toFixed(0);
-      return `<div class="${cloudClass}" style="top:${top}%; width:${width}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb};${cloudGlowCss} --travel-x:${travelPx}px; animation-duration:${animDuration}; animation-delay:${animDelay};"></div>`;
+      // Ticker-Ruckeln iPad (07.12.2026): Keyframes mit festen Zahlen statt var() – Safari kann var()-Keyframes nicht auf der Grafikkarte abspielen
+      const kfN = `ecd${i}t${travelPx}o${String(opacity).replace(".", "")}`;
+      const kfCss = `@keyframes ${kfN}{0%{transform:translateX(0);opacity:0}16%{opacity:${opacity}}93%{opacity:${opacity}}100%{transform:translateX(${travelPx}px);opacity:0}}`;
+      const animName = isFlashingCloud ? `${kfN}, cloud-lightning-pulse` : kfN;
+      return `<style>${kfCss}</style><div class="${cloudClass}" style="top:${top}%; width:${width}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb};${cloudGlowCss} --travel-x:${travelPx}px; animation-name:${animName}; animation-duration:${animDuration}; animation-delay:${animDelay};"></div>`;
     }).join('');
     if (isPartly) {
       backHtml += sunBackHtml + cloudsMarkup;
@@ -2345,7 +2350,7 @@ window.__ELMO_IPAD = {
   // v1.1: Hausbilder fuer den Positions-Editor (Reihenfolge = Kurzcode im input_text)
   const HAEUSER = ['haus-tag', 'haus-bewoelkt-tag', 'haus-regen-tag', 'haus-sonnig-frost-tag', 'haus-bewoelkt-frost-tag', 'haus-sonnig-schnee-tag', 'haus-bewoelkt-schnee-tag', 'haus-nacht', 'haus-regen-nacht', 'haus-frost-nacht', 'haus-schnee-nacht'];
   const POS_IDS = { desktop: 'input_text.elmo_positionen', ipad: 'input_text.elmo_positionen_ipad' };
-  const IPAD_URL = '/local/cards/elmo-wetter-ipad.js?v=1.9';
+  const IPAD_URL = '/local/cards/elmo-wetter-ipad.js?v=1.10';
   window.__elmoReg = window.__elmoReg || {};
   // v2.0: iPad-Variante sofort beim Laden der Ressource mitladen (parallel, nicht erst wenn die Karte gezeichnet wird)
   // v2.6: iPad-Variante ist oben in diese Datei eingebaut (kein Nachladen mehr); import(IPAD_URL) nur noch als Rueckfall
