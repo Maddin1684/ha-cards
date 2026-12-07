@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.80 (07.12.2026): Abfall – nur noch Erinnerung am Vorabend; Hinweis 'Heute Abholung · steht die Tonne draußen?' entfernt.
 // tuer-kopf-card v3.79 (06.12.2026): Abfall-Symbole aus dem eigenen Icon-Set (mein:abfall-*, Pinhead-SVGs in /local/icons).
 // tuer-kopf-card v3.78 (06.12.2026): Abfall – Pinhead-Symbole: Restmüll Tonne mit Müllbeutel, Papier Tonne, Bio Tonne mit Apfelrest, Gelber Sack Tonne mit Flasche und Dose, Kalender mit Tonne.
 // tuer-kopf-card v3.77 (06.12.2026): Abfall – Symbole und Namen in der Liste weiss (Tonnenfarben nur noch im Kalender), Restmüll als Sack, Papier als offener Karton.
@@ -605,7 +606,6 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       let ek = '', eh = ''; const erl = this._erl();
       const km = key(new Date(heute.getTime() + 86400000)), kh = key(heute);
       if (nx[km] && erl !== km) { ek = km; eh = '<b>Heute Abend rausstellen</b>'; }
-      else if (nx[kh] && now.getHours() < 12 && erl !== kh) { ek = kh; eh = '<b>Heute Abholung</b> · steht die Tonne draußen?'; }
       const rows = ks.map((k) => { const d = dd(k), ii = nx[k]; return `<div class="r" data-e="${T[ii[0]].entity}">${ic(ii)}<span class="nm">${nm(ii)}<small>${WT[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.</small></span>${pill(diff(k))}${k === ek ? `<div class="h hin"><ha-icon icon="mdi:walk"></ha-icon><span>${eh}</span></div>` : ''}</div>`; }).join('');
       // Kalender (Montag dieser Woche, N Wochen)
       const W = Math.max(1, Math.min(8, +this._c.wochen || 4)), st = new Date(heute); st.setDate(st.getDate() - ((st.getDay() + 6) % 7));
