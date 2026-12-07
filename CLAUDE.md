@@ -19,5 +19,7 @@ Dieses Repo enthält Martins eigene Home-Assistant-Karten (Elm). Bevor du an Kar
 
 ## Pflege
 
-- Neue dauerhafte Entscheidungen (Design, Workflow, neue Karte) am Ende einer Aufgabe hier in `docs/` eintragen – kurz, ohne Verlauf.
+- Neue dauerhafte Entscheidungen (Design, Workflow, neue Karte) **selbstständig** in `docs/` eintragen, sobald eine Änderung live ist – nicht auf „Abschluss“ warten. Kurz, ohne Verlauf, im selben Commit wie die Karte oder direkt danach.
+- In der Antwort mit einer Zeile erwähnen, was in `docs/` ergänzt wurde (z. B. „docs/design.md: Pillen-Höhe 30 px ergänzt“).
+- Wird ein Chat lang (viele Themen/Runden), Martin vorschlagen, für das nächste Thema einen neuen Chat zu starten.
 - Das Repo ist **öffentlich**: keine Zugangsdaten, Schlüssel, E-Mail-Adressen, User-IDs, Tagesabläufe oder Angaben zu Personen/Hauslage hier ablegen.

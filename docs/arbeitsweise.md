@@ -5,7 +5,9 @@
 - Kurze Signale: „Los“ = starten, „Weiter“ = weitermachen, „ja“ = ausführen, „abbruch“ = abbrechen.
 - Zügig arbeiten, keine unnötigen Rückfragen zwischendurch.
 - Neue Designs zuerst als HTML-Mockup; live erst auf ausdrücklichen Auftrag.
-- Am Ende eines Themas („Abschluss“): neue dauerhafte Entscheidungen kurz in `docs/` eintragen.
+- Neue dauerhafte Entscheidungen trägt Claude selbstständig in `docs/` ein, sobald etwas live ist („Abschluss“ ist nur noch optional), und nennt das in einer Zeile.
+- Bei langen Chats von sich aus einen neuen Chat fürs nächste Thema vorschlagen.
+- Keine Projektdateien mehr anlegen: Code ins Repo, vor riskanten Änderungen ein HA-Backup.
 
 ## Dashboards
 
