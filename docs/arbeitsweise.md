@@ -27,7 +27,7 @@
 1. Datei hier in `cards/` (bzw. `leaflet/`) ändern, Versionszeile oben ergänzen: `// <name> vX.Y (TT.MM.JJJJ): was geändert`.
 2. Syntax prüfen: `node --check cards/<datei>.js`.
 3. Commit + Push auf `main`.
-4. In HA: `downloader.download_file` mit URL `https://raw.githubusercontent.com/Maddin1684/ha-cards/main/cards/<datei>`, Unterordner `cards` (bzw. `leaflet`), überschreiben.
+4. In HA: `downloader.download_file` mit URL `https://raw.githubusercontent.com/Maddin1684/ha-cards/<commit-hash>/cards/<datei>` (Commit-Hash statt `main` – `main` wird von GitHub bis zu 5 Min. zwischengespeichert, sonst landet die alte Datei in HA), `filename` = Dateiname, Unterordner `cards` (bzw. `leaflet`), überschreiben.
 5. Dashboard-Ressource `/local/cards/<datei>?v=<neu>` hochzählen.
 6. Nicht inline in Dashboards bauen, Martin keine Dateien zum Hochladen schicken.
 - `python_scripts/` nicht per Downloader (landet sonst öffentlich in `www`) – von Hand kopieren, dann `python_script.reload`.
