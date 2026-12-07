@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.39 (07.12.2026): Modus klassisch (modus: klassisch) – Technik wie der alte YAML-Ticker: kleine Einzel-Elemente, alle vorab gezeichnet, kein Band, kein Rand-Verlauf.
 // warnung-ticker-card v1.38 (07.12.2026): Testoptionen maske: false und ebene: false (Ruckel-Suche auf dem iPad).
 // warnung-ticker-card v1.37 (07.12.2026): Symbol und Punkte wechseln rechtzeitig, bevor die naechste Meldung hereinlaeuft.
 // warnung-ticker-card v1.36 (07.12.2026): Ruckeln behoben – alle Meldungen auf einem durchgehenden Band (CSS-Animation, einmal gezeichnet), keine Luecken mehr beim Wechsel; v1.35-Ebenen-Trick zurueck.
@@ -132,6 +133,13 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
       -webkit-mask:linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 16px), transparent); mask:linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 16px), transparent); }
     .rail { position:absolute; top:0; left:100%; height:100%; display:inline-flex; align-items:center; white-space:nowrap; will-change:transform; backface-visibility:hidden; -webkit-backface-visibility:hidden; -webkit-font-smoothing:antialiased; font-size:15px; }
     .it { display:inline-flex; align-items:center; flex:none; }
+    /* v1.39 Modus klassisch (wie der alte YAML-Ticker): alle Meldungen fertig gezeichnet uebereinander, je Meldung ein kleines Element, nur die aktive sichtbar und in Bewegung */
+    .kl { position:absolute; inset:0; display:flex; align-items:center; overflow:hidden; white-space:nowrap; opacity:0; visibility:hidden; }
+    .kl.on { opacity:1; visibility:visible; }
+    .kl > .kt { display:inline-flex; align-items:center; padding-left:100%; font-size:15px; }
+    .kl.on > .kt { animation:wt-kl var(--kd, 6s) linear 1 forwards; }
+    @keyframes wt-kl { from { transform:translateX(0); } to { transform:translateX(-100%); } }
+    :host([klassisch]) .vp { -webkit-mask:none; mask:none; }
     /* v1.38 Testoptionen: maske:false -> kein Ausblend-Verlauf am Rand; ebene:false -> keine eigene Grafik-Ebene vorgeben */
     :host([ohnemaske]) .vp { -webkit-mask:none; mask:none; }
     :host([flach]) .rail { will-change:auto; backface-visibility:visible; -webkit-backface-visibility:visible; }
@@ -301,7 +309,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
   // v1.27: von aussen oeffnen (z. B. Wetterkarte): window.warnkarteOeffnen(hass) – nutzt den zuletzt gezeichneten Ticker (Einstellungen, NINA-Meldungen)
   window.warnkarteOeffnen = (hass) => { const t = window._warnTicker; warnFenster(t && t._hass ? t : { _hass: hass, _c: { nina_logo: '/local/IMG_0074.png' }, _L: [] }); };
   class WarnungTickerCard extends HTMLElement {
-    setConfig(c) { this._c = Object.assign({ speed: 180, nina_logo: '/local/IMG_0074.png', fw_logo: '/local/code-red.svg' }, c || {}); this._T = this._T || {}; this._sig = null; this.toggleAttribute('ohnemaske', this._c.maske === false); this.toggleAttribute('flach', this._c.ebene === false); }
+    setConfig(c) { this._c = Object.assign({ speed: 180, nina_logo: '/local/IMG_0074.png', fw_logo: '/local/code-red.svg' }, c || {}); this._T = this._T || {}; this._sig = null; this.toggleAttribute('ohnemaske', this._c.maske === false); this.toggleAttribute('flach', this._c.ebene === false); this.toggleAttribute('klassisch', this._c.modus === 'klassisch'); }
     getCardSize() { return 1; }
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
     connectedCallback() { if (this._L && this._L.length && !this._anim) this._load(); }
@@ -415,8 +423,9 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
     // v1.36: alle Meldungen auf EINEM durchgehenden Band, einmal gezeichnet, laeuft als CSS-Animation endlos (Grafikkarte).
     // Abstand zwischen zwei Meldungen = Feldbreite -> wie vorher: die naechste kommt rechts herein, sobald die vorige links hinaus ist.
     // Neu aufgebaut wird nur bei neuen Daten/Breite oder am Rundenende (dann ist das Band ganz ausserhalb), nie mitten im Lauf.
-    _stop() { clearTimeout(this._tT); this._tT = null; this._anim = null; const r = this.shadowRoot, rl = r && r.getElementById('rl'); if (rl) rl.style.animation = 'none'; }
+    _stop() { clearTimeout(this._tT); this._tT = null; this._anim = null; { const b = this.shadowRoot && this.shadowRoot.getElementById('klbox'); if (b) b.innerHTML = ''; } const r = this.shadowRoot, rl = r && r.getElementById('rl'); if (rl) rl.style.animation = 'none'; }
     _load() {
+      if (this._c && this._c.modus === 'klassisch') return this._loadK();
       const r = this.shadowRoot, L = this._L; if (!r || !L || !L.length) return;
       const vp = r.getElementById('vp'), rl = r.getElementById('rl'), vw = vp.clientWidth;
       if (!vw) { requestAnimationFrame(() => { if (this.isConnected) this._load(); }); return; } // noch nicht sichtbar -> naechstes Bild
@@ -431,6 +440,30 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
       void rl.offsetWidth; rl.style.animation = `${k} ${dur.toFixed(3)}s linear infinite`;
       this._anim = (rl.getAnimations && rl.getAnimations()[0]) || { t0: performance.now() };
       this._i = -1; this._tick();
+      if (!this._ro && window.ResizeObserver) { this._ro = new ResizeObserver(() => { const w = vp.clientWidth; if (this._anim && w && Math.abs(w - (this._vw || 0)) > 2) this._load(); }); this._ro.observe(vp); }
+    }
+    // v1.39: Modus klassisch – Technik des alten Tickers: jede Meldung ein eigenes kleines Element (padding-left:100% -> translateX(-100%)),
+    // alle vorab gezeichnet, Wechsel nur per Sichtbarkeit; Tempo trotzdem gleich (Dauer je Meldung aus ihrer Breite).
+    _loadK() {
+      const r = this.shadowRoot, L = this._L; if (!r || !L || !L.length) return;
+      const vp = r.getElementById('vp'), rl = r.getElementById('rl'), vw = vp.clientWidth;
+      if (!vw) { requestAnimationFrame(() => { if (this.isConnected) this._load(); }); return; }
+      clearTimeout(this._tT); rl.style.animation = 'none'; rl.style.transform = ''; rl.innerHTML = '';
+      const v = Number(this._c.speed) || 180, html = L.map((w) => this._html(w));
+      let box = r.getElementById('klbox'); if (!box) { box = document.createElement('div'); box.id = 'klbox'; box.style.cssText = 'position:absolute;inset:0'; vp.appendChild(box); }
+      box.innerHTML = html.map((h) => `<div class="kl"><div class="kt">${h}</div></div>`).join('');
+      const els = [...box.children];
+      this._kd = els.map((e) => { const t = e.firstElementChild; return (t.getBoundingClientRect().width) / v; }); // Breite inkl. padding-left (= Feldbreite) -> gleiche px/s
+      this._htmlNow = html.join('|'); this._built = Date.now(); this._vw = vw; this._anim = { kl: true };
+      const step = (i) => {
+        if (!this._anim || !this._anim.kl || !box.isConnected) return;
+        if (i === 0 && this._i >= 0 && Date.now() - (this._built || 0) > 300e3 && this._L.map((w) => this._html(w)).join('|') !== this._htmlNow) { this._i = -1; this._loadK(); return; }
+        els.forEach((e, n) => { if (n !== i) e.classList.remove('on'); });
+        const e = els[i]; e.style.setProperty('--kd', this._kd[i].toFixed(3) + 's'); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on');
+        this._i = i; this._show(this._L[i], this._kd[i], this._kd[i]);
+        e.firstElementChild.onanimationend = () => { e.firstElementChild.onanimationend = null; step((i + 1) % els.length); };
+      };
+      this._i = -1; step(0);
       if (!this._ro && window.ResizeObserver) { this._ro = new ResizeObserver(() => { const w = vp.clientWidth; if (this._anim && w && Math.abs(w - (this._vw || 0)) > 2) this._load(); }); this._ro.observe(vp); }
     }
     _tick() {
