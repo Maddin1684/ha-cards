@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.40 (07.12.2026): Ticker liegt in der Stapelreihenfolge ueber den Nachbarkarten – ELMO-Effekte direkt darunter liessen ihn auf dem iPad ruckeln.
 // warnung-ticker-card v1.39 (07.12.2026): Modus klassisch (modus: klassisch) – Technik wie der alte YAML-Ticker: kleine Einzel-Elemente, alle vorab gezeichnet, kein Band, kein Rand-Verlauf.
 // warnung-ticker-card v1.38 (07.12.2026): Testoptionen maske: false und ebene: false (Ruckel-Suche auf dem iPad).
 // warnung-ticker-card v1.37 (07.12.2026): Symbol und Punkte wechseln rechtzeitig, bevor die naechste Meldung hereinlaeuft.
@@ -115,7 +116,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
   };
 
   const CSS = `
-    :host { display:block; }
+    :host { display:block; position:relative; z-index:3; } /* v1.40: Ticker liegt UEBER Nachbarkarten (ELMO zeichnet Effekte ueber seinen Rand) -> Safari muss die Laufschrift nicht mit deren Animationen verrechnen */
     :host([leer]) { display:none; }
     ha-card { position:relative; padding:0; overflow:visible; } /* v1.13: wieder eigene Karte im Kartenstil, aber hoeher */
     /* v1.31: Glow am Kartenrahmen des Elements selbst (das Theme ueberschreibt box-shadow der ha-card mit !important) */
