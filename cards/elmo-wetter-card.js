@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.38 (07.12.2026): Schnee, Regen und Schneeschauer enden an der sichtbaren Kartenkante (unten, links und am Divider) statt aus der Karte zu fallen; iPad-Variante v1.12.
 // elmo-wetter-card v3.37 (07.12.2026): Wolken ohne Weichzeichner-Filter (Verlauf ist schon weich) – entlastet Safari, Ticker auf dem iPad; iPad-Variante v1.11.
 // elmo-wetter-card v3.36 (07.12.2026): Wolken ziehen mit festen Keyframes je Wolke (statt var()) – Safari spielt sie auf der Grafikkarte ab, Warn-Ticker ruckelt auf dem iPad nicht mehr; iPad-Variante v1.10.
 // elmo-wetter-card v3.35 (07.12.2026): test_aus zusaetzlich nebel, wolken, himmel.
@@ -2073,7 +2074,7 @@ window.__ELMO_IPAD = {
       z-index:2;
       pointer-events:none;
     ">
-      ${frontHtml}
+      <div class="elmo-sl-clip" style="position:absolute; inset:0; pointer-events:none;">${frontHtml}</div>
     </div>
 
     <div class="heli-fx" style="
@@ -2351,7 +2352,7 @@ window.__ELMO_IPAD = {
   // v1.1: Hausbilder fuer den Positions-Editor (Reihenfolge = Kurzcode im input_text)
   const HAEUSER = ['haus-tag', 'haus-bewoelkt-tag', 'haus-regen-tag', 'haus-sonnig-frost-tag', 'haus-bewoelkt-frost-tag', 'haus-sonnig-schnee-tag', 'haus-bewoelkt-schnee-tag', 'haus-nacht', 'haus-regen-nacht', 'haus-frost-nacht', 'haus-schnee-nacht'];
   const POS_IDS = { desktop: 'input_text.elmo_positionen', ipad: 'input_text.elmo_positionen_ipad' };
-  const IPAD_URL = '/local/cards/elmo-wetter-ipad.js?v=1.11';
+  const IPAD_URL = '/local/cards/elmo-wetter-ipad.js?v=1.12';
   window.__elmoReg = window.__elmoReg || {};
   // v2.0: iPad-Variante sofort beim Laden der Ressource mitladen (parallel, nicht erst wenn die Karte gezeichnet wird)
   // v2.6: iPad-Variante ist oben in diese Datei eingebaut (kein Nachladen mehr); import(IPAD_URL) nur noch als Rueckfall

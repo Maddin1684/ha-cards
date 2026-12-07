@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.12 (07.12.2026): Schnee, Regen und Schneeschauer enden an der sichtbaren Kartenkante statt aus der Karte zu fallen.
 // elmo-wetter-ipad v1.11 (07.12.2026): Wolken ohne Weichzeichner-Filter – entlastet Safari, Warn-Ticker ruckelt nicht.
 // elmo-wetter-ipad v1.10 (07.12.2026): Wolken ziehen mit festen Keyframes je Wolke (statt var()) – Safari spielt sie auf der Grafikkarte ab, Warn-Ticker ruckelt nicht mehr.
 // elmo-wetter-ipad v1.9 (03.12.2026): Divider mit Klasse elmo-divider (Schleier-/Mondhof-Clip endet dort).
@@ -2008,7 +2009,7 @@ window.__ELMO_IPAD = {
       z-index:2;
       pointer-events:none;
     ">
-      ${frontHtml}
+      <div class="elmo-sl-clip" style="position:absolute; inset:0; pointer-events:none;">${frontHtml}</div>
     </div>
 
     <div class="heli-fx" style="
