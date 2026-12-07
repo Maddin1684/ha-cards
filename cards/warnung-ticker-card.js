@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.37 (07.12.2026): Symbol und Punkte wechseln rechtzeitig, bevor die naechste Meldung hereinlaeuft.
 // warnung-ticker-card v1.36 (07.12.2026): Ruckeln behoben – alle Meldungen auf einem durchgehenden Band (CSS-Animation, einmal gezeichnet), keine Luecken mehr beim Wechsel; v1.35-Ebenen-Trick zurueck.
 // warnung-ticker-card v1.35 (07.12.2026): Lauftext ruckelfrei – Strecke in festen Pixeln statt calc(%), Laufbereich als eigene Grafik-Ebene (contain).
 // warnung-ticker-card v1.34 (07.12.2026): Jede Meldung laeuft mit gleichem Tempo (180 px/s, Option speed) statt fester 4 s – lange Texte rasen nicht mehr.
@@ -431,7 +432,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
     _tick() {
       clearTimeout(this._tT); const A = this._anim, o = this._o, v = this._v, L = this._L; if (!A || !o || !L || !L.length) return;
       const tot = o[o.length - 1], ms = A.currentTime != null ? Number(A.currentTime) : performance.now() - A.t0;
-      const px = ((ms / 1000) * v) % tot; let i = 0; while (i < L.length - 1 && px >= o[i + 1] - 0.5) i++;
+      const px = ((ms / 1000) * v + 40) % tot; let i = 0; while (i < L.length - 1 && px >= o[i + 1]) i++; // v1.37: 40 px Vorlauf -> Symbol wechselt kurz bevor die naechste Meldung rechts erscheint (auch beim Rundenwechsel)
       // Rundenende: Band ist ganz draussen -> Texte (z. B. 'noch 3 Std.') frisch bauen, nur wenn sich etwas geaendert hat
       if (i < this._i && Date.now() - (this._built || 0) > 300e3 && L.map((w) => this._html(w)).join('|') !== this._htmlNow) { this._load(); return; } // hoechstens alle 5 Min. neu zeichnen
       if (i !== this._i) { this._i = i; this._show(L[i], (o[i + 1] - o[i]) / v, ((o[i + 1] - px) / v)); }
