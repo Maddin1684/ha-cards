@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.6 (07.12.2026): Wettertext erscheint "fluessig" wie Apple Intelligence statt getippt – Woerter weich aus Unschaerfe, heller ELMO-Pastellverlauf als durchgehendes Lichtband, kurz aufstrahlend (gilt fuer Desktop und iPad, Option tippen_v2).
 // elmo-wetter-card v3.5 (03.12.2026): Studio auf breiten Flaechen: Karte links in Spaltenbreite (angeheftet), Steuerung rechts ueber die restliche Breite, Abschnitte zweispaltig.
 // elmo-wetter-card v3.4 (03.12.2026): Schleier, Sonnenhof und Mondhof enden rechts am Divider (nicht mehr ueber den Text).
 // elmo-wetter-card v3.3 (03.12.2026): Mondhof (Variante A) bei Bodennebel/lueckigem Himmel – Hof 28 % + feiner 22°-Ring, Mond leicht weich; Studio-Test „Mondhof“ unter Himmel.
@@ -4972,21 +4973,35 @@ let saunaHtml = '';
       } else this._ty.text = w; // nur Uhrzeit im Text geaendert
       if (rebuilt || this._ty.el !== el) { this._ty.el = el; this._tyPaint(); }
     }
+    // v3.6 (07.12.2026): statt Tippen "Fluessig" (wie Apple Intelligence): Woerter tauchen weich aus leichter Unschaerfe auf,
+    // ein heller ELMO-Verlauf (Pastell) gleitet als durchgehendes Lichtband mit und strahlt kurz auf. Alles per CSS-Animation
+    // mit Verzoegerung je Wort (kein JS-Takt) -> laeuft auch am iPad gleichmaessig.
     _tyRun() {
-      const ty = this._ty, SPD = 65; let last = performance.now(), acc = 0;
-      const step = (now) => { if (this._ty !== ty) return; acc += Math.min(now - last, 2 * SPD); last = now; // Zeitschritt begrenzt: nach Haengern kein Sprung
-        const n = Math.min(ty.text.length, Math.floor(acc / SPD)); if (n !== ty.n) { ty.n = n; this._tyPaint(); }
-        if (n < ty.text.length) ty.raf = requestAnimationFrame(step); else { ty.end = true; this._tyPaint(); if (this._tyPend) { this._tyPend = false; this._sig = ''; this._render(true); } setTimeout(() => { if (this._ty === ty) { ty.done = true; this._tyPaint(); } }, 1300); } };
-      ty.raf = requestAnimationFrame(step);
+      const ty = this._ty; ty.t0 = performance.now(); ty.n = 1; this._tyPaint();
+      const N = ty.text.split(' ').length, ms = (N - 1) * 55 + 1400 + 150;
+      setTimeout(() => { if (this._ty !== ty) return; ty.end = true; this._tyPaint();
+        if (this._tyPend) { this._tyPend = false; this._sig = ''; this._render(true); }
+        setTimeout(() => { if (this._ty === ty) { ty.done = true; this._tyPaint(); } }, 300); }, ms);
     }
     _tyPaint() {
       const ty = this._ty, el = ty && ty.el; if (!el || !el.isConnected) return;
-      if (ty.done) { if (el.dataset.ty !== 'fertig') { el.textContent = ty.text; if (ty.suf) el.insertAdjacentHTML('beforeend', '<br>&nbsp;'); el.dataset.ty = 'fertig'; } return; }
+      if (ty.done) { if (el.dataset.ty !== 'fertig') { el.classList.remove('ty-an'); el.textContent = ty.text; if (ty.suf) el.insertAdjacentHTML('beforeend', '<br>&nbsp;'); el.dataset.ty = 'fertig'; } return; }
       el.dataset.ty = 'tippt';
-      if (!el.querySelector('.ty-v')) { el.innerHTML = `<style>.ty-c{position:relative;display:inline-block;width:3px;height:1em;vertical-align:-.12em;margin:0 -2px 0 1px;border-radius:1.5px;overflow:hidden;box-shadow:0 0 5px rgba(48,209,88,.45);transition:opacity 1.2s ease-out}.ty-c::before{content:'';position:absolute;left:0;right:0;top:-4em;height:8em;background:linear-gradient(180deg,#2196f3 0%,#1565c0 20%,#30d158 45%,#00e5ff 65%,#30d158 82%,#2196f3 100%);background-size:100% 4em;will-change:transform;animation:ty-fl 3s linear infinite}.ty-c.aus{opacity:0}@keyframes ty-fl{from{transform:translateY(0)}to{transform:translateY(4em)}}</style><span class="ty-v"></span><span class="ty-c"></span><span class="ty-r" style="opacity:0"></span>${ty.suf ? '<br>&nbsp;' : ''}`; }
-      el.querySelector('.ty-v').textContent = ty.wait ? '' : ty.text.slice(0, ty.n);
-      el.querySelector('.ty-r').textContent = ty.wait ? ty.text : ty.text.slice(ty.n);
-      const c = el.querySelector('.ty-c'); c.style.visibility = ty.wait ? 'hidden' : ''; c.classList.toggle('aus', !!ty.end);
+      const W = ty.text.split(' ');
+      if (el._tyB !== ty) { el._tyB = ty; el._tyGo = null; el.classList.remove('ty-an');
+        const esc = (x) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        el.innerHTML = `<style>.ty-w{position:relative;display:inline-block;opacity:0}.ty-w::after{content:attr(data-t);position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;opacity:0;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;background-image:linear-gradient(100deg,#8cc8ff 0%,#7fa8ff 28%,#8cf0aa 62%,#8cf5ff 100%);background-size:var(--bs,100%) 100%;background-position:var(--bp,0) 0}.ty-an .ty-w{animation:ty-rv .9s cubic-bezier(.22,.8,.25,1) var(--d,0s) both,ty-wc 1.4s ease-in-out var(--d,0s) both}.ty-an .ty-w::after{animation:ty-gl 1.4s ease-in-out var(--d,0s) both}@keyframes ty-rv{0%{opacity:0;filter:blur(.27em)}100%{opacity:1;filter:blur(0)}}@keyframes ty-wc{0%,30%{color:transparent}100%{color:var(--tc)}}@keyframes ty-gl{0%{opacity:0;filter:brightness(1.5) saturate(1.1) drop-shadow(0 0 .27em var(--c9))}18%{opacity:1}50%{opacity:1;filter:brightness(1.05) drop-shadow(0 0 .19em var(--c))}100%{opacity:0;filter:brightness(1) drop-shadow(0 0 .19em var(--c))}}@media (prefers-reduced-motion:reduce){.ty-an .ty-w{animation:none;opacity:1}.ty-w::after{display:none}}</style>${W.map((w) => `<span class="ty-w" data-t="${esc(w)}">${esc(w)}</span>`).join(' ')}${ty.suf ? '<br>&nbsp;' : ''}`; }
+      if (ty.wait || el._tyGo === ty) return;
+      el._tyGo = ty;
+      // Pastell-Verlauf je Wort (fuer den Schein) und durchgehendes Farbband ueber die Zeile
+      const S = [[0, [140, 200, 255]], [0.28, [127, 168, 255]], [0.62, [140, 240, 170]], [1, [140, 245, 255]]];
+      const col = (t, a) => { t = Math.max(0, Math.min(1, t)); for (let i = 1; i < S.length; i++) if (t <= S[i][0]) { const [x, cx] = S[i - 1], [y, cy] = S[i], f = (t - x) / (y - x); return `rgba(${cx.map((v, j) => Math.round(v + (cy[j] - v) * f)).join(',')},${a})`; } return `rgba(140,245,255,${a})`; };
+      const ws = el.querySelectorAll('.ty-w'), N = ws.length, cw = el.clientWidth, el0 = (performance.now() - (ty.t0 || performance.now())) / 1000;
+      el.style.setProperty('--tc', getComputedStyle(el).color);
+      ws.forEach((w, i) => { const t = N > 1 ? i / (N - 1) : 0;
+        w.style.setProperty('--d', (i * 0.055 - el0).toFixed(3) + 's'); w.style.setProperty('--bs', cw + 'px'); w.style.setProperty('--bp', (-w.offsetLeft) + 'px');
+        w.style.setProperty('--c', col(t, 0.5)); w.style.setProperty('--c9', col(t, 0.9)); });
+      el.classList.add('ty-an');
     }
 
     /* ---------- Tageszeit/Himmel fuer Tests simulieren (v1.4) ---------- */
