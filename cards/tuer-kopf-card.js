@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.81 (07.12.2026): zeitplan-row Lernplan – neuer Abschnitt 'Zuletzt gelernt': was sich beim letzten Lernen geaendert hat (Vergleich mit dem vorherigen Plan aus dem Verlauf), Eintrag antippen = Tag auswaehlen.
 // tuer-kopf-card v3.80 (07.12.2026): Abfall – nur noch Erinnerung am Vorabend; Hinweis 'Heute Abholung · steht die Tonne draußen?' entfernt.
 // tuer-kopf-card v3.79 (06.12.2026): Abfall-Symbole aus dem eigenen Icon-Set (mein:abfall-*, Pinhead-SVGs in /local/icons).
 // tuer-kopf-card v3.78 (06.12.2026): Abfall – Pinhead-Symbole: Restmüll Tonne mit Müllbeutel, Papier Tonne, Bio Tonne mit Apfelrest, Gelber Sack Tonne mit Flasche und Dose, Kalender mit Tonne.
@@ -1843,9 +1844,45 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
         return `<div class="ec">Seit der Lernplan läuft (${seit}): <b>${st(w.std)}</b> gelaufen – hochgerechnet ca. <b>${Math.round(hw)} Std.</b> pro Woche, also <b class="g">${p >= 0 ? '−' + p : '+' + -p} %</b>. Ab 7 Tagen steht hier die echte Wochenzahl.</div>`; }
       return `<div class="ec">Seit der Lernplan läuft (${seit}): <b>${st(w.std)}</b> gelaufen. Eine Hochrechnung gibt es ab morgen, die echte Wochenzahl nach 7 Tagen.</div>`;
     }
+    // v3.81: vorherigen Plan aus dem Verlauf holen (letzter abweichender Wert vor dem aktuellen)
+    async _vorher() {
+      const H = this._h, C = this._c; if (!H || this._vb) return;
+      const s = H.states[C.lernplan], g = H.states[C.gelernt], sk = (s ? s.last_changed : '') + '|' + (g ? g.state : '');
+      if (this._vo && this._vo.sk === sk && Date.now() - this._vo.t < 1800000) return;
+      this._vb = true; const t1 = Date.now(), t0 = t1 - 30 * 864e5;
+      try {
+        const r = await H.callWS({ type: 'history/history_during_period', start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(), entity_ids: [C.lernplan], minimal_response: true, no_attributes: true, include_start_time_state: true, significant_changes_only: false });
+        const ts = (x) => (x.lu !== undefined ? x.lu * 1000 : new Date(x.last_updated || x.last_changed).getTime()), st = (x) => String(x.s !== undefined ? x.s : x.state);
+        const V = (r[C.lernplan] || []).map((x) => ({ p: st(x), t: ts(x) })).filter((x) => x.p.length === 168);
+        let akt = null, alt = null;
+        for (let i = V.length - 1; i >= 0; i--) { if (!akt) { akt = V[i]; continue; } if (V[i].p !== akt.p) { alt = V[i]; break; } akt = V[i]; }
+        this._vo = { t: Date.now(), sk, alt: alt ? alt.p : null, seit: akt ? akt.t : null };
+      } catch (e) { this._vo = { t: Date.now(), sk, fehler: true }; }
+      this._vb = false; this._k = ''; this._r();
+    }
+    _zuletzt(L, zl) {
+      const v = this._vo; if (!v) return '<div class="hd">Zuletzt gelernt</div><ul class="cg"><li><span style="color:var(--secondary-text-color)">wird geladen …</span></li></ul>';
+      if (v.fehler) return '';
+      const tg = (t) => { const z = new Date(t), t0 = new Date(); t0.setHours(0, 0, 0, 0); const dt = Math.round((t0 - new Date(z.getFullYear(), z.getMonth(), z.getDate())) / 864e5);
+        return (dt <= 0 ? 'heute' : dt === 1 ? 'gestern' : 'am ' + z.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })) + ' ' + z.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'; };
+      const kopf = `<div class="hd">Zuletzt gelernt${zl ? ' · ' + zl : ''}</div>`;
+      if (!v.alt) return kopf + '<ul class="cg"><li><span style="color:var(--secondary-text-color)">Erster Plan – noch nichts zum Vergleichen.</span></li></ul>';
+      const z = L.z && L.z.state ? new Date(String(L.z.state).replace(' ', 'T')).getTime() : NaN;
+      const ohne = v.seit && !isNaN(z) && z - v.seit > 3600000;
+      const rang = { 0: 0, t: 1, a: 2 }, nm = { a: 'an', t: 'ab und zu', 0: 'aus' }, o = [];
+      for (let md = 0; md < 7; md++) { let a = null;
+        for (let h = 0; h <= 24; h++) { const i = md * 24 + h, k = h < 24 && v.alt[i] !== L.p[i] ? v.alt[i] + L.p[i] : null;
+          if (a && k !== a.k) { o.push({ md, a: a.h, b: h, alt: a.k[0], neu: a.k[1] }); a = null; }
+          if (k && !a) a = { h, k }; } }
+      const li = o.slice(0, 8).map((x) => { const mehr = rang[x.neu] > rang[x.alt];
+        return `<li data-d="${x.md}" style="cursor:pointer"><span class="tg ${mehr ? 'n' : 's'}">${mehr ? 'MEHR' : 'WENIGER'}</span><span><b style="font-weight:600">${LK[x.md]} ${x.a}–${x.b} Uhr</b> jetzt ${nm[x.neu]} (vorher ${nm[x.alt]}) – da wurde ${mehr ? 'öfter' : 'seltener'} Wasser gebraucht.</span></li>`; }).join('');
+      const rest = o.length > 8 ? `<li><span style="color:var(--secondary-text-color)">… und ${o.length - 8} weitere kleine Änderungen.</span></li>` : '';
+      const vor = ohne ? `<li><span style="color:var(--secondary-text-color)">Diesmal keine Änderung – der Plan passt. Davor geändert ${tg(v.seit)}:</span></li>` : '';
+      return kopf + `<ul class="cg">${o.length ? vor + li + rest : '<li><span style="color:var(--secondary-text-color)">Keine Änderung – der Plan passt.</span></li>'}</ul>`;
+    }
     // aufklappbarer Bereich
     _panel(L, jd) {
-      this._woche();
+      this._woche(); this._vorher();
       const md = this._tag === null ? (jd + 6) % 7 : this._tag, heute = (jd + 6) % 7, d = new Date(), nh = d.getHours();
       let nw = 0, ow = 0; for (let i = 0; i < 168; i++) { const f = L.f[i]; ow += f === '1' ? 1 : f === 'h' ? 0.5 : 0; }
       for (let j = 0; j < 7; j++) this._tagArr(L, j).forEach((c) => { nw += c === 'a' || c === 'f' ? 1 / 60 : c === 't' ? 1 / 360 : 0; });
@@ -1866,6 +1903,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       return `<div class="lp">
         <div class="sv"><b class="p">${sp > 0 ? '−' + sp : '+' + -sp} %</b><span>Laut Plan läuft die Pumpe ca. <b>${Math.round(nw)} statt ${Math.round(ow)} Std.</b> pro Woche – warmes Wasser gibt's trotzdem, wenn ihr es braucht.</span></div>
         ${this._echt(ow)}
+        ${this._zuletzt(L, zl)}
         <div class="dy">${LK.map((x, i) => `<span data-d="${i}" class="${i === md ? 'a' : ''}${i === heute ? ' h' : ''}">${x}</span>`).join('')}</div>
         <div class="bar">${bar}${md === heute ? `<b style="left:${((nh * 60 + d.getMinutes()) / 14.4).toFixed(2)}%"></b>` : ''}</div>
         <div class="ax"><span>0 Uhr</span><span style="left:25%">6</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24 Uhr</span></div>
@@ -1874,7 +1912,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
         <ul class="bl">${B.map((b) => `<li class="${md === heute && nh >= b.a && nh < b.b ? 'j' : ''}"><em class="${b.l === '0' ? '' : b.l}"></em><div><div class="z">${hh(b.a)} – ${hh(b.b)}<small>${nm[b.l]}</small></div><div class="w">${grund(b, md)}${b.l !== 'a' && FX.some(([x, y]) => x < b.b * 60 && y > b.a * 60) ? ' <b style="color:#30d158;font-weight:600">Ausnahme: Fixzeit ' + FX.filter(([x, y]) => x < b.b * 60 && y > b.a * 60).map(([x, y]) => hm(x) + '–' + (y >= 1440 ? '24:00' : hm(y))).join(', ') + ' Uhr läuft trotzdem.</b>' : ''}</div></div></li>`).join('')}</ul>
         <div class="hd">Anders als bisher am ${LD[md]}</div>
         <ul class="cg">${cg.length ? cg.join('') : '<li><span style="color:var(--secondary-text-color)">Keine Änderung.</span></li>'}</ul>
-        <div class="ft">Der Plan schaut jede Nacht um 3 Uhr nach, wann ihr in den letzten 4 Wochen Wasser gebraucht habt, und stellt die Pumpe danach ein.${zl ? ' Zuletzt gelernt ' + zl + '.' : ''} Ist niemand zu Hause, bleibt sie aus.</div>
+        <div class="ft">Der Plan schaut jede Nacht um 3 Uhr nach, wann ihr in den letzten 4 Wochen Wasser gebraucht habt, und stellt die Pumpe danach ein. Ist niemand zu Hause, bleibt sie aus.</div>
       </div>`;
     }
     _r() {
