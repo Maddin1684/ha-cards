@@ -1,3 +1,4 @@
+// energie-karte-card v10.50 (07.12.2026): Enyaq unterwegs/zurueck sofort ueber die Hof-Kamera (KI prueft den Stellplatz, wenn Martin oder Ramona gehen/kommen) – gilt, bis Skoda eine neuere Position meldet.
 // energie-karte-card v10.49 (06.12.2026): Monats-/Wochenansicht – Heute-Punkt bei Netz und Batterie sitzt direkt unter dem Balken (gespiegelte Balken), nicht mehr am unteren Rand.
 // energie-karte-card v10.48 (05.12.2026): Hausverbrauch-Kachel – Enyaq als eigener cyanfarbener Anteil in Balken, Leiste und Legende (aus dem Netz-Bezug herausgerechnet; Netz (Haus) + Enyaq + Solar + Batterie = 100 %).
 // energie-karte-card v10.47 (05.12.2026): alle Kacheln wie die Enyaq-Kachel – unten links der Wert, rechts der Zusatz (Anteil %, Ladestand, laedt/entlaedt) ohne Trennpunkt; Batterie-Symbol 8 px direkt an der Zahl; schmale Leerzeichen vor Einheiten.
@@ -460,8 +461,16 @@
         km: Math.round(num(this._st(c.car_range || 'sensor.enyaq_elektrische_reichweite'))), weg: this._weg() };
     }
     // v10.4: Enyaq unterwegs? (Option enyaq_tracker = device_tracker/person; nur 'not_home'/Zone gilt als weg, unbekannt/nicht verfuegbar = da; laedt an der Wallbox = immer da)
-    _weg() { const t = this._c.enyaq_tracker; if (!t) return false; const v = this._st(t); if (!v || ['home', 'unavailable', 'unknown'].includes(v)) return false;
-      return Math.max(0, num(this._st(this._c.car_power))) <= 0; }
+    // v10.50: Hof-Kamera (input_select.enyaq_hof_kamera, Option enyaq_kamera) ist schneller als die Skoda-Cloud:
+    // ihr Ergebnis gilt, solange es neuer ist als die letzte Skoda-Position; meldet Skoda danach 'unbekannt' (faehrt), bleibt 'weg' stehen.
+    _weg() { const t = this._c.enyaq_tracker; if (!t) return false;
+      if (Math.max(0, num(this._st(this._c.car_power))) > 0) return false;
+      const H = this._hass, ts = H && H.states[t], ks = H && H.states[this._c.enyaq_kamera || 'input_select.enyaq_hof_kamera'];
+      const v = ts ? ts.state : undefined, k = ks && ['da', 'weg'].includes(ks.state) ? ks.state : null;
+      if (k && ts && new Date(ks.last_changed) > new Date(ts.last_changed)) return k === 'weg';
+      if (k === 'weg' && v === 'unknown') return true;
+      if (!v || ['home', 'unavailable', 'unknown'].includes(v)) return false;
+      return true; }
 
     _render() {
       if (!this._root || !this._hass) return;
