@@ -59,3 +59,5 @@
 - Kalibrierung lieber automatisch als manuelles Nachjustieren.
 - Admin-Karten kompakt, Erklärungen als Aufklapper.
 - Nur Martin darf Admin-Funktionen (Sauna-Aufgüsse bearbeiten, Kamera-Aufnahme schalten); andere sehen nur den Status.
+- Admin-Portal: „KI · Ereignisse“ (Kamera-KI, Clips) und „KI · Zustände“ (Sonnen-Kamera, Stellplatz) getrennt; neue Zustands-Prüfungen gehören zu „KI · Zustände“.
+- Kamera-Standbilder unter `/media/sonnen_cam/` nur als 2-Tage-Ringspeicher (Namen mit `Tga`/`Tgb`), nie mit Datum im Namen – sonst wächst der Ordner endlos.
