@@ -1,3 +1,4 @@
+// kamera-ki-training-card v1.13 (07.12.2026): SD-Abfrage wartet 25 s und fragt einmal nach, bevor der Hinweis kommt; Hinweis heisst 'antwortet gerade nicht' und verschwindet nach erfolgreichem Neuversuch (jede Minute).
 // kamera-ki-training-card v1.12 (07.12.2026): Wort 'KI' im ELMO-Verlauf (Titel, 'KI neu', fliessend bei 'KI arbeitet', Feste Hinweise); neue Karte ki-stellplatz-card (KI · Zustaende, Enyaq-Stellplatz) in derselben Datei.
 // kamera-ki-training-card v1.11 (04.12.2026): ein KI-Eintrag umfasst alle SD-Gruppen, die bis 75 s nach der Erkennung beginnen (KI-Clip 15 s Vorlauf + 75 s); keine Zeile 'Keine KI-Beschreibung' mehr fuer den zweiten Teil.
 // kamera-ki-training-card v1.10 (04.12.2026): Hinweise/Korrekturen erscheinen sofort (nicht erst nach der SD-Suche); antwortet die SD-Karte einer Kamera nicht, bleiben deren Eintraege sichtbar (ohne Clip) mit Hinweis 'SD-Karte nicht erreichbar'.
@@ -163,10 +164,12 @@
       const prev = c && c.list;
       const p = (async () => {
         try {
-          const r = await Promise.race([
+          // v1.13: SD-Karten (v. a. Garten, WLAN) antworten manchmal langsam – 25 s warten und einmal nachfragen, bevor 'nicht erreichbar' kommt
+          const frag = () => Promise.race([
             this._hass.callWS({ type: 'media_source/browse_media', media_content_id: id }),
-            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 15000)),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 25000)),
           ]);
+          let r; try { r = await frag(); } catch (e1) { await new Promise((ok) => setTimeout(ok, 3000)); r = await frag(); }
           const list = [];
           (r.children || []).forEach((ch) => {
             const m = /^(\d\d):(\d\d):(\d\d)\s+(\d+):(\d\d):(\d\d)/.exec(ch.title || ''); if (!m) return;
@@ -176,6 +179,8 @@
           return list;
         } catch (e) {
           this._dc[key] = { at: Date.now(), list: prev || [], ok: false };
+          // v1.13: nach 1 Min erneut versuchen – klappt es, verschwindet der Hinweis von selbst
+          clearTimeout(this._sdT); this._sdT = setTimeout(() => { if (this.isConnected) this._load(); }, 60000);
           return prev || [];
         }
       })();
@@ -355,7 +360,7 @@
       this._body.innerHTML = `
         <div class="hd"><span class="h1">Kamera-<span class="ki">KI</span> Training</span><span class="lock"><ha-icon icon="mdi:lock-outline"></ha-icon>nur Martin</span></div>
         <div class="kpi"><div><b>${korrN}</b><span>Korrekturen</span></div><div><b>${fehl}</b><span>Fehlalarme</span></div><div><b>${total}</b><span>mit Clip</span></div><div><b>${quote}</b><span>stimmen</span></div></div>
-        ${(S.sdFehler || []).length ? `<div class="warn"><ha-icon icon="mdi:sd"></ha-icon><span><b>SD-Karte nicht erreichbar</b> · ${S.sdFehler.join(' und ')} – Einträge ohne Clip</span></div>` : ''}
+        ${(S.sdFehler || []).length ? `<div class="warn"><ha-icon icon="mdi:sd"></ha-icon><span><b>SD-Karte antwortet gerade nicht</b> · ${S.sdFehler.join(' und ')} – Einträge vorerst ohne Clip, neuer Versuch in 1 Min</span></div>` : ''}
         ${aus.length ? `<div class="warn"><ha-icon icon="mdi:record-rec"></ha-icon><span><b>Aufzeichnen aus</b> · ${aus.join(' und ')} – die KI wertet dort nichts aus</span></div>` : ''}
         ${toast}
         <div class="sub"><span>${S.all ? 'Alle (14 Tage)' : 'Letzte 24 Stunden'} · ${S.showFa ? 'nur Fehlalarme' : 'ohne Fehlalarme · ✎ korrigieren · ✕ Fehlalarm'}</span><span class="tgs"><button class="tg${S.showFa ? ' on' : ''}" data-showfa="1">Fehlalarme (${faZeit})</button><button class="tg" data-all="1">${S.all ? '24 Std' : 'Alle'}</button></span></div>
