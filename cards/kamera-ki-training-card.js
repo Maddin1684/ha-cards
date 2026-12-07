@@ -1,3 +1,4 @@
+// kamera-ki-training-card v1.15 (07.12.2026): ki-stellplatz-card v1.2 – Umschalter Heute / Gestern.
 // kamera-ki-training-card v1.14 (07.12.2026): ki-stellplatz-card v1.1 – Nachkontrolle beim Heimkommen schaltet sich nach Bewertungen selbst ein/aus.
 // kamera-ki-training-card v1.13 (07.12.2026): SD-Abfrage wartet 25 s und fragt einmal nach, bevor der Hinweis kommt; Hinweis heisst 'antwortet gerade nicht' und verschwindet nach erfolgreichem Neuversuch (jede Minute).
 // kamera-ki-training-card v1.12 (07.12.2026): Wort 'KI' im ELMO-Verlauf (Titel, 'KI neu', fliessend bei 'KI arbeitet', Feste Hinweise); neue Karte ki-stellplatz-card (KI · Zustaende, Enyaq-Stellplatz) in derselben Datei.
@@ -614,6 +615,7 @@
   if (C && !C.getConfigElement) C.getConfigElement = () => document.createElement(TAG + '-editor');
 })();
 
+// ---------- ki-stellplatz-card v1.2 (07.12.2026): Umschalter Heute / Gestern wie die Sonnen-Kamera
 // ---------- ki-stellplatz-card v1.1 (07.12.2026): Nachkontrolle nach 5 Min lernt aus deinen Bewertungen (input_boolean.enyaq_hof_nachkontrolle)
 // ---------- ki-stellplatz-card v1.0 (07.12.2026): KI · Zustaende – Enyaq-Stellplatz per Hof-Kamera ----------
 // Eine Zeile (Status, letzte Pruefung mit KI-Sicherheit); Antippen klappt die letzten Pruefungen auf (Bild, Begruendung der KI, stimmt/falsch).
@@ -650,6 +652,9 @@
     .bt button { all:unset; cursor:pointer; font-size:12px; padding:3px 10px; border-radius:9px; background:rgba(118,118,128,.24); color:#fff; }
     .bt .on { background:rgba(48,209,88,.22); color:${G}; } .bt .no { background:rgba(255,69,58,.22); color:${R}; }
     .leer { font-size:12px; color:rgba(235,235,245,.6); padding:6px 2px; }
+    .seg { display:flex; gap:2px; padding:2px; border-radius:9px; background:rgba(127,127,127,.1); margin:2px 0 4px; }
+    .sg { all:unset; cursor:pointer; flex:1; display:flex; flex-direction:column; align-items:center; border-radius:7px; padding:4px 6px; color:var(--secondary-text-color); font-size:13px; line-height:1.2; }
+    .sg b { font-weight:600; } .sg span { font-size:10px; } .sg.an { background:rgba(127,127,127,.28); color:var(--primary-text-color); } .sg[disabled] { opacity:.4; cursor:default; }
     .big { position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.85); display:flex; align-items:center; justify-content:center; }
     .big img { max-width:96vw; max-height:90vh; border-radius:12px; }
   `;
@@ -674,7 +679,7 @@
     }
     _r() {
       if (!this._h) return; const L = this._L || [], s = this._h.states[this._c.entity], tr = this._h.states[this._c.tracker];
-      const nks = this._c.nachkontrolle && this._h.states[this._c.nachkontrolle], sig = JSON.stringify([this._open, nks && nks.state, s && s.state, tr && tr.state, L.map((x) => [x.d, x.u, !!(this._imgs || {})[x.d]])]); if (sig === this._sig) return; this._sig = sig;
+      const nks = this._c.nachkontrolle && this._h.states[this._c.nachkontrolle], sig = JSON.stringify([this._open, this._tag, nks && nks.state, s && s.state, tr && tr.state, L.map((x) => [x.d, x.u, !!(this._imgs || {})[x.d]])]); if (sig === this._sig) return; this._sig = sig;
       if (!this.shadowRoot) { this.attachShadow({ mode: 'open' }); this.shadowRoot.addEventListener('click', (e) => this._klick(e)); }
       // Status: neuere Quelle gewinnt (wie Energie-Karte)
       const kam = s && ['da', 'weg'].includes(s.state) ? s.state : null, kNeu = kam && tr && new Date(s.last_changed) > new Date(tr.last_changed);
@@ -684,14 +689,22 @@
       const was = (x) => (x.r === 'da' ? 'Enyaq steht da' : x.r === 'weg' ? 'Platz leer' : 'unsicher');
       const sub = l0 ? `${KI} · ${tag(l0.t)}${hm(l0.t)} Uhr · ${was(l0)} · ${l0.s} %${heute > 1 ? ` · ${heute} Prüfungen heute` : ''}` : `Noch keine ${KI}-Prüfung · Skoda: ${esc(tr ? (tr.state === 'home' ? 'zu Hause' : tr.state === 'not_home' ? 'unterwegs' : tr.state) : '–')}`;
       const AN = { weg: 'weg', da: 'heim' };
-      const rows = L.map((x, i) => { const c = x.r === 'unsicher' ? Y : '', img = (this._imgs || {})[x.d];
+      // v1.2: Umschalter Heute / Gestern wie die Sonnen-Kamera
+      const hs = new Date().toDateString(), TG = { Heute: L.filter((x) => x.t.toDateString() === hs), Gestern: L.filter((x) => x.t.toDateString() !== hs) };
+      if (!this._tag || !TG[this._tag].length) this._tag = TG.Heute.length ? 'Heute' : 'Gestern';
+      const segH = L.length ? '<div class="seg">' + ['Heute', 'Gestern'].map((t) => { const l = TG[t], dd = l.length ? l[0].t : null;
+        const sb = dd ? ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][dd.getDay()] + ', ' + dd.getDate() + '.' + (dd.getMonth() + 1) + '. · ' + l.length + (l.length === 1 ? ' Prüfung' : ' Prüfungen') : 'keine Prüfungen';
+        return `<button class="sg${this._tag === t ? ' an' : ''}"${l.length ? ` data-tag="${t}"` : ' disabled'}><b>${t}</b><span>${sb}</span></button>`; }).join('') + '</div>' : '';
+      const LT = TG[this._tag] || [];
+      const rows = LT.map((x) => { const i = L.indexOf(x); const c = x.r === 'unsicher' ? Y : '', img = (this._imgs || {})[x.d];
         return `<div class="r"><div class="th" data-img="${esc(x.d)}"${img ? ` style="background-image:url('${img}')"` : ''}></div><div class="m"><div class="k"><span>${tag(x.t)}${hm(x.t)} Uhr · ${esc(x.p || '')} ${AN[x.a] || ''}${x.v > 1 ? ' · 2. Versuch' : ''}</span><span class="p"${c ? ` style="color:${c};background:${c}33"` : ''}>${was(x)} · ${x.s} %</span></div>`
           + `<small>${esc(x.b)}</small>${x.r !== 'unsicher' ? `<div class="bt"><button data-bew="${esc(x.d)}" data-u="ok" class="${x.u === 'ok' ? 'on' : ''}">✓ stimmt</button><button data-bew="${esc(x.d)}" data-u="falsch" data-i="${i}" class="${x.u === 'falsch' ? 'no' : ''}">✗ falsch</button></div>` : ''}</div></div>`; }).join('');
       this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card class="${this._open ? 'open' : ''}"><button class="hd" data-tg="1"><ha-icon icon="mdi:car-search"></ha-icon><span class="tx">${esc(this._c.name)}<small>${sub}</small></span>${pill}<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></button>
-        <div class="ls">${nks ? `<div class="leer">Nachkontrolle beim Heimkommen nach 5 Min: <b>${nks.state === 'on' ? 'an' : 'aus'}</b> · geht an, wenn du „Platz leer“ als falsch markierst; aus nach 3 unnötigen Nachkontrollen</div>` : ''}${rows || '<div class="leer">Geprüft wird, wenn Martin oder Ramona gehen oder kommen und Skoda noch die alte Position meldet.</div>'}</div></ha-card>`;
+        <div class="ls">${segH}${nks ? `<div class="leer">Nachkontrolle beim Heimkommen nach 5 Min: <b>${nks.state === 'on' ? 'an' : 'aus'}</b> · geht an, wenn du „Platz leer“ als falsch markierst; aus nach 3 unnötigen Nachkontrollen</div>` : ''}${rows || '<div class="leer">Geprüft wird, wenn Martin oder Ramona gehen oder kommen und Skoda noch die alte Position meldet.</div>'}</div></ha-card>`;
     }
     _klick(e) {
       const t = e.target;
+      const sg = t.closest('[data-tag]'); if (sg) { this._tag = sg.dataset.tag; this._sig = ''; this._r(); return; }
       if (t.closest('[data-tg]')) { this._open = !this._open; this._sig = ''; this._r(); return; }
       const im = t.closest('[data-img]'); if (im) { const u = (this._imgs || {})[im.dataset.img]; if (!u) return; const b = document.createElement('div'); b.className = 'big'; b.innerHTML = `<img src="${u}">`; b.onclick = () => b.remove(); this.shadowRoot.appendChild(b); return; }
       const bw = t.closest('[data-bew]'); if (!bw) return;
