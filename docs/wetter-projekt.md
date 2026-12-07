@@ -12,7 +12,7 @@
 - Desktop: `cards/elmo-wetter-card.js` · iPad: `cards/elmo-wetter-ipad.js` (eigene, kleinere Effektgrößen!).
 - Zusatzdateien: `elmo-frost-fx.js`, `elmo-sonne-visuell.js`, `elmo-sonnen-cam-card.js`, `elmo-kalibrierung-card.js`, `elmo-preload.js`.
 - Radar: `leaflet/elmo-radar-card.js` (Nowcast, Wind, Wolken, Blitze, Flugzeuge).
-- Wettertext erscheint „flüssig“ wie Apple Intelligence (seit 07.12.2026, Option `tippen_v2`): Wörter weich aus Unschärfe, heller ELMO-Pastellverlauf (`#8cc8ff → #7fa8ff → #8cf0aa → #8cf5ff`) als durchgehendes Lichtband, kurz aufstrahlend; 80 ms je Wort (Überblendung 1,1 / 1,8 s), nur CSS-Animationen. Kein Tipp-Cursor mehr.
+- Wettertext erscheint „flüssig“ wie Apple Intelligence (seit 07.12.2026, Option `tippen_v2`): Wörter weich aus Unschärfe, heller ELMO-Pastellverlauf (`#8cc8ff → #7fa8ff → #8cf0aa → #8cf5ff`) als durchgehendes Lichtband, kurz aufstrahlend; 120 ms je Wort (Überblendung 1,4 / 2,4 s, gesamt ca. 6 s), nur CSS-Animationen. Kein Tipp-Cursor mehr.
 - ELMO-Schriftzug (seit 07.12.2026): grau in Ruhe, heller strömender Verlauf (`#4fb0ff → #5d8cff → #4fe08a → #4ff0ff`) blendet weich im 8-s-Takt ein, zarter Schein; während der Wettertext erscheint, „spricht“ ELMO: Verlauf voll an und schneller, pulsierender Lichthof (Mint → Blau) dahinter.
 - ELMO blickt nach Westen; Sonne und Mond immer sichtbar; Sterne ohne Namen, funkeln mit dezentem Strahlenkreuz.
 
