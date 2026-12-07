@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.15 (07.12.2026): Schneeflocken etwas kleiner (0,8-1,3 px statt 1,1-1,8 px).
 // elmo-wetter-ipad v1.14 (07.12.2026): Schneeflocken deutlicher (1,1-1,8 px statt 0,4-0,8 px, heller mit etwas mehr Schein).
 // elmo-wetter-ipad v1.13 (07.12.2026): Schnee-Hausbild auch ohne Kamera, wenn input_boolean.schnee_hausbild an ist (wie Desktop v3.39).
 // elmo-wetter-ipad v1.12 (07.12.2026): Schnee, Regen und Schneeschauer enden an der sichtbaren Kartenkante statt aus der Karte zu fallen.
@@ -121,7 +122,7 @@ window.__ELMO_IPAD = {
   //   width 0.35/0.65/0.8/1.0px  <-- iPad-eigen, kleiner als Desktop (9/13/18/24, 0.4-1.3px)
   //   rainSpanTarget: 105, rainCursor-Start: -6, letzter Tropfen: 99-104%
   //
-  // - Schnee: 14 Flocken (fix), 1,1-1,8 px, Deckkraft .95 (seit 07.12.2026, vorher 0,4-0,8 px kaum sichtbar), snow-fall/snow-fall-windy Falldistanz
+  // - Schnee: 14 Flocken (fix), 0,8-1,3 px, Deckkraft .95 (seit 07.12.2026, vorher 0,4-0,8 px kaum sichtbar), snow-fall/snow-fall-windy Falldistanz
   //   in translate(): Mittelwert ~55px, Endwert ~112px  <-- iPad
   //   (Desktop nutzt ~85px/175px wegen groesserer Box)
   //
@@ -893,7 +894,7 @@ window.__ELMO_IPAD = {
     frontHtml += Array.from({ length: 14 }, (_, i) => {
       const seed = snowBucket * 1000 + i + 5000;
       const left = (seededRandom(seed) * 108 - 3).toFixed(1);
-      const size = (1.1 + seededRandom(seed + 50) * 0.7).toFixed(1); // 07.12.2026: iPad deutlicher (vorher 0,4-0,8 px)
+      const size = (0.8 + seededRandom(seed + 50) * 0.5).toFixed(1); // 07.12.2026: iPad deutlicher (vorher 0,4-0,8 px, kurz 1,1-1,8 px zu gross)
       const duration = isWindySnow
         ? (1.4 + seededRandom(seed + 90) * 1.1)
         : (3.5 + seededRandom(seed + 90) * 2.5);
