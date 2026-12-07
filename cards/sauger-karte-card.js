@@ -1,5 +1,5 @@
 // sauger-karte-card v3.65 (06.12.2026): Warn-Kacheln (z. B. Wassertank leer) blinken nicht mehr – bleiben rot.
-// sauger-karte-card v3.65 (07.12.2026): Hindernisfotos laden sofort – Vorschaubilder werden schon beim Oeffnen des Dashboards im Hintergrund geholt (4 parallel statt einzeln nacheinander), bleiben gemerkt und laden nicht mehr bei jedem Token-Wechsel neu; Grossbild erst im Vollbild.
+// sauger-karte-card v3.66 (07.12.2026): Hindernisfotos laden sofort – Vorschaubilder werden schon beim Oeffnen des Dashboards im Hintergrund geholt (4 parallel statt einzeln nacheinander), bleiben gemerkt und laden nicht mehr bei jedem Token-Wechsel neu; Grossbild erst im Vollbild.
 // sauger-karte-card v3.64 (05.12.2026): gemerkte Fahrspur und Hindernisse je Etage getrennt (gleiche map_id bei OG/DG legte die OG-Spur auf die DG-Karte).
 // sauger-karte-card v3.63 (05.12.2026): Mopp-Waesche nach Ende (Sauger zurueck in die Station gestellt, meldet 'cleaning') gilt nicht mehr als neue Reinigung – Karte, Fahrspur und Hindernisse des Tages bleiben stehen; neue Reinigung erst bei task_status 'cleaning'.
 // sauger-karte-card v3.62 (05.12.2026): 'seit' im Fehler-Hinweis aus dem Verlauf – ein HA-Neustart setzt die Zeit nicht mehr zurueck.
