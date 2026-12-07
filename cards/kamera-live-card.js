@@ -1,3 +1,4 @@
+// kamera-live-card v3.54 (07.12.2026): Dynamic Island 'KI-Kamerafahrt' in Cyan (#32ade6), blendet sich wie die Erkennungs-Pillen ein, solange die Sonnen-Kamera-Runde die Kameras schwenkt (Person/Tier haben Vorrang).
 // kamera-live-card v3.53 (06.12.2026): Speicher schonen gegen iOS-Neuladen – Streams parken nach 20 s im Hintergrund bzw. 15 s nach Entfernen aus dem Dashboard (Standbild bleibt, Neustart sofort beim Zurueckkommen); HD-Vollbild-Vorwaermen erst nach Tippen aufs Bild statt dauerhaft; Kacheln zeigen den Sub-Stream direkt als Video (fluessig, ohne 30x/s Canvas-Kopie); Standbild-Cache alle 2 min statt 30 s.
 // kamera-live-card v3.52 (05.12.2026): Erkennungs-Rahmen duenner (1 px, leicht transparent) wie beim Ticker; Glow bleibt.
 // kamera-live-card v3.51 (04.12.2026): KI-Text auch an SD-Dateien, die bis 75 s nach der Erkennung beginnen (KI-Clip deckt 15 s Vorlauf + 75 s ab).
@@ -71,6 +72,7 @@
       -webkit-backdrop-filter:blur(10px) saturate(1.4); backdrop-filter:blur(10px) saturate(1.4); opacity:0; transform:scale(.6);
       transition:background-color .5s, color .5s, box-shadow .5s, opacity .3s, transform .4s cubic-bezier(.3,1.4,.5,1); }
     .kc.show { opacity:1; transform:none; }
+    .kc.cyan { background:#32ade6; border-color:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:0 3px 10px rgba(0,0,0,.35); }
     .kc.yel { background:#ffd60a; color:#1c1c1e; border-color:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:0 3px 10px rgba(0,0,0,.35); }
     .kc.yel .sg ha-icon { color:#1c1c1e; }
     .kc.red { background:#ff453a; border-color:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:0 3px 10px rgba(0,0,0,.35); }
@@ -959,15 +961,16 @@
       const order = (m.cam.detections || []).map((x) => x.entity);
       const raf2 = (f) => requestAnimationFrame(() => requestAnimationFrame(f));
       // v3.35: nur Tiere -> gelb, sobald eine Person (o. a.) dabei ist -> rot
-      const tone = () => { const v = Object.values(S); if (!v.length) return; const red = v.some((o) => !o.ani); C.classList.toggle('red', red); C.classList.toggle('yel', !red); };
-      (m.cam.detections || []).forEach((d) => {
+      // v3.54: reine KI-Kamerafahrt -> cyan; Person rot, Tier gelb haben Vorrang
+      const tone = () => { const v = Object.values(S); if (!v.length) return; const ki = v.every((o) => o.ki), red = !ki && v.some((o) => !o.ani && !o.ki); C.classList.toggle('cyan', ki); C.classList.toggle('red', red); C.classList.toggle('yel', !ki && !red); };
+      (m.cam.detections || []).concat(act.filter((d) => d.ki)).forEach((d) => {
         if (!keys.includes(d.entity) || S[d.entity]) return;
         const el = document.createElement('span');
         el.className = 'sg';
-        el.innerHTML = `<ha-icon icon="${d.icon}"></ha-icon><span>${String(d.label || 'Bewegung').replace(/[<>&]/g, '')} erkannt</span>`;
+        el.innerHTML = `<ha-icon icon="${d.icon}"></ha-icon><span>${d.ki ? d.label : String(d.label || 'Bewegung').replace(/[<>&]/g, '') + ' erkannt'}</span>`;
         const next = order.slice(order.indexOf(d.entity) + 1).map((e) => S[e]).find(Boolean);
         C.insertBefore(el, next ? next.el : null);
-        const k = { el, t: [], ani: this._ani(d) };
+        const k = { el, t: [], ani: !d.ki && this._ani(d), ki: !!d.ki };
         S[d.entity] = k;
         const first = !m.kOn; m.kOn = true;
         // v3.36: Pille erscheint direkt in ihrer Farbe (gelb Tier / rot Person) – kein dunkler Zwischenschritt
@@ -995,9 +998,20 @@
       if (last) {
         m.kOn = false; m.kBusy = 0;
         C.classList.remove('show');
-      } else if (C.classList.contains('red') || C.classList.contains('yel')) tone();
+      } else if (C.classList.contains('red') || C.classList.contains('yel') || C.classList.contains('cyan')) tone();
     }
 
+    // v3.54: KI-Kamerafahrt – die Sonnen-Kamera-Runde schwenkt die Kameras (Hof -> Giebel/Himmel, Garten -> Himmel) und zurueck.
+    // Aktiv, solange die Automation laeuft und ihr Start hoechstens ki_fahrt_s (Std. 45 s) her ist. Option ki_fahrt: false schaltet ab.
+    _kiFahrt() {
+      if (this._c.ki_fahrt === false) return false;
+      const st = this._hass && this._hass.states[this._c.ki_fahrt_entity || 'automation.sonnen_cam_abgleich'];
+      if (!st || !(st.attributes.current > 0) || !st.attributes.last_triggered) return false;
+      const ms = (Number(this._c.ki_fahrt_s) || 45) * 1000, rest = ms - (Date.now() - Date.parse(st.attributes.last_triggered));
+      if (rest <= 0) return false;
+      clearTimeout(this._kiT); this._kiT = setTimeout(() => { try { if (this._hass && this._built) this._update(); } catch (e) { /* naechstes Update */ } }, rest + 200);
+      return true;
+    }
     _ani(d) { return /pet|tier|animal/i.test(String(d.icon || '') + ' ' + String(d.label || '')); }
 
     _rel(t) {
@@ -1071,7 +1085,7 @@
         const last = dets.map((d) => [d, this._ts(d.ts)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1])[0];
         m.tile.querySelector('.l').innerHTML = last ? `<ha-icon icon="${last[0].icon}"></ha-icon>${this._rel(last[1])}` : '';
 
-        this._chips(m, act);
+        this._chips(m, this._kiFahrt() ? act.concat([{ entity: '__ki_fahrt', icon: 'mdi:camera-switch-outline', label: 'KI-Kamerafahrt', ki: true }]) : act);
 
         m.btns.forEach(({ ctl, b }) => {
           const on = ctl.state_entity ? this._on(ctl.state_entity) : false;
