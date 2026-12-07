@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.41 (07.12.2026): Tempo etwas langsamer – Standard 150 statt 180 px/s.
 // warnung-ticker-card v1.40 (07.12.2026): Ticker liegt in der Stapelreihenfolge ueber den Nachbarkarten – ELMO-Effekte direkt darunter liessen ihn auf dem iPad ruckeln.
 // warnung-ticker-card v1.39 (07.12.2026): Modus klassisch (modus: klassisch) – Technik wie der alte YAML-Ticker: kleine Einzel-Elemente, alle vorab gezeichnet, kein Band, kein Rand-Verlauf.
 // warnung-ticker-card v1.38 (07.12.2026): Testoptionen maske: false und ebene: false (Ruckel-Suche auf dem iPad).
@@ -43,7 +44,7 @@
 // Symbol links passend zur vorderen Warnung, Punkte rechts zeigen welche. Feuerwehr-Einsatz: Rand und Symbol blinken.
 // DWD: Stufe als Pille, Ueberschrift in Warnfarbe, Zeitraum grau; beginnt die Warnung spaeter, steht 'ab xx:xx' als umrandete Pille davor.
 // NINA mit eigenem Logo ohne Hinterlegung. Icons nach der DWD-Icon-Map des bisherigen Tickers.
-// Konfiguration: test: true -> Testleiste mit Schaltern; speed (px/s, Standard 180 – gleiches Tempo fuer jede Meldung); nina_logo, fw_logo.
+// Konfiguration: test: true -> Testleiste mit Schaltern; speed (px/s, Standard 150 – gleiches Tempo fuer jede Meldung); nina_logo, fw_logo.
 // Zeitangabe fuer Hinweise: heute 'seit 22:30 Uhr', sonst 'seit gestern 22:30 Uhr', 'seit Montag 22:30 Uhr', aelter 'seit 28.11. 22:30 Uhr'
 const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const n = new Date(), dd = Math.round((new Date(n.toDateString()) - new Date(d.toDateString())) / 864e5);
   const tag = dd <= 0 ? '' : dd === 1 ? 'gestern ' : dd < 7 ? ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()] + ' ' : d.getDate() + '.' + (d.getMonth() + 1) + '. ';
@@ -310,7 +311,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
   // v1.27: von aussen oeffnen (z. B. Wetterkarte): window.warnkarteOeffnen(hass) – nutzt den zuletzt gezeichneten Ticker (Einstellungen, NINA-Meldungen)
   window.warnkarteOeffnen = (hass) => { const t = window._warnTicker; warnFenster(t && t._hass ? t : { _hass: hass, _c: { nina_logo: '/local/IMG_0074.png' }, _L: [] }); };
   class WarnungTickerCard extends HTMLElement {
-    setConfig(c) { this._c = Object.assign({ speed: 180, nina_logo: '/local/IMG_0074.png', fw_logo: '/local/code-red.svg' }, c || {}); this._T = this._T || {}; this._sig = null; this.toggleAttribute('ohnemaske', this._c.maske === false); this.toggleAttribute('flach', this._c.ebene === false); this.toggleAttribute('klassisch', this._c.modus === 'klassisch'); }
+    setConfig(c) { this._c = Object.assign({ speed: 150, nina_logo: '/local/IMG_0074.png', fw_logo: '/local/code-red.svg' }, c || {}); this._T = this._T || {}; this._sig = null; this.toggleAttribute('ohnemaske', this._c.maske === false); this.toggleAttribute('flach', this._c.ebene === false); this.toggleAttribute('klassisch', this._c.modus === 'klassisch'); }
     getCardSize() { return 1; }
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
     connectedCallback() { if (this._L && this._L.length && !this._anim) this._load(); }
@@ -430,7 +431,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
       const r = this.shadowRoot, L = this._L; if (!r || !L || !L.length) return;
       const vp = r.getElementById('vp'), rl = r.getElementById('rl'), vw = vp.clientWidth;
       if (!vw) { requestAnimationFrame(() => { if (this.isConnected) this._load(); }); return; } // noch nicht sichtbar -> naechstes Bild
-      const v = Number(this._c && this._c.speed) || 180, html = L.map((w) => this._html(w));
+      const v = Number(this._c && this._c.speed) || 150, html = L.map((w) => this._html(w));
       rl.style.animation = 'none';
       rl.innerHTML = html.map((h) => `<span class="it" style="margin-right:${vw}px">${h}</span>`).join('');
       const its = [...rl.children], o = [0];
@@ -450,7 +451,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
       const vp = r.getElementById('vp'), rl = r.getElementById('rl'), vw = vp.clientWidth;
       if (!vw) { requestAnimationFrame(() => { if (this.isConnected) this._load(); }); return; }
       clearTimeout(this._tT); rl.style.animation = 'none'; rl.style.transform = ''; rl.innerHTML = '';
-      const v = Number(this._c.speed) || 180, html = L.map((w) => this._html(w));
+      const v = Number(this._c.speed) || 150, html = L.map((w) => this._html(w));
       let box = r.getElementById('klbox'); if (!box) { box = document.createElement('div'); box.id = 'klbox'; box.style.cssText = 'position:absolute;inset:0'; vp.appendChild(box); }
       box.innerHTML = html.map((h) => `<div class="kl"><div class="kt">${h}</div></div>`).join('');
       const els = [...box.children];

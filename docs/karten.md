@@ -19,7 +19,7 @@ Ressource in HA jeweils `/local/cards/<datei>?v=<version>` (Radar: `/local/leafl
 | `wetterstation-liste-card.js` | Wetterstation als Liste (Regen je Stunde u. a.) |
 | `wind-kompass-card.js` | Windrose, Böen, Zusammenfassung |
 | `luftqualitaet-card.js` | Raumluft (CO₂, Luftentfeuchter-Tank) |
-| `warnung-ticker-card.js` | Warnungs-Laufband (DWD inkl. Vorabinformationen, NINA, Feuerwehr-Einsatz); alle Meldungen auf einem durchgehenden Band (CSS-Animation, einmal gezeichnet), gleiches Tempo 180 px/s (Option `speed`), Texte höchstens alle 5 Min. neu |
+| `warnung-ticker-card.js` | Warnungs-Laufband (DWD inkl. Vorabinformationen, NINA, Feuerwehr-Einsatz); alle Meldungen auf einem durchgehenden Band (CSS-Animation, einmal gezeichnet), gleiches Tempo 150 px/s (Option `speed`), Texte höchstens alle 5 Min. neu |
 
 ## Haus
 
