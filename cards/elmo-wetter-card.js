@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.17 (07.12.2026): Wettertext ruhiger und fluessiger – 180 ms je Wort, laengere, weichere Ueberblendung (2 s / Lichtband 3,2 s), weniger Unschaerfe; ca. 8,5 s.
 // elmo-wetter-card v3.16 (07.12.2026): Sprechender Punkt pulsiert im Silben-Takt (kurz-kurz-lang-Pause, 1,8 s) und wechselt dabei weich zwischen ELMO-Blau und Gruen (2,6 s).
 // elmo-wetter-card v3.15 (07.12.2026): Beim Sprechen animiert nur noch der Punkt (atmet schneller, groesser, Blau <-> Gruen); Schriftzug bleibt im ruhigen 20-s-Takt (keine Lichtwellen, kein Fliessen mehr).
 // elmo-wetter-card v3.14 (07.12.2026): Gruener Punkt naeher an ELMO (3 statt 5 px), atmet schneller (3,5 s) und etwas weiter nach aussen.
@@ -4995,7 +4996,7 @@ let saunaHtml = '';
     _tyRun() {
       const ty = this._ty; ty.t0 = performance.now(); ty.n = 1; this._tyPaint();
       this._wmTalk(true);
-      const N = ty.text.split(' ').length, ms = (N - 1) * 120 + 2400 + 150;
+      const N = ty.text.split(' ').length, ms = (N - 1) * 180 + 3200 + 150;
       setTimeout(() => { if (this._ty !== ty) return; ty.end = true; this._wmTalk(false); this._tyPaint();
         if (this._tyPend) { this._tyPend = false; this._sig = ''; this._render(true); }
         setTimeout(() => { if (this._ty === ty) { ty.done = true; this._tyPaint(); } }, 300); }, ms);
@@ -5007,7 +5008,7 @@ let saunaHtml = '';
       const W = ty.text.split(' ');
       if (el._tyB !== ty) { el._tyB = ty; el._tyGo = null; el.classList.remove('ty-an');
         const esc = (x) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-        el.innerHTML = `<style>.ty-w{position:relative;display:inline-block;opacity:0}.ty-w::after{content:attr(data-t);position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;opacity:0;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;background-image:linear-gradient(100deg,#8cc8ff 0%,#7fa8ff 28%,#8cf0aa 62%,#8cf5ff 100%);background-size:var(--bs,100%) 100%;background-position:var(--bp,0) 0}.ty-an .ty-w{animation:ty-rv 1.4s cubic-bezier(.22,.8,.25,1) var(--d,0s) both,ty-wc 2.4s ease-in-out var(--d,0s) both}.ty-an .ty-w::after{animation:ty-gl 2.4s ease-in-out var(--d,0s) both}@keyframes ty-rv{0%{opacity:0;filter:blur(.27em)}100%{opacity:1;filter:blur(0)}}@keyframes ty-wc{0%,30%{color:transparent}100%{color:var(--tc)}}@keyframes ty-gl{0%{opacity:0;filter:brightness(1.5) saturate(1.1) drop-shadow(0 0 .27em var(--c9))}18%{opacity:1}50%{opacity:1;filter:brightness(1.05) drop-shadow(0 0 .19em var(--c))}100%{opacity:0;filter:brightness(1) drop-shadow(0 0 .19em var(--c))}}@media (prefers-reduced-motion:reduce){.ty-an .ty-w{animation:none;opacity:1}.ty-w::after{display:none}}</style>${W.map((w) => `<span class="ty-w" data-t="${esc(w)}">${esc(w)}</span>`).join(' ')}${ty.suf ? '<br>&nbsp;' : ''}`; }
+        el.innerHTML = `<style>.ty-w{position:relative;display:inline-block;opacity:0}.ty-w::after{content:attr(data-t);position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;opacity:0;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;background-image:linear-gradient(100deg,#8cc8ff 0%,#7fa8ff 28%,#8cf0aa 62%,#8cf5ff 100%);background-size:var(--bs,100%) 100%;background-position:var(--bp,0) 0}.ty-an .ty-w{animation:ty-rv 2s cubic-bezier(.25,.6,.3,1) var(--d,0s) both,ty-wc 3.2s ease-in-out var(--d,0s) both}.ty-an .ty-w::after{animation:ty-gl 3.2s ease-in-out var(--d,0s) both}@keyframes ty-rv{0%{opacity:0;filter:blur(.22em)}100%{opacity:1;filter:blur(0)}}@keyframes ty-wc{0%,30%{color:transparent}100%{color:var(--tc)}}@keyframes ty-gl{0%{opacity:0;filter:brightness(1.5) saturate(1.1) drop-shadow(0 0 .27em var(--c9))}18%{opacity:1}50%{opacity:1;filter:brightness(1.05) drop-shadow(0 0 .19em var(--c))}100%{opacity:0;filter:brightness(1) drop-shadow(0 0 .19em var(--c))}}@media (prefers-reduced-motion:reduce){.ty-an .ty-w{animation:none;opacity:1}.ty-w::after{display:none}}</style>${W.map((w) => `<span class="ty-w" data-t="${esc(w)}">${esc(w)}</span>`).join(' ')}${ty.suf ? '<br>&nbsp;' : ''}`; }
       if (ty.wait || el._tyGo === ty) return;
       el._tyGo = ty;
       // Pastell-Verlauf je Wort (fuer den Schein) und durchgehendes Farbband ueber die Zeile
@@ -5016,7 +5017,7 @@ let saunaHtml = '';
       const ws = el.querySelectorAll('.ty-w'), N = ws.length, cw = el.clientWidth, el0 = (performance.now() - (ty.t0 || performance.now())) / 1000;
       el.style.setProperty('--tc', getComputedStyle(el).color);
       ws.forEach((w, i) => { const t = N > 1 ? i / (N - 1) : 0;
-        w.style.setProperty('--d', (i * 0.12 - el0).toFixed(3) + 's'); w.style.setProperty('--bs', cw + 'px'); w.style.setProperty('--bp', (-w.offsetLeft) + 'px');
+        w.style.setProperty('--d', (i * 0.18 - el0).toFixed(3) + 's'); w.style.setProperty('--bs', cw + 'px'); w.style.setProperty('--bp', (-w.offsetLeft) + 'px');
         w.style.setProperty('--c', col(t, 0.5)); w.style.setProperty('--c9', col(t, 0.9)); });
       el.classList.add('ty-an');
     }
