@@ -1,3 +1,4 @@
+// kamera-ki-training-card v1.12 (07.12.2026): Wort 'KI' im ELMO-Verlauf (Titel, 'KI neu', fliessend bei 'KI arbeitet', Feste Hinweise); neue Karte ki-stellplatz-card (KI · Zustaende, Enyaq-Stellplatz) in derselben Datei.
 // kamera-ki-training-card v1.11 (04.12.2026): ein KI-Eintrag umfasst alle SD-Gruppen, die bis 75 s nach der Erkennung beginnen (KI-Clip 15 s Vorlauf + 75 s); keine Zeile 'Keine KI-Beschreibung' mehr fuer den zweiten Teil.
 // kamera-ki-training-card v1.10 (04.12.2026): Hinweise/Korrekturen erscheinen sofort (nicht erst nach der SD-Suche); antwortet die SD-Karte einer Kamera nicht, bleiben deren Eintraege sichtbar (ohne Clip) mit Hinweis 'SD-Karte nicht erreichbar'.
 // kamera-ki-training-card v1.9 (02.12.2026): SD-Dateien eines Ablaufs (Luecke <= 30 s, reine Tier-Clips <= 5 Min, wie kamera-live-card) werden zu einem KI-Eintrag zusammengefasst und nacheinander abgespielt (Teil 1/2 ...) - vorher nur die erste Datei.
@@ -18,6 +19,9 @@
   const GRUENDE = [['Regen', '🌧'], ['Schnee', '❄️'], ['Nebel', '🌫'], ['Insekt / Spinne', '🕷'], ['Licht / Schatten', '💡'], ['Sonstiges', '…']];
 
   const CSS = `
+    .ki, .kf { background:linear-gradient(90deg,#2196f3,#1565c0,#30d158,#00e5ff); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent; font-weight:600; }
+    .kf { background-image:linear-gradient(90deg,#2196f3,#1565c0,#30d158,#00e5ff,#30d158,#2196f3); background-size:300% 100%; animation:kf 2.4s linear infinite; }
+    @keyframes kf { from { background-position:0% 50%; } to { background-position:100% 50%; } }
     :host { display:block; }
     ha-card { padding:16px; color:var(--primary-text-color,#fff); }
     .hd { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
@@ -338,7 +342,7 @@
         let nhb = '';
         if (!ed && !pk && newest[it.cam] === it) {
           const run = S.nh === it.summary;
-          nhb = `<button class="nh${run ? ' run' : ''}" data-nh="${esc(it.summary)}" aria-label="KI-Beschreibung neu erstellen"><ha-icon icon="${run ? 'mdi:loading' : 'mdi:refresh'}"></ha-icon>${run ? 'KI arbeitet …' : 'KI neu'}</button>`;
+          nhb = `<button class="nh${run ? ' run' : ''}" data-nh="${esc(it.summary)}" aria-label="KI-Beschreibung neu erstellen"><ha-icon icon="${run ? 'mdi:loading' : 'mdi:refresh'}"></ha-icon>${run ? '<span class="kf">KI</span> arbeitet …' : '<span class="ki">KI</span> neu'}</button>`;
         }
         const tb = this._thumb(it.clip);
         return `<div class="row${fa && !ed ? ' dim' : ''}"><button class="th" data-play="${esc(it.summary)}"${it.clip ? ` data-clip="${esc(it.clip)}"` : ''}${tb ? ` style="background-image:url('${tb}')"` : ''} aria-label="Clip abspielen"><span><ha-icon icon="mdi:play"></ha-icon></span></button>
@@ -349,14 +353,14 @@
       const toast = S.toast && S.toast.until > Date.now() ? `<div class="toast"><span>Fehlalarm – ${esc(S.toast.grund)} · ausgeblendet</span><button class="tu" data-undo="${esc(S.toast.summary)}">Rückgängig</button></div>` : '';
       const leer = S.showFa ? 'Keine Fehlalarme in diesem Zeitraum.' : 'Keine Meldungen mit Aufnahme in diesem Zeitraum.';
       this._body.innerHTML = `
-        <div class="hd"><span class="h1">Kamera-KI Training</span><span class="lock"><ha-icon icon="mdi:lock-outline"></ha-icon>nur Martin</span></div>
+        <div class="hd"><span class="h1">Kamera-<span class="ki">KI</span> Training</span><span class="lock"><ha-icon icon="mdi:lock-outline"></ha-icon>nur Martin</span></div>
         <div class="kpi"><div><b>${korrN}</b><span>Korrekturen</span></div><div><b>${fehl}</b><span>Fehlalarme</span></div><div><b>${total}</b><span>mit Clip</span></div><div><b>${quote}</b><span>stimmen</span></div></div>
         ${(S.sdFehler || []).length ? `<div class="warn"><ha-icon icon="mdi:sd"></ha-icon><span><b>SD-Karte nicht erreichbar</b> · ${S.sdFehler.join(' und ')} – Einträge ohne Clip</span></div>` : ''}
         ${aus.length ? `<div class="warn"><ha-icon icon="mdi:record-rec"></ha-icon><span><b>Aufzeichnen aus</b> · ${aus.join(' und ')} – die KI wertet dort nichts aus</span></div>` : ''}
         ${toast}
         <div class="sub"><span>${S.all ? 'Alle (14 Tage)' : 'Letzte 24 Stunden'} · ${S.showFa ? 'nur Fehlalarme' : 'ohne Fehlalarme · ✎ korrigieren · ✕ Fehlalarm'}</span><span class="tgs"><button class="tg${S.showFa ? ' on' : ''}" data-showfa="1">Fehlalarme (${faZeit})</button><button class="tg" data-all="1">${S.all ? '24 Std' : 'Alle'}</button></span></div>
         <div class="list">${rows || (S.ready ? `<div class="empty">${leer}</div>` : '<div class="empty">Prüfe Aufnahmen auf der SD-Karte …</div>')}</div>
-        <button class="htg${S.hzu ? '' : ' open'}" data-htg="1" aria-expanded="${S.hzu ? 'false' : 'true'}"><span>Feste Hinweise für die KI · <b>${S.hinw.length}</b></span><ha-icon icon="mdi:chevron-down"></ha-icon></button>
+        <button class="htg${S.hzu ? '' : ' open'}" data-htg="1" aria-expanded="${S.hzu ? 'false' : 'true'}"><span>Feste Hinweise für die <span class="ki">KI</span> · <b>${S.hinw.length}</b></span><ha-icon icon="mdi:chevron-down"></ha-icon></button>
         ${S.hzu ? '' : `<div class="hbox"><div class="hl">${hints || '<div class="empty">Noch keine Hinweise.</div>'}</div>
         <div class="hadd"><input maxlength="500" placeholder="Neuer Hinweis, z. B. Die graue Katze gehört den Nachbarn" aria-label="Neuer Hinweis"><button class="add">Hinzufügen</button></div></div>`}
         <div class="foot">Bei jedem neuen Clip bekommt die KI alle Hinweise und deine letzten 10 Korrekturen (auch Fehlalarme) als Beispiele mit. Fehlalarme verschwinden auch aus der Aufnahmen-Liste der Haupt-Dashboards. „KI neu“ beim jeweils neuesten Clip einer Kamera lässt die KI den Clip neu beschreiben, z. B. wenn Google überlastet war.</div>`;
@@ -602,4 +606,96 @@
   customElements.define(TAG + '-editor', Ed);
   const C = customElements.get(TAG);
   if (C && !C.getConfigElement) C.getConfigElement = () => document.createElement(TAG + '-editor');
+})();
+
+// ---------- ki-stellplatz-card v1.0 (07.12.2026): KI · Zustaende – Enyaq-Stellplatz per Hof-Kamera ----------
+// Eine Zeile (Status, letzte Pruefung mit KI-Sicherheit); Antippen klappt die letzten Pruefungen auf (Bild, Begruendung der KI, stimmt/falsch).
+// Daten: Logbuch von input_select.enyaq_hof_kamera (JSON aus automation.enyaq_hof_kamera_abgleich), Bilder /media/sonnen_cam/enyaq_hof_*.jpg.
+// 'falsch' bei der neuesten Pruefung stellt den Helfer sofort um; jede Bewertung landet als Logbuch-Eintrag {bew, u}.
+(() => {
+  const TAG = 'ki-stellplatz-card';
+  if (customElements.get(TAG)) return;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const G = '#30d158', Y = '#ffd60a', R = '#ff453a';
+  const KI = '<span class="ki">KI</span>';
+  const hm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const tag = (d) => { const h = new Date(); h.setHours(0, 0, 0, 0); const t = new Date(d); t.setHours(0, 0, 0, 0); const n = Math.round((h - t) / 864e5);
+    return n === 0 ? '' : n === 1 ? 'gestern ' : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ' '; };
+  const CSS = `
+    :host { display:block; }
+    ha-card { padding:12px 14px; color:var(--primary-text-color,#fff); }
+    .ki { background:linear-gradient(90deg,#2196f3,#1565c0,#30d158,#00e5ff); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent; font-weight:600; }
+    .hd { all:unset; box-sizing:border-box; cursor:pointer; width:100%; display:grid; grid-template-columns:28px minmax(0,1fr) auto 16px; align-items:center; column-gap:10px; min-height:44px; -webkit-tap-highlight-color:transparent; }
+    .hd > ha-icon { --mdc-icon-size:22px; display:flex; justify-content:center; color:#fff; }
+    .tx { min-width:0; font-size:14px; line-height:1.3; }
+    .tx small { display:block; font-size:12px; color:rgba(235,235,245,.6); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .p { display:inline-flex; align-items:center; height:22px; padding:0 9px; border-radius:11px; font-size:12px; font-weight:500; white-space:nowrap; background:rgba(118,118,128,.24); color:rgba(235,235,245,.85); }
+    .chev { --mdc-icon-size:16px; color:rgba(235,235,245,.45); transition:transform .2s; }
+    .open .chev { transform:rotate(180deg); }
+    .ls { display:none; flex-direction:column; gap:6px; margin-top:6px; }
+    .open .ls { display:flex; }
+    .r { display:grid; grid-template-columns:72px minmax(0,1fr); column-gap:10px; padding:8px; border-radius:10px; background:rgba(118,118,128,.12); }
+    .th { width:72px; height:44px; border-radius:6px; background:#2b2f35 center/cover no-repeat; cursor:pointer; }
+    .m { min-width:0; font-size:13px; line-height:1.3; }
+    .m .k { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+    .m small { display:block; font-size:12px; color:rgba(235,235,245,.6); margin-top:2px; overflow-wrap:anywhere; }
+    .bt { display:flex; gap:6px; margin-top:6px; }
+    .bt button { all:unset; cursor:pointer; font-size:12px; padding:3px 10px; border-radius:9px; background:rgba(118,118,128,.24); color:#fff; }
+    .bt .on { background:rgba(48,209,88,.22); color:${G}; } .bt .no { background:rgba(255,69,58,.22); color:${R}; }
+    .leer { font-size:12px; color:rgba(235,235,245,.6); padding:6px 2px; }
+    .big { position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.85); display:flex; align-items:center; justify-content:center; }
+    .big img { max-width:96vw; max-height:90vh; border-radius:12px; }
+  `;
+  class KiStellplatzCard extends HTMLElement {
+    setConfig(c) { this._c = Object.assign({ entity: 'input_select.enyaq_hof_kamera', tracker: 'device_tracker.enyaq', name: 'Enyaq-Stellplatz', tage: 7 }, c || {}); this._open = !!this._c.offen; }
+    getCardSize() { return 1; }
+    set hass(h) { const first = !this._h; this._h = h; const s = h.states[this._c.entity], k = s ? s.last_updated : '';
+      if (first || k !== this._k) { this._k = k; this._load(); } else this._r(); }
+    async _load() {
+      try { const st = new Date(Date.now() - this._c.tage * 864e5);
+        const ev = await this._h.callWS({ type: 'logbook/get_events', start_time: st.toISOString(), entity_ids: [this._c.entity] });
+        const L = [], B = {};
+        (ev || []).forEach((e) => { if (!e.message) return; let j; try { j = JSON.parse(e.message); } catch (x) { return; }
+          if (j.bew) B[j.bew] = j.u; else if (j.d) L.push(Object.assign({ t: new Date(e.when * 1000 || e.when) }, j)); });
+        L.sort((a, b) => b.t - a.t); L.forEach((x) => { x.u = B[x.d] || ''; });
+        this._L = L.slice(0, 10); this._imgs = this._imgs || {};
+        this._L.forEach((x) => { if (this._imgs[x.d] !== undefined) return; this._imgs[x.d] = '';
+          this._h.callWS({ type: 'media_source/resolve_media', media_content_id: 'media-source://media_source/local/sonnen_cam/' + x.d + '.jpg' })
+            .then((r) => { this._imgs[x.d] = r.url; this._sig = ''; this._r(); }).catch(() => { this._imgs[x.d] = null; }); });
+      } catch (e) { this._L = this._L || []; }
+      this._sig = ''; this._r();
+    }
+    _r() {
+      if (!this._h) return; const L = this._L || [], s = this._h.states[this._c.entity], tr = this._h.states[this._c.tracker];
+      const sig = JSON.stringify([this._open, s && s.state, tr && tr.state, L.map((x) => [x.d, x.u, !!(this._imgs || {})[x.d]])]); if (sig === this._sig) return; this._sig = sig;
+      if (!this.shadowRoot) { this.attachShadow({ mode: 'open' }); this.shadowRoot.addEventListener('click', (e) => this._klick(e)); }
+      // Status: neuere Quelle gewinnt (wie Energie-Karte)
+      const kam = s && ['da', 'weg'].includes(s.state) ? s.state : null, kNeu = kam && tr && new Date(s.last_changed) > new Date(tr.last_changed);
+      const weg = kNeu ? kam === 'weg' : (kam === 'weg' && tr && tr.state === 'unknown') || (tr && !['home', 'unknown', 'unavailable'].includes(tr.state));
+      const pill = `<span class="p">${weg ? 'unterwegs' : 'zu Hause'}</span>`;
+      const l0 = L[0], heute = L.filter((x) => !tag(x.t)).length;
+      const was = (x) => (x.r === 'da' ? 'Enyaq steht da' : x.r === 'weg' ? 'Platz leer' : 'unsicher');
+      const sub = l0 ? `${KI} · ${tag(l0.t)}${hm(l0.t)} Uhr · ${was(l0)} · ${l0.s} %${heute > 1 ? ` · ${heute} Prüfungen heute` : ''}` : `Noch keine ${KI}-Prüfung · Skoda: ${esc(tr ? (tr.state === 'home' ? 'zu Hause' : tr.state === 'not_home' ? 'unterwegs' : tr.state) : '–')}`;
+      const AN = { weg: 'weg', da: 'heim' };
+      const rows = L.map((x, i) => { const c = x.r === 'unsicher' ? Y : '', img = (this._imgs || {})[x.d];
+        return `<div class="r"><div class="th" data-img="${esc(x.d)}"${img ? ` style="background-image:url('${img}')"` : ''}></div><div class="m"><div class="k"><span>${tag(x.t)}${hm(x.t)} Uhr · ${esc(x.p || '')} ${AN[x.a] || ''}${x.v > 1 ? ' · 2. Versuch' : ''}</span><span class="p"${c ? ` style="color:${c};background:${c}33"` : ''}>${was(x)} · ${x.s} %</span></div>`
+          + `<small>${esc(x.b)}</small>${x.r !== 'unsicher' ? `<div class="bt"><button data-bew="${esc(x.d)}" data-u="ok" class="${x.u === 'ok' ? 'on' : ''}">✓ stimmt</button><button data-bew="${esc(x.d)}" data-u="falsch" data-i="${i}" class="${x.u === 'falsch' ? 'no' : ''}">✗ falsch</button></div>` : ''}</div></div>`; }).join('');
+      this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card class="${this._open ? 'open' : ''}"><button class="hd" data-tg="1"><ha-icon icon="mdi:car-search"></ha-icon><span class="tx">${esc(this._c.name)}<small>${sub}</small></span>${pill}<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></button>
+        <div class="ls">${rows || '<div class="leer">Geprüft wird, wenn Martin oder Ramona gehen oder kommen und Skoda noch die alte Position meldet.</div>'}</div></ha-card>`;
+    }
+    _klick(e) {
+      const t = e.target;
+      if (t.closest('[data-tg]')) { this._open = !this._open; this._sig = ''; this._r(); return; }
+      const im = t.closest('[data-img]'); if (im) { const u = (this._imgs || {})[im.dataset.img]; if (!u) return; const b = document.createElement('div'); b.className = 'big'; b.innerHTML = `<img src="${u}">`; b.onclick = () => b.remove(); this.shadowRoot.appendChild(b); return; }
+      const bw = t.closest('[data-bew]'); if (!bw) return;
+      const d = bw.dataset.bew, u = bw.dataset.u, x = (this._L || []).find((y) => y.d === d); if (!x) return;
+      x.u = u; this._sig = ''; this._r();
+      this._h.callService('logbook', 'log', { name: 'Enyaq Hof-Kamera', entity_id: this._c.entity, message: JSON.stringify({ bew: d, u }) });
+      // falsch bei der neuesten Pruefung: Status sofort umstellen
+      if (u === 'falsch' && bw.dataset.i === '0' && ['da', 'weg'].includes(x.r)) this._h.callService('input_select', 'select_option', { entity_id: this._c.entity, option: x.r === 'da' ? 'weg' : 'da' });
+    }
+  }
+  customElements.define(TAG, KiStellplatzCard);
+  window.customCards = window.customCards || [];
+  window.customCards.push({ type: TAG, name: 'KI · Stellplatz', description: 'Enyaq-Stellplatz per Hof-Kamera und KI (aufklappbar, mit Bewertung)' });
 })();

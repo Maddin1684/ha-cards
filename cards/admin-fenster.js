@@ -1,3 +1,4 @@
+// admin-fenster.js v3.12 – (v3.12: Bereiche 'KI · Ereignisse' (Kamera-KI) und neu 'KI · Zustände' (Option zustaende: Sonnen-Kamera, Stellplatz); Wort 'KI' in Titeln im ELMO-Verlauf)
 // admin-fenster.js v3.11 – (v3.11: iPad – Status volle Breite, Nachschlagen unter den Werkzeugen)
 // admin-fenster.js v3.10 – (v3.10: Admin-Portal auf breiten Bildschirmen zweispaltig, Werkzeuge in einer Reihe)
 // admin-fenster.js v3.9 – (v3.9: Diagnose-Logeintrag fuer Statistik-Graphen entfernt)
@@ -61,6 +62,7 @@
     .gr { width:36px; height:5px; border-radius:3px; background:rgba(235,235,245,.28); margin:7px auto 0; }
     .top { display:flex; align-items:center; gap:10px; padding:10px 0 6px; }
     .sh > .top, .fo > .top { position:sticky; top:0; z-index:5; margin:0 -16px; padding:10px 16px 8px; background:rgba(30,30,34,.95); -webkit-backdrop-filter:blur(24px); backdrop-filter:blur(24px); }
+    .ki { background:linear-gradient(90deg,#2196f3,#1565c0,#30d158,#00e5ff); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent; }
     .top h2 { flex:1; margin:0; font-size:22px; font-weight:700; letter-spacing:-.02em; line-height:1.2; }
     .fo .top h2 { text-align:center; font-size:17px; font-weight:600; }
     .tb { flex:none; height:32px; border-radius:16px; border:0; padding:0 12px; background:rgba(120,120,128,.32); color:#fff; font:inherit; font-size:14px; font-weight:600; cursor:pointer; box-shadow:inset 0 .5px 0 rgba(255,255,255,.25); -webkit-tap-highlight-color:transparent; }
@@ -156,6 +158,8 @@
     .kbox { --ha-card-background:rgba(20,36,100,.42); --card-background-color:rgba(20,36,100,.42); }
   `;
 
+  // v3.12: Wort 'KI' in Titeln im ELMO-Verlauf
+  const kiT = (t) => esc(t).replace(/\bKI\b/g, '<span class="ki">KI</span>');
   function rahmen(h, titel) {
     const host = document.createElement('div'), r = host.attachShadow({ mode: 'open' });
     r.innerHTML = `<style>${CSS}</style><div class="w"><div class="dim"></div><div class="sh" role="dialog" aria-label="${esc(titel)}"></div><div class="fo" role="dialog"></div></div>`;
@@ -175,7 +179,7 @@
       // im HA-Baum einhaengen: HA-Karten (Markdown, Diagramme) holen sich dort ihre Daten-Kontexte – ausserhalb bleiben sie leer
       const ha = document.querySelector('home-assistant'); (ha && ha.shadowRoot ? ha.shadowRoot : document.body).appendChild(host); requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('on'))); };
     F.zur = '<button class="zur" data-zu="1" aria-label="Zurück"><ha-icon icon="mdi:chevron-left"></ha-icon>Zurück</button>';
-    F.kopf = (t, extra) => `<div class="top">${F.zur}<h2>${esc(t)}</h2><span class="platz">${extra || ''}</span></div>`;
+    F.kopf = (t, extra) => `<div class="top">${F.zur}<h2>${kiT(t)}</h2><span class="platz">${extra || ''}</span></div>`;
     F.fkopf = (t, rechts) => `<div class="gr"></div><div class="top"><button class="tb" data-fx="1">${rechts === false ? 'Zurück' : 'Abbrechen'}</button><h2>${esc(t)}</h2>${rechts === false ? '<span style="width:70px"></span>' : '<button class="tb y" data-fs="1">Sichern</button>'}</div>`;
     return F;
   }
@@ -189,7 +193,7 @@
     let tab = 'hinw', sort = false, busy = false, cur = null, trainBox = null;
     const zeichnen = () => {
       if (tab === 'train') {
-        sh.innerHTML = F.kopf('Kamera-KI') + segHtml() + '<div class="kbox" id="tb"></div>';
+        sh.innerHTML = F.kopf('KI · Ereignisse') + segHtml() + '<div class="kbox" id="tb"></div>';
         if (!trainBox) { trainBox = document.createElement('div'); karten(opt.training, trainBox); }
         r.getElementById('tb').appendChild(trainBox); return;
       }
@@ -204,7 +208,7 @@
       }
       const geladen = tab === 'hinw' ? H.geladen : K.geladen;
       const leer = !geladen ? '<div class="row"><span class="nm">wird geladen …</span></div>' : (!n && tab === 'korr' ? '<div class="row"><span class="nm">Keine Korrekturen</span></div>' : '');
-      sh.innerHTML = F.kopf('Kamera-KI', tab === 'hinw' && n > 1 ? `<button class="tb y" data-sort="1">${sort ? 'Fertig' : 'Sortieren'}</button>` : '') + seg +
+      sh.innerHTML = F.kopf('KI · Ereignisse', tab === 'hinw' && n > 1 ? `<button class="tb y" data-sort="1">${sort ? 'Fertig' : 'Sortieren'}</button>` : '') + seg +
         `<div class="sec">${tab === 'hinw' ? 'Was die Kamera-KI über euer Grundstück wissen soll' : 'So hättest du es beschrieben – neueste oben'}</div>
         <div class="list${sort ? ' ed' : ''}">${rows}${leer}</div>
         <p class="hint">${tab === 'hinw' ? (sort ? 'Pfeile ändern die Reihenfolge' : 'Antippen zum Ändern. Die KI liest alle Hinweise bei jeder Meldung mit.') : 'Antippen zum Ändern, Löschen oder als festen Hinweis übernehmen.'}</p>
@@ -464,6 +468,7 @@
     .tile { position:relative; border-radius:18px; padding:13px; background:linear-gradient(150deg,rgba(14,30,90,.6),rgba(8,12,44,.6)); border:1px solid color-mix(in srgb, var(--c) 38%, transparent); box-shadow:0 0 16px color-mix(in srgb, var(--c) 18%, transparent), inset 0 .5px 0 rgba(255,255,255,.16); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); cursor:pointer; min-height:92px; display:flex; flex-direction:column; justify-content:space-between; transition:transform .12s; -webkit-tap-highlight-color:transparent; }
     .tile:active { transform:scale(.97); }
     .ic { width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:color-mix(in srgb, var(--c) 20%, transparent); color:var(--c); box-shadow:0 0 12px color-mix(in srgb, var(--c) 35%, transparent); } .ic ha-icon { --mdc-icon-size:20px; display:flex; }
+    .ki { background:linear-gradient(90deg,#2196f3,#1565c0,#30d158,#00e5ff); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent; }
     .n { font-size:15px; font-weight:600; margin-top:10px; line-height:1.2; } .s { font-size:12px; opacity:.65; margin-top:2px; } .s.w { color:#ffb340; opacity:1; }
     .pt { position:absolute; top:12px; right:12px; width:9px; height:9px; border-radius:50%; background:#ffb340; box-shadow:0 0 10px #ff9f0a; }
     .docs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
@@ -540,7 +545,8 @@
       const t = S['sensor.wetter_dashboard_text'], len = schlecht(t) ? 0 : String(t.state).length;
       return [
         ['elmo', 'ELMO-Studio', 'mdi:home-lightning-bolt', ANL ? `${ANL.an} von ${ANL.n} Anlässen aktiv` : 'Testen · Kalender · Positionen'],
-        ['ki', 'Kamera-KI', 'mdi:cctv', `${hw} Hinweise · ${kr} Korrekturen`, w('ki')],
+        ['ki', 'KI · Ereignisse', 'mdi:cctv', `${hw} Hinweise · ${kr} Korrekturen`, w('ki')],
+        ...(this._c.zustaende ? [['zu', 'KI · Zustände', 'mdi:camera-iris', 'Himmel · Stellplatz']] : []),
         ['auf', 'Sauna-Aufgüsse', 'phu:sauna-bucket', `${au}${heute}`],
         ['abf', 'Abfallkalender', 'mdi:truck-cargo-container', ICSINFO && ICSINFO.bis ? 'Termine bis ' + dlang(ICSINFO.bis) : 'Termine & Foto', w('abf')],
         ['kal', 'Kalibrierung', 'mdi:tune-variant', `Wettertext ${len}/255`],
@@ -563,8 +569,8 @@
       if (this._chips) { if (this._auf) { let wk = ''; if (this._stFn) { try { wk = this._stFn(this._h.states, this._h, this._h.user, this._h.states['sensor.wetter_dashboard_text'], {}); } catch (e) {} }
           this._chips.innerHTML = `<div class="grp"><div class="gt">Wetter-KI</div>${wk}</div><div class="grp"><div class="gt">Kamera-KI</div>${this._kiHtml()}</div><div class="grp"><div class="gt">ELMO</div>${this._elmoHtml()}</div>`; }
         R0.getElementById('ch').appendChild(this._chips); }
-      const FARBE = { elmo: '#3d8bff', ki: '#22d3ee', auf: '#ff9a3c', abf: '#39e58c', kal: '#a78bfa' };
-      R0.getElementById('gr').innerHTML = K.map(([id, n, ic, s, w]) => `<div class="tile" style="--c:${FARBE[id]}" data-go="${id}" role="button" tabindex="0">${w ? '<span class="pt"></span>' : ''}<span class="ic"><ha-icon icon="${ic}"></ha-icon></span><div><div class="n">${n}</div><div class="s${w ? ' w' : ''}">${esc(s)}</div></div></div>`).join('');
+      const FARBE = { elmo: '#3d8bff', ki: '#22d3ee', zu: '#30d158', auf: '#ff9a3c', abf: '#39e58c', kal: '#a78bfa' };
+      R0.getElementById('gr').innerHTML = K.map(([id, n, ic, s, w]) => `<div class="tile" style="--c:${FARBE[id]}" data-go="${id}" role="button" tabindex="0">${w ? '<span class="pt"></span>' : ''}<span class="ic"><ha-icon icon="${ic}"></ha-icon></span><div><div class="n">${kiT(n)}</div><div class="s${w ? ' w' : ''}">${esc(s)}</div></div></div>`).join('');
       const dc = R0.getElementById('dc'); if (dc && !dc.childElementCount) dc.innerHTML = D.map((d, i) => `<div class="doc" data-doc="${i}" role="button" tabindex="0"><ha-icon icon="${esc(d.icon || 'mdi:book-open-variant')}"></ha-icon><span>${esc(d.name)}</span></div>`).join('');
     }
     _klick(e) {
@@ -575,6 +581,7 @@
       if (id === 'elmo') { const u = navigator.userAgent || '', ip = /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1);
         history.pushState(null, '', ip ? '/elmo-test-ipad/elmo-ipad' : '/elmo-test/elmo'); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }
       else if (id === 'ki') kiFenster(h, { training: this._c.training, tab: this._c.training ? 'train' : 'hinw' });
+      else if (id === 'zu') kartenFenster(h, 'KI · Zustände', [{ name: 'Zustände', karten: this._c.zustaende || [] }], 0);
       else if (id === 'auf') { if (window.saunaAufguesse) window.saunaAufguesse.oeffnen(h, { bearbeiten: true, vollbild: true }); }
       else if (id === 'abf') abfallFenster(h, { bearbeiten: true });
       else if (id === 'kal') kartenFenster(h, 'Kalibrierung', [{ name: 'Kalibrierung', karten: this._c.kalibrierung || [] }], 0,
