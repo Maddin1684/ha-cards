@@ -25,7 +25,7 @@ Ressource in HA jeweils `/local/cards/<datei>?v=<version>` (Radar: `/local/leafl
 
 | Datei | Inhalt |
 |---|---|
-| `tuer-kopf-card.js` | Kopfbereich: Türen, Akuthinweise, Abfall; enthält auch `zeitplan-row` (Zirkulation mit Lernplan, Aufklapper inkl. „Zuletzt gelernt“ = Vergleich mit dem vorherigen Plan aus dem Verlauf) |
+| `tuer-kopf-card.js` | Kopfbereich: Türen, Akuthinweise, Abfall; enthält auch `zeitplan-row` (Zirkulation mit Lernplan, Aufklapper inkl. „Zuletzt gelernt“ = Vergleich mit dem vorherigen Plan aus dem Verlauf; Urlaub weg/zu Hause mit von–bis, nur Admin bearbeitet) |
 | `schnellwahl-card.js` | Daumen-Kapsel mit Bereichs-Raster (Übersicht) |
 | `alarm-kompakt-card.js` | Alarmanlage kompakt |
 | `beleuchtung-card.js` | Licht nach Räumen |
