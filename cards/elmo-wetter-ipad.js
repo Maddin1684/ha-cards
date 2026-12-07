@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.13 (07.12.2026): Schnee-Hausbild auch ohne Kamera, wenn input_boolean.schnee_hausbild an ist (wie Desktop v3.39).
 // elmo-wetter-ipad v1.12 (07.12.2026): Schnee, Regen und Schneeschauer enden an der sichtbaren Kartenkante statt aus der Karte zu fallen.
 // elmo-wetter-ipad v1.11 (07.12.2026): Wolken ohne Weichzeichner-Filter – entlastet Safari, Warn-Ticker ruckelt nicht.
 // elmo-wetter-ipad v1.10 (07.12.2026): Wolken ziehen mit festen Keyframes je Wolke (statt var()) – Safari spielt sie auf der Grafikkarte ab, Warn-Ticker ruckelt nicht mehr.
@@ -643,7 +644,10 @@ window.__ELMO_IPAD = {
   // Die Bilder sind die Schnee-Gegenstuecke der Frost-Bilder (gleiche Lage, gleiche Effekt-Positionen).
   const schneedeckeKamera = ['angezuckert', 'geschlossen'].includes(states['sensor.schneedecke']?.state);
   const schneefallKamera = states['binary_sensor.schneefall_kamera']?.state === 'on';
-  const showSnowHouse = schneedeckeKamera || schneefallKamera;
+  // 07.12.2026: zusaetzlich Haltezustand aus HA (Automation 'Schnee-Hausbild steuern': 20 Min. Nowcast-Schneefall
+  // schaltet an - wichtig nachts, wenn die Kamera nichts erkennt; aus bei 1 h > +2 Grad oder Kamera bei Tag ohne Schnee)
+  const schneeHausbildHA = states['input_boolean.schnee_hausbild']?.state === 'on';
+  const showSnowHouse = schneedeckeKamera || schneefallKamera || schneeHausbildHA;
   const houseImage = TEST.hausSchneeNacht ? '/local/elmo/haus-schnee-nacht.webp'
     : TEST.hausBewoelktSchneeTag ? '/local/elmo/haus-bewoelkt-schnee-tag.webp'
     : TEST.hausSonnigSchneeTag ? '/local/elmo/haus-sonnig-schnee-tag.webp'
