@@ -33,7 +33,7 @@ Ressource in HA jeweils `/local/cards/<datei>?v=<version>` (Radar: `/local/leafl
 | `sauger-karte-card.js` | Saugroboter mit Karte, Fahrspur, Hindernisfotos |
 | `waschmaschine-plan-card.js` | Waschmaschine planen (Miele MobileStart) |
 | `sauna-card.js` | Sauna: Gänge, Aufgüsse, Temperatur |
-| `multimedia-card.js` | TV, Soundbar, Toniebox, Live-TV-EPG |
+| `multimedia-card.js` | TV, Soundbar, Toniebox, Live-TV-EPG; Sendungsbilder nur bei Live-TV + aufgeklappt. XMLTV-Bildentitäten (`image.*_program_image_*`) nur für Hauptsender aktiv – alle aktiv = Verbindungsabbrüche |
 | `mein-icons.js` | eigenes Icon-Set `mein:` |
 | `admin-fenster.js` | Admin-Portal / Verwaltungsfenster, Abfallkalender (Termine aus Integration „Abfall Elm“ = Waste Collection Schedule Main-Kinzig-Kreis, `calendar.abfall_elm`; Sensoren `sensor.abfall*` gehören zur Integration, alte ICS-Sensoren heißen `*_ics_alt`), Abfallkalender-Bild |
 
