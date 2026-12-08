@@ -1,3 +1,4 @@
+// energie-karte-card v10.51 (08.12.2026): Schnee-Hofbild direkt aus HA (Kamera/input_boolean.schnee_hausbild) statt nur ueber die ELMO-Karte im selben Browser.
 // energie-karte-card v10.50 (07.12.2026): Enyaq unterwegs/zurueck sofort ueber die Hof-Kamera (KI prueft den Stellplatz, wenn Martin oder Ramona gehen/kommen) – gilt, bis Skoda eine neuere Position meldet.
 // energie-karte-card v10.49 (06.12.2026): Monats-/Wochenansicht – Heute-Punkt bei Netz und Batterie sitzt direkt unter dem Balken (gespiegelte Balken), nicht mehr am unteren Rand.
 // energie-karte-card v10.48 (05.12.2026): Hausverbrauch-Kachel – Enyaq als eigener cyanfarbener Anteil in Balken, Leiste und Legende (aus dem Netz-Bezug herausgerechnet; Netz (Haus) + Enyaq + Solar + Batterie = 100 %).
@@ -529,7 +530,13 @@
         let hsrc = (nacht ? c.haus_bild_nacht : c.haus_bild_tag) || c.haus_bild || c.haus_bild_tag || c.haus_bild_nacht;
         // v10.3: Hausbild nach Wetterlage wie die ELMO-Karte (Option haus_wetter = Pfad-Anfang, z. B. /local/energie/hof-)
         if (c.haus_wetter && !this._sim) { let ek = window.__elmoHaus; if (!ek) { try { ek = localStorage.getItem('elmo_haus_key') || ''; } catch (er) { ek = ''; } }
-          const k = HWK[ek] || (nacht ? 'nacht' : 'bewoelkt'); hsrc = c.haus_wetter + k + (c.haus_wetter_endung || '-520.webp');
+          let k = HWK[ek] || (nacht ? 'nacht' : 'bewoelkt');
+          // v10.51 (08.12.2026): Schnee direkt aus HA wie die ELMO-Karte (Kamera oder input_boolean.schnee_hausbild) - unabhaengig davon,
+          // ob die ELMO-Karte in diesem Browser gerade neu gezeichnet hat (sonst blieb hier das alte Frost-Bild stehen)
+          const schneeHA = ['angezuckert', 'geschlossen'].includes(this._st('sensor.schneedecke')) || this._st('binary_sensor.schneefall_kamera') === 'on' || this._st('input_boolean.schnee_hausbild') === 'on';
+          if (schneeHA && !k.startsWith('schnee')) k = nacht ? 'schnee-nacht' : (/sonn/.test(k) ? 'schnee-sonnig' : 'schnee-tag');
+          else if (!schneeHA && k.startsWith('schnee')) k = k.replace('schnee', 'frost');
+          hsrc = c.haus_wetter + k + (c.haus_wetter_endung || '-520.webp');
           // v10.4: Enyaq unterwegs -> Hofbild ohne Auto (gleicher Name + '-ohne-auto'); fehlt das Bild, bleibt das normale
           if (s.weg && c.haus_ohne_auto !== false) { const alt = c.haus_wetter + k + (c.haus_ohne_auto || '-ohne-auto') + (c.haus_wetter_endung || '-520.webp'); if (!(Date.now() - ((this._noImg || {})[alt] || 0) < 300000)) hsrc = alt; } }
         if (this._last['hbild|src'] !== hsrc && this._hWant !== hsrc) { const e = this._root.getElementById('hbild');
