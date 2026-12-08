@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.49 (08.12.2026): Kopf-Chips unterscheiden Himmel-Runde und Niederschlag-Check (letzter / naechster).
 // elmo-sonnen-cam-card v1.48 (08.12.2026): heisst jetzt 'Wetter-Kamera'; neuer Block 'Niederschlag-Checks' (script.niederschlag_kamera_check, Logbuch 'Niederschlag-Kamera'): Art, Schneedecke, mehr Schnee, Sicherheit, Hof-/Garten-Bild beim Antippen.
 // elmo-sonnen-cam-card v1.47 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // ELMO Sonnen-Kamera-Karte v1.46 (25.11.2026) – Schleier-Chip je Runde (Logbuch sl/sq) und je Bild (schleier)
@@ -133,15 +134,34 @@ class ElmoSonnenCamCard extends HTMLElement {
       const inhalt = m ? '<span class="rz"><span>' + this._esc(m[1]) + '</span><small>' + this._esc(m[2].replace(', ', ' · ')) + '</small></span>' : '<span class="rz"><span>' + this._esc(t) + '</span></span>';
       return '<span class="kc rc"' + (f ? ' style="background:' + f + '2e;color:' + f + '"' : '') + '><ha-icon icon="' + ic + '"></ha-icon>' + inhalt + '</span>';
     };
-    let html = ch('mdi:history', teile[0].replace('Letzte Runde ', 'letzte Runde '), '');
+    let html = ch('mdi:history', teile[0].replace('Letzte Runde ', 'letzte Himmel-Runde ').replace('Noch keine Runde', 'noch keine Himmel-Runde'), '');
     const rest = teile.slice(1).join(' · ');
     if (/läuft gerade/.test(rest)) html += ch('mdi:progress-clock', 'Runde läuft gerade', '#32ade6');
-    else if (this._st('binary_sensor.sonnen_regen_nowcast') === 'on') html += ch('mdi:weather-pouring', 'Runden pausiert (Regen-Nowcast, weiter nach dem Regen)', '#0a84ff');
+    else if (this._st('binary_sensor.sonnen_regen_nowcast') === 'on') html += ch('mdi:weather-pouring', 'Himmel-Runden pausiert (Regen-Nowcast, weiter nach dem Regen)', '#0a84ff');
     else if (rest) {
       const p = rest.split(' – ');
-      html += ch(/Tagmodus/.test(p[0]) ? 'mdi:weather-night' : 'mdi:timer-sand', p[0], '');
+      html += ch(/Tagmodus/.test(p[0]) ? 'mdi:weather-night' : 'mdi:timer-sand', p[0].replace(/^nächste /, 'nächste Himmel-Runde '), '');
       if (p[1]) html += ch('mdi:account-alert', p[1], '#ff9f0a');
     }
+    return html + this._nkChips(ch);
+  }
+
+  // v1.49: Niederschlag-Check - letzter und naechster (automation.niederschlag_kamera_check: alle 20 Min bei Niederschlag und hoechstens 3 Grad)
+  _nkChips(ch) {
+    const nk = this._st('input_text.niederschlag_kamera').split('|');
+    const t0 = Date.parse(nk[0]);
+    const vor = isNaN(t0) ? null : Math.max(0, Math.round((Date.now() - t0) / 60000));
+    const art = this._st('sensor.niederschlagsart');
+    const temp = parseFloat(this._st('sensor.wohnen_wohnen_wohnen_aussen_temperature'));
+    const aktiv = ['Regen', 'Schneeregen', 'Schnee', 'Eisregen'].includes(art) && !isNaN(temp) && temp <= 3;
+    if (!aktiv && (vor === null || vor > 180)) return '';
+    let html = '';
+    if (vor !== null) html += ch('mdi:weather-snowy-rainy', 'letzter Niederschlag-Check vor ' + this._dauer(vor) + ' (' + this._zeit(t0) + (nk[1] ? ', ' + nk[1] : '') + ')', '#bf5af2');
+    if (aktiv) {
+      const n = new Date(); n.setSeconds(0, 0); n.setMinutes(Math.floor(n.getMinutes() / 20) * 20 + 20);
+      const inMin = Math.max(1, Math.ceil((n - Date.now()) / 60000));
+      html += ch('mdi:timer-sand', 'nächster Niederschlag-Check in ' + inMin + ' Min (' + this._zeit(n) + ', 20-Min-Takt)', '#bf5af2');
+    } else html += ch('mdi:weather-cloudy-clock', 'Niederschlag-Check ruht (nur bei Niederschlag und höchstens 3 °C)', '');
     return html;
   }
 
