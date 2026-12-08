@@ -1,3 +1,4 @@
+// multimedia-card v1.53 (08.12.2026): Sendungsbilder (v1.52) wieder entfernt - Bildentitaeten der XMLTV-Integration abgeschaltet (Verdacht: Verbindungsabbrueche seit Einschalten).
 // multimedia-card v1.51 (06.12.2026): Soundbar – Favoriten/Lautstaerke nur aufgeklappt, Option auto_open klappt bei Wiedergabe automatisch auf.
 // multimedia-card v1.50 (06.12.2026): EPG-Balken einfarbig Orange, Deckkraft von schwach zu kraeftig.
 // multimedia-card v1.49 (05.12.2026): Sendungsname bricht eingerueckt unter dem Text um (haengender Einzug neben dem Senderlogo).

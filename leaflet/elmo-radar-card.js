@@ -1,4 +1,4 @@
-const ER_VERSION = '5.19.0'; // 5.19.0 (08.12.2026): Countdown-Wort zum Beginn-Zeitpunkt (kein 'Regen in 7 min', wenn erst Schnee kommt); HA-Bilderliste 12 s + zweiter Versuch; 5.18.0 (08.12.2026): zurueck auf den Stand 4.77.0 von heute frueh (Umbauten 4.78-5.17 waren fuers iPhone zu schwer), nur Schneefarbe lila; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
+const ER_VERSION = '5.21.0'; // 5.21.0 (08.12.2026): Messanzeige perf: true - Rechenzeit je Ebene, Bilder/s, Haenger der Seite (nur zur Diagnose); 5.19.0 (08.12.2026): Countdown-Wort zum Beginn-Zeitpunkt (kein 'Regen in 7 min', wenn erst Schnee kommt); HA-Bilderliste 12 s + zweiter Versuch; 5.18.0 (08.12.2026): zurueck auf den Stand 4.77.0 von heute frueh (Umbauten 4.78-5.17 waren fuers iPhone zu schwer), nur Schneefarbe lila; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
 const LEAF_JS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 const LEAF_CSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
 const LEAF_LOCAL = '/local/leaflet/';
@@ -1593,6 +1593,9 @@ this.$('lgRi').setAttribute('icon', snow ? 'mdi:snowflake' : 'mdi:water');
 }
 _tick(now) {
 if (!this._map || !this._W) return;
+/* 5.21.0: Messanzeige (perf: true) - Rechenzeit je Ebene, Bilder/s und Haenger des ganzen Dashboards */
+const PFz = this._cfg.perf && this._hass && this._hass.user && this._hass.user.is_admin ? this._perfInit() : null; // nur fuer Admin (Martin) sichtbar let pt = performance.now(); const t00 = pt;
+const pm = k => { if (!PFz) return; const t = performance.now(); PFz.a[k] = (PFz.a[k] || 0) + t - pt; pt = t; };
 const dt = Math.min(50, now - this._last); this._last = now;
 const c = this._cfg, L = LL, map = this._map, dpr = this._dpr, W = this._W, H = this._H;
 const tl = map.containerPointToLayerPoint([0, 0]);
@@ -1635,8 +1638,9 @@ const wo = wh ? Math.max(wh.lo, wh.mi) : 0, cst = c.show_clouds === false ? 0 : 
 this.$('mw').style.setProperty('--er-bright', (c.map_brightness * (1 - 0.4 * nf) * (1 + 0.12 * sunny) * dull).toFixed(3));
 this.$('mw').style.setProperty('--er-satu', (c.map_saturation * (1 + 0.35 * sunny)).toFixed(3));
 }
-this._drawLight();
-this._drawNight(now);
+pm('Vorbereitung');
+this._drawLight(); pm('Lichtebene');
+this._drawNight(now); pm('Nachtlichter');
 const home = this._home();
 const mppL = 40075016.686 * Math.cos(home[0] * Math.PI / 180) / Math.pow(2, map.getZoom() + 8);
 let wxHome = null;
@@ -1651,6 +1655,7 @@ const spots = day > 0 && c.sun_spots !== false, grade = sOn && c.sun_grade !== f
 const blue = grade && sEl < 1 ? Math.min(1, (1 - sEl) / 7) * Math.max(0, Math.min(1, (sEl + 9) / 3)) : 0;
 const pOn = map.project(map.containerPointToLatLng([0, 0]), z);
 const FADE = 800;
+pm('Wetterdaten');
 let CR = this._cRef;
 const fading = !!CR && !!this._cPrev && now - CR.at < CR.fade, lim = fading ? PAD * 0.95 : PAD * 0.75;
 if (!CR || now - CR.at > (CR.fade || FADE) || CR.z !== z || CR.W !== W || CR.H !== H || Math.abs(offX - CR.offX) > lim || Math.abs(offY - CR.offY) > lim || Math.abs(pOn.x - CR.px) > PAD * 0.5 || Math.abs(pOn.y - CR.py) > PAD * 0.5) {
@@ -1760,6 +1765,7 @@ CR = this._cRef = { at: now, slot, set: S, z, W, H, offX, offY, px: pOn.x, py: p
 }
 /* Jedes Bild: vorberechnete Ebenen subpixelgenau mit dem Wind (und der Karte) verschieben;
 Überblendung altes → neues Bild additiv ('lighter' = exakte lineare Mischung, kein Aufhellen/Abdunkeln in der Mitte) */
+pm('Wolken-Aufbau');
 this._cLast = [offX, offY];
 const PR = this._cPrev, kf = PR ? Math.min(1, (now - CR.at) / CR.fade) : 1;
 const drawL = (cv, key, s, use) => {
@@ -1776,6 +1782,7 @@ drawL(this._cvM, 'mi', 0.8, Rf => Rf.layers);
 drawL(this._cvC, 'lo', 1, () => true);
 drawL(this._cvI, 'ci', 1.6, Rf => Rf.layers);
 drawL(this._cvL, 'li', 1, Rf => Rf.light);
+pm('Wolken zeichnen');
 if (now - (this._ryAt || 0) > 60) {
 this._ryAt = now;
 const yc = this._cvY.getContext('2d'); yc.setTransform(dpr, 0, 0, dpr, 0, 0); yc.clearRect(0, 0, W, H);
@@ -1795,6 +1802,7 @@ yc.fillStyle = g; yc.beginPath(); yc.moveTo(px, py); yc.arc(px, py, len, an - w,
 }
 }
 }
+pm('Sonnenstrahlen');
 const rc = this._cvR.getContext('2d'); rc.setTransform(1, 0, 0, 1, 0, 0); rc.clearRect(0, 0, this._cvR.width, this._cvR.height);
 let here = null;
 const G = this._grid;
@@ -1873,7 +1881,9 @@ this._nSnow = nS; this._nRain = nR;
 }
 }
 this._here = here;
+pm('Radar');
 if (now - (this._fgAt || 0) > 1000) { this._fgAt = now; const sn2 = this._hass.states['sun.sun']; this._drawFog(map, W, H, dpr, tNow, now, sn2 ? parseFloat(sn2.attributes.elevation) : 0); }
+pm('Nebel');
 const wc = this._cvW.getContext('2d');
 wc.setTransform(dpr, 0, 0, dpr, 0, 0);
 wc.globalCompositeOperation = 'destination-out'; wc.fillStyle = 'rgba(0,0,0,0.12)'; wc.fillRect(0, 0, W, H); wc.globalCompositeOperation = 'source-over';
@@ -1897,7 +1907,8 @@ p.x = nx; p.y = ny;
 if (--p.a < 0 || p.x < 0 || p.y < 0 || p.x > W || p.y > H) { p.x = Math.random() * W; p.y = Math.random() * H; p.a = 40 + Math.random() * 80; }
 }
 }
-this._drawFlights(map, W, H, dpr, now);
+pm('Wind');
+this._drawFlights(map, W, H, dpr, now); pm('Flugzeuge');
 const fc = this._cvF.getContext('2d'); fc.setTransform(dpr, 0, 0, dpr, 0, 0); fc.clearRect(0, 0, W, H);
 const nowMs = Date.now(), list = c.show_lightning === false ? [] : [...this._strikes.values()].sort((x, y) => x.t - y.t);
 let stormNear = false, near = null;
@@ -1942,7 +1953,9 @@ fc.lineJoin = 'round'; fc.strokeStyle = 'rgba(8,12,18,' + a * 0.85 + ')'; fc.lin
 fc.fillStyle = 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',' + a + ')'; fc.fill(); fc.restore();
 }
 this._thunder = list.some(s => (nowMs - s.t) < 20 * 60000 && homeLL.distanceTo([s.lat, s.lng]) < c.storm_radius_km * 2000);
+pm('Blitze');
 this._header(tNow, mins, prog, here, wxHome, stormNear && mins <= 30, snow, near);
+if (PFz) { pm('Kopfzeile'); const tt = performance.now() - t00; PFz.n++; PFz.sum += tt; if (tt > PFz.max) PFz.max = tt; if (tt > 50) PFz.long++; this._perfShow(); }
 }
 _glow(ctx, x, y, r, c3, a) {
 const g = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -1953,6 +1966,26 @@ ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
 }
 /* Vorhergesagte Bewölkung (DWD ICON-D2) am Heimatort zum gerade animierten Zeitpunkt.
 Prozent = tiefe/mittlere (dichte) Wolken; hohe Schleierwolken (Cirrus) werden als Zusatz genannt statt mitgezählt */
+_perfInit() {
+let P = this._pf;
+if (!P) {
+P = this._pf = { a: {}, n: 0, sum: 0, max: 0, long: 0, at: performance.now(), lag: 0, lagN: 0, lagX: 0 };
+let exp = performance.now() + 100;
+this._pfIv = setInterval(() => { const t = performance.now(), d = t - exp; exp = t + 100; if (d > 50) { P.lagN++; P.lag += d; if (d > P.lagX) P.lagX = d; } }, 100);
+const el = this._pfEl = document.createElement('div');
+el.style.cssText = 'position:absolute;top:48px;right:8px;z-index:1200;max-width:62%;padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.72);color:#fff;font:10px/1.35 -apple-system,monospace;white-space:pre;pointer-events:none';
+this.$('mw').appendChild(el);
+}
+return P;
+}
+_perfShow() {
+const P = this._pf, t = performance.now(); if (!P || t - P.at < 2000) return;
+const sec = (t - P.at) / 1000, n = Math.max(1, P.n), rows = Object.entries(P.a).sort((a, b) => b[1] - a[1]);
+const f = v => v.toFixed(1).replace('.', ',');
+this._pfEl.textContent = 'Bilder/s ' + f(P.n / sec) + ' (Ziel ' + this._cfg.fps + ')\nje Bild ' + f(P.sum / n) + ' ms, max ' + Math.round(P.max) + ' ms, >50 ms: ' + P.long
++ '\nHaenger Seite: ' + P.lagN + 'x, max ' + Math.round(P.lagX) + ' ms\n' + rows.map(([k, v]) => k.padEnd(15) + f(v / n).padStart(5) + ' ms').join('\n');
+P.a = {}; P.n = 0; P.sum = 0; P.max = 0; P.long = 0; P.lagN = 0; P.lag = 0; P.lagX = 0; P.at = t;
+}
 _cloudTxt(wx, night) {
 if (!wx) return null;
 const lm = Math.max(0, Math.min(1, wx.l)), hi = Math.max(0, Math.min(1, wx.h)), veil = hi >= 0.4 && hi - lm >= 0.25, v = veil ? ' · Schleierwolken' : '';
