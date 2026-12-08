@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.56 (08.12.2026): Checks vergleichen mit den Wetterdaten ohne Kamera (wd) - 'Schnee bestaetigt' nur, wenn auch die Wetterdaten Schnee sagen, sonst 'Kamera sieht Schnee statt Eisregen'.
 // elmo-sonnen-cam-card v1.55 (08.12.2026): Niederschlag-Checks Variante B - grosser Punkt = Wirkung (Schnee bestaetigt / Kamera stellt auf Schnee / ... bestaetigt / unklar), Abzeichen = was die Kamera sah (Flocke/Tropfen/Korn); gleiche Checks gebuendelt (xn seit); Kopf-Chip 'n Checks · m× Schnee'; 'Himmel-Treffsicherheit'.
 // elmo-sonnen-cam-card v1.54 (08.12.2026): Tag 'mehr Schnee' mit Pfeil wieder neben 'Schnee gilt'.
 // elmo-sonnen-cam-card v1.53 (08.12.2026): Niederschlag-Checks zeitlich in die Zeitlinie der Himmel-Runden eingereiht (eigener Block unten entfaellt), Tagesauswahl zaehlt Checks mit.
@@ -305,16 +306,18 @@ class ElmoSonnenCamCard extends HTMLElement {
   /* v1.55 (Variante B): Status eines Niederschlag-Checks - grosser Punkt = was der Check bewirkt, kleines Abzeichen = was die Kamera gesehen hat */
   _nkSchnee(r) { return Math.round(+r.si || 0) >= 60 && (r.art === 'Schneeflocken' || r.mehr === 'ja'); }
   _nkStatus(r) {
-    const si = Math.round(+r.si || 0), schnee = this._nkSchnee(r);
+    // v1.56: Vergleich mit den Wetterdaten OHNE Kamera (Logbuch wd = sensor.niederschlagsart_wetterdaten) - eine Bestaetigung
+    // durch die eigene, schon gesetzte Kamera waere nicht aussagekraeftig (Martin)
+    const si = Math.round(+r.si || 0), schnee = this._nkSchnee(r), wd = r.wd;
     if (r.art === 'nicht beurteilbar' || si < 60) return ['unklar', '#8e8e93', 'mdi:close-thick'];
     if (schnee) {
-      if (r.kv === true || r.na === 'Schnee') return ['Schnee bestätigt', '#30d158', 'mdi:check-bold'];
-      return ['Kamera stellt auf Schnee', '#bf5af2', 'mdi:camera'];
+      if (wd === 'Schnee') return ['Schnee bestätigt', '#30d158', 'mdi:check-bold'];
+      return [wd ? 'Kamera sieht Schnee statt ' + wd : 'Kamera stellt auf Schnee', '#bf5af2', 'mdi:camera'];
     }
     if (r.kv === true) return ['Kamera sieht keinen Schnee mehr', '#f56300', 'mdi:camera-off-outline'];
     if (r.art === 'nichts zu sehen') return ['nichts zu sehen', '#8e8e93', 'mdi:minus'];
-    if (r.na && r.na !== 'Schnee') return [r.na + ' bestätigt', '#30d158', 'mdi:check-bold'];
-    if (r.na === 'Schnee') return ['Kamera sieht ' + r.art + ' – nur notiert', '#8e8e93', 'mdi:robot'];
+    if (wd && wd !== 'Schnee') return [wd + ' bestätigt', '#30d158', 'mdi:check-bold'];
+    if (wd === 'Schnee') return ['Kamera sieht ' + r.art + ' – nur notiert', '#8e8e93', 'mdi:robot'];
     return [r.art + ' gesehen', '#0a84ff', 'mdi:weather-rainy'];
   }
   _nkBadge(r) {
@@ -336,7 +339,7 @@ class ElmoSonnenCamCard extends HTMLElement {
       if (!url) this._url(r.id, v).then(() => this._render());
     }
     const SD = { keine: 'kein Schnee', angezuckert: 'angezuckert', geschlossen: 'Schnee geschlossen' };
-    const info = ['Kamera: ' + (r.art || '–'), r.sd ? (SD[r.sd] || r.sd) : '', r.mehr === 'ja' ? 'mehr Schnee als zuvor' : (r.mehr === 'nein' ? 'nicht mehr als zuvor' : ''), r.na ? 'vorher: ' + r.na : '', r.g === false ? 'nur Hof (Nacht)' : ''].filter((x) => x).join(' · ');
+    const info = ['Kamera: ' + (r.art || '–'), r.sd ? (SD[r.sd] || r.sd) : '', r.mehr === 'ja' ? 'mehr Schnee als zuvor' : (r.mehr === 'nein' ? 'nicht mehr als zuvor' : ''), r.wd ? 'Wetterdaten: ' + r.wd : '', r.g === false ? 'nur Hof (Nacht)' : ''].filter((x) => x).join(' · ');
     return '<div class="inl"><div class="txt">' + this._esc(info) + '</div><div class="txt">' + this._esc(r.b || '') + (r.vg ? ' · verglichen mit ' + this._esc(String(r.vg).slice(-4, -2) + ':' + String(r.vg).slice(-2)) : '') + '</div><div class="nkb">' + th + '</div></div>';
   }
   /* Gruppe gleicher Checks (r = neueste zuerst im Array g.r: aelteste zuerst) wie die Runden-Gruppen */
