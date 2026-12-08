@@ -1,4 +1,4 @@
-const ER_VERSION = '5.22.0'; // 5.22.0 (08.12.2026): Flugzeuge 10x/s statt jedes Bild (Beschriftungsbreite gemerkt), Kopfzeile 4x/s - spart ~6 ms pro Bild, Optik gleich; 5.21.1 (08.12.2026): Fehler in der Messanzeige behoben (Karte blieb fuer Admin stehen); 5.21.0 (08.12.2026): Messanzeige perf: true - Rechenzeit je Ebene, Bilder/s, Haenger der Seite (nur zur Diagnose); 5.19.0 (08.12.2026): Countdown-Wort zum Beginn-Zeitpunkt (kein 'Regen in 7 min', wenn erst Schnee kommt); HA-Bilderliste 12 s + zweiter Versuch; 5.18.0 (08.12.2026): zurueck auf den Stand 4.77.0 von heute frueh (Umbauten 4.78-5.17 waren fuers iPhone zu schwer), nur Schneefarbe lila; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
+const ER_VERSION = '5.23.0'; // 5.23.0 (08.12.2026): Regenstriche und Schneeflocken wieder eingebaut (Technik von 5.15.0: eigene Regen-Schleife, kleine Masken, keine CSS-Masken); 5.22.0 (08.12.2026): Flugzeuge 10x/s statt jedes Bild (Beschriftungsbreite gemerkt), Kopfzeile 4x/s - spart ~6 ms pro Bild, Optik gleich; 5.21.1 (08.12.2026): Fehler in der Messanzeige behoben (Karte blieb fuer Admin stehen); 5.21.0 (08.12.2026): Messanzeige perf: true - Rechenzeit je Ebene, Bilder/s, Haenger der Seite (nur zur Diagnose); 5.19.0 (08.12.2026): Countdown-Wort zum Beginn-Zeitpunkt (kein 'Regen in 7 min', wenn erst Schnee kommt); HA-Bilderliste 12 s + zweiter Versuch; 5.18.0 (08.12.2026): zurueck auf den Stand 4.77.0 von heute frueh (Umbauten 4.78-5.17 waren fuers iPhone zu schwer), nur Schneefarbe lila; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
 const LEAF_JS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 const LEAF_CSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
 const LEAF_LOCAL = '/local/leaflet/';
@@ -14,6 +14,15 @@ const erTxt = u => fetch(u).then(r => r.ok ? r.text() : Promise.reject(new Error
 const erLoadL = () => _erLp || (_erLp = import(LEAF_LOCAL + 'leaflet-src.esm.js').catch(() => import(LEAF_JS)).catch(e => { _erLp = null; throw e; }));
 const erLoadCss = () => _erCp || (_erCp = erTxt(LEAF_LOCAL + 'leaflet.css').catch(() => erTxt(LEAF_CSS)).catch(e => { _erCp = null; throw e; }));
 erLoadL().catch(() => {}); erLoadCss().catch(() => {});
+/* 5.23.0: Regen und Schnee-Animation wieder (Stand 5.15.0) */
+let _erRT = null;
+const erRainTiles = () => _erRT || (_erRT = [[3, 11, 7, 9, 0.85], [4, 29, 8, 11, 0.9], [5, 47, 9, 12, 0.95]].map(([n, seed, la, lb, al]) => {
+const c = document.createElement('canvas'); c.width = c.height = 180; const x = c.getContext('2d'); let s0 = seed; const r = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
+x.lineCap = 'round';
+for (let i = 0; i < n; i++) { const px = r() * 180, py = r() * 180, l = la + r() * (lb - la);
+for (const oy of [0, -180, 180]) { const g = x.createLinearGradient(0, py + oy, 0, py + oy + l); g.addColorStop(0, 'rgba(200,228,255,0)'); g.addColorStop(0.3, 'rgba(225,240,255,' + al + ')'); g.addColorStop(1, 'rgba(250,252,255,' + al + ')');
+x.shadowColor = 'rgba(2,10,45,1)'; x.shadowBlur = 3; x.strokeStyle = g; x.lineWidth = 2; /* 5.8.0: Kachel wird halb so gross gezeichnet - Breite/Laenge in Kachel-Pixeln verdoppelt */ x.beginPath(); x.moveTo(px, py + oy); x.lineTo(px, py + oy + l); x.stroke(); } }
+return c; }));
 const RP = [[0.1,'#64D2FF',0.20],[0.6,'#0A84FF',0.46],[3,'#30D158',0.62],[12,'#FFD60A',0.74],[25,'#FF9F0A',0.80],[50,'#FF453A',0.86],[200,'#BF5AF2',0.90]];
 const SP = [[0.1,'#D9CCFF',0.42],[0.6,'#B19CFF',0.56],[2,'#8E7BFF',0.70],[4,'#5E5CE6',0.82],[8,'#BF5AF2',0.88]]; // 5.18.0: Schnee lila statt weiss (Weiss = Wolken)
 const WS = [[0,[216,232,255]],[20,[229,236,245]],[39,[255,214,10]],[62,[245,99,0]],[89,[255,69,58]],[118,[191,90,242]]];
@@ -555,11 +564,11 @@ if (best) this._openSheet(best); else this._closeSheet();
 });
 map.attributionControl.addAttribution('DWD · Open-Meteo (ICON-D2) · Blitzortung · Flightradar24 · AWS Terrain Tiles · © OSM');
 const cv = () => { const c = document.createElement('canvas'); c.className = 'er-ov'; return c; };
-this._cvS = cv(); this._cvG = cv(); this._cvM = cv(); this._cvC = cv(); this._cvI = cv(); this._cvR = cv(); this._cvW = cv(); this._cvA = cv(); this._cvF = cv(); this._cvT = cv();
+this._cvS = cv(); this._cvG = cv(); this._cvM = cv(); this._cvC = cv(); this._cvI = cv(); this._cvR = cv(); this._cvRn = cv(); this._cvW = cv(); this._cvA = cv(); this._cvF = cv(); this._cvT = cv();
 if (this._cfg.radar_blur) this._cvR.style.filter = 'blur(' + this._cfg.radar_blur + 'px)';
 this._cvR.style.opacity = this._cfg.radar_opacity;
 labPane.appendChild(this._cvT);
-ovPane.appendChild(this._cvS); ovPane.appendChild(this._cvG); ovPane.appendChild(this._cvM); ovPane.appendChild(this._cvC); ovPane.appendChild(this._cvI); ovPane.appendChild(this._cvR); ovPane.appendChild(this._cvW);
+ovPane.appendChild(this._cvS); ovPane.appendChild(this._cvG); ovPane.appendChild(this._cvM); ovPane.appendChild(this._cvC); ovPane.appendChild(this._cvI); ovPane.appendChild(this._cvR); ovPane.appendChild(this._cvRn); ovPane.appendChild(this._cvW);
 fxPane.appendChild(this._cvA); fxPane.appendChild(this._cvF);
 this._cvL = cv(); this._cvY = cv();
 this._cvL.style.mixBlendMode = 'soft-light'; this._cvL.style.zIndex = 50;
@@ -889,7 +898,7 @@ if (!this._map) return;
 const s = this._map.getSize(), dpr = Math.min(1.5, window.devicePixelRatio || 1);
 this._W = s.x; this._H = s.y; this._dpr = dpr;
 const tl = this._map.containerPointToLayerPoint([0, 0]);
-for (const c of [this._cvS, this._cvG, this._cvN, this._cvNt, this._cvL, this._cvY, this._cvM, this._cvC, this._cvI, this._cvR, this._cvW, this._cvA, this._cvF, this._cvT]) {
+for (const c of [this._cvS, this._cvG, this._cvN, this._cvNt, this._cvL, this._cvY, this._cvM, this._cvC, this._cvI, this._cvR, this._cvRn, this._cvW, this._cvA, this._cvF, this._cvT]) {
 const wantW = Math.round(s.x * dpr), wantH = Math.round(s.y * dpr);
 if (c.width !== wantW || c.height !== wantH) { c.width = wantW; c.height = wantH; }
 c.style.width = s.x + 'px'; c.style.height = s.y + 'px';
@@ -903,9 +912,34 @@ if (!this._parts || this._parts.length !== n) this._parts = Array.from({ length:
 _start() {
 if (!this._map || this._raf) return;
 this._last = performance.now(); this._t0 = performance.now();
-const loop = now => { this._raf = requestAnimationFrame(loop); if (!this._visible || document.hidden || now - (this._lastDraw || 0) < 1000 / this._cfg.fps - 2) return; this._lastDraw = now; this._tick(now); };
+const loop = now => { this._raf = requestAnimationFrame(loop); if (!this._visible || document.hidden) return; this._rainFrame(now); if (now - (this._lastDraw || 0) < 1000 / this._cfg.fps - 2) return; this._lastDraw = now; this._tick(now); };
 this._raf = requestAnimationFrame(loop);
 clearInterval(this._iv); this._iv = setInterval(() => this._reloadAll(), 5 * 60 * 1000);
+}
+/* 5.0.0: Regenstriche wie ELMO in eigener Schleife (jedes Bild, unabhaengig vom schweren Radar-Takt): Musterkachel je Stufe
+   verschieben, mit der kleinen Regenmaske ausstanzen, auf eigenen Canvas legen - keine neuen Bilder, kein Zusatzspeicher */
+_rainFrame(now) {
+const cv = this._cvRn; if (!cv || !cv.width) return;
+const x = cv.getContext('2d'), g = this._rGeo;
+if (!g || !this._rainOn || this._cfg.rain_drops === false || !this._rmk || this._raw) { if (this._rnDirty) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); this._rnDirty = false; } return; }
+const dpr = this._dpr, tc = this._rtc || (this._rtc = document.createElement('canvas'));
+if (tc.width !== cv.width || tc.height !== cv.height) { tc.width = cv.width; tc.height = cv.height; this._rpats = null; }
+const tx = tc.getContext('2d'), pats = this._rpats || (this._rpats = erRainTiles().map(t => tx.createPattern(t, 'repeat')));
+const sc = dpr * 0.5, R = Math.hypot(tc.width, tc.height) / sc, SPD = [120, 165, 220];
+/* 5.1.0: Weg pro Bild aufaddieren und auf 1/30 s begrenzen - nach einem kurzen Haenger der Karte laeuft der Regen weich weiter statt zu springen */
+const dt = Math.min(0.034, Math.max(0, (now - (this._rnT || now)) / 1000)); this._rnT = now;
+const OF = this._rnOf || (this._rnOf = [0, 0, 0]); for (let i = 0; i < 3; i++) OF[i] = (OF[i] + dt * SPD[i] * 2) % 180;
+x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); this._rnDirty = true;
+for (let L2 = 0; L2 < 3; L2++) {
+if (this._rLay && !this._rLay[L2]) continue; // 5.9.0: leere Stufen gar nicht zeichnen
+tx.globalCompositeOperation = 'source-over'; tx.setTransform(1, 0, 0, 1, 0, 0); tx.clearRect(0, 0, tc.width, tc.height);
+tx.translate(tc.width / 2, tc.height / 2); tx.rotate(g.th); tx.scale(sc, sc); tx.translate(0, OF[L2]);
+tx.fillStyle = pats[L2]; tx.fillRect(-R, -R - 180, 2 * R, 2 * R + 180);
+tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalCompositeOperation = 'destination-in'; tx.imageSmoothingEnabled = true;
+tx.drawImage(this._rmk[L2], g.x * dpr, g.y * dpr, g.w * dpr, g.h * dpr);
+x.drawImage(tc, 0, 0);
+}
+tx.globalCompositeOperation = 'source-over';
 }
 _stop() { cancelAnimationFrame(this._raf); this._raf = null; clearInterval(this._iv); }
 _haRefresh(ent) {
@@ -1601,7 +1635,7 @@ const pm = k => { if (!PFz) return; const t = performance.now(); PFz.a[k] = (PFz
 const dt = Math.min(50, now - this._last); this._last = now;
 const c = this._cfg, L = LL, map = this._map, dpr = this._dpr, W = this._W, H = this._H;
 const tl = map.containerPointToLayerPoint([0, 0]);
-for (const cv of [this._cvG, this._cvNt, this._cvL, this._cvY, this._cvM, this._cvC, this._cvI, this._cvR, this._cvW, this._cvA, this._cvF]) L.DomUtil.setPosition(cv, tl);
+for (const cv of [this._cvG, this._cvNt, this._cvL, this._cvY, this._cvM, this._cvC, this._cvI, this._cvR, this._cvRn, this._cvW, this._cvA, this._cvF]) L.DomUtil.setPosition(cv, tl);
 const cyc = (c.loop_seconds + c.hold_seconds) * 1000;
 const tq = this._paused ? this._pauseAt : now;
 let el = Math.max(0, tq - this._t0) % cyc;
@@ -1870,7 +1904,50 @@ if (col) { d[p] = col[0]; d[p+1] = col[1]; d[p+2] = col[2]; d[p+3] = col[3]; } e
 }
 }
 this._rcv.getContext('2d').putImageData(this._rimg, 0, 0);
+/* 4.99.0: Regenmasken (leicht / maessig / kraeftig) als kleine Canvas im Speicher - werden nur ueberschrieben, keine neuen Bilder */
+if (c.rain_drops !== false && now - (this._rmAt || 0) > 500) {
+this._rmAt = now;
+const MK = this._rmk && this._rmk[0].width === gw && this._rmk[0].height === gh ? this._rmk : (this._rmk = [0, 1, 2].map(() => { const q = document.createElement('canvas'); q.width = gw; q.height = gh; return q; }));
+const mi = this._rmi && this._rmi[0].width === gw && this._rmi[0].height === gh ? this._rmi : (this._rmi = MK.map(q => q.getContext('2d').createImageData(gw, gh)));
+let anyR = false; const lay = this._rLay = [false, false, false];
+for (let L2 = 0; L2 < 3; L2++) { const md = mi[L2].data;
+for (let k = 0, p = 0; k < n; k++, p += 4) { const v = RV[k]; let al = 0;
+if (v) { const s0 = SM ? SM[k] : -1, sv = s0 >= 0 ? s0 : (snow ? 1 : 0), rf = Math.max(0, Math.min(1, (0.5 - sv) * 2.5)); if (rf > 0) al = rf * (L2 === 2 ? erSm(2.5, 5, v) : L2 ? erSm(0.7, 1.5, v) : erSm(0.1, 0.5, v)); }
+md[p] = md[p+1] = md[p+2] = 255; md[p+3] = al * 255 | 0; if (al > 0.05) { anyR = true; lay[L2] = true; } }
+MK[L2].getContext('2d').putImageData(mi[L2], 0, 0); }
+this._rainOn = anyR;
+}
+
 rc.drawImage(this._rcv, a.x * dpr, a.y * dpr, (b.x - a.x) * dpr, (b.y - a.y) * dpr);
+/* 4.81.0: Niederschlag sichtbar machen, ohne dem Wind ins Gehege zu kommen - Schnee: kleine, leise Flocken, die langsam sinken
+   (nicht mit dem Wind); Regen: feine senkrechte Tropfen-Striche. Dichte, Laenge und Tempo nach Staerke */
+if (c.snow_flakes !== false || c.rain_drops !== false) {
+const sx = gw / (b.x - a.x), sy = gh / (b.y - a.y), ts = now / 1000, dts = dt / 1000;
+const cell = (x, y) => { const gx = (x - a.x) * sx | 0, gy = (y - a.y) * sy | 0; return gx < 0 || gy < 0 || gx >= gw || gy >= gh ? -1 : gy * gw + gx; };
+const svAt = k => { const s0 = SM ? SM[k] : -1; return s0 >= 0 ? s0 : (snow ? 1 : 0); };
+const mk = (arr, want) => { while (arr.length < want) arr.push({ x: Math.random() * W, y: Math.random() * H, s: Math.random(), v: Math.random(), p: Math.random() * 6.28, d: Math.random() }); if (arr.length > want) arr.length = want; return arr; };
+rc.setTransform(dpr, 0, 0, dpr, 0, 0);
+if (c.snow_flakes !== false) {
+const fl = mk(this._flk || (this._flk = []), Math.round(W * H / 700));
+/* 4.82.0: gesammelt zeichnen (4 Helligkeitsstufen je ein Pfad) statt jede Flocke einzeln - spart auf iPhone/iPad viel Rechenzeit */
+/* 4.83.0: fluessiger - jede Flocke blendet weich ein/aus (statt an Zellgrenzen zu springen), 10 Helligkeitsstufen, kein Flackern */
+const NB = 10, FB = Array.from({ length: NB }, () => []), ease = Math.min(1, dts * 4);
+for (const q of fl) {
+q.x += Math.sin(ts * 0.9 + q.p) * 2.2 * dts; q.y += (5 + 4 * q.v) * dts;
+if (q.y > H) { q.y -= H; q.x = Math.random() * W; q.a = 0; } if (q.x > W) q.x -= W; else if (q.x < 0) q.x += W;
+const k = cell(q.x, q.y), v = k < 0 ? 0 : RV[k], sv = v ? svAt(k) : 0;
+const tg = v && sv > 0.5 ? (0.26 + 0.2 * Math.min(1, v / 3)) * Math.min(1, (sv - 0.5) * 2) * erSm(q.d - 0.15, q.d + 0.15, 0.25 + v * 0.35) : 0;
+q.a = (q.a || 0) + (tg - (q.a || 0)) * ease;
+if (q.a > 0.02) FB[Math.min(NB - 1, q.a / 0.6 * NB | 0)].push(q);
+}
+/* 5.10.0: Flocken auf der hellen Wolkenschicht sichtbar - weiss mit feinem dunklen Rand, etwas groesser, dafuer wenige */
+rc.fillStyle = '#fff'; rc.strokeStyle = 'rgba(40,36,120,.8)'; rc.lineWidth = 0.75;
+for (let i = 0; i < NB; i++) { const B = FB[i]; if (!B.length) continue; rc.globalAlpha = Math.min(1, (i + 0.5) / NB * 0.6 * 1.9); rc.beginPath(); for (const q of B) { const r = 0.9 + q.s * 0.45; rc.moveTo(q.x + r, q.y); rc.arc(q.x, q.y, r, 0, 6.2832); } rc.stroke(); rc.fill(); }
+}
+rc.globalAlpha = 1; rc.setTransform(1, 0, 0, 1, 0, 0);
+}
+/* 5.0.0: nur die Lage merken - gezeichnet wird der Regen in einer eigenen leichten Schleife mit voller Bildrate (_rainFrame) */
+this._rGeo = this._rainOn && c.rain_drops !== false ? { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y, th: -Math.max(-25, Math.min(25, (wxHome ? wxHome.u || 0 : 0) * 1.4)) * Math.PI / 180 } : null;
 const hp = LL.CRS.EPSG3857.project(LL.latLng(home[0], home[1]));
 const hx_ = Math.floor((hp.x - G.sw.x) / (G.ne.x - G.sw.x) * G.gw), hy_ = Math.floor((G.ne.y - hp.y) / (G.ne.y - G.sw.y) * G.gh);
 let s = 0, m = 0;
