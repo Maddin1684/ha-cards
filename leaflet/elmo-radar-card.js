@@ -1,4 +1,4 @@
-const ER_VERSION = '4.80.0'; // 4.80.0 (08.12.2026): Radar wird beim Start vorgeladen (Bilder aus HA), fertig umgerechnete Bilder und Bewegungen bleiben im Speicher - erneutes Oeffnen sofort; bei HA-Daten kein Warten mehr auf die DWD-Legende; 4.79.0 (08.12.2026): Schnee lila (Flieder bis Violett) statt weiss plus treibende Flocken - nicht mehr mit Wolken zu verwechseln; 4.78.0 (08.12.2026): Countdown nimmt Schnee/Regen zum Beginn-Zeitpunkt statt zur laufenden Animationszeit - kein 'Regen in 7 min' mehr, wenn erst Schnee kommt; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
+const ER_VERSION = '4.81.0'; // 4.81.0 (08.12.2026): Flocken dezent (klein, leise, sinken statt mit dem Wind zu ziehen), dazu feine senkrechte Regentropfen - beides nach Staerke (abschaltbar: snow_flakes / rain_drops: false); 4.80.0 (08.12.2026): Radar wird beim Start vorgeladen (Bilder aus HA), fertig umgerechnete Bilder und Bewegungen bleiben im Speicher - erneutes Oeffnen sofort; bei HA-Daten kein Warten mehr auf die DWD-Legende; 4.79.0 (08.12.2026): Schnee lila (Flieder bis Violett) statt weiss plus treibende Flocken - nicht mehr mit Wolken zu verwechseln; 4.78.0 (08.12.2026): Countdown nimmt Schnee/Regen zum Beginn-Zeitpunkt statt zur laufenden Animationszeit - kein 'Regen in 7 min' mehr, wenn erst Schnee kommt; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
 const LEAF_JS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 const LEAF_CSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
 const LEAF_LOCAL = '/local/leaflet/';
@@ -1880,22 +1880,38 @@ if (col) { d[p] = col[0]; d[p+1] = col[1]; d[p+2] = col[2]; d[p+3] = col[3]; } e
 }
 this._rcv.getContext('2d').putImageData(this._rimg, 0, 0);
 rc.drawImage(this._rcv, a.x * dpr, a.y * dpr, (b.x - a.x) * dpr, (b.y - a.y) * dpr);
-/* 4.79.0: Flocken - nur wo es schneit treiben feine weisse Punkte (mit dem Wind), damit Schnee nicht wie Wolken aussieht */
+/* 4.81.0: Niederschlag sichtbar machen, ohne dem Wind ins Gehege zu kommen - Schnee: kleine, leise Flocken, die langsam sinken
+   (nicht mit dem Wind); Regen: feine senkrechte Tropfen-Striche. Dichte, Laenge und Tempo nach Staerke */
+if (c.snow_flakes !== false || c.rain_drops !== false) {
+const sx = gw / (b.x - a.x), sy = gh / (b.y - a.y), ts = now / 1000, dts = dt / 1000;
+const cell = (x, y) => { const gx = (x - a.x) * sx | 0, gy = (y - a.y) * sy | 0; return gx < 0 || gy < 0 || gx >= gw || gy >= gh ? -1 : gy * gw + gx; };
+const svAt = k => { const s0 = SM ? SM[k] : -1; return s0 >= 0 ? s0 : (snow ? 1 : 0); };
+const mk = (arr, want) => { while (arr.length < want) arr.push({ x: Math.random() * W, y: Math.random() * H, s: Math.random(), v: Math.random(), p: Math.random() * 6.28, d: Math.random() }); if (arr.length > want) arr.length = want; return arr; };
+rc.setTransform(dpr, 0, 0, dpr, 0, 0);
 if (c.snow_flakes !== false) {
-const fl = this._flk || (this._flk = []), want = Math.round(W * H / 650);
-while (fl.length < want) fl.push({ x: Math.random() * W, y: Math.random() * H, s: 0.7 + Math.random() * 0.8, v: 0.5 + Math.random(), p: Math.random() * 6.28 });
-if (fl.length > want) fl.length = want;
-const sx = gw / (b.x - a.x), sy = gh / (b.y - a.y), wu = wxHome ? wxHome.u || 0 : 0, wv = wxHome ? wxHome.v || 0 : 0, ts = now / 1000, dts = dt / 1000;
-rc.setTransform(dpr, 0, 0, dpr, 0, 0); rc.fillStyle = '#fff';
+const fl = mk(this._flk || (this._flk = []), Math.round(W * H / 400));
+rc.fillStyle = '#fff';
 for (const q of fl) {
-q.x += (wu * 0.12 + Math.sin(ts * 1.3 + q.p) * 4) * dts; q.y += (12 * q.v - wv * 0.12) * dts;
-if (q.y > H) { q.y -= H; q.x = Math.random() * W; } else if (q.y < 0) q.y += H;
-if (q.x > W) q.x -= W; else if (q.x < 0) q.x += W;
-const gx = (q.x - a.x) * sx | 0, gy = (q.y - a.y) * sy | 0; if (gx < 0 || gy < 0 || gx >= gw || gy >= gh) continue;
-const k = gy * gw + gx, v = RV[k]; if (!v) continue;
-const s0 = SM ? SM[k] : -1, sv = s0 >= 0 ? s0 : (snow ? 1 : 0); if (sv <= 0.5) continue;
-rc.globalAlpha = Math.min(1, 0.35 + v * 0.6) * Math.min(1, (sv - 0.5) * 2) * 0.9;
-rc.beginPath(); rc.arc(q.x, q.y, q.s, 0, 6.2832); rc.fill();
+q.x += Math.sin(ts * 0.9 + q.p) * 2.2 * dts; q.y += (5 + 4 * q.v) * dts;
+if (q.y > H) { q.y -= H; q.x = Math.random() * W; } if (q.x > W) q.x -= W; else if (q.x < 0) q.x += W;
+const k = cell(q.x, q.y); if (k < 0) continue; const v = RV[k]; if (!v) continue;
+const sv = svAt(k); if (sv <= 0.5 || q.d > Math.min(1, 0.25 + v * 0.35)) continue;
+rc.globalAlpha = (0.35 + 0.25 * Math.min(1, v / 3)) * Math.min(1, (sv - 0.5) * 2) * (0.75 + 0.25 * Math.sin(ts * 3 + q.p));
+rc.beginPath(); rc.arc(q.x, q.y, 0.55 + q.s * 0.45, 0, 6.2832); rc.fill();
+}
+}
+if (c.rain_drops !== false) {
+const dr = mk(this._drp || (this._drp = []), Math.round(W * H / 330));
+rc.strokeStyle = '#e8f4ff'; rc.lineWidth = 0.8; rc.lineCap = 'round';
+for (const q of dr) {
+const k = cell(q.x, q.y), v = k < 0 ? 0 : RV[k];
+q.y += (60 + 60 * Math.min(1, v / 4)) * (0.7 + q.v * 0.6) * dts;
+if (q.y > H) { q.y -= H; q.x = Math.random() * W; }
+if (!v) continue; const sv = svAt(k); if (sv >= 0.5 || q.d > Math.min(1, 0.12 + v * 0.22)) continue;
+const len = 3 + 4 * Math.min(1, v / 4);
+rc.globalAlpha = (0.22 + 0.3 * Math.min(1, v / 4)) * Math.min(1, (0.5 - sv) * 2);
+rc.beginPath(); rc.moveTo(q.x, q.y); rc.lineTo(q.x - 0.4, q.y + len); rc.stroke();
+}
 }
 rc.globalAlpha = 1; rc.setTransform(1, 0, 0, 1, 0, 0);
 }
