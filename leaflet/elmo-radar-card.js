@@ -1,4 +1,4 @@
-const ER_VERSION = '5.32.0'; // 5.32.0 (08.12.2026): Regenstriche wieder wie 5.30 (weicher Schatten), nur etwas heller blau; 5.31.0 (08.12.2026): Regenstriche mit klarem dunklem Rand und weissem Tropfenkopf - auf blauen Feldern sichtbar; 5.30.0 (08.12.2026): Schneeflocken ~20 % kleiner, ~55 % mehr - passend zu den Regenstrichen; 5.29.0 (08.12.2026): leichter Regen (.35/.55) und leichter Schnee (.50) weniger transparent, starke Stufen gleich; 5.28.0 (08.12.2026): Regenstriche ~25 % kuerzer und etwas schmaler - Proportion zu den Schneeflocken; 5.27.0 (08.12.2026): Schein der Schneeflocken kraeftiger (Kern gleich); 5.26.0 (08.12.2026): Schneeflocken wie auf der Wetter-Vorhersage-Karte (Groesse 1,2-2,5 px, weisser Verlauf mit blaeulichem Schein, Tempo/Pendeln gleich); 5.25.0 (08.12.2026): Schneeflocken weich (weisser Kern, hellblauer Schimmer, ~5 px) und etwas schneller - nicht mehr mit Ortspunkten zu verwechseln; 5.24.0 (08.12.2026): Regen dichter, blauer, schneller; Flugzeuge wieder jedes Bild (gleiten, Propeller weich); 5.23.0 (08.12.2026): Regenstriche und Schneeflocken wieder eingebaut (Technik von 5.15.0: eigene Regen-Schleife, kleine Masken, keine CSS-Masken); 5.22.0 (08.12.2026): Flugzeuge 10x/s statt jedes Bild (Beschriftungsbreite gemerkt), Kopfzeile 4x/s - spart ~6 ms pro Bild, Optik gleich; 5.21.1 (08.12.2026): Fehler in der Messanzeige behoben (Karte blieb fuer Admin stehen); 5.21.0 (08.12.2026): Messanzeige perf: true - Rechenzeit je Ebene, Bilder/s, Haenger der Seite (nur zur Diagnose); 5.19.0 (08.12.2026): Countdown-Wort zum Beginn-Zeitpunkt (kein 'Regen in 7 min', wenn erst Schnee kommt); HA-Bilderliste 12 s + zweiter Versuch; 5.18.0 (08.12.2026): zurueck auf den Stand 4.77.0 von heute frueh (Umbauten 4.78-5.17 waren fuers iPhone zu schwer), nur Schneefarbe lila; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
+const ER_VERSION = '5.33.0'; // 5.33.0 (08.12.2026): Schneefallgrenze an Elm angeglichen (snow_entity, Standard binary_sensor.niederschlagsart_schnee = Regel des Wettertexts) - Radar und Wettertext sagen dasselbe; 5.32.0 (08.12.2026): Regenstriche wieder wie 5.30 (weicher Schatten), nur etwas heller blau; 5.31.0 (08.12.2026): Regenstriche mit klarem dunklem Rand und weissem Tropfenkopf - auf blauen Feldern sichtbar; 5.30.0 (08.12.2026): Schneeflocken ~20 % kleiner, ~55 % mehr - passend zu den Regenstrichen; 5.29.0 (08.12.2026): leichter Regen (.35/.55) und leichter Schnee (.50) weniger transparent, starke Stufen gleich; 5.28.0 (08.12.2026): Regenstriche ~25 % kuerzer und etwas schmaler - Proportion zu den Schneeflocken; 5.27.0 (08.12.2026): Schein der Schneeflocken kraeftiger (Kern gleich); 5.26.0 (08.12.2026): Schneeflocken wie auf der Wetter-Vorhersage-Karte (Groesse 1,2-2,5 px, weisser Verlauf mit blaeulichem Schein, Tempo/Pendeln gleich); 5.25.0 (08.12.2026): Schneeflocken weich (weisser Kern, hellblauer Schimmer, ~5 px) und etwas schneller - nicht mehr mit Ortspunkten zu verwechseln; 5.24.0 (08.12.2026): Regen dichter, blauer, schneller; Flugzeuge wieder jedes Bild (gleiten, Propeller weich); 5.23.0 (08.12.2026): Regenstriche und Schneeflocken wieder eingebaut (Technik von 5.15.0: eigene Regen-Schleife, kleine Masken, keine CSS-Masken); 5.22.0 (08.12.2026): Flugzeuge 10x/s statt jedes Bild (Beschriftungsbreite gemerkt), Kopfzeile 4x/s - spart ~6 ms pro Bild, Optik gleich; 5.21.1 (08.12.2026): Fehler in der Messanzeige behoben (Karte blieb fuer Admin stehen); 5.21.0 (08.12.2026): Messanzeige perf: true - Rechenzeit je Ebene, Bilder/s, Haenger der Seite (nur zur Diagnose); 5.19.0 (08.12.2026): Countdown-Wort zum Beginn-Zeitpunkt (kein 'Regen in 7 min', wenn erst Schnee kommt); HA-Bilderliste 12 s + zweiter Versuch; 5.18.0 (08.12.2026): zurueck auf den Stand 4.77.0 von heute frueh (Umbauten 4.78-5.17 waren fuers iPhone zu schwer), nur Schneefarbe lila; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
 const LEAF_JS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 const LEAF_CSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
 const LEAF_LOCAL = '/local/leaflet/';
@@ -172,7 +172,7 @@ title: 'Radar Elm', home_label: 'Elm', height: 420, zoom: 9.75, latitude: null, 
 map_brightness: 0.6, map_contrast: 1.12, map_saturation: 0.9, radar_opacity: 1, cloud_strength: 0.5, mid_cloud_opacity: 0.6, sun_strength: 1, relief_strength: 1, night_brightness: 0.55, night_town_level: 1, night_road_level: 1,
 show_wind: true, show_clouds: true, cloud_layers: true, show_fog: true, sun_layer: true, sun_spots: true, sun_rays: true, sun_grade: true, night_lights: true, night_colors: true, night_points: true, night_roads: true, night_glow: true, show_lightning: true, show_places: true, show_legend: true, show_status: true, show_attribution: false,
 forecast_minutes: 120, loop_seconds: 20, hold_seconds: 1.5, fps: 30, particles: 120,
-temperature_entity: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', snow_below: 1.0, warning_entity: 'sensor.stadt_schluchtern_aktuelle_warnstufe',
+temperature_entity: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', snow_below: 1.0, snow_entity: 'binary_sensor.niederschlagsart_schnee', warning_entity: 'sensor.stadt_schluchtern_aktuelle_warnstufe',
 lightning_minutes: 30, lightning_range_km: 50, storm_radius_km: 15, flash_radius_km: 8,
 show_flights: true, show_flight_labels: true, show_flight_route: true, show_nav_lights: true, flight_color: [48, 177, 88], flights_entity: 'sensor.flightradar24_current_in_area', flight_max_alt_m: 0,
 adsb_entity: 'sensor.adsb_aircraft_raw', adsb_filter: '',
@@ -192,7 +192,7 @@ const num = (min, max, step, unit) => ({ number: Object.assign({ min, max, step,
 const bool = { boolean: {} };
 const L = {
 title: 'Titel (Kartenversion ' + ER_VERSION + ')', home_label: 'Name des Heimatorts', height: 'Kartenhöhe', zoom: 'Zoomstufe', latitude: 'Breitengrad (leer = HA-Standort)', longitude: 'Längengrad (leer = HA-Standort)',
-temperature_entity: 'Temperatursensor (Regen/Schnee)', snow_below: 'Schnee unter', warning_entity: 'DWD-Warnstufen-Sensor',
+temperature_entity: 'Temperatursensor (Regen/Schnee)', snow_below: 'Schnee unter', snow_entity: 'Schnee/Regen in Elm (gleicht die Schneefallgrenze an)', warning_entity: 'DWD-Warnstufen-Sensor',
 map_brightness: 'Helligkeit Satellitenbild', map_contrast: 'Kontrast Satellitenbild', map_saturation: 'Farbsättigung Satellitenbild',
 radar_opacity: 'Deckkraft Regen', cloud_strength: 'Stärke Wolken', mid_cloud_opacity: 'Deckkraft mittelhohe Wolken', sun_strength: 'Stärke Sonnenlicht', relief_strength: 'Stärke Relief-Schatten (0 = aus)', night_brightness: 'Helligkeit Nachtlichter (Satellitenbild)', night_town_level: 'Helligkeit Schein über Orten', night_road_level: 'Helligkeit Straßen',
 show_wind: 'Windpartikel', show_clouds: 'Wolken', cloud_layers: 'Wolken-Stockwerke (Mittelschicht und Cirrus; aus = nur Quellwolken)', show_fog: 'Talnebel', sun_layer: 'Sonnenlicht (alle Sonnen-Effekte)', sun_spots: 'Sonnenflecken und Wolkenschatten', sun_rays: 'Lichtstrahlen', sun_grade: 'Farbstimmung nach Tageszeit', night_lights: 'Nachtlichter', night_colors: 'Nacht: Lichtfarben (Natrium orange, LED weiß)', night_points: 'Nacht: Schein über größeren Orten', night_roads: 'Nacht: Straßenbänder', night_glow: 'Nacht: Lichtglocke und angestrahlte Wolken', show_lightning: 'Blitze',
@@ -256,7 +256,7 @@ schema: [
 ] },
 { type: 'expandable', name: 'g_sens', title: 'Sensoren', flatten: true, schema: [
 { name: 'temperature_entity', selector: { entity: { domain: 'sensor' } } },
-{ name: 'snow_below', selector: num(-3, 3, 0.5, '°C') },
+{ name: 'snow_below', selector: num(-3, 3, 0.5, '°C') }, { name: 'snow_entity', selector: { entity: { domain: 'binary_sensor' } } },
 { name: 'warning_entity', selector: { entity: { domain: 'sensor' } } },
 { name: 'wx_entity', selector: { entity: { domain: 'sensor' } } },
 { name: 'radar_local', selector: bool },
@@ -1661,7 +1661,7 @@ const ready = (nF >= 1 || this._loadFail) && !!this._wx;
 if (ready !== this._ready) { this._ready = ready; this.$('spn').classList.toggle('done', ready); }
 let snow = false;
 const hmS = this._home(), whS = this._wx ? this._wxAt2(hmS[0], hmS[1], tNow) : null, eH = this._demAt(hmS[0], hmS[1]);
-if (whS && isFinite(whS.sh) && isFinite(eH)) snow = eH > whS.sh;
+if (whS && isFinite(whS.sh) && isFinite(eH)) snow = eH > whS.sh - this._shFix(tNow);
 else if (c.temperature_entity && this._hass.states[c.temperature_entity]) { const tv = parseFloat(this._hass.states[c.temperature_entity].state); snow = isFinite(tv) && tv <= c.snow_below; }
 this._setScale(snow);
 const P = snow ? SPX : RPX;
@@ -1868,10 +1868,10 @@ if (now - (this._smAt || 0) > 150 || !this._sm || this._sm.length !== n) {
 /* 4.76.0: Schneefallgrenze grob (alle 6 Zellen) abfragen, dann je Zelle weich (bilinear) verteilen und 6-7x pro Sekunde
    nachfuehren - vorher 6x6-Bloecke (eckig) und Sprung einmal pro Sekunde (ruckelig) */
 this._smAt = now; const SMa = this._sm && this._sm.length === n ? this._sm : (this._sm = new Float32Array(n)); let any = false;
-const S = 6, cw = Math.ceil(gw / S) + 1, ch = Math.ceil(gh / S) + 1, SH = this._smG && this._smG.length === cw * ch ? this._smG : (this._smG = new Float32Array(cw * ch));
+const shF = this._shFix(tNow), S = 6, cw = Math.ceil(gw / S) + 1, ch = Math.ceil(gh / S) + 1, SH = this._smG && this._smG.length === cw * ch ? this._smG : (this._smG = new Float32Array(cw * ch));
 for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
 const ll = LL.CRS.EPSG3857.unproject(LL.point(G.sw.x + Math.min(gw, i * S) / gw * (G.ne.x - G.sw.x), G.ne.y - Math.min(gh, j * S) / gh * (G.ne.y - G.sw.y))), q = this._wxAt2(ll.lat, ll.lng, tNow);
-SH[j * cw + i] = q && isFinite(q.sh) ? q.sh : NaN;
+SH[j * cw + i] = q && isFinite(q.sh) ? q.sh - shF : NaN;
 }
 for (let y2 = 0; y2 < gh; y2++) { const gy = (y2 + 0.5) / S, j0 = Math.min(ch - 2, gy | 0), fy = Math.min(1, gy - j0);
 for (let x2 = 0; x2 < gw; x2++) { const gx = (x2 + 0.5) / S, i0 = Math.min(cw - 2, gx | 0), fx = Math.min(1, gx - i0), b = j0 * cw + i0;
@@ -2143,9 +2143,22 @@ this.$('lgdw').style.background = wT ? C3[wA <= 40 ? 0 : wA <= 90 ? 1 : 2] : '#8
 }
 }
 /* 5.19.0: Schnee oder Regen am Heimatort fuer einen festen Zeitpunkt (Schneefallgrenze vs. Gelaendehoehe, sonst Temperatur) */
+/* 5.33.0: Schneefallgrenze an Elm angleichen - sagt der Schnee-Sensor (gleiche Regel wie Wettertext: Feuchtkugel, Kamera) etwas anderes als das Modell,
+   wird die Grenze des Modells ueberall um so viel verschoben, dass Elm passt (150 m Abstand). Gilt jetzt voll und laeuft bis +3 h aus. */
+_shFix(t) {
+const c = this._cfg, e = c.snow_entity && this._hass ? this._hass.states[c.snow_entity] : null;
+if (!e || (e.state !== 'on' && e.state !== 'off')) return 0;
+const now = Date.now();
+if (!this._shFx || now - this._shFx.at > 10000 || this._shFx.st !== e.state) {
+const hm = this._home(), w = this._wx ? this._wxAt2(hm[0], hm[1], now) : null, eH = this._demAt(hm[0], hm[1]); let off = 0;
+if (w && isFinite(w.sh) && isFinite(eH)) { const loc = e.state === 'on', mod = eH > w.sh; if (loc && !mod) off = w.sh - (eH - 150); else if (!loc && mod) off = w.sh - (eH + 150); }
+this._shFx = { at: now, off, st: e.state };
+}
+return this._shFx.off * Math.max(0, 1 - Math.max(0, t - now) / 10800000);
+}
 _snowAt(t) {
 const hm = this._home(), w = this._wx ? this._wxAt2(hm[0], hm[1], t) : null, eH = this._demAt(hm[0], hm[1]), c = this._cfg;
-if (w && isFinite(w.sh) && isFinite(eH)) return eH > w.sh;
+if (w && isFinite(w.sh) && isFinite(eH)) return eH > w.sh - this._shFix(t);
 const te = c.temperature_entity && this._hass ? this._hass.states[c.temperature_entity] : null, tv = te ? parseFloat(te.state) : NaN;
 return isFinite(tv) && tv <= c.snow_below;
 }
