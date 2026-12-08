@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.44 (08.12.2026): Glow ab Stufe 3 jetzt als Lichtring an der Symbol-Kachel (Variante A) statt Leisten-Glimmen.
 // warnung-ticker-card v1.43 (08.12.2026): Kurzer Glow der Leiste (Schein rundherum + Farbschimmer von links, ca. 1,3 s), wenn eine Meldung ab Stufe 3 hereinlaeuft.
 // warnung-ticker-card v1.42 (07.12.2026): Symbolwechsel weich – altes Symbol blendet aus, neues blendet ein und waechst leicht auf.
 // warnung-ticker-card v1.41 (07.12.2026): Tempo etwas langsamer – Standard 150 statt 180 px/s.
@@ -133,6 +134,10 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
     .gl.on::after { animation:wt-gl2 1.3s ease-out 1; }
     @keyframes wt-gl { 0% { opacity:0; } 25% { opacity:.9; } 100% { opacity:0; } }
     @keyframes wt-gl2 { 0% { opacity:0; } 25% { opacity:.22; } 100% { opacity:0; } }
+    /* v1.44: Variante A – weicher Lichtring in Stufenfarbe geht von der Symbol-Kachel aus und verblasst (nur Deckkraft + Zoom) */
+    .ic::after { content:''; position:absolute; inset:-2px; border-radius:10px; box-shadow:0 0 0 2px var(--g, #ff453a), 0 0 14px 4px var(--g, #ff453a); opacity:0; transform:scale(.8); pointer-events:none; }
+    .ic.glo::after { animation:wt-glo 1.2s cubic-bezier(.2,.8,.3,1) 1; }
+    @keyframes wt-glo { 0% { opacity:0; transform:scale(.8); } 20% { opacity:1; transform:scale(1); } 100% { opacity:0; transform:scale(1.7); } }
     ha-card.fw::after { content:''; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px rgba(255,69,58,.85); pointer-events:none; }
     @keyframes wt-ring { 0%,100% { box-shadow:0 0 7px 1px rgba(255,69,58,.75); } 50% { box-shadow:0 0 2px 0 rgba(255,69,58,.2); } }
     .bn { position:relative; border-radius:var(--ha-card-border-radius, 12px); display:flex; align-items:center; gap:12px; height:56px; padding:0 18px 0 16px; overflow:hidden; box-sizing:border-box; }
@@ -499,7 +504,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
           [...ic.children].forEach((x) => { if (x === el) return; x.classList.add('wt-out'); clearTimeout(x._wtT); x._wtT = setTimeout(() => { if (x.classList.contains('wt-out') && x.parentNode === ic) { x.classList.remove('wt-out'); hv.appendChild(x); } }, 480); });
           clearTimeout(el._wtT); el.classList.remove('wt-out'); el.classList.add('wt-pre'); el.style.color = I.col; ic.appendChild(el); void el.offsetWidth; el.classList.remove('wt-pre');
         } } ic.classList.toggle('blink', !!I.blink);
-      { const gl = r.getElementById('gl'); if (gl && w.type !== 'feuerwehr' && (w.level || 0) >= 3 && !this.hasAttribute('fw')) { gl.style.setProperty('--g', this._col(w)); gl.classList.remove('on'); void gl.offsetWidth; gl.classList.add('on'); } }
+      { if (w.type !== 'feuerwehr' && (w.level || 0) >= 3 && !this.hasAttribute('fw')) { ic.style.setProperty('--g', this._col(w)); ic.classList.remove('glo'); void ic.offsetWidth; ic.classList.add('glo'); } } // v1.44: Variante A – Lichtring an der Symbol-Kachel
       { const ds = r.getElementById('dots'); ds.style.setProperty('--d', D + 's'); [...ds.children].forEach((d) => { d.classList.remove('on'); d.style.animationDelay = ''; }); const cur = ds.children[this._i]; if (cur) { void cur.offsetWidth; cur.style.setProperty('--dl', -(D - rest) + 's'); cur.classList.add('on'); } }
     }
   }
