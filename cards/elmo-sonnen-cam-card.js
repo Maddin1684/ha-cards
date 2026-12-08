@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.50 (08.12.2026): Niederschlag-Check nachts nur mit Hof-Bild (Garten im Infrarot ohne Aussage).
 // elmo-sonnen-cam-card v1.49 (08.12.2026): Kopf-Chips unterscheiden Himmel-Runde und Niederschlag-Check (letzter / naechster).
 // elmo-sonnen-cam-card v1.48 (08.12.2026): heisst jetzt 'Wetter-Kamera'; neuer Block 'Niederschlag-Checks' (script.niederschlag_kamera_check, Logbuch 'Niederschlag-Kamera'): Art, Schneedecke, mehr Schnee, Sicherheit, Hof-/Garten-Bild beim Antippen.
 // elmo-sonnen-cam-card v1.47 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
@@ -307,7 +308,7 @@ class ElmoSonnenCamCard extends HTMLElement {
       h += '<div class="vr' + (auf ? ' an' : '') + '" data-act="nk" data-id="' + r.id + '"><span class="vz">' + this._zeit(r.t) + '</span><span class="vk"><span class="pk2" style="background:' + (schnee ? '#bf5af2' : f) + '"><ha-icon icon="' + (schnee ? 'mdi:snowflake' : ic) + '"></ha-icon></span></span><span class="vt"><span class="vt1">' + chips + '</span></span>' + (schnee ? '<span class="chip lila">Schnee gilt</span>' : '') + '</div>';
       if (auf) {
         let th = '';
-        for (const [v, name] of [['hof', 'Hof'], ['gar', 'Garten']]) {
+        for (const [v, name] of (r.g === false ? [['hof', 'Hof']] : [['hof', 'Hof'], ['gar', 'Garten']])) { // v1.50: nachts nur Hof
           const url = this._urls[r.id + '_' + v];
           const bild = url && url !== 'x' ? '<img src="' + url + '" alt="' + name + '">' : '<div class="leer">' + (url === 'x' ? 'kein Bild' : '…') + '</div>';
           th += '<div class="th">' + bild + '<span class="lab">' + name + '</span></div>';
