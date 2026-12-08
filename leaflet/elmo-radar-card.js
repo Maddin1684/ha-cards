@@ -1,4 +1,4 @@
-const ER_VERSION = '5.23.0'; // 5.23.0 (08.12.2026): Regenstriche und Schneeflocken wieder eingebaut (Technik von 5.15.0: eigene Regen-Schleife, kleine Masken, keine CSS-Masken); 5.22.0 (08.12.2026): Flugzeuge 10x/s statt jedes Bild (Beschriftungsbreite gemerkt), Kopfzeile 4x/s - spart ~6 ms pro Bild, Optik gleich; 5.21.1 (08.12.2026): Fehler in der Messanzeige behoben (Karte blieb fuer Admin stehen); 5.21.0 (08.12.2026): Messanzeige perf: true - Rechenzeit je Ebene, Bilder/s, Haenger der Seite (nur zur Diagnose); 5.19.0 (08.12.2026): Countdown-Wort zum Beginn-Zeitpunkt (kein 'Regen in 7 min', wenn erst Schnee kommt); HA-Bilderliste 12 s + zweiter Versuch; 5.18.0 (08.12.2026): zurueck auf den Stand 4.77.0 von heute frueh (Umbauten 4.78-5.17 waren fuers iPhone zu schwer), nur Schneefarbe lila; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
+const ER_VERSION = '5.24.0'; // 5.24.0 (08.12.2026): Regen dichter, blauer, schneller; Flugzeuge wieder jedes Bild (gleiten, Propeller weich); 5.23.0 (08.12.2026): Regenstriche und Schneeflocken wieder eingebaut (Technik von 5.15.0: eigene Regen-Schleife, kleine Masken, keine CSS-Masken); 5.22.0 (08.12.2026): Flugzeuge 10x/s statt jedes Bild (Beschriftungsbreite gemerkt), Kopfzeile 4x/s - spart ~6 ms pro Bild, Optik gleich; 5.21.1 (08.12.2026): Fehler in der Messanzeige behoben (Karte blieb fuer Admin stehen); 5.21.0 (08.12.2026): Messanzeige perf: true - Rechenzeit je Ebene, Bilder/s, Haenger der Seite (nur zur Diagnose); 5.19.0 (08.12.2026): Countdown-Wort zum Beginn-Zeitpunkt (kein 'Regen in 7 min', wenn erst Schnee kommt); HA-Bilderliste 12 s + zweiter Versuch; 5.18.0 (08.12.2026): zurueck auf den Stand 4.77.0 von heute frueh (Umbauten 4.78-5.17 waren fuers iPhone zu schwer), nur Schneefarbe lila; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
 const LEAF_JS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 const LEAF_CSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
 const LEAF_LOCAL = '/local/leaflet/';
@@ -16,11 +16,11 @@ const erLoadCss = () => _erCp || (_erCp = erTxt(LEAF_LOCAL + 'leaflet.css').catc
 erLoadL().catch(() => {}); erLoadCss().catch(() => {});
 /* 5.23.0: Regen und Schnee-Animation wieder (Stand 5.15.0) */
 let _erRT = null;
-const erRainTiles = () => _erRT || (_erRT = [[3, 11, 7, 9, 0.85], [4, 29, 8, 11, 0.9], [5, 47, 9, 12, 0.95]].map(([n, seed, la, lb, al]) => {
+const erRainTiles = () => _erRT || (_erRT = [[5, 11, 8, 10, 0.9], [6, 29, 9, 12, 0.92], [8, 47, 10, 13, 0.95]] /* 5.24.0: dichter */.map(([n, seed, la, lb, al]) => {
 const c = document.createElement('canvas'); c.width = c.height = 180; const x = c.getContext('2d'); let s0 = seed; const r = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
 x.lineCap = 'round';
 for (let i = 0; i < n; i++) { const px = r() * 180, py = r() * 180, l = la + r() * (lb - la);
-for (const oy of [0, -180, 180]) { const g = x.createLinearGradient(0, py + oy, 0, py + oy + l); g.addColorStop(0, 'rgba(200,228,255,0)'); g.addColorStop(0.3, 'rgba(225,240,255,' + al + ')'); g.addColorStop(1, 'rgba(250,252,255,' + al + ')');
+for (const oy of [0, -180, 180]) { const g = x.createLinearGradient(0, py + oy, 0, py + oy + l); g.addColorStop(0, 'rgba(90,170,255,0)'); g.addColorStop(0.3, 'rgba(110,185,255,' + al + ')'); g.addColorStop(1, 'rgba(175,220,255,' + al + ')'); /* 5.24.0: blau statt weiss */
 x.shadowColor = 'rgba(2,10,45,1)'; x.shadowBlur = 3; x.strokeStyle = g; x.lineWidth = 2; /* 5.8.0: Kachel wird halb so gross gezeichnet - Breite/Laenge in Kachel-Pixeln verdoppelt */ x.beginPath(); x.moveTo(px, py + oy); x.lineTo(px, py + oy + l); x.stroke(); } }
 return c; }));
 const RP = [[0.1,'#64D2FF',0.20],[0.6,'#0A84FF',0.46],[3,'#30D158',0.62],[12,'#FFD60A',0.74],[25,'#FF9F0A',0.80],[50,'#FF453A',0.86],[200,'#BF5AF2',0.90]];
@@ -925,7 +925,7 @@ if (!g || !this._rainOn || this._cfg.rain_drops === false || !this._rmk || this.
 const dpr = this._dpr, tc = this._rtc || (this._rtc = document.createElement('canvas'));
 if (tc.width !== cv.width || tc.height !== cv.height) { tc.width = cv.width; tc.height = cv.height; this._rpats = null; }
 const tx = tc.getContext('2d'), pats = this._rpats || (this._rpats = erRainTiles().map(t => tx.createPattern(t, 'repeat')));
-const sc = dpr * 0.5, R = Math.hypot(tc.width, tc.height) / sc, SPD = [120, 165, 220];
+const sc = dpr * 0.5, R = Math.hypot(tc.width, tc.height) / sc, SPD = [150, 200, 260]; /* 5.24.0: schneller */
 /* 5.1.0: Weg pro Bild aufaddieren und auf 1/30 s begrenzen - nach einem kurzen Haenger der Karte laeuft der Regen weich weiter statt zu springen */
 const dt = Math.min(0.034, Math.max(0, (now - (this._rnT || now)) / 1000)); this._rnT = now;
 const OF = this._rnOf || (this._rnOf = [0, 0, 0]); for (let i = 0; i < 3; i++) OF[i] = (OF[i] + dt * SPD[i] * 2) % 180;
@@ -1557,7 +1557,7 @@ ac.restore();
 }
 _drawFlights(map, W, H, dpr, perf) {
 /* 5.22.0: Flugzeuge nur 10x pro Sekunde neu zeichnen (vorher jedes Bild, ~6,6 ms = Haelfte der Rechenzeit); sie ziehen ohnehin langsam */
-if (perf - (this._flDrawAt || 0) < 100) return; this._flDrawAt = perf;
+/* 5.24.0: wieder jedes Bild (10/s ruckelte, Propeller/Gleiten); Beschriftungsbreite bleibt gemerkt */
 const ac = this._cvA.getContext('2d'); ac.setTransform(dpr, 0, 0, dpr, 0, 0); ac.clearRect(0, 0, W, H);
 const c = this._cfg, dt = Math.min(0.25, Math.max(0, (perf - (this._flT || perf)) / 1000)); this._flT = perf;
 if (c.show_flights === false || !this._flOn || !this._fl || !this._fl.size) { if (this._sel) this._closeSheet(); return; }
