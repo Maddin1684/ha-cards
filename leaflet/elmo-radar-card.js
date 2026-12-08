@@ -1,4 +1,4 @@
-const ER_VERSION = '4.79.0'; // 4.79.0 (08.12.2026): Schnee lila (Flieder bis Violett) statt weiss plus treibende Flocken - nicht mehr mit Wolken zu verwechseln; 4.78.0 (08.12.2026): Countdown nimmt Schnee/Regen zum Beginn-Zeitpunkt statt zur laufenden Animationszeit - kein 'Regen in 7 min' mehr, wenn erst Schnee kommt; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
+const ER_VERSION = '4.80.0'; // 4.80.0 (08.12.2026): Radar wird beim Start vorgeladen (Bilder aus HA), fertig umgerechnete Bilder und Bewegungen bleiben im Speicher - erneutes Oeffnen sofort; bei HA-Daten kein Warten mehr auf die DWD-Legende; 4.79.0 (08.12.2026): Schnee lila (Flieder bis Violett) statt weiss plus treibende Flocken - nicht mehr mit Wolken zu verwechseln; 4.78.0 (08.12.2026): Countdown nimmt Schnee/Regen zum Beginn-Zeitpunkt statt zur laufenden Animationszeit - kein 'Regen in 7 min' mehr, wenn erst Schnee kommt; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
 const LEAF_JS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 const LEAF_CSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
 const LEAF_LOCAL = '/local/leaflet/';
@@ -10,6 +10,22 @@ const DEM_URL = (z, x, y) => 'https://s3.amazonaws.com/elevation-tiles-prod/terr
 let LL = null, _erLp = null, _erCp = null;
 const erPool = async (items, n, fn) => { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const k = i++; await fn(items[k], k); } })); };
 const erFetch = (u, ms = 15000) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); return fetch(u, { signal: c.signal }).finally(() => clearTimeout(t)); };
+/* 4.80.0: Radar vorladen - gleich beim Start des Frontends index.json + Bilder aus HA holen (alle 5 min nachfuehren, solange sichtbar);
+   fertig umgerechnete Bilder (und Bewegungsfelder) bleiben fuer das naechste Oeffnen der Karte im Speicher */
+const erPre = window.__erPre || (window.__erPre = { v: null, at: 0, idxP: null, blobs: new Map(), grids: new Map() });
+const erPreIdx = (force) => {
+const P = erPre, now = Date.now();
+if (!force && P.idxP && now - P.at < 60000) return P.idxP;
+P.at = now;
+return (P.idxP = erFetch('/local/radar/index.json?_=' + now, 4000).then(r => r.ok ? r.json() : null).then(j => {
+if (j && Array.isArray(j.t) && j.v != null && P.v !== j.v) {
+P.v = j.v; P.blobs.clear(); P.grids.clear();
+j.t.forEach((_, i) => { const u = '/local/radar/' + j.v + '_' + i + '.png'; P.blobs.set(u, erFetch(u, 15000).then(r => r.ok && /image/.test(r.headers.get('content-type') || '') ? r.blob() : null).catch(() => null)); });
+}
+return j;
+}).catch(() => { P.at = 0; return null; }));
+};
+if (!erPre.started) { erPre.started = 1; setTimeout(() => erPreIdx(), 800); setInterval(() => { if (document.visibilityState === 'visible') erPreIdx(true); }, 5 * 60000); }
 const erTxt = u => fetch(u).then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status)));
 const erLoadL = () => _erLp || (_erLp = import(LEAF_LOCAL + 'leaflet-src.esm.js').catch(() => import(LEAF_JS)).catch(e => { _erLp = null; throw e; }));
 const erLoadCss = () => _erCp || (_erCp = erTxt(LEAF_LOCAL + 'leaflet.css').catch(() => erTxt(LEAF_CSS)).catch(e => { _erCp = null; throw e; }));
@@ -587,7 +603,7 @@ this._loadWx().catch(() => {});
 this._loadDem();
 this._loadPlaces();
 this._loadRoads();
-setTimeout(() => this._loadRadar().catch(() => this._msg('Radar nicht verfügbar')), 400);
+setTimeout(() => this._loadRadar().catch(() => this._msg('Radar nicht verfügbar')), 60);
 this._start();
 this._kickN = 0; this._kick();
 }
@@ -1043,9 +1059,9 @@ async _loadRadar(remote) {
 const map = this._map, L = LL, now = Date.now(), nT = Math.max(2, Math.round((+this._cfg.forecast_minutes || 120) / 5) + 1);
 let loc = null;
 if (this._cfg.radar_local !== false && !remote) try {
-const r = await erFetch('/local/radar/index.json?_=' + now, 4000);
-if (r.ok) {
-const j = await r.json(), vb = map.getBounds().pad(0.15), a = L.CRS.EPSG3857.project(vb.getSouthWest()), z2 = L.CRS.EPSG3857.project(vb.getNorthEast());
+const j = await erPreIdx();
+if (j) {
+const vb = map.getBounds().pad(0.15), a = L.CRS.EPSG3857.project(vb.getSouthWest()), z2 = L.CRS.EPSG3857.project(vb.getNorthEast());
 if (j && Array.isArray(j.t) && j.t.length > 1 && now - j.made < 6 * 3600000 && now - j.t[0] < 90 * 60000 && a.x >= j.b[0] && a.y >= j.b[1] && z2.x <= j.b[2] && z2.y <= j.b[3]) loc = j;
 }
 } catch (e) {}
@@ -1063,7 +1079,7 @@ const b = map.getBounds().pad(0.35); sw = L.CRS.EPSG3857.project(b.getSouthWest(
 const kmPx = 1.1 * 1000 / Math.cos(map.getCenter().lat * Math.PI / 180);
 gw = Math.max(40, Math.min(Math.round(this._W * 0.7), Math.round((ne.x - sw.x) / kmPx))); gh = Math.max(40, Math.min(Math.round(this._H * 0.7), Math.round((ne.y - sw.y) / kmPx)));
 }
-const leg = await this._legend(), fac = this._legLay === DWD_LAYER ? (+this._cfg.rv_factor || 1) : 1;
+const leg = loc && loc.enc === 'log40' ? (this._leg !== undefined ? this._leg : (this._legend().catch(() => {}), null)) : await this._legend(), fac = this._legLay === DWD_LAYER ? (+this._cfg.rv_factor || 1) : 1;
 const job = (this._job = (this._job || 0) + 1);
 const cvs = document.createElement('canvas'); cvs.width = gw; cvs.height = gh;
 const cx = cvs.getContext('2d', { willReadFrequently: true });
@@ -1095,9 +1111,12 @@ const encL = !!(loc && loc.enc === 'log40' && lay === DWD_LAYER);
 await erPool(times, 6, async (t, i) => {
 try {
 if (leg || encL) {
-const r = await erFetch(url(t, lay)); if (!r.ok || !/image/.test(r.headers.get('content-type') || '')) throw 0;
-const blob = await r.blob();
-const ou = URL.createObjectURL(blob), im = await loadImg(ou);
+const u0 = url(t, lay), gk = u0 + '|' + gw + 'x' + gh, hit = encL ? erPre.grids.get(gk) : null;
+if (hit && hit.t === t) { frames[i] = hit; okCount++; if (i === 0 && first && job === this._job && !(this._frames && this._frames.length) && Math.abs(t - now) < 30 * 60000) { this._msg(''); apply([hit], !(hit.nt <= 30 || hit.mx >= 0.1)); } return; }
+let blob = encL && erPre.blobs.has(u0) ? await erPre.blobs.get(u0) : null;
+if (!blob) { const r = await erFetch(u0); if (!r.ok || !/image/.test(r.headers.get('content-type') || '')) throw 0; blob = await r.blob(); }
+let ou = URL.createObjectURL(blob); const im = await loadImg(ou);
+if (encL) { URL.revokeObjectURL(ou); ou = null; }
 cx.clearRect(0, 0, gw, gh); cx.drawImage(im, 0, 0, gw, gh);
 const d = cx.getImageData(0, 0, gw, gh).data, g = new Float32Array(gw * gh);
 let nt = 0, mx = 0;
@@ -1105,7 +1124,8 @@ for (let k = 0, p = 0; k < g.length; k++, p += 4) { if (d[p+3] < 20 || (encL && 
 const g0 = g.slice(); erSmooth(g, gw, gh); erSmooth(g, gw, gh); erSmooth(g, gw, gh);
 for (let k = 0; k < g.length; k++) { const o = g0[k] * 0.85; if (o > g[k]) g[k] = o; }
 frames[i] = { t, g, img: im, ou, nt, mx }; okCount++;
-if (i === 0 && first && job === this._job && !(this._frames && this._frames.length) && Math.abs(t - now) < 10 * 60000) { this._msg(''); apply([frames[0]], !(nt <= 30 || mx >= 0.1)); }
+if (encL) erPre.grids.set(gk, frames[i]);
+if (i === 0 && first && job === this._job && !(this._frames && this._frames.length) && Math.abs(t - now) < 30 * 60000) { this._msg(''); apply([frames[0]], !(nt <= 30 || mx >= 0.1)); }
 } else {
 frames[i] = { t, img: await loadImg(url(t, lay)) }; okCount++;
 if (i === 0 && first && job === this._job && !(this._frames && this._frames.length) && Math.abs(t - now) < 10 * 60000) { this._msg(''); apply([frames[0]], true); }
