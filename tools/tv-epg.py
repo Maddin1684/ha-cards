@@ -1,3 +1,4 @@
+# tv-epg v1.1 (08.12.2026): globetvapp-Quellen raus (404); epgshare01 + iptv-epg.org liefern ~535 Sendernamen mit Bildern.
 # tv-epg v1.0 (08.12.2026): Sendungsbilder fuer die multimedia-card ohne Bild-Entitaeten.
 #   index        - laedt deutsche XMLTV-Quellen (im Hintergrund, max. alle 12 h) und merkt sich je Sender
 #                  Zeiten, Titel und Bild-Link der naechsten 36 h in /config/.tv_epg/index.json
@@ -12,8 +13,6 @@ from datetime import datetime
 SRC = [  # oeffentliche Quellen; der Sender mit den meisten Bildern gewinnt
     'https://epgshare01.online/epgshare01/epg_ripper_DE1.xml.gz',
     'https://iptv-epg.org/files/epg-de.xml.gz',
-    'https://raw.githubusercontent.com/globetvapp/epg/main/Germany/germany1.xml',
-    'https://raw.githubusercontent.com/globetvapp/epg/main/Germany/germany2.xml',
 ]
 CACHE = '/config/.tv_epg'
 OUT = '/config/www/tv'
