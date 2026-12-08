@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.59 (08.12.2026): Sonnenbahn – Windraeder drehen, Blinklicht und Haus-Puls laufen auch unter 'Sonne' (waren nur unter 'Mond' freigeschaltet).
 // wetterstation-liste-card v2.58 (08.12.2026): Sonne aufgeklappt – Sonnenbahn auf dem Gelaende wie 'Himmel' (Blick Sued, alle Orte/Windraeder/Baeume/Turm/Kreuz), Himmel leuchtet je Phase (Goldene Stunde, Abendrot, Blaue Stunde mit Venusguertel), Zeiten an der Bergkante; darunter Zeitstrahl Morgens/Abends mit 'In … min'.
 // wetterstation-liste-card v2.57 (08.12.2026): Beginn Niederschlag aus sensor.niederschlag_beginn (kennt Eisregen/Schneeregen), Eisregen rot.
 // wetterstation-liste-card v2.56 (06.12.2026): 'gesamt' steht direkt hinter mm in einer Zeile (nicht mehr darunter, kollidierte mit 'jetzt')
@@ -208,8 +209,8 @@
     .wbl { animation:wblink 3s step-end infinite; }
     @keyframes whp { 0% { transform:scale(.8); opacity:.7; } 100% { transform:scale(1.5); opacity:0; } }
     .whp { animation:whp 2.4s ease-out infinite; transform-box:view-box; }
-    .r:not(.kopen) .whp { animation:none; opacity:0; }
-    .r:not(.kopen) .wtr, .r:not(.kopen) .wbl { animation:none; }
+    .r:not(.kopen):not(.sopen) .whp { animation:none; opacity:0; }
+    .r:not(.kopen):not(.sopen) .wtr, .r:not(.kopen):not(.sopen) .wbl { animation:none; }
     .r > .sst { padding-top:10px; }
     .sm { flex:0 0 calc(100% - 44px); margin:0 0 0 44px; display:grid; grid-template-rows:0fr; transition:grid-template-rows .3s ease; }
     .r.sopen .sm { grid-template-rows:1fr; }
