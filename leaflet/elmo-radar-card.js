@@ -1,4 +1,4 @@
-const ER_VERSION = '5.21.1'; // 5.21.1 (08.12.2026): Fehler in der Messanzeige behoben (Karte blieb fuer Admin stehen); 5.21.0 (08.12.2026): Messanzeige perf: true - Rechenzeit je Ebene, Bilder/s, Haenger der Seite (nur zur Diagnose); 5.19.0 (08.12.2026): Countdown-Wort zum Beginn-Zeitpunkt (kein 'Regen in 7 min', wenn erst Schnee kommt); HA-Bilderliste 12 s + zweiter Versuch; 5.18.0 (08.12.2026): zurueck auf den Stand 4.77.0 von heute frueh (Umbauten 4.78-5.17 waren fuers iPhone zu schwer), nur Schneefarbe lila; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
+const ER_VERSION = '5.22.0'; // 5.22.0 (08.12.2026): Flugzeuge 10x/s statt jedes Bild (Beschriftungsbreite gemerkt), Kopfzeile 4x/s - spart ~6 ms pro Bild, Optik gleich; 5.21.1 (08.12.2026): Fehler in der Messanzeige behoben (Karte blieb fuer Admin stehen); 5.21.0 (08.12.2026): Messanzeige perf: true - Rechenzeit je Ebene, Bilder/s, Haenger der Seite (nur zur Diagnose); 5.19.0 (08.12.2026): Countdown-Wort zum Beginn-Zeitpunkt (kein 'Regen in 7 min', wenn erst Schnee kommt); HA-Bilderliste 12 s + zweiter Versuch; 5.18.0 (08.12.2026): zurueck auf den Stand 4.77.0 von heute frueh (Umbauten 4.78-5.17 waren fuers iPhone zu schwer), nur Schneefarbe lila; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
 const LEAF_JS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 const LEAF_CSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
 const LEAF_LOCAL = '/local/leaflet/';
@@ -1522,6 +1522,8 @@ ac.beginPath(); ac.arc(0, -1.5, r, Math.PI - 0.7, Math.PI + 0.7); ac.stroke();
 ac.restore();
 }
 _drawFlights(map, W, H, dpr, perf) {
+/* 5.22.0: Flugzeuge nur 10x pro Sekunde neu zeichnen (vorher jedes Bild, ~6,6 ms = Haelfte der Rechenzeit); sie ziehen ohnehin langsam */
+if (perf - (this._flDrawAt || 0) < 100) return; this._flDrawAt = perf;
 const ac = this._cvA.getContext('2d'); ac.setTransform(dpr, 0, 0, dpr, 0, 0); ac.clearRect(0, 0, W, H);
 const c = this._cfg, dt = Math.min(0.25, Math.max(0, (perf - (this._flT || perf)) / 1000)); this._flT = perf;
 if (c.show_flights === false || !this._flOn || !this._fl || !this._fl.size) { if (this._sel) this._closeSheet(); return; }
@@ -1569,7 +1571,7 @@ const l2 = c.show_flight_route !== false ? f.route : '';
 const lines = [l1, l2].filter(Boolean);
 if (lines.length) {
 ac.font = '500 10px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif'; ac.textBaseline = 'middle';
-const w = Math.max(...lines.map(t => ac.measureText(t).width)) + 10, h = lines.length * 12 + 4;
+const lk = lines.join('|'); if (f._lk !== lk) { f._lk = lk; f._lw = Math.max(...lines.map(t => ac.measureText(t).width)) + 10; } const w = f._lw, h = lines.length * 12 + 4; // Breite nur bei neuem Text messen
 const bx = pt.x + 4 + 12 * (AC_SCALE[f.kind] || 1) + (id === this._sel ? 4 : 0), by = pt.y - h / 2;
 ac.fillStyle = 'rgba(16,16,20,.6)'; ac.beginPath();
 if (ac.roundRect) ac.roundRect(bx, by, w, h, 5); else ac.rect(bx, by, w, h);
@@ -1954,7 +1956,10 @@ fc.fillStyle = 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',' + a + ')'; f
 }
 this._thunder = list.some(s => (nowMs - s.t) < 20 * 60000 && homeLL.distanceTo([s.lat, s.lng]) < c.storm_radius_km * 2000);
 pm('Blitze');
-this._header(tNow, mins, prog, here, wxHome, stormNear && mins <= 30, snow, near);
+/* 5.22.0: Kopfzeile nur 4x pro Sekunde (vorher jedes Bild, ~1,2 ms); Fortschrittsbalken laeuft weiter fluessig */
+(this._pbE || (this._pbE = this.$('pb'))).style.transform = 'scaleX(' + prog.toFixed(4) + ')';
+const stH = stormNear && mins <= 30;
+if (now - (this._hdAt || 0) > 250 || stH !== this._hdSt || snow !== this._hdSn) { this._hdAt = now; this._hdSt = stH; this._hdSn = snow; this._header(tNow, mins, prog, here, wxHome, stH, snow, near); }
 if (PFz) { pm('Kopfzeile'); const tt = performance.now() - t00; PFz.n++; PFz.sum += tt; if (tt > PFz.max) PFz.max = tt; if (tt > 50) PFz.long++; this._perfShow(); }
 }
 _glow(ctx, x, y, r, c3, a) {
