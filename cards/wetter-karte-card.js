@@ -1,3 +1,4 @@
+// wetter-karte-card v2.15 (08.12.2026): Eisregen nur noch aus der Vorhersage (Open-Meteo-Code 56/57/66/67), nicht mehr aus dem aktuellen sensor.niederschlagsart.
 // wetter-karte-card v2.14 (08.12.2026): Eisregen in Vorhersage und Ausblick - laut sensor.niederschlagsart (laufende Stunden) bzw. Open-Meteo-Code 56/57/66/67 in mm statt Schnee in cm, rot wie im Radar; Kurzfazit 'Eisregen ab ca.'.
 // wetter-karte-card v2.13 (07.12.2026): Schnee-Effekt weniger und dezenter (26 statt 48 Flocken, kleiner, transparenter, schwaecherer Schein, etwas langsamer).
 // wetter-karte-card v2.12 (07.12.2026): Schnee/Regen fallen nur noch bis zum Ende ihres Bereichs; Effekt-Bereich als eigene Ebene, damit Safari (iPad) nichts unten herauslaufen laesst.
@@ -75,7 +76,7 @@
     entity: 'weather.weather_fusion_ai_elm', icons_path: '/local/wettericons', sun: 'sun.sun',
     temperature_entity: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', trend_entity: 'sensor.temperaturtendenz', trend_icons_path: '/local/icons2', temp_chart: true,
     dwd_entity: 'sensor.stadt_schluchtern_aktuelle_warnstufe', dwd_advance_entity: 'sensor.stadt_schluchtern_vorwarnstufe',
-    nina_match: 'warning_schluchtern_stadt_main_kinzig_kreis_hessen_', temp_quelle: '', verlauf_quelle: '', ort_label: '', temp_label: 'Garten', ptype_entity: 'sensor.niederschlagsart', title: 'Wetter Elm', forecast_style: 'balken', hours: 5, days: 7, test: false,
+    nina_match: 'warning_schluchtern_stadt_main_kinzig_kreis_hessen_', temp_quelle: '', verlauf_quelle: '', ort_label: '', temp_label: 'Garten', title: 'Wetter Elm', forecast_style: 'balken', hours: 5, days: 7, test: false,
   };
   // Farbschwellen wie Aussentemperatur-Grafik (statistics-graph-chart-card)
   // v2.0: Apple-Farben – ab -5 Purple #af52de, -2 Indigo #5e5ce6, 1 Blue #0a84ff, 6 Cyan #64d2ff, 14 Green, 19 Yellow, 25 Orange #ff9f0a, 30 Wetter-Orange #f56300, 35 Red
@@ -604,7 +605,7 @@
       const sig = [we && we.last_updated, this._c.dwd_entity && H.states[this._c.dwd_entity] && H.states[this._c.dwd_entity].last_updated,
         this._c.dwd_advance_entity && H.states[this._c.dwd_advance_entity] && H.states[this._c.dwd_advance_entity].last_updated,
         H.states[this._c.sun] && H.states[this._c.sun].state, this._ninaIds().map((id) => H.states[id].state + H.states[id].last_updated).join(),
-        this._c.temperature_entity && H.states[this._c.temperature_entity] && H.states[this._c.temperature_entity].state, this._c.trend_entity && H.states[this._c.trend_entity] && H.states[this._c.trend_entity].state, this._fzNow() ? 'fz' : '', this._fzAt || 0].join('|');
+        this._c.temperature_entity && H.states[this._c.temperature_entity] && H.states[this._c.temperature_entity].state, this._c.trend_entity && H.states[this._c.trend_entity] && H.states[this._c.trend_entity].state, this._fzAt || 0].join('|');
       if (!force && sig === this._sig) return;
       this._sig = sig;
       try {
@@ -780,8 +781,7 @@
       } catch (e) { console.warn(TAG, 'Open-Meteo Schnee', e); }
       this._snowBusy = false;
     }
-    /* v2.14: Eisregen - jetzt laut sensor.niederschlagsart (gleiche Regel wie ELMO/Radar/Wettertext), spaeter laut Open-Meteo-Wettercode 56/57/66/67 */
-    _fzNow() { const e = this._c.ptype_entity && this._hass ? this._hass.states[this._c.ptype_entity] : null; return !!e && e.state === 'Eisregen'; }
+    /* v2.14/2.15: Eisregen nur laut Open-Meteo-Wettercode 56/57/66/67 (Vorhersage) */
     async _loadFz(we) {
       if (this._fzBusy || Date.now() - (this._fzTry || 0) < 1800000) return;
       const lat = num(we.attributes.latitude, num(this._hass.config && this._hass.config.latitude, NaN)), lon = num(we.attributes.longitude, num(this._hass.config && this._hass.config.longitude, NaN));
@@ -794,13 +794,8 @@
       } catch (e) { console.warn(TAG, 'Open-Meteo Eisregen', e); }
       this._fzBusy = false;
     }
-    // Stundenbeginn (ms) -> Eisregen? Live: ab der laufenden Stunde, solange es durchgehend >= 0,1 mm/h bei <= 0,5 °C gibt (max. 12 h)
-    _fzMap() {
-      const m = Object.assign({}, this._fzOm || {}), hs = (this._fc.hourly || []).slice().sort((a, b) => Date.parse(a.datetime) - Date.parse(b.datetime));
-      if (this._fzNow()) { const h0 = Date.now() - 3600000; let n = 0;
-        for (const h of hs) { const t = Date.parse(h.datetime); if (t <= h0) continue; if (n >= 12 || (n && num(h.precipitation) < 0.1) || num(h.temperature, 0) > 0.5) break; m[t] = 1; n++; } }
-      return m;
-    }
+    // Stundenbeginn (ms) -> Eisregen? v2.15: nur was die Vorhersage (Open-Meteo-Code) sagt - der aktuelle Messwert gehoert nicht in die Vorhersage
+    _fzMap() { return this._fzOm || {}; }
     // v2.08: Stunde aufbereiten (inkl. Niederschlagsmenge: Schnee in cm, sonst mm); v2.14: Eisregen in mm
     _hItem(x, FZ) {
       const d = new Date(x.datetime), t = num(x.temperature), pr = num(x.precipitation), f = SFR(x.condition || '', t), fz = !!(FZ || this._fzMap())[d.getTime()] && t <= 2;
