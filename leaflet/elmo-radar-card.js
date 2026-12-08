@@ -1,4 +1,4 @@
-const ER_VERSION = '5.18.0'; // 5.18.0 (08.12.2026): zurueck auf den Stand 4.77.0 von heute frueh (Umbauten 4.78-5.17 waren fuers iPhone zu schwer), nur Schneefarbe lila; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
+const ER_VERSION = '5.19.0'; // 5.19.0 (08.12.2026): Countdown-Wort zum Beginn-Zeitpunkt (kein 'Regen in 7 min', wenn erst Schnee kommt); HA-Bilderliste 12 s + zweiter Versuch; 5.18.0 (08.12.2026): zurueck auf den Stand 4.77.0 von heute frueh (Umbauten 4.78-5.17 waren fuers iPhone zu schwer), nur Schneefarbe lila; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
 const LEAF_JS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 const LEAF_CSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
 const LEAF_LOCAL = '/local/leaflet/';
@@ -1043,7 +1043,8 @@ async _loadRadar(remote) {
 const map = this._map, L = LL, now = Date.now(), nT = Math.max(2, Math.round((+this._cfg.forecast_minutes || 120) / 5) + 1);
 let loc = null;
 if (this._cfg.radar_local !== false && !remote) try {
-const r = await erFetch('/local/radar/index.json?_=' + now, 4000);
+/* 5.19.0: beim App-Start reichen 4 s oft nicht (dann Ausweichen auf den langsamen DWD) - 12 s und ein zweiter Versuch */
+const r = await erFetch('/local/radar/index.json?_=' + now, 12000).then(x => x.ok ? x : Promise.reject(0)).catch(() => new Promise(z => setTimeout(z, 1500)).then(() => erFetch('/local/radar/index.json?_=' + Date.now(), 12000)));
 if (r.ok) {
 const j = await r.json(), vb = map.getBounds().pad(0.15), a = L.CRS.EPSG3857.project(vb.getSouthWest()), z2 = L.CRS.EPSG3857.project(vb.getNorthEast());
 if (j && Array.isArray(j.t) && j.t.length > 1 && now - j.made < 6 * 3600000 && now - j.t[0] < 90 * 60000 && a.x >= j.b[0] && a.y >= j.b[1] && z2.x <= j.b[2] && z2.y <= j.b[3]) loc = j;
@@ -1968,7 +1969,7 @@ wa.classList.toggle('on', lv > 0);
 if (lv > 0) { wa.style.color = wc; wa.style.filter = 'drop-shadow(0 0 2.5px ' + wc + 'cc) drop-shadow(0 0 4px ' + wc + '73)'; }
 }
 this.$('pb').style.transform = 'scaleX(' + prog.toFixed(4) + ')';
-if (Date.now() - (this._cdAt || 0) > 10000 || this._cdSnow !== snow || this._cdTh !== this._thunder) { this._cdAt = Date.now(); this._cdSnow = snow; this._cdTh = this._thunder; this._countdown(snow); }
+if (Date.now() - (this._cdAt || 0) > 10000 || this._cdTh !== this._thunder) { this._cdAt = Date.now(); this._cdTh = this._thunder; this._countdown(); }
 const night = this._hass.states['sun.sun'] && this._hass.states['sun.sun'].state === 'below_horizon';
 const cl = this._cloudTxt(wx, night);
 if (Date.now() - (this._exAt || 0) > 3000) {
@@ -2021,8 +2022,16 @@ this.$('lgdr').style.background = rT ? C3[rA <= 15 ? 0 : rA <= 30 ? 1 : 2] : '#8
 this.$('lgdw').style.background = wT ? C3[wA <= 40 ? 0 : wA <= 90 ? 1 : 2] : '#8e8e93';
 }
 }
-_countdown(snow) {
-const now = Date.now(), th = 0.1, thd = this._thunder && !snow;
+/* 5.19.0: Schnee oder Regen am Heimatort fuer einen festen Zeitpunkt (Schneefallgrenze vs. Gelaendehoehe, sonst Temperatur) */
+_snowAt(t) {
+const hm = this._home(), w = this._wx ? this._wxAt2(hm[0], hm[1], t) : null, eH = this._demAt(hm[0], hm[1]), c = this._cfg;
+if (w && isFinite(w.sh) && isFinite(eH)) return eH > w.sh;
+const te = c.temperature_entity && this._hass ? this._hass.states[c.temperature_entity] : null, tv = te ? parseFloat(te.state) : NaN;
+return isFinite(tv) && tv <= c.snow_below;
+}
+_countdown() {
+/* 5.19.0: Wort (Schnee/Regen) gilt fuer den Beginn bzw. jetzt - nicht fuer die gerade abgespielte Animationszeit */
+const now = Date.now(), th = 0.1;
 /* Zeitreihe für den Heimatort: zuerst der minütliche DWD-Nowcast (gleiche Quelle und Schwelle 0,1 mm/h wie der Sensor
 „Beginn Niederschlag“), danach – jenseits seiner 60 Minuten – die Radarbilder */
 let S = this._series;
@@ -2034,17 +2043,17 @@ if (nc.length > 1 && nc[nc.length - 1].t > now) { const tEnd = nc[nc.length - 1]
 let txt = '';
 if (S && S.length > 1) {
 let k = 0; for (let i = 0; i < S.length; i++) if (S[i].t <= now) k = i;
-const word = snow ? 'Schnee' : thd ? 'Gewitter' : 'Regen';
-if (S[k].v >= th) {
+const wd = t => this._snowAt(t) ? 'Schnee' : this._thunder ? 'Gewitter' : 'Regen';
+if (S[k].v >= th) { const word = wd(now);
 let end = null; for (let i = k + 1; i < S.length; i++) if (S[i].v < th) { end = S[i].t; break; }
 txt = end ? word + ' noch ' + Math.max(1, Math.round((end - now) / 60000)) + ' min' : word + ' hält an';
 } else {
 for (let i = k + 1; i < S.length; i++) if (S[i].v >= th) {
-txt = word + ' in ' + Math.max(1, Math.round((S[i].t - now) / 60000)) + ' min'; break;
+txt = wd(S[i].t) + ' in ' + Math.max(1, Math.round((S[i].t - now) / 60000)) + ' min'; break;
 }
 }
 }
-if (!txt && thd) txt = 'Gewitter in der Nähe';
+if (!txt && this._thunder && !this._snowAt(now)) txt = 'Gewitter in der Nähe';
 this._cdH = txt;
 }
 _set(id, txt) { const e = this.$(id); if (e.textContent !== txt) e.textContent = txt; }
