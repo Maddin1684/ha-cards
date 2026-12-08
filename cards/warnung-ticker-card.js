@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.46 (08.12.2026): Schein ab Stufe 3 folgt der eckigen Form der Symbol-Kachel (abgerundetes Quadrat) statt rund.
 // warnung-ticker-card v1.45 (08.12.2026): Glow ab Stufe 3 als weicher Schein hinter der Symbol-Kachel (Variante D, einmal glimmen, 1,8 s) statt Lichtring.
 // warnung-ticker-card v1.44 (08.12.2026): Glow ab Stufe 3 jetzt als Lichtring an der Symbol-Kachel (Variante A) statt Leisten-Glimmen.
 // warnung-ticker-card v1.43 (08.12.2026): Kurzer Glow der Leiste (Schein rundherum + Farbschimmer von links, ca. 1,3 s), wenn eine Meldung ab Stufe 3 hereinlaeuft.
@@ -137,7 +138,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
     @keyframes wt-gl2 { 0% { opacity:0; } 25% { opacity:.22; } 100% { opacity:0; } }
     /* v1.44: Variante A – weicher Lichtring in Stufenfarbe geht von der Symbol-Kachel aus und verblasst (nur Deckkraft + Zoom) */
     /* v1.45: Variante D – weicher Schein in Stufenfarbe glimmt hinter der Symbol-Kachel nach aussen auf und verblasst (nur Deckkraft) */
-    .ich { position:absolute; left:6px; top:calc(50% - 24px); width:48px; height:48px; border-radius:16px; background:radial-gradient(closest-side, var(--g, #ff453a) 30%, transparent); opacity:0; pointer-events:none; }
+    .ich { position:absolute; left:16px; top:calc(50% - 14px); width:28px; height:28px; border-radius:8px; box-shadow:0 0 12px 4px var(--g, #ff453a); opacity:0; pointer-events:none; } /* v1.46: Schein eckig wie die Symbol-Kachel */
     .ich.glo { animation:wt-ich 1.8s ease-in-out 1; }
     @keyframes wt-ich { 0% { opacity:0; } 40% { opacity:.6; } 100% { opacity:0; } }
     ha-card.fw::after { content:''; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px rgba(255,69,58,.85); pointer-events:none; }
