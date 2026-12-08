@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.58 (08.12.2026): Sonne aufgeklappt – Sonnenbahn auf dem Gelaende wie 'Himmel' (Blick Sued, alle Orte/Windraeder/Baeume/Turm/Kreuz), Himmel leuchtet je Phase (Goldene Stunde, Abendrot, Blaue Stunde mit Venusguertel), Zeiten an der Bergkante; darunter Zeitstrahl Morgens/Abends mit 'In … min'.
 // wetterstation-liste-card v2.57 (08.12.2026): Beginn Niederschlag aus sensor.niederschlag_beginn (kennt Eisregen/Schneeregen), Eisregen rot.
 // wetterstation-liste-card v2.56 (06.12.2026): 'gesamt' steht direkt hinter mm in einer Zeile (nicht mehr darunter, kollidierte mit 'jetzt')
 // wetterstation-liste-card v2.55 (06.12.2026): 'Regen je Stunde' – Tau-/Reif-Kippung (input_boolean.regen_tau_artefakt an) als blasser grauer Balken 'Tauwasser', zaehlt nicht als Regen (gesamt 0 mm, Untertitel 'trocken · Tauwasser … mm um … Uhr', Symbol schmelzende Schneeflocke); bei echtem Regen hebt die Automation das auf
@@ -228,6 +229,22 @@
     .wsic { animation:wsic 14s ease-in-out infinite; }
     .r:not(.kopen) .wpg, .r:not(.kopen) .wtw, .r:not(.kopen) .wsir, .r:not(.kopen) .wsic { animation:none; }
     .r:not(.sopen) .wsg { animation:none; }
+    @keyframes wsgl { 0%, 100% { opacity:.78; } 50% { opacity:1; } }
+    @keyframes wsgv { 0%, 100% { opacity:.55; } 50% { opacity:.85; } }
+    .wsgl { animation:wsgl 7s ease-in-out infinite; } .wsgv { animation:wsgv 9s ease-in-out infinite; }
+    .r:not(.sopen) .wsgl, .r:not(.sopen) .wsgv { animation:none; }
+    .snx { display:flex; align-items:center; gap:6px; font-size:14px; color:var(--secondary-text-color); margin:8px 0 8px 2px; }
+    .snx b { color:var(--primary-text-color); font-weight:600; }
+    .snx i { width:8px; height:8px; border-radius:4px; margin-left:4px; flex:none; }
+    .stl { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+    .stc { background:rgba(118,118,128,.12); border-radius:10px; padding:7px 9px 5px; min-width:0; }
+    .sth { font-size:11px; letter-spacing:.6px; text-transform:uppercase; color:var(--secondary-text-color); margin-bottom:3px; }
+    .ste { display:grid; grid-template-columns:36px 7px 1fr; align-items:center; gap:6px; font-size:12px; color:var(--secondary-text-color); padding:2px 0; }
+    .ste b { font-weight:500; color:rgba(235,235,245,.85); font-variant-numeric:tabular-nums; }
+    .ste i { width:7px; height:7px; border-radius:4px; }
+    .ste span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .ste.on, .ste.on b { color:var(--primary-text-color); font-weight:600; }
+    .ste.on i { box-shadow:0 0 0 3px rgba(255,255,255,.12); }
     .sarc { display:block; width:100%; max-width:420px; height:auto; margin-top:2px; }
     .sin { display:flex; flex-wrap:wrap; gap:3px 12px; font-size:11px; line-height:1.35; color:var(--secondary-text-color); margin:2px 0 10px; }
     .sin b { font-weight:500; color:var(--primary-text-color); }
@@ -679,28 +696,14 @@
         <radialGradient id="wsunc" cx=".4" cy=".38"><stop offset="0" stop-color="${rgb(core)}"/><stop offset=".7" stop-color="${rgb(mid)}"/><stop offset="1" stop-color="${rgb(mid, 0.9)}"/></radialGradient></defs>` +
         (halo ? `<circle class="wsg" cx="${x}" cy="${y}" r="${(R * 3.8).toFixed(1)}" fill="url(#wsunh)"/>` : '') + `<circle cx="${x}" cy="${y}" r="${R}" fill="url(#wsunc)"${el < -1 ? ' opacity=".6"' : ''}/>`;
     }
-    _sunArc() {
-      const now = Date.now(), m0 = new Date(); m0.setHours(0, 0, 0, 0); const t0 = +m0, DAY = 86400000, N = 288;
-      const pts = []; for (let i = 0; i <= N; i++) { const t = t0 + i * DAY / N; pts.push([t, this._sunEl(t)]); }
-      let emax = -90, tn = t0; pts.forEach(([t, e]) => { if (e > emax) { emax = e; tn = t; } });
-      if (emax <= 1) return '';
-      // Uhrzeit, zu der die Sonnenhoehe die Schwelle a kreuzt (auf = morgens steigend, sonst abends fallend)
-      const cross = (a, up) => { for (let i = 0; i < N; i++) { const [ta, ea] = pts[i], [tb, eb] = pts[i + 1]; if (up ? ea < a && eb >= a : ea >= a && eb < a) return ta + (a - ea) / (eb - ea) * (tb - ta); } return null; };
-      const rise = cross(-0.833, true), set = cross(-0.833, false), g1 = cross(6, true), g2 = cross(6, false), b0 = cross(-6, true), b1 = cross(-4, true), b2 = cross(-4, false), b3 = cross(-6, false);
-      if ([rise, set, g1, g2, b0, b1, b2, b3].some((v) => v == null)) return '';
-      const W = 300, y0 = 56, X = (t) => ((t - t0) / DAY * W), ys = (e) => y0 - e / emax * 44, Y = (e) => (e >= 0 ? ys(e) : Math.min(84, y0 - e / 70 * 26)), f = (v) => v.toFixed(1);
-      const d = pts.map(([t, e], i) => (i ? 'L' : 'M') + f(X(t)) + ',' + f(Y(e))).join('');
-      const o = (t) => Math.max(0, Math.min(100, (t - t0) / DAY * 100)).toFixed(2) + '%', HR = 3600000;
-      const st = [[b0 - 0.4 * HR, '#48484a'], [b0, C.blue], [b1, C.blue], [(b1 + rise) / 2, C.orange], [g1, C.orange], [g1 + 0.6 * HR, C.yellow], [g2 - 0.6 * HR, C.yellow], [g2, C.orange], [(set + b2) / 2, C.orange], [b2, C.blue], [b3, C.blue], [b3 + 0.4 * HR, '#48484a']];
-      const T = (t) => hhmm(new Date(t)), en = this._sunEl(now), tx = 'font-size="9" fill="rgba(235,235,245,.6)" text-anchor="middle"';
-      const dur = (ms) => { const m = Math.round(ms / 60000); return `${Math.floor(m / 60)} h ${m % 60} min`; };
-      const rest = now >= rise && now < set ? `noch <b>${dur(set - now)}</b> hell` : `hell in <b>${dur((now < rise ? rise : rise + DAY) - now)}</b>`;
-      return `<div class="sm"><div><svg class="sarc" viewBox="0 0 ${W} 88"><defs><linearGradient id="wsunv" gradientUnits="userSpaceOnUse" x1="0" x2="${W}" y1="0" y2="0">${st.map(([t, c]) => `<stop offset="${o(t)}" stop-color="${c}"/>`).join('')}</linearGradient></defs>
-        <line x1="0" x2="${W}" y1="${y0}" y2="${y0}" stroke="rgba(255,255,255,.3)" stroke-width=".6"/>
-        <path d="${d}" fill="none" stroke="url(#wsunv)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-        <text x="${f(X(rise))}" y="${y0 + 11}" ${tx}>${T(rise)}</text><text x="${f(X(set))}" y="${y0 + 11}" ${tx}>${T(set)}</text><text x="${f(X(tn))}" y="${f(ys(emax) - 5)}" ${tx}>${Math.round(emax)}°</text>
-        ${this._sunDot(f(X(now)), f(Y(en)), en)}</svg>
-        <div class="sin"><span>${rest}</span><span class="nw" style="color:${C.orange}">Goldene Stunde ${T(b1)}–${T(g1)} · ${T(g2)}–${T(b2)}</span><span class="nw" style="color:#64a8ff">Blaue Stunde ${T(b0)}–${T(b1)} · ${T(b2)}–${T(b3)}</span></div></div></div>`;
+    // v2.58: Sonnenbahn auf dem Gelaende (gleiche Bergkante, Orte, Windraeder, Baeume, Turm, Kreuz wie 'Himmel'), Blick nach Sueden
+    _sunArc() { return this._skyHtml('sun'); }
+    // Tagesbahn der Sonne (alle 4 min), einmal je Tag berechnet
+    _sunTrack(A, obs) {
+      const m0 = new Date(); m0.setHours(0, 0, 0, 0); const t0 = +m0;
+      if (this._sunTrk && this._sunTrk.t0 === t0) return this._sunTrk;
+      const pts = []; for (let i = 0; i <= 360; i++) { const t = new Date(t0 + i * 240000), e = A.Equator('Sun', t, obs, true, true), h = A.Horizon(t, obs, e.ra, e.dec, 'normal'); pts.push({ t: +t, az: h.azimuth, el: h.altitude }); }
+      this._sunTrk = { t0, pts }; return this._sunTrk;
     }
     /* ---------- Himmel ueber Elm (aufklappbar unter 'Mond'): Horizont aus Hoehendaten, Planeten, Mond, Grosser Wagen ---------- */
     static get SKY_MARKS() { return [
@@ -789,14 +792,62 @@
       const a = arr || this._hor.near, f = (((az % 360) + 360) % 360) / 2, i = Math.floor(f) % a.length, j = (i + 1) % a.length;
       return a[i] + (a[j] - a[i]) * (f - Math.floor(f));
     }
-    _skyHtml() {
-      const H = this._hass, A = window.Astronomy;
-      if (!this._skyOpen() && !this._skyHad) return '<div class="pm"><div></div></div>';
-      this._skyHad = true; this._loadAstro(); this._loadHorizon();
-      if (!A || !this._hor) return `<div class="pm"><div><div class="skl">${this._astroErr || this._horErr ? esc([this._astroErr, this._horErr].filter(Boolean).join(' · ')) + ' – Tippen zum erneuten Versuch' : (this._horProg ? `Höhendaten werden geladen … ${this._horProg.p} %${this._horProg.pause ? ` (Pause: ${/hour/i.test(this._horMsg) ? 'Stundenlimit' : /day/i.test(this._horMsg) ? 'Tageslimit' : 'Minutenlimit'} von Open-Meteo)` : ''} – das passiert nur einmal` : 'Himmel wird berechnet …')}</div></div></div>`;
-      const W = 320, HH = 140, hz = 100, CEN = this._c.sky_center != null ? this._c.sky_center : 62;
+    // v2.58: Himmel je Tagesphase getoent + Leuchten auf der Sonnenseite (Goldene Stunde warm, Abendrot rot/pink, Blaue Stunde tiefblau mit Venusguertel gegenueber)
+    _sunSky(X, saz, el, W, hz, CK) {
+      const f1 = (v) => v.toFixed(1), st = el >= 6 ? [['#3a6fd8', .3, 0], ['#8fb8ff', .12, 1]] : el >= -0.833 ? [['#3559b8', .3, 0], ['#d98a52', .2, .7], ['#ffb35c', .3, 1]]
+        : el >= -4 ? [['#1e2f74', .4, 0], ['#8a4a8f', .24, .65], ['#ff7a45', .3, 1]] : el >= -6 ? [['#0e1a5c', .52, 0], ['#1f3fa8', .42, .7], ['#4a6fd8', .36, 1]] : [['#05081c', .3, 0], ['#101838', .2, 1]];
+      let s = `<defs><linearGradient id="${CK}t" x1="0" y1="0" x2="0" y2="1">${st.map(([c, o, k]) => `<stop offset="${k}" stop-color="${c}" stop-opacity="${o}"/>`).join('')}</linearGradient></defs><rect width="${W}" height="${hz + 6}" fill="url(#${CK}t)" clip-path="url(#${CK})"/>`;
+      if (el < 10 && el > -7) {
+        const k = el >= 6 ? (10 - el) / 4 : el >= -4 ? 1 : (el + 7) / 3, ph = el >= -0.833 ? 0 : el >= -4 ? 1 : 2, sx = X(saz);
+        const c1 = ['#ffb340', '#ff6a2b', '#ff6482'][ph], c2 = ['#ff8a3d', '#ff375f', '#7d5cff'][ph], R = ph === 2 ? 120 : 150;
+        s += `<g clip-path="url(#${CK})"><defs><radialGradient id="${CK}l" gradientUnits="userSpaceOnUse" cx="${f1(sx)}" cy="${hz}" r="${R}" gradientTransform="translate(${f1(sx)} ${hz}) scale(1 .55) translate(${f1(-sx)} ${-hz})"><stop offset="0" stop-color="${c1}" stop-opacity="${(0.7 * k).toFixed(2)}"/><stop offset=".35" stop-color="${c2}" stop-opacity="${(0.34 * k).toFixed(2)}"/><stop offset="1" stop-color="${c2}" stop-opacity="0"/></radialGradient></defs><rect class="wsgl" width="${W}" height="${hz + 6}" fill="url(#${CK}l)"/>`;
+        if (ph) { const ox = X((saz + 180) % 360), vy = hz - 22;
+          s += `<defs><radialGradient id="${CK}v" gradientUnits="userSpaceOnUse" cx="${f1(ox)}" cy="${vy}" r="110" gradientTransform="translate(${f1(ox)} ${vy}) scale(1 .22) translate(${f1(-ox)} ${-vy})"><stop offset="0" stop-color="#ff8fb0" stop-opacity="${ph === 2 ? .5 : .32}"/><stop offset="1" stop-color="#ff8fb0" stop-opacity="0"/></radialGradient></defs><rect class="wsgv" width="${W}" height="${hz}" fill="url(#${CK}v)"/><rect y="${hz - 14}" width="${W}" height="20" fill="#2a3a78" opacity="${ph === 2 ? .35 : .18}"/>`; }
+        s += '</g>';
+      }
+      return s;
+    }
+    // v2.58: Bahn, Stundenpunkte, Zeiten an der Bergkante, Sonne; darunter Zeitstrahl Morgens/Abends
+    _sunOverlay(A, obs, X, Y, W, hz, CK, boxes, now, sH) {
+      const f1 = (v) => v.toFixed(1), pts = this._sunTrack(A, obs).pts, T = (t) => hhmm(new Date(t)), nowT = +now;
+      const cr = (fn, up) => { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], va = fn(a), vb = fn(b); if (up ? va < 0 && vb >= 0 : va >= 0 && vb < 0) { const k = va / (va - vb); return { t: a.t + k * (b.t - a.t), az: a.az + k * (b.az - a.az), el: a.el + k * (b.el - a.el) }; } } return null; };
+      const at = (a, up) => cr((p) => p.el - a, up);
+      const rise = at(-0.833, true), set = at(-0.833, false), g1 = at(6, true), g2 = at(6, false), b0 = at(-6, true), b1 = at(-4, true), b2 = at(-4, false), b3 = at(-6, false);
+      if (!rise || !set) return { svg: '', tl: '' };
+      const rU = cr((p) => p.el - this._horAt(p.az), true), rD = cr((p) => p.el - this._horAt(p.az), false), noon = pts.reduce((m, p) => (p.el > m.el ? p : m));
+      const MK = this._hor.marks.filter((m) => m.n), nm = (az) => { const m = MK.reduce((b, q) => (Math.abs(((q.az - az + 540) % 360) - 180) < Math.abs(((b.az - az + 540) % 360) - 180) ? q : b)); return m.n; };
+      const C2 = { y: C.yellow, o: C.orange, b: '#64a8ff' }, yN = Y(noon.el), yG = Y(6), yB = Y(-4), y6 = Y(-6), fr = (y) => Math.max(0, Math.min(1, (y - yN) / (y6 - yN))).toFixed(3);
+      let s = `<defs><linearGradient id="${CK}a" gradientUnits="userSpaceOnUse" x1="0" y1="${f1(yN)}" x2="0" y2="${f1(y6)}"><stop offset="0" stop-color="${C2.y}"/><stop offset="${(fr(yG) * 0.92).toFixed(3)}" stop-color="${C2.y}"/><stop offset="${fr(yG)}" stop-color="${C2.o}"/><stop offset="${fr(yB)}" stop-color="${C2.o}"/><stop offset="1" stop-color="${C2.b}"/></linearGradient></defs>`;
+      const sg = pts.filter((p) => p.el > -6.5), d = sg.map((p, i) => (i ? 'L' : 'M') + f1(X(p.az)) + ',' + f1(Y(p.el))).join('');
+      s += `<path d="${d}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width=".7" stroke-dasharray="1.6 2"/><path d="${d}" fill="none" stroke="url(#${CK}a)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#${CK})"/>`;
+      const free = (cx, y, w) => { if (boxes.some((b) => Math.abs(b.x - cx) < (b.w + w) / 2 + 1 && Math.abs(b.y - y) < 8)) return false; boxes.push({ x: cx, y, w }); return true; };
+      const tag = (p, col, dy, an) => { if (!p) return ''; const x = X(p.az), y = Y(p.el), w = 22, cx = x + (an === 'end' ? -14 : 14), dd = [dy, dy + 9, dy - 9, dy + 18].find((q) => free(cx, y + q - 2, w));
+        return `<circle cx="${f1(x)}" cy="${f1(y)}" r="1.3" fill="${col}"/>` + (dd == null ? '' : `<text x="${f1(x + (an === 'end' ? -3 : 3))}" y="${f1(y + dd)}" class="skt" font-weight="600" fill="${col}" text-anchor="${an}">${T(p.t)}</text>`); };
+      let lab = ''; const nx = X(noon.az), ny = yN - 8; free(nx, ny, 40); lab += `<text x="${f1(nx)}" y="${f1(ny)}" class="skt" font-weight="600" fill="rgba(235,235,245,.75)" text-anchor="middle">${T(noon.t)} · ${Math.round(noon.el)}°</text>`;
+      lab += tag(rU, '#fff', -4, 'end') + tag(rD, '#fff', -4, 'start') + tag(g1, C2.o, 3, 'start') + tag(g2, C2.o, 3, 'end');
+      for (let h = 0; h < 24; h++) { const p = pts[h * 15]; if (!p || p.el < this._horAt(p.az) + 1) continue; const x = X(p.az), y = Y(p.el);
+        s += `<circle cx="${f1(x)}" cy="${f1(y)}" r=".9" fill="rgba(255,255,255,.55)"/>`; if (free(x, y - 5.5, 8)) lab += `<text x="${f1(x)}" y="${f1(y - 3.5)}" class="skt" fill="rgba(235,235,245,.42)" text-anchor="middle">${h}</text>`; }
+      s += lab;
+      // Sonne jetzt (hinter dem Berg blass)
+      const el = sH.altitude; if (el > -7) { const x = X(sH.azimuth), y = Y(el); s += `<g${el > this._horAt(sH.azimuth) ? '' : ' opacity=".35"'}>${this._sunDot(f1(x), f1(y), el)}</g>`; }
+      // Zeitstrahl
+      const E = (p, col, txt) => (p ? { t: p.t, col, txt } : null);
+      const mo = [E(b0, C2.b, 'Blaue Stunde'), E(b1, C2.o, 'Goldene Stunde'), E(rise, '#ff9f0a', 'Sonnenaufgang'), E(rU, '#fff', 'über ' + (rU ? nm(rU.az) : '')), E(g1, C2.y, 'Heller Tag')].filter(Boolean).sort((a, b) => a.t - b.t);
+      const ab = [E(g2, C2.o, 'Goldene Stunde'), E(rD, '#fff', 'hinter ' + (rD ? nm(rD.az) : '')), E(set, '#ff6961', 'Untergang'), E(b2, C2.b, 'Blaue Stunde'), E(b3, '#8e8e93', 'Nacht')].filter(Boolean).sort((a, b) => a.t - b.t);
+      const col = (ti, arr) => { let c = -1; if (arr.length && nowT >= arr[0].t && nowT <= arr[arr.length - 1].t + 3600000) arr.forEach((e, i) => { if (e.t <= nowT) c = i; });
+        return `<div class="stc"><div class="sth">${ti}</div>${arr.map((e, i) => `<div class="ste${i === c ? ' on' : ''}"><b>${T(e.t)}</b><i style="background:${e.col}"></i><span>${esc(e.txt)}</span></div>`).join('')}</div>`; };
+      const nxE = mo.concat(ab).find((e) => e.t > nowT), inn = (ms) => { const m = Math.round(ms / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`; };
+      const tl = (nxE ? `<div class="snx">In <b>${inn(nxE.t - nowT)}</b><i style="background:${nxE.col}"></i><span style="color:${nxE.col}">${esc(nxE.txt)}</span></div>` : '') + `<div class="stl">${col('Morgens', mo)}${col('Abends', ab)}</div>`;
+      return { svg: s, tl };
+    }
+    _skyHtml(mode) {
+      const H = this._hass, A = window.Astronomy, SUN = mode === 'sun', WR = SUN ? 'sm' : 'pm', CK = SUN ? 'wssky' : 'wsky';
+      if (SUN ? !this._sunOpen() && !this._sunHad : !this._skyOpen() && !this._skyHad) return `<div class="${WR}"><div></div></div>`;
+      if (SUN) this._sunHad = true; else this._skyHad = true; this._loadAstro(); this._loadHorizon();
+      if (!A || !this._hor) return `<div class="${WR}"><div><div class="skl">${this._astroErr || this._horErr ? esc([this._astroErr, this._horErr].filter(Boolean).join(' · ')) + ' – Tippen zum erneuten Versuch' : (this._horProg ? `Höhendaten werden geladen … ${this._horProg.p} %${this._horProg.pause ? ` (Pause: ${/hour/i.test(this._horMsg) ? 'Stundenlimit' : /day/i.test(this._horMsg) ? 'Tageslimit' : 'Minutenlimit'} von Open-Meteo)` : ''} – das passiert nur einmal` : 'Himmel wird berechnet …')}</div></div></div>`;
+      const W = 320, HH = 140, hz = 100, CEN = SUN ? 180 : this._c.sky_center != null ? this._c.sky_center : 62;
       const X = (az) => ((az - CEN + 540) % 360) / 360 * W;
-      const Y = (al) => (al <= 10 ? hz - al * 4 : hz - 40 - (Math.min(al, 85) - 10) * 0.76);
+      const Y = SUN ? (al) => (al <= 0 ? hz - al * 4.3 : hz - 94 * (1 - Math.exp(-al / 22))) : (al) => (al <= 10 ? hz - al * 4 : hz - 40 - (Math.min(al, 85) - 10) * 0.76);
       // v2.12: Windraeder so weit auseinander, dass sich die Rotoren nicht beruehren (das rechte rueckt nach rechts)
       const WX = new Map(); { const rr = (m) => Math.max(3, Math.atan((this._c.sky_rotor || 75) / m.d) * 180 / Math.PI * 4);
         let pv = null; this._hor.marks.filter((m) => m.t === 'wind').map((m) => ({ m, x: X(m.az), r: rr(m) })).sort((a, b) => a.x - b.x)
@@ -804,7 +855,7 @@
       // v2.13: Turmfuss steht auf der Bergkante (nicht davor); Nabe bleibt fast wo sie war (Turm hoechstens auf 75 % gekuerzt)
       const WY = (m, hubY, baseY) => { const x = WX.get(m), ry = Y(this._horAt(CEN - 180 + x / W * 360)), b = Math.min(baseY, ry), len = baseY - hubY;
         return { b, h: Math.min(hubY, b - len * 0.75) }; };
-      this._skyXY = { X, Y, W, HH };
+      if (!SUN) this._skyXY = { X, Y, W, HH };
       // v2.15: Fernmeldeturm am Breiten Feld – steht wie die Windraeder auf der Bergkante, Hoehe maszstabsgetreu (Standard 70 m)
       let TWR = null;
       { const tl = this._c.sky_tower || [50.3773939, 9.5605714], [taz, td] = this._azDist(H.config.latitude, H.config.longitude, tl[0], tl[1]);
@@ -826,12 +877,13 @@
       const path = (arr) => { let d = ''; for (let i = 0; i <= W; i += 2) { const az = CEN - 180 + i / W * 360; d += (d ? 'L' : 'M') + i + ',' + f1(Y(this._horAt(az, arr))); } return d; };
       const near = path(this._hor.near);
       // Himmel oberhalb der Bergkante: Mond/Planeten/Sternschnuppen werden daran abgeschnitten (gehen hinter den Bergen auf)
-      let s = `<svg class="skysvg" viewBox="0 0 ${W} ${HH}"><defs><clipPath id="wsky"><path d="${near}L${W},0L0,0Z"/></clipPath></defs><rect width="${W}" height="${HH}" fill="rgba(255,255,255,.06)"/>`;
+      let s = `<svg class="skysvg" viewBox="0 0 ${W} ${HH}"><defs><clipPath id="${CK}"><path d="${near}L${W},0L0,0Z"/></clipPath></defs><rect width="${W}" height="${HH}" fill="rgba(255,255,255,.06)"/>`;
       // Abend-/Morgenglut am Horizont auf der Seite der Sonne (Sonne zwischen -6 und +6 Grad)
-      const glut = sun > -6 && sun < 6 ? 1 - Math.abs(sun) / 6 : 0;
+      const glut = SUN ? 0 : sun > -6 && sun < 6 ? 1 - Math.abs(sun) / 6 : 0;
+      if (SUN) s += this._sunSky(X, sH.azimuth, sun, W, hz, CK);
       if (glut > 0) s += `<defs><radialGradient id="wglut" gradientUnits="userSpaceOnUse" cx="${f1(X(sH.azimuth))}" cy="${hz}" r="${W * 0.45}"><stop offset="0" stop-color="#ff9f0a" stop-opacity="${(0.42 * glut).toFixed(2)}"/><stop offset=".45" stop-color="#ff6482" stop-opacity="${(0.18 * glut).toFixed(2)}"/><stop offset="1" stop-color="#ff6482" stop-opacity="0"/></radialGradient></defs><rect width="${W}" height="${hz}" fill="url(#wglut)"/>`;
       // Sterne: ab Sonnenuntergang langsam heller, einige funkeln
-      if (sun < -1.5) for (let i = 0; i < 55; i++) s += `<circle${i % 5 === 0 ? ` class="wtw" style="animation-duration:${(3 + (i % 7) * 0.6).toFixed(1)}s;animation-delay:-${(i * 0.37 % 4).toFixed(2)}s"` : ''} cx="${f1((i * 73.3) % W)}" cy="${f1(4 + (i * 37.1) % (hz - 30))}" r="${i % 7 ? 0.4 : 0.65}" fill="#fff" opacity="${((i % 3 ? 0.2 : 0.4) * dk).toFixed(2)}"/>`;
+      if (sun < (SUN ? -4 : -1.5)) for (let i = 0; i < 55; i++) s += `<circle${i % 5 === 0 ? ` class="wtw" style="animation-duration:${(3 + (i % 7) * 0.6).toFixed(1)}s;animation-delay:-${(i * 0.37 % 4).toFixed(2)}s"` : ''} cx="${f1((i * 73.3) % W)}" cy="${f1(4 + (i * 37.1) % (hz - 30))}" r="${i % 7 ? 0.4 : 0.65}" fill="#fff" opacity="${((i % 3 ? 0.2 : 0.4) * dk).toFixed(2)}"/>`;
       // Grosser Wagen (echte Sternpositionen)
       // Beschriftungen ohne Ueberlappung: oben, unten, weiter oben, weiter unten probieren
       const boxes = [];
@@ -858,7 +910,7 @@
         boxes.push({ x: o.cx, y: o.t, w });
         return `<text x="${f1(o.ax)}" y="${f1(o.t)}" class="skt" fill="${fill}" text-anchor="${o.xa}">${txt}</text>`; };
       const BOD = [['Moon', 'Mond', '#d9d4c7', 0], ['Venus', 'Venus', '#fffbe6', 2.1], ['Jupiter', 'Jupiter', '#f5deb3', 2], ['Mars', 'Mars', '#ff6b4a', 1.5], ['Saturn', 'Saturn', '#e6c27a', 1.6], ['Mercury', 'Merkur', '#c7c7cc', 1.3]];
-      const bodies = BOD.map(([b, n, c, r]) => { const h = hor(b); const top = h.altitude > this._horAt(h.azimuth) + 0.3;
+      const bodies = (SUN ? [] : BOD).map(([b, n, c, r]) => { const h = hor(b); const top = h.altitude > this._horAt(h.azimuth) + 0.3;
         return { b, n, c, r, az: h.azimuth, al: h.altitude, vis: top && (b === 'Moon' || sun < -4 || (b === 'Venus' && sun < -2)) }; });
       // v2.21: Punkte von Mond/Planeten als Hindernisse fuer alle Beschriftungen
       bodies.forEach((q) => { if (q.al < -6) return; const x = X(q.az), y = Y(q.al), rr = (q.b === 'Moon' ? 5 : q.r) + 1; if (y - rr < Y(this._horAt(q.az))) obst.push([x - rr, x + rr, y - rr, y + rr]); });
@@ -881,7 +933,7 @@
         let ty = q.y; for (let k = 0; k < 4 && hit(cx, ty, w); k++) ty += 9; boxes.push({ x: cx, y: ty, w });
         fixed += `<text x="${f1(q.x)}" y="${f1(ty)}" class="skt" fill="rgba(235,235,245,.55)" text-anchor="${an}">${esc(q.n)}</text>`; });
       let uma = null;
-      if (night) {
+      if (night && !SUN) {
         const S = [[11.0621, 61.751, 1.8], [11.0307, 56.382, 2.4], [11.8972, 53.695, 2.4], [12.2571, 57.033, 3.3], [12.9005, 55.960, 1.8], [13.3988, 54.925, 2.2], [13.7923, 49.313, 1.9], [13.4204, 54.988, 4.0]]
           .map(([ra, de, m]) => { const h = A.Horizon(now, obs, ra, de, 'normal'); return { x: X(h.azimuth), y: Y(h.altitude), al: h.altitude, az: h.azimuth, r: Math.max(0.35, 1.05 - 0.2 * m) }; });
         // Panorama-Verzerrung (hoch am Himmel wird die Breite stark gedehnt) vermeiden: Form ueber eine lokale Projektion um die Mitte zeichnen
@@ -907,7 +959,7 @@
       }
       // Sirius (hellster Fixstern) und Radiant aktiver Meteorstroeme
       let sir = null;
-      if (night) { const h = A.Horizon(now, obs, 6.7525, -16.716, 'normal'); if (h.altitude > this._horAt(h.azimuth) + 0.3) { sir = { az: h.azimuth, al: h.altitude };
+      if (night && !SUN) { const h = A.Horizon(now, obs, 6.7525, -16.716, 'normal'); if (h.altitude > this._horAt(h.azimuth) + 0.3) { sir = { az: h.azimuth, al: h.altitude };
         // Sirius funkelt ruhig: langsames sanftes Flackern, ab und zu kurz blau und rot; feine Lichtstrahlen
         const sx = f1(X(h.azimuth)), sy = f1(Y(h.altitude));
         s += `<g class="wsir" style="transform-origin:${sx}px ${sy}px"><g transform="translate(${sx},${sy})"><circle r="4.2" fill="url(#wsirh)"/>` +
@@ -919,7 +971,7 @@
       MET.forEach(([n, mo, dy, a, b, ra, de, zhr]) => { [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].forEach((yr) => { const pk = new Date(yr, mo - 1, dy, 12); const dd = (now - pk) / 86400000;
         if ((dd >= a && dd <= b) || (dd < 0 && dd >= -10)) { if (!met || Math.abs(dd) < Math.abs(met.dd)) met = { n, pk, dd, ra, de, zhr, act: dd >= a && dd <= b }; } }); });
       // Sternschnuppen: weisse Leuchtspuren, die vom (unsichtbaren) Radianten wegfliegen; Anzahl nach Rate und Naehe zum Hoehepunkt
-      if (met && night && met.act) { const h = A.Horizon(now, obs, met.ra, met.de, 'normal'); met.az = h.azimuth; met.al = h.altitude;
+      if (met && night && met.act && !SUN) { const h = A.Horizon(now, obs, met.ra, met.de, 'normal'); met.az = h.azimuth; met.al = h.altitude;
         if (h.altitude > 0) { const rx = X(h.azimuth), ry = Y(h.altitude), n = Math.max(1, Math.min(6, Math.round(met.zhr * Math.exp(-((met.dd / 3) ** 2)) / 20)));
           let g = '';
           // ueber den ganzen Himmel verteilt (auch weit oben), seitlich vom Radianten weg und leicht abwaerts (nie nach oben); Orte wechseln alle 10 Minuten
@@ -931,16 +983,16 @@
             const ridgeY = Y(this._horAt(CEN - 180 + x2 / W * 360)); if (y2 > ridgeY - 6) continue; i++;
             g += `<line class="wmt" pathLength="1" x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="url(#wmg${i})" style="animation-duration:${(7 + i * 2.3).toFixed(1)}s;animation-delay:${(i * 1.9).toFixed(1)}s"/>` +
               `<linearGradient id="wmg${i}" gradientUnits="userSpaceOnUse" x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>`; }
-          s += `<g clip-path="url(#wsky)">${g}</g>`; } }
+          s += `<g clip-path="url(#${CK})">${g}</g>`; } }
       // Planeten und Mond
       const mPic = this._a('moon_phase_text', 'entity_picture');
       bodies.forEach((q) => {
         if (q.al < -6) return; const x = X(q.az), y = Y(q.al), rr = q.b === 'Moon' ? 5 : q.r, up = y - rr < Y(this._horAt(q.az)) - 0.5;
         if (!up) return; // ganz hinter dem Berg: nichts zeichnen
-        if (q.b === 'Moon') { s += `<g clip-path="url(#wsky)">${mPic ? `<image href="${esc(mPic)}" x="${f1(x - 5)}" y="${f1(y - 5)}" width="10" height="10"/>` : `<circle cx="${f1(x)}" cy="${f1(y)}" r="4.5" fill="${q.c}"/>`}</g>`; s += lab(x, y, 5, 'Mond', 'rgba(235,235,245,.75)'); return; }
+        if (q.b === 'Moon') { s += `<g clip-path="url(#${CK})">${mPic ? `<image href="${esc(mPic)}" x="${f1(x - 5)}" y="${f1(y - 5)}" width="10" height="10"/>` : `<circle cx="${f1(x)}" cy="${f1(y)}" r="4.5" fill="${q.c}"/>`}</g>`; s += lab(x, y, 5, 'Mond', 'rgba(235,235,245,.75)'); return; }
         // sichtbare Planeten leuchten: weicher Lichthof in Planetenfarbe, der sanft schimmert (wird mit der Dunkelheit kraeftiger)
         const gl = q.vis ? Math.max(0.35, dk) : 0, gid = 'wpg' + q.b;
-        s += `<g clip-path="url(#wsky)">` + (gl ? `<defs><radialGradient id="${gid}"><stop offset="0" stop-color="${q.c}" stop-opacity="${(0.75 * gl).toFixed(2)}"/><stop offset=".35" stop-color="${q.c}" stop-opacity="${(0.28 * gl).toFixed(2)}"/><stop offset="1" stop-color="${q.c}" stop-opacity="0"/></radialGradient></defs>` +
+        s += `<g clip-path="url(#${CK})">` + (gl ? `<defs><radialGradient id="${gid}"><stop offset="0" stop-color="${q.c}" stop-opacity="${(0.75 * gl).toFixed(2)}"/><stop offset=".35" stop-color="${q.c}" stop-opacity="${(0.28 * gl).toFixed(2)}"/><stop offset="1" stop-color="${q.c}" stop-opacity="0"/></radialGradient></defs>` +
           `<circle class="wpg" style="animation-delay:-${(q.r * 1.7).toFixed(1)}s" cx="${f1(x)}" cy="${f1(y)}" r="${(q.r * 3.4).toFixed(1)}" fill="url(#${gid})"/>` : '') +
           `<circle cx="${f1(x)}" cy="${f1(y)}" r="${q.r}" fill="${q.c}" opacity="${q.vis ? 1 : 0.35}"/>` + (gl ? `<circle cx="${f1(x - q.r * 0.25)}" cy="${f1(y - q.r * 0.25)}" r="${(q.r * 0.45).toFixed(2)}" fill="#fff" opacity=".7"/>` : '') + '</g>' +
           lab(x, y, q.r, q.n, q.vis ? '#fff' : 'rgba(235,235,245,.45)');
@@ -974,7 +1026,7 @@
       if (KRZ) { const { x, b, L } = KRZ, sw = '0.7', qy = b - L * 0.7;
         s += `<g><line x1="${f1(x)}" x2="${f1(x)}" y1="${f1(b)}" y2="${f1(b - L)}" stroke="${tcol}" stroke-width="${sw}" stroke-linecap="round"/><line x1="${f1(x - L * 0.3)}" x2="${f1(x + L * 0.3)}" y1="${f1(qy)}" y2="${f1(qy)}" stroke="${tcol}" stroke-width="${sw}" stroke-linecap="round"/></g>`; }
       // ISS: heller gelber Punkt, nur waehrend eines sichtbaren Ueberflugs (keine Bahn, kein Pfeil)
-      let iss = null; const im = this._issModel();
+      let iss = null; const im = SUN ? null : this._issModel();
       if (im) { const look = (lo, la) => { const r = Math.PI / 180, R = 6371, hS = 420, f0 = H.config.latitude * r, l0 = H.config.longitude * r, f = la * r, l = lo * r;
           const ox = R * Math.cos(f0) * Math.cos(l0), oy = R * Math.cos(f0) * Math.sin(l0), oz = R * Math.sin(f0), sx = (R + hS) * Math.cos(f) * Math.cos(l), sy = (R + hS) * Math.cos(f) * Math.sin(l), sz = (R + hS) * Math.sin(f);
           const dx = sx - ox, dy = sy - oy, dz = sz - oz, e = -Math.sin(l0) * dx + Math.cos(l0) * dy, nn = -Math.sin(f0) * Math.cos(l0) * dx - Math.sin(f0) * Math.sin(l0) * dy + Math.cos(f0) * dz, u = Math.cos(f0) * Math.cos(l0) * dx + Math.cos(f0) * Math.sin(l0) * dy + Math.sin(f0) * dz;
@@ -1002,10 +1054,13 @@
           `<path d="M${f1(x - h * .04)},${f1(y - h * .45)}L${f1(x - h * .39)},${f1(y - h * .73)}M${f1(x - h * .24)},${f1(y - h * .62)}L${f1(x - h * .33)},${f1(y - h * .87)}M${f1(x - h * .3)},${f1(y - h * .68)}L${f1(x - h * .54)},${f1(y - h * .67)}M${f1(x + h * .02)},${f1(y - h * .8)}L${f1(x - h * .02)},${f1(y - h * 1.02)}" stroke="${tf}" stroke-width=".45" stroke-linecap="round" fill="none"/>` +
           [[-.1, .74, .22, .17], [.17, .76, .28, .21], [.42, .6, .22, .17], [.05, .58, .3, .15], [-.25, .58, .17, .13]].map(([dx, dy, rx, ry]) => `<ellipse cx="${f1(x + h * dx)}" cy="${f1(y - h * dy)}" rx="${f1(h * rx)}" ry="${f1(h * ry)}" fill="${tf}"/>`).join('') + '</g>';
       }); });
+      let sunTl = '';
+      if (SUN) { const o = this._sunOverlay(A, obs, X, Y, W, hz, CK, boxes, now, sH); s += o.svg; sunTl = o.tl; }
       s += fixed;
       s += `<circle class="whp" style="transform-origin:${W / 2}px ${HH - 13.4}px" cx="${W / 2}" cy="${HH - 13.4}" r="4.5" fill="none" stroke="${C.green}" stroke-width=".6"/><path transform="translate(${W / 2 - 4.8},${HH - 18}) scale(.4)" d="M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z" fill="${C.green}"/>`;
       [['N', 0], ['NO', 45], ['O', 90], ['SO', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]].forEach(([d, a]) => { const x = X(a); if (x > 4 && x < W - 4) s += `<text x="${f1(x)}" y="${HH - 2}" class="skt" fill="rgba(235,235,245,.5)" text-anchor="middle">${d}</text>`; });
       s += '</svg>';
+      if (SUN) return `<div class="sm"><div>${s}${sunTl}</div></div>`;
       // Textzeile: was gerade zu sehen ist
       const over = (q) => { if (q.al > 25) return ''; let best = null; this._hor.marks.forEach((m) => { const da = Math.abs(((m.az - q.az + 540) % 360) - 180); if (da < 9 && (!best || da < best.da)) best = { da, m }; });
         if (!best) return ''; const m = best.m; return ' · über ' + (m.t === 'wind' ? 'den Windrädern' : m.n === 'Schlüchtern' ? 'Schlüchtern' : m.n === 'Breites Feld' ? 'dem Breiten Feld' : 'dem ' + m.n); };
