@@ -1,4 +1,4 @@
-const ER_VERSION = '4.93.0'; // 4.93.0 (08.12.2026): Bilder-Vorladen entfernt (hing bis 15 s), Liste und Speicher bleiben; 4.92.0 (08.12.2026): erstes Radarbild schneller (Bild fuer jetzt zuerst, 8 parallel); Regen-Tupfen deutlicher (groesser, heller, dichter, mit Einschlag-Punkt); 4.91.0 (08.12.2026): Bilderliste aus HA mit 12 s Zeit + zweitem Versuch und sofort beim Start geholt - vorher nach 4 s Abbruch und Ausweichen auf den langsamen DWD; 4.90.0 (08.12.2026): Regen als feine Tupfen (aufgehende Ringe) statt fallender Striche - ruckelt nicht; 4.89.0 (08.12.2026): Diagnose (voruebergehend) - Ladezeiten unten in der Legende; 4.88.0 (08.12.2026): 'Radar laedt' blieb haengen - Index immer frisch, bei geloeschten HA-Bildern neuer Versuch mit frischem Index, Bild-Zeitlimit 15 s, DWD-Ersatz wieder mit Farblegende; 4.87.0 (08.12.2026): Regen wieder schnell (95-170 px/s) mit kurzen Tropfen (2,5-7,5 px), Unschaerfe begrenzt; 4.86.0 (08.12.2026): Regentropfen ruhiger - langsamer, mit Bewegungsunschaerfe (Strich ueber den Weg seit dem letzten Bild); 4.85.0 (08.12.2026): Legende nennt den Grund, wenn statt der HA-Bilder der DWD genommen wird; 4.84.0 (08.12.2026): fluessiger - Niederschlagsfeld nur ~9x/s neu gerechnet (field_ms, Standard 110), alles andere mit voller Bildrate; vorher lief die Karte auf dem iPhone nur mit ~9 Bildern/s; 4.83.0 (08.12.2026): Flocken/Tropfen fluessiger - weiches Ein-/Ausblenden statt Springen an Zellgrenzen, Tropfentempo weich nachgefuehrt, kein Flackern, 10 Helligkeitsstufen; 4.82.0 (08.12.2026): schneller - Vorladen der Bilder der Reihe nach (erstes zuerst, 3 parallel) statt alle auf einmal; Flocken/Tropfen gesammelt gezeichnet; 4.81.0 (08.12.2026): Flocken dezent (klein, leise, sinken statt mit dem Wind zu ziehen), dazu feine senkrechte Regentropfen - beides nach Staerke (abschaltbar: snow_flakes / rain_drops: false); 4.80.0 (08.12.2026): Radar wird beim Start vorgeladen (Bilder aus HA), fertig umgerechnete Bilder und Bewegungen bleiben im Speicher - erneutes Oeffnen sofort; bei HA-Daten kein Warten mehr auf die DWD-Legende; 4.79.0 (08.12.2026): Schnee lila (Flieder bis Violett) statt weiss plus treibende Flocken - nicht mehr mit Wolken zu verwechseln; 4.78.0 (08.12.2026): Countdown nimmt Schnee/Regen zum Beginn-Zeitpunkt statt zur laufenden Animationszeit - kein 'Regen in 7 min' mehr, wenn erst Schnee kommt; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
+const ER_VERSION = '4.94.0'; // 4.94.0 (08.12.2026): Regen wie in der ELMO-Karte - helle Striche mit feinem Rand, per CSS (GPU) bewegt und daher ruckelfrei, schraeg nach Wind, leicht/kraeftig nach Staerke; 4.93.0 (08.12.2026): Bilder-Vorladen entfernt (hing bis 15 s), Liste und Speicher bleiben; 4.92.0 (08.12.2026): erstes Radarbild schneller (Bild fuer jetzt zuerst, 8 parallel); Regen-Tupfen deutlicher (groesser, heller, dichter, mit Einschlag-Punkt); 4.91.0 (08.12.2026): Bilderliste aus HA mit 12 s Zeit + zweitem Versuch und sofort beim Start geholt - vorher nach 4 s Abbruch und Ausweichen auf den langsamen DWD; 4.90.0 (08.12.2026): Regen als feine Tupfen (aufgehende Ringe) statt fallender Striche - ruckelt nicht; 4.89.0 (08.12.2026): Diagnose (voruebergehend) - Ladezeiten unten in der Legende; 4.88.0 (08.12.2026): 'Radar laedt' blieb haengen - Index immer frisch, bei geloeschten HA-Bildern neuer Versuch mit frischem Index, Bild-Zeitlimit 15 s, DWD-Ersatz wieder mit Farblegende; 4.87.0 (08.12.2026): Regen wieder schnell (95-170 px/s) mit kurzen Tropfen (2,5-7,5 px), Unschaerfe begrenzt; 4.86.0 (08.12.2026): Regentropfen ruhiger - langsamer, mit Bewegungsunschaerfe (Strich ueber den Weg seit dem letzten Bild); 4.85.0 (08.12.2026): Legende nennt den Grund, wenn statt der HA-Bilder der DWD genommen wird; 4.84.0 (08.12.2026): fluessiger - Niederschlagsfeld nur ~9x/s neu gerechnet (field_ms, Standard 110), alles andere mit voller Bildrate; vorher lief die Karte auf dem iPhone nur mit ~9 Bildern/s; 4.83.0 (08.12.2026): Flocken/Tropfen fluessiger - weiches Ein-/Ausblenden statt Springen an Zellgrenzen, Tropfentempo weich nachgefuehrt, kein Flackern, 10 Helligkeitsstufen; 4.82.0 (08.12.2026): schneller - Vorladen der Bilder der Reihe nach (erstes zuerst, 3 parallel) statt alle auf einmal; Flocken/Tropfen gesammelt gezeichnet; 4.81.0 (08.12.2026): Flocken dezent (klein, leise, sinken statt mit dem Wind zu ziehen), dazu feine senkrechte Regentropfen - beides nach Staerke (abschaltbar: snow_flakes / rain_drops: false); 4.80.0 (08.12.2026): Radar wird beim Start vorgeladen (Bilder aus HA), fertig umgerechnete Bilder und Bewegungen bleiben im Speicher - erneutes Oeffnen sofort; bei HA-Daten kein Warten mehr auf die DWD-Legende; 4.79.0 (08.12.2026): Schnee lila (Flieder bis Violett) statt weiss plus treibende Flocken - nicht mehr mit Wolken zu verwechseln; 4.78.0 (08.12.2026): Countdown nimmt Schnee/Regen zum Beginn-Zeitpunkt statt zur laufenden Animationszeit - kein 'Regen in 7 min' mehr, wenn erst Schnee kommt; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
 const LEAF_JS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 const LEAF_CSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
 const LEAF_LOCAL = '/local/leaflet/';
@@ -12,6 +12,15 @@ const erPool = async (items, n, fn) => { let i = 0; await Promise.all(Array.from
 const erFetch = (u, ms = 15000) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); return fetch(u, { signal: c.signal }).finally(() => clearTimeout(t)); };
 /* 4.80.0: Radar vorladen - gleich beim Start des Frontends index.json + Bilder aus HA holen (alle 5 min nachfuehren, solange sichtbar);
    fertig umgerechnete Bilder (und Bewegungsfelder) bleiben fuer das naechste Oeffnen der Karte im Speicher */
+/* 4.94.0: Regen wie in der ELMO-Karte - Strich-Kacheln (hell mit feinem dunklen Rand), einmal erzeugt; bewegt wird per CSS (GPU) */
+let _erRT = null;
+const erRainTiles = () => _erRT || (_erRT = [[30, 11, 10, 15, 0.85], [42, 29, 13, 19, 1]].map(([n, seed, la, lb, al]) => {
+const c = document.createElement('canvas'); c.width = c.height = 180; const x = c.getContext('2d'); let s0 = seed; const r = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
+x.lineCap = 'round';
+for (let i = 0; i < n; i++) { const px = r() * 180, py = r() * 180, l = la + r() * (lb - la);
+for (const oy of [0, -180, 180]) { const g = x.createLinearGradient(0, py + oy, 0, py + oy + l); g.addColorStop(0, 'rgba(190,225,255,0)'); g.addColorStop(0.3, 'rgba(215,238,255,' + al + ')'); g.addColorStop(1, 'rgba(255,255,255,' + al + ')');
+x.shadowColor = 'rgba(8,30,80,.85)'; x.shadowBlur = 2.5; x.strokeStyle = g; x.lineWidth = 1.3; x.beginPath(); x.moveTo(px, py + oy); x.lineTo(px, py + oy + l); x.stroke(); } }
+return c.toDataURL(); }));
 const erPre = window.__erPre || (window.__erPre = { v: null, at: 0, idxP: null, blobs: new Map(), grids: new Map() });
 const erPreIdx = (force) => {
 const P = erPre, now = Date.now();
@@ -335,6 +344,12 @@ ha-card.cmp .cdr{font-size:10px;line-height:12px}
 .spn.done{opacity:0;width:0;border-width:0;margin-right:-6px}
 @keyframes erSpin{to{transform:rotate(360deg)}}
 .mw{position:relative;border-radius:16px;overflow:hidden;background:#0e1620}
+.er-rain{position:absolute;left:0;top:0;pointer-events:none;overflow:hidden;display:none}
+.er-rl{position:absolute;inset:0;overflow:hidden;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.er-rw{position:absolute;inset:-45%;transition:transform 2s ease}
+.er-rs{position:absolute;left:0;top:-100%;width:100%;height:200%;background-size:90px 90px;will-change:transform;animation:erFall 2.6s linear infinite}
+.er-rh .er-rs{animation-duration:1.7s}
+@keyframes erFall{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,50%,0)}}
 #map{position:absolute;inset:0;background:#0e1620;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .leaflet-container{font:inherit;background:#0e1620}
 .er-sat{filter:brightness(var(--er-bright,.6)) contrast(var(--er-con,1.12)) saturate(var(--er-satu,.9))}
@@ -558,6 +573,10 @@ map.attributionControl.setPrefix(false);
 const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, maxNativeZoom: 18, className: 'er-sat', attribution: 'Esri' }).addTo(map);
 const mk = (name, z) => { const p = map.createPane(name); p.style.zIndex = z; p.style.pointerEvents = 'none'; return p; };
 const ovPane = mk('erOv', 410), labPane = mk('erLab', 440), fxPane = mk('erFx', 460), homePane = mk('erHome', 470);
+{ const re = this._rainEl = document.createElement('div'); re.className = 'er-rain';
+re.innerHTML = '<div class="er-rl"><div class="er-rw"><div class="er-rs"></div></div></div><div class="er-rl er-rh"><div class="er-rw"><div class="er-rs"></div></div></div>';
+const T = erRainTiles(); re.querySelectorAll('.er-rs').forEach((e, i) => { e.style.backgroundImage = 'url(' + T[i] + ')'; });
+mk('erRain', 430).appendChild(re); }
 this._night = L.tileLayer('https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png', { maxNativeZoom: 8, maxZoom: 18, className: 'er-night', opacity: 0, attribution: 'NASA' });
 if (this._cfg.night_lights !== false) this._night.addTo(map);
 this._baseLayers = [sat];
@@ -1844,6 +1863,7 @@ if (G && nF) {
 const a = map.latLngToContainerPoint(G.nw), b = map.latLngToContainerPoint(G.se);
 rc.imageSmoothingEnabled = true; rc.imageSmoothingQuality = 'high';
 if (this._raw) {
+if (this._rainEl) this._rainEl.style.display = 'none';
 rc.globalAlpha = 1 - f; rc.drawImage(fr[i0].img, a.x * dpr, a.y * dpr, (b.x - a.x) * dpr, (b.y - a.y) * dpr);
 if (f > 0.01) { rc.globalAlpha = f; rc.drawImage(fr[i1].img, a.x * dpr, a.y * dpr, (b.x - a.x) * dpr, (b.y - a.y) * dpr); }
 rc.globalAlpha = 1;
@@ -1907,8 +1927,33 @@ if (col) { d[p] = col[0]; d[p+1] = col[1]; d[p+2] = col[2]; d[p+3] = col[3]; } e
 }
 this._rcv.getContext('2d').putImageData(this._rimg, 0, 0);
 this._SMc = SM;
+/* 4.94.0: Regenmaske fuer die CSS-Regenstriche (leicht / kraeftig), hoechstens alle 0,6 s neu */
+const re = this._rainEl;
+if (re && c.rain_drops !== false && now - (this._rmAt || 0) > 600) {
+this._rmAt = now;
+const mc = this._rmc || (this._rmc = document.createElement('canvas')); if (mc.width !== gw || mc.height !== gh) { mc.width = gw; mc.height = gh; this._rmi = null; }
+const mx = mc.getContext('2d'), mi = this._rmi || (this._rmi = [mx.createImageData(gw, gh), mx.createImageData(gw, gh)]), urls = []; let anyR = false;
+for (let L2 = 0; L2 < 2; L2++) { const md = mi[L2].data;
+for (let k = 0, p = 0; k < n; k++, p += 4) { const v = RV[k]; let al = 0;
+if (v) { const s0 = SM ? SM[k] : -1, sv = s0 >= 0 ? s0 : (snow ? 1 : 0), rf = Math.max(0, Math.min(1, (0.5 - sv) * 2.5)); if (rf > 0) al = rf * (L2 ? erSm(0.9, 3, v) : erSm(0.1, 0.7, v)); }
+md[p] = md[p+1] = md[p+2] = 255; md[p+3] = al * 255 | 0; if (al > 0.05) anyR = true; }
+mx.putImageData(mi[L2], 0, 0); urls.push(anyR ? mc.toDataURL() : ''); }
+this._rainOn = anyR;
+re.style.display = anyR ? 'block' : 'none';
+if (anyR) re.querySelectorAll('.er-rl').forEach((e, i) => { const u = 'url(' + urls[i] + ')'; e.style.webkitMaskImage = u; e.style.maskImage = u; });
+}
 }
 rc.drawImage(this._rcv, a.x * dpr, a.y * dpr, (b.x - a.x) * dpr, (b.y - a.y) * dpr);
+/* 4.94.0: CSS-Regenebene auf das Radarraster legen und nach dem Wind schraeg stellen (je mehr Wind, desto schraeger) */
+{ const re = this._rainEl;
+if (re) {
+if (this._rainOn && c.rain_drops !== false) {
+L.DomUtil.setPosition(re, tl.add([a.x, a.y])); const rw = Math.round(b.x - a.x) + 'px', rh = Math.round(b.y - a.y) + 'px';
+if (re.style.width !== rw) re.style.width = rw; if (re.style.height !== rh) re.style.height = rh;
+const th = -Math.max(-35, Math.min(35, (wxHome ? wxHome.u || 0 : 0) * 1.6));
+if (Math.abs(th - (this._rTh == null ? 99 : this._rTh)) > 2) { this._rTh = th; re.querySelectorAll('.er-rw').forEach(w => { w.style.transform = 'rotate(' + th.toFixed(1) + 'deg)'; }); }
+} else if (re.style.display !== 'none') re.style.display = 'none';
+} }
 /* 4.81.0: Niederschlag sichtbar machen, ohne dem Wind ins Gehege zu kommen - Schnee: kleine, leise Flocken, die langsam sinken
    (nicht mit dem Wind); Regen: feine senkrechte Tropfen-Striche. Dichte, Laenge und Tempo nach Staerke */
 if (c.snow_flakes !== false || c.rain_drops !== false) {
@@ -1932,28 +1977,6 @@ if (q.a > 0.02) FB[Math.min(NB - 1, q.a / 0.6 * NB | 0)].push(q);
 }
 rc.fillStyle = '#fff';
 for (let i = 0; i < NB; i++) { const B = FB[i]; if (!B.length) continue; rc.globalAlpha = (i + 0.5) / NB * 0.6; rc.beginPath(); for (const q of B) { const r = 0.55 + q.s * 0.45; rc.moveTo(q.x + r, q.y); rc.arc(q.x, q.y, r, 0, 6.2832); } rc.fill(); }
-}
-if (c.rain_drops !== false) {
-/* 4.90.0: Regen als feine Tupfen (kleine Ringe, die kurz aufgehen wie Tropfen auf der Scheibe) statt fallender Striche -
-   bewegt sich nicht ueber die Karte und kann deshalb nicht ruckeln; Haeufigkeit und Tempo nach Staerke */
-const dr = mk(this._drp || (this._drp = []), Math.round(W * H / 300));
-const NBd = 8, DB = Array.from({ length: NBd }, () => []), eaD = Math.min(1, dts * 5);
-for (const q of dr) {
-const k = cell(q.x, q.y), v = k < 0 ? 0 : RV[k], sv = v ? svAt(k) : 1;
-const vt = v && sv < 0.5 ? Math.min(1, v / 4) : (q.vv || 0);
-q.vv = (q.vv || 0) + (vt - (q.vv || 0)) * eaD;
-q.ph = (q.ph == null ? Math.random() : q.ph) + dts / (1.7 - 1.0 * q.vv);
-if (q.ph >= 1) { q.ph -= 1; q.x = Math.random() * W; q.y = Math.random() * H; q.a = 0; continue; }
-const tg = v && sv < 0.5 ? (0.45 + 0.4 * Math.min(1, v / 4)) * Math.min(1, (0.5 - sv) * 2) * erSm(q.d - 0.1, q.d + 0.1, 0.3 + v * 0.3) : 0;
-q.a = (q.a || 0) + (tg - (q.a || 0)) * eaD;
-if (q.ph > 0.4 || q.a < 0.02) continue;
-const kk = q.ph / 0.4, al = q.a * (1 - kk) * (1 - kk);
-if (al > 0.015) { q.r = 1 + kk * (3.2 + 1.6 * q.s); DB[Math.min(NBd - 1, al / 0.85 * NBd | 0)].push(q); }
-}
-rc.strokeStyle = '#f2f9ff'; rc.fillStyle = '#f2f9ff'; rc.lineWidth = 1;
-for (let i = 0; i < NBd; i++) { const B = DB[i]; if (!B.length) continue; rc.globalAlpha = (i + 0.5) / NBd * 0.85; rc.beginPath(); for (const q of B) { rc.moveTo(q.x + q.r, q.y); rc.arc(q.x, q.y, q.r, 0, 6.2832); } rc.stroke();
-/* Einschlag: kleiner Punkt am Anfang jedes Rings */
-rc.beginPath(); let dot = 0; for (const q of B) if (q.ph < 0.08) { dot = 1; rc.moveTo(q.x + 0.9, q.y); rc.arc(q.x, q.y, 0.9, 0, 6.2832); } if (dot) rc.fill(); }
 }
 rc.globalAlpha = 1; rc.setTransform(1, 0, 0, 1, 0, 0);
 }
