@@ -1,3 +1,4 @@
+// multimedia-card v1.59 (08.12.2026): Sendungsbild erscheint ohne Seiten-Neuladen – fehlt es, schaut die Karte alle 4 s nach; bei neuer Sendung sofort das bisherige Danach-Bild.
 // multimedia-card v1.58 (08.12.2026): Laeuft-Pille kleiner ('Läuft' statt Grossbuchstaben), Punkt pulsiert; Danach-Bild 62x40 passend zu den zwei Zeilen.
 // multimedia-card v1.57 (08.12.2026): 'Laeuft gerade' als kleine Pille auf dem Sendungsbild, Titel oben buendig mit dem Bild; Danach-Titel bricht um (Danach + Uhrzeit klein darueber).
 // multimedia-card v1.56 (08.12.2026): Sendungsbilder aus /local/tv (tools/tv-epg.py, eigene XMLTV-Quelle) statt Bild-Entitaeten der Integration - die liessen die Verbindung abbrechen.
@@ -215,13 +216,26 @@
     /* v1.56: Sendungsbilder ohne Bild-Entitaeten (die liessen die Verbindung abbrechen). HA (tools/tv-epg.py) legt nur das laufende
        und naechste Bild klein ab: /local/tv/jetzt.jpg, danach.jpg + aktuell.json. Geladen erst, wenn der Block aufgeklappt ist. */
     _tvi(kind, sender) {
-      const j = this._tvJ, now = Date.now();
-      if (!this._tvF || now - this._tvF > 30000) { this._tvF = now;
-        fetch('/local/tv/aktuell.json?t=' + now, { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then((d) => {
-          if (JSON.stringify(d) !== JSON.stringify(this._tvJ)) { this._tvJ = d; this._last = ''; this._render(); } }).catch(() => {}); }
-      const o = j && j.sender === sender && j[kind];
-      return o && o.e * 1000 > now ? `/local/tv/${kind}.jpg?v=${o.v}` : '';
+      // v1.59: Bild ohne Neuladen – fehlt es (Umschalten, neue Sendung), alle 4 s nachsehen (max. 6 Min.), sonst alle 30 s
+      const now = Date.now(), j = this._tvJ && this._tvJ.sender === sender ? this._tvJ : null;
+      if (kind === 'jetzt') {
+        const need = !(j && j.jetzt && j.jetzt.e * 1000 > now);
+        if (!need) this._tvW = 0; else if (!this._tvW || this._tvWs !== sender) { this._tvW = now; this._tvWs = sender; }
+        const fast = need && now - this._tvW < 360000;
+        if (!this._tvF || now - this._tvF > (fast ? 4000 : 30000)) { this._tvF = now;
+          fetch('/local/tv/aktuell.json?t=' + now, { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then((d) => {
+            if (d && JSON.stringify(d) !== JSON.stringify(this._tvJ)) { this._tvJ = d; this._last = ''; this._render(); } }).catch(() => {}); }
+        if (fast && !this._tvT) this._tvT = setTimeout(() => { this._tvT = 0; this._last = ''; this._render(); }, 4000);
+      }
+      let o = j && j[kind], f = kind;
+      // neue Sendung hat begonnen, Datei noch nicht nachgezogen: das bisherige Danach-Bild ist jetzt das laufende
+      if (kind === 'jetzt' && !(o && o.e * 1000 > now) && j && j.danach && j.danach.s * 1000 <= now) { o = j.danach; f = 'danach'; }
+      if (kind === 'danach' && o && o.s * 1000 <= now) o = null;
+      const bad = this._tvBad && o && this._tvBad[o.v];
+      if (!o || o.e * 1000 <= now || (bad && now - bad < 20000)) return '';
+      return `/local/tv/${f}.jpg?v=${o.v}`;
     }
+    _tvErr(src) { const m = /[?&]v=([^&]+)/.exec(src || ''); if (!m) return; (this._tvBad = this._tvBad || {})[m[1]] = Date.now(); this._tvF = 0; this._last = ''; this._render(); }
     setConfig(c) {
       if (!c || !Array.isArray(c.devices)) throw new Error('devices fehlt');
       this._c = c; this._cards = {}; this._last = ''; this._badWm = this._badWm || new Set();
@@ -229,7 +243,7 @@
     }
     getCardSize() { return 6; }
     connectedCallback() { this._iv = setInterval(() => { this._last = ''; this._render(); }, 60000); }
-    disconnectedCallback() { clearInterval(this._iv); }
+    disconnectedCallback() { clearInterval(this._iv); clearTimeout(this._tvT); this._tvT = 0; }
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
     set hass(h) {
       this._hass = h; this._render();
@@ -416,9 +430,9 @@ ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico(
           const c = ep.cur, cImg = this._tvi('jetzt', a.media_title), nImg = ep.nxt ? this._tvi('danach', a.media_title) : '', now = Date.now(), tot = c.en - c.st, pct = tot > 0 ? Math.max(0, Math.min(100, (now - c.st) / tot * 100)) : 0, rest = Math.max(0, Math.ceil((c.en - now) / 60000));
           const g = [c.sub, c.cat].filter(Boolean).join(' · ');
           const lbl = `<span class="el"><i></i>Läuft gerade</span>`, head = `<div class="et">${esc(c.title)}</div>${g ? `<div class="eg">${esc(g)}</div>` : ''}`;
-          ex += `<div class="epg">${cImg ? `<div class="eh"><div class="ew"><img class="ei" src="${esc(cImg)}" alt="" loading="lazy" onerror="this.parentNode.remove()"><span class="lv"><i></i>Läuft</span></div><div class="eb">${head}</div></div>` : lbl + head}
+          ex += `<div class="epg">${cImg ? `<div class="eh"><div class="ew"><img class="ei" src="${esc(cImg)}" alt="" loading="lazy" onerror="this.getRootNode().host._tvErr(this.src)"><span class="lv"><i></i>Läuft</span></div><div class="eb">${head}</div></div>` : lbl + head}
             <div class="ep"><b style="width:${pct.toFixed(1)}%"></b></div><div class="ez"><span>${hhmm(c.st)}</span><span class="rs">${rest >= 60 ? `noch ${Math.floor(rest / 60)} Std. ${rest % 60} Min.` : `noch ${rest} Min.`}</span><span>${hhmm(c.en)}</span></div>
-            ${ep.nxt ? `<div class="en">${nImg ? `<img class="ni" src="${esc(nImg)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<div class="nb"><div class="nh"><span class="l">Danach</span><span class="tm">${hhmm(ep.nxt.st)}</span></div><div class="nt">${esc(ep.nxt.title)}</div></div></div>` : ''}</div>`;
+            ${ep.nxt ? `<div class="en">${nImg ? `<img class="ni" src="${esc(nImg)}" alt="" loading="lazy" onerror="this.getRootNode().host._tvErr(this.src)">` : ''}<div class="nb"><div class="nh"><span class="l">Danach</span><span class="tm">${hhmm(ep.nxt.st)}</span></div><div class="nt">${esc(ep.nxt.title)}</div></div></div>` : ''}</div>`;
         }
         const fold = d.card ? `<div class="fb"><div class="fi" data-slot="${i}" data-keep></div></div>` : '';
         return `<div class="dev${this._open[i] ? ' open' : ''}">${row}${ex}${fold}</div>`;
