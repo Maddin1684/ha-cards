@@ -1,3 +1,4 @@
+// wetterstation-card v1.6.5 (08.12.2026): Beginn Niederschlag aus sensor.niederschlag_beginn (kennt Eisregen/Schneeregen), Eisregen rot.
 // wetterstation-card v1.6.4 (03.12.2026): Pollen-Symbole ohne hass-fontawesome (SVG aus /local/icons/pollen/, folgen der Textfarbe).
 // wetterstation-card v1.6.3 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // wetterstation-card v1.6.2 (22.11.2026: Temperaturaenderung 1 h, Druck 3 h; v1.6.1: Tendenz-Icon buendig; v1.6: Tendenz-Bild als Kachel-Icon, Aenderung der letzten 3 h aus History, Max-Linie gestrichelt in Stufenbalken) – Wetterstation im Apple-Stil: Sektionen Himmel/Klima/Niederschlag/Blitze/Wind aufklappbar,
@@ -18,7 +19,7 @@
     temp_trend: 'sensor.temperaturtendenz', pressure_trend: 'sensor.luftdrucktendenz',
     temp_main: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', pressure: 'sensor.gw1100a_v2_2_5_relative_pressure',
     temp: 'sensor.gw1100a_v2_2_5_outdoor_temperature', dewpoint: 'sensor.gw1100a_dewpoint_1', humidity: 'sensor.gw1100a_v2_2_5_humidity',
-    rain_prob: 'sensor.regenwahrscheinlichkeit', rain_start: 'sensor.beginn_niederschlag', rain_hour: 'sensor.gw1100a_v2_2_5_hourly_rain_rate',
+    rain_prob: 'sensor.regenwahrscheinlichkeit', rain_start: 'sensor.niederschlag_beginn', rain_hour: 'sensor.gw1100a_v2_2_5_hourly_rain_rate',
     pegel: 'sensor.elm_elmbach_pegelstand', pegel_trend: 'sensor.pegelstand_statistik',
     lightning: 'sensor.blitze', lightning_anim: 'input_boolean.blitze',
     lightning_last: 'sensor.gw1100a_v2_2_5_last_lightning_strike', lightning_dist: 'sensor.gw1100a_v2_2_5_lightning_strike_distance',
@@ -402,11 +403,11 @@
       /* ---------- Niederschlag ---------- */
       const prob = num(this._v('rain_prob'));
       const st = this._v('rain_start');
-      const mm = st.match(/(Regen|Schnee)\s+in\s+(\d+)\s+Minute/i);
-      const nowP = /regnet|schneit/i.test(st);
-      const kind = mm ? mm[1] : (/schnee|schneit/i.test(st) ? 'Schnee' : 'Regen');
+      const mm = st.match(/(Eisregen|Schneeregen|Regen|Schnee)\s+in\s+(\d+)\s+Minute/i);
+      const nowP = /regnet|schneit|fällt/i.test(st); // v1.6.5: 'es fällt Eisregen/Schneeregen!'
+      const kind = mm ? mm[1] : (/eisregen/i.test(st) ? 'Eisregen' : /schneeregen/i.test(st) ? 'Schneeregen' : /schnee|schneit/i.test(st) ? 'Schnee' : 'Regen');
       const mins = mm ? +mm[2] : null;
-      const pCol = kind === 'Schnee' ? C.white : C.blue;
+      const pCol = kind === 'Schnee' ? C.white : kind === 'Eisregen' ? (C.red || '#ff453a') : C.blue; // v1.6.5: Eisregen rot wie im Radar
       const at = mins != null ? hhmm(new Date(Date.now() + mins * 60000)) : '';
       const startPct = nowP ? 0 : mins != null ? Math.min(mins, 60) / 60 * 100 : 100;
       const head = nowP ? `<span style="color:${C.blue}">${esc(st)}</span>` : mins != null ? `<span style="color:${pCol}">${kind} ab ${at}</span>` : esc(st);

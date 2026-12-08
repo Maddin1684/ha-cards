@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.57 (08.12.2026): Beginn Niederschlag aus sensor.niederschlag_beginn (kennt Eisregen/Schneeregen), Eisregen rot.
 // wetterstation-liste-card v2.56 (06.12.2026): 'gesamt' steht direkt hinter mm in einer Zeile (nicht mehr darunter, kollidierte mit 'jetzt')
 // wetterstation-liste-card v2.55 (06.12.2026): 'Regen je Stunde' – Tau-/Reif-Kippung (input_boolean.regen_tau_artefakt an) als blasser grauer Balken 'Tauwasser', zaehlt nicht als Regen (gesamt 0 mm, Untertitel 'trocken · Tauwasser … mm um … Uhr', Symbol schmelzende Schneeflocke); bei echtem Regen hebt die Automation das auf
 // wetterstation-liste-card v2.54 (03.12.2026): eigene Symbole auch als svg:NAME (/local/icons/); Temperatur am Windmesser mit Wetterstation-Symbol.
@@ -54,7 +55,7 @@
     temp_trend: 'sensor.temperaturtendenz', pressure_trend: 'sensor.luftdrucktendenz',
     temp_main: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', pressure: 'sensor.gw1100a_v2_2_5_relative_pressure',
     temp: 'sensor.gw1100a_v2_2_5_outdoor_temperature', dewpoint: 'sensor.gw1100a_dewpoint_1', humidity: 'sensor.gw1100a_v2_2_5_humidity',
-    rain_prob: 'sensor.regenwahrscheinlichkeit', rain_start: 'sensor.beginn_niederschlag', rain_hour: 'sensor.gw1100a_v2_2_5_hourly_rain_rate', rain_day: 'sensor.gw1100a_v2_2_5_daily_rain_rate', rain_artefakt: 'input_boolean.regen_tau_artefakt',
+    rain_prob: 'sensor.regenwahrscheinlichkeit', rain_start: 'sensor.niederschlag_beginn', rain_hour: 'sensor.gw1100a_v2_2_5_hourly_rain_rate', rain_day: 'sensor.gw1100a_v2_2_5_daily_rain_rate', rain_artefakt: 'input_boolean.regen_tau_artefakt',
     pegel: 'sensor.elm_elmbach_pegelstand', pegel_trend: 'sensor.pegelstand_statistik',
     lightning: 'sensor.blitze', lightning_anim: 'input_boolean.blitze',
     lightning_last: 'sensor.gw1100a_v2_2_5_last_lightning_strike', lightning_dist: 'sensor.gw1100a_v2_2_5_lightning_strike_distance',
@@ -1251,7 +1252,7 @@
       const pW = peg >= 50 ? wnL(pegC, pTr > 0 ? 'mdi:waves-arrow-up' : 'mdi:waves', peg >= 70 ? 'Hoher Pegel Elmbach' : 'Erhöhter Pegel Elmbach', `${fmt(peg)} cm, ${pTr > 0 ? 'steigt' : pTr < 0 ? 'fällt' : 'gleichbleibend'}`) : '';
       out.push(this._fold('niederschlag', 'Niederschlag',
         this._row(E.rain_prob, ico('mdi:weather-partly-rainy'), 'Wahrscheinlichkeit Niederschlag', this._ring(num(this._v('rain_prob')), C.blue)) +
-        this._row(E.rain_start, ico('mdi:cloud-clock'), 'Beginn Niederschlag', `<div class="st" style="color:${/regnet|schneit/.test(st) ? C.blue : 'var(--primary-text-color)'}">${esc(st)}</div>`) +
+        this._row(E.rain_start, ico('mdi:cloud-clock'), 'Beginn Niederschlag', `<div class="st" style="color:${/eisregen/i.test(st) && /fällt/.test(st) ? (C.red || '#ff453a') : /regnet|schneit|fällt/.test(st) ? C.blue : 'var(--primary-text-color)'}">${esc(st)}</div>`) +
         (() => { const rb = this._rainBars(); if (rb && rb.tot <= 0 && !rb.tau && rh <= 0) return ''; // v2.31/v2.35: nur zeigen, wenn es heute geregnet hat
           if (!rb) return rh > 0 ? this._row(E.rain_hour, ico('mdi:weather-pouring', rh >= 7 ? 'a-rain' : '', rh >= 7 ? C.blue : ''), 'Regen letzte Stunde', `<div class="st">${fmt(rh)}<small>mm</small></div>` + rW) : '';
           // v2.30: Regen je Stunde (24 Balken, Farbverlauf, Tippen/Wischen zeigt Uhrzeit + Menge) statt Skala 'Regen letzte Stunde'
