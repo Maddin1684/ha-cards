@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.51 (08.12.2026): Niederschlag-Check-Chip nennt den Grund (aktiv: Art und Temperatur; wartet: Himmel-Runde gerade gelaufen; ruht: kein Niederschlag bzw. zu warm).
 // elmo-sonnen-cam-card v1.50 (08.12.2026): Niederschlag-Check nachts nur mit Hof-Bild (Garten im Infrarot ohne Aussage).
 // elmo-sonnen-cam-card v1.49 (08.12.2026): Kopf-Chips unterscheiden Himmel-Runde und Niederschlag-Check (letzter / naechster).
 // elmo-sonnen-cam-card v1.48 (08.12.2026): heisst jetzt 'Wetter-Kamera'; neuer Block 'Niederschlag-Checks' (script.niederschlag_kamera_check, Logbuch 'Niederschlag-Kamera'): Art, Schneedecke, mehr Schnee, Sicherheit, Hof-/Garten-Bild beim Antippen.
@@ -149,20 +150,31 @@ class ElmoSonnenCamCard extends HTMLElement {
 
   // v1.49: Niederschlag-Check - letzter und naechster (automation.niederschlag_kamera_check: alle 20 Min bei Niederschlag und hoechstens 3 Grad)
   _nkChips(ch) {
+    // v1.51: mit Grund, warum der Check laeuft oder ruht (Bedingungen von automation.niederschlag_kamera_check:
+    // Niederschlag faellt laut sensor.niederschlagsart, hoechstens 3 Grad, letzte Himmel-Runde aelter als 25 Min; Takt :00/:20/:40, dazu 2 Min nach Niederschlagsbeginn)
     const nk = this._st('input_text.niederschlag_kamera').split('|');
     const t0 = Date.parse(nk[0]);
     const vor = isNaN(t0) ? null : Math.max(0, Math.round((Date.now() - t0) / 60000));
     const art = this._st('sensor.niederschlagsart');
     const temp = parseFloat(this._st('sensor.wohnen_wohnen_wohnen_aussen_temperature'));
-    const aktiv = ['Regen', 'Schneeregen', 'Schnee', 'Eisregen'].includes(art) && !isNaN(temp) && temp <= 3;
-    if (!aktiv && (vor === null || vor > 180)) return '';
+    const tTxt = isNaN(temp) ? '' : (Math.round(temp * 10) / 10).toString().replace('.', ',') + ' °C';
+    const nass = ['Regen', 'Schneeregen', 'Schnee', 'Eisregen'].includes(art);
+    const kalt = !isNaN(temp) && temp <= 3;
+    const hr = Date.parse(this._st(SCC_ENTITY).split('|')[0]);
+    const hrVor = isNaN(hr) ? 999 : Math.round((Date.now() - hr) / 60000);
     let html = '';
-    if (vor !== null) html += ch('mdi:weather-snowy-rainy', 'letzter Niederschlag-Check vor ' + this._dauer(vor) + ' (' + this._zeit(t0) + (nk[1] ? ', ' + nk[1] : '') + ')', '#bf5af2');
-    if (aktiv) {
-      const n = new Date(); n.setSeconds(0, 0); n.setMinutes(Math.floor(n.getMinutes() / 20) * 20 + 20);
-      const inMin = Math.max(1, Math.ceil((n - Date.now()) / 60000));
-      html += ch('mdi:timer-sand', 'nächster Niederschlag-Check in ' + inMin + ' Min (' + this._zeit(n) + ', 20-Min-Takt)', '#bf5af2');
-    } else html += ch('mdi:weather-cloudy-clock', 'Niederschlag-Check ruht (nur bei Niederschlag und höchstens 3 °C)', '');
+    if (vor !== null && vor <= 180) html += ch('mdi:weather-snowy-rainy', 'letzter Niederschlag-Check vor ' + this._dauer(vor) + ' (' + this._zeit(t0) + (nk[1] ? ', ' + nk[1] : '') + ')', '#bf5af2');
+    const n = new Date(); n.setSeconds(0, 0); n.setMinutes(Math.floor(n.getMinutes() / 20) * 20 + 20);
+    const inMin = Math.max(1, Math.ceil((n - Date.now()) / 60000));
+    if (nass && kalt && hrVor > 25) {
+      html += ch('mdi:timer-sand', 'nächster Niederschlag-Check in ' + inMin + ' Min (' + this._zeit(n) + ' · aktiv: ' + art + ', ' + tTxt + ')', '#bf5af2');
+    } else if (nass && kalt) {
+      const ab = new Date(hr + 25 * 60000);
+      html += ch('mdi:camera-iris', 'Niederschlag-Check wartet (Himmel-Runde hat vor ' + hrVor + ' Min geschaut · wieder ab ' + this._zeit(ab) + ')', '');
+    } else {
+      const grund = !nass ? 'kein Niederschlag' + (art && art !== 'trocken' && art !== 'unknown' && art !== 'unavailable' ? '' : ' laut Nowcast') : 'zu warm: ' + tTxt + ', aktiv bis 3 °C';
+      html += ch('mdi:sleep', 'Niederschlag-Check ruht (' + grund + ' · startet bei Niederschlag und höchstens 3 °C)', '');
+    }
     return html;
   }
 
