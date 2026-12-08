@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.57 (08.12.2026): Check-Chips nach Farbkonzept - aktiv gruen, wartet/ruht grau, letzter Check nach Ergebnis (Schnee lila, Regen blau).
 // elmo-sonnen-cam-card v1.56 (08.12.2026): Checks vergleichen mit den Wetterdaten ohne Kamera (wd) - 'Schnee bestaetigt' nur, wenn auch die Wetterdaten Schnee sagen, sonst 'Kamera sieht Schnee statt Eisregen'.
 // elmo-sonnen-cam-card v1.55 (08.12.2026): Niederschlag-Checks Variante B - grosser Punkt = Wirkung (Schnee bestaetigt / Kamera stellt auf Schnee / ... bestaetigt / unklar), Abzeichen = was die Kamera sah (Flocke/Tropfen/Korn); gleiche Checks gebuendelt (xn seit); Kopf-Chip 'n Checks · m× Schnee'; 'Himmel-Treffsicherheit'.
 // elmo-sonnen-cam-card v1.54 (08.12.2026): Tag 'mehr Schnee' mit Pfeil wieder neben 'Schnee gilt'.
@@ -168,11 +169,13 @@ class ElmoSonnenCamCard extends HTMLElement {
     const hr = Date.parse(this._st(SCC_ENTITY).split('|')[0]);
     const hrVor = isNaN(hr) ? 999 : Math.round((Date.now() - hr) / 60000);
     let html = '';
-    if (vor !== null && vor <= 180) html += ch('mdi:weather-snowy-rainy', 'letzter Niederschlag-Check vor ' + this._dauer(vor) + ' (' + this._zeit(t0) + (nk[1] ? ', ' + nk[1] : '') + ')', '#bf5af2');
+    // v1.57 Farben nach Konzept: letzter Check nach Ergebnis (Schnee lila, Regen blau, sonst grau), aktiv = gruen (laeuft), wartet/ruht = grau (Info)
+    const nkF = (nk[1] === 'Schneeflocken' || nk[4] === 'ja') && (+nk[2] || 0) >= 60 ? '#bf5af2' : (nk[1] === 'Regen' ? '#0a84ff' : '');
+    if (vor !== null && vor <= 180) html += ch(nkF === '#bf5af2' ? 'mdi:snowflake' : (nkF ? 'mdi:water' : 'mdi:weather-snowy-rainy'), 'letzter Niederschlag-Check vor ' + this._dauer(vor) + ' (' + this._zeit(t0) + (nk[1] ? ', ' + nk[1] : '') + ')', nkF);
     const n = new Date(); n.setSeconds(0, 0); n.setMinutes(Math.floor(n.getMinutes() / 20) * 20 + 20);
     const inMin = Math.max(1, Math.ceil((n - Date.now()) / 60000));
     if (nass && kalt && hrVor > 25) {
-      html += ch('mdi:timer-sand', 'nächster Niederschlag-Check in ' + inMin + ' Min (' + this._zeit(n) + ' · aktiv: ' + art + ', ' + tTxt + ')', '#bf5af2');
+      html += ch('mdi:timer-sand', 'nächster Niederschlag-Check in ' + inMin + ' Min (' + this._zeit(n) + ' · aktiv: ' + art + ', ' + tTxt + ')', '#30d158');
     } else if (nass && kalt) {
       const ab = new Date(hr + 25 * 60000);
       html += ch('mdi:camera-iris', 'Niederschlag-Check wartet (Himmel-Runde hat vor ' + hrVor + ' Min geschaut · wieder ab ' + this._zeit(ab) + ')', '');

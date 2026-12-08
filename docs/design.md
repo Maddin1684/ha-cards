@@ -18,6 +18,7 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - **Ausnahmen Cyan:** `rgb(64,200,224)` nur für den Enyaq und seine Batterie. KI-Farbe = Verlauf des ELMO-Schriftzugs (Blau → Grün → Cyan), z. B. Wort „KI“ in Titeln, Dynamic-Island-Pille „KI-Kamerafahrt“ (fließt einmal beim Einblenden durch).
 - Wind/Böen wie Wetterstation: Böen ab 65 orange, 105 rot, 140 lila · Mittelwind ab 62 orange, 89 rot, 118 lila.
 - Fortschrittsbalken: links Rot → rechts Grün (= fertig).
+- Status-Chips (z. B. Wetter-Kamera): läuft/aktiv grün, wartet/ruht grau (Info), Ergebnis in der Farbe der Sache (Schnee lila, Regen blau).
 - Aufteilungs-Linien (z. B. Herkunft Hausverbrauch): nicht knallig, jeder Abschnitt sanft von zart nach satt, kleine Lücken.
 
 ## Zeilen und Schrift
