@@ -19,6 +19,7 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Wind/Böen wie Wetterstation: Böen ab 65 orange, 105 rot, 140 lila · Mittelwind ab 62 orange, 89 rot, 118 lila.
 - Fortschrittsbalken: links Rot → rechts Grün (= fertig).
 - Status-Chips (z. B. Wetter-Kamera): läuft/aktiv grün, wartet/ruht grau (Info), Ergebnis in der Farbe der Sache (Schnee lila, Regen blau).
+- Status-Punkt neben einem Kartentitel (Wetter-Kamera): grün pulsierend = aktiv (schneller, solange gerade etwas läuft), gelb pulsierend = pausiert, grau ruhig = ruht; Rot bleibt Fehlern vorbehalten.
 - Aufteilungs-Linien (z. B. Herkunft Hausverbrauch): nicht knallig, jeder Abschnitt sanft von zart nach satt, kleine Lücken.
 
 ## Zeilen und Schrift

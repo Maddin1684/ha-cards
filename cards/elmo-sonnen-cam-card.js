@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.58 (08.12.2026): Status-Punkt neben dem Titel (gruen pulsierend aktiv, schneller wenn gerade eine Runde/ein Check laeuft; gelb pausiert; grau ruht).
 // elmo-sonnen-cam-card v1.57 (08.12.2026): Check-Chips nach Farbkonzept - aktiv gruen, wartet/ruht grau, letzter Check nach Ergebnis (Schnee lila, Regen blau).
 // elmo-sonnen-cam-card v1.56 (08.12.2026): Checks vergleichen mit den Wetterdaten ohne Kamera (wd) - 'Schnee bestaetigt' nur, wenn auch die Wetterdaten Schnee sagen, sonst 'Kamera sieht Schnee statt Eisregen'.
 // elmo-sonnen-cam-card v1.55 (08.12.2026): Niederschlag-Checks Variante B - grosser Punkt = Wirkung (Schnee bestaetigt / Kamera stellt auf Schnee / ... bestaetigt / unklar), Abzeichen = was die Kamera sah (Flocke/Tropfen/Korn); gleiche Checks gebuendelt (xn seit); Kopf-Chip 'n Checks · m× Schnee'; 'Himmel-Treffsicherheit'.
@@ -71,6 +72,8 @@ class ElmoSonnenCamCard extends HTMLElement {
       this._minRunde = mk;
       const el = this.shadowRoot && this.shadowRoot.querySelector('.runde');
       if (el) el.innerHTML = this._kamChips();
+      const dot = this.shadowRoot && this.shadowRoot.querySelector('.sdot');
+      if (dot) { const sd = this._statusDot(); dot.className = 'sdot ' + sd[0]; dot.title = sd[1]; }
     }
   }
 
@@ -184,6 +187,26 @@ class ElmoSonnenCamCard extends HTMLElement {
       html += ch('mdi:sleep', 'Niederschlag-Check ruht (' + grund + ' · startet bei Niederschlag und höchstens 3 °C)', '');
     }
     return html;
+  }
+
+  // v1.58: Status-Punkt neben dem Titel - gruen pulsierend = Kamera ueberwacht (Himmel-Runden im Takt oder Niederschlag-Check aktiv,
+  // schneller, solange gerade eine Runde/ein Check laeuft); gelb = pausiert (Himmel-Runden wegen Regen-Nowcast, Check greift nicht);
+  // grau ruhig = ruht (Nacht oder trocken, nichts zu pruefen)
+  _statusDot() {
+    const h = this._hass;
+    if (!h) return ['aus', ''];
+    const au = h.states['automation.sonnen_cam_abgleich'];
+    const laeuft = (au && au.attributes && au.attributes.current > 0) || this._st('script.niederschlag_kamera_check') === 'on';
+    const tag = this._st('sensor.hof_tag_nacht_zustand') === 'day' && this._st('sensor.garten_tag_nacht_zustand_2') === 'day';
+    const regen = this._st('binary_sensor.sonnen_regen_nowcast') === 'on';
+    const art = this._st('sensor.niederschlagsart');
+    const temp = parseFloat(this._st('sensor.wohnen_wohnen_wohnen_aussen_temperature'));
+    const check = ['Regen', 'Schneeregen', 'Schnee', 'Eisregen'].includes(art) && !isNaN(temp) && temp <= 3;
+    if (laeuft) return ['an jetzt', 'läuft gerade – Kamera schaut'];
+    if (check) return ['an', 'aktiv – Niederschlag-Check im 20-Min-Takt'];
+    if (tag && !regen) return ['an', 'aktiv – Himmel-Runden im Takt'];
+    if (tag && regen) return ['pause', 'pausiert – Himmel-Runden ruhen wegen Regen, Niederschlag-Check erst ab höchstens 3 °C'];
+    return ['aus', 'ruht – Nacht und kein Niederschlag, nichts zu prüfen'];
   }
 
   _views(r) {
@@ -676,9 +699,10 @@ class ElmoSonnenCamCard extends HTMLElement {
       '.vr.sm .vz{display:flex;align-items:center;gap:2px;color:#ff9f0a}.vr.sm .vz ha-icon{--mdc-icon-size:13px}.vr.sm{min-height:18px;padding-top:2px;padding-bottom:2px}' +
       '.inl{position:relative;z-index:2;margin:0 -6px 8px;padding:6px 10px 2px;border-radius:0 0 10px 10px;background:' + SCC_FL + '}.vr.an:has(+ .inl){border-radius:10px 10px 0 0}.inl .row{border-top:none;padding:2px 0 6px;cursor:default}.inl .txt{font-size:12px;color:var(--secondary-text-color)}.inl .det{padding-bottom:6px}' +
       '.fuss{border-top:1px solid var(--divider-color);padding-top:8px;font-size:12px;color:var(--secondary-text-color)}' +
+      '.sdot{width:8px;height:8px;border-radius:50%;flex:none;margin:0 2px 0 -2px;background:#8e8e93}.sdot.an{background:#30d158;animation:sdp 2.4s ease-in-out infinite}.sdot.an.jetzt{animation-duration:1s}.sdot.pause{background:#ffd60a;animation:sdp 3.2s ease-in-out infinite}@keyframes sdp{0%,100%{box-shadow:0 0 0 0 currentColor;opacity:1}50%{opacity:.45}}@media (prefers-reduced-motion:reduce){.sdot{animation:none !important}}' +
       '.nkh{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 0 4px;font-size:14px;font-weight:600}.nkh ha-icon{--mdc-icon-size:18px;color:#bf5af2}.nks{font-size:12px;font-weight:400;color:var(--secondary-text-color)}.nkt{display:flex !important;align-items:center;gap:6px}.nkm{padding:4px 0 0 72px;font-size:12px;color:var(--secondary-text-color);cursor:pointer}.chip.lila{background:#bf5af22e;color:#bf5af2}.nkb{display:flex;gap:8px;margin:6px 0}.nkb .th{flex:1;min-width:0;height:auto;cursor:default}.nkb img,.nkb .leer{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block}' +
       '</style><ha-card>' +
-      '<div class="kopf"><ha-icon icon="mdi:camera-iris"></ha-icon><span class="titel">Wetter-Kamera</span>' +
+      '<div class="kopf"><ha-icon icon="mdi:camera-iris"></ha-icon><span class="titel">Wetter-Kamera</span>' + (() => { const sd = this._statusDot(); return '<span class="sdot ' + sd[0] + '" title="' + this._esc(sd[1]) + '"></span>'; })() + '' +
       (eindeutig.length ? '<span class="chip gruen" title="Runden von gestern und heute, in denen Kamera und Einstufung übereinstimmen">' + treffer + ' von ' + eindeutig.length + ' übereinstimmend</span>' : '') +
       (eingriffe ? '<span class="chip cyan" title="Runden, in denen die KI selbst eingegriffen hat (gelernt oder Einstufung übernommen)">' + eingriffe + ' KI-Eingriff' + (eingriffe === 1 ? '' : 'e') + '</span>' : '') +
       (vonDir ? '<span class="chip blau" title="Runden, die du selbst bewertet hast">' + vonDir + ' von dir</span>' : '') +
