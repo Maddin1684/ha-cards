@@ -1,4 +1,4 @@
-const ER_VERSION = '4.94.0'; // 4.94.0 (08.12.2026): Regen wie in der ELMO-Karte - helle Striche mit feinem Rand, per CSS (GPU) bewegt und daher ruckelfrei, schraeg nach Wind, leicht/kraeftig nach Staerke; 4.93.0 (08.12.2026): Bilder-Vorladen entfernt (hing bis 15 s), Liste und Speicher bleiben; 4.92.0 (08.12.2026): erstes Radarbild schneller (Bild fuer jetzt zuerst, 8 parallel); Regen-Tupfen deutlicher (groesser, heller, dichter, mit Einschlag-Punkt); 4.91.0 (08.12.2026): Bilderliste aus HA mit 12 s Zeit + zweitem Versuch und sofort beim Start geholt - vorher nach 4 s Abbruch und Ausweichen auf den langsamen DWD; 4.90.0 (08.12.2026): Regen als feine Tupfen (aufgehende Ringe) statt fallender Striche - ruckelt nicht; 4.89.0 (08.12.2026): Diagnose (voruebergehend) - Ladezeiten unten in der Legende; 4.88.0 (08.12.2026): 'Radar laedt' blieb haengen - Index immer frisch, bei geloeschten HA-Bildern neuer Versuch mit frischem Index, Bild-Zeitlimit 15 s, DWD-Ersatz wieder mit Farblegende; 4.87.0 (08.12.2026): Regen wieder schnell (95-170 px/s) mit kurzen Tropfen (2,5-7,5 px), Unschaerfe begrenzt; 4.86.0 (08.12.2026): Regentropfen ruhiger - langsamer, mit Bewegungsunschaerfe (Strich ueber den Weg seit dem letzten Bild); 4.85.0 (08.12.2026): Legende nennt den Grund, wenn statt der HA-Bilder der DWD genommen wird; 4.84.0 (08.12.2026): fluessiger - Niederschlagsfeld nur ~9x/s neu gerechnet (field_ms, Standard 110), alles andere mit voller Bildrate; vorher lief die Karte auf dem iPhone nur mit ~9 Bildern/s; 4.83.0 (08.12.2026): Flocken/Tropfen fluessiger - weiches Ein-/Ausblenden statt Springen an Zellgrenzen, Tropfentempo weich nachgefuehrt, kein Flackern, 10 Helligkeitsstufen; 4.82.0 (08.12.2026): schneller - Vorladen der Bilder der Reihe nach (erstes zuerst, 3 parallel) statt alle auf einmal; Flocken/Tropfen gesammelt gezeichnet; 4.81.0 (08.12.2026): Flocken dezent (klein, leise, sinken statt mit dem Wind zu ziehen), dazu feine senkrechte Regentropfen - beides nach Staerke (abschaltbar: snow_flakes / rain_drops: false); 4.80.0 (08.12.2026): Radar wird beim Start vorgeladen (Bilder aus HA), fertig umgerechnete Bilder und Bewegungen bleiben im Speicher - erneutes Oeffnen sofort; bei HA-Daten kein Warten mehr auf die DWD-Legende; 4.79.0 (08.12.2026): Schnee lila (Flieder bis Violett) statt weiss plus treibende Flocken - nicht mehr mit Wolken zu verwechseln; 4.78.0 (08.12.2026): Countdown nimmt Schnee/Regen zum Beginn-Zeitpunkt statt zur laufenden Animationszeit - kein 'Regen in 7 min' mehr, wenn erst Schnee kommt; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
+const ER_VERSION = '4.95.0'; // 4.95.0 (08.12.2026): letzter Radar wird auf dem Geraet gemerkt (Cache) und beim Oeffnen sofort gezeigt, auch nach App-Neustart; frische Bilder ersetzen ihn, sobald sie da sind; 4.94.0 (08.12.2026): Regen wie in der ELMO-Karte - helle Striche mit feinem Rand, per CSS (GPU) bewegt und daher ruckelfrei, schraeg nach Wind, leicht/kraeftig nach Staerke; 4.93.0 (08.12.2026): Bilder-Vorladen entfernt (hing bis 15 s), Liste und Speicher bleiben; 4.92.0 (08.12.2026): erstes Radarbild schneller (Bild fuer jetzt zuerst, 8 parallel); Regen-Tupfen deutlicher (groesser, heller, dichter, mit Einschlag-Punkt); 4.91.0 (08.12.2026): Bilderliste aus HA mit 12 s Zeit + zweitem Versuch und sofort beim Start geholt - vorher nach 4 s Abbruch und Ausweichen auf den langsamen DWD; 4.90.0 (08.12.2026): Regen als feine Tupfen (aufgehende Ringe) statt fallender Striche - ruckelt nicht; 4.89.0 (08.12.2026): Diagnose (voruebergehend) - Ladezeiten unten in der Legende; 4.88.0 (08.12.2026): 'Radar laedt' blieb haengen - Index immer frisch, bei geloeschten HA-Bildern neuer Versuch mit frischem Index, Bild-Zeitlimit 15 s, DWD-Ersatz wieder mit Farblegende; 4.87.0 (08.12.2026): Regen wieder schnell (95-170 px/s) mit kurzen Tropfen (2,5-7,5 px), Unschaerfe begrenzt; 4.86.0 (08.12.2026): Regentropfen ruhiger - langsamer, mit Bewegungsunschaerfe (Strich ueber den Weg seit dem letzten Bild); 4.85.0 (08.12.2026): Legende nennt den Grund, wenn statt der HA-Bilder der DWD genommen wird; 4.84.0 (08.12.2026): fluessiger - Niederschlagsfeld nur ~9x/s neu gerechnet (field_ms, Standard 110), alles andere mit voller Bildrate; vorher lief die Karte auf dem iPhone nur mit ~9 Bildern/s; 4.83.0 (08.12.2026): Flocken/Tropfen fluessiger - weiches Ein-/Ausblenden statt Springen an Zellgrenzen, Tropfentempo weich nachgefuehrt, kein Flackern, 10 Helligkeitsstufen; 4.82.0 (08.12.2026): schneller - Vorladen der Bilder der Reihe nach (erstes zuerst, 3 parallel) statt alle auf einmal; Flocken/Tropfen gesammelt gezeichnet; 4.81.0 (08.12.2026): Flocken dezent (klein, leise, sinken statt mit dem Wind zu ziehen), dazu feine senkrechte Regentropfen - beides nach Staerke (abschaltbar: snow_flakes / rain_drops: false); 4.80.0 (08.12.2026): Radar wird beim Start vorgeladen (Bilder aus HA), fertig umgerechnete Bilder und Bewegungen bleiben im Speicher - erneutes Oeffnen sofort; bei HA-Daten kein Warten mehr auf die DWD-Legende; 4.79.0 (08.12.2026): Schnee lila (Flieder bis Violett) statt weiss plus treibende Flocken - nicht mehr mit Wolken zu verwechseln; 4.78.0 (08.12.2026): Countdown nimmt Schnee/Regen zum Beginn-Zeitpunkt statt zur laufenden Animationszeit - kein 'Regen in 7 min' mehr, wenn erst Schnee kommt; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
 const LEAF_JS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 const LEAF_CSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
 const LEAF_LOCAL = '/local/leaflet/';
@@ -627,7 +627,8 @@ this._loadWx().catch(() => {});
 this._loadDem();
 this._loadPlaces();
 this._loadRoads();
-setTimeout(() => this._loadRadar().catch(() => this._msg('Radar nicht verfügbar')), 60);
+/* 4.95.0: zuerst den zuletzt gemerkten Radar vom Geraet zeigen (sofort, auch nach App-Neustart), dann frisch laden */
+setTimeout(async () => { if (!(this._frames && this._frames.length) && !erPre.grids.size) { try { await this._loadCachedRadar(); } catch (e) {} } this._loadRadar().catch(() => this._msg('Radar nicht verfügbar')); }, 60);
 this._start();
 this._kickN = 0; this._kick();
 }
@@ -1079,12 +1080,31 @@ V[k] = (fl.v[a] * (1 - fx) + fl.v[b] * fx) * (1 - fy) + (fl.v[c] * (1 - fx) + fl
 }
 }
 }
-async _loadRadar(remote) {
+async _loadCachedRadar() {
+if (!window.caches || this._cfg.radar_local === false) return;
+const cc = await caches.open('er-radar-v1'), r = await cc.match('/er-radar-idx'); if (!r) return;
+const j = await r.json(); if (!j || !Array.isArray(j.t) || j.t.length < 2 || !(Date.now() - j.made < 3 * 3600000)) return;
+const b = {}; await Promise.all(j.t.map(async (_, i) => { const u = '/local/radar/' + j.v + '_' + i + '.png', x = await cc.match(u); if (x) b[u] = await x.blob(); }));
+if (Object.keys(b).length < 2) return;
+await this._loadRadar(false, { j, b });
+if (this._frames && this._frames.length) this._tmCache = performance.now() - (this._tC || 0);
+}
+async _saveRadarCache(j, got) {
+try {
+if (!window.caches || erPre.savedV === j.v || Object.keys(got).length < 2) return; erPre.savedV = j.v;
+const cc = await caches.open('er-radar-v1');
+for (const q of await cc.keys()) await cc.delete(q);
+for (const u in got) await cc.put(u, new Response(got[u], { headers: { 'Content-Type': 'image/png' } }));
+await cc.put('/er-radar-idx', new Response(JSON.stringify(j), { headers: { 'Content-Type': 'application/json' } }));
+} catch (e) {}
+}
+async _loadRadar(remote, cached) {
 /* 4.89.0 (Diagnose, voruebergehend): Ladezeiten messen und unten in der Legende zeigen */
-const TM = !this._tmDone && !remote ? (this._tm = { s: performance.now() }) : null;
+const TM = !this._tmDone && !remote && !cached ? (this._tm = { s: performance.now() }) : null;
 const map = this._map, L = LL, now = Date.now(), nT = Math.max(2, Math.round((+this._cfg.forecast_minutes || 120) / 5) + 1);
 let loc = null;
-if (this._cfg.radar_local !== false && !remote) try {
+if (cached) { loc = cached.j; this._locWhy = ''; }
+else if (this._cfg.radar_local !== false && !remote) try {
 const j = await erPreIdx(Date.now() - erPre.at > 5000); // 4.88.0: Index immer frisch (vorher bis 60 s alt -> Bilder schon geloescht)
 this._locWhy = 'Index nicht lesbar';
 if (TM) TM.i = performance.now();
@@ -1096,7 +1116,7 @@ const why = !(j && Array.isArray(j.t) && j.t.length > 1) ? 'Index leer' : !(now 
 this._locWhy = why; if (!why) loc = j;
 }
 } catch (e) {}
-const stale = loc && now - loc.made > 15 * 60000;
+const stale = !cached && loc && now - loc.made > 15 * 60000;
 if (stale) this._locWhy = 'HA-Index ' + Math.round((now - loc.made) / 60000) + ' min alt';
 if (stale || (!loc && this._cfg.radar_local !== false)) this._haRefresh(this._cfg.radar_entity || 'sensor.elmo_radar_bilder');
 let times, sw, ne, gw, gh;
@@ -1134,9 +1154,10 @@ this._series = fs.map(fr => { let s = 0, m = 0; for (let yy = -1; yy <= 1; yy++)
 if (fs.length > 1) this._queueFlows();
 }
 };
-const first = !this._frames || !this._frames.length;
+const first = !this._frames || !this._frames.length, got = {};
 for (let li = 0, lays = [DWD_LAYER, 'dwd:Niederschlagsradar'], rt = 0; li < lays.length; li++) {
 const lay = lays[li];
+if (cached && lay !== DWD_LAYER) break;
 /* 4.88.0: fuer DWD-Bilder (nicht HA) die Farblegende doch laden, sonst kommen nur Rohbilder */
 if (!(loc && loc.enc === 'log40' && lay === DWD_LAYER) && leg == null && this._leg === undefined) { leg = await this._legend(); if (job !== this._job) return; }
 const frames = new Array(times.length);
@@ -1150,8 +1171,9 @@ try {
 if (leg || encL) {
 const u0 = url(t, lay), gk = u0 + '|' + gw + 'x' + gh, hit = encL ? erPre.grids.get(gk) : null;
 if (hit && hit.t === t) { frames[i] = hit; okCount++; if (i === k0 && first && job === this._job && !(this._frames && this._frames.length) && Math.abs(t - now) < 30 * 60000) { this._msg(''); if (TM) TM.f = performance.now(); apply([hit], !(hit.nt <= 30 || hit.mx >= 0.1)); } return; }
-let blob = encL && erPre.blobs.has(u0) ? await erPre.blobs.get(u0) : null;
+let blob = cached ? cached.b[u0] || null : null; if (cached && !blob) throw 0;
 if (!blob) { const r = await erFetch(u0); if (!r.ok || !/image/.test(r.headers.get('content-type') || '')) throw 0; blob = await r.blob(); }
+if (encL && !cached) got[u0] = blob;
 let ou = URL.createObjectURL(blob); const im = await loadImg(ou);
 if (encL) { URL.revokeObjectURL(ou); ou = null; }
 cx.clearRect(0, 0, gw, gh); cx.drawImage(im, 0, 0, gw, gh);
@@ -1175,7 +1197,7 @@ if (ff.length && (!stand || ff.length > f.length)) stand = ff[0].t;
 if (ff.length > 2) { let k = 0; for (let q = 1; q < ff.length; q++) if (Math.abs(ff[q].t - now) < Math.abs(ff[k].t - now)) k = q; if (ff.length - k >= 2) ff = ff.slice(k); }
 if (ff.length > f.length) { f = ff; usedLay = lay; }
 /* 4.88.0: HA-Bilder alle weg (HA hat inzwischen neue erzeugt)? Einmal frischen Index holen und nochmal mit HA versuchen */
-if (encL && okCount === 0 && !rt) { rt = 1; const j2 = await erPreIdx(true); if (job !== this._job) return;
+if (encL && okCount === 0 && !rt && !cached) { rt = 1; const j2 = await erPreIdx(true); if (job !== this._job) return;
 if (j2 && j2.v !== loc.v && Array.isArray(j2.t) && j2.t.length > 1 && j2.w === loc.w && j2.h === loc.h) { loc = j2; times = j2.t.slice(0, nT); li--; continue; } }
 if (f.length >= 2) break;
 }
@@ -1191,8 +1213,10 @@ const cur = this._frames || [];
    sonst weich am Ende des Durchlaufs */
 const curStale = cur.length > 1 && ((Date.now() - (this._radarStand || cur[0].t)) > 20 * 60000 || cur[cur.length - 1].t < Date.now() + 5 * 60000);
 if (TM) { const e = performance.now(), sec = v => v == null ? '–' : ((v - TM.s) / 1000).toFixed(1).replace('.', ',');
-this._tmDone = 1; this._tmTxt = 'Laden: Start ' + ((TM.s - (this._tC || TM.s)) / 1000).toFixed(1).replace('.', ',') + ' s · Liste ' + sec(TM.i) + ' · 1. Bild ' + sec(TM.f) + ' · alle ' + sec(e) + ' s · ' + (loc ? 'HA' : 'DWD') + ' ' + f.length + ' Bilder ' + gw + '×' + gh + (this._locWhy ? ' · ' + this._locWhy : ''); }
-if (cur.length <= 1 || !this._grid || this._grid.z !== grid.z || curStale) { apply(f, raw); this._pending = null; }
+this._tmDone = 1; this._tmTxt = (this._tmCache ? 'Gespeichert ' + (this._tmCache / 1000).toFixed(1).replace('.', ',') + ' s · ' : '') + 'Laden: Start ' + ((TM.s - (this._tC || TM.s)) / 1000).toFixed(1).replace('.', ',') + ' s · Liste ' + sec(TM.i) + ' · 1. Bild ' + sec(TM.f) + ' · alle ' + sec(e) + ' s · ' + (loc ? 'HA' : 'DWD') + ' ' + f.length + ' Bilder ' + gw + '×' + gh + (this._locWhy ? ' · ' + this._locWhy : ''); }
+if (cur.length <= 1 || !this._grid || this._grid.z !== grid.z || curStale || (this._fromCache && !cached)) { apply(f, raw); this._pending = null; }
+this._fromCache = !!cached;
+if (!cached && encUsed) this._saveRadarCache(loc, got);
 else this._pending = () => apply(f, raw);
 if (stale && job === this._job) this._loadRadar(true).catch(() => {});
 }
