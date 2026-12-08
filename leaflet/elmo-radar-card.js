@@ -1,4 +1,4 @@
-const ER_VERSION = '4.81.0'; // 4.81.0 (08.12.2026): Flocken dezent (klein, leise, sinken statt mit dem Wind zu ziehen), dazu feine senkrechte Regentropfen - beides nach Staerke (abschaltbar: snow_flakes / rain_drops: false); 4.80.0 (08.12.2026): Radar wird beim Start vorgeladen (Bilder aus HA), fertig umgerechnete Bilder und Bewegungen bleiben im Speicher - erneutes Oeffnen sofort; bei HA-Daten kein Warten mehr auf die DWD-Legende; 4.79.0 (08.12.2026): Schnee lila (Flieder bis Violett) statt weiss plus treibende Flocken - nicht mehr mit Wolken zu verwechseln; 4.78.0 (08.12.2026): Countdown nimmt Schnee/Regen zum Beginn-Zeitpunkt statt zur laufenden Animationszeit - kein 'Regen in 7 min' mehr, wenn erst Schnee kommt; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
+const ER_VERSION = '4.82.0'; // 4.82.0 (08.12.2026): schneller - Vorladen der Bilder der Reihe nach (erstes zuerst, 3 parallel) statt alle auf einmal; Flocken/Tropfen gesammelt gezeichnet; 4.81.0 (08.12.2026): Flocken dezent (klein, leise, sinken statt mit dem Wind zu ziehen), dazu feine senkrechte Regentropfen - beides nach Staerke (abschaltbar: snow_flakes / rain_drops: false); 4.80.0 (08.12.2026): Radar wird beim Start vorgeladen (Bilder aus HA), fertig umgerechnete Bilder und Bewegungen bleiben im Speicher - erneutes Oeffnen sofort; bei HA-Daten kein Warten mehr auf die DWD-Legende; 4.79.0 (08.12.2026): Schnee lila (Flieder bis Violett) statt weiss plus treibende Flocken - nicht mehr mit Wolken zu verwechseln; 4.78.0 (08.12.2026): Countdown nimmt Schnee/Regen zum Beginn-Zeitpunkt statt zur laufenden Animationszeit - kein 'Regen in 7 min' mehr, wenn erst Schnee kommt; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
 const LEAF_JS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 const LEAF_CSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
 const LEAF_LOCAL = '/local/leaflet/';
@@ -20,7 +20,10 @@ P.at = now;
 return (P.idxP = erFetch('/local/radar/index.json?_=' + now, 4000).then(r => r.ok ? r.json() : null).then(j => {
 if (j && Array.isArray(j.t) && j.v != null && P.v !== j.v) {
 P.v = j.v; P.blobs.clear(); P.grids.clear();
-j.t.forEach((_, i) => { const u = '/local/radar/' + j.v + '_' + i + '.png'; P.blobs.set(u, erFetch(u, 15000).then(r => r.ok && /image/.test(r.headers.get('content-type') || '') ? r.blob() : null).catch(() => null)); });
+/* 4.82.0: der Reihe nach (3 gleichzeitig, erstes Bild zuerst) statt alle 25 auf einmal - sonst kommt das erste Bild spaeter */
+const us = j.t.map((_, i) => '/local/radar/' + j.v + '_' + i + '.png'), rs = {};
+us.forEach(u => P.blobs.set(u, new Promise(r => { rs[u] = r; })));
+erPool(us, 3, async u => { let bl = null; try { const r = await erFetch(u, 15000); if (r.ok && /image/.test(r.headers.get('content-type') || '')) bl = await r.blob(); } catch (e) {} rs[u](bl); });
 }
 return j;
 }).catch(() => { P.at = 0; return null; }));
@@ -1890,28 +1893,32 @@ const mk = (arr, want) => { while (arr.length < want) arr.push({ x: Math.random(
 rc.setTransform(dpr, 0, 0, dpr, 0, 0);
 if (c.snow_flakes !== false) {
 const fl = mk(this._flk || (this._flk = []), Math.round(W * H / 400));
-rc.fillStyle = '#fff';
+/* 4.82.0: gesammelt zeichnen (4 Helligkeitsstufen je ein Pfad) statt jede Flocke einzeln - spart auf iPhone/iPad viel Rechenzeit */
+const FB = [[], [], [], []];
 for (const q of fl) {
 q.x += Math.sin(ts * 0.9 + q.p) * 2.2 * dts; q.y += (5 + 4 * q.v) * dts;
 if (q.y > H) { q.y -= H; q.x = Math.random() * W; } if (q.x > W) q.x -= W; else if (q.x < 0) q.x += W;
 const k = cell(q.x, q.y); if (k < 0) continue; const v = RV[k]; if (!v) continue;
 const sv = svAt(k); if (sv <= 0.5 || q.d > Math.min(1, 0.25 + v * 0.35)) continue;
-rc.globalAlpha = (0.35 + 0.25 * Math.min(1, v / 3)) * Math.min(1, (sv - 0.5) * 2) * (0.75 + 0.25 * Math.sin(ts * 3 + q.p));
-rc.beginPath(); rc.arc(q.x, q.y, 0.55 + q.s * 0.45, 0, 6.2832); rc.fill();
+const al = (0.35 + 0.25 * Math.min(1, v / 3)) * Math.min(1, (sv - 0.5) * 2) * (0.75 + 0.25 * Math.sin(ts * 3 + q.p));
+FB[Math.min(3, al * 6.5 | 0)].push(q);
 }
+rc.fillStyle = '#fff';
+for (let i = 0; i < 4; i++) { const B = FB[i]; if (!B.length) continue; rc.globalAlpha = (i + 0.5) / 6.5; rc.beginPath(); for (const q of B) { const r = 0.55 + q.s * 0.45; rc.moveTo(q.x + r, q.y); rc.arc(q.x, q.y, r, 0, 6.2832); } rc.fill(); }
 }
 if (c.rain_drops !== false) {
 const dr = mk(this._drp || (this._drp = []), Math.round(W * H / 330));
-rc.strokeStyle = '#e8f4ff'; rc.lineWidth = 0.8; rc.lineCap = 'round';
+const DB = [[], [], [], []];
 for (const q of dr) {
 const k = cell(q.x, q.y), v = k < 0 ? 0 : RV[k];
 q.y += (60 + 60 * Math.min(1, v / 4)) * (0.7 + q.v * 0.6) * dts;
 if (q.y > H) { q.y -= H; q.x = Math.random() * W; }
 if (!v) continue; const sv = svAt(k); if (sv >= 0.5 || q.d > Math.min(1, 0.12 + v * 0.22)) continue;
-const len = 3 + 4 * Math.min(1, v / 4);
-rc.globalAlpha = (0.22 + 0.3 * Math.min(1, v / 4)) * Math.min(1, (0.5 - sv) * 2);
-rc.beginPath(); rc.moveTo(q.x, q.y); rc.lineTo(q.x - 0.4, q.y + len); rc.stroke();
+const al = (0.22 + 0.3 * Math.min(1, v / 4)) * Math.min(1, (0.5 - sv) * 2);
+q.l = 3 + 4 * Math.min(1, v / 4); DB[Math.min(3, al * 7.5 | 0)].push(q);
 }
+rc.strokeStyle = '#e8f4ff'; rc.lineWidth = 0.8; rc.lineCap = 'round';
+for (let i = 0; i < 4; i++) { const B = DB[i]; if (!B.length) continue; rc.globalAlpha = (i + 0.5) / 7.5; rc.beginPath(); for (const q of B) { rc.moveTo(q.x, q.y); rc.lineTo(q.x - 0.4, q.y + q.l); } rc.stroke(); }
 }
 rc.globalAlpha = 1; rc.setTransform(1, 0, 0, 1, 0, 0);
 }
