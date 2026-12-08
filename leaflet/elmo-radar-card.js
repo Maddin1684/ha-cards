@@ -1,4 +1,4 @@
-const ER_VERSION = '4.78.0'; // 4.78.0 (08.12.2026): Countdown nimmt Schnee/Regen zum Beginn-Zeitpunkt statt zur laufenden Animationszeit - kein 'Regen in 7 min' mehr, wenn erst Schnee kommt; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
+const ER_VERSION = '4.79.0'; // 4.79.0 (08.12.2026): Schnee lila (Flieder bis Violett) statt weiss plus treibende Flocken - nicht mehr mit Wolken zu verwechseln; 4.78.0 (08.12.2026): Countdown nimmt Schnee/Regen zum Beginn-Zeitpunkt statt zur laufenden Animationszeit - kein 'Regen in 7 min' mehr, wenn erst Schnee kommt; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
 const LEAF_JS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 const LEAF_CSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
 const LEAF_LOCAL = '/local/leaflet/';
@@ -15,7 +15,7 @@ const erLoadL = () => _erLp || (_erLp = import(LEAF_LOCAL + 'leaflet-src.esm.js'
 const erLoadCss = () => _erCp || (_erCp = erTxt(LEAF_LOCAL + 'leaflet.css').catch(() => erTxt(LEAF_CSS)).catch(e => { _erCp = null; throw e; }));
 erLoadL().catch(() => {}); erLoadCss().catch(() => {});
 const RP = [[0.1,'#64D2FF',0.20],[0.6,'#0A84FF',0.46],[3,'#30D158',0.62],[12,'#FFD60A',0.74],[25,'#FF9F0A',0.80],[50,'#FF453A',0.86],[200,'#BF5AF2',0.90]];
-const SP = [[0.1,'#E5F4FF',0.40],[1,'#FFFFFF',0.70],[3,'#64D2FF',0.80],[5,'#5E5CE6',0.88]];
+const SP = [[0.1,'#D9CCFF',0.42],[0.6,'#B19CFF',0.56],[2,'#8E7BFF',0.70],[4,'#5E5CE6',0.82],[8,'#BF5AF2',0.88]]; // 4.79.0: Schnee lila statt weiss (Weiss = Wolken)
 const WS = [[0,[216,232,255]],[20,[229,236,245]],[39,[255,214,10]],[62,[245,99,0]],[89,[255,69,58]],[118,[191,90,242]]];
 const WA = [0.40,0.60,0.80,0.88,0.95,0.95];
 // Chips: feste Stufen wie die anderen Karten (Mittelwind Beaufort, Boeen DWD-Warnstufen)
@@ -1585,7 +1585,7 @@ else if (perf - (this._shT || 0) > 1000) { this._shT = perf; this._updSheet(f); 
 }
 _setScale(snow) {
 if (this._snow === snow) return; this._snow = snow;
-const P = snow ? SP : RP, n = P.length, first = snow ? 'rgba(229,244,255,.45)' : 'rgba(100,210,255,.45)';
+const P = snow ? SP : RP, n = P.length, first = snow ? 'rgba(217,204,255,.45)' : 'rgba(100,210,255,.45)';
 this.$('rb').style.background = 'linear-gradient(90deg,' + P.map((p, i) => (i ? p[1] : first) + ' ' + (i / (n - 1) * 100) + '%').join(',') + ')';
 this.$('lgRt').textContent = snow ? 'Schnee' : 'Regen';
 this.$('lgRi').setAttribute('icon', snow ? 'mdi:snowflake' : 'mdi:water');
@@ -1860,6 +1860,25 @@ if (col) { d[p] = col[0]; d[p+1] = col[1]; d[p+2] = col[2]; d[p+3] = col[3]; } e
 }
 this._rcv.getContext('2d').putImageData(this._rimg, 0, 0);
 rc.drawImage(this._rcv, a.x * dpr, a.y * dpr, (b.x - a.x) * dpr, (b.y - a.y) * dpr);
+/* 4.79.0: Flocken - nur wo es schneit treiben feine weisse Punkte (mit dem Wind), damit Schnee nicht wie Wolken aussieht */
+if (c.snow_flakes !== false) {
+const fl = this._flk || (this._flk = []), want = Math.round(W * H / 650);
+while (fl.length < want) fl.push({ x: Math.random() * W, y: Math.random() * H, s: 0.7 + Math.random() * 0.8, v: 0.5 + Math.random(), p: Math.random() * 6.28 });
+if (fl.length > want) fl.length = want;
+const sx = gw / (b.x - a.x), sy = gh / (b.y - a.y), wu = wxHome ? wxHome.u || 0 : 0, wv = wxHome ? wxHome.v || 0 : 0, ts = now / 1000, dts = dt / 1000;
+rc.setTransform(dpr, 0, 0, dpr, 0, 0); rc.fillStyle = '#fff';
+for (const q of fl) {
+q.x += (wu * 0.12 + Math.sin(ts * 1.3 + q.p) * 4) * dts; q.y += (12 * q.v - wv * 0.12) * dts;
+if (q.y > H) { q.y -= H; q.x = Math.random() * W; } else if (q.y < 0) q.y += H;
+if (q.x > W) q.x -= W; else if (q.x < 0) q.x += W;
+const gx = (q.x - a.x) * sx | 0, gy = (q.y - a.y) * sy | 0; if (gx < 0 || gy < 0 || gx >= gw || gy >= gh) continue;
+const k = gy * gw + gx, v = RV[k]; if (!v) continue;
+const s0 = SM ? SM[k] : -1, sv = s0 >= 0 ? s0 : (snow ? 1 : 0); if (sv <= 0.5) continue;
+rc.globalAlpha = Math.min(1, 0.35 + v * 0.6) * Math.min(1, (sv - 0.5) * 2) * 0.9;
+rc.beginPath(); rc.arc(q.x, q.y, q.s, 0, 6.2832); rc.fill();
+}
+rc.globalAlpha = 1; rc.setTransform(1, 0, 0, 1, 0, 0);
+}
 const hp = LL.CRS.EPSG3857.project(LL.latLng(home[0], home[1]));
 const hx_ = Math.floor((hp.x - G.sw.x) / (G.ne.x - G.sw.x) * G.gw), hy_ = Math.floor((G.ne.y - hp.y) / (G.ne.y - G.sw.y) * G.gh);
 let s = 0, m = 0;
