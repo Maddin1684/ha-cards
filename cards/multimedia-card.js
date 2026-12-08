@@ -1,3 +1,4 @@
+// multimedia-card v1.56 (08.12.2026): Sendungsbilder aus /local/tv (tools/tv-epg.py, eigene XMLTV-Quelle) statt Bild-Entitaeten der Integration - die liessen die Verbindung abbrechen.
 // multimedia-card v1.55 (08.12.2026): Sendungsbilder nur noch klein von HA (/local/tv, 448x288 via shell_command.tv_bild) statt Originalbild - Originale brachten Safari zum Absturz.
 // multimedia-card v1.54 (08.12.2026): Sendungsbilder wieder (wie v1.52) - nur bei laufendem Live-TV und aufgeklapptem Block; XMLTV-Bildentitaeten nur fuer 15 Hauptsender aktiv.
 // multimedia-card v1.53 (08.12.2026): Sendungsbilder (v1.52) wieder entfernt - Bildentitaeten der XMLTV-Integration abgeschaltet (Verdacht: Verbindungsabbrueche seit Einschalten).
@@ -196,26 +197,24 @@
     const ce = epgFind(H, name, map); if (!ce) return null;
     const rd = (e) => { const s = H.states[e]; if (!s || ['unavailable', 'unknown'].includes(s.state)) return null; const a = s.attributes;
       const st = new Date(a.start), en = new Date(a.end); return { title: a.title || s.state, sub: a.subtitle || '', cat: Array.isArray(a.category) ? a.category[0] : (a.category || ''), st, en }; };
-    // v1.52: Sendungsbild aus image.<sender>_de_program_image_current / _upcoming (Option der XMLTV-Integration)
-    const im = (k) => { const s = H.states[ce.replace(/^sensor\./, 'image.').replace(/_program_current$/, `_program_image_${k}`)];
-      return s && !['unavailable', 'unknown'].includes(s.state) && s.attributes.entity_picture ? { pic: s.attributes.entity_picture, name: s.entity_id.slice(6).replace(/_program_image_/, '_'), v: s.state } : null; }; // v1.55: nur Verweis - HA rechnet das Bild klein
     let cur = rd(ce), nxt = rd(ce.replace(/_current$/, '_upcoming'));
-    if (cur) cur.img = im('current'); if (nxt) nxt.img = im('upcoming');
     const now = Date.now();
-    if (cur && cur.en.getTime() <= now && nxt && nxt.st.getTime() <= now) { nxt.img = cur.img; cur = nxt; nxt = null; }
+    if (cur && cur.en.getTime() <= now && nxt && nxt.st.getTime() <= now) { cur = nxt; nxt = null; }
     if (!cur || isNaN(cur.st) || isNaN(cur.en)) return null;
     if (nxt && (isNaN(nxt.st) || nxt.st.getTime() < cur.en.getTime() - 60000)) nxt = null;
     return { cur, nxt };
   };
 
   class MultimediaCard extends HTMLElement {
-    /* v1.55: Sendungsbild nie in voller Groesse laden (iPhone stuerzte ab). HA rechnet es per shell_command.tv_bild auf 448x288 klein (/local/tv/<name>.jpg), erst wenn der Block aufgeklappt ist */
-    _tvi(o) {
-      if (!o) return ''; const k = o.name + '|' + o.v, m = this._tvM || (this._tvM = {});
-      if (m[k] === 1) return `/local/tv/${o.name}.jpg?v=${encodeURIComponent(o.v)}`;
-      if (m[k] === undefined && this._hass) { m[k] = 0;
-        this._hass.callService('shell_command', 'tv_bild', { pic: o.pic, name: o.name }).then(() => { m[k] = 1; this._last = ''; this._render(); }).catch(() => { m[k] = -1; }); }
-      return '';
+    /* v1.56: Sendungsbilder ohne Bild-Entitaeten (die liessen die Verbindung abbrechen). HA (tools/tv-epg.py) legt nur das laufende
+       und naechste Bild klein ab: /local/tv/jetzt.jpg, danach.jpg + aktuell.json. Geladen erst, wenn der Block aufgeklappt ist. */
+    _tvi(kind, sender) {
+      const j = this._tvJ, now = Date.now();
+      if (!this._tvF || now - this._tvF > 30000) { this._tvF = now;
+        fetch('/local/tv/aktuell.json?t=' + now, { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then((d) => {
+          if (JSON.stringify(d) !== JSON.stringify(this._tvJ)) { this._tvJ = d; this._last = ''; this._render(); } }).catch(() => {}); }
+      const o = j && j.sender === sender && j[kind];
+      return o && o.e * 1000 > now ? `/local/tv/${kind}.jpg?v=${o.v}` : '';
     }
     setConfig(c) {
       if (!c || !Array.isArray(c.devices)) throw new Error('devices fehlt');
@@ -408,7 +407,7 @@ ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico(
           ex = `<div class="ex">${rad}${vol}</div>`;
         }
         if (ep && this._open[i]) {
-          const c = ep.cur, cImg = this._tvi(c.img), nImg = ep.nxt ? this._tvi(ep.nxt.img) : '', now = Date.now(), tot = c.en - c.st, pct = tot > 0 ? Math.max(0, Math.min(100, (now - c.st) / tot * 100)) : 0, rest = Math.max(0, Math.ceil((c.en - now) / 60000));
+          const c = ep.cur, cImg = this._tvi('jetzt', a.media_title), nImg = ep.nxt ? this._tvi('danach', a.media_title) : '', now = Date.now(), tot = c.en - c.st, pct = tot > 0 ? Math.max(0, Math.min(100, (now - c.st) / tot * 100)) : 0, rest = Math.max(0, Math.ceil((c.en - now) / 60000));
           const g = [c.sub, c.cat].filter(Boolean).join(' · ');
           const head = `<span class="el"><i></i>Läuft gerade</span><div class="et">${esc(c.title)}</div>${g ? `<div class="eg">${esc(g)}</div>` : ''}`;
           ex += `<div class="epg">${cImg ? `<div class="eh"><img class="ei" src="${esc(cImg)}" alt="" loading="lazy" onerror="this.remove()"><div class="eb">${head}</div></div>` : head}

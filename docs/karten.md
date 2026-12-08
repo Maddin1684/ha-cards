@@ -33,7 +33,7 @@ Ressource in HA jeweils `/local/cards/<datei>?v=<version>` (Radar: `/local/leafl
 | `sauger-karte-card.js` | Saugroboter mit Karte, Fahrspur, Hindernisfotos |
 | `waschmaschine-plan-card.js` | Waschmaschine planen (Miele MobileStart) |
 | `sauna-card.js` | Sauna: Gänge, Aufgüsse, Temperatur |
-| `multimedia-card.js` | TV, Soundbar, Toniebox, Live-TV-EPG; Sendungsbilder nur bei Live-TV + aufgeklappt, nie das Original (Safari-Absturz): `shell_command.tv_bild` → `tools/tv-bild.py` (per Downloader nach `www/tools`) rechnet auf 448×288 nach `/local/tv/` |
+| `multimedia-card.js` | TV, Soundbar, Toniebox, Live-TV-EPG; Sendungsbilder: XMLTV-Bild-Entitäten bleiben aus (Verbindungsabbrüche). `tools/tv-epg.py` (per Downloader nach `www/tools`, `shell_command.tv_epg_index`/`tv_bild`, Automation „TV Sendungsbild“) holt eigene XMLTV-Quellen alle 12 h und legt nur `/local/tv/jetzt.jpg`, `danach.jpg`, `aktuell.json` (448×288) ab, 10 s nach dem letzten Umschalten |
 | `mein-icons.js` | eigenes Icon-Set `mein:` |
 | `admin-fenster.js` | Admin-Portal / Verwaltungsfenster, Abfallkalender (Termine aus Integration „Abfall Elm“ = Waste Collection Schedule Main-Kinzig-Kreis, `calendar.abfall_elm`; Sensoren `sensor.abfall*` gehören zur Integration, alte ICS-Sensoren heißen `*_ics_alt`), Abfallkalender-Bild |
 
