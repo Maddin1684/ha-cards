@@ -1,4 +1,6 @@
-const ER_VERSION = '5.19.0'; // 5.19.0 (08.12.2026): Countdown-Wort zum Beginn-Zeitpunkt (kein 'Regen in 7 min', wenn erst Schnee kommt); HA-Bilderliste 12 s + zweiter Versuch; 5.18.0 (08.12.2026): zurueck auf den Stand 4.77.0 von heute frueh (Umbauten 4.78-5.17 waren fuers iPhone zu schwer), nur Schneefarbe lila; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
+/* 5.20.0: Sparmodus fuer iPhone/iPad (automatisch, ueberschreibbar mit eco: true/false) */
+const ER_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const ER_VERSION = '5.20.0'; // 5.20.0 (08.12.2026): Sparmodus iPhone/iPad (eco) - 15 statt 30 Bilder/s, halb so viele Windpartikel, Licht-Ebene (soft-light) aus, Nachtlichter ohne Blur, Sonnenstrahlen seltener; 5.19.0 (08.12.2026): Countdown-Wort zum Beginn-Zeitpunkt (kein 'Regen in 7 min', wenn erst Schnee kommt); HA-Bilderliste 12 s + zweiter Versuch; 5.18.0 (08.12.2026): zurueck auf den Stand 4.77.0 von heute frueh (Umbauten 4.78-5.17 waren fuers iPhone zu schwer), nur Schneefarbe lila; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
 const LEAF_JS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 const LEAF_CSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
 const LEAF_LOCAL = '/local/leaflet/';
@@ -343,6 +345,7 @@ ha-card.cmp .cdr{font-size:10px;line-height:12px}
 .cdn .seg{white-space:nowrap}
 .cdn{min-height:16px;line-height:16px;font-size:12px;font-weight:400;color:var(--secondary-text-color);white-space:normal;overflow-wrap:break-word;font-variant-numeric:tabular-nums;margin-left:2px}
 .er-night{mix-blend-mode:screen;filter:blur(5px) saturate(.75);transition:opacity 2s linear}
+.eco .er-night{filter:saturate(.75)}
 .wa{display:none!important;--mdc-icon-size:13px}
 .wa.on{display:flex!important}
 .fs{position:absolute;left:8px;right:8px;bottom:var(--er-lgb,18px);z-index:950;background:rgba(28,28,30,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:12px;color:#f2f2f7;padding:10px 12px;font-size:12px;transform:translateY(130%);transition:transform .28s ease;font-variant-numeric:tabular-nums;--fc:#FFC400}
@@ -897,13 +900,16 @@ LL.DomUtil.setPosition(c, tl);
 }
 this._lgK = null;
 this._cvW.getContext('2d').clearRect(0, 0, this._cvW.width, this._cvW.height);
-const n = Math.round(this._cfg.particles);
+const n = Math.round(this._cfg.particles * (this._eco ? 0.5 : 1));
 if (!this._parts || this._parts.length !== n) this._parts = Array.from({ length: n }, () => ({ x: Math.random()*s.x, y: Math.random()*s.y, a: Math.random()*80, g: Math.random() < 0.2 }));
 }
 _start() {
 if (!this._map || this._raf) return;
 this._last = performance.now(); this._t0 = performance.now();
-const loop = now => { this._raf = requestAnimationFrame(loop); if (!this._visible || document.hidden || now - (this._lastDraw || 0) < 1000 / this._cfg.fps - 2) return; this._lastDraw = now; this._tick(now); };
+this._eco = this._cfg.eco != null ? !!this._cfg.eco : ER_IOS; const fpsT = this._eco ? Math.min(15, +this._cfg.fps || 30) : +this._cfg.fps || 30;
+if (this._cvL) this._cvL.style.display = this._eco ? 'none' : '';
+this.$('mw').classList.toggle('eco', this._eco);
+const loop = now => { this._raf = requestAnimationFrame(loop); if (!this._visible || document.hidden || now - (this._lastDraw || 0) < 1000 / fpsT - 2) return; this._lastDraw = now; this._tick(now); };
 this._raf = requestAnimationFrame(loop);
 clearInterval(this._iv); this._iv = setInterval(() => this._reloadAll(), 5 * 60 * 1000);
 }
@@ -1733,7 +1739,7 @@ if (layers) { cvMi.getContext('2d').putImageData(cvMi._img, 0, 0); cvCi.getConte
 /* Sonnenflecken + Farbstimmung (weiches Licht über dem Satellitenbild):
 Wolkenlücken warm aufgehellt, Wolkenschatten (versetzt je nach Sonnenstand) bläulich abgedunkelt,
 Grundton nach Tageszeit (morgens kühl-rosé, mittags neutral, abends golden, Dämmerung blau) */
-const lightOn = spots || (grade && (day > 0 || blue > 0));
+const lightOn = !this._eco && (spots || (grade && (day > 0 || blue > 0)));
 if (lightOn) {
 const sk = erSunCol(sEl, sAz), hc = grade ? sk : [255, 255, 255];
 const Ls = Math.min(60, 1500 / Math.tan(Math.max(3, sEl) * Math.PI / 180) / mpp) / CS;
@@ -1776,7 +1782,7 @@ drawL(this._cvM, 'mi', 0.8, Rf => Rf.layers);
 drawL(this._cvC, 'lo', 1, () => true);
 drawL(this._cvI, 'ci', 1.6, Rf => Rf.layers);
 drawL(this._cvL, 'li', 1, Rf => Rf.light);
-if (now - (this._ryAt || 0) > 60) {
+if (now - (this._ryAt || 0) > (this._eco ? 250 : 60)) {
 this._ryAt = now;
 const yc = this._cvY.getContext('2d'); yc.setTransform(dpr, 0, 0, dpr, 0, 0); yc.clearRect(0, 0, W, H);
 if (day > 0 && c.sun_rays !== false) {
