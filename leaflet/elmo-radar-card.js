@@ -1,4 +1,4 @@
-const ER_VERSION = '4.97.0'; // 4.97.0 (08.12.2026): Regen noch kuerzer (3,5-7 px), langsamer, weniger Tropfen; 4.96.0 (08.12.2026): Regenstriche kuerzer (5-10 px) und langsamer; Messzeile wieder aus; 4.95.0 (08.12.2026): letzter Radar wird auf dem Geraet gemerkt (Cache) und beim Oeffnen sofort gezeigt, auch nach App-Neustart; frische Bilder ersetzen ihn, sobald sie da sind; 4.94.0 (08.12.2026): Regen wie in der ELMO-Karte - helle Striche mit feinem Rand, per CSS (GPU) bewegt und daher ruckelfrei, schraeg nach Wind, leicht/kraeftig nach Staerke; 4.93.0 (08.12.2026): Bilder-Vorladen entfernt (hing bis 15 s), Liste und Speicher bleiben; 4.92.0 (08.12.2026): erstes Radarbild schneller (Bild fuer jetzt zuerst, 8 parallel); Regen-Tupfen deutlicher (groesser, heller, dichter, mit Einschlag-Punkt); 4.91.0 (08.12.2026): Bilderliste aus HA mit 12 s Zeit + zweitem Versuch und sofort beim Start geholt - vorher nach 4 s Abbruch und Ausweichen auf den langsamen DWD; 4.90.0 (08.12.2026): Regen als feine Tupfen (aufgehende Ringe) statt fallender Striche - ruckelt nicht; 4.89.0 (08.12.2026): Diagnose (voruebergehend) - Ladezeiten unten in der Legende; 4.88.0 (08.12.2026): 'Radar laedt' blieb haengen - Index immer frisch, bei geloeschten HA-Bildern neuer Versuch mit frischem Index, Bild-Zeitlimit 15 s, DWD-Ersatz wieder mit Farblegende; 4.87.0 (08.12.2026): Regen wieder schnell (95-170 px/s) mit kurzen Tropfen (2,5-7,5 px), Unschaerfe begrenzt; 4.86.0 (08.12.2026): Regentropfen ruhiger - langsamer, mit Bewegungsunschaerfe (Strich ueber den Weg seit dem letzten Bild); 4.85.0 (08.12.2026): Legende nennt den Grund, wenn statt der HA-Bilder der DWD genommen wird; 4.84.0 (08.12.2026): fluessiger - Niederschlagsfeld nur ~9x/s neu gerechnet (field_ms, Standard 110), alles andere mit voller Bildrate; vorher lief die Karte auf dem iPhone nur mit ~9 Bildern/s; 4.83.0 (08.12.2026): Flocken/Tropfen fluessiger - weiches Ein-/Ausblenden statt Springen an Zellgrenzen, Tropfentempo weich nachgefuehrt, kein Flackern, 10 Helligkeitsstufen; 4.82.0 (08.12.2026): schneller - Vorladen der Bilder der Reihe nach (erstes zuerst, 3 parallel) statt alle auf einmal; Flocken/Tropfen gesammelt gezeichnet; 4.81.0 (08.12.2026): Flocken dezent (klein, leise, sinken statt mit dem Wind zu ziehen), dazu feine senkrechte Regentropfen - beides nach Staerke (abschaltbar: snow_flakes / rain_drops: false); 4.80.0 (08.12.2026): Radar wird beim Start vorgeladen (Bilder aus HA), fertig umgerechnete Bilder und Bewegungen bleiben im Speicher - erneutes Oeffnen sofort; bei HA-Daten kein Warten mehr auf die DWD-Legende; 4.79.0 (08.12.2026): Schnee lila (Flieder bis Violett) statt weiss plus treibende Flocken - nicht mehr mit Wolken zu verwechseln; 4.78.0 (08.12.2026): Countdown nimmt Schnee/Regen zum Beginn-Zeitpunkt statt zur laufenden Animationszeit - kein 'Regen in 7 min' mehr, wenn erst Schnee kommt; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
+const ER_VERSION = '4.98.0'; // 4.98.0 (08.12.2026): Absturz/Neuladen auf dem iPhone - Regenebenen viel kleiner (Grafikspeicher), Maske nur alle 1,5 s; Regen in 3 Stufen nach mm/h (Anzahl und Tempo), insgesamt weniger; 4.97.0 (08.12.2026): Regen noch kuerzer (3,5-7 px), langsamer, weniger Tropfen; 4.96.0 (08.12.2026): Regenstriche kuerzer (5-10 px) und langsamer; Messzeile wieder aus; 4.95.0 (08.12.2026): letzter Radar wird auf dem Geraet gemerkt (Cache) und beim Oeffnen sofort gezeigt, auch nach App-Neustart; frische Bilder ersetzen ihn, sobald sie da sind; 4.94.0 (08.12.2026): Regen wie in der ELMO-Karte - helle Striche mit feinem Rand, per CSS (GPU) bewegt und daher ruckelfrei, schraeg nach Wind, leicht/kraeftig nach Staerke; 4.93.0 (08.12.2026): Bilder-Vorladen entfernt (hing bis 15 s), Liste und Speicher bleiben; 4.92.0 (08.12.2026): erstes Radarbild schneller (Bild fuer jetzt zuerst, 8 parallel); Regen-Tupfen deutlicher (groesser, heller, dichter, mit Einschlag-Punkt); 4.91.0 (08.12.2026): Bilderliste aus HA mit 12 s Zeit + zweitem Versuch und sofort beim Start geholt - vorher nach 4 s Abbruch und Ausweichen auf den langsamen DWD; 4.90.0 (08.12.2026): Regen als feine Tupfen (aufgehende Ringe) statt fallender Striche - ruckelt nicht; 4.89.0 (08.12.2026): Diagnose (voruebergehend) - Ladezeiten unten in der Legende; 4.88.0 (08.12.2026): 'Radar laedt' blieb haengen - Index immer frisch, bei geloeschten HA-Bildern neuer Versuch mit frischem Index, Bild-Zeitlimit 15 s, DWD-Ersatz wieder mit Farblegende; 4.87.0 (08.12.2026): Regen wieder schnell (95-170 px/s) mit kurzen Tropfen (2,5-7,5 px), Unschaerfe begrenzt; 4.86.0 (08.12.2026): Regentropfen ruhiger - langsamer, mit Bewegungsunschaerfe (Strich ueber den Weg seit dem letzten Bild); 4.85.0 (08.12.2026): Legende nennt den Grund, wenn statt der HA-Bilder der DWD genommen wird; 4.84.0 (08.12.2026): fluessiger - Niederschlagsfeld nur ~9x/s neu gerechnet (field_ms, Standard 110), alles andere mit voller Bildrate; vorher lief die Karte auf dem iPhone nur mit ~9 Bildern/s; 4.83.0 (08.12.2026): Flocken/Tropfen fluessiger - weiches Ein-/Ausblenden statt Springen an Zellgrenzen, Tropfentempo weich nachgefuehrt, kein Flackern, 10 Helligkeitsstufen; 4.82.0 (08.12.2026): schneller - Vorladen der Bilder der Reihe nach (erstes zuerst, 3 parallel) statt alle auf einmal; Flocken/Tropfen gesammelt gezeichnet; 4.81.0 (08.12.2026): Flocken dezent (klein, leise, sinken statt mit dem Wind zu ziehen), dazu feine senkrechte Regentropfen - beides nach Staerke (abschaltbar: snow_flakes / rain_drops: false); 4.80.0 (08.12.2026): Radar wird beim Start vorgeladen (Bilder aus HA), fertig umgerechnete Bilder und Bewegungen bleiben im Speicher - erneutes Oeffnen sofort; bei HA-Daten kein Warten mehr auf die DWD-Legende; 4.79.0 (08.12.2026): Schnee lila (Flieder bis Violett) statt weiss plus treibende Flocken - nicht mehr mit Wolken zu verwechseln; 4.78.0 (08.12.2026): Countdown nimmt Schnee/Regen zum Beginn-Zeitpunkt statt zur laufenden Animationszeit - kein 'Regen in 7 min' mehr, wenn erst Schnee kommt; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
 const LEAF_JS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 const LEAF_CSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
 const LEAF_LOCAL = '/local/leaflet/';
@@ -14,7 +14,7 @@ const erFetch = (u, ms = 15000) => { const c = new AbortController(), t = setTim
    fertig umgerechnete Bilder (und Bewegungsfelder) bleiben fuer das naechste Oeffnen der Karte im Speicher */
 /* 4.94.0: Regen wie in der ELMO-Karte - Strich-Kacheln (hell mit feinem dunklen Rand), einmal erzeugt; bewegt wird per CSS (GPU) */
 let _erRT = null;
-const erRainTiles = () => _erRT || (_erRT = [[20, 11, 3.5, 5.5, 0.85], [28, 29, 5, 7, 1]].map(([n, seed, la, lb, al]) => {
+const erRainTiles = () => _erRT || (_erRT = [[9, 11, 3.5, 5, 0.8], [11, 29, 4, 6, 0.9], [13, 47, 5, 7, 1]].map(([n, seed, la, lb, al]) => {
 const c = document.createElement('canvas'); c.width = c.height = 180; const x = c.getContext('2d'); let s0 = seed; const r = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
 x.lineCap = 'round';
 for (let i = 0; i < n; i++) { const px = r() * 180, py = r() * 180, l = la + r() * (lb - la);
@@ -346,10 +346,12 @@ ha-card.cmp .cdr{font-size:10px;line-height:12px}
 .mw{position:relative;border-radius:16px;overflow:hidden;background:#0e1620}
 .er-rain{position:absolute;left:0;top:0;pointer-events:none;overflow:hidden;display:none}
 .er-rl{position:absolute;inset:0;overflow:hidden;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
-.er-rw{position:absolute;inset:-45%;transition:transform 2s ease}
-.er-rs{position:absolute;left:0;top:-100%;width:100%;height:200%;background-size:90px 90px;will-change:transform;animation:erFall 6.5s linear infinite}
-.er-rh .er-rs{animation-duration:5s}
-@keyframes erFall{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,50%,0)}}
+/* 4.98.0: Ebenen klein halten (nur 25 % Rand, Bahn nur eine Kachel hoeher) - vorher ~30 MB Grafikspeicher je Ebene, iOS lud die Seite neu */
+.er-rw{position:absolute;inset:-25%;transition:transform 2s ease}
+.er-rs{position:absolute;left:0;top:-90px;width:100%;height:calc(100% + 90px);background-size:90px 90px;will-change:transform;animation:erFall 1.4s linear infinite}
+.er-r1 .er-rs{animation-duration:1.05s}
+.er-r2 .er-rs{animation-duration:.75s}
+@keyframes erFall{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,90px,0)}}
 #map{position:absolute;inset:0;background:#0e1620;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .leaflet-container{font:inherit;background:#0e1620}
 .er-sat{filter:brightness(var(--er-bright,.6)) contrast(var(--er-con,1.12)) saturate(var(--er-satu,.9))}
@@ -574,7 +576,7 @@ const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Wo
 const mk = (name, z) => { const p = map.createPane(name); p.style.zIndex = z; p.style.pointerEvents = 'none'; return p; };
 const ovPane = mk('erOv', 410), labPane = mk('erLab', 440), fxPane = mk('erFx', 460), homePane = mk('erHome', 470);
 { const re = this._rainEl = document.createElement('div'); re.className = 'er-rain';
-re.innerHTML = '<div class="er-rl"><div class="er-rw"><div class="er-rs"></div></div></div><div class="er-rl er-rh"><div class="er-rw"><div class="er-rs"></div></div></div>';
+re.innerHTML = [0, 1, 2].map(i => '<div class="er-rl er-r' + i + '"><div class="er-rw"><div class="er-rs"></div></div></div>').join('');
 const T = erRainTiles(); re.querySelectorAll('.er-rs').forEach((e, i) => { e.style.backgroundImage = 'url(' + T[i] + ')'; });
 mk('erRain', 430).appendChild(re); }
 this._night = L.tileLayer('https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png', { maxNativeZoom: 8, maxZoom: 18, className: 'er-night', opacity: 0, attribution: 'NASA' });
@@ -1953,13 +1955,14 @@ this._rcv.getContext('2d').putImageData(this._rimg, 0, 0);
 this._SMc = SM;
 /* 4.94.0: Regenmaske fuer die CSS-Regenstriche (leicht / kraeftig), hoechstens alle 0,6 s neu */
 const re = this._rainEl;
-if (re && c.rain_drops !== false && now - (this._rmAt || 0) > 600) {
+if (re && c.rain_drops !== false && now - (this._rmAt || 0) > 1500) {
 this._rmAt = now;
 const mc = this._rmc || (this._rmc = document.createElement('canvas')); if (mc.width !== gw || mc.height !== gh) { mc.width = gw; mc.height = gh; this._rmi = null; }
-const mx = mc.getContext('2d'), mi = this._rmi || (this._rmi = [mx.createImageData(gw, gh), mx.createImageData(gw, gh)]), urls = []; let anyR = false;
-for (let L2 = 0; L2 < 2; L2++) { const md = mi[L2].data;
+const mx = mc.getContext('2d'), mi = this._rmi || (this._rmi = [0, 1, 2].map(() => mx.createImageData(gw, gh))), urls = []; let anyR = false;
+/* Stufen nach mm/h: leicht (ab 0,1) wenige und langsam, maessig (ab 0,7) mehr, kraeftig (ab 2,5) dicht und schnell */
+for (let L2 = 0; L2 < 3; L2++) { const md = mi[L2].data;
 for (let k = 0, p = 0; k < n; k++, p += 4) { const v = RV[k]; let al = 0;
-if (v) { const s0 = SM ? SM[k] : -1, sv = s0 >= 0 ? s0 : (snow ? 1 : 0), rf = Math.max(0, Math.min(1, (0.5 - sv) * 2.5)); if (rf > 0) al = rf * (L2 ? erSm(0.9, 3, v) : erSm(0.1, 0.7, v)); }
+if (v) { const s0 = SM ? SM[k] : -1, sv = s0 >= 0 ? s0 : (snow ? 1 : 0), rf = Math.max(0, Math.min(1, (0.5 - sv) * 2.5)); if (rf > 0) al = rf * (L2 === 2 ? erSm(2.5, 5, v) : L2 ? erSm(0.7, 1.5, v) : erSm(0.1, 0.5, v)); }
 md[p] = md[p+1] = md[p+2] = 255; md[p+3] = al * 255 | 0; if (al > 0.05) anyR = true; }
 mx.putImageData(mi[L2], 0, 0); urls.push(anyR ? mc.toDataURL() : ''); }
 this._rainOn = anyR;
@@ -1974,7 +1977,7 @@ if (re) {
 if (this._rainOn && c.rain_drops !== false) {
 L.DomUtil.setPosition(re, tl.add([a.x, a.y])); const rw = Math.round(b.x - a.x) + 'px', rh = Math.round(b.y - a.y) + 'px';
 if (re.style.width !== rw) re.style.width = rw; if (re.style.height !== rh) re.style.height = rh;
-const th = -Math.max(-35, Math.min(35, (wxHome ? wxHome.u || 0 : 0) * 1.6));
+const th = -Math.max(-25, Math.min(25, (wxHome ? wxHome.u || 0 : 0) * 1.4));
 if (Math.abs(th - (this._rTh == null ? 99 : this._rTh)) > 2) { this._rTh = th; re.querySelectorAll('.er-rw').forEach(w => { w.style.transform = 'rotate(' + th.toFixed(1) + 'deg)'; }); }
 } else if (re.style.display !== 'none') re.style.display = 'none';
 } }
