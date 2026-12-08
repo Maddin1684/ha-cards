@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.17 (08.12.2026): bei Eisregen immer Frost-Haus, auch wenn die Kamera Schnee liegen sah.
 // elmo-wetter-ipad v1.16 (08.12.2026): Eisregen (sensor.niederschlagsart / binary_sensor.eisregen_lage) - Regen statt Flocken, Haus vereist (Frost-Bild), kein Schnee-Hausbild ausser Kamera sieht Schnee.
 // elmo-wetter-ipad v1.15 (07.12.2026): Schneeflocken etwas kleiner (0,8-1,3 px statt 1,1-1,8 px).
 // elmo-wetter-ipad v1.14 (07.12.2026): Schneeflocken deutlicher (1,1-1,8 px statt 0,4-0,8 px, heller mit etwas mehr Schein).
@@ -655,7 +656,7 @@ window.__ELMO_IPAD = {
   // 07.12.2026: zusaetzlich Haltezustand aus HA (Automation 'Schnee-Hausbild steuern': 20 Min. Nowcast-Schneefall
   // schaltet an - wichtig nachts, wenn die Kamera nichts erkennt; aus bei 1 h > +2 Grad oder Kamera bei Tag ohne Schnee)
   const schneeHausbildHA = states['input_boolean.schnee_hausbild']?.state === 'on';
-  const showSnowHouse = schneedeckeKamera || schneefallKamera || (schneeHausbildHA && !eisregenJetzt); // 08.12.2026: bei Eisregen vereistes (Frost-)Haus, ausser Kamera sieht Schnee
+  const showSnowHouse = !eisregenJetzt && (schneedeckeKamera || schneefallKamera || schneeHausbildHA); // 08.12.2026: bei Eisregen immer vereistes Frost-Haus (Wunsch Martin), auch wenn die Kamera Schnee liegen sah
   const houseImage = TEST.hausSchneeNacht ? '/local/elmo/haus-schnee-nacht.webp'
     : TEST.hausBewoelktSchneeTag ? '/local/elmo/haus-bewoelkt-schnee-tag.webp'
     : TEST.hausSonnigSchneeTag ? '/local/elmo/haus-sonnig-schnee-tag.webp'
