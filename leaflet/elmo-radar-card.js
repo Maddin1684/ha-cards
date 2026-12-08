@@ -1,4 +1,4 @@
-const ER_VERSION = '5.24.0'; // 5.24.0 (08.12.2026): Regen dichter, blauer, schneller; Flugzeuge wieder jedes Bild (gleiten, Propeller weich); 5.23.0 (08.12.2026): Regenstriche und Schneeflocken wieder eingebaut (Technik von 5.15.0: eigene Regen-Schleife, kleine Masken, keine CSS-Masken); 5.22.0 (08.12.2026): Flugzeuge 10x/s statt jedes Bild (Beschriftungsbreite gemerkt), Kopfzeile 4x/s - spart ~6 ms pro Bild, Optik gleich; 5.21.1 (08.12.2026): Fehler in der Messanzeige behoben (Karte blieb fuer Admin stehen); 5.21.0 (08.12.2026): Messanzeige perf: true - Rechenzeit je Ebene, Bilder/s, Haenger der Seite (nur zur Diagnose); 5.19.0 (08.12.2026): Countdown-Wort zum Beginn-Zeitpunkt (kein 'Regen in 7 min', wenn erst Schnee kommt); HA-Bilderliste 12 s + zweiter Versuch; 5.18.0 (08.12.2026): zurueck auf den Stand 4.77.0 von heute frueh (Umbauten 4.78-5.17 waren fuers iPhone zu schwer), nur Schneefarbe lila; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
+const ER_VERSION = '5.25.0'; // 5.25.0 (08.12.2026): Schneeflocken weich (weisser Kern, hellblauer Schimmer, ~5 px) und etwas schneller - nicht mehr mit Ortspunkten zu verwechseln; 5.24.0 (08.12.2026): Regen dichter, blauer, schneller; Flugzeuge wieder jedes Bild (gleiten, Propeller weich); 5.23.0 (08.12.2026): Regenstriche und Schneeflocken wieder eingebaut (Technik von 5.15.0: eigene Regen-Schleife, kleine Masken, keine CSS-Masken); 5.22.0 (08.12.2026): Flugzeuge 10x/s statt jedes Bild (Beschriftungsbreite gemerkt), Kopfzeile 4x/s - spart ~6 ms pro Bild, Optik gleich; 5.21.1 (08.12.2026): Fehler in der Messanzeige behoben (Karte blieb fuer Admin stehen); 5.21.0 (08.12.2026): Messanzeige perf: true - Rechenzeit je Ebene, Bilder/s, Haenger der Seite (nur zur Diagnose); 5.19.0 (08.12.2026): Countdown-Wort zum Beginn-Zeitpunkt (kein 'Regen in 7 min', wenn erst Schnee kommt); HA-Bilderliste 12 s + zweiter Versuch; 5.18.0 (08.12.2026): zurueck auf den Stand 4.77.0 von heute frueh (Umbauten 4.78-5.17 waren fuers iPhone zu schwer), nur Schneefarbe lila; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
 const LEAF_JS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 const LEAF_CSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
 const LEAF_LOCAL = '/local/leaflet/';
@@ -14,6 +14,10 @@ const erTxt = u => fetch(u).then(r => r.ok ? r.text() : Promise.reject(new Error
 const erLoadL = () => _erLp || (_erLp = import(LEAF_LOCAL + 'leaflet-src.esm.js').catch(() => import(LEAF_JS)).catch(e => { _erLp = null; throw e; }));
 const erLoadCss = () => _erCp || (_erCp = erTxt(LEAF_LOCAL + 'leaflet.css').catch(() => erTxt(LEAF_CSS)).catch(e => { _erCp = null; throw e; }));
 erLoadL().catch(() => {}); erLoadCss().catch(() => {});
+/* 5.25.0: Schneeflocke als kleines Bild (einmal erzeugt) */
+let _erFk = null;
+const erFlake = () => _erFk || (_erFk = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), rg = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(0.35, 'rgba(255,255,255,.95)'); rg.addColorStop(0.6, 'rgba(200,225,255,.45)'); rg.addColorStop(1, 'rgba(180,215,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, 32, 32); return c; })());
 /* 5.23.0: Regen und Schnee-Animation wieder (Stand 5.15.0) */
 let _erRT = null;
 const erRainTiles = () => _erRT || (_erRT = [[5, 11, 8, 10, 0.9], [6, 29, 9, 12, 0.92], [8, 47, 10, 13, 0.95]] /* 5.24.0: dichter */.map(([n, seed, la, lb, al]) => {
@@ -1933,7 +1937,7 @@ const fl = mk(this._flk || (this._flk = []), Math.round(W * H / 700));
 /* 4.83.0: fluessiger - jede Flocke blendet weich ein/aus (statt an Zellgrenzen zu springen), 10 Helligkeitsstufen, kein Flackern */
 const NB = 10, FB = Array.from({ length: NB }, () => []), ease = Math.min(1, dts * 4);
 for (const q of fl) {
-q.x += Math.sin(ts * 0.9 + q.p) * 2.2 * dts; q.y += (5 + 4 * q.v) * dts;
+q.x += Math.sin(ts * 0.9 + q.p) * 2.2 * dts; q.y += (5 + 4 * q.v) * 1.6 * dts; /* 5.25.0: etwas schneller - wirkt nicht wie ein stehender Ortspunkt */
 if (q.y > H) { q.y -= H; q.x = Math.random() * W; q.a = 0; } if (q.x > W) q.x -= W; else if (q.x < 0) q.x += W;
 const k = cell(q.x, q.y), v = k < 0 ? 0 : RV[k], sv = v ? svAt(k) : 0;
 const tg = v && sv > 0.5 ? (0.26 + 0.2 * Math.min(1, v / 3)) * Math.min(1, (sv - 0.5) * 2) * erSm(q.d - 0.15, q.d + 0.15, 0.25 + v * 0.35) : 0;
@@ -1941,8 +1945,9 @@ q.a = (q.a || 0) + (tg - (q.a || 0)) * ease;
 if (q.a > 0.02) FB[Math.min(NB - 1, q.a / 0.6 * NB | 0)].push(q);
 }
 /* 5.10.0: Flocken auf der hellen Wolkenschicht sichtbar - weiss mit feinem dunklen Rand, etwas groesser, dafuer wenige */
-rc.fillStyle = '#fff'; rc.strokeStyle = 'rgba(40,36,120,.8)'; rc.lineWidth = 0.75;
-for (let i = 0; i < NB; i++) { const B = FB[i]; if (!B.length) continue; rc.globalAlpha = Math.min(1, (i + 0.5) / NB * 0.6 * 1.9); rc.beginPath(); for (const q of B) { const r = 0.9 + q.s * 0.45; rc.moveTo(q.x + r, q.y); rc.arc(q.x, q.y, r, 0, 6.2832); } rc.stroke(); rc.fill(); }
+/* 5.25.0: weiche Flocke (fertiges Bildchen, weisser Kern + hellblauer Schimmer) statt Punkt mit hartem Rand - sonst wie die Ortspunkte */
+const SPR = erFlake();
+for (let i = 0; i < NB; i++) { const B = FB[i]; if (!B.length) continue; rc.globalAlpha = Math.min(1, (i + 0.5) / NB * 0.6 * 1.9); for (const q of B) { const r = 2.4 + q.s * 0.8; rc.drawImage(SPR, q.x - r, q.y - r, 2 * r, 2 * r); } }
 }
 rc.globalAlpha = 1; rc.setTransform(1, 0, 0, 1, 0, 0);
 }
