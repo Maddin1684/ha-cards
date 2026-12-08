@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.52 (08.12.2026): Niederschlag-Checks als Zeitlinie wie die Himmel-Runden (Linie, Punkt, Titel + graue Unterzeile mit Schneedecke, mehr Schnee, Sicherheit).
 // elmo-sonnen-cam-card v1.51 (08.12.2026): Niederschlag-Check-Chip nennt den Grund (aktiv: Art und Temperatur; wartet: Himmel-Runde gerade gelaufen; ruht: kein Niederschlag bzw. zu warm).
 // elmo-sonnen-cam-card v1.50 (08.12.2026): Niederschlag-Check nachts nur mit Hof-Bild (Garten im Infrarot ohne Aussage).
 // elmo-sonnen-cam-card v1.49 (08.12.2026): Kopf-Chips unterscheiden Himmel-Runde und Niederschlag-Check (letzter / naechster).
@@ -308,19 +309,16 @@ class ElmoSonnenCamCard extends HTMLElement {
     let h = '';
     for (const r of zeigen) {
       const [f, ic] = ART[r.art] || ['#8e8e93', 'mdi:help-circle-outline'];
-      const si = Math.round(+r.si || 0), siF = si >= 80 ? '#30d158' : (si >= 60 ? '#ffd60a' : '#ff453a');
+      const si = Math.round(+r.si || 0);
       const schnee = si >= 60 && (r.art === 'Schneeflocken' || r.mehr === 'ja');
-      const chips = [
-        '<span class="kc" style="background:' + f + '2e;color:' + f + '"><ha-icon icon="' + ic + '"></ha-icon>' + this._esc(r.art) + '</span>',
-        r.sd ? '<span class="kc" style="background:#f2f2f72e;color:var(--primary-text-color)">' + this._esc(SD[r.sd] || r.sd) + '</span>' : '',
-        r.mehr === 'ja' ? '<span class="kc" style="background:#bf5af22e;color:#bf5af2"><ha-icon icon="mdi:arrow-up-bold"></ha-icon>mehr Schnee</span>' : (r.mehr === 'nein' ? '<span class="kc" style="background:rgba(127,127,127,.16);color:var(--secondary-text-color)">nicht mehr</span>' : ''),
-        '<span class="kc" style="background:' + siF + '2e;color:' + siF + '">' + si + ' %</span>'
-      ].join(' ');
+      // v1.52: Zeitlinie wie die Himmel-Runden - Zeit, Punkt auf der Linie, Titel + graue Unterzeile
+      const titel = this._esc(r.art) + (schnee ? ' <span class="chip lila">Schnee gilt</span>' : '');
+      const unter = [r.sd ? (SD[r.sd] || r.sd) : '', r.mehr === 'ja' ? 'mehr Schnee als zuvor' : (r.mehr === 'nein' ? 'nicht mehr als zuvor' : ''), r.g === false ? 'nur Hof (Nacht)' : ''].filter((x) => x).map((x) => this._esc(x)).join(' · ');
       const auf = this._nkSel === r.id;
-      h += '<div class="vr' + (auf ? ' an' : '') + '" data-act="nk" data-id="' + r.id + '"><span class="vz">' + this._zeit(r.t) + '</span><span class="vk"><span class="pk2" style="background:' + (schnee ? '#bf5af2' : f) + '"><ha-icon icon="' + (schnee ? 'mdi:snowflake' : ic) + '"></ha-icon></span></span><span class="vt"><span class="vt1">' + chips + '</span></span>' + (schnee ? '<span class="chip lila">Schnee gilt</span>' : '') + '</div>';
+      h += '<div class="vr' + (auf ? ' an' : '') + '" data-act="nk" data-id="' + r.id + '"><span class="vz">' + this._zeit(r.t) + '</span><span class="vk"><span class="pk2' + (schnee ? '' : ' kl2') + '" style="background:' + (schnee ? '#bf5af2' : f) + '"><ha-icon icon="' + (schnee ? 'mdi:snowflake' : ic) + '"></ha-icon></span></span><span class="vt"><span class="vt1">' + titel + '</span><span class="vt2">' + unter + (unter ? ' · ' : '') + this._siSpan(si) + '</span></span></div>';
       if (auf) {
         let th = '';
-        for (const [v, name] of (r.g === false ? [['hof', 'Hof']] : [['hof', 'Hof'], ['gar', 'Garten']])) { // v1.50: nachts nur Hof
+        for (const [v, name] of (r.g === false ? [['hof', 'Hof']] : [['hof', 'Hof'], ['gar', 'Garten']])) {
           const url = this._urls[r.id + '_' + v];
           const bild = url && url !== 'x' ? '<img src="' + url + '" alt="' + name + '">' : '<div class="leer">' + (url === 'x' ? 'kein Bild' : '…') + '</div>';
           th += '<div class="th">' + bild + '<span class="lab">' + name + '</span></div>';
@@ -329,7 +327,8 @@ class ElmoSonnenCamCard extends HTMLElement {
         h += '<div class="inl"><div class="txt">' + this._esc(r.b || '') + (r.vg ? ' · verglichen mit ' + this._esc(String(r.vg).slice(-4, -2) + ':' + String(r.vg).slice(-2)) : '') + '</div><div class="nkb">' + th + '</div></div>';
       }
     }
-    if (L.length > 6) h += '<div class="vr sm" data-act="nkalle"><span class="vt"><span class="vt2">' + (this._nkAlle ? 'weniger zeigen' : 'alle ' + L.length + ' Checks zeigen') + '</span></span></div>';
+    h = h.replace(/<div class="vr([^"]*)"(?![\s\S]*<div class="vr)/, '<div class="vr$1 letzte"');
+    if (L.length > 6) h += '<div class="nkm" data-act="nkalle">' + (this._nkAlle ? 'weniger zeigen' : 'alle ' + L.length + ' Checks zeigen') + '</div>';
     return '<div class="nkh"><ha-icon icon="mdi:weather-snowy-rainy"></ha-icon>Niederschlag-Checks <span class="nks">nachts und bei Niederschlag · Schnee gilt bei Flocken oder mehr Schnee ab 60 %</span></div><div class="vl nkl">' + h + '</div>';
   }
 
@@ -629,7 +628,7 @@ class ElmoSonnenCamCard extends HTMLElement {
       '.vr.sm .vz{display:flex;align-items:center;gap:2px;color:#ff9f0a}.vr.sm .vz ha-icon{--mdc-icon-size:13px}.vr.sm{min-height:18px;padding-top:2px;padding-bottom:2px}' +
       '.inl{position:relative;z-index:2;margin:0 -6px 8px;padding:6px 10px 2px;border-radius:0 0 10px 10px;background:' + SCC_FL + '}.vr.an:has(+ .inl){border-radius:10px 10px 0 0}.inl .row{border-top:none;padding:2px 0 6px;cursor:default}.inl .txt{font-size:12px;color:var(--secondary-text-color)}.inl .det{padding-bottom:6px}' +
       '.fuss{border-top:1px solid var(--divider-color);padding-top:8px;font-size:12px;color:var(--secondary-text-color)}' +
-      '.nkh{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 0 4px;font-size:14px;font-weight:600}.nkh ha-icon{--mdc-icon-size:18px;color:#bf5af2}.nks{font-size:12px;font-weight:400;color:var(--secondary-text-color)}.nkl .vt1{white-space:normal}.nkl .vr::before{display:none}.chip.lila{background:#bf5af22e;color:#bf5af2}.nkb{display:flex;gap:8px;margin:6px 0}.nkb .th{flex:1;min-width:0;height:auto;cursor:default}.nkb img,.nkb .leer{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block}' +
+      '.nkh{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 0 4px;font-size:14px;font-weight:600}.nkh ha-icon{--mdc-icon-size:18px;color:#bf5af2}.nks{font-size:12px;font-weight:400;color:var(--secondary-text-color)}.nkl .vt1{display:flex;align-items:center;gap:6px}.nkm{padding:4px 0 0 72px;font-size:12px;color:var(--secondary-text-color);cursor:pointer}.chip.lila{background:#bf5af22e;color:#bf5af2}.nkb{display:flex;gap:8px;margin:6px 0}.nkb .th{flex:1;min-width:0;height:auto;cursor:default}.nkb img,.nkb .leer{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block}' +
       '</style><ha-card>' +
       '<div class="kopf"><ha-icon icon="mdi:camera-iris"></ha-icon><span class="titel">Wetter-Kamera</span>' +
       (eindeutig.length ? '<span class="chip gruen" title="Runden von gestern und heute, in denen Kamera und Einstufung übereinstimmen">' + treffer + ' von ' + eindeutig.length + ' übereinstimmend</span>' : '') +
