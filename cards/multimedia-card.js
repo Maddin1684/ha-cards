@@ -1,4 +1,3 @@
-// multimedia-card v1.52 (08.12.2026): Live-TV aufgeklappt mit Sendungsbild (Fernsehzeitung): Vorschaubild links neben 'Läuft gerade', Mini-Bild bei 'Danach'.
 // multimedia-card v1.51 (06.12.2026): Soundbar – Favoriten/Lautstaerke nur aufgeklappt, Option auto_open klappt bei Wiedergabe automatisch auf.
 // multimedia-card v1.50 (06.12.2026): EPG-Balken einfarbig Orange, Deckkraft von schwach zu kraeftig.
 // multimedia-card v1.49 (05.12.2026): Sendungsname bricht eingerueckt unter dem Text um (haengender Einzug neben dem Senderlogo).
@@ -102,12 +101,9 @@
     .epg .ep b { display:block; height:100%; border-radius:2px; background:linear-gradient(90deg,rgba(245,99,0,.2),#f56300); } /* v1.50: Martins Orange, von schwach zu kraeftig */
     .epg .ez { display:flex; justify-content:space-between; font-size:11px; color:var(--secondary-text-color); margin-top:5px; font-variant-numeric:tabular-nums; }
     .epg .ez .rs { color:var(--primary-text-color); font-weight:600; }
-    .epg .en { display:flex; gap:10px; align-items:center; margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,.07); font-size:13px; color:var(--primary-text-color); min-width:0; }
+    .epg .en { display:flex; gap:10px; align-items:baseline; margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,.07); font-size:13px; color:var(--primary-text-color); min-width:0; }
     .epg .en .tm { font-size:12px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; flex:none; }
     .epg .en .nt { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .epg .eh { display:flex; gap:12px; align-items:flex-start; } .epg .eb { min-width:0; flex:1; } /* v1.52: Sendungsbild wie Fernsehzeitung */
-    .epg .ei { width:112px; height:72px; flex:none; border-radius:8px; object-fit:cover; background:rgba(118,118,128,.2); }
-    .epg .ni { width:52px; height:33px; flex:none; border-radius:6px; object-fit:cover; align-self:center; background:rgba(118,118,128,.2); }
     .epg .en .l { font-size:10px; font-weight:700; letter-spacing:.06em; color:var(--secondary-text-color); opacity:.7; text-transform:uppercase; margin-right:6px; }
     @container (max-width: 400px) { .nm .sec { font-size:11px; } .tk { font-size:9px; } }
   `;
@@ -194,13 +190,9 @@
     const ce = epgFind(H, name, map); if (!ce) return null;
     const rd = (e) => { const s = H.states[e]; if (!s || ['unavailable', 'unknown'].includes(s.state)) return null; const a = s.attributes;
       const st = new Date(a.start), en = new Date(a.end); return { title: a.title || s.state, sub: a.subtitle || '', cat: Array.isArray(a.category) ? a.category[0] : (a.category || ''), st, en }; };
-    // v1.52: Sendungsbild aus image.<sender>_de_program_image_current / _upcoming (Option der XMLTV-Integration)
-    const im = (k) => { const s = H.states[ce.replace(/^sensor\./, 'image.').replace(/_program_current$/, `_program_image_${k}`)];
-      return s && !['unavailable', 'unknown'].includes(s.state) && s.attributes.entity_picture ? s.attributes.entity_picture : ''; };
     let cur = rd(ce), nxt = rd(ce.replace(/_current$/, '_upcoming'));
-    if (cur) cur.img = im('current'); if (nxt) nxt.img = im('upcoming');
     const now = Date.now();
-    if (cur && cur.en.getTime() <= now && nxt && nxt.st.getTime() <= now) { nxt.img = cur.img; cur = nxt; nxt = null; }
+    if (cur && cur.en.getTime() <= now && nxt && nxt.st.getTime() <= now) { cur = nxt; nxt = null; }
     if (!cur || isNaN(cur.st) || isNaN(cur.en)) return null;
     if (nxt && (isNaN(nxt.st) || nxt.st.getTime() < cur.en.getTime() - 60000)) nxt = null;
     return { cur, nxt };
@@ -400,10 +392,9 @@ ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico(
         if (ep && this._open[i]) {
           const c = ep.cur, now = Date.now(), tot = c.en - c.st, pct = tot > 0 ? Math.max(0, Math.min(100, (now - c.st) / tot * 100)) : 0, rest = Math.max(0, Math.ceil((c.en - now) / 60000));
           const g = [c.sub, c.cat].filter(Boolean).join(' · ');
-          const head = `<span class="el"><i></i>Läuft gerade</span><div class="et">${esc(c.title)}</div>${g ? `<div class="eg">${esc(g)}</div>` : ''}`;
-          ex += `<div class="epg">${c.img ? `<div class="eh"><img class="ei" src="${esc(c.img)}" alt="" loading="lazy" onerror="this.remove()"><div class="eb">${head}</div></div>` : head}
+          ex += `<div class="epg"><span class="el"><i></i>Läuft gerade</span><div class="et">${esc(c.title)}</div>${g ? `<div class="eg">${esc(g)}</div>` : ''}
             <div class="ep"><b style="width:${pct.toFixed(1)}%"></b></div><div class="ez"><span>${hhmm(c.st)}</span><span class="rs">${rest >= 60 ? `noch ${Math.floor(rest / 60)} Std. ${rest % 60} Min.` : `noch ${rest} Min.`}</span><span>${hhmm(c.en)}</span></div>
-            ${ep.nxt ? `<div class="en">${ep.nxt.img ? `<img class="ni" src="${esc(ep.nxt.img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="tm">${hhmm(ep.nxt.st)}</span><span class="nt"><span class="l">Danach</span>${esc(ep.nxt.title)}</span></div>` : ''}</div>`;
+            ${ep.nxt ? `<div class="en"><span class="tm">${hhmm(ep.nxt.st)}</span><span class="nt"><span class="l">Danach</span>${esc(ep.nxt.title)}</span></div>` : ''}</div>`;
         }
         const fold = d.card ? `<div class="fb"><div class="fi" data-slot="${i}" data-keep></div></div>` : '';
         return `<div class="dev${this._open[i] ? ' open' : ''}">${row}${ex}${fold}</div>`;
