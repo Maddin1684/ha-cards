@@ -1,4 +1,4 @@
-const ER_VERSION = '4.99.0'; // 4.99.0 (08.12.2026): Regen ohne CSS-Masken direkt ins Radar gezeichnet (iOS lud die Seite wegen Speicher neu), schneller (120/165/220 px/s) und etwas laenger; 4.98.0 (08.12.2026): Absturz/Neuladen auf dem iPhone - Regenebenen viel kleiner (Grafikspeicher), Maske nur alle 1,5 s; Regen in 3 Stufen nach mm/h (Anzahl und Tempo), insgesamt weniger; 4.97.0 (08.12.2026): Regen noch kuerzer (3,5-7 px), langsamer, weniger Tropfen; 4.96.0 (08.12.2026): Regenstriche kuerzer (5-10 px) und langsamer; Messzeile wieder aus; 4.95.0 (08.12.2026): letzter Radar wird auf dem Geraet gemerkt (Cache) und beim Oeffnen sofort gezeigt, auch nach App-Neustart; frische Bilder ersetzen ihn, sobald sie da sind; 4.94.0 (08.12.2026): Regen wie in der ELMO-Karte - helle Striche mit feinem Rand, per CSS (GPU) bewegt und daher ruckelfrei, schraeg nach Wind, leicht/kraeftig nach Staerke; 4.93.0 (08.12.2026): Bilder-Vorladen entfernt (hing bis 15 s), Liste und Speicher bleiben; 4.92.0 (08.12.2026): erstes Radarbild schneller (Bild fuer jetzt zuerst, 8 parallel); Regen-Tupfen deutlicher (groesser, heller, dichter, mit Einschlag-Punkt); 4.91.0 (08.12.2026): Bilderliste aus HA mit 12 s Zeit + zweitem Versuch und sofort beim Start geholt - vorher nach 4 s Abbruch und Ausweichen auf den langsamen DWD; 4.90.0 (08.12.2026): Regen als feine Tupfen (aufgehende Ringe) statt fallender Striche - ruckelt nicht; 4.89.0 (08.12.2026): Diagnose (voruebergehend) - Ladezeiten unten in der Legende; 4.88.0 (08.12.2026): 'Radar laedt' blieb haengen - Index immer frisch, bei geloeschten HA-Bildern neuer Versuch mit frischem Index, Bild-Zeitlimit 15 s, DWD-Ersatz wieder mit Farblegende; 4.87.0 (08.12.2026): Regen wieder schnell (95-170 px/s) mit kurzen Tropfen (2,5-7,5 px), Unschaerfe begrenzt; 4.86.0 (08.12.2026): Regentropfen ruhiger - langsamer, mit Bewegungsunschaerfe (Strich ueber den Weg seit dem letzten Bild); 4.85.0 (08.12.2026): Legende nennt den Grund, wenn statt der HA-Bilder der DWD genommen wird; 4.84.0 (08.12.2026): fluessiger - Niederschlagsfeld nur ~9x/s neu gerechnet (field_ms, Standard 110), alles andere mit voller Bildrate; vorher lief die Karte auf dem iPhone nur mit ~9 Bildern/s; 4.83.0 (08.12.2026): Flocken/Tropfen fluessiger - weiches Ein-/Ausblenden statt Springen an Zellgrenzen, Tropfentempo weich nachgefuehrt, kein Flackern, 10 Helligkeitsstufen; 4.82.0 (08.12.2026): schneller - Vorladen der Bilder der Reihe nach (erstes zuerst, 3 parallel) statt alle auf einmal; Flocken/Tropfen gesammelt gezeichnet; 4.81.0 (08.12.2026): Flocken dezent (klein, leise, sinken statt mit dem Wind zu ziehen), dazu feine senkrechte Regentropfen - beides nach Staerke (abschaltbar: snow_flakes / rain_drops: false); 4.80.0 (08.12.2026): Radar wird beim Start vorgeladen (Bilder aus HA), fertig umgerechnete Bilder und Bewegungen bleiben im Speicher - erneutes Oeffnen sofort; bei HA-Daten kein Warten mehr auf die DWD-Legende; 4.79.0 (08.12.2026): Schnee lila (Flieder bis Violett) statt weiss plus treibende Flocken - nicht mehr mit Wolken zu verwechseln; 4.78.0 (08.12.2026): Countdown nimmt Schnee/Regen zum Beginn-Zeitpunkt statt zur laufenden Animationszeit - kein 'Regen in 7 min' mehr, wenn erst Schnee kommt; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
+const ER_VERSION = '5.0.0'; // 5.0.0 (08.12.2026): Regen in eigener leichter Zeichenschleife mit voller Bildrate (eigener Canvas) - ruckelt nicht mehr mit dem schweren Radar-Takt; 4.99.0 (08.12.2026): Regen ohne CSS-Masken direkt ins Radar gezeichnet (iOS lud die Seite wegen Speicher neu), schneller (120/165/220 px/s) und etwas laenger; 4.98.0 (08.12.2026): Absturz/Neuladen auf dem iPhone - Regenebenen viel kleiner (Grafikspeicher), Maske nur alle 1,5 s; Regen in 3 Stufen nach mm/h (Anzahl und Tempo), insgesamt weniger; 4.97.0 (08.12.2026): Regen noch kuerzer (3,5-7 px), langsamer, weniger Tropfen; 4.96.0 (08.12.2026): Regenstriche kuerzer (5-10 px) und langsamer; Messzeile wieder aus; 4.95.0 (08.12.2026): letzter Radar wird auf dem Geraet gemerkt (Cache) und beim Oeffnen sofort gezeigt, auch nach App-Neustart; frische Bilder ersetzen ihn, sobald sie da sind; 4.94.0 (08.12.2026): Regen wie in der ELMO-Karte - helle Striche mit feinem Rand, per CSS (GPU) bewegt und daher ruckelfrei, schraeg nach Wind, leicht/kraeftig nach Staerke; 4.93.0 (08.12.2026): Bilder-Vorladen entfernt (hing bis 15 s), Liste und Speicher bleiben; 4.92.0 (08.12.2026): erstes Radarbild schneller (Bild fuer jetzt zuerst, 8 parallel); Regen-Tupfen deutlicher (groesser, heller, dichter, mit Einschlag-Punkt); 4.91.0 (08.12.2026): Bilderliste aus HA mit 12 s Zeit + zweitem Versuch und sofort beim Start geholt - vorher nach 4 s Abbruch und Ausweichen auf den langsamen DWD; 4.90.0 (08.12.2026): Regen als feine Tupfen (aufgehende Ringe) statt fallender Striche - ruckelt nicht; 4.89.0 (08.12.2026): Diagnose (voruebergehend) - Ladezeiten unten in der Legende; 4.88.0 (08.12.2026): 'Radar laedt' blieb haengen - Index immer frisch, bei geloeschten HA-Bildern neuer Versuch mit frischem Index, Bild-Zeitlimit 15 s, DWD-Ersatz wieder mit Farblegende; 4.87.0 (08.12.2026): Regen wieder schnell (95-170 px/s) mit kurzen Tropfen (2,5-7,5 px), Unschaerfe begrenzt; 4.86.0 (08.12.2026): Regentropfen ruhiger - langsamer, mit Bewegungsunschaerfe (Strich ueber den Weg seit dem letzten Bild); 4.85.0 (08.12.2026): Legende nennt den Grund, wenn statt der HA-Bilder der DWD genommen wird; 4.84.0 (08.12.2026): fluessiger - Niederschlagsfeld nur ~9x/s neu gerechnet (field_ms, Standard 110), alles andere mit voller Bildrate; vorher lief die Karte auf dem iPhone nur mit ~9 Bildern/s; 4.83.0 (08.12.2026): Flocken/Tropfen fluessiger - weiches Ein-/Ausblenden statt Springen an Zellgrenzen, Tropfentempo weich nachgefuehrt, kein Flackern, 10 Helligkeitsstufen; 4.82.0 (08.12.2026): schneller - Vorladen der Bilder der Reihe nach (erstes zuerst, 3 parallel) statt alle auf einmal; Flocken/Tropfen gesammelt gezeichnet; 4.81.0 (08.12.2026): Flocken dezent (klein, leise, sinken statt mit dem Wind zu ziehen), dazu feine senkrechte Regentropfen - beides nach Staerke (abschaltbar: snow_flakes / rain_drops: false); 4.80.0 (08.12.2026): Radar wird beim Start vorgeladen (Bilder aus HA), fertig umgerechnete Bilder und Bewegungen bleiben im Speicher - erneutes Oeffnen sofort; bei HA-Daten kein Warten mehr auf die DWD-Legende; 4.79.0 (08.12.2026): Schnee lila (Flieder bis Violett) statt weiss plus treibende Flocken - nicht mehr mit Wolken zu verwechseln; 4.78.0 (08.12.2026): Countdown nimmt Schnee/Regen zum Beginn-Zeitpunkt statt zur laufenden Animationszeit - kein 'Regen in 7 min' mehr, wenn erst Schnee kommt; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
 const LEAF_JS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 const LEAF_CSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
 const LEAF_LOCAL = '/local/leaflet/';
@@ -594,11 +594,11 @@ if (best) this._openSheet(best); else this._closeSheet();
 });
 map.attributionControl.addAttribution('DWD · Open-Meteo (ICON-D2) · Blitzortung · Flightradar24 · AWS Terrain Tiles · © OSM');
 const cv = () => { const c = document.createElement('canvas'); c.className = 'er-ov'; return c; };
-this._cvS = cv(); this._cvG = cv(); this._cvM = cv(); this._cvC = cv(); this._cvI = cv(); this._cvR = cv(); this._cvW = cv(); this._cvA = cv(); this._cvF = cv(); this._cvT = cv();
+this._cvS = cv(); this._cvG = cv(); this._cvM = cv(); this._cvC = cv(); this._cvI = cv(); this._cvR = cv(); this._cvRn = cv(); this._cvW = cv(); this._cvA = cv(); this._cvF = cv(); this._cvT = cv();
 if (this._cfg.radar_blur) this._cvR.style.filter = 'blur(' + this._cfg.radar_blur + 'px)';
 this._cvR.style.opacity = this._cfg.radar_opacity;
 labPane.appendChild(this._cvT);
-ovPane.appendChild(this._cvS); ovPane.appendChild(this._cvG); ovPane.appendChild(this._cvM); ovPane.appendChild(this._cvC); ovPane.appendChild(this._cvI); ovPane.appendChild(this._cvR); ovPane.appendChild(this._cvW);
+ovPane.appendChild(this._cvS); ovPane.appendChild(this._cvG); ovPane.appendChild(this._cvM); ovPane.appendChild(this._cvC); ovPane.appendChild(this._cvI); ovPane.appendChild(this._cvR); ovPane.appendChild(this._cvRn); ovPane.appendChild(this._cvW);
 fxPane.appendChild(this._cvA); fxPane.appendChild(this._cvF);
 this._cvL = cv(); this._cvY = cv();
 this._cvL.style.mixBlendMode = 'soft-light'; this._cvL.style.zIndex = 50;
@@ -929,7 +929,7 @@ if (!this._map) return;
 const s = this._map.getSize(), dpr = Math.min(1.5, window.devicePixelRatio || 1);
 this._W = s.x; this._H = s.y; this._dpr = dpr;
 const tl = this._map.containerPointToLayerPoint([0, 0]);
-for (const c of [this._cvS, this._cvG, this._cvN, this._cvNt, this._cvL, this._cvY, this._cvM, this._cvC, this._cvI, this._cvR, this._cvW, this._cvA, this._cvF, this._cvT]) {
+for (const c of [this._cvS, this._cvG, this._cvN, this._cvNt, this._cvL, this._cvY, this._cvM, this._cvC, this._cvI, this._cvR, this._cvRn, this._cvW, this._cvA, this._cvF, this._cvT]) {
 const wantW = Math.round(s.x * dpr), wantH = Math.round(s.y * dpr);
 if (c.width !== wantW || c.height !== wantH) { c.width = wantW; c.height = wantH; }
 c.style.width = s.x + 'px'; c.style.height = s.y + 'px';
@@ -943,9 +943,30 @@ if (!this._parts || this._parts.length !== n) this._parts = Array.from({ length:
 _start() {
 if (!this._map || this._raf) return;
 this._last = performance.now(); this._t0 = performance.now();
-const loop = now => { this._raf = requestAnimationFrame(loop); if (!this._visible || document.hidden || now - (this._lastDraw || 0) < 1000 / this._cfg.fps - 2) return; this._lastDraw = now; this._tick(now); };
+const loop = now => { this._raf = requestAnimationFrame(loop); if (!this._visible || document.hidden) return; this._rainFrame(now); if (now - (this._lastDraw || 0) < 1000 / this._cfg.fps - 2) return; this._lastDraw = now; this._tick(now); };
 this._raf = requestAnimationFrame(loop);
 clearInterval(this._iv); this._iv = setInterval(() => this._reloadAll(), 5 * 60 * 1000);
+}
+/* 5.0.0: Regenstriche wie ELMO in eigener Schleife (jedes Bild, unabhaengig vom schweren Radar-Takt): Musterkachel je Stufe
+   verschieben, mit der kleinen Regenmaske ausstanzen, auf eigenen Canvas legen - keine neuen Bilder, kein Zusatzspeicher */
+_rainFrame(now) {
+const cv = this._cvRn; if (!cv || !cv.width) return;
+const x = cv.getContext('2d'), g = this._rGeo;
+if (!g || !this._rainOn || this._cfg.rain_drops === false || !this._rmk || this._raw) { if (this._rnDirty) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); this._rnDirty = false; } return; }
+const dpr = this._dpr, tc = this._rtc || (this._rtc = document.createElement('canvas'));
+if (tc.width !== cv.width || tc.height !== cv.height) { tc.width = cv.width; tc.height = cv.height; this._rpats = null; }
+const tx = tc.getContext('2d'), pats = this._rpats || (this._rpats = erRainTiles().map(t => tx.createPattern(t, 'repeat')));
+const sc = dpr * 0.5, R = Math.hypot(tc.width, tc.height) / sc, ts = now / 1000, SPD = [120, 165, 220];
+x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); this._rnDirty = true;
+for (let L2 = 0; L2 < 3; L2++) {
+tx.globalCompositeOperation = 'source-over'; tx.setTransform(1, 0, 0, 1, 0, 0); tx.clearRect(0, 0, tc.width, tc.height);
+tx.translate(tc.width / 2, tc.height / 2); tx.rotate(g.th); tx.scale(sc, sc); tx.translate(0, (ts * SPD[L2] * 2) % 180);
+tx.fillStyle = pats[L2]; tx.fillRect(-R, -R - 180, 2 * R, 2 * R + 180);
+tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalCompositeOperation = 'destination-in'; tx.imageSmoothingEnabled = true;
+tx.drawImage(this._rmk[L2], g.x * dpr, g.y * dpr, g.w * dpr, g.h * dpr);
+x.drawImage(tc, 0, 0);
+}
+tx.globalCompositeOperation = 'source-over';
 }
 _stop() { cancelAnimationFrame(this._raf); this._raf = null; clearInterval(this._iv); }
 _haRefresh(ent) {
@@ -1680,7 +1701,7 @@ if (!this._map || !this._W) return;
 const dt = Math.min(50, now - this._last); this._last = now;
 const c = this._cfg, L = LL, map = this._map, dpr = this._dpr, W = this._W, H = this._H;
 const tl = map.containerPointToLayerPoint([0, 0]);
-for (const cv of [this._cvG, this._cvNt, this._cvL, this._cvY, this._cvM, this._cvC, this._cvI, this._cvR, this._cvW, this._cvA, this._cvF]) L.DomUtil.setPosition(cv, tl);
+for (const cv of [this._cvG, this._cvNt, this._cvL, this._cvY, this._cvM, this._cvC, this._cvI, this._cvR, this._cvRn, this._cvW, this._cvA, this._cvF]) L.DomUtil.setPosition(cv, tl);
 const cyc = (c.loop_seconds + c.hold_seconds) * 1000;
 const tq = this._paused ? this._pauseAt : now;
 let el = Math.max(0, tq - this._t0) % cyc;
@@ -1990,24 +2011,8 @@ for (let i = 0; i < NB; i++) { const B = FB[i]; if (!B.length) continue; rc.glob
 }
 rc.globalAlpha = 1; rc.setTransform(1, 0, 0, 1, 0, 0);
 }
-/* 4.99.0: Regenstriche wie ELMO - Musterkachel je Stufe verschieben, mit der Regenmaske ausstanzen und auf das Radarbild legen
-   (ein wiederverwendeter Zwischen-Canvas, kein Zusatzspeicher); schneller je mm/h, schraeg nach Wind */
-if (this._rainOn && c.rain_drops !== false && this._rmk) {
-const cvR = this._cvR, tc = this._rtc || (this._rtc = document.createElement('canvas'));
-if (tc.width !== cvR.width || tc.height !== cvR.height) { tc.width = cvR.width; tc.height = cvR.height; this._rpats = null; }
-const tx = tc.getContext('2d'), pats = this._rpats || (this._rpats = erRainTiles().map(t => tx.createPattern(t, 'repeat')));
-const th = -Math.max(-25, Math.min(25, (wxHome ? wxHome.u || 0 : 0) * 1.4)) * Math.PI / 180, sc = dpr * 0.5, R = Math.hypot(tc.width, tc.height) / sc, ts = now / 1000;
-const SPD = [120, 165, 220];
-for (let L2 = 0; L2 < 3; L2++) {
-tx.globalCompositeOperation = 'source-over'; tx.setTransform(1, 0, 0, 1, 0, 0); tx.clearRect(0, 0, tc.width, tc.height);
-tx.translate(tc.width / 2, tc.height / 2); tx.rotate(th); tx.scale(sc, sc); tx.translate(0, (ts * SPD[L2] * 2) % 180);
-tx.fillStyle = pats[L2]; tx.fillRect(-R, -R - 180, 2 * R, 2 * R + 180);
-tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalCompositeOperation = 'destination-in'; tx.imageSmoothingEnabled = true;
-tx.drawImage(this._rmk[L2], a.x * dpr, a.y * dpr, (b.x - a.x) * dpr, (b.y - a.y) * dpr);
-rc.setTransform(1, 0, 0, 1, 0, 0); rc.drawImage(tc, 0, 0);
-}
-tx.globalCompositeOperation = 'source-over';
-}
+/* 5.0.0: nur die Lage merken - gezeichnet wird der Regen in einer eigenen leichten Schleife mit voller Bildrate (_rainFrame) */
+this._rGeo = this._rainOn && c.rain_drops !== false ? { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y, th: -Math.max(-25, Math.min(25, (wxHome ? wxHome.u || 0 : 0) * 1.4)) * Math.PI / 180 } : null;
 const hp = LL.CRS.EPSG3857.project(LL.latLng(home[0], home[1]));
 const hx_ = Math.floor((hp.x - G.sw.x) / (G.ne.x - G.sw.x) * G.gw), hy_ = Math.floor((G.ne.y - hp.y) / (G.ne.y - G.sw.y) * G.gh);
 let s = 0, m = 0;
