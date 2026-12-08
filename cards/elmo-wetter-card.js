@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.44 (08.12.2026): Schneeregen (sensor.niederschlagsart) = Regen plus Schneeschauer-Flocken, Hausbild Regen; iPad-Variante v1.18.
 // elmo-wetter-card v3.43 (08.12.2026): bei Eisregen immer Frost-Haus, auch wenn die Kamera Schnee liegen sah; iPad-Variante v1.17.
 // elmo-wetter-card v3.42 (08.12.2026): Eisregen (sensor.niederschlagsart / binary_sensor.eisregen_lage) - Regen statt Flocken, Haus vereist (Frost-Bild), kein Schnee-Hausbild ausser Kamera sieht Schnee; iPad-Variante v1.16.
 // elmo-wetter-card v3.41 (07.12.2026): iPad-Variante v1.15 (Schneeflocken etwas kleiner); Desktop unveraendert.
@@ -74,6 +75,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.18 (08.12.2026): Schneeregen (sensor.niederschlagsart) = Regen plus Schneeschauer-Flocken, Hausbild Regen.
 // elmo-wetter-ipad v1.17 (08.12.2026): bei Eisregen immer Frost-Haus, auch wenn die Kamera Schnee liegen sah.
 // elmo-wetter-ipad v1.16 (08.12.2026): Eisregen (sensor.niederschlagsart / binary_sensor.eisregen_lage) - Regen statt Flocken, Haus vereist (Frost-Bild), kein Schnee-Hausbild ausser Kamera sieht Schnee.
 // elmo-wetter-ipad v1.15 (07.12.2026): Schneeflocken etwas kleiner (0,8-1,3 px statt 1,1-1,8 px).
@@ -633,7 +635,9 @@ window.__ELMO_IPAD = {
       }
     }
   }
-  const snowShower = (nowcastSnow && nowcastMinutes <= 10) || TEST.schneeschauer;
+  // 08.12.2026: Schneeregen (sensor.niederschlagsart) - Regen plus Schneeschauer-Flocken (Animation vom 27.11.), Hausbild bleibt Regen
+  const schneeregenJetzt = !TX && states['sensor.niederschlagsart']?.state === 'Schneeregen';
+  const snowShower = (nowcastSnow && nowcastMinutes <= 10) || TEST.schneeschauer || schneeregenJetzt;
   const showRainFromCondition = showRain;
 
   if (nowcastRain) showRain = true;
@@ -644,6 +648,7 @@ window.__ELMO_IPAD = {
   // 08.12.2026: Eisregen jetzt (sensor.niederschlagsart) - Regen statt Flocken (auch wenn Fusion 'snowy' meldet), Haus vereist
   const eisregenJetzt = !TX && states['sensor.niederschlagsart']?.state === 'Eisregen';
   if (eisregenJetzt) { showRain = true; showSnow = false; }
+  if (schneeregenJetzt) showRain = true;
 
   const humidityNow = Number(states['sensor.gw1100a_v2_2_5_humidity']?.state ?? 0);
   const dewpointNow = Number(states['sensor.gw1100a_v2_2_5_dewpoint']?.state ?? 99);
@@ -942,7 +947,7 @@ window.__ELMO_IPAD = {
   // Schneeschauer-Groessen (27.11.2026, v2) - iPad-eigene Werte, NICHT von Desktop ueberschreiben
   const SHOWER_CFG = { count: [19, 28], size: [0.5, 1.0], dur: [1.3, 1.8], durWindy: [0.8, 1.1], drift: [26, 42], fall: 112 };
 
-  if (showSnow && snowShower) {
+  if ((showSnow && snowShower) || schneeregenJetzt) {
     // ==== SCHNEESCHAUER (27.11.2026, v2 23:00 - Variante A, Wunsch Martin) ====
     // Aufgebaut aus Schnee und Regen: Schneeflocken (Optik wie .snow-flake), verteilt wie der Regen
     // (kumulierte Zufallsabstaende ueber die volle Breite, letzte Flocke fest am Divider), etwa doppelt
@@ -2948,7 +2953,9 @@ window.__ELMO_IPAD = {
       }
     }
   }
-  const snowShower = (nowcastSnow && nowcastMinutes <= 10) || TEST.schneeschauer;
+  // 08.12.2026: Schneeregen (sensor.niederschlagsart) - Regen plus Schneeschauer-Flocken (Animation vom 27.11.), Hausbild bleibt Regen
+  const schneeregenJetzt = !TX && states['sensor.niederschlagsart']?.state === 'Schneeregen';
+  const snowShower = (nowcastSnow && nowcastMinutes <= 10) || TEST.schneeschauer || schneeregenJetzt;
   // Sonne soll nur unterdrueckt werden, wenn die Fusion-Entity selbst
   // Regen/Gewitter meldet - nicht schon, wenn nur der Nowcast in den
   // naechsten 10 Minuten Regen vorhersagt.
@@ -2970,6 +2977,7 @@ window.__ELMO_IPAD = {
   // 08.12.2026: Eisregen jetzt (sensor.niederschlagsart) - Regen statt Flocken (auch wenn Fusion 'snowy' meldet), Haus vereist
   const eisregenJetzt = !TX && states['sensor.niederschlagsart']?.state === 'Eisregen';
   if (eisregenJetzt) { showRain = true; showSnow = false; }
+  if (schneeregenJetzt) showRain = true;
 
   // ==== NEBEL (01.09.2026, 10-Min-Wind) ====
   // Nur die STRENGE 'aktuell'-Stufe aus dem Wettertext-Template (Abschnitt
@@ -3308,7 +3316,7 @@ window.__ELMO_IPAD = {
   // Schneeschauer-Groessen (27.11.2026, v2) - Desktop
   const SHOWER_CFG = { count: [30, 44], size: [1.0, 2.0], dur: [1.7, 2.4], durWindy: [1.0, 1.4], drift: [42, 68], fall: 175 };
 
-  if (showSnow && snowShower) {
+  if ((showSnow && snowShower) || schneeregenJetzt) {
     // ==== SCHNEESCHAUER (27.11.2026, v2 23:00 - Variante A, Wunsch Martin) ====
     // Aufgebaut aus Schnee und Regen: Schneeflocken (Optik wie .snow-flake), verteilt wie der Regen
     // (kumulierte Zufallsabstaende ueber die volle Breite, letzte Flocke fest am Divider), etwa doppelt
