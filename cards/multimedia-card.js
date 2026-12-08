@@ -1,3 +1,4 @@
+// multimedia-card v1.55 (08.12.2026): Sendungsbilder nur noch klein von HA (/local/tv, 448x288 via shell_command.tv_bild) statt Originalbild - Originale brachten Safari zum Absturz.
 // multimedia-card v1.54 (08.12.2026): Sendungsbilder wieder (wie v1.52) - nur bei laufendem Live-TV und aufgeklapptem Block; XMLTV-Bildentitaeten nur fuer 15 Hauptsender aktiv.
 // multimedia-card v1.53 (08.12.2026): Sendungsbilder (v1.52) wieder entfernt - Bildentitaeten der XMLTV-Integration abgeschaltet (Verdacht: Verbindungsabbrueche seit Einschalten).
 // multimedia-card v1.51 (06.12.2026): Soundbar – Favoriten/Lautstaerke nur aufgeklappt, Option auto_open klappt bei Wiedergabe automatisch auf.
@@ -197,7 +198,7 @@
       const st = new Date(a.start), en = new Date(a.end); return { title: a.title || s.state, sub: a.subtitle || '', cat: Array.isArray(a.category) ? a.category[0] : (a.category || ''), st, en }; };
     // v1.52: Sendungsbild aus image.<sender>_de_program_image_current / _upcoming (Option der XMLTV-Integration)
     const im = (k) => { const s = H.states[ce.replace(/^sensor\./, 'image.').replace(/_program_current$/, `_program_image_${k}`)];
-      return s && !['unavailable', 'unknown'].includes(s.state) && s.attributes.entity_picture ? s.attributes.entity_picture : ''; };
+      return s && !['unavailable', 'unknown'].includes(s.state) && s.attributes.entity_picture ? { pic: s.attributes.entity_picture, name: s.entity_id.slice(6).replace(/_program_image_/, '_'), v: s.state } : null; }; // v1.55: nur Verweis - HA rechnet das Bild klein
     let cur = rd(ce), nxt = rd(ce.replace(/_current$/, '_upcoming'));
     if (cur) cur.img = im('current'); if (nxt) nxt.img = im('upcoming');
     const now = Date.now();
@@ -208,6 +209,14 @@
   };
 
   class MultimediaCard extends HTMLElement {
+    /* v1.55: Sendungsbild nie in voller Groesse laden (iPhone stuerzte ab). HA rechnet es per shell_command.tv_bild auf 448x288 klein (/local/tv/<name>.jpg), erst wenn der Block aufgeklappt ist */
+    _tvi(o) {
+      if (!o) return ''; const k = o.name + '|' + o.v, m = this._tvM || (this._tvM = {});
+      if (m[k] === 1) return `/local/tv/${o.name}.jpg?v=${encodeURIComponent(o.v)}`;
+      if (m[k] === undefined && this._hass) { m[k] = 0;
+        this._hass.callService('shell_command', 'tv_bild', { pic: o.pic, name: o.name }).then(() => { m[k] = 1; this._last = ''; this._render(); }).catch(() => { m[k] = -1; }); }
+      return '';
+    }
     setConfig(c) {
       if (!c || !Array.isArray(c.devices)) throw new Error('devices fehlt');
       this._c = c; this._cards = {}; this._last = ''; this._badWm = this._badWm || new Set();
@@ -399,12 +408,12 @@ ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico(
           ex = `<div class="ex">${rad}${vol}</div>`;
         }
         if (ep && this._open[i]) {
-          const c = ep.cur, now = Date.now(), tot = c.en - c.st, pct = tot > 0 ? Math.max(0, Math.min(100, (now - c.st) / tot * 100)) : 0, rest = Math.max(0, Math.ceil((c.en - now) / 60000));
+          const c = ep.cur, cImg = this._tvi(c.img), nImg = ep.nxt ? this._tvi(ep.nxt.img) : '', now = Date.now(), tot = c.en - c.st, pct = tot > 0 ? Math.max(0, Math.min(100, (now - c.st) / tot * 100)) : 0, rest = Math.max(0, Math.ceil((c.en - now) / 60000));
           const g = [c.sub, c.cat].filter(Boolean).join(' · ');
           const head = `<span class="el"><i></i>Läuft gerade</span><div class="et">${esc(c.title)}</div>${g ? `<div class="eg">${esc(g)}</div>` : ''}`;
-          ex += `<div class="epg">${c.img ? `<div class="eh"><img class="ei" src="${esc(c.img)}" alt="" loading="lazy" onerror="this.remove()"><div class="eb">${head}</div></div>` : head}
+          ex += `<div class="epg">${cImg ? `<div class="eh"><img class="ei" src="${esc(cImg)}" alt="" loading="lazy" onerror="this.remove()"><div class="eb">${head}</div></div>` : head}
             <div class="ep"><b style="width:${pct.toFixed(1)}%"></b></div><div class="ez"><span>${hhmm(c.st)}</span><span class="rs">${rest >= 60 ? `noch ${Math.floor(rest / 60)} Std. ${rest % 60} Min.` : `noch ${rest} Min.`}</span><span>${hhmm(c.en)}</span></div>
-            ${ep.nxt ? `<div class="en">${ep.nxt.img ? `<img class="ni" src="${esc(ep.nxt.img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="tm">${hhmm(ep.nxt.st)}</span><span class="nt"><span class="l">Danach</span>${esc(ep.nxt.title)}</span></div>` : ''}</div>`;
+            ${ep.nxt ? `<div class="en">${nImg ? `<img class="ni" src="${esc(nImg)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="tm">${hhmm(ep.nxt.st)}</span><span class="nt"><span class="l">Danach</span>${esc(ep.nxt.title)}</span></div>` : ''}</div>`;
         }
         const fold = d.card ? `<div class="fb"><div class="fi" data-slot="${i}" data-keep></div></div>` : '';
         return `<div class="dev${this._open[i] ? ' open' : ''}">${row}${ex}${fold}</div>`;
