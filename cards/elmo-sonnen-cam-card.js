@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.48 (08.12.2026): heisst jetzt 'Wetter-Kamera'; neuer Block 'Niederschlag-Checks' (script.niederschlag_kamera_check, Logbuch 'Niederschlag-Kamera'): Art, Schneedecke, mehr Schnee, Sicherheit, Hof-/Garten-Bild beim Antippen.
 // elmo-sonnen-cam-card v1.47 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // ELMO Sonnen-Kamera-Karte v1.46 (25.11.2026) – Schleier-Chip je Runde (Logbuch sl/sq) und je Bild (schleier)
 // v1.45 (24.11.2026) – Hof-Bild ohne Wolken/Himmel/Sonne, nur Schnee/Reif
@@ -50,7 +51,7 @@ class ElmoSonnenCamCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
-    const key = [SCC_ENTITY, SCC_BILANZ, SCC_SONNE, SCC_FREI].map((e) => (hass.states[e] ? hass.states[e].last_changed + hass.states[e].state : '')).join('|');
+    const key = [SCC_ENTITY, SCC_BILANZ, SCC_SONNE, SCC_FREI, 'input_text.niederschlag_kamera'].map((e) => (hass.states[e] ? hass.states[e].last_changed + hass.states[e].state : '')).join('|');
     if (key !== this._key) {
       this._key = key;
       this._load();
@@ -173,11 +174,12 @@ class ElmoSonnenCamCard extends HTMLElement {
     const start = new Date(); start.setDate(start.getDate() - 1); start.setHours(0, 0, 0, 0);
     let ev = [];
     try {
-      ev = await this._hass.callWS({ type: 'logbook/get_events', start_time: start.toISOString(), end_time: ende.toISOString(), entity_ids: [SCC_ENTITY, 'input_text.sonnen_schwellen_grund'] });
+      ev = await this._hass.callWS({ type: 'logbook/get_events', start_time: start.toISOString(), end_time: ende.toISOString(), entity_ids: [SCC_ENTITY, 'input_text.sonnen_schwellen_grund', 'input_text.niederschlag_kamera'] });
     } catch (e) { ev = []; }
     const rounds = [];
     const urteile = {};
     const lern = [];
+    const nk = []; // v1.48: Niederschlag-Checks (script.niederschlag_kamera_check)
     for (const x of ev || []) {
       if (x.entity_id === 'input_text.sonnen_schwellen_grund' && x.state && /^(\d\d:\d\d\s+)?Kamera[^:]*:/.test(x.state)) {
         const w = x.state.split('→').slice(1).join('→');
@@ -189,6 +191,7 @@ class ElmoSonnenCamCard extends HTMLElement {
       if (!x.message) continue;
       let d = null;
       try { d = JSON.parse(x.message); } catch (e) { continue; }
+      if (x.name === 'Niederschlag-Kamera' && d && d.id) { nk.push(d); continue; }
       if (x.name === 'Sonnen-Cam' && d && d.id) rounds.push(d);
       else if (x.name === 'Sonnen-Cam Bewertung' && d && d.id) urteile[d.id] = d;
     }
@@ -201,6 +204,8 @@ class ElmoSonnenCamCard extends HTMLElement {
     }
     this._urteile = urteile;
     this._lern = lern;
+    nk.sort((a, b) => (a.t < b.t ? 1 : -1));
+    this._nk = nk.filter((r) => new Date(r.t).getTime() >= Date.now() - 24 * 3600000);
     if (this._rounds.length && !this._init) {
       this._init = true;
       const off = this._rounds.find((r) => r.s === 'widerspruch' && !urteile[r.id]);
@@ -258,6 +263,41 @@ class ElmoSonnenCamCard extends HTMLElement {
     const f = SCC_FARBE[z];
     if (!f) return '<span class="kc" style="background:var(--secondary-background-color);color:var(--secondary-text-color)">' + this._esc(z) + '</span>';
     return '<span class="kc" style="background:' + f + '2e;color:' + f + '">' + this._esc(z) + '</span>';
+  }
+
+  /* v1.48: Niederschlag-Checks - nachts und bei Niederschlag schaut die KI, was faellt und ob mehr Schnee liegt (letzte 24 h) */
+  _nkBlock() {
+    const L = this._nk || [];
+    if (!L.length) return '';
+    const ART = { 'Schneeflocken': ['#bf5af2', 'mdi:snowflake'], 'Regen': ['#0a84ff', 'mdi:weather-rainy'], 'Eiskörner': ['#ff453a', 'mdi:snowflake-alert'], 'nichts zu sehen': ['#8e8e93', 'mdi:minus-circle-outline'], 'nicht beurteilbar': ['#8e8e93', 'mdi:help-circle-outline'] };
+    const SD = { keine: 'kein Schnee', angezuckert: 'angezuckert', geschlossen: 'Schnee geschlossen' };
+    const zeigen = this._nkAlle ? L : L.slice(0, 6);
+    let h = '';
+    for (const r of zeigen) {
+      const [f, ic] = ART[r.art] || ['#8e8e93', 'mdi:help-circle-outline'];
+      const si = Math.round(+r.si || 0), siF = si >= 80 ? '#30d158' : (si >= 60 ? '#ffd60a' : '#ff453a');
+      const schnee = si >= 60 && (r.art === 'Schneeflocken' || r.mehr === 'ja');
+      const chips = [
+        '<span class="kc" style="background:' + f + '2e;color:' + f + '"><ha-icon icon="' + ic + '"></ha-icon>' + this._esc(r.art) + '</span>',
+        r.sd ? '<span class="kc" style="background:#f2f2f72e;color:var(--primary-text-color)">' + this._esc(SD[r.sd] || r.sd) + '</span>' : '',
+        r.mehr === 'ja' ? '<span class="kc" style="background:#bf5af22e;color:#bf5af2"><ha-icon icon="mdi:arrow-up-bold"></ha-icon>mehr Schnee</span>' : (r.mehr === 'nein' ? '<span class="kc" style="background:rgba(127,127,127,.16);color:var(--secondary-text-color)">nicht mehr</span>' : ''),
+        '<span class="kc" style="background:' + siF + '2e;color:' + siF + '">' + si + ' %</span>'
+      ].join(' ');
+      const auf = this._nkSel === r.id;
+      h += '<div class="vr' + (auf ? ' an' : '') + '" data-act="nk" data-id="' + r.id + '"><span class="vz">' + this._zeit(r.t) + '</span><span class="vk"><span class="pk2" style="background:' + (schnee ? '#bf5af2' : f) + '"><ha-icon icon="' + (schnee ? 'mdi:snowflake' : ic) + '"></ha-icon></span></span><span class="vt"><span class="vt1">' + chips + '</span></span>' + (schnee ? '<span class="chip lila">Schnee gilt</span>' : '') + '</div>';
+      if (auf) {
+        let th = '';
+        for (const [v, name] of [['hof', 'Hof'], ['gar', 'Garten']]) {
+          const url = this._urls[r.id + '_' + v];
+          const bild = url && url !== 'x' ? '<img src="' + url + '" alt="' + name + '">' : '<div class="leer">' + (url === 'x' ? 'kein Bild' : '…') + '</div>';
+          th += '<div class="th">' + bild + '<span class="lab">' + name + '</span></div>';
+          if (!url) this._url(r.id, v).then(() => this._render());
+        }
+        h += '<div class="inl"><div class="txt">' + this._esc(r.b || '') + (r.vg ? ' · verglichen mit ' + this._esc(String(r.vg).slice(-4, -2) + ':' + String(r.vg).slice(-2)) : '') + '</div><div class="nkb">' + th + '</div></div>';
+      }
+    }
+    if (L.length > 6) h += '<div class="vr sm" data-act="nkalle"><span class="vt"><span class="vt2">' + (this._nkAlle ? 'weniger zeigen' : 'alle ' + L.length + ' Checks zeigen') + '</span></span></div>';
+    return '<div class="nkh"><ha-icon icon="mdi:weather-snowy-rainy"></ha-icon>Niederschlag-Checks <span class="nks">nachts und bei Niederschlag · Schnee gilt bei Flocken oder mehr Schnee ab 60 %</span></div><div class="vl nkl">' + h + '</div>';
   }
 
   _esc(s) {
@@ -556,8 +596,9 @@ class ElmoSonnenCamCard extends HTMLElement {
       '.vr.sm .vz{display:flex;align-items:center;gap:2px;color:#ff9f0a}.vr.sm .vz ha-icon{--mdc-icon-size:13px}.vr.sm{min-height:18px;padding-top:2px;padding-bottom:2px}' +
       '.inl{position:relative;z-index:2;margin:0 -6px 8px;padding:6px 10px 2px;border-radius:0 0 10px 10px;background:' + SCC_FL + '}.vr.an:has(+ .inl){border-radius:10px 10px 0 0}.inl .row{border-top:none;padding:2px 0 6px;cursor:default}.inl .txt{font-size:12px;color:var(--secondary-text-color)}.inl .det{padding-bottom:6px}' +
       '.fuss{border-top:1px solid var(--divider-color);padding-top:8px;font-size:12px;color:var(--secondary-text-color)}' +
+      '.nkh{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 0 4px;font-size:14px;font-weight:600}.nkh ha-icon{--mdc-icon-size:18px;color:#bf5af2}.nks{font-size:12px;font-weight:400;color:var(--secondary-text-color)}.nkl .vt1{white-space:normal}.nkl .vr::before{display:none}.chip.lila{background:#bf5af22e;color:#bf5af2}.nkb{display:flex;gap:8px;margin:6px 0}.nkb .th{flex:1;min-width:0;height:auto;cursor:default}.nkb img,.nkb .leer{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block}' +
       '</style><ha-card>' +
-      '<div class="kopf"><ha-icon icon="mdi:camera-iris"></ha-icon><span class="titel">Sonnen-Kamera</span>' +
+      '<div class="kopf"><ha-icon icon="mdi:camera-iris"></ha-icon><span class="titel">Wetter-Kamera</span>' +
       (eindeutig.length ? '<span class="chip gruen" title="Runden von gestern und heute, in denen Kamera und Einstufung übereinstimmen">' + treffer + ' von ' + eindeutig.length + ' übereinstimmend</span>' : '') +
       (eingriffe ? '<span class="chip cyan" title="Runden, in denen die KI selbst eingegriffen hat (gelernt oder Einstufung übernommen)">' + eingriffe + ' KI-Eingriff' + (eingriffe === 1 ? '' : 'e') + '</span>' : '') +
       (vonDir ? '<span class="chip blau" title="Runden, die du selbst bewertet hast">' + vonDir + ' von dir</span>' : '') +
@@ -567,6 +608,7 @@ class ElmoSonnenCamCard extends HTMLElement {
         : '<div class="lern">Kamera-Lernen: ' + Math.min(nb, SCC_ZIEL) + ' von ' + SCC_ZIEL + ' bewertet' + (nb ? ' · Kamera ' + quote + ' % richtig (nötig 80 %)' : '') + ' · Sonnenfall ' + (sonnenfall ? 'bestätigt' : 'fehlt noch') + '</div><div class="bar"><div style="width:' + Math.round(Math.min(nb, SCC_ZIEL) / SCC_ZIEL * 100) + '%"></div></div>') +
       (leiste ? '<div class="zl">' + leiste + '</div>' : '') +
       rows +
+      this._nkBlock() +
       '</ha-card>';
 
     this.shadowRoot.querySelectorAll('[data-act]').forEach((el) => {
@@ -578,6 +620,12 @@ class ElmoSonnenCamCard extends HTMLElement {
     const id = d.id;
     if (d.act === 'tg') {
       this._auf = !this._auf;
+      this._render();
+    } else if (d.act === 'nk') {
+      this._nkSel = this._nkSel === id ? null : id;
+      this._render();
+    } else if (d.act === 'nkalle') {
+      this._nkAlle = !this._nkAlle;
       this._render();
     } else if (d.act === 'grp') {
       if (this._gx.has(id)) this._gx.delete(id); else this._gx.add(id);
@@ -627,7 +675,7 @@ class ElmoSonnenCamCard extends HTMLElement {
 if (!customElements.get('elmo-sonnen-cam-card')) {
   customElements.define('elmo-sonnen-cam-card', ElmoSonnenCamCard);
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: 'elmo-sonnen-cam-card', name: 'ELMO Sonnen-Kamera', description: 'Kamera-Abgleich der Sonnenklassifikation mit nachträglicher Bewertung' });
+  window.customCards.push({ type: 'elmo-sonnen-cam-card', name: 'ELMO Wetter-Kamera', description: 'Kamera-Abgleich der Sonnenklassifikation mit nachträglicher Bewertung, dazu die Niederschlag-Checks (nachts und bei Niederschlag)' });
 }
 
 // ---------- visueller Editor (29.11.2026): Felder fuer die wichtigsten Optionen, alle uebrigen unter 'Weitere Optionen' ----------

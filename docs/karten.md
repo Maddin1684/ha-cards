@@ -10,7 +10,7 @@ Ressource in HA jeweils `/local/cards/<datei>?v=<version>` (Radar: `/local/leafl
 | `elmo-wetter-ipad.js` | ELMO-Wetterkarte iPad (kleinere Effektgrößen) |
 | `elmo-frost-fx.js` | Eisblumen/Frost-Effekte über dem Frost-Hausbild |
 | `elmo-sonne-visuell.js` | Sonnen-Visualisierung, Jetzt-, Feedback- und Klapp-Karte |
-| `elmo-sonnen-cam-card.js` | Sonnen-Kamera-Auswertung (Giebel, Schlüchtern, Kohlewald, Hof) |
+| `elmo-sonnen-cam-card.js` | Wetter-Kamera (früher Sonnen-Kamera): Himmel-Runden (Giebel, Schlüchtern, Kohlewald, Hof) und Niederschlag-Checks (nachts/bei Niederschlag) |
 | `elmo-kalibrierung-card.js` | Kalibrierung Sonnenklassifikation (Admin) |
 | `elmo-preload.js` | Vorladen, Höhen- und Symbol-Gedächtnis gegen Springen |
 | `../leaflet/elmo-radar-card.js` | eigene Radarkarte (Leaflet 1.9.4) |

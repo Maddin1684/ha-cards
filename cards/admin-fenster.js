@@ -1,3 +1,4 @@
+// admin-fenster.js v3.14 (08.12.2026): Kachel 'KI · Zustände' Untertitel 'Wetter-Kamera · Stellplatz' (Sonnen-Kamera-Karte heisst jetzt Wetter-Kamera, zeigt auch die Niederschlag-Checks).
 // admin-fenster.js v3.13 – (v3.13, 07.12.2026: Abfallkalender kommt jetzt aus der Integration Waste Collection Schedule "Abfall Elm" (Main-Kinzig-Kreis, calendar.abfall_elm) statt aus der ICS-Datei; ICS-Einspielen entfernt, dafür Quelle, Terminzeitraum, letzter Abruf und "Jetzt abrufen")
 // admin-fenster.js v3.12 – (v3.12: Bereiche 'KI · Ereignisse' (Kamera-KI) und neu 'KI · Zustände' (Option zustaende: Sonnen-Kamera, Stellplatz); Wort 'KI' in Titeln im ELMO-Verlauf)
 // admin-fenster.js v3.11 – (v3.11: iPad – Status volle Breite, Nachschlagen unter den Werkzeugen)
@@ -539,7 +540,7 @@
       return [
         ['elmo', 'ELMO-Studio', 'mdi:home-lightning-bolt', ANL ? `${ANL.an} von ${ANL.n} Anlässen aktiv` : 'Testen · Kalender · Positionen'],
         ['ki', 'KI · Ereignisse', 'mdi:cctv', `${hw} Hinweise · ${kr} Korrekturen`, w('ki')],
-        ...(this._c.zustaende ? [['zu', 'KI · Zustände', 'mdi:camera-iris', 'Himmel · Stellplatz']] : []),
+        ...(this._c.zustaende ? [['zu', 'KI · Zustände', 'mdi:camera-iris', 'Wetter-Kamera · Stellplatz']] : []),
         ['auf', 'Sauna-Aufgüsse', 'phu:sauna-bucket', `${au}${heute}`],
         ['abf', 'Abfallkalender', 'mdi:truck-cargo-container', ICSINFO && ICSINFO.bis ? 'Termine bis ' + dlang(ICSINFO.bis) : 'Termine & Foto', w('abf')],
         ['kal', 'Kalibrierung', 'mdi:tune-variant', `Wettertext ${len}/255`],
