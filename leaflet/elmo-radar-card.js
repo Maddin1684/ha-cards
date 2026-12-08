@@ -1,4 +1,4 @@
-const ER_VERSION = '4.89.0'; // 4.89.0 (08.12.2026): Diagnose (voruebergehend) - Ladezeiten unten in der Legende; 4.88.0 (08.12.2026): 'Radar laedt' blieb haengen - Index immer frisch, bei geloeschten HA-Bildern neuer Versuch mit frischem Index, Bild-Zeitlimit 15 s, DWD-Ersatz wieder mit Farblegende; 4.87.0 (08.12.2026): Regen wieder schnell (95-170 px/s) mit kurzen Tropfen (2,5-7,5 px), Unschaerfe begrenzt; 4.86.0 (08.12.2026): Regentropfen ruhiger - langsamer, mit Bewegungsunschaerfe (Strich ueber den Weg seit dem letzten Bild); 4.85.0 (08.12.2026): Legende nennt den Grund, wenn statt der HA-Bilder der DWD genommen wird; 4.84.0 (08.12.2026): fluessiger - Niederschlagsfeld nur ~9x/s neu gerechnet (field_ms, Standard 110), alles andere mit voller Bildrate; vorher lief die Karte auf dem iPhone nur mit ~9 Bildern/s; 4.83.0 (08.12.2026): Flocken/Tropfen fluessiger - weiches Ein-/Ausblenden statt Springen an Zellgrenzen, Tropfentempo weich nachgefuehrt, kein Flackern, 10 Helligkeitsstufen; 4.82.0 (08.12.2026): schneller - Vorladen der Bilder der Reihe nach (erstes zuerst, 3 parallel) statt alle auf einmal; Flocken/Tropfen gesammelt gezeichnet; 4.81.0 (08.12.2026): Flocken dezent (klein, leise, sinken statt mit dem Wind zu ziehen), dazu feine senkrechte Regentropfen - beides nach Staerke (abschaltbar: snow_flakes / rain_drops: false); 4.80.0 (08.12.2026): Radar wird beim Start vorgeladen (Bilder aus HA), fertig umgerechnete Bilder und Bewegungen bleiben im Speicher - erneutes Oeffnen sofort; bei HA-Daten kein Warten mehr auf die DWD-Legende; 4.79.0 (08.12.2026): Schnee lila (Flieder bis Violett) statt weiss plus treibende Flocken - nicht mehr mit Wolken zu verwechseln; 4.78.0 (08.12.2026): Countdown nimmt Schnee/Regen zum Beginn-Zeitpunkt statt zur laufenden Animationszeit - kein 'Regen in 7 min' mehr, wenn erst Schnee kommt; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
+const ER_VERSION = '4.90.0'; // 4.90.0 (08.12.2026): Regen als feine Tupfen (aufgehende Ringe) statt fallender Striche - ruckelt nicht; 4.89.0 (08.12.2026): Diagnose (voruebergehend) - Ladezeiten unten in der Legende; 4.88.0 (08.12.2026): 'Radar laedt' blieb haengen - Index immer frisch, bei geloeschten HA-Bildern neuer Versuch mit frischem Index, Bild-Zeitlimit 15 s, DWD-Ersatz wieder mit Farblegende; 4.87.0 (08.12.2026): Regen wieder schnell (95-170 px/s) mit kurzen Tropfen (2,5-7,5 px), Unschaerfe begrenzt; 4.86.0 (08.12.2026): Regentropfen ruhiger - langsamer, mit Bewegungsunschaerfe (Strich ueber den Weg seit dem letzten Bild); 4.85.0 (08.12.2026): Legende nennt den Grund, wenn statt der HA-Bilder der DWD genommen wird; 4.84.0 (08.12.2026): fluessiger - Niederschlagsfeld nur ~9x/s neu gerechnet (field_ms, Standard 110), alles andere mit voller Bildrate; vorher lief die Karte auf dem iPhone nur mit ~9 Bildern/s; 4.83.0 (08.12.2026): Flocken/Tropfen fluessiger - weiches Ein-/Ausblenden statt Springen an Zellgrenzen, Tropfentempo weich nachgefuehrt, kein Flackern, 10 Helligkeitsstufen; 4.82.0 (08.12.2026): schneller - Vorladen der Bilder der Reihe nach (erstes zuerst, 3 parallel) statt alle auf einmal; Flocken/Tropfen gesammelt gezeichnet; 4.81.0 (08.12.2026): Flocken dezent (klein, leise, sinken statt mit dem Wind zu ziehen), dazu feine senkrechte Regentropfen - beides nach Staerke (abschaltbar: snow_flakes / rain_drops: false); 4.80.0 (08.12.2026): Radar wird beim Start vorgeladen (Bilder aus HA), fertig umgerechnete Bilder und Bewegungen bleiben im Speicher - erneutes Oeffnen sofort; bei HA-Daten kein Warten mehr auf die DWD-Legende; 4.79.0 (08.12.2026): Schnee lila (Flieder bis Violett) statt weiss plus treibende Flocken - nicht mehr mit Wolken zu verwechseln; 4.78.0 (08.12.2026): Countdown nimmt Schnee/Regen zum Beginn-Zeitpunkt statt zur laufenden Animationszeit - kein 'Regen in 7 min' mehr, wenn erst Schnee kommt; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
 const LEAF_JS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 const LEAF_CSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
 const LEAF_LOCAL = '/local/leaflet/';
@@ -1932,23 +1932,24 @@ rc.fillStyle = '#fff';
 for (let i = 0; i < NB; i++) { const B = FB[i]; if (!B.length) continue; rc.globalAlpha = (i + 0.5) / NB * 0.6; rc.beginPath(); for (const q of B) { const r = 0.55 + q.s * 0.45; rc.moveTo(q.x + r, q.y); rc.arc(q.x, q.y, r, 0, 6.2832); } rc.fill(); }
 }
 if (c.rain_drops !== false) {
-const dr = mk(this._drp || (this._drp = []), Math.round(W * H / 330));
-const NBd = 10, DB = Array.from({ length: NBd }, () => []), eaD = Math.min(1, dts * 6);
+/* 4.90.0: Regen als feine Tupfen (kleine Ringe, die kurz aufgehen wie Tropfen auf der Scheibe) statt fallender Striche -
+   bewegt sich nicht ueber die Karte und kann deshalb nicht ruckeln; Haeufigkeit und Tempo nach Staerke */
+const dr = mk(this._drp || (this._drp = []), Math.round(W * H / 420));
+const NBd = 8, DB = Array.from({ length: NBd }, () => []), eaD = Math.min(1, dts * 5);
 for (const q of dr) {
 const k = cell(q.x, q.y), v = k < 0 ? 0 : RV[k], sv = v ? svAt(k) : 1;
-/* Tempo und Laenge weich nachfuehren statt pro Zelle springen */
 const vt = v && sv < 0.5 ? Math.min(1, v / 4) : (q.vv || 0);
 q.vv = (q.vv || 0) + (vt - (q.vv || 0)) * eaD;
-/* 4.86.0: ruhiger - langsamer fallen und den in diesem Bild zurueckgelegten Weg als Strich mitzeichnen (Bewegungsunschaerfe),
-   damit nichts springt, auch wenn das Handy mal ein Bild auslaesst */
-const dy = (95 + 75 * q.vv) * (0.8 + q.v * 0.4) * dts; q.y += dy; q.dy = dy;
-if (q.y > H) { q.y -= H; q.x = Math.random() * W; q.a = 0; }
-const tg = v && sv < 0.5 ? (0.22 + 0.3 * Math.min(1, v / 4)) * Math.min(1, (0.5 - sv) * 2) * erSm(q.d - 0.1, q.d + 0.1, 0.12 + v * 0.22) : 0;
+q.ph = (q.ph == null ? Math.random() : q.ph) + dts / (1.7 - 1.0 * q.vv);
+if (q.ph >= 1) { q.ph -= 1; q.x = Math.random() * W; q.y = Math.random() * H; q.a = 0; continue; }
+const tg = v && sv < 0.5 ? (0.28 + 0.3 * Math.min(1, v / 4)) * Math.min(1, (0.5 - sv) * 2) * erSm(q.d - 0.1, q.d + 0.1, 0.15 + v * 0.25) : 0;
 q.a = (q.a || 0) + (tg - (q.a || 0)) * eaD;
-if (q.a > 0.02) { q.l = 2.5 + 2 * q.vv + Math.min(3, q.dy * 0.5); DB[Math.min(NBd - 1, q.a / 0.52 * NBd | 0)].push(q); }
+if (q.ph > 0.4 || q.a < 0.02) continue;
+const kk = q.ph / 0.4, al = q.a * (1 - kk) * (1 - kk);
+if (al > 0.015) { q.r = 0.6 + kk * (2.2 + 1.2 * q.s); DB[Math.min(NBd - 1, al / 0.58 * NBd | 0)].push(q); }
 }
-rc.strokeStyle = '#e8f4ff'; rc.lineWidth = 0.8; rc.lineCap = 'round';
-for (let i = 0; i < NBd; i++) { const B = DB[i]; if (!B.length) continue; rc.globalAlpha = (i + 0.5) / NBd * 0.52; rc.beginPath(); for (const q of B) { rc.moveTo(q.x + 0.3, q.y - q.l); rc.lineTo(q.x, q.y); } rc.stroke(); }
+rc.strokeStyle = '#eef7ff'; rc.lineWidth = 0.7;
+for (let i = 0; i < NBd; i++) { const B = DB[i]; if (!B.length) continue; rc.globalAlpha = (i + 0.5) / NBd * 0.58; rc.beginPath(); for (const q of B) { rc.moveTo(q.x + q.r, q.y); rc.arc(q.x, q.y, q.r, 0, 6.2832); } rc.stroke(); }
 }
 rc.globalAlpha = 1; rc.setTransform(1, 0, 0, 1, 0, 0);
 }
