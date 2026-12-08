@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.45 (08.12.2026): Glow ab Stufe 3 als weicher Schein hinter der Symbol-Kachel (Variante D, einmal glimmen, 1,8 s) statt Lichtring.
 // warnung-ticker-card v1.44 (08.12.2026): Glow ab Stufe 3 jetzt als Lichtring an der Symbol-Kachel (Variante A) statt Leisten-Glimmen.
 // warnung-ticker-card v1.43 (08.12.2026): Kurzer Glow der Leiste (Schein rundherum + Farbschimmer von links, ca. 1,3 s), wenn eine Meldung ab Stufe 3 hereinlaeuft.
 // warnung-ticker-card v1.42 (07.12.2026): Symbolwechsel weich – altes Symbol blendet aus, neues blendet ein und waechst leicht auf.
@@ -135,9 +136,10 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
     @keyframes wt-gl { 0% { opacity:0; } 25% { opacity:.9; } 100% { opacity:0; } }
     @keyframes wt-gl2 { 0% { opacity:0; } 25% { opacity:.22; } 100% { opacity:0; } }
     /* v1.44: Variante A – weicher Lichtring in Stufenfarbe geht von der Symbol-Kachel aus und verblasst (nur Deckkraft + Zoom) */
-    .ic::after { content:''; position:absolute; inset:-2px; border-radius:10px; box-shadow:0 0 0 2px var(--g, #ff453a), 0 0 14px 4px var(--g, #ff453a); opacity:0; transform:scale(.8); pointer-events:none; }
-    .ic.glo::after { animation:wt-glo 1.2s cubic-bezier(.2,.8,.3,1) 1; }
-    @keyframes wt-glo { 0% { opacity:0; transform:scale(.8); } 20% { opacity:1; transform:scale(1); } 100% { opacity:0; transform:scale(1.7); } }
+    /* v1.45: Variante D – weicher Schein in Stufenfarbe glimmt hinter der Symbol-Kachel nach aussen auf und verblasst (nur Deckkraft) */
+    .ich { position:absolute; left:6px; top:calc(50% - 24px); width:48px; height:48px; border-radius:16px; background:radial-gradient(closest-side, var(--g, #ff453a) 30%, transparent); opacity:0; pointer-events:none; }
+    .ich.glo { animation:wt-ich 1.8s ease-in-out 1; }
+    @keyframes wt-ich { 0% { opacity:0; } 40% { opacity:.6; } 100% { opacity:0; } }
     ha-card.fw::after { content:''; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px rgba(255,69,58,.85); pointer-events:none; }
     @keyframes wt-ring { 0%,100% { box-shadow:0 0 7px 1px rgba(255,69,58,.75); } 50% { box-shadow:0 0 2px 0 rgba(255,69,58,.2); } }
     .bn { position:relative; border-radius:var(--ha-card-border-radius, 12px); display:flex; align-items:center; gap:12px; height:56px; padding:0 18px 0 16px; overflow:hidden; box-sizing:border-box; }
@@ -406,7 +408,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
       const H = this._hass; if (!H || !this._c) return;
       if (!this.shadowRoot) {
         const r = this.attachShadow({ mode: 'open' });
-        r.innerHTML = `<style>${CSS}</style><style id="kf"></style><ha-card><div class="gl" id="gl"></div><div class="bn" id="bn"><div class="ic" id="ic"></div><div id="icv" style="position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none"></div><div class="vp" id="vp"><div class="rail" id="rl"></div></div><ha-icon class="fwi" icon="mdi:fire-truck"></ha-icon><div class="dots" id="dots"></div><ha-icon class="mpi" icon="mdi:chevron-right"></ha-icon><div class="ask" id="ask"><span>Einsatz beenden?</span><button data-a="nein">Nein</button><button class="ja" data-a="ja">Ja</button></div></div></ha-card>${this._c.test ? '<div class="tst" id="tst"></div>' : ''}`;
+        r.innerHTML = `<style>${CSS}</style><style id="kf"></style><ha-card><div class="gl" id="gl"></div><div class="bn" id="bn"><div class="ich" id="ich"></div><div class="ic" id="ic"></div><div id="icv" style="position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none"></div><div class="vp" id="vp"><div class="rail" id="rl"></div></div><ha-icon class="fwi" icon="mdi:fire-truck"></ha-icon><div class="dots" id="dots"></div><ha-icon class="mpi" icon="mdi:chevron-right"></ha-icon><div class="ask" id="ask"><span>Einsatz beenden?</span><button data-a="nein">Nein</button><button class="ja" data-a="ja">Ja</button></div></div></ha-card>${this._c.test ? '<div class="tst" id="tst"></div>' : ''}`;
         [...new Set(Object.values(ICONS).concat(['mdi:alert', 'nina']))].forEach((k) => this._icEl(k)); // alle Symbole vorab zeichnen
         const tst = r.getElementById('tst'); if (tst) tst.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return;
           if (b.dataset.t === 'live') this._T = {}; else this._T[b.dataset.t] = !this._T[b.dataset.t]; this._sig = null; this._render(); });
@@ -504,7 +506,7 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
           [...ic.children].forEach((x) => { if (x === el) return; x.classList.add('wt-out'); clearTimeout(x._wtT); x._wtT = setTimeout(() => { if (x.classList.contains('wt-out') && x.parentNode === ic) { x.classList.remove('wt-out'); hv.appendChild(x); } }, 480); });
           clearTimeout(el._wtT); el.classList.remove('wt-out'); el.classList.add('wt-pre'); el.style.color = I.col; ic.appendChild(el); void el.offsetWidth; el.classList.remove('wt-pre');
         } } ic.classList.toggle('blink', !!I.blink);
-      { if (w.type !== 'feuerwehr' && (w.level || 0) >= 3 && !this.hasAttribute('fw')) { ic.style.setProperty('--g', this._col(w)); ic.classList.remove('glo'); void ic.offsetWidth; ic.classList.add('glo'); } } // v1.44: Variante A – Lichtring an der Symbol-Kachel
+      { const ih = r.getElementById('ich'); if (ih && w.type !== 'feuerwehr' && (w.level || 0) >= 3 && !this.hasAttribute('fw')) { ih.style.setProperty('--g', this._col(w)); ih.classList.remove('glo'); void ih.offsetWidth; ih.classList.add('glo'); } } // v1.45: Variante D – Kachel glimmt nach aussen
       { const ds = r.getElementById('dots'); ds.style.setProperty('--d', D + 's'); [...ds.children].forEach((d) => { d.classList.remove('on'); d.style.animationDelay = ''; }); const cur = ds.children[this._i]; if (cur) { void cur.offsetWidth; cur.style.setProperty('--dl', -(D - rest) + 's'); cur.classList.add('on'); } }
     }
   }
