@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.60 (08.12.2026): Sonnenbahn dezenter (duenner, 65 % Deckkraft, Stundenpunkte blasser).
 // wetterstation-liste-card v2.59 (08.12.2026): Sonnenbahn – Windraeder drehen, Blinklicht und Haus-Puls laufen auch unter 'Sonne' (waren nur unter 'Mond' freigeschaltet).
 // wetterstation-liste-card v2.58 (08.12.2026): Sonne aufgeklappt – Sonnenbahn auf dem Gelaende wie 'Himmel' (Blick Sued, alle Orte/Windraeder/Baeume/Turm/Kreuz), Himmel leuchtet je Phase (Goldene Stunde, Abendrot, Blaue Stunde mit Venusguertel), Zeiten an der Bergkante; darunter Zeitstrahl Morgens/Abends mit 'In … min'.
 // wetterstation-liste-card v2.57 (08.12.2026): Beginn Niederschlag aus sensor.niederschlag_beginn (kennt Eisregen/Schneeregen), Eisregen rot.
@@ -820,14 +821,14 @@
       const C2 = { y: C.yellow, o: C.orange, b: '#64a8ff' }, yN = Y(noon.el), yG = Y(6), yB = Y(-4), y6 = Y(-6), fr = (y) => Math.max(0, Math.min(1, (y - yN) / (y6 - yN))).toFixed(3);
       let s = `<defs><linearGradient id="${CK}a" gradientUnits="userSpaceOnUse" x1="0" y1="${f1(yN)}" x2="0" y2="${f1(y6)}"><stop offset="0" stop-color="${C2.y}"/><stop offset="${(fr(yG) * 0.92).toFixed(3)}" stop-color="${C2.y}"/><stop offset="${fr(yG)}" stop-color="${C2.o}"/><stop offset="${fr(yB)}" stop-color="${C2.o}"/><stop offset="1" stop-color="${C2.b}"/></linearGradient></defs>`;
       const sg = pts.filter((p) => p.el > -6.5), d = sg.map((p, i) => (i ? 'L' : 'M') + f1(X(p.az)) + ',' + f1(Y(p.el))).join('');
-      s += `<path d="${d}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width=".7" stroke-dasharray="1.6 2"/><path d="${d}" fill="none" stroke="url(#${CK}a)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#${CK})"/>`;
+      s += `<path d="${d}" fill="none" stroke="rgba(255,255,255,.14)" stroke-width=".6" stroke-dasharray="1.4 2"/><path d="${d}" fill="none" stroke="url(#${CK}a)" stroke-opacity=".65" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#${CK})"/>`;
       const free = (cx, y, w) => { if (boxes.some((b) => Math.abs(b.x - cx) < (b.w + w) / 2 + 1 && Math.abs(b.y - y) < 8)) return false; boxes.push({ x: cx, y, w }); return true; };
       const tag = (p, col, dy, an) => { if (!p) return ''; const x = X(p.az), y = Y(p.el), w = 22, cx = x + (an === 'end' ? -14 : 14), dd = [dy, dy + 9, dy - 9, dy + 18].find((q) => free(cx, y + q - 2, w));
         return `<circle cx="${f1(x)}" cy="${f1(y)}" r="1.3" fill="${col}"/>` + (dd == null ? '' : `<text x="${f1(x + (an === 'end' ? -3 : 3))}" y="${f1(y + dd)}" class="skt" font-weight="600" fill="${col}" text-anchor="${an}">${T(p.t)}</text>`); };
       let lab = ''; const nx = X(noon.az), ny = yN - 8; free(nx, ny, 40); lab += `<text x="${f1(nx)}" y="${f1(ny)}" class="skt" font-weight="600" fill="rgba(235,235,245,.75)" text-anchor="middle">${T(noon.t)} · ${Math.round(noon.el)}°</text>`;
       lab += tag(rU, '#fff', -4, 'end') + tag(rD, '#fff', -4, 'start') + tag(g1, C2.o, 3, 'start') + tag(g2, C2.o, 3, 'end');
       for (let h = 0; h < 24; h++) { const p = pts[h * 15]; if (!p || p.el < this._horAt(p.az) + 1) continue; const x = X(p.az), y = Y(p.el);
-        s += `<circle cx="${f1(x)}" cy="${f1(y)}" r=".9" fill="rgba(255,255,255,.55)"/>`; if (free(x, y - 5.5, 8)) lab += `<text x="${f1(x)}" y="${f1(y - 3.5)}" class="skt" fill="rgba(235,235,245,.42)" text-anchor="middle">${h}</text>`; }
+        s += `<circle cx="${f1(x)}" cy="${f1(y)}" r=".7" fill="rgba(255,255,255,.4)"/>`; if (free(x, y - 5.5, 8)) lab += `<text x="${f1(x)}" y="${f1(y - 3.5)}" class="skt" fill="rgba(235,235,245,.42)" text-anchor="middle">${h}</text>`; }
       s += lab;
       // Sonne jetzt (hinter dem Berg blass)
       const el = sH.altitude; if (el > -7) { const x = X(sH.azimuth), y = Y(el); s += `<g${el > this._horAt(sH.azimuth) ? '' : ' opacity=".35"'}>${this._sunDot(f1(x), f1(y), el)}</g>`; }
