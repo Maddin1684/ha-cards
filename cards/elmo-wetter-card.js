@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.45 (08.12.2026): Eisregen = Regen plus Schneeschauer-Flocken, Haus Frost; iPad-Variante v1.19.
 // elmo-wetter-card v3.44 (08.12.2026): Schneeregen (sensor.niederschlagsart) = Regen plus Schneeschauer-Flocken, Hausbild Regen; iPad-Variante v1.18.
 // elmo-wetter-card v3.43 (08.12.2026): bei Eisregen immer Frost-Haus, auch wenn die Kamera Schnee liegen sah; iPad-Variante v1.17.
 // elmo-wetter-card v3.42 (08.12.2026): Eisregen (sensor.niederschlagsart / binary_sensor.eisregen_lage) - Regen statt Flocken, Haus vereist (Frost-Bild), kein Schnee-Hausbild ausser Kamera sieht Schnee; iPad-Variante v1.16.
@@ -75,6 +76,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.19 (08.12.2026): Eisregen = Regen plus Schneeschauer-Flocken, Haus Frost.
 // elmo-wetter-ipad v1.18 (08.12.2026): Schneeregen (sensor.niederschlagsart) = Regen plus Schneeschauer-Flocken, Hausbild Regen.
 // elmo-wetter-ipad v1.17 (08.12.2026): bei Eisregen immer Frost-Haus, auch wenn die Kamera Schnee liegen sah.
 // elmo-wetter-ipad v1.16 (08.12.2026): Eisregen (sensor.niederschlagsart / binary_sensor.eisregen_lage) - Regen statt Flocken, Haus vereist (Frost-Bild), kein Schnee-Hausbild ausser Kamera sieht Schnee.
@@ -947,7 +949,7 @@ window.__ELMO_IPAD = {
   // Schneeschauer-Groessen (27.11.2026, v2) - iPad-eigene Werte, NICHT von Desktop ueberschreiben
   const SHOWER_CFG = { count: [19, 28], size: [0.5, 1.0], dur: [1.3, 1.8], durWindy: [0.8, 1.1], drift: [26, 42], fall: 112 };
 
-  if ((showSnow && snowShower) || schneeregenJetzt) {
+  if ((showSnow && snowShower) || schneeregenJetzt || eisregenJetzt) { // 08.12.2026: auch bei Eisregen Schneeschauer-Flocken (Wunsch Martin: immer etwas Schnee dabei), Haus bleibt Frost
     // ==== SCHNEESCHAUER (27.11.2026, v2 23:00 - Variante A, Wunsch Martin) ====
     // Aufgebaut aus Schnee und Regen: Schneeflocken (Optik wie .snow-flake), verteilt wie der Regen
     // (kumulierte Zufallsabstaende ueber die volle Breite, letzte Flocke fest am Divider), etwa doppelt
@@ -3316,7 +3318,7 @@ window.__ELMO_IPAD = {
   // Schneeschauer-Groessen (27.11.2026, v2) - Desktop
   const SHOWER_CFG = { count: [30, 44], size: [1.0, 2.0], dur: [1.7, 2.4], durWindy: [1.0, 1.4], drift: [42, 68], fall: 175 };
 
-  if ((showSnow && snowShower) || schneeregenJetzt) {
+  if ((showSnow && snowShower) || schneeregenJetzt || eisregenJetzt) { // 08.12.2026: auch bei Eisregen Schneeschauer-Flocken (Wunsch Martin: immer etwas Schnee dabei), Haus bleibt Frost
     // ==== SCHNEESCHAUER (27.11.2026, v2 23:00 - Variante A, Wunsch Martin) ====
     // Aufgebaut aus Schnee und Regen: Schneeflocken (Optik wie .snow-flake), verteilt wie der Regen
     // (kumulierte Zufallsabstaende ueber die volle Breite, letzte Flocke fest am Divider), etwa doppelt
