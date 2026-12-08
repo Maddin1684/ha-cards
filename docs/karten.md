@@ -16,7 +16,7 @@ Ressource in HA jeweils `/local/cards/<datei>?v=<version>` (Radar: `/local/leafl
 | `../leaflet/elmo-radar-card.js` | eigene Radarkarte (Leaflet 1.9.4) |
 | `wetter-karte-card.js` | Wetter-Vorhersage (Weather Fusion AI), Ausblick, Hinweise |
 | `wetterstation-card.js` | Wetterstation im Apple-Stil |
-| `wetterstation-liste-card.js` | Wetterstation als Liste (Regen je Stunde u. a.) |
+| `wetterstation-liste-card.js` | Wetterstation als Liste (Regen je Stunde u. a.); „Sonne“ aufgeklappt = Sonnenbahn auf dem Gelände (Blick Süd, gleiche Bergkante/Orte wie „Himmel“ unter „Mond“), Himmel leuchtet je Phase, darunter Zeitstrahl Morgens/Abends |
 | `wind-kompass-card.js` | Windrose, Böen, Zusammenfassung |
 | `luftqualitaet-card.js` | Raumluft (CO₂, Luftentfeuchter-Tank) |
 | `warnung-ticker-card.js` | Warnungs-Laufband (DWD inkl. Vorabinformationen, NINA, Feuerwehr-Einsatz); alle Meldungen auf einem durchgehenden Band (CSS-Animation, einmal gezeichnet), gleiches Tempo 150 px/s (Option `speed`), Texte höchstens alle 5 Min. neu; Symbol wechselt weich (aus-/einblenden mit leichtem Zoom); ab Stufe 3 glimmt hinter der Symbol-Kachel einmal ein weicher Schein in Stufenfarbe nach außen (1,8 s) |
