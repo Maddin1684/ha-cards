@@ -1,3 +1,4 @@
+// energie-karte-card v10.52 (08.12.2026): bei Eisregen (sensor.niederschlagsart) kein Schnee-Hofbild aus input_boolean.schnee_hausbild - wie ELMO.
 // energie-karte-card v10.51 (08.12.2026): Schnee-Hofbild direkt aus HA (Kamera/input_boolean.schnee_hausbild) statt nur ueber die ELMO-Karte im selben Browser.
 // energie-karte-card v10.50 (07.12.2026): Enyaq unterwegs/zurueck sofort ueber die Hof-Kamera (KI prueft den Stellplatz, wenn Martin oder Ramona gehen/kommen) – gilt, bis Skoda eine neuere Position meldet.
 // energie-karte-card v10.49 (06.12.2026): Monats-/Wochenansicht – Heute-Punkt bei Netz und Batterie sitzt direkt unter dem Balken (gespiegelte Balken), nicht mehr am unteren Rand.
@@ -533,7 +534,7 @@
           let k = HWK[ek] || (nacht ? 'nacht' : 'bewoelkt');
           // v10.51 (08.12.2026): Schnee direkt aus HA wie die ELMO-Karte (Kamera oder input_boolean.schnee_hausbild) - unabhaengig davon,
           // ob die ELMO-Karte in diesem Browser gerade neu gezeichnet hat (sonst blieb hier das alte Frost-Bild stehen)
-          const schneeHA = ['angezuckert', 'geschlossen'].includes(this._st('sensor.schneedecke')) || this._st('binary_sensor.schneefall_kamera') === 'on' || this._st('input_boolean.schnee_hausbild') === 'on';
+          const schneeHA = ['angezuckert', 'geschlossen'].includes(this._st('sensor.schneedecke')) || this._st('binary_sensor.schneefall_kamera') === 'on' || (this._st('input_boolean.schnee_hausbild') === 'on' && this._st('sensor.niederschlagsart') !== 'Eisregen'); // v10.52: bei Eisregen kein Schnee-Hausbild (wie ELMO)
           if (schneeHA && !k.startsWith('schnee')) k = nacht ? 'schnee-nacht' : (/sonn/.test(k) ? 'schnee-sonnig' : 'schnee-tag');
           else if (!schneeHA && k.startsWith('schnee')) k = k.replace('schnee', 'frost');
           hsrc = c.haus_wetter + k + (c.haus_wetter_endung || '-520.webp');

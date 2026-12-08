@@ -1,4 +1,4 @@
-const ER_VERSION = '5.45.0'; // 5.45.0 (08.12.2026): Flugzeug-Beschriftungen vorgezeichnet (kleines Bild je Flugzeug), nur noch versetzt - spart Zeichenzeit; 5.44.0 (08.12.2026): Schneeflocken nochmal ~25 % kleiner; 5.43.0 (08.12.2026): Schneeflocken ~25 % kleiner; 5.42.0 (08.12.2026): Sonnenstrahlen wieder wie vor 5.37 (Ursache war Cirrus); Wolken-Stockwerke in den Dashboards aus; 5.41.0 (08.12.2026): Cirrus weicher Schleier statt feiner Streifen (sah aus wie Lichtstrahlen), etwas zarter; 5.40.0 (08.12.2026): feine Linien-Reste der Windspuren werden laufend geloescht (sahen aus wie Lichtstrahlen); 5.39.0 (08.12.2026): Ortsnamen mit weichem Schatten statt hartem schwarzen Rand, Doerfer weiss 75 %; 5.38.0 (08.12.2026): Strahlenfaecher bei Sonne und leichter Bewoelkung (nicht mehr bei aufreissender Bewoelkung), aus bei bedeckt/Niederschlag; 5.37.0 (08.12.2026): Sonnenstrahlen erst ab ~8-14 Grad Sonnenhoehe und kuerzer; Sonnenfleck weichgezeichnet (kein Kastenmuster); 5.36.0 (08.12.2026): Satellitenbild aus Zoom-9-Kacheln - keine Kasten-Muster/Naehte mehr durch einzelne fehlende oder andersfarbige Kacheln; 5.35.0 (08.12.2026): feine Linien zwischen den Satellitenkacheln weg (1 px Ueberlappung, Zoom 9,75); 5.34.0 (08.12.2026): Angleichung gilt ueber die ganze Schleife (vorher kippte es auf Regen), 250 m unter Elm; 'Schnee ab' mit angeglichener Grenze; Legende nach ueberwiegendem Niederschlag; 5.33.0 (08.12.2026): Schneefallgrenze an Elm angeglichen (snow_entity, Standard binary_sensor.niederschlagsart_schnee = Regel des Wettertexts) - Radar und Wettertext sagen dasselbe; 5.32.0 (08.12.2026): Regenstriche wieder wie 5.30 (weicher Schatten), nur etwas heller blau; 5.31.0 (08.12.2026): Regenstriche mit klarem dunklem Rand und weissem Tropfenkopf - auf blauen Feldern sichtbar; 5.30.0 (08.12.2026): Schneeflocken ~20 % kleiner, ~55 % mehr - passend zu den Regenstrichen; 5.29.0 (08.12.2026): leichter Regen (.35/.55) und leichter Schnee (.50) weniger transparent, starke Stufen gleich; 5.28.0 (08.12.2026): Regenstriche ~25 % kuerzer und etwas schmaler - Proportion zu den Schneeflocken; 5.27.0 (08.12.2026): Schein der Schneeflocken kraeftiger (Kern gleich); 5.26.0 (08.12.2026): Schneeflocken wie auf der Wetter-Vorhersage-Karte (Groesse 1,2-2,5 px, weisser Verlauf mit blaeulichem Schein, Tempo/Pendeln gleich); 5.25.0 (08.12.2026): Schneeflocken weich (weisser Kern, hellblauer Schimmer, ~5 px) und etwas schneller - nicht mehr mit Ortspunkten zu verwechseln; 5.24.0 (08.12.2026): Regen dichter, blauer, schneller; Flugzeuge wieder jedes Bild (gleiten, Propeller weich); 5.23.0 (08.12.2026): Regenstriche und Schneeflocken wieder eingebaut (Technik von 5.15.0: eigene Regen-Schleife, kleine Masken, keine CSS-Masken); 5.22.0 (08.12.2026): Flugzeuge 10x/s statt jedes Bild (Beschriftungsbreite gemerkt), Kopfzeile 4x/s - spart ~6 ms pro Bild, Optik gleich; 5.21.1 (08.12.2026): Fehler in der Messanzeige behoben (Karte blieb fuer Admin stehen); 5.21.0 (08.12.2026): Messanzeige perf: true - Rechenzeit je Ebene, Bilder/s, Haenger der Seite (nur zur Diagnose); 5.19.0 (08.12.2026): Countdown-Wort zum Beginn-Zeitpunkt (kein 'Regen in 7 min', wenn erst Schnee kommt); HA-Bilderliste 12 s + zweiter Versuch; 5.18.0 (08.12.2026): zurueck auf den Stand 4.77.0 von heute frueh (Umbauten 4.78-5.17 waren fuers iPhone zu schwer), nur Schneefarbe lila; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
+const ER_VERSION = '5.46.0'; // 5.46.0 (08.12.2026): Eisregen - bei sensor.niederschlagsart = Eisregen Regenfelder im Umkreis von Elm rot (weich auslaufend), Legende/Countdown/Symbol 'Eisregen'; 5.45.0 (08.12.2026): 5.45.0 (08.12.2026): Flugzeug-Beschriftungen vorgezeichnet (kleines Bild je Flugzeug), nur noch versetzt - spart Zeichenzeit; 5.44.0 (08.12.2026): Schneeflocken nochmal ~25 % kleiner; 5.43.0 (08.12.2026): Schneeflocken ~25 % kleiner; 5.42.0 (08.12.2026): Sonnenstrahlen wieder wie vor 5.37 (Ursache war Cirrus); Wolken-Stockwerke in den Dashboards aus; 5.41.0 (08.12.2026): Cirrus weicher Schleier statt feiner Streifen (sah aus wie Lichtstrahlen), etwas zarter; 5.40.0 (08.12.2026): feine Linien-Reste der Windspuren werden laufend geloescht (sahen aus wie Lichtstrahlen); 5.39.0 (08.12.2026): Ortsnamen mit weichem Schatten statt hartem schwarzen Rand, Doerfer weiss 75 %; 5.38.0 (08.12.2026): Strahlenfaecher bei Sonne und leichter Bewoelkung (nicht mehr bei aufreissender Bewoelkung), aus bei bedeckt/Niederschlag; 5.37.0 (08.12.2026): Sonnenstrahlen erst ab ~8-14 Grad Sonnenhoehe und kuerzer; Sonnenfleck weichgezeichnet (kein Kastenmuster); 5.36.0 (08.12.2026): Satellitenbild aus Zoom-9-Kacheln - keine Kasten-Muster/Naehte mehr durch einzelne fehlende oder andersfarbige Kacheln; 5.35.0 (08.12.2026): feine Linien zwischen den Satellitenkacheln weg (1 px Ueberlappung, Zoom 9,75); 5.34.0 (08.12.2026): Angleichung gilt ueber die ganze Schleife (vorher kippte es auf Regen), 250 m unter Elm; 'Schnee ab' mit angeglichener Grenze; Legende nach ueberwiegendem Niederschlag; 5.33.0 (08.12.2026): Schneefallgrenze an Elm angeglichen (snow_entity, Standard binary_sensor.niederschlagsart_schnee = Regel des Wettertexts) - Radar und Wettertext sagen dasselbe; 5.32.0 (08.12.2026): Regenstriche wieder wie 5.30 (weicher Schatten), nur etwas heller blau; 5.31.0 (08.12.2026): Regenstriche mit klarem dunklem Rand und weissem Tropfenkopf - auf blauen Feldern sichtbar; 5.30.0 (08.12.2026): Schneeflocken ~20 % kleiner, ~55 % mehr - passend zu den Regenstrichen; 5.29.0 (08.12.2026): leichter Regen (.35/.55) und leichter Schnee (.50) weniger transparent, starke Stufen gleich; 5.28.0 (08.12.2026): Regenstriche ~25 % kuerzer und etwas schmaler - Proportion zu den Schneeflocken; 5.27.0 (08.12.2026): Schein der Schneeflocken kraeftiger (Kern gleich); 5.26.0 (08.12.2026): Schneeflocken wie auf der Wetter-Vorhersage-Karte (Groesse 1,2-2,5 px, weisser Verlauf mit blaeulichem Schein, Tempo/Pendeln gleich); 5.25.0 (08.12.2026): Schneeflocken weich (weisser Kern, hellblauer Schimmer, ~5 px) und etwas schneller - nicht mehr mit Ortspunkten zu verwechseln; 5.24.0 (08.12.2026): Regen dichter, blauer, schneller; Flugzeuge wieder jedes Bild (gleiten, Propeller weich); 5.23.0 (08.12.2026): Regenstriche und Schneeflocken wieder eingebaut (Technik von 5.15.0: eigene Regen-Schleife, kleine Masken, keine CSS-Masken); 5.22.0 (08.12.2026): Flugzeuge 10x/s statt jedes Bild (Beschriftungsbreite gemerkt), Kopfzeile 4x/s - spart ~6 ms pro Bild, Optik gleich; 5.21.1 (08.12.2026): Fehler in der Messanzeige behoben (Karte blieb fuer Admin stehen); 5.21.0 (08.12.2026): Messanzeige perf: true - Rechenzeit je Ebene, Bilder/s, Haenger der Seite (nur zur Diagnose); 5.19.0 (08.12.2026): Countdown-Wort zum Beginn-Zeitpunkt (kein 'Regen in 7 min', wenn erst Schnee kommt); HA-Bilderliste 12 s + zweiter Versuch; 5.18.0 (08.12.2026): zurueck auf den Stand 4.77.0 von heute frueh (Umbauten 4.78-5.17 waren fuers iPhone zu schwer), nur Schneefarbe lila; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
 const LEAF_JS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 const LEAF_CSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
 const LEAF_LOCAL = '/local/leaflet/';
@@ -38,6 +38,10 @@ const BS = [[0,[255,255,255]],[5,[255,255,255]],[15,[255,214,10]],[30,[191,90,24
 const hx = h => [1,3,5].map(i => parseInt(h.slice(i, i + 2), 16));
 const RPX = RP.map(p => [p[0], hx(p[1]), p[2]]);
 const SPX = SP.map(p => [p[0], hx(p[1]), p[2]]);
+/* 5.46.0: Eisregen rot (Glatteis-Gefahr) - Regenfelder im Umkreis von Elm, wenn sensor.niederschlagsart = Eisregen */
+const FP = [[0.1,'#FF9F9A',0.52],[0.6,'#FF6961',0.62],[2,'#FF453A',0.74],[4,'#D70015',0.84],[8,'#BF5AF2',0.90]];
+const FPX = FP.map(p => [p[0], hx(p[1]), p[2]]);
+const mixCol = (a, b, w) => !a ? b : !b ? a : [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w, a[3] + (b[3] - a[3]) * w];
 function erSunCol(el, az) {
 const g = Math.max(0, Math.min(1, (14 - el) / 14));
 return az < 180 ? [255, Math.round(225 - 60 * g), Math.round(190 - 70 * g)] : [255, Math.round(225 - 75 * g), Math.round(150 - 110 * g)];
@@ -172,7 +176,7 @@ title: 'Radar Elm', home_label: 'Elm', height: 420, zoom: 9.75, latitude: null, 
 map_brightness: 0.6, map_contrast: 1.12, map_saturation: 0.9, radar_opacity: 1, cloud_strength: 0.5, mid_cloud_opacity: 0.6, sun_strength: 1, relief_strength: 1, night_brightness: 0.55, night_town_level: 1, night_road_level: 1,
 show_wind: true, show_clouds: true, cloud_layers: true, show_fog: true, sun_layer: true, sun_spots: true, sun_rays: true, sun_grade: true, night_lights: true, night_colors: true, night_points: true, night_roads: true, night_glow: true, show_lightning: true, show_places: true, show_legend: true, show_status: true, show_attribution: false,
 forecast_minutes: 120, loop_seconds: 20, hold_seconds: 1.5, fps: 30, particles: 120,
-temperature_entity: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', snow_below: 1.0, snow_entity: 'binary_sensor.niederschlagsart_schnee', warning_entity: 'sensor.stadt_schluchtern_aktuelle_warnstufe',
+temperature_entity: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', snow_below: 1.0, snow_entity: 'binary_sensor.niederschlagsart_schnee', ptype_entity: 'sensor.niederschlagsart', freeze_radius_km: 40, warning_entity: 'sensor.stadt_schluchtern_aktuelle_warnstufe',
 lightning_minutes: 30, lightning_range_km: 50, storm_radius_km: 15, flash_radius_km: 8,
 show_flights: true, show_flight_labels: true, show_flight_route: true, show_nav_lights: true, flight_color: [48, 177, 88], flights_entity: 'sensor.flightradar24_current_in_area', flight_max_alt_m: 0,
 adsb_entity: 'sensor.adsb_aircraft_raw', adsb_filter: '',
@@ -192,7 +196,7 @@ const num = (min, max, step, unit) => ({ number: Object.assign({ min, max, step,
 const bool = { boolean: {} };
 const L = {
 title: 'Titel (Kartenversion ' + ER_VERSION + ')', home_label: 'Name des Heimatorts', height: 'Kartenhöhe', zoom: 'Zoomstufe', latitude: 'Breitengrad (leer = HA-Standort)', longitude: 'Längengrad (leer = HA-Standort)',
-temperature_entity: 'Temperatursensor (Regen/Schnee)', snow_below: 'Schnee unter', snow_entity: 'Schnee/Regen in Elm (gleicht die Schneefallgrenze an)', warning_entity: 'DWD-Warnstufen-Sensor',
+temperature_entity: 'Temperatursensor (Regen/Schnee)', snow_below: 'Schnee unter', snow_entity: 'Schnee/Regen in Elm (gleicht die Schneefallgrenze an)', ptype_entity: 'Niederschlagsart in Elm (Eisregen = rot)', freeze_radius_km: 'Eisregen-Umkreis um Elm', warning_entity: 'DWD-Warnstufen-Sensor',
 map_brightness: 'Helligkeit Satellitenbild', map_contrast: 'Kontrast Satellitenbild', map_saturation: 'Farbsättigung Satellitenbild',
 radar_opacity: 'Deckkraft Regen', cloud_strength: 'Stärke Wolken', mid_cloud_opacity: 'Deckkraft mittelhohe Wolken', sun_strength: 'Stärke Sonnenlicht', relief_strength: 'Stärke Relief-Schatten (0 = aus)', night_brightness: 'Helligkeit Nachtlichter (Satellitenbild)', night_town_level: 'Helligkeit Schein über Orten', night_road_level: 'Helligkeit Straßen',
 show_wind: 'Windpartikel', show_clouds: 'Wolken', cloud_layers: 'Wolken-Stockwerke (Mittelschicht und Cirrus; aus = nur Quellwolken)', show_fog: 'Talnebel', sun_layer: 'Sonnenlicht (alle Sonnen-Effekte)', sun_spots: 'Sonnenflecken und Wolkenschatten', sun_rays: 'Lichtstrahlen', sun_grade: 'Farbstimmung nach Tageszeit', night_lights: 'Nachtlichter', night_colors: 'Nacht: Lichtfarben (Natrium orange, LED weiß)', night_points: 'Nacht: Schein über größeren Orten', night_roads: 'Nacht: Straßenbänder', night_glow: 'Nacht: Lichtglocke und angestrahlte Wolken', show_lightning: 'Blitze',
@@ -256,7 +260,7 @@ schema: [
 ] },
 { type: 'expandable', name: 'g_sens', title: 'Sensoren', flatten: true, schema: [
 { name: 'temperature_entity', selector: { entity: { domain: 'sensor' } } },
-{ name: 'snow_below', selector: num(-3, 3, 0.5, '°C') }, { name: 'snow_entity', selector: { entity: { domain: 'binary_sensor' } } },
+{ name: 'snow_below', selector: num(-3, 3, 0.5, '°C') }, { name: 'snow_entity', selector: { entity: { domain: 'binary_sensor' } } }, { name: 'ptype_entity', selector: { entity: { domain: 'sensor' } } }, { name: 'freeze_radius_km', selector: num(10, 100, 5, 'km') },
 { name: 'warning_entity', selector: { entity: { domain: 'sensor' } } },
 { name: 'wx_entity', selector: { entity: { domain: 'sensor' } } },
 { name: 'radar_local', selector: bool },
@@ -1635,11 +1639,26 @@ else if (perf - (this._shT || 0) > 1000) { this._shT = perf; this._updSheet(f); 
 }
 }
 _setScale(snow) {
-if (this._snow === snow) return; this._snow = snow;
-const P = snow ? SP : RP, n = P.length, first = snow ? 'rgba(217,204,255,.45)' : 'rgba(100,210,255,.45)';
+const fz = !snow && this._frz(), md = snow ? 's' : fz ? 'f' : 'r'; /* 5.46.0: dritte Legende Eisregen */
+if (this._snow === md) return; this._snow = md;
+const P = snow ? SP : fz ? FP : RP, n = P.length, first = snow ? 'rgba(217,204,255,.45)' : fz ? 'rgba(255,159,154,.45)' : 'rgba(100,210,255,.45)';
 this.$('rb').style.background = 'linear-gradient(90deg,' + P.map((p, i) => (i ? p[1] : first) + ' ' + (i / (n - 1) * 100) + '%').join(',') + ')';
-this.$('lgRt').textContent = snow ? 'Schnee' : 'Regen';
-this.$('lgRi').setAttribute('icon', snow ? 'mdi:snowflake' : 'mdi:water');
+this.$('lgRt').textContent = snow ? 'Schnee' : fz ? 'Eisregen' : 'Regen';
+this.$('lgRi').setAttribute('icon', snow ? 'mdi:snowflake' : fz ? 'mdi:snowflake-alert' : 'mdi:water');
+}
+/* 5.46.0: Eisregen in Elm laut sensor.niederschlagsart (Regel wie Wettertext/ELMO) */
+_frz() {
+const e = this._cfg.ptype_entity && this._hass ? this._hass.states[this._cfg.ptype_entity] : null;
+return !!e && e.state === 'Eisregen';
+}
+/* 5.46.0: Gewicht je Radarzelle fuer die Eisregen-Faerbung - voll im Umkreis, bis 1,5-fach weich auslaufend (einmal je Gitter berechnet) */
+_fzW(G, gw, gh, n) {
+const R = Math.max(5, +this._cfg.freeze_radius_km || 40), hm = this._home(), k = gw + 'x' + gh + '|' + G.sw.x + '|' + G.sw.y + '|' + R + '|' + hm[0] + '|' + hm[1];
+if (this._fzK === k && this._fzA) return this._fzA;
+const W = new Float32Array(n), cl = Math.cos(hm[0] * Math.PI / 180);
+for (let yy = 0; yy < gh; yy++) for (let xx = 0; xx < gw; xx++) { const ll = LL.CRS.EPSG3857.unproject(LL.point(G.sw.x + (xx + 0.5) / gw * (G.ne.x - G.sw.x), G.ne.y - (yy + 0.5) / gh * (G.ne.y - G.sw.y)));
+const dy = (ll.lat - hm[0]) * 111.2, dx = (ll.lng - hm[1]) * 111.2 * cl, d = Math.sqrt(dx * dx + dy * dy); W[yy * gw + xx] = 1 - erSm(R, R * 1.5, d); }
+this._fzK = k; this._fzA = W; return W;
 }
 _tick(now) {
 if (!this._map || !this._W) return;
@@ -1903,11 +1922,13 @@ this._smOk = any;
 if (this._smOk) SM = this._sm;
 }
 let nS = 0, nR = 0;
+const FZ = this._frz() ? this._fzW(G, gw, gh, n) : null;
+const rCol = (k, v) => FZ && FZ[k] > 0.02 ? mixCol(palCol(v, RPX), palCol(v, FPX), FZ[k]) : palCol(v, RPX);
 const colAt = (k, v) => {
-if (SM[k] < 0) return palCol(v, P);
+if (SM[k] < 0) return P === RPX ? rCol(k, v) : palCol(v, P);
 const sv = SM[k]; if (v >= 0.1) { if (sv > 0.5) nS++; else nR++; }
-if (sv <= 0.02) return palCol(v, RPX); if (sv >= 0.98) return palCol(v, SPX);
-const a1 = palCol(v, RPX), b1 = palCol(v, SPX); if (!a1) return b1; if (!b1) return a1;
+if (sv <= 0.02) return rCol(k, v); if (sv >= 0.98) return palCol(v, SPX);
+const a1 = rCol(k, v), b1 = palCol(v, SPX); if (!a1) return b1; if (!b1) return a1;
 return [a1[0] + (b1[0] - a1[0]) * sv, a1[1] + (b1[1] - a1[1]) * sv, a1[2] + (b1[2] - a1[2]) * sv, a1[3] + (b1[3] - a1[3]) * sv];
 };
 const fl = i1 > i0 ? fr[i0].flow : null;
@@ -1917,12 +1938,12 @@ const U = this._fu, V = this._fv, f1 = 1 - f;
 for (let y = 0, k = 0, p = 0; y < gh; y++) for (let x = 0; x < gw; x++, k++, p += 4) {
 const u = U[k], w = V[k];
 const v = erBil(A, gw, gh, x - f * u, y - f * w) * f1 + erBil(B, gw, gh, x + f1 * u, y + f1 * w) * f;
-RV[k] = v >= 0.1 ? v : 0; const col = v > 0 ? (SM ? colAt(k, v) : palCol(v, P)) : null;
+RV[k] = v >= 0.1 ? v : 0; const col = v > 0 ? (SM ? colAt(k, v) : P === RPX ? rCol(k, v) : palCol(v, P)) : null;
 if (col) { d[p] = col[0]; d[p+1] = col[1]; d[p+2] = col[2]; d[p+3] = col[3]; } else d[p+3] = 0;
 }
 } else {
 for (let k = 0, p = 0; k < n; k++, p += 4) {
-const v = A[k] + (B[k] - A[k]) * f; RV[k] = v >= 0.1 ? v : 0; const col = v > 0 ? (SM ? colAt(k, v) : palCol(v, P)) : null;
+const v = A[k] + (B[k] - A[k]) * f; RV[k] = v >= 0.1 ? v : 0; const col = v > 0 ? (SM ? colAt(k, v) : P === RPX ? rCol(k, v) : palCol(v, P)) : null;
 if (col) { d[p] = col[0]; d[p+1] = col[1]; d[p+2] = col[2]; d[p+3] = col[3]; } else d[p+3] = 0;
 }
 }
@@ -2127,10 +2148,10 @@ this._set('cdr', this._cdH || '');
 const line0 = (cl ? cl.text : (this._wxErr ? 'Wolkendaten nicht verfügbar' + (/limit/i.test(this._wxErr) ? ' (Abruf-Limit)' : this._cfg.debug ? ' (' + this._wxErr + ')' : '') : ''));
 const line = [line0, this._extra].filter(Boolean).join(' · ');
 if ((line || '') !== this._lineH) { this._lineH = line || ''; const sg = this._lineH ? this._lineH.split(' · ') : []; this.$('cdn').innerHTML = sg.map((t, i) => '<span class="seg">' + esc(t) + (i < sg.length - 1 ? ' ·' : '') + '</span>').join(' '); }
-const rain = here != null && here >= 0.1, P = snow ? SPX : RPX;
+const fzH = !snow && this._frz(), rain = here != null && here >= 0.1, P = snow ? SPX : fzH ? FPX : RPX; /* 5.46.0: Eisregen rot */
 let icon, color = '#fff';
 if (storm) { icon = rain ? 'mdi:weather-lightning-rainy' : 'mdi:weather-lightning'; color = '#BF5AF2'; }
-else if (rain) { icon = snow ? 'mdi:weather-snowy' : (here >= 2.5 ? 'mdi:weather-pouring' : 'mdi:weather-rainy'); const k = palCol(here, P); color = 'rgb(' + k.slice(0, 3).map(Math.round).join(',') + ')'; }
+else if (rain) { icon = snow ? 'mdi:weather-snowy' : fzH ? 'mdi:snowflake-alert' : (here >= 2.5 ? 'mdi:weather-pouring' : 'mdi:weather-rainy'); const k = palCol(here, P); color = 'rgb(' + k.slice(0, 3).map(Math.round).join(',') + ')'; }
 else { const lvl = cl ? cl.lvl : 1; icon = lvl === 0 ? (night ? 'mdi:weather-night' : 'mdi:weather-sunny') : lvl === 1 ? (night ? 'mdi:weather-night-partly-cloudy' : 'mdi:weather-partly-cloudy') : 'mdi:weather-cloudy'; }
 const wic = this.$('wic');
 if (wic.icon !== icon) wic.icon = icon;
@@ -2198,7 +2219,7 @@ if (nc.length > 1 && nc[nc.length - 1].t > now) { const tEnd = nc[nc.length - 1]
 let txt = '';
 if (S && S.length > 1) {
 let k = 0; for (let i = 0; i < S.length; i++) if (S[i].t <= now) k = i;
-const wd = t => this._snowAt(t) ? 'Schnee' : this._thunder ? 'Gewitter' : 'Regen';
+const fzN = this._frz(), wd = t => this._snowAt(t) ? 'Schnee' : (fzN && t - now < 3 * 3600000) ? 'Eisregen' : this._thunder ? 'Gewitter' : 'Regen'; /* 5.46.0 */
 if (S[k].v >= th) { const word = wd(now);
 let end = null; for (let i = k + 1; i < S.length; i++) if (S[i].v < th) { end = S[i].t; break; }
 txt = end ? word + ' noch ' + Math.max(1, Math.round((end - now) / 60000)) + ' min' : word + ' hält an';

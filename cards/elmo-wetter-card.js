@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.42 (08.12.2026): Eisregen (sensor.niederschlagsart / binary_sensor.eisregen_lage) - Regen statt Flocken, Haus vereist (Frost-Bild), kein Schnee-Hausbild ausser Kamera sieht Schnee; iPad-Variante v1.16.
 // elmo-wetter-card v3.41 (07.12.2026): iPad-Variante v1.15 (Schneeflocken etwas kleiner); Desktop unveraendert.
 // elmo-wetter-card v3.40 (07.12.2026): iPad-Variante v1.14 (Schneeflocken deutlicher); Desktop unveraendert.
 // elmo-wetter-card v3.39 (07.12.2026): Schnee-Hausbild auch ohne Kamera, wenn input_boolean.schnee_hausbild an ist (Automation: 20 Min. Nowcast-Schneefall, Haltefunktion bis Kamera bei Tag/Tauwetter); iPad-Variante v1.13.
@@ -72,6 +73,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.16 (08.12.2026): Eisregen (sensor.niederschlagsart / binary_sensor.eisregen_lage) - Regen statt Flocken, Haus vereist (Frost-Bild), kein Schnee-Hausbild ausser Kamera sieht Schnee.
 // elmo-wetter-ipad v1.15 (07.12.2026): Schneeflocken etwas kleiner (0,8-1,3 px statt 1,1-1,8 px).
 // elmo-wetter-ipad v1.14 (07.12.2026): Schneeflocken deutlicher (1,1-1,8 px statt 0,4-0,8 px, heller mit etwas mehr Schein).
 // elmo-wetter-ipad v1.13 (07.12.2026): Schnee-Hausbild auch ohne Kamera, wenn input_boolean.schnee_hausbild an ist (wie Desktop v3.39).
@@ -603,7 +605,9 @@ window.__ELMO_IPAD = {
     const t = Date.parse(x.datetime) / 1000;
     return t >= nowTs - 1800 && t <= nowTs + 5400 && Number(x.temperature ?? -99) >= 3.0 && !['snowy', 'snowy-rainy'].includes(x.condition);
   });
-  const precipIsSnow = states['binary_sensor.schneefall_kamera']?.state === 'on' || (pSnowTemp && !pCamRegen && !pFcWarm);
+  // 08.12.2026: Eisregen-Lage (oben warm, unten Frost) -> kein Schnee, wie Wettertext/Radar
+  const eisregenLage = states['binary_sensor.eisregen_lage']?.state === 'on';
+  const precipIsSnow = states['binary_sensor.schneefall_kamera']?.state === 'on' || (pSnowTemp && !pCamRegen && !pFcWarm && !eisregenLage);
   const nowcastForecast = states['sensor.dwd_nowcast_minuten_forecast']?.attributes?.forecast ?? [];
   let nowcastRain = false;
   let nowcastSnow = false;
@@ -635,6 +639,9 @@ window.__ELMO_IPAD = {
   const showRainbow = (!TX && (rainRateNow > 0.05) && sun === 'above_horizon' && sunConditionForRainbow) || TEST.regenbogen;
   const rainbowHtml = showRainbow ? `<div class="rainbow-dome" style="left:18%; top:-2%; width:85%; position:absolute;"></div>` : '';
   if (nowcastSnow) showSnow = true;
+  // 08.12.2026: Eisregen jetzt (sensor.niederschlagsart) - Regen statt Flocken (auch wenn Fusion 'snowy' meldet), Haus vereist
+  const eisregenJetzt = !TX && states['sensor.niederschlagsart']?.state === 'Eisregen';
+  if (eisregenJetzt) { showRain = true; showSnow = false; }
 
   const humidityNow = Number(states['sensor.gw1100a_v2_2_5_humidity']?.state ?? 0);
   const dewpointNow = Number(states['sensor.gw1100a_v2_2_5_dewpoint']?.state ?? 99);
@@ -723,7 +730,7 @@ window.__ELMO_IPAD = {
   // 07.12.2026: zusaetzlich Haltezustand aus HA (Automation 'Schnee-Hausbild steuern': 20 Min. Nowcast-Schneefall
   // schaltet an - wichtig nachts, wenn die Kamera nichts erkennt; aus bei 1 h > +2 Grad oder Kamera bei Tag ohne Schnee)
   const schneeHausbildHA = states['input_boolean.schnee_hausbild']?.state === 'on';
-  const showSnowHouse = schneedeckeKamera || schneefallKamera || schneeHausbildHA;
+  const showSnowHouse = schneedeckeKamera || schneefallKamera || (schneeHausbildHA && !eisregenJetzt); // 08.12.2026: bei Eisregen vereistes (Frost-)Haus, ausser Kamera sieht Schnee
   const houseImage = TEST.hausSchneeNacht ? '/local/elmo/haus-schnee-nacht.webp'
     : TEST.hausBewoelktSchneeTag ? '/local/elmo/haus-bewoelkt-schnee-tag.webp'
     : TEST.hausSonnigSchneeTag ? '/local/elmo/haus-sonnig-schnee-tag.webp'
@@ -741,7 +748,7 @@ window.__ELMO_IPAD = {
           : ((condition === 'cloudy' || showSnow || schneefallKamera)
               ? '/local/elmo/haus-bewoelkt-schnee-tag.webp'
               : '/local/elmo/haus-sonnig-schnee-tag.webp'))
-    : (showFrost || showSnow)
+    : (showFrost || showSnow || eisregenJetzt)
       ? (sun === 'below_horizon'
           ? '/local/elmo/haus-frost-nacht.webp'
           : ((condition === 'cloudy' || showSnow)
@@ -2913,7 +2920,9 @@ window.__ELMO_IPAD = {
     const t = Date.parse(x.datetime) / 1000;
     return t >= nowTs - 1800 && t <= nowTs + 5400 && Number(x.temperature ?? -99) >= 3.0 && !['snowy', 'snowy-rainy'].includes(x.condition);
   });
-  const precipIsSnow = states['binary_sensor.schneefall_kamera']?.state === 'on' || (pSnowTemp && !pCamRegen && !pFcWarm);
+  // 08.12.2026: Eisregen-Lage (oben warm, unten Frost) -> kein Schnee, wie Wettertext/Radar
+  const eisregenLage = states['binary_sensor.eisregen_lage']?.state === 'on';
+  const precipIsSnow = states['binary_sensor.schneefall_kamera']?.state === 'on' || (pSnowTemp && !pCamRegen && !pFcWarm && !eisregenLage);
   const nowcastForecast = states['sensor.dwd_nowcast_minuten_forecast']?.attributes?.forecast ?? [];
   let nowcastRain = false;
   let nowcastSnow = false;
@@ -2956,6 +2965,9 @@ window.__ELMO_IPAD = {
   const showRainbow = (!TX && (rainRateNow > 0.05) && sun === 'above_horizon' && sunConditionForRainbow) || TEST.regenbogen;
   const rainbowHtml = showRainbow ? `<div class="rainbow-dome" style="left:18%; top:-2%; width:85%; position:absolute;"></div>` : '';
   if (nowcastSnow) showSnow = true;
+  // 08.12.2026: Eisregen jetzt (sensor.niederschlagsart) - Regen statt Flocken (auch wenn Fusion 'snowy' meldet), Haus vereist
+  const eisregenJetzt = !TX && states['sensor.niederschlagsart']?.state === 'Eisregen';
+  if (eisregenJetzt) { showRain = true; showSnow = false; }
 
   // ==== NEBEL (01.09.2026, 10-Min-Wind) ====
   // Nur die STRENGE 'aktuell'-Stufe aus dem Wettertext-Template (Abschnitt
@@ -3068,7 +3080,7 @@ window.__ELMO_IPAD = {
   // 07.12.2026: zusaetzlich Haltezustand aus HA (Automation 'Schnee-Hausbild steuern': 20 Min. Nowcast-Schneefall
   // schaltet an - wichtig nachts, wenn die Kamera nichts erkennt; aus bei 1 h > +2 Grad oder Kamera bei Tag ohne Schnee)
   const schneeHausbildHA = states['input_boolean.schnee_hausbild']?.state === 'on';
-  const showSnowHouse = schneedeckeKamera || schneefallKamera || schneeHausbildHA;
+  const showSnowHouse = schneedeckeKamera || schneefallKamera || (schneeHausbildHA && !eisregenJetzt); // 08.12.2026: bei Eisregen vereistes (Frost-)Haus, ausser Kamera sieht Schnee
   const houseImage = TEST.hausSchneeNacht ? '/local/elmo/haus-schnee-nacht.webp'
     : TEST.hausBewoelktSchneeTag ? '/local/elmo/haus-bewoelkt-schnee-tag.webp'
     : TEST.hausSonnigSchneeTag ? '/local/elmo/haus-sonnig-schnee-tag.webp'
@@ -3086,7 +3098,7 @@ window.__ELMO_IPAD = {
           : ((condition === 'cloudy' || showSnow || schneefallKamera)
               ? '/local/elmo/haus-bewoelkt-schnee-tag.webp'
               : '/local/elmo/haus-sonnig-schnee-tag.webp'))
-    : (showFrost || showSnow)
+    : (showFrost || showSnow || eisregenJetzt)
       ? (sun === 'below_horizon'
           ? '/local/elmo/haus-frost-nacht.webp'
           : ((condition === 'cloudy' || showSnow)
