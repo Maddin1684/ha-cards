@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.54 (08.12.2026): Tag 'mehr Schnee' mit Pfeil wieder neben 'Schnee gilt'.
 // elmo-sonnen-cam-card v1.53 (08.12.2026): Niederschlag-Checks zeitlich in die Zeitlinie der Himmel-Runden eingereiht (eigener Block unten entfaellt), Tagesauswahl zaehlt Checks mit.
 // elmo-sonnen-cam-card v1.52 (08.12.2026): Niederschlag-Checks als Zeitlinie wie die Himmel-Runden (Linie, Punkt, Titel + graue Unterzeile mit Schneedecke, mehr Schnee, Sicherheit).
 // elmo-sonnen-cam-card v1.51 (08.12.2026): Niederschlag-Check-Chip nennt den Grund (aktiv: Art und Temperatur; wartet: Himmel-Runde gerade gelaufen; ruht: kein Niederschlag bzw. zu warm).
@@ -307,8 +308,8 @@ class ElmoSonnenCamCard extends HTMLElement {
     const [f, ic] = ART[r.art] || ['#8e8e93', 'mdi:help-circle-outline'];
     const si = Math.round(+r.si || 0);
     const schnee = si >= 60 && (r.art === 'Schneeflocken' || r.mehr === 'ja');
-    const titel = 'Niederschlag-Check: ' + this._esc(r.art) + (schnee ? ' <span class="chip lila">Schnee gilt</span>' : '');
-    const unter = [r.sd ? (SD[r.sd] || r.sd) : '', r.mehr === 'ja' ? 'mehr Schnee als zuvor' : (r.mehr === 'nein' ? 'nicht mehr als zuvor' : ''), r.g === false ? 'nur Hof (Nacht)' : ''].filter((x) => x).map((x) => this._esc(x)).join(' · ');
+    const titel = 'Niederschlag-Check: ' + this._esc(r.art) + (schnee ? ' <span class="chip lila">Schnee gilt</span>' : '') + (r.mehr === 'ja' ? ' <span class="kc" style="background:#bf5af22e;color:#bf5af2"><ha-icon icon="mdi:arrow-up-bold"></ha-icon>mehr Schnee</span>' : ''); // v1.54: Pfeil-Tag wieder da
+    const unter = [r.sd ? (SD[r.sd] || r.sd) : '', r.mehr === 'nein' ? 'nicht mehr als zuvor' : '', r.g === false ? 'nur Hof (Nacht)' : ''].filter((x) => x).map((x) => this._esc(x)).join(' · ');
     const auf = this._nkSel === r.id;
     let h = '<div class="vr nkr' + (auf ? ' an' : '') + '" data-act="nk" data-id="' + r.id + '"><span class="vz">' + this._zeit(r.t) + '</span><span class="vk"><span class="pk2' + (schnee ? '' : ' kl2') + '" style="background:' + (schnee ? '#bf5af2' : f) + '"><ha-icon icon="' + (schnee ? 'mdi:snowflake' : ic) + '"></ha-icon></span></span><span class="vt"><span class="vt1">' + titel + '</span><span class="vt2">' + unter + (unter ? ' · ' : '') + this._siSpan(si) + '</span></span></div>';
     if (auf) {
