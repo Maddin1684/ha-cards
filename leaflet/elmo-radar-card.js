@@ -17,7 +17,7 @@ erLoadL().catch(() => {}); erLoadCss().catch(() => {});
 /* 5.25.0: Schneeflocke als kleines Bild (einmal erzeugt) */
 let _erFk = null;
 const erFlake = () => _erFk || (_erFk = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), rg = g.createRadialGradient(16, 16, 0, 16, 16, 16);
-/* 5.26.0: wie wetter-karte-card - Kern weiss .9 -> .45 am Rand, feiner blaeulicher Schein */ rg.addColorStop(0, 'rgba(255,255,255,.9)'); rg.addColorStop(0.18, 'rgba(255,255,255,.9)'); rg.addColorStop(0.5, 'rgba(255,255,255,.55)'); rg.addColorStop(0.62, 'rgba(170,205,255,.7)'); rg.addColorStop(0.82, 'rgba(150,195,255,.35)'); rg.addColorStop(1, 'rgba(150,195,255,0)'); /* 5.27.0: Schein kraeftiger */ g.fillStyle = rg; g.fillRect(0, 0, 32, 32); return c; })());
+/* 5.26.0: wie wetter-karte-card - Kern weiss .9 -> .45 am Rand, feiner blaeulicher Schein */ rg.addColorStop(0, 'rgba(255,255,255,.9)'); rg.addColorStop(0.13, 'rgba(255,255,255,.9)'); rg.addColorStop(0.37, 'rgba(255,255,255,.55)'); rg.addColorStop(0.47, 'rgba(170,205,255,.7)'); rg.addColorStop(0.75, 'rgba(150,195,255,.35)'); rg.addColorStop(1, 'rgba(150,195,255,0)'); /* 5.27.0: Schein kraeftiger */ g.fillStyle = rg; g.fillRect(0, 0, 32, 32); return c; })());
 /* 5.23.0: Regen und Schnee-Animation wieder (Stand 5.15.0) */
 let _erRT = null;
 const erRainTiles = () => _erRT || (_erRT = [[5, 11, 8, 10, 0.9], [6, 29, 9, 12, 0.92], [8, 47, 10, 13, 0.95]] /* 5.24.0: dichter */.map(([n, seed, la, lb, al]) => {
