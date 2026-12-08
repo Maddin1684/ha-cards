@@ -1,3 +1,4 @@
+// wetter-karte-card v2.16 (08.12.2026): Eisregen-Menge in den Stunden einzeilig (Symbol und Zahl nebeneinander) - Temperaturlinie bleibt auf einer Hoehe.
 // wetter-karte-card v2.15 (08.12.2026): Eisregen nur noch aus der Vorhersage (Open-Meteo-Code 56/57/66/67), nicht mehr aus dem aktuellen sensor.niederschlagsart.
 // wetter-karte-card v2.14 (08.12.2026): Eisregen in Vorhersage und Ausblick - laut sensor.niederschlagsart (laufende Stunden) bzw. Open-Meteo-Code 56/57/66/67 in mm statt Schnee in cm, rot wie im Radar; Kurzfazit 'Eisregen ab ca.'.
 // wetter-karte-card v2.13 (07.12.2026): Schnee-Effekt weniger und dezenter (26 statt 48 Flocken, kleiner, transparenter, schwaecherer Schein, etwas langsamer).
@@ -806,7 +807,7 @@
       return it.map((x, i) => {
         // Verlaufsbalken: Farbe gleitet von Stunde zu Stunde (Temperaturfarben der Aussentemperatur-Grafik)
         const t = T[i], a = i ? (T[i - 1] + t) / 2 : t, b = i < T.length - 1 ? (T[i + 1] + t) / 2 : t;
-        const am = x.sun ? '&nbsp;' : x.pr < 0.05 ? '–' : x.fz ? `<span style="color:${FZC}"><ha-icon icon="${FZI}" style="color:${FZC}"></ha-icon>${dc(Math.max(0.1, x.pr))}<small> mm</small></span>` : x.sn ? `<ha-icon icon="mdi:snowflake" style="color:#fff"></ha-icon>${dc(Math.max(0.1, x.cm))}<small> cm</small>` : `<ha-icon icon="mdi:water" style="color:${C.blue}"></ha-icon>${dc(Math.max(0.1, x.pr))}<small> mm</small>`;
+        const am = x.sun ? '&nbsp;' : x.pr < 0.05 ? '–' : x.fz ? `<ha-icon icon="${FZI}" style="color:${FZC}"></ha-icon><span style="color:${FZC}">${dc(Math.max(0.1, x.pr))}<small> mm</small></span>` : x.sn ? `<ha-icon icon="mdi:snowflake" style="color:#fff"></ha-icon>${dc(Math.max(0.1, x.cm))}<small> cm</small>` : `<ha-icon icon="mdi:water" style="color:${C.blue}"></ha-icon>${dc(Math.max(0.1, x.pr))}<small> mm</small>`;
         const top = x.sun ? `<span class="t" style="color:${x.col}">${hhmm(x.d)}</span>${this._img(x.c)}<span class="p" style="color:${x.col}">${x.sun}</span>`
           : `<span class="t">${x.d.getHours()} Uhr</span>${this._img(x.c)}<span class="p${x.p >= 30 ? ' wet' : ''}">${x.p} %</span>`;
         return `<div class="h">${top}<span class="pa">${am}</span><i class="tb" style="background:linear-gradient(90deg,${tc(a)},${tc(t)},${tc(b)})"><b style="background:${tc(t)}"></b></i><span class="tv">${r0(t)}°</span></div>`;
