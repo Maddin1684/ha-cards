@@ -1,3 +1,4 @@
+// niederschlag-warum-card.js v3.6 (09.12.2026): Zeile 'Stand' mit den Aktualisierungszeiten der Quellen (Station, Hoehenwerte, Nowcast, Kamera, DWD, Modell), gelb wenn ueberfaellig.
 // niederschlag-warum-card.js v3.5 (09.12.2026): Stunden-Kasten kennzeichnet die Modellwerte (Wetterlage des Modells kann von der Einordnung abweichen).
 // niederschlag-warum-card.js v3.4 (09.12.2026): 12-h-Streifen mit denselben Regeln und Grenzwerten wie die Sensoren (Feuchttemperatur aus Modell), jetzt = Einordnung oben.
 // niederschlag-warum-card.js v3.3 (09.12.2026): Regeln als Gruppen Eisregen/Schnee/Schneeregen/Regen mit Urteil (trifft zu / trifft nicht zu), 'muss stimmen' vs. 'eins davon reicht'; nicht zutreffende Gruppen ausgegraut.
@@ -14,7 +15,7 @@
 //   radar-angleich-card (Radar-Schneefallgrenze an Elm angeglichen, mit 24-h-Verlauf). Erklaerungen in einfachen Worten, Details als Aufklapper.
 // niederschlag-warum-card.js v1.0 (09.12.2026): erste Fassung (Bedingungen, Verlauf 6 h, Hoehenprofil, 12 h).
 (() => {
-  const VER = '3.5';
+  const VER = '3.6';
   const C = { green: '#30d158', yellow: '#ffd60a', orange: '#f56300', red: '#ff453a', purple: '#bf5af2', blue: '#0a84ff', gray: '#8e8e93' };
   const E = {
     art: 'sensor.niederschlagsart', artW: 'sensor.niederschlagsart_wetterdaten', eis: 'binary_sensor.eisregen_lage', schnee: 'binary_sensor.niederschlagsart_schnee',
@@ -77,6 +78,7 @@ details.ex ol{margin:0 0 12px;padding-left:20px;font-size:12px;line-height:1.5;c
 .gbtn{all:unset;cursor:pointer;height:30px;padding:0 14px;border-radius:15px;font-size:13px;background:rgba(118,118,128,.3);display:inline-flex;align-items:center}.gbtn.ok{background:#30d158;color:#000;font-weight:600}
 .k.gk{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}.k.gk .p{margin:0;text-transform:none;letter-spacing:0}
 .grp{transition:opacity .2s}.grp.aus{opacity:.45}.grp .intro{margin-bottom:6px}.grp .intro b{color:var(--primary-text-color,#fff);font-weight:500}.ut{font-size:11px;color:var(--secondary-text-color,#8e8e93);margin:8px 0 4px 2px}
+.std{display:flex;gap:6px;align-items:flex-start;font-size:11px;line-height:1.45;color:var(--secondary-text-color,#8e8e93);margin:2px 0 8px}.std ha-icon{--mdc-icon-size:13px;display:flex;margin-top:1px}.std b{font-weight:500;color:var(--primary-text-color,#fff)}
 svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;margin-top:10px}`;
   const pill = (txt, c, icon) => `<span class="p" style="color:${c};background:${c}24">${icon ? `<ha-icon icon="${icon}"></ha-icon>` : ''}${txt}</span>`;
   const hint = (icon, c, titel, text) => `<div class="h" style="--c:${c};background:${c}24"><ha-icon icon="${icon}"></ha-icon><span><b>${titel}</b>${text}</span></div>`;
@@ -90,6 +92,10 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
   const GC = { gS: C.purple, gM: C.blue, gT: C.orange, gE: C.red, gB: C.purple };
   const GS = { gS: 'Darunter fällt Schnee · Start 1,0 °C', gM: 'Darunter Schneeregen, darüber Regen · Start 2,0 °C', gT: 'Ab dieser Wärme in 1–3 km Höhe tauen die Flocken an · Start 0,5 °C',
     gE: 'Ab dieser Wärme oben und Frost unten: Eisregen · Start 1,0 °C', gB: 'Breite des Übergangs unter der Schneefallgrenze · Start 200 m' };
+  // 3.6: Datenstand - wann kamen die Werte zuletzt (Zeit der letzten Aktualisierung bzw. Aenderung)
+  const zt = (x) => (x && (x.last_reported || x.last_updated) ? Date.parse(x.last_reported || x.last_updated) : NaN);
+  const stand = (teile) => `<div class="std"><ha-icon icon="mdi:update"></ha-icon><span>${teile.filter((t) => t && isFinite(t[1])).map(([n, t, hinweis]) => {
+    const alt = (Date.now() - t) / 60000, c = hinweis && alt > hinweis ? ` style="color:${C.yellow}"` : ''; return `${n} <b${c}>${hm(t)}</b>`; }).join(' · ')}</span></div>`;
   const artPill = (a, prefix) => { const x = ART[a] || ART.trocken; return pill((prefix ? prefix + ' ' : '') + esc(a), x.c, x.i); };
 
   // ---------- Open-Meteo (geteilt, alle 30 Min.) ----------
@@ -206,6 +212,7 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
       let o = `<div class="intro">Hier steht, warum Home Assistant Niederschlag in Elm gerade als Regen, Schneeregen, Schnee oder Eisregen einstuft – mit den Werten, auf die es ankommt.</div>`;
       o += `<div class="pl">${artPill(art, 'Jetzt')}${artPill(lageArt, 'Würde fallen als')}${pill('nur Wetterdaten ' + esc(artW), C.gray)}</div>`;
       o += hint(ic, c, ti, tx);
+      o += stand([['Station', zt(S(E.T)), 30], ['Höhenwerte', zt(S(E.W)), 90], ['Nowcast', zt(S('sensor.dwd_nowcast_minuten_forecast')), 30], ['Kamera', cam.length >= 7 ? Date.parse(cam[0]) : NaN], ['DWD-Warnungen', ok(S(E.warn)) ? zt(S(E.warn)) : NaN], ['Profil', OMAT || NaN, 60]]);
       // Melden
       const zu = art === 'trocken', gm = this._gemeldet, fr = !zu && this._frage && Date.now() - this._frage.t < 15000 ? this._frage : null;
       o += `<div class="k">Was fällt gerade in Elm?</div><div class="mb${zu ? ' zu' : ''}">${['Schnee', 'Schneeregen', 'Regen', 'Eisregen'].map((a) => { const x = ART[a], on = ovr && ovr.art === a;
@@ -294,7 +301,7 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
         '<b>Schnee:</b> Feuchttemperatur höchstens 1,0 °C (sie berücksichtigt, dass Flocken beim Fallen durch Verdunstung kühlen), oben keine Schicht ab +0,5 °C und keine Warmluft in Sicht.',
         '<b>Schneeregen:</b> Feuchttemperatur bis 2,0 °C und oben unter 2 °C – auch wenn es unten kalt genug für Schnee wäre, oben aber eine Schicht ab +0,5 °C die Flocken antaut.',
         '<b>Sonst Regen.</b> Ob überhaupt etwas fällt, sagen Nowcast und Regenwippe.',
-        'Höhenwerte kommen alle 30 Min. vom Wettermodell ICON (Open-Meteo).']);
+        'Höhenwerte kommen alle 30 Min. vom Wettermodell ICON (Open-Meteo, HA-Abfrage), Profil und 12 h holt diese Seite selbst (höchstens alle 30 Min.). Die Zeile „Stand“ zeigt, wann jede Quelle zuletzt kam – gelb, wenn sie überfällig ist.']);
       return o;
     }
   }
@@ -314,8 +321,10 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
       let o = `<div class="intro">ELMO und die Energie-Karte zeigen das Haus mit Schnee, sobald eine der drei Bedingungen unten stimmt. Hier siehst du, welche es gerade ist und wann das Schneebild wieder verschwindet.</div>`;
       o += `<div class="pl">${pill(an ? 'Hausbild Schnee' : 'kein Schneebild', an ? C.purple : C.gray, 'mdi:home-variant')}${pill('Schneedecke ' + esc(decke), dOk ? C.purple : C.gray, 'mdi:snowflake')}${pill(nc ? 'schneit laut Nowcast' : 'Nowcast kein Schnee', nc ? C.purple : C.gray, 'mdi:weather-snowy')}</div>`;
       const grund = dOk ? `die Kamera eine Schneedecke sieht (${esc(decke)})` : fall ? 'die Kamera gerade Schneeflocken sieht' : hb ? `der Helfer an ist – er schaltete ${hm(hbSeit)}, weil es laut Nowcast 20 Minuten lang geschneit hat` : '';
+      const st_ = stand([['Kamera', cam.length >= 7 ? Date.parse(cam[0]) : NaN], ['Check', nk.length >= 4 ? Date.parse(nk[0]) : NaN], ['Nowcast', zt(S('sensor.dwd_nowcast_minuten_forecast')), 30], ['Station', zt(S(E.T)), 30]]);
       o += an ? hint('mdi:home-variant', C.purple, 'Schneebild aktiv', `Weil ${grund}.${hb && (dOk || fall) ? ' Der Helfer ist zusätzlich an.' : ''}`)
         : hint('mdi:home-variant-outline', C.gray, 'Kein Schneebild', 'Keine der drei Bedingungen stimmt gerade.');
+      o += st_;
       o += `<div class="k">Schneebild an, wenn eins davon stimmt</div>` +
         bed(dOk, 'Kamera sieht Schneedecke', esc(decke), cam.length >= 7 ? 'Letzte Himmel-Runde ' + hm(cam[0]) + ' · zählt bei angezuckert oder geschlossen' : 'Noch keine Himmel-Runde') +
         bed(fall, 'Kamera sieht Schneeflocken', fall ? 'ja' : 'nein', nk.length >= 4 ? `Letzter Niederschlag-Check ${hm(nk[0])} · ${esc(nk[1])}${nk[2] ? ' · ' + esc(nk[2]) + ' % sicher' : ''}` : '') +
@@ -349,6 +358,7 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
       const sch = S(E.schnee).state === 'on', art = S(E.art).state || '–', artW = S(E.artW).state || '', wie = art === 'trocken' ? artW : art, sleet = wie === 'Schneeregen';
       const ovr = meldung(h), B = gw(h, 'gB'), elmArt = ovr ? ovr.art : sch ? 'Schnee' : sleet ? 'Schneeregen' : wie === 'Eisregen' ? 'Eisregen' : 'Regen';
       let o = `<div class="intro">Das Radar färbt Schnee lila und Regen blau. Wo die Grenze liegt, sagt das Wettermodell. Weil das Modell in Elm manchmal danebenliegt, schiebt das Radar die Grenze so, dass Elm zu den eigenen Messungen passt.</div>`;
+      o += stand([['Station', zt(S(E.T)), 30], ['Schnee-Regel', zt(S(E.schnee))], ['Modell', OMAT || NaN, 60]]);
       if (!om || !om.hourly) return o + '<div class="intro">Lädt Wettermodell …</div>';
       const Hr = om.hourly, i0 = omJetzt(om), SHa = Hr.snowfall_height || [], sh = SHa[i0], eH = om.elevation, d = verschiebung(sh, eH, ovr ? ovr.art === 'Schnee' : sch, ovr ? ovr.art === 'Schneeregen' : sleet, B), modArt = eH > sh ? 'Schnee' : 'Regen';
       const gross = d != null && Math.abs(d) >= 400, cD = d == null ? C.gray : d === 0 ? C.green : gross ? C.yellow : C.green;
