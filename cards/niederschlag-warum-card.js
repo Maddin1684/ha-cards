@@ -1,9 +1,10 @@
+// niederschlag-warum-card.js v2.1 (09.12.2026): Schneefallgrenze unter 0 m als 'Schnee bis ganz unten' statt Minus-Meter (Open-Meteo liefert bei Schnee bis in Tal negative Werte).
 // niederschlag-warum-card.js v2.0 (09.12.2026): Admin "Wetter · warum?" im Designkonzept (Zeilen wie Wetterstation, Hinweise, Pillen, Farben Schnee lila / Regen blau / Eisregen rot,
 //   Wetter-Orange fuer die warme Schicht, kein Hellblau). Drei Karten in einer Datei: niederschlag-warum-card (Niederschlagsart), hausbild-warum-card (Schnee-Hausbild),
 //   radar-angleich-card (Radar-Schneefallgrenze an Elm angeglichen, mit 24-h-Verlauf). Erklaerungen in einfachen Worten, Details als Aufklapper.
 // niederschlag-warum-card.js v1.0 (09.12.2026): erste Fassung (Bedingungen, Verlauf 6 h, Hoehenprofil, 12 h).
 (() => {
-  const VER = '2.0';
+  const VER = '2.1';
   const C = { green: '#30d158', yellow: '#ffd60a', orange: '#f56300', red: '#ff453a', purple: '#bf5af2', blue: '#0a84ff', gray: '#8e8e93' };
   const E = {
     art: 'sensor.niederschlagsart', artW: 'sensor.niederschlagsart_wetterdaten', eis: 'binary_sensor.eisregen_lage', schnee: 'binary_sensor.niederschlagsart_schnee',
@@ -241,6 +242,8 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
 
   // ---------- 3) Radar · Angleichung an Elm ----------
   // Gleiche Regel wie elmo-radar-card (_shFix): Schnee in Elm -> Grenze 250 m unter Elm, Schneeregen -> 140 m ueber, Regen -> 300 m ueber (nur wenn Elm sonst nicht klar darunter liegt)
+  // 2.1: Grenze unter 0 m (Open-Meteo liefert dann negative Werte) heisst: Schnee bis ganz unten - keine Minus-Meter anzeigen
+  const gz = (z) => (!isFinite(z) ? '–' : z <= 0 ? 'bis ganz unten' : 'ab ' + Math.round(z) + ' m');
   const verschiebung = (sh, eH, schnee, schneeregen) => { if (!isFinite(sh) || !isFinite(eH)) return null; const mod = eH > sh;
     if (schnee && !mod) return (eH - 250) - sh; if (!schnee && schneeregen) return (eH + 140) - sh; if (!schnee && eH > sh - 260) return (eH + 300) - sh; return 0; };
   class RadarAngleich extends Basis {
@@ -253,17 +256,17 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
       if (!om || !om.hourly) return o + '<div class="intro">Lädt Wettermodell …</div>';
       const Hr = om.hourly, i0 = omJetzt(om), SHa = Hr.snowfall_height || [], sh = SHa[i0], eH = om.elevation, d = verschiebung(sh, eH, sch, sleet), modArt = eH > sh ? 'Schnee' : 'Regen';
       const gross = d != null && Math.abs(d) >= 400, cD = d == null ? C.gray : d === 0 ? C.green : gross ? C.yellow : C.green;
-      o += `<div class="pl">${pill('Modell: Schnee ab ' + (isFinite(sh) ? Math.round(sh) + ' m' : '–'), C.gray, 'mdi:chart-line')}${artPill(elmArt, 'Elm ' + Math.round(eH) + ' m ·')}${pill(d ? 'verschoben ' + vz(Math.round(d)) + ' m' : 'nicht verschoben', cD, 'mdi:arrow-expand-vertical')}</div>`;
+      o += `<div class="pl">${pill('Modell: Schnee ' + gz(sh), C.gray, 'mdi:chart-line')}${artPill(elmArt, 'Elm ' + Math.round(eH) + ' m ·')}${pill(d ? 'verschoben ' + vz(Math.round(d)) + ' m' : 'nicht verschoben', cD, 'mdi:arrow-expand-vertical')}</div>`;
       if (!isFinite(sh) || d == null) return o + hint('mdi:help-circle', C.yellow, 'Keine Schneefallgrenze', 'Das Wettermodell liefert gerade keine Schneefallgrenze für Elm.');
       const shR = sh + d;
-      if (d === 0) o += hint('mdi:check-circle', C.green, 'Modell und Elm passen zusammen', `Das Modell setzt die Schneefallgrenze auf ${Math.round(sh)} m, Elm liegt auf ${Math.round(eH)} m – das ergibt ${modArt}, und genau das sagen auch die Messungen in Elm.`);
+      if (d === 0) o += hint('mdi:check-circle', C.green, 'Modell und Elm passen zusammen', `Das Modell sieht Schnee ${gz(sh)}${sh <= 0 ? ' (die Grenze liegt rechnerisch unter Meereshöhe)' : ''}, Elm liegt auf ${Math.round(eH)} m – das ergibt ${modArt}, und genau das sagen auch die Messungen in Elm.`);
       else o += hint('mdi:arrow-expand-vertical', gross ? C.yellow : C.green, d > 0 ? 'Grenze angehoben' : 'Grenze abgesenkt',
-        `Das Modell sähe in Elm ${modArt}, die Messungen in Elm sagen ${elmArt}. Darum zeigt das Radar Schnee erst ab ${Math.round(shR)} m statt ab ${Math.round(sh)} m – überall im Bild gleich verschoben.${gross ? ' Über 400 m heißt: Modell und Station liegen weit auseinander.' : ''}`);
+        `Das Modell sähe in Elm ${modArt}, die Messungen in Elm sagen ${elmArt}. Darum zeigt das Radar Schnee ${gz(shR)} statt ${gz(sh)} – überall im Bild gleich verschoben.${gross ? ' Über 400 m heißt: Modell und Station liegen weit auseinander.' : ''}`);
       // Grafik: Gelaende-Silhouette, Elm, Modell-Grenze, Radar-Grenze
       const lo = Math.min(eH, sh, shR) - 250, hi = Math.max(eH, sh, shR) + 250, Y = (z) => 180 - (z - lo) / (hi - lo) * 160, up = shR > sh;
       let svg = `<svg viewBox="0 0 380 196" width="100%" style="display:block;margin:4px 0 2px"><path d="M0 ${Y(eH - 120)} L50 ${Y(eH - 40)} L95 ${Y(eH - 90)} L140 ${Y(eH + 60)} L190 ${Y(eH)} L240 ${Y(eH + 150)} L290 ${Y(eH + 260)} L340 ${Y(eH + 200)} L380 ${Y(eH + 300)} L380 196 L0 196 Z" fill="rgba(118,118,128,.28)"/>`;
-      svg += `<line x1="0" x2="380" y1="${Y(sh)}" y2="${Y(sh)}" stroke="#8e8e93" stroke-dasharray="5 4"/><text x="6" y="${Y(sh) + (up ? 14 : -5)}" fill="#8e8e93" font-size="11">Modell: Schnee ab ${Math.round(sh)} m</text>`;
-      if (d) svg += `<line x1="0" x2="380" y1="${Y(shR)}" y2="${Y(shR)}" stroke="${C.purple}" stroke-width="2"/><text x="6" y="${Y(shR) + (up ? -5 : 14)}" fill="${C.purple}" font-size="11" font-weight="500">Radar: Schnee ab ${Math.round(shR)} m</text>` +
+      svg += `<line x1="0" x2="380" y1="${Y(sh)}" y2="${Y(sh)}" stroke="#8e8e93" stroke-dasharray="5 4"/><text x="6" y="${Y(sh) + (up ? 14 : -5)}" fill="#8e8e93" font-size="11">Modell: Schnee ${gz(sh)}</text>`;
+      if (d) svg += `<line x1="0" x2="380" y1="${Y(shR)}" y2="${Y(shR)}" stroke="${C.purple}" stroke-width="2"/><text x="6" y="${Y(shR) + (up ? -5 : 14)}" fill="${C.purple}" font-size="11" font-weight="500">Radar: Schnee ${gz(shR)}</text>` +
         `<line x1="300" x2="300" y1="${Y(sh)}" y2="${Y(shR) + (up ? 2 : -2)}" stroke="${cD}" stroke-width="1.5"/><path d="M296 ${Y(shR) + (up ? 7 : -7)} L300 ${Y(shR) + (up ? 1 : -1)} L304 ${Y(shR) + (up ? 7 : -7)}" fill="none" stroke="${cD}" stroke-width="1.5"/><text x="308" y="${(Y(sh) + Y(shR)) / 2 + 4}" fill="${cD}" font-size="11">${vz(Math.round(d))} m</text>`;
       svg += `<circle cx="190" cy="${Y(eH)}" r="5" fill="${C.green}"/><text x="168" y="${Y(eH) + 18}" fill="var(--primary-text-color,#fff)" font-size="11.5" font-weight="500">Elm ${Math.round(eH)} m</text></svg>`;
       o += svg;
