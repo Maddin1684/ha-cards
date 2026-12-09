@@ -1,3 +1,4 @@
+// niederschlag-warum-card.js v3.1 (09.12.2026): Melden mit Rueckfrage (Melden gruen / Abbrechen grau, verfaellt nach 15 s).
 // niederschlag-warum-card.js v3.0 (09.12.2026): Melden (Schnee/Schneeregen/Regen/Eisregen) setzt input_select.niederschlag_meldung sofort und stellt die Grenzwerte (input_number.grenze_*, radar_schneeregen_band) nach; Liste der gelernten Werte, Zuruecksetzen.
 // niederschlag-warum-card.js v2.5 (09.12.2026): Radar-Angleichung zeichnet das Schneeregen-Band (Uebergang) unter der Grenze ein.
 // niederschlag-warum-card.js v2.4 (09.12.2026): Radar-Angleichung - faellt nichts, zaehlt die Art, die fallen wuerde (niederschlagsart_wetterdaten), z. B. Schneeregen statt Regen.
@@ -9,7 +10,7 @@
 //   radar-angleich-card (Radar-Schneefallgrenze an Elm angeglichen, mit 24-h-Verlauf). Erklaerungen in einfachen Worten, Details als Aufklapper.
 // niederschlag-warum-card.js v1.0 (09.12.2026): erste Fassung (Bedingungen, Verlauf 6 h, Hoehenprofil, 12 h).
 (() => {
-  const VER = '3.0';
+  const VER = '3.1';
   const C = { green: '#30d158', yellow: '#ffd60a', orange: '#f56300', red: '#ff453a', purple: '#bf5af2', blue: '#0a84ff', gray: '#8e8e93' };
   const E = {
     art: 'sensor.niederschlagsart', artW: 'sensor.niederschlagsart_wetterdaten', eis: 'binary_sensor.eisregen_lage', schnee: 'binary_sensor.niederschlagsart_schnee',
@@ -69,7 +70,7 @@ details.ex ol{margin:0 0 12px;padding-left:20px;font-size:12px;line-height:1.5;c
 .bars{display:flex;align-items:flex-end;gap:2px;height:64px;padding:0 2px}.bars i{flex:1;border-radius:3px 3px 0 0;min-height:2px}
 .bx{display:flex;justify-content:space-between;font-size:10px;color:var(--secondary-text-color,#8e8e93);margin-top:3px}
 .mb{display:grid;grid-template-columns:1fr 1fr;gap:6px}.mb button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;border-radius:10px;background:rgba(118,118,128,.12);font-size:14px;-webkit-tap-highlight-color:transparent}.mb button ha-icon{--mdc-icon-size:20px;display:flex}.mb button.on{background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:inset 0 0 0 1.5px var(--c)}.mb button:active{opacity:.6}
-.gbtn{all:unset;cursor:pointer;height:30px;padding:0 14px;border-radius:15px;font-size:13px;background:rgba(118,118,128,.3);display:inline-flex;align-items:center}
+.gbtn{all:unset;cursor:pointer;height:30px;padding:0 14px;border-radius:15px;font-size:13px;background:rgba(118,118,128,.3);display:inline-flex;align-items:center}.gbtn.ok{background:#30d158;color:#000;font-weight:600}
 svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;margin-top:10px}`;
   const pill = (txt, c, icon) => `<span class="p" style="color:${c};background:${c}24">${icon ? `<ha-icon icon="${icon}"></ha-icon>` : ''}${txt}</span>`;
   const hint = (icon, c, titel, text) => `<div class="h" style="--c:${c};background:${c}24"><ha-icon icon="${icon}"></ha-icon><span><b>${titel}</b>${text}</span></div>`;
@@ -132,7 +133,10 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
   class NiederschlagWarum extends Basis {
     constructor() { super(); this._om = null; this._hIds = [E.W, E.wc, E.eis, E.art, E.ov]; this._hStd = 72; }
     _klick(e) { const b = e.target.closest('[data-h]'); if (b) { this._sel = +b.dataset.h; this._zeig(true); return; }
-      const m = e.target.closest('[data-melde]'); if (m) { this._melden(m.dataset.melde); return; }
+      // 3.1: erst nachfragen, dann melden (kein versehentlicher Tipp)
+      const m = e.target.closest('[data-melde]'); if (m) { this._frage = { art: m.dataset.melde, t: Date.now() }; clearTimeout(this._frT); this._frT = setTimeout(() => { this._frage = null; this._zeig(true); }, 15000); this._zeig(true); return; }
+      if (e.target.closest('[data-ja]') && this._frage) { const a = this._frage.art; this._frage = null; clearTimeout(this._frT); this._melden(a); return; }
+      if (e.target.closest('[data-nein]')) { this._frage = null; clearTimeout(this._frT); this._zeig(true); return; }
       if (e.target.closest('[data-reset]')) this._reset(); }
     // Meldung setzen und Grenzwerte sofort nachstellen (je Meldung hoechstens 0,3 °C bzw. 50 m)
     async _melden(art) {
@@ -196,10 +200,12 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
       o += `<div class="pl">${artPill(art, 'Jetzt')}${artPill(lageArt, 'Würde fallen als')}${pill('nur Wetterdaten ' + esc(artW), C.gray)}</div>`;
       o += hint(ic, c, ti, tx);
       // Melden
-      const gm = this._gemeldet;
+      const gm = this._gemeldet, fr = this._frage && Date.now() - this._frage.t < 15000 ? this._frage : null;
       o += `<div class="k">Was fällt gerade in Elm?</div><div class="mb">${['Schnee', 'Schneeregen', 'Regen', 'Eisregen'].map((a) => { const x = ART[a], on = ovr && ovr.art === a;
-        return `<button data-melde="${a}" class="${on ? 'on' : ''}" style="--c:${x.c}${x.c2 ? ';--c2:' + x.c2 : ''}"><ha-icon icon="${x.i}" style="color:${x.c2 ? x.c2 : x.c}"></ha-icon>${a}</button>`; }).join('')}</div>`;
-      if (gm && Date.now() - gm.t < 120e3) o += gm.fehler ? hint('mdi:alert-circle', C.red, 'Meldung nicht gespeichert', esc(gm.fehler))
+        return `<button data-melde="${a}" class="${on || (fr && fr.art === a) ? 'on' : ''}" style="--c:${x.c}${x.c2 ? ';--c2:' + x.c2 : ''}"><ha-icon icon="${x.i}" style="color:${x.c2 ? x.c2 : x.c}"></ha-icon>${a}</button>`; }).join('')}</div>`;
+      if (fr) { const x = ART[fr.art]; o += `<div class="h" style="--c:${x.c};background:${x.c}24;align-items:center"><ha-icon icon="${x.i}"></ha-icon><span><b>${fr.art} melden?</b>Gilt sofort für Radar, ELMO und Wettertext und stellt die Grenzwerte nach.</span>` +
+        `<span style="flex:none;display:flex;gap:6px"><button class="gbtn" data-nein="1">Abbrechen</button><button class="gbtn ok" data-ja="1">Melden</button></span></div>`; }
+      else if (gm && Date.now() - gm.t < 120e3) o += gm.fehler ? hint('mdi:alert-circle', C.red, 'Meldung nicht gespeichert', esc(gm.fehler))
         : gm.reset ? hint('mdi:restore', C.green, 'Grenzwerte zurückgesetzt', 'Alle Werte stehen wieder auf dem Start.')
         : hint('mdi:check-circle', C.green, 'Gemeldet: ' + gm.art, (gm.neu.length ? 'Nachgestellt: ' + gm.neu.map(([k, a, b]) => `${GN[k]} ${num(a, k === 'gB' ? 0 : 1)} → ${num(b, k === 'gB' ? 0 : 1)}`).join(' · ') + '. ' : 'Die Grenzwerte passten schon. ') + 'Radar, ELMO und Wettertext übernehmen es sofort.');
       else o += `<div class="intro" style="margin-top:2px">Ein Tipp genügt: Das gilt sofort für Radar, ELMO und Wettertext – bis es 30 Minuten trocken ist, längstens 3 Stunden. Liegen die Grenzwerte daneben, werden sie dabei gleich nachgestellt.</div>`;
