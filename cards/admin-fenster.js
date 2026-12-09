@@ -1,3 +1,4 @@
+// admin-fenster.js v3.17 (09.12.2026): Status meldet 'DWD-Warnungen fehlen' (Warn-Sensor > 15 Min. nicht erreichbar) und 'Höhendaten fehlen/veraltet' (Open-Meteo-Hoehenwerte > 2 h ohne neuen Wert).
 // admin-fenster.js v3.16 (09.12.2026): Werkzeug-Kachel 'Niederschlagsart' (Lage jetzt) oeffnet niederschlag-warum-card - warum Regen/Schnee/Eisregen, Hoehenprofil, 12 h.
 // admin-fenster.js v3.15 (09.12.2026): Werkzeug-Kacheln sortiert: KI · Zustände, KI · Ereignisse, Kalibrierung, Sauna-Aufgüsse, ELMO-Studio, Abfallkalender (Wunsch Martin).
 // admin-fenster.js v3.14 (08.12.2026): Kachel 'KI · Zustände' Untertitel 'Wetter-Kamera · Stellplatz' (Sonnen-Kamera-Karte heisst jetzt Wetter-Kamera, zeigt auch die Niederschlag-Checks).
@@ -518,6 +519,11 @@
       const Q = [['Wetterstation', gw, 60], ['Nowcast', alterMin(S['sensor.dwd_nowcast_minuten_forecast']), 30], ['DWD', alterMin(S['weather.schluchtern_elm']), 720],
         ['Fusion-AI', alterMin(S['weather.weather_fusion_ai_elm']), 360], ['ELMO Radar', Math.max(alterMin(S['sensor.elmo_radar_bilder']) / 30, alterMin(S['sensor.elmo_radar_wetterdaten']) / 180) * 30, 30]];
       Q.forEach(([n, m, g]) => { if (m > g) P.push(['mdi:radar', n + ' veraltet', R, n === 'ELMO Radar' ? fmtMin(alterMin(S['sensor.elmo_radar_bilder'])) : fmtMin(m)]); });
+      // v3.17: DWD-Warnungen und Open-Meteo-Hoehendaten ueberwachen (Eisregen-Lage, Ticker und Wettertext haengen daran)
+      { const dw = S['sensor.stadt_schluchtern_aktuelle_warnstufe']; if (schlecht(dw) && alterMin(dw) > 15) P.push(['mdi:alert-octagon-outline', 'DWD-Warnungen fehlen', R, 'seit ' + fmtMin(alterMin(dw))]); }
+      { const hw = S['sensor.hoehe_warmschicht'], hc = S['sensor.hoehe_wettercode'], a = Math.min(alterMin(hw), alterMin(hc));
+        if (schlecht(hw) || schlecht(hc)) P.push(['mdi:thermometer-chevron-up', 'Höhendaten fehlen', R, 'seit ' + fmtMin(Math.max(alterMin(hw), alterMin(hc))), 'nw']);
+        else if (a > 120) P.push(['mdi:thermometer-chevron-up', 'Höhendaten veraltet', Y, fmtMin(a), 'nw']); }
       if (KI && KI.letzte && Date.now() - KI.letzte > 48 * 3600e3) P.push(['mdi:cctv-off', 'Kamera-KI meldet nichts', R, fmtMin((Date.now() - KI.letzte) / 60000), 'ki']);
       if (ICSINFO && ICSINFO.bis && (tag0(ICSINFO.bis) - tag0(new Date())) / 864e5 < 45) P.push(['mdi:truck-cargo-container', 'Abfallkalender läuft aus', Y, dlang(ICSINFO.bis), 'abf']);
       { const ab = abruf(h); if (!ab || (Date.now() - ab) / 864e5 > 3) P.push(['mdi:truck-cargo-container', 'Abfall-Abruf hängt', Y, ab ? zeit(ab) : 'nie', 'abf']); }
@@ -546,7 +552,7 @@
         ...(this._c.zustaende ? [['zu', 'KI · Zustände', 'mdi:camera-iris', 'Wetter-Kamera · Stellplatz']] : []),
         ['ki', 'KI · Ereignisse', 'mdi:cctv', `${hw} Hinweise · ${kr} Korrekturen`, w('ki')],
         ['kal', 'Kalibrierung', 'mdi:tune-variant', `Wettertext ${len}/255`],
-        ['nw', 'Niederschlagsart', 'mdi:weather-snowy-rainy', nwText(S)],
+        ['nw', 'Niederschlagsart', 'mdi:weather-snowy-rainy', nwText(S), w('nw')],
         ['auf', 'Sauna-Aufgüsse', 'phu:sauna-bucket', `${au}${heute}`],
         ['elmo', 'ELMO-Studio', 'mdi:home-lightning-bolt', ANL ? `${ANL.an} von ${ANL.n} Anlässen aktiv` : 'Testen · Kalender · Positionen'],
         ['abf', 'Abfallkalender', 'mdi:truck-cargo-container', ICSINFO && ICSINFO.bis ? 'Termine bis ' + dlang(ICSINFO.bis) : 'Termine & Foto', w('abf')],
