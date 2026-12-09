@@ -1,3 +1,4 @@
+// niederschlag-warum-card.js v3.3 (09.12.2026): Regeln als Gruppen Eisregen/Schnee/Schneeregen/Regen mit Urteil (trifft zu / trifft nicht zu), 'muss stimmen' vs. 'eins davon reicht'; nicht zutreffende Gruppen ausgegraut.
 // niederschlag-warum-card.js v3.2 (09.12.2026): Melde-Knoepfe gesperrt, solange nichts faellt (sensor.niederschlagsart = trocken).
 // niederschlag-warum-card.js v3.1 (09.12.2026): Melden mit Rueckfrage (Melden gruen / Abbrechen grau, verfaellt nach 15 s).
 // niederschlag-warum-card.js v3.0 (09.12.2026): Melden (Schnee/Schneeregen/Regen/Eisregen) setzt input_select.niederschlag_meldung sofort und stellt die Grenzwerte (input_number.grenze_*, radar_schneeregen_band) nach; Liste der gelernten Werte, Zuruecksetzen.
@@ -11,7 +12,7 @@
 //   radar-angleich-card (Radar-Schneefallgrenze an Elm angeglichen, mit 24-h-Verlauf). Erklaerungen in einfachen Worten, Details als Aufklapper.
 // niederschlag-warum-card.js v1.0 (09.12.2026): erste Fassung (Bedingungen, Verlauf 6 h, Hoehenprofil, 12 h).
 (() => {
-  const VER = '3.2';
+  const VER = '3.3';
   const C = { green: '#30d158', yellow: '#ffd60a', orange: '#f56300', red: '#ff453a', purple: '#bf5af2', blue: '#0a84ff', gray: '#8e8e93' };
   const E = {
     art: 'sensor.niederschlagsart', artW: 'sensor.niederschlagsart_wetterdaten', eis: 'binary_sensor.eisregen_lage', schnee: 'binary_sensor.niederschlagsart_schnee',
@@ -72,6 +73,8 @@ details.ex ol{margin:0 0 12px;padding-left:20px;font-size:12px;line-height:1.5;c
 .bx{display:flex;justify-content:space-between;font-size:10px;color:var(--secondary-text-color,#8e8e93);margin-top:3px}
 .mb{display:grid;grid-template-columns:1fr 1fr;gap:6px}.mb button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;border-radius:10px;background:rgba(118,118,128,.12);font-size:14px;-webkit-tap-highlight-color:transparent}.mb button ha-icon{--mdc-icon-size:20px;display:flex}.mb button.on{background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:inset 0 0 0 1.5px var(--c)}.mb button:active{opacity:.6}.mb.zu button{opacity:.35;cursor:default;pointer-events:none}
 .gbtn{all:unset;cursor:pointer;height:30px;padding:0 14px;border-radius:15px;font-size:13px;background:rgba(118,118,128,.3);display:inline-flex;align-items:center}.gbtn.ok{background:#30d158;color:#000;font-weight:600}
+.k.gk{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}.k.gk .p{margin:0;text-transform:none;letter-spacing:0}
+.grp{transition:opacity .2s}.grp.aus{opacity:.45}.grp .intro{margin-bottom:6px}.grp .intro b{color:var(--primary-text-color,#fff);font-weight:500}.ut{font-size:11px;color:var(--secondary-text-color,#8e8e93);margin:8px 0 4px 2px}
 svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;margin-top:10px}`;
   const pill = (txt, c, icon) => `<span class="p" style="color:${c};background:${c}24">${icon ? `<ha-icon icon="${icon}"></ha-icon>` : ''}${txt}</span>`;
   const hint = (icon, c, titel, text) => `<div class="h" style="--c:${c};background:${c}24"><ha-icon icon="${icon}"></ha-icon><span><b>${titel}</b>${text}</span></div>`;
@@ -212,18 +215,30 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
         : hint('mdi:check-circle', C.green, 'Gemeldet: ' + gm.art, (gm.neu.length ? 'Nachgestellt: ' + gm.neu.map(([k, a, b]) => `${GN[k]} ${num(a, k === 'gB' ? 0 : 1)} → ${num(b, k === 'gB' ? 0 : 1)}`).join(' · ') + '. ' : 'Die Grenzwerte passten schon. ') + 'Radar, ELMO und Wettertext übernehmen es sofort.');
       else if (zu) o += `<div class="intro" style="margin-top:2px">Gerade fällt nichts – melden geht, sobald Nowcast oder Regenwippe Niederschlag sehen.</div>`;
       else o += `<div class="intro" style="margin-top:2px">Ein Tipp genügt: Das gilt sofort für Radar, ELMO und Wettertext – bis es 30 Minuten trocken ist, längstens 3 Stunden. Liegen die Grenzwerte daneben, werden sie dabei gleich nachgestellt.</div>`;
-      o += `<div class="k">Eisregen – braucht kalten Boden und Wärme oben</div>` +
+      // 3.3: Regeln als Gruppen mit klarem Urteil - "muss alles stimmen" / "eins davon reicht"; Gruppe ausgegraut, wenn sie gerade nicht zutrifft
+      const schneeR = kam || (snowT && !taut && !warmF && !camRegen && !lage), mixR = !schneeR && !lage && mixT && (W == null || W < 2);
+      const urteil = (ja, a) => { const x = ART[a]; return ja ? pill('trifft zu', x.c, x.i) : pill('trifft nicht zu', C.gray); };
+      const gruppe = (titel, ja, a, erkl, inhalt) => `<div class="k gk"><span>${titel}</span>${urteil(ja, a)}</div><div class="grp${ja ? '' : ' aus'}"><div class="intro">${erkl}</div>${inhalt}</div>`;
+      const ut = (t) => `<div class="ut">${t}</div>`;
+      if (ovr) o += hint('mdi:account-voice', C.gray, 'Deine Meldung hat gerade Vorrang', 'Die Regeln unten zeigen, was ohne Meldung gelten würde. Sie greifen wieder, sobald die Meldung endet.');
+      o += gruppe('Eisregen', lage, 'Eisregen', 'Eisregen gibt es nur, wenn beide Pflichtpunkte stimmen <b>und</b> mindestens einer der Auslöser.',
+        ut('Muss beides stimmen') +
         bed(c1, 'Boden frostig', num(T) + ' °C', 'Wetterstation höchstens 0,5 °C – Regen kann am Boden gefrieren') +
+        bed(c5, 'Kamera sieht keine Flocken', kam ? 'Flocken' : 'frei', 'Sieht die Kamera Schnee, ist es Schnee') +
+        ut('Dazu eins davon') +
         bed(c2, 'Warme Schicht oben', num(W) + ' °C', `In 1–3 km Höhe mindestens ${num(gE)} °C – dort schmilzt Schnee zu Regen`) +
         bed(c3, 'Modell meldet Eisregen', wc != null ? String(wc) : '–', wc != null ? 'Wettercode ' + esc(nameOf(wc)) + ' · zählt bei gefrierendem Niesel oder Regen' : 'kein Wettercode') +
-        bed(dwd.da == null ? null : c4, 'DWD warnt vor Glatteis', dwd.da ? 'ja' : dwd.da === false ? 'nein' : '–', dwd.txt + (dwd.da && schneeKurz ? ' · zählt nicht, weil es in den letzten 3 h geschneit hat' : '')) +
-        bed(c5, 'Kamera sieht keine Flocken', kam ? 'Flocken' : 'frei', 'Sieht die Kamera Schnee, ist es Schnee – egal was die Daten sagen');
-      o += `<div class="k">Schnee oder Regen – entscheidet die Feuchttemperatur</div>` +
-        bed(snowT, 'Kalt genug für Schnee', num(tw) + ' °C', rhRaw != null ? `Feuchttemperatur aus ${num(T)} °C und ${Math.round(rh)} % Feuchte · Schnee bis ${num(gS)} °C, Schneeregen bis ${num(gM)} °C` : `Ohne Feuchte zählt die Temperatur: Schnee bis ${num(gS + 0.5)} °C`) +
-        bed(!taut, 'Oben keine Tauschicht', num(W) + ' °C', `Liegt in 1–3 km Höhe eine Schicht ab ${vz(gT, 1)} °C, tauen die Flocken an – dann Schneeregen statt Schnee (Eisregen erst ab ${vz(gE, 1)} °C)`) +
+        bed(dwd.da == null ? null : c4, 'DWD warnt vor Glatteis', dwd.da ? 'ja' : dwd.da === false ? 'nein' : '–', dwd.txt + (dwd.da && schneeKurz ? ` · zählt nicht: Schnee bis vor ${dauer(seit)}, die Warnung gilt erst 3 h danach` : '')));
+      o += gruppe('Schnee', schneeR, 'Schnee', kam ? 'Die Kamera sieht Flocken – damit ist es Schnee, die Punkte unten spielen keine Rolle.' : 'Schnee gibt es nur, wenn <b>alle</b> Punkte stimmen (oder die Kamera Flocken sieht).',
+        bed(snowT, 'Kalt genug für Schnee', num(tw) + ' °C', rhRaw != null ? `Feuchttemperatur aus ${num(T)} °C und ${Math.round(rh)} % Feuchte · Schnee bis ${num(gS)} °C` : `Ohne Feuchte zählt die Temperatur: Schnee bis ${num(gS + 0.5)} °C`) +
+        bed(!taut, 'Oben keine Tauschicht', num(W) + ' °C', `Ab ${vz(gT, 1)} °C in 1–3 km Höhe tauen die Flocken an – dann Schneeregen`) +
         bed(!warmF, 'Keine Warmluft im Anmarsch', warmF ? 'Warmluft' : 'nein', 'Weather Fusion zeigt für die nächsten 1,5 h keine 3 °C ohne Schnee') +
         bed(!camRegen, 'Kamera sieht keinen Regen', camRegen ? 'Regen' : camFrisch ? 'nein' : '–', camFrisch ? 'Himmel-Runde ' + hm(cam[0]) : 'Keine Himmel-Runde in den letzten 30 min') +
-        bed(!schneeKurz ? true : null, 'Schnee zuletzt', schneit ? 'schneit' : isFinite(seit) ? 'vor ' + dauer(seit) : '–', isFinite(sb) ? `${hm(sb)} bis ${schneit ? 'jetzt' : hm(se)} · in den 3 h danach schaltet die DWD-Warnung allein nicht auf Eisregen` : '');
+        bed(!lage, 'Keine Eisregen-Lage', lage ? 'Eisregen' : 'nein', 'Eisregen geht vor'));
+      o += gruppe('Schneeregen', mixR, 'Schneeregen', 'Schneeregen gibt es, wenn es kein Schnee und kein Eisregen ist, aber <b>beide</b> Punkte stimmen.',
+        bed(mixT, 'Kalt genug für nasse Flocken', num(tw) + ' °C', `Feuchttemperatur bis ${num(gM)} °C`) +
+        bed(W == null || W < 2, 'Oben nicht zu warm', num(W) + ' °C', 'Wärmste Schicht in 1–3 km Höhe unter +2 °C – sonst schmilzt alles'));
+      o += gruppe('Regen', !schneeR && !lage && !mixR, 'Regen', 'Trifft nichts von oben zu, ist es Regen.', '');
       // Verlauf
       const Hh = this._hist;
       if (Hh) { const L = [];
