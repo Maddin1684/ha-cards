@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.51 (09.12.2026): kein reiner Schnee, wenn oben eine warme Schicht ab +0,5 Grad liegt (sensor.hoehe_warmschicht) - wie binary_sensor.niederschlagsart_schnee; iPad uebernimmt.
 // elmo-wetter-card v3.50 (09.12.2026): bei Niederschlagsart Schnee nur Flocken, kein Regen (Fusion meldete 'rainy'); iPad uebernimmt.
 // elmo-wetter-card v3.49 (09.12.2026): Farbschweif beim Wettertext schneller (Schein 2 s statt 2,8 s, Verlauf 1,7 s statt 2,4 s); iPad uebernimmt.
 // elmo-wetter-card v3.48 (09.12.2026): Wettertext beim Schreiben deutlicher Blau -> Cyan -> Gruen (Variante C): kraeftigere Farben, Blau vorne laenger, Farbe haelt laenger (2,8 s); gilt auch fuers iPad.
@@ -81,6 +82,8 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.23 (09.12.2026): kein reiner Schnee, wenn oben eine warme Schicht ab +0,5 Grad liegt (sensor.hoehe_warmschicht) - wie binary_sensor.niederschlagsart_schnee.
+// elmo-wetter-ipad v1.22 (09.12.2026): bei Niederschlagsart Schnee nur Flocken, kein Regen (Fusion meldete 'rainy').
 // elmo-wetter-ipad v1.21 (08.12.2026): Eiskoerner so gross wie die iPad-Schneeflocken (0,8-1,3 px), Schein wie Schnee.
 // elmo-wetter-ipad v1.20 (08.12.2026): Eisregen Variante C - Regen plus Eiskoerner (statt Schneeschauer-Flocken), Haus Frost.
 // elmo-wetter-ipad v1.19 (08.12.2026): Eisregen = Regen plus Schneeschauer-Flocken, Haus Frost.
@@ -620,7 +623,9 @@ window.__ELMO_IPAD = {
   });
   // 08.12.2026: Eisregen-Lage (oben warm, unten Frost) -> kein Schnee, wie Wettertext/Radar
   const eisregenLage = states['binary_sensor.eisregen_lage']?.state === 'on';
-  const precipIsSnow = states['binary_sensor.schneefall_kamera']?.state === 'on' || (pSnowTemp && !pCamRegen && !pFcWarm && !eisregenLage);
+  // 09.12.2026: warme Schicht oben ab +0,5 Grad -> Flocken tauen an, kein reiner Schnee (wie binary_sensor.niederschlagsart_schnee)
+  const obenTaut = Number(states['sensor.hoehe_warmschicht']?.state ?? -99) >= 0.5;
+  const precipIsSnow = states['binary_sensor.schneefall_kamera']?.state === 'on' || (pSnowTemp && !pCamRegen && !pFcWarm && !eisregenLage && !obenTaut);
   const nowcastForecast = states['sensor.dwd_nowcast_minuten_forecast']?.attributes?.forecast ?? [];
   let nowcastRain = false;
   let nowcastSnow = false;
@@ -2953,7 +2958,9 @@ window.__ELMO_IPAD = {
   });
   // 08.12.2026: Eisregen-Lage (oben warm, unten Frost) -> kein Schnee, wie Wettertext/Radar
   const eisregenLage = states['binary_sensor.eisregen_lage']?.state === 'on';
-  const precipIsSnow = states['binary_sensor.schneefall_kamera']?.state === 'on' || (pSnowTemp && !pCamRegen && !pFcWarm && !eisregenLage);
+  // 09.12.2026: warme Schicht oben ab +0,5 Grad -> Flocken tauen an, kein reiner Schnee (wie binary_sensor.niederschlagsart_schnee)
+  const obenTaut = Number(states['sensor.hoehe_warmschicht']?.state ?? -99) >= 0.5;
+  const precipIsSnow = states['binary_sensor.schneefall_kamera']?.state === 'on' || (pSnowTemp && !pCamRegen && !pFcWarm && !eisregenLage && !obenTaut);
   const nowcastForecast = states['sensor.dwd_nowcast_minuten_forecast']?.attributes?.forecast ?? [];
   let nowcastRain = false;
   let nowcastSnow = false;

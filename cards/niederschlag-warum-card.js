@@ -1,3 +1,4 @@
+// niederschlag-warum-card.js v2.3 (09.12.2026): Schnee-Regel mit Tauschicht oben ab +0,5 Grad (wie binary_sensor.niederschlagsart_schnee).
 // niederschlag-warum-card.js v2.2 (09.12.2026): Radar-Angleichung erklaert eine warme Hoehenschicht (Schneefallgrenze dann wenig aussagekraeftig).
 // niederschlag-warum-card.js v2.1 (09.12.2026): Schneefallgrenze unter 0 m als 'Schnee bis ganz unten' statt Minus-Meter (Open-Meteo liefert bei Schnee bis in Tal negative Werte).
 // niederschlag-warum-card.js v2.0 (09.12.2026): Admin "Wetter · warum?" im Designkonzept (Zeilen wie Wetterstation, Hinweise, Pillen, Farben Schnee lila / Regen blau / Eisregen rot,
@@ -5,7 +6,7 @@
 //   radar-angleich-card (Radar-Schneefallgrenze an Elm angeglichen, mit 24-h-Verlauf). Erklaerungen in einfachen Worten, Details als Aufklapper.
 // niederschlag-warum-card.js v1.0 (09.12.2026): erste Fassung (Bedingungen, Verlauf 6 h, Hoehenprofil, 12 h).
 (() => {
-  const VER = '2.2';
+  const VER = '2.3';
   const C = { green: '#30d158', yellow: '#ffd60a', orange: '#f56300', red: '#ff453a', purple: '#bf5af2', blue: '#0a84ff', gray: '#8e8e93' };
   const E = {
     art: 'sensor.niederschlagsart', artW: 'sensor.niederschlagsart_wetterdaten', eis: 'binary_sensor.eisregen_lage', schnee: 'binary_sensor.niederschlagsart_schnee',
@@ -131,7 +132,7 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
       const cam = String(S(E.camR).state || '').split('|'), camFrisch = cam.length >= 7 && now - Date.parse(cam[0]) <= 1800e3;
       const camRegen = camFrisch && cam[5] === 'nein' && T > -1 && (fl(h, E.rate) || 0) > 0.05;
       let warmF = false; ((S(E.fus).attributes || {}).forecast || []).forEach((x) => { const t = Date.parse(x.datetime); if (t >= now - 1800e3 && t <= now + 5400e3 && +x.temperature >= 3 && !['snowy', 'snowy-rainy'].includes(x.condition)) warmF = true; });
-      const art = S(E.art).state || '–', artW = S(E.artW).state || '–', lageArt = eis ? 'Eisregen' : sch ? 'Schnee' : mixT && (W == null || W < 2) ? 'Schneeregen' : 'Regen';
+      const art = S(E.art).state || '–', artW = S(E.artW).state || '–', lageArt = eis ? 'Eisregen' : sch ? 'Schnee' : mixT && (W == null || W < 2) ? 'Schneeregen' : 'Regen', taut = W != null && W >= 0.5;
       // Begruendung in einem Satz
       let ti, tx, c, ic, nach = false;
       if (kam && (art === 'Schnee' || sch)) { ti = 'Schnee – die Kamera sieht Flocken'; tx = 'Was die Kamera sieht, hat immer Vorrang vor Wetterdaten.'; c = C.purple; ic = ART.Schnee.i; }
@@ -139,7 +140,7 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
       else if (eis) { const g = [c2 && `in 1–3 km Höhe ist es ${num(W)} °C warm`, c3 && `das Wettermodell meldet ${nameOf(wc)}`, c4 && 'der DWD warnt vor Glatteis'].filter(Boolean);
         ti = 'Eisregen möglich'; tx = `Am Boden hat es ${num(T)} °C, und ${g.join(' und ')}. Schnee schmilzt oben zu Regen und gefriert am kalten Boden.`; c = C.red; ic = ART.Eisregen.i; }
       else if (sch) { ti = 'Es würde schneien'; tx = `Feuchttemperatur ${num(tw)} °C – kalt genug, dass Flocken bis zum Boden nicht schmelzen (Grenze 1,0 °C). Keine Warmluft in Sicht.`; c = C.purple; ic = ART.Schnee.i; }
-      else if (lageArt === 'Schneeregen') { ti = 'Schneeregen'; tx = `Feuchttemperatur ${num(tw)} °C – knapp zu warm für reinen Schnee, aber kalt genug für nasse Flocken im Regen.`; c = C.blue; ic = ART.Schneeregen.i; }
+      else if (lageArt === 'Schneeregen') { ti = 'Schneeregen'; tx = snowT && taut ? `Am Boden wäre es kalt genug für Schnee (Feuchttemperatur ${num(tw)} °C), aber oben liegt eine Schicht mit ${num(W)} °C – die Flocken tauen dort an und kommen nass oder als Graupel an.` : `Feuchttemperatur ${num(tw)} °C – knapp zu warm für reinen Schnee, aber kalt genug für nasse Flocken im Regen.`; c = C.blue; ic = ART.Schneeregen.i; }
       else { ti = 'Es würde regnen'; tx = `Feuchttemperatur ${num(tw)} °C – zu warm für Schnee${warmF ? ', außerdem kommt laut Weather Fusion Warmluft' : ''}${camRegen ? ', und die Kamera sieht Regen' : ''}.`; c = C.blue; ic = ART.Regen.i; }
       if (art === 'trocken' && !nach) tx = 'Gerade fällt nichts. ' + tx;
       let o = `<div class="intro">Hier steht, warum Home Assistant Niederschlag in Elm gerade als Regen, Schneeregen, Schnee oder Eisregen einstuft – mit den Werten, auf die es ankommt.</div>`;
@@ -153,6 +154,7 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
         bed(c5, 'Kamera sieht keine Flocken', kam ? 'Flocken' : 'frei', 'Sieht die Kamera Schnee, ist es Schnee – egal was die Daten sagen');
       o += `<div class="k">Schnee oder Regen – entscheidet die Feuchttemperatur</div>` +
         bed(snowT, 'Kalt genug für Schnee', num(tw) + ' °C', rhRaw != null ? `Feuchttemperatur aus ${num(T)} °C und ${Math.round(rh)} % Feuchte · Schnee bis 1,0 °C, Schneeregen bis 2,0 °C` : 'Ohne Feuchte zählt die Temperatur: Schnee bis 1,5 °C') +
+        bed(!taut, 'Oben keine Tauschicht', num(W) + ' °C', 'Liegt in 1–3 km Höhe eine Schicht ab +0,5 °C, tauen die Flocken an – dann Schneeregen statt Schnee (Eisregen erst ab +1,0 °C)') +
         bed(!warmF, 'Keine Warmluft im Anmarsch', warmF ? 'Warmluft' : 'nein', 'Weather Fusion zeigt für die nächsten 1,5 h keine 3 °C ohne Schnee') +
         bed(!camRegen, 'Kamera sieht keinen Regen', camRegen ? 'Regen' : camFrisch ? 'nein' : '–', camFrisch ? 'Himmel-Runde ' + hm(cam[0]) : 'Keine Himmel-Runde in den letzten 30 min') +
         bed(!schneeKurz ? true : null, 'Schnee zuletzt', schneit ? 'schneit' : isFinite(seit) ? 'vor ' + dauer(seit) : '–', isFinite(sb) ? `${hm(sb)} bis ${schneit ? 'jetzt' : hm(se)} · in den 3 h danach schaltet die DWD-Warnung allein nicht auf Eisregen` : '');
@@ -197,8 +199,8 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
       o += aufklapper('So entscheidet Home Assistant', [
         '<b>Kamera zuerst:</b> Sieht die Wetter-Kamera Schneeflocken, ist es Schnee.',
         '<b>Eisregen:</b> Am Boden höchstens 0,5 °C <b>und</b> oben eine warme Schicht ab 1 °C – oder das Modell meldet gefrierenden Regen. Die DWD-Glatteiswarnung zählt nur, wenn es in den 3 h davor nicht geschneit hat.',
-        '<b>Schnee:</b> Feuchttemperatur höchstens 1,0 °C (sie berücksichtigt, dass Flocken beim Fallen durch Verdunstung kühlen) und keine Warmluft in Sicht.',
-        '<b>Schneeregen:</b> Feuchttemperatur bis 2,0 °C und oben unter 2 °C.',
+        '<b>Schnee:</b> Feuchttemperatur höchstens 1,0 °C (sie berücksichtigt, dass Flocken beim Fallen durch Verdunstung kühlen), oben keine Schicht ab +0,5 °C und keine Warmluft in Sicht.',
+        '<b>Schneeregen:</b> Feuchttemperatur bis 2,0 °C und oben unter 2 °C – auch wenn es unten kalt genug für Schnee wäre, oben aber eine Schicht ab +0,5 °C die Flocken antaut.',
         '<b>Sonst Regen.</b> Ob überhaupt etwas fällt, sagen Nowcast und Regenwippe.',
         'Höhenwerte kommen alle 30 Min. vom Wettermodell ICON (Open-Meteo).']);
       return o;
