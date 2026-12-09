@@ -1,3 +1,4 @@
+// niederschlag-warum-card.js v2.4 (09.12.2026): Radar-Angleichung - faellt nichts, zaehlt die Art, die fallen wuerde (niederschlagsart_wetterdaten), z. B. Schneeregen statt Regen.
 // niederschlag-warum-card.js v2.3 (09.12.2026): Schnee-Regel mit Tauschicht oben ab +0,5 Grad (wie binary_sensor.niederschlagsart_schnee).
 // niederschlag-warum-card.js v2.2 (09.12.2026): Radar-Angleichung erklaert eine warme Hoehenschicht (Schneefallgrenze dann wenig aussagekraeftig).
 // niederschlag-warum-card.js v2.1 (09.12.2026): Schneefallgrenze unter 0 m als 'Schnee bis ganz unten' statt Minus-Meter (Open-Meteo liefert bei Schnee bis in Tal negative Werte).
@@ -6,7 +7,7 @@
 //   radar-angleich-card (Radar-Schneefallgrenze an Elm angeglichen, mit 24-h-Verlauf). Erklaerungen in einfachen Worten, Details als Aufklapper.
 // niederschlag-warum-card.js v1.0 (09.12.2026): erste Fassung (Bedingungen, Verlauf 6 h, Hoehenprofil, 12 h).
 (() => {
-  const VER = '2.3';
+  const VER = '2.4';
   const C = { green: '#30d158', yellow: '#ffd60a', orange: '#f56300', red: '#ff453a', purple: '#bf5af2', blue: '#0a84ff', gray: '#8e8e93' };
   const E = {
     art: 'sensor.niederschlagsart', artW: 'sensor.niederschlagsart_wetterdaten', eis: 'binary_sensor.eisregen_lage', schnee: 'binary_sensor.niederschlagsart_schnee',
@@ -250,11 +251,12 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
   const verschiebung = (sh, eH, schnee, schneeregen) => { if (!isFinite(sh) || !isFinite(eH)) return null; const mod = eH > sh;
     if (schnee && !mod) return (eH - 250) - sh; if (!schnee && schneeregen) return (eH + 140) - sh; if (!schnee && eH > sh - 260) return (eH + 300) - sh; return 0; };
   class RadarAngleich extends Basis {
-    constructor() { super(); this._om = null; this._hIds = [E.schnee, E.art]; this._hStd = 24; }
+    constructor() { super(); this._om = null; this._hIds = [E.schnee, E.art, E.artW]; this._hStd = 24; }
     _html() {
       const h = this._h, S = (id) => h.states[id] || {}, om = this._om;
-      const sch = S(E.schnee).state === 'on', art = S(E.art).state || '–', sleet = art === 'Schneeregen';
-      const elmArt = sch ? 'Schnee' : sleet ? 'Schneeregen' : 'Regen';
+      // 2.4: faellt gerade nichts, zaehlt was fallen WUERDE (sensor.niederschlagsart_wetterdaten) - wie das Radar
+      const sch = S(E.schnee).state === 'on', art = S(E.art).state || '–', artW = S(E.artW).state || '', wie = art === 'trocken' ? artW : art, sleet = wie === 'Schneeregen';
+      const elmArt = sch ? 'Schnee' : sleet ? 'Schneeregen' : wie === 'Eisregen' ? 'Eisregen' : 'Regen';
       let o = `<div class="intro">Das Radar färbt Schnee lila und Regen blau. Wo die Grenze liegt, sagt das Wettermodell. Weil das Modell in Elm manchmal danebenliegt, schiebt das Radar die Grenze so, dass Elm zu den eigenen Messungen passt.</div>`;
       if (!om || !om.hourly) return o + '<div class="intro">Lädt Wettermodell …</div>';
       const Hr = om.hourly, i0 = omJetzt(om), SHa = Hr.snowfall_height || [], sh = SHa[i0], eH = om.elevation, d = verschiebung(sh, eH, sch, sleet), modArt = eH > sh ? 'Schnee' : 'Regen';
@@ -278,12 +280,12 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
       svg += `<circle cx="190" cy="${Y(eH)}" r="5" fill="${C.green}"/><text x="168" y="${Y(eH) + 18}" fill="var(--primary-text-color,#fff)" font-size="11.5" font-weight="500">Elm ${Math.round(eH)} m</text></svg>`;
       o += svg;
       o += `<div class="k">Regel</div>` +
-        bed(true, 'Elm laut Messung', esc(elmArt), 'Aus der Schnee-Regel (Feuchttemperatur, Kamera) und der Niederschlagsart') +
+        bed(true, 'Elm laut Messung', esc(elmArt), art === 'trocken' ? 'Gerade fällt nichts – so würde es fallen (Wetterstation, Höhenwerte)' : 'Aus der Niederschlagsart in Elm (Station, Kamera, Höhenwerte)') +
         bed(d === 0, 'Modell passt zu Elm', d === 0 ? 'ja' : 'nein', `Nach dem Modell läge Elm im ${modArt === 'Schnee' ? 'Schnee' : 'Regen'}`) +
         bed(!gross, 'Verschiebung klein', vz(Math.round(d)) + ' m', 'Schnee: Grenze 250 m unter Elm · Schneeregen: 140 m über Elm · Regen: 300 m über Elm · ab 400 m gelb');
       // 24 h: wie oft das Modell danebenlag
       const Hh = this._hist;
-      if (Hh) { const ws = []; for (let i = Math.max(0, i0 - 24); i <= i0; i++) { const t = Date.parse(Hr.time[i]) + 1800e3, s1 = zustandBei(Hh[E.schnee], t), a1 = zustandBei(Hh[E.art], t);
+      if (Hh) { const ws = []; for (let i = Math.max(0, i0 - 24); i <= i0; i++) { const t = Date.parse(Hr.time[i]) + 1800e3, s1 = zustandBei(Hh[E.schnee], t), a0 = zustandBei(Hh[E.art], t), a1 = a0 === 'trocken' ? zustandBei(Hh[E.artW], t) : a0;
           ws.push({ t, d: s1 == null ? null : verschiebung(SHa[i], eH, s1 === 'on', a1 === 'Schneeregen') }); }
         const mx = Math.max(400, ...ws.map((w) => Math.abs(w.d || 0))), n = ws.filter((w) => w.d).length;
         o += `<div class="k">Verschiebung · letzte 24 h</div><div class="bars">${ws.map((w) => `<i title="${hm(w.t)} · ${w.d == null ? '–' : vz(Math.round(w.d)) + ' m'}" style="height:${w.d == null ? 2 : Math.max(3, Math.abs(w.d) / mx * 60)}px;background:${w.d == null ? 'rgba(118,118,128,.24)' : !w.d ? 'rgba(48,209,88,.45)' : Math.abs(w.d) >= 400 ? C.yellow : C.green}"></i>`).join('')}</div>` +
@@ -292,7 +294,7 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
       o += aufklapper('So gleicht das Radar an', [
         '<b>Modell:</b> Die Schneefallgrenze kommt vom Wettermodell ICON – oberhalb ist Schnee, darunter Regen, knapp darunter Schneeregen.',
         '<b>Elm entscheidet:</b> Sagen die Messungen in Elm etwas anderes als das Modell, wird die Grenze überall im Bild um denselben Betrag verschoben, bis Elm passt.',
-        '<b>Wie weit:</b> bei Schnee in Elm auf 250 m unter Elm, bei Schneeregen auf 140 m über Elm, bei Regen auf 300 m über Elm.',
+        '<b>Wie weit:</b> bei Schnee in Elm auf 250 m unter Elm, bei Schneeregen auf 140 m über Elm, bei Regen und Eisregen auf 300 m über Elm. Fällt gerade nichts, zählt, was fallen würde.',
         '<b>Wie lange:</b> über die ganze Radar-Schleife (2 h) voll, danach bis +5 h auslaufend.',
         'Diese Seite holt die Grenze direkt beim Wettermodell; das Radar nutzt dafür ICON-D2 und ein feineres Höhenmodell – die Meter können daher leicht abweichen.']);
       return o;
