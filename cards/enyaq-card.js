@@ -1,3 +1,4 @@
+// enyaq-card v1.14 (09.12.2026): Ladekabel als normale Statuszeile – eingesteckt = rot mit Hinweis (wie offene Türen), sonst grün 'Nicht eingesteckt'; kompakt: eingesteckt als eigene rote Zeile über der Zusammenfassung.
 // enyaq-card v1.13 (09.12.2026): Ladekabel-Zeile wieder grün (Cyan gilt nur fürs Kabel am Enyaq-Bild); 'Kabel eingesteckt' in der Zusammenfassung bleibt rot.
 // enyaq-card v1.12 (09.12.2026): in der kompakten Zusammenfassung 'Kabel eingesteckt' rot.
 // enyaq-card v1.11 (07.12.2026): Klimatisierung nur rot, wenn sie heizt – sonst (Aus, Läuft, Kühlt) weiß.
@@ -114,15 +115,16 @@
         L.push({ n: 'Licht', on, licht: true, html: this._row({ e: this._c.licht, n: 'Licht', i: on ? 'mdi:car-light-high' : 'mdi:car-light-dimmed', c: on ? C.yellow : '', st: on ? 'An' : 'Aus', sc: on ? C.yellow : '',
           hw: on ? [C.yellow, 'mdi:car-light-high', 'Licht an', seit(l.last_changed)] : null }) }); }
       const k = this._s('kabel'), kab = k && k.state === 'on';
-      const kabRow = k ? this._row({ e: this._c.kabel, n: 'Ladekabel', i: 'mdi:ev-plug-type2', c: kab ? C.green : '', st: kab ? 'Eingesteckt' : 'Nicht eingesteckt', sc: kab ? C.green : '' }) : '';
+      auf('kabel', 'Ladekabel', 'mdi:ev-plug-type2', 'mdi:ev-plug-type2', 'Nicht eingesteckt', 'Eingesteckt');
+      if (k) L[L.length - 1].kabel = true;
       if (!this._c.kompakt || this._auf) {
         const zu = this._c.kompakt ? `<div class="r" data-a="zu"><div class="bd"><ha-icon icon="mdi:chevron-up" style="color:var(--secondary-text-color)"></ha-icon></div><div class="nm" style="color:var(--secondary-text-color)">Weniger anzeigen</div><div class="st"></div></div>` : '';
-        return { pills: '', rows: L.map((x) => x.html).join('') + kabRow + zu };
+        return { pills: '', rows: L.map((x) => x.html).join('') + zu };
       }
-      const offen = L.filter((x) => x.on), rest = L.filter((x) => !x.on && !x.licht).map((x) => x.n), lichtAus = L.some((x) => x.licht && !x.on);
-      const sub = [rest.length ? esc(rest.join(', ')) : '', lichtAus ? 'Licht aus' : '', k ? (kab ? `<span style="color:${C.red}">Kabel eingesteckt</span>` : 'Kabel nicht eingesteckt') : ''].filter(Boolean).join(' · ');
+      const offen = L.filter((x) => x.on), rest = L.filter((x) => !x.on && !x.licht && !x.kabel).map((x) => x.n), lichtAus = L.some((x) => x.licht && !x.on);
+      const sub = [rest.length ? esc(rest.join(', ')) : '', lichtAus ? 'Licht aus' : '', k && !kab ? 'Kabel nicht eingesteckt' : ''].filter(Boolean).join(' · ');
       const sum = (t) => `<div class="r" data-a="auf"><div class="bd"><ha-icon icon="mdi:shield-check" style="color:${C.green}"></ha-icon></div><div class="nm">${t}<small>${sub}</small></div><div class="st"><ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></div></div>`;
-      return { pills: '', rows: offen.length ? offen.map((x) => x.html).join('') + sum('Rest zu') : sum('Alles zu und abgeschlossen') };
+      return { pills: '', rows: offen.length ? offen.map((x) => x.html).join('') + sum(offen.every((x) => x.kabel) ? 'Alles zu und abgeschlossen' : 'Rest zu') : sum('Alles zu und abgeschlossen') };
     }
 
     _frost() {
