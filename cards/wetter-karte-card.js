@@ -1,3 +1,4 @@
+// wetter-karte-card v2.19 (09.12.2026): Fix - Effekte (Regen, Wolken) fehlten komplett (Kommentar in v2.17 hatte 'let cur' auskommentiert).
 // wetter-karte-card v2.18 (09.12.2026): Regen wieder sichtbar - v2.17 war zu schwach (1 px, sehr transparent); jetzt Mittelweg: 26/36 Tropfen, 1,5 px, 8-12 px lang, etwas transparenter als v2.16.
 // wetter-karte-card v2.17 (09.12.2026): Regen-Effekt dezenter (22 statt 34 Tropfen, Starkregen 30 statt 46; duenner, kuerzer, transparenter, schwaecherer Schein, etwas langsamer).
 // wetter-karte-card v2.16 (08.12.2026): Eisregen-Menge in den Stunden einzeilig (Symbol und Zahl nebeneinander) - Temperaturlinie bleibt auf einer Hoehe.
@@ -946,7 +947,7 @@
       }
       if (rain) {
         h += `<style>@keyframes wkr${fall}{0%{transform:translateY(0);opacity:0}10%{opacity:.9}90%{opacity:.8}97%{opacity:.45}100%{transform:translateY(${fall}px);opacity:0}}</style>`;
-        const n = c === 'pouring' || storm ? 36 : 26, gap = 108 / n; // v2.18: dezenter, aber sichtbar let cur = -4;
+        const n = c === 'pouring' || storm ? 36 : 26, gap = 108 / n; let cur = -4; // v2.18: dezenter, aber sichtbar
         for (let i = 0; i < n; i++) {
           cur += gap * (0.45 + R() * 1.1);
           const d = (c === 'pouring' || storm ? 0.46 : 0.66) + R() * 0.12, len = (8 + R() * 4).toFixed(1);
