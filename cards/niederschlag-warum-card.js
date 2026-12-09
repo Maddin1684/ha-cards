@@ -1,3 +1,4 @@
+// niederschlag-warum-card.js v2.5 (09.12.2026): Radar-Angleichung zeichnet das Schneeregen-Band (Uebergang) unter der Grenze ein.
 // niederschlag-warum-card.js v2.4 (09.12.2026): Radar-Angleichung - faellt nichts, zaehlt die Art, die fallen wuerde (niederschlagsart_wetterdaten), z. B. Schneeregen statt Regen.
 // niederschlag-warum-card.js v2.3 (09.12.2026): Schnee-Regel mit Tauschicht oben ab +0,5 Grad (wie binary_sensor.niederschlagsart_schnee).
 // niederschlag-warum-card.js v2.2 (09.12.2026): Radar-Angleichung erklaert eine warme Hoehenschicht (Schneefallgrenze dann wenig aussagekraeftig).
@@ -7,7 +8,7 @@
 //   radar-angleich-card (Radar-Schneefallgrenze an Elm angeglichen, mit 24-h-Verlauf). Erklaerungen in einfachen Worten, Details als Aufklapper.
 // niederschlag-warum-card.js v1.0 (09.12.2026): erste Fassung (Bedingungen, Verlauf 6 h, Hoehenprofil, 12 h).
 (() => {
-  const VER = '2.4';
+  const VER = '2.5';
   const C = { green: '#30d158', yellow: '#ffd60a', orange: '#f56300', red: '#ff453a', purple: '#bf5af2', blue: '#0a84ff', gray: '#8e8e93' };
   const E = {
     art: 'sensor.niederschlagsart', artW: 'sensor.niederschlagsart_wetterdaten', eis: 'binary_sensor.eisregen_lage', schnee: 'binary_sensor.niederschlagsart_schnee',
@@ -274,6 +275,8 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
       // Grafik: Gelaende-Silhouette, Elm, Modell-Grenze, Radar-Grenze
       const lo = Math.min(eH, sh, shR) - 250, hi = Math.max(eH, sh, shR) + 250, Y = (z) => 180 - (z - lo) / (hi - lo) * 160, up = shR > sh;
       let svg = `<svg viewBox="0 0 380 196" width="100%" style="display:block;margin:4px 0 2px"><path d="M0 ${Y(eH - 120)} L50 ${Y(eH - 40)} L95 ${Y(eH - 90)} L140 ${Y(eH + 60)} L190 ${Y(eH)} L240 ${Y(eH + 150)} L290 ${Y(eH + 260)} L340 ${Y(eH + 200)} L380 ${Y(eH + 300)} L380 196 L0 196 Z" fill="rgba(118,118,128,.28)"/>`;
+      // 2.5: Schneeregen-Band (Uebergang) unter der Grenze, die das Radar zeigt: voll von ca. 180 bis 100 m darunter, auslaufend bis 260 m
+      { const g0 = Y(shR), g1 = Y(shR - 220); svg += `<defs><linearGradient id="sb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.purple}" stop-opacity=".30"/><stop offset="1" stop-color="${C.blue}" stop-opacity=".22"/></linearGradient></defs><rect x="0" y="${g0}" width="380" height="${Math.max(0, g1 - g0)}" fill="url(#sb)"/><text x="374" y="${g1 - 5}" fill="${C.blue}" font-size="10.5" text-anchor="end">Schneeregen</text><text x="374" y="${g0 - 5}" fill="${C.purple}" font-size="10.5" text-anchor="end">Schnee</text><text x="374" y="${g1 + 13}" fill="${C.blue}" font-size="10.5" text-anchor="end">Regen</text>`; }
       svg += `<line x1="0" x2="380" y1="${Y(sh)}" y2="${Y(sh)}" stroke="#8e8e93" stroke-dasharray="5 4"/><text x="6" y="${Y(sh) + (up ? 14 : -5)}" fill="#8e8e93" font-size="11">Modell: Schnee ${gz(sh)}</text>`;
       if (d) svg += `<line x1="0" x2="380" y1="${Y(shR)}" y2="${Y(shR)}" stroke="${C.purple}" stroke-width="2"/><text x="6" y="${Y(shR) + (up ? -5 : 14)}" fill="${C.purple}" font-size="11" font-weight="500">Radar: Schnee ${gz(shR)}</text>` +
         `<line x1="300" x2="300" y1="${Y(sh)}" y2="${Y(shR) + (up ? 2 : -2)}" stroke="${cD}" stroke-width="1.5"/><path d="M296 ${Y(shR) + (up ? 7 : -7)} L300 ${Y(shR) + (up ? 1 : -1)} L304 ${Y(shR) + (up ? 7 : -7)}" fill="none" stroke="${cD}" stroke-width="1.5"/><text x="308" y="${(Y(sh) + Y(shR)) / 2 + 4}" fill="${cD}" font-size="11">${vz(Math.round(d))} m</text>`;
@@ -294,6 +297,7 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
       o += aufklapper('So gleicht das Radar an', [
         '<b>Modell:</b> Die Schneefallgrenze kommt vom Wettermodell ICON – oberhalb ist Schnee, darunter Regen, knapp darunter Schneeregen.',
         '<b>Elm entscheidet:</b> Sagen die Messungen in Elm etwas anderes als das Modell, wird die Grenze überall im Bild um denselben Betrag verschoben, bis Elm passt.',
+        '<b>Übergang:</b> Unter der Grenze liegt ein Band von rund 200 m, in dem die Flocken beim Fallen erst teilweise tauen – dort zeigt das Radar Schneeregen (Regenfarbe mit Flocken). Darunter Regen.',
         '<b>Wie weit:</b> bei Schnee in Elm auf 250 m unter Elm, bei Schneeregen auf 140 m über Elm, bei Regen und Eisregen auf 300 m über Elm. Fällt gerade nichts, zählt, was fallen würde.',
         '<b>Wie lange:</b> über die ganze Radar-Schleife (2 h) voll, danach bis +5 h auslaufend.',
         'Diese Seite holt die Grenze direkt beim Wettermodell; das Radar nutzt dafür ICON-D2 und ein feineres Höhenmodell – die Meter können daher leicht abweichen.']);
