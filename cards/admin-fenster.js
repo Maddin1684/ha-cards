@@ -1,3 +1,4 @@
+// admin-fenster.js v3.15 (09.12.2026): Werkzeug-Kacheln sortiert: KI · Zustände, KI · Ereignisse, Kalibrierung, Sauna-Aufgüsse, ELMO-Studio, Abfallkalender (Wunsch Martin).
 // admin-fenster.js v3.14 (08.12.2026): Kachel 'KI · Zustände' Untertitel 'Wetter-Kamera · Stellplatz' (Sonnen-Kamera-Karte heisst jetzt Wetter-Kamera, zeigt auch die Niederschlag-Checks).
 // admin-fenster.js v3.13 – (v3.13, 07.12.2026: Abfallkalender kommt jetzt aus der Integration Waste Collection Schedule "Abfall Elm" (Main-Kinzig-Kreis, calendar.abfall_elm) statt aus der ICS-Datei; ICS-Einspielen entfernt, dafür Quelle, Terminzeitraum, letzter Abruf und "Jetzt abrufen")
 // admin-fenster.js v3.12 – (v3.12: Bereiche 'KI · Ereignisse' (Kamera-KI) und neu 'KI · Zustände' (Option zustaende: Sonnen-Kamera, Stellplatz); Wort 'KI' in Titeln im ELMO-Verlauf)
@@ -538,12 +539,12 @@
       const sel = S['input_select.sauna_aufguss_hintergrund'], heute = sel && sel.state && !schlecht(sel) ? ' · heute ' + sel.state : '';
       const t = S['sensor.wetter_dashboard_text'], len = schlecht(t) ? 0 : String(t.state).length;
       return [
-        ['elmo', 'ELMO-Studio', 'mdi:home-lightning-bolt', ANL ? `${ANL.an} von ${ANL.n} Anlässen aktiv` : 'Testen · Kalender · Positionen'],
-        ['ki', 'KI · Ereignisse', 'mdi:cctv', `${hw} Hinweise · ${kr} Korrekturen`, w('ki')],
         ...(this._c.zustaende ? [['zu', 'KI · Zustände', 'mdi:camera-iris', 'Wetter-Kamera · Stellplatz']] : []),
-        ['auf', 'Sauna-Aufgüsse', 'phu:sauna-bucket', `${au}${heute}`],
-        ['abf', 'Abfallkalender', 'mdi:truck-cargo-container', ICSINFO && ICSINFO.bis ? 'Termine bis ' + dlang(ICSINFO.bis) : 'Termine & Foto', w('abf')],
+        ['ki', 'KI · Ereignisse', 'mdi:cctv', `${hw} Hinweise · ${kr} Korrekturen`, w('ki')],
         ['kal', 'Kalibrierung', 'mdi:tune-variant', `Wettertext ${len}/255`],
+        ['auf', 'Sauna-Aufgüsse', 'phu:sauna-bucket', `${au}${heute}`],
+        ['elmo', 'ELMO-Studio', 'mdi:home-lightning-bolt', ANL ? `${ANL.an} von ${ANL.n} Anlässen aktiv` : 'Testen · Kalender · Positionen'],
+        ['abf', 'Abfallkalender', 'mdi:truck-cargo-container', ICSINFO && ICSINFO.bis ? 'Termine bis ' + dlang(ICSINFO.bis) : 'Termine & Foto', w('abf')],
       ];
     }
     _r() {

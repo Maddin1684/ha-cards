@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.65 (09.12.2026): Status-Kaesten unter dem Kopf farbig - letzte Himmel-Runde nach Ergebnis (gruen/cyan/rot, grau alt oder unklar), naechste Runde gruen im Takt, grau nachts; letzter Check auch lila bei liegender Schneedecke.
 // elmo-sonnen-cam-card v1.64 (09.12.2026): Niederschlag-Check-Takt :10/:30/:50 (versetzt zu den Himmel-Runden); Chip 'nicht nötig – Himmel-Runde deckt ab' statt 'wartet'.
 // elmo-sonnen-cam-card v1.63 (09.12.2026): Check nach Kamera-Schnee ohne neue Flocken, aber mit liegender Schneedecke = 'Schneedecke liegt · kein Zuwachs' (lila; orange 'kein neuer Schnee', wenn Wetterdaten nicht Schnee) statt 'Kamera sieht keinen Schnee mehr'.
 // elmo-sonnen-cam-card v1.62 (09.12.2026): Kopf-Chips (übereinstimmend, KI-Eingriffe, von dir, Checks) linksbündig in eigener Zeile unter dem Titel; Timeline-Texte brechen um statt '…' abzuschneiden.
@@ -151,13 +152,19 @@ class ElmoSonnenCamCard extends HTMLElement {
       const inhalt = m ? '<span class="rz"><span>' + this._esc(m[1]) + '</span><small>' + this._esc(m[2].replace(', ', ' · ')) + '</small></span>' : '<span class="rz"><span>' + this._esc(t) + '</span></span>';
       return '<span class="kc rc"' + (f ? ' style="background:' + f + '2e;color:' + f + '"' : '') + '><ha-icon icon="' + ic + '"></ha-icon>' + inhalt + '</span>';
     };
-    let html = ch('mdi:history', teile[0].replace('Letzte Runde ', 'letzte Himmel-Runde ').replace('Noch keine Runde', 'noch keine Himmel-Runde'), '');
+    // v1.65: alle vier Kaesten farbig nach Status - letzte Runde nach Ergebnis (gruen Treffer, cyan KI-Eingriff, rot Ausfall, grau unklar/alt),
+    // naechste Runde gruen solange der Takt laeuft, grau nachts; Niederschlag-Check siehe _nkChips
+    const r0 = (this._rounds || [])[0];
+    const rAlt = !r0 || Date.now() - new Date(r0.t).getTime() > 90 * 60000;
+    const rF = rAlt ? '' : (this._ausfall(r0) ? '#ff453a' : ({ treffer: '#30d158', farbe: '#30d158', widerspruch: '#32ade6' }[r0.s] || ''));
+    let html = ch('mdi:history', teile[0].replace('Letzte Runde ', 'letzte Himmel-Runde ').replace('Noch keine Runde', 'noch keine Himmel-Runde'), rF);
     const rest = teile.slice(1).join(' · ');
     if (/läuft gerade/.test(rest)) html += ch('mdi:progress-clock', 'Runde läuft gerade', '#32ade6');
     else if (this._st('binary_sensor.sonnen_regen_nowcast') === 'on') html += ch('mdi:weather-pouring', 'Himmel-Runden pausiert (Regen-Nowcast, weiter nach dem Regen)', '#0a84ff');
     else if (rest) {
       const p = rest.split(' – ');
-      html += ch(/Tagmodus/.test(p[0]) ? 'mdi:weather-night' : 'mdi:timer-sand', p[0].replace(/^nächste /, 'nächste Himmel-Runde '), '');
+      const nacht = /Tagmodus|morgen/.test(p[0]);
+      html += ch(/Tagmodus/.test(p[0]) ? 'mdi:weather-night' : 'mdi:timer-sand', p[0].replace(/^nächste /, 'nächste Himmel-Runde '), nacht || p[1] ? '' : '#30d158');
       if (p[1]) html += ch('mdi:account-alert', p[1], '#ff9f0a');
     }
     return html + this._nkChips(ch);
@@ -179,7 +186,7 @@ class ElmoSonnenCamCard extends HTMLElement {
     const hrVor = isNaN(hr) ? 999 : Math.round((Date.now() - hr) / 60000);
     let html = '';
     // v1.57 Farben nach Konzept: letzter Check nach Ergebnis (Schnee lila, Regen blau, sonst grau), aktiv = gruen (laeuft), wartet/ruht = grau (Info)
-    const nkF = (nk[1] === 'Schneeflocken' || nk[4] === 'ja') && (+nk[2] || 0) >= 60 ? '#bf5af2' : (nk[1] === 'Regen' ? '#0a84ff' : '');
+    const nkF = (nk[1] === 'Schneeflocken' || nk[4] === 'ja' || nk[3] === 'angezuckert' || nk[3] === 'geschlossen') && (+nk[2] || 0) >= 60 ? '#bf5af2' : (nk[1] === 'Regen' ? '#0a84ff' : '');
     if (vor !== null && vor <= 180) html += ch(nkF === '#bf5af2' ? 'mdi:snowflake' : (nkF ? 'mdi:water' : 'mdi:weather-snowy-rainy'), 'letzter Niederschlag-Check vor ' + this._dauer(vor) + ' (' + this._zeit(t0) + (nk[1] ? ', ' + nk[1] : '') + ')', nkF);
     // v1.64: Takt :10/:30/:50 (versetzt zu den Himmel-Runden :00/:20/:40) - naechster Slot nach jetzt
     const slot = (ab) => { const x = new Date(ab); x.setSeconds(0, 0); x.setMinutes(x.getMinutes() + 1); for (let i = 0; i < 60 && x.getMinutes() % 20 !== 10; i++) x.setMinutes(x.getMinutes() + 1); return x; };
