@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.63 (09.12.2026): Check nach Kamera-Schnee ohne neue Flocken, aber mit liegender Schneedecke = 'Schneedecke liegt · kein Zuwachs' (lila; orange 'kein neuer Schnee', wenn Wetterdaten nicht Schnee) statt 'Kamera sieht keinen Schnee mehr'.
 // elmo-sonnen-cam-card v1.62 (09.12.2026): Kopf-Chips (übereinstimmend, KI-Eingriffe, von dir, Checks) linksbündig in eigener Zeile unter dem Titel; Timeline-Texte brechen um statt '…' abzuschneiden.
 // elmo-sonnen-cam-card v1.61 (09.12.2026): Niederschlag-Checks ohne falsches 'unklar' - nichts Fallendes sichtbar ist ein Ergebnis: Kreis 'Schneedecke liegt' (lila) bzw. 'Boden nass' (blau) bzw. 'nichts zu sehen'; grau unklar nur bei Sicherheit < 60 %, 'Bild unbrauchbar' eigen; Detail zeigt 'fällt' und 'Boden'.
 // elmo-sonnen-cam-card v1.60 (08.12.2026): Status als Pille 'an / aus / Fehler' hinter dem Titel (Mockup Variante 2) - an gruen pulsierend, aus grau, Fehler rot (KI ohne Antwort bei Runde oder Check).
@@ -356,6 +357,9 @@ class ElmoSonnenCamCard extends HTMLElement {
       if (wd === 'Schnee') return ['Schnee bestätigt', '#30d158', 'mdi:check-bold'];
       return [wd ? 'Kamera sieht Schnee statt ' + wd : 'Kamera stellt auf Schnee', '#bf5af2', 'mdi:camera'];
     }
+    // v1.63: Kamera-Schnee war an, jetzt keine Flocken/kein Zuwachs - liegt aber Schnee, ist 'sieht keinen Schnee mehr' falsch
+    const liegt = r.sd === 'angezuckert' || r.sd === 'geschlossen' || r.bo === 'weiß';
+    if (r.kv === true && liegt) return wd === 'Schnee' ? ['Schneedecke liegt · kein Zuwachs', '#bf5af2', 'mdi:layers-outline'] : ['Schneedecke liegt · kein neuer Schnee', '#f56300', 'mdi:camera-off-outline'];
     if (r.kv === true) return ['Kamera sieht keinen Schnee mehr', '#f56300', 'mdi:camera-off-outline'];
     if (this._nkNichts(r)) {
       if (r.sd === 'angezuckert' || r.sd === 'geschlossen' || r.bo === 'weiß') return [wd === 'Schnee' ? 'Schneedecke liegt · passt zu Schnee' : 'Schneedecke liegt', '#bf5af2', 'mdi:layers-outline'];
