@@ -40,6 +40,7 @@
 - Nach dem Schreiben gegenlesen (alte/neue Ankertexte vorhanden?), Debug-Felder wieder entfernen.
 - Große Dashboards nicht komplett in den Chat laden – gezielt den Abschnitt abrufen.
 - Template-Helfer: `helper_id` ist die Integrations-Entry-ID, nicht die Entity-ID.
+- Wettertext-Template (`sensor.wetter_dashboard_text`, ~336.000 Zeichen): nicht per MCP schreiben, sondern Martin die komplette geänderte Datei geben (er schickt den aktuellen Stand als Datei, fügt die neue selbst ein). Vorher mit jinja2 parsen.
 
 ## Prüfen vor Auslieferung
 
