@@ -1,10 +1,11 @@
+// niederschlag-warum-card.js v2.2 (09.12.2026): Radar-Angleichung erklaert eine warme Hoehenschicht (Schneefallgrenze dann wenig aussagekraeftig).
 // niederschlag-warum-card.js v2.1 (09.12.2026): Schneefallgrenze unter 0 m als 'Schnee bis ganz unten' statt Minus-Meter (Open-Meteo liefert bei Schnee bis in Tal negative Werte).
 // niederschlag-warum-card.js v2.0 (09.12.2026): Admin "Wetter · warum?" im Designkonzept (Zeilen wie Wetterstation, Hinweise, Pillen, Farben Schnee lila / Regen blau / Eisregen rot,
 //   Wetter-Orange fuer die warme Schicht, kein Hellblau). Drei Karten in einer Datei: niederschlag-warum-card (Niederschlagsart), hausbild-warum-card (Schnee-Hausbild),
 //   radar-angleich-card (Radar-Schneefallgrenze an Elm angeglichen, mit 24-h-Verlauf). Erklaerungen in einfachen Worten, Details als Aufklapper.
 // niederschlag-warum-card.js v1.0 (09.12.2026): erste Fassung (Bedingungen, Verlauf 6 h, Hoehenprofil, 12 h).
 (() => {
-  const VER = '2.1';
+  const VER = '2.2';
   const C = { green: '#30d158', yellow: '#ffd60a', orange: '#f56300', red: '#ff453a', purple: '#bf5af2', blue: '#0a84ff', gray: '#8e8e93' };
   const E = {
     art: 'sensor.niederschlagsart', artW: 'sensor.niederschlagsart_wetterdaten', eis: 'binary_sensor.eisregen_lage', schnee: 'binary_sensor.niederschlagsart_schnee',
@@ -262,6 +263,10 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
       if (d === 0) o += hint('mdi:check-circle', C.green, 'Modell und Elm passen zusammen', `Das Modell sieht Schnee ${gz(sh)}${sh <= 0 ? ' (die Grenze liegt rechnerisch unter Meereshöhe)' : ''}, Elm liegt auf ${Math.round(eH)} m – das ergibt ${modArt}, und genau das sagen auch die Messungen in Elm.`);
       else o += hint('mdi:arrow-expand-vertical', gross ? C.yellow : C.green, d > 0 ? 'Grenze angehoben' : 'Grenze abgesenkt',
         `Das Modell sähe in Elm ${modArt}, die Messungen in Elm sagen ${elmArt}. Darum zeigt das Radar Schnee ${gz(shR)} statt ${gz(sh)} – überall im Bild gleich verschoben.${gross ? ' Über 400 m heißt: Modell und Station liegen weit auseinander.' : ''}`);
+      // 2.2: warme Schicht oben + frostiger Boden -> Schneefallgrenze wenig aussagekraeftig (Grenze = Oberkante der Schmelzschicht, darunter friert es wieder)
+      { let wl = null; LV.forEach((l) => { const t = Hr['temperature_' + l + 'hPa'][i0], z = Hr['geopotential_height_' + l + 'hPa'][i0]; if (isFinite(t) && t > 0 && (!wl || t > wl.t)) wl = { t, z }; });
+        const Tb = fl(h, E.T); if (wl && Tb != null && Tb <= 1.5 && sh > eH + 300)
+          o += hint('mdi:thermometer-chevron-up', C.orange, `Warme Schicht in ${num(wl.z / 1000, 1)} km`, `Dort hat es ${vz(wl.t, 1)} °C, am Boden ${num(Tb)} °C. Das Modell legt die Schneefallgrenze an die Oberkante dieser warmen Schicht – darunter wird es aber wieder kalt. Was oben schmilzt, kommt unten als Schneeregen, Graupel oder Eisregen an. Die Grenze von ${Math.round(sh)} m ist in so einer Lage wenig aussagekräftig – die Einordnung steht unter „Niederschlagsart“.`); }
       // Grafik: Gelaende-Silhouette, Elm, Modell-Grenze, Radar-Grenze
       const lo = Math.min(eH, sh, shR) - 250, hi = Math.max(eH, sh, shR) + 250, Y = (z) => 180 - (z - lo) / (hi - lo) * 160, up = shR > sh;
       let svg = `<svg viewBox="0 0 380 196" width="100%" style="display:block;margin:4px 0 2px"><path d="M0 ${Y(eH - 120)} L50 ${Y(eH - 40)} L95 ${Y(eH - 90)} L140 ${Y(eH + 60)} L190 ${Y(eH)} L240 ${Y(eH + 150)} L290 ${Y(eH + 260)} L340 ${Y(eH + 200)} L380 ${Y(eH + 300)} L380 196 L0 196 Z" fill="rgba(118,118,128,.28)"/>`;
