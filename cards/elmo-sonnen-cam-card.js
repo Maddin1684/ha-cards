@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.68 (09.12.2026): Timeline - Art-Label vor der zweiten Zeile ('Himmel' grau, 'Niederschlag' lila) und Filter Alle | Himmel | Niederschlag unter Heute/Gestern (Mockup A + C).
 // elmo-sonnen-cam-card v1.67 (09.12.2026): Spaltenicons neutral statt gelb/lila; Himmel-Symbol nach letzter Einstufung (Sonne/teils/Wolken/Nebel/Nacht), Niederschlag-Symbol nach Niederschlagsart.
 // elmo-sonnen-cam-card v1.66 (09.12.2026): Kopf in zwei Spalten 'Himmel' | 'Niederschlag' (Mockup A, Variante 2) - je eigener Status (im Takt/läuft/pausiert/Nacht bzw. aktiv/nicht nötig/ruht); nicht gebrauchte Spalte grau mit gestricheltem Rand, letztes Ergebnis bleibt farbig. Treffer/KI/von dir und Treffsicherheit in der Himmel-Spalte, Checks-Zähler in der Niederschlag-Spalte.
 // elmo-sonnen-cam-card v1.65 (09.12.2026): Status-Kaesten unter dem Kopf farbig - letzte Himmel-Runde nach Ergebnis (gruen/cyan/rot, grau alt oder unklar), naechste Runde gruen im Takt, grau nachts; letzter Check auch lila bei liegender Schneedecke.
@@ -396,6 +397,8 @@ class ElmoSonnenCamCard extends HTMLElement {
     if (wd === 'Schnee') return ['Kamera sieht ' + r.art + ' – nur notiert', '#8e8e93', 'mdi:robot'];
     return [r.art + ' gesehen', '#0a84ff', 'mdi:weather-rainy'];
   }
+  /* v1.68 (Mockup A): Art-Label vor der zweiten Timeline-Zeile - Himmel grau, Niederschlag lila */
+  _lab(t) { return t === 'nk' ? '<span class="lb ln"><ha-icon icon="mdi:weather-snowy-rainy"></ha-icon>Niederschlag</span>' : '<span class="lb lh"><ha-icon icon="mdi:weather-partly-cloudy"></ha-icon>Himmel</span>'; }
   _nkNichts(r) { return r.art === 'nichts zu sehen' || r.art === 'nicht beurteilbar'; }
   _nkBadge(r) {
     if (r.art === 'Schneeflocken' || (r.mehr === 'ja' && r.art !== 'Regen')) return ['#bf5af2', 'mdi:snowflake', '#fff'];
@@ -432,7 +435,7 @@ class ElmoSonnenCamCard extends HTMLElement {
     const sq = Math.round(sis.reduce((x, y) => x + y, 0) / n);
     const SD = { keine: 'kein Schnee', angezuckert: 'angezuckert', geschlossen: 'Schnee geschlossen' };
     const mehr = g.r.some((r) => r.mehr === 'ja');
-    const zusatz = ['Niederschlag-Check', n > 1 ? '×' + n + ' seit ' + this._zeit(r0.t) : '', rN.sd ? (SD[rN.sd] || rN.sd) : '', rN.g === false ? 'nur Hof' : ''].filter((x) => x).map((x) => this._esc(x)).join(' · ') + ' · ' + this._siSpan(sq, n > 1 ? 'Ø ' : '');
+    const zusatz = (this._lbl === false ? '' : this._lab('nk')) + [n > 1 ? '×' + n + ' seit ' + this._zeit(r0.t) : '', rN.sd ? (SD[rN.sd] || rN.sd) : '', rN.g === false ? 'nur Hof' : '', '%SI%'].filter((x) => x).map((x) => x === '%SI%' ? this._siSpan(sq, n > 1 ? 'Ø ' : '') : this._esc(x)).join(' · ');
     const tag = mehr ? ' <span class="kc" style="background:#bf5af22e;color:#bf5af2"><ha-icon icon="mdi:arrow-up-bold"></ha-icon>mehr Schnee</span>' : '';
     const einzelAuf = n === 1 && istSel;
     let h = '<div class="vr' + (istSel && !offen ? ' an' : '') + '" data-act="' + (n > 1 ? 'grp' : 'nk') + '" data-id="' + (n > 1 ? r0.id : rN.id) + '"><span class="vz">' + this._zeit(rN.t) + '</span><span class="vk">' + this._nkKreis(rN, true) + '</span><span class="vt"><span class="vt1 nkt">' + this._esc(st[0]) + tag + '</span><span class="vt2">' + zusatz + '</span></span><ha-icon class="vch" icon="mdi:chevron-' + ((offen || einzelAuf) ? 'up' : 'down') + '"></ha-icon></div>';
@@ -544,7 +547,13 @@ class ElmoSonnenCamCard extends HTMLElement {
         const sub = dd ? ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][dd.getDay()] + ', ' + dd.getDate() + '.' + (dd.getMonth() + 1) + '. · ' + l.length + (l.length === 1 ? ' Runde' : ' Runden') + (nl.length ? ' · ' + nl.length + ' Check' + (nl.length === 1 ? '' : 's') : '') : 'keine Runden';
         return '<button class="sg' + (this._tag === t ? ' an' : '') + '"' + (l.length || nl.length ? ' data-act="tag" data-t="' + t + '"' : ' disabled') + '><b>' + t + '</b><span>' + sub + '</span></button>';
       }).join('') + '</div>';
+      // v1.68: Filter Alle | Himmel | Niederschlag fuer den gewaehlten Tag (Mockup C)
+      const tl = tage[this._tag === 'Heute' ? 0 : 1][1].length, tn = nkTag(this._tag).length;
+      if (!['alle', 'him', 'nk'].includes(this._filt)) this._filt = 'alle';
+      if (tl && tn) leiste += '<div class="seg fl">' + [['alle', 'Alle', tl + tn], ['him', 'Himmel', tl], ['nk', 'Niederschlag', tn]].map((f) => '<button class="sg' + (this._filt === f[0] ? ' an' : '') + '" data-act="filt" data-f="' + f[0] + '"><b>' + f[1] + ' · ' + f[2] + '</b></button>').join('') + '</div>';
+      else this._filt = 'alle';
     }
+    this._lbl = this._filt === 'alle';
     const sunSt = this._hass.states['sun.sun'];
     const sunTag = (attr, tagStr) => {
       if (!sunSt || !sunSt.attributes[attr]) return null;
@@ -601,7 +610,8 @@ class ElmoSonnenCamCard extends HTMLElement {
       ev.sort((x, y) => y.t - x.t);
       let html = '';
       for (const e of ev) {
-        if (e.nkg) { html += this._nkGruppe(e.nkg); continue; }
+        if (e.nkg) { if (this._filt !== 'him') html += this._nkGruppe(e.nkg); continue; }
+        if (e.g && this._filt === 'nk') continue;
         if (e.m) {
           const kommt = e.t > Date.now();
           html += '<div class="vr sm' + (kommt ? ' kommt' : '') + '"><span class="vz"><ha-icon icon="' + (e.m === 'auf' ? 'mdi:weather-sunset-up' : 'mdi:weather-sunset-down') + '"></ha-icon>' + this._zeit(e.t) + '</span><span class="vk"></span><span class="vt">' + (e.m === 'auf' ? 'Sonnenaufgang' : 'Sonnenuntergang') + (kommt ? ' · kommt noch' : '') + '</span></div>';
@@ -616,7 +626,7 @@ class ElmoSonnenCamCard extends HTMLElement {
         const sq = r0.s === 'farbe' ? null : this._sicherGrp(g.r);
         const zusatz = [g.w || '', n > 1 ? '×' + n + ' seit ' + this._zeit(r0.t) : '', sq !== null ? this._siSpan(sq, n > 1 ? 'Ø ' : '') : ''].filter((x) => x).join(' · ');
         const einzelAuf = n === 1 && istSel && this._auf;
-        html += '<div class="vr' + (istSel && !offen ? ' an' : '') + '" data-act="' + (n > 1 ? 'grp' : 'pt') + '" data-id="' + (n > 1 ? r0.id : rN.id) + '"><span class="vz">' + this._zeit(rN.t) + '</span><span class="vk">' + kreis(rN, true) + '</span><span class="vt"><span class="vt1">' + label(rN) + '</span>' + (zusatz ? '<span class="vt2">' + zusatz + '</span>' : '') + '</span><ha-icon class="vch" icon="mdi:chevron-' + ((offen || einzelAuf) ? 'up' : 'down') + '"></ha-icon></div>';
+        html += '<div class="vr' + (istSel && !offen ? ' an' : '') + '" data-act="' + (n > 1 ? 'grp' : 'pt') + '" data-id="' + (n > 1 ? r0.id : rN.id) + '"><span class="vz">' + this._zeit(rN.t) + '</span><span class="vk">' + kreis(rN, true) + '</span><span class="vt"><span class="vt1">' + label(rN) + '</span>' + (zusatz || this._lbl ? '<span class="vt2">' + (this._lbl ? this._lab('him') : '') + zusatz + '</span>' : '') + '</span><ha-icon class="vch" icon="mdi:chevron-' + ((offen || einzelAuf) ? 'up' : 'down') + '"></ha-icon></div>';
         if (offen) {
           for (const r of g.r.slice().reverse()) {
             html += '<div class="vr sub' + (r.id === this._sel ? ' an' : '') + '" data-act="pt" data-id="' + r.id + '"><span class="vz">' + this._zeit(r.t) + '</span><span class="vk">' + kreis(r, false) + '</span><span class="vt"><span class="vt2">' + label(r) + (this._wetterName(r, u[r.id]) ? ' · ' + this._wetterName(r, u[r.id]) : '') + (r.s !== 'farbe' && this._sicher(r) !== null ? ' · ' + this._siSpan(this._sicher(r), '') : '') + '</span></span></div>';
@@ -712,6 +722,7 @@ class ElmoSonnenCamCard extends HTMLElement {
       rows += '<div class="row"><span class="txt">Einstufung ' + this._esc(this._kurz(r.e)) + ' <span class="mut">' + trenn + '</span> ' + this._esc(this._kam(r)) + '</span>' + rechts + '</div>' + det;
     }
     if (!rs.length) rows = '<div class="hinweis pad">Noch keine Kamera-Runde seit gestern.</div>';
+    if (this._filt === 'nk') rows = ''; // v1.68: Runden-Detail nicht unter der Niederschlag-Ansicht
     if (leiste.includes('%%DETAIL%%')) { leiste = leiste.replace('%%DETAIL%%', this._auf && rs.length ? '<div class="inl">' + rows + '</div>' : ''); rows = rs.length ? '' : rows; }
 
     // Flaeche der markierten Zeile und der Details (v1.31: leicht abgedunkelt, beide gleich fuer den nahtlosen Anschluss)
@@ -720,7 +731,7 @@ class ElmoSonnenCamCard extends HTMLElement {
     try { const hh = this.getBoundingClientRect().height; if (hh > 0) { this.style.minHeight = Math.ceil(hh) + 'px'; clearTimeout(this._haltT); this._haltT = setTimeout(() => { this.style.minHeight = ''; }, 1500); } } catch (e) { /* egal */ }
     this.shadowRoot.innerHTML = '<style>' +
       ':host{display:block}ha-card{padding:12px 16px}' +
-      '.runde{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 8px}.kc.rc{font-size:12px;padding:4px 9px;border-radius:8px;background:rgba(127,127,127,.18);color:var(--primary-text-color);gap:6px;white-space:normal;max-width:100%;box-sizing:border-box;line-height:1.25}.kc.rc ha-icon{--mdc-icon-size:16px;flex:none}.rz{display:flex;flex-direction:column;min-width:0}.rz small{font-size:10.5px;opacity:.75;font-weight:400}.kopf{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}.titel{flex:1;font-size:16px;font-weight:500}.kcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:0 0 10px}.col{min-width:0;border-radius:12px;padding:10px;background:rgba(127,127,127,.07);display:flex;flex-direction:column;align-items:flex-start;gap:7px;box-sizing:border-box;border:1px solid transparent}.col .kc.rc{width:100%}.col .ts{width:100%;margin:0}.ch{display:flex;align-items:center;gap:6px;width:100%;font-size:13px;font-weight:600}.ch ha-icon{--mdc-icon-size:17px}.ch .s{margin-left:auto;font-size:11px;font-weight:600;color:var(--secondary-text-color)}.cchips{display:flex;flex-wrap:wrap;gap:5px}.nmini{font-size:11.5px;color:var(--secondary-text-color)}.col.aus{background:transparent;border:1px dashed var(--divider-color)}.col.aus .ch,.col.aus .ch ha-icon{color:var(--secondary-text-color) !important}.col.aus .kc.rc:not(.keep){background:rgba(127,127,127,.12) !important;color:var(--secondary-text-color) !important}.col.aus .kc.keep{opacity:.8}.col.aus .chip{opacity:.6}' +
+      '.runde{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 8px}.kc.rc{font-size:12px;padding:4px 9px;border-radius:8px;background:rgba(127,127,127,.18);color:var(--primary-text-color);gap:6px;white-space:normal;max-width:100%;box-sizing:border-box;line-height:1.25}.kc.rc ha-icon{--mdc-icon-size:16px;flex:none}.rz{display:flex;flex-direction:column;min-width:0}.rz small{font-size:10.5px;opacity:.75;font-weight:400}.kopf{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}.titel{flex:1;font-size:16px;font-weight:500}.lb{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:5px;margin-right:6px;vertical-align:1px;line-height:1.4}.lb ha-icon{--mdc-icon-size:12px}.lh{background:rgba(127,127,127,.2);color:var(--primary-text-color)}.ln{background:#bf5af22e;color:#bf5af2}.seg.fl{margin-top:-4px}.seg.fl .sg{padding:5px 6px}.seg.fl .sg b{font-size:12px}.kcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:0 0 10px}.col{min-width:0;border-radius:12px;padding:10px;background:rgba(127,127,127,.07);display:flex;flex-direction:column;align-items:flex-start;gap:7px;box-sizing:border-box;border:1px solid transparent}.col .kc.rc{width:100%}.col .ts{width:100%;margin:0}.ch{display:flex;align-items:center;gap:6px;width:100%;font-size:13px;font-weight:600}.ch ha-icon{--mdc-icon-size:17px}.ch .s{margin-left:auto;font-size:11px;font-weight:600;color:var(--secondary-text-color)}.cchips{display:flex;flex-wrap:wrap;gap:5px}.nmini{font-size:11.5px;color:var(--secondary-text-color)}.col.aus{background:transparent;border:1px dashed var(--divider-color)}.col.aus .ch,.col.aus .ch ha-icon{color:var(--secondary-text-color) !important}.col.aus .kc.rc:not(.keep){background:rgba(127,127,127,.12) !important;color:var(--secondary-text-color) !important}.col.aus .kc.keep{opacity:.8}.col.aus .chip{opacity:.6}' +
       '.chip{font-size:12px;padding:2px 8px;border-radius:8px;white-space:nowrap}' +
       '.gruen{background:rgba(48,209,88,.2);color:#30d158}.cyan{background:rgba(50,173,230,.22);color:#32ade6}' +
       '.gelb{background:rgba(var(--rgb-warning-color,255,166,0),.18);color:var(--warning-color,#ffa600)}' +
@@ -793,6 +804,9 @@ class ElmoSonnenCamCard extends HTMLElement {
       this._sel = id;
       this._manuell = id !== (this._rounds[0] && this._rounds[0].id);
       this._auf = true;
+      this._render();
+    } else if (d.act === 'filt') {
+      this._filt = d.f;
       this._render();
     } else if (d.act === 'tag') {
       this._tag = d.t;
