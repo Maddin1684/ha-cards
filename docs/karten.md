@@ -44,7 +44,7 @@ Ressource in HA jeweils `/local/cards/<datei>?v=<version>` (Radar: `/local/leafl
 | `energie-karte-card.js` | Energie-Karte (Solar, Batterie, Netz, Wallbox, Enyaq) |
 | `enyaq-card.js` | Enyaq: Akku, Laden, Klimatisierung, Hinweise |
 | `arbeitsweg-route-card.js` | Arbeitsweg-Route (TomTom; Schlüssel nur in der Kartenkonfiguration) |
-| `kamera-live-card.js` | Kamera-Livebilder, Aufnahmen, Dynamic Island. Live-Quelle: Admins `restream` (go2rtc-Name), alle anderen `live_entity` (Generic-Kamera auf denselben Restream) – WebRTC Camera ab 3.7 erlaubt Stream-Namen nur Admins |
+| `kamera-live-card.js` | Kamera-Livebilder, Aufnahmen, Dynamic Island. Live-Quelle: Admins `restream` (go2rtc-Name), alle anderen `live_entity` (Generic-Kamera auf denselben Restream) – WebRTC Camera ab 3.7 erlaubt Stream-Namen nur Admins; `admin_restream: false` schickt auch Admins über `live_entity` |
 | `kamera-ki-training-card.js` | KI-Kamera-Auswertung trainieren, KI-Stellplatz-Karte (Admin „KI · Zustände“; Nachkontrolle beim Heimkommen schaltet sich über Bewertungen selbst ein/aus) |
 
 ## Weitere Ordner

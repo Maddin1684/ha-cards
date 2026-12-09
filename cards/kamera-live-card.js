@@ -1,3 +1,4 @@
+// kamera-live-card v3.57 (09.12.2026): Option admin_restream: false – auch Admins nehmen den Live-Stream ueber live_entity (zum Testen).
 // kamera-live-card v3.56 (09.12.2026): Fuer WebRTC Camera 3.7 – Nicht-Admins bekommen den Live-Stream ueber live_entity (Generic-Kamera auf den Restream), Admins weiter direkt ueber restream.
 // kamera-live-card v3.55 (07.12.2026): Live-Bilder pausieren, solange eine Aufnahme abgespielt wird, und starten beim Schliessen neu (Option clip_pause_live: false schaltet ab) – Ticker ruckelt auf dem iPad sonst.
 // kamera-live-card v3.54 (07.12.2026): Dynamic Island 'KI-Kamerafahrt' im ELMO-Farbverlauf (fliesst einmal beim Einblenden durch), blendet sich wie die Erkennungs-Pillen ein, solange die Sonnen-Kamera-Runde die Kameras schwenkt (Person/Tier haben Vorrang).
@@ -442,7 +443,7 @@
         m.card = document.createElement('webrtc-camera');
         // v3.56: WebRTC Camera 3.7 erlaubt url/Stream-Namen nur noch Admins – alle anderen ueber live_entity
         // (Generic-Kamera auf denselben Restream: gleiche Verbindung zur Kamera, nur mit HA-Rechtepruefung)
-        const isAdm = !!(this._hass && this._hass.user && this._hass.user.is_admin);
+        const isAdm = this._c.admin_restream !== false && !!(this._hass && this._hass.user && this._hass.user.is_admin); // v3.57: admin_restream: false = auch Admins ueber live_entity
         const src = cam.restream && (isAdm || !cam.live_entity) ? { url: 'rtsp://127.0.0.1:18554/' + cam.restream + '?video' } : { entity: cam.live_entity || cam.camera };
         // v3.37: im Heimnetz nur WebRTC (gewinnt ohnehin, spart die parallele MSE-Verbindung und deren Fehler);
         // hat WebRTC-only schon einmal kein Bild geliefert, wieder Automatik (WebRTC+MSE+HLS+MJPEG)
