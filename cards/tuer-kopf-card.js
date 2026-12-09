@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.84 (09.12.2026): zeitplan-row Lernplan – Home-Office-Tag (von HA um 9 Uhr als Urlaub zu Hause fuer heute eingetragen) wird als 'Home Office · Tag zu Hause' angezeigt statt als Urlaub.
 // tuer-kopf-card v3.83 (07.12.2026): zeitplan-row Lernplan – Apple-Farben: Tags kraeftiger getoent, Schaltflaechen iOS-Stil (eintragen/aendern gelb getoent, Speichern gruen gefuellt, Loeschen rot getoent, Abbrechen grau), weg/zu Hause als graues iOS-Segment.
 // tuer-kopf-card v3.82 (07.12.2026): zeitplan-row Lernplan – Urlaub (weg / zu Hause, von–bis) im Aufklapper, nur Admin bearbeitet; Strahl/Untertitel zeigen den Urlaubsplan (weg: an -> ab und zu, auch ohne Anwesenheit; zu Hause: werktags plus Wochenend-Muster; Fixzeit aus).
 // tuer-kopf-card v3.81 (07.12.2026): zeitplan-row Lernplan – neuer Abschnitt 'Zuletzt gelernt': was sich beim letzten Lernen geaendert hat (Vergleich mit dem vorherigen Plan aus dem Verlauf), Eintrag antippen = Tag auswaehlen.
@@ -1780,7 +1781,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
     return 'Hier braucht ihr kaum Wasser – die Pumpe bleibt aus.';
   };
   class Z extends HTMLElement {
-    setConfig(c) { if (!c || !c.entity || !c.zeitplan) throw new Error('entity und zeitplan noetig'); this._c = Object.assign({ anwesenheit: 'zone.home', icon_an: 'mdi:pipe', icon_aus: 'mdi:pipe-disconnected', lern_treffer: 'input_text.zirkulation_lern_treffer', lern_tage: 'input_text.zirkulation_lern_tage', festplan: 'input_text.zirkulation_festplan', lernmodus: 'input_boolean.zirkulation_lernmodus', gelernt: 'input_datetime.zirkulation_zuletzt_gelernt', fixzeiten: 'schedule.zirkulation_fixzeiten', urlaub: 'input_select.zirkulation_urlaub', urlaub_von: 'input_datetime.zirkulation_urlaub_von', urlaub_bis: 'input_datetime.zirkulation_urlaub_bis' }, c); this._k = ''; this._auf = false; this._tag = null; }
+    setConfig(c) { if (!c || !c.entity || !c.zeitplan) throw new Error('entity und zeitplan noetig'); this._c = Object.assign({ anwesenheit: 'zone.home', icon_an: 'mdi:pipe', icon_aus: 'mdi:pipe-disconnected', lern_treffer: 'input_text.zirkulation_lern_treffer', lern_tage: 'input_text.zirkulation_lern_tage', festplan: 'input_text.zirkulation_festplan', lernmodus: 'input_boolean.zirkulation_lernmodus', gelernt: 'input_datetime.zirkulation_zuletzt_gelernt', fixzeiten: 'schedule.zirkulation_fixzeiten', urlaub: 'input_select.zirkulation_urlaub', urlaub_von: 'input_datetime.zirkulation_urlaub_von', urlaub_bis: 'input_datetime.zirkulation_urlaub_bis', urlaubstage: 'input_text.zirkulation_urlaubstage' }, c); this._k = ''; this._auf = false; this._tag = null; }
     set hass(h) { this._h = h; this._load(); this._loadFx(); this._hist(); this._r(); const t = this.shadowRoot && this.shadowRoot.querySelector('ha-entity-toggle'); if (t) { t.hass = h; t.stateObj = h.states[this._c.entity]; } }
     connectedCallback() { clearInterval(this._iv); this._iv = setInterval(() => { if (this._ed) return; this._k = ''; this._r(); }, 60000); }
     disconnectedCallback() { clearInterval(this._iv); }
@@ -1842,7 +1843,9 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
     _U() { const H = this._h, C = this._c; if (!H) return null; const g = (e) => (H.states[e] ? String(H.states[e].state) : '');
       const art = g(C.urlaub), von = g(C.urlaub_von), bis = g(C.urlaub_bis), heute = ymd(new Date());
       if (!['weg', 'zu Hause'].includes(art) || !DT.test(von) || !DT.test(bis) || bis < heute || bis < von) return null;
-      return { art, von, bis, aktiv: von <= heute }; }
+      // v3.84: Home Office = nur heute 'zu Hause' und heute schon in der Urlaubstage-Liste (traegt nur die Home-Office-Automation tagsueber ein)
+      const hk = heute.slice(2).replace(/-/g, ''), ho = art === 'zu Hause' && von === heute && bis === heute && g(C.urlaubstage).split(',').some((x) => { const q = x.split('-'); return q.length === 2 && q[0] <= hk && hk <= q[1]; });
+      return { art, von, bis, aktiv: von <= heute, ho }; }
     _uAm(d) { const u = this._U(); if (!u) return ''; const x = ymd(d); return u.von <= x && x <= u.bis ? u.art : ''; }
     _rf() { this._k = ''; this._force = true; this._r(); this._force = false; }
     _urlaub() {
@@ -1858,6 +1861,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       const pill = adm ? `<span class="pl y" data-uk="edit">${U ? 'ändern' : 'eintragen'}</span>` : '';
       if (!U) return `<div class="ur">${fl}<div class="tx"><b>Urlaub</b>nicht eingetragen</div>${pill}</div>`;
       const was = U.art === 'weg' ? 'Pumpe läuft sparsamer' : 'werktags wie am Wochenende';
+      if (U.ho) return `<div class="ur on"><ha-icon icon="mdi:laptop"></ha-icon><div class="tx"><b>Home Office heute · Tag zu Hause</b>${was} · Fixzeit aus · zählt nicht zum Lernen</div>${pill}</div>`;
       if (!U.aktiv) return `<div class="ur">${fl}<div class="tx"><b>Urlaub ab ${dm(U.von)} · ${U.art}</b>bis ${dm(U.bis)} · dann ${was}</div>${pill}</div>`;
       return `<div class="ur on">${fl}<div class="tx"><b>Urlaub bis ${dm(U.bis)} · ${U.art}</b>${was} · Fixzeit aus · zählt nicht zum Lernen</div>${pill}</div>`;
     }
@@ -1931,7 +1935,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       if (v.fehler) return '';
       const tg = (t) => { const z = new Date(t), t0 = new Date(); t0.setHours(0, 0, 0, 0); const dt = Math.round((t0 - new Date(z.getFullYear(), z.getMonth(), z.getDate())) / 864e5);
         return (dt <= 0 ? 'heute' : dt === 1 ? 'gestern' : 'am ' + z.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })) + ' ' + z.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'; };
-      const UA = this._U(), kopf = `<div class="hd">Zuletzt gelernt${zl ? ' · ' + zl : ''}</div>` + (UA && UA.aktiv ? '<ul class="cg"><li><span style="color:var(--secondary-text-color)">Urlaub – diese Tage zählen nicht, der Plan bleibt.</span></li></ul>' : '');
+      const UA = this._U(), kopf = `<div class="hd">Zuletzt gelernt${zl ? ' · ' + zl : ''}</div>` + (UA && UA.aktiv ? `<ul class="cg"><li><span style="color:var(--secondary-text-color)">${UA.ho ? 'Home Office – heute zählt nicht, der Plan bleibt.' : 'Urlaub – diese Tage zählen nicht, der Plan bleibt.'}</span></li></ul>` : '');
       if (!v.alt) return kopf + '<ul class="cg"><li><span style="color:var(--secondary-text-color)">Erster Plan – noch nichts zum Vergleichen.</span></li></ul>';
       const z = L.z && L.z.state ? new Date(String(L.z.state).replace(' ', 'T')).getTime() : NaN;
       const ohne = v.seit && !isNaN(z) && z - v.seit > 3600000;
@@ -2012,7 +2016,7 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
         else if (on) sub = `<span style="color:${G}">läuft</span> · geht gleich aus`;
         else if (nx) sub = `läuft ab ${nx.k === 0 ? '' : nx.k === 1 ? 'morgen ' : WD[nx.dd] + ' '}${hm(nx.t % 1440)} Uhr${nx.k === 0 ? ' · in ' + dauer(nx.t - now) : ''}`;
         else sub = 'aus';
-        if (UR && UR.aktiv) sub = 'Urlaub · ' + sub;
+        if (UR && UR.aktiv) sub = (UR.ho ? 'Home Office · ' : 'Urlaub · ') + sub;
       }
       const icon = on ? C.icon_an : C.icon_aus, col = on ? G : !home ? '#8e8e93' : 'var(--primary-text-color)';
       // v3.57: Zeitplan-Stuecke, in denen niemand zu Hause und die Pumpe aus war (nur Vergangenes)
