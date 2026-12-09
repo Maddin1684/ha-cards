@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.64 (09.12.2026): Niederschlag-Check-Takt :10/:30/:50 (versetzt zu den Himmel-Runden); Chip 'nicht nötig – Himmel-Runde deckt ab' statt 'wartet'.
 // elmo-sonnen-cam-card v1.63 (09.12.2026): Check nach Kamera-Schnee ohne neue Flocken, aber mit liegender Schneedecke = 'Schneedecke liegt · kein Zuwachs' (lila; orange 'kein neuer Schnee', wenn Wetterdaten nicht Schnee) statt 'Kamera sieht keinen Schnee mehr'.
 // elmo-sonnen-cam-card v1.62 (09.12.2026): Kopf-Chips (übereinstimmend, KI-Eingriffe, von dir, Checks) linksbündig in eigener Zeile unter dem Titel; Timeline-Texte brechen um statt '…' abzuschneiden.
 // elmo-sonnen-cam-card v1.61 (09.12.2026): Niederschlag-Checks ohne falsches 'unklar' - nichts Fallendes sichtbar ist ein Ergebnis: Kreis 'Schneedecke liegt' (lila) bzw. 'Boden nass' (blau) bzw. 'nichts zu sehen'; grau unklar nur bei Sicherheit < 60 %, 'Bild unbrauchbar' eigen; Detail zeigt 'fällt' und 'Boden'.
@@ -165,7 +166,7 @@ class ElmoSonnenCamCard extends HTMLElement {
   // v1.49: Niederschlag-Check - letzter und naechster (automation.niederschlag_kamera_check: alle 20 Min bei Niederschlag und hoechstens 3 Grad)
   _nkChips(ch) {
     // v1.51: mit Grund, warum der Check laeuft oder ruht (Bedingungen von automation.niederschlag_kamera_check:
-    // Niederschlag faellt laut sensor.niederschlagsart, hoechstens 3 Grad, letzte Himmel-Runde aelter als 25 Min; Takt :00/:20/:40, dazu 2 Min nach Niederschlagsbeginn)
+    // Niederschlag faellt laut sensor.niederschlagsart, hoechstens 3 Grad, letzte Himmel-Runde aelter als 25 Min; Takt :10/:30/:50 (seit v1.64), dazu 2 Min nach Niederschlagsbeginn)
     const nk = this._st('input_text.niederschlag_kamera').split('|');
     const t0 = Date.parse(nk[0]);
     const vor = isNaN(t0) ? null : Math.max(0, Math.round((Date.now() - t0) / 60000));
@@ -180,13 +181,15 @@ class ElmoSonnenCamCard extends HTMLElement {
     // v1.57 Farben nach Konzept: letzter Check nach Ergebnis (Schnee lila, Regen blau, sonst grau), aktiv = gruen (laeuft), wartet/ruht = grau (Info)
     const nkF = (nk[1] === 'Schneeflocken' || nk[4] === 'ja') && (+nk[2] || 0) >= 60 ? '#bf5af2' : (nk[1] === 'Regen' ? '#0a84ff' : '');
     if (vor !== null && vor <= 180) html += ch(nkF === '#bf5af2' ? 'mdi:snowflake' : (nkF ? 'mdi:water' : 'mdi:weather-snowy-rainy'), 'letzter Niederschlag-Check vor ' + this._dauer(vor) + ' (' + this._zeit(t0) + (nk[1] ? ', ' + nk[1] : '') + ')', nkF);
-    const n = new Date(); n.setSeconds(0, 0); n.setMinutes(Math.floor(n.getMinutes() / 20) * 20 + 20);
+    // v1.64: Takt :10/:30/:50 (versetzt zu den Himmel-Runden :00/:20/:40) - naechster Slot nach jetzt
+    const slot = (ab) => { const x = new Date(ab); x.setSeconds(0, 0); x.setMinutes(x.getMinutes() + 1); for (let i = 0; i < 60 && x.getMinutes() % 20 !== 10; i++) x.setMinutes(x.getMinutes() + 1); return x; };
+    const n = slot(Date.now());
     const inMin = Math.max(1, Math.ceil((n - Date.now()) / 60000));
     if (nass && kalt && hrVor > 25) {
       html += ch('mdi:timer-sand', 'nächster Niederschlag-Check in ' + inMin + ' Min (' + this._zeit(n) + ' · aktiv: ' + art + ', ' + tTxt + ')', '#30d158');
     } else if (nass && kalt) {
-      const ab = new Date(hr + 25 * 60000);
-      html += ch('mdi:camera-iris', 'Niederschlag-Check wartet (Himmel-Runde hat vor ' + hrVor + ' Min geschaut · wieder ab ' + this._zeit(ab) + ')', '');
+      const ab = slot(hr + 25 * 60000 - 60000);
+      html += ch('mdi:camera-iris', 'Niederschlag-Check nicht nötig – Himmel-Runde deckt ab (vor ' + hrVor + ' Min · Check frühestens ' + this._zeit(ab) + ', wenn keine neue Runde kommt)', '');
     } else {
       const grund = !nass ? 'kein Niederschlag' + (art && art !== 'trocken' && art !== 'unknown' && art !== 'unavailable' ? '' : ' laut Nowcast') : 'zu warm: ' + tTxt + ', aktiv bis 3 °C';
       html += ch('mdi:sleep', 'Niederschlag-Check ruht (' + grund + ' · startet bei Niederschlag und höchstens 3 °C)', '');
@@ -217,7 +220,9 @@ class ElmoSonnenCamCard extends HTMLElement {
     const cFehler = !laeuft && tStart && tStart - tErg > 60000 && Date.now() - tStart > 3 * 60000 && Date.now() - tStart <= 90 * 60000;
     if (rFehler || cFehler) return ['err', 'Fehler', rFehler ? 'Fehler – KI hat bei der letzten Himmel-Runde nicht geantwortet' : 'Fehler – letzter Niederschlag-Check ohne Ergebnis (KI hat nicht geantwortet)'];
     if (laeuft) return ['an jetzt', 'an', 'an – Kamera schaut gerade'];
-    if (check) return ['an', 'an', 'an – Niederschlag-Check im 20-Min-Takt'];
+    const hr = Date.parse(this._st(SCC_ENTITY).split('|')[0]);
+    if (check && !isNaN(hr) && Date.now() - hr <= 25 * 60000) return ['an', 'an', 'an – Himmel-Runden decken den Niederschlag ab'];
+    if (check) return ['an', 'an', 'an – Niederschlag-Check im 20-Min-Takt (:10/:30/:50)'];
     if (tag && !regen) return ['an', 'an', 'an – Himmel-Runden im Takt'];
     if (tag && regen) return ['aus', 'aus', 'aus – Himmel-Runden pausiert wegen Regen, Niederschlag-Check erst ab höchstens 3 °C'];
     return ['aus', 'aus', 'aus – Nacht und kein Niederschlag, nichts zu prüfen'];
