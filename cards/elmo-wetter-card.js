@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.50 (09.12.2026): bei Niederschlagsart Schnee nur Flocken, kein Regen (Fusion meldete 'rainy'); iPad uebernimmt.
 // elmo-wetter-card v3.49 (09.12.2026): Farbschweif beim Wettertext schneller (Schein 2 s statt 2,8 s, Verlauf 1,7 s statt 2,4 s); iPad uebernimmt.
 // elmo-wetter-card v3.48 (09.12.2026): Wettertext beim Schreiben deutlicher Blau -> Cyan -> Gruen (Variante C): kraeftigere Farben, Blau vorne laenger, Farbe haelt laenger (2,8 s); gilt auch fuers iPad.
 // elmo-wetter-card v3.47 (08.12.2026): Eiskoerner so gross wie die Schneeflocken (0,9-1,8 px), Schein wie Schnee; iPad-Variante v1.21.
@@ -656,6 +657,9 @@ window.__ELMO_IPAD = {
   // 08.12.2026: Eisregen jetzt (sensor.niederschlagsart) - Regen statt Flocken (auch wenn Fusion 'snowy' meldet), Haus vereist
   const eisregenJetzt = !TX && states['sensor.niederschlagsart']?.state === 'Eisregen';
   if (eisregenJetzt) { showRain = true; showSnow = false; }
+  // 09.12.2026: Schnee jetzt (sensor.niederschlagsart) - nur Flocken, kein Regen, auch wenn Fusion 'rainy' meldet (Text sagte Schnee, Animation Regen)
+  const schneeJetzt = !TX && states['sensor.niederschlagsart']?.state === 'Schnee';
+  if (schneeJetzt) { showRain = false; showSnow = true; }
   if (schneeregenJetzt) showRain = true;
 
   const humidityNow = Number(states['sensor.gw1100a_v2_2_5_humidity']?.state ?? 0);
@@ -2997,6 +3001,9 @@ window.__ELMO_IPAD = {
   // 08.12.2026: Eisregen jetzt (sensor.niederschlagsart) - Regen statt Flocken (auch wenn Fusion 'snowy' meldet), Haus vereist
   const eisregenJetzt = !TX && states['sensor.niederschlagsart']?.state === 'Eisregen';
   if (eisregenJetzt) { showRain = true; showSnow = false; }
+  // 09.12.2026: Schnee jetzt (sensor.niederschlagsart) - nur Flocken, kein Regen, auch wenn Fusion 'rainy' meldet (Text sagte Schnee, Animation Regen)
+  const schneeJetzt = !TX && states['sensor.niederschlagsart']?.state === 'Schnee';
+  if (schneeJetzt) { showRain = false; showSnow = true; }
   if (schneeregenJetzt) showRain = true;
 
   // ==== NEBEL (01.09.2026, 10-Min-Wind) ====

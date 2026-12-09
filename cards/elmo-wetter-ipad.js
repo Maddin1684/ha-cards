@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.22 (09.12.2026): bei Niederschlagsart Schnee nur Flocken, kein Regen (Fusion meldete 'rainy').
 // elmo-wetter-ipad v1.21 (08.12.2026): Eiskoerner so gross wie die iPad-Schneeflocken (0,8-1,3 px), Schein wie Schnee.
 // elmo-wetter-ipad v1.20 (08.12.2026): Eisregen Variante C - Regen plus Eiskoerner (statt Schneeschauer-Flocken), Haus Frost.
 // elmo-wetter-ipad v1.19 (08.12.2026): Eisregen = Regen plus Schneeschauer-Flocken, Haus Frost.
@@ -574,6 +575,9 @@ window.__ELMO_IPAD = {
   // 08.12.2026: Eisregen jetzt (sensor.niederschlagsart) - Regen statt Flocken (auch wenn Fusion 'snowy' meldet), Haus vereist
   const eisregenJetzt = !TX && states['sensor.niederschlagsart']?.state === 'Eisregen';
   if (eisregenJetzt) { showRain = true; showSnow = false; }
+  // 09.12.2026: Schnee jetzt (sensor.niederschlagsart) - nur Flocken, kein Regen, auch wenn Fusion 'rainy' meldet (Text sagte Schnee, Animation Regen)
+  const schneeJetzt = !TX && states['sensor.niederschlagsart']?.state === 'Schnee';
+  if (schneeJetzt) { showRain = false; showSnow = true; }
   if (schneeregenJetzt) showRain = true;
 
   const humidityNow = Number(states['sensor.gw1100a_v2_2_5_humidity']?.state ?? 0);
