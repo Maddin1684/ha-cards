@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.62 (09.12.2026): 'Regen je Stunde' – Schmelzwasser-Kippung (Schnee taut im Trichter) wie Tauwasser grau, kein Regen; Beschriftung 'Schmelzwasser' statt 'Tauwasser', wenn input_text.regen_tau_artefakt_grund 'Schnee' enthaelt.
 // wetterstation-liste-card v2.61 (09.12.2026): Zeitstrahl-Kaesten Morgens/Abends untereinander statt nebeneinander (iPhone lesbar), Schrift 13 px.
 // wetterstation-liste-card v2.60 (08.12.2026): Sonnenbahn dezenter (duenner, 65 % Deckkraft, Stundenpunkte blasser).
 // wetterstation-liste-card v2.59 (08.12.2026): Sonnenbahn – Windraeder drehen, Blinklicht und Haus-Puls laufen auch unter 'Sonne' (waren nur unter 'Mond' freigeschaltet).
@@ -59,7 +60,7 @@
     temp_trend: 'sensor.temperaturtendenz', pressure_trend: 'sensor.luftdrucktendenz',
     temp_main: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', pressure: 'sensor.gw1100a_v2_2_5_relative_pressure',
     temp: 'sensor.gw1100a_v2_2_5_outdoor_temperature', dewpoint: 'sensor.gw1100a_dewpoint_1', humidity: 'sensor.gw1100a_v2_2_5_humidity',
-    rain_prob: 'sensor.regenwahrscheinlichkeit', rain_start: 'sensor.niederschlag_beginn', rain_hour: 'sensor.gw1100a_v2_2_5_hourly_rain_rate', rain_day: 'sensor.gw1100a_v2_2_5_daily_rain_rate', rain_artefakt: 'input_boolean.regen_tau_artefakt',
+    rain_prob: 'sensor.regenwahrscheinlichkeit', rain_start: 'sensor.niederschlag_beginn', rain_hour: 'sensor.gw1100a_v2_2_5_hourly_rain_rate', rain_day: 'sensor.gw1100a_v2_2_5_daily_rain_rate', rain_artefakt: 'input_boolean.regen_tau_artefakt', rain_grund: 'input_text.regen_tau_artefakt_grund',
     pegel: 'sensor.elm_elmbach_pegelstand', pegel_trend: 'sensor.pegelstand_statistik',
     lightning: 'sensor.blitze', lightning_anim: 'input_boolean.blitze',
     lightning_last: 'sensor.gw1100a_v2_2_5_last_lightning_strike', lightning_dist: 'sensor.gw1100a_v2_2_5_lightning_strike_distance',
@@ -478,8 +479,9 @@
       const R = this._rain; if (!R) return '';
       // v2.55: Tau-/Reif-Kippung (input_boolean.regen_tau_artefakt an) ist Tauwasser, kein Regen – blasser grauer Balken, Summe Regen 0
       const tauOn = this._v('rain_artefakt') === 'on';
+      const tauW = String(this._v('rain_grund') || '').includes('Schnee') ? 'Schmelzwasser' : 'Tauwasser'; // v2.62
       const v = R.v, mx = Math.max(...v), sum = v.reduce((a, b) => a + b, 0), tot = tauOn ? 0 : sum, tau = tauOn ? Math.round(sum * 10) / 10 : 0, hh = (k) => new Date(R.start + k * 3600000).getHours();
-      const im = v.indexOf(mx), sub = tauOn && mx > 0 ? `heute · trocken · <span style="color:${C.gray3}">Tauwasser ${fmt(tau)} mm um ${hh(im)} Uhr</span>` : mx > 0 ? `heute · max. <b style="color:${C.blue};font-weight:500">${fmt(mx)} mm</b> um ${hh(im)} Uhr` : 'heute · trocken';
+      const im = v.indexOf(mx), sub = tauOn && mx > 0 ? `heute · trocken · <span style="color:${C.gray3}">${tauW} ${fmt(tau)} mm um ${hh(im)} Uhr</span>` : mx > 0 ? `heute · max. <b style="color:${C.blue};font-weight:500">${fmt(mx)} mm</b> um ${hh(im)} Uhr` : 'heute · trocken';
       const cur = Math.min(23, Math.floor((Date.now() - R.start) / 3600000));
       // v2.32: Achse links in mm (gerundeter Hoechstwert), Balken relativ dazu
       const top = mx <= 0.5 ? 0.5 : mx <= 1 ? 1 : mx <= 2 ? 2 : mx <= 5 ? 5 : Math.ceil(mx / 5) * 5, yv = (y) => 50 - y / top * 48;
@@ -501,7 +503,7 @@
       const i = Math.max(0, Math.min(Math.min(23, Math.floor((Date.now() - +st) / 3600000)), Math.floor((ev.clientX - r.left) / r.width * 24))), h = new Date(+st + i * 3600000).getHours(), cx = (i + 0.5) / 24 * 100;
       bars.forEach((b, k) => { b.style.opacity = k === i ? '1' : '.45'; });
       ln.style.left = cx + '%'; ln.style.opacity = 1; tip.style.left = (30 + Math.max(44, Math.min(r.width - 44, cx / 100 * r.width))) + 'px'; tip.style.opacity = 1;
-      tip.innerHTML = `<b>${String(h).padStart(2, '0')}–${String((h + 1) % 24).padStart(2, '0')} Uhr</b> · ${v[i] > 0 ? fmt(v[i]) + (tw === 'tau' ? ' mm Tauwasser' : ' mm') : 'trocken'}`;
+      tip.innerHTML = `<b>${String(h).padStart(2, '0')}–${String((h + 1) % 24).padStart(2, '0')} Uhr</b> · ${v[i] > 0 ? fmt(v[i]) + (tw === 'tau' ? ' mm ' + (String(this._v('rain_grund') || '').includes('Schnee') ? 'Schmelzwasser' : 'Tauwasser') : ' mm') : 'trocken'}`;
     }
     async _hist() {
       if (!this._hass || this._histBusy || Date.now() - (this._histAt || 0) < 600000) return;
