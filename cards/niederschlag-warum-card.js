@@ -1,3 +1,4 @@
+// niederschlag-warum-card.js v3.7 (09.12.2026): window.wetterWarum.verschoben(h) fuer den Live-Untertitel der Admin-Kachel 'Radar-Angleichung'.
 // niederschlag-warum-card.js v3.6 (09.12.2026): Zeile 'Stand' mit den Aktualisierungszeiten der Quellen (Station, Hoehenwerte, Nowcast, Kamera, DWD, Modell), gelb wenn ueberfaellig.
 // niederschlag-warum-card.js v3.5 (09.12.2026): Stunden-Kasten kennzeichnet die Modellwerte (Wetterlage des Modells kann von der Einordnung abweichen).
 // niederschlag-warum-card.js v3.4 (09.12.2026): 12-h-Streifen mit denselben Regeln und Grenzwerten wie die Sensoren (Feuchttemperatur aus Modell), jetzt = Einordnung oben.
@@ -15,7 +16,7 @@
 //   radar-angleich-card (Radar-Schneefallgrenze an Elm angeglichen, mit 24-h-Verlauf). Erklaerungen in einfachen Worten, Details als Aufklapper.
 // niederschlag-warum-card.js v1.0 (09.12.2026): erste Fassung (Bedingungen, Verlauf 6 h, Hoehenprofil, 12 h).
 (() => {
-  const VER = '3.6';
+  const VER = '3.7';
   const C = { green: '#30d158', yellow: '#ffd60a', orange: '#f56300', red: '#ff453a', purple: '#bf5af2', blue: '#0a84ff', gray: '#8e8e93' };
   const E = {
     art: 'sensor.niederschlagsart', artW: 'sensor.niederschlagsart_wetterdaten', eis: 'binary_sensor.eisregen_lage', schnee: 'binary_sensor.niederschlagsart_schnee',
@@ -405,6 +406,14 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
     }
   }
 
+  // 3.7: fuer den Admin-Untertitel der Radar-Kachel - Verschiebung ohne geoeffnete Seite (holt das Modell bei Bedarf, alle 30 Min.)
+  window.wetterWarum = { verschoben(h) {
+    const z = h.states['zone.home'], lat = +((z && z.attributes.latitude) || h.config.latitude), lon = +((z && z.attributes.longitude) || h.config.longitude);
+    if (!OM || Date.now() - OMAT > 30 * 60e3) omHolen(lat, lon);
+    if (!OM || !OM.hourly || !OM.hourly.snowfall_height) return null;
+    const S = (id) => h.states[id] || {}, ovr = meldung(h), art = S(E.art).state, wie = art === 'trocken' ? S(E.artW).state : art;
+    return verschiebung(OM.hourly.snowfall_height[omJetzt(OM)], OM.elevation, ovr ? ovr.art === 'Schnee' : S(E.schnee).state === 'on', ovr ? ovr.art === 'Schneeregen' : wie === 'Schneeregen', gw(h, 'gB'));
+  } };
   [['niederschlag-warum-card', NiederschlagWarum, 'Niederschlagsart · warum?'], ['hausbild-warum-card', HausbildWarum, 'Schnee-Hausbild · warum?'], ['radar-angleich-card', RadarAngleich, 'Radar · Angleichung an Elm']]
     .forEach(([tag, K, n]) => { if (!customElements.get(tag)) customElements.define(tag, K); window.customCards = window.customCards || []; window.customCards.push({ type: tag, name: n, description: 'Admin-Portal · Wetter' }); });
 })();

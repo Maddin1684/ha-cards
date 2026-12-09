@@ -1,3 +1,4 @@
+// admin-fenster.js v3.19 (09.12.2026): Kacheln nach Themen (Wetter, Kamera-KI, Haus); Namen 'Wettertext & Sonne', 'Niederschlag · melden', 'KI · Wetter & Stellplatz', 'KI · Training'; Radar-Untertitel zeigt die Verschiebung live.
 // admin-fenster.js v3.18 (09.12.2026): Kacheln 'Schnee-Hausbild' und 'Radar-Angleichung' (hausbild-warum-card, radar-angleich-card); Kachelfarben Niederschlagsart blau, Hausbild lila, Radar orange (kein Hellblau).
 // admin-fenster.js v3.17 (09.12.2026): Status meldet 'DWD-Warnungen fehlen' (Warn-Sensor > 15 Min. nicht erreichbar) und 'Höhendaten fehlen/veraltet' (Open-Meteo-Hoehenwerte > 2 h ohne neuen Wert).
 // admin-fenster.js v3.16 (09.12.2026): Werkzeug-Kachel 'Niederschlagsart' (Lage jetzt) oeffnet niederschlag-warum-card - warum Regen/Schnee/Eisregen, Hoehenprofil, 12 h.
@@ -199,7 +200,7 @@
     let tab = 'hinw', sort = false, busy = false, cur = null, trainBox = null;
     const zeichnen = () => {
       if (tab === 'train') {
-        sh.innerHTML = F.kopf('KI · Ereignisse') + segHtml() + '<div class="kbox" id="tb"></div>';
+        sh.innerHTML = F.kopf('KI · Training') + segHtml() + '<div class="kbox" id="tb"></div>';
         if (!trainBox) { trainBox = document.createElement('div'); karten(opt.training, trainBox); }
         r.getElementById('tb').appendChild(trainBox); return;
       }
@@ -214,7 +215,7 @@
       }
       const geladen = tab === 'hinw' ? H.geladen : K.geladen;
       const leer = !geladen ? '<div class="row"><span class="nm">wird geladen …</span></div>' : (!n && tab === 'korr' ? '<div class="row"><span class="nm">Keine Korrekturen</span></div>' : '');
-      sh.innerHTML = F.kopf('KI · Ereignisse', tab === 'hinw' && n > 1 ? `<button class="tb y" data-sort="1">${sort ? 'Fertig' : 'Sortieren'}</button>` : '') + seg +
+      sh.innerHTML = F.kopf('KI · Training', tab === 'hinw' && n > 1 ? `<button class="tb y" data-sort="1">${sort ? 'Fertig' : 'Sortieren'}</button>` : '') + seg +
         `<div class="sec">${tab === 'hinw' ? 'Was die Kamera-KI über euer Grundstück wissen soll' : 'So hättest du es beschrieben – neueste oben'}</div>
         <div class="list${sort ? ' ed' : ''}">${rows}${leer}</div>
         <p class="hint">${tab === 'hinw' ? (sort ? 'Pfeile ändern die Reihenfolge' : 'Antippen zum Ändern. Die KI liest alle Hinweise bei jeder Meldung mit.') : 'Antippen zum Ändern, Löschen oder als festen Hinweis übernehmen.'}</p>
@@ -504,6 +505,8 @@
   // v3.16: Kachel 'Niederschlagsart' - Untertitel jetzt/Lage
   const nwText = (S) => { const a = (S['sensor.niederschlagsart'] || {}).state || '–', e = (S['binary_sensor.eisregen_lage'] || {}).state === 'on', sn = (S['binary_sensor.niederschlagsart_schnee'] || {}).state === 'on';
     return `Jetzt ${a} · Lage ${e ? 'Eisregen' : sn ? 'Schnee' : 'Regen'}`; };
+  // v3.19: Radar-Untertitel live (Verschiebung aus niederschlag-warum-card, die das Wettermodell selbst holt)
+  const raText = (h) => { const W_ = window.wetterWarum; if (!W_) return 'Schneefallgrenze Modell · Elm'; const d = W_.verschoben(h); return d == null ? 'Schneefallgrenze Modell · Elm' : d === 0 ? 'Modell passt zu Elm' : 'verschoben ' + (d > 0 ? '+' : '−') + Math.abs(Math.round(d / 10) * 10) + ' m'; };
   const hbText = (S) => { const d = (S['sensor.schneedecke'] || {}).state, an = ['angezuckert', 'geschlossen'].includes(d) || (S['binary_sensor.schneefall_kamera'] || {}).state === 'on' || (S['input_boolean.schnee_hausbild'] || {}).state === 'on';
     return an ? 'Schneebild aktiv' : 'kein Schneebild'; };
   if (!customElements.get('admin-portal-card')) customElements.define('admin-portal-card', class extends HTMLElement {
@@ -552,12 +555,13 @@
       const sel = S['input_select.sauna_aufguss_hintergrund'], heute = sel && sel.state && !schlecht(sel) ? ' · heute ' + sel.state : '';
       const t = S['sensor.wetter_dashboard_text'], len = schlecht(t) ? 0 : String(t.state).length;
       return [
-        ...(this._c.zustaende ? [['zu', 'KI · Zustände', 'mdi:camera-iris', 'Wetter-Kamera · Stellplatz']] : []),
-        ['ki', 'KI · Ereignisse', 'mdi:cctv', `${hw} Hinweise · ${kr} Korrekturen`, w('ki')],
-        ['kal', 'Kalibrierung', 'mdi:tune-variant', `Wettertext ${len}/255`],
-        ['nw', 'Niederschlagsart', 'mdi:weather-snowy-rainy', nwText(S), w('nw')],
+        // v3.19: nach Themen sortiert (Wetter, Kamera-KI, Haus), klarere Namen
+        ['kal', 'Wettertext & Sonne', 'mdi:tune-variant', `Text ${len}/255 · Kalibrierung`],
+        ['nw', 'Niederschlag · melden', 'mdi:weather-snowy-rainy', nwText(S), w('nw')],
         ['hb', 'Schnee-Hausbild', 'mdi:home-variant', hbText(S)],
-        ['ra', 'Radar-Angleichung', 'mdi:radar', 'Schneefallgrenze Modell · Elm'],
+        ['ra', 'Radar-Angleichung', 'mdi:radar', raText(this._h)],
+        ...(this._c.zustaende ? [['zu', 'KI · Wetter & Stellplatz', 'mdi:camera-iris', 'Wetter-Kamera · Stellplatz']] : []),
+        ['ki', 'KI · Training', 'mdi:cctv', `${hw} Hinweise · ${kr} Korrekturen`, w('ki')],
         ['auf', 'Sauna-Aufgüsse', 'phu:sauna-bucket', `${au}${heute}`],
         ['elmo', 'ELMO-Studio', 'mdi:home-lightning-bolt', ANL ? `${ANL.an} von ${ANL.n} Anlässen aktiv` : 'Testen · Kalender · Positionen'],
         ['abf', 'Abfallkalender', 'mdi:truck-cargo-container', ICSINFO && ICSINFO.bis ? 'Termine bis ' + dlang(ICSINFO.bis) : 'Termine & Foto', w('abf')],
@@ -592,13 +596,13 @@
       if (id === 'elmo') { const u = navigator.userAgent || '', ip = /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1);
         history.pushState(null, '', ip ? '/elmo-test-ipad/elmo-ipad' : '/elmo-test/elmo'); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }
       else if (id === 'ki') kiFenster(h, { training: this._c.training, tab: this._c.training ? 'train' : 'hinw' });
-      else if (id === 'zu') kartenFenster(h, 'KI · Zustände', [{ name: 'Zustände', karten: this._c.zustaende || [] }], 0);
+      else if (id === 'zu') kartenFenster(h, 'KI · Wetter & Stellplatz', [{ name: 'Wetter & Stellplatz', karten: this._c.zustaende || [] }], 0);
       else if (id === 'auf') { if (window.saunaAufguesse) window.saunaAufguesse.oeffnen(h, { bearbeiten: true, vollbild: true }); }
       else if (id === 'abf') abfallFenster(h, { bearbeiten: true });
-      else if (id === 'nw') kartenFenster(h, 'Niederschlagsart · warum?', [{ name: 'Warum', karten: [{ type: 'custom:niederschlag-warum-card' }] }], 0);
+      else if (id === 'nw') kartenFenster(h, 'Niederschlag · melden und warum', [{ name: 'Warum', karten: [{ type: 'custom:niederschlag-warum-card' }] }], 0);
       else if (id === 'hb') kartenFenster(h, 'Schnee-Hausbild · warum?', [{ name: 'Warum', karten: [{ type: 'custom:hausbild-warum-card' }] }], 0);
       else if (id === 'ra') kartenFenster(h, 'Radar · Angleichung an Elm', [{ name: 'Angleichung', karten: [{ type: 'custom:radar-angleich-card' }] }], 0);
-      else if (id === 'kal') kartenFenster(h, 'Kalibrierung', [{ name: 'Kalibrierung', karten: this._c.kalibrierung || [] }], 0,
+      else if (id === 'kal') kartenFenster(h, 'Wettertext & Sonne', [{ name: 'Wettertext & Sonne', karten: this._c.kalibrierung || [] }], 0,
         '<button class="gbtn" data-sensor="1" style="margin-top:8px">Wettertext-Sensor einstellen</button>');
     }
   });
