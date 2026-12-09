@@ -1,3 +1,4 @@
+// wetter-karte-card v2.18 (09.12.2026): Regen wieder sichtbar - v2.17 war zu schwach (1 px, sehr transparent); jetzt Mittelweg: 26/36 Tropfen, 1,5 px, 8-12 px lang, etwas transparenter als v2.16.
 // wetter-karte-card v2.17 (09.12.2026): Regen-Effekt dezenter (22 statt 34 Tropfen, Starkregen 30 statt 46; duenner, kuerzer, transparenter, schwaecherer Schein, etwas langsamer).
 // wetter-karte-card v2.16 (08.12.2026): Eisregen-Menge in den Stunden einzeilig (Symbol und Zahl nebeneinander) - Temperaturlinie bleibt auf einer Hoehe.
 // wetter-karte-card v2.15 (08.12.2026): Eisregen nur noch aus der Vorhersage (Open-Meteo-Code 56/57/66/67), nicht mehr aus dem aktuellen sensor.niederschlagsart.
@@ -944,12 +945,12 @@
         }
       }
       if (rain) {
-        h += `<style>@keyframes wkr${fall}{0%{transform:translateY(0);opacity:0}10%{opacity:.85}90%{opacity:.75}97%{opacity:.4}100%{transform:translateY(${fall}px);opacity:0}}</style>`;
-        const n = c === 'pouring' || storm ? 30 : 22, gap = 108 / n; // v2.17: dezenter (weniger Tropfen) let cur = -4;
+        h += `<style>@keyframes wkr${fall}{0%{transform:translateY(0);opacity:0}10%{opacity:.9}90%{opacity:.8}97%{opacity:.45}100%{transform:translateY(${fall}px);opacity:0}}</style>`;
+        const n = c === 'pouring' || storm ? 36 : 26, gap = 108 / n; // v2.18: dezenter, aber sichtbar let cur = -4;
         for (let i = 0; i < n; i++) {
           cur += gap * (0.45 + R() * 1.1);
-          const d = (c === 'pouring' || storm ? 0.46 : 0.66) + R() * 0.12, len = (7 + R() * 4).toFixed(1);
-          h += `<div class="rain-drop" style="animation-name:wkr${fall};left:${cur.toFixed(1)}%;width:1px;height:${len}px;--fall:${fall}px;--drop-alpha:${(0.45 + R() * 0.2).toFixed(2)};--glow-alpha:${(0.25 + R() * 0.2).toFixed(2)};animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 0.37)}s"></div>`;
+          const d = (c === 'pouring' || storm ? 0.46 : 0.66) + R() * 0.12, len = (8 + R() * 4).toFixed(1);
+          h += `<div class="rain-drop" style="animation-name:wkr${fall};left:${cur.toFixed(1)}%;width:1.5px;height:${len}px;--fall:${fall}px;--drop-alpha:${(0.62 + R() * 0.2).toFixed(2)};--glow-alpha:${(0.4 + R() * 0.25).toFixed(2)};animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 0.37)}s"></div>`;
         }
       }
       if (snow) {
