@@ -1,3 +1,4 @@
+// niederschlag-warum-card.js v3.5 (09.12.2026): Stunden-Kasten kennzeichnet die Modellwerte (Wetterlage des Modells kann von der Einordnung abweichen).
 // niederschlag-warum-card.js v3.4 (09.12.2026): 12-h-Streifen mit denselben Regeln und Grenzwerten wie die Sensoren (Feuchttemperatur aus Modell), jetzt = Einordnung oben.
 // niederschlag-warum-card.js v3.3 (09.12.2026): Regeln als Gruppen Eisregen/Schnee/Schneeregen/Regen mit Urteil (trifft zu / trifft nicht zu), 'muss stimmen' vs. 'eins davon reicht'; nicht zutreffende Gruppen ausgegraut.
 // niederschlag-warum-card.js v3.2 (09.12.2026): Melde-Knoepfe gesperrt, solange nichts faellt (sensor.niederschlagsart = trocken).
@@ -13,7 +14,7 @@
 //   radar-angleich-card (Radar-Schneefallgrenze an Elm angeglichen, mit 24-h-Verlauf). Erklaerungen in einfachen Worten, Details als Aufklapper.
 // niederschlag-warum-card.js v1.0 (09.12.2026): erste Fassung (Bedingungen, Verlauf 6 h, Hoehenprofil, 12 h).
 (() => {
-  const VER = '3.4';
+  const VER = '3.5';
   const C = { green: '#30d158', yellow: '#ffd60a', orange: '#f56300', red: '#ff453a', purple: '#bf5af2', blue: '#0a84ff', gray: '#8e8e93' };
   const E = {
     art: 'sensor.niederschlagsart', artW: 'sensor.niederschlagsart_wetterdaten', eis: 'binary_sensor.eisregen_lage', schnee: 'binary_sensor.niederschlagsart_schnee',
@@ -284,7 +285,7 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
           `<div class="lgd">${['Schnee', 'Schneeregen', 'Eisregen', 'Regen', 'trocken'].map((a) => `<span><i style="background:${bg(a)}"></i>${a}</span>`).join('')}</div>`;
         const wm = Math.max(...LV.map((l) => Hr['temperature_' + l + 'hPa'][ix]).filter(isFinite)), cd = Hr.weather_code[ix];
         o += `<div class="r" style="margin-top:8px"><span class="ic"><ha-icon icon="${ART[arts[sel]].i}" style="color:${ART[arts[sel]].c}"></ha-icon></span><span class="nm">${sel === 0 ? 'Jetzt' : zeit}: ${arts[sel]}</span><span class="st">${num(Hr.precipitation[ix])} mm</span>` +
-          `<span class="sub">Boden ${num(Hr.temperature_2m[ix])} °C · wärmste Schicht oben ${num(wm)} °C · ${esc(nameOf(cd))}${Hr.snowfall[ix] ? ' · ' + num(Hr.snowfall[ix]) + ' cm Schnee' : ''} · tippe auf eine Stunde</span></div>`;
+          `<span class="sub">${sel === 0 ? `Einordnung wie oben (Station, Kamera${ovr ? ', deine Meldung' : ''}) · ` : ''}Wettermodell: Boden ${num(Hr.temperature_2m[ix])} °C, wärmste Schicht oben ${num(wm)} °C, Wetterlage „${esc(nameOf(cd))}“${Hr.snowfall[ix] ? ', ' + num(Hr.snowfall[ix]) + ' cm Schnee' : ''} – das Modell unterscheidet Schnee und Regen gröber, deshalb kann sein Wort abweichen · tippe auf eine Stunde</span></div>`;
       } else o += `<div class="k">Temperatur über Elm</div><div class="intro">Lädt Wettermodell …</div>`;
       o += aufklapper('So entscheidet Home Assistant', [
         '<b>Deine Meldung zuerst:</b> Was du oben antippst, gilt sofort – bis es 30 Minuten trocken ist, längstens 3 Stunden. Passen die Grenzwerte nicht dazu, werden sie je Meldung um höchstens 0,3 °C bzw. 50 m nachgestellt.',
