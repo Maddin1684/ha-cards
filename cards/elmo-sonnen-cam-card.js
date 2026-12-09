@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.61 (09.12.2026): Niederschlag-Checks ohne falsches 'unklar' - nichts Fallendes sichtbar ist ein Ergebnis: Kreis 'Schneedecke liegt' (lila) bzw. 'Boden nass' (blau) bzw. 'nichts zu sehen'; grau unklar nur bei Sicherheit < 60 %, 'Bild unbrauchbar' eigen; Detail zeigt 'fällt' und 'Boden'.
 // elmo-sonnen-cam-card v1.60 (08.12.2026): Status als Pille 'an / aus / Fehler' hinter dem Titel (Mockup Variante 2) - an gruen pulsierend, aus grau, Fehler rot (KI ohne Antwort bei Runde oder Check).
 // elmo-sonnen-cam-card v1.59 (08.12.2026): Status-Punkt direkt hinter der Ueberschrift (stand vorher wegen flex:1 des Titels ganz rechts).
 // elmo-sonnen-cam-card v1.58 (08.12.2026): Status-Punkt neben dem Titel (gruen pulsierend aktiv, schneller wenn gerade eine Runde/ein Check laeuft; gelb pausiert; grau ruht).
@@ -346,22 +347,33 @@ class ElmoSonnenCamCard extends HTMLElement {
     // v1.56: Vergleich mit den Wetterdaten OHNE Kamera (Logbuch wd = sensor.niederschlagsart_wetterdaten) - eine Bestaetigung
     // durch die eigene, schon gesetzte Kamera waere nicht aussagekraeftig (Martin)
     const si = Math.round(+r.si || 0), schnee = this._nkSchnee(r), wd = r.wd;
-    if (r.art === 'nicht beurteilbar' || si < 60) return ['unklar', '#8e8e93', 'mdi:close-thick'];
+    // v1.61: 'nicht beurteilbar' (alte Checks) heisst nur: nichts Fallendes sichtbar - nachts normal. Unklar nur noch bei
+    // unbrauchbarem Bild oder Sicherheit unter 60 %. Nichts faellt sichtbar, aber Schnee liegt / Boden nass => eigene Zustaende.
+    if (r.art === 'Bild unbrauchbar') return ['Bild unbrauchbar', '#8e8e93', 'mdi:image-broken-variant'];
+    if (si < 60) return ['unklar', '#8e8e93', 'mdi:close-thick'];
     if (schnee) {
       if (wd === 'Schnee') return ['Schnee bestätigt', '#30d158', 'mdi:check-bold'];
       return [wd ? 'Kamera sieht Schnee statt ' + wd : 'Kamera stellt auf Schnee', '#bf5af2', 'mdi:camera'];
     }
     if (r.kv === true) return ['Kamera sieht keinen Schnee mehr', '#f56300', 'mdi:camera-off-outline'];
-    if (r.art === 'nichts zu sehen') return ['nichts zu sehen', '#8e8e93', 'mdi:minus'];
+    if (this._nkNichts(r)) {
+      if (r.sd === 'angezuckert' || r.sd === 'geschlossen' || r.bo === 'weiß') return [wd === 'Schnee' ? 'Schneedecke liegt · passt zu Schnee' : 'Schneedecke liegt', '#bf5af2', 'mdi:layers-outline'];
+      if (r.bo === 'nass') return [wd && wd !== 'Schnee' ? 'Boden nass · passt zu ' + wd : 'Boden nass', '#0a84ff', 'mdi:water-outline'];
+      return ['nichts zu sehen', '#8e8e93', 'mdi:minus'];
+    }
     if (wd && wd !== 'Schnee') return [wd + ' bestätigt', '#30d158', 'mdi:check-bold'];
     if (wd === 'Schnee') return ['Kamera sieht ' + r.art + ' – nur notiert', '#8e8e93', 'mdi:robot'];
     return [r.art + ' gesehen', '#0a84ff', 'mdi:weather-rainy'];
   }
+  _nkNichts(r) { return r.art === 'nichts zu sehen' || r.art === 'nicht beurteilbar'; }
   _nkBadge(r) {
     if (r.art === 'Schneeflocken' || (r.mehr === 'ja' && r.art !== 'Regen')) return ['#bf5af2', 'mdi:snowflake', '#fff'];
     if (r.art === 'Regen') return ['#0a84ff', 'mdi:water', '#fff'];
     if (r.art === 'Eiskörner') return ['#ff453a', 'mdi:snowflake-alert', '#fff'];
-    return ['#8e8e93', 'mdi:help', '#fff'];
+    if (r.art === 'Bild unbrauchbar') return ['#8e8e93', 'mdi:help', '#fff'];
+    if (r.sd === 'angezuckert' || r.sd === 'geschlossen' || r.bo === 'weiß') return ['#bf5af2', 'mdi:layers-outline', '#fff'];
+    if (r.bo === 'nass') return ['#0a84ff', 'mdi:water-outline', '#fff'];
+    return ['#8e8e93', 'mdi:minus', '#fff'];
   }
   _nkKreis(r, gross) {
     const st = this._nkStatus(r), bd = this._nkBadge(r);
@@ -376,7 +388,7 @@ class ElmoSonnenCamCard extends HTMLElement {
       if (!url) this._url(r.id, v).then(() => this._render());
     }
     const SD = { keine: 'kein Schnee', angezuckert: 'angezuckert', geschlossen: 'Schnee geschlossen' };
-    const info = ['Kamera: ' + (r.art || '–'), r.sd ? (SD[r.sd] || r.sd) : '', r.mehr === 'ja' ? 'mehr Schnee als zuvor' : (r.mehr === 'nein' ? 'nicht mehr als zuvor' : ''), r.wd ? 'Wetterdaten: ' + r.wd : '', r.g === false ? 'nur Hof (Nacht)' : ''].filter((x) => x).join(' · ');
+    const info = ['fällt: ' + (this._nkNichts(r) ? 'nichts sichtbar' : (r.art || '–')), r.bo ? 'Boden ' + r.bo : '', r.sd ? (SD[r.sd] || r.sd) : '', r.mehr === 'ja' ? 'mehr Schnee als zuvor' : (r.mehr === 'nein' ? 'nicht mehr als zuvor' : ''), r.wd ? 'Wetterdaten: ' + r.wd : '', r.g === false ? 'nur Hof (Nacht)' : ''].filter((x) => x).join(' · ');
     return '<div class="inl"><div class="txt">' + this._esc(info) + '</div><div class="txt">' + this._esc(r.b || '') + (r.vg ? ' · verglichen mit ' + this._esc(String(r.vg).slice(-4, -2) + ':' + String(r.vg).slice(-2)) : '') + '</div><div class="nkb">' + th + '</div></div>';
   }
   /* Gruppe gleicher Checks (r = neueste zuerst im Array g.r: aelteste zuerst) wie die Runden-Gruppen */
