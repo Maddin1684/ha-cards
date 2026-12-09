@@ -1,3 +1,4 @@
+// niederschlag-warum-card.js v3.4 (09.12.2026): 12-h-Streifen mit denselben Regeln und Grenzwerten wie die Sensoren (Feuchttemperatur aus Modell), jetzt = Einordnung oben.
 // niederschlag-warum-card.js v3.3 (09.12.2026): Regeln als Gruppen Eisregen/Schnee/Schneeregen/Regen mit Urteil (trifft zu / trifft nicht zu), 'muss stimmen' vs. 'eins davon reicht'; nicht zutreffende Gruppen ausgegraut.
 // niederschlag-warum-card.js v3.2 (09.12.2026): Melde-Knoepfe gesperrt, solange nichts faellt (sensor.niederschlagsart = trocken).
 // niederschlag-warum-card.js v3.1 (09.12.2026): Melden mit Rueckfrage (Melden gruen / Abbrechen grau, verfaellt nach 15 s).
@@ -12,7 +13,7 @@
 //   radar-angleich-card (Radar-Schneefallgrenze an Elm angeglichen, mit 24-h-Verlauf). Erklaerungen in einfachen Worten, Details als Aufklapper.
 // niederschlag-warum-card.js v1.0 (09.12.2026): erste Fassung (Bedingungen, Verlauf 6 h, Hoehenprofil, 12 h).
 (() => {
-  const VER = '3.3';
+  const VER = '3.4';
   const C = { green: '#30d158', yellow: '#ffd60a', orange: '#f56300', red: '#ff453a', purple: '#bf5af2', blue: '#0a84ff', gray: '#8e8e93' };
   const E = {
     art: 'sensor.niederschlagsart', artW: 'sensor.niederschlagsart_wetterdaten', eis: 'binary_sensor.eisregen_lage', schnee: 'binary_sensor.niederschlagsart_schnee',
@@ -94,20 +95,20 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
   let OM = null, OMAT = 0, OMP = null;
   async function omHolen(lat, lon) {
     if (OM && Date.now() - OMAT < 30 * 60e3) return OM; if (OMP) return OMP;
-    const hv = ['temperature_2m', 'weather_code', 'precipitation', 'snowfall', 'snowfall_height', ...LV.map((p) => 'temperature_' + p + 'hPa'), ...LV.map((p) => 'geopotential_height_' + p + 'hPa')];
+    const hv = ['temperature_2m', 'relative_humidity_2m', 'weather_code', 'precipitation', 'snowfall', 'snowfall_height', ...LV.map((p) => 'temperature_' + p + 'hPa'), ...LV.map((p) => 'geopotential_height_' + p + 'hPa')];
     const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=${hv.join(',')}&models=icon_seamless&past_hours=24&forecast_hours=13&timezone=Europe%2FBerlin`;
     OMP = fetch(u).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.hourly) { OM = j; OMAT = Date.now(); } OMP = null; return OM; }).catch(() => { OMP = null; return OM; });
     return OMP;
   }
   const omJetzt = (o) => { const T = o.hourly.time, now = Date.now(); let i = 0; while (i < T.length - 1 && Date.parse(T[i + 1]) <= now) i++; return i; };
-  function artStunde(o, i) {
-    const H = o.hourly, c = H.weather_code[i], t = H.temperature_2m[i], p = H.precipitation[i] || 0, s = H.snowfall[i] || 0;
-    const warm = Math.max(...LV.map((l) => H['temperature_' + l + 'hPa'][i]).filter(isFinite));
+  // 3.4: Stunde mit denselben Regeln und gelernten Grenzwerten einordnen wie die Sensoren (Feuchttemperatur aus Modell-Temperatur und -Feuchte)
+  function artStunde(o, i, g) {
+    const H = o.hourly, c = H.weather_code[i], t = H.temperature_2m[i], p = H.precipitation[i] || 0, rh = (H.relative_humidity_2m || [])[i];
+    const warm = Math.max(...LV.map((l) => H['temperature_' + l + 'hPa'][i]).filter(isFinite)), tw = isFinite(rh) ? feucht(t, Math.min(100, Math.max(5, rh))) : t - 0.5;
     if (c < 51 && p < 0.1) return 'trocken';
-    if (FR.includes(c)) return 'Eisregen';
-    if (SN.includes(c)) return 'Schnee';
-    if (t <= 0.5 && warm >= 1) return 'Eisregen';
-    if (s > 0 && p > 0) return s * 0.7 >= p ? 'Schnee' : 'Schneeregen';
+    if (FR.includes(c) || (t <= 0.5 && warm >= g.gE)) return 'Eisregen';
+    if (tw <= g.gS && warm < g.gT) return 'Schnee';
+    if (tw <= g.gM && warm < 2) return 'Schneeregen';
     return 'Regen';
   }
   // Verlauf aus dem Recorder
@@ -275,9 +276,10 @@ svg text{font-family:inherit}.ver{font-size:10px;color:#636366;text-align:right;
         const zeit = sel === 0 ? 'jetzt' : new Date(Hr.time[ix]).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
         o += `<div class="k">Temperatur über Elm · ${zeit}</div>${svg}` +
           hint('mdi:information-outline', C.gray, 'So liest du das', 'Die Linie zeigt die Temperatur vom Boden bis 3 km Höhe. Orange markiert eine Schicht über 0 °C: Dort schmilzt Schnee. Ist es darunter am Boden frostig, gefriert der Regen beim Auftreffen – Eisregen. Blau = unter 0 °C.');
-        const arts = []; for (let j = 0; j < nH; j++) arts.push(artStunde(om, i0 + j));
+        const gg = { gS, gM, gT, gE }, arts = []; for (let j = 0; j < nH; j++) arts.push(artStunde(om, i0 + j, gg));
+        if (art !== 'trocken' || arts[0] !== 'trocken') arts[0] = ovr ? ovr.art : art !== 'trocken' ? art : lageArt; /* jetzt = wie oben (Station, Kamera, Meldung) */
         const bg = (a) => { const x = ART[a]; return a === 'trocken' ? 'rgba(118,118,128,.24)' : x.c2 ? `linear-gradient(135deg,${x.c},${x.c2})` : x.c; };
-        o += `<div class="k">Nächste 12 Stunden laut Wettermodell</div><div class="tl" style="grid-template-columns:repeat(${nH},1fr)">${arts.map((a, j) => `<button data-h="${j}" class="${j === sel ? 'on' : ''}" style="background:${bg(a)}" title="${a}">${a === 'trocken' ? '' : `<ha-icon icon="${ART[a].i}"></ha-icon>`}</button>`).join('')}</div>` +
+        o += `<div class="k">Nächste 12 Stunden · Modell mit deinen Grenzwerten</div><div class="tl" style="grid-template-columns:repeat(${nH},1fr)">${arts.map((a, j) => `<button data-h="${j}" class="${j === sel ? 'on' : ''}" style="background:${bg(a)}" title="${a}">${a === 'trocken' ? '' : `<ha-icon icon="${ART[a].i}"></ha-icon>`}</button>`).join('')}</div>` +
           `<div class="tlx" style="grid-template-columns:repeat(${nH},1fr)">${arts.map((_, j) => `<span>${new Date(Hr.time[i0 + j]).getHours()}</span>`).join('')}</div>` +
           `<div class="lgd">${['Schnee', 'Schneeregen', 'Eisregen', 'Regen', 'trocken'].map((a) => `<span><i style="background:${bg(a)}"></i>${a}</span>`).join('')}</div>`;
         const wm = Math.max(...LV.map((l) => Hr['temperature_' + l + 'hPa'][ix]).filter(isFinite)), cd = Hr.weather_code[ix];
