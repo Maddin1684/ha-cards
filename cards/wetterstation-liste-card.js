@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.61 (09.12.2026): Zeitstrahl-Kaesten Morgens/Abends untereinander statt nebeneinander (iPhone lesbar), Schrift 13 px.
 // wetterstation-liste-card v2.60 (08.12.2026): Sonnenbahn dezenter (duenner, 65 % Deckkraft, Stundenpunkte blasser).
 // wetterstation-liste-card v2.59 (08.12.2026): Sonnenbahn – Windraeder drehen, Blinklicht und Haus-Puls laufen auch unter 'Sonne' (waren nur unter 'Mond' freigeschaltet).
 // wetterstation-liste-card v2.58 (08.12.2026): Sonne aufgeklappt – Sonnenbahn auf dem Gelaende wie 'Himmel' (Blick Sued, alle Orte/Windraeder/Baeume/Turm/Kreuz), Himmel leuchtet je Phase (Goldene Stunde, Abendrot, Blaue Stunde mit Venusguertel), Zeiten an der Bergkante; darunter Zeitstrahl Morgens/Abends mit 'In … min'.
@@ -238,10 +239,10 @@
     .snx { display:flex; align-items:center; gap:6px; font-size:14px; color:var(--secondary-text-color); margin:8px 0 8px 2px; }
     .snx b { color:var(--primary-text-color); font-weight:600; }
     .snx i { width:8px; height:8px; border-radius:4px; margin-left:4px; flex:none; }
-    .stl { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+    .stl { display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
     .stc { background:rgba(118,118,128,.12); border-radius:10px; padding:7px 9px 5px; min-width:0; }
     .sth { font-size:11px; letter-spacing:.6px; text-transform:uppercase; color:var(--secondary-text-color); margin-bottom:3px; }
-    .ste { display:grid; grid-template-columns:36px 7px 1fr; align-items:center; gap:6px; font-size:12px; color:var(--secondary-text-color); padding:2px 0; }
+    .ste { display:grid; grid-template-columns:42px 8px 1fr; align-items:center; gap:8px; font-size:13px; color:var(--secondary-text-color); padding:2px 0; }
     .ste b { font-weight:500; color:rgba(235,235,245,.85); font-variant-numeric:tabular-nums; }
     .ste i { width:7px; height:7px; border-radius:4px; }
     .ste span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
