@@ -15,7 +15,7 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 | Weiß/Grau | – | Info |
 
 - Kein Hellblau/Cyan, kein Schwarz als Signalfarbe.
-- **Ausnahmen Cyan:** `rgb(64,200,224)` nur für den Enyaq und seine Batterie. Enyaq-Ladekabel eingesteckt = Cyan (nicht grün); in der kompakten Zustands-Zusammenfassung steht „Kabel eingesteckt“ rot. KI-Farbe = Verlauf des ELMO-Schriftzugs (Blau → Grün → Cyan), z. B. Wort „KI“ in Titeln, Dynamic-Island-Pille „KI-Kamerafahrt“ (fließt einmal beim Einblenden durch).
+- **Ausnahmen Cyan:** `rgb(64,200,224)` nur für den Enyaq und seine Batterie. Das Ladekabel am Enyaq-Bild (Fahrzeug-Ansicht) leuchtet beim Laden in Cyan; die Zeile „Ladekabel“ in der enyaq-card bleibt grün, in der kompakten Zusammenfassung steht „Kabel eingesteckt“ rot. KI-Farbe = Verlauf des ELMO-Schriftzugs (Blau → Grün → Cyan), z. B. Wort „KI“ in Titeln, Dynamic-Island-Pille „KI-Kamerafahrt“ (fließt einmal beim Einblenden durch).
 - Wind/Böen wie Wetterstation: Böen ab 65 orange, 105 rot, 140 lila · Mittelwind ab 62 orange, 89 rot, 118 lila.
 - ELMO-Radar-Legende bleibt einzeilig: bei Böen-Chip blendet das Windfeld alle 4 s weich (1,2 s, nur Deckkraft) zwischen Wind (0/39/62/89/118) und Böen (0/50/65/105/140) um. Böen-Puls der Windpartikel wird nach Böen-Stufen gefärbt (gelb erst ab 50 km/h, darunter weiß).
 - Fortschrittsbalken: links Rot → rechts Grün (= fertig).
