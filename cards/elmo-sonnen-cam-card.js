@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.67 (09.12.2026): Spaltenicons neutral statt gelb/lila; Himmel-Symbol nach letzter Einstufung (Sonne/teils/Wolken/Nebel/Nacht), Niederschlag-Symbol nach Niederschlagsart.
 // elmo-sonnen-cam-card v1.66 (09.12.2026): Kopf in zwei Spalten 'Himmel' | 'Niederschlag' (Mockup A, Variante 2) - je eigener Status (im Takt/läuft/pausiert/Nacht bzw. aktiv/nicht nötig/ruht); nicht gebrauchte Spalte grau mit gestricheltem Rand, letztes Ergebnis bleibt farbig. Treffer/KI/von dir und Treffsicherheit in der Himmel-Spalte, Checks-Zähler in der Niederschlag-Spalte.
 // elmo-sonnen-cam-card v1.65 (09.12.2026): Status-Kaesten unter dem Kopf farbig - letzte Himmel-Runde nach Ergebnis (gruen/cyan/rot, grau alt oder unklar), naechste Runde gruen im Takt, grau nachts; letzter Check auch lila bei liegender Schneedecke.
 // elmo-sonnen-cam-card v1.64 (09.12.2026): Niederschlag-Check-Takt :10/:30/:50 (versetzt zu den Himmel-Runden); Chip 'nicht nötig – Himmel-Runde deckt ab' statt 'wartet'.
@@ -170,8 +171,11 @@ class ElmoSonnenCamCard extends HTMLElement {
     } else { nacht = true; hs = ['Nacht', '', false]; }
     const nk = this._nkChips(ch);
     const spalte = (ic, icf, titel, st, inhalt) => '<div class="col' + (st[2] ? '' : ' aus') + '"><div class="ch"><ha-icon icon="' + ic + '" style="color:' + icf + '"></ha-icon>' + titel + '<span class="s"' + (st[1] ? ' style="color:' + st[1] + '"' : '') + '>' + this._esc(st[0]) + '</span></div>' + inhalt + '</div>';
-    return spalte(nacht ? 'mdi:weather-night' : 'mdi:weather-partly-cloudy', '#ffd60a', 'Himmel', hs, hh + (this._kHim || '')) +
-      spalte('mdi:weather-snowy-rainy', '#bf5af2', 'Niederschlag', nk.st, nk.html + (nk.mini ? '<div class="nmini">' + this._esc(nk.mini) + '</div>' : '') + (this._kNk || ''));
+    // v1.67: Himmel-Icon neutral (kein Gelb) und passend zur letzten Einstufung
+    const ein = (this._st(SCC_ENTITY).split('|')[1] || '').toLowerCase();
+    const hIc = nacht ? 'mdi:weather-night' : /sonn|klar/.test(ein) ? 'mdi:weather-sunny' : /leicht|teilweise|teils|heiter/.test(ein) ? 'mdi:weather-partly-cloudy' : /nebel|dunst/.test(ein) ? 'mdi:weather-fog' : /bewölkt|bedeckt|trüb/.test(ein) ? 'mdi:weather-cloudy' : 'mdi:weather-partly-cloudy';
+    return spalte(hIc, 'var(--primary-text-color)', 'Himmel', hs, hh + (this._kHim || '')) +
+      spalte({ Schnee: 'mdi:weather-snowy', Regen: 'mdi:weather-rainy', Schneeregen: 'mdi:weather-snowy-rainy', Eisregen: 'mdi:weather-hail' }[this._st('sensor.niederschlagsart')] || 'mdi:weather-snowy-rainy', 'var(--primary-text-color)', 'Niederschlag', nk.st, nk.html + (nk.mini ? '<div class="nmini">' + this._esc(nk.mini) + '</div>' : '') + (this._kNk || ''));
   }
 
   _nkChips(ch) {
