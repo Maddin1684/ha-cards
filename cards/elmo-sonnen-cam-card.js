@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.66 (09.12.2026): Kopf in zwei Spalten 'Himmel' | 'Niederschlag' (Mockup A, Variante 2) - je eigener Status (im Takt/läuft/pausiert/Nacht bzw. aktiv/nicht nötig/ruht); nicht gebrauchte Spalte grau mit gestricheltem Rand, letztes Ergebnis bleibt farbig. Treffer/KI/von dir und Treffsicherheit in der Himmel-Spalte, Checks-Zähler in der Niederschlag-Spalte.
 // elmo-sonnen-cam-card v1.65 (09.12.2026): Status-Kaesten unter dem Kopf farbig - letzte Himmel-Runde nach Ergebnis (gruen/cyan/rot, grau alt oder unklar), naechste Runde gruen im Takt, grau nachts; letzter Check auch lila bei liegender Schneedecke.
 // elmo-sonnen-cam-card v1.64 (09.12.2026): Niederschlag-Check-Takt :10/:30/:50 (versetzt zu den Himmel-Runden); Chip 'nicht nötig – Himmel-Runde deckt ab' statt 'wartet'.
 // elmo-sonnen-cam-card v1.63 (09.12.2026): Check nach Kamera-Schnee ohne neue Flocken, aber mit liegender Schneedecke = 'Schneedecke liegt · kein Zuwachs' (lila; orange 'kein neuer Schnee', wenn Wetterdaten nicht Schnee) statt 'Kamera sieht keinen Schnee mehr'.
@@ -77,7 +78,7 @@ class ElmoSonnenCamCard extends HTMLElement {
     const mk = Math.floor(Date.now() / 60000) + '|' + (au && au.attributes ? au.attributes.current : '');
     if (mk !== this._minRunde) {
       this._minRunde = mk;
-      const el = this.shadowRoot && this.shadowRoot.querySelector('.runde');
+      const el = this.shadowRoot && this.shadowRoot.querySelector('.kcols');
       if (el) el.innerHTML = this._kamChips();
       const dot = this.shadowRoot && this.shadowRoot.querySelector('.sdot');
       if (dot) { const sd = this._statusDot(); dot.className = 'sdot ' + sd[0]; dot.title = sd[2]; dot.innerHTML = '<i></i>' + sd[1]; }
@@ -141,36 +142,38 @@ class ElmoSonnenCamCard extends HTMLElement {
     return zuletzt + ' · nächste ' + wann + (person ? ' – wartet, solange jemand im Bild ist' : '');
   }
 
-  // Chips (v1.35): letzte Runde, naechste Runde, ggf. Hinweis - gleiche Logik wie _kamRunde
+  // v1.66 (Mockup A, Variante 2): Kopf in zwei Spalten 'Himmel' | 'Niederschlag'. Jede Spalte mit eigenem Status;
+  // wird sie gerade nicht gebraucht (Nacht, Regen-Pause, Check nicht noetig/ruht), ist sie zurueckgenommen: Kopf und Kaesten grau,
+  // das letzte Ergebnis (Klasse keep) behaelt seine Farbe. Chips (Treffer, KI, von dir) und Treffsicherheit kommen aus _render (this._kHim/_kNk).
   _kamChips() {
     const txt = this._kamRunde();
-    if (!txt) return '';
-    const teile = txt.split(' · ');
-    const ch = (ic, t, f) => {
-      // v1.36: zweizeilig - Hauptzeile, Klammerinhalt als zweite Zeile (sonst zu breit fuer die Karte)
+    const ch = (ic, t, f, keep) => {
       const m = /^(.*?) \((.*)\)$/.exec(t);
       const inhalt = m ? '<span class="rz"><span>' + this._esc(m[1]) + '</span><small>' + this._esc(m[2].replace(', ', ' · ')) + '</small></span>' : '<span class="rz"><span>' + this._esc(t) + '</span></span>';
-      return '<span class="kc rc"' + (f ? ' style="background:' + f + '2e;color:' + f + '"' : '') + '><ha-icon icon="' + ic + '"></ha-icon>' + inhalt + '</span>';
+      return '<span class="kc rc' + (keep ? ' keep' : '') + '"' + (f ? ' style="background:' + f + '2e;color:' + f + '"' : '') + '><ha-icon icon="' + ic + '"></ha-icon>' + inhalt + '</span>';
     };
-    // v1.65: alle vier Kaesten farbig nach Status - letzte Runde nach Ergebnis (gruen Treffer, cyan KI-Eingriff, rot Ausfall, grau unklar/alt),
-    // naechste Runde gruen solange der Takt laeuft, grau nachts; Niederschlag-Check siehe _nkChips
+    const teile = (txt || 'Noch keine Runde').split(' · ');
     const r0 = (this._rounds || [])[0];
     const rAlt = !r0 || Date.now() - new Date(r0.t).getTime() > 90 * 60000;
     const rF = rAlt ? '' : (this._ausfall(r0) ? '#ff453a' : ({ treffer: '#30d158', farbe: '#30d158', widerspruch: '#32ade6' }[r0.s] || ''));
-    let html = ch('mdi:history', teile[0].replace('Letzte Runde ', 'letzte Himmel-Runde ').replace('Noch keine Runde', 'noch keine Himmel-Runde'), rF);
+    let hh = ch('mdi:history', teile[0].replace('Letzte Runde ', 'letzte Runde ').replace('Noch keine Runde', 'noch keine Runde'), rF, true);
     const rest = teile.slice(1).join(' · ');
-    if (/läuft gerade/.test(rest)) html += ch('mdi:progress-clock', 'Runde läuft gerade', '#32ade6');
-    else if (this._st('binary_sensor.sonnen_regen_nowcast') === 'on') html += ch('mdi:weather-pouring', 'Himmel-Runden pausiert (Regen-Nowcast, weiter nach dem Regen)', '#0a84ff');
+    let hs = ['im Takt', '#30d158', true], nacht = false;
+    if (/läuft gerade/.test(rest)) { hh += ch('mdi:progress-clock', 'Runde läuft gerade', '#32ade6'); hs = ['läuft', '#32ade6', true]; }
+    else if (this._st('binary_sensor.sonnen_regen_nowcast') === 'on') { hh += ch('mdi:weather-pouring', 'Himmel-Runden pausiert (Regen-Nowcast, weiter nach dem Regen)', '#0a84ff'); hs = ['pausiert · Regen', '', false]; }
     else if (rest) {
       const p = rest.split(' – ');
-      const nacht = /Tagmodus|morgen/.test(p[0]);
-      html += ch(/Tagmodus/.test(p[0]) ? 'mdi:weather-night' : 'mdi:timer-sand', p[0].replace(/^nächste /, 'nächste Himmel-Runde '), nacht || p[1] ? '' : '#30d158');
-      if (p[1]) html += ch('mdi:account-alert', p[1], '#ff9f0a');
-    }
-    return html + this._nkChips(ch);
+      nacht = /Tagmodus|morgen/.test(p[0]);
+      hh += ch(/Tagmodus/.test(p[0]) ? 'mdi:weather-night' : 'mdi:timer-sand', p[0].replace(/^nächste /, 'nächste Runde '), nacht || p[1] ? '' : '#30d158');
+      if (p[1]) { hh += ch('mdi:account-alert', p[1], '#ff9f0a'); hs = ['wartet', '#ff9f0a', true]; }
+      if (nacht) hs = ['Nacht', '', false];
+    } else { nacht = true; hs = ['Nacht', '', false]; }
+    const nk = this._nkChips(ch);
+    const spalte = (ic, icf, titel, st, inhalt) => '<div class="col' + (st[2] ? '' : ' aus') + '"><div class="ch"><ha-icon icon="' + ic + '" style="color:' + icf + '"></ha-icon>' + titel + '<span class="s"' + (st[1] ? ' style="color:' + st[1] + '"' : '') + '>' + this._esc(st[0]) + '</span></div>' + inhalt + '</div>';
+    return spalte(nacht ? 'mdi:weather-night' : 'mdi:weather-partly-cloudy', '#ffd60a', 'Himmel', hs, hh + (this._kHim || '')) +
+      spalte('mdi:weather-snowy-rainy', '#bf5af2', 'Niederschlag', nk.st, nk.html + (nk.mini ? '<div class="nmini">' + this._esc(nk.mini) + '</div>' : '') + (this._kNk || ''));
   }
 
-  // v1.49: Niederschlag-Check - letzter und naechster (automation.niederschlag_kamera_check: alle 20 Min bei Niederschlag und hoechstens 3 Grad)
   _nkChips(ch) {
     // v1.51: mit Grund, warum der Check laeuft oder ruht (Bedingungen von automation.niederschlag_kamera_check:
     // Niederschlag faellt laut sensor.niederschlagsart, hoechstens 3 Grad, letzte Himmel-Runde aelter als 25 Min; Takt :10/:30/:50 (seit v1.64), dazu 2 Min nach Niederschlagsbeginn)
@@ -187,21 +190,28 @@ class ElmoSonnenCamCard extends HTMLElement {
     let html = '';
     // v1.57 Farben nach Konzept: letzter Check nach Ergebnis (Schnee lila, Regen blau, sonst grau), aktiv = gruen (laeuft), wartet/ruht = grau (Info)
     const nkF = (nk[1] === 'Schneeflocken' || nk[4] === 'ja' || nk[3] === 'angezuckert' || nk[3] === 'geschlossen') && (+nk[2] || 0) >= 60 ? '#bf5af2' : (nk[1] === 'Regen' ? '#0a84ff' : '');
-    if (vor !== null && vor <= 180) html += ch(nkF === '#bf5af2' ? 'mdi:snowflake' : (nkF ? 'mdi:water' : 'mdi:weather-snowy-rainy'), 'letzter Niederschlag-Check vor ' + this._dauer(vor) + ' (' + this._zeit(t0) + (nk[1] ? ', ' + nk[1] : '') + ')', nkF);
+    if (vor !== null && vor <= 180) html += ch(nkF === '#bf5af2' ? 'mdi:snowflake' : (nkF ? 'mdi:water' : 'mdi:weather-snowy-rainy'), 'letzter Check vor ' + this._dauer(vor) + ' (' + this._zeit(t0) + (nk[1] ? ', ' + ((nk[1] === 'nichts zu sehen' || nk[1] === 'nicht beurteilbar') && (nk[3] === 'angezuckert' || nk[3] === 'geschlossen') ? 'Schneedecke liegt' : nk[1]) : '') + ')', nkF, true);
+    else html += ch('mdi:history', vor === null ? 'noch kein Niederschlag-Check' : 'letzter Check ' + (vor < 1440 ? 'um ' + this._zeit(t0) : 'am ' + new Date(t0).toLocaleDateString('de-DE')), '', true);
+    let st;
+    const wd = this._st('sensor.niederschlagsart_wetterdaten');
+    const mini = nass ? art + (tTxt ? ', ' + tTxt : '') + (wd && wd !== 'unknown' && wd !== 'unavailable' ? ' · Wetterdaten: ' + wd : '') : '';
     // v1.64: Takt :10/:30/:50 (versetzt zu den Himmel-Runden :00/:20/:40) - naechster Slot nach jetzt
     const slot = (ab) => { const x = new Date(ab); x.setSeconds(0, 0); x.setMinutes(x.getMinutes() + 1); for (let i = 0; i < 60 && x.getMinutes() % 20 !== 10; i++) x.setMinutes(x.getMinutes() + 1); return x; };
     const n = slot(Date.now());
     const inMin = Math.max(1, Math.ceil((n - Date.now()) / 60000));
     if (nass && kalt && hrVor > 25) {
-      html += ch('mdi:timer-sand', 'nächster Niederschlag-Check in ' + inMin + ' Min (' + this._zeit(n) + ' · aktiv: ' + art + ', ' + tTxt + ')', '#30d158');
+      html += ch('mdi:timer-sand', 'nächster Check in ' + inMin + ' Min (' + this._zeit(n) + ' · Takt :10/:30/:50)', '#30d158');
+      st = this._st('script.niederschlag_kamera_check') === 'on' ? ['läuft', '#32ade6', true] : ['aktiv', '#30d158', true];
     } else if (nass && kalt) {
       const ab = slot(hr + 25 * 60000 - 60000);
-      html += ch('mdi:camera-iris', 'Niederschlag-Check nicht nötig – Himmel-Runde deckt ab (vor ' + hrVor + ' Min · Check frühestens ' + this._zeit(ab) + ', wenn keine neue Runde kommt)', '');
+      html += ch('mdi:camera-iris', 'Himmel-Runde deckt ab (vor ' + hrVor + ' Min · Check frühestens ' + this._zeit(ab) + ')', '');
+      st = ['nicht nötig', '', false];
     } else {
       const grund = !nass ? 'kein Niederschlag' + (art && art !== 'trocken' && art !== 'unknown' && art !== 'unavailable' ? '' : ' laut Nowcast') : 'zu warm: ' + tTxt + ', aktiv bis 3 °C';
-      html += ch('mdi:sleep', 'Niederschlag-Check ruht (' + grund + ' · startet bei Niederschlag und höchstens 3 °C)', '');
+      html += ch('mdi:sleep', 'ruht (' + grund + ' · startet bei Niederschlag und höchstens 3 °C)', '');
+      st = ['ruht', '', false];
     }
-    return html;
+    return { html, st, mini };
   }
 
   // v1.58: Status-Punkt neben dem Titel - gruen pulsierend = Kamera ueberwacht (Himmel-Runden im Takt oder Niederschlag-Check aktiv,
@@ -706,7 +716,7 @@ class ElmoSonnenCamCard extends HTMLElement {
     try { const hh = this.getBoundingClientRect().height; if (hh > 0) { this.style.minHeight = Math.ceil(hh) + 'px'; clearTimeout(this._haltT); this._haltT = setTimeout(() => { this.style.minHeight = ''; }, 1500); } } catch (e) { /* egal */ }
     this.shadowRoot.innerHTML = '<style>' +
       ':host{display:block}ha-card{padding:12px 16px}' +
-      '.runde{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 8px}.kc.rc{font-size:12px;padding:4px 9px;border-radius:8px;background:rgba(127,127,127,.18);color:var(--primary-text-color);gap:6px;white-space:normal;max-width:100%;box-sizing:border-box;line-height:1.25}.kc.rc ha-icon{--mdc-icon-size:16px;flex:none}.rz{display:flex;flex-direction:column;min-width:0}.rz small{font-size:10.5px;opacity:.75;font-weight:400}.kopf{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}.titel{flex:1;font-size:16px;font-weight:500}.kchips{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:6px;padding-left:32px;box-sizing:border-box}.kchips:empty{display:none}' +
+      '.runde{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 8px}.kc.rc{font-size:12px;padding:4px 9px;border-radius:8px;background:rgba(127,127,127,.18);color:var(--primary-text-color);gap:6px;white-space:normal;max-width:100%;box-sizing:border-box;line-height:1.25}.kc.rc ha-icon{--mdc-icon-size:16px;flex:none}.rz{display:flex;flex-direction:column;min-width:0}.rz small{font-size:10.5px;opacity:.75;font-weight:400}.kopf{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}.titel{flex:1;font-size:16px;font-weight:500}.kcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:0 0 10px}.col{min-width:0;border-radius:12px;padding:10px;background:rgba(127,127,127,.07);display:flex;flex-direction:column;align-items:flex-start;gap:7px;box-sizing:border-box;border:1px solid transparent}.col .kc.rc{width:100%}.col .ts{width:100%;margin:0}.ch{display:flex;align-items:center;gap:6px;width:100%;font-size:13px;font-weight:600}.ch ha-icon{--mdc-icon-size:17px}.ch .s{margin-left:auto;font-size:11px;font-weight:600;color:var(--secondary-text-color)}.cchips{display:flex;flex-wrap:wrap;gap:5px}.nmini{font-size:11.5px;color:var(--secondary-text-color)}.col.aus{background:transparent;border:1px dashed var(--divider-color)}.col.aus .ch,.col.aus .ch ha-icon{color:var(--secondary-text-color) !important}.col.aus .kc.rc:not(.keep){background:rgba(127,127,127,.12) !important;color:var(--secondary-text-color) !important}.col.aus .kc.keep{opacity:.8}.col.aus .chip{opacity:.6}' +
       '.chip{font-size:12px;padding:2px 8px;border-radius:8px;white-space:nowrap}' +
       '.gruen{background:rgba(48,209,88,.2);color:#30d158}.cyan{background:rgba(50,173,230,.22);color:#32ade6}' +
       '.gelb{background:rgba(var(--rgb-warning-color,255,166,0),.18);color:var(--warning-color,#ffa600)}' +
@@ -742,12 +752,12 @@ class ElmoSonnenCamCard extends HTMLElement {
       '.sdot{display:inline-flex;align-items:center;gap:5px;margin:0 0 0 8px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;vertical-align:middle;background:rgba(127,127,127,.16);color:#8e8e93}.sdot i{width:6px;height:6px;border-radius:50%;background:currentColor}.sdot.an{background:#30d1582e;color:#30d158}.sdot.an i{animation:sdp 2.4s ease-in-out infinite}.sdot.an.jetzt i{animation-duration:1s}.sdot.err{background:#ff453a2e;color:#ff453a}@keyframes sdp{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.sdot i{animation:none !important}}' +
       '.nkh{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 0 4px;font-size:14px;font-weight:600}.nkh ha-icon{--mdc-icon-size:18px;color:#bf5af2}.nks{font-size:12px;font-weight:400;color:var(--secondary-text-color)}.nkt{display:flex !important;align-items:center;flex-wrap:wrap;gap:4px 6px}.nkm{padding:4px 0 0 72px;font-size:12px;color:var(--secondary-text-color);cursor:pointer}.chip.lila{background:#bf5af22e;color:#bf5af2}.nkb{display:flex;gap:8px;margin:6px 0}.nkb .th{flex:1;min-width:0;height:auto;cursor:default}.nkb img,.nkb .leer{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block}' +
       '</style><ha-card>' +
-      '<div class="kopf"><ha-icon icon="mdi:camera-iris"></ha-icon><span class="titel">Wetter-Kamera' + (() => { const sd = this._statusDot(); return '<span class="sdot ' + sd[0] + '" title="' + this._esc(sd[2]) + '"><i></i>' + sd[1] + '</span>'; })() + '</span><span class="kchips">' +
+      '<div class="kopf"><ha-icon icon="mdi:camera-iris"></ha-icon><span class="titel">Wetter-Kamera' + (() => { const sd = this._statusDot(); return '<span class="sdot ' + sd[0] + '" title="' + this._esc(sd[2]) + '"><i></i>' + sd[1] + '</span>'; })() + '</span></div>' + (() => { this._kHim = balken.replace('Himmel-Treffsicherheit', 'Treffsicherheit') + '<div class="cchips">' +
       (eindeutig.length ? '<span class="chip gruen" title="Runden von gestern und heute, in denen Kamera und Einstufung übereinstimmen">' + treffer + ' von ' + eindeutig.length + ' übereinstimmend</span>' : '') +
       (eingriffe ? '<span class="chip cyan" title="Runden, in denen die KI selbst eingegriffen hat (gelernt oder Einstufung übernommen)">' + eingriffe + ' KI-Eingriff' + (eingriffe === 1 ? '' : 'e') + '</span>' : '') +
-      (vonDir ? '<span class="chip blau" title="Runden, die du selbst bewertet hast">' + vonDir + ' von dir</span>' : '') +
-      ((this._nk || []).length ? '<span class="chip lila" title="Niederschlag-Checks seit gestern, davon mit Schnee">' + this._nk.length + ' Check' + (this._nk.length === 1 ? '' : 's') + ' · ' + this._nk.filter((r) => this._nkSchnee(r)).length + '× Schnee</span>' : '') +
-      '</span></div><div class="runde">' + this._kamChips() + '</div>' + balken +
+      (vonDir ? '<span class="chip blau" title="Runden, die du selbst bewertet hast">' + vonDir + ' von dir</span>' : '') + '</div>';
+      this._kNk = (this._nk || []).length ? '<div class="cchips">' + ((this._nk || []).length ? '<span class="chip lila" title="Niederschlag-Checks seit gestern, davon mit Schnee">' + this._nk.length + ' Check' + (this._nk.length === 1 ? '' : 's') + ' · ' + this._nk.filter((r) => this._nkSchnee(r)).length + '× Schnee</span>' : '') + '</div>' : '';
+      return ''; })() + '<div class="kcols">' + this._kamChips() + '</div>' +
       (frei
         ? '<div class="lern">Kamera kalibriert selbstständig mit vollem Gewicht · unklare Runden werden nach 3 Min. wiederholt</div>'
         : '<div class="lern">Kamera-Lernen: ' + Math.min(nb, SCC_ZIEL) + ' von ' + SCC_ZIEL + ' bewertet' + (nb ? ' · Kamera ' + quote + ' % richtig (nötig 80 %)' : '') + ' · Sonnenfall ' + (sonnenfall ? 'bestätigt' : 'fehlt noch') + '</div><div class="bar"><div style="width:' + Math.round(Math.min(nb, SCC_ZIEL) / SCC_ZIEL * 100) + '%"></div></div>') +
