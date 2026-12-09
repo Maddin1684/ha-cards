@@ -19,7 +19,7 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Wind/Böen wie Wetterstation: Böen ab 65 orange, 105 rot, 140 lila · Mittelwind ab 62 orange, 89 rot, 118 lila.
 - Fortschrittsbalken: links Rot → rechts Grün (= fertig).
 - Status-Chips (z. B. Wetter-Kamera): läuft/aktiv grün, wartet/ruht grau (Info), Ergebnis in der Farbe der Sache (Schnee lila, Regen blau).
-- Status-Pille direkt hinter einem Kartentitel (Wetter-Kamera): „● an“ grün getönt mit pulsierendem Punkt (schneller, solange gerade etwas läuft), „● aus“ grau, „● Fehler“ rot getönt. Nur drei Zustände – warum etwas aus ist, steht in den Chips darunter.
+- Status-Pille direkt hinter einem Kartentitel (Wetter-Kamera): „● an“ grün getönt mit pulsierendem Punkt (schneller, solange gerade etwas läuft), „● aus“ grau, „● Fehler“ rot getönt. Nur drei Zustände – warum etwas aus ist, steht in den Chips darunter. Kopf-Chips einer Karte stehen in eigener Zeile linksbündig unter dem Titel (eingerückt auf Titelanfang), nicht rechts daneben. Timeline-Zeilen brechen um, kein Abschneiden mit „…“.
 - Aufteilungs-Linien (z. B. Herkunft Hausverbrauch): nicht knallig, jeder Abschnitt sanft von zart nach satt, kleine Lücken.
 
 ## Zeilen und Schrift
