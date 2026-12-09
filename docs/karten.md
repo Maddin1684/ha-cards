@@ -36,6 +36,7 @@ Ressource in HA jeweils `/local/cards/<datei>?v=<version>` (Radar: `/local/leafl
 | `multimedia-card.js` | TV, Soundbar, Toniebox, Live-TV-EPG; Sendungsbilder: XMLTV-Bild-Entitäten bleiben aus (Verbindungsabbrüche). `tools/tv-epg.py` (per Downloader nach `www/tools`, `shell_command.tv_epg_index`/`tv_bild`, Automation „TV Sendungsbild“) holt eigene XMLTV-Quellen alle 12 h und legt nur `/local/tv/jetzt.jpg`, `danach.jpg`, `aktuell.json` (448×288) ab, 10 s nach dem letzten Umschalten. Mit Bild: „Läuft“ als kleine Pille unten links auf dem Bild, Titel oben bündig; Danach-Titel bricht um. Bild kommt ohne Neuladen: fehlt es, prüft die Karte `aktuell.json` alle 4 s (max. 6 Min.), sonst alle 30 s; bei neuer Sendung zuerst das bisherige Danach-Bild |
 | `mein-icons.js` | eigenes Icon-Set `mein:` |
 | `admin-fenster.js` | Admin-Portal / Verwaltungsfenster, Abfallkalender (Termine aus Integration „Abfall Elm“ = Waste Collection Schedule Main-Kinzig-Kreis, `calendar.abfall_elm`; Sensoren `sensor.abfall*` gehören zur Integration, alte ICS-Sensoren heißen `*_ics_alt`), Abfallkalender-Bild. Werkzeug-Kacheln in fester Reihenfolge: KI · Zustände, KI · Ereignisse, Kalibrierung, Sauna-Aufgüsse, ELMO-Studio, Abfallkalender |
+| `niederschlag-warum-card.js` | Admin-Kachel „Niederschlagsart“: warum Regen/Schnee/Schneeregen/Eisregen (Bedingungen mit Live-Werten, Begründung, Verlauf 6 h), Höhenprofil über Elm und 12-h-Streifen direkt von Open-Meteo ICON (Browser, alle 30 Min.) |
 
 ## Energie, Auto, Kamera
 

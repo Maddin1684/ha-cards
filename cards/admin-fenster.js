@@ -1,3 +1,4 @@
+// admin-fenster.js v3.16 (09.12.2026): Werkzeug-Kachel 'Niederschlagsart' (Lage jetzt) oeffnet niederschlag-warum-card - warum Regen/Schnee/Eisregen, Hoehenprofil, 12 h.
 // admin-fenster.js v3.15 (09.12.2026): Werkzeug-Kacheln sortiert: KI · Zustände, KI · Ereignisse, Kalibrierung, Sauna-Aufgüsse, ELMO-Studio, Abfallkalender (Wunsch Martin).
 // admin-fenster.js v3.14 (08.12.2026): Kachel 'KI · Zustände' Untertitel 'Wetter-Kamera · Stellplatz' (Sonnen-Kamera-Karte heisst jetzt Wetter-Kamera, zeigt auch die Niederschlag-Checks).
 // admin-fenster.js v3.13 – (v3.13, 07.12.2026: Abfallkalender kommt jetzt aus der Integration Waste Collection Schedule "Abfall Elm" (Main-Kinzig-Kreis, calendar.abfall_elm) statt aus der ICS-Datei; ICS-Einspielen entfernt, dafür Quelle, Terminzeitraum, letzter Abruf und "Jetzt abrufen")
@@ -498,6 +499,9 @@
       if (!fx) return; [y - 1, y, y + 1].forEach((yy) => { const [v, b] = fx(yy); if (jetzt >= v && jetzt <= b) laeuft.push(a.n); else if (v > jetzt) kommt.push([v, a.n]); }); });
     kommt.sort((p, q) => p[0] - q[0]); return { laeuft: [...new Set(laeuft)], naechst: kommt[0] || null }; };
 
+  // v3.16: Kachel 'Niederschlagsart' - Untertitel jetzt/Lage
+  const nwText = (S) => { const a = (S['sensor.niederschlagsart'] || {}).state || '–', e = (S['binary_sensor.eisregen_lage'] || {}).state === 'on', sn = (S['binary_sensor.niederschlagsart_schnee'] || {}).state === 'on';
+    return `Jetzt ${a} · Lage ${e ? 'Eisregen' : sn ? 'Schnee' : 'Regen'}`; };
   if (!customElements.get('admin-portal-card')) customElements.define('admin-portal-card', class extends HTMLElement {
     setConfig(c) { this._c = c || {}; this._sig = ''; }
     getCardSize() { return 8; }
@@ -542,6 +546,7 @@
         ...(this._c.zustaende ? [['zu', 'KI · Zustände', 'mdi:camera-iris', 'Wetter-Kamera · Stellplatz']] : []),
         ['ki', 'KI · Ereignisse', 'mdi:cctv', `${hw} Hinweise · ${kr} Korrekturen`, w('ki')],
         ['kal', 'Kalibrierung', 'mdi:tune-variant', `Wettertext ${len}/255`],
+        ['nw', 'Niederschlagsart', 'mdi:weather-snowy-rainy', nwText(S)],
         ['auf', 'Sauna-Aufgüsse', 'phu:sauna-bucket', `${au}${heute}`],
         ['elmo', 'ELMO-Studio', 'mdi:home-lightning-bolt', ANL ? `${ANL.an} von ${ANL.n} Anlässen aktiv` : 'Testen · Kalender · Positionen'],
         ['abf', 'Abfallkalender', 'mdi:truck-cargo-container', ICSINFO && ICSINFO.bis ? 'Termine bis ' + dlang(ICSINFO.bis) : 'Termine & Foto', w('abf')],
@@ -564,7 +569,7 @@
       if (this._chips) { if (this._auf) { let wk = ''; if (this._stFn) { try { wk = this._stFn(this._h.states, this._h, this._h.user, this._h.states['sensor.wetter_dashboard_text'], {}); } catch (e) {} }
           this._chips.innerHTML = `<div class="grp"><div class="gt">Wetter-KI</div>${wk}</div><div class="grp"><div class="gt">Kamera-KI</div>${this._kiHtml()}</div><div class="grp"><div class="gt">ELMO</div>${this._elmoHtml()}</div>`; }
         R0.getElementById('ch').appendChild(this._chips); }
-      const FARBE = { elmo: '#3d8bff', ki: '#22d3ee', zu: '#30d158', auf: '#ff9a3c', abf: '#39e58c', kal: '#a78bfa' };
+      const FARBE = { nw: '#64d2ff', elmo: '#3d8bff', ki: '#22d3ee', zu: '#30d158', auf: '#ff9a3c', abf: '#39e58c', kal: '#a78bfa' };
       R0.getElementById('gr').innerHTML = K.map(([id, n, ic, s, w]) => `<div class="tile" style="--c:${FARBE[id]}" data-go="${id}" role="button" tabindex="0">${w ? '<span class="pt"></span>' : ''}<span class="ic"><ha-icon icon="${ic}"></ha-icon></span><div><div class="n">${kiT(n)}</div><div class="s${w ? ' w' : ''}">${esc(s)}</div></div></div>`).join('');
       const dc = R0.getElementById('dc'); if (dc && !dc.childElementCount) dc.innerHTML = D.map((d, i) => `<div class="doc" data-doc="${i}" role="button" tabindex="0"><ha-icon icon="${esc(d.icon || 'mdi:book-open-variant')}"></ha-icon><span>${esc(d.name)}</span></div>`).join('');
     }
@@ -579,6 +584,7 @@
       else if (id === 'zu') kartenFenster(h, 'KI · Zustände', [{ name: 'Zustände', karten: this._c.zustaende || [] }], 0);
       else if (id === 'auf') { if (window.saunaAufguesse) window.saunaAufguesse.oeffnen(h, { bearbeiten: true, vollbild: true }); }
       else if (id === 'abf') abfallFenster(h, { bearbeiten: true });
+      else if (id === 'nw') kartenFenster(h, 'Niederschlagsart · warum?', [{ name: 'Warum', karten: [{ type: 'custom:niederschlag-warum-card' }] }], 0);
       else if (id === 'kal') kartenFenster(h, 'Kalibrierung', [{ name: 'Kalibrierung', karten: this._c.kalibrierung || [] }], 0,
         '<button class="gbtn" data-sensor="1" style="margin-top:8px">Wettertext-Sensor einstellen</button>');
     }
