@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.63 (10.12.2026): Tendenz-Bilder (Temperatur/Luftdruck) als eingebettetes SVG in eigenem Element (wsl-anim-svg) statt <img> ohne will-change – Animation laeuft fluessig statt zu ruckeln.
 // wetterstation-liste-card v2.62 (09.12.2026): 'Regen je Stunde' – Schmelzwasser-Kippung (Schnee taut im Trichter) wie Tauwasser grau, kein Regen; Beschriftung 'Schmelzwasser' statt 'Tauwasser', wenn input_text.regen_tau_artefakt_grund 'Schnee' enthaelt.
 // wetterstation-liste-card v2.61 (09.12.2026): Zeitstrahl-Kaesten Morgens/Abends untereinander statt nebeneinander (iPhone lesbar), Schrift 13 px.
 // wetterstation-liste-card v2.60 (08.12.2026): Sonnenbahn dezenter (duenner, 65 % Deckkraft, Stundenpunkte blasser).
@@ -154,6 +155,7 @@
     .bd ha-icon { --mdc-icon-size:24px; color:var(--state-icon-color, var(--paper-item-icon-color, #44739e)); display:inline-flex; }
     .bd img { flex:0 0 40px; margin:0 -6px; width:40px; height:40px; object-fit:contain; border-radius:50%; transform:translateZ(0); will-change:transform; }
     .bd img.tr { transform:translate3d(0,3px,0); }
+    .bd wsl-anim-svg { flex:0 0 40px; margin:0 -6px; width:40px; height:40px; display:block; position:relative; top:3px; }
     .bd img.sm { flex-basis:24px; margin:0; width:24px; height:24px; }
     .nm { flex:1; min-width:0; font-size:14px; line-height:1.3; padding:10px 0 4px; color:var(--primary-text-color); }
     .nm .sec { display:block; font-size:12px; color:var(--secondary-text-color); white-space:normal; line-height:1.35; }
@@ -318,6 +320,32 @@
   `;
 
   // DOM nur dort aendern, wo sich etwas geaendert hat (kein Neuaufbau -> kein Springen/Flackern)
+  /* v2.63: animiertes SVG eingebettet (eigener Shadow-Root, IDs/Styles gekapselt); Abgleich laesst es unangetastet, solange src gleich bleibt */
+  const SVGC = new Map();
+  if (!customElements.get('wsl-anim-svg')) customElements.define('wsl-anim-svg', class extends HTMLElement {
+    static get observedAttributes() { return ['src']; }
+    connectedCallback() { this._go(); }
+    attributeChangedCallback() { if (this.isConnected) this._go(); }
+    _go() {
+      const src = this.getAttribute('src');
+      if (!src || src === this._cur) return;
+      this._cur = src;
+      const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
+      const put = (t) => {
+        if (this._cur !== src) return;
+        r.innerHTML = '<style>:host{display:block}svg,img{width:100%;height:100%;display:block}</style>' + (t || '');
+        if (!t) { const i = document.createElement('img'); i.src = src; i.alt = ''; r.appendChild(i); }
+      };
+      if (!/\.svg(\?|$)/i.test(src)) { put(''); return; }
+      let pr = SVGC.get(src);
+      if (!pr) {
+        pr = fetch(src).then((x) => (x.ok ? x.text() : '')).then((t) => (/<svg[\s>]/i.test(t) && !/<script/i.test(t) ? t.replace(/<\?xml[^>]*>|<!DOCTYPE[^>]*>/gi, '') : '')).catch(() => '');
+        SVGC.set(src, pr);
+      }
+      pr.then(put);
+    }
+  });
+
   const morph = (a, b) => {
     const an = Array.from(a.childNodes), bn = Array.from(b.childNodes);
     bn.forEach((y, i) => {
@@ -1289,14 +1317,14 @@
       const chips = pv.map(([id, icon, v, n]) => { const c = pc(v), f = Math.max(0, Math.min(100, v / 3 * 100));
         return `<div data-more="${id}" title="${esc(n)}">${ico(icon, '', v === 0 ? 'var(--secondary-text-color)' : c)}<span class="dt">${[1, 2, 3].map((k) => `<i style="${v >= k - 0.5 ? `background:${c}` : ''}"></i>`).join('')}</span></div>`; }).join('');
       out.push(this._fold('klima', 'Klima',
-        this._row(E.temp_trend, tPic ? `<img class="tr" src="${esc(tPic)}" alt="">` : ico('mdi:thermometer'), `Temperaturtendenz${this._trendSec('temp_trend', E.temp_main, '°C')}`, this._trendSt('temp_trend')) +
+        this._row(E.temp_trend, tPic ? `<wsl-anim-svg class="tr" src="${esc(tPic)}"></wsl-anim-svg>` : ico('mdi:thermometer'), `Temperaturtendenz${this._trendSec('temp_trend', E.temp_main, '°C')}`, this._trendSt('temp_trend')) +
         this._row(E.temp, ico('svg:windmesser'), 'Temperatur am Windmesser', `<div class="st">${fmt(temp)} °C</div>`) +
         this._row(E.dewpoint, ico('mdi:water-opacity'), `Taupunkt<span class="sec"><span class="nw">Abstand ${fmt(spread)} °C</span> · <span class="nw">${spread <= 1.5 ? (temp <= 0 ? 'Reif / Nebel bildet sich' : 'Nebel / Tau bildet sich') : spread <= 4 ? 'feuchte Luft' : 'trockene Luft'}</span></span>`,
           `<div class="st">${fmt(dew)} °C</div>`) +
         this._row(E.humidity, ico('mdi:water-percent'), 'Luftfeuchte Außen',
           this._mini(`<span style="color:${hum >= 90 ? C.blue : 'var(--primary-text-color)'}">${hum}</span><small>%</small>`, { min: 0, max: 3, value: spread <= 1.5 ? spread / 1.5 : spread <= 4 ? 1 + (spread - 1.5) / 2.5 : 2 + Math.min(spread - 4, 6) / 6, activeOnly: 'zone',
             zones: [{ to: 1, c: C.blue }, { to: 2, c: C.gray3 }, { to: 3, c: C.gray2 }], ticks: [[0, temp <= 0 ? 'Reif / Nebel' : 'Nebel / Tau', C.blue], [1, 'feucht'], [2, 'trocken']] })) +
-        this._row(E.pressure_trend, pPic ? `<img class="tr" src="${esc(pPic)}" alt="">` : ico('mdi:gauge'), `Luftdrucktendenz${this._trendSec('pressure_trend', E.pressure, 'hPa', `${fmt(prs)} hPa`, this._p12 != null ? ` · <span class="nw"><b style="color:${this._p12 > 0 ? C.red : this._p12 < 0 ? C.blue : 'var(--primary-text-color)'};font-weight:500">${this._p12 > 0 ? '+' : this._p12 < 0 ? '−' : '±'}${fmt(Math.abs(this._p12))} hPa</b> in 12 h</span>` : '', true)}`,
+        this._row(E.pressure_trend, pPic ? `<wsl-anim-svg class="tr" src="${esc(pPic)}"></wsl-anim-svg>` : ico('mdi:gauge'), `Luftdrucktendenz${this._trendSec('pressure_trend', E.pressure, 'hPa', `${fmt(prs)} hPa`, this._p12 != null ? ` · <span class="nw"><b style="color:${this._p12 > 0 ? C.red : this._p12 < 0 ? C.blue : 'var(--primary-text-color)'};font-weight:500">${this._p12 > 0 ? '+' : this._p12 < 0 ? '−' : '±'}${fmt(Math.abs(this._p12))} hPa</b> in 12 h</span>` : '', true)}`,
           this._mini(`<span style="color:${this._trendCol(pT)}">${esc(pT)}</span>`, { min: 980, max: 1040, value: Math.max(980, Math.min(1040, prs)), activeOnly: 'zone',
             maxValue: p3 != null ? Math.max(980, Math.min(1040, prs - p3)) : null,
             zones: [{ to: 1000, c: C.blue }, { to: 1020, c: C.gray3 }, { to: 1040, c: hSon ? C.yellow : '#e5e5ea' }], ticks: [[980, '980 hPa · Tief'], [1000, '1000 · normal'], [1020, '1020 · Hoch (' + (hSon ? (hNacht ? 'klar' : 'sonnig') : 'stabil') + ')']] }) + pHint) +
