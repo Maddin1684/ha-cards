@@ -40,7 +40,7 @@
 - Nach dem Schreiben gegenlesen (alte/neue Ankertexte vorhanden?), Debug-Felder wieder entfernen.
 - Große Dashboards nicht komplett in den Chat laden – gezielt den Abschnitt abrufen.
 - Template-Helfer: `helper_id` ist die Integrations-Entry-ID, nicht die Entity-ID.
-- Wettertext-Template (`sensor.wetter_dashboard_text`, ~336.000 Zeichen): nicht per MCP schreiben, sondern Martin die komplette geänderte Datei geben (er schickt den aktuellen Stand als Datei, fügt die neue selbst ein). Vorher mit jinja2 parsen.
+- Wettertext-Template (seit 10.12.2026): Dateien in `templates/` ändern, mit jinja2 parsen, committen/pushen, dann in HA `shell_command.wettertext_holen` (data `commit: <Hash>`) → `homeassistant.reload_custom_templates` → Event `wettertext_neu` feuern und `sensor.wetter_dashboard_text` gegenlesen. Martin muss nichts mehr einfügen. Nur `packages/wetter_text.yaml` kopiert er bei Änderungen selbst nach `/config/packages/`.
 
 ## Prüfen vor Auslieferung
 

@@ -3,8 +3,10 @@
 ## Wetter-Text
 
 - Template-Sensor `sensor.wetter_dashboard_text`, max. 255 Zeichen, natürliches Deutsch, Aufbau Rückblick / Aktuell / Ausblick in 11 Zeitblöcken.
-- Makros `assemble()`, `assemble_priority()`, `fill_rueckblick()`; Varianten-Rotation über Seed.
-- Direktes Schreiben in den Helfer per API war unzuverlässig → Template als Datei liefern, Martin fügt im Helfer-Editor ein.
+- Seit 10.12.2026 Trigger-Sensor aus dem Paket `packages/wetter_text.yaml` (jede Minute, Event `wettertext_neu`, Neustart); Attribute `block` (welcher Zeitblock) und `laenge`. Alter UI-Helfer heißt `sensor.wetter_dashboard_text_alt` und ist deaktiviert.
+- Template liegt in `templates/` als Kette aus 4 Dateien (1 Grunddaten → 2 Wetter-Bausteine → 3 Extras/Zusammenbau → 4 Zeitblöcke), jede bindet die nächste per `include` ein. Makros `assemble()`, `assemble_priority()`, `fill_rueckblick()` in Datei 3.
+- Varianten: jeder Satz-Pool hat einen eigenen Seed (`sd.l[k]` = Tag × p1 + Halbstunde × p2 + Versatz aus Lage/Pool; p1/p2 Primzahlen ab 13) – nächste Halbstunde und Folgetag zur selben Zeit nie dieselbe Variante, Pools springen nicht gemeinsam um. Neue Pools: `sd.l[<neue Nummer>]` nutzen und `range(N)` im Seed-Block (Datei 1) erhöhen.
+- Ausblick bei Regen/Schnee (pop ≥ 60) aus Bausteinen: Zeitangabe (nach Tageszeit, bei laufendem Nowcast-Regen „Danach“) + Verlauf + Höchstwert-Nachsatz (ganztägig), keine Prozentwerte.
 - Stil: Zahlen als Ziffern, keine technischen Angaben (Prozent, „Sonnenstunden“); Astro-Sätze beschreibend und nur in passenden Zeitblöcken; Mond nur im Text, nicht auf ELMO; Trockenperiode im Winter aussetzen; bei Schmelzschnee keine mm; Saharastaub nicht erwähnen.
 
 ## ELMO-Karte
