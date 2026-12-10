@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.86 (10.12.2026): abfall-karte-card – 'Rausgestellt' gleicht sich zwischen Geraeten ab: neuerer Stand im Browser wird nach HA nachgezogen.
 // tuer-kopf-card v3.85 (10.12.2026): abfall-karte-card – Tippen auf eine Tonne oeffnet das Abfallkalender-Fenster (admin-fenster) statt der 4 popup-cards je Tonne.
 // tuer-kopf-card v3.84 (09.12.2026): zeitplan-row Lernplan – Home-Office-Tag (von HA um 9 Uhr als Urlaub zu Hause fuer heute eingetragen) wird als 'Home Office · Tag zu Hause' angezeigt statt als Urlaub.
 // tuer-kopf-card v3.83 (07.12.2026): zeitplan-row Lernplan – Apple-Farben: Tags kraeftiger getoent, Schaltflaechen iOS-Stil (eintragen/aendern gelb getoent, Speichern gruen gefuellt, Loeschen rot getoent, Abbrechen grau), weg/zu Hause als graues iOS-Segment.
@@ -589,7 +590,11 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
     connectedCallback() { this._iv = setInterval(() => { this._sig = ''; this._render(); }, 600000); }
     disconnectedCallback() { clearInterval(this._iv); }
     // v3.75: 'Rausgestellt' in HA gespeichert (input_text.abfall_rausgestellt) – gilt auf allen Geraeten; ohne Helfer wie bisher nur im Browser
-    _erl() { const ee = (this._c && this._c.erledigt_entity) || 'input_text.abfall_rausgestellt', st = this._hass && this._hass.states[ee]; return st && st.state && !['unknown', 'unavailable'].includes(st.state) ? st.state : ls.get('abfall_erledigt'); }
+    _erl() { const ee = (this._c && this._c.erledigt_entity) || 'input_text.abfall_rausgestellt', st = this._hass && this._hass.states[ee];
+      const ha = st && st.state && !['unknown', 'unavailable'].includes(st.state) ? st.state : '', lo = ls.get('abfall_erledigt') || '';
+      // v3.86: hat dieses Geraet einen neueren Stand als HA (z. B. Speichern ging nicht durch), HA einmal nachziehen -> alle Geraete gleich
+      if (st && /^\d{4}-\d{2}-\d{2}$/.test(lo) && lo > ha && this._push !== lo) { this._push = lo; this._hass.callService('input_text', 'set_value', { entity_id: ee, value: lo }).catch(() => { this._push = ''; }); }
+      return lo > ha ? lo : (ha || lo); }
     _render() {
       const H = this._h; if (!H || !this._c) return;
       const now = new Date(), heute = day0(now), T = this._T;
