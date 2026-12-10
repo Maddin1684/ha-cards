@@ -1,3 +1,4 @@
+// admin-fenster.js v3.21 (10.12.2026): Status aufgeklappt springt nicht mehr – kein Neuaufbau alle 4 s, nur geaenderte Chips werden ersetzt, Scrollstand der Chip-Zeilen bleibt.
 // admin-fenster.js v3.20 (10.12.2026): 'Wettertext-Sensor einstellen' ersetzt durch 'Wettertext neu berechnen' (Event wettertext_neu) und 'Wettertext-Verlauf' – der Sensor kommt seit 10.12. aus einem Paket, im Helfer-Editor gibt es nichts mehr einzustellen.
 // admin-fenster.js v3.19 (09.12.2026): Kacheln nach Themen (Wetter, Kamera-KI, Haus); Namen 'Wettertext & Sonne', 'Niederschlag · melden', 'KI · Wetter & Stellplatz', 'KI · Training'; Radar-Untertitel zeigt die Verschiebung live.
 // admin-fenster.js v3.18 (09.12.2026): Kacheln 'Schnee-Hausbild' und 'Radar-Angleichung' (hausbild-warum-card, radar-angleich-card); Kachelfarben Niederschlagsart blau, Hausbild lila, Radar orange (kein Hellblau).
@@ -572,7 +573,8 @@
     }
     _r() {
       if (!this._h) return; const P = this._P = this._probleme(), K = this._kacheln(), D = this._c.nachschlagen || [];
-      const sig = JSON.stringify([P, K, !!this._auf, this._auf ? Date.now() : 0]); if (sig === this._sig) return; this._sig = sig;
+      // v3.21: ohne Date.now() - bei offenem Status wird nur noch ausgetauscht, was sich wirklich geaendert hat (vorher alle 4 s kompletter Neuaufbau -> Springen)
+      const sig = JSON.stringify([P, K, !!this._auf]); const neuSig = sig !== this._sig; if (!neuSig && !this._auf) return; this._sig = sig;
       if (!this.shadowRoot) { this.attachShadow({ mode: 'open' }).innerHTML = `<style>${PCSS}</style><div class="card"><div id="st"></div><div class="lbl lw">Werkzeuge</div><div class="grid" id="gr"></div>${D.length ? '<div class="lbl ln">Nachschlagen</div><div class="docs" id="dc"></div>' : ''}</div>`;
         this.shadowRoot.addEventListener('click', (e) => this._klick(e));
         // Status-Chips flach darstellen: Vorlage der bisherigen Karte direkt ausfuehren (keine Karte in der Karte)
@@ -581,12 +583,16 @@
             this._stFn = new Function('states', 'hass', 'user', 'entity', 'variables', body); } catch (e) { this._stFn = null; } } }
       const R0 = this.shadowRoot, ok = !P.length;
       const stat = R0.getElementById('st');
-      stat.innerHTML = `<div class="stat${this._auf ? ' open' : ''}"><div class="sh" data-auf="1"><span class="dot" style="background:${ok ? 'rgba(48,209,88,.18);color:' + G : 'rgba(255,159,10,.18);color:' + Y}"><ha-icon icon="${ok ? 'mdi:check' : 'mdi:alert'}"></ha-icon></span>
+      if (neuSig) stat.innerHTML = `<div class="stat${this._auf ? ' open' : ''}"><div class="sh" data-auf="1"><span class="dot" style="background:${ok ? 'rgba(48,209,88,.18);color:' + G : 'rgba(255,159,10,.18);color:' + Y}"><ha-icon icon="${ok ? 'mdi:check' : 'mdi:alert'}"></ha-icon></span>
         <span class="t">${ok ? 'Alles OK' : P.length === 1 ? P[0][1] : P.length + ' Dinge brauchen dich'}<small>${ok ? 'Wettertext, Quellen und Listen im grünen Bereich' : P.length === 1 ? esc(P[0][3] ? 'Stand: ' + P[0][3] : '') : esc(P.map((p) => p[1]).join(' · '))}</small></span><span class="chev"><ha-icon icon="mdi:chevron-right"></ha-icon></span></div>
         <div class="sb">${(P.length > 1 ? P : []).map((p) => `<div class="it"${p[4] ? ` data-go="${p[4]}"` : ''}><ha-icon icon="${p[0]}" style="color:${p[2]}"></ha-icon><span>${esc(p[1])}</span><em>${esc(p[3])}</em></div>`).join('')}<div id="ch"></div></div></div>`;
       if (this._chips) { if (this._auf) { let wk = ''; if (this._stFn) { try { wk = this._stFn(this._h.states, this._h, this._h.user, this._h.states['sensor.wetter_dashboard_text'], {}); } catch (e) {} }
-          this._chips.innerHTML = `<div class="grp"><div class="gt">Wetter-KI</div>${wk}</div><div class="grp"><div class="gt">Kamera-KI</div>${this._kiHtml()}</div><div class="grp"><div class="gt">ELMO</div>${this._elmoHtml()}</div>`; }
-        R0.getElementById('ch').appendChild(this._chips); }
+          const html = `<div class="grp"><div class="gt">Wetter-KI</div>${wk}</div><div class="grp"><div class="gt">Kamera-KI</div>${this._kiHtml()}</div><div class="grp"><div class="gt">ELMO</div>${this._elmoHtml()}</div>`;
+          if (html !== this._chipsHtml) { const sc = [...this._chips.querySelectorAll('.chiprow')].map((x) => x.scrollLeft);
+            this._chips.innerHTML = html; this._chipsHtml = html; [...this._chips.querySelectorAll('.chiprow')].forEach((x, i) => { if (sc[i]) x.scrollLeft = sc[i]; }); } }
+        else this._chipsHtml = '';
+        const ch = R0.getElementById('ch'); if (ch && this._chips.parentNode !== ch) ch.appendChild(this._chips); }
+      if (!neuSig) return;
       const FARBE = { nw: '#0a84ff', hb: '#bf5af2', ra: '#f56300', elmo: '#3d8bff', ki: '#22d3ee', zu: '#30d158', auf: '#ff9a3c', abf: '#39e58c', kal: '#a78bfa' };
       R0.getElementById('gr').innerHTML = K.map(([id, n, ic, s, w]) => `<div class="tile" style="--c:${FARBE[id]}" data-go="${id}" role="button" tabindex="0">${w ? '<span class="pt"></span>' : ''}<span class="ic"><ha-icon icon="${ic}"></ha-icon></span><div><div class="n">${kiT(n)}</div><div class="s${w ? ' w' : ''}">${esc(s)}</div></div></div>`).join('');
       const dc = R0.getElementById('dc'); if (dc && !dc.childElementCount) dc.innerHTML = D.map((d, i) => `<div class="doc" data-doc="${i}" role="button" tabindex="0"><ha-icon icon="${esc(d.icon || 'mdi:book-open-variant')}"></ha-icon><span>${esc(d.name)}</span></div>`).join('');
