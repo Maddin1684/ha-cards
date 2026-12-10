@@ -6,7 +6,7 @@ Ressource in HA jeweils `/local/cards/<datei>?v=<version>` (Radar: `/local/leafl
 
 | Datei | Inhalt |
 |---|---|
-| `elmo-wetter-card.js` | ELMO-Wetterkarte Desktop (Haus mit Wetter-Effekten, Studio); Option `gross: 1.35` vergrößert das Haus, Begrüßung und Wettertext dann 14 px wie in den Karten (ELMO über zwei Spalten) |
+| `elmo-wetter-card.js` | ELMO-Wetterkarte Desktop (Haus mit Wetter-Effekten, Studio); Option `gross: 1.35` vergrößert das Haus, Begrüßung dann 14 px, Wettertext 12 px wie in den Karten (ELMO über zwei Spalten) |
 | `elmo-wetter-ipad.js` | ELMO-Wetterkarte iPad (kleinere Effektgrößen) |
 | `elmo-frost-fx.js` | Eisblumen/Frost-Effekte über dem Frost-Hausbild |
 | `elmo-sonne-visuell.js` | Sonnen-Visualisierung, Jetzt-, Feedback- und Klapp-Karte |
