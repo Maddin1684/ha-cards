@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.53 (10.12.2026): Option gross (Faktor, z. B. 1.35) vergroessert Haus und Text - fuer ELMO ueber zwei Spalten (iPad-Test D).
 // elmo-wetter-card v3.52 (09.12.2026): Schnee ja/nein aus binary_sensor.niederschlagsart_schnee (gelernte Grenzwerte, Meldung im Admin hat Vorrang); iPad uebernimmt.
 // elmo-wetter-card v3.51 (09.12.2026): kein reiner Schnee, wenn oben eine warme Schicht ab +0,5 Grad liegt (sensor.hoehe_warmschicht) - wie binary_sensor.niederschlagsart_schnee; iPad uebernimmt.
 // elmo-wetter-card v3.50 (09.12.2026): bei Niederschlagsart Schnee nur Flocken, kein Regen (Fusion meldete 'rainy'); iPad uebernimmt.
@@ -5306,6 +5307,11 @@ let saunaHtml = '';
       else if (!this._typed && H.states['sensor.wetter_dashboard_text']) { this._typed = true; try { localStorage.removeItem('wetterki_last_text_normalized'); } catch (e) {} }
       try { html = tpl(H, sim.states, undefined, H.user || { name: '' }, { geraet: this._c.geraet || 'desktop', pos: this._posAll() }, undefined, undefined, sim.t); }
       catch (e) { console.error(TAG, e); html = `<div class="err">${TAG} Fehler: ${String(e && e.message || e).replace(/[<>&]/g, '')}</div>`; }
+      // v3.53: Option gross (z. B. 1.35) - Haus und Text groesser, fuer ELMO ueber zwei Spalten
+      if (this._c.gross && html) { const f = Math.max(1, Math.min(2, +this._c.gross || 1.35)), px = (n) => Math.round(n * f) + 'px';
+        html = html.split('clamp(42px, 11vw, 100px)').join(`clamp(42px, ${(11 * f).toFixed(1)}vw, ${px(100)})`)
+          .split('clamp(0.65rem, 1.2vw, 11px)').join(`clamp(0.65rem, ${(1.2 * f).toFixed(2)}vw, ${px(11)})`)
+          .split('clamp(6px, 1.2vw, 10px)').join(`clamp(6px, ${(1.2 * f).toFixed(2)}vw, ${px(10)})`); }
       if (html !== this._last) { this._last = html; const oldIm = this._grid.querySelector('.house-image img'); this._grid.innerHTML = html; this._wmSync(); this._hausFix(oldIm); this._slClip(); if (this._panelEl) { const hk = this._houseKey(); if (hk !== this._hkLast) { this._hkLast = hk; this._tpanel(); } } if (T2) this._tySync(true); { const im = this._grid.querySelector('.house-image img'); if (im) try { localStorage.setItem('elmo_haus_last', im.dataset.o || im.getAttribute('src')); } catch (e) {} } }
       else if (T2) this._tySync(false);
     }
