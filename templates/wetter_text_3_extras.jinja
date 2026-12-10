@@ -19,6 +19,35 @@
 	   bisher NICHT gegen max_chars geprüft (nur die extras) – falls base allein
 	   schon zu lang ist, hier hart kappen. Zusätzlich 1 Zeichen Reserve für den
 	   ggf. am Ende angehängten Punkt einplanen. #}
+	{# Dopplungen vermeiden (10.12.2026): steht ein Wort einer Gruppe (z. B. "gerade") schon im bisherigen Text,
+	   bekommt der neue Satz ein freies Ersatzwort aus derselben Gruppe (am Satzanfang groß). #}
+	{% macro entdoppeln(vorher, satz) -%}
+	  {%- set gruppen = [['aktuell', 'gerade', 'im Moment', 'derzeit', 'momentan'], ['später', 'im weiteren Verlauf'], ['in der Nacht', 'heute Nacht'],
+	                     ['inzwischen', 'mittlerweile'], ['bislang', 'bisher'], ['heute Morgen', 'am Morgen'], ['im Tagesverlauf', 'im Laufe des Tages'],
+	                     ['voraussichtlich', 'vermutlich'], ['deutlich', 'spürbar', 'merklich'], ['zeitweise', 'zwischendurch', 'phasenweise'], ['etwa', 'ungefähr'],
+	                     ['kräftig', 'stark'], ['kräftige', 'starke'], ['kräftigen', 'starken']] -%}
+	  {%- set o = namespace(s=satz) -%}
+	  {%- set v = vorher | lower -%}
+	  {%- for gr in gruppen -%}
+	    {%- for w in gr -%}
+	      {%- set m = '(?<![\\wäöüß])' ~ (w | lower) ~ '(?![\\wäöüß])' -%}
+	      {%- if (o.s | lower) is search(m) and v is search(m) -%}
+	        {%- set frei = namespace(alt='') -%}
+	        {%- for a in gr -%}
+	          {%- set ma = '(?<![\\wäöüß])' ~ (a | lower) ~ '(?![\\wäöüß])' -%}
+	          {%- if frei.alt == '' and not (v is search(ma)) and not ((o.s | lower) is search(ma)) -%}{%- set frei.alt = a -%}{%- endif -%}
+	        {%- endfor -%}
+	        {%- if frei.alt != '' -%}
+	          {%- set anfang = (o.s | lower).startswith(w | lower) -%}
+	          {%- set o.s = o.s | regex_replace(m, frei.alt, ignorecase=True) -%}
+	          {%- if anfang -%}{%- set o.s = o.s[:1] | upper ~ o.s[1:] -%}{%- endif -%}
+	        {%- endif -%}
+	      {%- endif -%}
+	    {%- endfor -%}
+	  {%- endfor -%}
+	  {{- o.s -}}
+	{%- endmacro %}
+
 	{% macro build_text(base, extras_list) %}
 	  {#- Glätte-Hinweis jetzt/Nässe (10.11.2026) als erster Satz -#}
 	  {%- set base = (glaette_vorne ~ '. ' ~ base) if glaette_vorne != '' and glaette_vorne not in base else base -%}
@@ -27,8 +56,9 @@
 	  {%- for e in extras_list -%}
 	    {%- if e != '' -%}
 	      {%- set prev = o.text[:-1] if o.text[-1:] in ['.', '!', '?'] else o.text -%}
-	      {%- if (prev ~ '. ' ~ e) | length <= max_chars - 1 -%}
-	        {%- set o.text = prev ~ '. ' ~ e -%}
+	      {%- set e2 = entdoppeln(prev, e) | trim -%}
+	      {%- if (prev ~ '. ' ~ e2) | length <= max_chars - 1 -%}
+	        {%- set o.text = prev ~ '. ' ~ e2 -%}
 	      {%- endif -%}
 	    {%- endif -%}
 	  {%- endfor -%}
