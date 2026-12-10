@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.66 (10.12.2026): 'Regen je Stunde' – zusaetzlich aktuelle Regenrate 'jetzt x mm/h' (sensor.gw1100a_v2_2_5_rain_rate), solange es regnet.
 // wetterstation-liste-card v2.65 (10.12.2026): 'Regen je Stunde' – Achse richtet sich enger nach dem hoechsten Balken (Stufen 0,5/1/1,5/2/3/4/5/6/8/10 …) statt Sprung auf 5 mm.
 // wetterstation-liste-card v2.64 (10.12.2026): Boeen-Hinweis 'in den letzten 30 Min. mehrmals über 50 km/h · max. heute …' statt 'wiederholt ab 50 km/h …'.
 // wetterstation-liste-card v2.63 (10.12.2026): Tendenz-Bilder (Temperatur/Luftdruck) als eingebettetes SVG in eigenem Element (wsl-anim-svg) statt <img> ohne will-change – Animation laeuft fluessig statt zu ruckeln.
@@ -63,7 +64,7 @@
     temp_trend: 'sensor.temperaturtendenz', pressure_trend: 'sensor.luftdrucktendenz',
     temp_main: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', pressure: 'sensor.gw1100a_v2_2_5_relative_pressure',
     temp: 'sensor.gw1100a_v2_2_5_outdoor_temperature', dewpoint: 'sensor.gw1100a_dewpoint_1', humidity: 'sensor.gw1100a_v2_2_5_humidity',
-    rain_prob: 'sensor.regenwahrscheinlichkeit', rain_start: 'sensor.niederschlag_beginn', rain_hour: 'sensor.gw1100a_v2_2_5_hourly_rain_rate', rain_day: 'sensor.gw1100a_v2_2_5_daily_rain_rate', rain_artefakt: 'input_boolean.regen_tau_artefakt', rain_grund: 'input_text.regen_tau_artefakt_grund',
+    rain_prob: 'sensor.regenwahrscheinlichkeit', rain_start: 'sensor.niederschlag_beginn', rain_hour: 'sensor.gw1100a_v2_2_5_hourly_rain_rate', rain_now: 'sensor.gw1100a_v2_2_5_rain_rate', rain_day: 'sensor.gw1100a_v2_2_5_daily_rain_rate', rain_artefakt: 'input_boolean.regen_tau_artefakt', rain_grund: 'input_text.regen_tau_artefakt_grund',
     pegel: 'sensor.elm_elmbach_pegelstand', pegel_trend: 'sensor.pegelstand_statistik',
     lightning: 'sensor.blitze', lightning_anim: 'input_boolean.blitze',
     lightning_last: 'sensor.gw1100a_v2_2_5_last_lightning_strike', lightning_dist: 'sensor.gw1100a_v2_2_5_lightning_strike_distance',
@@ -1347,7 +1348,7 @@
         (() => { const rb = this._rainBars(); if (rb && rb.tot <= 0 && !rb.tau && rh <= 0) return ''; // v2.31/v2.35: nur zeigen, wenn es heute geregnet hat
           if (!rb) return rh > 0 ? this._row(E.rain_hour, ico('mdi:weather-pouring', rh >= 7 ? 'a-rain' : '', rh >= 7 ? C.blue : ''), 'Regen letzte Stunde', `<div class="st">${fmt(rh)}<small>mm</small></div>` + rW) : '';
           // v2.30: Regen je Stunde (24 Balken, Farbverlauf, Tippen/Wischen zeigt Uhrzeit + Menge) statt Skala 'Regen letzte Stunde'
-          return this._row(E.rain_day, (rh >= 7 ? ico('mdi:weather-pouring', 'a-rain', C.blue) : rb.tau && rb.tot <= 0 ? ico('mdi:snowflake-melt', '', C.gray3) : ico('mdi:chart-bar')), `Regen je Stunde<span class="sec">${rb.sub}</span>`, `<div class="st2" style="padding-top:10px"><div class="st">${fmt(rb.tot)}<small>mm gesamt</small></div></div>` + rb.html + rW); })() +
+          return this._row(E.rain_day, (rh >= 7 ? ico('mdi:weather-pouring', 'a-rain', C.blue) : rb.tau && rb.tot <= 0 ? ico('mdi:snowflake-melt', '', C.gray3) : ico('mdi:chart-bar')), `Regen je Stunde<span class="sec">${rb.sub}${(() => { const rn = this._v('rain_artefakt') === 'on' ? 0 : num(this._v('rain_now')); return rn > 0 ? ` · <span class="nw">jetzt <b style="color:${C.blue};font-weight:500">${fmt(rn)} mm/h</b></span>` : ''; })()}</span>`, `<div class="st2" style="padding-top:10px"><div class="st">${fmt(rb.tot)}<small>mm gesamt</small></div></div>` + rb.html + rW); })() +
         this._row(E.pegel, ico(pTr > 0 ? 'mdi:waves-arrow-up' : pTr < 0 ? 'mdi:wave-arrow-down' : 'mdi:waves', pTr > 0 ? 'a-up' : pTr < 0 ? 'a-down' : '', pegC),
           `Pegelstand Elmbach${pm ? `<span class="sec"><span class="nw">max. heute <i class="dsh"></i><b style="color:${pm.v >= 70 ? C.red : pm.v >= 50 ? C.yellow : 'var(--primary-text-color)'};font-weight:500">${fmt(pm.v)} cm</b></span> <span class="nw">um ${hhmm(pm.t)}</span></span>` : ''}`,
           `<div class="st2" style="flex-direction:row;align-items:flex-start;gap:10px;padding:10px 0 4px"><div style="text-align:right"><div class="st"><span style="color:${pegC || 'var(--primary-text-color)'}">${fmt(peg)}</span><small>cm</small></div>
