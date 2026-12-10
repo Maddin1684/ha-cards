@@ -64,3 +64,5 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Erscheint direkt in seiner Farbe (Tier gelb mit dunkler Schrift, rot sobald Person dabei), keine dunkle Start-Pille.
 - Blitz-Meldung: 3× aufblinken beim Erscheinen, danach nur Symbol ruhig pulsieren.
 - Animationen nur über `transform`/`opacity` und **ohne `var()` in `@keyframes`** – Safari (iPad) spielt solche sonst nicht auf der Grafikkarte ab, und Nachbarkarten (z. B. Ticker) ruckeln. Werte je Element als feste Zahlen in eigene Keyframes schreiben.
+
+- Animierte SVG-Symbole (z. B. Tendenz-Pfeile) nicht als `<img>` mit `will-change`/`translateZ` einbinden, sondern eingebettet (Beispiel `wsl-anim-svg` in `wetterstation-liste-card.js`) – sonst ruckelt die Animation.
