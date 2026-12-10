@@ -42,6 +42,7 @@
 	        'Der neue Tag startet ruhig',
 	        'Noch liegt die Nacht über dem Tag',
 	        'Vor Sonnenaufgang bleibt es ruhig',
+	        'Bis zum Morgengrauen bleibt es ruhig',
 	        'Die Nacht verläuft ruhig'
 	    ] %}
 	  {% endif %}
@@ -53,33 +54,21 @@
 	    {% set t_opts = [
 	      'Noch liegt die Nacht über dem Tag und es bleibt unbeständig' ~ (', gerade fällt bereits ' ~ precipitation_word ~ ' bis etwa ' ~ nc.rain_end ~ ' Uhr' if nc.rain else ''),
 	      'Vor Sonnenaufgang sind Gewitter möglich' ~ (', derzeit fällt ' ~ precipitation_word ~ ' bis etwa ' ~ nc.rain_end ~ ' Uhr' if nc.rain else ''),
+	      'Bis zum Morgengrauen sind Gewitter möglich' ~ (', derzeit fällt ' ~ precipitation_word ~ ' bis etwa ' ~ nc.rain_end ~ ' Uhr' if nc.rain else ''),
 	      'Die Nacht verläuft unruhig' ~ (', im Moment fällt ' ~ precipitation_word ~ ' bis etwa ' ~ nc.rain_end ~ ' Uhr' if nc.rain else ''),
 	      'Es bleibt vor Sonnenaufgang gewittrig geprägt' ~ (', aktuell mit ' ~ precipitation_word ~ ' bis etwa ' ~ nc.rain_end ~ ' Uhr' if nc.rain else '')
 	    ] %}
 	
 	  {% elif nc.rain %}
 	    {% set ns_night.risk_in_hauptsatz = true %}
-	    {% set t_opts = [
-	      'Aktuell fällt ' ~ precipitation_word ~ ', voraussichtlich bis etwa ' ~ nc.rain_end ~ ' Uhr',
-	      'Es fällt gerade ' ~ precipitation_word ~ ', eine Beruhigung wird gegen ' ~ nc.rain_end ~ ' Uhr erwartet',
-	      'Momentan fällt ' ~ precipitation_word ~ ' und hält bis etwa ' ~ nc.rain_end ~ ' Uhr an',
-	      'Vor Sonnenaufgang fällt derzeit ' ~ precipitation_word ~ ', bis etwa ' ~ nc.rain_end ~ ' Uhr'
-	    ] %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Aktuell fällt ' ~ precipitation_word, 'Gerade fällt ' ~ precipitation_word, 'Momentan fällt ' ~ precipitation_word, 'Vor Sonnenaufgang fällt derzeit ' ~ precipitation_word], [' und hält voraussichtlich bis etwa ' ~ nc.rain_end ~ ' Uhr an', ', gegen ' ~ nc.rain_end ~ ' Uhr sollte es nachlassen', ' und klingt voraussichtlich gegen ' ~ nc.rain_end ~ ' Uhr ab', ', trocken wird es etwa ab ' ~ nc.rain_end ~ ' Uhr', ' – bis etwa ' ~ nc.rain_end ~ ' Uhr']]) %}{% set t_opts = kb.l %}
 	
 	{% elif ns.night_pop_max >= 60 %}
 	    {% set ns_night.risk_in_hauptsatz = true %}
 	    {% if tonight_min <= 1.5 %}
-	      {% set t_opts = [
-	        'Noch liegt die Nacht über dem Tag, Schnee bleibt bei ' ~ ns.night_pop_max | int ~ '% Wahrscheinlichkeit möglich',
-	        'Vor Sonnenaufgang bleibt es wechselhaft, die Schneewahrscheinlichkeit liegt bei ' ~ ns.night_pop_max | int ~ '%',
-	        'Die Nacht verläuft zeitweise mit Schneefall, ' ~ ns.night_pop_max | int ~ '% Wahrscheinlichkeit'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Noch liegt die Nacht über dem Tag', 'Vor Sonnenaufgang bleibt es wechselhaft', 'Die Nacht bleibt unbeständig'], [', Schnee ist weiter möglich', ', zeitweise kann es schneien', ' – mit Schneefall muss man rechnen']]) %}{% set t_opts = kb.l %}
 	    {% else %}
-	      {% set t_opts = [
-	        'Noch liegt die Nacht über dem Tag, Regen bleibt bei ' ~ ns.night_pop_max | int ~ '% Wahrscheinlichkeit möglich',
-	        'Vor Sonnenaufgang bleibt es wechselhaft, die Regenwahrscheinlichkeit liegt bei ' ~ ns.night_pop_max | int ~ '%',
-	        'Die Nacht verläuft zeitweise nass, ' ~ ns.night_pop_max | int ~ '% Regenwahrscheinlichkeit'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Noch liegt die Nacht über dem Tag', 'Vor Sonnenaufgang bleibt es wechselhaft', 'Die Nacht bleibt unbeständig'], [', Regen ist weiter möglich', ', zeitweise kann es regnen', ' – mit Regen muss man rechnen']]) %}{% set t_opts = kb.l %}
 	    {% endif %}
 	
 	  {% elif ns.night_rain_sum > 0.5 %}
@@ -87,6 +76,7 @@
 	    {% set t_opts = [
 	      'Noch liegt die Nacht über dem Tag und es bleibt regnerisch',
 	      'Vor Sonnenaufgang bleibt es wechselhaft',
+	      'Bis zum Morgengrauen bleibt es wechselhaft',
 	      'Die Nacht verläuft zeitweise nass'
 	    ] %}
 	
@@ -94,6 +84,7 @@
 	    {% set t_opts = [
 	      'Noch liegt die Nacht über dem Tag und es ist windig',
 	      'Vor Sonnenaufgang bleibt es lebhaft windig',
+	      'Bis zum Morgengrauen bleibt es lebhaft windig',
 	      'Die Nacht bleibt bewegt',
 	      'Es weht weiterhin ein frischer Wind'
 	    ] %}
@@ -111,6 +102,7 @@
 	          'Noch liegt die Nacht über dem Tag',
 	          'Die Nacht hält noch an',
 	          'Vor Sonnenaufgang bleibt es ruhig',
+	          'Bis zum Morgengrauen bleibt es ruhig',
 	          'Die Nacht schreitet voran'
 	      ] %}
 	    {% endif %}
@@ -198,7 +190,7 @@
 	  {% if mondaufgang_text != '' %}{% set extras = extras + [mondaufgang_text] %}{% endif %}
 	  {% if sterne_text != '' %}{% set extras = extras + [sterne_text] %}{% endif %}
 	
-	  {% set hauptsatz = t_opts[sd.l[94] % (t_opts | count)] %}
+	  {% set hauptsatz = t_opts[sd.l[97] % (t_opts | count)] %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): nur Blaue Stunde (Morgendaemmerung im Sommer). #}
 	  {% if blaue_stunde_text != '' %}{% set extras = ([blaue_stunde_text] + extras) if blaue_stunde_prio else (extras + [blaue_stunde_text]) %}{% endif %}
 	  {% if morgenrot_text != '' %}{% set extras = [morgenrot_text] + extras %}{% endif %}
@@ -208,19 +200,9 @@
 	{% elif nc.rain and nc.rain_minutes <= 10 %}{% set meta.block = 'Nowcast-Regen kurz' %}
 	
 	  {% if rain_mode == 'now' %}
-	    {% set t_opts = [
-	        'Es zieht gerade nur ein kurzer Schauer durch, etwa bis ' ~ nc.rain_end ~ ' Uhr',
-	        'Kurzer ' ~ precipitation_word ~ ' fällt gerade, danach sollte es gegen ' ~ nc.rain_end ~ ' Uhr wieder trockener werden',
-	        'Ein kurzer ' ~ precipitation_word ~ 'schauer läuft gerade, voraussichtlich bis etwa ' ~ nc.rain_end ~ ' Uhr',
-	        'Der ' ~ precipitation_word ~ ' fällt gerade kurz aus und klingt gegen ' ~ nc.rain_end ~ ' Uhr ab'
-	    ] %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Es zieht gerade nur ein kurzer Schauer durch', 'Ein kurzer ' ~ precipitation_word ~ 'schauer läuft gerade', 'Gerade fällt nur kurz ' ~ precipitation_word, 'Kurz fällt gerade ' ~ precipitation_word], [', etwa bis ' ~ nc.rain_end ~ ' Uhr', ', gegen ' ~ nc.rain_end ~ ' Uhr sollte es wieder trocken sein', ' – gegen ' ~ nc.rain_end ~ ' Uhr ist er schon wieder vorbei', ', voraussichtlich bis etwa ' ~ nc.rain_end ~ ' Uhr']]) %}{% set t_opts = kb.l %}
 	  {% elif rain_mode == 'soon' %}
-	    {% set t_opts = [
-	        'Gleich zieht nur ein kurzer Schauer durch, etwa bis ' ~ nc.rain_end ~ ' Uhr',
-	        'In Kürze kurzer ' ~ precipitation_word ~ ', danach sollte es gegen ' ~ nc.rain_end ~ ' Uhr wieder trockener werden',
-	        'Ein kurzer ' ~ precipitation_word ~ 'schauer steht bevor, voraussichtlich bis etwa ' ~ nc.rain_end ~ ' Uhr',
-	        'Der ' ~ precipitation_word ~ ' setzt gleich kurz ein und klingt gegen ' ~ nc.rain_end ~ ' Uhr wieder ab'
-	    ] %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Gleich zieht nur ein kurzer Schauer durch', 'Ein kurzer ' ~ precipitation_word ~ 'schauer steht bevor', 'In Kürze fällt kurz ' ~ precipitation_word, 'Gleich setzt kurz ' ~ precipitation_word ~ ' ein'], [', etwa bis ' ~ nc.rain_end ~ ' Uhr', ', gegen ' ~ nc.rain_end ~ ' Uhr ist es wieder trocken', ' – gegen ' ~ nc.rain_end ~ ' Uhr ist er schon wieder vorbei', ', voraussichtlich bis etwa ' ~ nc.rain_end ~ ' Uhr']]) %}{% set t_opts = kb.l %}
 	  {% else %}
 	    {% set t_opts = [
 	        'Ein kurzer Schauer ist ' ~ nc_zeitraum ~ ' möglich',
@@ -264,13 +246,16 @@
 	  {% if h >= 20 %}{% set extras = extras + [sentence(night_detail.text)] %}{% endif %}
 	  {% if ns.thunder_soon and not night_thunder_shown %}
 	    {% set thunder_extra_opts = [
+	        'Später sind Gewitter möglich',
 	        'Im weiteren Verlauf sind Gewitter möglich',
 	        'Später könnten noch Gewitter aufziehen',
-	        'Im Tagesverlauf steigt das Gewitterrisiko'
+	        'Im weiteren Verlauf könnten noch Gewitter aufziehen',
+	        'Im Tagesverlauf steigt das Gewitterrisiko',
+	        'Im Laufe des Tages steigt das Gewitterrisiko'
 	    ] %}
-	    {% set extras = extras + [thunder_extra_opts[sd.l[95] % (thunder_extra_opts | count)]] %}
+	    {% set extras = extras + [thunder_extra_opts[sd.l[98] % (thunder_extra_opts | count)]] %}
 	  {% endif %}
-	  {% set hauptsatz = t_opts[sd.l[96] % (t_opts | count)] %}
+	  {% set hauptsatz = t_opts[sd.l[99] % (t_opts | count)] %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): keine - Nowcast-Regen hat Vorrang. #}
 	  {{ assemble(hauptsatz, rueckblick, extras) }}
 	
@@ -278,19 +263,9 @@
 	{% elif nc.rain %}{% set meta.block = 'Nowcast-Regen' %}
 	
 	  {% if rain_mode == 'now' %}
-	    {% set t_opts = [
-	        'Aktuell fällt ' ~ precipitation_word ~ ' und hält voraussichtlich bis etwa ' ~ nc.rain_end ~ ' Uhr an',
-	        'Derzeit fällt ' ~ precipitation_word ~ ', eine Wetterberuhigung wird gegen ' ~ nc.rain_end ~ ' Uhr erwartet',
-	        precipitation_word ~ ' setzt sich fort und klingt voraussichtlich gegen ' ~ nc.rain_end ~ ' Uhr ab',
-	        'Momentan fällt ' ~ precipitation_word ~ ', trocken sollte es etwa ab ' ~ nc.rain_end ~ ' Uhr werden'
-	    ] %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Aktuell fällt ' ~ precipitation_word, 'Derzeit fällt ' ~ precipitation_word, 'Momentan fällt ' ~ precipitation_word, precipitation_word ~ ' setzt sich fort', 'Gerade fällt ' ~ precipitation_word], [' und hält voraussichtlich bis etwa ' ~ nc.rain_end ~ ' Uhr an', ', gegen ' ~ nc.rain_end ~ ' Uhr sollte es nachlassen', ' und klingt voraussichtlich gegen ' ~ nc.rain_end ~ ' Uhr ab', ', trocken wird es etwa ab ' ~ nc.rain_end ~ ' Uhr', ' – bis etwa ' ~ nc.rain_end ~ ' Uhr']]) %}{% set t_opts = kb.l %}
 	  {% elif rain_mode == 'soon' %}
-	    {% set t_opts = [
-	        'In Kürze setzt ' ~ precipitation_word ~ ' ein, voraussichtlich bis etwa ' ~ nc.rain_end ~ ' Uhr',
-	        precipitation_word ~ ' beginnt voraussichtlich in wenigen Minuten und hält bis etwa ' ~ nc.rain_end ~ ' Uhr an',
-	        'Gleich kann ' ~ precipitation_word ~ ' einsetzen, etwa bis ' ~ nc.rain_end ~ ' Uhr',
-	        'Der nächste ' ~ precipitation_word ~ ' steht kurz bevor und klingt voraussichtlich gegen ' ~ nc.rain_end ~ ' Uhr ab'
-	    ] %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['In Kürze setzt ' ~ precipitation_word ~ ' ein', precipitation_word ~ ' beginnt in wenigen Minuten', 'Gleich kann ' ~ precipitation_word ~ ' einsetzen', 'Bald setzt ' ~ precipitation_word ~ ' ein'], [', voraussichtlich bis etwa ' ~ nc.rain_end ~ ' Uhr', ' und hält bis etwa ' ~ nc.rain_end ~ ' Uhr an', ', etwa bis ' ~ nc.rain_end ~ ' Uhr', ' und klingt gegen ' ~ nc.rain_end ~ ' Uhr wieder ab']]) %}{% set t_opts = kb.l %}
 	  {% else %}
 	    {% set t_opts = [
 	        precipitation_word ~ ' ist von etwa ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr möglich',
@@ -334,13 +309,16 @@
 	  {% if h >= 20 %}{% set extras = extras + [sentence(night_detail.text)] %}{% endif %}
 	  {% if ns.thunder_soon and not night_thunder_shown %}
 	    {% set thunder_extra_opts = [
+	        'Später sind Gewitter möglich',
 	        'Im weiteren Verlauf sind Gewitter möglich',
 	        'Später könnten noch Gewitter aufziehen',
-	        'Im Tagesverlauf steigt das Gewitterrisiko'
+	        'Im weiteren Verlauf könnten noch Gewitter aufziehen',
+	        'Im Tagesverlauf steigt das Gewitterrisiko',
+	        'Im Laufe des Tages steigt das Gewitterrisiko'
 	    ] %}
-	    {% set extras = extras + [thunder_extra_opts[sd.l[97] % (thunder_extra_opts | count)]] %}
+	    {% set extras = extras + [thunder_extra_opts[sd.l[100] % (thunder_extra_opts | count)]] %}
 	  {% endif %}
-	  {% set hauptsatz = t_opts[sd.l[98] % (t_opts | count)] %}
+	  {% set hauptsatz = t_opts[sd.l[101] % (t_opts | count)] %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): keine - Nowcast-Regen hat Vorrang. #}
 	  {{ assemble(hauptsatz, rueckblick, extras) }}
 	
@@ -349,6 +327,7 @@
 	
 	  {% set t_opts = [
 	      'In den nächsten Stunden können Gewitter aufziehen',
+	      'Im Tagesverlauf ist mit Gewittern zu rechnen',
 	      'Im Laufe des Tages ist mit Gewittern zu rechnen',
 	      'Es braut sich etwas zusammen, Gewitter sind möglich',
 	      'Der Himmel könnte in den nächsten Stunden unruhig werden'
@@ -385,7 +364,7 @@
 	  {% if aurora_text != '' %}{% set extras = extras + [aurora_text] %}{% endif %}
 	  {% if iss_text != '' %}{% set extras = extras + [iss_text] %}{% endif %}
 	  {% if h >= 20 %}{% set extras = extras + [sentence(night_detail.text)] %}{% endif %}
-	  {% set hauptsatz = t_opts[sd.l[99] % (t_opts | count)] %}
+	  {% set hauptsatz = t_opts[sd.l[102] % (t_opts | count)] %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): keine - Gewitterwarnung hat Vorrang. #}
 	  {{ assemble(hauptsatz, rueckblick, extras) }}
 	
@@ -443,13 +422,16 @@
 	  {% if h >= 20 %}{% set extras = extras + [sentence(night_detail.text)] %}{% endif %}
 	  {% if ns.thunder_soon and not night_thunder_shown %}
 	    {% set thunder_extra_opts = [
+	        'Später sind Gewitter möglich',
 	        'Im weiteren Verlauf sind Gewitter möglich',
 	        'Später könnten noch Gewitter aufziehen',
-	        'Im Tagesverlauf steigt das Gewitterrisiko'
+	        'Im weiteren Verlauf könnten noch Gewitter aufziehen',
+	        'Im Tagesverlauf steigt das Gewitterrisiko',
+	        'Im Laufe des Tages steigt das Gewitterrisiko'
 	    ] %}
-	    {% set extras = extras + [thunder_extra_opts[sd.l[100] % (thunder_extra_opts | count)]] %}
+	    {% set extras = extras + [thunder_extra_opts[sd.l[103] % (thunder_extra_opts | count)]] %}
 	  {% endif %}
-	  {% set hauptsatz = t_opts[sd.l[101] % (t_opts | count)] %}
+	  {% set hauptsatz = t_opts[sd.l[104] % (t_opts | count)] %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): keine - Starkniederschlag hat Vorrang. #}
 	  {{ assemble(hauptsatz, rueckblick, extras) }}
 	
@@ -470,6 +452,7 @@
 	    {% if h < 10 %}
 	      {% set t_opts = [
 	          'In der Nacht gab es Gewitter, dazu ' ~ rain_str ~ ' Liter Regen',
+	          'Heute Nacht gab es Gewitter, dazu ' ~ rain_str ~ ' Liter Regen',
 	          'Gewitter zog in der Nacht durch, dazu fielen ' ~ rain_str ~ ' Liter Regen',
 	          'Die Nacht brachte Gewitter, dazu ' ~ rain_str ~ ' Liter Regen',
 	          'Nach einer gewittrigen Nacht kamen ' ~ rain_str ~ ' Liter Regen zusammen'
@@ -477,6 +460,7 @@
 	    {% else %}
 	      {% set t_opts = [
 	          'In der Nacht gab es Gewitter, dazu ' ~ rain_str ~ ' Liter Regen seit Mitternacht',
+	          'Heute Nacht gab es Gewitter, dazu ' ~ rain_str ~ ' Liter Regen seit Mitternacht',
 	          'Gewitter prägte die Nacht, dazu fielen bislang ' ~ rain_str ~ ' Liter Regen',
 	          'Die Nacht brachte Gewitter, insgesamt kamen ' ~ rain_str ~ ' Liter Regen zusammen',
 	          'Nach einer gewittrigen Nacht wurden bislang ' ~ rain_str ~ ' Liter Regen registriert'
@@ -541,6 +525,7 @@
 	      {% elif h < 10 %}
 	        {% set t_opts = [
 	            'In der Nacht fiel Schnee, der Morgen startet winterlich',
+	            'Heute Nacht fiel Schnee, der Morgen startet winterlich',
 	            'Eine verschneite Nacht liegt hinter uns',
 	            rain_time_text ~ ', in der Nacht fiel Schnee',
 	            'Der Morgen beginnt nach einer Schneenacht'
@@ -548,6 +533,7 @@
 	      {% else %}
 	        {% set t_opts = [
 	            'In der Nacht fiel Schnee, der Vormittag zeigt sich winterlich',
+	            'Heute Nacht fiel Schnee, der Vormittag zeigt sich winterlich',
 	            'Eine Schneenacht liegt hinter uns',
 	            'Der Vormittag startete nach Schneefall in der Nacht',
 	            'Schneefall prägte die vergangene Nacht'
@@ -597,7 +583,7 @@
 	  {% if mondaufgang_text != '' %}{% set extras = extras + [mondaufgang_text] %}{% endif %}
 	  {% if aurora_text != '' %}{% set extras = extras + [aurora_text] %}{% endif %}
 	  {% if iss_text != '' %}{% set extras = extras + [iss_text] %}{% endif %}
-	  {% set hauptsatz = t_opts[sd.l[102] % (t_opts | count)] %}
+	  {% set hauptsatz = t_opts[sd.l[105] % (t_opts | count)] %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): Blaue Stunde; Saison-Ereignis und Tageslaenge nur mit niedriger Prioritaet am Ende. #}
 	  {% set extras = extras + ([astro_saison_text] if astro_saison_text != '' else []) + ([tageslaenge_text] if tageslaenge_text != '' else []) %}
 	  {% if blaue_stunde_text != '' %}{% set extras = ([blaue_stunde_text] + extras) if blaue_stunde_prio else (extras + [blaue_stunde_text]) %}{% endif %}
@@ -620,6 +606,7 @@
 	    {% set t_opts = [
 	        'Im weiteren Tagesverlauf ist ' ~ rain_soon_word ~ ' möglich, grob ab ' ~ ns.rain_time ~ ' Uhr',
 	        'Später könnte ' ~ rain_soon_word ~ ' aufziehen, etwa ab ' ~ ns.rain_time ~ ' Uhr',
+	        'Im weiteren Verlauf könnte ' ~ rain_soon_word ~ ' aufziehen, etwa ab ' ~ ns.rain_time ~ ' Uhr',
 	        'Die Wettermodelle sehen im Tagesverlauf ' ~ rain_soon_word ~ ', ungefähr ab ' ~ ns.rain_time ~ ' Uhr',
 	        'Ganz auszuschließen ist ' ~ rain_soon_word ~ ' im weiteren Tagesverlauf nicht, grob ab ' ~ ns.rain_time ~ ' Uhr'
 	    ] %}
@@ -659,13 +646,16 @@
 	  {% if h >= 20 %}{% set extras = extras + [sentence(night_detail.text)] %}{% endif %}
 	  {% if ns.thunder_soon and not night_thunder_shown %}
 	    {% set thunder_extra_opts = [
+	        'Später sind Gewitter möglich',
 	        'Im weiteren Verlauf sind Gewitter möglich',
 	        'Später könnten noch Gewitter aufziehen',
-	        'Im Tagesverlauf steigt das Gewitterrisiko'
+	        'Im weiteren Verlauf könnten noch Gewitter aufziehen',
+	        'Im Tagesverlauf steigt das Gewitterrisiko',
+	        'Im Laufe des Tages steigt das Gewitterrisiko'
 	    ] %}
-	    {% set extras = extras + [thunder_extra_opts[sd.l[103] % (thunder_extra_opts | count)]] %}
+	    {% set extras = extras + [thunder_extra_opts[sd.l[106] % (thunder_extra_opts | count)]] %}
 	  {% endif %}
-	  {% set hauptsatz = t_opts[sd.l[104] % (t_opts | count)] %}
+	  {% set hauptsatz = t_opts[sd.l[107] % (t_opts | count)] %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): Blaue Stunde; Saison-Ereignis/Tageslaenge nur vormittags und am Ende. #}
 	  {% if h < 12 %}{% set extras = extras + ([astro_saison_text] if astro_saison_text != '' else []) + ([tageslaenge_text] if tageslaenge_text != '' else []) %}{% endif %}
 	  {% if blaue_stunde_text != '' %}{% set extras = ([blaue_stunde_text] + extras) if blaue_stunde_prio else (extras + [blaue_stunde_text]) %}{% endif %}
@@ -673,50 +663,21 @@
 	
 	{# ── Vormittag (kein Regen) ────────────────────────────────────────── #}
 	{% elif h < 12 %}{% set meta.block = 'Vormittag' %}
+	  {% set vm_t = [', bis zu ' ~ forecast_max ~ '°C', ' bei bis zu ' ~ forecast_max ~ '°C', ', maximal ' ~ forecast_max ~ '°C', ', später etwa ' ~ forecast_max ~ '°C', ' – am Nachmittag werden es ' ~ forecast_max ~ '°C'] %}
 	
 	  {% if forecast_max >= 35 and cond in ['sunny', 'partlycloudy'] %}
-	    {% set t_opts = [
-	        'Heute steht ein außergewöhnlich heißer Sommertag mit bis zu ' ~ forecast_max ~ '°C bevor',
-	        'Heute werden verbreitet Temperaturen von bis zu ' ~ forecast_max ~ '°C erreicht, es wird ein Tag mit Gluthitze',
-	        'Die Hitze erreicht heute ein außergewöhnlich hohes Niveau, bis zu ' ~ forecast_max ~ '°C sind möglich',
-	        'Heute wird es hochsommerlich heiß, die Temperaturen steigen auf bis zu ' ~ forecast_max ~ '°C'
-	    ] %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Heute steht ein außergewöhnlich heißer Sommertag bevor', 'Heute wird es hochsommerlich heiß', 'Die Hitze erreicht heute ein außergewöhnlich hohes Niveau', 'Heute droht Gluthitze', 'Heute brennt die Sonne richtig'], vm_t]) %}{% set t_opts = kb.l %}
 	  {% elif forecast_max >= 30 and cond in ['sunny', 'partlycloudy'] %}
-	    {% set t_opts = [
-	        'Heute wird ein sonniger und heißer Tag mit bis zu ' ~ forecast_max ~ '°C',
-	        'Die Sonne legt heute kräftig los, bis zu ' ~ forecast_max ~ '°C sind möglich',
-	        'Ein heißer Sommertag steht bevor, die Temperatur steigt auf etwa ' ~ forecast_max ~ '°C',
-	        'Heute übernimmt die Sonne klar die Hauptrolle, maximal werden ' ~ forecast_max ~ '°C erwartet'
-	    ] %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Heute wird ein sonniger und heißer Tag', 'Die Sonne legt heute kräftig los', 'Ein heißer Sommertag steht bevor', 'Heute übernimmt die Sonne klar die Hauptrolle', 'Es wird heute sonnig und heiß'], vm_t]) %}{% set t_opts = kb.l %}
 	  {% elif cond in ['rainy', 'pouring', 'lightning-rainy'] %}
-	    {% set t_opts = [
-	        'Heute bleibt der Regenschirm sinnvoll, bis zu ' ~ rain_forecast_str ~ ' Liter Regen sind möglich',
-	        'Der Tag bleibt nass geprägt, es können etwa ' ~ rain_forecast_str ~ ' Liter Regen fallen',
-	        'Regen spielt heute eine größere Rolle, möglich sind bis zu ' ~ rain_forecast_str ~ ' Liter',
-	        'Heute zeigt sich das Wetter von seiner nassen Seite, der Regenschirm sollte griffbereit bleiben'
-	    ] %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Heute bleibt der Regenschirm sinnvoll', 'Der Tag ist nass geprägt', 'Regen spielt heute eine größere Rolle', 'Heute zeigt sich das Wetter von seiner nassen Seite', 'Heute regnet es immer wieder'], [', bis zu ' ~ rain_forecast_str ~ ' Liter sind möglich', ', es können etwa ' ~ rain_forecast_str ~ ' Liter fallen', ' – bis zu ' ~ rain_forecast_str ~ ' Liter sind drin', '']]) %}{% set t_opts = kb.l %}
 	  {% elif pop >= 60 %}
-	    {% set t_opts = [
-	        'Heute bleibt es wechselhaft mit ' ~ pop ~ '% Regenwahrscheinlichkeit und bis zu ' ~ forecast_max ~ '°C',
-	        'Der Tag bleibt unsicher, die Regenwahrscheinlichkeit liegt bei ' ~ pop ~ '%',
-	        'Heute ist etwas Wetter-Poker dabei, Regen ist mit ' ~ pop ~ '% möglich',
-	        'Es bleibt wechselhaft, maximal werden ' ~ forecast_max ~ '°C erreicht'
-	    ] %}
+	    {% set vm_art = aus_art if aus_art is defined else precipitation_word %}{% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Heute bleibt es wechselhaft', 'Der Tag bleibt unbeständig', 'Heute ist etwas Wetter-Poker dabei', 'Heute muss man mit ' ~ vm_art ~ ' rechnen', 'Ganz trocken bleibt es heute wohl nicht'], vm_t]) %}{% set t_opts = kb.l %}
 	  {% elif currently_sunny %}
-	    {% set t_opts = [
-	        'Der Morgen zeigt sich sonnig und freundlich, heute werden bis zu ' ~ forecast_max ~ '°C erwartet',
-	        'Aktuell startet der Tag freundlich, später sind etwa ' ~ forecast_max ~ '°C möglich',
-	        'Die Sonne zeigt sich schon am Morgen, maximal werden heute ' ~ forecast_max ~ '°C erwartet',
-	        'Der Tag beginnt klar, freundlich und ruhig bei später bis zu ' ~ forecast_max ~ '°C'
-	    ] %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Der Morgen zeigt sich sonnig und freundlich', 'Der Tag startet freundlich', 'Die Sonne zeigt sich schon am Morgen', 'Der Tag beginnt klar und ruhig', 'Schon jetzt scheint die Sonne'], vm_t]) %}{% set t_opts = kb.l %}
 	    {% set flags.suppress_solar = true %}
 	  {% else %}
-	    {% set t_opts = [
-	        'Heute wird es ' ~ wetter ~ ' bei bis zu ' ~ forecast_max ~ '°C',
-	        'Der Tag zeigt sich überwiegend ' ~ wetter ~ ', maximal werden ' ~ forecast_max ~ '°C erreicht',
-	        'Heute erwartet uns ' ~ wetter_flekt ~ ' Wetter mit bis zu ' ~ forecast_max ~ '°C',
-	        'Die Wetterlage bleibt heute ' ~ wetter ~ ', die Höchsttemperatur liegt bei etwa ' ~ forecast_max ~ '°C'
-	    ] %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Heute wird es ' ~ wetter, 'Der Tag zeigt sich überwiegend ' ~ wetter, 'Heute erwartet uns ' ~ wetter_flekt ~ ' Wetter', 'Die Wetterlage bleibt heute ' ~ wetter], vm_t]) %}{% set t_opts = kb.l %}
 	  {% endif %}
 	  {% set ns_rb = namespace(list=[]) %}
 	  {% set _ = fill_rueckblick(ns_rb, not flags.suppress_solar) %}
@@ -737,7 +698,7 @@
 	  {% set zukunft = zukunft + [wind_text] %}
 	  {% if sun_text != '' %}{% set zukunft = zukunft + [sun_text] %}{% endif %}
 	  {% if sauna_text != '' %}{% set zukunft = zukunft + [sauna_text] %}{% endif %}
-	  {% set hauptsatz = t_opts[sd.l[105] % (t_opts | count)] %}
+	  {% set hauptsatz = t_opts[sd.l[108] % (t_opts | count)] %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): Hauptort fuer Saison-Ereignis und Tageslaenge (vorne), dazu Blaue Stunde. #}
 	  {% set zukunft = ([astro_saison_text] if astro_saison_text != '' else []) + ([tageslaenge_text] if tageslaenge_text != '' else []) + zukunft %}
 	  {# Trockenperiode-Morgenvariante (28.09.2026): niedrige Prioritaet, ganz am Ende. #}
@@ -793,20 +754,11 @@
 	    {% set flags.suppress_solar = true %}
 	  {% endif %}
 	
+	  {% set nm_t = [' bei ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C', ', maximal ' ~ ns.afternoon_max ~ '°C', ' – es werden ' ~ afternoon_temp_adj_nom ~ ' ' ~ ns.afternoon_max ~ '°C', ''] %}
 	  {% if ns.afternoon_cond in ['lightning', 'lightning-rainy'] %}
-	    {% set t_opts = [
-	        'Am Nachmittag sind Gewitter möglich, maximal ' ~ afternoon_temp_adj_nom ~ ' ' ~ ns.afternoon_max ~ '°C',
-	        'Der Nachmittag kann gewittrig werden, die Temperatur liegt bei ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C',
-	        'Später bleibt der Himmel unruhig, Gewitter sind möglich',
-	        'Am Nachmittag steigt das Gewitterrisiko bei ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C'
-	    ] %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Am Nachmittag sind Gewitter möglich', 'Der Nachmittag kann gewittrig werden', 'Später wird der Himmel unruhig, Gewitter sind möglich', 'Am Nachmittag steigt das Gewitterrisiko'], nm_t]) %}{% set t_opts = kb.l %}
 	  {% elif ns.afternoon_pop >= 60 %}
-	    {% set t_opts = [
-	        'Am Nachmittag bleibt es wechselhaft mit ' ~ ns.afternoon_pop ~ '% Regenwahrscheinlichkeit und ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C',
-	        'Der Nachmittag bringt weiter Regenrisiko, die Wahrscheinlichkeit liegt bei ' ~ ns.afternoon_pop ~ '%',
-	        'Später bleibt der Regenschirm eine gute Idee, maximal werden ' ~ afternoon_temp_adj_nom ~ ' ' ~ ns.afternoon_max ~ '°C erreicht',
-	        'Der Nachmittag bleibt nicht ganz stabil, Regen ist weiterhin möglich'
-	    ] %}
+	    {% set nm_art = aus_art if aus_art is defined else precipitation_word %}{% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Am Nachmittag bleibt es wechselhaft', 'Der Nachmittag bringt weiter ' ~ nm_art ~ ' mit sich', 'Der Nachmittag bleibt nicht ganz stabil, ' ~ nm_art ~ ' ist weiterhin möglich', 'Später ist weiterer ' ~ nm_art ~ ' wahrscheinlich'], nm_t]) %}{% set t_opts = kb.l %}
 	  {% elif is_state('sun.sun', 'below_horizon') %}
 	    {# Bugfix 30.10.2026: Im Herbst/Winter ist die Sonne vor 18 Uhr schon
 	       untergegangen. Der Zweig "Temperatur faellt ab 17 Uhr" (suppress_solar)
@@ -839,40 +791,20 @@
 	    {% endif %}
 	  {% elif currently_sunny %}
 	    {% set flags.suppress_solar = true %}
-	    {% set t_opts = [
-	        'Im Moment ist es freundlich, am Nachmittag werden ' ~ afternoon_temp_adj_nom ~ ' ' ~ ns.afternoon_max ~ '°C erreicht',
-	        'Die Sonne setzt sich aktuell gut durch, nachmittags sind ' ~ afternoon_temp_adj_nom ~ ' ' ~ ns.afternoon_max ~ '°C möglich',
-	        'Im Moment wirkt das Wetter freundlich, der Nachmittag bleibt sonnig bei ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C',
-	        'Gerade zeigt sich der Tag sonnig, am Nachmittag werden ' ~ afternoon_temp_adj_nom ~ ' ' ~ ns.afternoon_max ~ '°C erreicht'
-	    ] %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Im Moment ist es freundlich', 'Die Sonne setzt sich gerade gut durch', 'Gerade zeigt sich der Tag sonnig', 'Im Moment wirkt das Wetter freundlich'], [', am Nachmittag werden ' ~ afternoon_temp_adj_nom ~ ' ' ~ ns.afternoon_max ~ '°C erreicht', ', nachmittags sind ' ~ afternoon_temp_adj_nom ~ ' ' ~ ns.afternoon_max ~ '°C möglich', ' – bis zum Abend werden es ' ~ afternoon_temp_adj_nom ~ ' ' ~ ns.afternoon_max ~ '°C', ', später bei ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C']]) %}{% set t_opts = kb.l %}
 	  {% elif ns.afternoon_cond == 'sunny' %}
 	    {% set flags.suppress_solar = true %}
-	    {% set t_opts = [
-	        'Der Nachmittag wird sonnig bei ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C',
-	        'Am Nachmittag zeigt sich die Sonne bei ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C',
-	        'Später bleibt es freundlich und sonnig bei ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C',
-	        'Der Nachmittag zeigt sich von seiner sonnigen Seite'
-	    ] %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Der Nachmittag wird sonnig', 'Am Nachmittag zeigt sich die Sonne', 'Später bleibt es freundlich und sonnig', 'Der Nachmittag zeigt sich von seiner sonnigen Seite'], nm_t]) %}{% set t_opts = kb.l %}
 	  {% elif ns.afternoon_cond == 'partlycloudy' %}
 	    {% set flags.suppress_solar = true %}
-	    {% set t_opts = [
-	        'Am Nachmittag wechseln Sonne und Wolken bei ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C',
-	        'Der Nachmittag bringt einen Mix aus Sonne und Wolken',
-	        'Später bleibt es freundlich gemischt bei ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C',
-	        'Sonne und Wolken teilen sich am Nachmittag den Himmel'
-	    ] %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Am Nachmittag wechseln Sonne und Wolken', 'Der Nachmittag bringt einen Mix aus Sonne und Wolken', 'Später bleibt es freundlich gemischt', 'Sonne und Wolken teilen sich am Nachmittag den Himmel'], nm_t]) %}{% set t_opts = kb.l %}
 	    {% if fruehling_ok_aktuell %}
 	      {% set t_opts = t_opts + [
 	          'Ein typischer Frühlingstag mit Sonne und Wolken im Wechsel, bis zu ' ~ ns.afternoon_max ~ '°C'
 	      ] %}
 	    {% endif %}
 	  {% else %}
-	    {% set t_opts = [
-	        'Am Nachmittag wird es überwiegend ' ~ nachmittag ~ ' bei ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C',
-	        'Der Nachmittag zeigt sich meist ' ~ nachmittag ~ ', die Temperatur liegt bei ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C',
-	        'Später bleibt es überwiegend ' ~ nachmittag ~ ' mit ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C',
-	        'Am Nachmittag prägt ' ~ nachmittag_flekt ~ ' Wetter den Himmel'
-	    ] %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Am Nachmittag wird es überwiegend ' ~ nachmittag, 'Der Nachmittag zeigt sich meist ' ~ nachmittag, 'Später bleibt es überwiegend ' ~ nachmittag, 'Am Nachmittag prägt ' ~ nachmittag_flekt ~ ' Wetter den Himmel'], nm_t]) %}{% set t_opts = kb.l %}
 	  {% endif %}
 	  {% set rueckblick = [] %}
 	  {% if solar_text != '' and not flags.suppress_solar %}
@@ -905,7 +837,7 @@
 	  {% if aurora_text != '' %}{% set zukunft = zukunft + [aurora_text] %}{% endif %}
 	  {% if spaziergang_text != '' %}{% set zukunft = zukunft + [spaziergang_text] %}{% endif %}
 	  {% if sterne_text != '' %}{% set zukunft = zukunft + [sterne_text] %}{% endif %}
-	  {% set hauptsatz = t_opts[sd.l[106] % (t_opts | count)] %}
+	  {% set hauptsatz = t_opts[sd.l[109] % (t_opts | count)] %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): nur Blaue Stunde (Abenddaemmerung im Winter). #}
 	  {% if blaue_stunde_text != '' %}{% set zukunft = ([blaue_stunde_text] + zukunft) if blaue_stunde_prio else (zukunft + [blaue_stunde_text]) %}{% endif %}
 	  {# Druck-Hinweis ist ein Ausblick -> ganz ans Ende (07.10.2026, vorher in 'aktuell' VOR dem Hauptsatz) #}
@@ -922,93 +854,55 @@
 	  {# suppress_snow_extra: verhindert Dopplung wenn Hauptsatz Schnee bereits erwähnt #}
 	  {% set suppress_snow_extra = false %}
 	  {% set suppress_rain_extra = false %}
+	  {# Bausteine Abend (10.12.2026): trockene Tage ohne Sonderfall = Tagescharakter × Sonne × Temperatur. #}
+	  {% set abd_mx = max_temp | round(0) | int %}{% set abd_mn = min_temp | round(0) | int %}
+	  {% if max_temp >= 35 %}{% set abd_char = ['Ein außergewöhnlich heißer Tag liegt hinter uns', 'Heute herrschte Gluthitze', 'Die Hitze war heute sehr intensiv', 'Heute war es extrem heiß'] %}
+	  {% elif max_temp >= 30 %}{% set abd_char = ['Ein heißer Tag liegt hinter uns', 'Heute war es richtig heiß', 'Ein hochsommerlicher Tag liegt hinter uns', 'Die Wärme war heute deutlich zu spüren'] %}
+	  {% elif max_temp >= 25 %}{% set abd_char = ['Ein warmer Sommertag liegt hinter uns', 'Heute war es angenehm sommerlich', 'Ein sommerlich warmer Tag liegt hinter uns'] %}
+	  {% elif max_temp >= 20 %}{% set abd_char = ['Ein angenehm warmer Tag liegt hinter uns', 'Heute war es angenehm warm', 'Ein freundlicher, warmer Tag liegt hinter uns'] %}
+	  {% elif max_temp >= 15 %}{% set abd_char = ['Ein milder Tag liegt hinter uns', 'Heute war es mild', 'Ein ruhiger, milder Tag liegt hinter uns'] %}
+	  {% elif max_temp >= 6 %}{% set abd_char = ['Ein kühler Tag liegt hinter uns', 'Heute war es spürbar frisch', 'Ein eher kühler Tag liegt hinter uns'] %}
+	  {% elif max_temp >= 1 %}{% set abd_char = ['Ein frostnaher Tag liegt hinter uns', 'Heute war es sehr kalt', 'Ein kalter Tag liegt hinter uns'] %}
+	  {% elif max_temp <= -15 %}{% set abd_char = ['Ein extrem kalter Tag liegt hinter uns', 'Heute herrschte bittere Kälte', 'Klirrende Kälte hatte heute das Sagen'] %}
+	  {% elif max_temp <= -5 %}{% set abd_char = ['Ein eisig kalter Tag liegt hinter uns', 'Heute herrschte strenger Frost', 'Arktische Kälte prägte den Tag'] %}
+	  {% else %}{% set abd_char = ['Ein frostiger Tag liegt hinter uns', 'Heute herrschte Dauerfrost', 'Die Temperaturen blieben heute unter dem Gefrierpunkt'] %}
+	  {% endif %}
+	  {% set abd_temp = [', das Thermometer zeigte bis zu ' ~ abd_mx ~ '°C', ', bis zu ' ~ abd_mx ~ '°C wurden erreicht', ' – Höchstwert ' ~ abd_mx ~ '°C'] if max_temp >= 25 else [', die Temperaturen lagen zwischen ' ~ abd_mn ~ '°C und ' ~ abd_mx ~ '°C', ', das Thermometer zeigte ' ~ abd_mn ~ '°C bis ' ~ abd_mx ~ '°C', ' – ' ~ abd_mn ~ '°C bis ' ~ abd_mx ~ '°C'] %}
+	  {% set abd_s = {'extrem': [', dazu fast ungetrübte Sonne', ', die Sonne strahlte den ganzen Tag', ', die Sonne schien fast ungetrübt'],
+	                 'sehr': [', die Sonne zeigte sich häufig', ', dazu viel Sonnenschein', ', die Sonne schien stundenlang'],
+	                 'sonnig': [', dazu viel Sonne zwischen den Wolken', ', trotz einiger Wolken war die Sonne oft zu sehen', ', die Sonne kam zwischen den Wolken oft durch'],
+	                 'ohne': ['']} %}
 	  {% if max_temp >= 35 %}
 	    {% if extreme_sun_day %}
-	      {% set t_opts = [
-	          'Ein außergewöhnlich heißer Tag liegt hinter uns, ' ~ (max_temp | round(0) | int) ~ '°C und nahezu ungetrübte Sonne',
-	          'Heute war es richtig heiß, die Temperatur stieg bis auf ' ~ (max_temp | round(0) | int) ~ '°C unter intensiver Sonne',
-	          'Ein Tag mit extremer Hitze und strahlender Sonne liegt hinter uns, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Intensive Sonne und ' ~ (max_temp | round(0) | int) ~ '°C haben den heutigen Tag geprägt'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['extrem'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% elif very_sunny_day %}
-	      {% set t_opts = [
-	          'Ein sehr heißer und sonniger Tag liegt hinter uns, die Temperatur erreichte ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Die Sonne schien heute stundenlang, die Hitze stieg bis auf ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein hochsommerlich heißer Tag liegt hinter uns, das Thermometer zeigte bis zu ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Stundenlange Sonne und ' ~ (max_temp | round(0) | int) ~ '°C haben den Tag geprägt'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['sehr'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% elif sunny_day %}
-	      {% set t_opts = [
-	          'Ein außergewöhnlich heißer Tag mit viel Sonne zwischen den Wolken liegt hinter uns, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Trotz einiger Wolken war die Sonne heute oft zu sehen, dazu extreme Hitze mit ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein heißer, wechselnd bewölkter Tag mit viel Sonne liegt hinter uns, ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Die Hitze war heute sehr intensiv, mit viel Sonne zwischen den Wolken und ' ~ (max_temp | round(0) | int) ~ '°C als Höchstwert'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['sonnig'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% else %}
-	      {% set t_opts = [
-	          'Ein extrem heißer Tag liegt hinter uns, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Heute war es außergewöhnlich heiß, die Temperatur erreichte ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Gluthitze heute, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Die Hitze war heute sehr intensiv, mit ' ~ (max_temp | round(0) | int) ~ '°C als Höchstwert'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['ohne'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% endif %}
 	
 	  {% elif max_temp >= 30 %}
 	    {% if extreme_sun_day %}
-	      {% set t_opts = [
-	          'Ein heißer und strahlend sonniger Tag liegt hinter uns, ' ~ (max_temp | round(0) | int) ~ '°C wurden erreicht',
-	          'Die Sonne hatte heute das Sagen, dazu ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Heute war es sehr warm und sonnig, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein sonniger Sommertag mit ' ~ (max_temp | round(0) | int) ~ '°C liegt hinter uns'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['extrem'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% elif very_sunny_day %}
-	      {% set t_opts = [
-	          'Ein sonniger und heißer Tag liegt hinter uns, die Temperatur erreichte ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Heute zeigte sich die Sonne von ihrer besten Seite, dazu ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein warmer bis heißer Sommertag liegt hinter uns, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Viel Sonne und ' ~ (max_temp | round(0) | int) ~ '°C haben den heutigen Tag geprägt'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['sehr'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% elif sunny_day %}
-	      {% set t_opts = [
-	          'Ein heißer Tag mit viel Sonne zwischen den Wolken liegt hinter uns, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Trotz einiger Wolken zeigte sich die Sonne heute oft, dazu ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein warmer bis heißer, wechselnd bewölkter Tag mit viel Sonne liegt hinter uns, ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Die Wärme war heute deutlich zu spüren, bei viel Sonne zwischen den Wolken und ' ~ (max_temp | round(0) | int) ~ '°C'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['sonnig'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% else %}
-	      {% set t_opts = [
-	          'Ein heißer Tag liegt hinter uns, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Heute war es richtig warm, die Temperatur stieg auf ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein warmer bis heißer Tag liegt hinter uns, mit ' ~ (max_temp | round(0) | int) ~ '°C als Höchstwert',
-	          'Die Wärme war heute deutlich zu spüren, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['ohne'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% endif %}
 	
 	  {% elif max_temp >= 25 %}
 	    {% if extreme_sun_day %}
-	      {% set t_opts = [
-	          'Ein sehr warmer und sonniger Sommertag liegt hinter uns, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Heute war es angenehm sommerlich warm bei strahlendem Sonnenschein, ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Sonne satt und ' ~ (max_temp | round(0) | int) ~ '°C haben den Tag heute geprägt'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['extrem'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% elif very_sunny_day %}
-	      {% set t_opts = [
-	          'Ein warmer Sommertag liegt hinter uns, die Sonne zeigte sich häufig bei ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Heute herrschten angenehme sommerliche Temperaturen, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein sehr warmer Tag liegt hinter uns, mit ' ~ (max_temp | round(0) | int) ~ '°C als Höchstwert'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['sehr'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% elif sunny_day %}
-	      {% set t_opts = [
-	          'Ein angenehm warmer, wechselnd bewölkter, aber sonniger Sommertag liegt hinter uns, ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Die Sonne zeigte sich heute trotz einiger Wolken oft, dazu angenehme ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein sommerlich warmer Tag mit viel Sonne zwischen den Wolken liegt hinter uns, mit ' ~ (max_temp | round(0) | int) ~ '°C'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['sonnig'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% else %}
-	      {% set t_opts = [
-	          'Ein warmer Tag liegt hinter uns, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Heute war es angenehm warm, ' ~ (max_temp | round(0) | int) ~ '°C als Höchstwert',
-	          'Ein sommerlich geprägter Tag liegt hinter uns, mit ' ~ (max_temp | round(0) | int) ~ '°C'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['ohne'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% endif %}
 	
 	  {% elif max_temp >= 20 and rain_today >= nass_schwelle and not day_was_snowy %}
@@ -1029,26 +923,11 @@
 	
 	  {% elif max_temp >= 20 %}
 	    {% if very_sunny_day %}
-	      {% set t_opts = [
-	          'Ein sehr sonniger und angenehm warmer Tag liegt hinter uns, die Temperaturen bewegten sich zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Die Sonne zeigte sich heute häufig, dazu angenehm warme Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein warmer Tag mit viel Sonnenschein liegt hinter uns, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Heute war es angenehm warm und sehr sonnig, mit Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['sehr'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% elif sunny_day %}
-	      {% set t_opts = [
-	          'Ein angenehm warmer Tag mit viel Sonne zwischen den Wolken liegt hinter uns, die Temperaturen bewegten sich zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Die Sonne zeigte sich heute trotz einiger Wolken oft, dazu angenehme Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein freundlicher, wechselnd bewölkter, aber sonniger Tag liegt hinter uns, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Heute war das Wetter wechselnd bewölkt mit viel Sonne, angenehm warm, mit Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['sonnig'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% else %}
-	      {% set t_opts = [
-	          'Ein angenehm warmer Tag liegt hinter uns, die Temperaturen bewegten sich zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Heute war es angenehm warm, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein freundlicher und warmer Tag liegt hinter uns, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Heute war das Wetter angenehm warm, mit Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['ohne'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% endif %}
 	
 	  {% elif max_temp >= 15 and rain_today >= nass_schwelle and not day_was_snowy %}
@@ -1069,26 +948,11 @@
 	
 	  {% elif max_temp >= 15 %}
 	    {% if very_sunny_day %}
-	      {% set t_opts = [
-	          'Ein sehr sonniger, milder Tag liegt hinter uns, die Temperaturen bewegten sich zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Die Sonne zeigte sich heute häufig, bei milden Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein milder Tag mit viel Sonnenschein liegt hinter uns, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Heute war es mild und sehr sonnig, mit Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['sehr'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% elif sunny_day %}
-	      {% set t_opts = [
-	          'Ein milder Tag mit viel Sonne zwischen den Wolken liegt hinter uns, die Temperaturen bewegten sich zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Bei milden Temperaturen zeigte sich die Sonne trotz einiger Wolken oft, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein freundlicher, wechselnd bewölkter Tag mit viel Sonne liegt hinter uns, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Heute war es mild und wechselnd bewölkt, aber sonnig, mit Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['sonnig'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% else %}
-	      {% set t_opts = [
-	          'Ein milder Tag liegt hinter uns, die Temperaturen bewegten sich zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Die Temperaturen bewegten sich heute zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein ruhiger Wettertag liegt hinter uns, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Heute war das Wetter gemäßigt, mit Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['ohne'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% endif %}
 	
 	  {% elif max_temp >= 6 and rain_today >= nass_schwelle and not day_was_snowy %}
@@ -1109,26 +973,11 @@
 	
 	  {% elif max_temp >= 6 %}
 	    {% if very_sunny_day %}
-	      {% set t_opts = [
-	          'Ein sehr sonniger, kühler Tag liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Die Sonne zeigte sich heute häufig, bei kühlen Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein kühler Tag mit viel Sonnenschein liegt hinter uns, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Heute war es kühl, aber sehr sonnig, mit Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['sehr'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% elif sunny_day %}
-	      {% set t_opts = [
-	          'Ein kühler Tag mit viel Sonne zwischen den Wolken liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Bei kühlen Temperaturen zeigte sich die Sonne trotz einiger Wolken oft, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein frischer, wechselnd bewölkter Tag mit viel Sonne liegt hinter uns, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Heute war es kühl und wechselnd bewölkt, aber sonnig, mit Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['sonnig'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% else %}
-	      {% set t_opts = [
-	          'Ein kühler Tag liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Heute war es spürbar frisch, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Frisch bis kühl war es heute, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein eher kühler Tag liegt hinter uns, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['ohne'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% endif %}
 	
 	  {% elif max_temp >= 1 and day_was_snowy %}
@@ -1149,39 +998,19 @@
 	
 	  {% elif max_temp >= 1 %}
 	    {% if very_sunny_day %}
-	      {% set t_opts = [
-	          'Ein sehr sonniger, frostnaher Tag liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Bei winterlicher Kälte zeigte sich die Sonne heute häufig, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein kalter Wintertag mit viel Sonnenschein liegt hinter uns, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['sehr'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% elif sunny_day %}
-	      {% set t_opts = [
-	          'Ein frostnaher Tag mit viel Sonne zwischen den Wolken liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Bei winterlicher Kälte zeigte sich die Sonne trotz einiger Wolken oft, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein kalter, wechselnd bewölkter Wintertag mit viel Sonne liegt hinter uns, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['sonnig'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% else %}
-	      {% set t_opts = [
-	          'Ein frostnaher Tag liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Heute war es sehr kalt, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Knapp über dem Gefrierpunkt lag der Höchstwert heute, die Temperaturen bewegten sich zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['ohne'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% endif %}
 	
 	  {% elif max_temp <= -15 %}
 	    {% set suppress_snow_extra = today_snow %}
 	    {% if very_sunny_day and not today_snow %}
-	      {% set t_opts = [
-	          'Ein sehr sonniger, extrem kalter Tag liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Bittere Kälte, dabei zeigte sich die Sonne heute häufig, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein sonniger Tag mit extremer Kälte liegt hinter uns, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['sehr'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% elif sunny_day and not today_snow %}
-	      {% set t_opts = [
-	          'Ein extrem kalter Tag mit viel Sonne zwischen den Wolken liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Bittere Kälte, dabei zeigte sich die Sonne oft, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein wechselnd bewölkter, aber sonniger Tag mit extremer Kälte liegt hinter uns, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['sonnig'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% else %}
 	      {% set t_opts = [
 	          'Ein extrem kalter Tag liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C' ~ (', dazu fiel Schnee' if today_snow else ''),
@@ -1194,17 +1023,9 @@
 	  {% elif max_temp <= -5 %}
 	    {% set suppress_snow_extra = today_snow %}
 	    {% if very_sunny_day and not today_snow %}
-	      {% set t_opts = [
-	          'Ein sehr sonniger, eisig kalter Tag liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Klirrende Kälte, dabei zeigte sich die Sonne heute häufig, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein sonniger Wintertag mit strenger Kälte liegt hinter uns, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['sehr'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% elif sunny_day and not today_snow %}
-	      {% set t_opts = [
-	          'Ein eisig kalter Tag mit viel Sonne zwischen den Wolken liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Klirrende Kälte, dabei zeigte sich die Sonne oft, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein wechselnd bewölkter, aber sonniger Wintertag mit strenger Kälte liegt hinter uns, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['sonnig'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% else %}
 	      {% set t_opts = [
 	          'Ein eisig kalter Tag liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C' ~ (', dazu fiel Schnee' if today_snow else ''),
@@ -1217,17 +1038,9 @@
 	  {% elif max_temp <= 0 %}
 	    {% set suppress_snow_extra = today_snow %}
 	    {% if very_sunny_day and not today_snow %}
-	      {% set t_opts = [
-	          'Ein sehr sonniger, frostiger Tag liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Trotz des Frosts zeigte sich die Sonne heute häufig, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein sonniger Wintertag mit Frost liegt hinter uns, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['sehr'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% elif sunny_day and not today_snow %}
-	      {% set t_opts = [
-	          'Ein frostiger Tag mit viel Sonne zwischen den Wolken liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Trotz Frost und einiger Wolken zeigte sich heute oft die Sonne, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
-	          'Ein kalter, wechselnd bewölkter Wintertag mit viel Sonne liegt hinter uns, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [abd_char, abd_s['sonnig'], abd_temp]) %}{% set t_opts = kb.l %}
 	    {% else %}
 	      {% set t_opts = [
 	          'Ein frostiger Tag liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C' ~ (', dazu fiel Schnee' if today_snow else ''),
@@ -1327,7 +1140,7 @@
 	        'Heute kamen ' ~ rain_str ~ ' Liter Regen zusammen',
 	        'Der Regenmesser zeigte heute ' ~ rain_str ~ ' Liter'
 	    ] %}
-	    {% set gruppe_rueckblick = gruppe_rueckblick + [rain_rb_opts[sd.l[107] % (rain_rb_opts | count)]] %}
+	    {% set gruppe_rueckblick = gruppe_rueckblick + [rain_rb_opts[sd.l[110] % (rain_rb_opts | count)]] %}
 	  {% endif %}
 	  {# Gewitter-Rückblick wenn heute Blitze registriert wurden. Nennt jetzt
 	     auch WANN (erster/letzter Blitz aus input_datetime.erster_blitz_heute
@@ -1364,7 +1177,7 @@
 	          'Heute wurden ' ~ lightning_today ~ ' Blitze in der Umgebung registriert'
 	      ] %}
 	    {% endif %}
-	    {% set gruppe_rueckblick = gruppe_rueckblick + [thunder_rb_opts[sd.l[108] % (thunder_rb_opts | count)]] %}
+	    {% set gruppe_rueckblick = gruppe_rueckblick + [thunder_rb_opts[sd.l[111] % (thunder_rb_opts | count)]] %}
 	  {% endif %}
 	  {# solar_text nur wenn nicht schon im Hauptsatz via Sonnen-Zweig abgedeckt #}
 	  {% if solar_text != '' and not extreme_sun_day and not very_sunny_day and not sunny_day %}
@@ -1380,7 +1193,7 @@
 	    {# 28.10.2026: Steht schon der Regen-Zusatz im Text (beginnt oft mit 'Dabei'), keine 'Dabei'-Variante
 	       fuer die Sonnenstunden - sonst zwei Saetze hintereinander mit 'Dabei'. #}
 	    {% if regen_zusatz %}{% set sonnenstunden_opts = sonnenstunden_opts[1:] %}{% endif %}
-	    {% set gruppe_rueckblick = gruppe_rueckblick + [sonnenstunden_opts[sd.l[109] % (sonnenstunden_opts | count)]] %}
+	    {% set gruppe_rueckblick = gruppe_rueckblick + [sonnenstunden_opts[sd.l[112] % (sonnenstunden_opts | count)]] %}
 	  {% endif %}
 	  {% if trockenheit_text != '' %}{% set gruppe_rueckblick = gruppe_rueckblick + [trockenheit_text] %}{% endif %}
 	  {% if abend_abkuehlung_text != '' and temp_trend_text == '' %}{% set gruppe_rueckblick = gruppe_rueckblick + [abend_abkuehlung_text] %}{% endif %}
@@ -1397,7 +1210,7 @@
 	     zuerst, dann gruppe_ausblick - chronologisch korrekt.
 	     (Refactoring 01.09.2026: nutzt jetzt assemble_priority() statt
 	     dupliziertem Fitting-Code - siehe Makro-Definition weiter oben.) #}
-	  {% set hauptsatz_abend = t_opts[sd.l[110] % (t_opts | count)] %}
+	  {% set hauptsatz_abend = t_opts[sd.l[113] % (t_opts | count)] %}
 	  {# Nebel bekommt hier bewusst absolute Prioritaet - noch vor gruppe_ausblick
 	     (Zeitfenster wie Sonnenuntergang) - da eine echte, aktuell gemessene
 	     Nebellage (nebel_aktuell_bedingung) ein Vor-Ort-Ereignis ist, das sonst
@@ -1452,7 +1265,7 @@
 	  {# Blaue Stunde (28.09.2026): in der 'jetzt'-Phase steht der Satz hier VOR
 	     dem Nachtausblick-Hauptsatz (chronologisch: erst Daemmerung und erste
 	     Sterne, dann die Nacht), die Ankuendigung wie ueberall am Ende. #}
-	  {% set bs_haupt = sentence(t_opts[sd.l[111] % (t_opts | count)]) %}
+	  {% set bs_haupt = sentence(t_opts[sd.l[114] % (t_opts | count)]) %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): Blaue Stunde (Sommer) und Mond am Ende. #}
 	  {% set extras = extras + ([mond_text] if mond_text != '' else []) %}
 	  {% set extras = extras + ([sterne_text] if sterne_text != '' else []) %}

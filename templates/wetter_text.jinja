@@ -80,6 +80,18 @@
 	     3.11 Spätabend          ja            nein                ja, Ende
 	============================================================ #}
 	
+
+	{# Bausteine (10.12.2026): kombi(ns, [liste1, liste2, ...]) legt alle Kombinationen (Kreuzprodukt, Texte
+	   aneinandergehängt) in ns.l ab. Auswahl danach wie bei jedem Pool über einen Seed aus sd.l. #}
+	{% macro kombi(ns_ziel, teile) -%}
+	  {%- set k = namespace(l=['']) -%}
+	  {%- for t in teile -%}
+	    {%- set n = namespace(l=[]) -%}
+	    {%- for a in k.l -%}{%- for b in t -%}{%- set n.l = n.l + [a ~ b] -%}{%- endfor -%}{%- endfor -%}
+	    {%- set k.l = n.l -%}
+	  {%- endfor -%}
+	  {%- set ns_ziel.l = k.l -%}
+	{%- endmacro %}
 	{% macro sentence(text) -%}
 	{{ text[0:1]|upper ~ text[1:] }}
 	{%- endmacro %}
@@ -287,14 +299,14 @@
 	{# ── Seeds je Satz-Pool (10.12.2026) ─────────────────────────────────────
 	   Jeder Pool bekommt einen eigenen Wert, damit nicht alle Pools gleichzeitig umspringen und immer dieselben
 	   Kombinationen entstehen. Index = Tag × p1 + Halbstunde × p2 + Versatz aus Lage (Höchstwert, Regenrisiko) und
-	   Pool-Nummer. p1/p2 sind Primzahlen ab 13 und damit teilerfremd zu jeder Poolgröße bis 12: Im nächsten
+	   Pool-Nummer. p1/p2 sind Primzahlen ab 101 und damit teilerfremd zu jeder Poolgröße bis 100: Im nächsten
 	   Halbstunden-Takt und am Folgetag zur selben Zeit kommt so nie dieselbe Variante wie zuvor. #}
 	{% set seed_tag = now().strftime('%j') | int %}
 	{% set seed_slot = now().hour * 2 + now().minute // 30 %}
 	{% set seed_lage = (forecast_max | int) * 3 + (pop | int) %}
-	{% set seed_p = [13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59] %}
+	{% set seed_p = [101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157] %}
 	{% set sd = namespace(l=[]) %}
-	{% for k in range(112) %}
+	{% for k in range(115) %}
 	  {% set sd.l = sd.l + [seed_tag * seed_p[k % 12] + seed_slot * seed_p[(k * 5 + 3) % 12] + (seed_lage * 7919 + k * 104729) % 9973] %}
 	{% endfor %}
 	{# ── Schneedecke (01.11.2026, sensor.schneedecke aus den Kamera-Runden) ──
@@ -410,7 +422,11 @@
 	  {% if ns_ibis.min_dist <= 5 %}
 	    {% set ibis_opts = [
 	        'Ein Polizeihubschrauber kreist gerade über Elm',
+	        'Aktuell kreist ein Polizeihubschrauber direkt über Elm',
 	        'Gerade kreist ein Polizeihubschrauber direkt über Elm',
+	        'Im Moment kreist ein Polizeihubschrauber direkt über Elm',
+	        'Derzeit kreist ein Polizeihubschrauber direkt über Elm',
+	        'Momentan kreist ein Polizeihubschrauber direkt über Elm',
 	        'Ein Polizeihubschrauber ist momentan über Elm unterwegs',
 	        'Direkt über Elm ist gerade ein Polizeihubschrauber im Einsatz'
 	    ] %}
@@ -419,8 +435,16 @@
 	    {% set ibis_opts = [
 	        'Ein Polizeihubschrauber kreist gerade am Himmel',
 	        'Aktuell ist ein Polizeihubschrauber in der Umgebung unterwegs',
+	        'Gerade ist ein Polizeihubschrauber in der Umgebung unterwegs',
+	        'Im Moment ist ein Polizeihubschrauber in der Umgebung unterwegs',
+	        'Derzeit ist ein Polizeihubschrauber in der Umgebung unterwegs',
+	        'Momentan ist ein Polizeihubschrauber in der Umgebung unterwegs',
 	        'Ein Polizeihubschrauber ist momentan im Umkreis zu hören',
-	        'Gerade ist ein Polizeihubschrauber in der Nähe im Einsatz'
+	        'Aktuell ist ein Polizeihubschrauber in der Nähe im Einsatz',
+	        'Gerade ist ein Polizeihubschrauber in der Nähe im Einsatz',
+	        'Im Moment ist ein Polizeihubschrauber in der Nähe im Einsatz',
+	        'Derzeit ist ein Polizeihubschrauber in der Nähe im Einsatz',
+	        'Momentan ist ein Polizeihubschrauber in der Nähe im Einsatz'
 	    ] %}
 	    {% set ibis_text = ibis_opts[sd.l[6] % (ibis_opts | count)] %}
 	  {% endif %}
@@ -436,15 +460,31 @@
 	  {% if kranich_n >= 20 %}
 	    {% set kranich_rund = (kranich_n / 10) | round(0) | int * 10 if kranich_n < 100 else ((kranich_n / 50) | round(0) | int * 50 if kranich_n < 1000 else (kranich_n / 100) | round(0) | int * 100) %}
 	    {% set kranich_opts = [
+	        'Aktuell ziehen rund ' ~ kranich_rund ~ ' Kraniche über Elm',
 	        'Gerade ziehen rund ' ~ kranich_rund ~ ' Kraniche über Elm',
+	        'Im Moment ziehen rund ' ~ kranich_rund ~ ' Kraniche über Elm',
+	        'Derzeit ziehen rund ' ~ kranich_rund ~ ' Kraniche über Elm',
+	        'Momentan ziehen rund ' ~ kranich_rund ~ ' Kraniche über Elm',
 	        'Aktuell werden rund ' ~ kranich_rund ~ ' Kraniche über Elm gesichtet',
+	        'Gerade werden rund ' ~ kranich_rund ~ ' Kraniche über Elm gesichtet',
+	        'Im Moment werden rund ' ~ kranich_rund ~ ' Kraniche über Elm gesichtet',
+	        'Derzeit werden rund ' ~ kranich_rund ~ ' Kraniche über Elm gesichtet',
+	        'Momentan werden rund ' ~ kranich_rund ~ ' Kraniche über Elm gesichtet',
 	        'Rund ' ~ kranich_rund ~ ' Kraniche ziehen gerade über Elm ' ~ kranich_ziel,
 	        'Am Himmel über Elm ziehen gerade rund ' ~ kranich_rund ~ ' Kraniche'
 	    ] %}
 	  {% else %}
 	    {% set kranich_opts = [
 	        'Aktuell werden Kraniche über Elm gesichtet',
+	        'Gerade werden Kraniche über Elm gesichtet',
+	        'Im Moment werden Kraniche über Elm gesichtet',
+	        'Derzeit werden Kraniche über Elm gesichtet',
+	        'Momentan werden Kraniche über Elm gesichtet',
+	        'Aktuell ziehen Kraniche über Elm hinweg',
 	        'Gerade ziehen Kraniche über Elm hinweg',
+	        'Im Moment ziehen Kraniche über Elm hinweg',
+	        'Derzeit ziehen Kraniche über Elm hinweg',
+	        'Momentan ziehen Kraniche über Elm hinweg',
 	        'Kraniche ziehen gerade über Elm ' ~ kranich_ziel,
 	        'Am Himmel über Elm sind gerade Kraniche unterwegs'
 	    ] %}
@@ -684,9 +724,11 @@
 	    {% set mondaufgang_spaeter_opts = [
 	        'Der Mond geht noch in der Nacht um ' ~ sol_next_time_str ~ ' Uhr' ~ richtung_suffix ~ ' auf',
 	        'Später in der Nacht, um ' ~ sol_next_time_str ~ ' Uhr, geht der Mond' ~ richtung_suffix ~ ' auf',
+	        'Im weiteren Verlauf in der Nacht, um ' ~ sol_next_time_str ~ ' Uhr, geht der Mond' ~ richtung_suffix ~ ' auf',
 	        'Um ' ~ sol_next_time_str ~ ' Uhr geht der Mond' ~ richtung_suffix ~ ' auf',
 	        'Der Mondaufgang folgt noch heute Nacht um ' ~ sol_next_time_str ~ ' Uhr' ~ richtung_suffix,
 	        'Noch vor Mitternacht, um ' ~ sol_next_time_str ~ ' Uhr, geht der Mond' ~ richtung_suffix ~ ' auf',
+	        'In der Nacht um ' ~ sol_next_time_str ~ ' Uhr geht der Mond' ~ richtung_suffix ~ ' auf',
 	        'Heute Nacht um ' ~ sol_next_time_str ~ ' Uhr geht der Mond' ~ richtung_suffix ~ ' auf'
 	    ] %}
 	    {% set mondaufgang_spaeter_text = mondaufgang_spaeter_opts[sd.l[11] % (mondaufgang_spaeter_opts | count)] %}
