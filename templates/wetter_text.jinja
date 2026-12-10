@@ -423,18 +423,24 @@
 	  {% if ns_ibis.min_dist <= 5 %}
 	    {% set ibis_opts = [
 	        'Ein Polizeihubschrauber kreist gerade über Elm',
+	        'Ein Polizeihubschrauber kreist derzeit über Elm',
+	        'Ein Polizeihubschrauber kreist im Moment über Elm',
 	        'Aktuell kreist ein Polizeihubschrauber direkt über Elm',
 	        'Gerade kreist ein Polizeihubschrauber direkt über Elm',
 	        'Im Moment kreist ein Polizeihubschrauber direkt über Elm',
 	        'Derzeit kreist ein Polizeihubschrauber direkt über Elm',
 	        'Momentan kreist ein Polizeihubschrauber direkt über Elm',
 	        'Ein Polizeihubschrauber ist momentan über Elm unterwegs',
-	        'Direkt über Elm ist gerade ein Polizeihubschrauber im Einsatz'
+	        'Direkt über Elm ist gerade ein Polizeihubschrauber im Einsatz',
+	        'Direkt über Elm ist derzeit ein Polizeihubschrauber im Einsatz',
+	        'Direkt über Elm ist im Moment ein Polizeihubschrauber im Einsatz'
 	    ] %}
 	    {% set ibis_text = ibis_opts[sd.l[5] % (ibis_opts | count)] %}
 	  {% elif ns_ibis.min_dist <= 15 %}
 	    {% set ibis_opts = [
 	        'Ein Polizeihubschrauber kreist gerade am Himmel',
+	        'Ein Polizeihubschrauber kreist derzeit am Himmel',
+	        'Ein Polizeihubschrauber kreist im Moment am Himmel',
 	        'Aktuell ist ein Polizeihubschrauber in der Umgebung unterwegs',
 	        'Gerade ist ein Polizeihubschrauber in der Umgebung unterwegs',
 	        'Im Moment ist ein Polizeihubschrauber in der Umgebung unterwegs',
@@ -472,7 +478,11 @@
 	        'Derzeit werden rund ' ~ kranich_rund ~ ' Kraniche über Elm gesichtet',
 	        'Momentan werden rund ' ~ kranich_rund ~ ' Kraniche über Elm gesichtet',
 	        'Rund ' ~ kranich_rund ~ ' Kraniche ziehen gerade über Elm ' ~ kranich_ziel,
-	        'Am Himmel über Elm ziehen gerade rund ' ~ kranich_rund ~ ' Kraniche'
+	        'Rund ' ~ kranich_rund ~ ' Kraniche ziehen derzeit über Elm ' ~ kranich_ziel,
+	        'Rund ' ~ kranich_rund ~ ' Kraniche ziehen im Moment über Elm ' ~ kranich_ziel,
+	        'Am Himmel über Elm ziehen gerade rund ' ~ kranich_rund ~ ' Kraniche',
+	        'Am Himmel über Elm ziehen derzeit rund ' ~ kranich_rund ~ ' Kraniche',
+	        'Am Himmel über Elm ziehen im Moment rund ' ~ kranich_rund ~ ' Kraniche'
 	    ] %}
 	  {% else %}
 	    {% set kranich_opts = [
@@ -487,7 +497,11 @@
 	        'Derzeit ziehen Kraniche über Elm hinweg',
 	        'Momentan ziehen Kraniche über Elm hinweg',
 	        'Kraniche ziehen gerade über Elm ' ~ kranich_ziel,
-	        'Am Himmel über Elm sind gerade Kraniche unterwegs'
+	        'Kraniche ziehen derzeit über Elm ' ~ kranich_ziel,
+	        'Kraniche ziehen im Moment über Elm ' ~ kranich_ziel,
+	        'Am Himmel über Elm sind gerade Kraniche unterwegs',
+	        'Am Himmel über Elm sind derzeit Kraniche unterwegs',
+	        'Am Himmel über Elm sind im Moment Kraniche unterwegs'
 	    ] %}
 	  {% endif %}
 	  {% set kranich_text = kranich_opts[sd.l[7] % (kranich_opts | count)] %}

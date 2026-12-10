@@ -219,7 +219,8 @@
 	      'Im Laufe des Tages bleibt es ' ~ wetter ~ ' bei bis zu ' ~ forecast_max ~ '°C',
 	      'Der Tag zeigt sich weiter ' ~ wetter ~ ', maximal ' ~ forecast_max ~ '°C',
 	      'Bis zu ' ~ forecast_max ~ '°C werden heute noch erwartet, das Wetter bleibt ' ~ wetter,
-	      'Es bleibt ' ~ wetter ~ '. Die Höchsttemperatur liegt bei etwa ' ~ forecast_max ~ '°C'
+	      'Es bleibt ' ~ wetter ~ '. Die Höchsttemperatur liegt bei etwa ' ~ forecast_max ~ '°C',
+	      'Es bleibt ' ~ wetter ~ '. Die Höchsttemperatur liegt bei ungefähr ' ~ forecast_max ~ '°C'
 	  ] %}
 	{% elif wetter in ['regnerisch', 'stark regnerisch', 'Schneeregen'] %}
 	  {% set ausblick_opts = [
@@ -276,13 +277,19 @@
 	{% if is_state('binary_sensor.international_space_station_iss_10_minute_pass_warning', 'on') %}
 	  {% set iss_opts = [
 	      'Die ISS überfliegt gerade Elm',
+	      'Die ISS überfliegt derzeit Elm',
+	      'Die ISS überfliegt im Moment Elm',
 	      'Die Internationale Raumstation ist gerade am Nachthimmel zu sehen',
+	      'Die Internationale Raumstation ist derzeit am Nachthimmel zu sehen',
+	      'Die Internationale Raumstation ist im Moment am Nachthimmel zu sehen',
 	      'Aktuell ist die ISS am Himmel zu beobachten',
 	      'Gerade ist die ISS am Himmel zu beobachten',
 	      'Im Moment ist die ISS am Himmel zu beobachten',
 	      'Derzeit ist die ISS am Himmel zu beobachten',
 	      'Momentan ist die ISS am Himmel zu beobachten',
-	      'Die ISS zieht gerade über den Nachthimmel'
+	      'Die ISS zieht gerade über den Nachthimmel',
+	      'Die ISS zieht derzeit über den Nachthimmel',
+	      'Die ISS zieht im Moment über den Nachthimmel'
 	  ] %}
 	  {% set iss_text = iss_opts[sd.l[69] % (iss_opts | count)] %}
 	{% endif %}
@@ -362,7 +369,10 @@
 	{% if druck_lage == 'sturm' %}
 	  {% set druck_opts = [
 	      'Der Luftdruck fällt rasch, das deutet auf einen kräftigen Wetterumschwung hin',
+	      'Der Luftdruck fällt rasch, das deutet auf einen starken Wetterumschwung hin',
 	      'Weil der Luftdruck rasch sinkt, dürfte sich das Wetter bald deutlich verschlechtern',
+	      'Weil der Luftdruck rasch sinkt, dürfte sich das Wetter bald spürbar verschlechtern',
+	      'Weil der Luftdruck rasch sinkt, dürfte sich das Wetter bald merklich verschlechtern',
 	      'Der rasant fallende Luftdruck kündigt eine deutliche Wetterverschlechterung an, auch Sturm ist möglich',
 	      'Mit dem rasch fallenden Luftdruck zieht wohl ungemütliches Wetter auf'
 	  ] %}
@@ -379,14 +389,19 @@
 	  {% set druck_opts = [
 	      'Das Hoch schwächt sich langsam ab, vorerst bleibt es aber noch ruhig',
 	      'Der Luftdruck sinkt von hohem Niveau aus, das Hoch verliert also allmählich an Einfluss',
+	      'Der Luftdruck sinkt von hohem Niveau aus, das Hoch verliert also nach und nach an Einfluss',
 	      'Noch hält das Hoch, der langsam sinkende Luftdruck zeigt aber, dass es schwächer wird'
 	  ] %}
 	  {% set druck_text = druck_opts[sd.l[75] % (druck_opts | count)] %}
 	{% elif druck_lage == 'umstellung' %}
 	  {% set druck_opts = [
 	      'Der Luftdruck steigt wieder kräftig, das Wetter dürfte sich allmählich bessern',
+	      'Der Luftdruck steigt wieder kräftig, das Wetter dürfte sich nach und nach bessern',
 	      'Mit dem deutlich steigenden Luftdruck stehen die Zeichen auf Wetterbesserung',
-	      'Der Luftdruck baut sich rasch wieder auf, es wird nach und nach freundlicher'
+	      'Mit dem spürbar steigenden Luftdruck stehen die Zeichen auf Wetterbesserung',
+	      'Mit dem merklich steigenden Luftdruck stehen die Zeichen auf Wetterbesserung',
+	      'Der Luftdruck baut sich rasch wieder auf, es wird nach und nach freundlicher',
+	      'Der Luftdruck baut sich rasch wieder auf, es wird allmählich freundlicher'
 	  ] %}
 	  {% set druck_text = druck_opts[sd.l[76] % (druck_opts | count)] %}
 	{% elif druck_lage == 'stabil' and starry_night %}
@@ -433,7 +448,11 @@
 	  {% if temp_now <= max_temp - 5 and temp_now <= 24 %}
 	    {% set aa_opts = [
 	        'Nach dem heißen Tag wird es jetzt deutlich angenehmer',
+	        'Nach dem heißen Tag wird es jetzt spürbar angenehmer',
+	        'Nach dem heißen Tag wird es jetzt merklich angenehmer',
 	        'Die drückende Hitze ist vorbei, es kühlt spürbar angenehm ab',
+	        'Die drückende Hitze ist vorbei, es kühlt deutlich angenehm ab',
+	        'Die drückende Hitze ist vorbei, es kühlt merklich angenehm ab',
 	        'Nach der Hitze des Tages sinkt die Temperatur jetzt auf ein angenehmes Maß',
 	        'Die Abendluft bringt spürbare Erleichterung nach dem heißen Tag'
 	    ] %}
@@ -442,6 +461,7 @@
 	  {% if indoor_temp is not none and temp_now < indoor_temp - 1 %}
 	    {% set lt_opts = [
 	        'Jetzt lohnt sich Lüften, draußen ist es inzwischen kühler als drinnen',
+	        'Jetzt lohnt sich Lüften, draußen ist es mittlerweile kühler als drinnen',
 	        'Fenster auf: die Außentemperatur liegt jetzt unter der Innentemperatur',
 	        'Ein guter Moment zum Lüften, draußen ist es angenehmer kühler als drinnen',
 	        'Jetzt die Fenster öffnen und die kühlere Abendluft hereinlassen'
@@ -610,13 +630,19 @@
 	      'Derzeit liegt Nebel über Elm',
 	      'Momentan liegt Nebel über Elm',
 	      'Die Bedingungen für Nebel sind gerade erfüllt',
+	      'Die Bedingungen für Nebel sind derzeit erfüllt',
+	      'Die Bedingungen für Nebel sind im Moment erfüllt',
 	      'Aktuell herrschen nebelträchtige Bedingungen',
 	      'Gerade herrschen nebelträchtige Bedingungen',
 	      'Im Moment herrschen nebelträchtige Bedingungen',
 	      'Derzeit herrschen nebelträchtige Bedingungen',
 	      'Momentan herrschen nebelträchtige Bedingungen',
 	      'Die Luft ist gerade nahezu gesättigt, Nebel ist wahrscheinlich',
+	      'Die Luft ist derzeit nahezu gesättigt, Nebel ist wahrscheinlich',
+	      'Die Luft ist im Moment nahezu gesättigt, Nebel ist wahrscheinlich',
 	      'Nebel breitet sich gerade über Elm aus',
+	      'Nebel breitet sich derzeit über Elm aus',
+	      'Nebel breitet sich im Moment über Elm aus',
 	      'Dichter Nebel ist aktuell über Elm möglich'
 	  ] %}
 	  {% set nebel_text = nebel_opts[sd.l[81] % (nebel_opts | count)] %}
@@ -642,6 +668,8 @@
 	      'Die Luft steht nahezu still',
 	      'Es weht praktisch kein Wind',
 	      'Die Luft ist gerade völlig ruhig',
+	      'Die Luft ist derzeit völlig ruhig',
+	      'Die Luft ist im Moment völlig ruhig',
 	      'Es ist bemerkenswert windstill'
 	  ] %}
 	  {% set windstille_text = windstille_opts[sd.l[83] % (windstille_opts | count)] %}
@@ -750,6 +778,8 @@
 	    {% endif %}
 	    {% set bs_opts = [
 	        'Der Himmel über Elm wechselt gerade von Gold zu Blau, gegen ' ~ bs_dusk ~ ' Uhr leuchtet die blaue Stunde am tiefsten',
+	        'Der Himmel über Elm wechselt derzeit von Gold zu Blau, gegen ' ~ bs_dusk ~ ' Uhr leuchtet die blaue Stunde am tiefsten',
+	        'Der Himmel über Elm wechselt im Moment von Gold zu Blau, gegen ' ~ bs_dusk ~ ' Uhr leuchtet die blaue Stunde am tiefsten',
 	        'Das Abendlicht verblasst, bald legt sich ein kühles, tiefes Blau über Elm, am schönsten gegen ' ~ bs_dusk ~ ' Uhr',
 	        bs_rest_satz
 	    ] %}
@@ -1117,6 +1147,7 @@
 	  {% if as_ns.ereignis == 'maerz' %}
 	    {% set as_opts = [
 	        'Heute ist Tagundnachtgleiche und Frühlingsanfang: Tag und Nacht sind in Elm etwa gleich lang, ab jetzt überwiegt das Tageslicht',
+	        'Heute ist Tagundnachtgleiche und Frühlingsanfang: Tag und Nacht sind in Elm ungefähr gleich lang, ab jetzt überwiegt das Tageslicht',
 	        'Frühlingsanfang: zur Tagundnachtgleiche sind Tag und Nacht heute nahezu gleich lang, von nun an werden die Tage länger als die Nächte'
 	    ] %}
 	  {% elif as_ns.ereignis == 'juni' %}
@@ -1127,6 +1158,7 @@
 	  {% elif as_ns.ereignis == 'sept' %}
 	    {% set as_opts = [
 	        'Heute ist Tagundnachtgleiche und Herbstanfang: Tag und Nacht sind in Elm etwa gleich lang, bald gewinnen die Nächte die Oberhand',
+	        'Heute ist Tagundnachtgleiche und Herbstanfang: Tag und Nacht sind in Elm ungefähr gleich lang, bald gewinnen die Nächte die Oberhand',
 	        'Herbstanfang: zur Tagundnachtgleiche sind Tag und Nacht heute nahezu gleich lang, bald werden die Nächte länger als die Tage'
 	    ] %}
 	  {% else %}
@@ -1177,7 +1209,9 @@
 	    {% set tl_w = tl_zahlen[tl_h_gestern] %}
 	    {% set tl_opts = [
 	        'Erstmals seit ' ~ tl_seit ~ ' hat Elm heute weniger als ' ~ tl_w ~ ' Stunden Tageslicht',
-	        'Die Tage werden spürbar kürzer, heute bleiben erstmals seit ' ~ tl_seit ~ ' weniger als ' ~ tl_w ~ ' Stunden Tageslicht'
+	        'Die Tage werden spürbar kürzer, heute bleiben erstmals seit ' ~ tl_seit ~ ' weniger als ' ~ tl_w ~ ' Stunden Tageslicht',
+	        'Die Tage werden deutlich kürzer, heute bleiben erstmals seit ' ~ tl_seit ~ ' weniger als ' ~ tl_w ~ ' Stunden Tageslicht',
+	        'Die Tage werden merklich kürzer, heute bleiben erstmals seit ' ~ tl_seit ~ ' weniger als ' ~ tl_w ~ ' Stunden Tageslicht'
 	    ] %}
 	  {% elif tl_h_heute > tl_h_gestern and tl_h_heute in tl_zahlen %}
 	    {% set tl_w = tl_zahlen[tl_h_heute] %}

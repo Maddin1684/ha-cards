@@ -77,7 +77,9 @@
 	      'Noch liegt die Nacht über dem Tag und es bleibt regnerisch',
 	      'Vor Sonnenaufgang bleibt es wechselhaft',
 	      'Bis zum Morgengrauen bleibt es wechselhaft',
-	      'Die Nacht verläuft zeitweise nass'
+	      'Die Nacht verläuft zeitweise nass',
+	      'Die Nacht verläuft zwischendurch nass',
+	      'Die Nacht verläuft phasenweise nass'
 	    ] %}
 	
 	  {% elif wind_text != '' %}
@@ -116,6 +118,7 @@
 	        'Der Morgen beginnt ruhig',
 	        'Der Tag startet überwiegend ruhig',
 	        'Zum Tagesbeginn bleibt es ruhig',
+	        'Zum Tagesstart bleibt es ruhig',
 	        'Der Morgen verläuft ruhig'
 	      ] %}
 	
@@ -124,6 +127,7 @@
 	      {% set t_opts = [
 	        'Der Morgen beginnt mit Gewitterpotenzial',
 	        'Zum Tagesbeginn sind Gewitter möglich',
+	        'Zum Tagesstart sind Gewitter möglich',
 	        'Der Morgen startet unbeständig',
 	        'Der Tag beginnt unruhig'
 	      ] %}
@@ -133,6 +137,7 @@
 	      {% set t_opts = [
 	        'Der Morgen beginnt mit Regen',
 	        'Zum Tagesbeginn ist Regen möglich',
+	        'Zum Tagesstart ist Regen möglich',
 	        'Der Morgen startet wechselhaft',
 	        'Der Tag beginnt nass'
 	      ] %}
@@ -142,6 +147,7 @@
 	      {% set t_opts = [
 	        'Der Morgen beginnt windig',
 	        'Zum Tagesstart weht ein frischer Wind',
+	        'Zum Tagesbeginn weht ein frischer Wind',
 	        'Der Morgen startet mit Wind',
 	        'Der Tag beginnt lebhaft'
 	      ] %}
@@ -207,8 +213,12 @@
 	    {% set t_opts = [
 	        'Ein kurzer Schauer ist ' ~ nc_zeitraum ~ ' möglich',
 	        'Kurzzeitig ist ' ~ precipitation_word ~ ' ' ~ nc_zeitraum ~ ' möglich',
+	        'Vorübergehend ist ' ~ precipitation_word ~ ' ' ~ nc_zeitraum ~ ' möglich',
 	        'Der DWD sieht einen kurzen ' ~ precipitation_word ~ 'schauer, etwa von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr',
-	        'Vorübergehend ist ein kurzer ' ~ precipitation_word ~ ' möglich, etwa von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr'
+	        'Der DWD sieht einen kurzen ' ~ precipitation_word ~ 'schauer, ungefähr von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr',
+	        'Vorübergehend ist ein kurzer ' ~ precipitation_word ~ ' möglich, etwa von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr',
+	        'Kurzzeitig ist ein kurzer ' ~ precipitation_word ~ ' möglich, etwa von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr',
+	        'Vorübergehend ist ein kurzer ' ~ precipitation_word ~ ' möglich, ungefähr von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr'
 	    ] %}
 	  {% endif %}
 	  {% set ns_rb = namespace(list=[]) %}
@@ -269,9 +279,14 @@
 	  {% else %}
 	    {% set t_opts = [
 	        precipitation_word ~ ' ist von etwa ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr möglich',
+	        precipitation_word ~ ' ist von ungefähr ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr möglich',
 	        'Der DWD sieht kurzfristig ' ~ precipitation_word ~ ', ungefähr ' ~ nc_zeitraum,
+	        'Der DWD sieht kurzfristig ' ~ precipitation_word ~ ', etwa ' ~ nc_zeitraum,
 	        precipitation_word ~ ' wird voraussichtlich ' ~ nc_zeitraum ~ ' auftreten',
-	        'Vorübergehend bleibt ' ~ precipitation_word ~ ' möglich, etwa von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr'
+	        precipitation_word ~ ' wird vermutlich ' ~ nc_zeitraum ~ ' auftreten',
+	        'Vorübergehend bleibt ' ~ precipitation_word ~ ' möglich, etwa von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr',
+	        'Kurzzeitig bleibt ' ~ precipitation_word ~ ' möglich, etwa von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr',
+	        'Vorübergehend bleibt ' ~ precipitation_word ~ ' möglich, ungefähr von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr'
 	    ] %}
 	  {% endif %}
 	  {% set ns_rb = namespace(list=[]) %}
@@ -325,13 +340,7 @@
 	{# ── Gewitter in Kürze ─────────────────────────────────────────── #}
 	{% elif ns.thunder_soon %}{% set meta.block = 'Gewitter bald' %}
 	
-	  {% set t_opts = [
-	      'In den nächsten Stunden können Gewitter aufziehen',
-	      'Im Tagesverlauf ist mit Gewittern zu rechnen',
-	      'Im Laufe des Tages ist mit Gewittern zu rechnen',
-	      'Es braut sich etwas zusammen, Gewitter sind möglich',
-	      'Der Himmel könnte in den nächsten Stunden unruhig werden'
-	  ] %}
+	  {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['In den nächsten Stunden können Gewitter aufziehen', 'Es braut sich etwas zusammen', 'Der Himmel könnte bald unruhig werden', 'Im Tagesverlauf ist mit Gewittern zu rechnen', 'Gewitter liegen in der Luft'], ['', ', Blitz und Donner sind möglich', ' – kräftige Schauer inklusive', ', ein Blick zum Himmel lohnt sich']]) %}{% set t_opts = kb.l %}
 	  {% set ns_rb = namespace(list=[]) %}
 	  {% set _ = fill_rueckblick(ns_rb) %}
 	  {% set rueckblick = ns_rb.list %}
@@ -373,19 +382,9 @@
 	
 	  {% set heavy_precip_str = ns.heavy_precip_amount | string | replace('.', ',') %}
 	  {% if ns.heavy_precip_type == 'starker Schneefall' %}
-	    {% set t_opts = [
-	        'In den nächsten Stunden ist starker Schneefall möglich, bis zu ' ~ heavy_precip_str ~ ' mm gegen ' ~ ns.heavy_precip_time ~ ' Uhr',
-	        'Zeitweise kann der Schneefall kräftig ausfallen, etwa ' ~ heavy_precip_str ~ ' mm bis ' ~ ns.heavy_precip_time ~ ' Uhr',
-	        'Für die kommenden Stunden wird teils starker Schneefall erwartet, bis zu ' ~ heavy_precip_str ~ ' mm',
-	        'Der Schneefall kann vorübergehend intensiv werden, mit bis zu ' ~ heavy_precip_str ~ ' mm gegen ' ~ ns.heavy_precip_time ~ ' Uhr'
-	    ] %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['In den nächsten Stunden ist starker Schneefall möglich', 'Zeitweise kann der Schneefall kräftig ausfallen', 'Für die kommenden Stunden wird teils starker Schneefall erwartet', 'Der Schneefall kann vorübergehend intensiv werden'], [', bis zu ' ~ heavy_precip_str ~ ' mm gegen ' ~ ns.heavy_precip_time ~ ' Uhr', ', etwa ' ~ heavy_precip_str ~ ' mm bis ' ~ ns.heavy_precip_time ~ ' Uhr', ' – bis zu ' ~ heavy_precip_str ~ ' mm', ', bis zu ' ~ heavy_precip_str ~ ' mm, vor allem gegen ' ~ ns.heavy_precip_time ~ ' Uhr']]) %}{% set t_opts = kb.l %}
 	  {% else %}
-	    {% set t_opts = [
-	        'Zeitweise werden kräftige Regenfälle erwartet, bis zu ' ~ heavy_precip_str ~ ' Liter etwa gegen ' ~ ns.heavy_precip_time ~ ' Uhr',
-	        'In den nächsten Stunden sind starke Regenfälle möglich, bis zu ' ~ heavy_precip_str ~ ' Liter',
-	        'Der Regen kann vorübergehend kräftig ausfallen, bis zu ' ~ heavy_precip_str ~ ' Liter besonders gegen ' ~ ns.heavy_precip_time ~ ' Uhr',
-	        'Örtlich werden in den nächsten Stunden starke Regenfälle erwartet, etwa ' ~ heavy_precip_str ~ ' Liter bis ' ~ ns.heavy_precip_time ~ ' Uhr'
-	    ] %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Zeitweise werden kräftige Regenfälle erwartet', 'In den nächsten Stunden sind starke Regenfälle möglich', 'Der Regen kann vorübergehend kräftig ausfallen', 'Es kann zeitweise heftig regnen', 'Örtlich werden starke Regenfälle erwartet'], [', bis zu ' ~ heavy_precip_str ~ ' Liter etwa gegen ' ~ ns.heavy_precip_time ~ ' Uhr', ', bis zu ' ~ heavy_precip_str ~ ' Liter', ' – bis zu ' ~ heavy_precip_str ~ ' Liter, besonders gegen ' ~ ns.heavy_precip_time ~ ' Uhr', ', etwa ' ~ heavy_precip_str ~ ' Liter bis ' ~ ns.heavy_precip_time ~ ' Uhr']]) %}{% set t_opts = kb.l %}
 	  {% endif %}
 	  {% set ns_rb = namespace(list=[]) %}
 	  {% set _ = fill_rueckblick(ns_rb) %}
@@ -450,21 +449,9 @@
 	  {% if thunder_night_text != '' and show_rain_amount %}
 	    {% set hauptsatz_hat_gewitter = true %}
 	    {% if h < 10 %}
-	      {% set t_opts = [
-	          'In der Nacht gab es Gewitter, dazu ' ~ rain_str ~ ' Liter Regen',
-	          'Heute Nacht gab es Gewitter, dazu ' ~ rain_str ~ ' Liter Regen',
-	          'Gewitter zog in der Nacht durch, dazu fielen ' ~ rain_str ~ ' Liter Regen',
-	          'Die Nacht brachte Gewitter, dazu ' ~ rain_str ~ ' Liter Regen',
-	          'Nach einer gewittrigen Nacht kamen ' ~ rain_str ~ ' Liter Regen zusammen'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['In der Nacht gab es Gewitter', 'Heute Nacht gab es Gewitter', 'Gewitter zog in der Nacht durch', 'Die Nacht brachte Gewitter', 'Eine gewittrige Nacht liegt hinter uns'], [', dazu ' ~ rain_str ~ ' Liter Regen', ', dabei fielen ' ~ rain_str ~ ' Liter Regen', ' – ' ~ rain_str ~ ' Liter Regen kamen zusammen']]) %}{% set t_opts = kb.l %}
 	    {% else %}
-	      {% set t_opts = [
-	          'In der Nacht gab es Gewitter, dazu ' ~ rain_str ~ ' Liter Regen seit Mitternacht',
-	          'Heute Nacht gab es Gewitter, dazu ' ~ rain_str ~ ' Liter Regen seit Mitternacht',
-	          'Gewitter prägte die Nacht, dazu fielen bislang ' ~ rain_str ~ ' Liter Regen',
-	          'Die Nacht brachte Gewitter, insgesamt kamen ' ~ rain_str ~ ' Liter Regen zusammen',
-	          'Nach einer gewittrigen Nacht wurden bislang ' ~ rain_str ~ ' Liter Regen registriert'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['In der Nacht gab es Gewitter', 'Heute Nacht gab es Gewitter', 'Gewitter prägte die Nacht', 'Die Nacht brachte Gewitter', 'Die Nacht war gewittrig'], [', dazu ' ~ rain_str ~ ' Liter Regen seit Mitternacht', ' – bislang ' ~ rain_str ~ ' Liter Regen', ', insgesamt ' ~ rain_str ~ ' Liter Regen seit Mitternacht']]) %}{% set t_opts = kb.l %}
 	    {% endif %}
 	  {% elif thunder_night_text != '' %}
 	    {% set hauptsatz_hat_gewitter = true %}
@@ -485,16 +472,12 @@
 	    {% endif %}
 	  {% elif show_rain_amount %}
 	    {% if h < 10 %}
-	      {% set t_opts = [
-	          rain_time_text ~ ', insgesamt ' ~ rain_str ~ ' Liter seit Mitternacht',
-	          'Der Morgen startet nach einer nassen Nacht mit ' ~ rain_str ~ ' Litern ' ~ precipitation_word,
-	          rain_time_text ~ ', der Regenmesser zeigt ' ~ rain_str ~ ' Liter',
-	          'Eine nasse Nacht liegt hinter uns, ' ~ rain_str ~ ' Liter ' ~ precipitation_word ~ ' fielen'
-	      ] %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [[rain_time_text, 'Eine nasse Nacht liegt hinter uns', 'Der Morgen startet nach einer nassen Nacht', 'Die Nacht war nass'], [', insgesamt ' ~ rain_str ~ ' Liter seit Mitternacht', ', der Regenmesser zeigt ' ~ rain_str ~ ' Liter', ' – ' ~ rain_str ~ ' Liter sind zusammengekommen']]) %}{% set t_opts = kb.l %}
 	    {% else %}
 	      {% if rain_recently_ended %}
 	        {% set t_opts = [
 	            rain_time_text ~ ', inzwischen hat der Regen nachgelassen',
+	            rain_time_text ~ ', mittlerweile hat der Regen nachgelassen',
 	            rain_time_text ~ '. Seitdem hat sich die Lage beruhigt',
 	            'Der Vormittag startete nass, ' ~ rain_str ~ ' Liter fielen bereits',
 	            rain_time_text ~ ', der Regen ist vorerst vorbei'
@@ -509,6 +492,7 @@
 	      {% else %}
 	        {% set t_opts = [
 	            rain_time_text ~ ', insgesamt ' ~ rain_str ~ ' Liter, mittlerweile ist es trocken',
+	            rain_time_text ~ ', insgesamt ' ~ rain_str ~ ' Liter, inzwischen ist es trocken',
 	            rain_time_text ~ ', seither ist es trocken geblieben',
 	            'Der Vormittag startete nass, ' ~ rain_str ~ ' Liter fielen bereits',
 	            rain_time_text ~ ', der Regen ist vorerst vorbei'
@@ -603,13 +587,7 @@
 	        'Ein letzter Schauer ist noch nicht ausgeschlossen'
 	    ] %}
 	  {% else %}
-	    {% set t_opts = [
-	        'Im weiteren Tagesverlauf ist ' ~ rain_soon_word ~ ' möglich, grob ab ' ~ ns.rain_time ~ ' Uhr',
-	        'Später könnte ' ~ rain_soon_word ~ ' aufziehen, etwa ab ' ~ ns.rain_time ~ ' Uhr',
-	        'Im weiteren Verlauf könnte ' ~ rain_soon_word ~ ' aufziehen, etwa ab ' ~ ns.rain_time ~ ' Uhr',
-	        'Die Wettermodelle sehen im Tagesverlauf ' ~ rain_soon_word ~ ', ungefähr ab ' ~ ns.rain_time ~ ' Uhr',
-	        'Ganz auszuschließen ist ' ~ rain_soon_word ~ ' im weiteren Tagesverlauf nicht, grob ab ' ~ ns.rain_time ~ ' Uhr'
-	    ] %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Im weiteren Tagesverlauf ist ' ~ rain_soon_word ~ ' möglich', 'Später könnte ' ~ rain_soon_word ~ ' aufziehen', 'Die Wettermodelle sehen im Tagesverlauf ' ~ rain_soon_word, 'Ganz auszuschließen ist ' ~ rain_soon_word ~ ' später nicht', 'Später muss man mit ' ~ rain_soon_word ~ ' rechnen'], [', grob ab ' ~ ns.rain_time ~ ' Uhr', ', etwa ab ' ~ ns.rain_time ~ ' Uhr', ' – ungefähr ab ' ~ ns.rain_time ~ ' Uhr', ', wohl ab ' ~ ns.rain_time ~ ' Uhr']]) %}{% set t_opts = kb.l %}
 	  {% endif %}
 	  {% set ns_rb = namespace(list=[]) %}
 	  {% set _ = fill_rueckblick(ns_rb) %}
@@ -779,14 +757,16 @@
 	          'Die Sonne scheint noch, die größte Hitze des Tages ist aber überstanden',
 	          'Es bleibt warm, wenn auch nicht mehr ganz so ' ~ ('drückend' if is_muggy else 'heiß') ~ ' wie zuvor',
 	          'Der Höhepunkt der Hitze liegt hinter uns, warm bleibt es trotzdem noch',
-	          'Die Hitze lässt allmählich etwas nach, angenehm warm bleibt es dennoch'
+	          'Die Hitze lässt allmählich etwas nach, angenehm warm bleibt es dennoch',
+	          'Die Hitze lässt nach und nach etwas nach, angenehm warm bleibt es dennoch'
 	      ] %}
 	    {% else %}
 	      {% set t_opts = [
 	          'Die Sonne scheint noch, aber der Höhepunkt des Tages liegt hinter uns',
 	          'Es bleibt freundlich, die Temperaturen sind aber auf dem Rückzug',
 	          'Der Nachmittag klingt sonnig aus, die Wärme lässt langsam nach',
-	          'Noch zeigt sich die Sonne, doch es wird allmählich frischer'
+	          'Noch zeigt sich die Sonne, doch es wird allmählich frischer',
+	          'Noch zeigt sich die Sonne, doch es wird nach und nach frischer'
 	      ] %}
 	    {% endif %}
 	  {% elif currently_sunny %}

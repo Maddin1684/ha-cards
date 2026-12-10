@@ -150,6 +150,8 @@
 	      'Die Luft wirkt drückend, tropisch und sehr schwül',
 	      'Draußen herrscht eine ausgeprägte Schwüle, die Luft wirkt kaum atembar',
 	      'Das schwüle Klima ist gerade sehr unangenehm spürbar',
+	      'Das schwüle Klima ist derzeit sehr unangenehm spürbar',
+	      'Das schwüle Klima ist im Moment sehr unangenehm spürbar',
 	      'Die Luft fühlt sich außergewöhnlich feucht und tropisch an'
 	  ] %}
 	{% elif is_very_muggy %}
@@ -157,13 +159,19 @@
 	    {% set muggy_opts = [
 	        'Die Luft fühlt sich drückend und sehr schwül an',
 	        'Die Schwüle ist gerade deutlich zu spüren',
+	        'Die Schwüle ist derzeit deutlich zu spüren',
+	        'Die Schwüle ist im Moment deutlich zu spüren',
 	        'Die Luft wirkt schwer und drückend, die Schwüle macht sich bemerkbar',
-	        'Es fühlt sich merklich schwüler an als die Temperatur vermuten lässt'
+	        'Es fühlt sich merklich schwüler an als die Temperatur vermuten lässt',
+	        'Es fühlt sich deutlich schwüler an als die Temperatur vermuten lässt',
+	        'Es fühlt sich spürbar schwüler an als die Temperatur vermuten lässt'
 	    ] %}
 	  {% else %}
 	    {% set muggy_opts = [
 	        'Die Luft fühlt sich drückend und sehr schwül an',
 	        'Die Schwüle ist gerade deutlich zu spüren',
+	        'Die Schwüle ist derzeit deutlich zu spüren',
+	        'Die Schwüle ist im Moment deutlich zu spüren',
 	        'Die Luft wirkt schwer und drückend, die Schwüle macht sich bemerkbar',
 	        'Die Hitze fühlt sich durch die hohe Luftfeuchtigkeit noch drückender an'
 	    ] %}
@@ -171,6 +179,8 @@
 	{% elif is_muggy %}
 	  {% set muggy_opts = [
 	      'Die Luft wirkt spürbar schwül',
+	      'Die Luft wirkt deutlich schwül',
+	      'Die Luft wirkt merklich schwül',
 	      'Draußen ist es schwül, die Luft fühlt sich schwer an',
 	      'Die Luft fühlt sich schwer und feucht an, es ist schwül',
 	      'Schwüle Luft liegt momentan über Elm'
@@ -200,7 +210,11 @@
 	    {% set flags.windstille_in_frost = true %}
 	    {% set muggy_opts = [
 	        'In der windstillen Nacht kühlte es deutlich aus, die Scheiben sind heute Morgen wahrscheinlich vereist',
+	        'In der windstillen Nacht kühlte es spürbar aus, die Scheiben sind heute Morgen wahrscheinlich vereist',
+	        'In der windstillen Nacht kühlte es merklich aus, die Scheiben sind heute Morgen wahrscheinlich vereist',
 	        'Bei ruhiger Luft kühlte es spürbar aus, die Scheiben dürften heute Morgen vereist sein',
+	        'Bei ruhiger Luft kühlte es deutlich aus, die Scheiben dürften heute Morgen vereist sein',
+	        'Bei ruhiger Luft kühlte es merklich aus, die Scheiben dürften heute Morgen vereist sein',
 	        'Windstille und Kälte in der Nacht, die Scheiben sollten freigekratzt werden',
 	        'Nach der ruhigen Nacht lohnt sich heute Morgen ein Blick auf die Scheiben'
 	    ] %}
@@ -209,7 +223,8 @@
 	        'Die Scheiben sind heute Morgen wahrscheinlich vereist',
 	        'Frosttemperaturen in der Nacht, die Scheiben sollten freigekratzt werden',
 	        'Die Scheiben dürften heute Morgen eine Eisschicht haben',
-	        'Heute Morgen empfiehlt sich ein Blick auf die Scheiben, Frost ist möglich'
+	        'Heute Morgen empfiehlt sich ein Blick auf die Scheiben, Frost ist möglich',
+	        'Am Morgen empfiehlt sich ein Blick auf die Scheiben, Frost ist möglich'
 	    ] %}
 	  {% endif %}
 	{% elif reif_cam %}
@@ -218,6 +233,7 @@
 	    {% set muggy_opts = [
 	        fa_cap ~ ' Frost, Wiesen und Dächer sind dick bereift',
 	        'Klirrende Kälte, eine kräftige Reifschicht liegt auf Wiesen und Dächern',
+	        'Klirrende Kälte, eine starke Reifschicht liegt auf Wiesen und Dächern',
 	        fa_cap ~ ' Frost hat Wiesen, Dächer und Autos mit dickem Reif überzogen'
 	    ] %}
 	  {% elif h < 11 %}
@@ -273,8 +289,12 @@
 	      {% set muggy_opts = [
 	          'Die windstille Nacht begünstigte Reifbildung auf Oberflächen',
 	          'Bei ruhiger Luft kühlte es spürbar aus, Reif ist auf Oberflächen wahrscheinlich',
+	          'Bei ruhiger Luft kühlte es deutlich aus, Reif ist auf Oberflächen wahrscheinlich',
+	          'Bei ruhiger Luft kühlte es merklich aus, Reif ist auf Oberflächen wahrscheinlich',
 	          'Windstille und Kälte sorgten in der Nacht für Reifbildung',
-	          'Die ruhige Nacht ließ die Temperatur deutlich fallen, auf Oberflächen liegt wahrscheinlich Reif'
+	          'Die ruhige Nacht ließ die Temperatur deutlich fallen, auf Oberflächen liegt wahrscheinlich Reif',
+	          'Die ruhige Nacht ließ die Temperatur spürbar fallen, auf Oberflächen liegt wahrscheinlich Reif',
+	          'Die ruhige Nacht ließ die Temperatur merklich fallen, auf Oberflächen liegt wahrscheinlich Reif'
 	      ] %}
 	    {% elif h < 17 %}
 	      {% set muggy_opts = [
@@ -345,6 +365,8 @@
 	        'Eisige, sehr trockene Luft liegt über Elm',
 	        'Die Luft ist außergewöhnlich trocken und klar',
 	        'Arktisch trockene Luft sorgt gerade für eine kristallklare Sicht',
+	        'Arktisch trockene Luft sorgt derzeit für eine kristallklare Sicht',
+	        'Arktisch trockene Luft sorgt im Moment für eine kristallklare Sicht',
 	        'Die Luft ist sehr trocken und kalt, die Fernsicht ist ausgezeichnet'
 	    ] %}
 	  {% else %}
@@ -352,6 +374,8 @@
 	        'Extrem trockene Luft liegt über Elm, die Fernsicht ist ausgezeichnet',
 	        'Die Luft ist außergewöhnlich trocken, die Sicht dabei kristallklar',
 	        'Ungewöhnlich trockene Luft sorgt gerade für eine hervorragende Fernsicht',
+	        'Ungewöhnlich trockene Luft sorgt derzeit für eine hervorragende Fernsicht',
+	        'Ungewöhnlich trockene Luft sorgt im Moment für eine hervorragende Fernsicht',
 	        'Die Luft präsentiert sich extrem trocken und glasklar'
 	    ] %}
 	  {% endif %}
@@ -374,6 +398,8 @@
 	    {% set muggy_opts = [
 	        'Die Luft fühlt sich angenehm frisch an',
 	        'Die Luft wirkt gerade frisch und klar',
+	        'Die Luft wirkt derzeit frisch und klar',
+	        'Die Luft wirkt im Moment frisch und klar',
 	        'Draußen herrscht angenehm klare und frische Luft',
 	        'Die Luft fühlt sich leicht und angenehm an',
 	        'Die Luft präsentiert sich angenehm frisch'
@@ -396,23 +422,53 @@
 	{% set rising_texts = [
 	    'Die Außentemperatur steigt stark an',
 	    'Die Temperaturen legen derzeit deutlich zu',
+	    'Die Temperaturen legen gerade deutlich zu',
+	    'Die Temperaturen legen im Moment deutlich zu',
 	    'Aktuell wird es spürbar wärmer',
 	    'Gerade wird es spürbar wärmer',
 	    'Im Moment wird es spürbar wärmer',
 	    'Derzeit wird es spürbar wärmer',
 	    'Momentan wird es spürbar wärmer',
-	    'Die Temperatur klettert derzeit zügig nach oben'
+	    'Aktuell wird es deutlich wärmer',
+	    'Aktuell wird es merklich wärmer',
+	    'Gerade wird es deutlich wärmer',
+	    'Gerade wird es merklich wärmer',
+	    'Im Moment wird es deutlich wärmer',
+	    'Im Moment wird es merklich wärmer',
+	    'Derzeit wird es deutlich wärmer',
+	    'Derzeit wird es merklich wärmer',
+	    'Momentan wird es deutlich wärmer',
+	    'Momentan wird es merklich wärmer',
+	    'Die Temperatur klettert derzeit zügig nach oben',
+	    'Die Temperatur klettert gerade zügig nach oben',
+	    'Die Temperatur klettert im Moment zügig nach oben'
 	] %}
 	{% set falling_texts = [
 	    'Die Außentemperatur fällt stark ab',
 	    'Die Temperaturen gehen derzeit deutlich zurück',
+	    'Die Temperaturen gehen gerade deutlich zurück',
+	    'Die Temperaturen gehen im Moment deutlich zurück',
 	    'Aktuell wird es spürbar kühler',
 	    'Gerade wird es spürbar kühler',
 	    'Im Moment wird es spürbar kühler',
 	    'Derzeit wird es spürbar kühler',
 	    'Momentan wird es spürbar kühler',
+	    'Aktuell wird es deutlich kühler',
+	    'Aktuell wird es merklich kühler',
+	    'Gerade wird es deutlich kühler',
+	    'Gerade wird es merklich kühler',
+	    'Im Moment wird es deutlich kühler',
+	    'Im Moment wird es merklich kühler',
+	    'Derzeit wird es deutlich kühler',
+	    'Derzeit wird es merklich kühler',
+	    'Momentan wird es deutlich kühler',
+	    'Momentan wird es merklich kühler',
 	    'Die Temperatur sinkt derzeit zügig',
-	    'Spürbar kühlt es gerade rasch ab'
+	    'Die Temperatur sinkt gerade zügig',
+	    'Die Temperatur sinkt im Moment zügig',
+	    'Spürbar kühlt es gerade rasch ab',
+	    'Spürbar kühlt es derzeit rasch ab',
+	    'Spürbar kühlt es im Moment rasch ab'
 	] %}
 	{% if temp_trend == 'Stark Steigend' %}
 	  {% set rising_texts_final = rising_texts %}
@@ -586,6 +642,8 @@
 	      {% set golden_hour_opts = [
 	          'Jetzt beginnt die goldene Stunde mit warmem, weichem Licht',
 	          'Das goldene Abendlicht taucht die Landschaft gerade in warme Farben',
+	          'Das goldene Abendlicht taucht die Landschaft derzeit in warme Farben',
+	          'Das goldene Abendlicht taucht die Landschaft im Moment in warme Farben',
 	          'Die goldene Stunde sorgt jetzt für ein besonders stimmungsvolles Licht',
 	          'Kurz vor Sonnenuntergang liegt jetzt goldenes Licht über Elm',
 	          'Das Licht wird jetzt golden und weich, ein schöner Moment für einen Spaziergang',
@@ -851,7 +909,9 @@
 	    {% if sunny_day %}
 	      {% set solar_opts = [
 	          'Nach viel Sonne hat es sich inzwischen zugezogen.',
+	          'Nach viel Sonne hat es sich mittlerweile zugezogen.',
 	          'Die Sonne hat sich inzwischen hinter die Wolken zurückgezogen.',
+	          'Die Sonne hat sich mittlerweile hinter die Wolken zurückgezogen.',
 	          'Nach dem sonnigen Verlauf ist es jetzt bewölkt.'
 	      ] %}
 	    {% elif herbst_ok_aktuell and not teilweise_sun_day %}
@@ -1020,6 +1080,8 @@
 	{% if uv_index >= 11 %}
 	  {% set uv_opts = [
 	      'Der UV-Index erreicht gerade einen extremen Wert, Sonnenschutz ist unbedingt nötig',
+	      'Der UV-Index erreicht derzeit einen extremen Wert, Sonnenschutz ist unbedingt nötig',
+	      'Der UV-Index erreicht im Moment einen extremen Wert, Sonnenschutz ist unbedingt nötig',
 	      'Aktuell herrscht extrem hohe UV-Belastung, direkte Sonne sollte gemieden werden',
 	      'Gerade herrscht extrem hohe UV-Belastung, direkte Sonne sollte gemieden werden',
 	      'Im Moment herrscht extrem hohe UV-Belastung, direkte Sonne sollte gemieden werden',
@@ -1035,12 +1097,16 @@
 	{% elif uv_index >= 8 %}
 	  {% set uv_opts = [
 	      'Der UV-Index ist derzeit sehr hoch, Sonnenschutz wird dringend empfohlen',
+	      'Der UV-Index ist gerade sehr hoch, Sonnenschutz wird dringend empfohlen',
+	      'Der UV-Index ist im Moment sehr hoch, Sonnenschutz wird dringend empfohlen',
 	      'Aktuell herrscht sehr hohe UV-Belastung, ohne Sonnenschutz sollte man nicht lange draußen bleiben',
 	      'Gerade herrscht sehr hohe UV-Belastung, ohne Sonnenschutz sollte man nicht lange draußen bleiben',
 	      'Im Moment herrscht sehr hohe UV-Belastung, ohne Sonnenschutz sollte man nicht lange draußen bleiben',
 	      'Derzeit herrscht sehr hohe UV-Belastung, ohne Sonnenschutz sollte man nicht lange draußen bleiben',
 	      'Momentan herrscht sehr hohe UV-Belastung, ohne Sonnenschutz sollte man nicht lange draußen bleiben',
 	      'Der UV-Index erreicht gerade sehr hohe Werte, an Sonnencreme denken',
+	      'Der UV-Index erreicht derzeit sehr hohe Werte, an Sonnencreme denken',
+	      'Der UV-Index erreicht im Moment sehr hohe Werte, an Sonnencreme denken',
 	      'Aktuell herrscht eine sehr hohe UV-Belastung, längere Zeit ungeschützt in der Sonne ist nicht ratsam',
 	      'Gerade herrscht eine sehr hohe UV-Belastung, längere Zeit ungeschützt in der Sonne ist nicht ratsam',
 	      'Im Moment herrscht eine sehr hohe UV-Belastung, längere Zeit ungeschützt in der Sonne ist nicht ratsam',
@@ -1050,13 +1116,17 @@
 	{% elif uv_index >= 6 %}
 	  {% set uv_opts = [
 	      'Der UV-Index ist derzeit hoch, Sonnenschutz ist empfehlenswert',
+	      'Der UV-Index ist gerade hoch, Sonnenschutz ist empfehlenswert',
+	      'Der UV-Index ist im Moment hoch, Sonnenschutz ist empfehlenswert',
 	      'Aktuell herrscht eine hohe UV-Belastung, ein wenig Sonnenschutz schadet nicht',
 	      'Gerade herrscht eine hohe UV-Belastung, ein wenig Sonnenschutz schadet nicht',
 	      'Im Moment herrscht eine hohe UV-Belastung, ein wenig Sonnenschutz schadet nicht',
 	      'Derzeit herrscht eine hohe UV-Belastung, ein wenig Sonnenschutz schadet nicht',
 	      'Momentan herrscht eine hohe UV-Belastung, ein wenig Sonnenschutz schadet nicht',
 	      'Der UV-Index liegt aktuell im hohen Bereich, Sonnencreme wird empfohlen',
-	      'Die UV-Strahlung ist gerade hoch, Sonnenschutz lohnt sich'
+	      'Die UV-Strahlung ist gerade hoch, Sonnenschutz lohnt sich',
+	      'Die UV-Strahlung ist derzeit hoch, Sonnenschutz lohnt sich',
+	      'Die UV-Strahlung ist im Moment hoch, Sonnenschutz lohnt sich'
 	  ] %}
 	{% else %}
 	  {% set uv_opts = [] %}
@@ -1315,8 +1385,10 @@
 	{% elif rain_morning %}
 	  {% set rtt_opts = [
 	      'Am Morgen ist bereits ' ~ precipitation_word ~ ' gefallen',
+	      'Heute Morgen ist bereits ' ~ precipitation_word ~ ' gefallen',
 	      'Der Morgen startete mit ' ~ precipitation_word,
-	      'Heute Morgen fiel bereits ' ~ precipitation_word
+	      'Heute Morgen fiel bereits ' ~ precipitation_word,
+	      'Am Morgen fiel bereits ' ~ precipitation_word
 	  ] %}
 	{% elif rain_forenoon %}
 	  {% set rtt_opts = [
@@ -1389,13 +1461,19 @@
 	  {% set wind_opts = [
 	      'Stürmische Böen sind möglich',
 	      'Zeitweise können kräftige Böen auftreten',
+	      'Zeitweise können starke Böen auftreten',
 	      'Der Wind wird phasenweise stürmisch',
-	      'Mit starken Böen ist zu rechnen'
+	      'Der Wind wird zeitweise stürmisch',
+	      'Der Wind wird zwischendurch stürmisch',
+	      'Mit starken Böen ist zu rechnen',
+	      'Mit kräftigen Böen ist zu rechnen'
 	  ] %}
 	  {% set wind_text = wind_opts[sd.l[29] % (wind_opts | count)] %}
 	{% elif ns.max_wind >= 40 %}
 	  {% set wind_opts = [
 	      'Es wird zeitweise deutlich windig',
+	      'Es wird zeitweise spürbar windig',
+	      'Es wird zeitweise merklich windig',
 	      'Der Wind legt in den nächsten Stunden zu',
 	      'Zeitweise weht ein frischer bis starker Wind',
 	      'Mit lebhaftem Wind ist zu rechnen'
@@ -1408,6 +1486,8 @@
 	{% if wind_avg_today >= 60 %}
 	  {% set wind_day_opts = [
 	      'Heute war es zeitweise stürmisch',
+	      'Heute war es zwischendurch stürmisch',
+	      'Heute war es phasenweise stürmisch',
 	      'Kräftige Sturmböen prägten den heutigen Tag',
 	      'Der Wind erreichte heute stürmische Stärke',
 	      'Heute zog ein kräftiger Sturm durch'
@@ -1416,23 +1496,37 @@
 	{% elif wind_avg_today >= 50 %}
 	  {% set wind_day_opts = [
 	      'Heute zeigte sich das Wetter deutlich windig',
+	      'Heute zeigte sich das Wetter spürbar windig',
+	      'Heute zeigte sich das Wetter merklich windig',
 	      'Kräftige Böen begleiteten den heutigen Tag',
 	      'Heute war es zeitweise sehr windig',
-	      'Der Wind war heute deutlich spürbar'
+	      'Heute war es zwischendurch sehr windig',
+	      'Heute war es phasenweise sehr windig',
+	      'Der Wind war heute deutlich spürbar',
+	      'Der Wind war heute merklich spürbar'
 	  ] %}
 	  {% set wind_day_text = wind_day_opts[sd.l[32] % (wind_day_opts | count)] %}
 	{% elif wind_avg_today >= 40 %}
 	  {% set wind_day_opts = [
 	      'Heute war es spürbar windig',
+	      'Heute war es deutlich windig',
+	      'Heute war es merklich windig',
 	      'Ein frischer Wind begleitete den Tag',
 	      'Der Wind machte sich heute deutlich bemerkbar',
-	      'Heute wehte zeitweise ein kräftiger Wind'
+	      'Der Wind machte sich heute spürbar bemerkbar',
+	      'Der Wind machte sich heute merklich bemerkbar',
+	      'Heute wehte zeitweise ein kräftiger Wind',
+	      'Heute wehte zwischendurch ein kräftiger Wind',
+	      'Heute wehte phasenweise ein kräftiger Wind'
 	  ] %}
 	  {% set wind_day_text = wind_day_opts[sd.l[33] % (wind_day_opts | count)] %}
 	{% elif wind_avg_today >= 25 %}
 	  {% set wind_day_opts = [
 	      'Heute wehte zeitweise ein frischer Wind',
+	      'Heute wehte zwischendurch ein frischer Wind',
+	      'Heute wehte phasenweise ein frischer Wind',
 	      'Ein leichter bis frischer Wind begleitete den Tag',
+	      'Ein sanfter bis frischer Wind begleitete den Tag',
 	      'Der Wind war heute angenehm lebhaft',
 	      'Zeitweise war heute ein frischer Wind zu spüren'
 	  ] %}
@@ -1472,9 +1566,12 @@
 	{% elif boe_avg_today >= 32 %}
 	  {% set boe_day_opts = [
 	      'Heute kamen wiederholt kräftige Böen auf',
+	      'Heute kamen wiederholt starke Böen auf',
 	      'Der Tag war streckenweise böig',
 	      'Immer wieder war es heute böig',
-	      'Kräftige Böen prägten den Tag phasenweise'
+	      'Kräftige Böen prägten den Tag phasenweise',
+	      'Kräftige Böen prägten den Tag zeitweise',
+	      'Kräftige Böen prägten den Tag zwischendurch'
 	  ] %}
 	  {% set boe_day_text = boe_day_opts[sd.l[36] % (boe_day_opts | count)] %}
 	{% else %}
@@ -1493,7 +1590,11 @@
 	      'Derzeit herrscht Sturm',
 	      'Momentan herrscht Sturm',
 	      'Es stürmt gerade kräftig',
+	      'Es stürmt derzeit kräftig',
+	      'Es stürmt im Moment kräftig',
 	      'Der Wind hat gerade stürmische Stärke erreicht',
+	      'Der Wind hat derzeit stürmische Stärke erreicht',
+	      'Der Wind hat im Moment stürmische Stärke erreicht',
 	      'Aktuell ist es stürmisch',
 	      'Gerade ist es stürmisch',
 	      'Im Moment ist es stürmisch',
@@ -1504,13 +1605,19 @@
 	{% elif is_state('binary_sensor.gw1100a_wind_sehr_kraeftig', 'on') %}
 	  {% set wind_now_opts = [
 	      'Der Wind weht gerade sehr kräftig',
+	      'Der Wind weht derzeit sehr kräftig',
+	      'Der Wind weht im Moment sehr kräftig',
 	      'Der Wind weht derzeit in Sturmstärke',
+	      'Der Wind weht gerade in Sturmstärke',
+	      'Der Wind weht im Moment in Sturmstärke',
 	      'Aktuell ist es sehr windig',
 	      'Gerade ist es sehr windig',
 	      'Im Moment ist es sehr windig',
 	      'Derzeit ist es sehr windig',
 	      'Momentan ist es sehr windig',
-	      'Es weht gerade ein starker Wind'
+	      'Es weht gerade ein starker Wind',
+	      'Es weht derzeit ein starker Wind',
+	      'Es weht im Moment ein starker Wind'
 	  ] %}
 	  {% set wind_now_text = wind_now_opts[sd.l[38] % (wind_now_opts | count)] %}
 	{% elif is_state('binary_sensor.gw1100a_wind_spuerbar', 'on') %}
@@ -1520,13 +1627,27 @@
 	      'Im Moment ist es spürbar windig',
 	      'Derzeit ist es spürbar windig',
 	      'Momentan ist es spürbar windig',
+	      'Aktuell ist es deutlich windig',
+	      'Aktuell ist es merklich windig',
+	      'Gerade ist es deutlich windig',
+	      'Gerade ist es merklich windig',
+	      'Im Moment ist es deutlich windig',
+	      'Im Moment ist es merklich windig',
+	      'Derzeit ist es deutlich windig',
+	      'Derzeit ist es merklich windig',
+	      'Momentan ist es deutlich windig',
+	      'Momentan ist es merklich windig',
 	      'Aktuell weht ein frischer Wind',
 	      'Gerade weht ein frischer Wind',
 	      'Im Moment weht ein frischer Wind',
 	      'Derzeit weht ein frischer Wind',
 	      'Momentan weht ein frischer Wind',
 	      'Der Wind ist gerade deutlich spürbar',
-	      'Es weht gerade ein frischer bis kräftiger Wind'
+	      'Der Wind ist derzeit deutlich spürbar',
+	      'Der Wind ist im Moment deutlich spürbar',
+	      'Es weht gerade ein frischer bis kräftiger Wind',
+	      'Es weht derzeit ein frischer bis kräftiger Wind',
+	      'Es weht im Moment ein frischer bis kräftiger Wind'
 	  ] %}
 	  {% set wind_now_text = wind_now_opts[sd.l[39] % (wind_now_opts | count)] %}
 	{% else %}
@@ -1545,6 +1666,8 @@
 	  {% set boen_opts = [
 	      'Es kommen schwere Sturmböen auf',
 	      'Schwere Sturmböen fegen gerade über das Gebiet',
+	      'Schwere Sturmböen fegen derzeit über das Gebiet',
+	      'Schwere Sturmböen fegen im Moment über das Gebiet',
 	      'Aktuell sind schwere Sturmböen unterwegs',
 	      'Gerade sind schwere Sturmböen unterwegs',
 	      'Im Moment sind schwere Sturmböen unterwegs',
@@ -1556,6 +1679,8 @@
 	  {% set boen_opts = [
 	      'Es kommen stürmische Böen auf',
 	      'Stürmische Böen sind gerade unterwegs',
+	      'Stürmische Böen sind derzeit unterwegs',
+	      'Stürmische Böen sind im Moment unterwegs',
 	      'Aktuell fegen stürmische Böen durchs Gebiet',
 	      'Gerade fegen stürmische Böen durchs Gebiet',
 	      'Im Moment fegen stürmische Böen durchs Gebiet',
@@ -1566,13 +1691,22 @@
 	{% elif is_state('binary_sensor.gw1100a_boe_kraeftig', 'on') %}
 	  {% set boen_opts = [
 	      'Es kommen kräftige Böen auf',
+	      'Es kommen starke Böen auf',
 	      'Der Wind böt gerade kräftig',
+	      'Der Wind böt derzeit kräftig',
+	      'Der Wind böt im Moment kräftig',
 	      'Aktuell sind kräftige Böen zu spüren',
 	      'Gerade sind kräftige Böen zu spüren',
 	      'Im Moment sind kräftige Böen zu spüren',
 	      'Derzeit sind kräftige Böen zu spüren',
 	      'Momentan sind kräftige Böen zu spüren',
-	      'Immer wieder kommen kräftige Böen auf'
+	      'Aktuell sind starke Böen zu spüren',
+	      'Gerade sind starke Böen zu spüren',
+	      'Im Moment sind starke Böen zu spüren',
+	      'Derzeit sind starke Böen zu spüren',
+	      'Momentan sind starke Böen zu spüren',
+	      'Immer wieder kommen kräftige Böen auf',
+	      'Immer wieder kommen starke Böen auf'
 	  ] %}
 	  {% set boen_text = boen_opts[sd.l[43] % (boen_opts | count)] %}
 	{% else %}
@@ -1681,8 +1815,14 @@
 	  {% if temp_trend == 'Stark Fallend' %}
 	    {% set nd_opts = [
 	        'Die Nacht bleibt zwar sehr warm, im Moment kühlt es jedoch deutlich ab',
+	        'Die Nacht bleibt zwar sehr warm, derzeit kühlt es jedoch deutlich ab',
+	        'Die Nacht bleibt zwar sehr warm, gerade kühlt es jedoch deutlich ab',
 	        'Trotz Tropennacht sinken die Temperaturen derzeit spürbar',
-	        'Die Temperaturen gehen aktuell deutlich zurück, dennoch bleibt die Nacht ungewöhnlich warm'
+	        'Trotz Tropennacht sinken die Temperaturen gerade spürbar',
+	        'Trotz Tropennacht sinken die Temperaturen im Moment spürbar',
+	        'Die Temperaturen gehen aktuell deutlich zurück, dennoch bleibt die Nacht ungewöhnlich warm',
+	        'Die Temperaturen gehen aktuell spürbar zurück, dennoch bleibt die Nacht ungewöhnlich warm',
+	        'Die Temperaturen gehen aktuell merklich zurück, dennoch bleibt die Nacht ungewöhnlich warm'
 	    ] %}
 	    {% set flags.skip_temp_trend = true %}
 	  {% else %}
@@ -1722,8 +1862,11 @@
 	{% elif partly_cloudy_night and full_moon and night_dry %}
 	  {% set nd_opts = [
 	      'zwischen den Wolken zeigt sich zeitweise der Vollmond, dabei bleibt es niederschlagsfrei',
+	      'zwischen den Wolken zeigt sich phasenweise der Vollmond, dabei bleibt es niederschlagsfrei',
 	      'der Vollmond blitzt immer wieder durch die Wolkenlücken, die Nacht bleibt trocken',
 	      'trotz Wolkenfeldern ist der Vollmond zeitweise zu sehen, Niederschlag bleibt aus',
+	      'trotz Wolkenfeldern ist der Vollmond zwischendurch zu sehen, Niederschlag bleibt aus',
+	      'trotz Wolkenfeldern ist der Vollmond phasenweise zu sehen, Niederschlag bleibt aus',
 	      'die Wolken lassen den Vollmond ab und zu durchscheinen, dabei bleibt es trocken'
 	  ] %}
 	  {% set night_detail.text = nd_opts[sd.l[48] % (nd_opts | count)] %}
@@ -1733,7 +1876,9 @@
 	      'die Nacht wird wechselnd bewölkt, bleibt aber niederschlagsfrei und ' ~ night_temp_adj,
 	      'durchziehende Wolkenfelder prägen eine ' ~ night_temp_text ~ ', dabei bleibt es trocken',
 	      'trotz wechselnder Bewölkung bleibt die Nacht trocken und ' ~ night_temp_adj,
-	      'die Wolken lockern zeitweise auf, es bleibt eine trockene und ' ~ night_temp_adj_dekl ~ ' Nacht'
+	      'die Wolken lockern zeitweise auf, es bleibt eine trockene und ' ~ night_temp_adj_dekl ~ ' Nacht',
+	      'die Wolken lockern zwischendurch auf, es bleibt eine trockene und ' ~ night_temp_adj_dekl ~ ' Nacht',
+	      'die Wolken lockern phasenweise auf, es bleibt eine trockene und ' ~ night_temp_adj_dekl ~ ' Nacht'
 	  ] %}
 	  {% set night_detail.text = nd_opts[sd.l[49] % (nd_opts | count)] %}
 	
@@ -1742,6 +1887,8 @@
 	      'die Nacht wird wechselnd bewölkt, bleibt aber niederschlagsfrei',
 	      'durchziehende Wolkenfelder prägen die Nacht, dabei bleibt es trocken',
 	      'die Wolken lockern zeitweise auf, Niederschlag ist nicht zu erwarten',
+	      'die Wolken lockern zwischendurch auf, Niederschlag ist nicht zu erwarten',
+	      'die Wolken lockern phasenweise auf, Niederschlag ist nicht zu erwarten',
 	      'die Nacht zeigt sich wechselhaft bewölkt, aber trocken'
 	  ] %}
 	  {% set night_detail.text = nd_opts[sd.l[50] % (nd_opts | count)] %}
@@ -1798,8 +1945,11 @@
 	{% elif partly_cloudy_night and full_moon %}
 	  {% set nd_opts = [
 	      'zwischen den Wolken zeigt sich zeitweise der Vollmond',
+	      'zwischen den Wolken zeigt sich phasenweise der Vollmond',
 	      'der Vollmond blitzt immer wieder durch die Wolkenlücken',
 	      'trotz Wolkenfeldern ist der Vollmond zeitweise zu sehen',
+	      'trotz Wolkenfeldern ist der Vollmond zwischendurch zu sehen',
+	      'trotz Wolkenfeldern ist der Vollmond phasenweise zu sehen',
 	      'die Wolken lassen den Vollmond ab und zu durchscheinen'
 	  ] %}
 	  {% set night_detail.text = nd_opts[sd.l[54] % (nd_opts | count)] %}
@@ -1818,7 +1968,9 @@
 	      'die Nacht wird wechselnd bewölkt',
 	      'durchziehende Wolkenfelder prägen die Nacht',
 	      'der Himmel zeigt sich in der Nacht wechselhaft bewölkt',
-	      'zwischen den Wolken lockert es in der Nacht zeitweise auf'
+	      'zwischen den Wolken lockert es in der Nacht zeitweise auf',
+	      'zwischen den Wolken lockert es in der Nacht zwischendurch auf',
+	      'zwischen den Wolken lockert es in der Nacht phasenweise auf'
 	  ] %}
 	  {% set night_detail.text = nd_opts[sd.l[56] % (nd_opts | count)] %}
 	
@@ -1861,6 +2013,7 @@
 	        'Die Nacht war klirrend kalt, um ' ~ min_time ~ ' Uhr wurden ' ~ (measured_min | round(0) | int) ~ '°C gemessen',
 	        'Kräftiger Nachtfrost, bis ' ~ min_time ~ ' Uhr sank die Temperatur auf ' ~ (measured_min | round(0) | int) ~ '°C',
 	        'Die Nacht brachte kräftigen Frost mit ' ~ (measured_min | round(0) | int) ~ '°C um ' ~ min_time ~ ' Uhr',
+	        'Die Nacht brachte starken Frost mit ' ~ (measured_min | round(0) | int) ~ '°C um ' ~ min_time ~ ' Uhr',
 	        'Eine bitterkalte Nacht, um ' ~ min_time ~ ' Uhr zeigte das Thermometer ' ~ (measured_min | round(0) | int) ~ '°C',
 	        'Klirrende Kälte in der Nacht, am kältesten war es um ' ~ min_time ~ ' Uhr mit ' ~ (measured_min | round(0) | int) ~ '°C',
 	        'Knackiger Frost heute Nacht, das Minimum lag um ' ~ min_time ~ ' Uhr bei ' ~ (measured_min | round(0) | int) ~ '°C'
@@ -2032,7 +2185,10 @@
 	      {% set bnt_opts = [
 	          'In der Nacht kamen schwere Sturmböen auf, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr',
 	          'Heute Nacht kamen schwere Sturmböen auf, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr',
+	          'In der Nacht kamen schwere Sturmböen auf, ab ungefähr ' ~ boe_nacht_zeit ~ ' Uhr',
+	          'Heute Nacht kamen schwere Sturmböen auf, ab ungefähr ' ~ boe_nacht_zeit ~ ' Uhr',
 	          'Schwere Sturmböen fegten in der Nacht durchs Gebiet, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr',
+	          'Schwere Sturmböen fegten in der Nacht durchs Gebiet, ab ungefähr ' ~ boe_nacht_zeit ~ ' Uhr',
 	          'Die Nacht brachte schwere Sturmböen, beginnend gegen ' ~ boe_nacht_zeit ~ ' Uhr'
 	      ] %}
 	    {% elif boe_nacht_stufe == 2 %}
@@ -2041,8 +2197,12 @@
 	      {% set bnt_opts = [
 	          'In der Nacht kamen stürmische Böen auf, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr',
 	          'Heute Nacht kamen stürmische Böen auf, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr',
+	          'In der Nacht kamen stürmische Böen auf, ab ungefähr ' ~ boe_nacht_zeit ~ ' Uhr',
+	          'Heute Nacht kamen stürmische Böen auf, ab ungefähr ' ~ boe_nacht_zeit ~ ' Uhr',
 	          'Stürmische Böen fegten in der Nacht durchs Gebiet, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr',
-	          'Die Nacht war zeitweise stürmisch, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr'
+	          'Stürmische Böen fegten in der Nacht durchs Gebiet, ab ungefähr ' ~ boe_nacht_zeit ~ ' Uhr',
+	          'Die Nacht war zeitweise stürmisch, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr',
+	          'Die Nacht war zeitweise stürmisch, ab ungefähr ' ~ boe_nacht_zeit ~ ' Uhr'
 	      ] %}
 	    {% else %}
 	      {% set boe_clause = 'kamen kräftige Böen auf' %}
@@ -2050,8 +2210,12 @@
 	      {% set bnt_opts = [
 	          'In der Nacht kamen kräftige Böen auf, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr',
 	          'Heute Nacht kamen kräftige Böen auf, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr',
+	          'In der Nacht kamen kräftige Böen auf, ab ungefähr ' ~ boe_nacht_zeit ~ ' Uhr',
+	          'Heute Nacht kamen kräftige Böen auf, ab ungefähr ' ~ boe_nacht_zeit ~ ' Uhr',
 	          'Die Nacht war zeitweise böig, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr',
-	          'Kräftige Böen kamen in der Nacht auf, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr'
+	          'Die Nacht war zeitweise böig, ab ungefähr ' ~ boe_nacht_zeit ~ ' Uhr',
+	          'Kräftige Böen kamen in der Nacht auf, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr',
+	          'Kräftige Böen kamen in der Nacht auf, ab ungefähr ' ~ boe_nacht_zeit ~ ' Uhr'
 	      ] %}
 	    {% endif %}
 	    {% set boe_night_text = bnt_opts[sd.l[59] % (bnt_opts | count)] %}
@@ -2068,7 +2232,10 @@
 	      {% set wnt_opts = [
 	          'In der Nacht herrschte Sturm, ab etwa ' ~ wind_nacht_zeit ~ ' Uhr',
 	          'Heute Nacht herrschte Sturm, ab etwa ' ~ wind_nacht_zeit ~ ' Uhr',
+	          'In der Nacht herrschte Sturm, ab ungefähr ' ~ wind_nacht_zeit ~ ' Uhr',
+	          'Heute Nacht herrschte Sturm, ab ungefähr ' ~ wind_nacht_zeit ~ ' Uhr',
 	          'Der Wind erreichte in der Nacht Sturmstärke, ab etwa ' ~ wind_nacht_zeit ~ ' Uhr',
+	          'Der Wind erreichte in der Nacht Sturmstärke, ab ungefähr ' ~ wind_nacht_zeit ~ ' Uhr',
 	          'Die Nacht brachte Sturm, beginnend gegen ' ~ wind_nacht_zeit ~ ' Uhr'
 	      ] %}
 	    {% elif wind_nacht_stufe == 2 %}
@@ -2078,8 +2245,12 @@
 	      {% set wnt_opts = [
 	          'In der Nacht wehte der Wind sehr kräftig, ab etwa ' ~ wind_nacht_zeit ~ ' Uhr',
 	          'Heute Nacht wehte der Wind sehr kräftig, ab etwa ' ~ wind_nacht_zeit ~ ' Uhr',
+	          'In der Nacht wehte der Wind sehr kräftig, ab ungefähr ' ~ wind_nacht_zeit ~ ' Uhr',
+	          'Heute Nacht wehte der Wind sehr kräftig, ab ungefähr ' ~ wind_nacht_zeit ~ ' Uhr',
 	          'Der Wind erreichte in der Nacht Sturmstärke, ab etwa ' ~ wind_nacht_zeit ~ ' Uhr',
-	          'Die Nacht war zeitweise sehr windig, ab etwa ' ~ wind_nacht_zeit ~ ' Uhr'
+	          'Der Wind erreichte in der Nacht Sturmstärke, ab ungefähr ' ~ wind_nacht_zeit ~ ' Uhr',
+	          'Die Nacht war zeitweise sehr windig, ab etwa ' ~ wind_nacht_zeit ~ ' Uhr',
+	          'Die Nacht war zeitweise sehr windig, ab ungefähr ' ~ wind_nacht_zeit ~ ' Uhr'
 	      ] %}
 	    {% else %}
 	      {% set wind_clause = 'war es spürbar windig' %}
@@ -2088,8 +2259,12 @@
 	      {% set wnt_opts = [
 	          'In der Nacht war es spürbar windig, ab etwa ' ~ wind_nacht_zeit ~ ' Uhr',
 	          'Heute Nacht war es spürbar windig, ab etwa ' ~ wind_nacht_zeit ~ ' Uhr',
+	          'In der Nacht war es spürbar windig, ab ungefähr ' ~ wind_nacht_zeit ~ ' Uhr',
+	          'Heute Nacht war es spürbar windig, ab ungefähr ' ~ wind_nacht_zeit ~ ' Uhr',
 	          'Die Nacht war zeitweise deutlich windig, ab etwa ' ~ wind_nacht_zeit ~ ' Uhr',
-	          'Ein frischer Wind kam in der Nacht auf, ab etwa ' ~ wind_nacht_zeit ~ ' Uhr'
+	          'Die Nacht war zeitweise deutlich windig, ab ungefähr ' ~ wind_nacht_zeit ~ ' Uhr',
+	          'Ein frischer Wind kam in der Nacht auf, ab etwa ' ~ wind_nacht_zeit ~ ' Uhr',
+	          'Ein frischer Wind kam in der Nacht auf, ab ungefähr ' ~ wind_nacht_zeit ~ ' Uhr'
 	      ] %}
 	    {% endif %}
 	    {% set wind_night_text = wnt_opts[sd.l[60] % (wnt_opts | count)] %}
@@ -2113,7 +2288,10 @@
 	  {% set komb_opts = [
 	      'In der Nacht ' ~ boe_clause ~ ' und ' ~ wind_clause_komb ~ ', ab etwa ' ~ komb_zeit ~ ' Uhr',
 	      'Heute Nacht ' ~ boe_clause ~ ' und ' ~ wind_clause_komb ~ ', ab etwa ' ~ komb_zeit ~ ' Uhr',
-	      'Die Nacht brachte sowohl ' ~ boe_noun ~ ' als auch ' ~ wind_noun ~ ', ab etwa ' ~ komb_zeit ~ ' Uhr'
+	      'In der Nacht ' ~ boe_clause ~ ' und ' ~ wind_clause_komb ~ ', ab ungefähr ' ~ komb_zeit ~ ' Uhr',
+	      'Heute Nacht ' ~ boe_clause ~ ' und ' ~ wind_clause_komb ~ ', ab ungefähr ' ~ komb_zeit ~ ' Uhr',
+	      'Die Nacht brachte sowohl ' ~ boe_noun ~ ' als auch ' ~ wind_noun ~ ', ab etwa ' ~ komb_zeit ~ ' Uhr',
+	      'Die Nacht brachte sowohl ' ~ boe_noun ~ ' als auch ' ~ wind_noun ~ ', ab ungefähr ' ~ komb_zeit ~ ' Uhr'
 	  ] %}
 	  {% set wind_boe_night_text = komb_opts[sd.l[61] % (komb_opts | count)] %}
 	  {% if wind_nacht_richtung != '' %}
