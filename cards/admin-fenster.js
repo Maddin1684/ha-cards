@@ -1,3 +1,4 @@
+// admin-fenster.js v3.20 (10.12.2026): 'Wettertext-Sensor einstellen' ersetzt durch 'Wettertext neu berechnen' (Event wettertext_neu) und 'Wettertext-Verlauf' – der Sensor kommt seit 10.12. aus einem Paket, im Helfer-Editor gibt es nichts mehr einzustellen.
 // admin-fenster.js v3.19 (09.12.2026): Kacheln nach Themen (Wetter, Kamera-KI, Haus); Namen 'Wettertext & Sonne', 'Niederschlag · melden', 'KI · Wetter & Stellplatz', 'KI · Training'; Radar-Untertitel zeigt die Verschiebung live.
 // admin-fenster.js v3.18 (09.12.2026): Kacheln 'Schnee-Hausbild' und 'Radar-Angleichung' (hausbild-warum-card, radar-angleich-card); Kachelfarben Niederschlagsart blau, Hausbild lila, Radar orange (kein Hellblau).
 // admin-fenster.js v3.17 (09.12.2026): Status meldet 'DWD-Warnungen fehlen' (Warn-Sensor > 15 Min. nicht erreichbar) und 'Höhendaten fehlen/veraltet' (Open-Meteo-Hoehenwerte > 2 h ohne neuen Wert).
@@ -404,7 +405,9 @@
     };
     r.addEventListener('click', (e) => { const b = e.target.closest('[data-kt]'); if (b) { tab = +b.dataset.kt; zeichnen(); return; }
       const sp = e.target.closest('[data-sp]'); if (sp) { springen(+sp.dataset.sp); return; }
-      if (e.target.closest('[data-sensor]')) { const ev = new Event('hass-more-info', { bubbles: true, composed: true }); ev.detail = { entityId: 'sensor.wetter_dashboard_text', view: 'settings' }; (document.querySelector('home-assistant') || document.body).dispatchEvent(ev); } });
+      if (e.target.closest('[data-sensor]')) { const ev = new Event('hass-more-info', { bubbles: true, composed: true }); ev.detail = { entityId: 'sensor.wetter_dashboard_text' }; (document.querySelector('home-assistant') || document.body).dispatchEvent(ev); return; }
+      const nb = e.target.closest('[data-neu]'); if (nb) { const hh = HASS || h; nb.disabled = true; nb.textContent = 'Wird neu berechnet …';
+        hh.callWS({ type: 'fire_event', event_type: 'wettertext_neu' }).then(() => { nb.textContent = 'Neu berechnet ✓'; }).catch(() => { nb.textContent = 'Fehlgeschlagen'; }).finally(() => setTimeout(() => { nb.disabled = false; nb.textContent = 'Wettertext neu berechnen'; }, 2500)); } });
     F.beimZu.push(() => Object.values(boxen).forEach((b) => { LIVE.delete(b); (b._unsubs || []).forEach((u) => { try { u(); } catch (e) {} }); }));
     setTimeout(() => { const b = boxen[tab]; if (!b) return; const leer = [...b.querySelectorAll('.mdz')].filter((z) => { const m = z.firstElementChild; return !m || (m.shadowRoot ? !m.shadowRoot.textContent.trim() : !m.textContent.trim()); }).length; if (leer) diag(`${titel}/${tabs[tab].name}: ${leer} Markdown leer`); }, 5000);
     zeichnen(); F.zeigen(); return F;
@@ -603,7 +606,7 @@
       else if (id === 'hb') kartenFenster(h, 'Schnee-Hausbild · warum?', [{ name: 'Warum', karten: [{ type: 'custom:hausbild-warum-card' }] }], 0);
       else if (id === 'ra') kartenFenster(h, 'Radar · Angleichung an Elm', [{ name: 'Angleichung', karten: [{ type: 'custom:radar-angleich-card' }] }], 0);
       else if (id === 'kal') kartenFenster(h, 'Wettertext & Sonne', [{ name: 'Wettertext & Sonne', karten: this._c.kalibrierung || [] }], 0,
-        '<button class="gbtn" data-sensor="1" style="margin-top:8px">Wettertext-Sensor einstellen</button>');
+        '<button class="gbtn" data-neu="1" style="margin-top:8px">Wettertext neu berechnen</button><button class="gbtn" data-sensor="1" style="margin-top:8px">Wettertext-Verlauf</button>');
     }
   });
 })();
