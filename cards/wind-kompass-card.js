@@ -1,3 +1,4 @@
+// wind-kompass-card v1.31 (10.12.2026): Wind-/Boeen-Segmente auf der Windrose transparenter (Deckkraft 0,6 statt 0,9).
 // wind-kompass-card v1.30 (04.12.2026): Zusammenfassung abwechslungsreicher – mehrere Formulierungen je Lage (wechselt stuendlich), Verlauf (frischte auf / flaute ab) und Wind im Moment.
 // wind-kompass-card v1.29 (04.12.2026): Zusammenfassung ohne doppeltes 'windstill' – 'überwiegend windstill (xx % der Zeit), zwischendurch Wind bis …'.
 // wind-kompass-card v1.28 (01.12.2026): Mittelwind (Nadel, Windrose 'Wind', Legende) nach Beaufort/Kuestenwarnung – gelb ab 39, orange ab 62, rot ab 89, lila ab 118; Boeen weiter nach DWD (50/65/105/140)
@@ -220,7 +221,7 @@
 </defs>
         <g clip-path="url(#wkc)"><rect x="${cx - R}" y="${cy - R}" width="${2 * R}" height="${2 * R}" fill="#1c1c1e"/>
         ${c.background_image ? `<image href="${esc(c.background_image)}" x="${cx - R}" y="${cy - R}" width="${2 * R}" height="${2 * R}" preserveAspectRatio="xMidYMid slice" opacity="${num(c.background_opacity, 0.6)}"/>` : ''}
-        <g opacity=".9">${rose}</g><circle cx="150" cy="150" r="62" fill="url(#wkd)"/></g>
+        <g opacity=".6">${rose}</g><circle cx="150" cy="150" r="62" fill="url(#wkd)"/></g>
         <circle cx="150" cy="150" r="${R}" fill="none" stroke="${C.orange}" stroke-width="3"/>${lbl}
 `;
       this._set('k', svg);
