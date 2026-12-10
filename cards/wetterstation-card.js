@@ -1,3 +1,4 @@
+// wetterstation-card v1.6.6 (10.12.2026): DOM wird beim Aktualisieren nur abgeglichen statt neu gebaut – Tendenz-Bilder (z. B. Luftdruck stark fallend) und Animationen laufen durch statt bei jedem Sensor-Update neu zu starten.
 // wetterstation-card v1.6.5 (08.12.2026): Beginn Niederschlag aus sensor.niederschlag_beginn (kennt Eisregen/Schneeregen), Eisregen rot.
 // wetterstation-card v1.6.4 (03.12.2026): Pollen-Symbole ohne hass-fontawesome (SVG aus /local/icons/pollen/, folgen der Textfarbe).
 // wetterstation-card v1.6.3 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
@@ -164,6 +165,20 @@
   }
   const minOfDay = (d) => d.getHours() * 60 + d.getMinutes();
 
+  /* Abgleich statt innerHTML: vorhandene Knoten bleiben, nur Geaendertes wird gesetzt (Animationen starten nicht neu) */
+  const morph = (a, b) => {
+    if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.replaceWith(b); return; }
+    if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+    for (const at of b.attributes) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+    for (const at of [...a.attributes]) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);
+    morphKids(a, b);
+  };
+  const morphKids = (a, b) => {
+    const ak = [...a.childNodes], bk = [...b.childNodes];
+    bk.forEach((n, i) => { if (i < ak.length) morph(ak[i], n); else a.appendChild(n); });
+    for (let i = bk.length; i < ak.length; i++) ak[i].remove();
+  };
+
   class WetterstationCard extends HTMLElement {
     setConfig(c) {
       this._c = c || {};
@@ -217,7 +232,9 @@
           if (this._c.transparent) [['background', 'none'], ['box-shadow', 'none'], ['border', 'none']].forEach(([k, v]) => card.style.setProperty(k, v, 'important'));
           card.addEventListener('click', (ev) => this._click(ev));
         }
-        root.querySelector('ha-card').innerHTML = this._html();
+        const card = root.querySelector('ha-card'), tpl = document.createElement('div');
+        tpl.innerHTML = this._html();
+        if (!card.firstChild) card.innerHTML = tpl.innerHTML; else morphKids(card, tpl);
       } catch (e) {
         console.error(TAG, e);
         const root = this.shadowRoot || this.attachShadow({ mode: 'open' });
