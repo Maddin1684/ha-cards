@@ -1,0 +1,737 @@
+{# ============================================================
+   WETTER-TEXT 1/4 – Grunddaten
+   Quelle: github.com/Maddin1684/ha-cards, templates/ – nicht in HA bearbeiten, wird per
+   shell_command.wettertext_holen geholt. Aufruf: Paket wetter_text.yaml (sensor.wetter_dashboard_text).
+   Kette: 1 Grunddaten → 2 Wetter-Bausteine → 3 Extras und Zusammenbau → 4 Zeitblöcke.
+   Jede Datei bindet am Ende die nächste per include ein; Variablen und Makros gelten dadurch weiter.
+   Messwerte, Niederschlagsart, Schnee, Blitz/IBIS/Kraniche, Sonne und Mond (Zeiten, Richtungen).
+============================================================ #}
+	{# ============================================================
+	   ORIGINAL-HEADER (unverändert):
+	
+	   SENSOREN:
+	     sensor.weather_fusion_daily/hourly   – Vorhersage
+	     sensor.dwd_nowcast_minuten_forecast  – Nowcast (DWD)
+	     sensor.gw1100a_v2_2_5_*             – Eigene Wetterstation
+	     sensor.gw1100a_windgeschwindigkeit_10min – Wind (10min-Median)
+	     sensor.gw1100a_solar_radiation_mittel_10min/solar_lux_mittel_10min
+	                                          – für AKTUELL-Sonnenklassifikation
+	     sensor.gw1100a_solar_radiation_durchschnitt_8h/solar_lux_durchschnitt_8h
+	                                          – für TAG-Sonnenklassifikation (vor Sonnenuntergang)
+	     input_number.solar_rad_tag_frozen/solar_lux_tag_frozen
+	                                          – TAG-Werte, eingefroren bei Sonnenuntergang
+	     input_number.sonnen_schwellen_faktor – Kalibrierungsfaktor (Feedback-System)
+	     input_boolean.regen_heute_nacht/morgen/vormittag
+	     input_boolean.today_snow            – Schnee heute (HA-Helper)
+	     input_number.aussentemperatur_max/min_heute
+	     sensor.temperaturtendenz            – Stark Steigend / Stark Fallend
+	
+	   AUSGABE-BLÖCKE (Priorität von oben nach unten, master if/elif-Kette):
+	     00–23 Uhr: Nowcast-Regen (kurz/lang), Gewitter/Starkniederschlag in Kürze,
+	                Regen bereits gefallen (h<12), Regen in den nächsten Stunden
+	     00–05 Uhr: Nacht (ruhig / mit Ereignis)
+	     05–11 Uhr: Vormittag (kein Regen) + Rückblick-Fenster (Temp-Min, Schnee, Gewitter, 5-9 Uhr)
+	     12–17 Uhr: Nachmittag (Ausblick nach Condition)
+	     18–21 Uhr: Abendrückblick (Tagescharakter nach Temperatur)
+	     22–23 Uhr: Spätabend (Nachtausblick als Hauptsatz)
+	
+	   SOLAR_TEXT (zwei Systeme, EINE Variable, umschaltet an h<18):
+	     h < 18 (tagsüber): "AKTUELL" – 10-Minuten-Mittel (aktuell_rad_10min/
+	       aktuell_lux_10min), Formulierung "Aktuell ist es sonnig/bewölkt...".
+	       Schnell genug für echte Aktualität, glatt genug gegen Sekunden-
+	       Flackern. 5 Stufen: Bewölkt/Teilweise bewölkt/Sonnig/Sehr sonnig/
+	       Außergewöhnlich sonnig.
+	     h >= 18 (abends): "TAG" – sunny_day/very_sunny_day/extreme_sun_day,
+	       nutzt tag_rad_avg/tag_lux_avg (vor Sonnenuntergang live 8h-Schnitt,
+	       danach bei Sonnenuntergang eingefroren, siehe automation.solar_
+	       tageswert_bei_sonnenuntergang_einfrieren). Formulierung als Tages-
+	       rückblick ("Ein sonniger Sommertag liegt hinter uns...").
+	     solar_text wird in 9 der 11 Zeitblöcke eingebunden (alle außer Nacht
+	     h<6 und Spätabend h>=22, die keinen Sonnen-Hinweis führen).
+	     Beide Systeme teilen sich denselben input_number.sonnen_schwellen_
+	     faktor (Kalibrierung über die Feedback-Karte im Dashboard).
+	
+	   EXTRAS (zeitabhängig, Priorität = Reihenfolge, fliegen bei Platzmangel raus):
+	     Immer:          wind_now_text, lightning_text, muggy_text, wind_text, sun_text
+	     05–09 Uhr:      night_min_text, thunder_night_text, snow_night_text, wind_boe_night_text (kombiniert falls beide, sonst wind_night_text/boe_night_text einzeln, NEU 09.09.2026), wind_day_text
+	     18–21 Uhr:      wind_day_text, solar_text, night_detail (ab 20h)
+	     22–23 Uhr:      sun_text (Sonnenaufgang morgen), wind_text
+	     ganztägig:      nebel_text (Nebel-Hinweis, an keine Uhrzeit gebunden -
+	                      siehe Abschnitt "Nebelrisiko")
+	     ganztägig:      blaue_stunde_text (nach Sonnenhöhe, siehe Abschnitt
+	                      "Blaue Stunde")
+	     ganztägig:      astro_saison_text (Tagundnachtgleiche/Sonnenwende, vorne),
+	                      mond_text (nachts, nahezu voll/Supermond, hinten)
+	     05–11 Uhr:      tageslaenge_text (nur an Meilenstein-Tagen, vorne nach
+	                      astro_saison_text)
+	
+	   ASTRO-BAUSTEINE JE BLOCK (28.09.2026) - bewusst NICHT überall, damit sie
+	   nicht dauerhaft erscheinen und Wetterwarnungen nie verdrängen:
+	     Block                   Blaue Stunde  Saison/Tageslänge   Mond
+	     3.1 Nacht (h<6)         ja            nein                nein
+	     3.2/3.3 Nowcast-Regen   nein          nein                nein
+	     3.4 Gewitter            nein          nein                nein
+	     3.5 Starkniederschlag   nein          nein                nein
+	     3.6 Regen vor Mittag    ja            ja, am Ende         nein
+	     3.7 Regen in Stunden    ja            nur h<12, am Ende   nein
+	     3.8 Vormittag           ja            ja, VORNE           nein
+	     3.9 Nachmittag          ja            nein                nein
+	     3.10 Abend              ja            nein                ab 20 Uhr, Ende
+	     3.11 Spätabend          ja            nein                ja, Ende
+	============================================================ #}
+	
+	{% macro sentence(text) -%}
+	{{ text[0:1]|upper ~ text[1:] }}
+	{%- endmacro %}
+	
+	{% macro tageszeit(stunde) -%}
+	  {%- if stunde >= 0 and stunde < 5 -%}in der Nacht
+	  {%- elif stunde >= 5 and stunde < 8 -%}am frühen Morgen
+	  {%- elif stunde >= 8 and stunde < 11 -%}am Vormittag
+	  {%- elif stunde >= 11 and stunde < 14 -%}am Mittag
+	  {%- elif stunde >= 14 and stunde < 18 -%}am Nachmittag
+	  {%- elif stunde >= 18 and stunde < 22 -%}am Abend
+	  {%- else -%}in der Nacht
+	  {%- endif -%}
+	{%- endmacro %}
+	
+	{% set daily   = state_attr('sensor.weather_fusion_daily',  'forecast') %}
+	{% set hourly  = state_attr('sensor.weather_fusion_hourly', 'forecast') %}
+	{% set nowcast = state_attr('sensor.dwd_nowcast_minuten_forecast', 'forecast') or [] %}
+	
+	{% set moon          = states('sensor.moon_phase') %}
+	{% set temp_trend    = states('sensor.temperaturtendenz') %}
+	{% set measured_max  = states('input_number.aussentemperatur_max_heute')      | float(none) %}
+	{% set measured_min  = states('input_number.aussentemperatur_min_heute')      | float(none) %}
+	{% set min_temp_time = states('input_datetime.aussentemperatur_min_heute_zeit') %}
+	{# NEU 29.10.2026 (Martin): Tau-/Reif-Artefakt. Einzelne Kippung <=0,3 mm durch abtauenden Reif
+	   oder abtropfenden Tau/Nebelniederschlag (Anlass 29.10.: Nacht -0,6 C, rF 99 %, Spreizung 0,1 K,
+	   windstill, eine Kippung 0,3 mm um 08:43 nach Antauen -> 'Der Morgen startete mit Regen').
+	   Erkennung durch automation.regen_tau_reif_artefakt_erkennen, Grund in input_text.regen_tau_artefakt_grund.
+	   Bei aktivem Flag gilt der Tag als trocken: rain_today = 0, Zeitraum-Booleans aus, keine Nebel-Regenkarenz. #}
+	{% set tau_artefakt  = is_state('input_boolean.regen_tau_artefakt', 'on') %}
+	{% set rain_today    = 0 if tau_artefakt else states('sensor.gw1100a_v2_2_5_daily_rain_rate') | float(0) %}
+	{# Nass-Schwelle (28.10.2026, Martin): Erst ab 5 Litern gilt ein Tag im Rueckblick-Hauptsatz als 'nass'.
+	   1-5 Liter werden nur als Zusatz genannt ('Dabei fielen heute ... Liter Regen'), der Hauptsatz folgt
+	   dann der Tageseinstufung (Sonne/Wolken). Anlass: 1,5 l bei wechselnd sonnigem Tag -> 'Kuehles und nasses Wetter'. #}
+	{% set nass_schwelle = 5 %}
+	{% set rain_str      = (rain_today | round(1)) | string | replace('.0', '') | replace('.', ',') %}
+	{% set rain_night    = is_state('input_boolean.regen_heute_nacht',    'on') and not tau_artefakt %}
+	{% set rain_morning  = is_state('input_boolean.regen_heute_morgen',   'on') and not tau_artefakt %}
+	{% set rain_forenoon = is_state('input_boolean.regen_heute_vormittag','on') and not tau_artefakt %}
+	{% set today_snow    = is_state('input_boolean.today_snow',           'on') %}
+	{# NEU 13.09.2026, weiterer Nachtrag: sensor.wohnen_wohnen_wohnen_aussen_
+	   temperature ist bei genauerem Hinsehen selbst Kanal 1 DERSELBEN Ecowitt-
+	   Station (unique_id-Suffix "temp1c" - gleiches Gerät wie die Hauptstation,
+	   nur ein zusätzlicher Kanal-Fühler). Das physikalisch passende Taupunkt-
+	   Gegenstück dazu ist sensor.gw1100a_dewpoint_1 ("dewpoint1c"), nicht der
+	   Dach-Hauptstations-Taupunkt (sensor.gw1100a_v2_2_5_dewpoint). dewpoint
+	   hier daher auf dewpoint_1 umgestellt, damit Schwüle-/Frost-/Reif-Texte
+	   (die alle mit temp_now rechnen) ein konsistentes Sensorpaar nutzen - exakt
+	   das gleiche Prinzip wie beim temp_now/temp_now_dach-Split weiter unten,
+	   nur für den Taupunkt statt die Temperatur. #}
+	{% set dewpoint      = states('sensor.gw1100a_dewpoint_1')                    | float(12) %}
+	{# NEU 31.10.2026: rel. Feuchte desselben Kanal-1-Fuehlers ("humidity1", Paar zu temp_now/dewpoint).
+	   Die Trocken-/Frisch-Texte im muggy-Block prueften bisher nur den Taupunkt - ein niedriger
+	   Taupunkt ist bei Kaelte aber NICHT trocken: 31.10.2026 bei 3,2 C / Taupunkt 2,8 C / 97 % rF
+	   (Nebel) stand "Die Luft fuehlt sich aussergewoehnlich trocken an". Jetzt zusaetzlich rF-Grenzen,
+	   Fallback 50 % = Verhalten wie bisher bei Sensorausfall. #}
+	{% set rh_kanal1     = states('sensor.gw1100a_humidity_1')                    | float(50) %}
+	{% set wind_avg_today = states('sensor.gw1100a_windgeschwindigkeit_12h') | float(0) %}
+	{% set solar_lux_now    = states('sensor.gw1100a_v2_2_5_solar_lux')           | float(0) %}
+	{% set solar_rad_now    = states('sensor.gw1100a_v2_2_5_solar_radiation')     | float(0) %}
+	{% set solar_lux_avg_8h = states('sensor.gw1100a_solar_lux_durchschnitt_8h')  | float(0) %}
+	{% set solar_rad_avg_8h = states('sensor.gw1100a_solar_radiation_durchschnitt_8h') | float(0) %}
+	
+	{# NEU 13.09.2026, auf Wunsch von Martin: temp_now nutzt ab jetzt bewusst NICHT
+	   mehr den Dach-Sensor, sondern sensor.wohnen_wohnen_wohnen_aussen_temperature
+	   - wegen dessen Position repräsentativer für die generelle Wahrnehmung
+	   (Schnee-/Frost-/Schwüle-Erkennung, Hauptsatz-Temperaturangaben etc.) als
+	   die exponierte Dachgiebel-Montage der Wetterstation. Für die Nebel-Prüfung
+	   (dewpoint_spread) wird weiterhin gezielt der Dach-Sensor verwendet (siehe
+	   temp_now_dach weiter unten bei dewpoint_spread) - dort ist genau die
+	   Dach-Position der Taupunkt-Messung wichtig, nicht die allgemeine
+	   Außentemperatur. #}
+	{% set temp_now  = states('sensor.wohnen_wohnen_wohnen_aussen_temperature') | float(15) %}
+	{# Kamera-Schnee (01.11.2026): Sieht eine Kamera-Runde fallende Flocken (binary_sensor.schneefall_kamera),
+	   gilt Schnee auch über 1,5 Grad (nasser Schnee). Regnet es gerade bei über -1 Grad und eine höchstens 30 Min
+	   alte Runde sieht keine Flocken, bleibt es Regen, obwohl die Temperatur im Schneebereich liegt. #}
+	{% set cam_sn = states('input_text.sonnen_cam_letzte_runde').split('|') %}
+	{% set cam_sn_frisch = cam_sn | length >= 7 and (as_timestamp(now()) - as_timestamp(cam_sn[0], 0)) <= 1800 %}
+	{% set cam_sn_regen = cam_sn_frisch and cam_sn[5] == 'nein' and temp_now > -1 and (states('sensor.gw1100a_v2_2_5_rain_rate') | float(0)) > 0.05 %}
+	{# Feuchtkugel jetzt (09.11.2026, Stull): fallender Niederschlag kühlt durch Verdunstung auf etwa Tw ab.
+	   Trockene Luft -> Schnee auch bei 2-3 Grad, gesättigte Luft -> Regen schon knapp über 1 Grad.
+	   Schwelle 1,0 Grad = Grenze der Radarkarte (snow_below). Fehlt die Feuchte, alte Regel temp_now <= 1,5. #}
+	{% set rh_jetzt_ok = states('sensor.gw1100a_humidity_1') | is_number %}
+	{% set rh_jetzt = [[rh_kanal1, 5] | max, 100] | min %}
+	{% set tw_jetzt = temp_now * atan(0.151977 * sqrt(rh_jetzt + 8.313659)) + atan(temp_now + rh_jetzt) - atan(rh_jetzt - 1.676331) + 0.00391838 * rh_jetzt ** 1.5 * atan(0.023101 * rh_jetzt) - 4.686035 %}
+	{# 09.12.2026: Grenzwerte gelernt aus Martins Meldungen (Admin 'Niederschlagsart') - input_number.grenze_*; Meldung selbst (input_select.niederschlag_meldung, max. 3 h) hat Vorrang. #}
+	{% set g_schnee = states('input_number.grenze_schnee_feuchttemperatur') | float(1.0) %}
+	{% set snow_temp_jetzt = (tw_jetzt <= g_schnee) if rh_jetzt_ok else (temp_now <= g_schnee + 0.5) %}
+	{% set ov_art = states('input_select.niederschlag_meldung') %}
+	{% set ov_ok = ov_art in ['Schnee', 'Schneeregen', 'Regen', 'Eisregen'] and (as_timestamp(now()) - as_timestamp(states('input_datetime.niederschlag_meldung_zeit'), 0)) < 10800 %}
+	{# Modell-Warmluft-Veto (10.11.2026): Nach klarer, windstiller Nacht kühlt nur die bodennahe Luft auf um 0 Grad aus,
+	   der Niederschlag kommt aber mit milder Luft (Warmfront). Anlass 10.11. 22:25: gemessen 0,5 Grad / 92 %
+	   (Tw ca. 0 -> "Schnee"), Fusion für 22-23 Uhr 3,2-4,0 Grad, Radar-Schneefallgrenze um 2.000 m -> Regen.
+	   Sieht Fusion von 30 Min zurück bis 90 Min voraus mindestens 3 Grad ohne Schnee-Condition, bleibt es Regen.
+	   Kamera-Schnee hat weiter Vorrang. #}
+	{% set fc_warm = namespace(v=false) %}
+	{% for x in (hourly or []) %}
+	  {% set x_ts = as_timestamp(x.datetime, 0) %}
+	  {% if x_ts >= as_timestamp(now()) - 1800 and x_ts <= as_timestamp(now()) + 5400
+	     and x.temperature | float(-99) >= 3.0 and x.condition not in ['snowy', 'snowy-rainy'] %}
+	    {% set fc_warm.v = true %}
+	  {% endif %}
+	{% endfor %}
+	{# Eisregen (08.12.2026): binary_sensor.eisregen_lage = unten Frost, oben warme Schicht (Open-Meteo-Hoehentemperatur
+	   oder aktive DWD-Warnung gefrierender Regen). Dann kein Schnee, Wort 'Eisregen'. Kamera-Schnee hat weiter Vorrang
+	   (steckt schon in eisregen_lage). sensor.niederschlagsart = Eisregen heisst: es faellt jetzt. #}
+	{% set eisregen_lage  = is_state('binary_sensor.eisregen_lage', 'on') %}
+	{% set eisregen_jetzt = is_state('sensor.niederschlagsart', 'Eisregen') %}
+	{# 09.12.2026: warme Schicht oben ab +0,5 Grad (sensor.hoehe_warmschicht) -> Flocken tauen an, kein reiner Schnee, Wort 'Schneeregen' - wie binary_sensor.niederschlagsart_schnee. #}
+	{% set oben_taut = (states('sensor.hoehe_warmschicht') | float(-99)) >= (states('input_number.grenze_tauschicht_oben') | float(0.5)) %}
+	{% set is_snow   = (ov_art == 'Schnee') if ov_ok else (is_state('binary_sensor.schneefall_kamera', 'on') or (snow_temp_jetzt and not cam_sn_regen and not fc_warm.v and not eisregen_lage and not oben_taut)) %}
+	{% set precipitation_word = ov_art if ov_ok else ('Schnee' if is_snow else ('Eisregen' if eisregen_lage else ('Schneeregen' if snow_temp_jetzt and oben_taut else 'Regen'))) %}
+	
+	{% set flags = namespace(skip_temp_trend=false, suppress_solar=false, windstille_in_frost=false) %}
+	{% set meta = namespace(block='keine Daten') %}
+	
+	{# ── Abbruch wenn Daten fehlen ─────────────────────────────────────── #}
+	{% if not daily or not hourly %}
+	Wetterdaten werden geladen
+	{% else %}
+	
+	{% set h      = now().hour %}
+	{% set now_ts = as_timestamp(now()) %}
+	{% set max_chars = 255 %}
+	
+	{# ── Tagesdaten ────────────────────────────────────────────────────── #}
+	{% set today        = daily[0] %}
+	{% set forecast_max = today.temperature   | float(0) | round(0) | int %}
+	{% set forecast_min = today.templow       | float(0) | round(0) | int %}
+	{% set max_temp     = measured_max if measured_max is not none else forecast_max %}
+	{% set min_temp     = measured_min if measured_min is not none else forecast_min %}
+	{% set pop          = today.precipitation_probability | int(0) %}
+	{% set rain_forecast= today.precipitation | float(0) %}
+	{% set rain_forecast_str = (rain_forecast | round(1)) | string | replace('.0', '') | replace('.', ',') %}
+	{% set cond         = today.condition %}
+	
+	{# ── Jahreszeit (nur Herbst/Frühling relevant, Sommer/Winter laufen bereits
+	   über die Temperatur-Ketten weiter unten mit eigener korrekter Saisonsprache).
+	   herbst_ok: trüb/grau/ohne Sonne-Bild - 3-18°C, keine Sonne/Gewitter/Schnee.
+	   fruehling_ok: Sonne blitzt durch/wechselhaft/anziehende Temperatur-Bild -
+	   8-22°C, kein Regen/Nebel/Schnee/Gewitter, UND (wechselnd bewölkt ODER
+	   Temperaturtrend stark steigend). Bewusst getrennte Bedingungen, da beide
+	   Jahreszeiten ein unterschiedliches Wetterbild transportieren. #}
+	{% set monat = now().month %}
+	{% set jahreszeit = '' %}
+	{% if monat in [9, 10, 11] %}
+	  {% set jahreszeit = 'herbst' %}
+	{% elif monat in [3, 4, 5] %}
+	  {% set jahreszeit = 'fruehling' %}
+	{% endif %}
+	{% set herbst_ok = jahreszeit == 'herbst'
+	    and max_temp >= 3 and max_temp <= 16
+	    and cond not in ['sunny', 'lightning', 'lightning-rainy', 'snowy', 'snowy-rainy'] %}
+	{# herbst_ok_aktuell: zusätzlich zu herbst_ok wird hier auch der Vorhersage-Tageshöchstwert
+	   (forecast_max) geprüft, nicht nur der bisherige Tagesmesswert (measured_max, in max_temp
+	   enthalten). Grund: vormittags basiert max_temp nur auf dem bisher gemessenen Höchstwert -
+	   ohne diese Prüfung konnte der AKTUELL-Text z.B. "Ein typischer grauer Herbsttag" sagen,
+	   obwohl im selben Satzblock kurz danach "maximal werden 26°C erwartet" stand (Widerspruch,
+	   bemerkt 07.09.2026). Nur für den AKTUELL-Block relevant - der Abend-Rückblick (herbst_ok
+	   pur) bleibt unverändert, da dort measured_max bereits nahe am tatsächlichen Tageshoch liegt.
+	   Obergrenze am 07.09.2026 auf Wunsch von Martin von 18°C auf 16°C gesenkt (18°C empfand er
+	   für einen "typischen" Herbsttag als zu hoch). #}
+	{% set herbst_ok_aktuell = herbst_ok and forecast_max <= 16 %}
+	{% set fruehling_ok = jahreszeit == 'fruehling'
+	    and max_temp >= 14 and max_temp <= 22
+	    and cond not in ['rainy', 'pouring', 'lightning', 'lightning-rainy', 'snowy', 'snowy-rainy', 'fog']
+	    and (cond == 'partlycloudy' or temp_trend == 'Stark Steigend') %}
+	{# fruehling_ok_aktuell: exakt dasselbe Problem wie bei herbst_ok_aktuell (siehe oben), hier
+	   fuer die obere Grenze (22°C) statt der unteren - fruehling_ok wird ausschliesslich in
+	   vorwaerts blickenden Kontexten verwendet (AKTUELL-Block Zeile ~717, Nachmittag-Block
+	   Zeile ~2977), niemals im Abend-Rueckblick. Beide Stellen nutzen weiterhin max_temp
+	   (bzw. bei Nachmittag zusaetzlich ns.afternoon_max fuer die Zahl im Satz selbst) - ohne
+	   diese Pruefung koennte z.B. der Nachmittag-Satz "Ein typischer Fruehlingstag... bis zu
+	   28°C" ausgeben, weil measured_max am Vormittag noch niedrig war, obwohl 28°C laengst
+	   nicht mehr fruehlingstypisch ist. Ergaenzt 07.09.2026 zusammen mit herbst_ok_aktuell.
+	   Untergrenze am 07.09.2026 auf Wunsch von Martin von 8°C auf 14°C angehoben (8°C fuehlte
+	   sich fuer einen "typischen" Fruehlingstag noch zu sehr nach Restwinter an). #}
+	{% set fruehling_ok_aktuell = fruehling_ok and forecast_max <= 22 %}
+	
+	{# Sicherung: rain_today ist ein Regensensor-Messwert (mm/Liter). Bei Schnee-Bedingungen
+	   ist diese Zahl physikalisch nicht aussagekräftig (Kippwaagen-Sensoren erfassen Schnee
+	   gar nicht oder erst verzögert nach dem Schmelzen) - daher darf die Mengenangabe nur
+	   genannt werden, wenn es kein Schnee war. Zwei Fälle werden abgedeckt:
+	   - is_snow: die AKTUELLE Temperatur (temp_now) liegt im Schneebereich
+	   - day_was_snowy: die TAGESHÖCHSTTEMPERATUR (max_temp) lag im Schneebereich, relevant
+	     für den Abend-Rückblick, der über den ganzen Tag spricht statt nur über jetzt.
+	   show_rain_amount steuert das an allen Stellen, an denen rain_today als
+	   'X mm/Liter Regen' im Text auftaucht. #}
+	{% set day_was_snowy = today_snow %}
+	{# Schmelzwasser (24.11.2026): Laut Kamera liegt Schnee (sensor.schneedecke, haelt bis 20 h nach der letzten Runde) ->
+	   die Menge im Regenmesser kann abtauender Schnee sein, keine mm-Angabe. Nur Oktober bis April.
+	   (Bewusst nicht ueber last_changed von binary_sensor.schneefall_kamera - das springt bei jedem HA-Neustart.) #}
+	{% set schmelz_moeglich = now().month in [10, 11, 12, 1, 2, 3, 4] and states('sensor.schneedecke') in ['angezuckert', 'geschlossen'] %}
+	{% set show_rain_amount = rain_today > 0 and not is_snow and not day_was_snowy and not schmelz_moeglich %}
+	
+	{# ── Zufalls-Seed ──────────────────────────────────────────────────── #}
+	{% set text_seed     = (
+	    now().strftime('%j') | int * 17
+	    + forecast_max | int * 3
+	    + pop
+	    + now().hour * 2
+	    + (now().minute // 30)
+	) %}
+	{% set text_seed_alt = text_seed + 7 %}
+	{# ── Schneedecke (01.11.2026, sensor.schneedecke aus den Kamera-Runden) ──
+	   Ein Satz, wenn Schnee liegt (angezuckert/geschlossen) und es gerade nicht schneit (dann spricht der Text
+	   ohnehin vom Schneefall). Ab 4 Grad (geschlossen) bzw. 3 Grad (angezuckert) Tauwetter-Variante.
+	   Eingebunden im Vormittag und Nachmittag (aktuell-Teil), entfällt neben snow_night_text (keine Dopplung). #}
+	{% set schneedecke_text = '' %}
+	{% set sd_stand = states('sensor.schneedecke') %}
+	{% if sd_stand in ['angezuckert', 'geschlossen'] and not is_state('binary_sensor.schneefall_kamera', 'on') %}
+	  {% if sd_stand == 'geschlossen' and temp_now >= 4 %}
+	    {% set sd_opts = ['Die Schneedecke über Elm beginnt zu tauen', 'Bei Plusgraden taut die Schneedecke langsam'] %}
+	  {% elif sd_stand == 'geschlossen' %}
+	    {% set sd_opts = ['Elm liegt unter einer geschlossenen Schneedecke', 'Draußen ist alles weiß verschneit', 'Eine geschlossene Schneedecke liegt über Elm'] %}
+	  {% elif temp_now >= 3 %}
+	    {% set sd_opts = ['Die dünne Schneeschicht taut langsam weg', 'Der leichte Schnee auf Wiesen und Dächern taut'] %}
+	  {% else %}
+	    {% set sd_opts = ['Draußen ist alles leicht angezuckert', 'Eine dünne Schneeschicht hat Elm angezuckert', 'Wiesen und Dächer sind leicht angezuckert'] %}
+	  {% endif %}
+	  {% set schneedecke_text = sd_opts[text_seed % (sd_opts | count)] %}
+	{% endif %}
+
+	{# ── Schnee-Rueckblick (09.12.2026, Wunsch Martin) ──────────────────────
+	   Wann fiel Schnee? Statt Regenwippe (misst Schnee kaum) nun input_datetime.schneefall_beginn/_ende
+	   (Automation "Schneefall-Zeiten erfassen" auf binary_sensor.niederschlagsart_schnee, Pausen < 90 Min.
+	   zaehlen zum selben Schneefall). Nur wenn es gerade nicht schneit und das Ende hoechstens 16 h her ist.
+	   Tageszeit von Beginn und Ende: Nacht 22-5, Morgen 5-9, Vormittag 9-12, Mittag 12-14, Nachmittag 14-17,
+	   Abend 17-22. Haengt die Schneedecke aus sensor.schneedecke an ("Elm liegt unter einer geschlossenen
+	   Schneedecke") und ersetzt dann schneedecke_text (keine Dopplung). Wird als snow_night_text im Rueckblick
+	   (5-11 Uhr) und im Nachmittag statt schneedecke_text eingebunden. #}
+	{% set schnee_rb_text = '' %}
+	{% set sf_b = as_timestamp(states('input_datetime.schneefall_beginn'), 0) %}
+	{% set sf_e = as_timestamp(states('input_datetime.schneefall_ende'), 0) %}
+	{% set sf_now = as_timestamp(now()) %}
+	{% if sf_e > 0 and sf_b > 0 and sf_e >= sf_b and (sf_now - sf_e) < 16 * 3600
+	   and not is_state('binary_sensor.niederschlagsart_schnee', 'on') %}
+	  {% set sf_hb = sf_b | timestamp_custom('%H', true) | int %}
+	  {% set sf_he = sf_e | timestamp_custom('%H', true) | int %}
+	  {% set sf_pb = 'nacht' if (sf_hb >= 22 or sf_hb < 5) else ('morgen' if sf_hb < 9 else ('vormittag' if sf_hb < 12 else ('mittag' if sf_hb < 14 else ('nachmittag' if sf_hb < 17 else 'abend')))) %}
+	  {% set sf_pe = 'nacht' if (sf_he >= 22 or sf_he < 5) else ('morgen' if sf_he < 9 else ('vormittag' if sf_he < 12 else ('mittag' if sf_he < 14 else ('nachmittag' if sf_he < 17 else 'abend')))) %}
+	  {% set sf_gestern = (sf_e | timestamp_custom('%Y-%m-%d', true)) != now().strftime('%Y-%m-%d') %}
+	  {% set sf_ago = (sf_now - sf_e) / 3600 %}
+	  {# Schneedecke als Nachsatz #}
+	  {% if sd_stand == 'geschlossen' %}
+	    {% set sf_decke = 'die Schneedecke beginnt aber schon zu tauen' if temp_now >= 4 else ['Elm liegt jetzt unter einer geschlossenen Schneedecke', 'draußen ist alles weiß'][text_seed % 2] %}
+	  {% elif sd_stand == 'angezuckert' %}
+	    {% set sf_decke = 'die dünne Schneeschicht taut bereits' if temp_now >= 3 else ['alles ist leicht angezuckert', 'Wiesen und Dächer sind angezuckert'][text_seed % 2] %}
+	  {% elif sd_stand in ['unknown', 'unavailable', ''] %}
+	    {% set sf_decke = '' %}
+	  {% else %}
+	    {% set sf_decke = 'liegen geblieben ist aber kaum etwas' %}
+	  {% endif %}
+	  {% if sf_ago < 0.75 %}
+	    {% set sf_satz = 'Der Schneefall hat gerade aufgehört' %}
+	  {% elif sf_pb == sf_pe and (sf_e - sf_b) < 12 * 3600 %}
+	    {% if sf_pe == 'nacht' %}
+	      {% set sf_wann = 'In der Nacht' if h >= 5 else 'In den vergangenen Stunden' %}
+	    {% else %}
+	      {% set sf_tag = {'morgen': 'Morgen', 'vormittag': 'Vormittag', 'mittag': 'Mittag', 'nachmittag': 'Nachmittag', 'abend': 'Abend'}[sf_pe] %}
+	      {% set sf_wann = ('Gestern ' ~ sf_tag) if sf_gestern else ('Heute ' ~ sf_tag if sf_pe != 'abend' else 'Am Abend') %}
+	    {% endif %}
+	    {% set sf_satz = [sf_wann ~ ' fiel Schnee', sf_wann ~ ' hat es geschneit'][text_seed_alt % 2] %}
+	  {% else %}
+	    {% set sf_von = {'nacht': 'Von der Nacht', 'morgen': 'Vom Morgen', 'vormittag': 'Vom Vormittag', 'mittag': 'Vom Mittag', 'nachmittag': 'Vom Nachmittag', 'abend': 'Vom Abend'}[sf_pb] %}
+	    {% set sf_bis = {'nacht': 'bis in die Nacht', 'morgen': 'bis in den Morgen', 'vormittag': 'bis in den Vormittag', 'mittag': 'bis in den Mittag', 'nachmittag': 'bis in den Nachmittag', 'abend': 'bis in den Abend'}[sf_pe] %}
+	    {# 10.12.2026 (Martin): Endete der Schneefall gestern, sagt der Satz das ("Gestern schneite es von der Nacht bis in den Abend hinein") #}
+    {% if sf_gestern %}
+      {% set sf_satz = 'Gestern schneite es ' ~ sf_von[0] | lower ~ sf_von[1:] ~ ' ' ~ sf_bis ~ ' hinein' %}
+    {% else %}
+      {% set sf_satz = sf_von ~ ' ' ~ sf_bis ~ ' hinein schneite es' %}
+    {% endif %}
+	  {% endif %}
+	  {% set schnee_rb_text = sf_satz ~ ((', ' ~ sf_decke) if sf_decke != '' else '') %}
+	{% endif %}
+	
+	{# ── Blitz (braucht text_seed_alt) ────────────────────────────────── #}
+	{% set lightning_text = '' %}
+	{% set lightning_today = states('sensor.gw1100a_v2_2_5_lightning_strikes') | int(0) %}
+	{% set last_lightning_raw = states('sensor.gw1100a_v2_2_5_last_lightning_strike') %}
+	{% if last_lightning_raw not in ['unknown', 'unavailable', 'none', 'None', ''] %}
+	  {% set last_lightning_dt = as_datetime(last_lightning_raw) %}
+	  {% if last_lightning_dt %}
+	    {% set lightning_age_minutes = (now_ts - as_timestamp(last_lightning_dt)) / 60 %}
+	    {% if lightning_age_minutes >= 0 and lightning_age_minutes <= 30 %}
+	      {% set lightning_opts = [
+	          'Im Umkreis werden Blitze registriert',
+	          'In der Nähe gibt es Gewitteraktivität',
+	          'Blitze wurden kürzlich in der Umgebung erfasst',
+	          'Die Wetterstation registriert Blitze im Umkreis'
+	      ] %}
+	      {% set lightning_text = lightning_opts[text_seed_alt % (lightning_opts | count)] %}
+	    {% endif %}
+	  {% endif %}
+	{% endif %}
+	
+	{# ── IBIS-Polizeihubschrauber im Umkreis (ADS-B Feeder) ─────────────
+	   Datenquelle: sensor.adsb_aircraft_raw (REST-Sensor, fragt dump1090
+	   aircraft.json ab). Attribut 'aircraft' enthält die Liste aller
+	   aktuell empfangenen Flugzeuge/Hubschrauber mit 'flight' (Rufzeichen,
+	   auf 8 Zeichen aufgefüllt), 'lat'/'lon' (nur vorhanden wenn Position
+	   bekannt). distance() ist eine HA-Bordfunktion und liefert die
+	   Entfernung in km vom Heimatstandort (zone.home). #}
+	{% set ibis_text = '' %}
+	{% set adsb_aircraft = state_attr('sensor.adsb_aircraft_raw', 'aircraft') %}
+	{% if adsb_aircraft %}
+	  {% set ns_ibis = namespace(min_dist=9999) %}
+	  {% for ac in adsb_aircraft %}
+	    {% if ac.flight is defined and ac.lat is defined and ac.lon is defined
+	       and ac.flight.strip().upper().startswith('IBIS') %}
+	      {% set d = distance(ac.lat, ac.lon) | float(9999) %}
+	      {% if d < ns_ibis.min_dist %}{% set ns_ibis.min_dist = d %}{% endif %}
+	    {% endif %}
+	  {% endfor %}
+	  {% if ns_ibis.min_dist <= 5 %}
+	    {% set ibis_opts = [
+	        'Ein Polizeihubschrauber kreist gerade über Elm',
+	        'Gerade kreist ein Polizeihubschrauber direkt über Elm',
+	        'Ein Polizeihubschrauber ist momentan über Elm unterwegs',
+	        'Direkt über Elm ist gerade ein Polizeihubschrauber im Einsatz'
+	    ] %}
+	    {% set ibis_text = ibis_opts[text_seed_alt % (ibis_opts | count)] %}
+	  {% elif ns_ibis.min_dist <= 15 %}
+	    {% set ibis_opts = [
+	        'Ein Polizeihubschrauber kreist gerade am Himmel',
+	        'Aktuell ist ein Polizeihubschrauber in der Umgebung unterwegs',
+	        'Ein Polizeihubschrauber ist momentan im Umkreis zu hören',
+	        'Gerade ist ein Polizeihubschrauber in der Nähe im Einsatz'
+	    ] %}
+	    {% set ibis_text = ibis_opts[text_seed_alt % (ibis_opts | count)] %}
+	  {% endif %}
+	{% endif %}
+	{# ── Kranichzug über Elm (NEU 20.10.2026) ─────────────────────────────
+	   Quelle: sensor.kraniche_uber_elm (Template-Helfer aus eBird-Meldungen:
+	   Meldungen mit Uhrzeit, max. 2 h alt, max. 20 km entfernt). Zustand =
+	   Anzahl Kraniche, 0 = kein Zug. Erscheint wie ibis_text in allen Blöcken. #}
+	{% set kranich_text = '' %}
+	{% set kranich_n = states('sensor.kraniche_uber_elm') | int(0) %}
+	{% if kranich_n > 0 %}
+	  {% set kranich_ziel = 'nach Süden' if now().month >= 7 else 'nach Norden' %}
+	  {% if kranich_n >= 20 %}
+	    {% set kranich_rund = (kranich_n / 10) | round(0) | int * 10 if kranich_n < 100 else ((kranich_n / 50) | round(0) | int * 50 if kranich_n < 1000 else (kranich_n / 100) | round(0) | int * 100) %}
+	    {% set kranich_opts = [
+	        'Gerade ziehen rund ' ~ kranich_rund ~ ' Kraniche über Elm',
+	        'Aktuell werden rund ' ~ kranich_rund ~ ' Kraniche über Elm gesichtet',
+	        'Rund ' ~ kranich_rund ~ ' Kraniche ziehen gerade über Elm ' ~ kranich_ziel,
+	        'Am Himmel über Elm ziehen gerade rund ' ~ kranich_rund ~ ' Kraniche'
+	    ] %}
+	  {% else %}
+	    {% set kranich_opts = [
+	        'Aktuell werden Kraniche über Elm gesichtet',
+	        'Gerade ziehen Kraniche über Elm hinweg',
+	        'Kraniche ziehen gerade über Elm ' ~ kranich_ziel,
+	        'Am Himmel über Elm sind gerade Kraniche unterwegs'
+	    ] %}
+	  {% endif %}
+	  {% set kranich_text = kranich_opts[text_seed_alt % (kranich_opts | count)] %}
+	{% endif %}
+	{# ── Orts-/Richtungsangaben für Mond UND Sonne (seit 28.09.2026 gemeinsam) ─
+	   mond_richtung(grad): Landmarken rund um Elm nach Azimut (unverändert).
+	   sonnen_azimut_auf(tag, breite): Aufgangs-Azimut der Sonne für den
+	   Jahrestag (Deklination nach NOAA-Reihe, Horizont -0,833 Grad),
+	   Untergang = 360 - Aufgang. #}
+	{% macro mond_richtung(grad) -%}
+	  {%- set g = grad % 360 -%}
+	  {%- if g >= 50 and g < 80 -%}hinter dem Ebertsberg
+	  {%- elif g >= 80 and g < 105 -%}über der Burg Brandenstein
+	  {%- elif g >= 105 and g < 130 -%}mit Blick Richtung Vollmerz
+	  {%- elif g >= 130 and g < 170 -%}über dem Neuberg
+	  {%- elif g >= 170 and g < 190 -%}mit Blick Richtung Herolz
+	  {%- elif g >= 190 and g < 260 -%}über dem Giebel
+	  {%- elif g >= 260 and g < 280 -%}mit Blick Richtung Schlüchtern
+	  {%- elif g >= 280 and g < 330 -%}über dem Weinberg
+	  {%- elif g >= 330 and g < 340 -%}mit Blick Richtung Distelrasen
+	  {%- elif g >= 340 or g < 5 -%}über dem Berghof
+	  {%- elif g >= 5 and g < 25 -%}mit Blick Richtung Breites Feld
+	  {%- elif g >= 25 and g < 40 -%}mit Blick Richtung Zementwerk
+	  {%- else -%}über den Windrädern
+	  {%- endif -%}
+	{%- endmacro %}
+	{% macro sonnen_azimut_auf(n, lat) -%}
+	  {%- set g = 2 * pi / 365 * (n - 1) -%}
+	  {%- set d = 0.006918 - 0.399912 * cos(g) + 0.070257 * sin(g) - 0.006758 * cos(2 * g) + 0.000907 * sin(2 * g) - 0.002697 * cos(3 * g) + 0.00148 * sin(3 * g) -%}
+	  {%- set hh = -0.833 * pi / 180 -%}
+	  {%- set c = (sin(d) - sin(lat) * sin(hh)) / (cos(lat) * cos(hh)) -%}
+	  {{- acos([-1, [1, c] | min] | max) * 180 / pi -}}
+	{%- endmacro %}
+	{% macro gross(s) -%}{{- s[:1] | upper ~ s[1:] -}}{%- endmacro %}
+	
+	{% set sun_text = '' %}
+	{% set sunset_priority = false %}
+	{# Richtungs-Varianten (NEU 28.09.2026): Landmarke ("hinter dem Ebertsberg",
+	   beim Untergang "über" -> "hinter") - nur als Abwechslung zwischen den
+	   schlichten Uhrzeit-Sätzen, nicht immer. Keine Himmelsrichtungen. #}
+	{% set sonne_ort_auf = '' %}
+	{% set sonne_ort_unter = '' %}
+	{% set next_rising_raw  = state_attr('sun.sun', 'next_rising') %}
+	{% set next_setting_raw = state_attr('sun.sun', 'next_setting') %}
+	{% if next_rising_raw  not in [none, 'unknown', 'unavailable']
+	   and next_setting_raw not in [none, 'unknown', 'unavailable'] %}
+	  {% set next_rising  = as_local(as_datetime(next_rising_raw)) %}
+	  {% set next_setting = as_local(as_datetime(next_setting_raw)) %}
+	  {% set sunrise = next_rising.strftime('%H:%M') %}
+	  {% set sunset  = next_setting.strftime('%H:%M') %}
+	  {% set sunrise_minutes = (as_timestamp(next_rising)  - now_ts) / 60 %}
+	  {% set sunset_minutes  = (as_timestamp(next_setting) - now_ts) / 60 %}
+	  {% set sr_lat = (state_attr('zone.home', 'latitude') | float(50.4)) * pi / 180 %}
+	  {% set sr_az_auf = sonnen_azimut_auf(next_rising.strftime('%j') | int, sr_lat) | float(90) %}
+	  {% set sr_az_unter = 360 - (sonnen_azimut_auf(next_setting.strftime('%j') | int, sr_lat) | float(90)) %}
+	  {% set sonne_ort_auf = mond_richtung(sr_az_auf) %}
+	  {% set sonne_ort_unter = mond_richtung(sr_az_unter) | replace('über ', 'hinter ') %}
+	  {# 6 Varianten je Ereignis: 3 schlicht (nur Uhrzeit), 3 mit Landmarke -
+	     Rotation über text_seed_alt sorgt für Abwechslung. Bewusst KEINE
+	     Himmelsrichtung ("im Osten"), nur Landmarken (Wunsch Martin). #}
+	  {% set sunrise_texts = [
+	      'Sonnenaufgang ist um ' ~ sunrise ~ ' Uhr',
+	      'Die Sonne geht um '   ~ sunrise ~ ' Uhr ' ~ sonne_ort_auf ~ ' auf',
+	      'Die Sonne geht gleich um ' ~ sunrise ~ ' Uhr auf',
+	      'Um ' ~ sunrise ~ ' Uhr geht die Sonne ' ~ sonne_ort_auf ~ ' auf',
+	      'Die Sonne geht um '   ~ sunrise ~ ' Uhr auf',
+	      'Um ' ~ sunrise ~ ' Uhr zeigt sich die Sonne ' ~ sonne_ort_auf
+	  ] %}
+	  {% set sunset_texts = [
+	      'Sonnenuntergang ist um ' ~ sunset ~ ' Uhr',
+	      'Die Sonne versinkt um ' ~ sunset ~ ' Uhr ' ~ sonne_ort_unter,
+	      'Die Sonne geht gleich um ' ~ sunset ~ ' Uhr unter',
+	      'Die Sonne geht um ' ~ sunset ~ ' Uhr ' ~ sonne_ort_unter ~ ' unter',
+	      'Die Sonne geht um '    ~ sunset ~ ' Uhr unter',
+	      'Um ' ~ sunset ~ ' Uhr geht die Sonne ' ~ sonne_ort_unter ~ ' unter'
+	  ] %}
+	  {% if sunrise_minutes > 0 and sunrise_minutes <= 120 and h >= 3 and h < 10 %}
+	    {% set sun_text = sunrise_texts[text_seed_alt % (sunrise_texts | count)] %}
+	  {% elif sunset_minutes > 0 and sunset_minutes <= 90 and h >= 16 and h < 22 %}
+	    {% set sun_text = sunset_texts[text_seed_alt % (sunset_texts | count)] %}
+	    {% set sunset_priority = sunset_minutes <= 30 %}
+	  {% endif %}
+	{% endif %}
+	
+	{% set golden_hour_text = '' %}
+	
+	{# ── Mondaufgang: Zeitfenster analog zu sun_text oben (sunrise_minutes
+	   <= 120) – nur kurz vor dem Ereignis erwähnt, nicht mit stundenlangem
+	   Vorlauf. Uhrzeit aus sensor.moon_api (Attribute 'date' + 'moonrise' als
+	   'HH:MM'), nicht mehr aus AstroWeather – moon_api aktualisiert deutlich
+	   häufiger. 'moonrise' zeigt den Aufgang für das Datum in 'date' und wird
+	   erst nach Mitternacht auf den nächsten Tag fortgeschrieben; ist der
+	   heutige Aufgang schon vorbei, wird moonrise_minutes negativ und der
+	   Text bleibt bis zum Rollover einfach leer (kein Problem, da uns nur das
+	   120-Minuten-Fenster VOR dem Ereignis interessiert). Richtung aus
+	   input_number.mondaufgang_azimut (wird von der Automation "Mondaufgang
+	   Azimut erfassen" bei jedem tatsächlichen Mondaufgang neu gesetzt, seit
+	   kurzem ebenfalls über sensor.moon_api statt AstroWeather, da dessen
+	   Status/Azimut deutlich zeitnäher zum echten Aufgang aktualisiert). Der
+	   Aufgangs-Azimut verschiebt sich von Tag zu Tag nur wenig, daher taugt
+	   der zuletzt erfasste Wert als Näherung für den kommenden Mondaufgang. ─ #}
+	{# (Makro mond_richtung ist seit 28.09.2026 vor den Sonnen-Abschnitt verschoben, da
+	   es jetzt auch für Sonnenauf-/-untergang genutzt wird.) #}
+	
+	{% set mondaufgang_text = '' %}
+	{% set mond_azimut_raw = states('input_number.mondaufgang_azimut') | float(none) %}
+	{% set moon_api_date = state_attr('sensor.moon_api', 'date') %}
+	{% set moon_api_moonrise = state_attr('sensor.moon_api', 'moonrise') %}
+	{# Robuste Formatprüfung statt Ausschlussliste einzelner Sonderwerte: moon_api
+	   liefert an Tagen ohne Mondaufgang (kommt durch den ~24h50min-Mondzyklus
+	   etwa einmal im Monat vor) z.B. '-:-' statt 'HH:MM' - das hatte hier bereits
+	   einen strptime-Crash ausgelöst ('2026-08-07 -:-'), der den gesamten Sensor
+	   auf unavailable gesetzt hat, weil er außerhalb des schützenden
+	   daily/hourly-Checks lag. Ein Regex-Match auf das erwartete Format ist
+	   robuster als jeden neuen Sonderwert einzeln auszuschließen. #}
+	{% if mond_azimut_raw is not none
+	   and moon_api_date not in [none, 'unknown', 'unavailable', '']
+	   and moon_api_moonrise not in [none, 'unknown', 'unavailable']
+	   and moon_api_moonrise is string
+	   and moon_api_moonrise | regex_match('^[0-2][0-9]:[0-5][0-9]$') %}
+	  {% set moonrise_dt = strptime(moon_api_date ~ ' ' ~ moon_api_moonrise, '%Y-%m-%d %H:%M') %}
+	  {% set moonrise_ts = as_timestamp(moonrise_dt) %}
+	  {% set moonrise_minutes = (moonrise_ts - now_ts) / 60 %}
+	  {# Sonnenstand-Fix 15.09.2026: bisher wurde nur der JETZIGE Sonnenstand
+	     geprüft (is_state('sun.sun','below_horizon')), nicht der Sonnenstand
+	     ZUM tatsächlichen Mondaufgangs-Zeitpunkt (der ja bis zu 120 Min in der
+	     Zukunft liegt). Fall, den Martin meldete: Mondaufgang z.B. 18:35 Uhr,
+	     Sonnenuntergang 18:20 Uhr, aktuelle Zeit 18:00 Uhr - die Sonne steht
+	     JETZT noch über dem Horizont, ist aber zum Mondaufgang selbst längst
+	     untergegangen. Die alte "jetzt"-Prüfung ließ den Text dann fälschlich
+	     leer bleiben. Fix: sun.sun liefert mit next_rising/next_setting immer
+	     die jeweils nächste zukünftige Uhrzeit - welches der beiden Attribute
+	     zeitlich zuerst kommt, verrät bereits, ob gerade Tag oder Nacht ist.
+	     Für das kurze 120-Minuten-Fenster hier reicht ein einfacher Vergleich
+	     des Mondaufgangs-Zeitpunkts gegen diese beiden Werte, ohne mehrere
+	     Tag/Nacht-Wechsel abbilden zu müssen. Fallback auf die alte "jetzt"-
+	     Prüfung, falls next_rising/next_setting ausnahmsweise nicht verfügbar
+	     sind. #}
+	  {% set mond_next_rising_raw  = state_attr('sun.sun', 'next_rising') %}
+	  {% set mond_next_setting_raw = state_attr('sun.sun', 'next_setting') %}
+	  {% set mond_next_rising_ts  = as_timestamp(mond_next_rising_raw)  if mond_next_rising_raw  not in [none, 'unknown', 'unavailable'] else none %}
+	  {% set mond_next_setting_ts = as_timestamp(mond_next_setting_raw) if mond_next_setting_raw not in [none, 'unknown', 'unavailable'] else none %}
+	  {% if mond_next_rising_ts is not none and mond_next_setting_ts is not none %}
+	    {% set sonne_unten_bei_mondaufgang = (moonrise_ts < mond_next_rising_ts) if mond_next_rising_ts < mond_next_setting_ts else (moonrise_ts >= mond_next_setting_ts) %}
+	  {% else %}
+	    {% set sonne_unten_bei_mondaufgang = is_state('sun.sun', 'below_horizon') %}
+	  {% endif %}
+	  {% if moonrise_minutes > 0 and moonrise_minutes <= 120 and sonne_unten_bei_mondaufgang %}
+	    {% set moonrise_time_str = moon_api_moonrise %}
+	    {% set mond_richtung_text = mond_richtung(mond_azimut_raw) %}
+	    {% set mondaufgang_opts = [
+	        'Der Mond geht um ' ~ moonrise_time_str ~ ' Uhr ' ~ mond_richtung_text ~ ' auf',
+	        'Um ' ~ moonrise_time_str ~ ' Uhr geht der Mond ' ~ mond_richtung_text ~ ' auf',
+	        'Der Mondaufgang ist um ' ~ moonrise_time_str ~ ' Uhr, ' ~ mond_richtung_text,
+	        'Später, um ' ~ moonrise_time_str ~ ' Uhr, geht der Mond ' ~ mond_richtung_text ~ ' auf'
+	    ] %}
+	    {% set mondaufgang_text = mondaufgang_opts[text_seed_alt % (mondaufgang_opts | count)] %}
+	  {% endif %}
+	{% endif %}
+	
+	{# ── mondaufgang_spaeter_text: NUR für den Nacht-Ausblick (Block 3.11,
+	   Spätabend ab 22 Uhr), ergänzt am 07.09.2026 auf Wunsch von Martin, weil
+	   dieser Block sonst oft leer/kurz bleibt, wenn keine anderen Ereignisse
+	   anstehen. Deckt den Fall ab, dass der HEUTIGE Mondaufgang schon vorbei
+	   ist und mondaufgang_text (0-120-Min-Fenster über moon_api) deshalb leer
+	   bleibt.
+	
+	   Update 07.09.2026, 7. Nachtrag: Sensor-Priorität auf ausdrücklichen
+	   Wunsch von Martin festgelegt - "vor Mitternacht immer moon.api (Haupt-
+	   sensor), nach Mitternacht immer sol_moonrise". Grund: moon_api ist der
+	   Hauptsensor und liefert für einen NOCH BEVORSTEHENDEN Aufgang am selben
+	   Kalendertag (also vor Mitternacht) bereits einen korrekten, exakten Wert
+	   - hier gibt es kein Rollover-Problem, weil das Datum von moon_api ja
+	   noch 'heute' ist. Das Rollover-Problem (siehe 5. Nachtrag, per
+	   ha_get_history empirisch verifiziert) betrifft AUSSCHLIESSLICH den Fall,
+	   dass der heutige moon_api-Wert schon VERGANGEN ist - dann zeigt moon_api
+	   weiterhin diesen vergangenen Wert (kein Vorgriff auf morgen vor
+	   Mitternacht), und NUR in diesem Fall wird auf sol_moonrise (Attribut
+	   'next') ausgewichen.
+	
+	   Ablauf: 1) moon_api-Wert für heute berechnen. 2) Liegt er noch in der
+	   Zukunft (>0 Minuten, zwangsläufig vor Mitternacht, da Block 3.11 nur
+	   22-23 Uhr läuft und das Datum unverändert 'heute' ist) -> moon_api direkt
+	   verwenden (Hauptsensor-Fall, KEIN sol_moonrise-Zugriff nötig). 3) Ist der
+	   heutige Wert bereits vergangen (<=0 oder Format ungültig, z.B. '-:-' an
+	   Tagen ohne Mondaufgang) -> sol_moonrise('next') + 'tomorrow_rise_azimuth'
+	   als Ausweichquelle für den Nach-Mitternacht-Fall.
+	
+	   Vorherige Fassung (5./6. Nachtrag) nutzte sol_moonrise für BEIDE Fälle
+	   (auch wenn der Aufgang schon vor Mitternacht anstand) - auf Wunsch von
+	   Martin jetzt korrigiert: moon_api hat als Hauptsensor Vorrang, wo er
+	   bereits eine gültige Antwort hat.
+	
+	   ── GENAUE ABGRENZUNG mondaufgang_text vs. mondaufgang_spaeter_text ──
+	   Es gibt KEINE feste "90-Minuten-Regel" - die beiden Bausteine unter-
+	   scheiden sich nach ZEITFENSTER, nicht nach einem gemeinsamen Schwellwert:
+	
+	   1. mondaufgang_text (siehe weiter oben, alle 11 Blöcke): greift NUR,
+	      wenn der Mondaufgang zwischen 0 und 120 Minuten in der Zukunft liegt
+	      (moonrise_minutes > 0 and <= 120). Das ist die "gleich ist es soweit"-
+	      Ankündigung mit fester Zeitangabe aus moon_api. Außerhalb dieses
+	      Fensters (weiter als 120 Min entfernt ODER schon vorbei) bleibt er
+	      leer - in allen Blöcken AUSSER 3.11.
+	   2. mondaufgang_spaeter_text (NUR Block 3.11, Nacht-Ausblick): greift
+	      IMMER dann, wenn mondaufgang_text leer ist (also außerhalb des
+	      0-120-Min-Fensters). Quelle je nach Fall: moon_api direkt, wenn der
+	      heutige (noch bevorstehende, also vor Mitternacht liegende) Wert
+	      gültig ist; sonst sol_moonrise('next') für den Nach-Mitternacht-Fall.
+	      Er ist der Auffang-Baustein für "alles, was mondaufgang_text nicht
+	      abdeckt", ausschließlich in diesem einen Block.
+	   Kurz: mondaufgang_text = präzise Nahzeit-Ankündigung (überall, immer
+	   moon_api). mondaufgang_spaeter_text = Lückenfüller für alles Weitere
+	   (nur 3.11) - moon_api wenn noch vor Mitternacht gültig, sonst
+	   sol_moonrise für den Nach-Mitternacht-Fall. #}
+	{% set mondaufgang_spaeter_text = '' %}
+	{% if mondaufgang_text == '' and is_state('sun.sun', 'below_horizon') %}
+	  {# Schritt 1: moon_api (Hauptsensor) - ist der heutige Wert noch gültig/zukünftig? #}
+	  {% if mond_azimut_raw is not none
+	     and moon_api_date not in [none, 'unknown', 'unavailable', '']
+	     and moon_api_moonrise not in [none, 'unknown', 'unavailable']
+	     and moon_api_moonrise is string
+	     and moon_api_moonrise | regex_match('^[0-2][0-9]:[0-5][0-9]$') %}
+	    {% set moonrise_dt_spaeter = strptime(moon_api_date ~ ' ' ~ moon_api_moonrise, '%Y-%m-%d %H:%M') %}
+	    {% set moonrise_minutes_spaeter = (as_timestamp(moonrise_dt_spaeter) - now_ts) / 60 %}
+	  {% else %}
+	    {% set moonrise_minutes_spaeter = -9999 %}
+	  {% endif %}
+	
+	  {% if moonrise_minutes_spaeter > 0 %}
+	    {# Fall A (vor Mitternacht): moon_api liefert einen noch bevorstehenden, gültigen
+	       Wert für heute - Hauptsensor wird direkt verwendet, kein sol_moonrise nötig. #}
+	    {% set mond_richtung_text_spaeter = mond_richtung(mond_azimut_raw) %}
+	    {% set richtung_suffix = ' ' ~ mond_richtung_text_spaeter %}
+	    {% set sol_next_time_str = moon_api_moonrise %}
+	    {% set mondaufgang_spaeter_opts = [
+	        'Der Mond geht noch in der Nacht um ' ~ sol_next_time_str ~ ' Uhr' ~ richtung_suffix ~ ' auf',
+	        'Später in der Nacht, um ' ~ sol_next_time_str ~ ' Uhr, geht der Mond' ~ richtung_suffix ~ ' auf',
+	        'Um ' ~ sol_next_time_str ~ ' Uhr geht der Mond' ~ richtung_suffix ~ ' auf',
+	        'Der Mondaufgang folgt noch heute Nacht um ' ~ sol_next_time_str ~ ' Uhr' ~ richtung_suffix,
+	        'Noch vor Mitternacht, um ' ~ sol_next_time_str ~ ' Uhr, geht der Mond' ~ richtung_suffix ~ ' auf',
+	        'Heute Nacht um ' ~ sol_next_time_str ~ ' Uhr geht der Mond' ~ richtung_suffix ~ ' auf'
+	    ] %}
+	    {% set mondaufgang_spaeter_text = mondaufgang_spaeter_opts[text_seed_alt % (mondaufgang_spaeter_opts | count)] %}
+	  {% else %}
+	    {# Fall B (nach Mitternacht): moon_api-Wert für heute ist bereits vergangen (oder
+	       ungültig) - der tatsächlich nächste Aufgang liegt nach Mitternacht und ist über
+	       moon_api strukturell noch nicht abrufbar (Rollover erst nach Mitternacht,
+	       empirisch verifiziert per ha_get_history, siehe 5. Nachtrag) - sol_moonrise
+	       ('next' + 'tomorrow_rise_azimuth') wird als Ausweichquelle verwendet.
+	       Update 07.09.2026, 8. Nachtrag: "nach Mitternacht" passt sprachlich nur, wenn die
+	       Uhrzeit noch nah an 00:00 liegt - bei z.B. 04:21 Uhr wirkt "nach Mitternacht"
+	       unpassend weit weg, "früher Morgen" trifft es besser (Rückmeldung von Martin).
+	       Deshalb jetzt zwei Zeit-Stufen je nach Zielstunde: 0-1 Uhr -> "nach Mitternacht"-
+	       Formulierungen, 2 Uhr und später -> "früher Morgen"-Formulierungen. #}
+	    {% set sol_next_raw = state_attr('sensor.sol_moonrise', 'next') %}
+	    {% if sol_next_raw not in [none, 'unknown', 'unavailable'] %}
+	      {% set sol_next_dt = as_local(as_datetime(sol_next_raw)) %}
+	      {% set sol_next_minutes = (as_timestamp(sol_next_dt) - now_ts) / 60 %}
+	      {# Obergrenze-Fix 15.09.2026: bisher gab es kein Limit nach oben - der
+	         Mondaufgang wandert im Monatsverlauf durch alle Tageszeiten, sol_moonrise
+	         'next' kann daher auch auf einen Aufgang am NACHMITTAG des Folgetags
+	         zeigen (Martins gemeldeter Fall: 13:31 Uhr, fälschlich als "früher
+	         Morgen" ausgegeben, weil nur sol_next_dt.hour < 2 geprüft wurde und der
+	         else-Zweig jede andere Stunde ungeprüft als "früher Morgen" behandelte).
+	         Dieser Block (3.11) beschreibt aber nur den Ausblick auf die LAUFENDE
+	         Nacht - ein Aufgang nach dem nächsten Sonnenaufgang gehört nicht mehr
+	         dazu und wird jetzt komplett unterdrückt statt falsch beschriftet. #}
+	      {% set sol_sun_next_rising_raw = state_attr('sun.sun', 'next_rising') %}
+	      {% set sol_sun_next_rising_ts = as_timestamp(sol_sun_next_rising_raw) if sol_sun_next_rising_raw not in [none, 'unknown', 'unavailable'] else none %}
+	      {% set sol_noch_vor_sonnenaufgang = sol_sun_next_rising_ts is none or as_timestamp(sol_next_dt) < sol_sun_next_rising_ts %}
+	      {% if sol_next_minutes > 0 and sol_noch_vor_sonnenaufgang %}
+	        {% set sol_next_time_str = sol_next_dt.strftime('%H:%M') %}
+	        {% set sol_azimut_tomorrow = state_attr('sensor.sol_moonrise', 'tomorrow_rise_azimuth') %}
+	        {% set mond_richtung_text_spaeter = mond_richtung(sol_azimut_tomorrow) if sol_azimut_tomorrow is not none else '' %}
+	        {% set richtung_suffix = ' ' ~ mond_richtung_text_spaeter if mond_richtung_text_spaeter != '' else '' %}
+	        {% if sol_next_dt.hour < 2 %}
+	          {% set mondaufgang_spaeter_opts = [
+	              'Der Mond geht erst nach Mitternacht um ' ~ sol_next_time_str ~ ' Uhr' ~ richtung_suffix ~ ' auf',
+	              'Nach Mitternacht, um ' ~ sol_next_time_str ~ ' Uhr, geht der Mond' ~ richtung_suffix ~ ' auf',
+	              'Nach Mitternacht um ' ~ sol_next_time_str ~ ' Uhr geht der Mond' ~ richtung_suffix ~ ' auf',
+	              'Erst um ' ~ sol_next_time_str ~ ' Uhr, kurz nach Mitternacht, zeigt sich der Mond' ~ richtung_suffix,
+	              'Bald nach Mitternacht, um ' ~ sol_next_time_str ~ ' Uhr, geht der Mond' ~ richtung_suffix ~ ' auf'
+	          ] %}
+	        {% else %}
+	          {% set mondaufgang_spaeter_opts = [
+	              'Der Mond geht am frühen Morgen um ' ~ sol_next_time_str ~ ' Uhr' ~ richtung_suffix ~ ' auf',
+	              'In den frühen Morgenstunden, um ' ~ sol_next_time_str ~ ' Uhr, geht der Mond' ~ richtung_suffix ~ ' auf',
+	              'Am frühen Morgen um ' ~ sol_next_time_str ~ ' Uhr geht der Mond' ~ richtung_suffix ~ ' auf',
+	              'Erst am frühen Morgen, um ' ~ sol_next_time_str ~ ' Uhr, zeigt sich der Mond' ~ richtung_suffix,
+	              'Am frühen Morgen, gegen ' ~ sol_next_time_str ~ ' Uhr, geht der Mond' ~ richtung_suffix ~ ' auf'
+	          ] %}
+	        {% endif %}
+	        {% set mondaufgang_spaeter_text = mondaufgang_spaeter_opts[text_seed_alt % (mondaufgang_spaeter_opts | count)] %}
+	      {% endif %}
+	    {% endif %}
+	  {% endif %}
+	{% endif %}
+	
+	{% include 'wetter_text_2_wetter.jinja' %}
+{% endif %}{# Ende daily/hourly-Check #}
+§{{ meta.block }}

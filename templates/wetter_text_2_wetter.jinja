@@ -1,0 +1,1940 @@
+{# ============================================================
+   WETTER-TEXT 2/4 – Wetter-Bausteine
+   Quelle: github.com/Maddin1684/ha-cards, templates/ – nicht in HA bearbeiten, wird per
+   shell_command.wettertext_holen geholt. Aufruf: Paket wetter_text.yaml (sensor.wetter_dashboard_text).
+   Kette: 1 Grunddaten → 2 Wetter-Bausteine → 3 Extras und Zusammenbau → 4 Zeitblöcke.
+   Jede Datei bindet am Ende die nächste per include ein; Variablen und Makros gelten dadurch weiter.
+   Condition, Frost/Glätte, Sonne, Nowcast, Stundenvorschau, Wind, Nacht, Rückblicke.
+============================================================ #}
+	{# ── Wetter-Condition-Texte ────────────────────────────────────────── #}
+	{% set condition_text = {
+	    'sunny':           'sonnig',
+	    'clear-night':     'klar',
+	    'partlycloudy':    'wechselnd bewölkt',
+	    'cloudy':          'bewölkt',
+	    'rainy':           'regnerisch',
+	    'lightning':       'gewittrig',
+	    'lightning-rainy': 'gewittrig mit Regen',
+	    'pouring':         'stark regnerisch',
+	    'fog':             'neblig',
+	    'snowy':           'verschneit',
+	    'snowy-rainy':     'Schneeregen'
+	} %}
+	{% set wetter = condition_text.get(cond, 'wechselhaft') %}
+	
+	{# Flektierte Form für 'XYZ Wetter'-Konstruktionen – per Hand statt per Suffix-Verkettung,
+	   da 'wetter ~ "es Wetter"' bei 'gewittrig mit Regen' und 'Schneeregen' kein gültiges
+	   Deutsch ergibt (z.B. 'Schneeregenes Wetter'). #}
+	{% set condition_text_flektiert = {
+	    'sunny':           'sonniges',
+	    'clear-night':     'klares',
+	    'partlycloudy':    'wechselnd bewölktes',
+	    'cloudy':          'bewölktes',
+	    'rainy':           'regnerisches',
+	    'lightning':       'gewittriges',
+	    'lightning-rainy': 'gewittriges, regnerisches',
+	    'pouring':         'stark regnerisches',
+	    'fog':             'nebliges',
+	    'snowy':           'verschneites',
+	    'snowy-rainy':     'schneeregnerisches'
+	} %}
+	{% set wetter_flekt = condition_text_flektiert.get(cond, 'wechselhaftes') %}
+	
+	{# ── Schwüle / Taupunkt ────────────────────────────────────────────── #}
+	{# ── Schwüle: taupunkt-basiert (DWD-Richtwert ~17°C), aber mit einer
+	   Temperatur-Untergrenze ergänzt, damit kühle, aber feuchte Verhältnisse
+	   (Nebel/Regen an Herbsttagen, kühle Nächte) nicht fälschlich als
+	   "schwül" gemeldet werden. Nachts niedrigere Grenze als tagsüber, da
+	   nächtliche Höchstwerte naturgemäß niedriger liegen. ──────────────── #}
+	{% set is_night_muggy_check = h < 6 or h >= 22 %}
+	{% if is_night_muggy_check %}
+	  {% set is_muggy        = dewpoint >= 17 and temp_now >= 18 %}
+	  {% set is_very_muggy   = dewpoint >= 20 and temp_now >= 20 %}
+	  {% set is_extreme_muggy= dewpoint >= 24 and temp_now >= 22 %}
+	{% else %}
+	  {% set is_muggy        = dewpoint >= 17 and temp_now >= 20 %}
+	  {% set is_very_muggy   = dewpoint >= 20 and temp_now >= 22 %}
+	  {% set is_extreme_muggy= dewpoint >= 24 and temp_now >= 26 %}
+	{% endif %}
+	
+	{# Frost-Flags:
+	   windshield_ice: Scheiben vereist – nur morgens 5–9 Uhr
+	   frost_now:      Allgemeiner Frost – ganztägig ab 5 Uhr wenn temp <= 1°C #}
+	{% set windshield_ice  = temp_now <= 1 and dewpoint > -5 and h >= 5 and h < 10 %}
+	{% set frost_now       = temp_now <= 0 and h >= 5 %}
+	{# 30.11.2026: 0 bis +2 Grad kein Frost, aber Bodenfrost/Reif moeglich (eigener Zweig nach frost_now) #}
+	{% set near_frost      = temp_now > 0 and temp_now <= 2 and h >= 5 %}
+	{# 09.12.2026: Schnee liegt (Kamera, sensor.schneedecke) oder faellt (is_snow) bei Frost -> Schnee-Saetze statt Scheiben-Frost #}
+	{% set schnee_frost    = (is_snow or states('sensor.schneedecke') in ['angezuckert', 'geschlossen']) and temp_now <= 1 and h >= 5 %}
+	{# 06.12.2026: Frost-Stufen nach DWD – leicht 0 bis -4,9 / kraeftig -5 bis -9,9 / streng ab -10; Alltagssprache statt DWD-"maessig" (Wunsch Martin) #}
+	{% set fa = 'streng' if temp_now <= -10 else 'kräftig' %}
+	{% set fa_cap = 'Strenger' if temp_now <= -10 else 'Kräftiger' %}
+	{# Reif von der Kamera (24.11.2026): bestaetigter Reif statt Vermutung #}
+	{% set reif_cam        = is_state('binary_sensor.reif_kamera', 'on') and h >= 5 %}
+	{# 45-Min-Windmittel hier schon vorgezogen (statt erst später bei der
+	   Nebel-Prüfung), damit der Frost-Textblock direkt darauf zugreifen kann.
+	   Fallback 10 km/h (statt 0), damit ein kurzzeitig fehlender Sensorwert
+	   nicht fälschlich als "windstill" interpretiert wird. #}
+	{% set wind_45min = states('sensor.gw1100a_windgeschwindigkeit_mittel_45min') | float(10) %}
+	
+	{# ── Glätte-Hinweis (10.11.2026) ──────────────────────────────────────
+	   Regen auf ausgekühlte Böden: bodennahe Luft <= 1 Grad und Regen (nicht Schnee) jetzt (Regenrate > 0,05)
+	   oder bald (DWD-Nowcast nächste 60 Min > 0,05 mm, Fusion bis 2 h voraus > 0,2 mm oder >= 60 %).
+	   Überfrierende Nässe: <= 0 Grad und Regen in den letzten 8 h (sensor.gw1100a_regenrate_max_8h > 0,05).
+	   Anlass 10.11.: 0,5 Grad nach klarer Nacht, Regen mit milder Luft im Anmarsch.
+	   Wird in build_text() als erster Satz vorangestellt (Sicherheitshinweis, nie aus Platzgründen weg)
+	   und ersetzt dann den Frost-/Reif-Satz im muggy_text (keine Dopplung). #}
+	{% set gl = namespace(bald=false) %}
+	{% for x in nowcast %}
+	  {% set gl_ts = as_timestamp(x.datetime, 0) %}
+	  {% if gl_ts >= as_timestamp(now()) and gl_ts <= as_timestamp(now()) + 3600 and x.precipitation | float(0) >= 0.1 %}
+	    {% set gl.bald = true %}
+	  {% endif %}
+	{% endfor %}
+	{% for x in (hourly or []) %}
+	  {% set gl_ts = as_timestamp(x.datetime, 0) %}
+	  {% if gl_ts >= as_timestamp(now()) - 1800 and gl_ts <= as_timestamp(now()) + 7200
+	     and (x.precipitation | float(0) > 0.2 or x.precipitation_probability | float(0) >= 60) %}
+	    {% set gl.bald = true %}
+	  {% endif %}
+	{% endfor %}
+	{% set gl_regen_jetzt = temp_now <= 1.0 and not is_snow and (states('sensor.gw1100a_v2_2_5_rain_rate') | float(0)) > 0.05 %}
+	{% set gl_regen_bald  = temp_now <= 1.0 and not is_snow and gl.bald and not gl_regen_jetzt %}
+	{% set gl_nass        = temp_now <= 0.0 and not gl_regen_jetzt and not gl_regen_bald
+	                        and (states('sensor.gw1100a_regenrate_max_8h') | float(0)) > 0.05 %}
+	{# Eisregen (08.12.2026): Regenwippe zaehlt bei gefrierendem Regen oft nichts -> eigener Zweig ueber sensor.niederschlagsart #}
+	{% set gl_eis_bald = eisregen_lage and gl.bald and not eisregen_jetzt %}
+	{% if eisregen_jetzt %}
+	  {% set gl_opts = [
+	      'Vorsicht Glatteis: Wege, Treppen und Straßen werden spiegelglatt',
+	      'Achtung Glatteis: Wege, Straßen und Autos überziehen sich mit einer Eisschicht',
+	      'Vorsicht, auf Wegen, Treppen und Straßen wird es spiegelglatt'
+	  ] %}
+	{% elif gl_eis_bald %}
+	  {% set gl_opts = [
+	      'Vorsicht: Es droht gefrierender Regen, Wege und Straßen können vereisen',
+	      'Achtung Glatteis: Der erwartete Regen gefriert auf den kalten Böden',
+	      'Kommt der Regen, gefriert er am Boden, Glatteisgefahr auf Wegen und Straßen'
+	  ] %}
+	{% elif gl_regen_jetzt %}
+	  {% set gl_opts = [
+	      'Vorsicht: Der Regen fällt auf ausgekühlte Böden, Wege und Straßen können glatt werden',
+	      'Vorsicht Glätte: Der Regen kann auf den kalten Oberflächen gefrieren',
+	      'Der Regen trifft auf ausgekühlte Böden, auf Wegen und Straßen droht Glätte'
+	  ] %}
+	{% elif gl_regen_bald %}
+	  {% set gl_opts = [
+	      'Vorsicht: Die Böden sind ausgekühlt, einsetzender Regen kann für Glätte sorgen',
+	      'Vorsicht Glätte: Der erwartete Regen kann auf den kalten Böden gefrieren',
+	      'Kommt der Regen, droht auf den ausgekühlten Wegen und Straßen Glätte'
+	  ] %}
+	{% elif gl_nass %}
+	  {% set gl_opts = [
+	      'Vorsicht: Nasse Wege und Straßen können überfrieren',
+	      'Vorsicht Glätte: Bei Frost droht überfrierende Nässe auf Wegen und Straßen',
+	      'Die Nässe kann bei Frost überfrieren, Vorsicht auf Wegen und Treppen'
+	  ] %}
+	{% else %}
+	  {% set gl_opts = [] %}
+	{% endif %}
+	{% set glaette_text = gl_opts[text_seed % (gl_opts | count)] if gl_opts else '' %}
+	{# Platzierung (10.11.2026, Martin): aktuelle Gefahr (jetzt/Nässe) ganz vorne, künftige (bald) direkt nach dem Hauptsatz #}
+	{% set glaette_vorne   = '' if (gl_regen_bald or gl_eis_bald) else glaette_text %}
+	{% set glaette_spaeter = glaette_text if (gl_regen_bald or gl_eis_bald) else '' %}
+	
+	{% if glaette_text != '' and temp_now <= 3 %}
+	  {# Glätte-Hinweis steht schon vorne im Text, Frost-/Reif-Satz entfällt (10.11.2026) #}
+	  {% set muggy_opts = [] %}
+	{% elif is_extreme_muggy %}
+	  {% set muggy_opts = [
+	      'Die Luft wirkt drückend, tropisch und sehr schwül',
+	      'Draußen herrscht eine ausgeprägte Schwüle, die Luft wirkt kaum atembar',
+	      'Das schwüle Klima ist gerade sehr unangenehm spürbar',
+	      'Die Luft fühlt sich außergewöhnlich feucht und tropisch an'
+	  ] %}
+	{% elif is_very_muggy %}
+	  {% if temp_now < 27 %}
+	    {% set muggy_opts = [
+	        'Die Luft fühlt sich drückend und sehr schwül an',
+	        'Die Schwüle ist gerade deutlich zu spüren',
+	        'Die Luft wirkt schwer und drückend, die Schwüle macht sich bemerkbar',
+	        'Es fühlt sich merklich schwüler an als die Temperatur vermuten lässt'
+	    ] %}
+	  {% else %}
+	    {% set muggy_opts = [
+	        'Die Luft fühlt sich drückend und sehr schwül an',
+	        'Die Schwüle ist gerade deutlich zu spüren',
+	        'Die Luft wirkt schwer und drückend, die Schwüle macht sich bemerkbar',
+	        'Die Hitze fühlt sich durch die hohe Luftfeuchtigkeit noch drückender an'
+	    ] %}
+	  {% endif %}
+	{% elif is_muggy %}
+	  {% set muggy_opts = [
+	      'Die Luft wirkt spürbar schwül',
+	      'Draußen ist es schwül, die Luft fühlt sich schwer an',
+	      'Die Luft fühlt sich schwer und feucht an, es ist schwül',
+	      'Schwüle Luft liegt momentan über Elm'
+	  ] %}
+	{% elif schnee_frost %}
+	  {# Schnee + Frost (09.12.2026, Martin): Schnee liegt oder faellt bei <= 1 Grad -> Schnee-Saetze statt
+	     "Frost auf den Scheiben"/Reif. Morgens (5-9 Uhr) Autos freiraeumen, danach Schneeglaette. #}
+	  {% if h < 10 %}
+	    {% set muggy_opts = [
+	        'Die Autos müssen heute Morgen von Schnee und Eis befreit werden',
+	        'Schnee und Eis auf den Scheiben, etwas Zeit zum Freiräumen einplanen',
+	        'Vorsicht Schneeglätte auf Wegen und Straßen, die Autos brauchen heute einen Besen',
+	        'Wege und Straßen können schneeglatt sein, die Scheiben müssen freigeräumt werden'
+	    ] %}
+	  {% else %}
+	    {% set muggy_opts = [
+	        'Bei Frost bleibt der Schnee liegen, Vorsicht auf Wegen und Treppen',
+	        'Der Schnee bleibt bei Frost liegen, Wege und Straßen können glatt sein',
+	        'Vorsicht Schneeglätte auf Wegen, Treppen und Straßen'
+	    ] %}
+	  {% endif %}
+	{% elif windshield_ice %}
+	  {# Morgens: Scheiben vereist – spezifischer als allgemeiner Frost-Hinweis.
+	     Bei zusätzlicher Windstille wird der Reif/Eis-Ansatz meist stärker,
+	     da ruhige Luft die Ausstrahlung/Abkühlung begünstigt. #}
+	  {% if wind_45min < 3 %}
+	    {% set flags.windstille_in_frost = true %}
+	    {% set muggy_opts = [
+	        'In der windstillen Nacht kühlte es deutlich aus, die Scheiben sind heute Morgen wahrscheinlich vereist',
+	        'Bei ruhiger Luft kühlte es spürbar aus, die Scheiben dürften heute Morgen vereist sein',
+	        'Windstille und Kälte in der Nacht, die Scheiben sollten freigekratzt werden',
+	        'Nach der ruhigen Nacht lohnt sich heute Morgen ein Blick auf die Scheiben'
+	    ] %}
+	  {% else %}
+	    {% set muggy_opts = [
+	        'Die Scheiben sind heute Morgen wahrscheinlich vereist',
+	        'Frosttemperaturen in der Nacht, die Scheiben sollten freigekratzt werden',
+	        'Die Scheiben dürften heute Morgen eine Eisschicht haben',
+	        'Heute Morgen empfiehlt sich ein Blick auf die Scheiben, Frost ist möglich'
+	    ] %}
+	  {% endif %}
+	{% elif reif_cam %}
+	  {# Reif von der Kamera bestaetigt (24.11.2026): sicher statt wahrscheinlich, nach Tageszeit #}
+	  {% if temp_now <= -5 %}
+	    {% set muggy_opts = [
+	        fa_cap ~ ' Frost, Wiesen und Dächer sind dick bereift',
+	        'Klirrende Kälte, eine kräftige Reifschicht liegt auf Wiesen und Dächern',
+	        fa_cap ~ ' Frost hat Wiesen, Dächer und Autos mit dickem Reif überzogen'
+	    ] %}
+	  {% elif h < 11 %}
+	    {% set muggy_opts = [
+	        'Die Frostnacht hat Wiesen und Dächer mit Reif überzogen',
+	        'Auf Wiesen, Dächern und Autos liegt eine weiße Reifschicht',
+	        'Reif bedeckt Wiesen und Dächer, Wege können glatt sein',
+	        'Wiesen und Dächer glitzern unter einer Schicht aus Reif'
+	    ] %}
+	  {% elif h < 17 %}
+	    {% set muggy_opts = [
+	        'Im Schatten liegt noch Reif auf Wiesen und Dächern',
+	        'Der Reif hält sich auf schattigen Wiesen und Dächern',
+	        'Wo die Sonne nicht hinkommt, liegt noch Reif'
+	    ] %}
+	  {% else %}
+	    {% set muggy_opts = [
+	        'Auf Wiesen und Dächern liegt schon Reif',
+	        'Der Reif überzieht bereits Wiesen und Dächer',
+	        'Wiesen und Dächer sind schon bereift, Wege können glatt werden'
+	    ] %}
+	  {% endif %}
+	{% elif frost_now %}
+	  {# Morgens: Frost aber trocken – kein Eis auf Scheiben, aber Reifgefahr.
+	     Windstille verstärkt auch hier die nächtliche Auskühlung.
+	     Stufe "starker Frost" ab temp_now <= -5 (gleiche Grenze wie "eisige
+	     Nacht" im Nachtausblick). Nur hier, nicht in windshield_ice: dort
+	     verlangt dewpoint > -5, was bei temp_now <= -5 physikalisch nie zutrifft. #}
+	  {% if temp_now <= -5 %}
+	    {% if wind_45min < 3 %}
+	      {% set flags.windstille_in_frost = true %}
+	      {% set muggy_opts = [
+	          'Bei Windstille herrscht ' ~ fa ~ 'er Frost, auf Oberflächen liegt wahrscheinlich kräftiger Reif',
+	          fa_cap ~ ' Frost und ruhige Luft, Wege und Oberflächen können glatt und bereift sein',
+	          'Die windstille Kälte sorgt für ' ~ fa ~ 'en Frost mit deutlicher Reifbildung',
+	          fa_cap ~ ' Frost bei ruhiger Luft, Oberflächen sind wahrscheinlich dick bereift'
+	      ] %}
+	    {% else %}
+	      {% set muggy_opts = [
+	          'Es herrscht ' ~ fa ~ 'er Frost, auf Oberflächen kann sich Reif gebildet haben',
+	          fa_cap ~ ' Frost liegt über Elm, Wege und Oberflächen können glatt sein',
+	          'Klirrende Kälte mit ' ~ fa ~ 'em Frost, auf Oberflächen kann Reif liegen',
+	          'Draußen herrscht ' ~ fa ~ 'er Frost, Vorsicht auf Wegen und Treppen'
+	      ] %}
+	    {% endif %}
+	  {# Bugfix 23.11.2026: frost_now gilt ganztägig ab 5 Uhr, die Sätze sprachen aber
+	     immer vom Morgen/von der Nacht ("Ein frostiger Morgen ..." um 15:37 Uhr).
+	     Jetzt drei Tageszeit-Sätze: Morgen (5-10 Uhr, Rückblick auf die Nacht),
+	     Tag (11-16 Uhr, Gegenwart), Abend (ab 17 Uhr, Reif bildet sich). #}
+	  {% elif wind_45min < 3 %}
+	    {% set flags.windstille_in_frost = true %}
+	    {% if h < 11 %}
+	      {% set muggy_opts = [
+	          'Die windstille Nacht begünstigte Reifbildung auf Oberflächen',
+	          'Bei ruhiger Luft kühlte es spürbar aus, Reif ist auf Oberflächen wahrscheinlich',
+	          'Windstille und Kälte sorgten in der Nacht für Reifbildung',
+	          'Die ruhige Nacht ließ die Temperatur deutlich fallen, auf Oberflächen liegt wahrscheinlich Reif'
+	      ] %}
+	    {% elif h < 17 %}
+	      {% set muggy_opts = [
+	          'Frostig und windstill, auf schattigen Oberflächen hält sich der Reif',
+	          'Bei Frost und ruhiger Luft taut der Reif im Schatten kaum ab',
+	          'Es bleibt frostig bei kaum Wind, auf Wegen im Schatten kann Reif liegen',
+	          'Windstille und Frost, Oberflächen im Schatten können noch bereift sein'
+	      ] %}
+	    {% else %}
+	      {% set muggy_opts = [
+	          'Bei Windstille kühlt es rasch aus, auf Oberflächen bildet sich Reif',
+	          'Frostig und windstill, auf Wegen und Oberflächen setzt Reifbildung ein',
+	          'Die ruhige Luft lässt es frostig auskühlen, Reif auf Oberflächen ist wahrscheinlich',
+	          'Windstille und Frost, Wege und Oberflächen können schon bereift sein'
+	      ] %}
+	    {% endif %}
+	  {% else %}
+	    {% if h < 11 %}
+	      {% set muggy_opts = [
+	          'Die Luft ist klar und frostig, auf Oberflächen kann sich Reif gebildet haben',
+	          'Frosttemperaturen in der Nacht, Reif auf Oberflächen ist möglich',
+	          'Die nächtliche Kälte hat auf Oberflächen Reif hinterlassen',
+	          'Ein frostiger Morgen, auf Wegen und Oberflächen kann Reif liegen'
+	      ] %}
+	    {% elif h < 17 %}
+	      {% set muggy_opts = [
+	          'Es ist frostig, auf schattigen Wegen und Oberflächen kann Reif liegen',
+	          'Die Temperatur bleibt im Frostbereich, im Schatten kann noch Reif liegen',
+	          'Draußen ist es frostig, Vorsicht auf schattigen Wegen',
+	          'Bei Frost kann sich auf schattigen Oberflächen der Reif halten'
+	      ] %}
+	    {% else %}
+	      {% set muggy_opts = [
+	          'Es wird frostig, auf Wegen und Oberflächen kann sich Reif bilden',
+	          'Die Temperatur sinkt in den Frostbereich, Oberflächen können bereifen',
+	          'Frostiger Abend, auf Wegen und Oberflächen kann sich Reif bilden',
+	          'Bei Frost kann sich auf Wegen und Oberflächen bald Reif bilden'
+	      ] %}
+	    {% endif %}
+	  {% endif %}
+	{% elif near_frost %}
+	  {# 30.11.2026: knapp ueber dem Gefrierpunkt - Luft frostfrei, am Boden Reif/Bodenfrost moeglich #}
+	  {% if h < 11 %}
+	    {% set muggy_opts = [
+	        'Knapp über dem Gefrierpunkt, am Boden kann sich in der Nacht Reif gebildet haben',
+	        'Die Luft ist frostfrei, in Bodennähe war aber Bodenfrost möglich',
+	        'Ein kalter Morgen knapp über null Grad, auf Wiesen kann Reif liegen',
+	        'Es ist kalt, aber frostfrei, am Boden kann sich Reif gebildet haben'
+	    ] %}
+	  {% elif h < 17 %}
+	    {% set muggy_opts = [
+	        'Es bleibt kalt, knapp über dem Gefrierpunkt',
+	        'Die Temperatur liegt knapp über null Grad, im Schatten kann noch Reif liegen',
+	        'Kalt, aber frostfrei, die Luft fühlt sich winterlich an',
+	        'Knapp über dem Gefrierpunkt, schattige Stellen können noch weiß sein'
+	    ] %}
+	  {% else %}
+	    {% set muggy_opts = [
+	        'Es kühlt auf knapp über null Grad ab, in Bodennähe ist Bodenfrost möglich',
+	        'Knapp über dem Gefrierpunkt, am Boden kann sich Reif bilden',
+	        'Es wird kalt, in Bodennähe kann es frieren',
+	        'Die Luft bleibt frostfrei, auf Wiesen kann sich aber Reif bilden'
+	    ] %}
+	  {% endif %}
+	{% elif dewpoint < -5 and rh_kanal1 < 70 %}
+	  {% if temp_now < 5 %}
+	    {% set muggy_opts = [
+	        'Eisige, sehr trockene Luft liegt über Elm',
+	        'Die Luft ist außergewöhnlich trocken und klar',
+	        'Arktisch trockene Luft sorgt gerade für eine kristallklare Sicht',
+	        'Die Luft ist sehr trocken und kalt, die Fernsicht ist ausgezeichnet'
+	    ] %}
+	  {% else %}
+	    {% set muggy_opts = [
+	        'Extrem trockene Luft liegt über Elm, die Fernsicht ist ausgezeichnet',
+	        'Die Luft ist außergewöhnlich trocken, die Sicht dabei kristallklar',
+	        'Ungewöhnlich trockene Luft sorgt gerade für eine hervorragende Fernsicht',
+	        'Die Luft präsentiert sich extrem trocken und glasklar'
+	    ] %}
+	  {% endif %}
+	{% elif dewpoint < 0 and temp_now <= 3 and rh_kanal1 < 85 %}
+	  {% set muggy_opts = [
+	      'Die Luft ist klar und trocken, Reifbildung auf Oberflächen ist möglich',
+	      'Trockene Kaltluft liegt über Elm, Reif auf Oberflächen möglich',
+	      'Die trockene Kälte kann auf Oberflächen Raureif hinterlassen',
+	      'Bei dieser Kombination aus Kälte und trockener Luft kann sich Raureif bilden'
+	  ] %}
+	{% elif dewpoint <= 5 and rh_kanal1 < 65 %}
+	  {% set muggy_opts = [
+	      'Die Luft fühlt sich außergewöhnlich trocken an',
+	      'Die Luft ist sehr trocken und sorgt für eine klare Atmosphäre',
+	      'Die Luft ist sehr trocken und angenehm leicht',
+	      'Die Luft präsentiert sich ungewöhnlich trocken und klar'
+	  ] %}
+	{% elif dewpoint <= 10 and rh_kanal1 < 85 %}
+	  {% if temp_now < 15 %}
+	    {% set muggy_opts = [
+	        'Die Luft fühlt sich angenehm frisch an',
+	        'Die Luft wirkt gerade frisch und klar',
+	        'Draußen herrscht angenehm klare und frische Luft',
+	        'Die Luft fühlt sich leicht und angenehm an',
+	        'Die Luft präsentiert sich angenehm frisch'
+	    ] %}
+	  {% else %}
+	    {% set muggy_opts = [
+	        'Die Luft ist trocken und klar',
+	        'Die Luft wirkt angenehm trocken',
+	        'Trockene, klare Luft liegt über Elm',
+	        'Die Luft präsentiert sich klar und wenig feucht',
+	        'Die Luft ist angenehm trocken, ganz ohne Schwüle'
+	    ] %}
+	  {% endif %}
+	{% else %}
+	  {% set muggy_opts = [] %}
+	{% endif %}
+	{% set muggy_text = muggy_opts[text_seed_alt % (muggy_opts | count)] if muggy_opts else '' %}
+	
+	{# ── Temperaturtrend ───────────────────────────────────────────────── #}
+	{% set rising_texts = [
+	    'Die Außentemperatur steigt stark an',
+	    'Die Temperaturen legen derzeit deutlich zu',
+	    'Momentan wird es spürbar wärmer',
+	    'Die Temperatur klettert derzeit zügig nach oben'
+	] %}
+	{% set falling_texts = [
+	    'Die Außentemperatur fällt stark ab',
+	    'Die Temperaturen gehen derzeit deutlich zurück',
+	    'Momentan wird es spürbar kühler',
+	    'Die Temperatur sinkt derzeit zügig',
+	    'Spürbar kühlt es gerade rasch ab'
+	] %}
+	{% if temp_trend == 'Stark Steigend' %}
+	  {% set rising_texts_final = rising_texts %}
+	  {% if jahreszeit == 'fruehling' %}
+	    {% set rising_texts_final = rising_texts_final + [
+	        'Typisch für den Frühling ziehen die Temperaturen spürbar an',
+	        'Der Frühling zeigt sich von seiner wärmeren Seite, die Temperaturen steigen deutlich'
+	    ] %}
+	  {% endif %}
+	  {% set temp_trend_text = rising_texts_final[text_seed_alt % (rising_texts_final | count)] %}
+	{% elif temp_trend == 'Stark Fallend' %}
+	  {% set temp_trend_text = falling_texts[text_seed_alt % (falling_texts | count)] %}
+	{% else %}
+	  {% set temp_trend_text = '' %}
+	{% endif %}
+	
+	{# ── Sonnenanteil (Anteil der bisherigen Tageslicht-Stunden, die sonnig
+	   waren) — saisonunabhängig, im Gegensatz zu festen Stunden-Schwellen.
+	   next_rising zeigt tagsüber immer auf morgen früh, daher wird der
+	   heutige Sonnenaufgang durch (next_rising - 24h) angenähert (auf
+	   1-2 Minuten genau, für diesen Zweck ausreichend).
+	   NICHT MEHR für sunny_day/very_sunny_day/extreme_sun_day verwendet
+	   (entfernt) - hängt komplett an sensor.sonnenstunden_heute, das
+	   aktuell noch kalibriert wird (Abweichung bis zu +133% ggü. DWD-
+	   Referenz beobachtet). Rohwerte (solar_rad_avg_8h/solar_lux_avg_8h)
+	   sind robuster, da sie nicht durch dieselbe Schwellenwert-Logik
+	   laufen. sonnenanteil bleibt hier berechnet für mögliche künftige
+	   Verwendung/Debugging, fließt aber in keine Klassifikation mehr ein. #}
+	{% set sonnenanteil = none %}
+	{% if next_rising is defined and next_setting is defined %}
+	  {% set today_sunrise_dt = next_rising - timedelta(hours=24) %}
+	  {% set daylight_end_dt = next_setting if now() > next_setting else now() %}
+	  {% set elapsed_daylight_h = (as_timestamp(daylight_end_dt) - as_timestamp(today_sunrise_dt)) / 3600 %}
+	  {% if elapsed_daylight_h > 0.5 %}
+	    {% set sonnenanteil = (states('sensor.sonnenstunden_heute') | float(0)) / elapsed_daylight_h %}
+	  {% endif %}
+	{% endif %}
+	
+	{# ── Solar ─────────────────────────────────────────────────────────── #}
+	{# sonnen_schwellen_faktor: gemeinsamer Skalierungsfaktor für alle sechs
+	   Schwellen unten (280/36000, 430/55000, 500/50000, 600/72000, plus
+	   currently_sunny 450/45000). Wird über die Karte "Sonnenklassifikation
+	   Feedback" per Dropdown-Rückmeldung (Bewölkt/.../Außergewöhnlich sonnig)
+	   sofort automatisch nachjustiert (±5% pro Meldung, Grenzen 0.7-1.5) -
+	   siehe automation.sonnen_feedback_verarbeiten. Der Vergleichs-Sensor
+	   sensor.sonnenklassifikation_heute nutzt exakt dieselbe Formel; beide
+	   MÜSSEN bei künftigen Anpassungen synchron gehalten werden, sonst
+	   driften Dashboard-Text und Kalibrierungs-Vergleich auseinander. #}
+	{% set sonnen_faktor = states('input_number.sonnen_schwellen_faktor') | float(1.0) %}
+	{% set sun_elevation = state_attr('sun.sun', 'elevation') | float(0) %}
+	
+	{# ── AKTUELL: für die laufende "Aktuell ist es..." Formulierung tagsüber.
+	   Liest sensor.sonnenklassifikation_heute direkt (Fix 25.08.2026), statt
+	   die Elevation-korrigierte Schwellen-Formel hier ein zweites Mal zu
+	   berechnen. Der Sensor ist die alleinige Quelle für diese Formel
+	   (10-Min-Mittel, Sonnenstand-Korrektur, beide Kalibrierungsfaktoren) -
+	   Template und Kalibrierungskarte können dadurch nicht mehr auseinander-
+	   laufen. currently_sunny bleibt als Alias auf aktuell_sunny bestehen,
+	   da Vormittag/Nachmittag-Hauptsatz-Blöcke ihn weiter direkt referenzieren.
+	   Hinweis: die Formel selbst lebt weiterhin (separat) in der Zielrechnung
+	   von automation.sonnen_feedback_verarbeiten - die muss aus einer
+	   gemeldeten Stufe einen Zahlenwert zurückrechnen, was aus dem reinen
+	   Text des Sensors nicht möglich ist. #}
+	{# Drei Stufen (15.11.2026): Die Intensität kommt nicht mehr aus der Stufe, sondern aus
+	   sensor.sonnen_qualitaet. Die alten Stufennamen bleiben in den Listen, damit nichts bricht,
+	   falls die Klassifikation (z. B. nach einem Neustart) noch einen alten Zustand zeigt. #}
+	{% set aktuell_stufe = states('sensor.sonnenklassifikation_heute') %}
+	{% set sonnen_qual = states('sensor.sonnen_qualitaet') %}
+	{% set aktuell_sunny = aktuell_stufe in ['Sonnig', 'Sehr sonnig', 'Außergewöhnlich sonnig'] %}
+	{% set aktuell_extreme = aktuell_sunny and sonnen_qual == 'sehr klar' %}
+	{% set aktuell_very_sunny = aktuell_sunny and sonnen_qual in ['klar', 'sehr klar'] %}
+	{% set aktuell_diesig = aktuell_sunny and sonnen_qual == 'diesig' %}
+	{% set aktuell_teilweise = aktuell_stufe in ['Teilweise bewölkt, etwas Sonne', 'Sonnig', 'Sehr sonnig', 'Außergewöhnlich sonnig'] %}
+	{% set currently_sunny = aktuell_sunny %}
+
+	{# ── Winterspaziergang (09.12.2026, Wunsch Martin): Sonne + Schneedecke, tagsueber 9-15 Uhr, kein Schneefall,
+	   nicht zu kalt/windig. Niedrigste Prioritaet (nur wenn Platz), Vormittag und Nachmittag. #}
+	{% set spaziergang_text = '' %}
+	{% if sd_stand in ['angezuckert', 'geschlossen'] and currently_sunny and h >= 9 and h < 16
+	   and not is_state('binary_sensor.niederschlagsart_schnee', 'on')
+	   and temp_now > -10 and temp_now < 5 and wind_45min < 20 %}
+	  {% if sd_stand == 'geschlossen' %}
+	    {% set sp_opts = [
+	        'Sonne und Schnee, ideales Wetter für einen Winterspaziergang',
+	        'Die verschneite Landschaft glitzert in der Sonne, Zeit für einen Spaziergang',
+	        'Bei Sonnenschein lädt die Schneedecke zu einem Winterspaziergang ein'
+	    ] %}
+	  {% else %}
+	    {% set sp_opts = [
+	        'Sonne über der angezuckerten Landschaft, schön für einen Spaziergang',
+	        'Bei Sonne und etwas Schnee lohnt sich ein Winterspaziergang'
+	    ] %}
+	  {% endif %}
+	  {% set spaziergang_text = sp_opts[text_seed_alt % (sp_opts | count)] %}
+	{% endif %}
+	
+	{# ── TAG: für die abendliche Tageszusammenfassung (sunny_day/very_sunny_day/
+	   extreme_sun_day/teilweise_sun_day, genutzt für Sätze wie "Ein sonniger
+	   Sommertag liegt hinter uns"). Liest sensor.tageseinstufung_abend_rueckblick
+	   direkt (Fix 25.08.2026), statt die Einfrier-Prüfung (Sonnenuntergang) und
+	   Schwellen-Formel hier ein zweites Mal zu berechnen - der Sensor macht
+	   beides bereits selbst (input_datetime.solar_tag_frozen_zeitpunkt-Check +
+	   8h-Schnitt bzw. eingefrorene input_number.solar_rad_tag_frozen/
+	   solar_lux_tag_frozen). Bewusst OHNE Sonnenstand-Korrektur (siehe Karte
+	   "Sonnenklassifikation Feedback": ein 8h-Schnitt deckt ohnehin mehrere
+	   Sonnenstände ab, eine einzelne Korrektur würde nicht passen). #}
+	{% set tag_stufe = states('sensor.tageseinstufung_abend_rueckblick') %}
+	{% set extreme_sun_day = tag_stufe == 'Außergewöhnlich sonnig' %}
+	{% set very_sunny_day = tag_stufe in ['Sehr sonnig', 'Außergewöhnlich sonnig'] %}
+	{% set sunny_day = tag_stufe in ['Sonnig', 'Sehr sonnig', 'Außergewöhnlich sonnig'] %}
+	{% set teilweise_sun_day = tag_stufe in ['Teilweise bewölkt, etwas Sonne', 'Sonnig', 'Sehr sonnig', 'Außergewöhnlich sonnig'] %}
+	
+	{# ── Golden Hour (Fix 26.08.2026: umgestellt von einem festen
+	   60-Minuten-Zeitfenster vor Sonnenuntergang auf eine ELEVATIONSBASIERTE
+	   Definition, 0° < Elevation < 10° - Grund: die Dauer von "60 Minuten vor
+	   Sonnenuntergang" bis zum tatsächlichen Untergang hängt stark von
+	   Jahreszeit/Sonnenbahn-Winkel ab und war dadurch nicht das ganze Jahr über
+	   gleich genau. 10° liegt nah an der fotografisch üblichen Golden-Hour-
+	   Definition (0-6°, teils bis ~10° gefasst) und wurde bewusst an denselben
+	   Schwellenwert wie die ELMO-Wetterkarte angeglichen (dort: sunElevation
+	   < 12° -> ebenfalls auf 10° reduziert, siehe ELMO-Doku), damit Text und
+	   Kartenoptik konsistent sind.
+	   Nur bei Sonnenuntergang (per sun.sun-Attribut 'rising' ausgeschlossen).
+	   Morgenrot-Text bei Sonnenaufgang wurde testweise ergänzt und auf
+	   Wunsch am 26.08.2026 wieder entfernt - Grund: die reine Elevations-
+	   Bedingung allein garantiert nicht, dass tatsächlich ein sichtbares
+	   Morgenrot vorliegt (im Gegensatz zur Karte, wo es nur ein optischer
+	   Farbverlauf ohne Faktenanspruch ist, ist ein Text eine explizite
+	   Behauptung "es ist jetzt Morgenrot", die öfter nicht zutrifft). Die
+	   ELMO-Karte zeigt den morgendlichen Farbverlauf weiterhin rein optisch,
+	   unabhängig von diesem Text.
+	   Nur bei klarem/wechselnd bewölktem Himmel - bei Regen/durchgehend
+	   bedecktem Himmel gibt es kein goldenes Licht zu sehen.
+	   Himmelszustand-Quelle (Fix 24.08.2026): aktuell_teilweise, aus der
+	   live gemessenen und elevationskorrigierten AKTUELL-Klassifikation
+	   (siehe Solar-Block oben) - ersetzt die vorherige Prüfung gegen 'cond'
+	   (Weather-Fusion-TAGES-Condition). 'cond' ist nur eine einzige Aussage
+	   für den GANZEN Tag; war die Tagesprognose z.B. 'partlycloudy', zeigte
+	   golden_hour_text bisher auch dann, wenn es GERADE JETZT tatsächlich
+	   bewölkt war. aktuell_teilweise basiert auf den echten 10-Min-Live-
+	   Messwerten (mit Sonnenstand-Korrektur, siehe Solar-Block) und bildet
+	   den tatsächlichen Himmelszustand im Moment ab. Zusätzlich weiterhin
+	   'cond' als Ausschluss für Regen/Gewitter/Schnee, da aktuell_teilweise
+	   allein Niederschlag nicht zuverlässig ausschließt (Momentaufnahme der
+	   Strahlung, kann bei Nieselregen mit Wolkenlücken kurzzeitig ansprechen). #}
+	{# ── KAMERA-RUNDE FUER STIMMUNGS-TEXTE (04.11.2026) ────────────────────
+	   input_text.sonnen_cam_letzte_runde: Zeit|Klasse|einig|Status|Glut|Schneefall|
+	   Schneedecke|Wolkenton|Dunkelanteil|Glutfarbe|Ton West|Ton Ost.
+	   cam_frisch: Runde max. 30 Min alt (unter 20 Grad Sonnenhoehe laeuft alle 20 Min eine).
+	   Goldene Stunde, Morgen-/Abendrot und dunkle Wolken richten sich danach, was die
+	   Kamera wirklich sieht; ohne frische Runde gilt die bisherige Logik. #}
+	{% set cam_r = states('input_text.sonnen_cam_letzte_runde').split('|') %}
+	{% set cam_alter = ((as_timestamp(now()) - as_timestamp(cam_r[0], 0)) / 60) if cam_r | count >= 7 else 9999 %}
+	{% set cam_frisch = cam_alter >= 0 and cam_alter <= 30 %}
+	{% set cam_glut = cam_r[4] if cam_frisch else '' %}
+	{% set cam_neu = cam_r | count >= 12 and cam_alter >= 0 and cam_alter <= 60 %}
+	{% set cam_ton = cam_r[7] if cam_neu else '' %}
+	{% set cam_dunkel = cam_r[8] if cam_neu else '' %}
+	{# SCHLEIER (25.11.2026, Wunsch Martin): Feld 17 = Schleier (leer/leicht/dicht), Feld 18 = Quellwolken ja/nein.
+	   Hohe duenne Cirren, durch die die Sonne scheint - ohne Quellwolken beschreibt der Text den Schleier statt
+	   "Sonne blitzt immer mal durch" (Anlass 25.11. 10:40: Teilweise-Stufe bei durchgehender Sonne hinter Cirren). #}
+	{% set cam_schleier = cam_r[16] if (cam_neu and cam_r | count >= 18 and cam_r[16] in ['leicht', 'dicht'] and cam_r[17] != 'ja') else '' %}
+	{% set cam_dramatisch = cam_glut == 'kräftig' and (cam_ton in ['dunkelgrau', 'schiefer'] or cam_dunkel == 'viel') %}
+	{% set golden_hour_text = '' %}
+	{% set sun_elev_gh = state_attr('sun.sun', 'elevation') | float(99) %}
+	{% set sun_rising_gh = state_attr('sun.sun', 'rising') %}
+	{% if sun_elev_gh > 0 and sun_elev_gh < 10
+	   and not sun_rising_gh
+	   and ((cam_frisch and cam_glut != 'keine') or (not cam_frisch and aktuell_teilweise))
+	   and cond not in ['rainy', 'pouring', 'lightning', 'lightning-rainy', 'snowy', 'snowy-rainy'] %}
+	      {% set golden_hour_opts = [
+	          'Jetzt beginnt die goldene Stunde mit warmem, weichem Licht',
+	          'Das goldene Abendlicht taucht die Landschaft gerade in warme Farben',
+	          'Die goldene Stunde sorgt jetzt für ein besonders stimmungsvolles Licht',
+	          'Kurz vor Sonnenuntergang liegt jetzt goldenes Licht über Elm',
+	          'Das Licht wird jetzt golden und weich, ein schöner Moment für einen Spaziergang',
+	          'Die tiefstehende Sonne taucht jetzt alles in goldenes Licht',
+	          'Das goldene Abendlicht liegt jetzt über Elm'
+	      ] %}
+	  {# Kamera sieht kraeftige Glut schon vor Sonnenuntergang (04.11.2026) #}
+	  {% if cam_glut == 'kräftig' %}
+	    {% set golden_hour_opts = ['Dramatischer Abendhimmel: dunkle Wolken glühen über Elm rot auf', 'Über Elm glühen dunkle Wolken im Abendlicht kräftig rot'] if cam_dramatisch else ['Die tiefe Sonne färbt die Wolken über Elm schon kräftig rot', 'Ein kräftiges Abendrot färbt gerade die Wolken über Elm', 'Der Abendhimmel über Elm glüht gerade kräftig rot'] %}
+	  {% endif %}
+	  {% set golden_hour_text = golden_hour_opts[text_seed_alt % (golden_hour_opts | count)] %}
+	{% endif %}
+	
+	{# ── Morgenrot (wieder aktiv seit 29.10.2026) ───────────────────────────
+	   Am 26.08.2026 entfernt, weil die Sonnenhoehe allein kein echtes Morgenrot
+	   garantiert. Jetzt nur noch, wenn sensor.daemmerung_farbtyp (gleiche Quelle
+	   wie das Horizontgluehen der ELMO-Karte) es erwarten laesst:
+	   - rot:   hohe/mittlere Wolken bei freiem Horizont -> "kraeftiges Morgenrot"
+	            (Sonne -3 bis +3 Grad, aufgehend)
+	   - dunst: tiefrote Sonne im Dunst, erst ab -1 Grad (Sonne sichtbar am
+	            Horizont); dann entfaellt sun_text (Dopplung "geht ... auf").
+	   golden/keine: kein Satz (gelbes Morgenlicht ist kein Morgenrot).
+	   Einbindung mit Vorrang (kurzes Ereignis) in Nacht (<6), Vormittag und
+	   im Block "Regen heute, vor 12 Uhr". #}
+	{% set morgenrot_text = '' %}
+	{% set mr_typ = states('sensor.daemmerung_farbtyp') %}
+	{% if sun_rising_gh and sun_elev_gh >= -3 and sun_elev_gh <= 3 and mr_typ in ['rot', 'dunst']
+	   and cond not in ['rainy', 'pouring', 'lightning', 'lightning-rainy', 'snowy', 'snowy-rainy'] %}
+	  {% set mr_opts = [] %}
+	  {# Kamera-Kopplung (04.11.2026): "leuchtet gerade" nur mit Kamera-Bestaetigung (Glut kraeftig),
+	     nur Prognose rot ohne frische Runde -> vorsichtig, Kamera sieht keine Glut -> kein Satz. #}
+	  {% if mr_typ == 'rot' and cam_glut == 'kräftig' %}
+	    {% if cam_dramatisch %}
+	      {% set mr_opts = ['Dramatischer Morgenhimmel: dunkle Wolken glühen über Elm rot', 'Über Elm glühen dunkle Wolken im kräftigen Morgenrot'] %}
+	    {% else %}
+	      {% set mr_opts = ['Über Elm leuchtet gerade ein kräftiges Morgenrot', 'Ein kräftiges Morgenrot färbt die Wolken über Elm', 'Der Himmel über Elm glüht im Morgenrot'] %}
+	      {% if sonne_ort_auf != '' %}{% set mr_opts = mr_opts + [gross(sonne_ort_auf) ~ ' leuchtet gerade ein kräftiges Morgenrot'] %}{% endif %}
+	    {% endif %}
+	  {% elif mr_typ == 'rot' and not cam_frisch and sun_elev_gh <= 0 %}
+	    {% set mr_opts = ['Die Wolken über Elm könnten sich gleich rot färben', 'Mit etwas Glück färbt gleich ein Morgenrot die Wolken über Elm'] %}
+	  {% elif mr_typ == 'dunst' and sun_elev_gh >= -1 and cam_glut != 'keine' %}
+	    {% set mr_opts = ['Im Morgendunst steigt die Sonne tiefrot über den Horizont', 'Die Sonne geht im Dunst tiefrot auf'] %}
+	    {% set sun_text = '' %}
+	  {% endif %}
+	  {% if mr_opts | count > 0 %}{% set morgenrot_text = mr_opts[text_seed_alt % (mr_opts | count)] %}{% endif %}
+	{% endif %}
+	
+	{# ── HIMMELSGLUT AUS DER KAMERA (22.11.2026, Wunsch Martin) ───────────────
+	   Anlass 22.11. 07:26: Kohlewald-Bild kraeftig rot, im Wettertext kein Wort.
+	   sensor.himmelsglut_hinweis meldet kraeftiges Rot im staerksten Einzelbild mit
+	   Richtung ("Morgenrot ueber dem Kohlewald", "Abendrot Richtung Schluechtern",
+	   "... im Sueden ueber Elm"), gueltig 30 Min bzw. bis zur naechsten Runde ohne Glut.
+	   Hat Vorrang vor der Prognose-Logik oben und gilt unabhaengig von Sonnenhoehe und
+	   Tages-Condition (die Kamera sieht es wirklich) - nur nicht bei Regen-Nowcast.
+	   Morgenrot -> morgenrot_text (Nacht/Vormittag), Abendrot -> golden_hour_text
+	   (Nachmittag/Abend). #}
+	{% set glut_hw = states('sensor.himmelsglut_hinweis') %}
+	{% if (glut_hw.startswith('Morgenrot ') or glut_hw.startswith('Abendrot ')) and not is_state('binary_sensor.sonnen_regen_nowcast', 'on') %}
+	  {% set gl_art = glut_hw.split(' ')[0] %}
+	  {% set gl_ort = glut_hw[(gl_art | length) + 1:] %}
+	  {% if cam_dramatisch %}
+	    {% set gl_opts = [gross(gl_ort) ~ ' glühen dunkle Wolken im kräftigen ' ~ gl_art, 'Dramatischer Himmel: ' ~ gl_ort ~ ' glühen dunkle Wolken im ' ~ gl_art] %}
+	  {% else %}
+	    {% set gl_opts = [gross(gl_ort) ~ ' leuchtet gerade ein kräftiges ' ~ gl_art, 'Gerade glüht ' ~ gl_ort ~ ' ein kräftiges ' ~ gl_art] %}
+	  {% endif %}
+	  {% set gl_satz = gl_opts[text_seed_alt % (gl_opts | count)] %}
+	  {% if gl_art == 'Morgenrot' %}{% set morgenrot_text = gl_satz %}{% else %}{% set golden_hour_text = gl_satz %}{% endif %}
+	{% endif %}
+	
+	{% if h < 18 %}
+	  {# ── AKTUELL (10-Min-Mittel): "Aktuell ist es..."-Formulierung, stabil
+	     genug um nicht bei jeder Wolke zu flackern, aber deutlich schneller
+	     als der träge 8h-Schnitt der TAG-Werte unten. ─────────────────── #}
+	  {# Sonnenstand-Fix 22.09.2026: bisher schaltete dieser Block rein nach der
+	     Uhrzeit (h < 18), unabhängig davon, ob die Sonne überhaupt schon
+	     aufgegangen ist. Vor Sonnenaufgang liefert sensor.sonnenklassifikation_
+	     heute mangels Strahlung zwangsläufig die unterste Stufe ("Bewölkt") -
+	     das landete bisher im Fallback-Zweig unten und erzeugte Sätze wie
+	     "Aktuell ist es grau und bewölkt, ohne nennenswerte Sonne", obwohl es
+	     schlicht noch Nacht ist (von Martin gemeldeter Fall: früher Morgen mit
+	     Nebel, Sonne noch nicht aufgegangen). "Grau und bewölkt" beschreibt eine
+	     Tageslicht-Beobachtung und ist vor Sonnenaufgang unpassend, erst recht in
+	     Kombination mit Nebel (siehe separater nebel_text). Fix: Sonnenstand vor
+	     der eigentlichen Klassifikation prüfen - ist die Sonne noch unter dem
+	     Horizont, bleibt solar_opts leer und damit solar_text komplett leer,
+	     unabhängig von der Uhrzeit. #}
+	  {% if is_state('sun.sun', 'below_horizon') %}
+	    {% set solar_opts = [] %}
+	  {% elif cam_schleier == 'dicht' %}
+	    {% set solar_opts = [
+	        'Aktuell ist der Himmel milchig, die Sonne scheint nur als helle Scheibe durch dichte Schleierwolken.',
+	        'Aktuell liegt ein dichter Wolkenschleier am Himmel, die Sonne schimmert nur blass hindurch.',
+	        'Aktuell ist es milchig-trüb, die Sonne steht hinter dichten Schleierwolken.'
+	    ] %}
+	  {% elif cam_schleier == 'leicht' and aktuell_teilweise %}
+	    {% set solar_opts = [
+	        'Aktuell scheint die Sonne hinter dünnen Schleierwolken.',
+	        'Aktuell ist es sonnig, über den Himmel ziehen dünne Schleierwolken.',
+	        'Aktuell scheint die Sonne, hohe Schleierwolken dämpfen ihr Licht etwas.'
+	    ] %}
+	  {% elif aktuell_extreme %}
+	    {% set solar_opts = [
+	        'Aktuell ist es außergewöhnlich sonnig, die Einstrahlung ist sehr hoch.',
+	        'Aktuell zeigt sich die Sonne von ihrer stärksten Seite.',
+	        'Aktuell dominiert die Sonne nahezu ungestört.',
+	        'Aktuell ist die Sonne der klare Hauptdarsteller.'
+	    ] %}
+	  {% elif aktuell_very_sunny %}
+	    {% set solar_opts = [
+	        'Aktuell ist es sehr sonnig, die Sonne zeigt sich kräftig.',
+	        'Aktuell zeigt sich die Sonne von ihrer besten Seite.',
+	        'Aktuell scheint die Sonne ausgiebig und kräftig.',
+	        'Aktuell scheint die Sonne bei klarer Luft.'
+	    ] %}
+	  {% elif aktuell_diesig %}
+	    {% set solar_opts = [
+	        'Aktuell ist es sonnig, aber diesig.',
+	        'Aktuell scheint die Sonne durch einen leichten Dunstschleier.',
+	        'Aktuell ist es sonnig, die Luft ist allerdings etwas trüb.'
+	    ] %}
+	  {% elif aktuell_sunny %}
+	    {% set solar_opts = [
+	        'Aktuell ist es sonnig, trotz einiger Wolken.',
+	        'Aktuell ist es wechselnd bewölkt, aber sonnig.',
+	        'Aktuell hat sich die Sonne zwischen den Wolken gut durchgesetzt.',
+	        'Aktuell zeigen sich schon einige sonnige Abschnitte.'
+	    ] %}
+	  {% elif aktuell_teilweise %}
+	    {% set solar_opts = [
+	        'Aktuell blitzt die Sonne immer mal wieder durch.',
+	        'Aktuell zeigt sich nur vereinzelt etwas Sonne.',
+	        'Aktuell ist es meist bewölkt, mit gelegentlichen Sonnenmomenten.',
+	        'Aktuell kommt die Sonne nur hin und wieder zum Vorschein.'
+	    ] %}
+	    {% if fruehling_ok_aktuell %}
+	      {% set solar_opts = solar_opts + [
+	          'Ein typischer Frühlingstag, die Sonne blitzt zwischendurch immer wieder durch.',
+	          'Frühlingshaftes Wetter: die Sonne zeigt sich zwischen den Wolken immer wieder.'
+	      ] %}
+	    {% endif %}
+	  {% elif cond not in ['rainy', 'pouring', 'lightning', 'lightning-rainy', 'snowy-rainy'] %}
+	    {% set solar_opts = [
+	        'Aktuell ist es grau und bewölkt, ohne nennenswerte Sonne.',
+	        'Aktuell lässt sich die Sonne kaum blicken.',
+	        'Aktuell bleibt es weitgehend ohne Sonnenschein.'
+	    ] %}
+	    {# Fix 20.10.2026: "grauer Herbsttag" ist eine Aussage über den ganzen Tag -
+	       nur wenn auch der bisherige Tag (tag_stufe, 8h-Schnitt) ohne nennenswerte
+	       Sonne war. War es bisher sonnig und hat sich erst zugezogen, stattdessen
+	       Kontrast-Sätze (Martin: "bis jetzt war es sonnig"). #}
+	    {% if sunny_day %}
+	      {% set solar_opts = [
+	          'Nach viel Sonne hat es sich inzwischen zugezogen.',
+	          'Die Sonne hat sich inzwischen hinter die Wolken zurückgezogen.',
+	          'Nach dem sonnigen Verlauf ist es jetzt bewölkt.'
+	      ] %}
+	    {% elif herbst_ok_aktuell and not teilweise_sun_day %}
+	      {% set solar_opts = solar_opts + [
+	          'Ein typischer grauer Herbsttag, die Sonne bleibt heute außen vor.',
+	          'Aktuell zeigt sich ein klassischer trüber Herbsttag.'
+	      ] %}
+	    {% endif %}
+	  {% else %}
+	    {% set solar_opts = [] %}
+	  {% endif %}
+	{% else %}
+	  {# ── TAG (bei Sonnenuntergang eingefroren): Tageszusammenfassung
+	     für den Abend, nutzt sunny_day/very_sunny_day/extreme_sun_day
+	     (siehe Solar-Block oben). ────────────────────────────────────── #}
+	  {% if extreme_sun_day %}
+	    {% set solar_opts = [
+	        'Ein außergewöhnlich sonnenreicher Tag, die Einstrahlung war heute sehr hoch.',
+	        'Die Sonne zeigte sich heute von ihrer stärksten Seite.',
+	        'Die Sonne dominierte den Tag nahezu ungestört.',
+	        'Heute gehörte die Sonne klar zum Hauptdarsteller des Wetters.'
+	    ] %}
+	  {% elif very_sunny_day %}
+	    {% set solar_opts = [
+	        'Die Sonne war heute besonders präsent.',
+	        'Heute schien die Sonne ausgiebig und kräftig.',
+	        'Der Tag war heute überwiegend sonnig.',
+	        'Die Sonne zeigte sich heute von ihrer besten Seite.'
+	    ] %}
+	  {% elif sunny_day %}
+	    {% set solar_opts = [
+	        'Trotz einiger Wolken prägte die Sonne den Tag schon seit längerer Zeit.',
+	        'Heute setzte sich die Sonne trotz einiger Wolken gut durch.',
+	        'Längere sonnige Abschnitte kennzeichnen den heutigen, wechselnd bewölkten Tag.',
+	        'Die Sonne zeigte sich heute trotz Bewölkung erfreulich oft.'
+	    ] %}
+	  {% elif teilweise_sun_day %}
+	    {% set solar_opts = [
+	        'Heute blitzte die Sonne nur immer mal wieder durch.',
+	        'Heute zeigte sich nur vereinzelt etwas Sonne.',
+	        'Heute war es meist bewölkt, mit gelegentlichen Sonnenmomenten.',
+	        'Heute kam die Sonne nur hin und wieder zum Vorschein.'
+	    ] %}
+	  {% elif cond not in ['rainy', 'pouring', 'lightning', 'lightning-rainy', 'snowy-rainy'] %}
+	    {% set solar_opts = [
+	        'Ein grauer Tag ohne nennenswerte Sonne.',
+	        'Die Sonne ließ sich heute kaum blicken.',
+	        'Heute blieb es weitgehend ohne Sonnenschein.'
+	    ] %}
+	    {% if herbst_ok %}
+	      {% set solar_opts = solar_opts + [
+	          'Ein typischer grauer Herbsttag liegt hinter uns.',
+	          'Heute zeigte sich ein klassischer trüber Herbsttag ohne Sonne.'
+	      ] %}
+	    {% endif %}
+	  {% else %}
+	    {% set solar_opts = [] %}
+	  {% endif %}
+	{% endif %}
+	{% set solar_text = solar_opts[text_seed_alt % (solar_opts | count)] if solar_opts else '' %}
+	
+	{# ── Sonnenstunden heute (Schwelle 120 W/m², via Utility-Meter-Kette) ─ #}
+	{% set sonnenstunden = states('sensor.sonnenstunden_heute') | float(0) %}
+	{% set sonnenstunden_int = sonnenstunden | round(0, 'floor') | int %}
+	{% set sonnenstunden_wort = 'eine Stunde' if sonnenstunden_int == 1 else sonnenstunden_int ~ ' Stunden' %}
+	
+	{# ── Trockenperiode (Counter zählt abgeschlossene Tage, + laufender Tag
+	   falls bisher trocken). Automation 'Trockentage Counter Update' zählt
+	   täglich um 23:58 Uhr hoch (Regen < 0,2 l) oder setzt zurück.
+	   WICHTIG: dry_today_so_far verhinderte bisher nur das Hochzählen des
+	   heutigen Tages, nicht aber die Anzeige des Texts selbst - dadurch
+	   konnte an einem verregneten Tag noch der alte, gestrige Zählerstand
+	   ("seit 13 Tagen kein Tropfen") gezeigt werden, obwohl es heute schon
+	   geregnet hatte. Jetzt zusätzlich als Bedingung: nur anzeigen, wenn der
+	   heutige Tag die Serie nicht bereits gebrochen hat. ────────────────── #}
+	{# Winterpause (24.11.2026, Wunsch Martin): November bis Maerz keine Trockenperioden-Saetze - im Winter unwichtig,
+	   der Zaehler wird in dieser Zeit von automation.trockentage_counter_update taeglich auf 0 gesetzt. #}
+	{% set tr_winter = now().month in [11, 12, 1, 2, 3] %}
+	{% set dry_days_completed = 0 if tr_winter else states('counter.trockene_tage_counter') | int(0) %}
+	{% set dry_today_so_far = rain_today < 0.2 %}
+	{% set dry_days_so_far = 0 if tr_winter else dry_days_completed + (1 if dry_today_so_far else 0) %}
+	
+	{% if not dry_today_so_far %}
+	  {# Serie heute gebrochen. Nur erwähnenswert, wenn die vorherige Serie
+	     lang genug war (gleiche 5-Tage-Schwelle wie die Trockenperiode-Texte
+	     selbst) - ein einzelner trockener Tag davor lohnt keine Erwähnung.
+	     dry_days_completed hält hier noch den ALTEN Zählerstand, da der
+	     Reset erst heute Nacht um 23:58 Uhr passiert - genau das macht sich
+	     dieser Text zunutze, um die Länge der beendeten Serie zu nennen. #}
+	  {% if dry_days_completed >= 5 %}
+	    {% set trockenheit_opts = [
+	        'Nach ' ~ dry_days_completed ~ ' trockenen Tagen fiel heute endlich Regen',
+	        'Endlich Regen: die ' ~ dry_days_completed ~ '-tägige Trockenperiode ist heute vorbei',
+	        'Die Trockenperiode ist beendet, nach ' ~ dry_days_completed ~ ' Tagen kam heute wieder Regen',
+	        'Nach ' ~ dry_days_completed ~ ' Tagen ohne Regen gab es heute endlich wieder Niederschlag'
+	    ] %}
+	  {% else %}
+	    {% set trockenheit_opts = [] %}
+	  {% endif %}
+	{% elif dry_days_so_far >= 14 %}
+	  {% set trockenheit_opts = [
+	      'Die Trockenperiode dauert bereits ' ~ dry_days_so_far ~ ' Tage an',
+	      'Seit ' ~ dry_days_so_far ~ ' Tagen ist kein nennenswerter Regen gefallen',
+	      'Die anhaltende Trockenheit hält bereits seit ' ~ dry_days_so_far ~ ' Tagen an',
+	      'Schon seit ' ~ dry_days_so_far ~ ' Tagen bleibt es durchgehend trocken'
+	  ] %}
+	{% elif dry_days_so_far >= 7 %}
+	  {% set trockenheit_opts = [
+	      'Seit über einer Woche ist kein nennenswerter Regen gefallen',
+	      'Die Trockenperiode hält an, seit ' ~ dry_days_so_far ~ ' Tagen kein nennenswerter Regen',
+	      'Bereits seit ' ~ dry_days_so_far ~ ' Tagen ist kein Tropfen Regen gefallen',
+	      'Der Regen lässt schon seit ' ~ dry_days_so_far ~ ' Tagen auf sich warten'
+	  ] %}
+	{% elif dry_days_so_far >= 5 %}
+	  {% set trockenheit_opts = [
+	      'Die Trockenperiode hält an, seit ' ~ dry_days_so_far ~ ' Tagen kein nennenswerter Regen',
+	      'Seit ' ~ dry_days_so_far ~ ' Tagen ist kein Tropfen gefallen',
+	      'Es bleibt trocken, bereits ' ~ dry_days_so_far ~ ' Tage ohne nennenswerten Regen',
+	      'Schon ' ~ dry_days_so_far ~ ' Tage in Folge ist kein nennenswerter Regen gefallen'
+	  ] %}
+	{% else %}
+	  {% set trockenheit_opts = [] %}
+	{% endif %}
+	{% set trockenheit_text = trockenheit_opts[text_seed_alt % (trockenheit_opts | count)] if trockenheit_opts else '' %}
+	
+	{# ── Trockenperiode, Morgen-Variante (NEU 28.09.2026) ──────────────────
+	   Nur im Vormittagsblock (3.8), mit niedriger Priorität am Ende von
+	   Zukunft - erscheint also nur, wenn noch Platz ist. Ab 7 Tagen (inkl.
+	   heute, solange heute noch trocken). Satzbau vorausschauend passend zum
+	   Tages-Hauptsatz und ohne Widerspruch zur Tagesprognose:
+	   - Regen angekündigt (cond regnerisch oder pop >= 60): "... könnte heute
+	     endlich wieder Regen fallen" - ergänzt statt widerspricht.
+	   - sicher trocken (kein Niederschlags-cond, pop < 30): darf "auch heute
+	     bleibt es trocken" sagen.
+	   - dazwischen (pop 30-59): neutral, ohne Aussage über heute.
+	   Der Abend-Rückblick (trockenheit_text) bleibt davon unberührt. #}
+	{% set trockenheit_morgen_text = '' %}
+	{% if dry_today_so_far and dry_days_so_far >= 7 %}
+	  {% set tr_regen_angekuendigt = cond in ['rainy', 'pouring', 'lightning-rainy', 'snowy-rainy'] or pop >= 60 %}
+	  {% set tr_trocken_sicher = cond not in ['rainy', 'pouring', 'lightning-rainy', 'snowy-rainy', 'snowy', 'hail', 'lightning'] and pop < 30 %}
+	  {% if tr_regen_angekuendigt %}
+	    {% set tr_opts = [
+	        'Nach ' ~ dry_days_completed ~ ' trockenen Tagen könnte heute endlich wieder Regen fallen',
+	        'Die Trockenperiode könnte heute nach ' ~ dry_days_completed ~ ' Tagen zu Ende gehen'
+	    ] %}
+	  {% elif tr_trocken_sicher %}
+	    {% set tr_opts = [
+	        'Die Trockenperiode geht heute in den ' ~ dry_days_so_far ~ '. Tag',
+	        'Seit ' ~ dry_days_completed ~ ' Tagen ist kein nennenswerter Regen gefallen, und auch heute bleibt es trocken',
+	        'Auch heute ist kein Regen in Sicht, die Trockenperiode dauert bereits ' ~ dry_days_so_far ~ ' Tage'
+	    ] %}
+	  {% else %}
+	    {% set tr_opts = [
+	        'Die Trockenperiode geht heute in den ' ~ dry_days_so_far ~ '. Tag',
+	        'Seit ' ~ dry_days_completed ~ ' Tagen ist kein nennenswerter Regen gefallen'
+	    ] %}
+	  {% endif %}
+	  {% set trockenheit_morgen_text = tr_opts[text_seed_alt % (tr_opts | count)] %}
+	{% endif %}
+	
+	{# ── UV-Index (WHO-Skala, nur bei erhöhten Werten). Momentanwert, daher
+	   "aktuell/gerade" statt "heute" — der UV-Index ändert sich im Tagesverlauf
+	   stark (morgens/abends niedrig, mittags hoch), eine Tagesaussage wäre
+	   irreführend. ──────────────────────────────────────────────────────── #}
+	{% set uv_index = states('sensor.gw1100a_uv_index_mittel_15min') | float(0) %}
+	{% if uv_index >= 11 %}
+	  {% set uv_opts = [
+	      'Der UV-Index erreicht gerade einen extremen Wert, Sonnenschutz ist unbedingt nötig',
+	      'Momentan herrscht extrem hohe UV-Belastung, direkte Sonne sollte gemieden werden',
+	      'Der UV-Index ist aktuell extrem hoch, guter Sonnenschutz ist Pflicht',
+	      'Gerade wird ein extremer UV-Wert erreicht, ungeschützte Sonne sollte vermieden werden'
+	  ] %}
+	{% elif uv_index >= 8 %}
+	  {% set uv_opts = [
+	      'Der UV-Index ist derzeit sehr hoch, Sonnenschutz wird dringend empfohlen',
+	      'Momentan herrscht sehr hohe UV-Belastung, ohne Sonnenschutz sollte man nicht lange draußen bleiben',
+	      'Der UV-Index erreicht gerade sehr hohe Werte, an Sonnencreme denken',
+	      'Gerade herrscht eine sehr hohe UV-Belastung, längere Zeit ungeschützt in der Sonne ist nicht ratsam'
+	  ] %}
+	{% elif uv_index >= 6 %}
+	  {% set uv_opts = [
+	      'Der UV-Index ist derzeit hoch, Sonnenschutz ist empfehlenswert',
+	      'Gerade herrscht eine hohe UV-Belastung, ein wenig Sonnenschutz schadet nicht',
+	      'Der UV-Index liegt aktuell im hohen Bereich, Sonnencreme wird empfohlen',
+	      'Die UV-Strahlung ist gerade hoch, Sonnenschutz lohnt sich'
+	  ] %}
+	{% else %}
+	  {% set uv_opts = [] %}
+	{% endif %}
+	{% set uv_text = uv_opts[text_seed_alt % (uv_opts | count)] if uv_opts else '' %}
+	
+	{# ── Nowcast-Regen ─────────────────────────────────────────────────── #}
+	{# rain_imminent: spiegelt exakt ELMOs eigene nowcastRain-Pruefung (jede
+	   Minute in den naechsten 10 Min mit precipitation >= 0.1, seit 27.11.2026) - bewusst
+	   getrennt von rain_mode weiter unten, dessen 'soon'-Schwelle bei nur 5 Min
+	   liegt. Ohne dieses Flag koennte die Karte schon Regen anzeigen (Regen
+	   beginnt z.B. in 7 Min, faellt also in ELMOs 10-Min-Fenster), waehrend
+	   rain_mode hier noch 'later' waere und solar_text faelschlich stehen
+	   bliebe - Text und Karte liefen dann auseinander. #}
+	{% set nc = namespace(rain=false, rain_start='', rain_end='', rain_minutes=0, rain_imminent=false) %}
+	{% if nowcast %}
+	  {% for x in nowcast %}
+	    {% set xdt  = as_local(as_datetime(x.datetime)) %}
+	    {% set xts  = as_timestamp(xdt) %}
+	    {% set rain = x.precipitation | float(0) %}
+	    {# Schwelle 0,1 mm/h (27.11.2026, Martin): wie Radarkarte, Sensor 'Beginn Niederschlag' und ELMO #}
+	    {% if xts >= now_ts - 60 and xts <= now_ts + 2 * 3600 and rain >= 0.1 %}
+	      {% if not nc.rain %}
+	        {% set nc.rain       = true %}
+	        {% set nc.rain_start = xdt.strftime('%H:%M') %}
+	      {% endif %}
+	      {% set nc.rain_end     = xdt.strftime('%H:%M') %}
+	      {% set nc.rain_minutes = nc.rain_minutes + 1 %}
+	    {% endif %}
+	    {% if xts >= now_ts and xts <= now_ts + 10 * 60 and rain >= 0.1 %}
+	      {% set nc.rain_imminent = true %}
+	    {% endif %}
+	  {% endfor %}
+	{% endif %}
+	
+	{# Zeitraum-Wortlaut (10.11.2026): nur eine Minute -> "gegen 23:29 Uhr" statt "zwischen 23:29 und 23:29 Uhr" #}
+	{% set nc_zeitraum = ('gegen ' ~ nc.rain_start ~ ' Uhr') if nc.rain_start == nc.rain_end else ('zwischen ' ~ nc.rain_start ~ ' und ' ~ nc.rain_end ~ ' Uhr') %}
+	{% set rain_mode = 'later' %}
+	{% if nc.rain %}
+	  {% set rain_start_ts = as_timestamp(today_at(nc.rain_start)) %}
+	  {% set rain_end_ts   = as_timestamp(today_at(nc.rain_end)) %}
+	  {% if rain_end_ts < rain_start_ts %}
+	    {% set rain_end_ts = rain_end_ts + 86400 %}
+	  {% endif %}
+	  {% if now_ts >= rain_start_ts and now_ts <= rain_end_ts %}
+	    {% set rain_mode = 'now' %}
+	  {% elif rain_start_ts > now_ts and rain_start_ts <= now_ts + 5 * 60 %}
+	    {% set rain_mode = 'soon' %}
+	  {% endif %}
+	{% endif %}
+	
+	{# solar_text beschreibt nur die reine Lichtklassifikation (aktuell_*) und
+	   weiss nichts von aktivem oder unmittelbar bevorstehendem Regen. Sowohl
+	   bei rain_mode == 'now' (Regen laeuft bereits) als auch bei
+	   nc.rain_imminent (Regen faellt in ELMOs eigenes 10-Minuten-Fenster,
+	   auch wenn er laut rain_mode erst 'soon' oder sogar noch 'later' ist)
+	   zeigt ELMO wegen der showRain-Sicherheitsregel keine Sonne mehr an -
+	   "Aktuell zeigt sich etwas Sonne" waere dann ein Widerspruch zur Karte.
+	   Nur wenn der Regen wirklich erst deutlich spaeter (>10 Min) einsetzt,
+	   bleibt solar_text sinnvoll bestehen. #}
+	{% if nc.rain and (rain_mode == 'now' or nc.rain_imminent) %}
+	  {% set solar_text = '' %}
+	{% endif %}
+	
+	{# ── Niederschlagsart einer Prognose-Stunde (09.11.2026) ─────────────
+	   Feuchtkugeltemperatur nach Stull (2011) aus Temperatur und rel. Feuchte:
+	   fallender Niederschlag kühlt sich durch Verdunstung auf etwa Tw ab, daher
+	   trennt Tw Regen/Schnee deutlich besser als die reine Lufttemperatur
+	   (trockene Luft: Schnee auch bei 2-3 Grad, feuchte Luft: Regen schon um 1 Grad).
+	   Fusion-Condition snowy/snowy-rainy nur bei plausibler Temperatur (Lehre
+	   aus Radarkarte v4.73: Modell meldete Schnee bei 8 Grad). #}
+	{% macro niederschlag_art(t_in, rh_in, c) -%}
+	  {%- set t = t_in | float(99) -%}
+	  {%- set rh = [[rh_in | float(85), 5] | max, 100] | min -%}
+	  {%- set tw = t * atan(0.151977 * sqrt(rh + 8.313659)) + atan(t + rh) - atan(rh - 1.676331) + 0.00391838 * rh ** 1.5 * atan(0.023101 * rh) - 4.686035 -%}
+	  {%- if (c == 'snowy' and t <= 4) or tw <= 0.5 -%}Schnee
+	  {%- elif (c == 'snowy-rainy' and t <= 5) or tw <= 1.5 -%}Schneeregen
+	  {%- else -%}Regen
+	  {%- endif -%}
+	{%- endmacro %}
+	
+	{# ── Stündliche Vorausschau ────────────────────────────────────────── #}
+	{% set now_date       = now().date() %}
+	{% set tomorrow_date  = (now() + timedelta(days=1)).date() %}
+	{% set yesterday_date = (now() - timedelta(days=1)).date() %}
+	{% set ns = namespace(
+	    rain_soon=false,       rain_time='', rain_soon_art='Regen',
+	    thunder_soon=false,
+	    heavy_precip_soon=false, heavy_precip_time='',
+	    heavy_precip_type='',  heavy_precip_amount=0,
+	    max_wind=0,
+	    afternoon_max=forecast_max, afternoon_cond=cond, afternoon_pop=0,
+	    night_count=0,         night_clear_count=0,
+	    night_cloud_sum=0,     night_rain_sum=0,
+	    night_pop_max=0,       night_thunder=false,
+	    night_temp_min=99,     night_temp_sum=0,
+	    rest_schnee=0,         rest_regen=0,  rest_misch=0
+	) %}
+	
+	{% for x in hourly %}
+	  {% set xdt      = as_local(as_datetime(x.datetime)) %}
+	  {% set xts      = as_timestamp(xdt) %}
+	  {% set hx       = xdt.hour %}
+	  {% set is_today      = xdt.date() == now_date %}
+	  {% set is_tomorrow   = xdt.date() == tomorrow_date %}
+	  {% set is_yesterday  = xdt.date() == yesterday_date %}
+	
+	  {# Windspitzen nächste 8 h #}
+	  {% if xts >= now_ts and xts <= now_ts + 8 * 3600 %}
+	    {% set wind = x.wind_speed | float(0) %}
+	    {% if wind > ns.max_wind %}{% set ns.max_wind = wind %}{% endif %}
+	  {% endif %}
+	
+	  {# Starkniederschlag nächste 6 h #}
+	  {% if xts >= now_ts - 1800 and xts <= now_ts + 6 * 3600 %}
+	    {% set precip_amount = x.precipitation | float(0) %}
+	    {% set x_is_snow = (niederschlag_art(x.temperature, x.humidity, x.condition) | trim) != 'Regen' %}
+	    {% if not ns.heavy_precip_soon %}
+	      {% if x_is_snow and precip_amount >= 2 %}
+	        {% set ns.heavy_precip_soon   = true %}
+	        {% set ns.heavy_precip_time   = xdt.strftime('%H:%M') %}
+	        {% set ns.heavy_precip_type   = 'starker Schneefall' %}
+	        {% set ns.heavy_precip_amount = precip_amount | round(1) %}
+	      {% elif not x_is_snow and precip_amount >= 5 %}
+	        {% set ns.heavy_precip_soon   = true %}
+	        {% set ns.heavy_precip_time   = xdt.strftime('%H:%M') %}
+	        {% set ns.heavy_precip_type   = 'starker Regen' %}
+	        {% set ns.heavy_precip_amount = precip_amount | round(1) %}
+	      {% endif %}
+	    {% endif %}
+	  {% endif %}
+	
+	  {# Gewitter nächste 4 h (Fusion-Stundendaten) #}
+	  {% if xts >= now_ts - 1800 and xts <= now_ts + 4 * 3600 %}
+	    {% if x.condition in ['lightning', 'lightning-rainy'] %}
+	      {% set ns.thunder_soon = true %}
+	    {% endif %}
+	  {% endif %}
+	
+	  {# Regen nächste 4 h, ABER erst ab now_ts + 90 Min (Fusion-Stundendaten
+	     sind deutlich träger/ungenauer als der DWD-Nowcast, der die naechsten
+	     ca. 60-70 Min minutengenau abdeckt - siehe nc.rain oben, das in der
+	     Block-Prioritaet bereits VOR diesem ns.rain_soon-Zweig geprüft wird.
+	     Ohne diese Verzögerung konnte Fusion Regen fuer eine Stunde melden,
+	     die der Nowcast fuer denselben Zeitraum komplett regenfrei zeigte -
+	     verwirrend, da beide Quellen im Text gleichzeitig auftauchen konnten.
+	     Fix 28.08.2026 auf Martins Wunsch: Fusion nur fuer den Zeitraum
+	     nutzen, den der Nowcast nicht mehr abdeckt. #}
+	  {% if xts >= now_ts + 90 * 60 and xts <= now_ts + 4 * 3600 %}
+	    {% if x.precipitation | float(0) > 0.2
+	       or x.precipitation_probability | float(0) >= 60 %}
+	      {% if not ns.rain_soon %}
+	        {% set ns.rain_soon = true %}
+	        {% set ns.rain_time = xdt.strftime('%H:%M') %}
+	        {% set ns.rain_soon_art = niederschlag_art(x.temperature, x.humidity, x.condition) | trim %}
+	      {% endif %}
+	    {% endif %}
+	  {% endif %}
+	
+	  {# Niederschlagsart fuer den Rest des Tages (Ausblick-Satz pop>=60).
+	     NEU 08.12.2026: Ausblick sagte fest "weiteren Regen", auch wenn
+	     Fusion fuer alle restlichen Stunden Schnee liefert. Jetzt wird je
+	     Stunde mit Niederschlagssignal die Art bestimmt; nur Schnee ->
+	     Schnee, nur Regen -> Regen, gemischt/Schneeregen -> Niederschlag. #}
+	  {% if is_today and xts >= now_ts - 1800
+	     and (x.precipitation | float(0) > 0.1 or x.precipitation_probability | float(0) >= 40) %}
+	    {% set x_art = niederschlag_art(x.temperature, x.humidity, x.condition) | trim %}
+	    {% if x_art == 'Schnee' %}{% set ns.rest_schnee = ns.rest_schnee + 1 %}
+	    {% elif x_art == 'Regen' %}{% set ns.rest_regen = ns.rest_regen + 1 %}
+	    {% else %}{% set ns.rest_misch = ns.rest_misch + 1 %}{% endif %}
+	  {% endif %}
+	
+	  {# Nachmittag 13–18 Uhr #}
+	  {% if is_today and hx >= 13 and hx <= 18 %}
+	    {% if x.temperature | float(0) >= ns.afternoon_max %}
+	      {% set ns.afternoon_max  = x.temperature | float(0) | round(0) | int %}
+	      {% set ns.afternoon_cond = x.condition %}
+	    {% endif %}
+	    {% if x.precipitation_probability | float(0) > ns.afternoon_pop %}
+	      {% set ns.afternoon_pop = x.precipitation_probability | float(0) | round(0) %}
+	    {% endif %}
+	  {% endif %}
+	
+	  {# Nacht: heute ab 22 Uhr + morgen bis 5 Uhr #}
+	  {# Nacht-Stunden: laufende Nacht (h<6) oder nächste Nacht (h>=22)
+	     Laufende Nacht: gestern ab 22h + heute bis 5h
+	     Nächste Nacht:  heute ab 22h + morgen bis 5h #}
+	  {% if h < 6 %}
+	    {% set is_night_hour = (is_yesterday and hx >= 22) or (is_today and hx <= 5) %}
+	  {% else %}
+	    {% set is_night_hour = (is_today and hx >= 22) or (is_tomorrow and hx <= 5) %}
+	  {% endif %}
+	
+	  {% if is_night_hour %}
+	    {% set ns.night_count = ns.night_count + 1 %}
+	    {# cloud_coverage Fallback konditioniert: clear-night/sunny -> 0, bewölkt -> 100, sonst 50
+	       Viele Integrationen liefern kein cloud_coverage bei klarem Himmel #}
+	    {% set cloud_fallback = 0 if x.condition in ['clear-night', 'sunny']
+	                       else 100 if x.condition in ['cloudy', 'fog']
+	                       else 50 %}
+	    {% set ns.night_cloud_sum = ns.night_cloud_sum + (x.cloud_coverage | float(cloud_fallback)) %}
+	    {% set ns.night_rain_sum  = ns.night_rain_sum  + (x.precipitation   | float(0)) %}
+	    {% if x.precipitation_probability | float(0) > ns.night_pop_max %}
+	      {% set ns.night_pop_max = x.precipitation_probability | float(0) | round(0) %}
+	    {% endif %}
+	    {% if x.condition in ['lightning', 'lightning-rainy'] %}
+	      {% set ns.night_thunder = true %}
+	    {% endif %}
+	    {% if x.condition in ['clear-night', 'sunny'] %}
+	      {% set ns.night_clear_count = ns.night_clear_count + 1 %}
+	    {% endif %}
+	    {% if x.temperature | float(99) < ns.night_temp_min %}
+	      {% set ns.night_temp_min = x.temperature | float(99) | round(0) | int %}
+	    {% endif %}
+	    {% set ns.night_temp_sum = ns.night_temp_sum + x.temperature | float(0) %}
+	  {% endif %}
+	{% endfor %}
+	
+	{# tonight_min: Minimum für Tropennacht/Frost (harte Grenzwerte)
+	   night_temp_avg: Durchschnitt für sprachliche Beschreibungen (mild, kühl etc.) #}
+	{% set tonight_min     = ns.night_temp_min if ns.night_count > 0 and ns.night_temp_min < 90 else forecast_min %}
+	{% set night_temp_avg  = (ns.night_temp_sum / ns.night_count) | round(0) | int if ns.night_count > 0 else forecast_min %}
+	{% if rain_night and rain_morning and rain_forenoon %}
+	  {% set rtt_opts = [
+	      'In der Nacht, am Morgen und am Vormittag fiel bereits ' ~ precipitation_word,
+	      'Seit der Nacht fällt ' ~ precipitation_word ~ ', auch am Morgen und Vormittag',
+	      'Die Nacht, der Morgen und der Vormittag brachten bereits ' ~ precipitation_word
+	  ] %}
+	{% elif rain_night and rain_morning %}
+	  {% set rtt_opts = [
+	      'In der Nacht und am Morgen fiel bereits ' ~ precipitation_word,
+	      'Seit der Nacht fiel ' ~ precipitation_word ~ ', auch am Morgen',
+	      'Die vergangene Nacht und der Morgen brachten bereits ' ~ precipitation_word
+	  ] %}
+	{% elif rain_night and rain_forenoon %}
+	  {% set rtt_opts = [
+	      'In der Nacht sowie am Vormittag fiel bereits ' ~ precipitation_word,
+	      'Sowohl in der Nacht als auch am Vormittag gab es ' ~ precipitation_word,
+	      'Die Nacht und der Vormittag brachten bereits ' ~ precipitation_word
+	  ] %}
+	{% elif rain_morning and rain_forenoon %}
+	  {% set rtt_opts = [
+	      'Am Morgen und Vormittag fiel bereits ' ~ precipitation_word,
+	      'Seit dem Morgen ist ' ~ precipitation_word ~ ' gefallen, auch am Vormittag',
+	      'Morgen und Vormittag brachten bereits ' ~ precipitation_word
+	  ] %}
+	{% elif rain_night %}
+	  {% set rtt_opts = [
+	      'In der Nacht fiel bereits ' ~ precipitation_word,
+	      'Über Nacht gab es ' ~ precipitation_word,
+	      'Die vergangene Nacht brachte bereits ' ~ precipitation_word
+	  ] %}
+	{% elif rain_morning %}
+	  {% set rtt_opts = [
+	      'Am Morgen ist bereits ' ~ precipitation_word ~ ' gefallen',
+	      'Der Morgen startete mit ' ~ precipitation_word,
+	      'Heute Morgen fiel bereits ' ~ precipitation_word
+	  ] %}
+	{% elif rain_forenoon %}
+	  {% set rtt_opts = [
+	      'Am Vormittag ist bereits ' ~ precipitation_word ~ ' gefallen',
+	      'Im Laufe des Vormittags gab es ' ~ precipitation_word,
+	      'Der Vormittag brachte bereits ' ~ precipitation_word
+	  ] %}
+	{% else %}
+	  {% set rtt_opts = [
+	      'Heute ist bereits ' ~ precipitation_word ~ ' gefallen',
+	      'Es fiel heute bereits ' ~ precipitation_word,
+	      'Der Tag brachte bereits ' ~ precipitation_word
+	  ] %}
+	{% endif %}
+	{% set rain_time_text = rtt_opts[text_seed_alt % (rtt_opts | count)] %}
+	
+	{# ── Regen-Ende: wie lange ist der letzte Regen her? Steuert weiter unten,
+	   ob "inzwischen nachgelassen" (klingt nach kurz zurückliegend) oder eine
+	   Formulierung mit fester Uhrzeit verwendet wird (Regen liegt schon länger
+	   zurück, z.B. nachts um 4 Uhr, jetzt aber Vormittag). ────────────────── #}
+	{% set rain_end_raw = states('input_datetime.regen_ende_zeit') %}
+	{% set rain_end_minutes_ago = none %}
+	{% set rain_end_time_str = '' %}
+	{% if rain_end_raw not in [none, 'unknown', 'unavailable', ''] %}
+	  {% set rain_end_dt = as_datetime(rain_end_raw) %}
+	  {% set rain_end_minutes_ago = (now_ts - as_timestamp(rain_end_dt)) / 60 %}
+	  {% set rain_end_time_str = rain_end_dt.strftime('%H:%M') %}
+	{% endif %}
+	{% set rain_recently_ended = rain_end_minutes_ago is not none and rain_end_minutes_ago <= 90 %}
+	
+	{# ── Windrichtung ──────────────────────────────────────────────────────
+	   Zwei getrennte Quellen, je nach Verwendungszweck:
+	   - windrichtung_jetzt: 10-Min-Durchschnittssensor (sensor.gw1100a_wind_direction_10m_avg),
+	     glättet kurzfristiges Flattern für die "aktuell"-Meldung.
+	   - windrichtung_tag:  echter 12h-Zirkulärmittelwert (sensor.windrichtung_12h_grad),
+	     gebaut aus Sinus-/Cosinus-Komponenten + Statistics-Helfern, weil sich
+	     Windrichtung wegen des 0°/360°-Sprungs nicht einfach arithmetisch
+	     mitteln lässt. Der 10-Min-Wert allein taugt nicht für den
+	     12h-Rückblick, da er nur eine Momentaufnahme ist. ─────────────────── #}
+	{% macro kompass(grad) -%}
+	  {%- set wd = grad % 360 -%}
+	  {%- if wd >= 337.5 or wd < 22.5 -%}Nord
+	  {%- elif wd < 67.5 -%}Nordost
+	  {%- elif wd < 112.5 -%}Ost
+	  {%- elif wd < 157.5 -%}Südost
+	  {%- elif wd < 202.5 -%}Süd
+	  {%- elif wd < 247.5 -%}Südwest
+	  {%- elif wd < 292.5 -%}West
+	  {%- else -%}Nordwest
+	  {%- endif -%}
+	{%- endmacro %}
+	
+	{% set wind_dir_now = states('sensor.gw1100a_wind_direction_10m_avg') | float(none) %}
+	{% set windrichtung_jetzt = kompass(wind_dir_now) if wind_dir_now is not none else '' %}
+	{% set windrichtung = windrichtung_jetzt %}
+	
+	{% set wind_dir_tag = states('sensor.windrichtung_12h_grad') | float(none) %}
+	{% set windrichtung_tag = kompass(wind_dir_tag) if wind_dir_tag is not none else '' %}
+	
+	{# ── Wind ──────────────────────────────────────────────────────────── #}
+	{% if ns.max_wind >= 75 %}
+	  {% set wind_opts = [
+	      'Sturm ist möglich',
+	      'Es können stürmische Böen auftreten',
+	      'Sturmböen sind in den nächsten Stunden möglich',
+	      'Der Wind kann stürmische Stärke erreichen'
+	  ] %}
+	  {% set wind_text = wind_opts[text_seed_alt % (wind_opts | count)] %}
+	{% elif ns.max_wind >= 60 %}
+	  {% set wind_opts = [
+	      'Stürmische Böen sind möglich',
+	      'Zeitweise können kräftige Böen auftreten',
+	      'Der Wind wird phasenweise stürmisch',
+	      'Mit starken Böen ist zu rechnen'
+	  ] %}
+	  {% set wind_text = wind_opts[text_seed_alt % (wind_opts | count)] %}
+	{% elif ns.max_wind >= 40 %}
+	  {% set wind_opts = [
+	      'Es wird zeitweise deutlich windig',
+	      'Der Wind legt in den nächsten Stunden zu',
+	      'Zeitweise weht ein frischer bis starker Wind',
+	      'Mit lebhaftem Wind ist zu rechnen'
+	  ] %}
+	  {% set wind_text = wind_opts[text_seed_alt % (wind_opts | count)] %}
+	{% else %}
+	  {% set wind_text = '' %}
+	{% endif %}
+	
+	{% if wind_avg_today >= 60 %}
+	  {% set wind_day_opts = [
+	      'Heute war es zeitweise stürmisch',
+	      'Kräftige Sturmböen prägten den heutigen Tag',
+	      'Der Wind erreichte heute stürmische Stärke',
+	      'Heute zog ein kräftiger Sturm durch'
+	  ] %}
+	  {% set wind_day_text = wind_day_opts[text_seed_alt % (wind_day_opts | count)] %}
+	{% elif wind_avg_today >= 50 %}
+	  {% set wind_day_opts = [
+	      'Heute zeigte sich das Wetter deutlich windig',
+	      'Kräftige Böen begleiteten den heutigen Tag',
+	      'Heute war es zeitweise sehr windig',
+	      'Der Wind war heute deutlich spürbar'
+	  ] %}
+	  {% set wind_day_text = wind_day_opts[text_seed_alt % (wind_day_opts | count)] %}
+	{% elif wind_avg_today >= 40 %}
+	  {% set wind_day_opts = [
+	      'Heute war es spürbar windig',
+	      'Ein frischer Wind begleitete den Tag',
+	      'Der Wind machte sich heute deutlich bemerkbar',
+	      'Heute wehte zeitweise ein kräftiger Wind'
+	  ] %}
+	  {% set wind_day_text = wind_day_opts[text_seed_alt % (wind_day_opts | count)] %}
+	{% elif wind_avg_today >= 25 %}
+	  {% set wind_day_opts = [
+	      'Heute wehte zeitweise ein frischer Wind',
+	      'Ein leichter bis frischer Wind begleitete den Tag',
+	      'Der Wind war heute angenehm lebhaft',
+	      'Zeitweise war heute ein frischer Wind zu spüren'
+	  ] %}
+	  {% set wind_day_text = wind_day_opts[text_seed_alt % (wind_day_opts | count)] %}
+	{% else %}
+	  {% set wind_day_text = '' %}
+	{% endif %}
+	{% if wind_day_text != '' and windrichtung_tag != '' %}
+	  {% set wind_day_text = wind_day_text ~ ', überwiegend aus ' ~ windrichtung_tag %}
+	{% endif %}
+	
+	{# ── Böen-Rückblick: 12h-Median (sensor.gw1100a_windboen_12h) statt
+	   Ereigniszählung. Der Zähler-Ansatz (counter.boen_ereignisse_heute)
+	   wurde wieder verworfen: bei einer länger andauernden böigen Phase
+	   (z.B. warmer, windiger Nachmittag) kreuzt der Böenwert nach jedem
+	   15-Min-Cooldown erneut die Schwelle und treibt den Zähler auf
+	   unrealistische Werte (z.B. 12 "Ereignisse" an einem einzelnen
+	   Nachmittag), was den Tag übertrieben böig klingen lässt. Der Median
+	   ist robust gegen einzelne Ausreißer-Spitzen und bildet den
+	   allgemeinen Charakter des Tages verlässlicher ab. Schwellen liegen
+	   deutlich über den früheren 20/35/55 km/h, da die Station auf dem
+	   exponierten Dachgiebel steht und schon an gewöhnlichen Tagen durch
+	   den thermischen Tagesgang mittags/nachmittags auf 25-38 km/h Median
+	   kommt (siehe Verlaufsanalyse). Getrennt von wind_day_text: dort geht
+	   es um allgemeinen Wind über den Tag, hier speziell um Böigkeit. Wird
+	   nur erwähnt, wenn nicht gerade schon eine aktuelle Böe (boen_text)
+	   gemeldet wird, um Dopplung zu vermeiden. ─────────────────────────── #}
+	{% set boe_avg_today = states('sensor.gw1100a_windboen_12h') | float(0) %}
+	{% if boe_avg_today >= 45 %}
+	  {% set boe_day_opts = [
+	      'Heute traten wiederholt stürmische Böen auf',
+	      'Der Tag war von stürmischen Böen geprägt',
+	      'Immer wieder kamen heute stürmische Böen auf',
+	      'Der heutige Tag brachte wiederholt stürmische Böen'
+	  ] %}
+	  {% set boe_day_text = boe_day_opts[text_seed_alt % (boe_day_opts | count)] %}
+	{% elif boe_avg_today >= 32 %}
+	  {% set boe_day_opts = [
+	      'Heute kamen wiederholt kräftige Böen auf',
+	      'Der Tag war streckenweise böig',
+	      'Immer wieder war es heute böig',
+	      'Kräftige Böen prägten den Tag phasenweise'
+	  ] %}
+	  {% set boe_day_text = boe_day_opts[text_seed_alt % (boe_day_opts | count)] %}
+	{% else %}
+	  {% set boe_day_text = '' %}
+	{% endif %}
+	
+	{# ── Aktueller Wind (10-Minuten-Median). Nutzt Threshold-Helfer mit
+	   Hysterese (binary_sensor.gw1100a_wind_*) statt direktem >=-Vergleich,
+	   damit der Text nicht bei jedem Zappeln um eine Schwelle umkippt. ── #}
+	{% set wind_now = states('sensor.gw1100a_windgeschwindigkeit_10min') | float(0) %}
+	{% if is_state('binary_sensor.gw1100a_wind_sturm', 'on') %}
+	  {% set wind_now_opts = [
+	      'Aktuell herrscht Sturm',
+	      'Es stürmt gerade kräftig',
+	      'Der Wind hat gerade stürmische Stärke erreicht',
+	      'Im Moment ist es stürmisch'
+	  ] %}
+	  {% set wind_now_text = wind_now_opts[text_seed_alt % (wind_now_opts | count)] %}
+	{% elif is_state('binary_sensor.gw1100a_wind_sehr_kraeftig', 'on') %}
+	  {% set wind_now_opts = [
+	      'Der Wind weht gerade sehr kräftig',
+	      'Der Wind weht derzeit in Sturmstärke',
+	      'Im Moment ist es sehr windig',
+	      'Es weht gerade ein starker Wind'
+	  ] %}
+	  {% set wind_now_text = wind_now_opts[text_seed_alt % (wind_now_opts | count)] %}
+	{% elif is_state('binary_sensor.gw1100a_wind_spuerbar', 'on') %}
+	  {% set wind_now_opts = [
+	      'Aktuell ist es spürbar windig',
+	      'Im Moment weht ein frischer Wind',
+	      'Der Wind ist gerade deutlich spürbar',
+	      'Es weht gerade ein frischer bis kräftiger Wind'
+	  ] %}
+	  {% set wind_now_text = wind_now_opts[text_seed_alt % (wind_now_opts | count)] %}
+	{% else %}
+	  {% set wind_now_text = '' %}
+	{% endif %}
+	{% if wind_now_text != '' and windrichtung != '' %}
+	  {% set wind_now_text = wind_now_text ~ ', überwiegend aus ' ~ windrichtung %}
+	{% endif %}
+	
+	{# ── Windböen (15-Min-Mittel des Böen-Sensors, nicht der Momentanwert).
+	   Nutzt ebenfalls Threshold-Helfer mit Hysterese
+	   (binary_sensor.gw1100a_boe_*), damit knappes Pendeln um eine Schwelle
+	   (z.B. um 55 km/h) nicht mehr zu ständigem Text-Umkippen führt. ──── #}
+	{% set gust_now = states('sensor.gw1100a_windboen_mittel_15min') | float(0) %}
+	{% if is_state('binary_sensor.gw1100a_boe_orkanartig', 'on') %}
+	  {% set boen_opts = [
+	      'Es kommen schwere Sturmböen auf',
+	      'Schwere Sturmböen fegen gerade über das Gebiet',
+	      'Aktuell sind schwere Sturmböen unterwegs'
+	  ] %}
+	  {% set boen_text = boen_opts[text_seed_alt % (boen_opts | count)] %}
+	{% elif is_state('binary_sensor.gw1100a_boe_stuermisch', 'on') %}
+	  {% set boen_opts = [
+	      'Es kommen stürmische Böen auf',
+	      'Stürmische Böen sind gerade unterwegs',
+	      'Aktuell fegen stürmische Böen durchs Gebiet'
+	  ] %}
+	  {% set boen_text = boen_opts[text_seed_alt % (boen_opts | count)] %}
+	{% elif is_state('binary_sensor.gw1100a_boe_kraeftig', 'on') %}
+	  {% set boen_opts = [
+	      'Es kommen kräftige Böen auf',
+	      'Der Wind böt gerade kräftig',
+	      'Aktuell sind kräftige Böen zu spüren',
+	      'Immer wieder kommen kräftige Böen auf'
+	  ] %}
+	  {% set boen_text = boen_opts[text_seed_alt % (boen_opts | count)] %}
+	{% else %}
+	  {% set boen_text = '' %}
+	{% endif %}
+	
+	{# ── Nacht-Charakter (Bewölkung, Trockenheit, Mondphase, Temperatur) ─ #}
+	{% set night_cloud_avg    = (ns.night_cloud_sum / ns.night_count) if ns.night_count > 0 else 100 %}
+	{% set starry_night       = ns.night_count > 0
+	                              and ns.night_clear_count >= (ns.night_count / 2)
+	                              and night_cloud_avg < 40 %}
+	{% set partly_clear_night = ns.night_count > 0 and night_cloud_avg < 60 %}
+	{# Lücke zwischen partly_clear_night (<60%) und cloudy_night (>=75%) schließen:
+	   60-75% Ø-Bewölkung fiel bisher durch alle Zweige und landete ohne jeden
+	   Bewölkungshinweis nur bei der reinen Temperaturaussage oder "ruhig". #}
+	{% set partly_cloudy_night = ns.night_count > 0 and night_cloud_avg >= 60 and night_cloud_avg < 75 %}
+	{% set cloudy_night       = night_cloud_avg >= 75 %}
+	{% set night_dry          = ns.night_rain_sum <= 0.1 and ns.night_pop_max < 20 %}
+	{% set full_moon          = moon in ['full_moon', 'Vollmond', 'full moon'] %}
+	
+	{% if tonight_min <= -10 %}
+	  {# Minimum: strenger Frost #}
+	  {% set night_temp_text = 'frostige Winternacht' %}
+	  {% set night_temp_adj  = 'streng frostig' %}
+	  {% set night_temp_adj_dekl = 'streng frostige' %}
+	{% elif tonight_min <= -5 %}
+	  {# Minimum: starker Frost #}
+	  {% set night_temp_text = 'eisige Nacht' %}
+	  {% set night_temp_adj  = 'eisig' %}
+	  {% set night_temp_adj_dekl = 'eisige' %}
+	{% elif tonight_min <= 0 %}
+	  {# Minimum: Frostnacht (meteorologisch definiert) #}
+	  {% set night_temp_text = 'Frostnacht' %}
+	  {% set night_temp_adj  = 'frostig' %}
+	  {% set night_temp_adj_dekl = 'frostige' %}
+	{% elif tonight_min <= 5 %}
+	  {# Minimum: kalt #}
+	  {% set night_temp_text = 'kalte Nacht' %}
+	  {% set night_temp_adj  = 'kalt' %}
+	  {% set night_temp_adj_dekl = 'kalte' %}
+	{% elif tonight_min >= 20 %}
+	  {# Minimum: Tropennacht (meteorologisch definiert: Minimum bleibt über 20°C) #}
+	  {% set night_temp_text = 'Tropennacht' %}
+	  {% set night_temp_adj  = 'tropisch warm' %}
+	  {% set night_temp_adj_dekl = 'tropisch warme' %}
+	{% elif night_temp_avg >= 15 %}
+	  {# Durchschnitt: warme Nacht #}
+	  {% set night_temp_text = 'warme Nacht' %}
+	  {% set night_temp_adj  = 'warm' %}
+	  {% set night_temp_adj_dekl = 'warme' %}
+	{% elif night_temp_avg <= 10 %}
+	  {# Durchschnitt: kühle Nacht #}
+	  {% set night_temp_text = 'kühle Nacht' %}
+	  {% set night_temp_adj  = 'kühl' %}
+	  {% set night_temp_adj_dekl = 'kühle' %}
+	{% else %}
+	  {# 11–14°C Durchschnitt: neutrale Nacht, kein besonderer Hinweis #}
+	  {% set night_temp_text = '' %}
+	  {% set night_temp_adj  = '' %}
+	  {% set night_temp_adj_dekl = '' %}
+	{% endif %}
+	
+	{# ── Nacht-Detail-Text ─────────────────────────────────────────────── #}
+	{% set night_detail = namespace(text='') %}
+	
+	{% if ns.night_thunder %}
+	  {% set night_detail.text = 'in der Nacht sind Gewitter möglich' %}
+	
+	{% elif ns.night_pop_max >= 60 %}
+	  {% if tonight_min <= 1.5 %}
+	    {% set nd_opts = [
+	        'in der Nacht bleibt Schnee bei ' ~ ns.night_pop_max | int ~ '% Wahrscheinlichkeit möglich',
+	        'die Schneewahrscheinlichkeit bleibt in der Nacht bei ' ~ ns.night_pop_max | int ~ '% hoch',
+	        'in der Nacht ist mit ' ~ ns.night_pop_max | int ~ '% Wahrscheinlichkeit Schneefall möglich',
+	        'die Nacht bleibt unsicher, Schnee ist mit ' ~ ns.night_pop_max | int ~ '% Wahrscheinlichkeit möglich'
+	    ] %}
+	  {% else %}
+	    {% set nd_opts = [
+	        'in der Nacht bleibt Regen bei ' ~ ns.night_pop_max | int ~ '% Wahrscheinlichkeit möglich',
+	        'die Regenwahrscheinlichkeit bleibt in der Nacht bei ' ~ ns.night_pop_max | int ~ '% hoch',
+	        'in der Nacht ist mit ' ~ ns.night_pop_max | int ~ '% Wahrscheinlichkeit weiter Regen möglich',
+	        'die Nacht bleibt unsicher, Regen ist mit ' ~ ns.night_pop_max | int ~ '% Wahrscheinlichkeit möglich'
+	    ] %}
+	  {% endif %}
+	  {% set night_detail.text = nd_opts[text_seed_alt % (nd_opts | count)] %}
+	
+	{% elif ns.night_rain_sum > 0.5 %}
+	  {% set night_detail.text = 'in der Nacht bleibt Regen möglich' %}
+	
+	{% elif starry_night and full_moon and tonight_min >= 20 and night_dry %}
+	  {% set nd_opts = [
+	      'eine klare, niederschlagsfreie Vollmond-Tropennacht steht bevor',
+	      'unter dem Vollmond bleibt die Nacht außergewöhnlich warm',
+	      'eine sternklare Vollmondnacht steht bevor, die Temperaturen sinken kaum unter die Tropennachtgrenze',
+	      'der Vollmond begleitet eine ungewöhnlich warme Sommernacht'
+	  ] %}
+	  {% set night_detail.text = nd_opts[text_seed_alt % (nd_opts | count)] %}
+	
+	{% elif starry_night and full_moon and night_temp_text != '' and night_dry %}
+	  {% set night_detail.text = 'eine sternklare, niederschlagsfreie Vollmondnacht und ' ~ night_temp_text ~ ' steht bevor' %}
+	
+	{% elif starry_night and full_moon and night_dry %}
+	  {% set night_detail.text = 'eine sternklare und niederschlagsfreie Vollmondnacht steht bevor' %}
+	
+	{% elif starry_night and tonight_min >= 20 and night_dry %}
+	  {% if temp_trend == 'Stark Fallend' %}
+	    {% set nd_opts = [
+	        'Die Nacht bleibt zwar sehr warm, im Moment kühlt es jedoch deutlich ab',
+	        'Trotz Tropennacht sinken die Temperaturen derzeit spürbar',
+	        'Die Temperaturen gehen aktuell deutlich zurück, dennoch bleibt die Nacht ungewöhnlich warm'
+	    ] %}
+	    {% set flags.skip_temp_trend = true %}
+	  {% else %}
+	    {% set nd_opts = [
+	        'eine sternenklare und niederschlagsfreie Tropennacht steht bevor',
+	        'eine sternenklare Nacht steht bevor, auch nachts bleibt es außergewöhnlich warm',
+	        'eine ruhige Sommernacht steht bevor, die Temperaturen gehen nur wenig zurück',
+	        'eine niederschlagsfreie Nacht steht bevor, eine Abkühlung ist kaum zu erwarten'
+	    ] %}
+	  {% endif %}
+	  {% set night_detail.text = nd_opts[text_seed_alt % (nd_opts | count)] %}
+	
+	{% elif starry_night and night_temp_text != '' and night_dry %}
+	  {% set night_detail.text = 'eine sternenklare, niederschlagsfreie und ' ~ night_temp_text ~ ' steht bevor' %}
+	
+	{% elif starry_night and night_dry %}
+	  {% set night_detail.text = 'eine sternenklare und niederschlagsfreie Nacht steht bevor' %}
+	
+	{% elif partly_clear_night and full_moon and night_dry %}
+	  {% set night_detail.text = 'eine teils sternklare Vollmondnacht und eine niederschlagsfreie Nacht stehen bevor' %}
+	
+	{% elif partly_clear_night and night_temp_text != '' and night_dry %}
+	  {% set night_detail.text = 'eine teils sternklare, niederschlagsfreie und ' ~ night_temp_text ~ ' steht bevor' %}
+	
+	{% elif tonight_min >= 20 and night_dry %}
+	  {% set nd_opts = [
+	      'eine niederschlagsfreie Tropennacht steht bevor',
+	      'auch nachts bleibt es ungewöhnlich warm',
+	      'eine spürbare Abkühlung ist in der Nacht kaum zu erwarten',
+	      'die Nacht verläuft trocken und sehr warm'
+	  ] %}
+	  {% set night_detail.text = nd_opts[text_seed_alt % (nd_opts | count)] %}
+	
+	{% elif partly_clear_night and night_temp_text != '' and night_dry %}
+	  {% set night_detail.text = 'eine teils sternklare, niederschlagsfreie und ' ~ night_temp_text ~ ' steht bevor' %}
+	
+	{% elif partly_cloudy_night and full_moon and night_dry %}
+	  {% set nd_opts = [
+	      'zwischen den Wolken zeigt sich zeitweise der Vollmond, dabei bleibt es niederschlagsfrei',
+	      'der Vollmond blitzt immer wieder durch die Wolkenlücken, die Nacht bleibt trocken',
+	      'trotz Wolkenfeldern ist der Vollmond zeitweise zu sehen, Niederschlag bleibt aus',
+	      'die Wolken lassen den Vollmond ab und zu durchscheinen, dabei bleibt es trocken'
+	  ] %}
+	  {% set night_detail.text = nd_opts[text_seed_alt % (nd_opts | count)] %}
+	
+	{% elif partly_cloudy_night and night_temp_text != '' and night_dry %}
+	  {% set nd_opts = [
+	      'die Nacht wird wechselnd bewölkt, bleibt aber niederschlagsfrei und ' ~ night_temp_adj,
+	      'durchziehende Wolkenfelder prägen eine ' ~ night_temp_text ~ ', dabei bleibt es trocken',
+	      'trotz wechselnder Bewölkung bleibt die Nacht trocken und ' ~ night_temp_adj,
+	      'die Wolken lockern zeitweise auf, es bleibt eine trockene und ' ~ night_temp_adj_dekl ~ ' Nacht'
+	  ] %}
+	  {% set night_detail.text = nd_opts[text_seed_alt % (nd_opts | count)] %}
+	
+	{% elif partly_cloudy_night and night_dry %}
+	  {% set nd_opts = [
+	      'die Nacht wird wechselnd bewölkt, bleibt aber niederschlagsfrei',
+	      'durchziehende Wolkenfelder prägen die Nacht, dabei bleibt es trocken',
+	      'die Wolken lockern zeitweise auf, Niederschlag ist nicht zu erwarten',
+	      'die Nacht zeigt sich wechselhaft bewölkt, aber trocken'
+	  ] %}
+	  {% set night_detail.text = nd_opts[text_seed_alt % (nd_opts | count)] %}
+	
+	{% elif cloudy_night and night_temp_text != '' and night_dry %}
+	  {% set night_detail.text = 'die Nacht wird bewölkt, bleibt aber niederschlagsfrei und ' ~ night_temp_adj %}
+	
+	{% elif cloudy_night and night_dry %}
+	  {% set night_detail.text = 'die Nacht wird überwiegend bewölkt, bleibt aber niederschlagsfrei' %}
+	
+	{% elif night_temp_text != '' and night_dry %}
+	  {% set night_detail.text = 'eine niederschlagsfreie und ' ~ night_temp_text ~ ' steht bevor' %}
+	
+	{% elif night_dry %}
+	  {% set night_detail.text = 'eine niederschlagsfreie Nacht steht bevor' %}
+	
+	{% elif starry_night and full_moon and night_temp_text != '' %}
+	  {% set night_detail.text = 'eine sternklare Vollmondnacht und eine ' ~ night_temp_text ~ ' stehen bevor' %}
+	
+	{% elif starry_night and full_moon %}
+	  {% set night_detail.text = 'eine sternklare Vollmondnacht steht bevor' %}
+	
+	{% elif starry_night and night_temp_text != '' %}
+	  {% set sn_opts = [
+	      'eine sternenklare ' ~ night_temp_text ~ ' steht bevor',
+	      'über Elm zeigt sich eine sternenklare ' ~ night_temp_text,
+	      'eine sternenklare ' ~ night_temp_text ~ ' liegt über Elm'
+	  ] %}
+	  {% set night_detail.text = sn_opts[text_seed_alt % (sn_opts | count)] %}
+	
+	{% elif starry_night %}
+	  {% set sn_opts = [
+	      'eine sternenklare Nacht steht bevor',
+	      'über Elm zeigt sich jetzt ein sternenklarer Himmel',
+	      'klarer Sternenhimmel liegt über Elm'
+	  ] %}
+	  {% set night_detail.text = sn_opts[text_seed_alt % (sn_opts | count)] %}
+	
+	{% elif partly_clear_night and full_moon %}
+	  {% set night_detail.text = 'eine teils sternklare Vollmondnacht steht bevor' %}
+	
+	{% elif partly_clear_night and night_temp_text != '' %}
+	  {% set night_detail.text = 'eine teils sternklare ' ~ night_temp_text ~ ' steht bevor' %}
+	
+	{% elif partly_clear_night %}
+	  {% set nd_opts = [
+	      'eine teils sternklare Nacht steht bevor',
+	      'es bleibt ruhig bei teils sternklarem Himmel',
+	      'der Himmel zeigt sich stellenweise sternenklar',
+	      'die Nacht verläuft ruhig und teils sternenklar'
+	  ] %}
+	  {% set night_detail.text = nd_opts[text_seed_alt % (nd_opts | count)] %}
+	
+	{% elif partly_cloudy_night and full_moon %}
+	  {% set nd_opts = [
+	      'zwischen den Wolken zeigt sich zeitweise der Vollmond',
+	      'der Vollmond blitzt immer wieder durch die Wolkenlücken',
+	      'trotz Wolkenfeldern ist der Vollmond zeitweise zu sehen',
+	      'die Wolken lassen den Vollmond ab und zu durchscheinen'
+	  ] %}
+	  {% set night_detail.text = nd_opts[text_seed_alt % (nd_opts | count)] %}
+	
+	{% elif partly_cloudy_night and night_temp_text != '' %}
+	  {% set nd_opts = [
+	      'die Nacht wird wechselnd bewölkt und verläuft als ' ~ night_temp_text,
+	      'durchziehende Wolkenfelder prägen eine ' ~ night_temp_text,
+	      'der Himmel zeigt sich wechselhaft bewölkt, es wird eine ' ~ night_temp_text,
+	      'zwischen den Wolken bleibt es eine ' ~ night_temp_text
+	  ] %}
+	  {% set night_detail.text = nd_opts[text_seed_alt % (nd_opts | count)] %}
+	
+	{% elif partly_cloudy_night %}
+	  {% set nd_opts = [
+	      'die Nacht wird wechselnd bewölkt',
+	      'durchziehende Wolkenfelder prägen die Nacht',
+	      'der Himmel zeigt sich in der Nacht wechselhaft bewölkt',
+	      'zwischen den Wolken lockert es in der Nacht zeitweise auf'
+	  ] %}
+	  {% set night_detail.text = nd_opts[text_seed_alt % (nd_opts | count)] %}
+	
+	{% elif cloudy_night and night_temp_text != '' %}
+	  {% set night_detail.text = 'die Nacht wird bewölkt und verläuft als ' ~ night_temp_text %}
+	
+	{% elif cloudy_night %}
+	  {% set night_detail.text = 'die Nacht wird überwiegend bewölkt' %}
+	
+	{% elif night_temp_text != '' %}
+	  {% set night_detail.text = 'eine ' ~ night_temp_text ~ ' steht bevor' %}
+	
+	{% else %}
+	  {% set night_detail.text = 'die Nacht verläuft ruhig' %}
+	{% endif %}
+	
+	{# ── Frühmorgen-Minimum-Text (5–10 Uhr) ───────────────────────────── #}
+	{% set night_min_text = '' %}
+	{% set thunder_night_text = '' %}
+	{% set snow_night_text = schnee_rb_text %}
+	{% if h >= 5 and h < 10
+	    and measured_min is not none
+	    and min_temp_time not in ['unknown', 'unavailable', ''] %}
+	
+	  {% set min_time = min_temp_time[0:5] %}
+	
+	  {% if measured_min <= -10 %}
+	    {# 06.12.2026 (Wunsch Martin): ab -10 "arktisch" #}
+	    {% set nm_opts = [
+	        'Eine arktische Nacht, um ' ~ min_time ~ ' Uhr wurden ' ~ (measured_min | round(0) | int) ~ '°C gemessen',
+	        'Arktische Kälte in der Nacht, bis ' ~ min_time ~ ' Uhr sank die Temperatur auf eisige ' ~ (measured_min | round(0) | int) ~ '°C',
+	        'Die Nacht war arktisch kalt, das Minimum lag um ' ~ min_time ~ ' Uhr bei ' ~ (measured_min | round(0) | int) ~ '°C',
+	        'Eisige ' ~ (measured_min | round(0) | int) ~ '°C um ' ~ min_time ~ ' Uhr, die Nacht war außergewöhnlich kalt',
+	        'Strenger Frost wie in der Arktis, um ' ~ min_time ~ ' Uhr zeigte das Thermometer ' ~ (measured_min | round(0) | int) ~ '°C'
+	    ] %}
+	
+	  {% elif measured_min <= -5 %}
+	    {# 06.12.2026 (Wunsch Martin): Alltagssprache statt DWD-Stufen – leicht bis -2, Frost -2 bis -5, klirrend -5 bis -10, arktisch ab -10 #}
+	    {% set nm_opts = [
+	        'Die Nacht war klirrend kalt, um ' ~ min_time ~ ' Uhr wurden ' ~ (measured_min | round(0) | int) ~ '°C gemessen',
+	        'Kräftiger Nachtfrost, bis ' ~ min_time ~ ' Uhr sank die Temperatur auf ' ~ (measured_min | round(0) | int) ~ '°C',
+	        'Die Nacht brachte kräftigen Frost mit ' ~ (measured_min | round(0) | int) ~ '°C um ' ~ min_time ~ ' Uhr',
+	        'Eine bitterkalte Nacht, um ' ~ min_time ~ ' Uhr zeigte das Thermometer ' ~ (measured_min | round(0) | int) ~ '°C',
+	        'Klirrende Kälte in der Nacht, am kältesten war es um ' ~ min_time ~ ' Uhr mit ' ~ (measured_min | round(0) | int) ~ '°C',
+	        'Knackiger Frost heute Nacht, das Minimum lag um ' ~ min_time ~ ' Uhr bei ' ~ (measured_min | round(0) | int) ~ '°C'
+	    ] %}
+	
+	  {% elif measured_min <= -2 %}
+	    {% set nm_opts = [
+	        'Die Nacht war frostig, um ' ~ min_time ~ ' Uhr wurden ' ~ (measured_min | round(0) | int) ~ '°C gemessen',
+	        'Frost gab es heute Morgen um ' ~ min_time ~ ' Uhr mit ' ~ (measured_min | round(0) | int) ~ '°C',
+	        'Spürbarer Nachtfrost, bis ' ~ min_time ~ ' Uhr sank die Temperatur auf ' ~ (measured_min | round(0) | int) ~ '°C',
+	        'Eine frostige Nacht liegt hinter uns, das Minimum lag um ' ~ min_time ~ ' Uhr bei ' ~ (measured_min | round(0) | int) ~ '°C',
+	        'Ordentlich Frost heute Nacht, um ' ~ min_time ~ ' Uhr waren es ' ~ (measured_min | round(0) | int) ~ '°C',
+	        'Am kältesten war es um ' ~ min_time ~ ' Uhr mit frostigen ' ~ (measured_min | round(0) | int) ~ '°C'
+	    ] %}
+	
+	  {% elif measured_min < 0 %}
+	    {% set nm_opts = [
+	        'Die Nacht brachte leichten Frost, das Minimum lag um ' ~ min_time ~ ' Uhr bei ' ~ (measured_min | round(0) | int) ~ '°C',
+	        'Leichter Nachtfrost, um ' ~ min_time ~ ' Uhr wurden ' ~ (measured_min | round(0) | int) ~ '°C gemessen',
+	        'Knapp unter null, am kältesten war es um ' ~ min_time ~ ' Uhr mit ' ~ (measured_min | round(0) | int) ~ '°C',
+	        'Bis ' ~ min_time ~ ' Uhr rutschte die Temperatur leicht in den Frost, auf ' ~ (measured_min | round(0) | int) ~ '°C',
+	        'Ein Hauch von Frost in der Nacht, um ' ~ min_time ~ ' Uhr waren es ' ~ (measured_min | round(0) | int) ~ '°C'
+	    ] %}
+	
+	  {% elif measured_min <= 5 %}
+	    {% set nm_opts = [
+	        'Die Nacht verlief kühl, das Minimum lag um ' ~ min_time ~ ' Uhr bei ' ~ (measured_min | round(0) | int) ~ '°C',
+	        'Am frühen Morgen wurden um ' ~ min_time ~ ' Uhr nur ' ~ (measured_min | round(0) | int) ~ '°C gemessen',
+	        'Das nächtliche Temperaturminimum wurde um ' ~ min_time ~ ' Uhr mit ' ~ (measured_min | round(0) | int) ~ '°C erreicht',
+	        'Bis ' ~ min_time ~ ' Uhr kühlte es auf ' ~ (measured_min | round(0) | int) ~ '°C ab',
+	        'Am kühlsten war es um ' ~ min_time ~ ' Uhr mit ' ~ (measured_min | round(0) | int) ~ '°C'
+	    ] %}
+	
+	  {% elif measured_min <= 12 %}
+	    {% set nm_opts = [
+	        'Die Nacht verlief frisch, das Minimum lag um ' ~ min_time ~ ' Uhr bei ' ~ (measured_min | round(0) | int) ~ '°C',
+	        'Am frühen Morgen wurden um ' ~ min_time ~ ' Uhr ' ~ (measured_min | round(0) | int) ~ '°C gemessen',
+	        'Das nächtliche Temperaturminimum lag um ' ~ min_time ~ ' Uhr bei ' ~ (measured_min | round(0) | int) ~ '°C',
+	        'Bis ' ~ min_time ~ ' Uhr kühlte es auf ' ~ (measured_min | round(0) | int) ~ '°C ab',
+	        'Die niedrigste Temperatur der Nacht wurde um ' ~ min_time ~ ' Uhr erreicht'
+	    ] %}
+	
+	  {% elif measured_min < 18 %}
+	    {% set nm_opts = [
+	        'Die Nacht verlief mild, das Minimum lag um ' ~ min_time ~ ' Uhr bei ' ~ (measured_min | round(0) | int) ~ '°C',
+	        'Die Tiefsttemperatur wurde um ' ~ min_time ~ ' Uhr mit ' ~ (measured_min | round(0) | int) ~ '°C gemessen',
+	        'Am frühen Morgen wurden um ' ~ min_time ~ ' Uhr ' ~ (measured_min | round(0) | int) ~ '°C registriert',
+	        'Bis ' ~ min_time ~ ' Uhr kühlte es auf ' ~ (measured_min | round(0) | int) ~ '°C ab',
+	        'Das nächtliche Minimum lag um ' ~ min_time ~ ' Uhr bei ' ~ (measured_min | round(0) | int) ~ '°C'
+	    ] %}
+	
+	  {% elif measured_min < 20 %}
+	    {% set nm_opts = [
+	        'Die Nacht verlief sehr warm, das Minimum lag um ' ~ min_time ~ ' Uhr bei ' ~ (measured_min | round(0) | int) ~ '°C',
+	        'Auch am frühen Morgen wurden um ' ~ min_time ~ ' Uhr noch ' ~ (measured_min | round(0) | int) ~ '°C gemessen',
+	        'Von einer nennenswerten Abkühlung konnte kaum die Rede sein. Das Minimum wurde um ' ~ min_time ~ ' Uhr erreicht',
+	        'Bis ' ~ min_time ~ ' Uhr sank die Temperatur lediglich auf ' ~ (measured_min | round(0) | int) ~ '°C',
+	        'Die Nacht blieb ungewöhnlich warm, selbst um ' ~ min_time ~ ' Uhr wurden noch ' ~ (measured_min | round(0) | int) ~ '°C gemessen'
+	    ] %}
+	
+	  {% else %}
+	    {% set nm_opts = [
+	        'Die Nacht verlief außergewöhnlich warm, das Minimum lag um ' ~ min_time ~ ' Uhr bei ' ~ (measured_min | round(0) | int) ~ '°C',
+	        'Tropennacht: Um ' ~ min_time ~ ' Uhr wurden noch ' ~ (measured_min | round(0) | int) ~ '°C gemessen',
+	        'Selbst am frühen Morgen sank die Temperatur bis ' ~ min_time ~ ' Uhr nicht unter ' ~ (measured_min | round(0) | int) ~ '°C',
+	        'Von einer nennenswerten Abkühlung konnte keine Rede sein. Das Minimum wurde um ' ~ min_time ~ ' Uhr erreicht',
+	        'Auch zum Sonnenaufgang blieb es mit ' ~ (measured_min | round(0) | int) ~ '°C um ' ~ min_time ~ ' Uhr tropisch warm'
+	    ] %}
+	  {% endif %}
+	
+	  {% if nm_opts %}
+	    {% set night_min_text = nm_opts[text_seed_alt % (nm_opts | count)] %}
+	  {% endif %}
+	
+	  {# ================= WEATHER EVENTS (REGEN + BLITZE SEIT 00:00) ================= #}
+	  {# thunder_night_text wurde hier herausgelöst (siehe unten, eigener Block) -
+	     unabhängig von measured_min und mit größerem Zeitfenster. #}
+	
+	  {# snow_night_text (09.12.2026): kommt jetzt aus schnee_rb_text (Schneefall-Zeiten statt Regenwippe) #}
+	  {% set snow_night_text = schnee_rb_text %}
+	
+	{% endif %}
+	
+	{# ── Gewitter-Rückblick (unabhängig von measured_min/night_min_text, damit
+	   ein fehlender Temperatur-Messwert die Gewitter-Meldung nicht blockiert).
+	   Fenster bewusst auf 5-10 Uhr begrenzt (Morgen-Rückblick auf die Nacht) -
+	   ein Tagesrückblick für Gewitter während des Tages läuft separat über
+	   thunder_day_text im Abendblock. Zeitbewusste Formulierung: liegt der
+	   letzte Blitz mehr als 90 Minuten zurück, wird die Uhrzeit genannt statt
+	   einer Formulierung, die Aktualität suggeriert. ─────────────────────── #}
+	{% set thunder_night_text = '' %}
+	{% if h >= 5 and h < 10 and lightning_today > 0 and lightning_text == '' %}
+	  {% set thunder_recently = lightning_age_minutes is defined and lightning_age_minutes <= 90 %}
+	  {% set last_strike_time_str = last_lightning_dt.strftime('%H:%M') if last_lightning_dt is defined and last_lightning_dt else '' %}
+	  {% if rain_today > 0 %}
+	    {% if thunder_recently or last_strike_time_str == '' %}
+	      {% set tnt_opts = [
+	          'In der Nacht gab es sowohl ' ~ precipitation_word ~ ' als auch Gewitteraktivität',
+	          'Die Nacht brachte ' ~ precipitation_word ~ ' und Gewitter',
+	          'Gewitteraktivität begleitete den nächtlichen ' ~ precipitation_word
+	      ] %}
+	    {% else %}
+	      {% set tnt_opts = [
+	          'In der Nacht gab es ' ~ precipitation_word ~ ' und Gewitter, der letzte Blitz gegen ' ~ last_strike_time_str ~ ' Uhr',
+	          'Gewitter und ' ~ precipitation_word ~ ' prägten die Nacht, zuletzt schlug es gegen ' ~ last_strike_time_str ~ ' Uhr ein',
+	          'Die Nacht brachte ' ~ precipitation_word ~ ' und Gewitter, der letzte Blitz war gegen ' ~ last_strike_time_str ~ ' Uhr'
+	      ] %}
+	    {% endif %}
+	  {% else %}
+	    {% if thunder_recently or last_strike_time_str == '' %}
+	      {% set tnt_opts = [
+	          'Seit Mitternacht wurden bereits ' ~ (lightning_today | round(0)) ~ ' Blitze registriert',
+	          'Die Nacht brachte Gewitteraktivität, ' ~ (lightning_today | round(0)) ~ ' Blitze seit Mitternacht',
+	          'Blitzentladungen gab es heute Nacht: ' ~ (lightning_today | round(0)) ~ ' Treffer seit Mitternacht'
+	      ] %}
+	    {% else %}
+	      {% set tnt_opts = [
+	          'Der letzte Blitz wurde gegen ' ~ last_strike_time_str ~ ' Uhr registriert, ' ~ (lightning_today | round(0)) ~ ' Blitze seit Mitternacht',
+	          'Seit Mitternacht gab es ' ~ (lightning_today | round(0)) ~ ' Blitze, zuletzt gegen ' ~ last_strike_time_str ~ ' Uhr',
+	          'Gewitteraktivität in der Nacht: ' ~ (lightning_today | round(0)) ~ ' Blitze, der letzte gegen ' ~ last_strike_time_str ~ ' Uhr'
+	      ] %}
+	    {% endif %}
+	  {% endif %}
+	  {% set thunder_night_text = tnt_opts[text_seed_alt % (tnt_opts | count)] %}
+	{% endif %}
+	
+	{# ── Böen-/Wind-Rückblick Nacht (seit Mitternacht bis jetzt, ereignisbasiert,
+	   Neu 09.09.2026, am 09.09.2026 auf Hinweis von Martin in zwei getrennte
+	   Variablen aufgeteilt) ─────────────────────────────────────────────────
+	   Analog zu thunder_night_text, bewusst NICHT wie wind_day_text/boe_day_text
+	   (8h-Median): Der Median ist für die Tagescharakterisierung absichtlich
+	   unempfindlich gegen einzelne Böen-/Windphasen (siehe Kommentar dort) -
+	   genau das würde eine echte, aber kurze Nachtsturm-Episode wieder
+	   verschlucken. Verifiziert an der Nacht vom 09.09.2026: Böen-Median
+	   (sensor.gw1100a_windboen_12h) lag am Morgen bei nur ~20 km/h, obwohl es
+	   eine Spitzenböe von 88,6 km/h gab.
+	
+	   Zwei UNABHÄNGIGE Ereignisse, exakt wie tagsüber getrennt in wind_day_text
+	   (anhaltender Wind, 10-Min-Mittel, MIT Richtung) vs. boe_day_text (Böen,
+	   15-Min-Mittel, OHNE Richtung - Böen-Richtung schwankt zu stark, um sie
+	   sinnvoll als "überwiegend aus X" zu formulieren):
+	   - boe_night_text: binary_sensor.gw1100a_boe_kraeftig/stuermisch/orkanartig
+	     (Threshold auf windboen_mittel_15min) → input_number.boen_stufe_heute_
+	     nacht + input_datetime.boen_stufe_heute_nacht_zeit. KEINE Richtung.
+	   - wind_night_text: binary_sensor.gw1100a_wind_spuerbar/sehr_kraeftig/sturm
+	     (Threshold auf windgeschwindigkeit_10min) → input_number.wind_stufe_
+	     heute_nacht + _zeit + _richtung_grad. MIT Richtung.
+	   Beide Stufen: 0=keine, 1=niedrigste Schwelle, 2=mittlere, 3=höchste.
+	   Gemeinsame Trage-Automation 'Wind/Böen-Stufe heute Nacht tracken' hält
+	   seit Mitternacht die jeweils höchste Stufe fest, die mindestens 5 Minuten
+	   durchgehend erreicht wurde. Nur im Morgen-Rückblick (5-10 Uhr) relevant -
+	   danach übernimmt der normale Tagesrückblick (wind_day_text/boe_day_text)
+	   wieder die Median-Logik.
+	   Verifiziert an der Nacht vom 09.09.2026: Böen stürmisch 02:42-03:13 Uhr,
+	   Wind spürbar (unabhängig!) 02:35-03:33 Uhr, 295° Nordwest zum Zeitpunkt
+	   des Wind-Ereignisses (Böen-Ereignis 289° West - leicht unterschiedlich,
+	   da zwei unabhängige Momentaufnahmen). #}
+	{% set boe_night_text = '' %}
+	{% set wind_night_text = '' %}
+	{% if h >= 5 and h < 10 %}
+	  {% set boe_nacht_stufe = states('input_number.boen_stufe_heute_nacht') | int(0) %}
+	  {% if boe_nacht_stufe > 0 %}
+	    {% set boe_nacht_zeit = (states('input_datetime.boen_stufe_heute_nacht_zeit') | string)[:5] %}
+	    {% if boe_nacht_stufe >= 3 %}
+	      {% set boe_clause = 'kamen schwere Sturmböen auf' %}
+	      {% set boe_noun = 'schwere Sturmböen' %}
+	      {% set bnt_opts = [
+	          'In der Nacht kamen schwere Sturmböen auf, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr',
+	          'Schwere Sturmböen fegten in der Nacht durchs Gebiet, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr',
+	          'Die Nacht brachte schwere Sturmböen, beginnend gegen ' ~ boe_nacht_zeit ~ ' Uhr'
+	      ] %}
+	    {% elif boe_nacht_stufe == 2 %}
+	      {% set boe_clause = 'kamen stürmische Böen auf' %}
+	      {% set boe_noun = 'stürmische Böen' %}
+	      {% set bnt_opts = [
+	          'In der Nacht kamen stürmische Böen auf, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr',
+	          'Stürmische Böen fegten in der Nacht durchs Gebiet, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr',
+	          'Die Nacht war zeitweise stürmisch, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr'
+	      ] %}
+	    {% else %}
+	      {% set boe_clause = 'kamen kräftige Böen auf' %}
+	      {% set boe_noun = 'kräftige Böen' %}
+	      {% set bnt_opts = [
+	          'In der Nacht kamen kräftige Böen auf, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr',
+	          'Die Nacht war zeitweise böig, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr',
+	          'Kräftige Böen kamen in der Nacht auf, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr'
+	      ] %}
+	    {% endif %}
+	    {% set boe_night_text = bnt_opts[text_seed_alt % (bnt_opts | count)] %}
+	  {% endif %}
+	  {% set wind_nacht_stufe = states('input_number.wind_stufe_heute_nacht') | int(0) %}
+	  {% if wind_nacht_stufe > 0 %}
+	    {% set wind_nacht_zeit = (states('input_datetime.wind_stufe_heute_nacht_zeit') | string)[:5] %}
+	    {% set wind_nacht_richtung_grad = states('input_number.wind_stufe_heute_nacht_richtung_grad') | float(none) %}
+	    {% set wind_nacht_richtung = kompass(wind_nacht_richtung_grad) if wind_nacht_richtung_grad is not none and wind_nacht_richtung_grad > 0 else '' %}
+	    {% if wind_nacht_stufe >= 3 %}
+	      {% set wind_clause = 'herrschte Sturm' %}
+	      {% set wind_clause_komb = 'es herrschte Sturm' %}
+	      {% set wind_noun = 'Sturm' %}
+	      {% set wnt_opts = [
+	          'In der Nacht herrschte Sturm, ab etwa ' ~ wind_nacht_zeit ~ ' Uhr',
+	          'Der Wind erreichte in der Nacht Sturmstärke, ab etwa ' ~ wind_nacht_zeit ~ ' Uhr',
+	          'Die Nacht brachte Sturm, beginnend gegen ' ~ wind_nacht_zeit ~ ' Uhr'
+	      ] %}
+	    {% elif wind_nacht_stufe == 2 %}
+	      {% set wind_clause = 'wehte der Wind sehr kräftig' %}
+	      {% set wind_clause_komb = 'der Wind wehte sehr kräftig' %}
+	      {% set wind_noun = 'sehr kräftigen Wind' %}
+	      {% set wnt_opts = [
+	          'In der Nacht wehte der Wind sehr kräftig, ab etwa ' ~ wind_nacht_zeit ~ ' Uhr',
+	          'Der Wind erreichte in der Nacht Sturmstärke, ab etwa ' ~ wind_nacht_zeit ~ ' Uhr',
+	          'Die Nacht war zeitweise sehr windig, ab etwa ' ~ wind_nacht_zeit ~ ' Uhr'
+	      ] %}
+	    {% else %}
+	      {% set wind_clause = 'war es spürbar windig' %}
+	      {% set wind_clause_komb = 'es war spürbar windig' %}
+	      {% set wind_noun = 'spürbaren Wind' %}
+	      {% set wnt_opts = [
+	          'In der Nacht war es spürbar windig, ab etwa ' ~ wind_nacht_zeit ~ ' Uhr',
+	          'Die Nacht war zeitweise deutlich windig, ab etwa ' ~ wind_nacht_zeit ~ ' Uhr',
+	          'Ein frischer Wind kam in der Nacht auf, ab etwa ' ~ wind_nacht_zeit ~ ' Uhr'
+	      ] %}
+	    {% endif %}
+	    {% set wind_night_text = wnt_opts[text_seed_alt % (wnt_opts | count)] %}
+	    {% if wind_nacht_richtung != '' %}
+	      {% set wind_night_text = wind_night_text ~ ', überwiegend aus ' ~ wind_nacht_richtung %}
+	    {% endif %}
+	  {% endif %}
+	{% endif %}
+	
+	{# ── Kombinierter Nacht-Text, wenn BEIDE Ereignisse (Böen und Wind) in
+	   derselben Nacht auftraten (Neu 09.09.2026, auf Wunsch von Martin) ──────
+	   Ohne diese Zusammenführung würde fill_rueckblick sonst zweimal "In der
+	   Nacht..." hintereinander anhängen. Nutzt dieselben Schweregrad-Textteile
+	   (boe_clause/wind_clause) wie die Einzeltexte oben, verbunden mit "und" zu
+	   einem Satz. Zeitangabe: der frühere der beiden Startzeitpunkte (String-
+	   Vergleich funktioniert, da beide im Format HH:MM). Richtung ausschließlich
+	   vom Wind-Ereignis (Böen bekommen wie tagsüber keine Richtung). #}
+	{% set wind_boe_night_text = '' %}
+	{% if boe_night_text != '' and wind_night_text != '' %}
+	  {% set komb_zeit = boe_nacht_zeit if boe_nacht_zeit < wind_nacht_zeit else wind_nacht_zeit %}
+	  {% set komb_opts = [
+	      'In der Nacht ' ~ boe_clause ~ ' und ' ~ wind_clause_komb ~ ', ab etwa ' ~ komb_zeit ~ ' Uhr',
+	      'Die Nacht brachte sowohl ' ~ boe_noun ~ ' als auch ' ~ wind_noun ~ ', ab etwa ' ~ komb_zeit ~ ' Uhr'
+	  ] %}
+	  {% set wind_boe_night_text = komb_opts[text_seed_alt % (komb_opts | count)] %}
+	  {% if wind_nacht_richtung != '' %}
+	    {% set wind_boe_night_text = wind_boe_night_text ~ ', überwiegend aus ' ~ wind_nacht_richtung %}
+	  {% endif %}
+	{% endif %}
+	
+	{% include 'wetter_text_3_extras.jinja' %}

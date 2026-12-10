@@ -1,0 +1,1163 @@
+{# ============================================================
+   WETTER-TEXT 3/4 – Extras und Zusammenbau
+   Quelle: github.com/Maddin1684/ha-cards, templates/ – nicht in HA bearbeiten, wird per
+   shell_command.wettertext_holen geholt. Aufruf: Paket wetter_text.yaml (sensor.wetter_dashboard_text).
+   Kette: 1 Grunddaten → 2 Wetter-Bausteine → 3 Extras und Zusammenbau → 4 Zeitblöcke.
+   Jede Datei bindet am Ende die nächste per include ein; Variablen und Makros gelten dadurch weiter.
+   build_text/assemble, Ausblick, Sauna, ISS, Polarlicht, Druck, Nebel, Astro.
+============================================================ #}
+	{# ================================================================
+	   AUSGABE – je nach Tageszeit
+	================================================================ #}
+	
+	{# Hilfsmakro: hängt extras an out.text bis max_chars.
+	   Vor jeder Anfügung wird ein evtl. vorhandenes Satzzeichen ('.','!','?') am
+	   Ende des bisherigen Texts entfernt, damit keine doppelten Satzzeichen wie
+	   "...zu sehen.." entstehen (z.B. weil solar_text selbst bereits mit einem
+	   Punkt endet).
+	   Absicherung: HA erlaubt für sensor.state max. 255 Zeichen. 'base' wurde
+	   bisher NICHT gegen max_chars geprüft (nur die extras) – falls base allein
+	   schon zu lang ist, hier hart kappen. Zusätzlich 1 Zeichen Reserve für den
+	   ggf. am Ende angehängten Punkt einplanen. #}
+	{% macro build_text(base, extras_list) %}
+	  {#- Glätte-Hinweis jetzt/Nässe (10.11.2026) als erster Satz -#}
+	  {%- set base = (glaette_vorne ~ '. ' ~ base) if glaette_vorne != '' and glaette_vorne not in base else base -%}
+	  {%- set safe_base = base[:max_chars - 1] if base | length > max_chars - 1 else base -%}
+	  {%- set o = namespace(text=safe_base) -%}
+	  {%- for e in extras_list -%}
+	    {%- if e != '' -%}
+	      {%- set prev = o.text[:-1] if o.text[-1:] in ['.', '!', '?'] else o.text -%}
+	      {%- if (prev ~ '. ' ~ e) | length <= max_chars - 1 -%}
+	        {%- set o.text = prev ~ '. ' ~ e -%}
+	      {%- endif -%}
+	    {%- endif -%}
+	  {%- endfor -%}
+	  {%- if o.text[-1:] not in ['.', '!', '?'] -%}{{ o.text ~ '.' }}{%- else -%}{{ o.text }}{%- endif -%}
+	{% endmacro %}
+	
+	{# ── REFACTORING (01.09.2026): einheitliche Zusammenbau-Hilfsmakros ─────
+	   Ersetzen die bisher pro Block copy-paste duplizierte Extras/Aktuell/
+	   Zukunft-Logik durch zwei gemeinsame Makros. Funktional identisch zum
+	   vorherigen Code (gleiche Prioritäts-/Reihenfolge-Regeln), nur nicht
+	   mehr an ~11 Stellen dupliziert.
+	
+	   assemble(): für alle Blöcke außer dem Abend-Block (3.10). Generisches
+	   before/after-Muster - 'before' wird VOR dem Hauptsatz angehängt
+	   (typischerweise Rückblick, optional + Aktuell bei Vormittag/Nachmittag,
+	   wo der Hauptsatz selbst eine Tagesprognose ist), 'after' wird DANACH
+	   angehängt (Extras bzw. Zukunft). Beide Parameter sind einfache Listen -
+	   ein Block ohne Aktuell/Zukunft-Trennung übergibt einfach seine
+	   komplette Extras-Liste als 'after', ein Block MIT Trennung übergibt
+	   rueckblick+aktuell als 'before' und zukunft als 'after'.
+	
+	   assemble_priority(): NUR für den Abend-Block (3.10), der bewusst in
+	   EINER Reihenfolge auf 255-Zeichen-Platz prüft (gruppe_ausblick zuerst,
+	   damit Zeitfenster wie Sonnenuntergang nicht durch die vielen
+	   Rückblick-Kandidaten verdrängt werden), aber in einer ANDEREN
+	   Reihenfolge ausgibt (gruppe_rueckblick zuerst, chronologisch korrekt:
+	   erst Tagesgeschehen, dann Nachtausblick). #}
+	{% macro assemble(hauptsatz, before=[], after=[]) %}
+	  {%- set alle_teile = (before + [hauptsatz] + ([glaette_spaeter] if glaette_spaeter != '' else []) + after) | reject('equalto','') | list -%}
+	  {%- if glaette_spaeter != '' -%}
+	    {#- Glätte bald (10.11.2026): steht direkt nach dem Hauptsatz, bekommt aber zuerst Platz -#}
+	    {{ assemble_priority(alle_teile[0], [glaette_spaeter] + alle_teile[1:], alle_teile[1:]) }}
+	  {%- else -%}
+	    {{ build_text(alle_teile[0], alle_teile[1:]) }}
+	  {%- endif -%}
+	{% endmacro %}
+	
+	{% macro assemble_priority(hauptsatz, fill_order, output_order) %}
+	  {%- set ns_fit = namespace(text=hauptsatz, kept_fill=[]) -%}
+	  {%- for e in fill_order -%}
+	    {%- if e != '' -%}
+	      {%- set prev = ns_fit.text[:-1] if ns_fit.text[-1:] in ['.', '!', '?'] else ns_fit.text -%}
+	      {%- if (prev ~ '. ' ~ e) | length <= max_chars - 1 -%}
+	        {%- set ns_fit.text = prev ~ '. ' ~ e -%}
+	        {%- set ns_fit.kept_fill = ns_fit.kept_fill + [e] -%}
+	      {%- endif -%}
+	    {%- endif -%}
+	  {%- endfor -%}
+	  {%- set ns_out = namespace(kept=[]) -%}
+	  {%- for e in output_order -%}
+	    {%- if e in ns_fit.kept_fill -%}
+	      {%- set ns_out.kept = ns_out.kept + [e] -%}
+	    {%- endif -%}
+	  {%- endfor -%}
+	  {{ build_text(hauptsatz, ns_out.kept) }}
+	{% endmacro %}
+	
+	{# ── REFACTORING (01.09.2026, Teil 2): gemeinsamer Rückblick-Aufbau ──────
+	   Der "Rückblick"-Teil (Nachttemperatur, Gewitter/Schnee heute Nacht,
+	   Wind-Tagesrückblick, solar_text, Sonnenstunden, Trockenheit) war bisher
+	   in 7 der 11 Zeitblöcke fast wortidentisch kopiert. Diese Prozedur baut
+	   ihn einmalig - als "Prozedur mit Seiteneffekt" umgesetzt, da ein Jinja-
+	   Makro nur Text zurückgeben kann, keine Liste: das Makro hängt seine
+	   Ergebnisse stattdessen direkt an eine übergebene namespace-Liste an
+	   (per Referenz veränderbar), der Rückgabewert (Text) wird beim Aufruf
+	   verworfen ({% set _ = fill_rueckblick(...) %}).
+	
+	   Drei Blöcke weichen im Detail vom Standardfall ab, dafür gibt es
+	   Parameter statt fest einprogrammierter Bedingungen:
+	   - include_solar: manche Blöcke wollen solar_text NICHT immer zeigen
+	     (z.B. bei aktivem Regen (rain_mode=='now') oder wenn flags.suppress_
+	     solar bereits gesetzt ist) - der Aufrufer entscheidet das vorab und
+	     übergibt einfach true/false.
+	   - thunder_suppress / snow_suppress: der "Kurzer Schauer"-Block (3.6)
+	     unterdrückt thunder_night_text/snow_night_text zusätzlich, wenn der
+	     Hauptsatz das Ereignis schon selbst nennt (Dopplung vermeiden).
+	   Die Tagesmaximum-Satz- und Sonnenstunden/Trockenheit-Blöcke (beide nur
+	   ab h>=18 relevant) werden immer mitgerechnet - in Blöcken, die ohnehin
+	   nur bei h<12/h<18 laufen, greift die h>=18-Bedingung einfach nie
+	   (unverändert wie im Original, das denselben toten Code ebenfalls
+	   überall stehen hatte). #}
+	{% macro fill_rueckblick(ns_target, include_solar=true, thunder_suppress=false, snow_suppress=false) %}
+	  {%- if h >= 5 and h < 10 and night_min_text != '' -%}{%- set ns_target.list = ns_target.list + [night_min_text] -%}{%- endif -%}
+	  {%- if thunder_night_text != '' and not thunder_suppress -%}{%- set ns_target.list = ns_target.list + [thunder_night_text] -%}{%- endif -%}
+	  {%- if h >= 5 and h < 12 and not snow_suppress and snow_night_text != '' -%}{%- set ns_target.list = ns_target.list + [snow_night_text] -%}{%- endif -%}
+	  {%- if h >= 5 and h < 10 and wind_boe_night_text != '' -%}{%- set ns_target.list = ns_target.list + [wind_boe_night_text] -%}{%- endif -%}
+	  {%- if h >= 5 and h < 10 and wind_boe_night_text == '' and wind_night_text != '' -%}{%- set ns_target.list = ns_target.list + [wind_night_text] -%}{%- endif -%}
+	  {%- if h >= 5 and h < 10 and wind_boe_night_text == '' and boe_night_text != '' -%}{%- set ns_target.list = ns_target.list + [boe_night_text] -%}{%- endif -%}
+	  {%- if (h >= 5 and h < 10) or (h >= 18 and h < 22) -%}
+	    {%- if wind_now_text == '' and wind_text == '' and wind_day_text != '' and wind_night_text == '' -%}{%- set ns_target.list = ns_target.list + [wind_day_text] -%}{%- endif -%}
+	    {%- if boen_text == '' and boe_day_text != '' and boe_night_text == '' -%}{%- set ns_target.list = ns_target.list + [boe_day_text] -%}{%- endif -%}
+	  {%- endif -%}
+	  {%- if h >= 18 -%}
+	    {%- set rb_opts = [
+	        'Der Tag brachte maximal ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Die Höchsttemperatur heute lag bei ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Heute wurden maximal ' ~ (max_temp | round(0) | int) ~ '°C gemessen',
+	        'Das Tagesmaximum lag bei ' ~ (max_temp | round(0) | int) ~ '°C'
+	    ] -%}
+	    {%- set ns_target.list = ns_target.list + [rb_opts[text_seed_alt % (rb_opts | count)]] -%}
+	  {%- endif -%}
+	  {%- if solar_text != '' and include_solar -%}{%- set ns_target.list = ns_target.list + [solar_text] -%}{%- endif -%}
+	  {%- if h >= 18 and h < 22 -%}
+	    {%- if sonnenstunden_int >= 1 -%}
+	      {%- set sonnenstunden_verb = 'kam' if sonnenstunden_int == 1 else 'kamen' -%}
+	      {%- set sonnenstunden_opts = [
+	          'Dabei schien die Sonne insgesamt ' ~ sonnenstunden_wort,
+	          'Die Sonne war heute ' ~ sonnenstunden_wort ~ ' zu sehen',
+	          'Insgesamt ' ~ sonnenstunden_verb ~ ' heute ' ~ sonnenstunden_wort ~ ' Sonne zusammen'
+	      ] -%}
+	      {%- set ns_target.list = ns_target.list + [sonnenstunden_opts[text_seed_alt % (sonnenstunden_opts | count)]] -%}
+	    {%- endif -%}
+	    {%- if trockenheit_text != '' -%}{%- set ns_target.list = ns_target.list + [trockenheit_text] -%}{%- endif -%}
+	  {%- endif -%}
+	{% endmacro %}
+	
+	{# ── Ausblick (global, wird in mehreren Blöcken als Extra verwendet) ── #}
+	{% if ns.afternoon_cond in ['lightning', 'lightning-rainy'] %}
+	  {% set ausblick_opts = [
+	      'Am Nachmittag sind Gewitter möglich bei ' ~ ns.afternoon_max ~ '°C',
+	      'Der Nachmittag könnte gewittrig werden, maximal ' ~ ns.afternoon_max ~ '°C',
+	      'Gewitterrisiko steigt im Tagesverlauf bei rund ' ~ ns.afternoon_max ~ '°C',
+	      'Im Laufe des Tages steigt das Gewitterrisiko auf bis zu ' ~ ns.afternoon_max ~ '°C'
+	  ] %}
+	{% elif pop >= 60 %}
+	  {# Art fuer den Rest des Tages, siehe ns.rest_* in der Stundenschleife #}
+	  {% if ns.rest_misch == 0 and ns.rest_regen == 0 and ns.rest_schnee > 0 %}
+	    {% set aus_art = 'Schnee' %}{% set aus_wk = 'Schneewahrscheinlichkeit' %}
+	  {% elif ns.rest_misch == 0 and ns.rest_schnee == 0 and ns.rest_regen > 0 %}
+	    {% set aus_art = 'Regen' %}{% set aus_wk = 'Regenwahrscheinlichkeit' %}
+	  {% elif ns.rest_schnee + ns.rest_regen + ns.rest_misch > 0 %}
+	    {% set aus_art = 'Niederschlag' %}{% set aus_wk = 'Niederschlagswahrscheinlichkeit' %}
+	  {% elif is_snow %}
+	    {% set aus_art = 'Schnee' %}{% set aus_wk = 'Schneewahrscheinlichkeit' %}
+	  {% else %}
+	    {% set aus_art = 'Regen' %}{% set aus_wk = 'Regenwahrscheinlichkeit' %}
+	  {% endif %}
+	  {% set ausblick_opts = [
+	      'Die ' ~ aus_wk ~ ' für den Rest des Tages bleibt hoch bei ' ~ pop ~ '%, dabei werden bis zu ' ~ forecast_max ~ '°C erreicht',
+	      'Die Wahrscheinlichkeit für weiteren ' ~ aus_art ~ ' im Tagesverlauf liegt bei ' ~ pop ~ '%, maximal ' ~ forecast_max ~ '°C',
+	      'Für den Rest des Tages bleibt es bei ' ~ pop ~ '% ' ~ aus_wk ~ ' wechselhaft, bis zu ' ~ forecast_max ~ '°C',
+	      'Die Wahrscheinlichkeit für den weiteren Tagesverlauf bleibt bei ' ~ pop ~ '%, maximal ' ~ forecast_max ~ '°C'
+	  ] %}
+	{% elif ns.afternoon_cond in ['sunny', 'partlycloudy'] %}
+	  {# Zwei getrennte Textpools: bei bereits jetzt gemessener Sonne (currently_sunny,
+	     aus der AKTUELL-10-Min-Klassifikation) darf der Ausblick keine "es klart auf"/
+	     "die Wolken lockern auf"-Formulierung mehr nutzen, die eine Verbesserung AUS
+	     einem aktuell noch bewölkten Zustand suggeriert - das widersprach sich sonst
+	     mit einem direkt davorstehenden "Aktuell ist es sonnig". Fix 23.08.2026. #}
+	  {% if currently_sunny %}
+	    {% set ausblick_opts = [
+	        'Die Sonne bleibt auch am Nachmittag präsent, maximal werden ' ~ ns.afternoon_max ~ '°C erwartet',
+	        'Am Nachmittag zeigt sich weiterhin die Sonne bei rund ' ~ ns.afternoon_max ~ '°C',
+	        'Der freundliche Wettercharakter hält an, bis zu ' ~ ns.afternoon_max ~ '°C',
+	        'Es bleibt sonnig, der Nachmittag bringt bis zu ' ~ ns.afternoon_max ~ '°C'
+	    ] %}
+	  {% else %}
+	    {% set ausblick_opts = [
+	        'Später klart es auf, maximal werden ' ~ ns.afternoon_max ~ '°C erwartet',
+	        'Am Nachmittag zeigt sich die Sonne bei rund ' ~ ns.afternoon_max ~ '°C',
+	        'Im Tagesverlauf wird es freundlicher, bis zu ' ~ ns.afternoon_max ~ '°C',
+	        'Die Wolken lockern auf, der Nachmittag bringt bis zu ' ~ ns.afternoon_max ~ '°C'
+	    ] %}
+	  {% endif %}
+	{% elif wetter in ['bewölkt', 'wechselnd bewölkt'] %}
+	  {% set ausblick_opts = [
+	      'Im Tagesverlauf bleibt es ' ~ wetter ~ ' bei bis zu ' ~ forecast_max ~ '°C',
+	      'Der Tag zeigt sich weiter ' ~ wetter ~ ', maximal ' ~ forecast_max ~ '°C',
+	      'Bis zu ' ~ forecast_max ~ '°C werden heute noch erwartet, das Wetter bleibt ' ~ wetter,
+	      'Es bleibt ' ~ wetter ~ '. Die Höchsttemperatur liegt bei etwa ' ~ forecast_max ~ '°C'
+	  ] %}
+	{% elif wetter in ['regnerisch', 'stark regnerisch', 'Schneeregen'] %}
+	  {% set ausblick_opts = [
+	      'Der ' ~ precipitation_word ~ ' kann im Tagesverlauf anhalten, maximal ' ~ forecast_max ~ '°C',
+	      'Es bleibt ' ~ wetter ~ ', die Temperaturen erreichen bis zu ' ~ forecast_max ~ '°C',
+	      'Der Tag bleibt nass, der Regenschirm ist weiter sinnvoll bis zu ' ~ forecast_max ~ '°C',
+	      'Es bleibt wechselhaft den ganzen Tag, maximal ' ~ forecast_max ~ '°C'
+	  ] %}
+	{% else %}
+	  {% set ausblick_opts = [
+	      'Später werden bis zu ' ~ forecast_max ~ '°C erwartet, das Wetter bleibt ' ~ wetter,
+	      'Im Tagesverlauf sind bis zu ' ~ forecast_max ~ '°C möglich bei ' ~ wetter ~ 'em Wetter',
+	      'Die Temperaturen steigen noch auf ' ~ forecast_max ~ '°C, es bleibt ' ~ wetter,
+	      'Maximal ' ~ forecast_max ~ '°C werden heute noch erreicht'
+	  ] %}
+	{% endif %}
+	{% set ausblick = ausblick_opts[text_seed % (ausblick_opts | count)] %}
+	
+	{# ── Sauna-Hinweis (Fr/Sa, ≥12°C, nicht wenn datum von gestern) ──────── #}
+	{% set sauna_text = '' %}
+	{% set weekday = now().weekday() %}{# 0=Mo, 4=Fr, 5=Sa #}
+	{% if weekday in [4, 5] and forecast_max < 12 %}
+	  {% set datum_raw = states('input_datetime.datum') %}
+	  {% set datum_is_yesterday = false %}
+	  {% if datum_raw not in ['unknown', 'unavailable', ''] %}
+	    {% set datum_dt = as_datetime(datum_raw) %}
+	    {% if datum_dt %}
+	      {% set datum_is_yesterday = datum_dt.date() == yesterday_date %}
+	    {% endif %}
+	  {% endif %}
+	  {% if not datum_is_yesterday %}
+	    {% set sauna_opts = [
+	        'Heute sind perfekte Bedingungen für eine Sauna-Session',
+	        'Ideales Sauna-Wetter heute',
+	        'Ein guter Tag für die Sauna',
+	        'Heute bieten sich optimale Bedingungen für die Sauna an',
+	        'Bei diesem Wetter lockt die Sauna besonders',
+	        'Genau das richtige Wetter für einen Sauna-Gang',
+	        'Die Temperaturen machen heute die Sauna besonders verlockend'
+	    ] %}
+	    {% set sauna_text = sauna_opts[text_seed_alt % (sauna_opts | count)] %}
+	  {% endif %}
+	{% endif %}
+	
+	{# ── ISS-Überflug: aktuell sichtbar, wenn binary_sensor.international_
+	   space_station_iss_10_minute_pass_warning auf 'on' steht (NEU 12.09.2026,
+	   auf Wunsch von Martin - ersetzt die bisherige manuelle Fenster-Prüfung
+	   gegen pass_start_unix/pass_end_unix von sensor.international_space_
+	   station_iss_pass_0; der Binary Sensor ist der dafür vorgesehene Sensor
+	   der Integration selbst). ────────────────────────────────────────────── #}
+	{% set iss_text = '' %}
+	{% if is_state('binary_sensor.international_space_station_iss_10_minute_pass_warning', 'on') %}
+	  {% set iss_opts = [
+	      'Die ISS überfliegt gerade Elm',
+	      'Die Internationale Raumstation ist gerade am Nachthimmel zu sehen',
+	      'Aktuell ist die ISS am Himmel zu beobachten',
+	      'Die ISS zieht gerade über den Nachthimmel'
+	  ] %}
+	  {% set iss_text = iss_opts[text_seed_alt % (iss_opts | count)] %}
+	{% endif %}
+	
+	{# ── Polarlicht-Hinweis ──────────────────────────────────────────────────
+	   1) Sonne unter Horizont + Stufe >= hoch -> akuter Hinweis (wie bisher).
+	   2) Vorwarnung (neu 16.10.2026): Status 'Vorwarnung' (NOAA-Kp-Prognose
+	      24 h >= hoch, aktuelle Stufe noch darunter):
+	      - tagsueber (Sonne oben, 6-21 Uhr): Hinweis auf die kommende Nacht
+	      - abends/nachts (Sonne unten, ab 17 bzw. vor 3 Uhr): "im Laufe der Nacht"
+	      Frueher Morgen bewusst ohne Vorwarnung (Fenster laege dann im Tag). ── #}
+	{% set aurora_text = '' %}
+	{% set aurora_prob = states('sensor.polarlicht_wahrscheinlichkeit') | lower %}
+	{% set aurora_hoch = ['hoch', 'hoch - sehr hoch', 'sehr hoch', 'extrem hoch'] %}
+	{% set sun_below = is_state('sun.sun', 'below_horizon') %}
+	{% if sun_below and aurora_prob in aurora_hoch %}
+	  {% set aurora_opts = [
+	      'Heute Nacht ist Polarlicht möglich',
+	      'Die Polarlichtwahrscheinlichkeit ist heute Nacht erhöht',
+	      'Chancen auf Nordlichter heute Nacht stehen gut',
+	      'Heute könnte man Polarlichter sehen',
+	      'Nordlichter sind heute Nacht möglich, Ausschau halten',
+	      'Die Bedingungen für Polarlichter sind heute Nacht günstig'
+	  ] %}
+	  {% set aurora_text = aurora_opts[text_seed_alt % (aurora_opts | count)] %}
+	{% elif aurora_prob == 'vorwarnung' and not sun_below and 6 <= h < 21 %}
+	  {% set aurora_opts = [
+	      'Ein Sonnensturm ist angekündigt, in der kommenden Nacht sind Polarlichter möglich',
+	      'Für die kommende Nacht sind Polarlichter angekündigt, ein Blick nach Norden könnte sich lohnen',
+	      'Ein Sonnensturm zieht auf, heute Nacht könnten Nordlichter zu sehen sein'
+	  ] %}
+	  {% set aurora_text = aurora_opts[text_seed_alt % (aurora_opts | count)] %}
+	{% elif aurora_prob == 'vorwarnung' and sun_below and (h >= 17 or h < 3) %}
+	  {% set aurora_opts = [
+	      'Ein Sonnensturm ist angekündigt, im Laufe der Nacht sind Polarlichter möglich',
+	      'Später in der Nacht könnten Nordlichter auftreten, gelegentlich nach Norden schauen',
+	      'Ein Sonnensturm ist unterwegs, in den nächsten Stunden sind Polarlichter möglich'
+	  ] %}
+	  {% set aurora_text = aurora_opts[text_seed_alt % (aurora_opts | count)] %}
+	{% endif %}
+	
+	{# ── Luftdruck-Bausteine (neu 07.10.2026) ─────────────────────────────
+	   Basis: 12h-Änderung (sensor.gw1100a_luftdruck_anderung_12h, Statistics
+	   'change' über 12 h). Der halbtägige Druck-Tagesgang (±0,5-0,8 hPa, Max ~10/22,
+	   Min ~4/16 Uhr) hebt sich über 12 h auf, die 3h-Tendenz flackerte dagegen
+	   ständig um ±1 hPa. Rückblick 07.09.-06.10.2026 an der eigenen Station:
+	   - Druckfall ≥ 5 hPa/12h kündigte in 5 von 6 Fällen WIND an (Böen 61-89
+	     km/h, meist am Folgetag), aber in keinem Fall Regen. Ausnahme 05.10.:
+	     Start über 1028 hPa, nur das Hoch schwächte sich ab, blieb ruhig.
+	   - Beide Regenereignisse (13.09., 01.10.) kamen ohne nennenswerten
+	     Druckfall vorher, 01.10. sogar während eines kräftigen Anstiegs (Front).
+	   - Rascher Anstieg nach Tief war zunächst böig (09.09.: 89 km/h).
+	   => Druck kündigt nur noch allgemein Verschlechterung/Besserung an, ohne
+	   sich auf Wind oder Regen festzulegen (06./07.10.: Fall, gemeldet ist
+	   Regen statt Wind). Unter ±3 hPa/12h kein Druck-Text (= Tagesgang/Rauschen).
+	   Stufen:
+	   - 'sturm'     : 12h ≤ -8 oder 3h ≤ -3,5 hPa
+	   - 'fall'      : 12h ≤ -5 und Startniveau < 1027 hPa
+	   - 'hoch_ab'   : 12h ≤ -5 und Startniveau ≥ 1027 hPa
+	   - 'umstellung': 12h ≥ +5 und Startniveau < 1015 hPa (Anstieg nach Tief)
+	   - 'stabil'    : 12h ≥ +3 sonst (nur nachts bei klarem Himmel erwähnt) ── #}
+	{% set druck_12h = states('sensor.gw1100a_luftdruck_anderung_12h') | float(0) %}
+	{% set druck_3h = states('sensor.druck') | float(0) %}
+	{% set druck_jetzt = states('sensor.gw1100a_v2_2_5_relative_pressure') | float(1013) %}
+	{% set druck_start = druck_jetzt - druck_12h %}
+	{% set druck_lage = 'sturm' if (druck_12h <= -8 or druck_3h <= -3.5)
+	    else ('fall' if druck_12h <= -5 and druck_start < 1027
+	    else ('hoch_ab' if druck_12h <= -5
+	    else ('umstellung' if druck_12h >= 5 and druck_start < 1015
+	    else ('stabil' if druck_12h >= 3 else 'neutral')))) %}
+	
+	{% set druck_text = '' %}
+	{# Formulierungen 07.10.2026 überarbeitet: ganze, flüssige Sätze statt
+	   Stichwort-Stil ("Stetig fallender Luftdruck, es wird wechselhafter"). #}
+	{% if druck_lage == 'sturm' %}
+	  {% set druck_opts = [
+	      'Der Luftdruck fällt rasch, das deutet auf einen kräftigen Wetterumschwung hin',
+	      'Weil der Luftdruck rasch sinkt, dürfte sich das Wetter bald deutlich verschlechtern',
+	      'Der rasant fallende Luftdruck kündigt eine deutliche Wetterverschlechterung an, auch Sturm ist möglich',
+	      'Mit dem rasch fallenden Luftdruck zieht wohl ungemütliches Wetter auf'
+	  ] %}
+	  {% set druck_text = druck_opts[text_seed_alt % (druck_opts | count)] %}
+	{% elif druck_lage == 'fall' %}
+	  {% set druck_opts = [
+	      'Der Luftdruck fällt seit Stunden, das Wetter dürfte bis morgen unbeständiger werden',
+	      'Da der Luftdruck stetig sinkt, stellt sich das Wetter wohl bald um',
+	      'Der fallende Luftdruck deutet darauf hin, dass es schon bald wechselhafter wird',
+	      'Der Luftdruck sinkt langsam, aber stetig, eine Wetterverschlechterung kündigt sich an'
+	  ] %}
+	  {% set druck_text = druck_opts[text_seed_alt % (druck_opts | count)] %}
+	{% elif druck_lage == 'hoch_ab' %}
+	  {% set druck_opts = [
+	      'Das Hoch schwächt sich langsam ab, vorerst bleibt es aber noch ruhig',
+	      'Der Luftdruck sinkt von hohem Niveau aus, das Hoch verliert also allmählich an Einfluss',
+	      'Noch hält das Hoch, der langsam sinkende Luftdruck zeigt aber, dass es schwächer wird'
+	  ] %}
+	  {% set druck_text = druck_opts[text_seed_alt % (druck_opts | count)] %}
+	{% elif druck_lage == 'umstellung' %}
+	  {% set druck_opts = [
+	      'Der Luftdruck steigt wieder kräftig, das Wetter dürfte sich allmählich bessern',
+	      'Mit dem deutlich steigenden Luftdruck stehen die Zeichen auf Wetterbesserung',
+	      'Der Luftdruck baut sich rasch wieder auf, es wird nach und nach freundlicher'
+	  ] %}
+	  {% set druck_text = druck_opts[text_seed_alt % (druck_opts | count)] %}
+	{% elif druck_lage == 'stabil' and starry_night %}
+	  {% set druck_opts = [
+	      'Der steigende Luftdruck sorgt für eine klare und ruhige Nacht',
+	      'Das Hoch gewinnt an Einfluss, die Nacht bleibt klar und ruhig',
+	      'Der Druckanstieg passt gut zum ruhigen, klaren Nachthimmel',
+	      'Mit dem steigenden Luftdruck bleibt die Wetterlage über Nacht stabil'
+	  ] %}
+	  {% set druck_text = druck_opts[text_seed_alt % (druck_opts | count)] %}
+	{% endif %}
+	
+	{# ── Druck-Text tagsüber (Nachmittag 12-17 Uhr + Abend-Rückblick 18-21 Uhr).
+	   Nur die Stufen mit echter Aussage: sturm, fall, umstellung (gleicher Text
+	   wie nachts). hoch_ab und stabil tagsüber nicht, das decken die
+	   Sonnen-/UV-Texte ab. ── #}
+	{% set druck_tag_text = '' %}
+	{% if druck_lage in ['sturm', 'fall', 'umstellung'] and h >= 12 and h < 22 %}
+	  {% set druck_tag_text = druck_text %}
+	{% endif %}
+	{% set humidity_now = states('sensor.gw1100a_v2_2_5_humidity') | float(0) %}
+	{% set schwuele_nacht_text = '' %}
+	{% if humidity_now >= 75 and temp_now >= 20 and muggy_text == '' %}
+	  {% set schwuele_opts = [
+	      'Die hohe Luftfeuchtigkeit sorgt auch in der Nacht für schwüle Luft',
+	      'Die Schwüle lässt auch in der Nacht kaum nach',
+	      'Bei dieser Feuchte bleibt es auch nachts drückend warm',
+	      'Die hohe Feuchte macht die Nacht ungemütlich warm'
+	  ] %}
+	  {% set schwuele_nacht_text = schwuele_opts[text_seed_alt % (schwuele_opts | count)] %}
+	{% endif %}
+	
+	{# ── Abend-Erleichterung nach heißem Tag + Lüften-Empfehlung ─────────
+	   Nur relevant, wenn es heute wirklich heiß war (max_temp >= 30). Zwei
+	   getrennte Hinweise:
+	   1. abend_abkuehlung_text: reine Wohlfühl-Aussage, wenn die aktuelle
+	      Temperatur spürbar unter das Tagesmaximum gefallen ist
+	   2. luften_text: konkrete Handlungsempfehlung, wenn draußen inzwischen
+	      kühler ist als drinnen (sensor.wohnen_temperature) ──────────────── #}
+	{% set indoor_temp = states('sensor.wohnen_temperature') | float(none) %}
+	{% set abend_abkuehlung_text = '' %}
+	{% set luften_text = '' %}
+	{% if max_temp >= 30 %}
+	  {% if temp_now <= max_temp - 5 and temp_now <= 24 %}
+	    {% set aa_opts = [
+	        'Nach dem heißen Tag wird es jetzt deutlich angenehmer',
+	        'Die drückende Hitze ist vorbei, es kühlt spürbar angenehm ab',
+	        'Nach der Hitze des Tages sinkt die Temperatur jetzt auf ein angenehmes Maß',
+	        'Die Abendluft bringt spürbare Erleichterung nach dem heißen Tag'
+	    ] %}
+	    {% set abend_abkuehlung_text = aa_opts[text_seed_alt % (aa_opts | count)] %}
+	  {% endif %}
+	  {% if indoor_temp is not none and temp_now < indoor_temp - 1 %}
+	    {% set lt_opts = [
+	        'Jetzt lohnt sich Lüften, draußen ist es inzwischen kühler als drinnen',
+	        'Fenster auf: die Außentemperatur liegt jetzt unter der Innentemperatur',
+	        'Ein guter Moment zum Lüften, draußen ist es angenehmer kühler als drinnen',
+	        'Jetzt die Fenster öffnen und die kühlere Abendluft hereinlassen'
+	    ] %}
+	    {% set luften_text = lt_opts[text_seed_alt % (lt_opts | count)] %}
+	  {% endif %}
+	{% endif %}
+	
+	{# ── Nebelrisiko (hohe Feuchte + windstill, typisch für die frühen
+	   Morgenstunden bei Strahlungswetter, kann aber grundsätzlich zu jeder
+	   Tageszeit auftreten - daher zeitunabhängig geprüft und in ALLE
+	   Zeitblöcke als Extra eingebunden, siehe weiter unten). Nutzt den
+	   45-Min-Windmittel statt des 10-Min-Werts, da Nebel eine länger
+	   anhaltende Windstille braucht – eine kurze Flaute in einer sonst
+	   böigen Phase reicht nicht aus.
+	
+	   ZWEI STUFEN, gekoppelt an den Taupunkt-Sensor (sensor.gw1100a_dewpoint_1,
+	   derselbe Sensor wie bei der Schwüle-Berechnung oben, siehe 'dewpoint'):
+	   - nebel_aktuell_bedingung: die Taupunkt-Spanne (Temperatur minus
+	     Taupunkt) ist sehr eng UND die Feuchte sehr hoch UND es ist deutlich
+	     windstill - die Luft ist dann praktisch gesättigt, Nebel ist mit
+	     hoher Wahrscheinlichkeit JETZT vorhanden, nicht nur "möglich". Nutzt
+	     bewusst den 10-Min-Windwert (wind_now, siehe Wind-Block oben) statt
+	     des trägeren 45-Min-Mittels - eine "aktuell"-Aussage soll zeitnah
+	     reagieren, nicht auf einem 45 Minuten alten Durchschnitt beruhen
+	     (sonst könnte die Karte/der Text noch "windstill" zeigen, obwohl
+	     gerade wieder Wind aufgekommen ist und sich der Nebel real schon
+	     gelichtet hätte). Löst eine der nebel_aktuell_opts-Formulierungen aus.
+	     KEINE Trend-Prüfung nötig: ist die Luft bereits gesättigt, ist der
+	     Nebel real vorhanden, unabhängig davon ob die Temperatur gerade
+	     steigt oder fällt.
+	   - nebel_moeglich_bedingung: die weichere, VORAUSSCHAUENDE Bedingung
+	     (Feuchte + 45-Min-Windmittel, ohne Taupunkt-Check) für Grenzfälle -
+	     hier ist die Trägheit des 45-Min-Mittels gewollt, da eine kurze
+	     Flaute in einer sonst böigen Phase für eine Vorausschau nicht reicht.
+	     ZUSÄTZLICH seit 02.09.2026 an den Temperaturtrend gekoppelt
+	     (nebel_trend_plausibel): Strahlungsnebel entsteht durch nächtliche
+	     Abkühlung - die Taupunkt-Spanne wird typischerweise erst zum
+	     Temperaturminimum (kurz vor Sonnenaufgang) am engsten und öffnet
+	     sich danach wieder, sobald die Temperatur steigt. Eine "in den
+	     kommenden Stunden möglich"-Aussage bei bereits STEIGENDER Temperatur
+	     (z.B. Vormittag nach Sonnenaufgang) wäre daher meteorologisch
+	     rückwärts - die Bedingungen entfernen sich von Nebel, nicht darauf
+	     zu. Bei fallender/konstanter Temperatur (Abend, Nacht) bleibt die
+	     Vorausschau dagegen sinnvoll, da sich die Spanne dort tendenziell
+	     schließt. Fehlt der Trend-Sensor (unknown/unavailable), wird NICHT
+	     unterdrückt (neutral behandelt), um bei Sensorausfall nicht
+	     versehentlich echte Nebelwarnungen zu verlieren.
+	   Beide Stufen werden zusätzlich unterdrückt, wenn es gerade aktiv regnet
+	   (DWD-Nowcast).
+	
+	   NEU 13.09.2026, auf Hinweis von Martin: Regen-Karenzzeit ergänzt. Die
+	   obige Nowcast-Prüfung deckt nur "regnet es gerade laut Vorhersage" ab -
+	   nicht "hat es gerade erst hier gemessen geregnet". Direkt nach echtem
+	   Regen kann der Feuchte-/Taupunkt-Sensor noch feucht sein und fälschlich
+	   Nebel-Bedingungen zeigen, obwohl es nur der nachwirkende Regen ist.
+	   input_datetime.letzter_regen_erkannt wird von einer eigenen Automation
+	   auf den Zeitpunkt der letzten gemessenen Regenrate > 0 gesetzt (lokale
+	   Station, nicht Nowcast) und bleibt nach Regenende stehen. Verifiziert an
+	   der Nacht vom 13.09.2026: Regen bis 20:11 Uhr, danach glatt & stetig
+	   steigende Feuchte über >1h - kein abruptes Sensor-Austrocknungsmuster,
+	   sprach für echten Nebel, aber die Karenzzeit dient als generelle
+	   Absicherung für den Normalfall. Dauer einstellbar über
+	   input_number.nebel_regen_karenz_minuten (Standard 30 Min). Fehlt der
+	   Helfer (nie gesetzt/unknown), wird NICHT unterdrückt (neutral behandelt,
+	   gleiches Prinzip wie beim Trend-Sensor oben).
+	
+	   NEU 13.09.2026, zweiter Nachtrag: Schwellen für 'aktuell' verschärft, auf
+	   Hinweis von Martin ("wenn ich raus schaue ist kein Nebel"). Live-Check
+	   zum Meldezeitpunkt: 98% Feuchte, nur 0,6°C Taupunkt-Spanne, praktisch
+	   windstill - erfüllte die bisherigen Schwellen (≥97%/≤1,0°C/<8 km/h)
+	   klar, obwohl vor Ort sichtbar kein Nebel lag. Wahrscheinliche Ursache:
+	   die Station hängt exponiert am Dachgiebel (siehe Böen-Schwellen-
+	   Kalibrierung an anderer Stelle) - dort kann die Luft lokal schon näher
+	   an der Sättigung liegen, ohne dass sich am Boden tatsächlich Nebel
+	   bildet. Schwellen für 'aktuell' auf 99% Feuchte / ≤0,3°C Spanne / <5 km/h
+	   angehoben (deutlich strenger, nur noch echte Sättigung löst aus); für
+	   'möglich' nur leicht auf 96% angehoben (bleibt bewusst weicher formuliert
+	   - "in den kommenden Stunden möglich" statt einer Tatsachenbehauptung).
+	   Verifiziert: mit den neuen Schwellen löst der gemeldete Fall (98%/0,6°C)
+	   nur noch 'möglich' aus, nicht mehr 'aktuell'. Weitere Nachjustierung
+	   nicht ausgeschlossen, falls sich in der Praxis noch Fehlalarme zeigen.
+	
+	   NEU 13.09.2026, dritter Nachtrag: Zwei Korrekturen, nachdem Martin kurz
+	   darauf echten, gerade vorhandenen Nebel meldete, den die eben verschärfte
+	   99%-Schwelle prompt verpasste (Live-Wert: 98% Feuchte). Erstens Sensor-
+	   Mismatch behoben: `dewpoint` bezog sich bisher auf `sensor.gw1100a_
+	   dewpoint_1` (Kanal 1 eines separaten Zusatzsensors am Gerät), während
+	   `temp_now` von `sensor.gw1100a_v2_2_5_outdoor_temperature` (Hauptstation)
+	   kommt - Temperatur und Taupunkt stammten also aus zwei unterschiedlichen
+	   physischen Sensoren, was der Spanne Rauschen hinzufügte. Auf `sensor.
+	   gw1100a_v2_2_5_dewpoint` umgestellt (dieselbe Hauptstation wie temp_now,
+	   beide am Dach - physikalisch konsistentes Paar). Zweitens die Schwellen
+	   anhand beider bisher beobachteten Realfälle neu kalibriert: echter Nebel
+	   heute Abend bei 98% Feuchte / 0,3°C Spanne (mit dem jetzt konsistenten
+	   Sensorpaar); der zuvor gemeldete Nicht-Nebel-Fall lag bei ebenfalls 98%
+	   Feuchte, aber 0,6°C Spanne. Feuchte ist damit klar NICHT der
+	   unterscheidende Faktor (in beiden Fällen 98%) - die Taupunkt-Spanne ist
+	   es. Feuchte-Schwelle für 'aktuell' daher wieder auf 97% gesenkt, Spanne
+	   bei ≤0,4°C belassen (deckt den 0,3°C-Nebelfall mit etwas Puffer ab,
+	   schließt den 0,6°C-Fall weiterhin aus).
+	
+	   NEU 13.09.2026, vierter Nachtrag: `temp_now` wird jetzt allgemein von
+	   `sensor.wohnen_wohnen_wohnen_aussen_temperature` gespeist statt vom
+	   Dach-Sensor (siehe Kopfbereich des Templates) - der Dach-Sensor bleibt
+	   NUR für die Taupunkt-Spanne hier reserviert, dafür extra `temp_now_dach`
+	   eingeführt, damit die Nebel-Prüfung weiterhin exakt zum Dach-Taupunkt
+	   passt (beide von der Hauptstation), während alle anderen Verwendungen
+	   von temp_now (Schnee-/Frost-/Schwüle-Erkennung, Hauptsatz etc.) die für
+	   den allgemeinen Gebrauch repräsentativere Wohnbereich-Temperatur nutzen.
+	
+	   NEU 13.09.2026, fünfter Nachtrag: Analog zum temp_now/temp_now_dach-Split
+	   wurde jetzt derselbe Fehler beim Taupunkt gefunden und behoben. Martin
+	   fragte nach, welcher Taupunkt für Schwüle vs. Nebel verwendet wird -
+	   dabei kam heraus, dass `sensor.wohnen_wohnen_wohnen_aussen_temperature`
+	   selbst Kanal 1 derselben Ecowitt-Station ist (unique_id-Suffix "temp1c"),
+	   dessen physikalisch passendes Taupunkt-Gegenstück `sensor.gw1100a_
+	   dewpoint_1` ("dewpoint1c") ist - nicht der Dach-Hauptstations-Taupunkt.
+	   `dewpoint` (siehe Kopfbereich) wurde daher auf `sensor.gw1100a_dewpoint_1`
+	   zurückgestellt, damit Schwüle-/Frost-/Reif-Erkennung (die alle mit
+	   temp_now rechnen) wieder ein konsistentes Sensorpaar nutzen. Für die
+	   Nebel-Prüfung hier wird stattdessen die neue eigene Variable
+	   `dewpoint_dach` (= `sensor.gw1100a_v2_2_5_dewpoint`) verwendet, gepaart
+	   mit `temp_now_dach` - beide weiterhin von der Dach-Hauptstation. #}
+	{% set temp_now_dach = states('sensor.gw1100a_v2_2_5_outdoor_temperature') | float(15) %}
+	{% set dewpoint_dach = states('sensor.gw1100a_v2_2_5_dewpoint') | float(12) %}
+	{% set dewpoint_spread = temp_now_dach - dewpoint_dach %}
+	{% set nebel_trend_plausibel = 'Steigend' not in temp_trend %}
+	{% set letzter_regen_raw = states('input_datetime.letzter_regen_erkannt') %}
+	{% set letzter_regen_ts = as_timestamp(letzter_regen_raw, none) if letzter_regen_raw not in [none, 'unknown', 'unavailable', ''] else none %}
+	{% set minuten_seit_regen = ((now_ts - letzter_regen_ts) / 60) if letzter_regen_ts is not none else none %}
+	{% set regen_karenz_minuten = states('input_number.nebel_regen_karenz_minuten') | float(30) %}
+	{% set nebel_regen_karenz_aktiv = minuten_seit_regen is not none and minuten_seit_regen < regen_karenz_minuten and not tau_artefakt %}
+	
+	{# NEU 14.09.2026, sechster Nachtrag: Martin meldete Nebel-Text trotz Regen.
+	   Ursache: die Rain-Sicherheitsregel prüfte nur `rain_mode == 'now'`
+	   (Nowcast-Fenster hat laut Zeitstempel bereits begonnen), nicht aber
+	   `rain_mode == 'soon'` (Regen beginnt laut Nowcast in ≤5 Min) oder
+	   `nc.rain_imminent` (Regen fällt in ELMOs eigenes 10-Min-Fenster) - genau
+	   die zwei zusätzlichen Fälle, die `solar_text` weiter oben schon korrekt
+	   mitprüft (siehe dortiger Kommentar). Konkreter Fall: Nowcast sagte Regen
+	   10:01–10:02 Uhr voraus, aktuelle Zeit 09:56 Uhr -> `rain_mode` stand auf
+	   'soon', nicht 'now', die alte Regel griff also nicht. Jetzt wie bei
+	   solar_text auf `rain_mode in ['now', 'soon'] or nc.rain_imminent`
+	   erweitert. ELMO-Karte brauchte keine Anpassung - dort setzt bereits
+	   `nowcastRain` (identisches 10-Min-Fenster) `showRain = true`, und Nebel
+	   prüft dort `!showRain`, deckt den Fall also schon ab. #}
+	{% set nebel_aktuell_bedingung = humidity_now >= 97 and dewpoint_spread <= 0.4 and wind_now < 5 and not (nc.rain and (rain_mode in ['now', 'soon'] or nc.rain_imminent)) and not nebel_regen_karenz_aktiv %}
+	{% set nebel_moeglich_bedingung = humidity_now >= 96 and wind_45min < 10 and not (nc.rain and (rain_mode in ['now', 'soon'] or nc.rain_imminent)) and nebel_trend_plausibel and not nebel_regen_karenz_aktiv %}
+	{% set nebel_text = '' %}
+	{% if nebel_aktuell_bedingung %}
+	  {% set nebel_opts = [
+	      'Aktuell ist Nebel möglich',
+	      'Gerade legt sich Nebel über Elm',
+	      'Aktuell liegt Nebel über Elm',
+	      'Die Bedingungen für Nebel sind gerade erfüllt',
+	      'Aktuell herrschen nebelträchtige Bedingungen',
+	      'Die Luft ist gerade nahezu gesättigt, Nebel ist wahrscheinlich',
+	      'Nebel breitet sich gerade über Elm aus',
+	      'Dichter Nebel ist aktuell über Elm möglich'
+	  ] %}
+	  {% set nebel_text = nebel_opts[text_seed_alt % (nebel_opts | count)] %}
+	{% elif nebel_moeglich_bedingung %}
+	  {% set nebel_opts = [
+	      'In den kommenden Stunden ist Nebel möglich',
+	      'Bei dieser hohen Luftfeuchte und anhaltender Windstille kann sich Nebel bilden',
+	      'Nebel ist in den kommenden Stunden nicht ausgeschlossen',
+	      'Die Bedingungen begünstigen Nebelbildung in den kommenden Stunden'
+	  ] %}
+	  {% set nebel_text = nebel_opts[text_seed_alt % (nebel_opts | count)] %}
+	{% endif %}
+	
+	{# ── Windstille-Hinweis (nutzt denselben 45-Min-Mittelwert wie die
+	   Nebel-Prüfung, damit kurze Flauten nicht ständig an-/ausflackern).
+	   Schwelle bewusst eng bei <3 km/h, damit wirklich nur "kaum spürbarer
+	   Wind" gemeldet wird, nicht schon jede leichte Brise. ─────────────── #}
+	{% set windstille_text = '' %}
+	{% if wind_45min < 3 and not flags.windstille_in_frost %}
+	  {% set windstille_opts = [
+	      'Es ist angenehm windstill',
+	      'Kaum ein Lüftchen weht',
+	      'Die Luft steht nahezu still',
+	      'Es weht praktisch kein Wind',
+	      'Die Luft ist gerade völlig ruhig',
+	      'Es ist bemerkenswert windstill'
+	  ] %}
+	  {% set windstille_text = windstille_opts[text_seed_alt % (windstille_opts | count)] %}
+	{% endif %}
+	
+	{# ── Blaue Stunde (NEU 28.09.2026) ────────────────────────────────────
+	   Deckungsgleich mit der ELMO-Karte: rein nach Sonnenhoehe, nicht nach
+	   Uhrzeit - daher in ALLEN Zeitbloecken eingebunden (wandert uebers Jahr
+	   abends von ca. 17 Uhr im Winter bis ca. 22:15 Uhr im Sommer, morgens von
+	   ca. 04:40 bis 07:40 Uhr).
+	   Phasen:
+	   - 'ankuendigung': abends, Sonne unter Horizont bis -4 Grad. Zeitangabe =
+	     sun.sun next_dusk (-6 Grad = Hoehepunkt der blauen Stunde).
+	   - 'jetzt': abends -4 bis -8 Grad.
+	   - 'morgen': morgens -8 bis -4 Grad, Zeitangabe = Sonnenaufgang.
+	   Bedingungen: klarer/teils bewoelkter Himmel laut weather.weather_fusion_
+	   ai_elm (dieselbe Nacht-Quelle wie die Karte), kein Regen (Nowcast now/
+	   soon/imminent, Live-Regenrate), kein Blitz <=30 Min, kein aktueller Nebel.
+	   Dopplungsschutz: 'ankuendigung' erst ab below_horizon (sun_text nennt den
+	   Sonnenuntergang nur VOR dem Untergang, golden_hour_text nur bei >0 Grad);
+	   Morgen-Varianten mit Sonnenaufgangszeit leeren sun_text. Sternen-
+	   Varianten bleiben bewusst immer erlaubt ("erste Sterne werden sichtbar"
+	   ergaenzt einen sternenklaren Nachtausblick chronologisch); im Spaetabend-
+	   Block steht der Blaue-Stunde-Satz dafuer VOR dem Nachtausblick-Hauptsatz.
+	   Prioritaet: 'jetzt'/'morgen' direkt hinter dem Hauptsatz (Zeitfenster
+	   nur ca. 25 Min), 'ankuendigung' niedrig am Ende der Extras. #}
+	{# ── DUNKLE WOLKEN ZIEHEN AUF (04.11.2026, Kamera) ───────────────────────
+	   Nur bei auffaelligem Wechsel, nicht bei dauerhaft grauem Himmel:
+	   - Kamera-Wolkenton jetzt dunkelgrau oder schiefer UND (Sprung um mind. 2 Stufen
+	     gegenueber der vorigen Runde - input_text.sonnen_cam_wolkenton_vorher, hoechstens
+	     90 Min aelter - ODER schiefer mit viel dunklem Anteil)
+	   - Runde max. 60 Min alt (cam_neu), Sonne ueber 5 Grad
+	   - kein Regen jetzt/bald (Nowcast), keine Live-Regenrate, kein Blitz <= 30 Min:
+	     dann sagen Regen-/Gewittertexte mehr (Dopplung)
+	   Richtung aus den Himmelsbildern: nur West (Schluechtern) dunkel -> von Westen,
+	   nur Ost (Kohlewald) dunkel -> im Osten. Eingebunden im Aktuell-Teil von Vormittag
+	   und Nachmittag sowie bei den Ausblicken im Abend. #}
+	{% set dunkle_wolken_text = '' %}
+	{% set dw_toene = ['weiß', 'hellgrau', 'grau', 'dunkelgrau', 'schiefer'] %}
+	{% set dw_vor = states('input_text.sonnen_cam_wolkenton_vorher').split('|') %}
+	{% set dw_abstand = ((as_timestamp(cam_r[0], 0) - as_timestamp(dw_vor[0], 0)) / 60) if dw_vor | count >= 2 else 9999 %}
+	{% set dw_vorton = dw_vor[1] if (dw_vor | count >= 2 and dw_abstand > 0 and dw_abstand <= 90) else '' %}
+	{% set dw_sprung = (dw_toene.index(cam_ton) - dw_toene.index(dw_vorton)) if (cam_ton in dw_toene and dw_vorton in dw_toene) else 0 %}
+	{% set dw_trocken = not (nc.rain and (rain_mode in ['now', 'soon'] or nc.rain_imminent))
+	   and (states('sensor.gw1100a_v2_2_5_rain_rate') | float(0)) <= 0
+	   and not (lightning_age_minutes is defined and lightning_age_minutes <= 30) %}
+	{% if cam_ton in ['dunkelgrau', 'schiefer'] and (dw_sprung >= 2 or (cam_ton == 'schiefer' and cam_dunkel == 'viel'))
+	   and sun_elev_gh > 5 and dw_trocken %}
+	  {% set dw_west = cam_r[10] in ['dunkelgrau', 'schiefer'] %}
+	  {% set dw_ost = cam_r[11] in ['dunkelgrau', 'schiefer'] %}
+	  {% if dw_west and not dw_ost %}
+	    {% set dw_opts = ['Von Westen ziehen dunkle Wolken auf', 'Im Westen wird der Himmel auffällig dunkel', 'Von Westen schieben sich dunkle Wolken heran'] %}
+	  {% elif dw_ost and not dw_west %}
+	    {% set dw_opts = ['Im Osten über dem Kohlewald türmen sich dunkle Wolken', 'Über dem Kohlewald wird der Himmel auffällig dunkel'] %}
+	  {% else %}
+	    {% set dw_opts = ['Dunkle Wolken ziehen über Elm auf', 'Der Himmel über Elm verdunkelt sich auffällig'] %}
+	  {% endif %}
+	  {% if cam_ton == 'schiefer' %}{% set dw_opts = dw_opts + ['Der Himmel über Elm wird bedrohlich dunkel'] %}{% endif %}
+	  {% set dunkle_wolken_text = dw_opts[text_seed_alt % (dw_opts | count)] %}
+	{% endif %}
+	
+	{% set blaue_stunde_text = '' %}
+	{% set blaue_stunde_prio = false %}
+	{% set bs_elev = state_attr('sun.sun', 'elevation') | float(99) %}
+	{% set bs_rising = state_attr('sun.sun', 'rising') %}
+	{% set bs_unter = is_state('sun.sun', 'below_horizon') %}
+	{% set bs_sky = states('weather.weather_fusion_ai_elm') %}
+	{% set bs_klar = bs_sky in ['sunny', 'clear-night'] %}
+	{% set bs_teils = bs_sky == 'partlycloudy' %}
+	{% set bs_trocken = not (nc.rain and (rain_mode in ['now', 'soon'] or nc.rain_imminent))
+	   and (states('sensor.gw1100a_v2_2_5_rain_rate') | float(0)) <= 0
+	   and not (lightning_age_minutes is defined and lightning_age_minutes <= 30)
+	   and not nebel_aktuell_bedingung %}
+	{% set bs_dusk_raw = state_attr('sun.sun', 'next_dusk') %}
+	{% set bs_dusk = as_local(as_datetime(bs_dusk_raw)).strftime('%H:%M') if bs_dusk_raw not in [none, 'unknown', 'unavailable', ''] else '' %}
+	{% set bs_rise_raw = state_attr('sun.sun', 'next_rising') %}
+	{% set bs_aufgang = as_local(as_datetime(bs_rise_raw)).strftime('%H:%M') if bs_rise_raw not in [none, 'unknown', 'unavailable', ''] else '' %}
+	{% set bs_phase = '' %}
+	{% if (bs_klar or bs_teils) and bs_trocken %}
+	  {% if bs_unter and not bs_rising and bs_elev > -4 and bs_dusk != '' %}
+	    {% set bs_phase = 'ankuendigung' %}
+	  {% elif bs_unter and not bs_rising and bs_elev <= -4 and bs_elev >= -8 %}
+	    {% set bs_phase = 'jetzt' %}
+	  {% elif bs_unter and bs_rising and bs_elev >= -8 and bs_elev <= -4 and bs_aufgang != '' %}
+	    {% set bs_phase = 'morgen' %}
+	  {% endif %}
+	{% endif %}
+	{% set bs_opts = [] %}
+	{% if bs_phase == 'ankuendigung' %}
+	  {% if bs_klar %}
+	    {# Daemmerungs-Farbtyp (29.10.2026, sensor.daemmerung_farbtyp, gleiche Quelle wie
+	       das Horizontgluehen der ELMO-Karte): "Abendrot" nur noch, wenn hohe/mittlere
+	       Wolken es wirklich erwarten lassen (rot). Bei klarer Luft ohne hohe Wolken
+	       (golden) goldener Schimmer, bei Dunst tiefrote Sonne. keine: wie golden. #}
+	    {% set df_typ = states('sensor.daemmerung_farbtyp') %}
+	    {# Kamera-Kopplung (04.11.2026): "kraeftiges Abendrot" nur mit Kamera-Bestaetigung,
+	       sonst (nur Prognose rot oder Kamera sieht keine Glut) neutral. #}
+	    {% if df_typ == 'rot' and cam_glut == 'kräftig' %}
+	      {% set bs_rest_satz = ('Dramatischer Abendhimmel: dunkle Wolken glühen rot, darüber färbt sich der Himmel schon blau, Höhepunkt gegen ' ~ bs_dusk ~ ' Uhr') if cam_dramatisch else ('Am Horizont leuchtet ein kräftiges Abendrot, darüber färbt sich der Himmel schon blau, Höhepunkt gegen ' ~ bs_dusk ~ ' Uhr') %}
+	    {% elif df_typ == 'rot' or (cam_frisch and cam_glut == 'keine') %}
+	      {% set bs_rest_satz = 'Am Horizont verglüht das letzte Abendlicht, darüber färbt sich der Himmel schon blau, Höhepunkt gegen ' ~ bs_dusk ~ ' Uhr' %}
+	    {% elif df_typ == 'dunst' %}
+	      {% set bs_rest_satz = 'Die Sonne ist im Dunst tiefrot versunken, darüber färbt sich der Himmel schon blau, Höhepunkt gegen ' ~ bs_dusk ~ ' Uhr' %}
+	    {% else %}
+	      {% set bs_rest_satz = 'Am Horizont glimmt noch ein goldener Schimmer, darüber färbt sich der Himmel schon blau, Höhepunkt gegen ' ~ bs_dusk ~ ' Uhr' %}
+	    {% endif %}
+	    {% set bs_opts = [
+	        'Der Himmel über Elm wechselt gerade von Gold zu Blau, gegen ' ~ bs_dusk ~ ' Uhr leuchtet die blaue Stunde am tiefsten',
+	        'Das Abendlicht verblasst, bald legt sich ein kühles, tiefes Blau über Elm, am schönsten gegen ' ~ bs_dusk ~ ' Uhr',
+	        bs_rest_satz
+	    ] %}
+	    {% if sonne_ort_unter != '' %}
+	      {% set bs_opts = bs_opts + [
+	          'Die Sonne ist ' ~ sonne_ort_unter ~ ' versunken, gegen ' ~ bs_dusk ~ ' Uhr leuchtet die blaue Stunde am tiefsten',
+	          gross(sonne_ort_unter) ~ ' verglüht das letzte Abendlicht, bald legt sich tiefes Blau über Elm, am schönsten gegen ' ~ bs_dusk ~ ' Uhr'
+	      ] %}
+	    {% endif %}
+	  {% else %}
+	    {% set bs_opts = [
+	        'Die Wolkenränder verlieren ihr letztes Licht, gegen ' ~ bs_dusk ~ ' Uhr taucht die blaue Stunde Elm in gedämpftes Blau',
+	        'Die Wolken geben das Abendlicht langsam ab, gegen ' ~ bs_dusk ~ ' Uhr färbt die blaue Stunde den Himmel über Elm blau'
+	    ] %}
+	    {% if sonne_ort_unter != '' %}
+	      {% set bs_opts = bs_opts + ['Die Sonne ist ' ~ sonne_ort_unter ~ ' versunken, gegen ' ~ bs_dusk ~ ' Uhr taucht die blaue Stunde Elm in gedämpftes Blau'] %}
+	    {% endif %}
+	  {% endif %}
+	{% elif bs_phase == 'jetzt' %}
+	  {% if bs_klar %}
+	    {% set bs_opts = [
+	        'Blaue Stunde über Elm: der Himmel leuchtet in tiefem, klarem Blau, die ersten Sterne blitzen auf',
+	        'Elm liegt im Blau der Dämmerung, die Konturen werden weich und am Horizont verglimmt das letzte Licht',
+	        'Der Himmel über Elm färbt sich samtig dunkelblau, in der ruhigen Abendstimmung werden die ersten Sterne sichtbar',
+	        'Die blaue Stunde taucht Elm in kühles Licht, über dem Horizont hält sich noch ein heller Saum'
+	    ] %}
+	    {% if sonne_ort_unter != '' %}
+	      {% set bs_opts = bs_opts + [gross(sonne_ort_unter) ~ ' hält sich noch ein heller Saum, darüber färbt sich der Himmel über Elm tiefblau'] %}
+	    {% endif %}
+	  {% else %}
+	    {% set bs_opts = [
+	        'Zwischen den Wolken schimmert das tiefe Blau der Dämmerung, die Wolken selbst wirken bläulich grau',
+	        'Blaue Stunde über Elm: die Wolken nehmen das kühle Dämmerlicht auf, dazwischen leuchtet der Himmel blau',
+	        'Zwischen den Wolken leuchtet das Blau der Dämmerung, vereinzelt zeigen sich schon die ersten Sterne'
+	    ] %}
+	  {% endif %}
+	{% elif bs_phase == 'morgen' %}
+	  {% if bs_klar %}
+	    {% set bs_opts = [
+	        'Elm liegt noch im Blau der Morgendämmerung, ' ~ (sonne_ort_auf if sonne_ort_auf != '' else 'am Horizont') ~ ' wird der Himmel langsam heller, Sonnenaufgang um ' ~ bs_aufgang ~ ' Uhr',
+	        'Ein tiefes Morgenblau hellt den Himmel über Elm auf, um ' ~ bs_aufgang ~ ' Uhr folgt der Sonnenaufgang',
+	        'Die blaue Stunde leitet den Morgen ein, die letzten Sterne verblassen im zunehmenden Licht'
+	    ] %}
+	    {% if sonne_ort_auf != '' %}
+	      {% set bs_opts = bs_opts + [gross(sonne_ort_auf) ~ ' kündigt sich der Morgen an, um ' ~ bs_aufgang ~ ' Uhr geht dort die Sonne auf'] %}
+	    {% endif %}
+	  {% else %}
+	    {% set bs_opts = [
+	        'Die Wolken schimmern im kühlen Blau der Morgendämmerung, um ' ~ bs_aufgang ~ ' Uhr geht die Sonne auf'
+	    ] %}
+	  {% endif %}
+	{% endif %}
+	{# Kraeftige Glut bei Wolken (04.11.2026): Kamera sieht die Wolken rot gluehen -> eigener Satz,
+	   mit Vorrang (kurzes Ereignis). #}
+	{% if bs_phase == 'ankuendigung' and bs_teils and cam_glut == 'kräftig' %}
+	  {% set bs_opts = ['Dramatischer Abendhimmel: dunkle Wolken glühen rot, gegen ' ~ bs_dusk ~ ' Uhr folgt die blaue Stunde'] if cam_dramatisch else ['Die Wolken über Elm glühen noch kräftig rot, gegen ' ~ bs_dusk ~ ' Uhr folgt die blaue Stunde', 'Ein kräftiges Abendrot färbt die Wolken über Elm, gegen ' ~ bs_dusk ~ ' Uhr folgt die blaue Stunde'] %}
+	{% endif %}
+	{% if bs_opts | count > 0 %}
+	  {% set blaue_stunde_text = bs_opts[text_seed_alt % (bs_opts | count)] %}
+	  {% set blaue_stunde_prio = bs_phase in ['jetzt', 'morgen'] or (bs_phase == 'ankuendigung' and cam_glut == 'kräftig') %}
+	{% endif %}
+	{# Dopplungsschutz Sonnenaufgang: nennt der Morgen-Satz die Aufgangszeit
+	   bereits, entfaellt sun_text ('Die Sonne geht um ... Uhr auf'). #}
+	{% if bs_phase == 'morgen' and (bs_aufgang ~ ' Uhr') in blaue_stunde_text %}
+	  {% set sun_text = '' %}
+	{% endif %}
+	
+	{# ── Mond: nahezu voll / Supermond (NEU 28.09.2026) ─────────────────────
+	   Nur Text, bewusst KEINE Darstellung auf der ELMO-Karte (Wunsch Martin).
+	   - mv_pct: Beleuchtung in % (sensor.astroweather_moon_phase).
+	   - "nahezu voll": >= 95 % (etwa Nacht davor, Vollmondnacht, Nacht danach).
+	   - Supermond: nahezu voll UND aktuelle Mondentfernung (sensor.moon_api,
+	     Attribut moon_distance, live pro Nacht) < 362.000 km.
+	   - Nur nachts (below_horizon), Mond aufgegangen (moon_api 'up'), Himmel
+	     klar/teils bewoelkt und trocken (bs_trocken, siehe Blaue Stunde).
+	   Dopplungsschutz: in der echten Vollmondnacht (full_moon) ohne Supermond
+	   bleibt mond_text leer - night_detail nennt die Vollmondnacht dort schon.
+	   Prioritaet: niedrig, am Ende der Extras (gilt die ganze Nacht). #}
+	{% set mond_text = '' %}
+	{% set mv_pct = states('sensor.astroweather_moon_phase') | float(0) %}
+	{% set mv_dist = state_attr('sensor.moon_api', 'moon_distance') | float(999999) %}
+	{% set mv_klar = bs_klar %}
+	{% set mv_ok = (bs_klar or bs_teils) and bs_trocken and bs_unter and is_state('sensor.moon_api', 'up') %}
+	{% set mv_fast_voll = mv_pct >= 95 %}
+	{% set mv_super = mv_fast_voll and mv_dist < 362000 %}
+	{% set mv_opts = [] %}
+	{% if mv_ok and mv_fast_voll %}
+	  {% if mv_super and full_moon %}
+	    {% set mv_opts = [
+	        'Der Vollmond ist heute ein Supermond: in Erdnähe wirkt er größer und heller als sonst und taucht Elm in silbriges Licht',
+	        'Supermond über Elm: der Vollmond steht der Erde besonders nah und leuchtet ungewöhnlich hell',
+	        'Über Elm steht heute ein Supermond, so hell, dass Bäume und Häuser deutliche Schatten werfen'
+	    ] if mv_klar else [
+	        'Zwischen den Wolken zeigt sich immer wieder der Supermond, größer und heller als ein gewöhnlicher Vollmond',
+	        'Der Vollmond ist heute ein Supermond, in den Wolkenlücken leuchtet er ungewöhnlich hell'
+	    ] %}
+	  {% elif mv_super %}
+	    {% set mv_opts = [
+	        'Der fast volle Mond steht heute in Erdnähe und wirkt größer und heller als sonst',
+	        'Ein nahezu voller Supermond steht über Elm, sein Licht lässt die Nacht auffallend hell wirken'
+	    ] if mv_klar else [
+	        'Zwischen den Wolken zeigt sich der fast volle Mond, heute in Erdnähe größer und heller als sonst'
+	    ] %}
+	  {% elif not full_moon %}
+	    {% set mv_opts = [
+	        'Der nahezu volle Mond erhellt die Nacht über Elm mit silbrigem Licht',
+	        'Der fast volle Mond steht über Elm und lässt die Nacht heller wirken',
+	        'Ein fast voller Mond taucht Elm in helles, kühles Licht'
+	    ] if mv_klar else [
+	        'Zwischen den Wolken zeigt sich immer wieder der fast volle Mond',
+	        'Der nahezu volle Mond scheint zeitweise durch die Wolkenlücken'
+	    ] %}
+	  {% endif %}
+	{% endif %}
+	{% if mv_opts | count > 0 %}
+	  {% set mond_text = mv_opts[text_seed_alt % (mv_opts | count)] %}
+	{% endif %}
+	
+	{# ── Himmelsobjekte: Planeten & bekannte Sterne (NEU 28.10.2026) ────────
+	   sterne_text: EIN Satz zu einem gerade sichtbaren Planeten oder bekannten
+	   Stern, mit Landmarke aus mond_richtung() (gleiche Gradzuordnung wie Sonne/
+	   Mond). Rein rechnerisch, keine externe Quelle:
+	   - Planeten: JPL-Naeherungsbahnelemente (Standish, gueltig 1800-2050),
+	     Kepler-Gleichung, Genauigkeit ca. 1 Grad - reicht fuer die Landmarken-
+	     Baender. Venus, Jupiter, Saturn, Mars (Merkur bewusst nicht, zu
+	     horizontnah). Sichtbar ab 8 Grad Hoehe.
+	   - Sterne (Fallback, nur wenn kein Planet sichtbar): Polarstern, Großer
+	     Wagen, Kassiopeia, Orion, Sirius, Wega, Arktur, Kapella, Siebengestirn.
+	     Nur bei klarem Himmel, Sonne < -12 Grad und ohne hellen, hoch stehenden
+	     Mond (>= 85 % und aufgegangen).
+	   Prioritaet im Baustein: Planetenpaar (< 5 Grad Abstand) > einzelner
+	   Planet > Stern. Rotation ueber text_seed/text_seed_alt (30-Min-Takt).
+	   Dopplungsschutz: leer bei Polarlicht- oder ISS-Text (max. ein Himmels-
+	   ereignis); Landmarke entfaellt, wenn Mondaufgang- oder Sonnen-Satz sie
+	   schon nennt. Nur Sonne < -10 Grad (kollidiert nicht mit "ersten Sternen"
+	   der Blauen Stunde), trocken, kein Nebel (bs_trocken), klar/teils klar.
+	   Einbindung: jeweils ganz am Ende der Extras (niedrigste Prioritaet) in
+	   Nacht (<6), Vormittag (nur solange dunkel), Abend (ab Dunkelheit) und
+	   Spaetabend. #}
+	{% macro st_altaz(ra, dec, lst, lat) -%}
+	  {%- set ha = ((lst - ra) % 360) * pi / 180 -%}
+	  {%- set de = dec * pi / 180 -%}
+	  {%- set alt = asin(sin(de) * sin(lat) + cos(de) * cos(lat) * cos(ha)) * 180 / pi -%}
+	  {%- set az = (atan2(-sin(ha) * cos(de), cos(lat) * sin(de) - sin(lat) * cos(de) * cos(ha)) * 180 / pi) % 360 -%}
+	  {{- alt | round(2) }};{{ az | round(2) }};{{ 1 if ((lst - ra) % 360) > 180 else 0 -}}
+	{%- endmacro %}
+	{% macro st_satz(subj, verb, alt, az, aufgang, besetzt) -%}
+	  {%- set ort_roh = mond_richtung(az) | trim -%}
+	  {%- if ort_roh.split(' ')[-1] in besetzt -%}{%- set ort_roh = '' -%}{%- endif -%}
+	  {%- if aufgang and alt < 18 and ort_roh != '' -%}
+	    {{- gross(subj) ~ ' steigt gerade ' ~ ort_roh ~ ' auf' -}}
+	  {%- else -%}
+	    {%- set hoehe = 'tief ' if alt < 20 else ('hoch ' if alt >= 45 else '') -%}
+	    {%- set ort = ort_roh | replace('hinter dem', 'über dem') -%}
+	    {%- if ort == '' -%}
+	      {{- gross(subj) ~ ' ' ~ verb ~ ' ' ~ hoehe ~ 'am Nachthimmel' -}}
+	    {%- elif ort.startswith('mit Blick') -%}
+	      {{- gross(ort) ~ ' ' ~ verb ~ ' ' ~ subj ~ ' ' ~ hoehe ~ 'am Himmel' -}}
+	    {%- else -%}
+	      {{- gross(subj) ~ ' ' ~ verb ~ ' ' ~ hoehe ~ ort -}}
+	    {%- endif -%}
+	  {%- endif -%}
+	{%- endmacro %}
+	{% set sterne_text = '' %}
+	{% set st_ok = bs_unter and bs_elev < -10 and bs_trocken and (bs_klar or bs_teils)
+	   and aurora_text == '' and iss_text == '' %}
+	{% if st_ok %}
+	  {% set st_lat = (state_attr('zone.home', 'latitude') | float(50.4)) * pi / 180 %}
+	  {% set st_lon = state_attr('zone.home', 'longitude') | float(9.6) %}
+	  {% set st_d = now_ts / 86400 + 2440587.5 - 2451545.0 %}
+	  {% set st_T = st_d / 36525 %}
+	  {% set st_lst = (280.46061837 + 360.98564736629 * st_d + st_lon) % 360 %}
+	  {% set st_eps = 23.43928 * pi / 180 %}
+	  {% set st_besetzt = mondaufgang_text ~ ' ' ~ mondaufgang_spaeter_text ~ ' ' ~ sun_text %}
+	  {# Bahnelemente [a, da, e, de, I, dI, L, dL, peri, dperi, knoten, dknoten] #}
+	  {% set st_el = {
+	      'Erde':    [1.00000261, 0.00000562, 0.01671123, -0.00004392, -0.00001531, -0.01294668, 100.46457166, 35999.37244981, 102.93768193, 0.32327364, 0.0, 0.0],
+	      'Venus':   [0.72333566, 0.00000390, 0.00677672, -0.00004107, 3.39467605, -0.00078890, 181.97909950, 58517.81538729, 131.60246718, 0.00268329, 76.67984255, -0.27769418],
+	      'Jupiter': [5.20288700, -0.00011607, 0.04838624, -0.00013253, 1.30439695, -0.00183714, 34.39644051, 3034.74612775, 14.72847983, 0.21252668, 100.47390909, 0.20469106],
+	      'Saturn':  [9.53667594, -0.00125060, 0.05386179, -0.00050991, 2.48599187, 0.00193609, 49.95424423, 1222.49362201, 92.59887831, -0.41897216, 113.66242448, -0.28867794],
+	      'Mars':    [1.52371034, 0.00001847, 0.09339410, 0.00007882, 1.84969142, -0.00813131, -4.55343205, 19140.30268499, -23.94362959, 0.44441088, 49.55953891, -0.29257343]
+	  } %}
+	  {% set st_pos = namespace(v={}) %}
+	  {% for n, e in st_el.items() %}
+	    {% set a = e[0] + e[1] * st_T %}
+	    {% set ex = e[2] + e[3] * st_T %}
+	    {% set inc = (e[4] + e[5] * st_T) * pi / 180 %}
+	    {% set lm = e[6] + e[7] * st_T %}
+	    {% set peri = e[8] + e[9] * st_T %}
+	    {% set kn = (e[10] + e[11] * st_T) * pi / 180 %}
+	    {% set ma = ((lm - peri) % 360) * pi / 180 %}
+	    {% set k = namespace(E=ma) %}
+	    {% for i in range(8) %}{% set k.E = k.E - (k.E - ex * sin(k.E) - ma) / (1 - ex * cos(k.E)) %}{% endfor %}
+	    {% set xp = a * (cos(k.E) - ex) %}
+	    {% set yp = a * sqrt(1 - ex * ex) * sin(k.E) %}
+	    {% set om = peri * pi / 180 - kn %}
+	    {% set st_pos.v = dict(st_pos.v, **{n: [
+	        (cos(om) * cos(kn) - sin(om) * sin(kn) * cos(inc)) * xp + (-sin(om) * cos(kn) - cos(om) * sin(kn) * cos(inc)) * yp,
+	        (cos(om) * sin(kn) + sin(om) * cos(kn) * cos(inc)) * xp + (-sin(om) * sin(kn) + cos(om) * cos(kn) * cos(inc)) * yp,
+	        (sin(om) * sin(inc)) * xp + (cos(om) * sin(inc)) * yp]}) %}
+	  {% endfor %}
+	  {% set st_vis = namespace(l=[]) %}
+	  {% for n in ['Venus', 'Jupiter', 'Saturn', 'Mars'] %}
+	    {% set gx = st_pos.v[n][0] - st_pos.v['Erde'][0] %}
+	    {% set gy = st_pos.v[n][1] - st_pos.v['Erde'][1] %}
+	    {% set gz = st_pos.v[n][2] - st_pos.v['Erde'][2] %}
+	    {% set qy = gy * cos(st_eps) - gz * sin(st_eps) %}
+	    {% set qz = gy * sin(st_eps) + gz * cos(st_eps) %}
+	    {% set ra = (atan2(qy, gx) * 180 / pi) % 360 %}
+	    {% set dec = atan2(qz, sqrt(gx * gx + qy * qy)) * 180 / pi %}
+	    {% set aa = st_altaz(ra, dec, st_lst, st_lat).split(';') %}
+	    {% if aa[0] | float >= 8 %}
+	      {% set st_vis.l = st_vis.l + [[n, aa[0] | float, aa[1] | float, aa[2] == '1', ra, dec]] %}
+	    {% endif %}
+	  {% endfor %}
+	  {% set st_morgen = h < 12 %}
+	  {% set st_namen = {
+	      'Venus':   (['die Venus als Morgenstern', 'der Morgenstern Venus'] if st_morgen else ['die Venus als Abendstern', 'der Abendstern Venus']),
+	      'Jupiter': ['Jupiter', 'der helle Jupiter', 'der Riesenplanet Jupiter'],
+	      'Saturn':  ['Saturn', 'der Ringplanet Saturn'],
+	      'Mars':    ['Mars', 'der rote Planet Mars']
+	  } %}
+	  {% set st_verb = ['steht', 'leuchtet'][text_seed_alt % 2] %}
+	  {# 0) Mondbegegnung (NEU 28.10.2026, 2. Schritt): Mond < 5 Grad neben einem
+	     sichtbaren Planeten. Mondort nach verkuerzter Reihe (Meeus/Almanac,
+	     ca. 0,3 Grad), Hoehe um die Parallaxe (ca. 0,95 Grad x cos h) korrigiert.
+	     Dopplungsschutz: ersetzt mond_text (Vollmond-/Supermond-Satz), damit der
+	     Mond nicht zweimal im Text steht. #}
+	  {% set mo_D = (297.8502 + 12.19074912 * st_d) * pi / 180 %}
+	  {% set mo_M = (134.9634 + 13.06499295 * st_d) * pi / 180 %}
+	  {% set mo_Ms = (357.5291 + 0.98560028 * st_d) * pi / 180 %}
+	  {% set mo_F = (93.2721 + 13.22935024 * st_d) * pi / 180 %}
+	  {% set mo_lam = (218.3165 + 13.17639648 * st_d + 6.289 * sin(mo_M) + 1.274 * sin(2 * mo_D - mo_M) + 0.658 * sin(2 * mo_D) + 0.214 * sin(2 * mo_M) - 0.186 * sin(mo_Ms) - 0.114 * sin(2 * mo_F)) * pi / 180 %}
+	  {% set mo_bet = (5.128 * sin(mo_F) + 0.281 * sin(mo_M + mo_F) + 0.278 * sin(mo_M - mo_F) + 0.173 * sin(2 * mo_D - mo_F)) * pi / 180 %}
+	  {% set mo_ra = (atan2(sin(mo_lam) * cos(st_eps) - tan(mo_bet) * sin(st_eps), cos(mo_lam)) * 180 / pi) % 360 %}
+	  {% set mo_dec = asin(sin(mo_bet) * cos(st_eps) + cos(mo_bet) * sin(st_eps) * sin(mo_lam)) * 180 / pi %}
+	  {% set mo_aa = st_altaz(mo_ra, mo_dec, st_lst, st_lat).split(';') %}
+	  {% set mo_alt = (mo_aa[0] | float) - 0.95 * cos((mo_aa[0] | float) * pi / 180) %}
+	  {% set st_mond = namespace(p=none) %}
+	  {% if mo_alt >= 5 %}
+	    {% for p in st_vis.l %}
+	      {% if st_mond.p is none %}
+	        {% set cs = sin(p[5] * pi / 180) * sin(mo_dec * pi / 180) + cos(p[5] * pi / 180) * cos(mo_dec * pi / 180) * cos((p[4] - mo_ra) * pi / 180) %}
+	        {% if acos([-1, [1, cs] | min] | max) * 180 / pi < 5 %}{% set st_mond.p = p %}{% endif %}
+	      {% endif %}
+	    {% endfor %}
+	  {% endif %}
+	  {# 1) Planetenpaar #}
+	  {% set st_paar = namespace(p=none) %}
+	  {% for p1 in st_vis.l %}{% for p2 in st_vis.l %}
+	    {% if st_paar.p is none and p1[0] < p2[0] %}
+	      {% set cs = sin(p1[5] * pi / 180) * sin(p2[5] * pi / 180) + cos(p1[5] * pi / 180) * cos(p2[5] * pi / 180) * cos((p1[4] - p2[4]) * pi / 180) %}
+	      {% if acos([-1, [1, cs] | min] | max) * 180 / pi < 5 %}
+	        {% set st_paar.p = [p1, p2] %}
+	      {% endif %}
+	    {% endif %}
+	  {% endfor %}{% endfor %}
+	  {% if st_mond.p is not none %}
+	    {% set pm = st_mond.p %}
+	    {% set mo_name = 'die Mondsichel' if mv_pct < 25 else ('der Halbmond' if mv_pct < 75 else ('der fast volle Mond' if mv_pct < 97 else 'der Vollmond')) %}
+	    {% set pm_dat = {'Venus': 'der Venus', 'Jupiter': 'Jupiter', 'Saturn': 'Saturn', 'Mars': 'Mars'}[pm[0]] %}
+	    {% set pm_nom = {'Venus': 'die Venus', 'Jupiter': 'Jupiter', 'Saturn': 'Saturn', 'Mars': 'Mars'}[pm[0]] %}
+	    {% set st_alt = (pm[1] + mo_alt) / 2 %}
+	    {% set ort_roh = mond_richtung(pm[2]) | trim %}
+	    {% if ort_roh.split(' ')[-1] in st_besetzt %}{% set ort_roh = '' %}{% endif %}
+	    {% set ort = ort_roh | replace('hinter dem', 'über dem') %}
+	    {% set hoehe = 'tief ' if st_alt < 20 else ('hoch ' if st_alt >= 45 else '') %}
+	    {% if ort == '' %}{% set ort_txt = '' %}{% elif ort.startswith('mit Blick') %}{% set ort_txt = ', ' ~ ort %}{% else %}{% set ort_txt = ' ' ~ hoehe ~ ort %}{% endif %}
+	    {% set st_opts = [gross(mo_name) ~ ' steht heute dicht bei ' ~ pm_dat ~ ort_txt,
+	                      'Schöne Begegnung: ' ~ mo_name ~ ' und ' ~ pm_nom ~ ' stehen eng beieinander' ~ ort_txt] %}
+	    {% set sterne_text = st_opts[text_seed % (st_opts | count)] %}
+	    {% set mond_text = '' %}
+	  {% elif st_paar.p is not none %}
+	    {% set pa = st_paar.p[0] %}{% set pb = st_paar.p[1] %}
+	    {% set st_alt = (pa[1] + pb[1]) / 2 %}
+	    {% set ort_roh = mond_richtung((pa[2] + pb[2]) / 2) | trim %}
+	    {% if ort_roh.split(' ')[-1] in st_besetzt %}{% set ort_roh = '' %}{% endif %}
+	    {% set ort = ort_roh | replace('hinter dem', 'über dem') %}
+	    {% set hoehe = 'tief ' if st_alt < 20 else ('hoch ' if st_alt >= 45 else '') %}
+	    {% set paar = pa[0] ~ ' und ' ~ pb[0] %}
+	    {% set himmel = 'Am Morgenhimmel' if st_morgen else 'Am Nachthimmel' %}
+	    {% if ort == '' %}
+	      {% set st_opts = [himmel ~ ' stehen ' ~ paar ~ ' dicht beieinander',
+	                        paar ~ ' bilden heute ein enges Planetenpaar am Himmel'] %}
+	    {% elif ort.startswith('mit Blick') %}
+	      {% set st_opts = [gross(ort) ~ ' stehen ' ~ paar ~ ' dicht beieinander ' ~ hoehe ~ 'am Himmel',
+	                        'Enges Planetenpaar: ' ~ ort ~ ' stehen ' ~ paar ~ ' nah zusammen'] %}
+	    {% else %}
+	      {% set st_opts = [paar ~ ' stehen dicht beieinander ' ~ hoehe ~ ort,
+	                        himmel ~ ' bilden ' ~ paar ~ ' ein enges Paar ' ~ hoehe ~ ort] %}
+	    {% endif %}
+	    {% set sterne_text = st_opts[text_seed % (st_opts | count)] %}
+	  {# 2) Einzelner Planet (Rotation unter den sichtbaren) #}
+	  {% elif st_vis.l | count > 0 %}
+	    {% set pl = st_vis.l[text_seed_alt % (st_vis.l | count)] %}
+	    {% set nm = st_namen[pl[0]] %}
+	    {% set pl_info = {
+	        'Venus':   'nach dem Mond das hellste Licht am Himmel',
+	        'Jupiter': 'heller als jeder Stern und ohne Funkeln',
+	        'Saturn':  'ein ruhiger, gelblicher Lichtpunkt',
+	        'Mars':    'gut an seinem rötlichen Licht zu erkennen'
+	    } %}
+	    {% set sterne_text = st_satz(nm[text_seed % (nm | count)], st_verb, pl[1], pl[2], pl[3], st_besetzt) | trim %}
+	    {% if text_seed % 2 == 0 %}{% set sterne_text = sterne_text ~ ' – ' ~ pl_info[pl[0]] %}{% endif %}
+	  {# 3) Bekannter Stern (nur klar, dunkel, kein heller Mond) #}
+	  {% elif bs_klar and bs_elev < -12 and not (mv_pct >= 85 and is_state('sensor.moon_api', 'up')) %}
+	    {# Beschreibung (5. Feld) wird angehaengt, damit unbekannte Sterne am
+	       Himmel wiedererkannt werden (Wunsch Martin 28.10.2026). #}
+	    {% set st_kat = [
+	        ['der Polarstern', 37.95, 89.26, 20, 'er zeigt genau nach Norden'],
+	        ['der Große Wagen', 178.0, 56.0, 20, 'sieben helle Sterne in Form eines Wagens'],
+	        ['die Kassiopeia', 10.0, 60.0, 20, 'fünf helle Sterne in W-Form'],
+	        ['der Orion', 84.0, 1.0, 10, 'erkennbar an drei Gürtelsternen in einer Reihe'],
+	        ['Sirius', 101.29, -16.72, 8, 'der hellste Stern am ganzen Himmel, funkelt oft bunt'],
+	        ['die Wega', 279.23, 38.78, 20, 'ein heller, bläulich-weißer Stern, Spitze des Sommerdreiecks'],
+	        ['Arktur', 213.92, 19.18, 15, 'ein heller, orangefarbener Stern in Verlängerung der Wagendeichsel'],
+	        ['die Kapella', 79.17, 46.0, 20, 'ein sehr heller, gelblicher Stern im Sternbild Fuhrmann'],
+	        ['das Siebengestirn', 56.75, 24.12, 15, 'ein kleines, dichtes Sternhäufchen, auch Plejaden genannt']
+	    ] %}
+	    {% set st_sv = namespace(l=[]) %}
+	    {% for s in st_kat %}
+	      {% set aa = st_altaz(s[1], s[2], st_lst, st_lat).split(';') %}
+	      {% if aa[0] | float >= s[3] %}
+	        {% set st_sv.l = st_sv.l + [[s[0], aa[0] | float, aa[1] | float, aa[2] == '1', s[4]]] %}
+	      {% endif %}
+	    {% endfor %}
+	    {% if st_sv.l | count > 0 %}
+	      {% set sv = st_sv.l[text_seed_alt % (st_sv.l | count)] %}
+	      {% set sv_verb = 'steht wie immer' if sv[0] == 'der Polarstern' else ['steht', 'funkelt'][text_seed_alt % 2] %}
+	      {% set sterne_text = st_satz(sv[0], sv_verb, sv[1], sv[2], sv[3] and sv[0] != 'der Polarstern', st_besetzt) | trim %}
+	      {% set sterne_text = sterne_text ~ ' – ' ~ sv[4] %}
+	    {% endif %}
+	  {% endif %}
+	{% endif %}
+	
+	{# ── Tagundnachtgleiche / Sonnenwende (NEU 28.09.2026) ─────────────────
+	   Zeitpunkt jaehrlich berechnet (Meeus, mittlere Aequinoktien/Solstitien,
+	   Genauigkeit ca. +-10 Min - gegen 2026/2027 verifiziert), Text den
+	   ganzen Tag des Ereignisses (lokales Datum). Tageslaenge aus sun.sun
+	   next_rising/next_setting (vor Sonnenaufgang heutiger Tag, danach der
+	   Folgetag - am Wendetag nur Sekunden Unterschied).
+	   Prioritaet: vorne in den Extras (nur 4 Tage im Jahr). #}
+	{% set astro_saison_text = '' %}
+	{% set as_y = (now().year - 2000) / 1000 %}
+	{% set as_jd = {
+	    'maerz': 2451623.80984 + 365242.37404 * as_y + 0.05169 * as_y ** 2 - 0.00411 * as_y ** 3 - 0.00057 * as_y ** 4,
+	    'juni':  2451716.56767 + 365241.62603 * as_y + 0.00325 * as_y ** 2 + 0.00888 * as_y ** 3 - 0.00030 * as_y ** 4,
+	    'sept':  2451810.21715 + 365242.01767 * as_y - 0.11575 * as_y ** 2 + 0.00337 * as_y ** 3 + 0.00078 * as_y ** 4,
+	    'dez':   2451900.05952 + 365242.74049 * as_y - 0.06223 * as_y ** 2 - 0.00823 * as_y ** 3 + 0.00032 * as_y ** 4
+	} %}
+	{% set as_heute = now().strftime('%Y-%m-%d') %}
+	{% set as_ns = namespace(ereignis='') %}
+	{% for k, jd in as_jd.items() %}
+	  {% if ((jd - 2440587.5) * 86400) | timestamp_custom('%Y-%m-%d', true) == as_heute %}
+	    {% set as_ns.ereignis = k %}
+	  {% endif %}
+	{% endfor %}
+	{% if as_ns.ereignis != '' %}
+	  {% set as_r = state_attr('sun.sun', 'next_rising') %}
+	  {% set as_s = state_attr('sun.sun', 'next_setting') %}
+	  {% set as_len = ((as_timestamp(as_s, 0) - as_timestamp(as_r, 0)) % 86400) if as_r and as_s else 0 %}
+	  {% set as_std = (as_len // 3600) | int %}
+	  {% set as_min = ((as_len % 3600) // 60) | int %}
+	  {% set as_dauer = as_std ~ ' Stunden und ' ~ as_min ~ ' Minuten' %}
+	  {% if as_ns.ereignis == 'maerz' %}
+	    {% set as_opts = [
+	        'Heute ist Tagundnachtgleiche und Frühlingsanfang: Tag und Nacht sind in Elm etwa gleich lang, ab jetzt überwiegt das Tageslicht',
+	        'Frühlingsanfang: zur Tagundnachtgleiche sind Tag und Nacht heute nahezu gleich lang, von nun an werden die Tage länger als die Nächte'
+	    ] %}
+	  {% elif as_ns.ereignis == 'juni' %}
+	    {% set as_opts = [
+	        'Heute ist Sommersonnenwende, der längste Tag des Jahres: die Sonne steht in Elm ' ~ as_dauer ~ ' über dem Horizont',
+	        'Sommeranfang: mit ' ~ as_dauer ~ ' Tageslicht ist heute der längste Tag des Jahres, ab morgen werden die Tage wieder kürzer'
+	    ] %}
+	  {% elif as_ns.ereignis == 'sept' %}
+	    {% set as_opts = [
+	        'Heute ist Tagundnachtgleiche und Herbstanfang: Tag und Nacht sind in Elm etwa gleich lang, bald gewinnen die Nächte die Oberhand',
+	        'Herbstanfang: zur Tagundnachtgleiche sind Tag und Nacht heute nahezu gleich lang, bald werden die Nächte länger als die Tage'
+	    ] %}
+	  {% else %}
+	    {% set as_opts = [
+	        'Heute ist Wintersonnenwende, der kürzeste Tag des Jahres mit nur ' ~ as_dauer ~ ' Tageslicht, ab morgen werden die Tage wieder länger',
+	        'Winteranfang: heute ist der kürzeste Tag des Jahres, die Sonne zeigt sich in Elm nur ' ~ as_dauer ~ ' lang'
+	    ] %}
+	  {% endif %}
+	  {% set astro_saison_text = as_opts[text_seed_alt % (as_opts | count)] %}
+	{% endif %}
+	
+	{# ── Tageslänge: Meilensteine (NEU 28.09.2026) ───────────────────────────
+	   KEIN täglicher Satz - nur an Meilenstein-Tagen, ohne Prozent-/Minuten-
+	   Technik im Text (Zahlen als Ziffern, keine Minuten bei den Stundenmarken):
+	   1) Die Tageslänge unter-/überschreitet eine volle Stunde (ca. 16x im Jahr),
+	      mit Rückbezug "erstmals seit Anfang/Mitte/Ende <Monat>" - der Vergleichs-
+	      tag wird über die Symmetrie des Jahreslaufs bestimmt (Tag n <-> 348-n).
+	   2) Nach der Wintersonnenwende bis zur Tagundnachtgleiche: alle 30 Minuten
+	      Zugewinn gegenüber dem kürzesten Tag ("schon eine Stunde länger").
+	   Stunden-Meilenstein hat Vorrang; entfällt, wenn astro_saison_text aktiv ist.
+	   Berechnung rein astronomisch (Deklination nach NOAA-Reihe, Refraktion
+	   -0,833 Grad, Breite aus zone.home) - Abweichung zu sun.sun <= 1 Min.
+	   Nur morgens/vormittags (5-11 Uhr), vorne in den Extras direkt nach
+	   astro_saison_text. #}
+	{% set tageslaenge_text = '' %}
+	{% set tl_lat = (state_attr('zone.home', 'latitude') | float(50.4)) * pi / 180 %}
+	{% set tl_n_heute = now().strftime('%j') | int %}
+	{% set tl_n_gestern = (now() - timedelta(days=1)).strftime('%j') | int %}
+	{% set tl = namespace(heute=0, gestern=0, wende=0) %}
+	{% for tl_n in [tl_n_heute, tl_n_gestern, 355] %}
+	  {% set tl_g = 2 * pi / 365 * (tl_n - 1) %}
+	  {% set tl_dec = 0.006918 - 0.399912 * cos(tl_g) + 0.070257 * sin(tl_g) - 0.006758 * cos(2 * tl_g) + 0.000907 * sin(2 * tl_g) - 0.002697 * cos(3 * tl_g) + 0.00148 * sin(3 * tl_g) %}
+	  {% set tl_c = (sin(-0.833 * pi / 180) - sin(tl_lat) * sin(tl_dec)) / (cos(tl_lat) * cos(tl_dec)) %}
+	  {% set tl_min = 2 * (acos([-1, [1, tl_c] | min] | max) * 180 / pi) / 15 * 60 %}
+	  {% if loop.index == 1 %}{% set tl.heute = tl_min %}{% elif loop.index == 2 %}{% set tl.gestern = tl_min %}{% else %}{% set tl.wende = tl_min %}{% endif %}
+	{% endfor %}
+	{% set tl_h_heute = (tl.heute // 60) | int %}
+	{% set tl_h_gestern = (tl.gestern // 60) | int %}
+	{% set tl_zahlen = {6: '6', 7: '7', 8: '8', 9: '9', 10: '10', 11: '11', 12: '12', 13: '13', 14: '14', 15: '15', 16: '16', 17: '17'} %}
+	{% set tl_monate = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'] %}
+	{% set tl_md = 348 - tl_n_heute %}
+	{% set tl_md = tl_md + 365 if tl_md < 1 else tl_md %}
+	{% set tl_seit_dt = as_datetime(now().year ~ '-01-01') + timedelta(days=tl_md - 1) %}
+	{% set tl_seit = ('Anfang ' if tl_seit_dt.day <= 10 else ('Mitte ' if tl_seit_dt.day <= 20 else 'Ende ')) ~ tl_monate[tl_seit_dt.month - 1] %}
+	{% set tl_opts = [] %}
+	{% if 5 <= h < 12 and astro_saison_text == '' %}
+	  {% if tl_h_heute < tl_h_gestern and tl_h_gestern in tl_zahlen %}
+	    {% set tl_w = tl_zahlen[tl_h_gestern] %}
+	    {% set tl_opts = [
+	        'Erstmals seit ' ~ tl_seit ~ ' hat Elm heute weniger als ' ~ tl_w ~ ' Stunden Tageslicht',
+	        'Die Tage werden spürbar kürzer, heute bleiben erstmals seit ' ~ tl_seit ~ ' weniger als ' ~ tl_w ~ ' Stunden Tageslicht'
+	    ] %}
+	  {% elif tl_h_heute > tl_h_gestern and tl_h_heute in tl_zahlen %}
+	    {% set tl_w = tl_zahlen[tl_h_heute] %}
+	    {% set tl_opts = [
+	        'Die Tage wachsen wieder: heute hat Elm erstmals seit ' ~ tl_seit ~ ' mehr als ' ~ tl_w ~ ' Stunden Tageslicht',
+	        'Die Tage werden länger, erstmals seit ' ~ tl_seit ~ ' gibt es heute wieder mehr als ' ~ tl_w ~ ' Stunden Tageslicht'
+	    ] if tl_h_heute <= 12 else [
+	        'Heute hat Elm erstmals seit ' ~ tl_seit ~ ' mehr als ' ~ tl_w ~ ' Stunden Tageslicht',
+	        'Die Tage werden immer länger, heute gibt es erstmals seit ' ~ tl_seit ~ ' mehr als ' ~ tl_w ~ ' Stunden Tageslicht'
+	    ] %}
+	  {% elif (tl_n_heute >= 356 or tl_n_heute < 79) %}
+	    {% set tl_plus_heute = ((tl.heute - tl.wende) // 30) | int %}
+	    {% set tl_plus_gestern = ((tl.gestern - tl.wende) // 30) | int %}
+	    {% set tl_plus_worte = {1: '30 Minuten', 2: '1 Stunde', 3: '1,5 Stunden', 4: '2 Stunden', 5: '2,5 Stunden', 6: '3 Stunden', 7: '3,5 Stunden'} %}
+	    {% if tl_plus_heute > tl_plus_gestern and tl_plus_heute in tl_plus_worte %}
+	      {% set tl_w = tl_plus_worte[tl_plus_heute] %}
+	      {% set tl_opts = [
+	          'Seit der Wintersonnenwende ist der Tag in Elm schon ' ~ tl_w ~ ' länger geworden',
+	          'Das Licht kehrt zurück: seit der Wintersonnenwende hat Elm bereits ' ~ tl_w ~ ' mehr Tageslicht gewonnen'
+	      ] %}
+	    {% endif %}
+	  {% endif %}
+	{% endif %}
+	{% if tl_opts | count > 0 %}
+	  {% set tageslaenge_text = tl_opts[text_seed_alt % (tl_opts | count)] %}
+	{% endif %}
+	
+	{% include 'wetter_text_4_bloecke.jinja' %}

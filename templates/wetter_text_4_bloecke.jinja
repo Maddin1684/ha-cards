@@ -1,0 +1,1467 @@
+{# ============================================================
+   WETTER-TEXT 4/4 – Zeitblöcke
+   Quelle: github.com/Maddin1684/ha-cards, templates/ – nicht in HA bearbeiten, wird per
+   shell_command.wettertext_holen geholt. Aufruf: Paket wetter_text.yaml (sensor.wetter_dashboard_text).
+   Kette: 1 Grunddaten → 2 Wetter-Bausteine → 3 Extras und Zusammenbau → 4 Zeitblöcke.
+   Jede Datei bindet am Ende die nächste per include ein; Variablen und Makros gelten dadurch weiter.
+   Master-Kette: Nacht, Nowcast, Gewitter, Starkniederschlag, Regen, Vormittag, Nachmittag, Abend, Spätabend.
+============================================================ #}
+	{# ── 0–5 Uhr: Nacht / früher Morgen ──────────────────────────────── #}
+	{% if h < 6 %}{% set meta.block = 'Nacht' %}
+	
+	  {# ── Nachtstatus sauber trennen ─────────────────────────────── #}
+	  {% set night_has_thunder = ns.night_thunder %}
+	  {% set night_has_rain = ns.night_rain_sum > 0.5 or ns.night_pop_max >= 60 or nc.rain %}
+	
+	  {% set quiet_night =
+	    not night_has_thunder
+	    and not night_has_rain
+	    and wind_text == ''
+	  %}
+	
+	  {# Flag: wurde Gewitter/Regen bereits im Hauptsatz (t_opts) untergebracht?
+	     Steuert weiter unten, ob night_detail.text noch zusätzlich als Extra
+	     angehängt wird - sonst kommt es zu Dopplungen wie "Vor Sonnenaufgang
+	     sind Gewitter möglich. [...] In der Nacht sind Gewitter möglich." #}
+	  {% set ns_night = namespace(risk_in_hauptsatz=false) %}
+	
+	  {# ── Basis Morgenlogik ──────────────────────────────────────── #}
+	  {% set t_opts = ['Der Morgen beginnt wechselhaft'] %}
+	
+	{% if sunrise_minutes is defined and sunrise_minutes > 60 and quiet_night %}
+	
+	  {% if night_detail.text != '' and night_detail.text != 'die Nacht verläuft ruhig' %}
+	    {% set t_opts = [
+	        sentence(night_detail.text),
+	        'Noch ist es Nacht, ' ~ night_detail.text,
+	        'Im Nachtverlauf gilt: ' ~ night_detail.text,
+	        'Vor dem Morgengrauen gilt: ' ~ night_detail.text
+	    ] %}
+	  {% else %}
+	    {% set t_opts = [
+	        'Der neue Tag startet ruhig',
+	        'Noch liegt die Nacht über dem Tag',
+	        'Vor Sonnenaufgang bleibt es ruhig',
+	        'Die Nacht verläuft ruhig'
+	    ] %}
+	  {% endif %}
+	
+	{% elif sunrise_minutes is defined and sunrise_minutes > 60 %}
+	
+	  {% if ns.thunder_soon %}
+	    {% set ns_night.risk_in_hauptsatz = true %}
+	    {% set t_opts = [
+	      'Noch liegt die Nacht über dem Tag und es bleibt unbeständig' ~ (', gerade fällt bereits ' ~ precipitation_word ~ ' bis etwa ' ~ nc.rain_end ~ ' Uhr' if nc.rain else ''),
+	      'Vor Sonnenaufgang sind Gewitter möglich' ~ (', derzeit fällt ' ~ precipitation_word ~ ' bis etwa ' ~ nc.rain_end ~ ' Uhr' if nc.rain else ''),
+	      'Die Nacht verläuft unruhig' ~ (', im Moment fällt ' ~ precipitation_word ~ ' bis etwa ' ~ nc.rain_end ~ ' Uhr' if nc.rain else ''),
+	      'Es bleibt vor Sonnenaufgang gewittrig geprägt' ~ (', aktuell mit ' ~ precipitation_word ~ ' bis etwa ' ~ nc.rain_end ~ ' Uhr' if nc.rain else '')
+	    ] %}
+	
+	  {% elif nc.rain %}
+	    {% set ns_night.risk_in_hauptsatz = true %}
+	    {% set t_opts = [
+	      'Aktuell fällt ' ~ precipitation_word ~ ', voraussichtlich bis etwa ' ~ nc.rain_end ~ ' Uhr',
+	      'Es fällt gerade ' ~ precipitation_word ~ ', eine Beruhigung wird gegen ' ~ nc.rain_end ~ ' Uhr erwartet',
+	      'Momentan fällt ' ~ precipitation_word ~ ' und hält bis etwa ' ~ nc.rain_end ~ ' Uhr an',
+	      'Vor Sonnenaufgang fällt derzeit ' ~ precipitation_word ~ ', bis etwa ' ~ nc.rain_end ~ ' Uhr'
+	    ] %}
+	
+	{% elif ns.night_pop_max >= 60 %}
+	    {% set ns_night.risk_in_hauptsatz = true %}
+	    {% if tonight_min <= 1.5 %}
+	      {% set t_opts = [
+	        'Noch liegt die Nacht über dem Tag, Schnee bleibt bei ' ~ ns.night_pop_max | int ~ '% Wahrscheinlichkeit möglich',
+	        'Vor Sonnenaufgang bleibt es wechselhaft, die Schneewahrscheinlichkeit liegt bei ' ~ ns.night_pop_max | int ~ '%',
+	        'Die Nacht verläuft zeitweise mit Schneefall, ' ~ ns.night_pop_max | int ~ '% Wahrscheinlichkeit'
+	      ] %}
+	    {% else %}
+	      {% set t_opts = [
+	        'Noch liegt die Nacht über dem Tag, Regen bleibt bei ' ~ ns.night_pop_max | int ~ '% Wahrscheinlichkeit möglich',
+	        'Vor Sonnenaufgang bleibt es wechselhaft, die Regenwahrscheinlichkeit liegt bei ' ~ ns.night_pop_max | int ~ '%',
+	        'Die Nacht verläuft zeitweise nass, ' ~ ns.night_pop_max | int ~ '% Regenwahrscheinlichkeit'
+	      ] %}
+	    {% endif %}
+	
+	  {% elif ns.night_rain_sum > 0.5 %}
+	    {% set ns_night.risk_in_hauptsatz = true %}
+	    {% set t_opts = [
+	      'Noch liegt die Nacht über dem Tag und es bleibt regnerisch',
+	      'Vor Sonnenaufgang bleibt es wechselhaft',
+	      'Die Nacht verläuft zeitweise nass'
+	    ] %}
+	
+	  {% elif wind_text != '' %}
+	    {% set t_opts = [
+	      'Noch liegt die Nacht über dem Tag und es ist windig',
+	      'Vor Sonnenaufgang bleibt es lebhaft windig',
+	      'Die Nacht bleibt bewegt',
+	      'Es weht weiterhin ein frischer Wind'
+	    ] %}
+	
+	  {% else %}
+	    {% if night_detail.text != '' and night_detail.text != 'die Nacht verläuft ruhig' %}
+	      {% set t_opts = [
+	          sentence(night_detail.text),
+	          'Noch ist es Nacht, ' ~ night_detail.text,
+	          'Im Nachtverlauf gilt: ' ~ night_detail.text,
+	          'Vor dem Morgengrauen gilt: ' ~ night_detail.text
+	      ] %}
+	    {% else %}
+	      {% set t_opts = [
+	          'Noch liegt die Nacht über dem Tag',
+	          'Die Nacht hält noch an',
+	          'Vor Sonnenaufgang bleibt es ruhig',
+	          'Die Nacht schreitet voran'
+	      ] %}
+	    {% endif %}
+	  {% endif %}
+	
+	{% else %}
+	
+	    {% if quiet_night %}
+	
+	      {% set t_opts = [
+	        'Der Morgen beginnt ruhig',
+	        'Der Tag startet überwiegend ruhig',
+	        'Zum Tagesbeginn bleibt es ruhig',
+	        'Der Morgen verläuft ruhig'
+	      ] %}
+	
+	    {% elif ns.thunder_soon %}
+	
+	      {% set t_opts = [
+	        'Der Morgen beginnt mit Gewitterpotenzial',
+	        'Zum Tagesbeginn sind Gewitter möglich',
+	        'Der Morgen startet unbeständig',
+	        'Der Tag beginnt unruhig'
+	      ] %}
+	
+	    {% elif nc.rain or ns.rain_soon %}
+	
+	      {% set t_opts = [
+	        'Der Morgen beginnt mit Regen',
+	        'Zum Tagesbeginn ist Regen möglich',
+	        'Der Morgen startet wechselhaft',
+	        'Der Tag beginnt nass'
+	      ] %}
+	
+	    {% elif wind_text != '' %}
+	
+	      {% set t_opts = [
+	        'Der Morgen beginnt windig',
+	        'Zum Tagesstart weht ein frischer Wind',
+	        'Der Morgen startet mit Wind',
+	        'Der Tag beginnt lebhaft'
+	      ] %}
+	
+	    {% endif %}
+	
+	  {% endif %}
+	
+	  {# ── Extras (WICHTIG: night_detail nur bei echten Risiken) ──── #}
+	  {% set rueckblick = [] %}
+	  {% if wind_now_text == '' and wind_day_text != '' %}{% set rueckblick = rueckblick + [wind_day_text] %}{% endif %}
+	  {% if boen_text == '' and boe_day_text != '' %}{% set rueckblick = rueckblick + [boe_day_text] %}{% endif %}
+	  {% set extras = [] %}
+	  {% set extras = extras + [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
+	  {% if nebel_text != '' %}{% set extras = extras + [nebel_text] %}{% endif %}
+	  {% set extras = extras + [windstille_text] %}
+	  {% if is_muggy or h >= 5 %}{% set extras = extras + [muggy_text] %}{% endif %}
+	  {% if temp_trend_text != '' and not flags.skip_temp_trend %}
+	    {% set extras = extras + [temp_trend_text] %}
+	  {% endif %}
+	  {% if druck_text != '' %}{% set extras = extras + [druck_text] %}{% endif %}
+	  {% if schwuele_nacht_text != '' %}{% set extras = extras + [schwuele_nacht_text] %}{% endif %}
+	  {% set extras = extras + [wind_text] %}
+	
+	  {# Fix 26.08.2026: vorher wurde night_detail.text komplett unterdrückt,
+	     wenn das aktuelle Risiko (z.B. laufender Regen) schon im Hauptsatz
+	     stand - das ging Info verloren, falls night_detail.text sich auf
+	     einen ANDEREN/LÄNGEREN Zeitraum bezog (z.B. Regen hält laut
+	     Nacht-Prognose länger an als der aktuelle Nowcast-Regen zeigt).
+	     Jetzt: wird trotzdem angehängt, aber mit 'Danach' vorangestellt
+	     (gleiches Muster wie in den anderen Zeitblöcken weiter unten,
+	     z.B. Zeile ~2124), damit klar sequenziell statt wie eine platte
+	     Doppelung wirkt. #}
+	  {% if night_has_thunder or night_has_rain %}
+	    {% if night_detail.text != '' %}
+	      {% if ns_night.risk_in_hauptsatz %}
+	        {% set extras = extras + [sentence('Danach ' ~ night_detail.text)] %}
+	      {% else %}
+	        {% set extras = extras + [sentence(night_detail.text)] %}
+	      {% endif %}
+	    {% endif %}
+	  {% endif %}
+	
+	  {% if aurora_text != '' %}{% set extras = extras + [aurora_text] %}{% endif %}
+	  {% if iss_text != '' %}{% set extras = extras + [iss_text] %}{% endif %}
+	  {% if mondaufgang_text != '' %}{% set extras = extras + [mondaufgang_text] %}{% endif %}
+	  {% if sterne_text != '' %}{% set extras = extras + [sterne_text] %}{% endif %}
+	
+	  {% set hauptsatz = t_opts[text_seed % (t_opts | count)] %}
+	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): nur Blaue Stunde (Morgendaemmerung im Sommer). #}
+	  {% if blaue_stunde_text != '' %}{% set extras = ([blaue_stunde_text] + extras) if blaue_stunde_prio else (extras + [blaue_stunde_text]) %}{% endif %}
+	  {% if morgenrot_text != '' %}{% set extras = [morgenrot_text] + extras %}{% endif %}
+	  {{ assemble(hauptsatz, rueckblick, extras) }}
+	
+	{# ── Nowcast-Regen, kurz (höchstens 10 Min.) ───────────────────── #}
+	{% elif nc.rain and nc.rain_minutes <= 10 %}{% set meta.block = 'Nowcast-Regen kurz' %}
+	
+	  {% if rain_mode == 'now' %}
+	    {% set t_opts = [
+	        'Es zieht gerade nur ein kurzer Schauer durch, etwa bis ' ~ nc.rain_end ~ ' Uhr',
+	        'Kurzer ' ~ precipitation_word ~ ' fällt gerade, danach sollte es gegen ' ~ nc.rain_end ~ ' Uhr wieder trockener werden',
+	        'Ein kurzer ' ~ precipitation_word ~ 'schauer läuft gerade, voraussichtlich bis etwa ' ~ nc.rain_end ~ ' Uhr',
+	        'Der ' ~ precipitation_word ~ ' fällt gerade kurz aus und klingt gegen ' ~ nc.rain_end ~ ' Uhr ab'
+	    ] %}
+	  {% elif rain_mode == 'soon' %}
+	    {% set t_opts = [
+	        'Gleich zieht nur ein kurzer Schauer durch, etwa bis ' ~ nc.rain_end ~ ' Uhr',
+	        'In Kürze kurzer ' ~ precipitation_word ~ ', danach sollte es gegen ' ~ nc.rain_end ~ ' Uhr wieder trockener werden',
+	        'Ein kurzer ' ~ precipitation_word ~ 'schauer steht bevor, voraussichtlich bis etwa ' ~ nc.rain_end ~ ' Uhr',
+	        'Der ' ~ precipitation_word ~ ' setzt gleich kurz ein und klingt gegen ' ~ nc.rain_end ~ ' Uhr wieder ab'
+	    ] %}
+	  {% else %}
+	    {% set t_opts = [
+	        'Ein kurzer Schauer ist ' ~ nc_zeitraum ~ ' möglich',
+	        'Kurzzeitig ist ' ~ precipitation_word ~ ' ' ~ nc_zeitraum ~ ' möglich',
+	        'Der DWD sieht einen kurzen ' ~ precipitation_word ~ 'schauer, etwa von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr',
+	        'Vorübergehend ist ein kurzer ' ~ precipitation_word ~ ' möglich, etwa von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr'
+	    ] %}
+	  {% endif %}
+	  {% set ns_rb = namespace(list=[]) %}
+	  {% set _ = fill_rueckblick(ns_rb) %}
+	  {% set rueckblick = ns_rb.list %}
+	
+	  {# ── Aktuell ── #}
+	  {% set extras = [] %}
+	  {% set extras = extras + [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
+	  {% if nebel_text != '' %}{% set extras = extras + [nebel_text] %}{% endif %}
+	  {% set extras = extras + [windstille_text] %}
+	  {% if is_muggy or h >= 5 %}{% set extras = extras + [muggy_text] %}{% endif %}
+	  {% if h < 6 or h >= 22 %}
+	    {% if druck_text != '' %}{% set extras = extras + [druck_text] %}{% endif %}
+	    {% if schwuele_nacht_text != '' %}{% set extras = extras + [schwuele_nacht_text] %}{% endif %}
+	  {% endif %}
+	  {% if temp_trend_text != '' and not flags.skip_temp_trend %}
+	    {% set extras = extras + [temp_trend_text] %}
+	  {% endif %}
+	
+	  {# ── Vorschau ── #}
+	  {% set extras = extras + [wind_text] %}
+	  {% if h < 6 %}
+	    {% if night_detail.text != '' %}
+	      {% set extras = extras + [sentence('Danach ' ~ night_detail.text)] %}
+	    {% endif %}
+	  {% elif h < 18 %}
+	    {% set extras = extras + [ausblick] %}
+	  {% endif %}
+	  {% if sun_text != '' %}{% set extras = extras + [sun_text] %}{% endif %}
+	  {% if mondaufgang_text != '' %}{% set extras = extras + [mondaufgang_text] %}{% endif %}
+	  {% if aurora_text != '' %}{% set extras = extras + [aurora_text] %}{% endif %}
+	  {% if iss_text != '' %}{% set extras = extras + [iss_text] %}{% endif %}
+	  {% set night_thunder_shown = h >= 20 and ns.night_thunder %}
+	  {% if h >= 20 %}{% set extras = extras + [sentence(night_detail.text)] %}{% endif %}
+	  {% if ns.thunder_soon and not night_thunder_shown %}
+	    {% set thunder_extra_opts = [
+	        'Im weiteren Verlauf sind Gewitter möglich',
+	        'Später könnten noch Gewitter aufziehen',
+	        'Im Tagesverlauf steigt das Gewitterrisiko'
+	    ] %}
+	    {% set extras = extras + [thunder_extra_opts[text_seed_alt % (thunder_extra_opts | count)]] %}
+	  {% endif %}
+	  {% set hauptsatz = t_opts[text_seed % (t_opts | count)] %}
+	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): keine - Nowcast-Regen hat Vorrang. #}
+	  {{ assemble(hauptsatz, rueckblick, extras) }}
+	
+	{# ── Nowcast-Regen, länger ─────────────────────────────────────── #}
+	{% elif nc.rain %}{% set meta.block = 'Nowcast-Regen' %}
+	
+	  {% if rain_mode == 'now' %}
+	    {% set t_opts = [
+	        'Aktuell fällt ' ~ precipitation_word ~ ' und hält voraussichtlich bis etwa ' ~ nc.rain_end ~ ' Uhr an',
+	        'Derzeit fällt ' ~ precipitation_word ~ ', eine Wetterberuhigung wird gegen ' ~ nc.rain_end ~ ' Uhr erwartet',
+	        precipitation_word ~ ' setzt sich fort und klingt voraussichtlich gegen ' ~ nc.rain_end ~ ' Uhr ab',
+	        'Momentan fällt ' ~ precipitation_word ~ ', trocken sollte es etwa ab ' ~ nc.rain_end ~ ' Uhr werden'
+	    ] %}
+	  {% elif rain_mode == 'soon' %}
+	    {% set t_opts = [
+	        'In Kürze setzt ' ~ precipitation_word ~ ' ein, voraussichtlich bis etwa ' ~ nc.rain_end ~ ' Uhr',
+	        precipitation_word ~ ' beginnt voraussichtlich in wenigen Minuten und hält bis etwa ' ~ nc.rain_end ~ ' Uhr an',
+	        'Gleich kann ' ~ precipitation_word ~ ' einsetzen, etwa bis ' ~ nc.rain_end ~ ' Uhr',
+	        'Der nächste ' ~ precipitation_word ~ ' steht kurz bevor und klingt voraussichtlich gegen ' ~ nc.rain_end ~ ' Uhr ab'
+	    ] %}
+	  {% else %}
+	    {% set t_opts = [
+	        precipitation_word ~ ' ist von etwa ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr möglich',
+	        'Der DWD sieht kurzfristig ' ~ precipitation_word ~ ', ungefähr ' ~ nc_zeitraum,
+	        precipitation_word ~ ' wird voraussichtlich ' ~ nc_zeitraum ~ ' auftreten',
+	        'Vorübergehend bleibt ' ~ precipitation_word ~ ' möglich, etwa von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr'
+	    ] %}
+	  {% endif %}
+	  {% set ns_rb = namespace(list=[]) %}
+	  {% set _ = fill_rueckblick(ns_rb, rain_mode != 'now') %}
+	  {% set rueckblick = ns_rb.list %}
+	
+	  {# ── Aktuell ── #}
+	  {% set extras = [] %}
+	  {% set extras = extras + [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
+	  {% if nebel_text != '' %}{% set extras = extras + [nebel_text] %}{% endif %}
+	  {% set extras = extras + [windstille_text] %}
+	  {% if is_muggy or h >= 5 %}{% set extras = extras + [muggy_text] %}{% endif %}
+	  {% if h < 6 or h >= 22 %}
+	    {% if druck_text != '' %}{% set extras = extras + [druck_text] %}{% endif %}
+	    {% if schwuele_nacht_text != '' %}{% set extras = extras + [schwuele_nacht_text] %}{% endif %}
+	  {% endif %}
+	  {% if temp_trend_text != '' and not flags.skip_temp_trend %}
+	    {% set extras = extras + [temp_trend_text] %}
+	  {% endif %}
+	
+	  {# ── Vorschau ── #}
+	  {% set extras = extras + [wind_text] %}
+	  {% if h < 6 %}
+	    {% if night_detail.text != '' %}
+	      {% set extras = extras + [sentence('Danach ' ~ night_detail.text)] %}
+	    {% endif %}
+	  {% elif h < 18 %}
+	    {% set extras = extras + [ausblick] %}
+	  {% endif %}
+	  {% if sun_text != '' %}{% set extras = extras + [sun_text] %}{% endif %}
+	  {% if mondaufgang_text != '' %}{% set extras = extras + [mondaufgang_text] %}{% endif %}
+	  {% if aurora_text != '' %}{% set extras = extras + [aurora_text] %}{% endif %}
+	  {% if iss_text != '' %}{% set extras = extras + [iss_text] %}{% endif %}
+	  {% set night_thunder_shown = h >= 20 and ns.night_thunder %}
+	  {% if h >= 20 %}{% set extras = extras + [sentence(night_detail.text)] %}{% endif %}
+	  {% if ns.thunder_soon and not night_thunder_shown %}
+	    {% set thunder_extra_opts = [
+	        'Im weiteren Verlauf sind Gewitter möglich',
+	        'Später könnten noch Gewitter aufziehen',
+	        'Im Tagesverlauf steigt das Gewitterrisiko'
+	    ] %}
+	    {% set extras = extras + [thunder_extra_opts[text_seed_alt % (thunder_extra_opts | count)]] %}
+	  {% endif %}
+	  {% set hauptsatz = t_opts[text_seed % (t_opts | count)] %}
+	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): keine - Nowcast-Regen hat Vorrang. #}
+	  {{ assemble(hauptsatz, rueckblick, extras) }}
+	
+	{# ── Gewitter in Kürze ─────────────────────────────────────────── #}
+	{% elif ns.thunder_soon %}{% set meta.block = 'Gewitter bald' %}
+	
+	  {% set t_opts = [
+	      'In den nächsten Stunden können Gewitter aufziehen',
+	      'Im Laufe des Tages ist mit Gewittern zu rechnen',
+	      'Es braut sich etwas zusammen, Gewitter sind möglich',
+	      'Der Himmel könnte in den nächsten Stunden unruhig werden'
+	  ] %}
+	  {% set ns_rb = namespace(list=[]) %}
+	  {% set _ = fill_rueckblick(ns_rb) %}
+	  {% set rueckblick = ns_rb.list %}
+	
+	  {# ── Aktuell ── #}
+	  {% set extras = [] %}
+	  {% set extras = extras + [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
+	  {% if nebel_text != '' %}{% set extras = extras + [nebel_text] %}{% endif %}
+	  {% set extras = extras + [windstille_text] %}
+	  {% if is_muggy or h >= 5 %}{% set extras = extras + [muggy_text] %}{% endif %}
+	  {% if h < 6 or h >= 22 %}
+	    {% if druck_text != '' %}{% set extras = extras + [druck_text] %}{% endif %}
+	    {% if schwuele_nacht_text != '' %}{% set extras = extras + [schwuele_nacht_text] %}{% endif %}
+	  {% endif %}
+	  {% if temp_trend_text != '' and not flags.skip_temp_trend %}
+	    {% set extras = extras + [temp_trend_text] %}
+	  {% endif %}
+	
+	  {# ── Vorschau ── #}
+	  {% set extras = extras + [wind_text] %}
+	  {% if h < 6 %}
+	    {% if night_detail.text != '' %}
+	      {% set extras = extras + [sentence('Danach ' ~ night_detail.text)] %}
+	    {% endif %}
+	  {% elif h < 18 %}
+	    {% set extras = extras + [ausblick] %}
+	  {% endif %}
+	  {% if sun_text != '' %}{% set extras = extras + [sun_text] %}{% endif %}
+	  {% if mondaufgang_text != '' %}{% set extras = extras + [mondaufgang_text] %}{% endif %}
+	  {% if aurora_text != '' %}{% set extras = extras + [aurora_text] %}{% endif %}
+	  {% if iss_text != '' %}{% set extras = extras + [iss_text] %}{% endif %}
+	  {% if h >= 20 %}{% set extras = extras + [sentence(night_detail.text)] %}{% endif %}
+	  {% set hauptsatz = t_opts[text_seed % (t_opts | count)] %}
+	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): keine - Gewitterwarnung hat Vorrang. #}
+	  {{ assemble(hauptsatz, rueckblick, extras) }}
+	
+	{# ── Starkniederschlag in Kürze ────────────────────────────────── #}
+	{% elif ns.heavy_precip_soon %}{% set meta.block = 'Starkniederschlag bald' %}
+	
+	  {% set heavy_precip_str = ns.heavy_precip_amount | string | replace('.', ',') %}
+	  {% if ns.heavy_precip_type == 'starker Schneefall' %}
+	    {% set t_opts = [
+	        'In den nächsten Stunden ist starker Schneefall möglich, bis zu ' ~ heavy_precip_str ~ ' mm gegen ' ~ ns.heavy_precip_time ~ ' Uhr',
+	        'Zeitweise kann der Schneefall kräftig ausfallen, etwa ' ~ heavy_precip_str ~ ' mm bis ' ~ ns.heavy_precip_time ~ ' Uhr',
+	        'Für die kommenden Stunden wird teils starker Schneefall erwartet, bis zu ' ~ heavy_precip_str ~ ' mm',
+	        'Der Schneefall kann vorübergehend intensiv werden, mit bis zu ' ~ heavy_precip_str ~ ' mm gegen ' ~ ns.heavy_precip_time ~ ' Uhr'
+	    ] %}
+	  {% else %}
+	    {% set t_opts = [
+	        'Zeitweise werden kräftige Regenfälle erwartet, bis zu ' ~ heavy_precip_str ~ ' Liter etwa gegen ' ~ ns.heavy_precip_time ~ ' Uhr',
+	        'In den nächsten Stunden sind starke Regenfälle möglich, bis zu ' ~ heavy_precip_str ~ ' Liter',
+	        'Der Regen kann vorübergehend kräftig ausfallen, bis zu ' ~ heavy_precip_str ~ ' Liter besonders gegen ' ~ ns.heavy_precip_time ~ ' Uhr',
+	        'Örtlich werden in den nächsten Stunden starke Regenfälle erwartet, etwa ' ~ heavy_precip_str ~ ' Liter bis ' ~ ns.heavy_precip_time ~ ' Uhr'
+	    ] %}
+	  {% endif %}
+	  {% set ns_rb = namespace(list=[]) %}
+	  {% set _ = fill_rueckblick(ns_rb) %}
+	  {% set rueckblick = ns_rb.list %}
+	
+	  {# ── Aktuell ── #}
+	  {% set extras = [] %}
+	  {% set extras = extras + [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
+	  {% if nebel_text != '' %}{% set extras = extras + [nebel_text] %}{% endif %}
+	  {% set extras = extras + [windstille_text] %}
+	  {% if is_muggy or h >= 5 %}{% set extras = extras + [muggy_text] %}{% endif %}
+	  {% if h < 6 or h >= 22 %}
+	    {% if druck_text != '' %}{% set extras = extras + [druck_text] %}{% endif %}
+	    {% if schwuele_nacht_text != '' %}{% set extras = extras + [schwuele_nacht_text] %}{% endif %}
+	  {% endif %}
+	  {% if temp_trend_text != '' and not flags.skip_temp_trend %}
+	    {% set extras = extras + [temp_trend_text] %}
+	  {% endif %}
+	
+	  {# ── Vorschau ── #}
+	  {% set extras = extras + [wind_text] %}
+	  {% if h < 6 %}
+	    {% if night_detail.text != '' %}
+	      {% set extras = extras + [sentence('Danach ' ~ night_detail.text)] %}
+	    {% endif %}
+	  {% elif h < 18 %}
+	    {% set extras = extras + [ausblick] %}
+	  {% endif %}
+	  {% if sun_text != '' %}{% set extras = extras + [sun_text] %}{% endif %}
+	  {% if mondaufgang_text != '' %}{% set extras = extras + [mondaufgang_text] %}{% endif %}
+	  {% if aurora_text != '' %}{% set extras = extras + [aurora_text] %}{% endif %}
+	  {% if iss_text != '' %}{% set extras = extras + [iss_text] %}{% endif %}
+	  {% set night_thunder_shown = h >= 20 and ns.night_thunder %}
+	  {% if h >= 20 %}{% set extras = extras + [sentence(night_detail.text)] %}{% endif %}
+	  {% if ns.thunder_soon and not night_thunder_shown %}
+	    {% set thunder_extra_opts = [
+	        'Im weiteren Verlauf sind Gewitter möglich',
+	        'Später könnten noch Gewitter aufziehen',
+	        'Im Tagesverlauf steigt das Gewitterrisiko'
+	    ] %}
+	    {% set extras = extras + [thunder_extra_opts[text_seed_alt % (thunder_extra_opts | count)]] %}
+	  {% endif %}
+	  {% set hauptsatz = t_opts[text_seed % (t_opts | count)] %}
+	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): keine - Starkniederschlag hat Vorrang. #}
+	  {{ assemble(hauptsatz, rueckblick, extras) }}
+	
+	{# ── Regen bereits gefallen, vor Mittag ────────────────────────── #}
+	{% elif rain_today > 0 and h < 12 %}{% set meta.block = 'Regen heute früh' %}
+	
+	  {# Satzbau: vollständiger Rückblick zuerst, Ausblick am Ende.
+	     Regenmenge direkt im Hauptsatz integriert.
+	     Zeitbewusst: vor 10 Uhr Nacht/Morgen-Sprache, danach Vormittag-Sprache.
+	     Keine Bindestriche, rain_str mit Komma als Dezimaltrennzeichen.
+	     hauptsatz_hat_gewitter: Flag, das verhindert, dass thunder_night_text
+	     weiter unten nochmal separat in den Rückblick gehängt wird, wenn der
+	     Hauptsatz das Gewitter bereits nennt (Dopplung wie "...Gewitter.
+	     Über Nacht gab es Regen, dazu gab es Gewitter..."). #}
+	  {% set hauptsatz_hat_gewitter = false %}
+	  {% if thunder_night_text != '' and show_rain_amount %}
+	    {% set hauptsatz_hat_gewitter = true %}
+	    {% if h < 10 %}
+	      {% set t_opts = [
+	          'In der Nacht gab es Gewitter, dazu ' ~ rain_str ~ ' Liter Regen',
+	          'Gewitter zog in der Nacht durch, dazu fielen ' ~ rain_str ~ ' Liter Regen',
+	          'Die Nacht brachte Gewitter, dazu ' ~ rain_str ~ ' Liter Regen',
+	          'Nach einer gewittrigen Nacht kamen ' ~ rain_str ~ ' Liter Regen zusammen'
+	      ] %}
+	    {% else %}
+	      {% set t_opts = [
+	          'In der Nacht gab es Gewitter, dazu ' ~ rain_str ~ ' Liter Regen seit Mitternacht',
+	          'Gewitter prägte die Nacht, dazu fielen bislang ' ~ rain_str ~ ' Liter Regen',
+	          'Die Nacht brachte Gewitter, insgesamt kamen ' ~ rain_str ~ ' Liter Regen zusammen',
+	          'Nach einer gewittrigen Nacht wurden bislang ' ~ rain_str ~ ' Liter Regen registriert'
+	      ] %}
+	    {% endif %}
+	  {% elif thunder_night_text != '' %}
+	    {% set hauptsatz_hat_gewitter = true %}
+	    {% if h < 10 %}
+	      {% set t_opts = [
+	          'Eine unruhige Nacht mit ' ~ precipitation_word ~ ' und Gewitter liegt hinter uns',
+	          'Die Nacht brachte ' ~ precipitation_word ~ ' und Gewitteraktivität',
+	          rain_time_text ~ ', Gewitter begleiteten die Nacht',
+	          'Nach einem gewitterreichen Abend startet der neue Tag'
+	      ] %}
+	    {% else %}
+	      {% set t_opts = [
+	          'Gewitter und ' ~ precipitation_word ~ ' prägten die vergangene Nacht',
+	          'Die Nacht war unruhig, mit ' ~ precipitation_word ~ ' und Gewitteraktivität',
+	          rain_time_text ~ ', dazu gab es nächtliche Gewitter',
+	          'Ein unruhiger Nachtbeginn liegt hinter uns, Gewitter und ' ~ precipitation_word ~ ' inklusive'
+	      ] %}
+	    {% endif %}
+	  {% elif show_rain_amount %}
+	    {% if h < 10 %}
+	      {% set t_opts = [
+	          rain_time_text ~ ', insgesamt ' ~ rain_str ~ ' Liter seit Mitternacht',
+	          'Der Morgen startet nach einer nassen Nacht mit ' ~ rain_str ~ ' Litern ' ~ precipitation_word,
+	          rain_time_text ~ ', der Regenmesser zeigt ' ~ rain_str ~ ' Liter',
+	          'Eine nasse Nacht liegt hinter uns, ' ~ rain_str ~ ' Liter ' ~ precipitation_word ~ ' fielen'
+	      ] %}
+	    {% else %}
+	      {% if rain_recently_ended %}
+	        {% set t_opts = [
+	            rain_time_text ~ ', inzwischen hat der Regen nachgelassen',
+	            rain_time_text ~ '. Seitdem hat sich die Lage beruhigt',
+	            'Der Vormittag startete nass, ' ~ rain_str ~ ' Liter fielen bereits',
+	            rain_time_text ~ ', der Regen ist vorerst vorbei'
+	        ] %}
+	      {% elif rain_end_time_str != '' %}
+	        {% set t_opts = [
+	            'Der letzte Regen fiel gegen ' ~ rain_end_time_str ~ ' Uhr, insgesamt ' ~ rain_str ~ ' Liter',
+	            'Zuletzt regnete es gegen ' ~ rain_end_time_str ~ ' Uhr, seither ist es trocken',
+	            rain_time_text ~ ', zuletzt gegen ' ~ rain_end_time_str ~ ' Uhr, seither blieb es trocken',
+	            'Seit dem Regen gegen ' ~ rain_end_time_str ~ ' Uhr ist es trocken geblieben, ' ~ rain_str ~ ' Liter kamen zusammen'
+	        ] %}
+	      {% else %}
+	        {% set t_opts = [
+	            rain_time_text ~ ', insgesamt ' ~ rain_str ~ ' Liter, mittlerweile ist es trocken',
+	            rain_time_text ~ ', seither ist es trocken geblieben',
+	            'Der Vormittag startete nass, ' ~ rain_str ~ ' Liter fielen bereits',
+	            rain_time_text ~ ', der Regen ist vorerst vorbei'
+	        ] %}
+	      {% endif %}
+	    {% endif %}
+	  {% else %}
+	    {% if today_snow %}
+	      {# Regensensor hat etwas registriert (z.B. schmelzender Schnee),
+	         aber today_snow ist aktiv — Schnee-Sprache verwenden, keine Liter.
+	         09.12.2026: Gibt es eine Schneefall-Zeit (schnee_rb_text), steht die (passt zur Tageszeit). #}
+	      {% if schnee_rb_text != '' %}
+	        {% set t_opts = [schnee_rb_text] %}
+	      {% elif h < 10 %}
+	        {% set t_opts = [
+	            'In der Nacht fiel Schnee, der Morgen startet winterlich',
+	            'Eine verschneite Nacht liegt hinter uns',
+	            rain_time_text ~ ', in der Nacht fiel Schnee',
+	            'Der Morgen beginnt nach einer Schneenacht'
+	        ] %}
+	      {% else %}
+	        {% set t_opts = [
+	            'In der Nacht fiel Schnee, der Vormittag zeigt sich winterlich',
+	            'Eine Schneenacht liegt hinter uns',
+	            'Der Vormittag startete nach Schneefall in der Nacht',
+	            'Schneefall prägte die vergangene Nacht'
+	        ] %}
+	      {% endif %}
+	    {% elif h < 10 %}
+	      {% set t_opts = [
+	          rain_time_text ~ ', der Tag startet nass',
+	          'Nach einer nassen Nacht startet der Morgen',
+	          'Der Morgen zeigt sich nach einer nassen Nacht',
+	          rain_time_text ~ ', der Tag beginnt feucht'
+	      ] %}
+	    {% else %}
+	      {% set t_opts = [
+	          rain_time_text ~ ', der Vormittag startete nass',
+	          rain_time_text ~ '. Inzwischen hat der Regen nachgelassen',
+	          rain_time_text ~ ', seitdem hat sich die Lage beruhigt',
+	          'Der Vormittag startete nass, ' ~ rain_time_text | lower
+	      ] %}
+	    {% endif %}
+	  {% endif %}
+	
+	  {% set suppress_snow_in_extras = (today_snow or schnee_rb_text != '') and (
+	      thunder_night_text == '' and not show_rain_amount) %}
+	
+	  {% set ns_rb = namespace(list=[]) %}
+	  {% set _ = fill_rueckblick(ns_rb, true, hauptsatz_hat_gewitter, suppress_snow_in_extras) %}
+	  {% set rueckblick = ns_rb.list %}
+	
+	  {# ── Aktuell ── #}
+	  {% set extras = [] %}
+	  {% set extras = extras + [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
+	  {% if nebel_text != '' %}{% set extras = extras + [nebel_text] %}{% endif %}
+	  {% set extras = extras + [windstille_text] %}
+	  {% if is_muggy or h >= 5 %}{% set extras = extras + [muggy_text] %}{% endif %}
+	  {% if h < 6 or h >= 22 %}
+	    {% if druck_text != '' %}{% set extras = extras + [druck_text] %}{% endif %}
+	    {% if schwuele_nacht_text != '' %}{% set extras = extras + [schwuele_nacht_text] %}{% endif %}
+	  {% endif %}
+	  {% if temp_trend_text != '' and not flags.skip_temp_trend %}
+	    {% set extras = extras + [temp_trend_text] %}
+	  {% endif %}
+	
+	  {# ── Vorschau ── #}
+	  {% set extras = extras + [wind_text, ausblick] %}
+	  {% if sun_text != '' %}{% set extras = extras + [sun_text] %}{% endif %}
+	  {% if mondaufgang_text != '' %}{% set extras = extras + [mondaufgang_text] %}{% endif %}
+	  {% if aurora_text != '' %}{% set extras = extras + [aurora_text] %}{% endif %}
+	  {% if iss_text != '' %}{% set extras = extras + [iss_text] %}{% endif %}
+	  {% set hauptsatz = t_opts[text_seed % (t_opts | count)] %}
+	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): Blaue Stunde; Saison-Ereignis und Tageslaenge nur mit niedriger Prioritaet am Ende. #}
+	  {% set extras = extras + ([astro_saison_text] if astro_saison_text != '' else []) + ([tageslaenge_text] if tageslaenge_text != '' else []) %}
+	  {% if blaue_stunde_text != '' %}{% set extras = ([blaue_stunde_text] + extras) if blaue_stunde_prio else (extras + [blaue_stunde_text]) %}{% endif %}
+	  {% if morgenrot_text != '' %}{% set extras = [morgenrot_text] + extras %}{% endif %}
+	  {{ assemble(hauptsatz, rueckblick, extras) }}
+	
+	{# ── Regen in den nächsten Stunden ─────────────────────────────── #}
+	{% elif ns.rain_soon %}{% set meta.block = 'Regen in Stunden' %}
+	  {# 09.11.2026: Wortwahl aus der Prognose-Stunde (niederschlag_art), nicht aus temp_now #}
+	  {% set rain_soon_word = ns.rain_soon_art %}
+	
+	  {% if as_timestamp(today_at(ns.rain_time)) <= now_ts %}
+	    {% set t_opts = [
+	        rain_soon_word ~ ' bleibt kurzfristig möglich',
+	        'Noch ist die Luft nicht ganz trocken, ' ~ rain_soon_word ~ ' ist möglich',
+	        'Ganz trocken ist die Lage noch nicht',
+	        'Ein letzter Schauer ist noch nicht ausgeschlossen'
+	    ] %}
+	  {% else %}
+	    {% set t_opts = [
+	        'Im weiteren Tagesverlauf ist ' ~ rain_soon_word ~ ' möglich, grob ab ' ~ ns.rain_time ~ ' Uhr',
+	        'Später könnte ' ~ rain_soon_word ~ ' aufziehen, etwa ab ' ~ ns.rain_time ~ ' Uhr',
+	        'Die Wettermodelle sehen im Tagesverlauf ' ~ rain_soon_word ~ ', ungefähr ab ' ~ ns.rain_time ~ ' Uhr',
+	        'Ganz auszuschließen ist ' ~ rain_soon_word ~ ' im weiteren Tagesverlauf nicht, grob ab ' ~ ns.rain_time ~ ' Uhr'
+	    ] %}
+	  {% endif %}
+	  {% set ns_rb = namespace(list=[]) %}
+	  {% set _ = fill_rueckblick(ns_rb) %}
+	  {% set rueckblick = ns_rb.list %}
+	
+	  {# ── Aktuell ── #}
+	  {% set extras = [] %}
+	  {% set extras = extras + [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
+	  {% if nebel_text != '' %}{% set extras = extras + [nebel_text] %}{% endif %}
+	  {% set extras = extras + [windstille_text] %}
+	  {% if is_muggy or h >= 5 %}{% set extras = extras + [muggy_text] %}{% endif %}
+	  {% if h < 6 or h >= 22 %}
+	    {% if druck_text != '' %}{% set extras = extras + [druck_text] %}{% endif %}
+	    {% if schwuele_nacht_text != '' %}{% set extras = extras + [schwuele_nacht_text] %}{% endif %}
+	  {% endif %}
+	  {% if temp_trend_text != '' and not flags.skip_temp_trend %}
+	    {% set extras = extras + [temp_trend_text] %}
+	  {% endif %}
+	
+	  {# ── Vorschau ── #}
+	  {% set extras = extras + [wind_text] %}
+	  {% if h < 6 %}
+	    {% if night_detail.text != '' %}
+	      {% set extras = extras + [sentence('Danach ' ~ night_detail.text)] %}
+	    {% endif %}
+	  {% elif h < 18 %}
+	    {% set extras = extras + [ausblick] %}
+	  {% endif %}
+	  {% if sun_text != '' %}{% set extras = extras + [sun_text] %}{% endif %}
+	  {% if mondaufgang_text != '' %}{% set extras = extras + [mondaufgang_text] %}{% endif %}
+	  {% if aurora_text != '' %}{% set extras = extras + [aurora_text] %}{% endif %}
+	  {% if iss_text != '' %}{% set extras = extras + [iss_text] %}{% endif %}
+	  {% set night_thunder_shown = h >= 20 and ns.night_thunder %}
+	  {% if h >= 20 %}{% set extras = extras + [sentence(night_detail.text)] %}{% endif %}
+	  {% if ns.thunder_soon and not night_thunder_shown %}
+	    {% set thunder_extra_opts = [
+	        'Im weiteren Verlauf sind Gewitter möglich',
+	        'Später könnten noch Gewitter aufziehen',
+	        'Im Tagesverlauf steigt das Gewitterrisiko'
+	    ] %}
+	    {% set extras = extras + [thunder_extra_opts[text_seed_alt % (thunder_extra_opts | count)]] %}
+	  {% endif %}
+	  {% set hauptsatz = t_opts[text_seed % (t_opts | count)] %}
+	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): Blaue Stunde; Saison-Ereignis/Tageslaenge nur vormittags und am Ende. #}
+	  {% if h < 12 %}{% set extras = extras + ([astro_saison_text] if astro_saison_text != '' else []) + ([tageslaenge_text] if tageslaenge_text != '' else []) %}{% endif %}
+	  {% if blaue_stunde_text != '' %}{% set extras = ([blaue_stunde_text] + extras) if blaue_stunde_prio else (extras + [blaue_stunde_text]) %}{% endif %}
+	  {{ assemble(hauptsatz, rueckblick, extras) }}
+	
+	{# ── Vormittag (kein Regen) ────────────────────────────────────────── #}
+	{% elif h < 12 %}{% set meta.block = 'Vormittag' %}
+	
+	  {% if forecast_max >= 35 and cond in ['sunny', 'partlycloudy'] %}
+	    {% set t_opts = [
+	        'Heute steht ein außergewöhnlich heißer Sommertag mit bis zu ' ~ forecast_max ~ '°C bevor',
+	        'Heute werden verbreitet Temperaturen von bis zu ' ~ forecast_max ~ '°C erreicht, es wird ein Tag mit Gluthitze',
+	        'Die Hitze erreicht heute ein außergewöhnlich hohes Niveau, bis zu ' ~ forecast_max ~ '°C sind möglich',
+	        'Heute wird es hochsommerlich heiß, die Temperaturen steigen auf bis zu ' ~ forecast_max ~ '°C'
+	    ] %}
+	  {% elif forecast_max >= 30 and cond in ['sunny', 'partlycloudy'] %}
+	    {% set t_opts = [
+	        'Heute wird ein sonniger und heißer Tag mit bis zu ' ~ forecast_max ~ '°C',
+	        'Die Sonne legt heute kräftig los, bis zu ' ~ forecast_max ~ '°C sind möglich',
+	        'Ein heißer Sommertag steht bevor, die Temperatur steigt auf etwa ' ~ forecast_max ~ '°C',
+	        'Heute übernimmt die Sonne klar die Hauptrolle, maximal werden ' ~ forecast_max ~ '°C erwartet'
+	    ] %}
+	  {% elif cond in ['rainy', 'pouring', 'lightning-rainy'] %}
+	    {% set t_opts = [
+	        'Heute bleibt der Regenschirm sinnvoll, bis zu ' ~ rain_forecast_str ~ ' Liter Regen sind möglich',
+	        'Der Tag bleibt nass geprägt, es können etwa ' ~ rain_forecast_str ~ ' Liter Regen fallen',
+	        'Regen spielt heute eine größere Rolle, möglich sind bis zu ' ~ rain_forecast_str ~ ' Liter',
+	        'Heute zeigt sich das Wetter von seiner nassen Seite, der Regenschirm sollte griffbereit bleiben'
+	    ] %}
+	  {% elif pop >= 60 %}
+	    {% set t_opts = [
+	        'Heute bleibt es wechselhaft mit ' ~ pop ~ '% Regenwahrscheinlichkeit und bis zu ' ~ forecast_max ~ '°C',
+	        'Der Tag bleibt unsicher, die Regenwahrscheinlichkeit liegt bei ' ~ pop ~ '%',
+	        'Heute ist etwas Wetter-Poker dabei, Regen ist mit ' ~ pop ~ '% möglich',
+	        'Es bleibt wechselhaft, maximal werden ' ~ forecast_max ~ '°C erreicht'
+	    ] %}
+	  {% elif currently_sunny %}
+	    {% set t_opts = [
+	        'Der Morgen zeigt sich sonnig und freundlich, heute werden bis zu ' ~ forecast_max ~ '°C erwartet',
+	        'Aktuell startet der Tag freundlich, später sind etwa ' ~ forecast_max ~ '°C möglich',
+	        'Die Sonne zeigt sich schon am Morgen, maximal werden heute ' ~ forecast_max ~ '°C erwartet',
+	        'Der Tag beginnt klar, freundlich und ruhig bei später bis zu ' ~ forecast_max ~ '°C'
+	    ] %}
+	    {% set flags.suppress_solar = true %}
+	  {% else %}
+	    {% set t_opts = [
+	        'Heute wird es ' ~ wetter ~ ' bei bis zu ' ~ forecast_max ~ '°C',
+	        'Der Tag zeigt sich überwiegend ' ~ wetter ~ ', maximal werden ' ~ forecast_max ~ '°C erreicht',
+	        'Heute erwartet uns ' ~ wetter_flekt ~ ' Wetter mit bis zu ' ~ forecast_max ~ '°C',
+	        'Die Wetterlage bleibt heute ' ~ wetter ~ ', die Höchsttemperatur liegt bei etwa ' ~ forecast_max ~ '°C'
+	    ] %}
+	  {% endif %}
+	  {% set ns_rb = namespace(list=[]) %}
+	  {% set _ = fill_rueckblick(ns_rb, not flags.suppress_solar) %}
+	  {% set rueckblick = ns_rb.list %}
+	  {# ── Aktuell (vor dem Hauptsatz, da dieser eine Tagesprognose = Zukunft ist) ── #}
+	  {% set aktuell = [] %}
+	  {% set aktuell = aktuell + [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
+	  {% if dunkle_wolken_text != '' %}{% set aktuell = aktuell + [dunkle_wolken_text] %}{% endif %}
+	  {% if nebel_text != '' %}{% set aktuell = aktuell + [nebel_text] %}{% endif %}
+	  {% if schneedecke_text != '' and snow_night_text == '' %}{% set aktuell = aktuell + [schneedecke_text] %}{% endif %}
+	  {% set aktuell = aktuell + [windstille_text] %}
+	  {% if is_muggy or h >= 5 %}{% set aktuell = aktuell + [muggy_text] %}{% endif %}
+	  {% if temp_trend_text != '' and not flags.skip_temp_trend %}
+	    {% set aktuell = aktuell + [temp_trend_text] %}
+	  {% endif %}
+	  {# ── Zukunft ── #}
+	  {% set zukunft = [] %}
+	  {% set zukunft = zukunft + [wind_text] %}
+	  {% if sun_text != '' %}{% set zukunft = zukunft + [sun_text] %}{% endif %}
+	  {% if sauna_text != '' %}{% set zukunft = zukunft + [sauna_text] %}{% endif %}
+	  {% set hauptsatz = t_opts[text_seed % (t_opts | count)] %}
+	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): Hauptort fuer Saison-Ereignis und Tageslaenge (vorne), dazu Blaue Stunde. #}
+	  {% set zukunft = ([astro_saison_text] if astro_saison_text != '' else []) + ([tageslaenge_text] if tageslaenge_text != '' else []) + zukunft %}
+	  {# Trockenperiode-Morgenvariante (28.09.2026): niedrige Prioritaet, ganz am Ende. #}
+	  {% if trockenheit_morgen_text != '' %}{% set zukunft = zukunft + [trockenheit_morgen_text] %}{% endif %}
+	  {# Planeten/Sterne (28.10.2026): niedrigste Prioritaet, nur solange es noch dunkel ist (Logik im Baustein). #}
+	  {% if spaziergang_text != '' %}{% set zukunft = zukunft + [spaziergang_text] %}{% endif %}
+	  {% if sterne_text != '' %}{% set zukunft = zukunft + [sterne_text] %}{% endif %}
+	  {% if blaue_stunde_text != '' %}{% set zukunft = ([blaue_stunde_text] + zukunft) if blaue_stunde_prio else (zukunft + [blaue_stunde_text]) %}{% endif %}
+	  {% if morgenrot_text != '' %}{% set zukunft = [morgenrot_text] + zukunft %}{% endif %}
+	  {{ assemble(hauptsatz, rueckblick + aktuell, zukunft) }}
+	
+	{# ── Nachmittag 12–17 Uhr ─────────────────────────────────────────── #}
+	{% elif h < 18 %}{% set meta.block = 'Nachmittag' %}
+	
+	  {% set nachmittag = condition_text.get(ns.afternoon_cond, 'wechselhaft') %}
+	  {% set nachmittag_flekt = condition_text_flektiert.get(ns.afternoon_cond, 'wechselhaftes') %}
+	
+	  {# Temperatur-Einordnung, die neben der reinen Zahl auch eine Aussage
+	     transportiert (statt nur "rund 32°C" auch "hochsommerlichen 32°C"). #}
+	  {% if ns.afternoon_max >= 35 %}
+	    {% set afternoon_temp_adj = 'extrem heißen' %}
+	    {% set afternoon_temp_adj_nom = 'extrem heiße' %}
+	  {% elif ns.afternoon_max >= 30 %}
+	    {% set afternoon_temp_adj = 'hochsommerlichen' %}
+	    {% set afternoon_temp_adj_nom = 'hochsommerliche' %}
+	  {% elif ns.afternoon_max >= 25 %}
+	    {% set afternoon_temp_adj = 'sommerlichen' %}
+	    {% set afternoon_temp_adj_nom = 'sommerliche' %}
+	  {% elif ns.afternoon_max >= 20 %}
+	    {% set afternoon_temp_adj = 'warmen' %}
+	    {% set afternoon_temp_adj_nom = 'warme' %}
+	  {% elif ns.afternoon_max >= 15 %}
+	    {% set afternoon_temp_adj = 'milden' %}
+	    {% set afternoon_temp_adj_nom = 'milde' %}
+	  {% elif ns.afternoon_max >= 6 %}
+	    {% set afternoon_temp_adj = 'kühlen' %}
+	    {% set afternoon_temp_adj_nom = 'kühle' %}
+	  {% elif ns.afternoon_max >= 1 %}
+	    {% set afternoon_temp_adj = 'kalten' %}
+	    {% set afternoon_temp_adj_nom = 'kalte' %}
+	  {% elif ns.afternoon_max >= -5 %}
+	    {% set afternoon_temp_adj = 'frostigen' %}
+	    {% set afternoon_temp_adj_nom = 'frostige' %}
+	  {% elif ns.afternoon_max >= -15 %}
+	    {% set afternoon_temp_adj = 'eisig kalten' %}
+	    {% set afternoon_temp_adj_nom = 'eisig kalte' %}
+	  {% else %}
+	    {% set afternoon_temp_adj = 'extrem kalten' %}
+	    {% set afternoon_temp_adj_nom = 'extrem kalte' %}
+	  {% endif %}
+	  {# solar_text unterdrücken wenn Temp fallend ab 17 Uhr – korrekt via Flag #}
+	  {% if h >= 17 and ('fallend' in temp_trend | lower) %}
+	    {% set flags.suppress_solar = true %}
+	  {% endif %}
+	
+	  {% if ns.afternoon_cond in ['lightning', 'lightning-rainy'] %}
+	    {% set t_opts = [
+	        'Am Nachmittag sind Gewitter möglich, maximal ' ~ afternoon_temp_adj_nom ~ ' ' ~ ns.afternoon_max ~ '°C',
+	        'Der Nachmittag kann gewittrig werden, die Temperatur liegt bei ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C',
+	        'Später bleibt der Himmel unruhig, Gewitter sind möglich',
+	        'Am Nachmittag steigt das Gewitterrisiko bei ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C'
+	    ] %}
+	  {% elif ns.afternoon_pop >= 60 %}
+	    {% set t_opts = [
+	        'Am Nachmittag bleibt es wechselhaft mit ' ~ ns.afternoon_pop ~ '% Regenwahrscheinlichkeit und ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C',
+	        'Der Nachmittag bringt weiter Regenrisiko, die Wahrscheinlichkeit liegt bei ' ~ ns.afternoon_pop ~ '%',
+	        'Später bleibt der Regenschirm eine gute Idee, maximal werden ' ~ afternoon_temp_adj_nom ~ ' ' ~ ns.afternoon_max ~ '°C erreicht',
+	        'Der Nachmittag bleibt nicht ganz stabil, Regen ist weiterhin möglich'
+	    ] %}
+	  {% elif is_state('sun.sun', 'below_horizon') %}
+	    {# Bugfix 30.10.2026: Im Herbst/Winter ist die Sonne vor 18 Uhr schon
+	       untergegangen. Der Zweig "Temperatur faellt ab 17 Uhr" (suppress_solar)
+	       und die sonnigen Nachmittagssaetze sagten dann faelschlich "Die Sonne
+	       scheint noch" bzw. "Der Nachmittag wird sonnig". Nach Sonnenuntergang
+	       daher eigene Saetze ohne Sonne und ohne Temperaturaussage (die steht
+	       schon im Trend-Satz). Gewitter/Regen-Zweige davor bleiben gueltig. #}
+	    {% set flags.suppress_solar = true %}
+	    {% set t_opts = [
+	        'Die Sonne ist bereits untergegangen, der Abend beginnt',
+	        'Draußen wird es schon dunkel, der Tag klingt aus',
+	        'Die Sonne ist schon hinter dem Horizont verschwunden',
+	        'Der Tag neigt sich dem Ende zu, es ist bereits dunkel'
+	    ] %}
+	  {% elif flags.suppress_solar %}
+	    {% if ns.afternoon_max >= 25 %}
+	      {% set t_opts = [
+	          'Die Sonne scheint noch, die größte Hitze des Tages ist aber überstanden',
+	          'Es bleibt warm, wenn auch nicht mehr ganz so ' ~ ('drückend' if is_muggy else 'heiß') ~ ' wie zuvor',
+	          'Der Höhepunkt der Hitze liegt hinter uns, warm bleibt es trotzdem noch',
+	          'Die Hitze lässt allmählich etwas nach, angenehm warm bleibt es dennoch'
+	      ] %}
+	    {% else %}
+	      {% set t_opts = [
+	          'Die Sonne scheint noch, aber der Höhepunkt des Tages liegt hinter uns',
+	          'Es bleibt freundlich, die Temperaturen sind aber auf dem Rückzug',
+	          'Der Nachmittag klingt sonnig aus, die Wärme lässt langsam nach',
+	          'Noch zeigt sich die Sonne, doch es wird allmählich frischer'
+	      ] %}
+	    {% endif %}
+	  {% elif currently_sunny %}
+	    {% set flags.suppress_solar = true %}
+	    {% set t_opts = [
+	        'Im Moment ist es freundlich, am Nachmittag werden ' ~ afternoon_temp_adj_nom ~ ' ' ~ ns.afternoon_max ~ '°C erreicht',
+	        'Die Sonne setzt sich aktuell gut durch, nachmittags sind ' ~ afternoon_temp_adj_nom ~ ' ' ~ ns.afternoon_max ~ '°C möglich',
+	        'Im Moment wirkt das Wetter freundlich, der Nachmittag bleibt sonnig bei ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C',
+	        'Gerade zeigt sich der Tag sonnig, am Nachmittag werden ' ~ afternoon_temp_adj_nom ~ ' ' ~ ns.afternoon_max ~ '°C erreicht'
+	    ] %}
+	  {% elif ns.afternoon_cond == 'sunny' %}
+	    {% set flags.suppress_solar = true %}
+	    {% set t_opts = [
+	        'Der Nachmittag wird sonnig bei ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C',
+	        'Am Nachmittag zeigt sich die Sonne bei ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C',
+	        'Später bleibt es freundlich und sonnig bei ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C',
+	        'Der Nachmittag zeigt sich von seiner sonnigen Seite'
+	    ] %}
+	  {% elif ns.afternoon_cond == 'partlycloudy' %}
+	    {% set flags.suppress_solar = true %}
+	    {% set t_opts = [
+	        'Am Nachmittag wechseln Sonne und Wolken bei ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C',
+	        'Der Nachmittag bringt einen Mix aus Sonne und Wolken',
+	        'Später bleibt es freundlich gemischt bei ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C',
+	        'Sonne und Wolken teilen sich am Nachmittag den Himmel'
+	    ] %}
+	    {% if fruehling_ok_aktuell %}
+	      {% set t_opts = t_opts + [
+	          'Ein typischer Frühlingstag mit Sonne und Wolken im Wechsel, bis zu ' ~ ns.afternoon_max ~ '°C'
+	      ] %}
+	    {% endif %}
+	  {% else %}
+	    {% set t_opts = [
+	        'Am Nachmittag wird es überwiegend ' ~ nachmittag ~ ' bei ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C',
+	        'Der Nachmittag zeigt sich meist ' ~ nachmittag ~ ', die Temperatur liegt bei ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C',
+	        'Später bleibt es überwiegend ' ~ nachmittag ~ ' mit ' ~ afternoon_temp_adj ~ ' ' ~ ns.afternoon_max ~ '°C',
+	        'Am Nachmittag prägt ' ~ nachmittag_flekt ~ ' Wetter den Himmel'
+	    ] %}
+	  {% endif %}
+	  {% set rueckblick = [] %}
+	  {% if solar_text != '' and not flags.suppress_solar %}
+	    {% set rueckblick = rueckblick + [solar_text] %}
+	  {% endif %}
+	  {% set aktuell = [] %}
+	  {% set aktuell = aktuell + [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
+	  {% if dunkle_wolken_text != '' %}{% set aktuell = aktuell + [dunkle_wolken_text] %}{% endif %}
+	  {% if nebel_text != '' %}{% set aktuell = aktuell + [nebel_text] %}{% endif %}
+	  {% if schnee_rb_text != '' %}{% set aktuell = aktuell + [schnee_rb_text] %}{% elif schneedecke_text != '' %}{% set aktuell = aktuell + [schneedecke_text] %}{% endif %}
+	  {% if luften_text != '' %}{% set aktuell = aktuell + [luften_text] %}{% endif %}
+	  {% set aktuell = aktuell + [windstille_text] %}
+	  {% if is_muggy or h >= 5 %}{% set aktuell = aktuell + [muggy_text] %}{% endif %}
+	  {% if temp_trend_text != '' and not flags.skip_temp_trend %}
+	    {% set aktuell = aktuell + [temp_trend_text] %}
+	  {% endif %}
+	  {% if uv_text != '' %}{% set aktuell = aktuell + [uv_text] %}{% endif %}
+	  {% set zukunft = [] %}
+	  {% set zukunft = zukunft + [wind_text] %}
+	  {% if sunset_priority %}
+	    {% if sun_text != '' %}{% set zukunft = zukunft + [sun_text] %}{% endif %}
+	    {% if golden_hour_text != '' %}{% set zukunft = zukunft + [golden_hour_text] %}{% endif %}
+	  {% else %}
+	    {% if golden_hour_text != '' %}{% set zukunft = zukunft + [golden_hour_text] %}{% endif %}
+	    {% if sun_text != '' %}{% set zukunft = zukunft + [sun_text] %}{% endif %}
+	  {% endif %}
+	  {% if sauna_text != '' %}{% set zukunft = zukunft + [sauna_text] %}{% endif %}
+	  {# Polarlicht-Vorwarnung (16.10.2026): Nachmittag ist der Block, in dem eine
+	     NOAA-Sturmwarnung fuer die kommende Nacht typischerweise auftaucht. #}
+	  {% if aurora_text != '' %}{% set zukunft = zukunft + [aurora_text] %}{% endif %}
+	  {% if spaziergang_text != '' %}{% set zukunft = zukunft + [spaziergang_text] %}{% endif %}
+	  {% if sterne_text != '' %}{% set zukunft = zukunft + [sterne_text] %}{% endif %}
+	  {% set hauptsatz = t_opts[text_seed % (t_opts | count)] %}
+	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): nur Blaue Stunde (Abenddaemmerung im Winter). #}
+	  {% if blaue_stunde_text != '' %}{% set zukunft = ([blaue_stunde_text] + zukunft) if blaue_stunde_prio else (zukunft + [blaue_stunde_text]) %}{% endif %}
+	  {# Druck-Hinweis ist ein Ausblick -> ganz ans Ende (07.10.2026, vorher in 'aktuell' VOR dem Hauptsatz) #}
+	  {% if druck_tag_text != '' %}{% set zukunft = zukunft + [druck_tag_text] %}{% endif %}
+	  {{ assemble(hauptsatz, rueckblick + aktuell, zukunft) }}
+	
+	{# ── Abend 18–21 Uhr: Tagesrückblick ─────────────────────────────── #}
+	{% elif h < 22 %}{% set meta.block = 'Abend' %}
+	
+	  {# Temperatur-Kette – korrekte, lückenlose Reihenfolge #}
+	  {# Fix 29.11.2026: Flags stehen jetzt VOR der Temperatur-Kette - vorher lagen sie im Zweig 'ab 35 Grad' und waren
+	     sonst undefiniert (Log-Warnung 'suppress_rain_extra is undefined' bei jedem Abend-Render, ~18.000x in 4 h). #}
+	  {# Schnee-Flag für diesen Block: today_snow ist der zuverlässige HA-Helper #}
+	  {# suppress_snow_extra: verhindert Dopplung wenn Hauptsatz Schnee bereits erwähnt #}
+	  {% set suppress_snow_extra = false %}
+	  {% set suppress_rain_extra = false %}
+	  {% if max_temp >= 35 %}
+	    {% if extreme_sun_day %}
+	      {% set t_opts = [
+	          'Ein außergewöhnlich heißer Tag liegt hinter uns, ' ~ (max_temp | round(0) | int) ~ '°C und nahezu ungetrübte Sonne',
+	          'Heute war es richtig heiß, die Temperatur stieg bis auf ' ~ (max_temp | round(0) | int) ~ '°C unter intensiver Sonne',
+	          'Ein Tag mit extremer Hitze und strahlender Sonne liegt hinter uns, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Intensive Sonne und ' ~ (max_temp | round(0) | int) ~ '°C haben den heutigen Tag geprägt'
+	      ] %}
+	    {% elif very_sunny_day %}
+	      {% set t_opts = [
+	          'Ein sehr heißer und sonniger Tag liegt hinter uns, die Temperatur erreichte ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Die Sonne schien heute stundenlang, die Hitze stieg bis auf ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein hochsommerlich heißer Tag liegt hinter uns, das Thermometer zeigte bis zu ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Stundenlange Sonne und ' ~ (max_temp | round(0) | int) ~ '°C haben den Tag geprägt'
+	      ] %}
+	    {% elif sunny_day %}
+	      {% set t_opts = [
+	          'Ein außergewöhnlich heißer Tag mit viel Sonne zwischen den Wolken liegt hinter uns, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Trotz einiger Wolken war die Sonne heute oft zu sehen, dazu extreme Hitze mit ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein heißer, wechselnd bewölkter Tag mit viel Sonne liegt hinter uns, ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Die Hitze war heute sehr intensiv, mit viel Sonne zwischen den Wolken und ' ~ (max_temp | round(0) | int) ~ '°C als Höchstwert'
+	      ] %}
+	    {% else %}
+	      {% set t_opts = [
+	          'Ein extrem heißer Tag liegt hinter uns, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Heute war es außergewöhnlich heiß, die Temperatur erreichte ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Gluthitze heute, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Die Hitze war heute sehr intensiv, mit ' ~ (max_temp | round(0) | int) ~ '°C als Höchstwert'
+	      ] %}
+	    {% endif %}
+	
+	  {% elif max_temp >= 30 %}
+	    {% if extreme_sun_day %}
+	      {% set t_opts = [
+	          'Ein heißer und strahlend sonniger Tag liegt hinter uns, ' ~ (max_temp | round(0) | int) ~ '°C wurden erreicht',
+	          'Die Sonne hatte heute das Sagen, dazu ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Heute war es sehr warm und sonnig, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein sonniger Sommertag mit ' ~ (max_temp | round(0) | int) ~ '°C liegt hinter uns'
+	      ] %}
+	    {% elif very_sunny_day %}
+	      {% set t_opts = [
+	          'Ein sonniger und heißer Tag liegt hinter uns, die Temperatur erreichte ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Heute zeigte sich die Sonne von ihrer besten Seite, dazu ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein warmer bis heißer Sommertag liegt hinter uns, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Viel Sonne und ' ~ (max_temp | round(0) | int) ~ '°C haben den heutigen Tag geprägt'
+	      ] %}
+	    {% elif sunny_day %}
+	      {% set t_opts = [
+	          'Ein heißer Tag mit viel Sonne zwischen den Wolken liegt hinter uns, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Trotz einiger Wolken zeigte sich die Sonne heute oft, dazu ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein warmer bis heißer, wechselnd bewölkter Tag mit viel Sonne liegt hinter uns, ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Die Wärme war heute deutlich zu spüren, bei viel Sonne zwischen den Wolken und ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% else %}
+	      {% set t_opts = [
+	          'Ein heißer Tag liegt hinter uns, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Heute war es richtig warm, die Temperatur stieg auf ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein warmer bis heißer Tag liegt hinter uns, mit ' ~ (max_temp | round(0) | int) ~ '°C als Höchstwert',
+	          'Die Wärme war heute deutlich zu spüren, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% endif %}
+	
+	  {% elif max_temp >= 25 %}
+	    {% if extreme_sun_day %}
+	      {% set t_opts = [
+	          'Ein sehr warmer und sonniger Sommertag liegt hinter uns, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Heute war es angenehm sommerlich warm bei strahlendem Sonnenschein, ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Sonne satt und ' ~ (max_temp | round(0) | int) ~ '°C haben den Tag heute geprägt'
+	      ] %}
+	    {% elif very_sunny_day %}
+	      {% set t_opts = [
+	          'Ein warmer Sommertag liegt hinter uns, die Sonne zeigte sich häufig bei ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Heute herrschten angenehme sommerliche Temperaturen, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein sehr warmer Tag liegt hinter uns, mit ' ~ (max_temp | round(0) | int) ~ '°C als Höchstwert'
+	      ] %}
+	    {% elif sunny_day %}
+	      {% set t_opts = [
+	          'Ein angenehm warmer, wechselnd bewölkter, aber sonniger Sommertag liegt hinter uns, ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Die Sonne zeigte sich heute trotz einiger Wolken oft, dazu angenehme ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein sommerlich warmer Tag mit viel Sonne zwischen den Wolken liegt hinter uns, mit ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% else %}
+	      {% set t_opts = [
+	          'Ein warmer Tag liegt hinter uns, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Heute war es angenehm warm, ' ~ (max_temp | round(0) | int) ~ '°C als Höchstwert',
+	          'Ein sommerlich geprägter Tag liegt hinter uns, mit ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% endif %}
+	
+	  {% elif max_temp >= 20 and rain_today >= nass_schwelle and not day_was_snowy %}
+	    {% set suppress_rain_extra = true %}
+	    {% set t_opts = [
+	        'Ein angenehm warmer, aber wechselhafter Tag liegt hinter uns, ' ~ rain_str ~ ' Liter Regen bei ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Heute war es warm, aber auch nass, ' ~ rain_str ~ ' Liter Regen bei ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Trotz ' ~ (max_temp | round(0) | int) ~ '°C brachte der Tag ' ~ rain_str ~ ' Liter Regen'
+	    ] %}
+	
+	  {% elif max_temp >= 20 and day_was_snowy %}
+	    {% set suppress_snow_extra = true %}
+	    {% set t_opts = [
+	        'Ungewöhnlich: Heute fiel Schnee bei ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Der Tag brachte Schneefall trotz ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Schneefall bei ' ~ (max_temp | round(0) | int) ~ '°C hat den heutigen Tag geprägt'
+	    ] %}
+	
+	  {% elif max_temp >= 20 %}
+	    {% if very_sunny_day %}
+	      {% set t_opts = [
+	          'Ein sehr sonniger und angenehm warmer Tag liegt hinter uns, die Temperaturen bewegten sich zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Die Sonne zeigte sich heute häufig, dazu angenehm warme Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein warmer Tag mit viel Sonnenschein liegt hinter uns, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Heute war es angenehm warm und sehr sonnig, mit Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% elif sunny_day %}
+	      {% set t_opts = [
+	          'Ein angenehm warmer Tag mit viel Sonne zwischen den Wolken liegt hinter uns, die Temperaturen bewegten sich zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Die Sonne zeigte sich heute trotz einiger Wolken oft, dazu angenehme Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein freundlicher, wechselnd bewölkter, aber sonniger Tag liegt hinter uns, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Heute war das Wetter wechselnd bewölkt mit viel Sonne, angenehm warm, mit Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% else %}
+	      {% set t_opts = [
+	          'Ein angenehm warmer Tag liegt hinter uns, die Temperaturen bewegten sich zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Heute war es angenehm warm, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein freundlicher und warmer Tag liegt hinter uns, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Heute war das Wetter angenehm warm, mit Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% endif %}
+	
+	  {% elif max_temp >= 15 and rain_today >= nass_schwelle and not day_was_snowy %}
+	    {% set suppress_rain_extra = true %}
+	    {% set t_opts = [
+	        'Ein milder, aber wechselhafter Tag liegt hinter uns, ' ~ rain_str ~ ' Liter Regen bei ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Der Tag war mild, brachte aber ' ~ rain_str ~ ' Liter Regen bei ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Trotz ' ~ (max_temp | round(0) | int) ~ '°C zeigte sich das Wetter heute wechselhaft mit ' ~ rain_str ~ ' Litern Regen'
+	    ] %}
+	
+	  {% elif max_temp >= 15 and day_was_snowy %}
+	    {% set suppress_snow_extra = true %}
+	    {% set t_opts = [
+	        'Ungewöhnlich: Heute fiel Schnee bei ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Der Tag brachte Schneefall trotz ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Schneefall bei milden ' ~ (max_temp | round(0) | int) ~ '°C hat den heutigen Tag geprägt'
+	    ] %}
+	
+	  {% elif max_temp >= 15 %}
+	    {% if very_sunny_day %}
+	      {% set t_opts = [
+	          'Ein sehr sonniger, milder Tag liegt hinter uns, die Temperaturen bewegten sich zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Die Sonne zeigte sich heute häufig, bei milden Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein milder Tag mit viel Sonnenschein liegt hinter uns, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Heute war es mild und sehr sonnig, mit Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% elif sunny_day %}
+	      {% set t_opts = [
+	          'Ein milder Tag mit viel Sonne zwischen den Wolken liegt hinter uns, die Temperaturen bewegten sich zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Bei milden Temperaturen zeigte sich die Sonne trotz einiger Wolken oft, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein freundlicher, wechselnd bewölkter Tag mit viel Sonne liegt hinter uns, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Heute war es mild und wechselnd bewölkt, aber sonnig, mit Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% else %}
+	      {% set t_opts = [
+	          'Ein milder Tag liegt hinter uns, die Temperaturen bewegten sich zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Die Temperaturen bewegten sich heute zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein ruhiger Wettertag liegt hinter uns, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Heute war das Wetter gemäßigt, mit Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% endif %}
+	
+	  {% elif max_temp >= 6 and rain_today >= nass_schwelle and not day_was_snowy %}
+	    {% set suppress_rain_extra = true %}
+	    {% set t_opts = [
+	        'Ein kühler und nasser Tag liegt hinter uns, ' ~ rain_str ~ ' Liter Regen bei ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Heute war es kühl und wechselhaft, ' ~ rain_str ~ ' Liter Regen bei ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Kühles und nasses Wetter heute, ' ~ rain_str ~ ' Liter Regen und ' ~ (max_temp | round(0) | int) ~ '°C als Höchstwert'
+	    ] %}
+	
+	  {% elif max_temp >= 6 and day_was_snowy %}
+	    {% set suppress_snow_extra = true %}
+	    {% set t_opts = [
+	        'Schneefall hat den heutigen Tag geprägt, bei einer Höchsttemperatur von ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Heute fiel Schnee bei kühlen ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Ein kühler Tag mit Schneefall liegt hinter uns, das Thermometer zeigte ' ~ (max_temp | round(0) | int) ~ '°C'
+	    ] %}
+	
+	  {% elif max_temp >= 6 %}
+	    {% if very_sunny_day %}
+	      {% set t_opts = [
+	          'Ein sehr sonniger, kühler Tag liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Die Sonne zeigte sich heute häufig, bei kühlen Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein kühler Tag mit viel Sonnenschein liegt hinter uns, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Heute war es kühl, aber sehr sonnig, mit Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% elif sunny_day %}
+	      {% set t_opts = [
+	          'Ein kühler Tag mit viel Sonne zwischen den Wolken liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Bei kühlen Temperaturen zeigte sich die Sonne trotz einiger Wolken oft, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein frischer, wechselnd bewölkter Tag mit viel Sonne liegt hinter uns, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Heute war es kühl und wechselnd bewölkt, aber sonnig, mit Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% else %}
+	      {% set t_opts = [
+	          'Ein kühler Tag liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Heute war es spürbar frisch, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Frisch bis kühl war es heute, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein eher kühler Tag liegt hinter uns, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% endif %}
+	
+	  {% elif max_temp >= 1 and day_was_snowy %}
+	    {% set suppress_snow_extra = true %}
+	    {% set t_opts = [
+	        'Ein frostnaher Tag mit Schneefall liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Schneefall und Frostnähe haben den Tag geprägt, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Heute fiel Schnee nahe dem Gefrierpunkt, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
+	    ] %}
+	
+	  {% elif max_temp >= 1 and rain_today >= nass_schwelle %}
+	    {% set suppress_rain_extra = true %}
+	    {% set t_opts = [
+	        'Ein frostnaher und nasser Tag liegt hinter uns, ' ~ rain_str ~ ' Liter Regen bei Temperaturen von ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Heute war es nahe am Gefrierpunkt und nass, ' ~ rain_str ~ ' Liter Regen und ' ~ (max_temp | round(0) | int) ~ '°C als Höchstwert',
+	        'Kalt und nass war es heute, ' ~ rain_str ~ ' Liter Regen bei Temperaturen von ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C'
+	    ] %}
+	
+	  {% elif max_temp >= 1 %}
+	    {% if very_sunny_day %}
+	      {% set t_opts = [
+	          'Ein sehr sonniger, frostnaher Tag liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Bei winterlicher Kälte zeigte sich die Sonne heute häufig, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein kalter Wintertag mit viel Sonnenschein liegt hinter uns, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% elif sunny_day %}
+	      {% set t_opts = [
+	          'Ein frostnaher Tag mit viel Sonne zwischen den Wolken liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Bei winterlicher Kälte zeigte sich die Sonne trotz einiger Wolken oft, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein kalter, wechselnd bewölkter Wintertag mit viel Sonne liegt hinter uns, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% else %}
+	      {% set t_opts = [
+	          'Ein frostnaher Tag liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Heute war es sehr kalt, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Knapp über dem Gefrierpunkt lag der Höchstwert heute, die Temperaturen bewegten sich zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% endif %}
+	
+	  {% elif max_temp <= -15 %}
+	    {% set suppress_snow_extra = today_snow %}
+	    {% if very_sunny_day and not today_snow %}
+	      {% set t_opts = [
+	          'Ein sehr sonniger, extrem kalter Tag liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Bittere Kälte, dabei zeigte sich die Sonne heute häufig, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein sonniger Tag mit extremer Kälte liegt hinter uns, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% elif sunny_day and not today_snow %}
+	      {% set t_opts = [
+	          'Ein extrem kalter Tag mit viel Sonne zwischen den Wolken liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Bittere Kälte, dabei zeigte sich die Sonne oft, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein wechselnd bewölkter, aber sonniger Tag mit extremer Kälte liegt hinter uns, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% else %}
+	      {% set t_opts = [
+	          'Ein extrem kalter Tag liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C' ~ (', dazu fiel Schnee' if today_snow else ''),
+	          'Heute herrschte extreme Kälte' ~ (' mit Schneefall' if today_snow else '') ~ '. Die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Bittere, extreme Kälte heute, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Klirrende, extreme Kälte hatte heute das Sagen, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% endif %}
+	
+	  {% elif max_temp <= -5 %}
+	    {% set suppress_snow_extra = today_snow %}
+	    {% if very_sunny_day and not today_snow %}
+	      {% set t_opts = [
+	          'Ein sehr sonniger, eisig kalter Tag liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Klirrende Kälte, dabei zeigte sich die Sonne heute häufig, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein sonniger Wintertag mit strenger Kälte liegt hinter uns, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% elif sunny_day and not today_snow %}
+	      {% set t_opts = [
+	          'Ein eisig kalter Tag mit viel Sonne zwischen den Wolken liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Klirrende Kälte, dabei zeigte sich die Sonne oft, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein wechselnd bewölkter, aber sonniger Wintertag mit strenger Kälte liegt hinter uns, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% else %}
+	      {% set t_opts = [
+	          'Ein eisig kalter Tag liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C' ~ (', dazu fiel Schnee' if today_snow else ''),
+	          'Heute herrschte strenger Frost' ~ (' mit Schneefall' if today_snow else '') ~ '. Die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Arktische Kälte heute, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Der Frost hatte heute das Sagen, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% endif %}
+	
+	  {% elif max_temp <= 0 %}
+	    {% set suppress_snow_extra = today_snow %}
+	    {% if very_sunny_day and not today_snow %}
+	      {% set t_opts = [
+	          'Ein sehr sonniger, frostiger Tag liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Trotz des Frosts zeigte sich die Sonne heute häufig, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein sonniger Wintertag mit Frost liegt hinter uns, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% elif sunny_day and not today_snow %}
+	      {% set t_opts = [
+	          'Ein frostiger Tag mit viel Sonne zwischen den Wolken liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Trotz Frost und einiger Wolken zeigte sich heute oft die Sonne, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Ein kalter, wechselnd bewölkter Wintertag mit viel Sonne liegt hinter uns, ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% else %}
+	      {% set t_opts = [
+	          'Ein frostiger Tag liegt hinter uns, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C' ~ (', dazu fiel Schnee' if today_snow else ''),
+	          'Heute blieben die Temperaturen im Frostbereich' ~ (' und es fiel Schnee' if today_snow else '') ~ '. Die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Dauerfrost heute, das Thermometer zeigte ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	          'Die Temperaturen blieben heute unter dem Gefrierpunkt, zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
+	      ] %}
+	    {% endif %}
+	
+	  {% elif rain_today >= nass_schwelle and not day_was_snowy %}
+	    {% set suppress_rain_extra = true %}
+	    {% set t_opts = [
+	        'Heute fielen ' ~ rain_str ~ ' Liter Regen bei ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Ein wechselhafter Tag liegt hinter uns, ' ~ rain_str ~ ' Liter Regen und ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Nasses Wetter heute, ' ~ rain_str ~ ' Liter Regen bei ' ~ (max_temp | round(0) | int) ~ '°C'
+	    ] %}
+	
+	  {% elif day_was_snowy %}
+	    {% set suppress_snow_extra = true %}
+	    {% set t_opts = [
+	        'Heute fiel Schnee, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Winterliches Wetter heute mit Schneefall, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Schneefall hat den heutigen Tag geprägt, die Temperaturen lagen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
+	    ] %}
+	
+	  {% else %}
+	    {% set t_opts = [
+	        'Das Thermometer zeigte heute ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Der Tag endet mit Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Heute bewegten sich die Temperaturen zwischen ' ~ (min_temp | round(0) | int) ~ '°C und ' ~ (max_temp | round(0) | int) ~ '°C'
+	    ] %}
+	  {% endif %}
+	
+	  {# ── Goldener Herbsttag (03.10.2026): sonniges Gegenstück zum "grauen
+	     Herbsttag". Zusätzliche Hauptsatz-Optionen (kein Ersatz), damit sie über
+	     text_seed mitrotieren und sich im Oktober nicht abnutzen. Bewusst im
+	     Hauptsatz statt in solar_text: der Abendblock blendet solar_text an
+	     sonnigen Tagen aus (Sonne steckt bereits im Hauptsatz-Zweig).
+	     Bedingungen: Sehr/Außergewöhnlich sonnig (Tageseinstufung, inkl.
+	     Regen-Override), Herbst ab 22.09. bis Ende November, 10-22°C, kein
+	     nennenswerter Regen (<=1 l) und kein Schnee. Temperaturspanne bleibt im
+	     Satz erhalten, da der Hauptsatz sie sonst allein transportiert. #}
+	  {% set herbst_gold_zeit = monat in [10, 11] or (monat == 9 and now().day >= 22) %}
+	  {% if herbst_gold_zeit and (very_sunny_day or extreme_sun_day)
+	        and max_temp >= 10 and max_temp <= 22
+	        and rain_today <= 1 and not day_was_snowy %}
+	    {% set t_min_g = min_temp | round(0) | int %}
+	    {% set t_max_g = max_temp | round(0) | int %}
+	    {% set t_opts = t_opts + [
+	        'Ein goldener Herbsttag liegt hinter uns, viel Sonne bei ' ~ t_min_g ~ '°C bis ' ~ t_max_g ~ '°C',
+	        'Der Herbst zeigte sich heute von seiner goldenen Seite, sonnig bei ' ~ t_min_g ~ '°C bis ' ~ t_max_g ~ '°C'
+	    ] %}
+	    {% if monat == 10 %}
+	      {% set t_opts = t_opts + [
+	          'Goldener Oktober wie aus dem Bilderbuch: viel Sonne bei ' ~ t_min_g ~ '°C bis ' ~ t_max_g ~ '°C'
+	      ] %}
+	    {% endif %}
+	  {% endif %}
+	
+	  {# Zwei Gruppen statt einer linearen Liste, damit Priorität bei der
+	     Aufnahme (was fliegt bei Platzmangel raus) und Reihenfolge in der
+	     Ausgabe (was steht wo im Satz) unabhängig voneinander gesteuert
+	     werden können. Vorher lag alles in einer Liste - dadurch bestimmte
+	     die Priorisierungs-Reihenfolge zugleich die Textreihenfolge, was zu
+	     unlogischer Chronologie führte (z.B. "Nacht steht bevor. Dabei
+	     schien die Sonne 13 Stunden" - Sonnenstunden-Rückblick nach dem
+	     Nachtausblick). Jetzt: gruppe_ausblick wird zuerst auf Platz geprüft
+	     (hohe Priorität, Zeitfenster-Hinweise gehen sonst verloren), aber in
+	     der finalen Ausgabe steht gruppe_rueckblick (Tagesgeschehen) zuerst,
+	     danach erst der Ausblick auf die Nacht - chronologisch korrekt. #}
+	  {% set gruppe_ausblick = [] %}
+	  {% set gruppe_ausblick = gruppe_ausblick + [wind_text] %}
+	  {% if dunkle_wolken_text != '' %}{% set gruppe_ausblick = gruppe_ausblick + [dunkle_wolken_text] %}{% endif %}
+	  {% if sunset_priority %}
+	    {% if sun_text != '' %}{% set gruppe_ausblick = gruppe_ausblick + [sun_text] %}{% endif %}
+	    {% if golden_hour_text != '' %}{% set gruppe_ausblick = gruppe_ausblick + [golden_hour_text] %}{% endif %}
+	  {% else %}
+	    {% if golden_hour_text != '' %}{% set gruppe_ausblick = gruppe_ausblick + [golden_hour_text] %}{% endif %}
+	    {% if sun_text != '' %}{% set gruppe_ausblick = gruppe_ausblick + [sun_text] %}{% endif %}
+	  {% endif %}
+	  {% if mondaufgang_text != '' %}{% set gruppe_ausblick = gruppe_ausblick + [mondaufgang_text] %}{% endif %}
+	  {% if aurora_text != '' %}{% set gruppe_ausblick = gruppe_ausblick + [aurora_text] %}{% endif %}
+	  {% if iss_text != '' %}{% set gruppe_ausblick = gruppe_ausblick + [iss_text] %}{% endif %}
+	  {% if h >= 20 %}{% set gruppe_ausblick = gruppe_ausblick + [sentence(night_detail.text)] %}{% endif %}
+	  {# Druck-Hinweis ist ein Ausblick -> ans Ende der Ausblick-Gruppe (07.10.2026, vorher mitten im Rückblick) #}
+	  {% if druck_tag_text != '' %}{% set gruppe_ausblick = gruppe_ausblick + [druck_tag_text] %}{% endif %}
+	
+	  {% set gruppe_rueckblick = [] %}
+	  {% if wind_now_text == '' and wind_day_text != '' %}{% set gruppe_rueckblick = gruppe_rueckblick + [wind_day_text] %}{% endif %}
+	  {% if boen_text == '' and boe_day_text != '' %}{% set gruppe_rueckblick = gruppe_rueckblick + [boe_day_text] %}{% endif %}
+	  {# Regen-Rückblick als Extra wenn Hauptsatz keinen Regen erwähnt #}
+	  {% set regen_zusatz = false %}
+	  {% if not suppress_rain_extra and rain_today > 1 and not day_was_snowy %}
+	    {% set regen_zusatz = true %}
+	    {% set rain_rb_opts = [
+	        'Dabei fielen heute ' ~ rain_str ~ ' Liter Regen',
+	        'Heute kamen ' ~ rain_str ~ ' Liter Regen zusammen',
+	        'Der Regenmesser zeigte heute ' ~ rain_str ~ ' Liter'
+	    ] %}
+	    {% set gruppe_rueckblick = gruppe_rueckblick + [rain_rb_opts[text_seed_alt % (rain_rb_opts | count)]] %}
+	  {% endif %}
+	  {# Gewitter-Rückblick wenn heute Blitze registriert wurden. Nennt jetzt
+	     auch WANN (erster/letzter Blitz aus input_datetime.erster_blitz_heute
+	     bzw. sensor.gw1100a_v2_2_5_last_lightning_strike). Liegen beide in
+	     derselben Tageszeit-Kategorie (z.B. beide 'in der Nacht'), wird nur
+	     eine genannt; liegen sie auseinander (z.B. Nacht und Nachmittag),
+	     werden beide genannt. Fehlt der erste Blitz (Helfer noch nie gesetzt),
+	     wird nur die Uhrzeit des letzten verwendet. #}
+	  {% if lightning_today > 0 and lightning_text == '' %}
+	    {% set blitz_erster_raw = states('input_datetime.erster_blitz_heute') %}
+	    {% set blitz_erster_dt = as_datetime(blitz_erster_raw) if blitz_erster_raw not in [none, 'unknown', 'unavailable', ''] else none %}
+	    {% set blitz_letzter_dt = last_lightning_dt if last_lightning_dt is defined and last_lightning_dt else none %}
+	    {% if blitz_erster_dt and blitz_erster_dt.date() != now().date() %}
+	      {# Helfer stammt noch von einem Vortag (z.B. direkt nach Mitternacht,
+	         bevor der erste Blitz des neuen Tages erfasst wurde) - ignorieren #}
+	      {% set blitz_erster_dt = none %}
+	    {% endif %}
+	    {% if blitz_erster_dt and blitz_letzter_dt and tageszeit(blitz_erster_dt.hour) != tageszeit(blitz_letzter_dt.hour) %}
+	      {% set thunder_rb_opts = [
+	          'Heute gab es sowohl ' ~ tageszeit(blitz_erster_dt.hour) ~ ' als auch ' ~ tageszeit(blitz_letzter_dt.hour) ~ ' Gewitter, ' ~ lightning_today ~ ' Blitze insgesamt',
+	          'Gewitter zogen heute ' ~ tageszeit(blitz_erster_dt.hour) ~ ' und erneut ' ~ tageszeit(blitz_letzter_dt.hour) ~ ' durch, ' ~ lightning_today ~ ' Blitze wurden erfasst',
+	          tageszeit(blitz_erster_dt.hour) | capitalize ~ ' und ' ~ tageszeit(blitz_letzter_dt.hour) ~ ' gab es Gewitter, ' ~ lightning_today ~ ' Blitze seit Mitternacht'
+	      ] %}
+	    {% elif blitz_letzter_dt %}
+	      {% set thunder_rb_opts = [
+	          'Heute gab es ' ~ tageszeit(blitz_letzter_dt.hour) ~ ' Gewitteraktivität mit ' ~ lightning_today ~ ' registrierten Blitzen',
+	          'Gewitter zogen ' ~ tageszeit(blitz_letzter_dt.hour) ~ ' durch, ' ~ lightning_today ~ ' Blitze wurden erfasst',
+	          tageszeit(blitz_letzter_dt.hour) | capitalize ~ ' wurden ' ~ lightning_today ~ ' Blitze in der Umgebung registriert'
+	      ] %}
+	    {% else %}
+	      {% set thunder_rb_opts = [
+	          'Heute gab es Gewitteraktivität mit ' ~ lightning_today ~ ' registrierten Blitzen',
+	          'Gewitter zogen heute durch, ' ~ lightning_today ~ ' Blitze wurden erfasst',
+	          'Heute wurden ' ~ lightning_today ~ ' Blitze in der Umgebung registriert'
+	      ] %}
+	    {% endif %}
+	    {% set gruppe_rueckblick = gruppe_rueckblick + [thunder_rb_opts[text_seed_alt % (thunder_rb_opts | count)]] %}
+	  {% endif %}
+	  {# solar_text nur wenn nicht schon im Hauptsatz via Sonnen-Zweig abgedeckt #}
+	  {% if solar_text != '' and not extreme_sun_day and not very_sunny_day and not sunny_day %}
+	    {% set gruppe_rueckblick = gruppe_rueckblick + [solar_text] %}
+	  {% endif %}
+	  {% if sonnenstunden_int >= 1 %}
+	    {% set sonnenstunden_verb = 'kam' if sonnenstunden_int == 1 else 'kamen' %}
+	    {% set sonnenstunden_opts = [
+	        'Dabei schien die Sonne insgesamt ' ~ sonnenstunden_wort,
+	        'Die Sonne war heute ' ~ sonnenstunden_wort ~ ' zu sehen',
+	        'Insgesamt ' ~ sonnenstunden_verb ~ ' heute ' ~ sonnenstunden_wort ~ ' Sonne zusammen'
+	    ] %}
+	    {# 28.10.2026: Steht schon der Regen-Zusatz im Text (beginnt oft mit 'Dabei'), keine 'Dabei'-Variante
+	       fuer die Sonnenstunden - sonst zwei Saetze hintereinander mit 'Dabei'. #}
+	    {% if regen_zusatz %}{% set sonnenstunden_opts = sonnenstunden_opts[1:] %}{% endif %}
+	    {% set gruppe_rueckblick = gruppe_rueckblick + [sonnenstunden_opts[text_seed_alt % (sonnenstunden_opts | count)]] %}
+	  {% endif %}
+	  {% if trockenheit_text != '' %}{% set gruppe_rueckblick = gruppe_rueckblick + [trockenheit_text] %}{% endif %}
+	  {% if abend_abkuehlung_text != '' and temp_trend_text == '' %}{% set gruppe_rueckblick = gruppe_rueckblick + [abend_abkuehlung_text] %}{% endif %}
+	  {% if luften_text != '' %}{% set gruppe_rueckblick = gruppe_rueckblick + [luften_text] %}{% endif %}
+	  {% set gruppe_rueckblick = gruppe_rueckblick + [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
+	  {% if nebel_text != '' %}{% set gruppe_rueckblick = gruppe_rueckblick + [nebel_text] %}{% endif %}
+	  {% set gruppe_rueckblick = gruppe_rueckblick + [windstille_text, muggy_text] %}
+	  {% if temp_trend_text != '' and not flags.skip_temp_trend %}
+	    {% set gruppe_rueckblick = gruppe_rueckblick + [temp_trend_text] %}
+	  {% endif %}
+	
+	  {# Aufnahme-Reihenfolge: gruppe_ausblick zuerst (hohe Priorität, Zeitfenster
+	     gehen sonst spurlos verloren). Ausgabe-Reihenfolge: gruppe_rueckblick
+	     zuerst, dann gruppe_ausblick - chronologisch korrekt.
+	     (Refactoring 01.09.2026: nutzt jetzt assemble_priority() statt
+	     dupliziertem Fitting-Code - siehe Makro-Definition weiter oben.) #}
+	  {% set hauptsatz_abend = t_opts[text_seed % (t_opts | count)] %}
+	  {# Nebel bekommt hier bewusst absolute Prioritaet - noch vor gruppe_ausblick
+	     (Zeitfenster wie Sonnenuntergang) - da eine echte, aktuell gemessene
+	     Nebellage (nebel_aktuell_bedingung) ein Vor-Ort-Ereignis ist, das sonst
+	     durch die vielen Vorschau-/Rueckblick-Kandidaten verdraengt wird (siehe
+	     Analyse 13.09.2026: Nebel war real vorhanden, tauchte aber nicht im Text
+	     auf, weil er bislang ganz am Ende der Extras-Liste stand und der Satz
+	     schon bei 240 von 255 Zeichen war). Nur EINMAL in fill_order UND
+	     output_order, nicht zusaetzlich in gruppe_rueckblick (Dopplungsgefahr). #}
+	  {# Blaue Stunde (28.09.2026): Aufnahme je nach Phase ganz vorne (jetzt) bzw.
+	     ganz hinten (Ankuendigung), Ausgabe zwischen Rueckblick und Ausblick. #}
+	  {% set bs_fill_vorne = [blaue_stunde_text] if blaue_stunde_prio else [] %}
+	  {% set bs_fill_hinten = [] if blaue_stunde_prio else [blaue_stunde_text] %}
+	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): Blaue Stunde; Mond erst ab 20 Uhr (zusammen mit dem Nachtausblick), am Ende. #}
+	  {% set mond_abend = [mond_text] if h >= 20 else [] %}
+	  {# Trockenperiode-Vorrang (28.09.2026): ab 7 trockenen Tagen (bzw. beim
+	     Ende einer Serie) wird trockenheit_text bei der Platzpruefung VOR dem
+	     Ausblick aufgenommen - vorher flog er ab 20 Uhr (Nachtausblick) als
+	     Erster raus. Ausgabeposition bleibt im Rueckblick. #}
+	  {% set tr_vorrang = trockenheit_text != '' and (dry_days_so_far >= 7 or not dry_today_so_far) %}
+	  {% set tr_fill_vorne = [trockenheit_text] if tr_vorrang else [] %}
+	  {% set gruppe_rueckblick_fill = (gruppe_rueckblick | reject('equalto', trockenheit_text) | list) if tr_vorrang else gruppe_rueckblick %}
+	  {# Planeten/Sterne (28.10.2026): ganz am Ende von Aufnahme UND Ausgabe. #}
+	  {% set st_abend = [sterne_text] if sterne_text != '' else [] %}
+	  {{ assemble_priority(hauptsatz_abend, [glaette_spaeter] + bs_fill_vorne + tr_fill_vorne + gruppe_ausblick + gruppe_rueckblick_fill + bs_fill_hinten + mond_abend + st_abend, gruppe_rueckblick + [blaue_stunde_text] + gruppe_ausblick + [glaette_spaeter] + mond_abend + st_abend) }}
+	
+	{# ── Spätabend ab 22 Uhr: Nachtausblick ──────────────────────────── #}
+	{% else %}{% set meta.block = 'Spätabend' %}
+	
+	  {% set t_opts = [
+	      night_detail.text,
+	      'Was die Nacht bringt: ' ~ night_detail.text,
+	      'Der Abend klingt aus und ' ~ night_detail.text,
+	      'Für die Nacht gilt: ' ~ night_detail.text
+	  ] %}
+	  {% set extras = [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
+	  {% if nebel_text != '' %}{% set extras = extras + [nebel_text] %}{% endif %}
+	  {% set extras = extras + [windstille_text] %}
+	  {% if abend_abkuehlung_text != '' and temp_trend_text == '' %}{% set extras = extras + [abend_abkuehlung_text] %}{% endif %}
+	  {% if luften_text != '' %}{% set extras = extras + [luften_text] %}{% endif %}
+	  {% if is_muggy %}{% set extras = extras + [muggy_text] %}{% endif %}
+	  {% if temp_trend_text != '' and not flags.skip_temp_trend %}
+	    {% set extras = extras + [temp_trend_text] %}
+	  {% endif %}
+	  {% if druck_text != '' %}{% set extras = extras + [druck_text] %}{% endif %}
+	  {% if schwuele_nacht_text != '' %}{% set extras = extras + [schwuele_nacht_text] %}{% endif %}
+	  {% set extras = extras + [wind_text] %}
+	  {% if sun_text != '' %}{% set extras = extras + [sun_text] %}{% endif %}
+	  {% if mondaufgang_text != '' %}{% set extras = extras + [mondaufgang_text] %}{% endif %}
+	  {% if aurora_text != '' %}{% set extras = extras + [aurora_text] %}{% endif %}
+	  {% if iss_text != '' %}{% set extras = extras + [iss_text] %}{% endif %}
+	  {% if mondaufgang_spaeter_text != '' %}{% set extras = extras + [mondaufgang_spaeter_text] %}{% endif %}
+	  {# Blaue Stunde (28.09.2026): in der 'jetzt'-Phase steht der Satz hier VOR
+	     dem Nachtausblick-Hauptsatz (chronologisch: erst Daemmerung und erste
+	     Sterne, dann die Nacht), die Ankuendigung wie ueberall am Ende. #}
+	  {% set bs_haupt = sentence(t_opts[text_seed % (t_opts | count)]) %}
+	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): Blaue Stunde (Sommer) und Mond am Ende. #}
+	  {% set extras = extras + ([mond_text] if mond_text != '' else []) %}
+	  {% set extras = extras + ([sterne_text] if sterne_text != '' else []) %}
+	  {% if blaue_stunde_text != '' and blaue_stunde_prio %}
+	  {{ build_text(blaue_stunde_text, [bs_haupt, glaette_spaeter] + extras) }}
+	  {% else %}
+	  {% if blaue_stunde_text != '' %}{% set extras = extras + [blaue_stunde_text] %}{% endif %}
+	  {{ build_text(bs_haupt, [glaette_spaeter] + extras) }}
+	  {% endif %}
+	
+	{% endif %}
+	

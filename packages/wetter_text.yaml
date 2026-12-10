@@ -1,0 +1,39 @@
+# Wetter-Text (ELMO) – Paket, Stand 10.12.2026
+# Einmalig nach /config/packages/wetter_text.yaml kopieren, dann HA neu starten.
+# Die Template-Dateien liegen im Repo unter templates/ und kommen per
+#   shell_command.wettertext_holen  (data: commit: <Commit-Hash>)
+# nach /config/custom_templates/. Danach homeassistant.reload_custom_templates
+# und Event "wettertext_neu" feuern, damit der Text sofort neu gerechnet wird.
+
+shell_command:
+  wettertext_holen: >-
+    curl -sSf --create-dirs
+    -o /config/custom_templates/wetter_text.jinja
+    https://raw.githubusercontent.com/Maddin1684/ha-cards/{{ commit | regex_replace('[^0-9a-f]', '') }}/templates/wetter_text.jinja
+    -o /config/custom_templates/wetter_text_2_wetter.jinja
+    https://raw.githubusercontent.com/Maddin1684/ha-cards/{{ commit | regex_replace('[^0-9a-f]', '') }}/templates/wetter_text_2_wetter.jinja
+    -o /config/custom_templates/wetter_text_3_extras.jinja
+    https://raw.githubusercontent.com/Maddin1684/ha-cards/{{ commit | regex_replace('[^0-9a-f]', '') }}/templates/wetter_text_3_extras.jinja
+    -o /config/custom_templates/wetter_text_4_bloecke.jinja
+    https://raw.githubusercontent.com/Maddin1684/ha-cards/{{ commit | regex_replace('[^0-9a-f]', '') }}/templates/wetter_text_4_bloecke.jinja
+
+template:
+  # Läuft jede Minute statt bei jeder Änderung einer der ~90 Quell-Entitäten.
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: wettertext_neu
+    actions:
+      - variables:
+          wt: "{% include 'wetter_text.jinja' %}"
+    sensor:
+      - name: Wetter Dashboard Text
+        unique_id: wetter_dashboard_text_paket
+        icon: mdi:telescope
+        state: "{{ ((wt | string).split('§')[0] | trim)[:255] }}"
+        attributes:
+          block: "{{ ((wt | string).split('§') + [''])[1] | trim }}"
+          laenge: "{{ ((wt | string).split('§')[0] | trim)[:255] | length }}"
