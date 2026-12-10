@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.85 (10.12.2026): abfall-karte-card – Tippen auf eine Tonne oeffnet das Abfallkalender-Fenster (admin-fenster) statt der 4 popup-cards je Tonne.
 // tuer-kopf-card v3.84 (09.12.2026): zeitplan-row Lernplan – Home-Office-Tag (von HA um 9 Uhr als Urlaub zu Hause fuer heute eingetragen) wird als 'Home Office · Tag zu Hause' angezeigt statt als Urlaub.
 // tuer-kopf-card v3.83 (07.12.2026): zeitplan-row Lernplan – Apple-Farben: Tags kraeftiger getoent, Schaltflaechen iOS-Stil (eintragen/aendern gelb getoent, Speichern gruen gefuellt, Loeschen rot getoent, Abbrechen grau), weg/zu Hause als graues iOS-Segment.
 // tuer-kopf-card v3.82 (07.12.2026): zeitplan-row Lernplan – Urlaub (weg / zu Hause, von–bis) im Aufklapper, nur Admin bearbeitet; Strahl/Untertitel zeigen den Urlaubsplan (weg: an -> ab und zu, auch ohne Anwesenheit; zu Hause: werktags plus Wochenend-Muster; Fixzeit aus).
@@ -627,7 +628,10 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
     _click(e) {
       const b = e.target.closest('[data-erl]'); if (b) { e.stopPropagation(); ls.set('abfall_erledigt', b.dataset.erl); const ee = this._c.erledigt_entity || 'input_text.abfall_rausgestellt'; if (this._hass.states[ee]) this._hass.callService('input_text', 'set_value', { entity_id: ee, value: b.dataset.erl }); this._sig = ''; this._render(); return; }
       if (e.target.closest('[data-k]')) { this._open = !this._open; this._render(); return; }
-      const r = e.target.closest('[data-e]'); if (r) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: r.dataset.e }, bubbles: true, composed: true }));
+      const r = e.target.closest('[data-e]'); if (!r) return;
+      // v3.85: ein Abfallkalender-Fenster (admin-fenster) statt 4 popup-cards je Tonne; Rueckfall more-info
+      if (window.adminFenster && this._hass) { window.adminFenster.oeffnen(this._hass, 'abfall'); return; }
+      this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: r.dataset.e }, bubbles: true, composed: true }));
     }
   }
   customElements.define(TAG, A);
