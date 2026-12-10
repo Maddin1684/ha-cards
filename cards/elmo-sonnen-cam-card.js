@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.70 (10.12.2026): Korrektur eines Niederschlag-Checks stellt auch die Grenzwerte nach (wie 'Niederschlagsart melden', Werte zur Zeit des Checks aus dem Verlauf, je Korrektur max. 0,3 °C, nur wenn die Wetterdaten damals daneben lagen) und zeigt, was sich geaendert hat.
 // elmo-sonnen-cam-card v1.69 (10.12.2026): Niederschlag-Checks korrigieren (nur Admin): 'Korrigieren (optional)' im aufgeklappten Check -> Was fiel wirklich? / Lag Schnee? -> script.niederschlag_kamera_bewertung (Logbuch 'Niederschlag-Kamera Bewertung', Lernbeispiele fuer die KI); spaetere Checks mit derselben KI-Schneedecke zeigen 'mit korrigiert'.
 // elmo-sonnen-cam-card v1.68 (09.12.2026): Timeline - Art-Label vor der zweiten Zeile ('Himmel' grau, 'Niederschlag' lila) und Filter Alle | Himmel | Niederschlag unter Heute/Gestern (Mockup A + C).
 // elmo-sonnen-cam-card v1.67 (09.12.2026): Spaltenicons neutral statt gelb/lila; Himmel-Symbol nach letzter Einstufung (Sonne/teils/Wolken/Nebel/Nacht), Niederschlag-Symbol nach Niederschlagsart.
@@ -441,10 +442,43 @@ class ElmoSonnenCamCard extends HTMLElement {
     });
     return out.reverse();
   }
+  /* v1.70 (Martin: Korrektur soll auch die Grenzwerte anheben wie 'Niederschlagsart melden'): Werte zur Zeit des Checks aus dem
+     Verlauf holen (Temperatur, Feuchte, Warmschicht) und dieselben Regeln wie niederschlag-warum-card _melden anwenden -
+     je Korrektur hoechstens 0,3 °C; nur, wenn die Grenze nicht zur Korrektur passt. Radar-Band (Open-Meteo) bleibt dem Melde-Knopf. */
+  async _nkGrenzen(r, art) {
+    if (!['Schnee', 'Schneeregen', 'Regen'].includes(art)) return [];
+    if (r.wd === art) return []; // Wetterdaten lagen damals schon richtig - Fehler war nur die Kamera, Grenzen nicht anfassen
+    const h = this._hass, E = { T: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', rh: 'sensor.gw1100a_humidity_1', W: 'sensor.hoehe_warmschicht' };
+    const GE = { gS: 'input_number.grenze_schnee_feuchttemperatur', gM: 'input_number.grenze_schneeregen_feuchttemperatur', gT: 'input_number.grenze_tauschicht_oben', gE: 'input_number.grenze_eisregen_warmschicht' };
+    const GR = { gS: [1.0, -1, 3], gM: [2.0, 0, 4], gT: [0.5, -0.5, 2], gE: [1.0, 0, 3] };
+    const t = Date.parse(r.t);
+    let hist = {};
+    try { hist = await h.callWS({ type: 'history/history_during_period', start_time: new Date(t - 3 * 3600000).toISOString(), end_time: new Date(t + 60000).toISOString(), entity_ids: Object.values(E), minimal_response: true, no_attributes: true }); } catch (e) { return []; }
+    const wert = (id) => { let v = null; for (const x of hist[id] || []) { const ts = (x.lu || x.lc || 0) * 1000; const n = parseFloat(x.s); if (ts <= t + 60000 && isFinite(n)) v = n; } return v; };
+    const T = wert(E.T), rhRaw = wert(E.rh), W = wert(E.W);
+    if (T == null) return [];
+    const rh = Math.min(100, Math.max(5, rhRaw == null ? 50 : rhRaw));
+    const tw = rhRaw == null ? T - 0.5 : T * Math.atan(0.151977 * Math.sqrt(rh + 8.313659)) + Math.atan(T + rh) - Math.atan(rh - 1.676331) + 0.00391838 * Math.pow(rh, 1.5) * Math.atan(0.023101 * rh) - 4.686035;
+    const g = {}; for (const k of Object.keys(GE)) { const v = parseFloat((h.states[GE[k]] || {}).state); g[k] = isFinite(v) ? v : GR[k][0]; }
+    const g0 = Object.assign({}, g);
+    const rauf = (k, z) => { g[k] = Math.min(g[k] + 0.3, Math.max(g[k], z)); }, runter = (k, z) => { g[k] = Math.max(g[k] - 0.3, Math.min(g[k], z)); };
+    const eis = T <= 0.5 && W != null && W >= g.gE;
+    if (art === 'Schnee') { if (tw > g.gS) rauf('gS', tw + 0.1); if (W != null && W >= g.gT) rauf('gT', W + 0.1); if (eis) rauf('gE', W + 0.1); }
+    if (art === 'Schneeregen') { if (tw <= g.gS && (W == null || W < g.gT)) { if (W != null && W > 0) runter('gT', W - 0.1); else runter('gS', tw - 0.1); } if (tw > g.gM) rauf('gM', tw + 0.1); if (eis) rauf('gE', W + 0.1); }
+    if (art === 'Regen') { if (tw <= g.gM) runter('gM', tw - 0.1); if (eis) rauf('gE', W + 0.1); }
+    g.gS = Math.min(g.gS, g.gM - 0.3);
+    const neu = [];
+    for (const k of Object.keys(GE)) { g[k] = Math.round(Math.max(GR[k][1], Math.min(GR[k][2], g[k])) * 10) / 10; if (Math.abs(g[k] - g0[k]) > 0.05) neu.push([k, g0[k], g[k]]); }
+    for (const [k, , v] of neu) { try { await h.callService('input_number', 'set_value', { entity_id: GE[k], value: v }); } catch (e) { /* weiter */ } }
+    return neu;
+  }
   _nkKorUI(r) {
     if (!this._hass || !this._hass.user || !this._hass.user.is_admin) return '';
     const SDN = { keine: 'kein Schnee', angezuckert: 'angezuckert', geschlossen: 'geschlossen' };
-    if (r.kor) return '<div class="hinweis">Von dir korrigiert · KI sagte: ' + this._esc((r.ak || '–') + ' · ' + (SDN[r.sk] || r.sk || '–')) + '</div>';
+    const GN = { gS: 'Schnee-Grenze', gM: 'Schneeregen-Grenze', gT: 'Tauschicht oben', gE: 'Eisregen-Warmschicht' };
+    const gz = this._nkGz && this._nkGz[r.id];
+    const gzTxt = !gz ? '' : (gz.length ? '<div class="hinweis">Grenzwerte nachgestellt: ' + gz.map((x) => GN[x[0]] + ' ' + String(x[1].toFixed(1)).replace('.', ',') + ' → ' + String(x[2].toFixed(1)).replace('.', ',') + ' °C').join(' · ') + '</div>' : '<div class="hinweis">Grenzwerte passten schon (Wetterdaten lagen richtig) – nichts nachgestellt.</div>');
+    if (r.kor) return '<div class="hinweis">Von dir korrigiert · KI sagte: ' + this._esc((r.ak || '–') + ' · ' + (SDN[r.sk] || r.sk || '–')) + '</div>' + gzTxt;
     const e = this._nkEdit && this._nkEdit.id === r.id ? this._nkEdit : null;
     const mit = r.korMit ? '<div class="hinweis">Schneedecke mit korrigiert (KI sagte: ' + this._esc(SDN[r.sk] || r.sk) + ')</div>' : '';
     if (!e) return mit + '<div class="btns"><button class="nkkb" data-act="nkk" data-id="' + r.id + '">Korrigieren (optional)</button></div>';
@@ -855,6 +889,7 @@ class ElmoSonnenCamCard extends HTMLElement {
       this._nk = this._nkKorr(this._nkRaw || [], Object.assign({}, this._nkKorAlt || {}, this._nkLokal));
       this._render();
       try { await this._hass.callService('script', 'niederschlag_kamera_bewertung', daten); } catch (err) { delete this._nkLokal[id]; this._render(); }
+      try { this._nkGz = this._nkGz || {}; this._nkGz[id] = await this._nkGrenzen(r, daten.art); this._render(); } catch (err) { /* Grenzen optional */ }
       setTimeout(() => this._load(), 2000);
     } else if (d.act === 'nkalle') {
       this._nkAlle = !this._nkAlle;
