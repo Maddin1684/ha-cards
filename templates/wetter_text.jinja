@@ -303,7 +303,8 @@
 	   Halbstunden-Takt und am Folgetag zur selben Zeit kommt so nie dieselbe Variante wie zuvor. #}
 	{% set seed_tag = now().strftime('%j') | int %}
 	{% set seed_slot = now().hour * 2 + now().minute // 30 %}
-	{% set seed_lage = (forecast_max | int) * 3 + (pop | int) %}
+	{# Würfel (10.12.2026): Admin 'Neuen Satz würfeln' zählt counter.wettertext_wurf hoch -> alle Pools wählen neu #}
+	{% set seed_lage = (forecast_max | int) * 3 + (pop | int) + (states('counter.wettertext_wurf') | int(0)) * 31 %}
 	{% set seed_p = [101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157] %}
 	{% set sd = namespace(l=[]) %}
 	{% for k in range(115) %}

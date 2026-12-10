@@ -1,3 +1,4 @@
+// admin-fenster.js v3.23 (10.12.2026): Knopf heißt 'Neuen Satz würfeln' – zählt counter.wettertext_wurf hoch (verschiebt alle Satz-Seeds) und rechnet sofort neu.
 // admin-fenster.js v3.22 (10.12.2026): 'Wettertext neu berechnen' zeigt das Ergebnis (neuer Text oder unverändert, Block, Länge) unter dem Knopf.
 // admin-fenster.js v3.21 (10.12.2026): Status aufgeklappt springt nicht mehr – kein Neuaufbau alle 4 s, nur geaenderte Chips werden ersetzt, Scrollstand der Chip-Zeilen bleibt.
 // admin-fenster.js v3.20 (10.12.2026): 'Wettertext-Sensor einstellen' ersetzt durch 'Wettertext neu berechnen' (Event wettertext_neu) und 'Wettertext-Verlauf' – der Sensor kommt seit 10.12. aus einem Paket, im Helfer-Editor gibt es nichts mehr einzustellen.
@@ -410,12 +411,12 @@
       if (e.target.closest('[data-sensor]')) { const ev = new Event('hass-more-info', { bubbles: true, composed: true }); ev.detail = { entityId: 'sensor.wetter_dashboard_text' }; (document.querySelector('home-assistant') || document.body).dispatchEvent(ev); return; }
       const nb = e.target.closest('[data-neu]'); if (nb) { const hh = HASS || h; const vor = (hh.states['sensor.wetter_dashboard_text'] || {}).state || '';
         let info = nb.nextElementSibling; if (!info || !info.classList.contains('neuinfo')) { info = document.createElement('div'); info.className = 'neuinfo'; info.style.cssText = 'margin:8px 4px 0;font-size:13px;line-height:1.35;opacity:.85'; nb.after(info); }
-        nb.disabled = true; nb.textContent = 'Wird neu berechnet …'; info.textContent = '';
-        hh.callWS({ type: 'fire_event', event_type: 'wettertext_neu' }).then(() => new Promise((ok) => setTimeout(ok, 2000))).then(() => {
+        nb.disabled = true; nb.textContent = 'Neuer Satz wird gewürfelt …'; info.textContent = '';
+        hh.callService('counter', 'increment', { entity_id: 'counter.wettertext_wurf' }).then(() => hh.callWS({ type: 'fire_event', event_type: 'wettertext_neu' })).then(() => new Promise((ok) => setTimeout(ok, 2000))).then(() => {
           const t = (HASS || h).states['sensor.wetter_dashboard_text'] || {}, a = t.attributes || {}, txt = t.state || '';
-          info.innerHTML = `<b>${txt === vor ? 'Text unverändert' : 'Neuer Text'}</b> · Block ${esc(a.block || '–')} · ${txt.length}/255<br><span style="opacity:.8">${esc(txt)}</span>`;
-          nb.textContent = 'Neu berechnet ✓'; }).catch(() => { nb.textContent = 'Fehlgeschlagen'; info.textContent = 'Event konnte nicht ausgelöst werden.'; })
-          .finally(() => setTimeout(() => { nb.disabled = false; nb.textContent = 'Wettertext neu berechnen'; }, 2500)); } });
+          info.innerHTML = `<b>${txt === vor ? 'Gleicher Text (Lage lässt kaum Varianten zu)' : 'Neuer Text'}</b> · Block ${esc(a.block || '–')} · ${txt.length}/255<br><span style="opacity:.8">${esc(txt)}</span>`;
+          nb.textContent = 'Neu gewürfelt ✓'; }).catch(() => { nb.textContent = 'Fehlgeschlagen'; info.textContent = 'Event konnte nicht ausgelöst werden.'; })
+          .finally(() => setTimeout(() => { nb.disabled = false; nb.textContent = 'Neuen Satz würfeln'; }, 2500)); } });
     F.beimZu.push(() => Object.values(boxen).forEach((b) => { LIVE.delete(b); (b._unsubs || []).forEach((u) => { try { u(); } catch (e) {} }); }));
     setTimeout(() => { const b = boxen[tab]; if (!b) return; const leer = [...b.querySelectorAll('.mdz')].filter((z) => { const m = z.firstElementChild; return !m || (m.shadowRoot ? !m.shadowRoot.textContent.trim() : !m.textContent.trim()); }).length; if (leer) diag(`${titel}/${tabs[tab].name}: ${leer} Markdown leer`); }, 5000);
     zeichnen(); F.zeigen(); return F;
@@ -619,7 +620,7 @@
       else if (id === 'hb') kartenFenster(h, 'Schnee-Hausbild · warum?', [{ name: 'Warum', karten: [{ type: 'custom:hausbild-warum-card' }] }], 0);
       else if (id === 'ra') kartenFenster(h, 'Radar · Angleichung an Elm', [{ name: 'Angleichung', karten: [{ type: 'custom:radar-angleich-card' }] }], 0);
       else if (id === 'kal') kartenFenster(h, 'Wettertext & Sonne', [{ name: 'Wettertext & Sonne', karten: this._c.kalibrierung || [] }], 0,
-        '<button class="gbtn" data-neu="1" style="margin-top:8px">Wettertext neu berechnen</button><button class="gbtn" data-sensor="1" style="margin-top:8px">Wettertext-Verlauf</button>');
+        '<button class="gbtn" data-neu="1" style="margin-top:8px">Neuen Satz würfeln</button><button class="gbtn" data-sensor="1" style="margin-top:8px">Wettertext-Verlauf</button>');
     }
   });
 })();
