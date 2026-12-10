@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.65 (10.12.2026): 'Regen je Stunde' – Achse richtet sich enger nach dem hoechsten Balken (Stufen 0,5/1/1,5/2/3/4/5/6/8/10 …) statt Sprung auf 5 mm.
 // wetterstation-liste-card v2.64 (10.12.2026): Boeen-Hinweis 'in den letzten 30 Min. mehrmals über 50 km/h · max. heute …' statt 'wiederholt ab 50 km/h …'.
 // wetterstation-liste-card v2.63 (10.12.2026): Tendenz-Bilder (Temperatur/Luftdruck) als eingebettetes SVG in eigenem Element (wsl-anim-svg) statt <img> ohne will-change – Animation laeuft fluessig statt zu ruckeln.
 // wetterstation-liste-card v2.62 (09.12.2026): 'Regen je Stunde' – Schmelzwasser-Kippung (Schnee taut im Trichter) wie Tauwasser grau, kein Regen; Beschriftung 'Schmelzwasser' statt 'Tauwasser', wenn input_text.regen_tau_artefakt_grund 'Schnee' enthaelt.
@@ -513,7 +514,8 @@
       const im = v.indexOf(mx), sub = tauOn && mx > 0 ? `heute · trocken · <span style="color:${C.gray3}">${tauW} ${fmt(tau)} mm um ${hh(im)} Uhr</span>` : mx > 0 ? `heute · max. <b style="color:${C.blue};font-weight:500">${fmt(mx)} mm</b> um ${hh(im)} Uhr` : 'heute · trocken';
       const cur = Math.min(23, Math.floor((Date.now() - R.start) / 3600000));
       // v2.32: Achse links in mm (gerundeter Hoechstwert), Balken relativ dazu
-      const top = mx <= 0.5 ? 0.5 : mx <= 1 ? 1 : mx <= 2 ? 2 : mx <= 5 ? 5 : Math.ceil(mx / 5) * 5, yv = (y) => 50 - y / top * 48;
+      const top = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 15, 20, 25, 30, 40, 50].find((t) => mx <= t) || Math.ceil(mx / 10) * 10, // v2.65: feinere Stufen, hoechster Balken fuellt die Hoehe fast aus
+        yv = (y) => 50 - y / top * 48;
       const yax = `<div class="rby">${[top, top / 2, 0].map((y) => `<span style="top:${yv(y).toFixed(1)}px">${fmt(y)}</span>`).join('')}</div>` + [top, top / 2].map((y) => `<i class="rbg" style="top:${yv(y).toFixed(1)}px"></i>`).join('');
       const bars = v.map((x, k) => k > cur ? '<i class="dry" style="opacity:.25"></i>' : x > 0 ? `<i class="${tauOn ? 'tau' : 'on'}" style="height:${Math.max(3, x / top * 48).toFixed(1)}px"></i>` : '<i class="dry"></i>').join('');
       // v2.37: Jetzt-Markierung (gestrichelte Linie mit 'jetzt'), Achsenzahlen in der Naehe werden ausgeblendet
