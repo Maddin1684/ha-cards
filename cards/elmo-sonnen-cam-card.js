@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.69 (10.12.2026): Niederschlag-Checks korrigieren (nur Admin): 'Korrigieren (optional)' im aufgeklappten Check -> Was fiel wirklich? / Lag Schnee? -> script.niederschlag_kamera_bewertung (Logbuch 'Niederschlag-Kamera Bewertung', Lernbeispiele fuer die KI); spaetere Checks mit derselben KI-Schneedecke zeigen 'mit korrigiert'.
 // elmo-sonnen-cam-card v1.68 (09.12.2026): Timeline - Art-Label vor der zweiten Zeile ('Himmel' grau, 'Niederschlag' lila) und Filter Alle | Himmel | Niederschlag unter Heute/Gestern (Mockup A + C).
 // elmo-sonnen-cam-card v1.67 (09.12.2026): Spaltenicons neutral statt gelb/lila; Himmel-Symbol nach letzter Einstufung (Sonne/teils/Wolken/Nebel/Nacht), Niederschlag-Symbol nach Niederschlagsart.
 // elmo-sonnen-cam-card v1.66 (09.12.2026): Kopf in zwei Spalten 'Himmel' | 'Niederschlag' (Mockup A, Variante 2) - je eigener Status (im Takt/läuft/pausiert/Nacht bzw. aktiv/nicht nötig/ruht); nicht gebrauchte Spalte grau mit gestricheltem Rand, letztes Ergebnis bleibt farbig. Treffer/KI/von dir und Treffsicherheit in der Himmel-Spalte, Checks-Zähler in der Niederschlag-Spalte.
@@ -65,6 +66,8 @@ class ElmoSonnenCamCard extends HTMLElement {
     this._rounds = [];
     this._urteile = {};
     this._lokal = {};
+    this._nkLokal = {}; // v1.69
+    this._nkEdit = null; // v1.69: {id, art, sd} beim Korrigieren
     this._key = '';
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
   }
@@ -284,6 +287,7 @@ class ElmoSonnenCamCard extends HTMLElement {
     const rounds = [];
     const urteile = {};
     const lern = [];
+    const nkKor = {}; // v1.69: Korrekturen der Niederschlag-Checks
     const nk = []; // v1.48: Niederschlag-Checks (script.niederschlag_kamera_check)
     for (const x of ev || []) {
       if (x.entity_id === 'input_text.sonnen_schwellen_grund' && x.state && /^(\d\d:\d\d\s+)?Kamera[^:]*:/.test(x.state)) {
@@ -297,6 +301,7 @@ class ElmoSonnenCamCard extends HTMLElement {
       let d = null;
       try { d = JSON.parse(x.message); } catch (e) { continue; }
       if (x.name === 'Niederschlag-Kamera' && d && d.id) { nk.push(d); continue; }
+      if (x.name === 'Niederschlag-Kamera Bewertung' && d && d.id) { nkKor[d.id] = d; continue; } // v1.69
       if (x.name === 'Sonnen-Cam' && d && d.id) rounds.push(d);
       else if (x.name === 'Sonnen-Cam Bewertung' && d && d.id) urteile[d.id] = d;
     }
@@ -310,7 +315,10 @@ class ElmoSonnenCamCard extends HTMLElement {
     this._urteile = urteile;
     this._lern = lern;
     nk.sort((a, b) => (a.t < b.t ? 1 : -1));
-    this._nk = nk.filter((r) => new Date(r.t).getTime() >= grenze);
+    for (const id of Object.keys(this._nkLokal)) { if (nkKor[id]) delete this._nkLokal[id]; else nkKor[id] = this._nkLokal[id]; }
+    this._nkKorAlt = nkKor;
+    this._nkRaw = nk.filter((r) => new Date(r.t).getTime() >= grenze);
+    this._nk = this._nkKorr(this._nkRaw, nkKor);
     if (this._rounds.length && !this._init) {
       this._init = true;
       const off = this._rounds.find((r) => r.s === 'widerspruch' && !urteile[r.id]);
@@ -413,6 +421,38 @@ class ElmoSonnenCamCard extends HTMLElement {
     const st = this._nkStatus(r), bd = this._nkBadge(r);
     return '<span class="pk2' + (gross ? '' : ' kl2') + '" style="background:' + st[1] + '"><ha-icon icon="' + st[2] + '"></ha-icon><span class="wb2" style="background:' + bd[0] + ';color:' + bd[2] + '"><ha-icon icon="' + bd[1] + '"></ha-icon></span></span>';
   }
+  /* v1.69: Korrekturen anwenden - eigener Check: Art und Schneedecke ersetzt (r.kor); spaetere Checks mit derselben
+     KI-Schneedecke uebernehmen die korrigierte Schneedecke (r.korMit), bis die KI etwas anderes sagt oder 12 h vergangen sind */
+  _nkKorr(liste, kor) {
+    const ART = { Schnee: 'Schneeflocken', Schneeregen: 'Schneeregen', Regen: 'Regen', nichts: 'nichts zu sehen' };
+    const asc = liste.slice().sort((a, b) => (a.t < b.t ? -1 : 1));
+    let c = null;
+    const out = asc.map((r0) => {
+      const k = kor[r0.id];
+      if (k) {
+        c = { sk: r0.sd, sd: k.sd, t: new Date(r0.t).getTime() };
+        return Object.assign({}, r0, { ak: r0.art, sk: r0.sd, art: ART[k.art] || k.art, sd: k.sd, mehr: k.sd === 'keine' ? 'nein' : r0.mehr, bo: k.sd === 'keine' && r0.bo === 'weiß' ? 'nass' : r0.bo, kor: true, kv: false });
+      }
+      if (c && r0.sd === c.sk && c.sd !== c.sk && new Date(r0.t).getTime() - c.t <= 43200000) {
+        return Object.assign({}, r0, { sk: r0.sd, sd: c.sd, mehr: c.sd === 'keine' ? 'nein' : r0.mehr, bo: c.sd === 'keine' && r0.bo === 'weiß' ? 'nass' : r0.bo, korMit: true, kv: false });
+      }
+      if (c && r0.sd !== c.sk) c = null;
+      return r0;
+    });
+    return out.reverse();
+  }
+  _nkKorUI(r) {
+    if (!this._hass || !this._hass.user || !this._hass.user.is_admin) return '';
+    const SDN = { keine: 'kein Schnee', angezuckert: 'angezuckert', geschlossen: 'geschlossen' };
+    if (r.kor) return '<div class="hinweis">Von dir korrigiert · KI sagte: ' + this._esc((r.ak || '–') + ' · ' + (SDN[r.sk] || r.sk || '–')) + '</div>';
+    const e = this._nkEdit && this._nkEdit.id === r.id ? this._nkEdit : null;
+    const mit = r.korMit ? '<div class="hinweis">Schneedecke mit korrigiert (KI sagte: ' + this._esc(SDN[r.sk] || r.sk) + ')</div>' : '';
+    if (!e) return mit + '<div class="btns"><button class="nkkb" data-act="nkk" data-id="' + r.id + '">Korrigieren (optional)</button></div>';
+    const sg = (act, wert, txt, an) => '<button class="sg' + (an ? ' an' : '') + '" data-act="' + act + '" data-id="' + r.id + '" data-w="' + wert + '"><b>' + txt + '</b></button>';
+    return '<div class="hinweis">Was fiel wirklich?</div><div class="seg">' + ['Schnee', 'Schneeregen', 'Regen', 'nichts'].map((a) => sg('nka', a, a, e.art === a)).join('') + '</div>' +
+      '<div class="hinweis">Und lag Schnee?</div><div class="seg">' + [['keine', 'keiner'], ['angezuckert', 'angezuckert'], ['geschlossen', 'geschlossen']].map((x) => sg('nks', x[0], x[1], e.sd === x[0])).join('') + '</div>' +
+      '<div class="btns"><button class="nkok" data-act="nkok" data-id="' + r.id + '">Speichern</button><button class="nkab" data-act="nkab" data-id="' + r.id + '">Abbrechen</button></div>';
+  }
   _nkDetail(r) {
     let th = '';
     for (const [v, name] of (r.g === false ? [['hof', 'Hof']] : [['hof', 'Hof'], ['gar', 'Garten']])) {
@@ -423,7 +463,7 @@ class ElmoSonnenCamCard extends HTMLElement {
     }
     const SD = { keine: 'kein Schnee', angezuckert: 'angezuckert', geschlossen: 'Schnee geschlossen' };
     const info = ['fällt: ' + (this._nkNichts(r) ? 'nichts sichtbar' : (r.art || '–')), r.bo ? 'Boden ' + r.bo : '', r.sd ? (SD[r.sd] || r.sd) : '', r.mehr === 'ja' ? 'mehr Schnee als zuvor' : (r.mehr === 'nein' ? 'nicht mehr als zuvor' : ''), r.wd ? 'Wetterdaten: ' + r.wd : '', r.g === false ? 'nur Hof (Nacht)' : ''].filter((x) => x).join(' · ');
-    return '<div class="inl"><div class="txt">' + this._esc(info) + '</div><div class="txt">' + this._esc(r.b || '') + (r.vg ? ' · verglichen mit ' + this._esc(String(r.vg).slice(-4, -2) + ':' + String(r.vg).slice(-2)) : '') + '</div><div class="nkb">' + th + '</div></div>';
+    return '<div class="inl"><div class="txt">' + this._esc(info) + '</div><div class="txt">' + this._esc(r.b || '') + (r.vg ? ' · verglichen mit ' + this._esc(String(r.vg).slice(-4, -2) + ':' + String(r.vg).slice(-2)) : '') + '</div><div class="nkb">' + th + '</div>' + this._nkKorUI(r) + '</div>';
   }
   /* Gruppe gleicher Checks (r = neueste zuerst im Array g.r: aelteste zuerst) wie die Runden-Gruppen */
   _nkGruppe(g) {
@@ -436,12 +476,12 @@ class ElmoSonnenCamCard extends HTMLElement {
     const SD = { keine: 'kein Schnee', angezuckert: 'angezuckert', geschlossen: 'Schnee geschlossen' };
     const mehr = g.r.some((r) => r.mehr === 'ja');
     const zusatz = (this._lbl === false ? '' : this._lab('nk')) + [n > 1 ? '×' + n + ' seit ' + this._zeit(r0.t) : '', rN.sd ? (SD[rN.sd] || rN.sd) : '', rN.g === false ? 'nur Hof' : '', '%SI%'].filter((x) => x).map((x) => x === '%SI%' ? this._siSpan(sq, n > 1 ? 'Ø ' : '') : this._esc(x)).join(' · ');
-    const tag = mehr ? ' <span class="kc" style="background:#bf5af22e;color:#bf5af2"><ha-icon icon="mdi:arrow-up-bold"></ha-icon>mehr Schnee</span>' : '';
+    const tag = (mehr ? ' <span class="kc" style="background:#bf5af22e;color:#bf5af2"><ha-icon icon="mdi:arrow-up-bold"></ha-icon>mehr Schnee</span>' : '') + (g.r.some((r) => r.kor) ? ' <span class="kc" style="background:#0a84ff2e;color:#0a84ff"><ha-icon icon="mdi:pencil"></ha-icon>von dir korrigiert</span>' : (g.r.some((r) => r.korMit) ? ' <span class="kc" style="background:#8e8e932e;color:#aeaeb2"><ha-icon icon="mdi:pencil-outline"></ha-icon>mit korrigiert</span>' : '')); // v1.69
     const einzelAuf = n === 1 && istSel;
     let h = '<div class="vr' + (istSel && !offen ? ' an' : '') + '" data-act="' + (n > 1 ? 'grp' : 'nk') + '" data-id="' + (n > 1 ? r0.id : rN.id) + '"><span class="vz">' + this._zeit(rN.t) + '</span><span class="vk">' + this._nkKreis(rN, true) + '</span><span class="vt"><span class="vt1 nkt">' + this._esc(st[0]) + tag + '</span><span class="vt2">' + zusatz + '</span></span><ha-icon class="vch" icon="mdi:chevron-' + ((offen || einzelAuf) ? 'up' : 'down') + '"></ha-icon></div>';
     if (offen) {
       for (const r of g.r.slice().reverse()) {
-        h += '<div class="vr sub' + (r.id === this._nkSel ? ' an' : '') + '" data-act="nk" data-id="' + r.id + '"><span class="vz">' + this._zeit(r.t) + '</span><span class="vk">' + this._nkKreis(r, false) + '</span><span class="vt"><span class="vt2">' + this._esc(this._nkStatus(r)[0]) + (r.mehr === 'ja' ? ' · mehr Schnee' : '') + ' · ' + this._siSpan(Math.round(+r.si || 0)) + '</span></span></div>';
+        h += '<div class="vr sub' + (r.id === this._nkSel ? ' an' : '') + '" data-act="nk" data-id="' + r.id + '"><span class="vz">' + this._zeit(r.t) + '</span><span class="vk">' + this._nkKreis(r, false) + '</span><span class="vt"><span class="vt2">' + this._esc(this._nkStatus(r)[0]) + (r.mehr === 'ja' ? ' · mehr Schnee' : '') + (r.kor ? ' · von dir korrigiert' : (r.korMit ? ' · mit korrigiert' : '')) + ' · ' + this._siSpan(Math.round(+r.si || 0)) + '</span></span></div>';
         if (r.id === this._nkSel) h += this._nkDetail(r);
       }
     } else if (einzelAuf) h += this._nkDetail(rN);
@@ -596,7 +636,7 @@ class ElmoSonnenCamCard extends HTMLElement {
       { // v1.55: Checks zeitlich eingereiht, gleiche hintereinander gebuendelt (wie die Runden)
         const ng = [];
         for (const r of nl.slice().reverse()) {
-          const k = this._nkStatus(r)[0] + '|' + this._nkBadge(r)[1] + '|' + (r.g === false);
+          const k = this._nkStatus(r)[0] + '|' + this._nkBadge(r)[1] + '|' + (r.g === false) + '|' + (r.kor ? 'k' : (r.korMit ? 'm' : ''));
           const g = ng[ng.length - 1];
           if (g && g.k === k) g.r.push(r); else ng.push({ k: k, r: [r] });
         }
@@ -750,6 +790,7 @@ class ElmoSonnenCamCard extends HTMLElement {
       '.kc.fc{gap:4px;background:rgba(127,127,127,.18);color:var(--primary-text-color)}.sw{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(127,127,127,.55)}' +
       '.hinweis{font-size:12px;color:var(--secondary-text-color);margin-top:6px}.pad{padding:10px 0;border-top:1px solid var(--divider-color)}' +
       '.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}' +
+      '.inl button.nkkb{height:30px;border-radius:15px;border:none;padding:0 14px;background:rgba(255,214,10,.2);color:#ffd60a}.inl button.nkok{height:30px;border-radius:15px;border:none;padding:0 14px;background:#30d158;color:#000;font-weight:600}.inl button.nkab{height:30px;border-radius:15px;border:none;padding:0 14px;background:rgba(118,118,128,.3)}.inl .hinweis{font-size:12px;color:var(--secondary-text-color);margin:8px 0 2px}' + // v1.69
       'button{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--divider-color);background:transparent;color:var(--primary-text-color);cursor:pointer;display:inline-flex;align-items:center;gap:4px}' +
       'button ha-icon{--mdc-icon-size:16px}button:active{transform:scale(.98)}' +
       '.zl{padding:6px 0 8px;border-top:1px solid var(--divider-color)}' +
@@ -793,6 +834,28 @@ class ElmoSonnenCamCard extends HTMLElement {
     } else if (d.act === 'nk') {
       this._nkSel = this._nkSel === id ? null : id;
       this._render();
+    } else if (d.act === 'nkk') { // v1.69: Niederschlag-Check korrigieren
+      const r = (this._nk || []).find((x) => x.id === id); if (!r) return;
+      const A = { Schneeflocken: 'Schnee', Regen: 'Regen', Schneeregen: 'Schneeregen' };
+      this._nkEdit = { id: id, art: A[r.art] || 'nichts', sd: r.sd || 'keine' };
+      this._render();
+    } else if (d.act === 'nka' || d.act === 'nks') {
+      if (!this._nkEdit || this._nkEdit.id !== id) return;
+      this._nkEdit[d.act === 'nka' ? 'art' : 'sd'] = d.w;
+      this._render();
+    } else if (d.act === 'nkab') {
+      this._nkEdit = null;
+      this._render();
+    } else if (d.act === 'nkok') {
+      const r = (this._nk || []).find((x) => x.id === id), e = this._nkEdit;
+      if (!r || !e || e.id !== id) return;
+      const daten = { id: id, zeit: r.t, art_ki: r.ak || r.art || '', sd_ki: r.sk || r.sd || '', art: e.art, sd: e.sd, tag: r.g !== false };
+      this._nkLokal[id] = { id: id, art: e.art, sd: e.sd };
+      this._nkEdit = null;
+      this._nk = this._nkKorr(this._nkRaw || [], Object.assign({}, this._nkKorAlt || {}, this._nkLokal));
+      this._render();
+      try { await this._hass.callService('script', 'niederschlag_kamera_bewertung', daten); } catch (err) { delete this._nkLokal[id]; this._render(); }
+      setTimeout(() => this._load(), 2000);
     } else if (d.act === 'nkalle') {
       this._nkAlle = !this._nkAlle;
       this._render();
