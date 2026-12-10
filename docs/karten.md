@@ -53,7 +53,7 @@ Ressource in HA jeweils `/local/cards/<datei>?v=<version>` (Radar: `/local/leafl
 | Ordner | Inhalt |
 |---|---|
 | `icons/` | eigene SVG-Symbole (`svg:NAME`) |
-| `images/` | Hintergrund- und Energie-Hofbilder (Nachtbilder: nur indirektes, warmes Licht je Raum, keine Möbel/Vorhänge/Weihnachtsdeko sichtbar; Salzstein im rechten Flügel unten links) |
+| `images/` | Hintergrund- und Energie-Hofbilder (Nachtbilder: nur indirektes, warmes Fensterlicht, keine Möbel/Vorhänge/Deko sichtbar) |
 | `bilder/` | weitere Bilder |
 | `python_scripts/` | `set_state.py` – nicht per Downloader, von Hand kopieren |
 | `tools/` | `bundle-elmo.py` |
