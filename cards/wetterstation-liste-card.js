@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.67 (10.12.2026): 'Regen je Stunde' – 'heute · max. x mm um hh Uhr' ohne Zeilenumbruch.
 // wetterstation-liste-card v2.66 (10.12.2026): 'Regen je Stunde' – zusaetzlich aktuelle Regenrate 'jetzt x mm/h' (sensor.gw1100a_v2_2_5_rain_rate), solange es regnet.
 // wetterstation-liste-card v2.65 (10.12.2026): 'Regen je Stunde' – Achse richtet sich enger nach dem hoechsten Balken (Stufen 0,5/1/1,5/2/3/4/5/6/8/10 …) statt Sprung auf 5 mm.
 // wetterstation-liste-card v2.64 (10.12.2026): Boeen-Hinweis 'in den letzten 30 Min. mehrmals über 50 km/h · max. heute …' statt 'wiederholt ab 50 km/h …'.
@@ -512,7 +513,7 @@
       const tauOn = this._v('rain_artefakt') === 'on';
       const tauW = String(this._v('rain_grund') || '').includes('Schnee') ? 'Schmelzwasser' : 'Tauwasser'; // v2.62
       const v = R.v, mx = Math.max(...v), sum = v.reduce((a, b) => a + b, 0), tot = tauOn ? 0 : sum, tau = tauOn ? Math.round(sum * 10) / 10 : 0, hh = (k) => new Date(R.start + k * 3600000).getHours();
-      const im = v.indexOf(mx), sub = tauOn && mx > 0 ? `heute · trocken · <span style="color:${C.gray3}">${tauW} ${fmt(tau)} mm um ${hh(im)} Uhr</span>` : mx > 0 ? `heute · max. <b style="color:${C.blue};font-weight:500">${fmt(mx)} mm</b> um ${hh(im)} Uhr` : 'heute · trocken';
+      const im = v.indexOf(mx), sub = tauOn && mx > 0 ? `heute · trocken · <span style="color:${C.gray3}">${tauW} ${fmt(tau)} mm um ${hh(im)} Uhr</span>` : mx > 0 ? `<span class="nw">heute · max. <b style="color:${C.blue};font-weight:500">${fmt(mx)} mm</b> um ${hh(im)} Uhr</span>` : 'heute · trocken';
       const cur = Math.min(23, Math.floor((Date.now() - R.start) / 3600000));
       // v2.32: Achse links in mm (gerundeter Hoechstwert), Balken relativ dazu
       const top = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 15, 20, 25, 30, 40, 50].find((t) => mx <= t) || Math.ceil(mx / 10) * 10, // v2.65: feinere Stufen, hoechster Balken fuellt die Hoehe fast aus
