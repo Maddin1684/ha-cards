@@ -167,7 +167,7 @@
 	    {% set aus_art = 'Regen' %}{% set aus_wk = 'Regenwahrscheinlichkeit' %}
 	  {% endif %}
   {# Bausteine (10.12.2026): Zeitangabe + Verlauf + Temperatur-Nachsatz statt fester Sätze; keine Prozentwerte.
-     Regnet es gerade (Nowcast mit Ende), spricht der Satz von danach statt 'bis zum Abend'. Ab 17 Uhr kein Tageshöchstwert mehr. #}
+     Regnet es gerade (Nowcast mit Ende), spricht der Satz von danach statt 'bis zum Abend'. #}
   {% if nc.rain %}
     {% set ab_zeit = ['Danach', 'Auch danach', 'Später'] %}
   {% elif h < 12 %}
@@ -184,11 +184,7 @@
   {% else %}
     {% set ab_kern = ['kann es erneut regnen', 'ist weiterer Regen wahrscheinlich', 'bleibt es nass', 'bleibt es unbeständig', 'muss man mit weiterem Regen rechnen'] %}
   {% endif %}
-  {% if h < 17 %}
-    {% set ab_temp = [', höchstens ' ~ forecast_max ~ '°C', ', bei bis zu ' ~ forecast_max ~ '°C', ' – mehr als ' ~ forecast_max ~ '°C werden es nicht', ''] %}
-  {% else %}
-    {% set ab_temp = [''] %}
-  {% endif %}
+  {% set ab_temp = [', höchstens ' ~ forecast_max ~ '°C', ', bei bis zu ' ~ forecast_max ~ '°C', ' – mehr als ' ~ forecast_max ~ '°C werden es nicht', ', maximal ' ~ forecast_max ~ '°C'] %}
   {% set ausblick_opts = [ ab_zeit[sd.l[61] % (ab_zeit | count)] ~ ' ' ~ ab_kern[sd.l[62] % (ab_kern | count)] ~ ab_temp[sd.l[63] % (ab_temp | count)] ] %}
 	{% elif ns.afternoon_cond in ['sunny', 'partlycloudy'] %}
 	  {# Zwei getrennte Textpools: bei bereits jetzt gemessener Sonne (currently_sunny,
