@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.64 (10.12.2026): Boeen-Hinweis 'in den letzten 30 Min. mehrmals über 50 km/h · max. heute …' statt 'wiederholt ab 50 km/h …'.
 // wetterstation-liste-card v2.63 (10.12.2026): Tendenz-Bilder (Temperatur/Luftdruck) als eingebettetes SVG in eigenem Element (wsl-anim-svg) statt <img> ohne will-change – Animation laeuft fluessig statt zu ruckeln.
 // wetterstation-liste-card v2.62 (09.12.2026): 'Regen je Stunde' – Schmelzwasser-Kippung (Schnee taut im Trichter) wie Tauwasser grau, kein Regen; Beschriftung 'Schmelzwasser' statt 'Tauwasser', wenn input_text.regen_tau_artefakt_grund 'Schnee' enthaelt.
 // wetterstation-liste-card v2.61 (09.12.2026): Zeitstrahl-Kaesten Morgens/Abends untereinander statt nebeneinander (iPhone lesbar), Schrift 13 px.
@@ -1383,7 +1384,7 @@
       const gT = gP >= 140 ? 140 : gP >= 120 ? 120 : gP >= 105 ? 105 : gP >= 90 ? 90 : gP >= 65 ? 65 : 50;
       const gN = gP >= 140 ? ['Extreme Orkanböen', 4] : gP >= 120 ? ['Orkanböen', 3] : gP >= 105 ? ['Orkanartige Böen', 3] : gP >= 90 ? ['Schwere Sturmböen', 2] : gP >= 65 ? ['Sturmböen', 2] : gP >= 50 ? ['Windböen', 1] : null;
       const mN = w10 >= 118 ? ['Orkan', 4] : w10 >= 103 ? ['Orkanartiger Sturm', 3] : w10 >= 89 ? ['Schwerer Sturm', 3] : w10 >= 75 ? ['Sturm', 2] : w10 >= 62 ? ['Stürmischer Wind', 2] : w10 >= 50 ? ['Steifer Wind', 1] : w10 >= 39 ? ['Starker Wind', 1] : null;
-      const wG = gN ? wnL(LV[gN[1]], 'mdi:weather-dust', gN[0], `wiederholt ab ${gT} km/h in den letzten 30 Min., max. heute ${fmt(gm, 0)} km/h${lc('gust_max') ? ' um ' + hhmm(lc('gust_max')) : ''}`) : '';
+      const wG = gN ? wnL(LV[gN[1]], 'mdi:weather-dust', gN[0], `in den letzten 30 Min. mehrmals über ${gT} km/h · max. heute ${fmt(gm, 0)} km/h${lc('gust_max') ? ' um ' + hhmm(lc('gust_max')) : ''}`) : '';
       const wM = mN ? wnL(LV[mN[1]], 'mdi:windsock', mN[0], `Mittelwind ${fmt(w10, 0)} km/h (10 Min.)`) : '';
       out.push(this._fold('wind', 'Wind',
         this._row(E.wind, ico('mdi:windsock', ws >= 39 ? (ws >= 62 ? 'a-sock fast' : 'a-sock') : '', ws >= 39 ? wC : ''), `Windstärke<span class="sec"><b style="color:${wC};font-weight:500">${fmt(ws, 0)} km/h</b>${wmax != null ? `<br><span class="nw">max. heute <i class="dsh"></i><b style="color:${WM(wmax)};font-weight:500">${fmt(wmax, 0)} km/h</b></span>${lc('wind_max') ? ' <span class="nw">um ' + hhmm(lc('wind_max')) + '</span>' : ''}` : ''}</span>`,
