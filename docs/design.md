@@ -66,3 +66,10 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Animationen nur über `transform`/`opacity` und **ohne `var()` in `@keyframes`** – Safari (iPad) spielt solche sonst nicht auf der Grafikkarte ab, und Nachbarkarten (z. B. Ticker) ruckeln. Werte je Element als feste Zahlen in eigene Keyframes schreiben.
 
 - Animierte SVG-Symbole (z. B. Tendenz-Pfeile) nicht als `<img>` mit `will-change`/`translateZ` einbinden, sondern eingebettet (Beispiel `wsl-anim-svg` in `wetterstation-liste-card.js`) – sonst ruckelt die Animation.
+
+## iPad-Startseite (hochkant, 3 Spalten)
+- Oben über zwei Spalten: Aktuell, Ticker, ELMO groß (`gross: 1.35`); darunter eine Zeile „Wetter“ über beide Spalten. Rechte Spalte eigener Abschnitt.
+- Links: Wetterstation, Raumklima, Raumluft, Heizung, Wäsche · Mitte: Wetter Elm, Radar, Wind, Unterhaltung, Sauna, Müll · Rechts: Sicherheit, Energie, Licht, Rollos & Sauger.
+- Linke und mittlere Spalte als `vertical-stack` (12 von 24 Spalten); Überschriften darin mit `min-height: 56px`, Text unten – wie in normalen Abschnitten.
+- Personen-Leiste (fixiert in der Kopfzeile) als letzter Abschnitt, sonst belegt sie eine leere Spalte.
+- Alter Stand als versteckte Unteransicht `ipad-alt` (nur Martin).
