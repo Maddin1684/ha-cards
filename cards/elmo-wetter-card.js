@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.58 (10.12.2026): Wettertext startet nach dem Laden schneller (spaetestens nach 1 s statt 3 s).
 // elmo-wetter-card v3.57 (10.12.2026): Option gross - Kopfzeile ueber Schriftgroesse statt Zoom der ganzen Zeile, Einrueckung links/rechts wie vorher.
 // elmo-wetter-card v3.56 (10.12.2026): Option gross - Kopfzeile mit ELMO-Schriftzug, Untertitel und Uhr waechst mit (Faktor wie Haus).
 // elmo-wetter-card v3.55 (10.12.2026): Option gross - Wettertext 12 px (Zweittext-Groesse), Begruessung bleibt 14 px.
@@ -5109,10 +5110,10 @@ let saunaHtml = '';
         const first = !this._ty; cancelAnimationFrame(this._ty && this._ty.raf);
         this._ty = { norm, text: w, n: 0, done: false, raf: 0, wait: true, el: null, suf: /<br>/i.test(el.innerHTML) };
         const go = () => { if (!this._ty || this._ty.norm !== norm) return; this._ty.wait = false; this._tyRun(); };
-        if (first) { const t0 = performance.now(), img = this._grid.querySelector('.house-image img'), dec = img && img.decode ? img.decode().catch(() => {}) : Promise.resolve();
-          // v2.7: erst starten, wenn der Browser 10 Bilder in Folge fluessig zeichnet (je unter 30 ms), fruehestens nach 0,5 s, spaetestens nach 3 s
+        if (first) { const t0 = performance.now(), img = this._grid.querySelector('.house-image img'), dec = Promise.race([img && img.decode ? img.decode().catch(() => {}) : Promise.resolve(), new Promise((r) => setTimeout(r, 400))]);
+          // v3.58: frueher starten – 4 fluessige Bilder, fruehestens 0,15 s, spaetestens 1 s; aufs Hausbild hoechstens 0,4 s warten (vorher 10 Bilder / 0,5–3 s)
           dec.then(() => { let ok = 0, last = performance.now(); const chk = (now) => { ok = now - last < 30 ? ok + 1 : 0; last = now; const el = now - t0;
-            if ((ok >= 10 && el >= 500) || el >= 3000) go(); else requestAnimationFrame(chk); }; requestAnimationFrame(chk); }); }
+            if ((ok >= 4 && el >= 150) || el >= 1000) go(); else requestAnimationFrame(chk); }; requestAnimationFrame(chk); }); }
         else requestAnimationFrame(go);
       } else this._ty.text = w; // nur Uhrzeit im Text geaendert
       if (rebuilt || this._ty.el !== el) { this._ty.el = el; this._tyPaint(); }
