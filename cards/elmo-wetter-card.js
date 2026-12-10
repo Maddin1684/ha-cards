@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.57 (10.12.2026): Option gross - Kopfzeile ueber Schriftgroesse statt Zoom der ganzen Zeile, Einrueckung links/rechts wie vorher.
 // elmo-wetter-card v3.56 (10.12.2026): Option gross - Kopfzeile mit ELMO-Schriftzug, Untertitel und Uhr waechst mit (Faktor wie Haus).
 // elmo-wetter-card v3.55 (10.12.2026): Option gross - Wettertext 12 px (Zweittext-Groesse), Begruessung bleibt 14 px.
 // elmo-wetter-card v3.54 (10.12.2026): Option gross - Begruessung und Wettertext 14 px wie die Schrift in den anderen Karten.
@@ -5315,7 +5316,7 @@ let saunaHtml = '';
         html = html.split('clamp(42px, 11vw, 100px)').join(`clamp(42px, ${(11 * f).toFixed(1)}vw, ${px(100)})`)
           .split('clamp(0.65rem, 1.2vw, 11px)').join('14px')   // v3.54: wie Titel in den Karten (docs/design.md)
           .split('clamp(6px, 1.2vw, 10px)').join('12px')     // v3.55: wie Zweittext in den Karten (14 px war zu gross)
-          + `<style>.ki-weather-title{zoom:${f};width:calc(100% / ${f}) !important;}</style>`; }   // v3.56: Kopfzeile (ELMO, Untertitel, Uhr) mitwachsen
+          + `<style>.ki-weather-title{font-size:${Math.round(8 * f)}px !important}.elmo-clk,.ki-inline{zoom:${f}}</style>`; }   // v3.57: Kopfzeile groesser ohne Zoom der ganzen Zeile (Einrueckung bleibt)
       if (html !== this._last) { this._last = html; const oldIm = this._grid.querySelector('.house-image img'); this._grid.innerHTML = html; this._wmSync(); this._hausFix(oldIm); this._slClip(); if (this._panelEl) { const hk = this._houseKey(); if (hk !== this._hkLast) { this._hkLast = hk; this._tpanel(); } } if (T2) this._tySync(true); { const im = this._grid.querySelector('.house-image img'); if (im) try { localStorage.setItem('elmo_haus_last', im.dataset.o || im.getAttribute('src')); } catch (e) {} } }
       else if (T2) this._tySync(false);
     }
