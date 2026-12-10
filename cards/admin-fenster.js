@@ -1,3 +1,4 @@
+// admin-fenster.js v3.22 (10.12.2026): 'Wettertext neu berechnen' zeigt das Ergebnis (neuer Text oder unverändert, Block, Länge) unter dem Knopf.
 // admin-fenster.js v3.21 (10.12.2026): Status aufgeklappt springt nicht mehr – kein Neuaufbau alle 4 s, nur geaenderte Chips werden ersetzt, Scrollstand der Chip-Zeilen bleibt.
 // admin-fenster.js v3.20 (10.12.2026): 'Wettertext-Sensor einstellen' ersetzt durch 'Wettertext neu berechnen' (Event wettertext_neu) und 'Wettertext-Verlauf' – der Sensor kommt seit 10.12. aus einem Paket, im Helfer-Editor gibt es nichts mehr einzustellen.
 // admin-fenster.js v3.19 (09.12.2026): Kacheln nach Themen (Wetter, Kamera-KI, Haus); Namen 'Wettertext & Sonne', 'Niederschlag · melden', 'KI · Wetter & Stellplatz', 'KI · Training'; Radar-Untertitel zeigt die Verschiebung live.
@@ -407,8 +408,14 @@
     r.addEventListener('click', (e) => { const b = e.target.closest('[data-kt]'); if (b) { tab = +b.dataset.kt; zeichnen(); return; }
       const sp = e.target.closest('[data-sp]'); if (sp) { springen(+sp.dataset.sp); return; }
       if (e.target.closest('[data-sensor]')) { const ev = new Event('hass-more-info', { bubbles: true, composed: true }); ev.detail = { entityId: 'sensor.wetter_dashboard_text' }; (document.querySelector('home-assistant') || document.body).dispatchEvent(ev); return; }
-      const nb = e.target.closest('[data-neu]'); if (nb) { const hh = HASS || h; nb.disabled = true; nb.textContent = 'Wird neu berechnet …';
-        hh.callWS({ type: 'fire_event', event_type: 'wettertext_neu' }).then(() => { nb.textContent = 'Neu berechnet ✓'; }).catch(() => { nb.textContent = 'Fehlgeschlagen'; }).finally(() => setTimeout(() => { nb.disabled = false; nb.textContent = 'Wettertext neu berechnen'; }, 2500)); } });
+      const nb = e.target.closest('[data-neu]'); if (nb) { const hh = HASS || h; const vor = (hh.states['sensor.wetter_dashboard_text'] || {}).state || '';
+        let info = nb.nextElementSibling; if (!info || !info.classList.contains('neuinfo')) { info = document.createElement('div'); info.className = 'neuinfo'; info.style.cssText = 'margin:8px 4px 0;font-size:13px;line-height:1.35;opacity:.85'; nb.after(info); }
+        nb.disabled = true; nb.textContent = 'Wird neu berechnet …'; info.textContent = '';
+        hh.callWS({ type: 'fire_event', event_type: 'wettertext_neu' }).then(() => new Promise((ok) => setTimeout(ok, 2000))).then(() => {
+          const t = (HASS || h).states['sensor.wetter_dashboard_text'] || {}, a = t.attributes || {}, txt = t.state || '';
+          info.innerHTML = `<b>${txt === vor ? 'Text unverändert' : 'Neuer Text'}</b> · Block ${esc(a.block || '–')} · ${txt.length}/255<br><span style="opacity:.8">${esc(txt)}</span>`;
+          nb.textContent = 'Neu berechnet ✓'; }).catch(() => { nb.textContent = 'Fehlgeschlagen'; info.textContent = 'Event konnte nicht ausgelöst werden.'; })
+          .finally(() => setTimeout(() => { nb.disabled = false; nb.textContent = 'Wettertext neu berechnen'; }, 2500)); } });
     F.beimZu.push(() => Object.values(boxen).forEach((b) => { LIVE.delete(b); (b._unsubs || []).forEach((u) => { try { u(); } catch (e) {} }); }));
     setTimeout(() => { const b = boxen[tab]; if (!b) return; const leer = [...b.querySelectorAll('.mdz')].filter((z) => { const m = z.firstElementChild; return !m || (m.shadowRoot ? !m.shadowRoot.textContent.trim() : !m.textContent.trim()); }).length; if (leer) diag(`${titel}/${tabs[tab].name}: ${leer} Markdown leer`); }, 5000);
     zeichnen(); F.zeigen(); return F;
