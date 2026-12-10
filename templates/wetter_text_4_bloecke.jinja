@@ -7,7 +7,7 @@
    Master-Kette: Nacht, Nowcast, Gewitter, Starkniederschlag, Regen, Vormittag, Nachmittag, Abend, Spätabend.
 ============================================================ #}
 	{# ── 0–5 Uhr: Nacht / früher Morgen ──────────────────────────────── #}
-	{% if h < 6 %}{% set meta.block = 'Nacht' %}
+	{% set ausgabe %}{% if h < 6 %}{% set meta.block = 'Nacht' %}
 	
 	  {# ── Nachtstatus sauber trennen ─────────────────────────────── #}
 	  {% set night_has_thunder = ns.night_thunder %}
@@ -190,7 +190,7 @@
 	  {% if mondaufgang_text != '' %}{% set extras = extras + [mondaufgang_text] %}{% endif %}
 	  {% if sterne_text != '' %}{% set extras = extras + [sterne_text] %}{% endif %}
 	
-	  {% set hauptsatz = t_opts[sd.l[97] % (t_opts | count)] %}
+	  {% set hauptsatz = t_opts[sd.l[97] % (t_opts | count)] %}{% set meta.haupt = hauptsatz %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): nur Blaue Stunde (Morgendaemmerung im Sommer). #}
 	  {% if blaue_stunde_text != '' %}{% set extras = ([blaue_stunde_text] + extras) if blaue_stunde_prio else (extras + [blaue_stunde_text]) %}{% endif %}
 	  {% if morgenrot_text != '' %}{% set extras = [morgenrot_text] + extras %}{% endif %}
@@ -255,7 +255,7 @@
 	    ] %}
 	    {% set extras = extras + [thunder_extra_opts[sd.l[98] % (thunder_extra_opts | count)]] %}
 	  {% endif %}
-	  {% set hauptsatz = t_opts[sd.l[99] % (t_opts | count)] %}
+	  {% set hauptsatz = t_opts[sd.l[99] % (t_opts | count)] %}{% set meta.haupt = hauptsatz %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): keine - Nowcast-Regen hat Vorrang. #}
 	  {{ assemble(hauptsatz, rueckblick, extras) }}
 	
@@ -318,7 +318,7 @@
 	    ] %}
 	    {% set extras = extras + [thunder_extra_opts[sd.l[100] % (thunder_extra_opts | count)]] %}
 	  {% endif %}
-	  {% set hauptsatz = t_opts[sd.l[101] % (t_opts | count)] %}
+	  {% set hauptsatz = t_opts[sd.l[101] % (t_opts | count)] %}{% set meta.haupt = hauptsatz %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): keine - Nowcast-Regen hat Vorrang. #}
 	  {{ assemble(hauptsatz, rueckblick, extras) }}
 	
@@ -364,7 +364,7 @@
 	  {% if aurora_text != '' %}{% set extras = extras + [aurora_text] %}{% endif %}
 	  {% if iss_text != '' %}{% set extras = extras + [iss_text] %}{% endif %}
 	  {% if h >= 20 %}{% set extras = extras + [sentence(night_detail.text)] %}{% endif %}
-	  {% set hauptsatz = t_opts[sd.l[102] % (t_opts | count)] %}
+	  {% set hauptsatz = t_opts[sd.l[102] % (t_opts | count)] %}{% set meta.haupt = hauptsatz %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): keine - Gewitterwarnung hat Vorrang. #}
 	  {{ assemble(hauptsatz, rueckblick, extras) }}
 	
@@ -431,7 +431,7 @@
 	    ] %}
 	    {% set extras = extras + [thunder_extra_opts[sd.l[103] % (thunder_extra_opts | count)]] %}
 	  {% endif %}
-	  {% set hauptsatz = t_opts[sd.l[104] % (t_opts | count)] %}
+	  {% set hauptsatz = t_opts[sd.l[104] % (t_opts | count)] %}{% set meta.haupt = hauptsatz %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): keine - Starkniederschlag hat Vorrang. #}
 	  {{ assemble(hauptsatz, rueckblick, extras) }}
 	
@@ -583,7 +583,7 @@
 	  {% if mondaufgang_text != '' %}{% set extras = extras + [mondaufgang_text] %}{% endif %}
 	  {% if aurora_text != '' %}{% set extras = extras + [aurora_text] %}{% endif %}
 	  {% if iss_text != '' %}{% set extras = extras + [iss_text] %}{% endif %}
-	  {% set hauptsatz = t_opts[sd.l[105] % (t_opts | count)] %}
+	  {% set hauptsatz = t_opts[sd.l[105] % (t_opts | count)] %}{% set meta.haupt = hauptsatz %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): Blaue Stunde; Saison-Ereignis und Tageslaenge nur mit niedriger Prioritaet am Ende. #}
 	  {% set extras = extras + ([astro_saison_text] if astro_saison_text != '' else []) + ([tageslaenge_text] if tageslaenge_text != '' else []) %}
 	  {% if blaue_stunde_text != '' %}{% set extras = ([blaue_stunde_text] + extras) if blaue_stunde_prio else (extras + [blaue_stunde_text]) %}{% endif %}
@@ -655,7 +655,7 @@
 	    ] %}
 	    {% set extras = extras + [thunder_extra_opts[sd.l[106] % (thunder_extra_opts | count)]] %}
 	  {% endif %}
-	  {% set hauptsatz = t_opts[sd.l[107] % (t_opts | count)] %}
+	  {% set hauptsatz = t_opts[sd.l[107] % (t_opts | count)] %}{% set meta.haupt = hauptsatz %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): Blaue Stunde; Saison-Ereignis/Tageslaenge nur vormittags und am Ende. #}
 	  {% if h < 12 %}{% set extras = extras + ([astro_saison_text] if astro_saison_text != '' else []) + ([tageslaenge_text] if tageslaenge_text != '' else []) %}{% endif %}
 	  {% if blaue_stunde_text != '' %}{% set extras = ([blaue_stunde_text] + extras) if blaue_stunde_prio else (extras + [blaue_stunde_text]) %}{% endif %}
@@ -698,7 +698,7 @@
 	  {% set zukunft = zukunft + [wind_text] %}
 	  {% if sun_text != '' %}{% set zukunft = zukunft + [sun_text] %}{% endif %}
 	  {% if sauna_text != '' %}{% set zukunft = zukunft + [sauna_text] %}{% endif %}
-	  {% set hauptsatz = t_opts[sd.l[108] % (t_opts | count)] %}
+	  {% set hauptsatz = t_opts[sd.l[108] % (t_opts | count)] %}{% set meta.haupt = hauptsatz %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): Hauptort fuer Saison-Ereignis und Tageslaenge (vorne), dazu Blaue Stunde. #}
 	  {% set zukunft = ([astro_saison_text] if astro_saison_text != '' else []) + ([tageslaenge_text] if tageslaenge_text != '' else []) + zukunft %}
 	  {# Trockenperiode-Morgenvariante (28.09.2026): niedrige Prioritaet, ganz am Ende. #}
@@ -837,7 +837,7 @@
 	  {% if aurora_text != '' %}{% set zukunft = zukunft + [aurora_text] %}{% endif %}
 	  {% if spaziergang_text != '' %}{% set zukunft = zukunft + [spaziergang_text] %}{% endif %}
 	  {% if sterne_text != '' %}{% set zukunft = zukunft + [sterne_text] %}{% endif %}
-	  {% set hauptsatz = t_opts[sd.l[109] % (t_opts | count)] %}
+	  {% set hauptsatz = t_opts[sd.l[109] % (t_opts | count)] %}{% set meta.haupt = hauptsatz %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): nur Blaue Stunde (Abenddaemmerung im Winter). #}
 	  {% if blaue_stunde_text != '' %}{% set zukunft = ([blaue_stunde_text] + zukunft) if blaue_stunde_prio else (zukunft + [blaue_stunde_text]) %}{% endif %}
 	  {# Druck-Hinweis ist ein Ausblick -> ganz ans Ende (07.10.2026, vorher in 'aktuell' VOR dem Hauptsatz) #}
@@ -1210,7 +1210,7 @@
 	     zuerst, dann gruppe_ausblick - chronologisch korrekt.
 	     (Refactoring 01.09.2026: nutzt jetzt assemble_priority() statt
 	     dupliziertem Fitting-Code - siehe Makro-Definition weiter oben.) #}
-	  {% set hauptsatz_abend = t_opts[sd.l[113] % (t_opts | count)] %}
+	  {% set hauptsatz_abend = t_opts[sd.l[113] % (t_opts | count)] %}{% set meta.haupt = hauptsatz_abend %}
 	  {# Nebel bekommt hier bewusst absolute Prioritaet - noch vor gruppe_ausblick
 	     (Zeitfenster wie Sonnenuntergang) - da eine echte, aktuell gemessene
 	     Nebellage (nebel_aktuell_bedingung) ein Vor-Ort-Ereignis ist, das sonst
@@ -1265,7 +1265,7 @@
 	  {# Blaue Stunde (28.09.2026): in der 'jetzt'-Phase steht der Satz hier VOR
 	     dem Nachtausblick-Hauptsatz (chronologisch: erst Daemmerung und erste
 	     Sterne, dann die Nacht), die Ankuendigung wie ueberall am Ende. #}
-	  {% set bs_haupt = sentence(t_opts[sd.l[114] % (t_opts | count)]) %}
+	  {% set bs_haupt = sentence(t_opts[sd.l[114] % (t_opts | count)]) %}{% set meta.haupt = bs_haupt %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): Blaue Stunde (Sommer) und Mond am Ende. #}
 	  {% set extras = extras + ([mond_text] if mond_text != '' else []) %}
 	  {% set extras = extras + ([sterne_text] if sterne_text != '' else []) %}
@@ -1276,5 +1276,23 @@
 	  {{ build_text(bs_haupt, [glaette_spaeter] + extras) }}
 	  {% endif %}
 	
-	{% endif %}
-	
+	{% endif %}{% endset %}{{ ausgabe }}
+	{# Bausteine im Text (10.12.2026): welche Text-Variablen stehen in der Ausgabe? Reihenfolge wie im Text;
+	   Hauptsatz zuerst geprüft, darin enthaltene Bausteine zählen nicht extra. Ergebnis -> Attribut 'bausteine'. #}
+	{% set aus_l = ausgabe | trim | lower %}
+	{% set bsn = namespace(l=[], belegt=[], summe=0) %}
+	{% for name, val in [('hauptsatz', meta.haupt)] + [('wind_now_text', wind_now_text if wind_now_text is defined else ''), ('wind_text', wind_text if wind_text is defined else ''), ('wind_day_text', wind_day_text if wind_day_text is defined else ''), ('boen_text', boen_text if boen_text is defined else ''), ('boe_day_text', boe_day_text if boe_day_text is defined else ''), ('boe_night_text', boe_night_text if boe_night_text is defined else ''), ('wind_night_text', wind_night_text if wind_night_text is defined else ''), ('wind_boe_night_text', wind_boe_night_text if wind_boe_night_text is defined else ''), ('windstille_text', windstille_text if windstille_text is defined else ''), ('lightning_text', lightning_text if lightning_text is defined else ''), ('thunder_night_text', thunder_night_text if thunder_night_text is defined else ''), ('ibis_text', ibis_text if ibis_text is defined else ''), ('kranich_text', kranich_text if kranich_text is defined else ''), ('muggy_text', muggy_text if muggy_text is defined else ''), ('schwuele_nacht_text', schwuele_nacht_text if schwuele_nacht_text is defined else ''), ('temp_trend_text', temp_trend_text if temp_trend_text is defined else ''), ('druck_text', druck_text if druck_text is defined else ''), ('druck_tag_text', druck_tag_text if druck_tag_text is defined else ''), ('nebel_text', nebel_text if nebel_text is defined else ''), ('solar_text', solar_text if solar_text is defined else ''), ('sun_text', sun_text if sun_text is defined else ''), ('golden_hour_text', golden_hour_text if golden_hour_text is defined else ''), ('blaue_stunde_text', blaue_stunde_text if blaue_stunde_text is defined else ''), ('morgenrot_text', morgenrot_text if morgenrot_text is defined else ''), ('dunkle_wolken_text', dunkle_wolken_text if dunkle_wolken_text is defined else ''), ('mond_text', mond_text if mond_text is defined else ''), ('mondaufgang_text', mondaufgang_text if mondaufgang_text is defined else ''), ('mondaufgang_spaeter_text', mondaufgang_spaeter_text if mondaufgang_spaeter_text is defined else ''), ('mond_richtung_text', mond_richtung_text if mond_richtung_text is defined else ''), ('sterne_text', sterne_text if sterne_text is defined else ''), ('aurora_text', aurora_text if aurora_text is defined else ''), ('iss_text', iss_text if iss_text is defined else ''), ('astro_saison_text', astro_saison_text if astro_saison_text is defined else ''), ('tageslaenge_text', tageslaenge_text if tageslaenge_text is defined else ''), ('sauna_text', sauna_text if sauna_text is defined else ''), ('uv_text', uv_text if uv_text is defined else ''), ('luften_text', luften_text if luften_text is defined else ''), ('abend_abkuehlung_text', abend_abkuehlung_text if abend_abkuehlung_text is defined else ''), ('night_min_text', night_min_text if night_min_text is defined else ''), ('night_temp_text', night_temp_text if night_temp_text is defined else ''), ('snow_night_text', snow_night_text if snow_night_text is defined else ''), ('schnee_rb_text', schnee_rb_text if schnee_rb_text is defined else ''), ('schneedecke_text', schneedecke_text if schneedecke_text is defined else ''), ('spaziergang_text', spaziergang_text if spaziergang_text is defined else ''), ('glaette_vorne', glaette_vorne if glaette_vorne is defined else ''), ('glaette_spaeter', glaette_spaeter if glaette_spaeter is defined else ''), ('trockenheit_text', trockenheit_text if trockenheit_text is defined else ''), ('trockenheit_morgen_text', trockenheit_morgen_text if trockenheit_morgen_text is defined else ''), ('rain_time_text', rain_time_text if rain_time_text is defined else ''), ('ausblick', ausblick if ausblick is defined else ''), ('night_detail', night_detail.text if night_detail is defined else '')] %}
+	  {% set v = val | string | trim | lower %}
+	  {% set v = v[:-1] if v[-1:] in ['.', '!', '?'] else v %}
+	  {% if v | length > 3 and v in aus_l %}
+	    {% set p = aus_l.find(v) %}{% set e = p + (v | length) %}
+	    {% set ov = namespace(x=false) %}
+	    {% for b in bsn.belegt %}{% if p < b[1] and e > b[0] %}{% set ov.x = true %}{% endif %}{% endfor %}
+	    {% if not ov.x %}
+	      {% set bsn.belegt = bsn.belegt + [[p, e]] %}{% set bsn.l = bsn.l + [[p, name]] %}{% set bsn.summe = bsn.summe + (v | length) + 2 %}
+	    {% endif %}
+	  {% endif %}
+	{% endfor %}
+	{% set bs_namen = bsn.l | sort(attribute='0') | map(attribute='1') | list %}
+	{% if (aus_l | length) - bsn.summe > 20 %}{% set bs_namen = bs_namen + ['weitere'] %}{% endif %}
+	{% set meta.bausteine = bs_namen | join(',') %}
