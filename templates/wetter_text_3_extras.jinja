@@ -128,7 +128,7 @@
 	        'Heute wurden maximal ' ~ (max_temp | round(0) | int) ~ '°C gemessen',
 	        'Das Tagesmaximum lag bei ' ~ (max_temp | round(0) | int) ~ '°C'
 	    ] -%}
-	    {%- set ns_target.list = ns_target.list + [rb_opts[sd.l[62] % (rb_opts | count)]] -%}
+	    {%- set meta.tagesmax = rb_opts[sd.l[62] % (rb_opts | count)] -%}{%- set ns_target.list = ns_target.list + [meta.tagesmax] -%}
 	  {%- endif -%}
 	  {%- if solar_text != '' and include_solar -%}{%- set ns_target.list = ns_target.list + [solar_text] -%}{%- endif -%}
 	  {%- if h >= 18 and h < 22 -%}
@@ -139,7 +139,7 @@
 	          'Die Sonne war heute ' ~ sonnenstunden_wort ~ ' zu sehen',
 	          'Insgesamt ' ~ sonnenstunden_verb ~ ' heute ' ~ sonnenstunden_wort ~ ' Sonne zusammen'
 	      ] -%}
-	      {%- set ns_target.list = ns_target.list + [sonnenstunden_opts[sd.l[63] % (sonnenstunden_opts | count)]] -%}
+	      {%- set meta.sonnenstunden = sonnenstunden_opts[sd.l[63] % (sonnenstunden_opts | count)] -%}{%- set ns_target.list = ns_target.list + [meta.sonnenstunden] -%}
 	    {%- endif -%}
 	    {%- if trockenheit_text != '' -%}{%- set ns_target.list = ns_target.list + [trockenheit_text] -%}{%- endif -%}
 	  {%- endif -%}

@@ -253,7 +253,7 @@
 	        'Im Tagesverlauf steigt das Gewitterrisiko',
 	        'Im Laufe des Tages steigt das Gewitterrisiko'
 	    ] %}
-	    {% set extras = extras + [thunder_extra_opts[sd.l[98] % (thunder_extra_opts | count)]] %}
+	    {% set meta.gewitter_spaeter = thunder_extra_opts[sd.l[98] % (thunder_extra_opts | count)] %}{% set extras = extras + [meta.gewitter_spaeter] %}
 	  {% endif %}
 	  {% set hauptsatz = t_opts[sd.l[99] % (t_opts | count)] %}{% set meta.haupt = hauptsatz %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): keine - Nowcast-Regen hat Vorrang. #}
@@ -316,7 +316,7 @@
 	        'Im Tagesverlauf steigt das Gewitterrisiko',
 	        'Im Laufe des Tages steigt das Gewitterrisiko'
 	    ] %}
-	    {% set extras = extras + [thunder_extra_opts[sd.l[100] % (thunder_extra_opts | count)]] %}
+	    {% set meta.gewitter_spaeter = thunder_extra_opts[sd.l[100] % (thunder_extra_opts | count)] %}{% set extras = extras + [meta.gewitter_spaeter] %}
 	  {% endif %}
 	  {% set hauptsatz = t_opts[sd.l[101] % (t_opts | count)] %}{% set meta.haupt = hauptsatz %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): keine - Nowcast-Regen hat Vorrang. #}
@@ -429,7 +429,7 @@
 	        'Im Tagesverlauf steigt das Gewitterrisiko',
 	        'Im Laufe des Tages steigt das Gewitterrisiko'
 	    ] %}
-	    {% set extras = extras + [thunder_extra_opts[sd.l[103] % (thunder_extra_opts | count)]] %}
+	    {% set meta.gewitter_spaeter = thunder_extra_opts[sd.l[103] % (thunder_extra_opts | count)] %}{% set extras = extras + [meta.gewitter_spaeter] %}
 	  {% endif %}
 	  {% set hauptsatz = t_opts[sd.l[104] % (t_opts | count)] %}{% set meta.haupt = hauptsatz %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): keine - Starkniederschlag hat Vorrang. #}
@@ -653,7 +653,7 @@
 	        'Im Tagesverlauf steigt das Gewitterrisiko',
 	        'Im Laufe des Tages steigt das Gewitterrisiko'
 	    ] %}
-	    {% set extras = extras + [thunder_extra_opts[sd.l[106] % (thunder_extra_opts | count)]] %}
+	    {% set meta.gewitter_spaeter = thunder_extra_opts[sd.l[106] % (thunder_extra_opts | count)] %}{% set extras = extras + [meta.gewitter_spaeter] %}
 	  {% endif %}
 	  {% set hauptsatz = t_opts[sd.l[107] % (t_opts | count)] %}{% set meta.haupt = hauptsatz %}
 	  {# Astro-Einbindung (Block-Auswahl 28.09.2026, siehe Kopf-Abschnitt "Astro-Bausteine je Block"): Blaue Stunde; Saison-Ereignis/Tageslaenge nur vormittags und am Ende. #}
@@ -1140,7 +1140,7 @@
 	        'Heute kamen ' ~ rain_str ~ ' Liter Regen zusammen',
 	        'Der Regenmesser zeigte heute ' ~ rain_str ~ ' Liter'
 	    ] %}
-	    {% set gruppe_rueckblick = gruppe_rueckblick + [rain_rb_opts[sd.l[110] % (rain_rb_opts | count)]] %}
+	    {% set meta.regen_rb = rain_rb_opts[sd.l[110] % (rain_rb_opts | count)] %}{% set gruppe_rueckblick = gruppe_rueckblick + [meta.regen_rb] %}
 	  {% endif %}
 	  {# Gewitter-Rückblick wenn heute Blitze registriert wurden. Nennt jetzt
 	     auch WANN (erster/letzter Blitz aus input_datetime.erster_blitz_heute
@@ -1177,7 +1177,7 @@
 	          'Heute wurden ' ~ lightning_today ~ ' Blitze in der Umgebung registriert'
 	      ] %}
 	    {% endif %}
-	    {% set gruppe_rueckblick = gruppe_rueckblick + [thunder_rb_opts[sd.l[111] % (thunder_rb_opts | count)]] %}
+	    {% set meta.gewitter_rb = thunder_rb_opts[sd.l[111] % (thunder_rb_opts | count)] %}{% set gruppe_rueckblick = gruppe_rueckblick + [meta.gewitter_rb] %}
 	  {% endif %}
 	  {# solar_text nur wenn nicht schon im Hauptsatz via Sonnen-Zweig abgedeckt #}
 	  {% if solar_text != '' and not extreme_sun_day and not very_sunny_day and not sunny_day %}
@@ -1193,7 +1193,7 @@
 	    {# 28.10.2026: Steht schon der Regen-Zusatz im Text (beginnt oft mit 'Dabei'), keine 'Dabei'-Variante
 	       fuer die Sonnenstunden - sonst zwei Saetze hintereinander mit 'Dabei'. #}
 	    {% if regen_zusatz %}{% set sonnenstunden_opts = sonnenstunden_opts[1:] %}{% endif %}
-	    {% set gruppe_rueckblick = gruppe_rueckblick + [sonnenstunden_opts[sd.l[112] % (sonnenstunden_opts | count)]] %}
+	    {% set meta.sonnenstunden = sonnenstunden_opts[sd.l[112] % (sonnenstunden_opts | count)] %}{% set gruppe_rueckblick = gruppe_rueckblick + [meta.sonnenstunden] %}
 	  {% endif %}
 	  {% if trockenheit_text != '' %}{% set gruppe_rueckblick = gruppe_rueckblick + [trockenheit_text] %}{% endif %}
 	  {% if abend_abkuehlung_text != '' and temp_trend_text == '' %}{% set gruppe_rueckblick = gruppe_rueckblick + [abend_abkuehlung_text] %}{% endif %}
@@ -1281,7 +1281,7 @@
 	   Hauptsatz zuerst geprüft, darin enthaltene Bausteine zählen nicht extra. Ergebnis -> Attribut 'bausteine'. #}
 	{% set aus_l = ausgabe | trim | lower %}
 	{% set bsn = namespace(l=[], belegt=[], summe=0) %}
-	{% for name, val in [('hauptsatz', meta.haupt)] + [('wind_now_text', wind_now_text if wind_now_text is defined else ''), ('wind_text', wind_text if wind_text is defined else ''), ('wind_day_text', wind_day_text if wind_day_text is defined else ''), ('boen_text', boen_text if boen_text is defined else ''), ('boe_day_text', boe_day_text if boe_day_text is defined else ''), ('boe_night_text', boe_night_text if boe_night_text is defined else ''), ('wind_night_text', wind_night_text if wind_night_text is defined else ''), ('wind_boe_night_text', wind_boe_night_text if wind_boe_night_text is defined else ''), ('windstille_text', windstille_text if windstille_text is defined else ''), ('lightning_text', lightning_text if lightning_text is defined else ''), ('thunder_night_text', thunder_night_text if thunder_night_text is defined else ''), ('ibis_text', ibis_text if ibis_text is defined else ''), ('kranich_text', kranich_text if kranich_text is defined else ''), ('muggy_text', muggy_text if muggy_text is defined else ''), ('schwuele_nacht_text', schwuele_nacht_text if schwuele_nacht_text is defined else ''), ('temp_trend_text', temp_trend_text if temp_trend_text is defined else ''), ('druck_text', druck_text if druck_text is defined else ''), ('druck_tag_text', druck_tag_text if druck_tag_text is defined else ''), ('nebel_text', nebel_text if nebel_text is defined else ''), ('solar_text', solar_text if solar_text is defined else ''), ('sun_text', sun_text if sun_text is defined else ''), ('golden_hour_text', golden_hour_text if golden_hour_text is defined else ''), ('blaue_stunde_text', blaue_stunde_text if blaue_stunde_text is defined else ''), ('morgenrot_text', morgenrot_text if morgenrot_text is defined else ''), ('dunkle_wolken_text', dunkle_wolken_text if dunkle_wolken_text is defined else ''), ('mond_text', mond_text if mond_text is defined else ''), ('mondaufgang_text', mondaufgang_text if mondaufgang_text is defined else ''), ('mondaufgang_spaeter_text', mondaufgang_spaeter_text if mondaufgang_spaeter_text is defined else ''), ('mond_richtung_text', mond_richtung_text if mond_richtung_text is defined else ''), ('sterne_text', sterne_text if sterne_text is defined else ''), ('aurora_text', aurora_text if aurora_text is defined else ''), ('iss_text', iss_text if iss_text is defined else ''), ('astro_saison_text', astro_saison_text if astro_saison_text is defined else ''), ('tageslaenge_text', tageslaenge_text if tageslaenge_text is defined else ''), ('sauna_text', sauna_text if sauna_text is defined else ''), ('uv_text', uv_text if uv_text is defined else ''), ('luften_text', luften_text if luften_text is defined else ''), ('abend_abkuehlung_text', abend_abkuehlung_text if abend_abkuehlung_text is defined else ''), ('night_min_text', night_min_text if night_min_text is defined else ''), ('night_temp_text', night_temp_text if night_temp_text is defined else ''), ('snow_night_text', snow_night_text if snow_night_text is defined else ''), ('schnee_rb_text', schnee_rb_text if schnee_rb_text is defined else ''), ('schneedecke_text', schneedecke_text if schneedecke_text is defined else ''), ('spaziergang_text', spaziergang_text if spaziergang_text is defined else ''), ('glaette_vorne', glaette_vorne if glaette_vorne is defined else ''), ('glaette_spaeter', glaette_spaeter if glaette_spaeter is defined else ''), ('trockenheit_text', trockenheit_text if trockenheit_text is defined else ''), ('trockenheit_morgen_text', trockenheit_morgen_text if trockenheit_morgen_text is defined else ''), ('rain_time_text', rain_time_text if rain_time_text is defined else ''), ('ausblick', ausblick if ausblick is defined else ''), ('night_detail', night_detail.text if night_detail is defined else '')] %}
+	{% for name, val in [('hauptsatz', meta.haupt)] + [('wind_now_text', wind_now_text if wind_now_text is defined else ''), ('wind_text', wind_text if wind_text is defined else ''), ('wind_day_text', wind_day_text if wind_day_text is defined else ''), ('boen_text', boen_text if boen_text is defined else ''), ('boe_day_text', boe_day_text if boe_day_text is defined else ''), ('boe_night_text', boe_night_text if boe_night_text is defined else ''), ('wind_night_text', wind_night_text if wind_night_text is defined else ''), ('wind_boe_night_text', wind_boe_night_text if wind_boe_night_text is defined else ''), ('windstille_text', windstille_text if windstille_text is defined else ''), ('lightning_text', lightning_text if lightning_text is defined else ''), ('thunder_night_text', thunder_night_text if thunder_night_text is defined else ''), ('ibis_text', ibis_text if ibis_text is defined else ''), ('kranich_text', kranich_text if kranich_text is defined else ''), ('muggy_text', muggy_text if muggy_text is defined else ''), ('schwuele_nacht_text', schwuele_nacht_text if schwuele_nacht_text is defined else ''), ('temp_trend_text', temp_trend_text if temp_trend_text is defined else ''), ('druck_text', druck_text if druck_text is defined else ''), ('druck_tag_text', druck_tag_text if druck_tag_text is defined else ''), ('nebel_text', nebel_text if nebel_text is defined else ''), ('solar_text', solar_text if solar_text is defined else ''), ('sun_text', sun_text if sun_text is defined else ''), ('golden_hour_text', golden_hour_text if golden_hour_text is defined else ''), ('blaue_stunde_text', blaue_stunde_text if blaue_stunde_text is defined else ''), ('morgenrot_text', morgenrot_text if morgenrot_text is defined else ''), ('dunkle_wolken_text', dunkle_wolken_text if dunkle_wolken_text is defined else ''), ('mond_text', mond_text if mond_text is defined else ''), ('mondaufgang_text', mondaufgang_text if mondaufgang_text is defined else ''), ('mondaufgang_spaeter_text', mondaufgang_spaeter_text if mondaufgang_spaeter_text is defined else ''), ('mond_richtung_text', mond_richtung_text if mond_richtung_text is defined else ''), ('sterne_text', sterne_text if sterne_text is defined else ''), ('aurora_text', aurora_text if aurora_text is defined else ''), ('iss_text', iss_text if iss_text is defined else ''), ('astro_saison_text', astro_saison_text if astro_saison_text is defined else ''), ('tageslaenge_text', tageslaenge_text if tageslaenge_text is defined else ''), ('sauna_text', sauna_text if sauna_text is defined else ''), ('uv_text', uv_text if uv_text is defined else ''), ('luften_text', luften_text if luften_text is defined else ''), ('abend_abkuehlung_text', abend_abkuehlung_text if abend_abkuehlung_text is defined else ''), ('night_min_text', night_min_text if night_min_text is defined else ''), ('night_temp_text', night_temp_text if night_temp_text is defined else ''), ('snow_night_text', snow_night_text if snow_night_text is defined else ''), ('schnee_rb_text', schnee_rb_text if schnee_rb_text is defined else ''), ('schneedecke_text', schneedecke_text if schneedecke_text is defined else ''), ('spaziergang_text', spaziergang_text if spaziergang_text is defined else ''), ('glaette_vorne', glaette_vorne if glaette_vorne is defined else ''), ('glaette_spaeter', glaette_spaeter if glaette_spaeter is defined else ''), ('trockenheit_text', trockenheit_text if trockenheit_text is defined else ''), ('trockenheit_morgen_text', trockenheit_morgen_text if trockenheit_morgen_text is defined else ''), ('rain_time_text', rain_time_text if rain_time_text is defined else ''), ('ausblick', ausblick if ausblick is defined else ''), ('night_detail', night_detail.text if night_detail is defined else ''), ('tagesmax', meta.tagesmax), ('sonnenstunden', meta.sonnenstunden), ('gewitter_spaeter', meta.gewitter_spaeter), ('regen_rb', meta.regen_rb), ('gewitter_rb', meta.gewitter_rb)] %}
 	  {% set v = val | string | trim | lower %}
 	  {% set v = v[:-1] if v[-1:] in ['.', '!', '?'] else v %}
 	  {% if v | length > 3 and v in aus_l %}
@@ -1293,6 +1293,13 @@
 	    {% endif %}
 	  {% endif %}
 	{% endfor %}
+	{# Nicht zugeordnete Sätze an ihrer Stelle als 'weitere' #}
+	{% set rest = namespace(pos=0) %}
+	{% for satz in aus_l.split('. ') %}
+	  {% set frei = namespace(x=true) %}
+	  {% for b in bsn.belegt %}{% if rest.pos >= b[0] and rest.pos < b[1] %}{% set frei.x = false %}{% endif %}{% endfor %}
+	  {% if frei.x and satz | trim | length > 3 %}{% set bsn.l = bsn.l + [[rest.pos, 'weitere']] %}{% endif %}
+	  {% set rest.pos = rest.pos + (satz | length) + 2 %}
+	{% endfor %}
 	{% set bs_namen = bsn.l | sort(attribute='0') | map(attribute='1') | list %}
-	{% if (aus_l | length) - bsn.summe > 20 %}{% set bs_namen = bs_namen + ['weitere'] %}{% endif %}
 	{% set meta.bausteine = bs_namen | join(',') %}
