@@ -284,6 +284,19 @@
 	    + (now().minute // 30)
 	) %}
 	{% set text_seed_alt = text_seed + 7 %}
+	{# ── Seeds je Satz-Pool (10.12.2026) ─────────────────────────────────────
+	   Jeder Pool bekommt einen eigenen Wert, damit nicht alle Pools gleichzeitig umspringen und immer dieselben
+	   Kombinationen entstehen. Index = Tag × p1 + Halbstunde × p2 + Versatz aus Lage (Höchstwert, Regenrisiko) und
+	   Pool-Nummer. p1/p2 sind Primzahlen ab 13 und damit teilerfremd zu jeder Poolgröße bis 12: Im nächsten
+	   Halbstunden-Takt und am Folgetag zur selben Zeit kommt so nie dieselbe Variante wie zuvor. #}
+	{% set seed_tag = now().strftime('%j') | int %}
+	{% set seed_slot = now().hour * 2 + now().minute // 30 %}
+	{% set seed_lage = (forecast_max | int) * 3 + (pop | int) %}
+	{% set seed_p = [13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59] %}
+	{% set sd = namespace(l=[]) %}
+	{% for k in range(112) %}
+	  {% set sd.l = sd.l + [seed_tag * seed_p[k % 12] + seed_slot * seed_p[(k * 5 + 3) % 12] + (seed_lage * 7919 + k * 104729) % 9973] %}
+	{% endfor %}
 	{# ── Schneedecke (01.11.2026, sensor.schneedecke aus den Kamera-Runden) ──
 	   Ein Satz, wenn Schnee liegt (angezuckert/geschlossen) und es gerade nicht schneit (dann spricht der Text
 	   ohnehin vom Schneefall). Ab 4 Grad (geschlossen) bzw. 3 Grad (angezuckert) Tauwetter-Variante.
@@ -300,7 +313,7 @@
 	  {% else %}
 	    {% set sd_opts = ['Draußen ist alles leicht angezuckert', 'Eine dünne Schneeschicht hat Elm angezuckert', 'Wiesen und Dächer sind leicht angezuckert'] %}
 	  {% endif %}
-	  {% set schneedecke_text = sd_opts[text_seed % (sd_opts | count)] %}
+	  {% set schneedecke_text = sd_opts[sd.l[0] % (sd_opts | count)] %}
 	{% endif %}
 
 	{# ── Schnee-Rueckblick (09.12.2026, Wunsch Martin) ──────────────────────
@@ -325,9 +338,9 @@
 	  {% set sf_ago = (sf_now - sf_e) / 3600 %}
 	  {# Schneedecke als Nachsatz #}
 	  {% if sd_stand == 'geschlossen' %}
-	    {% set sf_decke = 'die Schneedecke beginnt aber schon zu tauen' if temp_now >= 4 else ['Elm liegt jetzt unter einer geschlossenen Schneedecke', 'draußen ist alles weiß'][text_seed % 2] %}
+	    {% set sf_decke = 'die Schneedecke beginnt aber schon zu tauen' if temp_now >= 4 else ['Elm liegt jetzt unter einer geschlossenen Schneedecke', 'draußen ist alles weiß'][sd.l[1] % 2] %}
 	  {% elif sd_stand == 'angezuckert' %}
-	    {% set sf_decke = 'die dünne Schneeschicht taut bereits' if temp_now >= 3 else ['alles ist leicht angezuckert', 'Wiesen und Dächer sind angezuckert'][text_seed % 2] %}
+	    {% set sf_decke = 'die dünne Schneeschicht taut bereits' if temp_now >= 3 else ['alles ist leicht angezuckert', 'Wiesen und Dächer sind angezuckert'][sd.l[2] % 2] %}
 	  {% elif sd_stand in ['unknown', 'unavailable', ''] %}
 	    {% set sf_decke = '' %}
 	  {% else %}
@@ -342,7 +355,7 @@
 	      {% set sf_tag = {'morgen': 'Morgen', 'vormittag': 'Vormittag', 'mittag': 'Mittag', 'nachmittag': 'Nachmittag', 'abend': 'Abend'}[sf_pe] %}
 	      {% set sf_wann = ('Gestern ' ~ sf_tag) if sf_gestern else ('Heute ' ~ sf_tag if sf_pe != 'abend' else 'Am Abend') %}
 	    {% endif %}
-	    {% set sf_satz = [sf_wann ~ ' fiel Schnee', sf_wann ~ ' hat es geschneit'][text_seed_alt % 2] %}
+	    {% set sf_satz = [sf_wann ~ ' fiel Schnee', sf_wann ~ ' hat es geschneit'][sd.l[3] % 2] %}
 	  {% else %}
 	    {% set sf_von = {'nacht': 'Von der Nacht', 'morgen': 'Vom Morgen', 'vormittag': 'Vom Vormittag', 'mittag': 'Vom Mittag', 'nachmittag': 'Vom Nachmittag', 'abend': 'Vom Abend'}[sf_pb] %}
 	    {% set sf_bis = {'nacht': 'bis in die Nacht', 'morgen': 'bis in den Morgen', 'vormittag': 'bis in den Vormittag', 'mittag': 'bis in den Mittag', 'nachmittag': 'bis in den Nachmittag', 'abend': 'bis in den Abend'}[sf_pe] %}
@@ -371,7 +384,7 @@
 	          'Blitze wurden kürzlich in der Umgebung erfasst',
 	          'Die Wetterstation registriert Blitze im Umkreis'
 	      ] %}
-	      {% set lightning_text = lightning_opts[text_seed_alt % (lightning_opts | count)] %}
+	      {% set lightning_text = lightning_opts[sd.l[4] % (lightning_opts | count)] %}
 	    {% endif %}
 	  {% endif %}
 	{% endif %}
@@ -401,7 +414,7 @@
 	        'Ein Polizeihubschrauber ist momentan über Elm unterwegs',
 	        'Direkt über Elm ist gerade ein Polizeihubschrauber im Einsatz'
 	    ] %}
-	    {% set ibis_text = ibis_opts[text_seed_alt % (ibis_opts | count)] %}
+	    {% set ibis_text = ibis_opts[sd.l[5] % (ibis_opts | count)] %}
 	  {% elif ns_ibis.min_dist <= 15 %}
 	    {% set ibis_opts = [
 	        'Ein Polizeihubschrauber kreist gerade am Himmel',
@@ -409,7 +422,7 @@
 	        'Ein Polizeihubschrauber ist momentan im Umkreis zu hören',
 	        'Gerade ist ein Polizeihubschrauber in der Nähe im Einsatz'
 	    ] %}
-	    {% set ibis_text = ibis_opts[text_seed_alt % (ibis_opts | count)] %}
+	    {% set ibis_text = ibis_opts[sd.l[6] % (ibis_opts | count)] %}
 	  {% endif %}
 	{% endif %}
 	{# ── Kranichzug über Elm (NEU 20.10.2026) ─────────────────────────────
@@ -436,7 +449,7 @@
 	        'Am Himmel über Elm sind gerade Kraniche unterwegs'
 	    ] %}
 	  {% endif %}
-	  {% set kranich_text = kranich_opts[text_seed_alt % (kranich_opts | count)] %}
+	  {% set kranich_text = kranich_opts[sd.l[7] % (kranich_opts | count)] %}
 	{% endif %}
 	{# ── Orts-/Richtungsangaben für Mond UND Sonne (seit 28.09.2026 gemeinsam) ─
 	   mond_richtung(grad): Landmarken rund um Elm nach Azimut (unverändert).
@@ -511,9 +524,9 @@
 	      'Um ' ~ sunset ~ ' Uhr geht die Sonne ' ~ sonne_ort_unter ~ ' unter'
 	  ] %}
 	  {% if sunrise_minutes > 0 and sunrise_minutes <= 120 and h >= 3 and h < 10 %}
-	    {% set sun_text = sunrise_texts[text_seed_alt % (sunrise_texts | count)] %}
+	    {% set sun_text = sunrise_texts[sd.l[8] % (sunrise_texts | count)] %}
 	  {% elif sunset_minutes > 0 and sunset_minutes <= 90 and h >= 16 and h < 22 %}
-	    {% set sun_text = sunset_texts[text_seed_alt % (sunset_texts | count)] %}
+	    {% set sun_text = sunset_texts[sd.l[9] % (sunset_texts | count)] %}
 	    {% set sunset_priority = sunset_minutes <= 30 %}
 	  {% endif %}
 	{% endif %}
@@ -590,7 +603,7 @@
 	        'Der Mondaufgang ist um ' ~ moonrise_time_str ~ ' Uhr, ' ~ mond_richtung_text,
 	        'Später, um ' ~ moonrise_time_str ~ ' Uhr, geht der Mond ' ~ mond_richtung_text ~ ' auf'
 	    ] %}
-	    {% set mondaufgang_text = mondaufgang_opts[text_seed_alt % (mondaufgang_opts | count)] %}
+	    {% set mondaufgang_text = mondaufgang_opts[sd.l[10] % (mondaufgang_opts | count)] %}
 	  {% endif %}
 	{% endif %}
 	
@@ -676,7 +689,7 @@
 	        'Noch vor Mitternacht, um ' ~ sol_next_time_str ~ ' Uhr, geht der Mond' ~ richtung_suffix ~ ' auf',
 	        'Heute Nacht um ' ~ sol_next_time_str ~ ' Uhr geht der Mond' ~ richtung_suffix ~ ' auf'
 	    ] %}
-	    {% set mondaufgang_spaeter_text = mondaufgang_spaeter_opts[text_seed_alt % (mondaufgang_spaeter_opts | count)] %}
+	    {% set mondaufgang_spaeter_text = mondaufgang_spaeter_opts[sd.l[11] % (mondaufgang_spaeter_opts | count)] %}
 	  {% else %}
 	    {# Fall B (nach Mitternacht): moon_api-Wert für heute ist bereits vergangen (oder
 	       ungültig) - der tatsächlich nächste Aufgang liegt nach Mitternacht und ist über
@@ -726,7 +739,7 @@
 	              'Am frühen Morgen, gegen ' ~ sol_next_time_str ~ ' Uhr, geht der Mond' ~ richtung_suffix ~ ' auf'
 	          ] %}
 	        {% endif %}
-	        {% set mondaufgang_spaeter_text = mondaufgang_spaeter_opts[text_seed_alt % (mondaufgang_spaeter_opts | count)] %}
+	        {% set mondaufgang_spaeter_text = mondaufgang_spaeter_opts[sd.l[12] % (mondaufgang_spaeter_opts | count)] %}
 	      {% endif %}
 	    {% endif %}
 	  {% endif %}

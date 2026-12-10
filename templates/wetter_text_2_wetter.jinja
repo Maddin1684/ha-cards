@@ -137,7 +137,7 @@
 	{% else %}
 	  {% set gl_opts = [] %}
 	{% endif %}
-	{% set glaette_text = gl_opts[text_seed % (gl_opts | count)] if gl_opts else '' %}
+	{% set glaette_text = gl_opts[sd.l[13] % (gl_opts | count)] if gl_opts else '' %}
 	{# Platzierung (10.11.2026, Martin): aktuelle Gefahr (jetzt/Nässe) ganz vorne, künftige (bald) direkt nach dem Hauptsatz #}
 	{% set glaette_vorne   = '' if (gl_regen_bald or gl_eis_bald) else glaette_text %}
 	{% set glaette_spaeter = glaette_text if (gl_regen_bald or gl_eis_bald) else '' %}
@@ -390,7 +390,7 @@
 	{% else %}
 	  {% set muggy_opts = [] %}
 	{% endif %}
-	{% set muggy_text = muggy_opts[text_seed_alt % (muggy_opts | count)] if muggy_opts else '' %}
+	{% set muggy_text = muggy_opts[sd.l[14] % (muggy_opts | count)] if muggy_opts else '' %}
 	
 	{# ── Temperaturtrend ───────────────────────────────────────────────── #}
 	{% set rising_texts = [
@@ -414,9 +414,9 @@
 	        'Der Frühling zeigt sich von seiner wärmeren Seite, die Temperaturen steigen deutlich'
 	    ] %}
 	  {% endif %}
-	  {% set temp_trend_text = rising_texts_final[text_seed_alt % (rising_texts_final | count)] %}
+	  {% set temp_trend_text = rising_texts_final[sd.l[15] % (rising_texts_final | count)] %}
 	{% elif temp_trend == 'Stark Fallend' %}
-	  {% set temp_trend_text = falling_texts[text_seed_alt % (falling_texts | count)] %}
+	  {% set temp_trend_text = falling_texts[sd.l[16] % (falling_texts | count)] %}
 	{% else %}
 	  {% set temp_trend_text = '' %}
 	{% endif %}
@@ -498,7 +498,7 @@
 	        'Bei Sonne und etwas Schnee lohnt sich ein Winterspaziergang'
 	    ] %}
 	  {% endif %}
-	  {% set spaziergang_text = sp_opts[text_seed_alt % (sp_opts | count)] %}
+	  {% set spaziergang_text = sp_opts[sd.l[17] % (sp_opts | count)] %}
 	{% endif %}
 	
 	{# ── TAG: für die abendliche Tageszusammenfassung (sunny_day/very_sunny_day/
@@ -588,7 +588,7 @@
 	  {% if cam_glut == 'kräftig' %}
 	    {% set golden_hour_opts = ['Dramatischer Abendhimmel: dunkle Wolken glühen über Elm rot auf', 'Über Elm glühen dunkle Wolken im Abendlicht kräftig rot'] if cam_dramatisch else ['Die tiefe Sonne färbt die Wolken über Elm schon kräftig rot', 'Ein kräftiges Abendrot färbt gerade die Wolken über Elm', 'Der Abendhimmel über Elm glüht gerade kräftig rot'] %}
 	  {% endif %}
-	  {% set golden_hour_text = golden_hour_opts[text_seed_alt % (golden_hour_opts | count)] %}
+	  {% set golden_hour_text = golden_hour_opts[sd.l[18] % (golden_hour_opts | count)] %}
 	{% endif %}
 	
 	{# ── Morgenrot (wieder aktiv seit 29.10.2026) ───────────────────────────
@@ -622,7 +622,7 @@
 	    {% set mr_opts = ['Im Morgendunst steigt die Sonne tiefrot über den Horizont', 'Die Sonne geht im Dunst tiefrot auf'] %}
 	    {% set sun_text = '' %}
 	  {% endif %}
-	  {% if mr_opts | count > 0 %}{% set morgenrot_text = mr_opts[text_seed_alt % (mr_opts | count)] %}{% endif %}
+	  {% if mr_opts | count > 0 %}{% set morgenrot_text = mr_opts[sd.l[19] % (mr_opts | count)] %}{% endif %}
 	{% endif %}
 	
 	{# ── HIMMELSGLUT AUS DER KAMERA (22.11.2026, Wunsch Martin) ───────────────
@@ -643,7 +643,7 @@
 	  {% else %}
 	    {% set gl_opts = [gross(gl_ort) ~ ' leuchtet gerade ein kräftiges ' ~ gl_art, 'Gerade glüht ' ~ gl_ort ~ ' ein kräftiges ' ~ gl_art] %}
 	  {% endif %}
-	  {% set gl_satz = gl_opts[text_seed_alt % (gl_opts | count)] %}
+	  {% set gl_satz = gl_opts[sd.l[20] % (gl_opts | count)] %}
 	  {% if gl_art == 'Morgenrot' %}{% set morgenrot_text = gl_satz %}{% else %}{% set golden_hour_text = gl_satz %}{% endif %}
 	{% endif %}
 	
@@ -791,7 +791,7 @@
 	    {% set solar_opts = [] %}
 	  {% endif %}
 	{% endif %}
-	{% set solar_text = solar_opts[text_seed_alt % (solar_opts | count)] if solar_opts else '' %}
+	{% set solar_text = solar_opts[sd.l[21] % (solar_opts | count)] if solar_opts else '' %}
 	
 	{# ── Sonnenstunden heute (Schwelle 120 W/m², via Utility-Meter-Kette) ─ #}
 	{% set sonnenstunden = states('sensor.sonnenstunden_heute') | float(0) %}
@@ -855,7 +855,7 @@
 	{% else %}
 	  {% set trockenheit_opts = [] %}
 	{% endif %}
-	{% set trockenheit_text = trockenheit_opts[text_seed_alt % (trockenheit_opts | count)] if trockenheit_opts else '' %}
+	{% set trockenheit_text = trockenheit_opts[sd.l[22] % (trockenheit_opts | count)] if trockenheit_opts else '' %}
 	
 	{# ── Trockenperiode, Morgen-Variante (NEU 28.09.2026) ──────────────────
 	   Nur im Vormittagsblock (3.8), mit niedriger Priorität am Ende von
@@ -889,7 +889,7 @@
 	        'Seit ' ~ dry_days_completed ~ ' Tagen ist kein nennenswerter Regen gefallen'
 	    ] %}
 	  {% endif %}
-	  {% set trockenheit_morgen_text = tr_opts[text_seed_alt % (tr_opts | count)] %}
+	  {% set trockenheit_morgen_text = tr_opts[sd.l[23] % (tr_opts | count)] %}
 	{% endif %}
 	
 	{# ── UV-Index (WHO-Skala, nur bei erhöhten Werten). Momentanwert, daher
@@ -921,7 +921,7 @@
 	{% else %}
 	  {% set uv_opts = [] %}
 	{% endif %}
-	{% set uv_text = uv_opts[text_seed_alt % (uv_opts | count)] if uv_opts else '' %}
+	{% set uv_text = uv_opts[sd.l[24] % (uv_opts | count)] if uv_opts else '' %}
 	
 	{# ── Nowcast-Regen ─────────────────────────────────────────────────── #}
 	{# rain_imminent: spiegelt exakt ELMOs eigene nowcastRain-Pruefung (jede
@@ -1188,7 +1188,7 @@
 	      'Der Tag brachte bereits ' ~ precipitation_word
 	  ] %}
 	{% endif %}
-	{% set rain_time_text = rtt_opts[text_seed_alt % (rtt_opts | count)] %}
+	{% set rain_time_text = rtt_opts[sd.l[25] % (rtt_opts | count)] %}
 	
 	{# ── Regen-Ende: wie lange ist der letzte Regen her? Steuert weiter unten,
 	   ob "inzwischen nachgelassen" (klingt nach kurz zurückliegend) oder eine
@@ -1241,7 +1241,7 @@
 	      'Sturmböen sind in den nächsten Stunden möglich',
 	      'Der Wind kann stürmische Stärke erreichen'
 	  ] %}
-	  {% set wind_text = wind_opts[text_seed_alt % (wind_opts | count)] %}
+	  {% set wind_text = wind_opts[sd.l[26] % (wind_opts | count)] %}
 	{% elif ns.max_wind >= 60 %}
 	  {% set wind_opts = [
 	      'Stürmische Böen sind möglich',
@@ -1249,7 +1249,7 @@
 	      'Der Wind wird phasenweise stürmisch',
 	      'Mit starken Böen ist zu rechnen'
 	  ] %}
-	  {% set wind_text = wind_opts[text_seed_alt % (wind_opts | count)] %}
+	  {% set wind_text = wind_opts[sd.l[27] % (wind_opts | count)] %}
 	{% elif ns.max_wind >= 40 %}
 	  {% set wind_opts = [
 	      'Es wird zeitweise deutlich windig',
@@ -1257,7 +1257,7 @@
 	      'Zeitweise weht ein frischer bis starker Wind',
 	      'Mit lebhaftem Wind ist zu rechnen'
 	  ] %}
-	  {% set wind_text = wind_opts[text_seed_alt % (wind_opts | count)] %}
+	  {% set wind_text = wind_opts[sd.l[28] % (wind_opts | count)] %}
 	{% else %}
 	  {% set wind_text = '' %}
 	{% endif %}
@@ -1269,7 +1269,7 @@
 	      'Der Wind erreichte heute stürmische Stärke',
 	      'Heute zog ein kräftiger Sturm durch'
 	  ] %}
-	  {% set wind_day_text = wind_day_opts[text_seed_alt % (wind_day_opts | count)] %}
+	  {% set wind_day_text = wind_day_opts[sd.l[29] % (wind_day_opts | count)] %}
 	{% elif wind_avg_today >= 50 %}
 	  {% set wind_day_opts = [
 	      'Heute zeigte sich das Wetter deutlich windig',
@@ -1277,7 +1277,7 @@
 	      'Heute war es zeitweise sehr windig',
 	      'Der Wind war heute deutlich spürbar'
 	  ] %}
-	  {% set wind_day_text = wind_day_opts[text_seed_alt % (wind_day_opts | count)] %}
+	  {% set wind_day_text = wind_day_opts[sd.l[30] % (wind_day_opts | count)] %}
 	{% elif wind_avg_today >= 40 %}
 	  {% set wind_day_opts = [
 	      'Heute war es spürbar windig',
@@ -1285,7 +1285,7 @@
 	      'Der Wind machte sich heute deutlich bemerkbar',
 	      'Heute wehte zeitweise ein kräftiger Wind'
 	  ] %}
-	  {% set wind_day_text = wind_day_opts[text_seed_alt % (wind_day_opts | count)] %}
+	  {% set wind_day_text = wind_day_opts[sd.l[31] % (wind_day_opts | count)] %}
 	{% elif wind_avg_today >= 25 %}
 	  {% set wind_day_opts = [
 	      'Heute wehte zeitweise ein frischer Wind',
@@ -1293,7 +1293,7 @@
 	      'Der Wind war heute angenehm lebhaft',
 	      'Zeitweise war heute ein frischer Wind zu spüren'
 	  ] %}
-	  {% set wind_day_text = wind_day_opts[text_seed_alt % (wind_day_opts | count)] %}
+	  {% set wind_day_text = wind_day_opts[sd.l[32] % (wind_day_opts | count)] %}
 	{% else %}
 	  {% set wind_day_text = '' %}
 	{% endif %}
@@ -1325,7 +1325,7 @@
 	      'Immer wieder kamen heute stürmische Böen auf',
 	      'Der heutige Tag brachte wiederholt stürmische Böen'
 	  ] %}
-	  {% set boe_day_text = boe_day_opts[text_seed_alt % (boe_day_opts | count)] %}
+	  {% set boe_day_text = boe_day_opts[sd.l[33] % (boe_day_opts | count)] %}
 	{% elif boe_avg_today >= 32 %}
 	  {% set boe_day_opts = [
 	      'Heute kamen wiederholt kräftige Böen auf',
@@ -1333,7 +1333,7 @@
 	      'Immer wieder war es heute böig',
 	      'Kräftige Böen prägten den Tag phasenweise'
 	  ] %}
-	  {% set boe_day_text = boe_day_opts[text_seed_alt % (boe_day_opts | count)] %}
+	  {% set boe_day_text = boe_day_opts[sd.l[34] % (boe_day_opts | count)] %}
 	{% else %}
 	  {% set boe_day_text = '' %}
 	{% endif %}
@@ -1349,7 +1349,7 @@
 	      'Der Wind hat gerade stürmische Stärke erreicht',
 	      'Im Moment ist es stürmisch'
 	  ] %}
-	  {% set wind_now_text = wind_now_opts[text_seed_alt % (wind_now_opts | count)] %}
+	  {% set wind_now_text = wind_now_opts[sd.l[35] % (wind_now_opts | count)] %}
 	{% elif is_state('binary_sensor.gw1100a_wind_sehr_kraeftig', 'on') %}
 	  {% set wind_now_opts = [
 	      'Der Wind weht gerade sehr kräftig',
@@ -1357,7 +1357,7 @@
 	      'Im Moment ist es sehr windig',
 	      'Es weht gerade ein starker Wind'
 	  ] %}
-	  {% set wind_now_text = wind_now_opts[text_seed_alt % (wind_now_opts | count)] %}
+	  {% set wind_now_text = wind_now_opts[sd.l[36] % (wind_now_opts | count)] %}
 	{% elif is_state('binary_sensor.gw1100a_wind_spuerbar', 'on') %}
 	  {% set wind_now_opts = [
 	      'Aktuell ist es spürbar windig',
@@ -1365,7 +1365,7 @@
 	      'Der Wind ist gerade deutlich spürbar',
 	      'Es weht gerade ein frischer bis kräftiger Wind'
 	  ] %}
-	  {% set wind_now_text = wind_now_opts[text_seed_alt % (wind_now_opts | count)] %}
+	  {% set wind_now_text = wind_now_opts[sd.l[37] % (wind_now_opts | count)] %}
 	{% else %}
 	  {% set wind_now_text = '' %}
 	{% endif %}
@@ -1384,14 +1384,14 @@
 	      'Schwere Sturmböen fegen gerade über das Gebiet',
 	      'Aktuell sind schwere Sturmböen unterwegs'
 	  ] %}
-	  {% set boen_text = boen_opts[text_seed_alt % (boen_opts | count)] %}
+	  {% set boen_text = boen_opts[sd.l[38] % (boen_opts | count)] %}
 	{% elif is_state('binary_sensor.gw1100a_boe_stuermisch', 'on') %}
 	  {% set boen_opts = [
 	      'Es kommen stürmische Böen auf',
 	      'Stürmische Böen sind gerade unterwegs',
 	      'Aktuell fegen stürmische Böen durchs Gebiet'
 	  ] %}
-	  {% set boen_text = boen_opts[text_seed_alt % (boen_opts | count)] %}
+	  {% set boen_text = boen_opts[sd.l[39] % (boen_opts | count)] %}
 	{% elif is_state('binary_sensor.gw1100a_boe_kraeftig', 'on') %}
 	  {% set boen_opts = [
 	      'Es kommen kräftige Böen auf',
@@ -1399,7 +1399,7 @@
 	      'Aktuell sind kräftige Böen zu spüren',
 	      'Immer wieder kommen kräftige Böen auf'
 	  ] %}
-	  {% set boen_text = boen_opts[text_seed_alt % (boen_opts | count)] %}
+	  {% set boen_text = boen_opts[sd.l[40] % (boen_opts | count)] %}
 	{% else %}
 	  {% set boen_text = '' %}
 	{% endif %}
@@ -1482,7 +1482,7 @@
 	        'die Nacht bleibt unsicher, Regen ist mit ' ~ ns.night_pop_max | int ~ '% Wahrscheinlichkeit möglich'
 	    ] %}
 	  {% endif %}
-	  {% set night_detail.text = nd_opts[text_seed_alt % (nd_opts | count)] %}
+	  {% set night_detail.text = nd_opts[sd.l[41] % (nd_opts | count)] %}
 	
 	{% elif ns.night_rain_sum > 0.5 %}
 	  {% set night_detail.text = 'in der Nacht bleibt Regen möglich' %}
@@ -1494,7 +1494,7 @@
 	      'eine sternklare Vollmondnacht steht bevor, die Temperaturen sinken kaum unter die Tropennachtgrenze',
 	      'der Vollmond begleitet eine ungewöhnlich warme Sommernacht'
 	  ] %}
-	  {% set night_detail.text = nd_opts[text_seed_alt % (nd_opts | count)] %}
+	  {% set night_detail.text = nd_opts[sd.l[42] % (nd_opts | count)] %}
 	
 	{% elif starry_night and full_moon and night_temp_text != '' and night_dry %}
 	  {% set night_detail.text = 'eine sternklare, niederschlagsfreie Vollmondnacht und ' ~ night_temp_text ~ ' steht bevor' %}
@@ -1518,7 +1518,7 @@
 	        'eine niederschlagsfreie Nacht steht bevor, eine Abkühlung ist kaum zu erwarten'
 	    ] %}
 	  {% endif %}
-	  {% set night_detail.text = nd_opts[text_seed_alt % (nd_opts | count)] %}
+	  {% set night_detail.text = nd_opts[sd.l[43] % (nd_opts | count)] %}
 	
 	{% elif starry_night and night_temp_text != '' and night_dry %}
 	  {% set night_detail.text = 'eine sternenklare, niederschlagsfreie und ' ~ night_temp_text ~ ' steht bevor' %}
@@ -1539,7 +1539,7 @@
 	      'eine spürbare Abkühlung ist in der Nacht kaum zu erwarten',
 	      'die Nacht verläuft trocken und sehr warm'
 	  ] %}
-	  {% set night_detail.text = nd_opts[text_seed_alt % (nd_opts | count)] %}
+	  {% set night_detail.text = nd_opts[sd.l[44] % (nd_opts | count)] %}
 	
 	{% elif partly_clear_night and night_temp_text != '' and night_dry %}
 	  {% set night_detail.text = 'eine teils sternklare, niederschlagsfreie und ' ~ night_temp_text ~ ' steht bevor' %}
@@ -1551,7 +1551,7 @@
 	      'trotz Wolkenfeldern ist der Vollmond zeitweise zu sehen, Niederschlag bleibt aus',
 	      'die Wolken lassen den Vollmond ab und zu durchscheinen, dabei bleibt es trocken'
 	  ] %}
-	  {% set night_detail.text = nd_opts[text_seed_alt % (nd_opts | count)] %}
+	  {% set night_detail.text = nd_opts[sd.l[45] % (nd_opts | count)] %}
 	
 	{% elif partly_cloudy_night and night_temp_text != '' and night_dry %}
 	  {% set nd_opts = [
@@ -1560,7 +1560,7 @@
 	      'trotz wechselnder Bewölkung bleibt die Nacht trocken und ' ~ night_temp_adj,
 	      'die Wolken lockern zeitweise auf, es bleibt eine trockene und ' ~ night_temp_adj_dekl ~ ' Nacht'
 	  ] %}
-	  {% set night_detail.text = nd_opts[text_seed_alt % (nd_opts | count)] %}
+	  {% set night_detail.text = nd_opts[sd.l[46] % (nd_opts | count)] %}
 	
 	{% elif partly_cloudy_night and night_dry %}
 	  {% set nd_opts = [
@@ -1569,7 +1569,7 @@
 	      'die Wolken lockern zeitweise auf, Niederschlag ist nicht zu erwarten',
 	      'die Nacht zeigt sich wechselhaft bewölkt, aber trocken'
 	  ] %}
-	  {% set night_detail.text = nd_opts[text_seed_alt % (nd_opts | count)] %}
+	  {% set night_detail.text = nd_opts[sd.l[47] % (nd_opts | count)] %}
 	
 	{% elif cloudy_night and night_temp_text != '' and night_dry %}
 	  {% set night_detail.text = 'die Nacht wird bewölkt, bleibt aber niederschlagsfrei und ' ~ night_temp_adj %}
@@ -1595,7 +1595,7 @@
 	      'über Elm zeigt sich eine sternenklare ' ~ night_temp_text,
 	      'eine sternenklare ' ~ night_temp_text ~ ' liegt über Elm'
 	  ] %}
-	  {% set night_detail.text = sn_opts[text_seed_alt % (sn_opts | count)] %}
+	  {% set night_detail.text = sn_opts[sd.l[48] % (sn_opts | count)] %}
 	
 	{% elif starry_night %}
 	  {% set sn_opts = [
@@ -1603,7 +1603,7 @@
 	      'über Elm zeigt sich jetzt ein sternenklarer Himmel',
 	      'klarer Sternenhimmel liegt über Elm'
 	  ] %}
-	  {% set night_detail.text = sn_opts[text_seed_alt % (sn_opts | count)] %}
+	  {% set night_detail.text = sn_opts[sd.l[49] % (sn_opts | count)] %}
 	
 	{% elif partly_clear_night and full_moon %}
 	  {% set night_detail.text = 'eine teils sternklare Vollmondnacht steht bevor' %}
@@ -1618,7 +1618,7 @@
 	      'der Himmel zeigt sich stellenweise sternenklar',
 	      'die Nacht verläuft ruhig und teils sternenklar'
 	  ] %}
-	  {% set night_detail.text = nd_opts[text_seed_alt % (nd_opts | count)] %}
+	  {% set night_detail.text = nd_opts[sd.l[50] % (nd_opts | count)] %}
 	
 	{% elif partly_cloudy_night and full_moon %}
 	  {% set nd_opts = [
@@ -1627,7 +1627,7 @@
 	      'trotz Wolkenfeldern ist der Vollmond zeitweise zu sehen',
 	      'die Wolken lassen den Vollmond ab und zu durchscheinen'
 	  ] %}
-	  {% set night_detail.text = nd_opts[text_seed_alt % (nd_opts | count)] %}
+	  {% set night_detail.text = nd_opts[sd.l[51] % (nd_opts | count)] %}
 	
 	{% elif partly_cloudy_night and night_temp_text != '' %}
 	  {% set nd_opts = [
@@ -1636,7 +1636,7 @@
 	      'der Himmel zeigt sich wechselhaft bewölkt, es wird eine ' ~ night_temp_text,
 	      'zwischen den Wolken bleibt es eine ' ~ night_temp_text
 	  ] %}
-	  {% set night_detail.text = nd_opts[text_seed_alt % (nd_opts | count)] %}
+	  {% set night_detail.text = nd_opts[sd.l[52] % (nd_opts | count)] %}
 	
 	{% elif partly_cloudy_night %}
 	  {% set nd_opts = [
@@ -1645,7 +1645,7 @@
 	      'der Himmel zeigt sich in der Nacht wechselhaft bewölkt',
 	      'zwischen den Wolken lockert es in der Nacht zeitweise auf'
 	  ] %}
-	  {% set night_detail.text = nd_opts[text_seed_alt % (nd_opts | count)] %}
+	  {% set night_detail.text = nd_opts[sd.l[53] % (nd_opts | count)] %}
 	
 	{% elif cloudy_night and night_temp_text != '' %}
 	  {% set night_detail.text = 'die Nacht wird bewölkt und verläuft als ' ~ night_temp_text %}
@@ -1757,7 +1757,7 @@
 	  {% endif %}
 	
 	  {% if nm_opts %}
-	    {% set night_min_text = nm_opts[text_seed_alt % (nm_opts | count)] %}
+	    {% set night_min_text = nm_opts[sd.l[54] % (nm_opts | count)] %}
 	  {% endif %}
 	
 	  {# ================= WEATHER EVENTS (REGEN + BLITZE SEIT 00:00) ================= #}
@@ -1809,7 +1809,7 @@
 	      ] %}
 	    {% endif %}
 	  {% endif %}
-	  {% set thunder_night_text = tnt_opts[text_seed_alt % (tnt_opts | count)] %}
+	  {% set thunder_night_text = tnt_opts[sd.l[55] % (tnt_opts | count)] %}
 	{% endif %}
 	
 	{# ── Böen-/Wind-Rückblick Nacht (seit Mitternacht bis jetzt, ereignisbasiert,
@@ -1874,7 +1874,7 @@
 	          'Kräftige Böen kamen in der Nacht auf, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr'
 	      ] %}
 	    {% endif %}
-	    {% set boe_night_text = bnt_opts[text_seed_alt % (bnt_opts | count)] %}
+	    {% set boe_night_text = bnt_opts[sd.l[56] % (bnt_opts | count)] %}
 	  {% endif %}
 	  {% set wind_nacht_stufe = states('input_number.wind_stufe_heute_nacht') | int(0) %}
 	  {% if wind_nacht_stufe > 0 %}
@@ -1909,7 +1909,7 @@
 	          'Ein frischer Wind kam in der Nacht auf, ab etwa ' ~ wind_nacht_zeit ~ ' Uhr'
 	      ] %}
 	    {% endif %}
-	    {% set wind_night_text = wnt_opts[text_seed_alt % (wnt_opts | count)] %}
+	    {% set wind_night_text = wnt_opts[sd.l[57] % (wnt_opts | count)] %}
 	    {% if wind_nacht_richtung != '' %}
 	      {% set wind_night_text = wind_night_text ~ ', überwiegend aus ' ~ wind_nacht_richtung %}
 	    {% endif %}
@@ -1931,7 +1931,7 @@
 	      'In der Nacht ' ~ boe_clause ~ ' und ' ~ wind_clause_komb ~ ', ab etwa ' ~ komb_zeit ~ ' Uhr',
 	      'Die Nacht brachte sowohl ' ~ boe_noun ~ ' als auch ' ~ wind_noun ~ ', ab etwa ' ~ komb_zeit ~ ' Uhr'
 	  ] %}
-	  {% set wind_boe_night_text = komb_opts[text_seed_alt % (komb_opts | count)] %}
+	  {% set wind_boe_night_text = komb_opts[sd.l[58] % (komb_opts | count)] %}
 	  {% if wind_nacht_richtung != '' %}
 	    {% set wind_boe_night_text = wind_boe_night_text ~ ', überwiegend aus ' ~ wind_nacht_richtung %}
 	  {% endif %}
