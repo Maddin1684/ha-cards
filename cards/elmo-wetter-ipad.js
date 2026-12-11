@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.36 (11.12.2026): Kamera-Sonderregel 'Sonnig' wieder raus - tagsueber kommt der Himmel schon aus sensor.sonnenklassifikation_heute (Kamera gewinnt), wie Hausbild und Wettertext; Bewoelkungsgrad-Bereich daraus.
 // elmo-wetter-ipad v1.35 (11.12.2026): meldet die Kamera bei Tag 'Sonnig', keine Quellwolken, Sonne sichtbar (auch wenn das Modell bewoelkt sagt).
 // elmo-wetter-ipad v1.34 (11.12.2026): Bewoelkungsgrad aus Kamera (Bereich) + Modell (Feinwert) steuert Wolkenzahl; bei bewoelkt/Regen/Schnee Wolkendecke dahinter.
 // elmo-wetter-ipad v1.33 (11.12.2026): minimales Ein-/Ausblenden (6 %) zusaetzlich zur Randmaske.
@@ -665,13 +666,6 @@ window.__ELMO_IPAD = {
 
   // TEST-Overrides final anwenden (nach allen Sicherheitsregeln)
   if (TX) { showRain = false; showSnow = false; showSun = false; showLightning = false; showStars = false; }
-  // Kamera sieht Sonne (11.12.2026): meldet die frische Kamera-Runde bei Tag "Sonnig", keine Quellwolken und Sonne zeigen,
-  // auch wenn das Wettermodell bewoelkt/teils bewoelkt sagt (sonst wirkt es wie teils bewoelkt). Nicht bei Regen, Schnee, Gewitter, Nebel.
-  const camSoRunde = String(states['input_text.sonnen_cam_letzte_runde']?.state ?? '').split('|');
-  const camSoAlter = camSoRunde.length >= 10 ? (Date.now() - new Date(camSoRunde[0]).getTime()) / 60000 : Infinity;
-  const camSonnig = !TX && sun !== 'below_horizon' && camSoAlter >= 0 && camSoAlter <= 45 && String(camSoRunde[1] || '').startsWith('Sonnig')
-    && !showRain && !showSnow && !showLightning && !showFog && fogSky !== 'bedeckt' && !nowcastRain && !nowcastSnow;
-  if (camSonnig) showSun = true;
   if (TEST.regen) showRain = true;
   if (TEST.schnee) showSnow = true;
   if (TEST.schneeschauer) showSnow = true;
@@ -1578,7 +1572,7 @@ window.__ELMO_IPAD = {
   const showHase = KAL('hase', (isKarfreitag && !(sun === 'below_horizon' && sunRisingNow)) || isKarsamstag || isOstersonntag || isOstermontag || (isDienstagNachOstern && sun === 'below_horizon' && sunRisingNow)) || TEST.hase;
   const haseHtml = showHase ? `<div class="hase" style="animation-delay:${haseCrossDelay}s, ${haseHopDelay}s;"></div>` : '';
   // Schleier ohne Quellwolken (25.11.2026): keine Quellwolken, der Himmel bekommt stattdessen Schleierstreifen
-  const showClouds = ((!TX || !!(TESTX && TESTX.__cond)) && (condition === 'cloudy' || condition === 'partlycloudy') && !schleierStufe && !camSonnig) || showRain || showSnow || TEST.wolken;
+  const showClouds = ((!TX || !!(TESTX && TESTX.__cond)) && (condition === 'cloudy' || condition === 'partlycloudy') && !schleierStufe) || showRain || showSnow || TEST.wolken;
 
   let cloudHtml = '';
 
@@ -1586,13 +1580,13 @@ window.__ELMO_IPAD = {
     const isPartly = condition === 'partlycloudy' && !showRain && !showSnow;
     const isStormy = showRain || showSnow;
     const cloudBucket = Math.floor(nowSec / (60 * 60));
-    // Bewoelkungsgrad (11.12.2026): Kamera legt bei Tag und frischer Runde den Bereich fest (Sonnig 0-25, Teilweise 30-65,
-    // Bewoelkt 70-100, Nebel 90-100), der Modell-Sensor die Feinabstufung darin; nachts oder ohne frische Runde nur der Sensor.
+    // Bewoelkungsgrad (11.12.2026): Bei Tag legt der Himmelszustand den Bereich fest (condition kommt tagsueber aus
+    // sensor.sonnenklassifikation_heute - dort gewinnt die Kamera, gleiche Quelle wie Hausbild und Wettertext):
+    // teils bewoelkt 30-65, bewoelkt 70-100; der Modell-Sensor bestimmt den Wert darin. Nachts nur der Modell-Sensor.
     const bgModel = parseFloat(states['sensor.astroweather_cloud_cover']?.state);
     const bgSensor = Number.isFinite(bgModel) ? bgModel : (isStormy ? 90 : (condition === 'cloudy' ? 85 : 50));
-    const bgKl = String(camRunde[1] || '');
-    const bgBer = bgKl.startsWith('Sonnig') ? [0, 25] : bgKl.startsWith('Teil') ? [30, 65] : bgKl.startsWith('Bewölkt') ? [70, 100] : bgKl.startsWith('Nebel') ? [90, 100] : null;
-    const bgCamOk = !TX && !!bgBer && sun !== 'below_horizon' && camAlterMin >= 0 && camAlterMin <= 45;
+    const bgBer = condition === 'partlycloudy' ? [30, 65] : condition === 'cloudy' ? [70, 100] : null;
+    const bgCamOk = !TX && !!bgBer && sun !== 'below_horizon';
     const bewGrad = TEST.wolken ? 80 : (bgCamOk ? Math.max(bgBer[0], Math.min(bgBer[1], bgSensor)) : bgSensor);
     // Anzahl Haufenwolken: teils bewoelkt 3-6, bewoelkt/Regen/Schnee 2-6 (dichter Himmel = Wolkendecke dahinter statt vieler Wolken)
     const cloudCount = isPartly
