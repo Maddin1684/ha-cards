@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.94 (11.12.2026): ELMO-Studio auf dem iPad - Karte ueber 2 Spalten, Einstellungen darunter zweispaltig, Karte haftet oben; iPad-Variante v1.59.
 // elmo-wetter-card v3.93 (11.12.2026): Wolken in Clip-Rahmen (kein Rauslaufen links/oben, seitlich weich), ELMO-Studio ab 520 px zweispaltig (iPad); iPad-Variante v1.59.
 // elmo-wetter-card v3.92 (11.12.2026): etwas weniger Wulst (Ballen x1,08, 3 Zusatz-Wulste, Deckkraft 0,86, Eigenschatten 0,07); iPad-Variante v1.58.
 // elmo-wetter-card v3.91 (11.12.2026): Wolken wulstiger (Mockup zwischen B und C) - groessere Ballen, 4 Zusatz-Wulste oben, festere Kante, leichter Eigenschatten; iPad-Variante v1.57.
@@ -5189,6 +5190,8 @@ let saunaHtml = '';
     :host { display:block; container-type:inline-size; }
     .stu .bd { margin-top:14px; } .stu .bk { break-inside:avoid; margin-bottom:14px; } .stu .bk > .sec:first-child { margin-top:0; }
     @container (min-width:520px) { .stu .bd { columns:2 230px; column-gap:18px; } } /* v3.93: iPad zweispaltig */
+    /* v3.94 iPad: ELMO ueber 2 Dashboard-Spalten, Einstellungen darunter (volle Breite, zweispaltig); Karte haengt beim Scrollen oben fest (_pinInit) */
+    @container (min-width:520px) { .stw.ip { display:block !important; } .stw.ip > .stl { width:calc((100% - 2 * var(--column-gap, 32px)) * 2 / 3 + var(--column-gap, 32px)); } .stw.ip > .stu { margin-top:14px !important; } .stw.ip .stu .bd { columns:2 260px; column-gap:22px; } }
     @container (min-width:820px) {
       .stw { display:grid; grid-template-columns:calc((100% - 2 * var(--column-gap, 32px)) / 3) minmax(0,1fr); column-gap:var(--column-gap, 32px); align-items:start; }
       .stw > .stu { margin-top:0; }
@@ -5252,7 +5255,7 @@ let saunaHtml = '';
       if (ip && !window.__ELMO_IPAD) { r.innerHTML = LOADER(this._lastHausFast()); if (!this._ipLoading) { this._ipLoading = true; (window.__elmoIpadP || (window.__elmoIpadP = import(IPAD_URL))).then(() => { this._ipLoading = false; this._build(); this._render(true); }).catch((e) => { r.innerHTML = `<ha-card class="err">iPad-Variante nicht ladbar: ${e && e.message}</ha-card>`; }); } return; }
       const css = ip ? window.__ELMO_IPAD.CSS : CSS, pad = ip ? '8px 10px 8px 2px' : '10px 14px 10px 4px';
       const internal = this._c.test === true, studio = this._studio();
-      r.innerHTML = `<style>${BASE}</style><style>${css}</style><style>${ELMO_WM}</style>${studio ? `<style>${STUDIO}</style>` : ''}<style>ha-card{padding:${pad}}</style>${studio ? '<div class="stw"><div class="stl">' : ''}<ha-card><div id="container"><div id="grid"></div></div></ha-card>${internal ? '<div class="tst' + (this._tZu ? ' zu' : '') + '" id="tst"></div>' : ''}${studio ? '</div><div class="stu" id="tst"></div></div>' : ''}`;
+      r.innerHTML = `<style>${BASE}</style><style>${css}</style><style>${ELMO_WM}</style>${studio ? `<style>${STUDIO}</style>` : ''}<style>ha-card{padding:${pad}}</style>${studio ? '<div class="stw' + (ip ? ' ip' : '') + '"><div class="stl">' : ''}<ha-card><div id="container"><div id="grid"></div></div></ha-card>${internal ? '<div class="tst' + (this._tZu ? ' zu' : '') + '" id="tst"></div>' : ''}${studio ? '</div><div class="stu" id="tst"></div></div>' : ''}`;
       // v3.34 (Test, Ticker-Ruckeln auf dem iPad): test_aus schaltet Animationsgruppen ab (laufen einmal sofort ans Ende, dann Ruhe)
       { const G = { punkt: '.elmo-live-dot,.elmo-live-dot::before,.elmo-live-dot::after', schrift: '.elmo-glow-sweep,.elmo-glow-sweep::before,.elmo-glow-sweep::after',
           ki: '.ki-inline,.ki-inline::before,.ki-telescope-svg,.ki-telescope-svg *,.ki-glint-core,.ki-glint-echo', uhr: '.elmo-clk-colon,.elmo-clk-line > span,.elmo-clk-sunpulse',
