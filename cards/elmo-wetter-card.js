@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.85 (11.12.2026): Wolken dicker (1,3) und in der Hoehe gestreut statt einem Band, Decke hoeher verteilt; iPad-Variante v1.51.
 // elmo-wetter-card v3.84 (11.12.2026): Bewoelkung etwas hoeher, Decke schwaecher, Wolken nach Tiefe hell/dunkel abgestuft (hintereinander statt eine Masse); iPad-Variante v1.50.
 // elmo-wetter-card v3.83 (11.12.2026): Wolken wieder natuerlich (Kontrast/Schatten wie vor v3.79), keine kleinen Vordergrundwolken; Decke bleibt ganz in der Karte; iPad-Variante v1.49.
 // elmo-wetter-card v3.82 (11.12.2026): Wolkendecke ganz in der Karte (oben nicht mehr abgeschnitten), hintere Wolken nicht mehr ueber den Kartenrand; 2-3 kleine schnelle Wolken im Vordergrund; iPad-Variante v1.48.
@@ -115,6 +116,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.51 (11.12.2026): Wolken dicker und in der Hoehe gestreut (kein Band), Decke hoeher verteilt.
 // elmo-wetter-ipad v1.50 (11.12.2026): Bewoelkung etwas hoeher, Decke schwaecher, Wolken nach Tiefe hell/dunkel abgestuft (hintereinander statt eine Masse).
 // elmo-wetter-ipad v1.49 (11.12.2026): Wolken wieder natuerlich (Kontrast/Schatten wie vor v1.45), keine kleinen Vordergrundwolken; Decke bleibt ganz in der Karte.
 // elmo-wetter-ipad v1.48 (11.12.2026): Wolkendecke ganz in der Karte (oben nicht mehr abgeschnitten), hintere Wolken nicht mehr ueber den Kartenrand; 2-3 kleine schnelle Wolken im Vordergrund.
@@ -1802,7 +1804,8 @@ window.__ELMO_IPAD = {
       const depth = isSmall ? 1 : isBig ? 0.8 + seededRandom(seed + 40) * 0.2 : seededRandom(seed + 40) * 0.75;
       const topRaw = isSmall ? 12 + seededRandom(seed) * 14 : (-5 - 0.8 * SKY_EXTRA_PCT + depth * 22 + seededRandom(seed) * 6); // Wolken ueber dem Dach (29.10.2026)
       const width = (isSmall ? 13 + seededRandom(seed + 10) * 7 : 26 + depth * 50 + seededRandom(seed + 10) * 10).toFixed(0);
-      const top = Math.max(topRaw, -0.3 * Number(width) / 1.5).toFixed(1); // obere Ballen bleiben in der Karte (oben nicht abgeschnitten)
+      // v3.85: verteilt in der Hoehe statt einem Band - jede Wolke eigene Hoehe (0-18 % Streuung), vorne etwas tiefer; nie ueber den oberen Rand
+      const top = Math.max(isSmall ? topRaw : -0.3 * Number(width) / 1.3 - 3 + seededRandom(seed + 3) * 18 + depth * 5, -0.3 * Number(width) / 1.3).toFixed(1);
       const depthOp = isStormy ? 0.75 + 0.25 * depth : 0.55 + 0.45 * depth;
       const opacity = isStormy
         ? ((0.55 + seededRandom(seed + 20) * 0.3) * depthOp).toFixed(2)
@@ -1811,7 +1814,7 @@ window.__ELMO_IPAD = {
       // Bahn-Koordinaten (% der Wolken-Bahn): startet ganz links ausserhalb, endet ganz rechts ausserhalb; die Bahn schneidet ab
       const wL = Number(width) / LANE_W * 100;
       const topL = (Number(top) - LANE_T) / LANE_H * 100;
-      const hL = Number(width) / 1.5 / LANE_H * 100;
+      const hL = Number(width) / 1.3 / LANE_H * 100; // v3.85: dicker (1,3 statt 1,5)
       const mtL = (9.5 - 0.428 * Number(width)) / LANE_W * 100;
       const startLeft = -wL;
       const endLeft = 100;
@@ -1870,7 +1873,7 @@ window.__ELMO_IPAD = {
       const kfN = `ecd${i}t${travelPx}o${String(opacity).replace(".", "")}`;
       const kfCss = `@keyframes ${kfN}{0%{transform:translateX(0);opacity:0}6%{opacity:${opacity}}94%{opacity:${opacity}}100%{transform:translateX(${travelPx}%);opacity:0}}`;
       const animName = isFlashingCloud ? `${kfN}, cloud-lightning-pulse` : kfN;
-      return `<style>${kfCss}</style><div class="${cloudClass}" style="top:${topL.toFixed(1)}%; width:${wL.toFixed(1)}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; z-index:${isSmall ? 9 : 4 + Math.round(depth * 4)}; height:${hL.toFixed(1)}%; margin-top:${mtL.toFixed(1)}%; background:${wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi)}; --travel-x:${travelPx}px; animation-name:${animName}; animation-duration:${animDuration}; animation-delay:${animDelay};"></div>`;
+      return `<style>${kfCss}</style><div class="${cloudClass}" style="top:${topL.toFixed(1)}%; width:${wL.toFixed(1)}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; z-index:${isSmall ? 9 : 4 + Math.round(depth * 4)}; height:${hL.toFixed(1)}%; margin-top:${mtL.toFixed(1)}%; background:${wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi, 1.3)}; --travel-x:${travelPx}px; animation-name:${animName}; animation-duration:${animDuration}; animation-delay:${animDelay};"></div>`;
     }).join('');
     // Wolkendecke (11.12.2026): bei bewoelkt/Regen/Schnee eine weiche graue Schicht im oberen Himmel, Dichte nach Bewoelkungsgrad
     // (50 % -> keine, 95 % -> dicht); eine Flaeche, zieht sehr langsam (Muster wiederholt sich nach halber Breite -> nahtlos)
@@ -1880,7 +1883,7 @@ window.__ELMO_IPAD = {
       const dRgb = isStormy ? (sun === 'below_horizon' ? '108,106,118' : '150,152,166') : (sun === 'below_horizon' ? '90,94,115' : '205,208,222');
       const dL = [];
       for (let k = 0; k < 12; k++) {
-        const j = k % 6, x = j * 8.33 + 4 + (k >= 6 ? 50 : 0), y = 38 + ((j * 37) % 5) * 6, rw = 7 + ((j * 53) % 4);
+        const j = k % 6, x = j * 8.33 + 4 + (k >= 6 ? 50 : 0), y = 36 + ((j * 37) % 5) * 9, rw = 7 + ((j * 53) % 4);
         const al = (0.35 + 0.4 * deckA) * (0.8 + ((j * 29) % 5) / 20);
         dL.push(`radial-gradient(${rw}% ${(rw * 2.4).toFixed(1)}% at ${x.toFixed(1)}% ${y}%, rgba(${dRgb},${al.toFixed(2)}) 0%, rgba(${dRgb},${(al * 0.7).toFixed(2)}) 45%, rgba(${dRgb},${(al * 0.25).toFixed(2)}) 75%, rgba(${dRgb},0) 100%)`);
       }
@@ -1889,7 +1892,7 @@ window.__ELMO_IPAD = {
       const dBase = `radial-gradient(150% 50% at 50% 50%, rgba(${dRgb},${(0.3 + 0.35 * deckA).toFixed(2)}) 0%, rgba(${dRgb},${(0.22 + 0.25 * deckA).toFixed(2)}) 45%, rgba(${dRgb},${(0.08 + 0.08 * deckA).toFixed(2)}) 78%, rgba(${dRgb},0) 100%)`;
       // v4 (11.12.2026): keine Maske mehr auf der Decke (Doppel-Maske erzeugte in Safari Gitterlinien); weich ueber die Verlaeufe selbst,
       // seitlich ueber die Randmaske der Wolken-Bahn; Grundschleier als sehr breites, flaches Oval (kaum Kuppel), endet innerhalb der Karte.
-      deckHtml = `<style>@keyframes elmo-deck{from{transform:translateX(-50%)}to{transform:translateX(0)}}</style><div class="cloud-deck-wrap" style="position:absolute; left:6%; top:19%; width:88%; height:20%; z-index:1; pointer-events:none; overflow:hidden; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 24%, #000 76%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 24%, #000 76%, transparent 100%); opacity:${(0.25 + 0.3 * deckA).toFixed(2)};"><div style="position:absolute; inset:0; background:${dBase};"></div><div class="cloud-deck" style="position:absolute; left:0; top:0; width:200%; height:100%; background:${dL.join(', ')}; animation:elmo-deck 80s linear infinite; animation-delay:${(-(nowSec % 80)).toFixed(1)}s;"></div></div>`;
+      deckHtml = `<style>@keyframes elmo-deck{from{transform:translateX(-50%)}to{transform:translateX(0)}}</style><div class="cloud-deck-wrap" style="position:absolute; left:6%; top:19%; width:88%; height:24%; z-index:1; pointer-events:none; overflow:hidden; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 24%, #000 76%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 24%, #000 76%, transparent 100%); opacity:${(0.25 + 0.3 * deckA).toFixed(2)};"><div style="position:absolute; inset:0; background:${dBase};"></div><div class="cloud-deck" style="position:absolute; left:0; top:0; width:200%; height:100%; background:${dL.join(', ')}; animation:elmo-deck 80s linear infinite; animation-delay:${(-(nowSec % 80)).toFixed(1)}s;"></div></div>`;
     }
     const cloudLane = `<div class="cloud-lane" style="position:absolute; left:${LANE_L}%; top:${LANE_T}%; width:${LANE_W}%; height:${LANE_H}%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);">${deckHtml}${cloudsMarkup}</div>`;
     if (isPartly) {
@@ -4387,7 +4390,8 @@ window.__ELMO_IPAD = {
       const depth = isSmall ? 1 : isBig ? 0.8 + seededRandom(seed + 40) * 0.2 : seededRandom(seed + 40) * 0.75;
       const topRaw = isSmall ? 12 + seededRandom(seed) * 14 : (-5 - 0.8 * SKY_EXTRA_PCT + depth * 22 + seededRandom(seed) * 6); // Wolken ueber dem Dach (29.10.2026)
       const width = (isSmall ? 13 + seededRandom(seed + 10) * 7 : 26 + depth * 50 + seededRandom(seed + 10) * 10).toFixed(0);
-      const top = Math.max(topRaw, -0.3 * Number(width) / 1.5).toFixed(1); // obere Ballen bleiben in der Karte (oben nicht abgeschnitten)
+      // v3.85: verteilt in der Hoehe statt einem Band - jede Wolke eigene Hoehe (0-18 % Streuung), vorne etwas tiefer; nie ueber den oberen Rand
+      const top = Math.max(isSmall ? topRaw : -0.3 * Number(width) / 1.3 - 3 + seededRandom(seed + 3) * 18 + depth * 5, -0.3 * Number(width) / 1.3).toFixed(1);
       const depthOp = isStormy ? 0.75 + 0.25 * depth : 0.55 + 0.45 * depth;
       const opacity = isStormy
         ? ((0.55 + seededRandom(seed + 20) * 0.3) * depthOp).toFixed(2)
@@ -4396,7 +4400,7 @@ window.__ELMO_IPAD = {
       // Bahn-Koordinaten (% der Wolken-Bahn): startet ganz links ausserhalb, endet ganz rechts ausserhalb; die Bahn schneidet ab
       const wL = Number(width) / LANE_W * 100;
       const topL = (Number(top) - LANE_T) / LANE_H * 100;
-      const hL = Number(width) / 1.5 / LANE_H * 100;
+      const hL = Number(width) / 1.3 / LANE_H * 100; // v3.85: dicker (1,3 statt 1,5)
       const mtL = (9.5 - 0.428 * Number(width)) / LANE_W * 100;
       const startLeft = -wL;
       const endLeft = 100;
@@ -4453,7 +4457,7 @@ window.__ELMO_IPAD = {
         ? `${delay}s, ${lightningDelay}s`
         : `${delay}s`;
 
-      return `<div class="${cloudClass}" style="top:${topL.toFixed(1)}%; width:${wL.toFixed(1)}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; z-index:${isSmall ? 9 : 4 + Math.round(depth * 4)}; height:${hL.toFixed(1)}%; margin-top:${mtL.toFixed(1)}%; background:${wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi)}; --start-left:${startLeft}%; --end-left:${endLeft}%; animation-duration:${animDuration}; animation-delay:${animDelay};"></div>`;
+      return `<div class="${cloudClass}" style="top:${topL.toFixed(1)}%; width:${wL.toFixed(1)}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; z-index:${isSmall ? 9 : 4 + Math.round(depth * 4)}; height:${hL.toFixed(1)}%; margin-top:${mtL.toFixed(1)}%; background:${wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi, 1.3)}; --start-left:${startLeft}%; --end-left:${endLeft}%; animation-duration:${animDuration}; animation-delay:${animDelay};"></div>`;
     }).join('');
     // Wolkendecke (11.12.2026): bei bewoelkt/Regen/Schnee eine weiche graue Schicht im oberen Himmel, Dichte nach Bewoelkungsgrad
     // (50 % -> keine, 95 % -> dicht); eine Flaeche, zieht sehr langsam (Muster wiederholt sich nach halber Breite -> nahtlos)
@@ -4463,7 +4467,7 @@ window.__ELMO_IPAD = {
       const dRgb = isStormy ? (sun === 'below_horizon' ? '108,106,118' : '150,152,166') : (sun === 'below_horizon' ? '90,94,115' : '205,208,222');
       const dL = [];
       for (let k = 0; k < 12; k++) {
-        const j = k % 6, x = j * 8.33 + 4 + (k >= 6 ? 50 : 0), y = 38 + ((j * 37) % 5) * 6, rw = 7 + ((j * 53) % 4);
+        const j = k % 6, x = j * 8.33 + 4 + (k >= 6 ? 50 : 0), y = 36 + ((j * 37) % 5) * 9, rw = 7 + ((j * 53) % 4);
         const al = (0.35 + 0.4 * deckA) * (0.8 + ((j * 29) % 5) / 20);
         dL.push(`radial-gradient(${rw}% ${(rw * 2.4).toFixed(1)}% at ${x.toFixed(1)}% ${y}%, rgba(${dRgb},${al.toFixed(2)}) 0%, rgba(${dRgb},${(al * 0.7).toFixed(2)}) 45%, rgba(${dRgb},${(al * 0.25).toFixed(2)}) 75%, rgba(${dRgb},0) 100%)`);
       }
@@ -4472,7 +4476,7 @@ window.__ELMO_IPAD = {
       const dBase = `radial-gradient(150% 50% at 50% 50%, rgba(${dRgb},${(0.3 + 0.35 * deckA).toFixed(2)}) 0%, rgba(${dRgb},${(0.22 + 0.25 * deckA).toFixed(2)}) 45%, rgba(${dRgb},${(0.08 + 0.08 * deckA).toFixed(2)}) 78%, rgba(${dRgb},0) 100%)`;
       // v4 (11.12.2026): keine Maske mehr auf der Decke (Doppel-Maske erzeugte in Safari Gitterlinien); weich ueber die Verlaeufe selbst,
       // seitlich ueber die Randmaske der Wolken-Bahn; Grundschleier als sehr breites, flaches Oval (kaum Kuppel), endet innerhalb der Karte.
-      deckHtml = `<style>@keyframes elmo-deck{from{transform:translateX(-50%)}to{transform:translateX(0)}}</style><div class="cloud-deck-wrap" style="position:absolute; left:6%; top:19%; width:88%; height:20%; z-index:1; pointer-events:none; overflow:hidden; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 24%, #000 76%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 24%, #000 76%, transparent 100%); opacity:${(0.25 + 0.3 * deckA).toFixed(2)};"><div style="position:absolute; inset:0; background:${dBase};"></div><div class="cloud-deck" style="position:absolute; left:0; top:0; width:200%; height:100%; background:${dL.join(', ')}; animation:elmo-deck 80s linear infinite; animation-delay:${(-(nowSec % 80)).toFixed(1)}s;"></div></div>`;
+      deckHtml = `<style>@keyframes elmo-deck{from{transform:translateX(-50%)}to{transform:translateX(0)}}</style><div class="cloud-deck-wrap" style="position:absolute; left:6%; top:19%; width:88%; height:24%; z-index:1; pointer-events:none; overflow:hidden; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 24%, #000 76%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 24%, #000 76%, transparent 100%); opacity:${(0.25 + 0.3 * deckA).toFixed(2)};"><div style="position:absolute; inset:0; background:${dBase};"></div><div class="cloud-deck" style="position:absolute; left:0; top:0; width:200%; height:100%; background:${dL.join(', ')}; animation:elmo-deck 80s linear infinite; animation-delay:${(-(nowSec % 80)).toFixed(1)}s;"></div></div>`;
     }
     const cloudLane = `<div class="cloud-lane" style="position:absolute; left:${LANE_L}%; top:${LANE_T}%; width:${LANE_W}%; height:${LANE_H}%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);">${deckHtml}${cloudsMarkup}</div>`;
     if (isPartly) {
