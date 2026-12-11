@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.29 (11.12.2026): Tiefe - hintere Wolken klein, blass, langsam und hoeher, vordere gross, kraeftig, schneller und tiefer.
 // elmo-wetter-ipad v1.28 (11.12.2026): Wolken hoeher (Variante B, 1,5 : 1) - zweite Ballenreihe, Unterkante bleibt, Wolke waechst nach oben.
 // elmo-wetter-ipad v1.27 (11.12.2026): realistischere Haufenwolken - Ballen mit flacher Unterkante, Licht von der Sonnenseite, festere Oberkante (wolkeBg).
 // elmo-wetter-ipad v1.26 (11.12.2026): auch gefaerbte Wolken (goldene Stunde, Morgen-/Abendrot) laufen innerhalb der Blase auf 0 aus - Kern versetzt, Rand mittig, beide closest-side.
@@ -1618,16 +1619,18 @@ window.__ELMO_IPAD = {
     const cloudsMarkup = Array.from({ length: cloudCount }, (_, i) => {
       const seed = cloudBucket * 1000 + i + 20000;
       const isBig = i === bigIndexA || i === bigIndexB;
-      const top = (2 - 0.8 * SKY_EXTRA_PCT + seededRandom(seed) * 24).toFixed(1); // Wolken ueber dem Dach (29.10.2026)
-      const width = isBig
-        ? (66 + seededRandom(seed + 10) * 20).toFixed(0)
-        : (38 + seededRandom(seed + 10) * 24).toFixed(0);
+      // Tiefe (11.12.2026): 0 = weit hinten (klein, blass, langsam, hoeher), 1 = vorne (gross, kraeftig, schneller, tiefer).
+      // Die beiden grossen Wolken stehen vorne; vordere liegen ueber den hinteren (z-index).
+      const depth = isBig ? 0.8 + seededRandom(seed + 40) * 0.2 : seededRandom(seed + 40) * 0.75;
+      const top = (2 - 0.8 * SKY_EXTRA_PCT + depth * 16 + seededRandom(seed) * 8).toFixed(1); // Wolken ueber dem Dach (29.10.2026)
+      const width = (26 + depth * 50 + seededRandom(seed + 10) * 10).toFixed(0);
+      const depthOp = isStormy ? 0.75 + 0.25 * depth : 0.55 + 0.45 * depth;
       const opacity = isStormy
-        ? (0.55 + seededRandom(seed + 20) * 0.3).toFixed(2)
-        : (0.25 + seededRandom(seed + 20) * 0.2).toFixed(2);
-      const duration = showWind
+        ? ((0.55 + seededRandom(seed + 20) * 0.3) * depthOp).toFixed(2)
+        : ((0.3 + seededRandom(seed + 20) * 0.2) * depthOp).toFixed(2);
+      const duration = (showWind
         ? 8 + seededRandom(seed + 30) * 5
-        : 25 + seededRandom(seed + 30) * 13;
+        : 25 + seededRandom(seed + 30) * 13) * (1.6 - 0.7 * depth);
       const delay = (-(nowSec % duration) - i * staggerUnit).toFixed(2);
       const startLeft = -10;
       const endLeft = 130 - width;
@@ -1681,7 +1684,7 @@ window.__ELMO_IPAD = {
       const kfN = `ecd${i}t${travelPx}o${String(opacity).replace(".", "")}`;
       const kfCss = `@keyframes ${kfN}{0%{transform:translateX(0);opacity:0}16%{opacity:${opacity}}93%{opacity:${opacity}}100%{transform:translateX(${travelPx}px);opacity:0}}`;
       const animName = isFlashingCloud ? `${kfN}, cloud-lightning-pulse` : kfN;
-      return `<style>${kfCss}</style><div class="${cloudClass}" style="top:${top}%; width:${width}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; height:${(Number(width) / 1.5).toFixed(1)}%; margin-top:${(9.5 - 0.428 * Number(width)).toFixed(1)}%; background:${wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi)}; --travel-x:${travelPx}px; animation-name:${animName}; animation-duration:${animDuration}; animation-delay:${animDelay};"></div>`;
+      return `<style>${kfCss}</style><div class="${cloudClass}" style="top:${top}%; width:${width}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; z-index:${4 + Math.round(depth * 4)}; height:${(Number(width) / 1.5).toFixed(1)}%; margin-top:${(9.5 - 0.428 * Number(width)).toFixed(1)}%; background:${wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi)}; --travel-x:${travelPx}px; animation-name:${animName}; animation-duration:${animDuration}; animation-delay:${animDelay};"></div>`;
     }).join('');
     if (isPartly) {
       backHtml += sunBackHtml + cloudsMarkup;

@@ -39,6 +39,7 @@
 - Wetter-Vorhersage-Karte, Schnee-Effekt (seit 07.12.2026): dezent – 26 kleine Flocken (1,2–2,5 px), max. 60 % Deckkraft, schwacher Schein, 4,5–7 s Fallzeit.
 - Schneeflocken iPad (seit 07.12.2026): 0,8–1,3 px, Deckkraft .95, Schein 2,5 px (vorher 0,4–0,8 px, kaum sichtbar). Desktop unverändert.
 - Wolken ELMO + Wetter-Vorhersage (seit 11.12.2026): Haufenwolke aus `wolkeBg()` – zwei Reihen runder Ballen (8) mit Kern und gemeinsamer flacher Unterkante, Box 1,5 : 1 (Variante B; ELMO wächst nach oben, Unterkante bleibt), Licht von der Sonnenseite (ELMO nach `sunArc.east`, Vorhersage von links oben; bei Regen/bedeckt/Nacht diffus), festere Oberkante, weich ausfransende Unterseite. Jeder Verlauf bleibt in der Box (keine runden/harten Kanten), kein Weichzeichner (iPad). Glut-Wolken nutzen den Glut-Kern als Lichtfarbe.
+- ELMO-Wolken mit Tiefe (seit 11.12.2026): je Wolke `depth` 0–1 (die zwei großen vorne) – hinten klein, blass, langsam, höher; vorne groß, kräftig, schneller, tiefer; vordere per z-index über den hinteren.
 - ELMO blickt nach Westen; Sonne und Mond immer sichtbar; Sterne ohne Namen, funkeln mit dezentem Strahlenkreuz.
 
 ## wetter-doku (Admin-Portal)
