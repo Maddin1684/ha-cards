@@ -1,3 +1,4 @@
+// admin-fenster.js v3.25 (11.12.2026): Anstehend gleicht sich mit den Originalkarten ab – Stellplatz-Bewertung und Wetter-Kamera-Korrektur (Logbuch) verschwinden nach dem Schliessen des Fensters, KI-Training öffnen = Clips durchgesehen; Niederschlag-Meldung nur noch, wenn die Kamera etwas anderes sieht.
 // admin-fenster.js v3.24 (11.12.2026): Startseite 'Anstehend' (Durchsehen: Wetter-Kamera-Check, neue KI-Clips · Bestätigen: Enyaq-Stellplatz, Zirkulations-Lernplan · Schalten: Niederschlag-Meldung) mit Sprung zur Originalkarte; Status, Chips und Kacheln per morph statt Neuaufbau (Springen behoben), Bausteine einzeilig, Kachel-Untertitel fest 2 Zeilen; Zigbee-Watchdog im Status.
 // admin-fenster.js v3.23 (10.12.2026): Knopf heißt 'Neuen Satz würfeln' – zählt counter.wettertext_wurf hoch (verschiebt alle Satz-Seeds) und rechnet sofort neu.
 // admin-fenster.js v3.22 (10.12.2026): 'Wettertext neu berechnen' zeigt das Ergebnis (neuer Text oder unverändert, Block, Länge) unter dem Knopf.
@@ -554,7 +555,7 @@
   };
   const morph = (ziel, html) => { const t = document.createElement('template'); t.innerHTML = html; morphKinder(ziel, t.content); };
 
-  const AN = { u: null, uAbo: false, sp: null, spK: '', spT: 0, lp: null, lpK: '', hoerer: new Set(), weg: new Set(), lv: null };
+  const AN = { u: null, uAbo: false, sp: null, spK: '', spT: 0, nwK: new Set(), nwT: 0, lp: null, lpK: '', hoerer: new Set(), weg: new Set(), lv: null };
   const anMelden = () => AN.hoerer.forEach((f) => { try { f(); } catch (e) {} });
   const anUser = (h) => { if (AN.uAbo) return; AN.uAbo = true;
     h.connection.subscribeMessage((m) => { AN.u = (m && m.value) || {}; anMelden(); }, { type: 'frontend/subscribe_user_data', key: 'admin_anstehend' })
@@ -573,6 +574,12 @@
   const spLaden = async (h, zwingen) => { const s = h.states['input_select.enyaq_hof_kamera']; if (!s || !window.kiStellplatz) return;
     const k = s.last_updated; if (!zwingen && k === AN.spK && Date.now() - AN.spT < 120000) return; AN.spK = k; AN.spT = Date.now();
     try { AN.sp = await window.kiStellplatz.laden(h, 'input_select.enyaq_hof_kamera', 2); } catch (e) { AN.sp = AN.sp || []; } anMelden(); };
+  // v3.25: Korrekturen von Wetter-Kamera-Checks aus dem Logbuch (auch aeltere Checks, die das Skript nicht mehr umschreibt)
+  const nwLaden = async (h, zwingen) => { if (!zwingen && Date.now() - AN.nwT < 120000) return; AN.nwT = Date.now();
+    try { const ev = await h.callWS({ type: 'logbook/get_events', start_time: new Date(Date.now() - 864e5).toISOString(), entity_ids: ['input_text.niederschlag_kamera'] });
+      const K = new Set(); (ev || []).forEach((e) => { if (!e.message) return; try { const j = JSON.parse(e.message); if (j && j.id) K.add(j.id); } catch (x) {} });
+      AN.nwK = K; } catch (e) {} anMelden(); };
+  const nachFenster = (h) => { spLaden(h, true); nwLaden(h, true); };
   // Zirkulation: vorheriger Lernplan aus dem Verlauf
   const lpLaden = async (h) => { const g = h.states['input_datetime.zirkulation_zuletzt_gelernt'], p = h.states['input_text.zirkulation_lernplan']; if (!g || !p) return;
     const k = g.state + '|' + p.state; if (k === AN.lpK) return; AN.lpK = k;
@@ -594,18 +601,20 @@
       such(c); AN.lv = fund; } catch (e) {} return AN.lv; };
 
   const NART = { Regen: ['mdi:weather-pouring', '#0a84ff'], Schnee: ['mdi:weather-snowy', '#bf5af2'], Schneeregen: ['mdi:weather-snowy-rainy', '#bf5af2'], Eisregen: ['mdi:weather-hail', '#ff453a'] };
-  const nwLesen = (S) => { const p = String((S['input_text.niederschlag_kamera'] || {}).state || '').split('|'); return { t: Date.parse(p[0]) || 0, art: p[1] || '', conf: p[2] || '', decke: p[3] || 'keine', txt: p[7] || '' }; };
+  const nwLesen = (S) => { const p = String((S['input_text.niederschlag_kamera'] || {}).state || '').split('|'); return { t: Date.parse(p[0]) || 0, art: p[1] || '', conf: p[2] || '', decke: p[3] || 'keine', id: p[5] || '', txt: p[7] || '' }; };
 
   const anListe = (h) => {
     const S = h.states, u = AN.u || {}, sp = u.spaeter || {}, jetzt = Date.now(), L = [];
     // Durchsehen: Wetter-Kamera-Check (nur wenn er etwas aussagt: Niederschlag oder Schneedecke)
     const nw = nwLesen(S);
     { const istArt = !!NART[nw.art], decke = ['angezuckert', 'geschlossen'].includes(nw.decke), k = 'nw:' + nw.art + '|' + nw.decke;
-      if (nw.t && jetzt - nw.t < 6 * 3600e3 && (istArt || decke) && u.nw !== k) {
+      // v3.25: schon korrigiert (in der Wetter-Kamera-Karte oder hier) oder als 'Passt' markiert -> weg
+      const korrigiert = /^von Martin korrigiert/.test(nw.txt) || AN.nwK.has(nw.id) || (nw.id && u.nwId === nw.id);
+      if (nw.t && jetzt - nw.t < 6 * 3600e3 && (istArt || decke) && u.nw !== k && !korrigiert) {
         const [ic, c] = NART[nw.art] || ['mdi:snowflake', '#bf5af2'];
         L.push({ k, g: 'durch', ic, c, q: 'KI · Wetter-Kamera', qi: 'mdi:camera-iris', z: new Date(nw.t), go: 'nw',
           n: (istArt ? nw.art : 'kein Niederschlag') + (decke ? ' · Schneedecke ' + nw.decke : ''), s: nw.txt + (nw.conf ? ' · Sicherheit ' + nw.conf + ' %' : ''),
-          b: [['Passt', 'gr', 'nw-ok'], ['Korrigieren', 'ed', 'nw-korr']], nk: k }); } }
+          b: [['Passt', 'gr', 'nw-ok'], ['Korrigieren', 'ed', 'nw-korr']], nk: k, nid: nw.id }); } }
     // Durchsehen: neue KI-Clips (seit 'Passt', hoechstens 24 h), schon korrigierte zaehlen nicht
     { const it = (T['todo.kamera_ki'] && T['todo.kamera_ki'].items) || [], korr = (T[KORR] && T[KORR].items) || [];
       const ab = Math.max(u.clips || 0, jetzt / 1000 - 86400);
@@ -631,8 +640,10 @@
     // Schalten: Niederschlag-Meldung aktiv
     { const m = S['input_select.niederschlag_meldung'];
       if (m && NART[m.state]) { const zt = String((S['input_datetime.niederschlag_meldung_zeit'] || {}).state || ''), k = 'm:' + m.state + '|' + zt;
-        if (u.m !== k) { const t = Date.parse(zt.replace(' ', 'T')); const [ic, c] = NART[m.state];
-          const kam = nw.t > t && nw.art && nw.art !== m.state && !['nicht beurteilbar', 'Bild unbrauchbar'].includes(nw.art) ? ' · Kamera sieht jetzt ' + (nw.art === 'nichts zu sehen' ? 'nichts' : nw.art) : '';
+        const t = Date.parse(zt.replace(' ', 'T')), [ic, c] = NART[m.state];
+        // v3.25: nur wenn die Kamera seit der Meldung etwas anderes sieht – sonst endet sie ohnehin von selbst
+        const kam = nw.t > t && nw.art && nw.art !== m.state && !['nicht beurteilbar', 'Bild unbrauchbar'].includes(nw.art) ? ' · Kamera sieht jetzt ' + (nw.art === 'nichts zu sehen' ? 'nichts' : nw.art) : '';
+        if (u.m !== k && kam) {
           L.push({ k, g: 'schalt', ic, c, q: 'Niederschlag · melden', qi: 'mdi:weather-snowy-rainy', z: new Date(t), go: 'm',
             n: `Meldung „${m.state}“ aktiv`, s: 'Radar, ELMO und Wettertext folgen ihr · endet von selbst' + kam, b: [['Meldung beenden', 'no', 'm-aus'], ['Stimmt noch', 'gr', 'm-ok']], mk: k }); } } }
     return L;
@@ -697,7 +708,7 @@
       if (!this._anCb) { this._anCb = () => this._anR(); AN.hoerer.add(this._anCb); }
       const jetzt = Date.now(); if (this._t && jetzt - this._t < 4000) return; this._t = jetzt;
       // v3.24: Anstehend – Benutzerdaten (abonniert), Clips + Korrekturen (Todo-Abo), Stellplatz (Logbuch), Lernplan (Verlauf)
-      anUser(h); laden(h, 'todo.kamera_ki', this._anCb); laden(h, KORR, this._anCb); spLaden(h); lpLaden(h);
+      anUser(h); laden(h, 'todo.kamera_ki', this._anCb); laden(h, KORR, this._anCb); spLaden(h); nwLaden(h); lpLaden(h);
       icsHolen(h).then(() => this._r()); anlHolen(h).then(() => this._r()); kiHolen(h).then(() => this._r()); this._r(); this._anR(); }
     disconnectedCallback() { if (this._anCb) { AN.hoerer.delete(this._anCb); Object.values(T).forEach((x) => x.hoerer.delete(this._anCb)); this._anCb = null; } }
     connectedCallback() { if (this._h && !this._anCb) { this._anCb = () => this._anR(); AN.hoerer.add(this._anCb); this._anR(); } }
@@ -709,7 +720,7 @@
       const h = this._h, x = (this._anL || []).find((y) => y.k === k); if (!x) return;
       AN.weg.add(k); this._anHtml = ''; this._anR();
       const fertig = (f) => setTimeout(() => { AN.weg.delete(k); if (f) f(); this._anHtml = ''; this._anR(); }, 330);
-      if (a === 'nw-ok' || a === 'nw-korr') fertig(() => { anSetzen(h, (u) => { u.nw = x.nk; erledigt(u, 'Wetter-Kamera ' + x.n + (a === 'nw-ok' ? ' · passt' : ' · korrigiert')); }); if (a === 'nw-korr') this._anGo('nw'); });
+      if (a === 'nw-ok' || a === 'nw-korr') fertig(() => { anSetzen(h, (u) => { u.nw = x.nk; u.nwId = x.nid; erledigt(u, 'Wetter-Kamera ' + x.n + (a === 'nw-ok' ? ' · passt' : ' · korrigiert')); }); if (a === 'nw-korr') this._anGo('nw'); });
       else if (a === 'clips-ok' || a === 'clips-korr') fertig(() => { anSetzen(h, (u) => { u.clips = x.ts; erledigt(u, x.n + (a === 'clips-ok' ? ' · passt' : ' · angesehen')); }); if (a === 'clips-korr') this._anGo('clips'); });
       else if (a === 'sp-ok' || a === 'sp-falsch') fertig(() => { if (window.kiStellplatz) window.kiStellplatz.bewerten(h, AN.sp || [], x.x, a === 'sp-ok' ? 'ok' : 'falsch');
         anSetzen(h, (u) => erledigt(u, 'Stellplatz ' + (x.x.r === 'da' ? 'Enyaq steht da' : 'Platz leer') + (a === 'sp-ok' ? ' · stimmt' : ' · falsch'))); setTimeout(() => spLaden(h, true), 2500); });
@@ -719,10 +730,12 @@
       else if (a === 'm-ok') fertig(() => anSetzen(h, (u) => { u.m = x.mk; erledigt(u, x.n.replace(' aktiv', '') + ' · stimmt noch'); }));
       else fertig();
     }
+    // v3.25: KI-Training geoeffnet (Kachel oder Herkunftszeile) = neue Clips durchgesehen
+    _clipsGesehen() { const x = (this._anL || []).find((y) => y.k === 'clips'); if (x) anSetzen(this._h, (u) => { u.clips = x.ts; erledigt(u, x.n + ' · angesehen'); }); }
     async _anGo(art) { const h = this._h;
-      if (art === 'nw') kartenFenster(h, 'KI · Wetter-Kamera', [{ name: 'Wetter-Kamera', karten: [{ type: 'custom:elmo-sonnen-cam-card' }] }], 0);
-      else if (art === 'clips') kiFenster(h, { training: this._c.training, tab: this._c.training ? 'train' : 'hinw' });
-      else if (art === 'sp') { const F = kartenFenster(h, 'KI · Stellplatz', [{ name: 'Stellplatz', karten: [{ type: 'custom:ki-stellplatz-card', tage: 2, offen: true }] }], 0); if (F && F.beimZu) F.beimZu.push(() => spLaden(h, true)); }
+      if (art === 'nw') { const F = kartenFenster(h, 'KI · Wetter-Kamera', [{ name: 'Wetter-Kamera', karten: [{ type: 'custom:elmo-sonnen-cam-card' }] }], 0); if (F && F.beimZu) F.beimZu.push(() => nachFenster(h)); }
+      else if (art === 'clips') { this._clipsGesehen(); kiFenster(h, { training: this._c.training, tab: this._c.training ? 'train' : 'hinw' }); }
+      else if (art === 'sp') { const F = kartenFenster(h, 'KI · Stellplatz', [{ name: 'Stellplatz', karten: [{ type: 'custom:ki-stellplatz-card', tage: 2, offen: true }] }], 0); if (F && F.beimZu) F.beimZu.push(() => nachFenster(h)); }
       else if (art === 'lp') { const c = await lpKarte(h); kartenFenster(h, 'Zirkulation · Lernplan', [{ name: 'Lernplan', karten: c ? [c] : [] }], 0); }
       else if (art === 'm') kartenFenster(h, 'Niederschlag · melden und warum', [{ name: 'Warum', karten: [{ type: 'custom:niederschlag-warum-card' }] }], 0); }
     _probleme() {
@@ -816,8 +829,8 @@
       const g = t.closest('[data-go]'); if (!g) return; const id = g.dataset.go;
       if (id === 'elmo') { const u = navigator.userAgent || '', ip = /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1);
         history.pushState(null, '', ip ? '/elmo-test-ipad/elmo-ipad' : '/elmo-test/elmo'); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }
-      else if (id === 'ki') kiFenster(h, { training: this._c.training, tab: this._c.training ? 'train' : 'hinw' });
-      else if (id === 'zu') kartenFenster(h, 'KI · Wetter & Stellplatz', [{ name: 'Wetter & Stellplatz', karten: this._c.zustaende || [] }], 0);
+      else if (id === 'ki') { this._clipsGesehen(); kiFenster(h, { training: this._c.training, tab: this._c.training ? 'train' : 'hinw' }); }
+      else if (id === 'zu') { const F = kartenFenster(h, 'KI · Wetter & Stellplatz', [{ name: 'Wetter & Stellplatz', karten: this._c.zustaende || [] }], 0); if (F && F.beimZu) F.beimZu.push(() => nachFenster(h)); }
       else if (id === 'auf') { if (window.saunaAufguesse) window.saunaAufguesse.oeffnen(h, { bearbeiten: true, vollbild: true }); }
       else if (id === 'abf') abfallFenster(h, { bearbeiten: true });
       else if (id === 'nw') kartenFenster(h, 'Niederschlag · melden und warum', [{ name: 'Warum', karten: [{ type: 'custom:niederschlag-warum-card' }] }], 0);
