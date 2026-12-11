@@ -1,3 +1,4 @@
+// kamera-ki-training-card v1.16 (11.12.2026): ki-stellplatz-card v1.3 – 'Heute' immer vorausgewaehlt (auch ohne Pruefungen, beim Aufklappen zurueck auf Heute).
 // kamera-ki-training-card v1.15 (07.12.2026): ki-stellplatz-card v1.2 – Umschalter Heute / Gestern.
 // kamera-ki-training-card v1.14 (07.12.2026): ki-stellplatz-card v1.1 – Nachkontrolle beim Heimkommen schaltet sich nach Bewertungen selbst ein/aus.
 // kamera-ki-training-card v1.13 (07.12.2026): SD-Abfrage wartet 25 s und fragt einmal nach, bevor der Hinweis kommt; Hinweis heisst 'antwortet gerade nicht' und verschwindet nach erfolgreichem Neuversuch (jede Minute).
@@ -615,6 +616,7 @@
   if (C && !C.getConfigElement) C.getConfigElement = () => document.createElement(TAG + '-editor');
 })();
 
+// ---------- ki-stellplatz-card v1.3 (11.12.2026): Heute immer vorausgewaehlt
 // ---------- ki-stellplatz-card v1.2 (07.12.2026): Umschalter Heute / Gestern wie die Sonnen-Kamera
 // ---------- ki-stellplatz-card v1.1 (07.12.2026): Nachkontrolle nach 5 Min lernt aus deinen Bewertungen (input_boolean.enyaq_hof_nachkontrolle)
 // ---------- ki-stellplatz-card v1.0 (07.12.2026): KI · Zustaende – Enyaq-Stellplatz per Hof-Kamera ----------
@@ -691,21 +693,21 @@
       const AN = { weg: 'weg', da: 'heim' };
       // v1.2: Umschalter Heute / Gestern wie die Sonnen-Kamera
       const hs = new Date().toDateString(), TG = { Heute: L.filter((x) => x.t.toDateString() === hs), Gestern: L.filter((x) => x.t.toDateString() !== hs) };
-      if (!this._tag || !TG[this._tag].length) this._tag = TG.Heute.length ? 'Heute' : 'Gestern';
+      if (!this._tag) this._tag = 'Heute';
       const segH = L.length ? '<div class="seg">' + ['Heute', 'Gestern'].map((t) => { const l = TG[t], dd = l.length ? l[0].t : null;
         const sb = dd ? ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][dd.getDay()] + ', ' + dd.getDate() + '.' + (dd.getMonth() + 1) + '. · ' + l.length + (l.length === 1 ? ' Prüfung' : ' Prüfungen') : 'keine Prüfungen';
-        return `<button class="sg${this._tag === t ? ' an' : ''}"${l.length ? ` data-tag="${t}"` : ' disabled'}><b>${t}</b><span>${sb}</span></button>`; }).join('') + '</div>' : '';
+        return `<button class="sg${this._tag === t ? ' an' : ''}"${l.length || t === 'Heute' ? ` data-tag="${t}"` : ' disabled'}><b>${t}</b><span>${sb}</span></button>`; }).join('') + '</div>' : '';
       const LT = TG[this._tag] || [];
       const rows = LT.map((x) => { const i = L.indexOf(x); const c = x.r === 'unsicher' ? Y : '', img = (this._imgs || {})[x.d];
         return `<div class="r"><div class="th" data-img="${esc(x.d)}"${img ? ` style="background-image:url('${img}')"` : ''}></div><div class="m"><div class="k"><span>${tag(x.t)}${hm(x.t)} Uhr · ${esc(x.p || '')} ${AN[x.a] || ''}${x.v > 1 ? ' · 2. Versuch' : ''}</span><span class="p"${c ? ` style="color:${c};background:${c}33"` : ''}>${was(x)} · ${x.s} %</span></div>`
           + `<small>${esc(x.b)}</small>${x.r !== 'unsicher' ? `<div class="bt"><button data-bew="${esc(x.d)}" data-u="ok" class="${x.u === 'ok' ? 'on' : ''}">✓ stimmt</button><button data-bew="${esc(x.d)}" data-u="falsch" data-i="${i}" class="${x.u === 'falsch' ? 'no' : ''}">✗ falsch</button></div>` : ''}</div></div>`; }).join('');
       this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card class="${this._open ? 'open' : ''}"><button class="hd" data-tg="1"><ha-icon icon="mdi:car-search"></ha-icon><span class="tx">${esc(this._c.name)}<small>${sub}</small></span>${pill}<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></button>
-        <div class="ls">${segH}${nks ? `<div class="leer">Nachkontrolle beim Heimkommen nach 5 Min: <b>${nks.state === 'on' ? 'an' : 'aus'}</b> · geht an, wenn du „Platz leer“ als falsch markierst; aus nach 3 unnötigen Nachkontrollen</div>` : ''}${rows || '<div class="leer">Geprüft wird, wenn Martin oder Ramona gehen oder kommen und Skoda noch die alte Position meldet.</div>'}</div></ha-card>`;
+        <div class="ls">${segH}${nks ? `<div class="leer">Nachkontrolle beim Heimkommen nach 5 Min: <b>${nks.state === 'on' ? 'an' : 'aus'}</b> · geht an, wenn du „Platz leer“ als falsch markierst; aus nach 3 unnötigen Nachkontrollen</div>` : ''}${rows || (L.length ? `<div class="leer">${this._tag === 'Heute' ? 'Heute' : 'Gestern'} noch keine Prüfung.</div>` : '<div class="leer">Geprüft wird, wenn Martin oder Ramona gehen oder kommen und Skoda noch die alte Position meldet.</div>')}</div></ha-card>`;
     }
     _klick(e) {
       const t = e.target;
       const sg = t.closest('[data-tag]'); if (sg) { this._tag = sg.dataset.tag; this._sig = ''; this._r(); return; }
-      if (t.closest('[data-tg]')) { this._open = !this._open; this._sig = ''; this._r(); return; }
+      if (t.closest('[data-tg]')) { this._open = !this._open; if (this._open) this._tag = 'Heute'; this._sig = ''; this._r(); return; }
       const im = t.closest('[data-img]'); if (im) { const u = (this._imgs || {})[im.dataset.img]; if (!u) return; const b = document.createElement('div'); b.className = 'big'; b.innerHTML = `<img src="${u}">`; b.onclick = () => b.remove(); this.shadowRoot.appendChild(b); return; }
       const bw = t.closest('[data-bew]'); if (!bw) return;
       const d = bw.dataset.bew, u = bw.dataset.u, x = (this._L || []).find((y) => y.d === d); if (!x) return;
