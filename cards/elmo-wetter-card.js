@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.95 (11.12.2026): iPad-Variante v1.60 - Regentropfen duenner.
 // elmo-wetter-card v3.94 (11.12.2026): ELMO-Studio auf dem iPad - Karte ueber 2 Spalten, Einstellungen darunter zweispaltig, Karte haftet oben; iPad-Variante v1.59.
 // elmo-wetter-card v3.93 (11.12.2026): Wolken in Clip-Rahmen (kein Rauslaufen links/oben, seitlich weich), ELMO-Studio ab 520 px zweispaltig (iPad); iPad-Variante v1.59.
 // elmo-wetter-card v3.92 (11.12.2026): etwas weniger Wulst (Ballen x1,08, 3 Zusatz-Wulste, Deckkraft 0,86, Eigenschatten 0,07); iPad-Variante v1.58.
@@ -125,6 +126,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.60 (11.12.2026): Regentropfen duenner (Breite x0,65, Leuchtsaum x0,6).
 // elmo-wetter-ipad v1.59 (11.12.2026): Wolken laufen nicht mehr aus der Karte (Clip-Rahmen Hausbereich, seitlich weich).
 // elmo-wetter-ipad v1.58 (11.12.2026): etwas weniger Wulst (Ballen x1,08, 3 Zusatz-Wulste, Schatten 0,07).
 // elmo-wetter-ipad v1.57 (11.12.2026): Wolken wulstiger (zwischen Mockup B und C).
@@ -1992,9 +1994,9 @@ window.__ELMO_IPAD = {
       const streakLen = isWindyRain
         ? (rc.streakWindyMin + seededRandom(seed + 80) * (rc.streakWindyMax - rc.streakWindyMin)).toFixed(2)
         : (rc.streakMin + seededRandom(seed + 80) * (rc.streakMax - rc.streakMin)).toFixed(2);
-      const dropWidth = (rc.width * (0.7 + seededRandom(seed + 90) * 0.7)).toFixed(2);
+      const dropWidth = (rc.width * (0.7 + seededRandom(seed + 90) * 0.7) * 0.65).toFixed(2); // v1.60: duenner
       const dropAlpha = (0.75 + seededRandom(seed + 110) * 0.25).toFixed(2);
-      const glowAlpha = (0.55 + seededRandom(seed + 120) * 0.4).toFixed(2);
+      const glowAlpha = ((0.55 + seededRandom(seed + 120) * 0.4) * 0.6).toFixed(2); // v1.60: weniger Leuchtsaum
       return `<div class="rain-drop${windyClass}" style="left:${left}%; width:${dropWidth}px; height:${streakLen}px; --drift:${drift}px; --drop-alpha:${dropAlpha}; --glow-alpha:${glowAlpha}; animation-delay:${delay}s; animation-duration:${duration.toFixed(2)}s;"></div>`;
     }).join('');
   }
