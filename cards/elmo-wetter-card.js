@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.68 (11.12.2026): Bewoelkungsgrad aus Kamera (Bereich) + Modell (Feinwert) steuert Wolkenzahl; bei bewoelkt/Regen/Schnee Wolkendecke dahinter; iPad-Variante v1.34.
 // elmo-wetter-card v3.67 (11.12.2026): minimales Ein-/Ausblenden (6 %) zusaetzlich zur Randmaske; iPad-Variante v1.33.
 // elmo-wetter-card v3.66 (11.12.2026): Wolken-Bahn (Kartenrand bis Trenner) mit weicher Kanten-Maske - Wolken ziehen am Rand herein/hinaus statt mitten im Bild ein-/auszublenden; iPad-Variante v1.32.
 // elmo-wetter-card v3.65 (11.12.2026): Wolken wieder nur vom Kartenrand bis zum Trenner (v3.64 zog aus der Karte); Tempo nach Tiefe bleibt, Dauer = Weg / Tempo; iPad-Variante v1.31.
@@ -98,6 +99,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.34 (11.12.2026): Bewoelkungsgrad aus Kamera (Bereich) + Modell (Feinwert) steuert Wolkenzahl; bei bewoelkt/Regen/Schnee Wolkendecke dahinter.
 // elmo-wetter-ipad v1.33 (11.12.2026): minimales Ein-/Ausblenden (6 %) zusaetzlich zur Randmaske.
 // elmo-wetter-ipad v1.32 (11.12.2026): Wolken-Bahn (Kartenrand bis Trenner) mit weicher Kanten-Maske - Wolken ziehen am Rand herein/hinaus statt mitten im Bild ein-/auszublenden.
 // elmo-wetter-ipad v1.31 (11.12.2026): Wolken wieder nur vom Kartenrand bis zum Trenner; Tempo nach Tiefe bleibt (Dauer aus Weg / Tempo).
@@ -1677,7 +1679,18 @@ window.__ELMO_IPAD = {
     const isPartly = condition === 'partlycloudy' && !showRain && !showSnow;
     const isStormy = showRain || showSnow;
     const cloudBucket = Math.floor(nowSec / (60 * 60));
-    const cloudCount = isPartly ? 6 : (isStormy ? 12 : 9);
+    // Bewoelkungsgrad (11.12.2026): Kamera legt bei Tag und frischer Runde den Bereich fest (Sonnig 0-25, Teilweise 30-65,
+    // Bewoelkt 70-100, Nebel 90-100), der Modell-Sensor die Feinabstufung darin; nachts oder ohne frische Runde nur der Sensor.
+    const bgModel = parseFloat(states['sensor.astroweather_cloud_cover']?.state);
+    const bgSensor = Number.isFinite(bgModel) ? bgModel : (isStormy ? 90 : (condition === 'cloudy' ? 85 : 50));
+    const bgKl = String(camRunde[1] || '');
+    const bgBer = bgKl.startsWith('Sonnig') ? [0, 25] : bgKl.startsWith('Teil') ? [30, 65] : bgKl.startsWith('Bewölkt') ? [70, 100] : bgKl.startsWith('Nebel') ? [90, 100] : null;
+    const bgCamOk = !TX && !!bgBer && sun !== 'below_horizon' && camAlterMin >= 0 && camAlterMin <= 45;
+    const bewGrad = TEST.wolken ? 80 : (bgCamOk ? Math.max(bgBer[0], Math.min(bgBer[1], bgSensor)) : bgSensor);
+    // Anzahl Haufenwolken: teils bewoelkt 3-6, bewoelkt/Regen/Schnee 2-6 (dichter Himmel = Wolkendecke dahinter statt vieler Wolken)
+    const cloudCount = isPartly
+      ? Math.max(3, Math.min(6, Math.round(1 + bewGrad / 12)))
+      : Math.max(2, Math.min(6, Math.round(2 + (bewGrad - 50) / 45 * 4)));
     const darkIndex = Math.floor(seededRandom(cloudBucket * 13 + 99) * cloudCount);
     const bigIndexA = Math.floor(seededRandom(cloudBucket * 17 + 41) * cloudCount);
     let bigIndexB = Math.floor(seededRandom(cloudBucket * 23 + 63) * cloudCount);
@@ -1797,7 +1810,22 @@ window.__ELMO_IPAD = {
       const animName = isFlashingCloud ? `${kfN}, cloud-lightning-pulse` : kfN;
       return `<style>${kfCss}</style><div class="${cloudClass}" style="top:${topL.toFixed(1)}%; width:${wL.toFixed(1)}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; z-index:${4 + Math.round(depth * 4)}; height:${hL.toFixed(1)}%; margin-top:${mtL.toFixed(1)}%; background:${wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi)}; --travel-x:${travelPx}px; animation-name:${animName}; animation-duration:${animDuration}; animation-delay:${animDelay};"></div>`;
     }).join('');
-    const cloudLane = `<div class="cloud-lane" style="position:absolute; left:${LANE_L}%; top:${LANE_T}%; width:${LANE_W}%; height:${LANE_H}%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);">${cloudsMarkup}</div>`;
+    // Wolkendecke (11.12.2026): bei bewoelkt/Regen/Schnee eine weiche graue Schicht im oberen Himmel, Dichte nach Bewoelkungsgrad
+    // (50 % -> keine, 95 % -> dicht); eine Flaeche, zieht sehr langsam (Muster wiederholt sich nach halber Breite -> nahtlos)
+    let deckHtml = '';
+    const deckA = Math.max(0, Math.min(1, (bewGrad - 50) / 45));
+    if (!isPartly && deckA > 0.08) {
+      const dRgb = isStormy ? (sun === 'below_horizon' ? '108,106,118' : '150,152,166') : (sun === 'below_horizon' ? '90,94,115' : '205,208,222');
+      const dL = [];
+      for (let k = 0; k < 12; k++) {
+        const j = k % 6, x = j * 8.33 + 4 + (k >= 6 ? 50 : 0), y = 30 + ((j * 37) % 5) * 9, rw = 7 + ((j * 53) % 4);
+        const al = (0.35 + 0.4 * deckA) * (0.8 + ((j * 29) % 5) / 20);
+        dL.push(`radial-gradient(${rw}% ${(rw * 2.4).toFixed(1)}% at ${x.toFixed(1)}% ${y}%, rgba(${dRgb},${al.toFixed(2)}) 0%, rgba(${dRgb},${(al * 0.7).toFixed(2)}) 45%, rgba(${dRgb},${(al * 0.25).toFixed(2)}) 75%, rgba(${dRgb},0) 100%)`);
+      }
+      dL.push(`linear-gradient(to bottom, rgba(${dRgb},${(0.25 + 0.45 * deckA).toFixed(2)}) 0%, rgba(${dRgb},${(0.15 + 0.3 * deckA).toFixed(2)}) 60%, rgba(${dRgb},0) 100%)`);
+      deckHtml = `<style>@keyframes elmo-deck{from{transform:translateX(-50%)}to{transform:translateX(0)}}</style><div class="cloud-deck" style="position:absolute; left:0; top:12%; width:200%; height:42%; z-index:1; pointer-events:none; opacity:${(0.35 + 0.6 * deckA).toFixed(2)}; background:${dL.join(', ')}; -webkit-mask-image:linear-gradient(to bottom, #000 0%, #000 50%, transparent 100%); mask-image:linear-gradient(to bottom, #000 0%, #000 50%, transparent 100%); animation:elmo-deck 140s linear infinite; animation-delay:${(-(nowSec % 140)).toFixed(1)}s;"></div>`;
+    }
+    const cloudLane = `<div class="cloud-lane" style="position:absolute; left:${LANE_L}%; top:${LANE_T}%; width:${LANE_W}%; height:${LANE_H}%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);">${deckHtml}${cloudsMarkup}</div>`;
     if (isPartly) {
       backHtml += sunBackHtml + cloudLane;
     } else {
@@ -4198,7 +4226,18 @@ window.__ELMO_IPAD = {
     const isPartly = condition === 'partlycloudy' && !showRain && !showSnow;
     const isStormy = showRain || showSnow;
     const cloudBucket = Math.floor(nowSec / (60 * 60));
-    const cloudCount = isPartly ? 6 : (isStormy ? 12 : 9);
+    // Bewoelkungsgrad (11.12.2026): Kamera legt bei Tag und frischer Runde den Bereich fest (Sonnig 0-25, Teilweise 30-65,
+    // Bewoelkt 70-100, Nebel 90-100), der Modell-Sensor die Feinabstufung darin; nachts oder ohne frische Runde nur der Sensor.
+    const bgModel = parseFloat(states['sensor.astroweather_cloud_cover']?.state);
+    const bgSensor = Number.isFinite(bgModel) ? bgModel : (isStormy ? 90 : (condition === 'cloudy' ? 85 : 50));
+    const bgKl = String(camRunde[1] || '');
+    const bgBer = bgKl.startsWith('Sonnig') ? [0, 25] : bgKl.startsWith('Teil') ? [30, 65] : bgKl.startsWith('Bewölkt') ? [70, 100] : bgKl.startsWith('Nebel') ? [90, 100] : null;
+    const bgCamOk = !TX && !!bgBer && sun !== 'below_horizon' && camAlterMin >= 0 && camAlterMin <= 45;
+    const bewGrad = TEST.wolken ? 80 : (bgCamOk ? Math.max(bgBer[0], Math.min(bgBer[1], bgSensor)) : bgSensor);
+    // Anzahl Haufenwolken: teils bewoelkt 3-6, bewoelkt/Regen/Schnee 2-6 (dichter Himmel = Wolkendecke dahinter statt vieler Wolken)
+    const cloudCount = isPartly
+      ? Math.max(3, Math.min(6, Math.round(1 + bewGrad / 12)))
+      : Math.max(2, Math.min(6, Math.round(2 + (bewGrad - 50) / 45 * 4)));
     const darkIndex = Math.floor(seededRandom(cloudBucket * 13 + 99) * cloudCount);
     const bigIndexA = Math.floor(seededRandom(cloudBucket * 17 + 41) * cloudCount);
     let bigIndexB = Math.floor(seededRandom(cloudBucket * 23 + 63) * cloudCount);
@@ -4320,7 +4359,22 @@ window.__ELMO_IPAD = {
 
       return `<div class="${cloudClass}" style="top:${topL.toFixed(1)}%; width:${wL.toFixed(1)}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; z-index:${4 + Math.round(depth * 4)}; height:${hL.toFixed(1)}%; margin-top:${mtL.toFixed(1)}%; background:${wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi)}; --start-left:${startLeft}%; --end-left:${endLeft}%; animation-duration:${animDuration}; animation-delay:${animDelay};"></div>`;
     }).join('');
-    const cloudLane = `<div class="cloud-lane" style="position:absolute; left:${LANE_L}%; top:${LANE_T}%; width:${LANE_W}%; height:${LANE_H}%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);">${cloudsMarkup}</div>`;
+    // Wolkendecke (11.12.2026): bei bewoelkt/Regen/Schnee eine weiche graue Schicht im oberen Himmel, Dichte nach Bewoelkungsgrad
+    // (50 % -> keine, 95 % -> dicht); eine Flaeche, zieht sehr langsam (Muster wiederholt sich nach halber Breite -> nahtlos)
+    let deckHtml = '';
+    const deckA = Math.max(0, Math.min(1, (bewGrad - 50) / 45));
+    if (!isPartly && deckA > 0.08) {
+      const dRgb = isStormy ? (sun === 'below_horizon' ? '108,106,118' : '150,152,166') : (sun === 'below_horizon' ? '90,94,115' : '205,208,222');
+      const dL = [];
+      for (let k = 0; k < 12; k++) {
+        const j = k % 6, x = j * 8.33 + 4 + (k >= 6 ? 50 : 0), y = 30 + ((j * 37) % 5) * 9, rw = 7 + ((j * 53) % 4);
+        const al = (0.35 + 0.4 * deckA) * (0.8 + ((j * 29) % 5) / 20);
+        dL.push(`radial-gradient(${rw}% ${(rw * 2.4).toFixed(1)}% at ${x.toFixed(1)}% ${y}%, rgba(${dRgb},${al.toFixed(2)}) 0%, rgba(${dRgb},${(al * 0.7).toFixed(2)}) 45%, rgba(${dRgb},${(al * 0.25).toFixed(2)}) 75%, rgba(${dRgb},0) 100%)`);
+      }
+      dL.push(`linear-gradient(to bottom, rgba(${dRgb},${(0.25 + 0.45 * deckA).toFixed(2)}) 0%, rgba(${dRgb},${(0.15 + 0.3 * deckA).toFixed(2)}) 60%, rgba(${dRgb},0) 100%)`);
+      deckHtml = `<style>@keyframes elmo-deck{from{transform:translateX(-50%)}to{transform:translateX(0)}}</style><div class="cloud-deck" style="position:absolute; left:0; top:12%; width:200%; height:42%; z-index:1; pointer-events:none; opacity:${(0.35 + 0.6 * deckA).toFixed(2)}; background:${dL.join(', ')}; -webkit-mask-image:linear-gradient(to bottom, #000 0%, #000 50%, transparent 100%); mask-image:linear-gradient(to bottom, #000 0%, #000 50%, transparent 100%); animation:elmo-deck 140s linear infinite; animation-delay:${(-(nowSec % 140)).toFixed(1)}s;"></div>`;
+    }
+    const cloudLane = `<div class="cloud-lane" style="position:absolute; left:${LANE_L}%; top:${LANE_T}%; width:${LANE_W}%; height:${LANE_H}%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);">${deckHtml}${cloudsMarkup}</div>`;
     if (isPartly) {
       backHtml += sunBackHtml + cloudLane;
     } else {
