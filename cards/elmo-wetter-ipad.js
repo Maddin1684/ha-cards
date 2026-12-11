@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.46 (11.12.2026): Dunst-Band hinter dem Haus wieder entfernt (wirkte wie Nebel); Himmel bleibt.
 // elmo-wetter-ipad v1.45 (11.12.2026): Wolken auf Lila - mehr Kontrast, blau-violette Schatten, Dunst-Schicht nach Sichtweite, eigener Himmel hinter dem Haus.
 // elmo-wetter-ipad v1.44 (11.12.2026): Bewoelkungsgrad aus sensor.elmo_bewoelkungsgrad (eine Quelle mit dem Admin-Portal).
 // elmo-wetter-ipad v1.43 (11.12.2026): Wolkendecke seitlich weich (eine waagerechte Maske, schmalerer Rahmen) - keine harten Kanten an Kartenrand/Trenner.
@@ -800,7 +801,7 @@ window.__ELMO_IPAD = {
     else if (condition === 'partlycloudy' && hTag) hc = ['150,175,240', 0.22];
     else if (hTag) hc = ['140,170,245', 0.14];
     if (hc) backHtml += `<div class="elmo-himmel" style="position:absolute; left:-8%; top:-5%; width:116%; height:80%; z-index:0; pointer-events:none; background:radial-gradient(closest-side, rgba(${hc[0]},${hc[1].toFixed(2)}) 0%, rgba(${hc[0]},${(hc[1] * 0.6).toFixed(2)}) 55%, rgba(${hc[0]},0) 100%);"></div>`;
-    if (dunstA > 0.05) {
+    if (false && dunstA > 0.05) { // v3.80: Dunst-Band entfernt (wirkte wie Nebel)
       const da = dunstA * (hTag ? 1 : 0.45);
       const c1 = hTag ? '240,232,240' : '150,150,190', c2 = hTag ? '245,236,232' : '150,150,190';
       backHtml += `<div class="elmo-dunst" style="position:absolute; left:-5%; top:20%; width:110%; height:45%; z-index:1; pointer-events:none; background:linear-gradient(to bottom, rgba(${c1},0) 0%, rgba(${c1},${(0.28 * da).toFixed(2)}) 45%, rgba(${c2},${(0.5 * da).toFixed(2)}) 75%, rgba(${c2},0) 100%); -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%);"></div>`;
