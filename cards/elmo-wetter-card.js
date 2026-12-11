@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.75 (11.12.2026): Wolkendecke ohne Masken (Doppel-Maske erzeugte in Safari Gitterlinien), weich ueber die Verlaeufe selbst, beginnt innerhalb der Karte statt oben hinauszulaufen; iPad-Variante v1.41.
 // elmo-wetter-card v3.74 (11.12.2026): Wolkendecke mit flacher Oberkante (zwei Masken-Verlaeufe statt Oval - keine Kuppel), etwas hoeher, zieht sichtbar langsam (80 s statt 140 s); iPad-Variante v1.40.
 // elmo-wetter-card v3.73 (11.12.2026): Wolkendecke hoeher (Mitte etwa ein Achtel der Bildhoehe weiter oben), etwas flacher; iPad-Variante v1.39.
 // elmo-wetter-card v3.72 (11.12.2026): Wolkendecke laeuft nach allen Seiten weich aus (ovale Maske, Grundschleier oval statt Flaeche), keine Rechteck-Kanten an Karte/Trenner; iPad-Variante v1.38.
@@ -105,6 +106,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.41 (11.12.2026): Wolkendecke ohne Masken (Gitterlinien in Safari), weich ueber Verlaeufe, endet innerhalb der Karte.
 // elmo-wetter-ipad v1.40 (11.12.2026): Wolkendecke mit flacher Oberkante (Masken-Verlaeufe statt Oval), etwas hoeher, zieht schneller (80 s).
 // elmo-wetter-ipad v1.39 (11.12.2026): Wolkendecke hoeher (Mitte etwa ein Achtel der Bildhoehe weiter oben), etwas flacher.
 // elmo-wetter-ipad v1.38 (11.12.2026): Wolkendecke laeuft nach allen Seiten weich aus (ovale Maske), keine Rechteck-Kanten mehr.
@@ -1836,10 +1838,10 @@ window.__ELMO_IPAD = {
       }
       // v2 (11.12.2026): Decke laeuft nach allen Seiten weich aus (ovale Maske auf festem Rahmen) - keine Rechteck-Kanten an Karte/Trenner;
       // Grundschleier als ovaler Verlauf statt durchgehender Flaeche, hoechstens 80 % Deckkraft
-      const dBase = `rgba(${dRgb},${(0.22 + 0.3 * deckA).toFixed(2)})`;
-      // v3 (11.12.2026): Maske aus zwei Verlaeufen (waagerecht x senkrecht) statt Oval -> flache Oberkante statt Kuppel, weich nach allen Seiten
-      const dMaskH = 'linear-gradient(to right, transparent 0%, #000 20%, #000 80%, transparent 100%)', dMaskV = 'linear-gradient(to bottom, transparent 0%, #000 30%, #000 55%, transparent 100%)';
-      deckHtml = `<style>@keyframes elmo-deck{from{transform:translateX(-50%)}to{transform:translateX(0)}}</style><div class="cloud-deck-wrap" style="position:absolute; left:0%; top:3%; width:100%; height:48%; z-index:1; pointer-events:none; opacity:${(0.3 + 0.5 * deckA).toFixed(2)}; -webkit-mask-image:${dMaskH}, ${dMaskV}; -webkit-mask-composite:source-in; mask-image:${dMaskH}, ${dMaskV}; mask-composite:intersect;"><div style="position:absolute; inset:0; background:${dBase};"></div><div class="cloud-deck" style="position:absolute; left:0; top:0; width:200%; height:100%; background:${dL.join(', ')}; animation:elmo-deck 80s linear infinite; animation-delay:${(-(nowSec % 80)).toFixed(1)}s;"></div></div>`;
+      const dBase = `radial-gradient(150% 50% at 50% 50%, rgba(${dRgb},${(0.3 + 0.35 * deckA).toFixed(2)}) 0%, rgba(${dRgb},${(0.22 + 0.25 * deckA).toFixed(2)}) 45%, rgba(${dRgb},${(0.08 + 0.08 * deckA).toFixed(2)}) 78%, rgba(${dRgb},0) 100%)`;
+      // v4 (11.12.2026): keine Maske mehr auf der Decke (Doppel-Maske erzeugte in Safari Gitterlinien); weich ueber die Verlaeufe selbst,
+      // seitlich ueber die Randmaske der Wolken-Bahn; Grundschleier als sehr breites, flaches Oval (kaum Kuppel), endet innerhalb der Karte.
+      deckHtml = `<style>@keyframes elmo-deck{from{transform:translateX(-50%)}to{transform:translateX(0)}}</style><div class="cloud-deck-wrap" style="position:absolute; left:0%; top:18%; width:100%; height:40%; z-index:1; pointer-events:none; overflow:hidden; opacity:${(0.35 + 0.45 * deckA).toFixed(2)};"><div style="position:absolute; inset:0; background:${dBase};"></div><div class="cloud-deck" style="position:absolute; left:0; top:0; width:200%; height:100%; background:${dL.join(', ')}; animation:elmo-deck 80s linear infinite; animation-delay:${(-(nowSec % 80)).toFixed(1)}s;"></div></div>`;
     }
     const cloudLane = `<div class="cloud-lane" style="position:absolute; left:${LANE_L}%; top:${LANE_T}%; width:${LANE_W}%; height:${LANE_H}%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);">${deckHtml}${cloudsMarkup}</div>`;
     if (isPartly) {
@@ -4389,10 +4391,10 @@ window.__ELMO_IPAD = {
       }
       // v2 (11.12.2026): Decke laeuft nach allen Seiten weich aus (ovale Maske auf festem Rahmen) - keine Rechteck-Kanten an Karte/Trenner;
       // Grundschleier als ovaler Verlauf statt durchgehender Flaeche, hoechstens 80 % Deckkraft
-      const dBase = `rgba(${dRgb},${(0.22 + 0.3 * deckA).toFixed(2)})`;
-      // v3 (11.12.2026): Maske aus zwei Verlaeufen (waagerecht x senkrecht) statt Oval -> flache Oberkante statt Kuppel, weich nach allen Seiten
-      const dMaskH = 'linear-gradient(to right, transparent 0%, #000 20%, #000 80%, transparent 100%)', dMaskV = 'linear-gradient(to bottom, transparent 0%, #000 30%, #000 55%, transparent 100%)';
-      deckHtml = `<style>@keyframes elmo-deck{from{transform:translateX(-50%)}to{transform:translateX(0)}}</style><div class="cloud-deck-wrap" style="position:absolute; left:0%; top:3%; width:100%; height:48%; z-index:1; pointer-events:none; opacity:${(0.3 + 0.5 * deckA).toFixed(2)}; -webkit-mask-image:${dMaskH}, ${dMaskV}; -webkit-mask-composite:source-in; mask-image:${dMaskH}, ${dMaskV}; mask-composite:intersect;"><div style="position:absolute; inset:0; background:${dBase};"></div><div class="cloud-deck" style="position:absolute; left:0; top:0; width:200%; height:100%; background:${dL.join(', ')}; animation:elmo-deck 80s linear infinite; animation-delay:${(-(nowSec % 80)).toFixed(1)}s;"></div></div>`;
+      const dBase = `radial-gradient(150% 50% at 50% 50%, rgba(${dRgb},${(0.3 + 0.35 * deckA).toFixed(2)}) 0%, rgba(${dRgb},${(0.22 + 0.25 * deckA).toFixed(2)}) 45%, rgba(${dRgb},${(0.08 + 0.08 * deckA).toFixed(2)}) 78%, rgba(${dRgb},0) 100%)`;
+      // v4 (11.12.2026): keine Maske mehr auf der Decke (Doppel-Maske erzeugte in Safari Gitterlinien); weich ueber die Verlaeufe selbst,
+      // seitlich ueber die Randmaske der Wolken-Bahn; Grundschleier als sehr breites, flaches Oval (kaum Kuppel), endet innerhalb der Karte.
+      deckHtml = `<style>@keyframes elmo-deck{from{transform:translateX(-50%)}to{transform:translateX(0)}}</style><div class="cloud-deck-wrap" style="position:absolute; left:0%; top:18%; width:100%; height:40%; z-index:1; pointer-events:none; overflow:hidden; opacity:${(0.35 + 0.45 * deckA).toFixed(2)};"><div style="position:absolute; inset:0; background:${dBase};"></div><div class="cloud-deck" style="position:absolute; left:0; top:0; width:200%; height:100%; background:${dL.join(', ')}; animation:elmo-deck 80s linear infinite; animation-delay:${(-(nowSec % 80)).toFixed(1)}s;"></div></div>`;
     }
     const cloudLane = `<div class="cloud-lane" style="position:absolute; left:${LANE_L}%; top:${LANE_T}%; width:${LANE_W}%; height:${LANE_H}%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);">${deckHtml}${cloudsMarkup}</div>`;
     if (isPartly) {
