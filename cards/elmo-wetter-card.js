@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.71 (11.12.2026): ELMO-Studio - Regler Bewoelkung (0-100 %) testet teils bewoelkt/bewoelkt mit Wolkenzahl und Wolkendecke, kombinierbar mit Regen/Schnee; iPad-Variante v1.37.
 // elmo-wetter-card v3.70 (11.12.2026): Kamera-Sonderregel 'Sonnig' (v3.69) wieder raus - tagsueber kommt der Himmel schon aus sensor.sonnenklassifikation_heute (Kamera gewinnt), wie Hausbild und Wettertext; Bewoelkungsgrad-Bereich daraus; iPad-Variante v1.36.
 // elmo-wetter-card v3.69 (11.12.2026): meldet die Kamera bei Tag 'Sonnig', keine Quellwolken, Sonne sichtbar (auch wenn das Modell bewoelkt sagt); iPad-Variante v1.35.
 // elmo-wetter-card v3.68 (11.12.2026): Bewoelkungsgrad aus Kamera (Bereich) + Modell (Feinwert) steuert Wolkenzahl; bei bewoelkt/Regen/Schnee Wolkendecke dahinter; iPad-Variante v1.34.
@@ -101,6 +102,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.37 (11.12.2026): Studio-Regler Bewoelkungsgrad (TESTX.__bg) steuert Wolkenzahl und Wolkendecke.
 // elmo-wetter-ipad v1.36 (11.12.2026): Kamera-Sonderregel 'Sonnig' wieder raus - tagsueber kommt der Himmel schon aus sensor.sonnenklassifikation_heute (Kamera gewinnt), wie Hausbild und Wettertext; Bewoelkungsgrad-Bereich daraus.
 // elmo-wetter-ipad v1.35 (11.12.2026): meldet die Kamera bei Tag 'Sonnig', keine Quellwolken, Sonne sichtbar (auch wenn das Modell bewoelkt sagt).
 // elmo-wetter-ipad v1.34 (11.12.2026): Bewoelkungsgrad aus Kamera (Bereich) + Modell (Feinwert) steuert Wolkenzahl; bei bewoelkt/Regen/Schnee Wolkendecke dahinter.
@@ -228,7 +230,7 @@ window.__ELMO_IPAD = {
   // ELMO-Studio (03.12.2026): Anlaesse aus dem Kalender (todo.elmo_anlasse) – an/aus und eigener Zeitraum
   const KAL = (k, orig) => { if (!window.__elmoKalOk) return orig; let d; try { d = nowDate; } catch (e) { d = new Date(); } return window.__elmoKalOk(k, orig, d, sun); };
   // v1.1: solange ein Wetter-/Himmel-/Licht-Test aktiv ist, echtes Wetter ausblenden (TESTX.__echt = true -> echtes Wetter bleibt)
-  const TX = !!TESTX && !TESTX.__echt && ['regen','schnee','schneeschauer','sonne','wolken','wind','blitz','regenbogen','nebel','bodennebel','frost','frostfx','schleier','schleierdicht','sterne','mond','mondbogen','sternbild','iss','polarlicht','goldenestunde','blauestunde','abendrot','morgenrot'].some((k) => TESTX[k]);
+  const TX = !!TESTX && !TESTX.__echt && (TESTX.__bg != null || ['regen','schnee','schneeschauer','sonne','wolken','wind','blitz','regenbogen','nebel','bodennebel','frost','frostfx','schleier','schleierdicht','sterne','mond','mondbogen','sternbild','iss','polarlicht','goldenestunde','blauestunde','abendrot','morgenrot'].some((k) => TESTX[k]));
 
   // ===================================================================
   // WICHTIG - IPAD-EIGENE GROESSEN/ABSTAENDE (NICHT von Desktop ueberschreiben!)
@@ -1690,7 +1692,7 @@ window.__ELMO_IPAD = {
     const bgSensor = Number.isFinite(bgModel) ? bgModel : (isStormy ? 90 : (condition === 'cloudy' ? 85 : 50));
     const bgBer = condition === 'partlycloudy' ? [30, 65] : condition === 'cloudy' ? [70, 100] : null;
     const bgCamOk = !TX && !!bgBer && sun !== 'below_horizon';
-    const bewGrad = TEST.wolken ? 80 : (bgCamOk ? Math.max(bgBer[0], Math.min(bgBer[1], bgSensor)) : bgSensor);
+    const bewGrad = (TESTX && TESTX.__bg != null) ? Number(TESTX.__bg) : TEST.wolken ? 80 : (bgCamOk ? Math.max(bgBer[0], Math.min(bgBer[1], bgSensor)) : bgSensor); // Studio-Regler __bg
     // Anzahl Haufenwolken: teils bewoelkt 3-6, bewoelkt/Regen/Schnee 2-6 (dichter Himmel = Wolkendecke dahinter statt vieler Wolken)
     const cloudCount = isPartly
       ? Math.max(3, Math.min(6, Math.round(1 + bewGrad / 12)))
@@ -2626,7 +2628,7 @@ window.__ELMO_IPAD = {
   // ELMO-Studio (03.12.2026): Anlaesse aus dem Kalender (todo.elmo_anlasse) – an/aus und eigener Zeitraum
   const KAL = (k, orig) => { if (!window.__elmoKalOk) return orig; let d; try { d = nowDate; } catch (e) { d = new Date(); } return window.__elmoKalOk(k, orig, d, sun); };
   // v1.1: solange ein Wetter-/Himmel-/Licht-Test aktiv ist, echtes Wetter ausblenden (TESTX.__echt = true -> echtes Wetter bleibt)
-  const TX = !!TESTX && !TESTX.__echt && ['regen','schnee','schneeschauer','sonne','wolken','wind','blitz','regenbogen','nebel','bodennebel','frost','frostfx','schleier','schleierdicht','sterne','mond','mondbogen','sternbild','iss','polarlicht','goldenestunde','blauestunde','abendrot','morgenrot'].some((k) => TESTX[k]);
+  const TX = !!TESTX && !TESTX.__echt && (TESTX.__bg != null || ['regen','schnee','schneeschauer','sonne','wolken','wind','blitz','regenbogen','nebel','bodennebel','frost','frostfx','schleier','schleierdicht','sterne','mond','mondbogen','sternbild','iss','polarlicht','goldenestunde','blauestunde','abendrot','morgenrot'].some((k) => TESTX[k]));
 
   const wetter = states['sensor.wetter_dashboard_text']?.state ?? '';
   const showIbis = wetter.includes('Polizeihubschrauber') || TEST.hubschrauber;
@@ -4237,7 +4239,7 @@ window.__ELMO_IPAD = {
     const bgSensor = Number.isFinite(bgModel) ? bgModel : (isStormy ? 90 : (condition === 'cloudy' ? 85 : 50));
     const bgBer = condition === 'partlycloudy' ? [30, 65] : condition === 'cloudy' ? [70, 100] : null;
     const bgCamOk = !TX && !!bgBer && sun !== 'below_horizon';
-    const bewGrad = TEST.wolken ? 80 : (bgCamOk ? Math.max(bgBer[0], Math.min(bgBer[1], bgSensor)) : bgSensor);
+    const bewGrad = (TESTX && TESTX.__bg != null) ? Number(TESTX.__bg) : TEST.wolken ? 80 : (bgCamOk ? Math.max(bgBer[0], Math.min(bgBer[1], bgSensor)) : bgSensor); // Studio-Regler __bg
     // Anzahl Haufenwolken: teils bewoelkt 3-6, bewoelkt/Regen/Schnee 2-6 (dichter Himmel = Wolkendecke dahinter statt vieler Wolken)
     const cloudCount = isPartly
       ? Math.max(3, Math.min(6, Math.round(1 + bewGrad / 12)))
@@ -5225,7 +5227,7 @@ let saunaHtml = '';
       if (v) this._t[k] = true; else delete this._t[k];
       this._tpanel(); this._render(true);
     }
-    _tchange(ev) { if (ev.target.dataset && ev.target.dataset.hr != null) { this._t.__h = +ev.target.value; this._render(true); this._tpanel(); return; } const s = ev.target.dataset && ev.target.dataset.s; if (!s) return; const v = ev.target.value || ''; if (v) this._t[s] = s === 'grussDatum' && v.length === 16 ? v + ':00' : v; else delete this._t[s]; this._render(true); }
+    _tchange(ev) { if (ev.target.dataset && ev.target.dataset.hr != null) { this._t.__h = +ev.target.value; this._render(true); this._tpanel(); return; } if (ev.target.dataset && ev.target.dataset.bg != null) { this._t.__bg = +ev.target.value; this._render(true); this._tpanel(); return; } const s = ev.target.dataset && ev.target.dataset.s; if (!s) return; const v = ev.target.value || ''; if (v) this._t[s] = s === 'grussDatum' && v.length === 16 ? v + ':00' : v; else delete this._t[s]; this._render(true); }
 
     /* ---------- Positionen ---------- */
     _houseKey() { const im = this._grid && this._grid.querySelector('.house-image img'); const m = im && /\/([^/]+)\.(?:png|webp)/.exec(im.dataset.o || im.getAttribute('src') || ''); return m ? m[1] : ''; }
@@ -5315,7 +5317,7 @@ let saunaHtml = '';
     /* ---------- Tageszeit/Himmel fuer Tests simulieren (v1.4) ---------- */
     _sim() {
       const H = this._hass, t = Object.assign({}, this._t || {});
-      if (!this._panelEl || t.__echt || !(t.__h != null || Object.keys(t).some((k) => t[k] && k[0] !== '_'))) return { states: H.states, t };
+      if (!this._panelEl || t.__echt || !(t.__h != null || t.__bg != null || Object.keys(t).some((k) => t[k] && k[0] !== '_'))) return { states: H.states, t };
       const any = (...k) => k.some((x) => t[x]);
       if (t.mondhof) { t.mond = true; t.bodennebel = true; } // Studio: Mondhof = Mond + Bodennebel (03.12.2026)
       // Glut/Daemmerung/Glutfarbe ohne Sonnenstand-Test -> Abendrot dazu, sonst sieht man nichts
@@ -5335,6 +5337,8 @@ let saunaHtml = '';
       if (any('glut_leicht', 'glut_kraeftig', 'glutfarbe', 'wolkenton', 'goldenestunde', 'abendrot', 'morgenrot', 'wolken')) t.__cond = 'partlycloudy';
       else if (sun && sun.state === 'above_horizon') t.__cond = 'sunny';
       else if (sun) t.__cond = 'clear-night';
+      // Studio-Regler Bewoelkung (11.12.2026): bis 25 % klar, bis 65 % teils bewoelkt, darueber bewoelkt (Regen/Schnee/Blitz bleiben eigene Tests)
+      if (t.__bg != null) { const tag = sun ? sun.state === 'above_horizon' : (this._hass.states['sun.sun'] || {}).state !== 'below_horizon'; t.__cond = t.__bg <= 25 ? (tag ? 'sunny' : 'clear-night') : t.__bg <= 65 ? 'partlycloudy' : 'cloudy'; }
       if (!sun) return { states: H.states, t };
       const s0 = H.states['sun.sun'] || { attributes: {} };
       const states = Object.assign({}, H.states, { 'sun.sun': Object.assign({}, s0, { state: sun.state, attributes: Object.assign({}, s0.attributes, { elevation: sun.elevation, rising: sun.rising }) }) });
@@ -5348,9 +5352,10 @@ let saunaHtml = '';
       if (tab === 'test') {
         const hr = t.__h != null ? t.__h : new Date().getHours();
         h += `<div class="bd"><div class="bk"><div class="sec">Tageszeit</div><div class="list"><div class="sl"><span style="min-width:auto">🌙</span><input type="range" min="0" max="23" step="1" value="${hr}" data-hr="1" aria-label="Tageszeit"><span>${t.__h != null ? hr + ':00' : 'echt'}</span></div></div></div>`;
+        h += `<div class="bk"><div class="sec">Bewölkung</div><div class="list"><div class="sl"><span style="min-width:auto">☁️</span><input type="range" min="0" max="100" step="5" value="${t.__bg != null ? t.__bg : 80}" data-bg="1" aria-label="Bewölkungsgrad"><span>${t.__bg != null ? t.__bg + ' %' : 'echt'}</span></div></div><p class="hint">bis 25 % klar · 30–65 % teils bewölkt · ab 70 % bewölkt mit Wolkendecke. Mit Regen/Schnee kombinierbar.${t.__bg != null ? ' <button class="btn" data-bgx="1">echt</button>' : ''}</p></div>`;
         GROUPS.filter(([g]) => g !== 'Hausbild (eins)').forEach(([g, keys]) => { h += `<div class="bk"><div class="sec">${g === 'Besonderes' ? 'Anlässe & Besonderes' : g}</div><div class="chips">${keys.map((k) => `<button class="chip${t[k] ? ' on' : ''}" data-k="${k}" data-g="${g}">${LBL[k] || k}</button>`).join('')}</div></div>`; });
         h += '</div>';
-        const n = Object.keys(t).filter((k) => t[k] && k[0] !== '_').length + (t.__h != null ? 1 : 0);
+        const n = Object.keys(t).filter((k) => t[k] && k[0] !== '_').length + (t.__h != null ? 1 : 0) + (t.__bg != null ? 1 : 0);
         h += `<div class="act"><button class="btn" data-clr="1">Alles zurück</button><button class="btn${t.__echt ? ' o' : ''}" data-echt="1">${t.__echt ? 'Echtes Wetter: dabei' : 'Echtes Wetter dazu'}</button></div><p class="hint">${n ? n + ' Test' + (n > 1 ? 's' : '') + ' aktiv · ' : ''}Tests gelten nur hier – das Dashboard zeigt weiter das echte Wetter.</p>`;
       } else if (tab === 'kal') {
         const L = KS.items;
@@ -5376,6 +5381,7 @@ let saunaHtml = '';
       const hk = q('[data-hk]'); if (hk) { HAUS_KEYS.forEach((k) => { delete this._t[k]; }); this._t[hk.dataset.hk] = true; this._render(true); this._tpanel(); return true; }
       const dv = q('[data-dev]'); if (dv) { if ((this._c.geraet || 'desktop') !== dv.dataset.dev) { this._c = Object.assign({}, this._c, { geraet: dv.dataset.dev }); this._pe = {}; this._build(); this._render(true); if (this._pm) this.setAttribute('pm', ''); } return true; }
       if (q('[data-alle]')) { this._posAlle(); return true; }
+      if (q('[data-bgx]')) { delete this._t.__bg; this._render(true); this._tpanel(); return true; }
       const vo = q('[data-vor]'); if (vo) { const k = vo.dataset.vor; this._t = { [k]: true }; this._tab = 'test'; this._pm = null; this.removeAttribute('pm'); this._render(true); this._tpanel(); this.scrollIntoView({ behavior: 'smooth', block: 'start' }); return true; }
       const ka = q('[data-kan]'); if (ka) { const a = KS.items.find((x) => x.uid === ka.dataset.kan); if (a) this._kalSpeichern(a, { an: a.an === false }); return true; }
       const ke = q('[data-kedit]'); if (ke) { const a = KS.items.find((x) => x.uid === ke.dataset.kedit); if (a) this._kalSheet(a); return true; }

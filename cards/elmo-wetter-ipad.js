@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.37 (11.12.2026): Studio-Regler Bewoelkungsgrad (TESTX.__bg) steuert Wolkenzahl und Wolkendecke.
 // elmo-wetter-ipad v1.36 (11.12.2026): Kamera-Sonderregel 'Sonnig' wieder raus - tagsueber kommt der Himmel schon aus sensor.sonnenklassifikation_heute (Kamera gewinnt), wie Hausbild und Wettertext; Bewoelkungsgrad-Bereich daraus.
 // elmo-wetter-ipad v1.35 (11.12.2026): meldet die Kamera bei Tag 'Sonnig', keine Quellwolken, Sonne sichtbar (auch wenn das Modell bewoelkt sagt).
 // elmo-wetter-ipad v1.34 (11.12.2026): Bewoelkungsgrad aus Kamera (Bereich) + Modell (Feinwert) steuert Wolkenzahl; bei bewoelkt/Regen/Schnee Wolkendecke dahinter.
@@ -125,7 +126,7 @@ window.__ELMO_IPAD = {
   // ELMO-Studio (03.12.2026): Anlaesse aus dem Kalender (todo.elmo_anlasse) – an/aus und eigener Zeitraum
   const KAL = (k, orig) => { if (!window.__elmoKalOk) return orig; let d; try { d = nowDate; } catch (e) { d = new Date(); } return window.__elmoKalOk(k, orig, d, sun); };
   // v1.1: solange ein Wetter-/Himmel-/Licht-Test aktiv ist, echtes Wetter ausblenden (TESTX.__echt = true -> echtes Wetter bleibt)
-  const TX = !!TESTX && !TESTX.__echt && ['regen','schnee','schneeschauer','sonne','wolken','wind','blitz','regenbogen','nebel','bodennebel','frost','frostfx','schleier','schleierdicht','sterne','mond','mondbogen','sternbild','iss','polarlicht','goldenestunde','blauestunde','abendrot','morgenrot'].some((k) => TESTX[k]);
+  const TX = !!TESTX && !TESTX.__echt && (TESTX.__bg != null || ['regen','schnee','schneeschauer','sonne','wolken','wind','blitz','regenbogen','nebel','bodennebel','frost','frostfx','schleier','schleierdicht','sterne','mond','mondbogen','sternbild','iss','polarlicht','goldenestunde','blauestunde','abendrot','morgenrot'].some((k) => TESTX[k]));
 
   // ===================================================================
   // WICHTIG - IPAD-EIGENE GROESSEN/ABSTAENDE (NICHT von Desktop ueberschreiben!)
@@ -1587,7 +1588,7 @@ window.__ELMO_IPAD = {
     const bgSensor = Number.isFinite(bgModel) ? bgModel : (isStormy ? 90 : (condition === 'cloudy' ? 85 : 50));
     const bgBer = condition === 'partlycloudy' ? [30, 65] : condition === 'cloudy' ? [70, 100] : null;
     const bgCamOk = !TX && !!bgBer && sun !== 'below_horizon';
-    const bewGrad = TEST.wolken ? 80 : (bgCamOk ? Math.max(bgBer[0], Math.min(bgBer[1], bgSensor)) : bgSensor);
+    const bewGrad = (TESTX && TESTX.__bg != null) ? Number(TESTX.__bg) : TEST.wolken ? 80 : (bgCamOk ? Math.max(bgBer[0], Math.min(bgBer[1], bgSensor)) : bgSensor); // Studio-Regler __bg
     // Anzahl Haufenwolken: teils bewoelkt 3-6, bewoelkt/Regen/Schnee 2-6 (dichter Himmel = Wolkendecke dahinter statt vieler Wolken)
     const cloudCount = isPartly
       ? Math.max(3, Math.min(6, Math.round(1 + bewGrad / 12)))
