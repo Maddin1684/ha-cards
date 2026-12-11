@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.83 (11.12.2026): Wolken wieder natuerlich (Kontrast/Schatten wie vor v3.79), keine kleinen Vordergrundwolken; Decke bleibt ganz in der Karte; iPad-Variante v1.49.
 // elmo-wetter-card v3.82 (11.12.2026): Wolkendecke ganz in der Karte (oben nicht mehr abgeschnitten), hintere Wolken nicht mehr ueber den Kartenrand; 2-3 kleine schnelle Wolken im Vordergrund; iPad-Variante v1.48.
 // elmo-wetter-card v3.81 (11.12.2026): Himmel-Oval hinter dem Haus entfernt (Raster-/Gitter-Effekt auf dem iPhone); nur Wolken-Kontrast und violette Schatten bleiben; iPad-Variante v1.47.
 // elmo-wetter-card v3.80 (11.12.2026): Dunst-Band hinter dem Haus wieder entfernt (wirkte wie Nebel), Himmel-Oval bleibt; iPad-Variante v1.46.
@@ -113,6 +114,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.49 (11.12.2026): Wolken wieder natuerlich (Kontrast/Schatten wie vor v1.45), keine kleinen Vordergrundwolken; Decke bleibt ganz in der Karte.
 // elmo-wetter-ipad v1.48 (11.12.2026): Wolkendecke ganz in der Karte (oben nicht mehr abgeschnitten), hintere Wolken nicht mehr ueber den Kartenrand; 2-3 kleine schnelle Wolken im Vordergrund.
 // elmo-wetter-ipad v1.47 (11.12.2026): Himmel-Oval hinter dem Haus entfernt (Raster-/Gitter-Effekt auf dem iPhone).
 // elmo-wetter-ipad v1.46 (11.12.2026): Dunst-Band hinter dem Haus wieder entfernt (wirkte wie Nebel); Himmel bleibt.
@@ -1764,7 +1766,7 @@ window.__ELMO_IPAD = {
     const wolkeBg = (rgb, rnd, sunSide, hiRgb, A = 1.5) => {
       const c = String(rgb).split(',').map(Number);
       const mx = (b, f) => c.map((v, j) => Math.round(v + (b[j] - v) * f)).join(',');
-      const sh = mx([95, 85, 175], 0.42), hi = hiRgb || mx([255, 255, 255], 0.85); // 11.12.: Schatten blau-violett, Licht fast weiss (Kontrast auf Lila)
+      const sh = mx([80, 88, 110], 0.38), hi = hiRgb || mx([255, 255, 255], 0.6); // 11.12.: Schatten blau-violett, Licht fast weiss (Kontrast auf Lila)
       const ST_W = [[1, 0], [0.9, 30], [0.66, 52], [0.38, 70], [0.14, 86], [0, 100]];
       const ST_F = [[1, 0], [0.95, 40], [0.8, 62], [0.45, 80], [0.12, 92], [0, 100]];
       const g = (rw, x, y, col, a, sq = 1, fest = false) => `radial-gradient(${rw.toFixed(1)}% ${(rw * A * sq).toFixed(1)}% at ${x.toFixed(1)}% ${y.toFixed(1)}%, ${(fest ? ST_F : ST_W).map(([f, p]) => `rgba(${col},${(a * f).toFixed(2)}) ${p}%`).join(', ')})`;
@@ -1775,20 +1777,20 @@ window.__ELMO_IPAD = {
       const topY = Math.min(...P.map((p) => p[2]));
       const L = [];
       if (sunSide) {
-        L.push(g(24, 50 + sunSide * 16, topY + 8, hi, 0.6, 0.55, true));
-        L.push(g(26, 50 - sunSide * 14, 82, sh, 0.55, 0.3));
+        L.push(g(24, 50 + sunSide * 16, topY + 8, hi, 0.42, 0.55, true));
+        L.push(g(26, 50 - sunSide * 14, 82, sh, 0.4, 0.3));
       }
-      L.push(g(40, 50, 84, sh, 0.55, 0.16));
+      L.push(g(40, 50, 84, sh, 0.45, 0.16));
       const midY = (topY + 80) / 2, ry = (80 - topY) / 2 + 6;
-      L.push(g(30, 50, midY, rgb, 0.6, Math.min(ry / (30 * A), (100 - midY) / (30 * A), midY / (30 * A))));
-      for (const [rw, x, y] of P) L.push(g(rw, x, y, rgb, 0.82 * Math.min(1, rw / 14), 1, y < 70));
+      L.push(g(30, 50, midY, rgb, 0.5, Math.min(ry / (30 * A), (100 - midY) / (30 * A), midY / (30 * A))));
+      for (const [rw, x, y] of P) L.push(g(rw, x, y, rgb, 0.66 * Math.min(1, rw / 14), 1, y < 70));
       L.push(g(38, 50, 76, rgb, 0.6, 0.22));
       return L.join(', ');
     };
 
     const LANE_L = -10, LANE_W = 140, LANE_T = -40, LANE_H = 180; // Wolken-Bahn: Kartenrand bis Trenner, Ein-/Auszug weich ueber Maske (11.12.2026)
     const cloudSunSide = (showRain || showSnow || sun === 'below_horizon' || condition === 'cloudy') ? 0 : (sunArc.east ? -1 : 1);
-    const smallCount = bewGrad < 20 ? 0 : (isPartly ? 2 : 3); // kleine schnelle Wolken im Vordergrund (11.12.2026)
+    const smallCount = 0; // v3.83: kleine Vordergrundwolken wieder aus (wirkten unnatuerlich) // kleine schnelle Wolken im Vordergrund (11.12.2026)
     const cloudsMarkup = Array.from({ length: cloudCount + smallCount }, (_, i) => {
       const seed = cloudBucket * 1000 + i + 20000;
       const isBig = i === bigIndexA || i === bigIndexB;
@@ -4347,7 +4349,7 @@ window.__ELMO_IPAD = {
     const wolkeBg = (rgb, rnd, sunSide, hiRgb, A = 1.5) => {
       const c = String(rgb).split(',').map(Number);
       const mx = (b, f) => c.map((v, j) => Math.round(v + (b[j] - v) * f)).join(',');
-      const sh = mx([95, 85, 175], 0.42), hi = hiRgb || mx([255, 255, 255], 0.85); // 11.12.: Schatten blau-violett, Licht fast weiss (Kontrast auf Lila)
+      const sh = mx([80, 88, 110], 0.38), hi = hiRgb || mx([255, 255, 255], 0.6); // 11.12.: Schatten blau-violett, Licht fast weiss (Kontrast auf Lila)
       const ST_W = [[1, 0], [0.9, 30], [0.66, 52], [0.38, 70], [0.14, 86], [0, 100]];
       const ST_F = [[1, 0], [0.95, 40], [0.8, 62], [0.45, 80], [0.12, 92], [0, 100]];
       const g = (rw, x, y, col, a, sq = 1, fest = false) => `radial-gradient(${rw.toFixed(1)}% ${(rw * A * sq).toFixed(1)}% at ${x.toFixed(1)}% ${y.toFixed(1)}%, ${(fest ? ST_F : ST_W).map(([f, p]) => `rgba(${col},${(a * f).toFixed(2)}) ${p}%`).join(', ')})`;
@@ -4358,20 +4360,20 @@ window.__ELMO_IPAD = {
       const topY = Math.min(...P.map((p) => p[2]));
       const L = [];
       if (sunSide) {
-        L.push(g(24, 50 + sunSide * 16, topY + 8, hi, 0.6, 0.55, true));
-        L.push(g(26, 50 - sunSide * 14, 82, sh, 0.55, 0.3));
+        L.push(g(24, 50 + sunSide * 16, topY + 8, hi, 0.42, 0.55, true));
+        L.push(g(26, 50 - sunSide * 14, 82, sh, 0.4, 0.3));
       }
-      L.push(g(40, 50, 84, sh, 0.55, 0.16));
+      L.push(g(40, 50, 84, sh, 0.45, 0.16));
       const midY = (topY + 80) / 2, ry = (80 - topY) / 2 + 6;
-      L.push(g(30, 50, midY, rgb, 0.6, Math.min(ry / (30 * A), (100 - midY) / (30 * A), midY / (30 * A))));
-      for (const [rw, x, y] of P) L.push(g(rw, x, y, rgb, 0.82 * Math.min(1, rw / 14), 1, y < 70));
+      L.push(g(30, 50, midY, rgb, 0.5, Math.min(ry / (30 * A), (100 - midY) / (30 * A), midY / (30 * A))));
+      for (const [rw, x, y] of P) L.push(g(rw, x, y, rgb, 0.66 * Math.min(1, rw / 14), 1, y < 70));
       L.push(g(38, 50, 76, rgb, 0.6, 0.22));
       return L.join(', ');
     };
 
     const LANE_L = -10, LANE_W = 125, LANE_T = -40, LANE_H = 180; // Wolken-Bahn: Kartenrand bis Trenner, Ein-/Auszug weich ueber Maske (11.12.2026)
     const cloudSunSide = (showRain || showSnow || sun === 'below_horizon' || condition === 'cloudy') ? 0 : (sunArc.east ? -1 : 1);
-    const smallCount = bewGrad < 20 ? 0 : (isPartly ? 2 : 3); // kleine schnelle Wolken im Vordergrund (11.12.2026)
+    const smallCount = 0; // v3.83: kleine Vordergrundwolken wieder aus (wirkten unnatuerlich) // kleine schnelle Wolken im Vordergrund (11.12.2026)
     const cloudsMarkup = Array.from({ length: cloudCount + smallCount }, (_, i) => {
       const seed = cloudBucket * 1000 + i + 20000;
       const isBig = i === bigIndexA || i === bigIndexB;
