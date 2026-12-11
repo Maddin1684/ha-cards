@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.73 (11.12.2026): Wolkendecke hoeher (Mitte etwa ein Achtel der Bildhoehe weiter oben), etwas flacher; iPad-Variante v1.39.
 // elmo-wetter-card v3.72 (11.12.2026): Wolkendecke laeuft nach allen Seiten weich aus (ovale Maske, Grundschleier oval statt Flaeche), keine Rechteck-Kanten an Karte/Trenner; iPad-Variante v1.38.
 // elmo-wetter-card v3.71 (11.12.2026): ELMO-Studio - Regler Bewoelkung (0-100 %) testet teils bewoelkt/bewoelkt mit Wolkenzahl und Wolkendecke, kombinierbar mit Regen/Schnee; iPad-Variante v1.37.
 // elmo-wetter-card v3.70 (11.12.2026): Kamera-Sonderregel 'Sonnig' (v3.69) wieder raus - tagsueber kommt der Himmel schon aus sensor.sonnenklassifikation_heute (Kamera gewinnt), wie Hausbild und Wettertext; Bewoelkungsgrad-Bereich daraus; iPad-Variante v1.36.
@@ -103,6 +104,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.39 (11.12.2026): Wolkendecke hoeher (Mitte etwa ein Achtel der Bildhoehe weiter oben), etwas flacher.
 // elmo-wetter-ipad v1.38 (11.12.2026): Wolkendecke laeuft nach allen Seiten weich aus (ovale Maske), keine Rechteck-Kanten mehr.
 // elmo-wetter-ipad v1.37 (11.12.2026): Studio-Regler Bewoelkungsgrad (TESTX.__bg) steuert Wolkenzahl und Wolkendecke.
 // elmo-wetter-ipad v1.36 (11.12.2026): Kamera-Sonderregel 'Sonnig' wieder raus - tagsueber kommt der Himmel schon aus sensor.sonnenklassifikation_heute (Kamera gewinnt), wie Hausbild und Wettertext; Bewoelkungsgrad-Bereich daraus.
@@ -1834,7 +1836,7 @@ window.__ELMO_IPAD = {
       // Grundschleier als ovaler Verlauf statt durchgehender Flaeche, hoechstens 80 % Deckkraft
       const dBase = `radial-gradient(closest-side, rgba(${dRgb},${(0.3 + 0.4 * deckA).toFixed(2)}) 0%, rgba(${dRgb},${(0.2 + 0.25 * deckA).toFixed(2)}) 55%, rgba(${dRgb},0) 100%)`;
       const dMask = 'radial-gradient(closest-side, #000 0%, #000 55%, rgba(0,0,0,.55) 78%, transparent 100%)';
-      deckHtml = `<style>@keyframes elmo-deck{from{transform:translateX(-50%)}to{transform:translateX(0)}}</style><div class="cloud-deck-wrap" style="position:absolute; left:2%; top:12%; width:96%; height:50%; z-index:1; pointer-events:none; opacity:${(0.3 + 0.5 * deckA).toFixed(2)}; -webkit-mask-image:${dMask}; mask-image:${dMask};"><div style="position:absolute; inset:0; background:${dBase};"></div><div class="cloud-deck" style="position:absolute; left:0; top:0; width:200%; height:100%; background:${dL.join(', ')}; animation:elmo-deck 140s linear infinite; animation-delay:${(-(nowSec % 140)).toFixed(1)}s;"></div></div>`;
+      deckHtml = `<style>@keyframes elmo-deck{from{transform:translateX(-50%)}to{transform:translateX(0)}}</style><div class="cloud-deck-wrap" style="position:absolute; left:2%; top:7%; width:96%; height:46%; z-index:1; pointer-events:none; opacity:${(0.3 + 0.5 * deckA).toFixed(2)}; -webkit-mask-image:${dMask}; mask-image:${dMask};"><div style="position:absolute; inset:0; background:${dBase};"></div><div class="cloud-deck" style="position:absolute; left:0; top:0; width:200%; height:100%; background:${dL.join(', ')}; animation:elmo-deck 140s linear infinite; animation-delay:${(-(nowSec % 140)).toFixed(1)}s;"></div></div>`;
     }
     const cloudLane = `<div class="cloud-lane" style="position:absolute; left:${LANE_L}%; top:${LANE_T}%; width:${LANE_W}%; height:${LANE_H}%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);">${deckHtml}${cloudsMarkup}</div>`;
     if (isPartly) {
@@ -4386,7 +4388,7 @@ window.__ELMO_IPAD = {
       // Grundschleier als ovaler Verlauf statt durchgehender Flaeche, hoechstens 80 % Deckkraft
       const dBase = `radial-gradient(closest-side, rgba(${dRgb},${(0.3 + 0.4 * deckA).toFixed(2)}) 0%, rgba(${dRgb},${(0.2 + 0.25 * deckA).toFixed(2)}) 55%, rgba(${dRgb},0) 100%)`;
       const dMask = 'radial-gradient(closest-side, #000 0%, #000 55%, rgba(0,0,0,.55) 78%, transparent 100%)';
-      deckHtml = `<style>@keyframes elmo-deck{from{transform:translateX(-50%)}to{transform:translateX(0)}}</style><div class="cloud-deck-wrap" style="position:absolute; left:2%; top:12%; width:96%; height:50%; z-index:1; pointer-events:none; opacity:${(0.3 + 0.5 * deckA).toFixed(2)}; -webkit-mask-image:${dMask}; mask-image:${dMask};"><div style="position:absolute; inset:0; background:${dBase};"></div><div class="cloud-deck" style="position:absolute; left:0; top:0; width:200%; height:100%; background:${dL.join(', ')}; animation:elmo-deck 140s linear infinite; animation-delay:${(-(nowSec % 140)).toFixed(1)}s;"></div></div>`;
+      deckHtml = `<style>@keyframes elmo-deck{from{transform:translateX(-50%)}to{transform:translateX(0)}}</style><div class="cloud-deck-wrap" style="position:absolute; left:2%; top:7%; width:96%; height:46%; z-index:1; pointer-events:none; opacity:${(0.3 + 0.5 * deckA).toFixed(2)}; -webkit-mask-image:${dMask}; mask-image:${dMask};"><div style="position:absolute; inset:0; background:${dBase};"></div><div class="cloud-deck" style="position:absolute; left:0; top:0; width:200%; height:100%; background:${dL.join(', ')}; animation:elmo-deck 140s linear infinite; animation-delay:${(-(nowSec % 140)).toFixed(1)}s;"></div></div>`;
     }
     const cloudLane = `<div class="cloud-lane" style="position:absolute; left:${LANE_L}%; top:${LANE_T}%; width:${LANE_W}%; height:${LANE_H}%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);">${deckHtml}${cloudsMarkup}</div>`;
     if (isPartly) {
