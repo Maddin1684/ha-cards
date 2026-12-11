@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.87 (11.12.2026): grosse Wolken hoeher (ueber dem Dach sichtbar statt hinter dem Haus), Regenwolken nachts heller; iPad-Variante v1.53.
 // elmo-wetter-card v3.86 (11.12.2026): zurueck zur Optik von v3.81 (weich, zusammenhaengend, Kontrast/violette Schatten), nur Decke ganz in der Karte und etwas hoeher; keine dicken/gestreuten Wolken, keine Tiefen-Abstufung; iPad-Variante v1.52.
 // elmo-wetter-card v3.85 (11.12.2026): Wolken dicker (1,3) und in der Hoehe gestreut statt einem Band, Decke hoeher verteilt; iPad-Variante v1.51.
 // elmo-wetter-card v3.84 (11.12.2026): Bewoelkung etwas hoeher, Decke schwaecher, Wolken nach Tiefe hell/dunkel abgestuft (hintereinander statt eine Masse); iPad-Variante v1.50.
@@ -117,6 +118,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.53 (11.12.2026): grosse Wolken hoeher (ueber dem Dach sichtbar), Regenwolken nachts heller.
 // elmo-wetter-ipad v1.52 (11.12.2026): zurueck zur Optik von v1.47 (weich, zusammenhaengend, Kontrast/violette Schatten), nur Decke ganz in der Karte und etwas hoeher.
 // elmo-wetter-ipad v1.51 (11.12.2026): Wolken dicker und in der Hoehe gestreut (kein Band), Decke hoeher verteilt.
 // elmo-wetter-ipad v1.50 (11.12.2026): Bewoelkung etwas hoeher, Decke schwaecher, Wolken nach Tiefe hell/dunkel abgestuft (hintereinander statt eine Masse).
@@ -1804,7 +1806,7 @@ window.__ELMO_IPAD = {
       // Tiefe (11.12.2026): 0 = weit hinten (klein, blass, langsam, hoeher), 1 = vorne (gross, kraeftig, schneller, tiefer).
       // Die beiden grossen Wolken stehen vorne; vordere liegen ueber den hinteren (z-index).
       const depth = isSmall ? 1 : isBig ? 0.8 + seededRandom(seed + 40) * 0.2 : seededRandom(seed + 40) * 0.75;
-      const topRaw = isSmall ? 12 + seededRandom(seed) * 14 : (-4 - 0.8 * SKY_EXTRA_PCT + depth * 22 + seededRandom(seed) * 6); // Wolken ueber dem Dach (29.10.2026)
+      const topRaw = isSmall ? 12 + seededRandom(seed) * 14 : (-4 - 0.8 * SKY_EXTRA_PCT + depth * 22 + seededRandom(seed) * 6 - (isBig ? 9 : 0)); // Wolken ueber dem Dach (29.10.2026)
       const width = (isSmall ? 13 + seededRandom(seed + 10) * 7 : 26 + depth * 50 + seededRandom(seed + 10) * 10).toFixed(0);
       const top = Math.max(topRaw, -0.3 * Number(width) / 1.5).toFixed(1); // obere Ballen bleiben in der Karte (oben nicht abgeschnitten)
       const depthOp = isStormy ? 0.75 + 0.25 * depth : 0.55 + 0.45 * depth;
@@ -1830,7 +1832,7 @@ window.__ELMO_IPAD = {
       let cloudGlowCss = ''; let cloudHi = null;
       if (showRain || showSnow) {
         cloudRgb = isNightClouds
-          ? nightShades[Math.floor(seededRandom(seed + 77) * nightShades.length)]
+          ? ['128,132,158', '112,116,142', '142,146,168', '104,108,132'][Math.floor(seededRandom(seed + 77) * 4)] // v3.87: Regen nachts heller, sonst auf Lila kaum sichtbar
           : rainShades[Math.floor(seededRandom(seed + 77) * rainShades.length)];
       } else if (isGoldenHourClouds) {
         const tClouds = Math.max(0, Math.min(1, (12 - sunElevationNow) / 12));
