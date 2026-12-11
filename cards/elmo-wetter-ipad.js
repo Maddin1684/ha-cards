@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.26 (11.12.2026): auch gefaerbte Wolken (goldene Stunde, Morgen-/Abendrot) laufen innerhalb der Blase auf 0 aus - Kern versetzt, Rand mittig, beide closest-side.
 // elmo-wetter-ipad v1.25 (11.12.2026): Wolken-Verlauf laeuft innerhalb jeder Blase auf 0 aus (closest-side) - keine runden Kanten mehr.
 // elmo-wetter-ipad v1.24 (09.12.2026): Schnee ja/nein aus binary_sensor.niederschlagsart_schnee (gelernte Grenzwerte, Meldung im Admin hat Vorrang).
 // elmo-wetter-ipad v1.23 (09.12.2026): kein reiner Schnee, wenn oben eine warme Schicht ab +0,5 Grad liegt (sensor.hoehe_warmschicht) - wie binary_sensor.niederschlagsart_schnee.
@@ -1136,7 +1137,7 @@ window.__ELMO_IPAD = {
     // Kern weg von der Sonne versetzt -> leuchtender Rand auf der Sonnenseite und unten
     const gx = (sunArc.east ? 50 + 14 * (1 - glutK) : 50 - 14 * (1 - glutK)).toFixed(0);
     const gy = (50 - 12 * (1 - glutK)).toFixed(0);
-    return { rgb: rim, css: ` background:radial-gradient(ellipse at ${gx}% ${gy}%, rgba(${core},0.95) 0%, rgba(${core},0.8) ${Math.round(25 + 20 * glutK)}%, rgba(${rim},0.6) 58%, rgba(${rim},0) 80%);` };
+    return { rgb: rim, css: ` background:radial-gradient(closest-side at ${gx}% ${gy}%, rgba(${core},0.95) 0%, rgba(${core},0.8) ${Math.round(25 + 20 * glutK)}%, rgba(${core},0) 92%), radial-gradient(closest-side, rgba(${rim},0.75) 0%, rgba(${rim},0.6) 45%, rgba(${rim},0.2) 75%, rgba(${rim},0) 100%);` };
   };
   let horizonGlowRgb = null, horizonGlowOpacity = 0;
   if (showAbendrot) {
