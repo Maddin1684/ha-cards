@@ -1,3 +1,4 @@
+// wetter-karte-card v2.21 (11.12.2026): Wolken hoeher (Variante B, 1,5 : 1) mit zweiter Ballenreihe wie ELMO.
 // wetter-karte-card v2.20 (11.12.2026): realistischere Haufenwolken wie ELMO (wolkeBg) - flache Unterkante, Licht von links oben, keine runden Kanten.
 // wetter-karte-card v2.19 (09.12.2026): Fix - Effekte (Regen, Wolken) fehlten komplett (Kommentar in v2.17 hatte 'let cur' auskommentiert).
 // wetter-karte-card v2.18 (09.12.2026): Regen wieder sichtbar - v2.17 war zu schwach (1 px, sehr transparent); jetzt Mittelweg: 26/36 Tropfen, 1,5 px, 8-12 px lang, etwas transparenter als v2.16.
@@ -139,7 +140,7 @@
     .efx { position:absolute; inset:0; overflow:hidden; clip-path:inset(0); -webkit-clip-path:inset(0); isolation:isolate; transform:translateZ(0); will-change:transform; /* v2.12: eigene Ebene -> Safari schneidet Flocken sicher ab */ pointer-events:none; -webkit-mask-image:linear-gradient(#000 65%, transparent); mask-image:linear-gradient(#000 65%, transparent); }
     .efx > div { position:absolute; pointer-events:none; }
     /* Effekte wie ELMO-Hauskarte (Regen, Schnee, Wolken, Sterne, Sternschnuppe, Sonne, Blitz, Nebel) */
-    .cloud { z-index:1; left:-45%; aspect-ratio:2/1; background:radial-gradient(closest-side, rgba(var(--cloud-rgb,255,255,255),.95) 0%, rgba(var(--cloud-rgb,255,255,255),.6) 40%, rgba(var(--cloud-rgb,255,255,255),.18) 75%, rgba(var(--cloud-rgb,255,255,255),0) 100%);
+    .cloud { z-index:1; left:-45%; aspect-ratio:1.5/1; background:radial-gradient(closest-side, rgba(var(--cloud-rgb,255,255,255),.95) 0%, rgba(var(--cloud-rgb,255,255,255),.6) 40%, rgba(var(--cloud-rgb,255,255,255),.18) 75%, rgba(var(--cloud-rgb,255,255,255),0) 100%);
       animation-name:wk-cloud-drift; animation-timing-function:linear; animation-iteration-count:infinite; will-change:transform, opacity; backface-visibility:hidden; }
     .cloud::before, .cloud::after { content:none; }
     .cloud::before { width:55%; height:170%; top:-55%; left:12%; }
@@ -926,30 +927,31 @@
         const gold = el < 4;
         h += `<div class="sun-light${gold ? ' gold' : ''}"></div><div class="sun-rays${gold ? ' gold' : ''}" style="animation-delay:${neg(90)}s, ${neg(7)}s"></div><div class="sun-sweep${gold ? ' gold' : ''}" style="animation-delay:${neg(14)}s"></div>`;
       }
-      // Haufenwolke (11.12.2026): mehrere runde Ballen mit gemeinsamer flacher Unterkante, Licht von der Sonnenseite,
-      // festere Oberkante, weich ausfransende Unterseite. Jeder Ballen bleibt in der Box (keine harte Kante), kein Weichzeichner.
-      // A = Breite/Hoehe der Box, sunSide -1 = Sonne links, 1 = rechts, 0 = diffus; hiRgb optional (Glut-Kern als Lichtfarbe).
-      const wolkeBg = (rgb, rnd, sunSide, hiRgb, A = 2) => {
+      // Haufenwolke (11.12.2026, Hoehe B): zwei Reihen runder Ballen mit gemeinsamer flacher Unterkante, Kern verbindet die Reihen,
+      // Licht von der Sonnenseite, festere Oberkante, weich ausfransende Unterseite. Jeder Ballen bleibt in der Box (keine harte Kante),
+      // kein Weichzeichner. A = Breite/Hoehe der Box (1,5), sunSide -1 = Sonne links, 1 = rechts, 0 = diffus; hiRgb optional (Glut-Kern).
+      const wolkeBg = (rgb, rnd, sunSide, hiRgb, A = 1.5) => {
         const c = String(rgb).split(',').map(Number);
         const mx = (b, f) => c.map((v, j) => Math.round(v + (b[j] - v) * f)).join(',');
         const sh = mx([80, 88, 110], 0.38), hi = hiRgb || mx([255, 255, 255], 0.6);
         const ST_W = [[1, 0], [0.9, 30], [0.66, 52], [0.38, 70], [0.14, 86], [0, 100]];
         const ST_F = [[1, 0], [0.95, 40], [0.8, 62], [0.45, 80], [0.12, 92], [0, 100]];
         const g = (rw, x, y, col, a, sq = 1, fest = false) => `radial-gradient(${rw.toFixed(1)}% ${(rw * A * sq).toFixed(1)}% at ${x.toFixed(1)}% ${y.toFixed(1)}%, ${(fest ? ST_F : ST_W).map(([f, p]) => `rgba(${col},${(a * f).toFixed(2)}) ${p}%`).join(', ')})`;
-        const P = [[15, 29, 60], [18, 45, 50], [17, 61, 51], [14, 74, 60], [11, 18, 66], [11, 83, 66]].map(([rw, x, y], i) => {
-          rw *= 0.92 + rnd(i) * 0.16; x += (rnd(i + 6) - 0.5) * 4; y += (rnd(i + 12) - 0.5) * 5;
+        const P = [[15, 28, 68], [17, 45, 62], [16, 62, 63], [13, 76, 69], [11, 16, 73], [10, 85, 73], [13, 40, 42], [12, 56, 38]].map(([rw, x, y], i) => {
+          rw *= 0.92 + rnd(i) * 0.16; x += (rnd(i + 8) - 0.5) * 4; y += (rnd(i + 16) - 0.5) * 4;
           return [Math.min(rw, x, 100 - x, y / A, (100 - y) / A), x, y];
         });
+        const topY = Math.min(...P.map((p) => p[2]));
         const L = [];
         if (sunSide) {
-          L.push(g(24, 50 + sunSide * 16, 40, hi, 0.42, 0.55, true));
-          L.push(g(26, 50 - sunSide * 14, 70, sh, 0.4, 0.45));
-        } else {
-          L.push(g(30, 50, 40, mx([255, 255, 255], 0.35), 0.15, 0.5));
+          L.push(g(24, 50 + sunSide * 16, topY + 8, hi, 0.42, 0.55, true));
+          L.push(g(26, 50 - sunSide * 14, 82, sh, 0.4, 0.3));
         }
-        L.push(g(40, 50, 74, sh, 0.45, 0.25));
-        for (const [rw, x, y] of P) L.push(g(rw, x, y, rgb, 0.66 * Math.min(1, rw / 17), 1, y < 56));
-        L.push(g(38, 50, 66, rgb, 0.6, 0.35));
+        L.push(g(40, 50, 84, sh, 0.45, 0.16));
+        const midY = (topY + 80) / 2, ry = (80 - topY) / 2 + 6;
+        L.push(g(30, 50, midY, rgb, 0.5, Math.min(ry / (30 * A), (100 - midY) / (30 * A), midY / (30 * A))));
+        for (const [rw, x, y] of P) L.push(g(rw, x, y, rgb, 0.66 * Math.min(1, rw / 14), 1, y < 70));
+        L.push(g(38, 50, 76, rgb, 0.6, 0.22));
         return L.join(', ');
       };
       const sunSide = (sun || golden) && !(rain || snow) ? -1 : 0; // Sonnenlicht kommt in dieser Karte von links oben
@@ -970,8 +972,8 @@
           const fl = storm, fp = fP.toFixed(2), fd = (-(((now + fOff + i * fP / n + R() * 0.8) % Number(fp)))).toFixed(2);
           const kx = (W * 1.04 + wp * 0.2).toFixed(0), ko = op.toFixed(2), kn = `wkc${kx}o${ko.replace('.', '')}`; // v2.11: feste Zahlen statt var() in Keyframes (Safari/iPad)
           h += `<style>@keyframes ${kn}{0%{transform:translate3d(0,0,0);opacity:0}16%{opacity:${ko}}93%{opacity:${ko}}100%{transform:translate3d(${kx}px,0,0);opacity:0}}</style>`;
-          const rs = Array.from({ length: 18 }, () => R());
-          h += `<div class="cloud${fl ? ' flash l' : ''}" style="animation-name:${fl ? kn + ', wk-cloud-flash-l' : kn};top:${top}px;width:${wp.toFixed(0)}px;margin-top:-${(wp * 0.12).toFixed(0)}px;background:${wolkeBg(rgb, (k) => rs[k % 18], sunSide, null, 2)};--cb:${(wp / 50).toFixed(1)}px;--cloud-opacity:${op.toFixed(2)};--cloud-rgb:${rgb};left:-${(wp * 0.6).toFixed(0)}px;--dx:${(W * 1.04 + wp * 0.2).toFixed(0)}px;animation-duration:${d.toFixed(1)}s${fl ? ', ' + fp + 's' : ''};animation-delay:${del}s${fl ? ', ' + fd + 's' : ''}"></div>`;
+          const rs = Array.from({ length: 24 }, () => R());
+          h += `<div class="cloud${fl ? ' flash l' : ''}" style="animation-name:${fl ? kn + ', wk-cloud-flash-l' : kn};top:${top}px;width:${wp.toFixed(0)}px;margin-top:-${(wp * 0.12).toFixed(0)}px;background:${wolkeBg(rgb, (k) => rs[k % 24], sunSide, null, 1.5)};--cb:${(wp / 50).toFixed(1)}px;--cloud-opacity:${op.toFixed(2)};--cloud-rgb:${rgb};left:-${(wp * 0.6).toFixed(0)}px;--dx:${(W * 1.04 + wp * 0.2).toFixed(0)}px;animation-duration:${d.toFixed(1)}s${fl ? ', ' + fp + 's' : ''};animation-delay:${del}s${fl ? ', ' + fd + 's' : ''}"></div>`;
         }
       }
       if (rain) {

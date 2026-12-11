@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.28 (11.12.2026): Wolken hoeher (Variante B, 1,5 : 1) - zweite Ballenreihe, Unterkante bleibt, Wolke waechst nach oben.
 // elmo-wetter-ipad v1.27 (11.12.2026): realistischere Haufenwolken - Ballen mit flacher Unterkante, Licht von der Sonnenseite, festere Oberkante (wolkeBg).
 // elmo-wetter-ipad v1.26 (11.12.2026): auch gefaerbte Wolken (goldene Stunde, Morgen-/Abendrot) laufen innerhalb der Blase auf 0 aus - Kern versetzt, Rand mittig, beide closest-side.
 // elmo-wetter-ipad v1.25 (11.12.2026): Wolken-Verlauf laeuft innerhalb jeder Blase auf 0 aus (closest-side) - keine runden Kanten mehr.
@@ -1586,30 +1587,31 @@ window.__ELMO_IPAD = {
       ? Math.floor(seededRandom(lightningSeed + 10) * cloudCount)
       : -1;
 
-    // Haufenwolke (11.12.2026): mehrere runde Ballen mit gemeinsamer flacher Unterkante, Licht von der Sonnenseite,
-    // festere Oberkante, weich ausfransende Unterseite. Jeder Ballen bleibt in der Box (keine harte Kante), kein Weichzeichner.
-    // A = Breite/Hoehe der Box, sunSide -1 = Sonne links, 1 = rechts, 0 = diffus; hiRgb optional (Glut-Kern als Lichtfarbe).
-    const wolkeBg = (rgb, rnd, sunSide, hiRgb, A = 2) => {
+    // Haufenwolke (11.12.2026, Hoehe B): zwei Reihen runder Ballen mit gemeinsamer flacher Unterkante, Kern verbindet die Reihen,
+    // Licht von der Sonnenseite, festere Oberkante, weich ausfransende Unterseite. Jeder Ballen bleibt in der Box (keine harte Kante),
+    // kein Weichzeichner. A = Breite/Hoehe der Box (1,5), sunSide -1 = Sonne links, 1 = rechts, 0 = diffus; hiRgb optional (Glut-Kern).
+    const wolkeBg = (rgb, rnd, sunSide, hiRgb, A = 1.5) => {
       const c = String(rgb).split(',').map(Number);
       const mx = (b, f) => c.map((v, j) => Math.round(v + (b[j] - v) * f)).join(',');
       const sh = mx([80, 88, 110], 0.38), hi = hiRgb || mx([255, 255, 255], 0.6);
       const ST_W = [[1, 0], [0.9, 30], [0.66, 52], [0.38, 70], [0.14, 86], [0, 100]];
       const ST_F = [[1, 0], [0.95, 40], [0.8, 62], [0.45, 80], [0.12, 92], [0, 100]];
       const g = (rw, x, y, col, a, sq = 1, fest = false) => `radial-gradient(${rw.toFixed(1)}% ${(rw * A * sq).toFixed(1)}% at ${x.toFixed(1)}% ${y.toFixed(1)}%, ${(fest ? ST_F : ST_W).map(([f, p]) => `rgba(${col},${(a * f).toFixed(2)}) ${p}%`).join(', ')})`;
-      const P = [[15, 29, 60], [18, 45, 50], [17, 61, 51], [14, 74, 60], [11, 18, 66], [11, 83, 66]].map(([rw, x, y], i) => {
-        rw *= 0.92 + rnd(i) * 0.16; x += (rnd(i + 6) - 0.5) * 4; y += (rnd(i + 12) - 0.5) * 5;
+      const P = [[15, 28, 68], [17, 45, 62], [16, 62, 63], [13, 76, 69], [11, 16, 73], [10, 85, 73], [13, 40, 42], [12, 56, 38]].map(([rw, x, y], i) => {
+        rw *= 0.92 + rnd(i) * 0.16; x += (rnd(i + 8) - 0.5) * 4; y += (rnd(i + 16) - 0.5) * 4;
         return [Math.min(rw, x, 100 - x, y / A, (100 - y) / A), x, y];
       });
+      const topY = Math.min(...P.map((p) => p[2]));
       const L = [];
       if (sunSide) {
-        L.push(g(24, 50 + sunSide * 16, 40, hi, 0.42, 0.55, true));
-        L.push(g(26, 50 - sunSide * 14, 70, sh, 0.4, 0.45));
-      } else {
-        L.push(g(30, 50, 40, mx([255, 255, 255], 0.35), 0.15, 0.5));
+        L.push(g(24, 50 + sunSide * 16, topY + 8, hi, 0.42, 0.55, true));
+        L.push(g(26, 50 - sunSide * 14, 82, sh, 0.4, 0.3));
       }
-      L.push(g(40, 50, 74, sh, 0.45, 0.25));
-      for (const [rw, x, y] of P) L.push(g(rw, x, y, rgb, 0.66 * Math.min(1, rw / 17), 1, y < 56));
-      L.push(g(38, 50, 66, rgb, 0.6, 0.35));
+      L.push(g(40, 50, 84, sh, 0.45, 0.16));
+      const midY = (topY + 80) / 2, ry = (80 - topY) / 2 + 6;
+      L.push(g(30, 50, midY, rgb, 0.5, Math.min(ry / (30 * A), (100 - midY) / (30 * A), midY / (30 * A))));
+      for (const [rw, x, y] of P) L.push(g(rw, x, y, rgb, 0.66 * Math.min(1, rw / 14), 1, y < 70));
+      L.push(g(38, 50, 76, rgb, 0.6, 0.22));
       return L.join(', ');
     };
     const cloudSunSide = (showRain || showSnow || sun === 'below_horizon' || condition === 'cloudy') ? 0 : (sunArc.east ? -1 : 1);
@@ -1679,7 +1681,7 @@ window.__ELMO_IPAD = {
       const kfN = `ecd${i}t${travelPx}o${String(opacity).replace(".", "")}`;
       const kfCss = `@keyframes ${kfN}{0%{transform:translateX(0);opacity:0}16%{opacity:${opacity}}93%{opacity:${opacity}}100%{transform:translateX(${travelPx}px);opacity:0}}`;
       const animName = isFlashingCloud ? `${kfN}, cloud-lightning-pulse` : kfN;
-      return `<style>${kfCss}</style><div class="${cloudClass}" style="top:${top}%; width:${width}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; height:${(Number(width) / 2).toFixed(1)}%; margin-top:${(9.5 - 0.275 * Number(width)).toFixed(1)}%; background:${wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi)}; --travel-x:${travelPx}px; animation-name:${animName}; animation-duration:${animDuration}; animation-delay:${animDelay};"></div>`;
+      return `<style>${kfCss}</style><div class="${cloudClass}" style="top:${top}%; width:${width}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; height:${(Number(width) / 1.5).toFixed(1)}%; margin-top:${(9.5 - 0.428 * Number(width)).toFixed(1)}%; background:${wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi)}; --travel-x:${travelPx}px; animation-name:${animName}; animation-duration:${animDuration}; animation-delay:${animDelay};"></div>`;
     }).join('');
     if (isPartly) {
       backHtml += sunBackHtml + cloudsMarkup;
