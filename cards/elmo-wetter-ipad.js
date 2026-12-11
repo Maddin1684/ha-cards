@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.45 (11.12.2026): Wolken auf Lila - mehr Kontrast, blau-violette Schatten, Dunst-Schicht nach Sichtweite, eigener Himmel hinter dem Haus.
 // elmo-wetter-ipad v1.44 (11.12.2026): Bewoelkungsgrad aus sensor.elmo_bewoelkungsgrad (eine Quelle mit dem Admin-Portal).
 // elmo-wetter-ipad v1.43 (11.12.2026): Wolkendecke seitlich weich (eine waagerechte Maske, schmalerer Rahmen) - keine harten Kanten an Kartenrand/Trenner.
 // elmo-wetter-ipad v1.42 (11.12.2026): Wolkendecke hoeher (beginnt am Kartenrand oben, endet ueber dem Garten).
@@ -133,7 +134,7 @@ window.__ELMO_IPAD = {
   // ELMO-Studio (03.12.2026): Anlaesse aus dem Kalender (todo.elmo_anlasse) – an/aus und eigener Zeitraum
   const KAL = (k, orig) => { if (!window.__elmoKalOk) return orig; let d; try { d = nowDate; } catch (e) { d = new Date(); } return window.__elmoKalOk(k, orig, d, sun); };
   // v1.1: solange ein Wetter-/Himmel-/Licht-Test aktiv ist, echtes Wetter ausblenden (TESTX.__echt = true -> echtes Wetter bleibt)
-  const TX = !!TESTX && !TESTX.__echt && (TESTX.__bg != null || ['regen','schnee','schneeschauer','sonne','wolken','wind','blitz','regenbogen','nebel','bodennebel','frost','frostfx','schleier','schleierdicht','sterne','mond','mondbogen','sternbild','iss','polarlicht','goldenestunde','blauestunde','abendrot','morgenrot'].some((k) => TESTX[k]));
+  const TX = !!TESTX && !TESTX.__echt && (TESTX.__bg != null || ['regen','schnee','schneeschauer','sonne','wolken','wind','blitz','regenbogen','nebel','bodennebel','frost','frostfx','schleier','schleierdicht','sterne','mond','mondbogen','sternbild','iss','polarlicht','goldenestunde','blauestunde','abendrot','morgenrot','dunst'].some((k) => TESTX[k]));
 
   // ===================================================================
   // WICHTIG - IPAD-EIGENE GROESSEN/ABSTAENDE (NICHT von Desktop ueberschreiben!)
@@ -783,6 +784,28 @@ window.__ELMO_IPAD = {
 
   let frontHtml = '';
   let backHtml = '';
+  // HIMMEL HINTER DEM HAUS + DUNST-SCHICHT (11.12.2026, Mockup "Wolken & Dunst auf Lila", Ideen 4 + 6):
+  // eigener weicher Himmelsbereich je Wetter, damit Wolken in einem Himmel stehen statt direkt auf dem Kartenlila;
+  // Dunst als flaches milchiges Band ueber dem Horizont, Staerke nach Sichtweite (unter 10 km sichtbar, ab 3 km voll).
+  {
+    const hTag = sun !== 'below_horizon';
+    const hSicht = parseFloat(states['sensor.schluchtern_elm_sichtweite']?.state);
+    const hSichtA = Number.isFinite(hSicht) && hSicht < 10 ? Math.min(1, (10 - hSicht) / 7) : 0;
+    const hNass = showRain || showSnow;
+    const dunstA = showFog ? 0 : (TEST.dunst ? 1 : Math.max(hSichtA, condition === 'cloudy' ? 0.3 : 0, hNass ? 0.2 : 0));
+    let hc = null;
+    if (hNass) hc = hTag ? ['95,100,130', 0.42] : ['40,45,70', 0.35];
+    else if (dunstA >= 0.5 && hTag) hc = ['228,222,240', 0.38 * Math.max(0.6, dunstA)];
+    else if (condition === 'cloudy') hc = hTag ? ['175,180,205', 0.32] : ['60,65,95', 0.28];
+    else if (condition === 'partlycloudy' && hTag) hc = ['150,175,240', 0.22];
+    else if (hTag) hc = ['140,170,245', 0.14];
+    if (hc) backHtml += `<div class="elmo-himmel" style="position:absolute; left:-8%; top:-5%; width:116%; height:80%; z-index:0; pointer-events:none; background:radial-gradient(closest-side, rgba(${hc[0]},${hc[1].toFixed(2)}) 0%, rgba(${hc[0]},${(hc[1] * 0.6).toFixed(2)}) 55%, rgba(${hc[0]},0) 100%);"></div>`;
+    if (dunstA > 0.05) {
+      const da = dunstA * (hTag ? 1 : 0.45);
+      const c1 = hTag ? '240,232,240' : '150,150,190', c2 = hTag ? '245,236,232' : '150,150,190';
+      backHtml += `<div class="elmo-dunst" style="position:absolute; left:-5%; top:20%; width:110%; height:45%; z-index:1; pointer-events:none; background:linear-gradient(to bottom, rgba(${c1},0) 0%, rgba(${c1},${(0.28 * da).toFixed(2)}) 45%, rgba(${c2},${(0.5 * da).toFixed(2)}) 75%, rgba(${c2},0) 100%); -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%);"></div>`;
+    }
+  }
 
   const nowSec = Date.now() / 1000;
   // ==== KRANICHZUG (NEU 20.10.2026) ====
@@ -1623,7 +1646,7 @@ window.__ELMO_IPAD = {
     const wolkeBg = (rgb, rnd, sunSide, hiRgb, A = 1.5) => {
       const c = String(rgb).split(',').map(Number);
       const mx = (b, f) => c.map((v, j) => Math.round(v + (b[j] - v) * f)).join(',');
-      const sh = mx([80, 88, 110], 0.38), hi = hiRgb || mx([255, 255, 255], 0.6);
+      const sh = mx([95, 85, 175], 0.42), hi = hiRgb || mx([255, 255, 255], 0.85); // 11.12.: Schatten blau-violett, Licht fast weiss (Kontrast auf Lila)
       const ST_W = [[1, 0], [0.9, 30], [0.66, 52], [0.38, 70], [0.14, 86], [0, 100]];
       const ST_F = [[1, 0], [0.95, 40], [0.8, 62], [0.45, 80], [0.12, 92], [0, 100]];
       const g = (rw, x, y, col, a, sq = 1, fest = false) => `radial-gradient(${rw.toFixed(1)}% ${(rw * A * sq).toFixed(1)}% at ${x.toFixed(1)}% ${y.toFixed(1)}%, ${(fest ? ST_F : ST_W).map(([f, p]) => `rgba(${col},${(a * f).toFixed(2)}) ${p}%`).join(', ')})`;
@@ -1634,13 +1657,13 @@ window.__ELMO_IPAD = {
       const topY = Math.min(...P.map((p) => p[2]));
       const L = [];
       if (sunSide) {
-        L.push(g(24, 50 + sunSide * 16, topY + 8, hi, 0.42, 0.55, true));
-        L.push(g(26, 50 - sunSide * 14, 82, sh, 0.4, 0.3));
+        L.push(g(24, 50 + sunSide * 16, topY + 8, hi, 0.6, 0.55, true));
+        L.push(g(26, 50 - sunSide * 14, 82, sh, 0.55, 0.3));
       }
-      L.push(g(40, 50, 84, sh, 0.45, 0.16));
+      L.push(g(40, 50, 84, sh, 0.55, 0.16));
       const midY = (topY + 80) / 2, ry = (80 - topY) / 2 + 6;
-      L.push(g(30, 50, midY, rgb, 0.5, Math.min(ry / (30 * A), (100 - midY) / (30 * A), midY / (30 * A))));
-      for (const [rw, x, y] of P) L.push(g(rw, x, y, rgb, 0.66 * Math.min(1, rw / 14), 1, y < 70));
+      L.push(g(30, 50, midY, rgb, 0.6, Math.min(ry / (30 * A), (100 - midY) / (30 * A), midY / (30 * A))));
+      for (const [rw, x, y] of P) L.push(g(rw, x, y, rgb, 0.82 * Math.min(1, rw / 14), 1, y < 70));
       L.push(g(38, 50, 76, rgb, 0.6, 0.22));
       return L.join(', ');
     };
