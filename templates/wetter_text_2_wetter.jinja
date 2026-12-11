@@ -684,7 +684,10 @@
 	    {% endif %}
 	  {% elif mr_typ == 'rot' and not cam_frisch and sun_elev_gh <= 0 %}
 	    {% set mr_opts = ['Die Wolken über Elm könnten sich gleich rot färben', 'Mit etwas Glück färbt gleich ein Morgenrot die Wolken über Elm'] %}
-	  {% elif mr_typ == 'dunst' and sun_elev_gh >= -1 and cam_glut != 'keine' %}
+	  {# Dunst (11.12.2026): nur mit frischer Kamera-Runde, Glut leicht/kraeftig und Kamerabild nicht
+	     bewoelkt/neblig. Anlass 11.12. 08:30: "tiefrot im Dunst" bei Kamera "Bewölkt", 77 % tiefen Wolken
+	     und 27 km Sicht (Farbtyp kam nur ueber 95 % Feuchte; leere cam_glut zaehlte vorher als "nicht keine"). #}
+	  {% elif mr_typ == 'dunst' and sun_elev_gh >= -1 and cam_frisch and cam_glut in ['leicht', 'kräftig'] and cam_r[1] not in ['Bewölkt', 'Nebel'] %}
 	    {% set mr_opts = ['Im Morgendunst steigt die Sonne tiefrot über den Horizont', 'Die Sonne geht im Dunst tiefrot auf'] %}
 	    {% set sun_text = '' %}
 	  {% endif %}
