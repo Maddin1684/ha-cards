@@ -38,6 +38,7 @@
 - Wetter-Vorhersage-Karte Eisregen (seit 08.12.2026): nur Stunden mit Open-Meteo-Code 56/57/66/67 (icon_seamless) → Eisregen in mm statt Schnee in cm, `mdi:snowflake-alert` in Hellrot #ff9f9a, Balkenteil rot; Kurzfazit „Eisregen ab ca.“. Weather Fusion selbst kennt keinen Eisregen (meldet „snowy“). Der aktuelle `sensor.niederschlagsart` gehört bewusst nicht in die Vorhersage (seit v2.15).
 - Wetter-Vorhersage-Karte, Schnee-Effekt (seit 07.12.2026): dezent – 26 kleine Flocken (1,2–2,5 px), max. 60 % Deckkraft, schwacher Schein, 4,5–7 s Fallzeit.
 - Schneeflocken iPad (seit 07.12.2026): 0,8–1,3 px, Deckkraft .95, Schein 2,5 px (vorher 0,4–0,8 px, kaum sichtbar). Desktop unverändert.
+- ELMO-Wolken (seit 11.12.2026): Verlauf `radial-gradient(closest-side, …)` läuft in jeder Blase auf 0 aus – kein Weichzeichner (iPad), keine runden Kanten.
 - ELMO blickt nach Westen; Sonne und Mond immer sichtbar; Sterne ohne Namen, funkeln mit dezentem Strahlenkreuz.
 
 ## wetter-doku (Admin-Portal)
