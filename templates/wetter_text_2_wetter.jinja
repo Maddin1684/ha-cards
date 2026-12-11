@@ -335,8 +335,30 @@
 	      ] %}
 	    {% endif %}
 	  {% endif %}
+	{% elif near_frost and temp_now > 1.2 %}
+	  {# 11.12.2026 (Anlass Martin: "knapp ueber 0" bei 1,9 Grad): ab 1,3 Grad nicht mehr "knapp ueber null", sondern die Temperatur nennen #}
+	  {% set nf_t = temp_now | round(0) | int %}
+	  {% if h < 11 %}
+	    {% set muggy_opts = [
+	        'Ein kalter Morgen mit ' ~ nf_t ~ '°C, auf Wiesen kann noch Reif liegen',
+	        'Mit ' ~ nf_t ~ '°C ist es frostfrei, am Boden kann sich in der Nacht aber Reif gebildet haben',
+	        'Kalt mit ' ~ nf_t ~ '°C, in Bodennähe war Bodenfrost möglich'
+	    ] %}
+	  {% elif h < 17 %}
+	    {% set muggy_opts = [
+	        'Mit nur ' ~ nf_t ~ '°C bleibt es kalt, im Schatten kann noch Reif liegen',
+	        'Es bleibt kalt bei ' ~ nf_t ~ '°C, schattige Stellen können noch weiß sein',
+	        'Kalt, aber frostfrei bei ' ~ nf_t ~ '°C, die Luft fühlt sich winterlich an'
+	    ] %}
+	  {% else %}
+	    {% set muggy_opts = [
+	        'Es kühlt auf ' ~ nf_t ~ '°C ab, in Bodennähe ist Bodenfrost möglich',
+	        'Bei ' ~ nf_t ~ '°C kann sich auf Wiesen bald Reif bilden',
+	        'Es wird kalt, nur noch ' ~ nf_t ~ '°C, in Bodennähe kann es frieren'
+	    ] %}
+	  {% endif %}
 	{% elif near_frost %}
-	  {# 30.11.2026: knapp ueber dem Gefrierpunkt - Luft frostfrei, am Boden Reif/Bodenfrost moeglich #}
+	  {# 30.11.2026: knapp ueber dem Gefrierpunkt - Luft frostfrei, am Boden Reif/Bodenfrost moeglich (bis 1,2 Grad) #}
 	  {% if h < 11 %}
 	    {% set muggy_opts = [
 	        'Knapp über dem Gefrierpunkt, am Boden kann sich in der Nacht Reif gebildet haben',
