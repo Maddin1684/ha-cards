@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.33 (11.12.2026): minimales Ein-/Ausblenden (6 %) zusaetzlich zur Randmaske.
 // elmo-wetter-ipad v1.32 (11.12.2026): Wolken-Bahn (Kartenrand bis Trenner) mit weicher Kanten-Maske - Wolken ziehen am Rand herein/hinaus statt mitten im Bild ein-/auszublenden.
 // elmo-wetter-ipad v1.31 (11.12.2026): Wolken wieder nur vom Kartenrand bis zum Trenner; Tempo nach Tiefe bleibt (Dauer aus Weg / Tempo).
 // elmo-wetter-ipad v1.30 (11.12.2026): Tiefe v2 - alle Wolken ueber die ganze Breite, Tempo nach Tiefe (vorne ca. 3x schneller), groessere Hoehenstaffelung.
@@ -1692,7 +1693,7 @@ window.__ELMO_IPAD = {
       const travelPx = ((100 + wL) / wL * 100).toFixed(0); // % der eigenen Breite
       // Ticker-Ruckeln iPad (07.12.2026): Keyframes mit festen Zahlen statt var() – Safari kann var()-Keyframes nicht auf der Grafikkarte abspielen
       const kfN = `ecd${i}t${travelPx}o${String(opacity).replace(".", "")}`;
-      const kfCss = `@keyframes ${kfN}{0%{transform:translateX(0);opacity:${opacity}}100%{transform:translateX(${travelPx}%);opacity:${opacity}}}`;
+      const kfCss = `@keyframes ${kfN}{0%{transform:translateX(0);opacity:0}6%{opacity:${opacity}}94%{opacity:${opacity}}100%{transform:translateX(${travelPx}%);opacity:0}}`;
       const animName = isFlashingCloud ? `${kfN}, cloud-lightning-pulse` : kfN;
       return `<style>${kfCss}</style><div class="${cloudClass}" style="top:${topL.toFixed(1)}%; width:${wL.toFixed(1)}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; z-index:${4 + Math.round(depth * 4)}; height:${hL.toFixed(1)}%; margin-top:${mtL.toFixed(1)}%; background:${wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi)}; --travel-x:${travelPx}px; animation-name:${animName}; animation-duration:${animDuration}; animation-delay:${animDelay};"></div>`;
     }).join('');
