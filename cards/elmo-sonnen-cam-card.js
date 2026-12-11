@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.71 (11.12.2026): Bewoelkung gesamt - Zeitleiste zeigt 'Ø xx % Wolken' je Runde, Details oben 'Bewoelkung gesamt: Ø xx % aus a / b / c % · staerkstes Bild → Kamera: Klasse'.
 // elmo-sonnen-cam-card v1.70 (10.12.2026): Korrektur eines Niederschlag-Checks stellt auch die Grenzwerte nach (wie 'Niederschlagsart melden', Werte zur Zeit des Checks aus dem Verlauf, je Korrektur max. 0,3 °C, nur wenn die Wetterdaten damals daneben lagen) und zeigt, was sich geaendert hat.
 // elmo-sonnen-cam-card v1.69 (10.12.2026): Niederschlag-Checks korrigieren (nur Admin): 'Korrigieren (optional)' im aufgeklappten Check -> Was fiel wirklich? / Lag Schnee? -> script.niederschlag_kamera_bewertung (Logbuch 'Niederschlag-Kamera Bewertung', Lernbeispiele fuer die KI); spaetere Checks mit derselben KI-Schneedecke zeigen 'mit korrigiert'.
 // elmo-sonnen-cam-card v1.68 (09.12.2026): Timeline - Art-Label vor der zweiten Zeile ('Himmel' grau, 'Niederschlag' lila) und Filter Alle | Himmel | Niederschlag unter Heute/Gestern (Mockup A + C).
@@ -636,7 +637,10 @@ class ElmoSonnenCamCard extends HTMLElement {
       return new Date(t).toDateString() === tagStr ? t : null;
     };
     const glutName = { 'keine': 'grau', 'golden': 'golden', 'leicht': 'rosa', 'kräftig': 'rot' };
-    const label = (r) => {
+    // v1.71: Gesamt-Bewoelkung (Mittel der Himmelsbilder) hinter dem Label
+    const wolkenTxt = (r) => (r.m != null && r.s !== 'farbe' && !this._ausfall(r) ? ' · Ø ' + Math.round(r.m) + ' % Wolken' : '');
+    const label = (r) => label0(r) + wolkenTxt(r);
+    const label0 = (r) => {
       if (r.s === 'farbe') return 'Himmel ' + (glutName[r.gl] || 'grau');
       if (u[r.id]) return 'von dir ' + (u[r.id].u === 'kamera' ? 'bestätigt' : 'korrigiert');
       if (this._ausfall(r)) return 'KI nicht erreichbar';
@@ -757,6 +761,9 @@ class ElmoSonnenCamCard extends HTMLElement {
           }
           info += '<div class="info"><b>' + name + kompass + ':</b> ' + (d ? this._chip(d.himmel_zustand) + ' ' + Math.round(d.bewoelkung_prozent) + ' % Wolken' + tonBild + (d.schleier === 'leicht' || d.schleier === 'dicht' ? ' <span class="kc" style="background:#e6ecf52e;color:#dfe8f5"><ha-icon icon="mdi:weather-hazy"></ha-icon>Schleier' + (d.schleier === 'dicht' ? ' dicht' : '') + '</span>' : '') + (d.sonne_direkt ? ' <span class="kc" style="background:#f0a5002e;color:#f0a500"><ha-icon icon="mdi:weather-sunny"></ha-icon>Sonne</span>' : '') + sichChip + ' · ' + this._esc(d.begruendung) : 'keine Auswertung') + '</div>';
         }
+        // v1.71: Bewoelkung gesamt (Mittel der sicher erkannten Himmelsbilder, damit rechnet der Abgleich) oben in den Details
+        const bwL = ['gie', 'him', 'gar'].map((k) => (r.v ? r.v[k] : null)).filter((d) => d && d.himmel_zustand !== 'nicht beurteilbar' && Number(d.sicherheit) >= 70).map((d) => Math.round(Number(d.bewoelkung_prozent)));
+        if (bwL.length && r.m != null) info = '<div class="info"><b>Bewölkung gesamt:</b> <span class="kc" style="background:#e6ecf52e;color:#dfe8f5"><ha-icon icon="mdi:weather-cloudy"></ha-icon>Ø ' + Math.round(r.m) + ' %</span> aus ' + bwL.join(' / ') + ' % · stärkstes Bild ' + Math.max(...bwL) + ' % → Kamera: ' + this._esc(r.k) + '</div>' + info;
         const g = this._gross[r.id];
         const gross = g && this._urls[r.id + '_' + g] && this._urls[r.id + '_' + g] !== 'x' ? '<img class="gross" data-act="gross" data-id="' + r.id + '" data-v="' + g + '" src="' + this._urls[r.id + '_' + g] + '" onerror="this.remove()">' : '';
         let knopf = '';
