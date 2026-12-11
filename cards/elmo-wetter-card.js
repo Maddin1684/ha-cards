@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.81 (11.12.2026): Himmel-Oval hinter dem Haus entfernt (Raster-/Gitter-Effekt auf dem iPhone); nur Wolken-Kontrast und violette Schatten bleiben; iPad-Variante v1.47.
 // elmo-wetter-card v3.80 (11.12.2026): Dunst-Band hinter dem Haus wieder entfernt (wirkte wie Nebel), Himmel-Oval bleibt; iPad-Variante v1.46.
 // elmo-wetter-card v3.79 (11.12.2026): Wolken auf Lila (Mockup, Ideen 1/3/4/6) - mehr Kontrast, blau-violette Schatten, Dunst-Schicht ueber dem Horizont nach Sichtweite (unter 10 km), eigener weicher Himmel hinter dem Haus je Wetter; Studio-Chip Dunst; iPad-Variante v1.45.
 // elmo-wetter-card v3.78 (11.12.2026): Bewoelkungsgrad aus dem Helfer sensor.elmo_bewoelkungsgrad (gleiche Regel, im Admin-Portal sichtbar), eigene Rechnung nur noch als Rueckfall; iPad-Variante v1.44.
@@ -111,6 +112,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.47 (11.12.2026): Himmel-Oval hinter dem Haus entfernt (Raster-/Gitter-Effekt auf dem iPhone).
 // elmo-wetter-ipad v1.46 (11.12.2026): Dunst-Band hinter dem Haus wieder entfernt (wirkte wie Nebel); Himmel bleibt.
 // elmo-wetter-ipad v1.45 (11.12.2026): Wolken auf Lila - mehr Kontrast, blau-violette Schatten, Dunst-Schicht nach Sichtweite, eigener Himmel hinter dem Haus.
 // elmo-wetter-ipad v1.44 (11.12.2026): Bewoelkungsgrad aus sensor.elmo_bewoelkungsgrad (eine Quelle mit dem Admin-Portal).
@@ -913,7 +915,7 @@ window.__ELMO_IPAD = {
     else if (condition === 'cloudy') hc = hTag ? ['175,180,205', 0.32] : ['60,65,95', 0.28];
     else if (condition === 'partlycloudy' && hTag) hc = ['150,175,240', 0.22];
     else if (hTag) hc = ['140,170,245', 0.14];
-    if (hc) backHtml += `<div class="elmo-himmel" style="position:absolute; left:-8%; top:-5%; width:116%; height:80%; z-index:0; pointer-events:none; background:radial-gradient(closest-side, rgba(${hc[0]},${hc[1].toFixed(2)}) 0%, rgba(${hc[0]},${(hc[1] * 0.6).toFixed(2)}) 55%, rgba(${hc[0]},0) 100%);"></div>`;
+    if (false && hc) backHtml += `<div class="elmo-himmel" style="position:absolute; left:-8%; top:-5%; width:116%; height:80%; z-index:0; pointer-events:none; background:radial-gradient(closest-side, rgba(${hc[0]},${hc[1].toFixed(2)}) 0%, rgba(${hc[0]},${(hc[1] * 0.6).toFixed(2)}) 55%, rgba(${hc[0]},0) 100%);"></div>`;
     if (false && dunstA > 0.05) { // v3.80: Dunst-Band entfernt (wirkte wie Nebel)
       const da = dunstA * (hTag ? 1 : 0.45);
       const c1 = hTag ? '240,232,240' : '150,150,190', c2 = hTag ? '245,236,232' : '150,150,190';
@@ -3379,7 +3381,7 @@ window.__ELMO_IPAD = {
     else if (condition === 'cloudy') hc = hTag ? ['175,180,205', 0.32] : ['60,65,95', 0.28];
     else if (condition === 'partlycloudy' && hTag) hc = ['150,175,240', 0.22];
     else if (hTag) hc = ['140,170,245', 0.14];
-    if (hc) backHtml += `<div class="elmo-himmel" style="position:absolute; left:-8%; top:-5%; width:116%; height:80%; z-index:0; pointer-events:none; background:radial-gradient(closest-side, rgba(${hc[0]},${hc[1].toFixed(2)}) 0%, rgba(${hc[0]},${(hc[1] * 0.6).toFixed(2)}) 55%, rgba(${hc[0]},0) 100%);"></div>`;
+    if (false && hc) backHtml += `<div class="elmo-himmel" style="position:absolute; left:-8%; top:-5%; width:116%; height:80%; z-index:0; pointer-events:none; background:radial-gradient(closest-side, rgba(${hc[0]},${hc[1].toFixed(2)}) 0%, rgba(${hc[0]},${(hc[1] * 0.6).toFixed(2)}) 55%, rgba(${hc[0]},0) 100%);"></div>`;
     if (false && dunstA > 0.05) { // v3.80: Dunst-Band entfernt (wirkte wie Nebel)
       const da = dunstA * (hTag ? 1 : 0.45);
       const c1 = hTag ? '240,232,240' : '150,150,190', c2 = hTag ? '245,236,232' : '150,150,190';
