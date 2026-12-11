@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.93 (11.12.2026): Wolken in Clip-Rahmen (kein Rauslaufen links/oben, seitlich weich), ELMO-Studio ab 520 px zweispaltig (iPad); iPad-Variante v1.59.
 // elmo-wetter-card v3.92 (11.12.2026): etwas weniger Wulst (Ballen x1,08, 3 Zusatz-Wulste, Deckkraft 0,86, Eigenschatten 0,07); iPad-Variante v1.58.
 // elmo-wetter-card v3.91 (11.12.2026): Wolken wulstiger (Mockup zwischen B und C) - groessere Ballen, 4 Zusatz-Wulste oben, festere Kante, leichter Eigenschatten; iPad-Variante v1.57.
 // elmo-wetter-card v3.90 (11.12.2026): Tiefe auf der Verteilung von v3.62 - grosse vorne schneller/kraeftiger, kleine hinten langsamer/blasser, Lage/Groesse unveraendert; iPad-Variante v1.56.
@@ -123,6 +124,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.59 (11.12.2026): Wolken laufen nicht mehr aus der Karte (Clip-Rahmen Hausbereich, seitlich weich).
 // elmo-wetter-ipad v1.58 (11.12.2026): etwas weniger Wulst (Ballen x1,08, 3 Zusatz-Wulste, Schatten 0,07).
 // elmo-wetter-ipad v1.57 (11.12.2026): Wolken wulstiger (zwischen Mockup B und C).
 // elmo-wetter-ipad v1.56 (11.12.2026): Tiefe auf der alten Verteilung - grosse Wolken vorne schneller/kraeftiger, kleine hinten langsamer/blasser.
@@ -1901,7 +1903,7 @@ window.__ELMO_IPAD = {
       // seitlich ueber die Randmaske der Wolken-Bahn; Grundschleier als sehr breites, flaches Oval (kaum Kuppel), endet innerhalb der Karte.
       deckHtml = `<style>@keyframes elmo-deck{from{transform:translateX(-50%)}to{transform:translateX(0)}}</style><div class="cloud-deck-wrap" style="position:absolute; left:6%; top:19%; width:88%; height:22%; z-index:1; pointer-events:none; overflow:hidden; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 24%, #000 76%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 24%, #000 76%, transparent 100%); opacity:${(0.35 + 0.45 * deckA).toFixed(2)};"><div style="position:absolute; inset:0; background:${dBase};"></div><div class="cloud-deck" style="position:absolute; left:0; top:0; width:200%; height:100%; background:${dL.join(', ')}; animation:elmo-deck 80s linear infinite; animation-delay:${(-(nowSec % 80)).toFixed(1)}s;"></div></div>`;
     }
-    const cloudLane = `<div class="cloud-lane" style="position:absolute; left:${LANE_L}%; top:${LANE_T}%; width:${LANE_W}%; height:${LANE_H}%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);">${deckHtml}</div>${cloudsMarkup}`;
+    const cloudLane = `<div class="cloud-lane" style="position:absolute; left:${LANE_L}%; top:${LANE_T}%; width:${LANE_W}%; height:${LANE_H}%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);">${deckHtml}</div><div class="cloud-clip" style="position:absolute; left:0; top:-40%; width:100%; height:180%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);"><div style="position:absolute; left:0; top:22.222%; width:100%; height:55.556%;">${cloudsMarkup}</div></div>`; // v3.93: Wolken enden an Kartenrand/Trenner (weich), Lage wie v3.62
     if (isPartly) {
       backHtml += sunBackHtml + cloudLane;
     } else {
@@ -4478,7 +4480,7 @@ window.__ELMO_IPAD = {
       // seitlich ueber die Randmaske der Wolken-Bahn; Grundschleier als sehr breites, flaches Oval (kaum Kuppel), endet innerhalb der Karte.
       deckHtml = `<style>@keyframes elmo-deck{from{transform:translateX(-50%)}to{transform:translateX(0)}}</style><div class="cloud-deck-wrap" style="position:absolute; left:6%; top:19%; width:88%; height:22%; z-index:1; pointer-events:none; overflow:hidden; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 24%, #000 76%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 24%, #000 76%, transparent 100%); opacity:${(0.35 + 0.45 * deckA).toFixed(2)};"><div style="position:absolute; inset:0; background:${dBase};"></div><div class="cloud-deck" style="position:absolute; left:0; top:0; width:200%; height:100%; background:${dL.join(', ')}; animation:elmo-deck 80s linear infinite; animation-delay:${(-(nowSec % 80)).toFixed(1)}s;"></div></div>`;
     }
-    const cloudLane = `<div class="cloud-lane" style="position:absolute; left:${LANE_L}%; top:${LANE_T}%; width:${LANE_W}%; height:${LANE_H}%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);">${deckHtml}</div>${cloudsMarkup}`;
+    const cloudLane = `<div class="cloud-lane" style="position:absolute; left:${LANE_L}%; top:${LANE_T}%; width:${LANE_W}%; height:${LANE_H}%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);">${deckHtml}</div><div class="cloud-clip" style="position:absolute; left:0; top:-40%; width:100%; height:180%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);"><div style="position:absolute; left:0; top:22.222%; width:100%; height:55.556%;">${cloudsMarkup}</div></div>`; // v3.93: Wolken enden an Kartenrand/Trenner (weich), Lage wie v3.62
     if (isPartly) {
       backHtml += sunBackHtml + cloudLane;
     } else {
@@ -5186,6 +5188,7 @@ let saunaHtml = '';
   const STUDIO = `
     :host { display:block; container-type:inline-size; }
     .stu .bd { margin-top:14px; } .stu .bk { break-inside:avoid; margin-bottom:14px; } .stu .bk > .sec:first-child { margin-top:0; }
+    @container (min-width:520px) { .stu .bd { columns:2 230px; column-gap:18px; } } /* v3.93: iPad zweispaltig */
     @container (min-width:820px) {
       .stw { display:grid; grid-template-columns:calc((100% - 2 * var(--column-gap, 32px)) / 3) minmax(0,1fr); column-gap:var(--column-gap, 32px); align-items:start; }
       .stw > .stu { margin-top:0; }
