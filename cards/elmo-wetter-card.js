@@ -4389,7 +4389,7 @@ window.__ELMO_IPAD = {
       // Tiefe (11.12.2026): 0 = weit hinten (klein, blass, langsam, hoeher), 1 = vorne (gross, kraeftig, schneller, tiefer).
       // Die beiden grossen Wolken stehen vorne; vordere liegen ueber den hinteren (z-index).
       const depth = isSmall ? 1 : isBig ? 0.8 + seededRandom(seed + 40) * 0.2 : seededRandom(seed + 40) * 0.75;
-      const topRaw = isSmall ? 12 + seededRandom(seed) * 14 : (-4 - 0.8 * SKY_EXTRA_PCT + depth * 22 + seededRandom(seed) * 6); // Wolken ueber dem Dach (29.10.2026)
+      const topRaw = isSmall ? 12 + seededRandom(seed) * 14 : (-4 - 0.8 * SKY_EXTRA_PCT + depth * 22 + seededRandom(seed) * 6 - (isBig ? 9 : 0)); // Wolken ueber dem Dach (29.10.2026)
       const width = (isSmall ? 13 + seededRandom(seed + 10) * 7 : 26 + depth * 50 + seededRandom(seed + 10) * 10).toFixed(0);
       const top = Math.max(topRaw, -0.3 * Number(width) / 1.5).toFixed(1); // obere Ballen bleiben in der Karte (oben nicht abgeschnitten)
       const depthOp = isStormy ? 0.75 + 0.25 * depth : 0.55 + 0.45 * depth;
@@ -4411,7 +4411,7 @@ window.__ELMO_IPAD = {
       const isGoldenHourClouds = condition === 'partlycloudy' && sunElevationNow < 12 && sun !== 'below_horizon';
       const isNightClouds = sun === 'below_horizon';
       const nightShades = ['95,99,120', '78,82,102', '110,114,132', '68,72,90'];
-      const nightRainShades = ['118,116,124', '100,98,108', '130,128,136', '108,106,118'];
+      const nightRainShades = ['128,132,158', '112,116,142', '142,146,168', '104,108,132']; // v3.87: Regen nachts heller
       let cloudRgb;
       let cloudGlowCss = ''; let cloudHi = null;
       if (showRain || showSnow) {
