@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.32 (11.12.2026): Wolken-Bahn (Kartenrand bis Trenner) mit weicher Kanten-Maske - Wolken ziehen am Rand herein/hinaus statt mitten im Bild ein-/auszublenden.
 // elmo-wetter-ipad v1.31 (11.12.2026): Wolken wieder nur vom Kartenrand bis zum Trenner; Tempo nach Tiefe bleibt (Dauer aus Weg / Tempo).
 // elmo-wetter-ipad v1.30 (11.12.2026): Tiefe v2 - alle Wolken ueber die ganze Breite, Tempo nach Tiefe (vorne ca. 3x schneller), groessere Hoehenstaffelung.
 // elmo-wetter-ipad v1.29 (11.12.2026): Tiefe - hintere Wolken klein, blass, langsam und hoeher, vordere gross, kraeftig, schneller und tiefer.
@@ -1617,6 +1618,8 @@ window.__ELMO_IPAD = {
       L.push(g(38, 50, 76, rgb, 0.6, 0.22));
       return L.join(', ');
     };
+
+    const LANE_L = -10, LANE_W = 140, LANE_T = -40, LANE_H = 180; // Wolken-Bahn: Kartenrand bis Trenner, Ein-/Auszug weich ueber Maske (11.12.2026)
     const cloudSunSide = (showRain || showSnow || sun === 'below_horizon' || condition === 'cloudy') ? 0 : (sunArc.east ? -1 : 1);
     const cloudsMarkup = Array.from({ length: cloudCount }, (_, i) => {
       const seed = cloudBucket * 1000 + i + 20000;
@@ -1631,10 +1634,15 @@ window.__ELMO_IPAD = {
         ? ((0.55 + seededRandom(seed + 20) * 0.3) * depthOp).toFixed(2)
         : ((0.3 + seededRandom(seed + 20) * 0.2) * depthOp).toFixed(2);
       // Tempo nach Tiefe (11.12.2026, v3): Weg wie bisher (Kartenrand bis Trenner), Dauer = Weg / Tempo -> vorne etwa dreimal so schnell wie hinten
-      const startLeft = -10;
-      const endLeft = 130 - width; // Weg bleibt in der Karte bis zum Trenner (wie bisher)
+      // Bahn-Koordinaten (% der Wolken-Bahn): startet ganz links ausserhalb, endet ganz rechts ausserhalb; die Bahn schneidet ab
+      const wL = Number(width) / LANE_W * 100;
+      const topL = (Number(top) - LANE_T) / LANE_H * 100;
+      const hL = Number(width) / 1.5 / LANE_H * 100;
+      const mtL = (9.5 - 0.428 * Number(width)) / LANE_W * 100;
+      const startLeft = -wL;
+      const endLeft = 100;
       const speed = (showWind ? 8 : 2.4) * (0.45 + 1.1 * depth) * (0.85 + seededRandom(seed + 30) * 0.3); // % Breite je Sekunde
-      const duration = (endLeft - startLeft) / speed;
+      const duration = (LANE_W + Number(width)) / speed;
       const delay = (-(nowSec % duration) - i * staggerUnit).toFixed(2);
       const rainShades = ['150,148,145', '120,118,116', '95,93,91', '165,162,158'];
       const isGoldenHourClouds = condition === 'partlycloudy' && sunElevationNow < 12 && sun !== 'below_horizon';
@@ -1681,17 +1689,18 @@ window.__ELMO_IPAD = {
         ? `${delay}s, ${lightningDelay}s`
         : `${delay}s`;
 
-      const travelPx = ((endLeft - startLeft) / 100 * 80).toFixed(0);
+      const travelPx = ((100 + wL) / wL * 100).toFixed(0); // % der eigenen Breite
       // Ticker-Ruckeln iPad (07.12.2026): Keyframes mit festen Zahlen statt var() – Safari kann var()-Keyframes nicht auf der Grafikkarte abspielen
       const kfN = `ecd${i}t${travelPx}o${String(opacity).replace(".", "")}`;
-      const kfCss = `@keyframes ${kfN}{0%{transform:translateX(0);opacity:0}16%{opacity:${opacity}}93%{opacity:${opacity}}100%{transform:translateX(${travelPx}px);opacity:0}}`;
+      const kfCss = `@keyframes ${kfN}{0%{transform:translateX(0);opacity:${opacity}}100%{transform:translateX(${travelPx}%);opacity:${opacity}}}`;
       const animName = isFlashingCloud ? `${kfN}, cloud-lightning-pulse` : kfN;
-      return `<style>${kfCss}</style><div class="${cloudClass}" style="top:${top}%; width:${width}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; z-index:${4 + Math.round(depth * 4)}; height:${(Number(width) / 1.5).toFixed(1)}%; margin-top:${(9.5 - 0.428 * Number(width)).toFixed(1)}%; background:${wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi)}; --travel-x:${travelPx}px; animation-name:${animName}; animation-duration:${animDuration}; animation-delay:${animDelay};"></div>`;
+      return `<style>${kfCss}</style><div class="${cloudClass}" style="top:${topL.toFixed(1)}%; width:${wL.toFixed(1)}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; z-index:${4 + Math.round(depth * 4)}; height:${hL.toFixed(1)}%; margin-top:${mtL.toFixed(1)}%; background:${wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi)}; --travel-x:${travelPx}px; animation-name:${animName}; animation-duration:${animDuration}; animation-delay:${animDelay};"></div>`;
     }).join('');
+    const cloudLane = `<div class="cloud-lane" style="position:absolute; left:${LANE_L}%; top:${LANE_T}%; width:${LANE_W}%; height:${LANE_H}%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);">${cloudsMarkup}</div>`;
     if (isPartly) {
-      backHtml += sunBackHtml + cloudsMarkup;
+      backHtml += sunBackHtml + cloudLane;
     } else {
-      cloudHtml = cloudsMarkup;
+      cloudHtml = cloudLane;
     }
   }
 
