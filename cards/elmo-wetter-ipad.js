@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.44 (11.12.2026): Bewoelkungsgrad aus sensor.elmo_bewoelkungsgrad (eine Quelle mit dem Admin-Portal).
 // elmo-wetter-ipad v1.43 (11.12.2026): Wolkendecke seitlich weich (eine waagerechte Maske, schmalerer Rahmen) - keine harten Kanten an Kartenrand/Trenner.
 // elmo-wetter-ipad v1.42 (11.12.2026): Wolkendecke hoeher (beginnt am Kartenrand oben, endet ueber dem Garten).
 // elmo-wetter-ipad v1.41 (11.12.2026): Wolkendecke ohne Masken (Gitterlinien in Safari), weich ueber Verlaeufe, endet innerhalb der Karte.
@@ -1594,7 +1595,10 @@ window.__ELMO_IPAD = {
     const bgSensor = Number.isFinite(bgModel) ? bgModel : (isStormy ? 90 : (condition === 'cloudy' ? 85 : 50));
     const bgBer = condition === 'partlycloudy' ? [30, 65] : condition === 'cloudy' ? [70, 100] : null;
     const bgCamOk = !TX && !!bgBer && sun !== 'below_horizon';
-    const bewGrad = (TESTX && TESTX.__bg != null) ? Number(TESTX.__bg) : TEST.wolken ? 80 : (bgCamOk ? Math.max(bgBer[0], Math.min(bgBer[1], bgSensor)) : bgSensor); // Studio-Regler __bg
+    // Seit 11.12.2026 rechnet der Helfer sensor.elmo_bewoelkungsgrad dieselbe Regel (eine Quelle, im Admin-Portal sichtbar);
+    // die Rechnung hier bleibt nur als Rueckfall, falls der Helfer fehlt.
+    const bgHelfer = parseFloat(states['sensor.elmo_bewoelkungsgrad']?.state);
+    const bewGrad = (TESTX && TESTX.__bg != null) ? Number(TESTX.__bg) : TEST.wolken ? 80 : (!TX && Number.isFinite(bgHelfer)) ? bgHelfer : (bgCamOk ? Math.max(bgBer[0], Math.min(bgBer[1], bgSensor)) : bgSensor); // Studio-Regler __bg
     // Anzahl Haufenwolken: teils bewoelkt 3-6, bewoelkt/Regen/Schnee 2-6 (dichter Himmel = Wolkendecke dahinter statt vieler Wolken)
     const cloudCount = isPartly
       ? Math.max(3, Math.min(6, Math.round(1 + bewGrad / 12)))
