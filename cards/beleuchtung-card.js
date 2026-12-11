@@ -1,3 +1,4 @@
+// beleuchtung-card v2.7 (11.12.2026): Lampen-Option farbe_auswahl (input_select) zeigt eingeschaltet eine Farbauswahl-Leiste statt Helligkeit (Farben aus Option farben oder Standardliste); show_brightness_control: false blendet den Helligkeitsbalken aus; kein Balken mehr bei Lampen ohne Helligkeitswert.
 // beleuchtung-card v2.6 (04.12.2026): Kategorie-Symbole koennen svg:NAME sein (eigene Datei aus /local/icons, z. B. svg:loewe-tw).
 // beleuchtung-card v2.5 (30.11.2026): Raeume starten nach dem Neuladen immer zugeklappt.
 // beleuchtung-card v2.4 (30.11.2026): Lampen reagieren sofort beim Antippen (Zustand wird gleich angezeigt, bis HA ihn bestaetigt).
@@ -16,6 +17,7 @@
   if (customElements.get(TAG)) return;
 
   const C = { yellow: '#ffd60a' };
+  const FARBEN = { 'Rot': '#ff3b30', 'Orange': '#ff9f0a', 'Gelb': '#ffd60a', 'Grün': '#30d158', 'Polar': '#7fe0d6', 'Türkis': '#40c8e0', 'Hellblau': '#64d2ff', 'Blau': '#0a84ff', 'Lila': '#8e44ff', 'Lila 2': '#bf5af2', 'Magenta': '#ff2d92', 'Warm': '#ffb35c', 'Weiß': '#ffffff' };
   const CSS = `
     :host { display:block; container-type:inline-size; }
     ha-card { padding:4px 0 8px; overflow:hidden; }
@@ -52,6 +54,10 @@
     .tg { flex:none; width:42px; height:24px; border-radius:12px; background:rgba(120,120,128,.36); position:relative; cursor:pointer; transition:background .2s; -webkit-tap-highlight-color:transparent; }
     .tg::after { content:''; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%; background:#fff; transition:left .2s; box-shadow:0 1px 3px rgba(0,0,0,.3); }
     .tg.on { background:#30d158; } .tg.on::after { left:20px; } .tg.na { opacity:.35; cursor:default; }
+    .fs { display:flex; align-items:center; justify-content:space-between; gap:6px; height:32px; margin:0 0 6px 50px; padding:0 8px; border-radius:9px; background:rgba(118,118,128,.24); }
+    .fd { flex:none; width:20px; height:20px; border-radius:50%; cursor:pointer; box-sizing:border-box; border:2px solid transparent; -webkit-tap-highlight-color:transparent; transition:transform .15s; }
+    .fd.sel { border-color:#fff; transform:scale(1.15); box-shadow:0 0 6px rgba(255,255,255,.45); }
+    .fd:active { transform:scale(.9); }
     .bs { position:relative; height:28px; margin:0 0 6px 50px; border-radius:9px; background:rgba(118,118,128,.24); overflow:hidden; touch-action:pan-y; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .bs i { position:absolute; left:0; top:0; bottom:0; border-radius:9px 0 0 9px; pointer-events:none; }
     .bs span { text-shadow:0 0 3px rgba(0,0,0,.55); position:relative; z-index:1; display:flex; align-items:center; height:100%; padding-left:10px; font-size:12px; pointer-events:none; color:var(--primary-text-color); }
@@ -113,6 +119,7 @@
       const L = ev.target.closest('[data-l]');
       if (L) { const id = L.dataset.l, a = L.dataset.a, st = this._hass.states[id];
         if (a === 'tg') { if (st && !['unavailable', 'unknown'].includes(st.state)) { const want = this._st(id).state !== 'on'; this._opt[id] = { on: want, t: Date.now() }; this._last = ''; this._render(); this._hass.callService('light', want ? 'turn_on' : 'turn_off', { entity_id: id }); } }
+        else if (a === 'sel') { this._fsel = { id, o: L.dataset.o, t: Date.now() }; this._last = ''; this._render(); this._hass.callService('input_select', 'select_option', { entity_id: id, option: L.dataset.o }); }
         else if (a === 'more') this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true }));
         return; }
       if (ev.target.closest('.bs')) return;
@@ -144,14 +151,18 @@
         if (D && D.id === k.entity) pct = D.pct;
         else if (this._hold && this._hold.id === k.entity && Date.now() - this._hold.t < 4000 && on && Math.abs((pct || 0) - this._hold.pct) > 2) pct = this._hold.pct;
         const nm = k.name || a.friendly_name || k.entity;
-        const sub = na ? '<span style="color:#ff453a">nicht erreichbar</span>' : on ? (pct != null && dim ? pct + ' %' : 'an') : 'aus';
+        const fa = k.farbe_auswahl && H.states[k.farbe_auswahl];
+        let fw = fa ? fa.state : null; if (fa && this._fsel && this._fsel.id === k.farbe_auswahl && Date.now() - this._fsel.t < 5000 && fw !== this._fsel.o) fw = this._fsel.o;
+        const sub = na ? '<span style="color:#ff453a">nicht erreichbar</span>' : on ? (fa ? 'an · ' + esc(fw) : pct != null && dim ? pct + ' %' : 'an') : 'aus';
         const ic = k.icon || a.icon || (on ? 'mdi:lightbulb' : 'mdi:lightbulb-outline');
         const e = esc(k.entity);
         return `<div class="lr"><span class="li" data-l="${e}" data-a="tg"${on ? ` style="background:rgba(${rgb},.2)"` : ''}><ha-icon icon="${esc(ic)}"${on ? ` style="color:rgb(${rgb})"` : ''}></ha-icon></span>` +
           `<span class="ln" data-l="${e}" data-a="more">${esc(nm)}<small>${sub}</small></span>` +
-          (on && farbig && k.show_color_control !== false ? `<span class="cdot" data-l="${e}" data-a="more" style="background:rgb(${rgb})" title="Farbe"></span>` : '') +
+          (on && farbig && !fa && k.show_color_control !== false ? `<span class="cdot" data-l="${e}" data-a="more" style="background:rgb(${rgb})" title="Farbe"></span>` : '') +
           '</div>' +
-          (on && dim ? `<div class="bs" data-b="${e}"><i style="width:${pct}%;background:rgba(${rgb},${(0.3 + 0.7 * pct / 100).toFixed(2)})"></i><span>Helligkeit ${pct} %</span></div>` : '');
+          (on && fa ? '<div class="fs">' + ((fa.attributes || {}).options || []).map((o) => { const fc = (k.farben || {})[o] || FARBEN[o] || '#8e8e93';
+            return `<span class="fd${o === fw ? ' sel' : ''}" data-l="${esc(k.farbe_auswahl)}" data-a="sel" data-o="${esc(o)}" title="${esc(o)}" style="background:${esc(fc)}"></span>`; }).join('') + '</div>' : '') +
+          (on && dim && pct != null && !fa && k.show_brightness_control !== false ? `<div class="bs" data-b="${e}"><i style="width:${pct}%;background:rgba(${rgb},${(0.3 + 0.7 * pct / 100).toFixed(2)})"></i><span>Helligkeit ${pct} %</span></div>` : '');
       }).join('') + '</div>';
     }
     _bind(root) { // Helligkeit wischen (Finger/Maus), Wert erst beim Loslassen senden
