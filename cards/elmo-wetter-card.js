@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.92 (11.12.2026): etwas weniger Wulst (Ballen x1,08, 3 Zusatz-Wulste, Deckkraft 0,86, Eigenschatten 0,07); iPad-Variante v1.58.
 // elmo-wetter-card v3.91 (11.12.2026): Wolken wulstiger (Mockup zwischen B und C) - groessere Ballen, 4 Zusatz-Wulste oben, festere Kante, leichter Eigenschatten; iPad-Variante v1.57.
 // elmo-wetter-card v3.90 (11.12.2026): Tiefe auf der Verteilung von v3.62 - grosse vorne schneller/kraeftiger, kleine hinten langsamer/blasser, Lage/Groesse unveraendert; iPad-Variante v1.56.
 // elmo-wetter-card v3.89 (11.12.2026): Wolken-Verteilung und -Lauf wieder wie v3.62 (vor Tiefe/Bahn: Hoehe 2-26 %, Breite gross 66-86/klein 38-62, Lauf -10 % bis Trenner, 25-38 s), Form/Farben aktuell, Wolkendecke bleibt in eigener Bahn; iPad-Variante v1.55.
@@ -122,6 +123,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.58 (11.12.2026): etwas weniger Wulst (Ballen x1,08, 3 Zusatz-Wulste, Schatten 0,07).
 // elmo-wetter-ipad v1.57 (11.12.2026): Wolken wulstiger (zwischen Mockup B und C).
 // elmo-wetter-ipad v1.56 (11.12.2026): Tiefe auf der alten Verteilung - grosse Wolken vorne schneller/kraeftiger, kleine hinten langsamer/blasser.
 // elmo-wetter-ipad v1.55 (11.12.2026): Wolken-Verteilung und -Lauf wieder wie v1.28 (vor Tiefe/Bahn), Form und Farben aktuell; Decke bleibt.
@@ -1788,8 +1790,8 @@ window.__ELMO_IPAD = {
       const ST_X = [[1, 0], [0.97, 48], [0.88, 68], [0.5, 84], [0.1, 94], [0, 100]]; // v3.91 wulstig: festere Ballenkante
       const g = (rw, x, y, col, a, sq = 1, fest = false) => `radial-gradient(${rw.toFixed(1)}% ${(rw * A * sq).toFixed(1)}% at ${x.toFixed(1)}% ${y.toFixed(1)}%, ${(fest === 2 ? ST_X : fest ? ST_F : ST_W).map(([f, p]) => `rgba(${col},${(a * f).toFixed(2)}) ${p}%`).join(', ')})`;
       // v3.91 wulstiger (zwischen Mockup B und C): Ballen x1,13, vier Zusatz-Wulste oben, festere Kante, leichter Eigenschatten unter den oberen Ballen
-      const P = [[15, 28, 68], [17, 45, 62], [16, 62, 63], [13, 76, 69], [11, 16, 73], [10, 85, 73], [13, 40, 42], [12, 56, 38], [9, 31, 35], [10, 47, 28], [9, 63, 33], [8, 74, 46]].map(([rw, x, y], i) => {
-        rw *= (0.92 + rnd(i) * 0.16) * 1.13; x += (rnd(i + 8) - 0.5) * 4; y += (rnd(i + 16) - 0.5) * 4;
+      const P = [[15, 28, 68], [17, 45, 62], [16, 62, 63], [13, 76, 69], [11, 16, 73], [10, 85, 73], [13, 40, 42], [12, 56, 38], [9, 31, 35], [10, 47, 28], [9, 63, 33]].map(([rw, x, y], i) => {
+        rw *= (0.92 + rnd(i) * 0.16) * 1.08; x += (rnd(i + 8) - 0.5) * 4; y += (rnd(i + 16) - 0.5) * 4;
         return [Math.min(rw, x, 100 - x, y / A, (100 - y) / A), x, y];
       });
       const topY = Math.min(...P.map((p) => p[2]));
@@ -1801,8 +1803,8 @@ window.__ELMO_IPAD = {
       L.push(g(40, 50, 84, sh, 0.55, 0.16));
       const midY = (topY + 80) / 2, ry = (80 - topY) / 2 + 6;
       L.push(g(30, 50, midY, rgb, 0.6, Math.min(ry / (30 * A), (100 - midY) / (30 * A), midY / (30 * A))));
-      for (const [rw, x, y] of P) if (y < 60) L.unshift(g(rw * 0.9, x, Math.min(96, y + rw * 0.55), sh, 0.12, 0.5));
-      for (const [rw, x, y] of P) L.push(g(rw, x, y, rgb, 0.9 * Math.min(1, rw / 14), 1, y < 72 ? 2 : true));
+      for (const [rw, x, y] of P) if (y < 60) L.unshift(g(rw * 0.9, x, Math.min(96, y + rw * 0.55), sh, 0.07, 0.5));
+      for (const [rw, x, y] of P) L.push(g(rw, x, y, rgb, 0.86 * Math.min(1, rw / 14), 1, y < 72 ? 2 : true));
       L.push(g(38, 50, 76, rgb, 0.6, 0.22));
       return L.join(', ');
     };
@@ -4367,8 +4369,8 @@ window.__ELMO_IPAD = {
       const ST_X = [[1, 0], [0.97, 48], [0.88, 68], [0.5, 84], [0.1, 94], [0, 100]]; // v3.91 wulstig: festere Ballenkante
       const g = (rw, x, y, col, a, sq = 1, fest = false) => `radial-gradient(${rw.toFixed(1)}% ${(rw * A * sq).toFixed(1)}% at ${x.toFixed(1)}% ${y.toFixed(1)}%, ${(fest === 2 ? ST_X : fest ? ST_F : ST_W).map(([f, p]) => `rgba(${col},${(a * f).toFixed(2)}) ${p}%`).join(', ')})`;
       // v3.91 wulstiger (zwischen Mockup B und C): Ballen x1,13, vier Zusatz-Wulste oben, festere Kante, leichter Eigenschatten unter den oberen Ballen
-      const P = [[15, 28, 68], [17, 45, 62], [16, 62, 63], [13, 76, 69], [11, 16, 73], [10, 85, 73], [13, 40, 42], [12, 56, 38], [9, 31, 35], [10, 47, 28], [9, 63, 33], [8, 74, 46]].map(([rw, x, y], i) => {
-        rw *= (0.92 + rnd(i) * 0.16) * 1.13; x += (rnd(i + 8) - 0.5) * 4; y += (rnd(i + 16) - 0.5) * 4;
+      const P = [[15, 28, 68], [17, 45, 62], [16, 62, 63], [13, 76, 69], [11, 16, 73], [10, 85, 73], [13, 40, 42], [12, 56, 38], [9, 31, 35], [10, 47, 28], [9, 63, 33]].map(([rw, x, y], i) => {
+        rw *= (0.92 + rnd(i) * 0.16) * 1.08; x += (rnd(i + 8) - 0.5) * 4; y += (rnd(i + 16) - 0.5) * 4;
         return [Math.min(rw, x, 100 - x, y / A, (100 - y) / A), x, y];
       });
       const topY = Math.min(...P.map((p) => p[2]));
@@ -4380,8 +4382,8 @@ window.__ELMO_IPAD = {
       L.push(g(40, 50, 84, sh, 0.55, 0.16));
       const midY = (topY + 80) / 2, ry = (80 - topY) / 2 + 6;
       L.push(g(30, 50, midY, rgb, 0.6, Math.min(ry / (30 * A), (100 - midY) / (30 * A), midY / (30 * A))));
-      for (const [rw, x, y] of P) if (y < 60) L.unshift(g(rw * 0.9, x, Math.min(96, y + rw * 0.55), sh, 0.12, 0.5));
-      for (const [rw, x, y] of P) L.push(g(rw, x, y, rgb, 0.9 * Math.min(1, rw / 14), 1, y < 72 ? 2 : true));
+      for (const [rw, x, y] of P) if (y < 60) L.unshift(g(rw * 0.9, x, Math.min(96, y + rw * 0.55), sh, 0.07, 0.5));
+      for (const [rw, x, y] of P) L.push(g(rw, x, y, rgb, 0.86 * Math.min(1, rw / 14), 1, y < 72 ? 2 : true));
       L.push(g(38, 50, 76, rgb, 0.6, 0.22));
       return L.join(', ');
     };
