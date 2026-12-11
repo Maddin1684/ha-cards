@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.65 (11.12.2026): Wolken wieder nur vom Kartenrand bis zum Trenner (v3.64 zog aus der Karte); Tempo nach Tiefe bleibt, Dauer = Weg / Tempo; iPad-Variante v1.31.
 // elmo-wetter-card v3.64 (11.12.2026): Tiefe v2 - Weg ueber die ganze Breite, Tempo nach Tiefe (vorne ca. 3x schneller als hinten; vorher glich der kuerzere Weg breiter Wolken das aus), groessere Hoehenstaffelung; iPad-Variante v1.30.
 // elmo-wetter-card v3.63 (11.12.2026): Wolken mit Tiefe (hinten klein/blass/langsam/hoeher, vorne gross/kraeftig/schneller/tiefer); iPad-Variante v1.29.
 // elmo-wetter-card v3.62 (11.12.2026): Wolken hoeher (Variante B, 1,5 : 1) - zweite Ballenreihe, Unterkante bleibt; iPad-Variante v1.28.
@@ -95,6 +96,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.31 (11.12.2026): Wolken wieder nur vom Kartenrand bis zum Trenner; Tempo nach Tiefe bleibt (Dauer aus Weg / Tempo).
 // elmo-wetter-ipad v1.30 (11.12.2026): Tiefe v2 - alle Wolken ueber die ganze Breite, Tempo nach Tiefe (vorne ca. 3x schneller), groessere Hoehenstaffelung.
 // elmo-wetter-ipad v1.29 (11.12.2026): Tiefe - hintere Wolken klein, blass, langsam und hoeher, vordere gross, kraeftig, schneller und tiefer.
 // elmo-wetter-ipad v1.28 (11.12.2026): Wolken hoeher (Variante B, 1,5 : 1) - zweite Ballenreihe, Unterkante bleibt, Wolke waechst nach oben.
@@ -1726,9 +1728,9 @@ window.__ELMO_IPAD = {
       const opacity = isStormy
         ? ((0.55 + seededRandom(seed + 20) * 0.3) * depthOp).toFixed(2)
         : ((0.3 + seededRandom(seed + 20) * 0.2) * depthOp).toFixed(2);
-      // Tempo nach Tiefe (11.12.2026, v2): alle Wolken ziehen ueber die ganze Breite, vorne etwa dreimal so schnell wie hinten
-      const startLeft = -0.6 * Number(width);
-      const endLeft = 110 - 0.4 * Number(width);
+      // Tempo nach Tiefe (11.12.2026, v3): Weg wie bisher (Kartenrand bis Trenner), Dauer = Weg / Tempo -> vorne etwa dreimal so schnell wie hinten
+      const startLeft = -10;
+      const endLeft = 130 - width; // Weg bleibt in der Karte bis zum Trenner (wie bisher)
       const speed = (showWind ? 8 : 2.4) * (0.45 + 1.1 * depth) * (0.85 + seededRandom(seed + 30) * 0.3); // % Breite je Sekunde
       const duration = (endLeft - startLeft) / speed;
       const delay = (-(nowSec % duration) - i * staggerUnit).toFixed(2);
@@ -4243,9 +4245,9 @@ window.__ELMO_IPAD = {
       const opacity = isStormy
         ? ((0.55 + seededRandom(seed + 20) * 0.3) * depthOp).toFixed(2)
         : ((0.3 + seededRandom(seed + 20) * 0.2) * depthOp).toFixed(2);
-      // Tempo nach Tiefe (11.12.2026, v2): alle Wolken ziehen ueber die ganze Breite, vorne etwa dreimal so schnell wie hinten
-      const startLeft = -0.6 * Number(width);
-      const endLeft = 110 - 0.4 * Number(width);
+      // Tempo nach Tiefe (11.12.2026, v3): Weg wie bisher (Kartenrand bis Trenner), Dauer = Weg / Tempo -> vorne etwa dreimal so schnell wie hinten
+      const startLeft = -10;
+      const endLeft = 115 - width; // Weg bleibt in der Karte bis zum Trenner (wie bisher)
       const speed = (showWind ? 8 : 2.4) * (0.45 + 1.1 * depth) * (0.85 + seededRandom(seed + 30) * 0.3); // % Breite je Sekunde
       const duration = (endLeft - startLeft) / speed;
       const delay = (-(nowSec % duration) - i * staggerUnit).toFixed(2);
