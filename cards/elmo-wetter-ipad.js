@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.35 (11.12.2026): meldet die Kamera bei Tag 'Sonnig', keine Quellwolken, Sonne sichtbar (auch wenn das Modell bewoelkt sagt).
 // elmo-wetter-ipad v1.34 (11.12.2026): Bewoelkungsgrad aus Kamera (Bereich) + Modell (Feinwert) steuert Wolkenzahl; bei bewoelkt/Regen/Schnee Wolkendecke dahinter.
 // elmo-wetter-ipad v1.33 (11.12.2026): minimales Ein-/Ausblenden (6 %) zusaetzlich zur Randmaske.
 // elmo-wetter-ipad v1.32 (11.12.2026): Wolken-Bahn (Kartenrand bis Trenner) mit weicher Kanten-Maske - Wolken ziehen am Rand herein/hinaus statt mitten im Bild ein-/auszublenden.
@@ -664,6 +665,13 @@ window.__ELMO_IPAD = {
 
   // TEST-Overrides final anwenden (nach allen Sicherheitsregeln)
   if (TX) { showRain = false; showSnow = false; showSun = false; showLightning = false; showStars = false; }
+  // Kamera sieht Sonne (11.12.2026): meldet die frische Kamera-Runde bei Tag "Sonnig", keine Quellwolken und Sonne zeigen,
+  // auch wenn das Wettermodell bewoelkt/teils bewoelkt sagt (sonst wirkt es wie teils bewoelkt). Nicht bei Regen, Schnee, Gewitter, Nebel.
+  const camSoRunde = String(states['input_text.sonnen_cam_letzte_runde']?.state ?? '').split('|');
+  const camSoAlter = camSoRunde.length >= 10 ? (Date.now() - new Date(camSoRunde[0]).getTime()) / 60000 : Infinity;
+  const camSonnig = !TX && sun !== 'below_horizon' && camSoAlter >= 0 && camSoAlter <= 45 && String(camSoRunde[1] || '').startsWith('Sonnig')
+    && !showRain && !showSnow && !showLightning && !showFog && fogSky !== 'bedeckt' && !nowcastRain && !nowcastSnow;
+  if (camSonnig) showSun = true;
   if (TEST.regen) showRain = true;
   if (TEST.schnee) showSnow = true;
   if (TEST.schneeschauer) showSnow = true;
@@ -1570,7 +1578,7 @@ window.__ELMO_IPAD = {
   const showHase = KAL('hase', (isKarfreitag && !(sun === 'below_horizon' && sunRisingNow)) || isKarsamstag || isOstersonntag || isOstermontag || (isDienstagNachOstern && sun === 'below_horizon' && sunRisingNow)) || TEST.hase;
   const haseHtml = showHase ? `<div class="hase" style="animation-delay:${haseCrossDelay}s, ${haseHopDelay}s;"></div>` : '';
   // Schleier ohne Quellwolken (25.11.2026): keine Quellwolken, der Himmel bekommt stattdessen Schleierstreifen
-  const showClouds = ((!TX || !!(TESTX && TESTX.__cond)) && (condition === 'cloudy' || condition === 'partlycloudy') && !schleierStufe) || showRain || showSnow || TEST.wolken;
+  const showClouds = ((!TX || !!(TESTX && TESTX.__cond)) && (condition === 'cloudy' || condition === 'partlycloudy') && !schleierStufe && !camSonnig) || showRain || showSnow || TEST.wolken;
 
   let cloudHtml = '';
 
