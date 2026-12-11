@@ -1,3 +1,4 @@
+// kamera-ki-training-card v1.17 (11.12.2026): ki-stellplatz-card v1.4 – Laden/Bewerten als window.kiStellplatz (Admin-Portal 'Anstehend' bewertet damit).
 // kamera-ki-training-card v1.16 (11.12.2026): ki-stellplatz-card v1.3 – 'Heute' immer vorausgewaehlt (auch ohne Pruefungen, beim Aufklappen zurueck auf Heute).
 // kamera-ki-training-card v1.15 (07.12.2026): ki-stellplatz-card v1.2 – Umschalter Heute / Gestern.
 // kamera-ki-training-card v1.14 (07.12.2026): ki-stellplatz-card v1.1 – Nachkontrolle beim Heimkommen schaltet sich nach Bewertungen selbst ein/aus.
@@ -616,6 +617,7 @@
   if (C && !C.getConfigElement) C.getConfigElement = () => document.createElement(TAG + '-editor');
 })();
 
+// ---------- ki-stellplatz-card v1.4 (11.12.2026): Laden/Bewerten als window.kiStellplatz fuer 'Anstehend' im Admin-Portal
 // ---------- ki-stellplatz-card v1.3 (11.12.2026): Heute immer vorausgewaehlt
 // ---------- ki-stellplatz-card v1.2 (07.12.2026): Umschalter Heute / Gestern wie die Sonnen-Kamera
 // ---------- ki-stellplatz-card v1.1 (07.12.2026): Nachkontrolle nach 5 Min lernt aus deinen Bewertungen (input_boolean.enyaq_hof_nachkontrolle)
@@ -660,19 +662,37 @@
     .big { position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.85); display:flex; align-items:center; justify-content:center; }
     .big img { max-width:96vw; max-height:90vh; border-radius:12px; }
   `;
+  // v1.4: Laden und Bewerten fuer das Admin-Portal ('Anstehend') freigegeben – window.kiStellplatz
+  const kiStellplatz = window.kiStellplatz = {
+    async laden(h, entity, tage) { entity = entity || 'input_select.enyaq_hof_kamera';
+      const st = new Date(Date.now() - (tage || 7) * 864e5);
+      const ev = await h.callWS({ type: 'logbook/get_events', start_time: st.toISOString(), entity_ids: [entity] });
+      const L = [], B = {};
+      (ev || []).forEach((e) => { if (!e.message) return; let j; try { j = JSON.parse(e.message); } catch (x) { return; }
+        if (j.bew) B[j.bew] = j.u; else if (j.d) L.push(Object.assign({ t: new Date(e.when * 1000 || e.when) }, j)); });
+      L.sort((a, b) => b.t - a.t); L.forEach((x) => { x.u = B[x.d] || ''; });
+      return L.slice(0, 10); },
+    // u = 'ok' | 'falsch'; L = Liste aus laden() (neueste zuerst)
+    bewerten(h, L, x, u, c) { c = Object.assign({ entity: 'input_select.enyaq_hof_kamera', nachkontrolle: 'input_boolean.enyaq_hof_nachkontrolle' }, c || {}); L = L || [];
+      x.u = u;
+      h.callService('logbook', 'log', { name: 'Enyaq Hof-Kamera', entity_id: c.entity, message: JSON.stringify({ bew: x.d, u }) });
+      // falsch bei der neuesten Pruefung: Status sofort umstellen
+      if (u === 'falsch' && L[0] === x && ['da', 'weg'].includes(x.r)) h.callService('input_select', 'select_option', { entity_id: c.entity, option: x.r === 'da' ? 'weg' : 'da' });
+      // v1.1: Nachkontrolle nach 5 Min lernt mit – falsche Heimkehr-Pruefung 'Platz leer' (Auto stand noch nicht da) schaltet sie ein,
+      // 3 bestaetigte Nachkontrollen ohne neues Ergebnis schalten sie wieder aus
+      const nk = c.nachkontrolle;
+      if (nk && u === 'falsch' && x.a === 'da' && x.r === 'weg') h.callService('input_boolean', 'turn_on', { entity_id: nk });
+      if (nk && u === 'ok') { const unnoetig = L.filter((y) => y.a === 'da' && y.v === 2 && y.u === 'ok' && L.some((z) => z.a === 'da' && z.v === 1 && z.r === y.r && y.t - z.t > 0 && y.t - z.t < 9 * 60000)).length;
+        if (unnoetig >= 3 && h.states[nk] && h.states[nk].state === 'on') h.callService('input_boolean', 'turn_off', { entity_id: nk }); }
+    },
+  };
   class KiStellplatzCard extends HTMLElement {
     setConfig(c) { this._c = Object.assign({ entity: 'input_select.enyaq_hof_kamera', tracker: 'device_tracker.enyaq', nachkontrolle: 'input_boolean.enyaq_hof_nachkontrolle', name: 'Enyaq-Stellplatz', tage: 7 }, c || {}); this._open = !!this._c.offen; }
     getCardSize() { return 1; }
     set hass(h) { const first = !this._h; this._h = h; const s = h.states[this._c.entity], k = s ? s.last_updated : '';
       if (first || k !== this._k) { this._k = k; this._load(); } else this._r(); }
     async _load() {
-      try { const st = new Date(Date.now() - this._c.tage * 864e5);
-        const ev = await this._h.callWS({ type: 'logbook/get_events', start_time: st.toISOString(), entity_ids: [this._c.entity] });
-        const L = [], B = {};
-        (ev || []).forEach((e) => { if (!e.message) return; let j; try { j = JSON.parse(e.message); } catch (x) { return; }
-          if (j.bew) B[j.bew] = j.u; else if (j.d) L.push(Object.assign({ t: new Date(e.when * 1000 || e.when) }, j)); });
-        L.sort((a, b) => b.t - a.t); L.forEach((x) => { x.u = B[x.d] || ''; });
-        this._L = L.slice(0, 10); this._imgs = this._imgs || {};
+      try { this._L = await kiStellplatz.laden(this._h, this._c.entity, this._c.tage); this._imgs = this._imgs || {};
         this._L.forEach((x) => { if (this._imgs[x.d] !== undefined) return; this._imgs[x.d] = '';
           this._h.callWS({ type: 'media_source/resolve_media', media_content_id: 'media-source://media_source/local/sonnen_cam/' + x.d + '.jpg' })
             .then((r) => { this._imgs[x.d] = r.url; this._sig = ''; this._r(); }).catch(() => { this._imgs[x.d] = null; }); });
@@ -711,16 +731,7 @@
       const im = t.closest('[data-img]'); if (im) { const u = (this._imgs || {})[im.dataset.img]; if (!u) return; const b = document.createElement('div'); b.className = 'big'; b.innerHTML = `<img src="${u}">`; b.onclick = () => b.remove(); this.shadowRoot.appendChild(b); return; }
       const bw = t.closest('[data-bew]'); if (!bw) return;
       const d = bw.dataset.bew, u = bw.dataset.u, x = (this._L || []).find((y) => y.d === d); if (!x) return;
-      x.u = u; this._sig = ''; this._r();
-      this._h.callService('logbook', 'log', { name: 'Enyaq Hof-Kamera', entity_id: this._c.entity, message: JSON.stringify({ bew: d, u }) });
-      // falsch bei der neuesten Pruefung: Status sofort umstellen
-      if (u === 'falsch' && bw.dataset.i === '0' && ['da', 'weg'].includes(x.r)) this._h.callService('input_select', 'select_option', { entity_id: this._c.entity, option: x.r === 'da' ? 'weg' : 'da' });
-      // v1.1: Nachkontrolle nach 5 Min lernt mit – falsche Heimkehr-Pruefung 'Platz leer' (Auto stand noch nicht da) schaltet sie ein,
-      // 3 bestaetigte Nachkontrollen ohne neues Ergebnis schalten sie wieder aus
-      const nk = this._c.nachkontrolle, L = this._L || [];
-      if (nk && u === 'falsch' && x.a === 'da' && x.r === 'weg') this._h.callService('input_boolean', 'turn_on', { entity_id: nk });
-      if (nk && u === 'ok') { const unnoetig = L.filter((y) => y.a === 'da' && y.v === 2 && y.u === 'ok' && L.some((z) => z.a === 'da' && z.v === 1 && z.r === y.r && y.t - z.t > 0 && y.t - z.t < 9 * 60000)).length;
-        if (unnoetig >= 3 && this._h.states[nk] && this._h.states[nk].state === 'on') this._h.callService('input_boolean', 'turn_off', { entity_id: nk }); }
+      this._sig = ''; kiStellplatz.bewerten(this._h, this._L, x, u, this._c); this._r();
     }
   }
   customElements.define(TAG, KiStellplatzCard);

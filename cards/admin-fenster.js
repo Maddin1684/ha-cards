@@ -1,3 +1,4 @@
+// admin-fenster.js v3.24 (11.12.2026): Startseite 'Anstehend' (Durchsehen: Wetter-Kamera-Check, neue KI-Clips · Bestätigen: Enyaq-Stellplatz, Zirkulations-Lernplan · Schalten: Niederschlag-Meldung) mit Sprung zur Originalkarte; Status, Chips und Kacheln per morph statt Neuaufbau (Springen behoben), Bausteine einzeilig, Kachel-Untertitel fest 2 Zeilen; Zigbee-Watchdog im Status.
 // admin-fenster.js v3.23 (10.12.2026): Knopf heißt 'Neuen Satz würfeln' – zählt counter.wettertext_wurf hoch (verschiebt alle Satz-Seeds) und rechnet sofort neu.
 // admin-fenster.js v3.22 (10.12.2026): 'Wettertext neu berechnen' zeigt das Ergebnis (neuer Text oder unverändert, Block, Länge) unter dem Knopf.
 // admin-fenster.js v3.21 (10.12.2026): Status aufgeklappt springt nicht mehr – kein Neuaufbau alle 4 s, nur geaenderte Chips werden ersetzt, Scrollstand der Chip-Zeilen bleibt.
@@ -450,7 +451,7 @@
     .sh { display:flex; align-items:center; gap:12px; padding:12px 14px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .dot { flex:none; width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
     .dot ha-icon { --mdc-icon-size:18px; display:flex; }
-    .sh .t { flex:1; min-width:0; font-size:15px; font-weight:600; } .sh .t small { display:block; font-weight:400; font-size:12.5px; opacity:.65; margin-top:1px; }
+    .sh .t { flex:1; min-width:0; font-size:15px; font-weight:600; } .sh .t small { display:block; font-weight:400; font-size:12.5px; opacity:.65; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .chev { opacity:.5; display:flex; transition:transform .25s; } .open .chev { transform:rotate(90deg); }
     .sb { display:none; } .open .sb { display:block; }
     .it { display:flex; align-items:center; gap:10px; padding:9px 14px; border-top:.5px solid rgba(127,127,127,.3); font-size:14px; cursor:pointer; }
@@ -461,16 +462,19 @@
     .ur { display:flex; flex-direction:column; gap:6px; margin-bottom:12px; } .ut { font-size:11px; letter-spacing:.08em; text-transform:uppercase; opacity:.55; text-align:center; }
     .chips .chiprow { overflow:visible !important; padding:0 6px !important; }
     .chips .chiprow > div { display:grid !important; grid-template-columns:repeat(auto-fit,minmax(98px,1fr)); gap:8px !important; width:100% !important; padding:0 !important; margin:0 !important; }
-    .chips .chiprow > div > span { position:relative; display:flex !important; flex-direction:column; align-items:flex-start !important; justify-content:flex-start; gap:3px !important; min-height:50px; box-sizing:border-box;
+    .chips .chiprow > div > span { position:relative; display:flex !important; flex-direction:column; align-items:flex-start !important; justify-content:flex-start; gap:3px !important; height:66px; overflow:hidden; box-sizing:border-box;
       padding:10px 11px !important; border-radius:12px !important; white-space:normal !important; text-align:left; background:rgba(20,36,100,.5) !important; font-size:10.5px !important; line-height:1.2; }
     .chips .chiprow > div > span > span:nth-child(1):not(:only-child) { position:absolute; top:10px; right:10px; }
     .chips .chiprow > div > span > span:nth-child(2) { opacity:.7; }
-    .chips .chiprow > div > span > span:nth-child(3) { font-size:13px; font-weight:700; overflow-wrap:anywhere; hyphens:auto; -webkit-hyphens:auto; }
+    .chips .chiprow > div > span > span:nth-child(3) { font-size:13px; font-weight:700; overflow-wrap:anywhere; hyphens:auto; -webkit-hyphens:auto; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .chips .chiprow > div > span > span:nth-child(2) { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
     .chips .chiprow > div > span > span:nth-child(2) { padding-right:12px; }
     .chips .chiprow > div > span > ha-icon { --mdc-icon-size:20px !important; margin-bottom:auto; }
     /* Bausteine: klein, dezent, eckig */
-    .chips .chiprow > div:has(> span > ha-icon) { display:flex !important; flex-wrap:wrap !important; justify-content:center; gap:6px !important; }
-    .chips .chiprow > div > span:has(> ha-icon) { flex-direction:row !important; align-items:center !important; min-height:0 !important; gap:5px !important; padding:5px 8px !important; border-radius:7px !important;
+    /* v3.24: Bausteine in EINER Zeile (waagerecht scrollbar) – vorher Umbruch, jede neue Bausteinzahl liess alles darunter springen */
+    .chips .chiprow:has(> div > span > ha-icon) { overflow-x:auto !important; overflow-y:hidden !important; scrollbar-width:none; }
+    .chips .chiprow > div:has(> span > ha-icon) { display:flex !important; flex-wrap:nowrap !important; justify-content:flex-start; gap:6px !important; width:max-content !important; min-width:100%; }
+    .chips .chiprow > div > span:has(> ha-icon) { flex-direction:row !important; align-items:center !important; min-height:0 !important; height:auto !important; flex:none; white-space:nowrap !important; gap:5px !important; padding:5px 8px !important; border-radius:7px !important;
       font-size:11px !important; background:rgba(20,36,100,.28) !important; opacity:.85; border-color:rgba(127,160,255,.22) !important; }
     .chips .chiprow > div > span:has(> ha-icon) > ha-icon { --mdc-icon-size:13px !important; margin:0 !important; }
     .lbl { font-size:11px; letter-spacing:.12em; text-transform:uppercase; margin:20px 6px 8px; font-weight:600; background:linear-gradient(90deg,#3d8bff,#22d3ee,#39e58c); -webkit-background-clip:text; background-clip:text; color:transparent; width:max-content; }
@@ -479,7 +483,7 @@
     .tile:active { transform:scale(.97); }
     .ic { width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:color-mix(in srgb, var(--c) 20%, transparent); color:var(--c); box-shadow:0 0 12px color-mix(in srgb, var(--c) 35%, transparent); } .ic ha-icon { --mdc-icon-size:20px; display:flex; }
     .ki { background:linear-gradient(90deg,#2196f3,#1565c0,#30d158,#00e5ff); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent; }
-    .n { font-size:15px; font-weight:600; margin-top:10px; line-height:1.2; } .s { font-size:12px; opacity:.65; margin-top:2px; } .s.w { color:#ffb340; opacity:1; }
+    .n { font-size:15px; font-weight:600; margin-top:10px; line-height:1.2; } .s { font-size:12px; opacity:.65; margin-top:2px; line-height:1.25; height:2.5em; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; } .s.w { color:#ffb340; opacity:1; }
     .pt { position:absolute; top:12px; right:12px; width:9px; height:9px; border-radius:50%; background:#ffb340; box-shadow:0 0 10px #ff9f0a; }
     .docs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
     .doc { border-radius:14px; padding:10px 2px 9px; background:rgba(10,22,70,.5); border:1px solid rgba(34,211,238,.22); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); text-align:center; cursor:pointer; -webkit-tap-highlight-color:transparent; }
@@ -521,13 +525,206 @@
   const raText = (h) => { const W_ = window.wetterWarum; if (!W_) return 'Schneefallgrenze Modell · Elm'; const d = W_.verschoben(h); return d == null ? 'Schneefallgrenze Modell · Elm' : d === 0 ? 'Modell passt zu Elm' : 'verschoben ' + (d > 0 ? '+' : '−') + Math.abs(Math.round(d / 10) * 10) + ' m'; };
   const hbText = (S) => { const d = (S['sensor.schneedecke'] || {}).state, an = ['angezuckert', 'geschlossen'].includes(d) || (S['binary_sensor.schneefall_kamera'] || {}).state === 'on' || (S['input_boolean.schnee_hausbild'] || {}).state === 'on';
     return an ? 'Schneebild aktiv' : 'kein Schneebild'; };
+  // ---------- v3.24 Anstehend: Durchsehen / Bestaetigen / Schalten aus allen Karten gesammelt ----------
+  // Gesehen/Spaeter/erledigt je Benutzer in den HA-Benutzerdaten (frontend user data 'admin_anstehend') – geraeteuebergreifend, kein Helfer noetig.
+  // Herkunftszeile (›) oeffnet die Originalkarte; was dort erledigt wird, verschwindet auch hier (gleiche Helfer/Listen).
+  // Kein Springen: alles wird per morph() nur dort geaendert, wo sich wirklich etwas geaendert hat (ha-icon bleibt erhalten).
+  const morphKinder = (a, b) => {
+    const an = [...a.childNodes], bn = [...b.childNodes];
+    const keyed = bn.length && bn.every((n) => n.nodeType === 1 && n.dataset && n.dataset.k);
+    if (keyed) {
+      const map = new Map(); an.forEach((n) => { if (n.nodeType === 1 && n.dataset && n.dataset.k) map.set(n.dataset.k, n); });
+      bn.forEach((y, i) => { let x = map.get(y.dataset.k);
+        if (x && x.nodeName === y.nodeName) { map.delete(y.dataset.k); morphEl(x, y); } else x = y.cloneNode(true);
+        const ref = a.childNodes[i] || null; if (ref !== x) a.insertBefore(x, ref); });
+      while (a.childNodes.length > bn.length) a.removeChild(a.lastChild);
+      return; }
+    for (let i = 0; i < bn.length; i++) { const x = a.childNodes[i], y = bn[i];
+      if (!x) { a.appendChild(y.cloneNode(true)); continue; }
+      if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName || (x.nodeType === 1 && (x.dataset.k || '') !== (y.dataset.k || ''))) { a.replaceChild(y.cloneNode(true), x); continue; }
+      if (x.nodeType !== 1) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; continue; }
+      morphEl(x, y); }
+    while (a.childNodes.length > bn.length) a.removeChild(a.lastChild);
+  };
+  const morphEl = (x, y) => {
+    for (const at of [...x.attributes]) if (!y.hasAttribute(at.name)) x.removeAttribute(at.name);
+    for (const at of [...y.attributes]) if (x.getAttribute(at.name) !== at.value) x.setAttribute(at.name, at.value);
+    if (x.tagName === 'HA-ICON' || x.hasAttribute('data-fest')) return;
+    morphKinder(x, y);
+  };
+  const morph = (ziel, html) => { const t = document.createElement('template'); t.innerHTML = html; morphKinder(ziel, t.content); };
+
+  const AN = { u: null, uAbo: false, sp: null, spK: '', spT: 0, lp: null, lpK: '', hoerer: new Set(), weg: new Set(), lv: null };
+  const anMelden = () => AN.hoerer.forEach((f) => { try { f(); } catch (e) {} });
+  const anUser = (h) => { if (AN.uAbo) return; AN.uAbo = true;
+    h.connection.subscribeMessage((m) => { AN.u = (m && m.value) || {}; anMelden(); }, { type: 'frontend/subscribe_user_data', key: 'admin_anstehend' })
+      .catch(() => h.callWS({ type: 'frontend/get_user_data', key: 'admin_anstehend' }).then((r) => { AN.u = (r && r.value) || {}; anMelden(); }).catch(() => { AN.u = {}; anMelden(); })); };
+  const heuteStr = () => new Date().toDateString();
+  const anSetzen = (h, f) => { const u = AN.u = Object.assign({}, AN.u || {}); f(u);
+    u.erl = (u.erl || []).filter((x) => new Date(x.t).toDateString() === heuteStr()).slice(0, 20);
+    const jetzt = Date.now(); u.spaeter = Object.fromEntries(Object.entries(u.spaeter || {}).filter(([, t]) => t > jetzt));
+    h.callWS({ type: 'frontend/set_user_data', key: 'admin_anstehend', value: u }).catch(() => {}); anMelden(); };
+  const erledigt = (u, n) => { u.erl = [{ n, t: Date.now() }].concat(u.erl || []); };
+  const morgenFrueh = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(6, 0, 0, 0); return +d; };
+  const hm2 = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const zeitTxt = (d) => { if (!d || isNaN(d)) return ''; const n = Math.round((tag0(new Date()) - tag0(d)) / 864e5); return (n === 0 ? '' : n === 1 ? 'gestern ' : WT[d.getDay()] + ' ') + hm2(d); };
+
+  // Enyaq-Stellplatz: Pruefungen aus dem Logbuch (Funktionen aus kamera-ki-training-card / window.kiStellplatz)
+  const spLaden = async (h, zwingen) => { const s = h.states['input_select.enyaq_hof_kamera']; if (!s || !window.kiStellplatz) return;
+    const k = s.last_updated; if (!zwingen && k === AN.spK && Date.now() - AN.spT < 120000) return; AN.spK = k; AN.spT = Date.now();
+    try { AN.sp = await window.kiStellplatz.laden(h, 'input_select.enyaq_hof_kamera', 2); } catch (e) { AN.sp = AN.sp || []; } anMelden(); };
+  // Zirkulation: vorheriger Lernplan aus dem Verlauf
+  const lpLaden = async (h) => { const g = h.states['input_datetime.zirkulation_zuletzt_gelernt'], p = h.states['input_text.zirkulation_lernplan']; if (!g || !p) return;
+    const k = g.state + '|' + p.state; if (k === AN.lpK) return; AN.lpK = k;
+    let vor = null;
+    try { const r = await h.callWS({ type: 'history/history_during_period', start_time: new Date(Date.now() - 10 * 864e5).toISOString(), entity_ids: ['input_text.zirkulation_lernplan'], minimal_response: true, no_attributes: true, significant_changes_only: false });
+      const L = (r['input_text.zirkulation_lernplan'] || []).map((x) => x.s).filter((s) => s && s.length === 168);
+      for (let i = L.length - 1; i >= 0; i--) if (L[i] !== p.state) { vor = L[i]; break; } } catch (e) {}
+    AN.lp = { neu: p.state, vor, gelernt: g.state }; anMelden(); };
+  const lpDiff = (vor, neu) => { const TG = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'], tage = new Set(); let an = 0, tz = 0, n = 0;
+    for (let i = 0; i < 168; i++) { if (vor[i] === neu[i]) continue; n++; tage.add(Math.floor(i / 24)); an += (neu[i] === 'a') - (vor[i] === 'a'); tz += (neu[i] === 't') - (vor[i] === 't'); }
+    if (n < 3) return null; // Kleinkram (1–2 Stunden) nicht melden
+    const f = (x, w) => x ? (x > 0 ? '+' : '−') + Math.abs(x) + ' Std. ' + w : '';
+    return [[...tage].sort().map((i) => TG[i]).join(', ') + ' geändert', f(an, 'an'), f(tz, 'ab und zu')].filter(Boolean).join(' · '); };
+  // Lernplan-Karte (Zeile im Uebersicht-Dashboard) fuer das Fenster suchen
+  const lpKarte = async (h) => { if (AN.lv) return AN.lv;
+    try { const c = await h.callWS({ type: 'lovelace/config', url_path: null }); let fund = null;
+      const such = (o) => { if (fund || !o || typeof o !== 'object') return; if (Array.isArray(o)) { o.forEach(such); return; }
+        if (o.type === 'entities' && JSON.stringify(o.entities || []).includes('zirkulation_lernplan')) { fund = o; return; } Object.values(o).forEach(such); };
+      such(c); AN.lv = fund; } catch (e) {} return AN.lv; };
+
+  const NART = { Regen: ['mdi:weather-pouring', '#0a84ff'], Schnee: ['mdi:weather-snowy', '#bf5af2'], Schneeregen: ['mdi:weather-snowy-rainy', '#bf5af2'], Eisregen: ['mdi:weather-hail', '#ff453a'] };
+  const nwLesen = (S) => { const p = String((S['input_text.niederschlag_kamera'] || {}).state || '').split('|'); return { t: Date.parse(p[0]) || 0, art: p[1] || '', conf: p[2] || '', decke: p[3] || 'keine', txt: p[7] || '' }; };
+
+  const anListe = (h) => {
+    const S = h.states, u = AN.u || {}, sp = u.spaeter || {}, jetzt = Date.now(), L = [];
+    // Durchsehen: Wetter-Kamera-Check (nur wenn er etwas aussagt: Niederschlag oder Schneedecke)
+    const nw = nwLesen(S);
+    { const istArt = !!NART[nw.art], decke = ['angezuckert', 'geschlossen'].includes(nw.decke), k = 'nw:' + nw.art + '|' + nw.decke;
+      if (nw.t && jetzt - nw.t < 6 * 3600e3 && (istArt || decke) && u.nw !== k) {
+        const [ic, c] = NART[nw.art] || ['mdi:snowflake', '#bf5af2'];
+        L.push({ k, g: 'durch', ic, c, q: 'KI · Wetter-Kamera', qi: 'mdi:camera-iris', z: new Date(nw.t), go: 'nw',
+          n: (istArt ? nw.art : 'kein Niederschlag') + (decke ? ' · Schneedecke ' + nw.decke : ''), s: nw.txt + (nw.conf ? ' · Sicherheit ' + nw.conf + ' %' : ''),
+          b: [['Passt', 'gr', 'nw-ok'], ['Korrigieren', 'ed', 'nw-korr']], nk: k }); } }
+    // Durchsehen: neue KI-Clips (seit 'Passt', hoechstens 24 h), schon korrigierte zaehlen nicht
+    { const it = (T['todo.kamera_ki'] && T['todo.kamera_ki'].items) || [], korr = (T[KORR] && T[KORR].items) || [];
+      const ab = Math.max(u.clips || 0, jetzt / 1000 - 86400);
+      const neu = it.map((i) => { const p = String(i.summary || '').split('|'); return { s: i.summary, cam: p[0], ts: +p[1] || 0, txt: i.description || '' }; })
+        .filter((x) => x.ts > ab && !korr.some((k) => String(k.description || '').indexOf('key=' + x.s) >= 0)).sort((a, b) => b.ts - a.ts);
+      if (neu.length) { const cams = {}; let pe = 0, ti = 0;
+        neu.forEach((x) => { cams[x.cam] = (cams[x.cam] || 0) + 1; if (/Person|Mann|Frau|Kind|jemand|Paket|Bote/i.test(x.txt)) pe++; else if (/Katze|Hund|Tier|Fuchs|Vogel|Igel|Reh|Marder|Hase|Maus/i.test(x.txt)) ti++; });
+        const s = Object.entries(cams).map(([c, n]) => `${c} ${n}×`).concat(pe ? [pe + '× Person'] : [], ti ? [ti + '× Tier'] : []).join(' · ');
+        L.push({ k: 'clips', g: 'durch', ic: 'mdi:cctv', c: pe ? R : ti ? '#ffd60a' : '#8e8e93', q: 'KI · Training', qi: 'mdi:cctv', z: new Date(neu[0].ts * 1000), go: 'clips',
+          n: neu.length === 1 ? '1 neuer Clip' : neu.length + ' neue Clips', s: neu.length === 1 ? s + ' · ' + neu[0].txt : s, b: [['Passt', 'gr', 'clips-ok'], ['Korrigieren', 'ed', 'clips-korr']], ts: neu[0].ts }); } }
+    // Bestaetigen: Enyaq-Stellplatz (unbewertete Pruefung der letzten 24 h)
+    { const SL = AN.sp || [], offen = SL.filter((y) => !y.u && y.r !== 'unsicher' && jetzt - y.t < 864e5), x = offen[0];
+      if (x && !(sp['sp:' + x.d] > jetzt)) {
+        L.push({ k: 'sp:' + x.d, g: 'best', ic: 'mdi:car-electric', c: 'rgb(64,200,224)', q: 'KI · Stellplatz', qi: 'mdi:car-search', z: x.t, go: 'sp',
+          n: (x.r === 'da' ? 'Enyaq steht da' : 'Platz leer') + ' – stimmt das?',
+          s: [[x.p, x.a === 'da' ? 'heim' : x.a === 'weg' ? 'weg' : ''].filter(Boolean).join(' '), x.v > 1 ? 'Nachkontrolle' : '', 'KI ' + x.s + ' %', offen.length > 1 ? (offen.length - 1) + ' weitere offen' : ''].filter(Boolean).join(' · '),
+          b: [['Stimmt', 'ok', 'sp-ok'], ['Falsch', 'no', 'sp-falsch'], ['Später', 'sp', 'sp-spaeter']], x }); } }
+    // Bestaetigen: neuer Zirkulations-Lernplan
+    { const lp = AN.lp, m = S['input_boolean.zirkulation_lernmodus'];
+      if (lp && lp.vor && m && m.state === 'on' && u.lp !== lp.neu) { const d = lpDiff(lp.vor, lp.neu);
+        if (d) L.push({ k: 'lp:' + lp.gelernt, g: 'best', ic: 'mdi:water-sync', c: G, q: 'Zirkulation · Lernplan', qi: 'mdi:heating-coil', z: new Date(lp.gelernt.replace(' ', 'T')), go: 'lp',
+          n: 'Neuer Lernplan', s: d + ' · Fixzeiten bleiben', b: [['Passt', 'ok', 'lp-ok']], lp: lp.neu }); } }
+    // Schalten: Niederschlag-Meldung aktiv
+    { const m = S['input_select.niederschlag_meldung'];
+      if (m && NART[m.state]) { const zt = String((S['input_datetime.niederschlag_meldung_zeit'] || {}).state || ''), k = 'm:' + m.state + '|' + zt;
+        if (u.m !== k) { const t = Date.parse(zt.replace(' ', 'T')); const [ic, c] = NART[m.state];
+          const kam = nw.t > t && nw.art && nw.art !== m.state && !['nicht beurteilbar', 'Bild unbrauchbar'].includes(nw.art) ? ' · Kamera sieht jetzt ' + (nw.art === 'nichts zu sehen' ? 'nichts' : nw.art) : '';
+          L.push({ k, g: 'schalt', ic, c, q: 'Niederschlag · melden', qi: 'mdi:weather-snowy-rainy', z: new Date(t), go: 'm',
+            n: `Meldung „${m.state}“ aktiv`, s: 'Radar, ELMO und Wettertext folgen ihr · endet von selbst' + kam, b: [['Meldung beenden', 'no', 'm-aus'], ['Stimmt noch', 'gr', 'm-ok']], mk: k }); } } }
+    return L;
+  };
+
+  const ANGR = [['durch', 'Durchsehen', 'nur bei Fehlern korrigieren'], ['best', 'Bestätigen', 'KI lernt daraus'], ['schalt', 'Schalten', '']];
+  const anHtml = (L, filt, erlAuf) => {
+    const u = AN.u || {}, erl = (u.erl || []).filter((x) => new Date(x.t).toDateString() === heuteStr());
+    const erlH = erl.length ? `<div class="aerl${erlAuf ? ' open' : ''}" data-erl="1"><ha-icon icon="mdi:check-circle" style="color:${G}"></ha-icon><span>Heute erledigt · ${erl.length}</span><ha-icon class="chev" icon="mdi:chevron-right"></ha-icon></div>`
+      + `<div class="aerlL${erlAuf ? ' open' : ''}">${erl.map((x) => `<div><ha-icon icon="mdi:check"></ha-icon><span>${esc(x.n)} · ${hm2(new Date(x.t))}</span></div>`).join('')}</div>` : '';
+    if (!L.length) return `<div class="stat anst ruhig${erlAuf ? ' open' : ''}"><div class="sh"${erl.length ? ' data-erl="1"' : ''}><span class="dot" style="background:rgba(48,209,88,.18);color:${G}"><ha-icon icon="mdi:clipboard-check-outline"></ha-icon></span><span class="t">Nichts offen<small>${erl.length ? 'Heute erledigt · ' + erl.length : 'Alles durchgesehen'}</small></span>${erl.length ? '<span class="chev"><ha-icon icon="mdi:chevron-right"></ha-icon></span>' : ''}</div>`
+      + (erl.length ? `<div class="aerlL${erlAuf ? ' open' : ''}">${erl.map((x) => `<div><ha-icon icon="mdi:check"></ha-icon><span>${esc(x.n)} · ${hm2(new Date(x.t))}</span></div>`).join('')}</div>` : '') + '</div>';
+    const n = (g) => L.filter((x) => x.g === g).length, gr = ANGR.filter(([g]) => n(g));
+    if (filt !== 'alle' && !n(filt)) filt = 'alle';
+    const seg = gr.length > 1 ? `<div class="aseg">${[['alle', 'Alle', L.length]].concat(gr.map(([g, t]) => [g, t, n(g)])).map(([g, t, z]) => `<button class="${g === filt ? 'on' : ''}" data-f="${g}">${t}<b>${z}</b></button>`).join('')}</div>` : '';
+    const zeile = (x) => `<div class="ai${AN.weg.has(x.k) ? ' weg' : ''}" data-k="${esc(x.k)}"><span class="aic" style="color:${x.c}"><ha-icon icon="${x.ic}"></ha-icon></span><div class="am">`
+      + `<div class="asrc" data-q="${esc(x.k)}"><ha-icon icon="${x.qi}"></ha-icon><span>${kiT(x.q)}</span><ha-icon class="ach" icon="mdi:chevron-right"></ha-icon><span class="aw">${zeitTxt(x.z)}</span></div>`
+      + `<div class="an1">${esc(x.n)}</div>${x.s ? `<div class="au">${esc(x.s)}</div>` : ''}<div class="aak">${x.b.map(([t, c, a]) => `<button class="ap ${c}" data-a="${a}" data-ik="${esc(x.k)}">${t}</button>`).join('')}</div></div></div>`;
+    const gruppen = gr.filter(([g]) => filt === 'alle' || filt === g).map(([g, t, hinweis]) => `<div class="agrp" data-k="g-${g}"><div class="agt"><span>${t}</span><span>${hinweis}</span></div><div class="aliste">${L.filter((x) => x.g === g).map(zeile).join('')}</div></div>`).join('');
+    return `<div class="stat anst"><div class="sh akopf"><span class="dot" style="background:rgba(255,214,10,.18);color:#ffd60a"><ha-icon icon="mdi:clipboard-check-outline"></ha-icon></span>`
+      + `<span class="t">${L.length === 1 ? '1 Ding wartet auf dich' : L.length + ' Dinge warten auf dich'}<small>${gr.map(([g, t]) => n(g) + ' ' + t.toLowerCase()).join(' · ')}</small></span></div>`
+      + seg + `<div class="agrps">${gruppen}</div>` + erlH + '</div>';
+  };
+  const ANCSS = `
+    .anst { margin-bottom:12px; }
+    .anst .akopf { cursor:default; padding-bottom:8px; }
+    .anst.ruhig .sh { cursor:default; } .anst.ruhig .sh[data-erl] { cursor:pointer; }
+    .anst .sh small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .aseg { display:flex; margin:0 12px 6px; background:rgba(118,118,128,.24); border-radius:9px; padding:2px; gap:2px; }
+    .aseg button { all:unset; flex:1; text-align:center; font-size:12px; font-weight:500; padding:6px 2px; border-radius:7px; cursor:pointer; white-space:nowrap; -webkit-tap-highlight-color:transparent; }
+    .aseg button.on { background:#636366; } .aseg b { font-weight:600; opacity:.6; margin-left:3px; }
+    .agt { display:flex; justify-content:space-between; gap:8px; font-size:11px; letter-spacing:.08em; text-transform:uppercase; opacity:.55; margin:10px 16px 6px; }
+    .aliste { display:flex; flex-direction:column; gap:6px; padding:0 10px; }
+    .agrps { padding-bottom:10px; }
+    .ai { display:grid; grid-template-columns:40px minmax(0,1fr); background:rgba(118,118,128,.12); border-radius:10px; padding:8px 10px 9px 0; max-height:260px; overflow:hidden; transition:opacity .3s, max-height .32s, padding .32s, margin .32s; }
+    .ai.weg { opacity:0; max-height:0; padding-top:0; padding-bottom:0; margin-top:-6px; }
+    .aic { display:flex; justify-content:center; padding-top:16px; } .aic ha-icon { --mdc-icon-size:20px; display:flex; }
+    .am { min-width:0; }
+    .asrc { display:flex; align-items:center; gap:5px; font-size:11px; color:rgba(235,235,245,.55); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .asrc ha-icon { --mdc-icon-size:13px; display:flex; } .asrc .ach { --mdc-icon-size:14px; margin-right:auto; } .asrc .aw { font-size:11.5px; white-space:nowrap; }
+    .asrc:active { opacity:.6; }
+    .an1 { font-size:14px; font-weight:500; margin-top:2px; }
+    .au { font-size:12px; color:rgba(235,235,245,.6); margin-top:2px; line-height:1.35; overflow-wrap:anywhere; }
+    .aak { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+    .ap { all:unset; box-sizing:border-box; height:30px; border-radius:15px; padding:0 13px; font-size:13px; font-weight:500; display:inline-flex; align-items:center; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .ap.ok { background:#30d158; color:#000; font-weight:600; } .ap.ed { background:rgba(255,214,10,.2); color:#ffd60a; }
+    .ap.no { background:rgba(255,69,58,.2); color:#ff453a; } .ap.gr { background:rgba(118,118,128,.3); color:#fff; }
+    .ap.sp { color:rgba(235,235,245,.5); padding:0 6px; margin-left:auto; }
+    .ap:active { opacity:.7; }
+    .aerl { display:flex; align-items:center; gap:8px; padding:10px 16px; font-size:13px; border-top:.5px solid rgba(64,156,255,.22); cursor:pointer; opacity:.8; }
+    .aerl ha-icon { --mdc-icon-size:18px; display:flex; } .aerl .chev { margin-left:auto; }
+    .aerl.open .chev { transform:rotate(90deg); }
+    .aerlL { display:none; padding:0 16px 10px; } .aerlL.open { display:block; }
+    .aerlL div { display:flex; gap:8px; align-items:center; font-size:12.5px; opacity:.55; padding:3px 0; } .aerlL ha-icon { --mdc-icon-size:15px; color:#30d158; display:flex; }
+    .anst.ruhig .aerlL { padding-top:0; }
+  `;
   if (!customElements.get('admin-portal-card')) customElements.define('admin-portal-card', class extends HTMLElement {
     setConfig(c) { this._c = c || {}; this._sig = ''; }
     getCardSize() { return 8; }
     getGridOptions() { return { columns: 'full' }; }
     set hass(h) { this._h = h; hassSetzen(h);
+      if (!this._anCb) { this._anCb = () => this._anR(); AN.hoerer.add(this._anCb); }
       const jetzt = Date.now(); if (this._t && jetzt - this._t < 4000) return; this._t = jetzt;
-      icsHolen(h).then(() => this._r()); anlHolen(h).then(() => this._r()); kiHolen(h).then(() => this._r()); this._r(); }
+      // v3.24: Anstehend – Benutzerdaten (abonniert), Clips + Korrekturen (Todo-Abo), Stellplatz (Logbuch), Lernplan (Verlauf)
+      anUser(h); laden(h, 'todo.kamera_ki', this._anCb); laden(h, KORR, this._anCb); spLaden(h); lpLaden(h);
+      icsHolen(h).then(() => this._r()); anlHolen(h).then(() => this._r()); kiHolen(h).then(() => this._r()); this._r(); this._anR(); }
+    disconnectedCallback() { if (this._anCb) { AN.hoerer.delete(this._anCb); Object.values(T).forEach((x) => x.hoerer.delete(this._anCb)); this._anCb = null; } }
+    connectedCallback() { if (this._h && !this._anCb) { this._anCb = () => this._anR(); AN.hoerer.add(this._anCb); this._anR(); } }
+    _anR() {
+      if (!this._h || !this.shadowRoot || !AN.u) return; const box = this.shadowRoot.getElementById('an'); if (!box) return;
+      const L = this._anL = anListe(this._h), html = anHtml(L, this._anF || 'alle', !!this._anE);
+      if (html === this._anHtml) return; this._anHtml = html; morph(box, html); }
+    _anAktion(a, k) {
+      const h = this._h, x = (this._anL || []).find((y) => y.k === k); if (!x) return;
+      AN.weg.add(k); this._anHtml = ''; this._anR();
+      const fertig = (f) => setTimeout(() => { AN.weg.delete(k); if (f) f(); this._anHtml = ''; this._anR(); }, 330);
+      if (a === 'nw-ok' || a === 'nw-korr') fertig(() => { anSetzen(h, (u) => { u.nw = x.nk; erledigt(u, 'Wetter-Kamera ' + x.n + (a === 'nw-ok' ? ' · passt' : ' · korrigiert')); }); if (a === 'nw-korr') this._anGo('nw'); });
+      else if (a === 'clips-ok' || a === 'clips-korr') fertig(() => { anSetzen(h, (u) => { u.clips = x.ts; erledigt(u, x.n + (a === 'clips-ok' ? ' · passt' : ' · angesehen')); }); if (a === 'clips-korr') this._anGo('clips'); });
+      else if (a === 'sp-ok' || a === 'sp-falsch') fertig(() => { if (window.kiStellplatz) window.kiStellplatz.bewerten(h, AN.sp || [], x.x, a === 'sp-ok' ? 'ok' : 'falsch');
+        anSetzen(h, (u) => erledigt(u, 'Stellplatz ' + (x.x.r === 'da' ? 'Enyaq steht da' : 'Platz leer') + (a === 'sp-ok' ? ' · stimmt' : ' · falsch'))); setTimeout(() => spLaden(h, true), 2500); });
+      else if (a === 'sp-spaeter') fertig(() => anSetzen(h, (u) => { u.spaeter = Object.assign({}, u.spaeter, { [k]: morgenFrueh() }); }));
+      else if (a === 'lp-ok') fertig(() => anSetzen(h, (u) => { u.lp = x.lp; erledigt(u, 'Lernplan Zirkulation · passt'); }));
+      else if (a === 'm-aus') fertig(() => { h.callService('input_select', 'select_option', { entity_id: 'input_select.niederschlag_meldung', option: 'keine' }); anSetzen(h, (u) => erledigt(u, x.n.replace(' aktiv', '') + ' beendet')); });
+      else if (a === 'm-ok') fertig(() => anSetzen(h, (u) => { u.m = x.mk; erledigt(u, x.n.replace(' aktiv', '') + ' · stimmt noch'); }));
+      else fertig();
+    }
+    async _anGo(art) { const h = this._h;
+      if (art === 'nw') kartenFenster(h, 'KI · Wetter-Kamera', [{ name: 'Wetter-Kamera', karten: [{ type: 'custom:elmo-sonnen-cam-card' }] }], 0);
+      else if (art === 'clips') kiFenster(h, { training: this._c.training, tab: this._c.training ? 'train' : 'hinw' });
+      else if (art === 'sp') { const F = kartenFenster(h, 'KI · Stellplatz', [{ name: 'Stellplatz', karten: [{ type: 'custom:ki-stellplatz-card', tage: 2, offen: true }] }], 0); if (F && F.beimZu) F.beimZu.push(() => spLaden(h, true)); }
+      else if (art === 'lp') { const c = await lpKarte(h); kartenFenster(h, 'Zirkulation · Lernplan', [{ name: 'Lernplan', karten: c ? [c] : [] }], 0); }
+      else if (art === 'm') kartenFenster(h, 'Niederschlag · melden und warum', [{ name: 'Warum', karten: [{ type: 'custom:niederschlag-warum-card' }] }], 0); }
     _probleme() {
       const h = this._h, S = h.states, P = [];
       const t = S['sensor.wetter_dashboard_text'];
@@ -545,6 +742,8 @@
       if (KI && KI.letzte && Date.now() - KI.letzte > 48 * 3600e3) P.push(['mdi:cctv-off', 'Kamera-KI meldet nichts', R, fmtMin((Date.now() - KI.letzte) / 60000), 'ki']);
       if (ICSINFO && ICSINFO.bis && (tag0(ICSINFO.bis) - tag0(new Date())) / 864e5 < 45) P.push(['mdi:truck-cargo-container', 'Abfallkalender läuft aus', Y, dlang(ICSINFO.bis), 'abf']);
       { const ab = abruf(h); if (!ab || (Date.now() - ab) / 864e5 > 3) P.push(['mdi:truck-cargo-container', 'Abfall-Abruf hängt', Y, ab ? zeit(ab) : 'nie', 'abf']); }
+      // v3.24: Zigbee-Watchdog hat in den letzten 12 h eingegriffen (kam aus 'Anstehend' hierher)
+      { const wd = S['automation.zigbee_watchdog_slzb_06u_zigbee2mqtt'], lt = wd && Date.parse(wd.attributes.last_triggered); if (lt && Date.now() - lt < 12 * 3600e3) P.push(['mdi:zigbee', 'Zigbee-Watchdog ausgelöst', Y, 'vor ' + fmtMin((Date.now() - lt) / 60000)]); }
       return P;
     }
     _kachel(label, wert, c) { return `<span style="border:1px solid ${c}55"><span style="width:8px;height:8px;border-radius:50%;background:${c};box-shadow:0 0 6px ${c}"></span><span>${esc(label)}</span><span>${esc(wert)}</span></span>`; }
@@ -583,7 +782,7 @@
       if (!this._h) return; const P = this._P = this._probleme(), K = this._kacheln(), D = this._c.nachschlagen || [];
       // v3.21: ohne Date.now() - bei offenem Status wird nur noch ausgetauscht, was sich wirklich geaendert hat (vorher alle 4 s kompletter Neuaufbau -> Springen)
       const sig = JSON.stringify([P, K, !!this._auf]); const neuSig = sig !== this._sig; if (!neuSig && !this._auf) return; this._sig = sig;
-      if (!this.shadowRoot) { this.attachShadow({ mode: 'open' }).innerHTML = `<style>${PCSS}</style><div class="card"><div id="st"></div><div class="lbl lw">Werkzeuge</div><div class="grid" id="gr"></div>${D.length ? '<div class="lbl ln">Nachschlagen</div><div class="docs" id="dc"></div>' : ''}</div>`;
+      if (!this.shadowRoot) { this.attachShadow({ mode: 'open' }).innerHTML = `<style>${PCSS}${ANCSS}</style><div class="card"><div id="an"></div><div id="st"></div><div class="lbl lw">Werkzeuge</div><div class="grid" id="gr"></div>${D.length ? '<div class="lbl ln">Nachschlagen</div><div class="docs" id="dc"></div>' : ''}</div>`;
         this.shadowRoot.addEventListener('click', (e) => this._klick(e));
         // Status-Chips flach darstellen: Vorlage der bisherigen Karte direkt ausfuehren (keine Karte in der Karte)
         if (this._c.status_karte) { const box = document.createElement('div'); box.className = 'chips'; box.lang = 'de'; this._chips = box;
@@ -591,22 +790,27 @@
             this._stFn = new Function('states', 'hass', 'user', 'entity', 'variables', body); } catch (e) { this._stFn = null; } } }
       const R0 = this.shadowRoot, ok = !P.length;
       const stat = R0.getElementById('st');
-      if (neuSig) stat.innerHTML = `<div class="stat${this._auf ? ' open' : ''}"><div class="sh" data-auf="1"><span class="dot" style="background:${ok ? 'rgba(48,209,88,.18);color:' + G : 'rgba(255,159,10,.18);color:' + Y}"><ha-icon icon="${ok ? 'mdi:check' : 'mdi:alert'}"></ha-icon></span>
+      if (neuSig) morph(stat, `<div class="stat${this._auf ? ' open' : ''}"><div class="sh" data-auf="1"><span class="dot" style="background:${ok ? 'rgba(48,209,88,.18);color:' + G : 'rgba(255,159,10,.18);color:' + Y}"><ha-icon icon="${ok ? 'mdi:check' : 'mdi:alert'}"></ha-icon></span>
         <span class="t">${ok ? 'Alles OK' : P.length === 1 ? P[0][1] : P.length + ' Dinge brauchen dich'}<small>${ok ? 'Wettertext, Quellen und Listen im grünen Bereich' : P.length === 1 ? esc(P[0][3] ? 'Stand: ' + P[0][3] : '') : esc(P.map((p) => p[1]).join(' · '))}</small></span><span class="chev"><ha-icon icon="mdi:chevron-right"></ha-icon></span></div>
-        <div class="sb">${(P.length > 1 ? P : []).map((p) => `<div class="it"${p[4] ? ` data-go="${p[4]}"` : ''}><ha-icon icon="${p[0]}" style="color:${p[2]}"></ha-icon><span>${esc(p[1])}</span><em>${esc(p[3])}</em></div>`).join('')}<div id="ch"></div></div></div>`;
+        <div class="sb">${(P.length > 1 ? P : []).map((p) => `<div class="it"${p[4] ? ` data-go="${p[4]}"` : ''}><ha-icon icon="${p[0]}" style="color:${p[2]}"></ha-icon><span>${esc(p[1])}</span><em>${esc(p[3])}</em></div>`).join('')}<div id="ch" data-fest></div></div></div>`);
       if (this._chips) { if (this._auf) { let wk = ''; if (this._stFn) { try { wk = this._stFn(this._h.states, this._h, this._h.user, this._h.states['sensor.wetter_dashboard_text'], {}); } catch (e) {} }
           const html = `<div class="grp"><div class="gt">Wetter-KI</div>${wk}</div><div class="grp"><div class="gt">Kamera-KI</div>${this._kiHtml()}</div><div class="grp"><div class="gt">ELMO</div>${this._elmoHtml()}</div>`;
-          if (html !== this._chipsHtml) { const sc = [...this._chips.querySelectorAll('.chiprow')].map((x) => x.scrollLeft);
-            this._chips.innerHTML = html; this._chipsHtml = html; [...this._chips.querySelectorAll('.chiprow')].forEach((x, i) => { if (sc[i]) x.scrollLeft = sc[i]; }); } }
+          // v3.24: per morph – Chips/Icons bleiben stehen, nur geaenderte Texte werden getauscht (kein Springen)
+          if (html !== this._chipsHtml) { morph(this._chips, html); this._chipsHtml = html; } }
         else this._chipsHtml = '';
         const ch = R0.getElementById('ch'); if (ch && this._chips.parentNode !== ch) ch.appendChild(this._chips); }
       if (!neuSig) return;
       const FARBE = { nw: '#0a84ff', hb: '#bf5af2', ra: '#f56300', elmo: '#3d8bff', ki: '#22d3ee', zu: '#30d158', auf: '#ff9a3c', abf: '#39e58c', kal: '#a78bfa' };
-      R0.getElementById('gr').innerHTML = K.map(([id, n, ic, s, w]) => `<div class="tile" style="--c:${FARBE[id]}" data-go="${id}" role="button" tabindex="0">${w ? '<span class="pt"></span>' : ''}<span class="ic"><ha-icon icon="${ic}"></ha-icon></span><div><div class="n">${kiT(n)}</div><div class="s${w ? ' w' : ''}">${esc(s)}</div></div></div>`).join('');
+      morph(R0.getElementById('gr'), K.map(([id, n, ic, s, w]) => `<div class="tile" style="--c:${FARBE[id]}" data-go="${id}" role="button" tabindex="0">${w ? '<span class="pt"></span>' : ''}<span class="ic"><ha-icon icon="${ic}"></ha-icon></span><div><div class="n">${kiT(n)}</div><div class="s${w ? ' w' : ''}">${esc(s)}</div></div></div>`).join(''));
       const dc = R0.getElementById('dc'); if (dc && !dc.childElementCount) dc.innerHTML = D.map((d, i) => `<div class="doc" data-doc="${i}" role="button" tabindex="0"><ha-icon icon="${esc(d.icon || 'mdi:book-open-variant')}"></ha-icon><span>${esc(d.name)}</span></div>`).join('');
     }
     _klick(e) {
       const h = this._h, t = e.target;
+      // v3.24 Anstehend
+      const ab = t.closest('[data-a]'); if (ab) { this._anAktion(ab.dataset.a, ab.dataset.ik); return; }
+      const aq = t.closest('[data-q]'); if (aq) { const x = (this._anL || []).find((y) => y.k === aq.dataset.q); if (x) this._anGo(x.go); return; }
+      const af = t.closest('[data-f]'); if (af) { this._anF = af.dataset.f; this._anR(); return; }
+      if (t.closest('[data-erl]')) { this._anE = !this._anE; this._anR(); return; }
       if (t.closest('[data-auf]')) { this._auf = !this._auf; this._sig = ''; this._r(); return; }
       const d = t.closest('[data-doc]'); if (d) { const D = this._c.nachschlagen || []; const x = D[+d.dataset.doc]; kartenFenster(h, x.titel || x.name, [{ name: x.name, karten: x.karten }], 0, '', true); return; }
       const g = t.closest('[data-go]'); if (!g) return; const id = g.dataset.go;
