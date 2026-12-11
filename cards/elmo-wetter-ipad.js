@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.30 (11.12.2026): Tiefe v2 - alle Wolken ueber die ganze Breite, Tempo nach Tiefe (vorne ca. 3x schneller), groessere Hoehenstaffelung.
 // elmo-wetter-ipad v1.29 (11.12.2026): Tiefe - hintere Wolken klein, blass, langsam und hoeher, vordere gross, kraeftig, schneller und tiefer.
 // elmo-wetter-ipad v1.28 (11.12.2026): Wolken hoeher (Variante B, 1,5 : 1) - zweite Ballenreihe, Unterkante bleibt, Wolke waechst nach oben.
 // elmo-wetter-ipad v1.27 (11.12.2026): realistischere Haufenwolken - Ballen mit flacher Unterkante, Licht von der Sonnenseite, festere Oberkante (wolkeBg).
@@ -1622,18 +1623,18 @@ window.__ELMO_IPAD = {
       // Tiefe (11.12.2026): 0 = weit hinten (klein, blass, langsam, hoeher), 1 = vorne (gross, kraeftig, schneller, tiefer).
       // Die beiden grossen Wolken stehen vorne; vordere liegen ueber den hinteren (z-index).
       const depth = isBig ? 0.8 + seededRandom(seed + 40) * 0.2 : seededRandom(seed + 40) * 0.75;
-      const top = (2 - 0.8 * SKY_EXTRA_PCT + depth * 16 + seededRandom(seed) * 8).toFixed(1); // Wolken ueber dem Dach (29.10.2026)
+      const top = (-2 - 0.8 * SKY_EXTRA_PCT + depth * 22 + seededRandom(seed) * 6).toFixed(1); // Wolken ueber dem Dach (29.10.2026)
       const width = (26 + depth * 50 + seededRandom(seed + 10) * 10).toFixed(0);
       const depthOp = isStormy ? 0.75 + 0.25 * depth : 0.55 + 0.45 * depth;
       const opacity = isStormy
         ? ((0.55 + seededRandom(seed + 20) * 0.3) * depthOp).toFixed(2)
         : ((0.3 + seededRandom(seed + 20) * 0.2) * depthOp).toFixed(2);
-      const duration = (showWind
-        ? 8 + seededRandom(seed + 30) * 5
-        : 25 + seededRandom(seed + 30) * 13) * (1.6 - 0.7 * depth);
+      // Tempo nach Tiefe (11.12.2026, v2): alle Wolken ziehen ueber die ganze Breite, vorne etwa dreimal so schnell wie hinten
+      const startLeft = -0.6 * Number(width);
+      const endLeft = 110 - 0.4 * Number(width);
+      const speed = (showWind ? 8 : 2.4) * (0.45 + 1.1 * depth) * (0.85 + seededRandom(seed + 30) * 0.3); // % Breite je Sekunde
+      const duration = (endLeft - startLeft) / speed;
       const delay = (-(nowSec % duration) - i * staggerUnit).toFixed(2);
-      const startLeft = -10;
-      const endLeft = 130 - width;
       const rainShades = ['150,148,145', '120,118,116', '95,93,91', '165,162,158'];
       const isGoldenHourClouds = condition === 'partlycloudy' && sunElevationNow < 12 && sun !== 'below_horizon';
       const isNightClouds = sun === 'below_horizon';
