@@ -1,3 +1,4 @@
+// beleuchtung-card v2.8 (11.12.2026): Lampen-Option menu: [{name, service, data, stil}] – Tippen auf den Lampennamen klappt darunter Pillen auf (z. B. An/Aus/Flackern fuer IR-Kerzen) statt das HA-Fenster zu oeffnen; stil gruen/gelb/rot/grau.
 // beleuchtung-card v2.7 (11.12.2026): Lampen-Option farbe_auswahl (input_select) zeigt eingeschaltet eine Farbauswahl-Leiste statt Helligkeit (Farben aus Option farben oder Standardliste); show_brightness_control: false blendet den Helligkeitsbalken aus; kein Balken mehr bei Lampen ohne Helligkeitswert.
 // beleuchtung-card v2.6 (04.12.2026): Kategorie-Symbole koennen svg:NAME sein (eigene Datei aus /local/icons, z. B. svg:loewe-tw).
 // beleuchtung-card v2.5 (30.11.2026): Raeume starten nach dem Neuladen immer zugeklappt.
@@ -58,6 +59,10 @@
     .fd { flex:none; width:20px; height:20px; border-radius:50%; cursor:pointer; box-sizing:border-box; border:2px solid transparent; -webkit-tap-highlight-color:transparent; transition:transform .15s; }
     .fd.sel { border-color:#fff; transform:scale(1.15); box-shadow:0 0 6px rgba(255,255,255,.45); }
     .fd:active { transform:scale(.9); }
+    .mn { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 8px 50px; }
+    .mp { height:30px; padding:0 14px; border:0; border-radius:15px; font:inherit; font-size:13px; line-height:30px; cursor:pointer; background:rgba(118,118,128,.3); color:var(--primary-text-color); -webkit-tap-highlight-color:transparent; }
+    .mp.gruen { background:rgba(48,209,88,.2); color:#30d158; } .mp.gelb { background:rgba(255,214,10,.2); color:#ffd60a; } .mp.rot { background:rgba(255,69,58,.2); color:#ff453a; }
+    .mp:active { transform:scale(.95); } .mp.ok { opacity:.5; }
     .bs { position:relative; height:28px; margin:0 0 6px 50px; border-radius:9px; background:rgba(118,118,128,.24); overflow:hidden; touch-action:pan-y; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .bs i { position:absolute; left:0; top:0; bottom:0; border-radius:9px 0 0 9px; pointer-events:none; }
     .bs span { text-shadow:0 0 3px rgba(0,0,0,.55); position:relative; z-index:1; display:flex; align-items:center; height:100%; padding-left:10px; font-size:12px; pointer-events:none; color:var(--primary-text-color); }
@@ -103,6 +108,7 @@
     _st(id) { const s = this._hass.states[id], o = this._opt && this._opt[id]; if (!s || !o) return s;
       if (Date.now() - o.t > 5000 || (s.state === 'on') === o.on) { delete this._opt[id]; return s; }
       return Object.assign({}, s, { state: o.on ? 'on' : 'off', attributes: o.on ? s.attributes : Object.assign({}, s.attributes, { brightness: null }) }); }
+    _kfg(id) { for (const r of this._c.rooms) { const k = (r.cards || []).find((x) => x && x.entity === id); if (k) return k; } return null; }
     _lights(r) { return (r.lights || (r.cards || []).map((k) => k.entity)).filter(Boolean); }
     _render() {
       const H = this._hass; if (!H || !this._c) return;
@@ -120,6 +126,8 @@
       if (L) { const id = L.dataset.l, a = L.dataset.a, st = this._hass.states[id];
         if (a === 'tg') { if (st && !['unavailable', 'unknown'].includes(st.state)) { const want = this._st(id).state !== 'on'; this._opt[id] = { on: want, t: Date.now() }; this._last = ''; this._render(); this._hass.callService('light', want ? 'turn_on' : 'turn_off', { entity_id: id }); } }
         else if (a === 'sel') { this._fsel = { id, o: L.dataset.o, t: Date.now() }; this._last = ''; this._render(); this._hass.callService('input_select', 'select_option', { entity_id: id, option: L.dataset.o }); }
+        else if (a === 'menu') { this._menu = this._menu || {}; this._menu[id] = !this._menu[id]; this._last = ''; this._render(); }
+        else if (a === 'mp') { const k = this._kfg(id), it = k && (k.menu || [])[+L.dataset.i]; if (it && it.service) { const [d, sv] = String(it.service).split('.'); this._hass.callService(d, sv, Object.assign({}, it.data || {})); this._mok = { id, i: +L.dataset.i, t: Date.now() }; this._last = ''; this._render(); setTimeout(() => { this._last = ''; this._render(); }, 1600); } }
         else if (a === 'more') this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true }));
         return; }
       if (ev.target.closest('.bs')) return;
@@ -157,9 +165,11 @@
         const ic = k.icon || a.icon || (on ? 'mdi:lightbulb' : 'mdi:lightbulb-outline');
         const e = esc(k.entity);
         return `<div class="lr"><span class="li" data-l="${e}" data-a="tg"${on ? ` style="background:rgba(${rgb},.2)"` : ''}><ha-icon icon="${esc(ic)}"${on ? ` style="color:rgb(${rgb})"` : ''}></ha-icon></span>` +
-          `<span class="ln" data-l="${e}" data-a="more">${esc(nm)}<small>${sub}</small></span>` +
+          `<span class="ln" data-l="${e}" data-a="${k.menu ? 'menu' : 'more'}">${esc(nm)}<small>${sub}</small></span>` +
           (on && farbig && !fa && k.show_color_control !== false ? `<span class="cdot" data-l="${e}" data-a="more" style="background:rgb(${rgb})" title="Farbe"></span>` : '') +
           '</div>' +
+          (k.menu && this._menu && this._menu[k.entity] ? '<div class="mn">' + k.menu.map((it, j) => { const ok = this._mok && this._mok.id === k.entity && this._mok.i === j && Date.now() - this._mok.t < 1500;
+            return `<button class="mp ${esc(it.stil || 'grau')}${ok ? ' ok' : ''}" data-l="${e}" data-a="mp" data-i="${j}">${esc(it.name || '')}</button>`; }).join('') + '</div>' : '') +
           (on && fa ? '<div class="fs">' + ((fa.attributes || {}).options || []).map((o) => { const fc = (k.farben || {})[o] || FARBEN[o] || '#8e8e93';
             return `<span class="fd${o === fw ? ' sel' : ''}" data-l="${esc(k.farbe_auswahl)}" data-a="sel" data-o="${esc(o)}" title="${esc(o)}" style="background:${esc(fc)}"></span>`; }).join('') + '</div>' : '') +
           (on && dim && pct != null && !fa && k.show_brightness_control !== false ? `<div class="bs" data-b="${e}"><i style="width:${pct}%;background:rgba(${rgb},${(0.3 + 0.7 * pct / 100).toFixed(2)})"></i><span>Helligkeit ${pct} %</span></div>` : '');

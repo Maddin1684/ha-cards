@@ -28,7 +28,7 @@ Ressource in HA jeweils `/local/cards/<datei>?v=<version>` (Radar: `/local/leafl
 | `tuer-kopf-card.js` | Kopfbereich: Türen, Akuthinweise, Abfall; enthält auch `zeitplan-row` (Zirkulation mit Lernplan, Aufklapper inkl. „Zuletzt gelernt“ = Vergleich mit dem vorherigen Plan aus dem Verlauf; Urlaub weg/zu Hause mit von–bis, nur Admin bearbeitet; Home-Office-Tag = von HA um 9 Uhr für heute eingetragenes „zu Hause“, angezeigt als „Home Office · Tag zu Hause“) |
 | `schnellwahl-card.js` | Daumen-Kapsel mit Bereichs-Raster (Übersicht) |
 | `alarm-kompakt-card.js` | Alarmanlage kompakt |
-| `beleuchtung-card.js` | Licht nach Räumen. Lampen-Optionen: `farbe_auswahl` (input_select, z. B. IR-Wohnwand) zeigt eingeschaltet eine Farbpunkt-Leiste statt Helligkeit (`farben` überschreibt Punktfarben); `show_brightness_control: false` blendet Helligkeit aus. IR-Geräte (Kerzen, Wohnwand) laufen über `script.ir_senden` (beide Zigbee-IR-Sender, Codes im Skript) |
+| `beleuchtung-card.js` | Licht nach Räumen. Lampen-Optionen: `farbe_auswahl` (input_select, z. B. IR-Wohnwand) zeigt eingeschaltet eine Farbpunkt-Leiste statt Helligkeit (`farben` überschreibt Punktfarben); `show_brightness_control: false` blendet Helligkeit aus; `menu: [{name, service, data, stil}]` – Tippen auf den Namen klappt Pillen darunter auf (LED Kerzen: An/Aus/Flackern, sendet auch bei falschem Status erneut). IR-Geräte (Kerzen, Wohnwand) laufen über `script.ir_senden` (beide Zigbee-IR-Sender, Codes im Skript) |
 | `rollo-kopf-card.js` | Rollläden |
 | `sauger-karte-card.js` | Saugroboter mit Karte, Fahrspur, Hindernisfotos |
 | `waschmaschine-plan-card.js` | Waschmaschine planen (Miele MobileStart) |
