@@ -58,6 +58,7 @@
 
 - Erst vorhandene Helfer/Sensoren suchen, dann neue bauen.
 - Karten mit Endlos-Animationen bekommen die Ruhe-Pause (`ruheAn(this, weck)` in connectedCallback, `_ruhe.aus()` in disconnectedCallback): außerhalb des Bildschirms oder bei Safari im Hintergrund halten alle CSS-Animationen an, Minuten-Neuzeichnen wird beim Zurückkommen nachgeholt. Drin: Energie-Karte, ELMO-Wetter, Wetter-Karte; Radar hat eine eigene Pause. Kamera und Ticker bewusst ohne.
+- Ticker-Ruckeln beim Scrollen auf dem iPad kommt vom doppelten Glas-Weichzeichner des Themes (`ha-card` + `::before`, beide über `--ha-card-backdrop-filter`); ohne Glas läuft er flüssig (Test 12.12.2026). Martin will das Theme nicht ändern und das Glas behalten – Stand bleibt. Testoption am Ticker: `glas_aus: true` (alles aus) bzw. `zweit` (bräuchte Theme-Variable `--ha-card-backdrop-filter-2`).
 - Kalibrierung lieber automatisch als manuelles Nachjustieren.
 - Admin-Karten kompakt, Erklärungen als Aufklapper.
 - Nur Martin darf Admin-Funktionen (Sauna-Aufgüsse bearbeiten, Kamera-Aufnahme schalten); andere sehen nur den Status.
