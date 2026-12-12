@@ -1,3 +1,4 @@
+// wetter-karte-card v2.23 (12.12.2026): Wolken laufen rechts nicht mehr hart aus der Kopfzeile, sondern blenden am Rand weich aus (wie ELMO); links weich herein.
 // wetter-karte-card v2.22 (12.12.2026): Ruhe-Pause - Effekte halten ausserhalb des Bildschirms und bei Safari im Hintergrund an; Minuten-Neuzeichnen wird dann beim Zurueckkommen nachgeholt.
 // wetter-karte-card v2.21 (11.12.2026): Wolken hoeher (Variante B, 1,5 : 1) mit zweiter Ballenreihe wie ELMO.
 // wetter-karte-card v2.20 (11.12.2026): realistischere Haufenwolken wie ELMO (wolkeBg) - flache Unterkante, Licht von links oben, keine runden Kanten.
@@ -988,6 +989,7 @@
         const fP = 24, fOff = R() * fP;
         // v1.59: Regen-/Gewitter-/Schneewolken heller (auf der dunklen Glas-Karte wirkten die ELMO-Grautoene fast schwarz)
         const rainSh = ['200,204,212', '180,184,194', '165,170,182', '215,218,226'], nightSh = ['128,133,156', '112,117,142', '145,150,170', '102,107,132'], nightRainSh = ['150,152,166', '135,137,152', '162,164,178', '142,144,160'];
+        h += '<div class="wkcl" style="position:absolute;inset:0;z-index:1;pointer-events:none;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 7%,#000 88%,transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 7%,#000 88%,transparent 100%)">'; // v2.23: Wolken laufen seitlich weich aus statt hart am Rand abgeschnitten
         for (let i = 0; i < n; i++) {
           // v1.43: Wolken in Pixelgroesse wie ELMO (bauschig, ca. 2,7 : 1) statt Prozent der breiten Karte (wurden flach und lang gezogen)
           const W = Math.max(240, (this._root.getElementById('hero') || {}).clientWidth || 480), big = i % 3 === 0;
@@ -1002,6 +1004,7 @@
           const rs = Array.from({ length: 24 }, () => R());
           h += `<div class="cloud${fl ? ' flash l' : ''}" style="animation-name:${fl ? kn + ', wk-cloud-flash-l' : kn};top:${top}px;width:${wp.toFixed(0)}px;margin-top:-${(wp * 0.12).toFixed(0)}px;background:${wolkeBg(rgb, (k) => rs[k % 24], sunSide, null, 1.5)};--cb:${(wp / 50).toFixed(1)}px;--cloud-opacity:${op.toFixed(2)};--cloud-rgb:${rgb};left:-${(wp * 0.6).toFixed(0)}px;--dx:${(W * 1.04 + wp * 0.2).toFixed(0)}px;animation-duration:${d.toFixed(1)}s${fl ? ', ' + fp + 's' : ''};animation-delay:${del}s${fl ? ', ' + fd + 's' : ''}"></div>`;
         }
+        h += '</div>';
       }
       if (rain) {
         h += `<style>@keyframes wkr${fall}{0%{transform:translateY(0);opacity:0}10%{opacity:.9}90%{opacity:.8}97%{opacity:.45}100%{transform:translateY(${fall}px);opacity:0}}</style>`;
