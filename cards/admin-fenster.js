@@ -1,3 +1,4 @@
+// admin-fenster.js v3.27 (12.12.2026): Anstehend – kleines Vorschaubild rechts bei Enyaq-Stellplatz und Wetter-Kamera-Check (Bild aus /media/sonnen_cam), Antippen vergrößert.
 // admin-fenster.js v3.26 (12.12.2026): Anstehend · Durchsehen: kleine Regenmesser-Kippung (≤ 0,35 mm) – 'Passt' oder 'War Regen'/'War Tauwasser' (script.regen_tau_korrektur stellt die Tauwasser-Grenzen nach); Herkunftszeile öffnet die Wetterstation.
 // admin-fenster.js v3.25 (11.12.2026): Anstehend gleicht sich mit den Originalkarten ab – Stellplatz-Bewertung und Wetter-Kamera-Korrektur (Logbuch) verschwinden nach dem Schliessen des Fensters, KI-Training öffnen = Clips durchgesehen; Niederschlag-Meldung nur noch, wenn die Kamera etwas anderes sieht.
 // admin-fenster.js v3.24 (11.12.2026): Startseite 'Anstehend' (Durchsehen: Wetter-Kamera-Check, neue KI-Clips · Bestätigen: Enyaq-Stellplatz, Zirkulations-Lernplan · Schalten: Niederschlag-Meldung) mit Sprung zur Originalkarte; Status, Chips und Kacheln per morph statt Neuaufbau (Springen behoben), Bausteine einzeilig, Kachel-Untertitel fest 2 Zeilen; Zigbee-Watchdog im Status.
@@ -558,6 +559,15 @@
 
   const AN = { u: null, uAbo: false, sp: null, spK: '', spT: 0, nwK: new Set(), nwT: 0, lp: null, lpK: '', hoerer: new Set(), weg: new Set(), lv: null };
   const anMelden = () => AN.hoerer.forEach((f) => { try { f(); } catch (e) {} });
+  // v3.27: Vorschaubilder aus /media/sonnen_cam (Stellplatz, Wetter-Kamera) – signierte URL 1 h, nach 50 Min. neu holen
+  const ANBILD = {};
+  const anBildUrl = (h, datei) => { const b = ANBILD[datei], jetzt = Date.now();
+    if (b && (b.u === null || jetzt - b.t < 3000e3)) return b.u; if (b && b.u === '') return '';
+    ANBILD[datei] = { u: b && b.u ? b.u : '', t: jetzt };
+    h.callWS({ type: 'media_source/resolve_media', media_content_id: 'media-source://media_source/local/sonnen_cam/' + datei + '.jpg', expires: 3600 })
+      .then((r) => { ANBILD[datei] = { u: h.hassUrl ? h.hassUrl(r.url) : r.url, t: Date.now() }; anMelden(); })
+      .catch(() => { ANBILD[datei] = { u: null, t: Date.now() }; anMelden(); });
+    return ANBILD[datei].u; };
   const anUser = (h) => { if (AN.uAbo) return; AN.uAbo = true;
     h.connection.subscribeMessage((m) => { AN.u = (m && m.value) || {}; anMelden(); }, { type: 'frontend/subscribe_user_data', key: 'admin_anstehend' })
       .catch(() => h.callWS({ type: 'frontend/get_user_data', key: 'admin_anstehend' }).then((r) => { AN.u = (r && r.value) || {}; anMelden(); }).catch(() => { AN.u = {}; anMelden(); })); };
@@ -615,7 +625,7 @@
         const [ic, c] = NART[nw.art] || ['mdi:snowflake', '#bf5af2'];
         L.push({ k, g: 'durch', ic, c, q: 'KI · Wetter-Kamera', qi: 'mdi:camera-iris', z: new Date(nw.t), go: 'nw',
           n: (istArt ? nw.art : 'kein Niederschlag') + (decke ? ' · Schneedecke ' + nw.decke : ''), s: nw.txt + (nw.conf ? ' · Sicherheit ' + nw.conf + ' %' : ''),
-          b: [['Passt', 'gr', 'nw-ok'], ['Korrigieren', 'ed', 'nw-korr']], nk: k, nid: nw.id }); } }
+          b: [['Passt', 'gr', 'nw-ok'], ['Korrigieren', 'ed', 'nw-korr']], nk: k, nid: nw.id, bild: nw.id ? anBildUrl(h, nw.id + '_hof') : null }); } }
     // v3.26 Durchsehen: kleine Regenmesser-Kippung (<= 0,35 mm) – als Tau-/Schmelzwasser aussortiert oder als Regen gezaehlt
     { const fl = S['input_boolean.regen_tau_artefakt'], gr = String((S['input_text.regen_tau_artefakt_grund'] || {}).state || ''), rr = parseFloat((S['sensor.gw1100a_v2_2_5_daily_rain_rate'] || {}).state);
       const m = gr.match(/^(\d\d):(\d\d) · /), tau = !!fl && fl.state === 'on', gez = /Regen gezählt/.test(gr);
@@ -644,7 +654,7 @@
         L.push({ k: 'sp:' + x.d, g: 'best', ic: 'mdi:car-electric', c: 'rgb(64,200,224)', q: 'KI · Stellplatz', qi: 'mdi:car-search', z: x.t, go: 'sp',
           n: (x.r === 'da' ? 'Enyaq steht da' : 'Platz leer') + ' – stimmt das?',
           s: [[x.p, x.a === 'da' ? 'heim' : x.a === 'weg' ? 'weg' : ''].filter(Boolean).join(' '), x.v > 1 ? 'Nachkontrolle' : '', 'KI ' + x.s + ' %', offen.length > 1 ? (offen.length - 1) + ' weitere offen' : ''].filter(Boolean).join(' · '),
-          b: [['Stimmt', 'ok', 'sp-ok'], ['Falsch', 'no', 'sp-falsch'], ['Später', 'sp', 'sp-spaeter']], x }); } }
+          b: [['Stimmt', 'ok', 'sp-ok'], ['Falsch', 'no', 'sp-falsch'], ['Später', 'sp', 'sp-spaeter']], x, bild: x.d ? anBildUrl(h, x.d) : null }); } }
     // Bestaetigen: neuer Zirkulations-Lernplan
     { const lp = AN.lp, m = S['input_boolean.zirkulation_lernmodus'];
       if (lp && lp.vor && m && m.state === 'on' && u.lp !== lp.neu) { const d = lpDiff(lp.vor, lp.neu);
@@ -672,9 +682,10 @@
     const n = (g) => L.filter((x) => x.g === g).length, gr = ANGR.filter(([g]) => n(g));
     if (filt !== 'alle' && !n(filt)) filt = 'alle';
     const seg = gr.length > 1 ? `<div class="aseg">${[['alle', 'Alle', L.length]].concat(gr.map(([g, t]) => [g, t, n(g)])).map(([g, t, z]) => `<button class="${g === filt ? 'on' : ''}" data-f="${g}">${t}<b>${z}</b></button>`).join('')}</div>` : '';
-    const zeile = (x) => `<div class="ai${AN.weg.has(x.k) ? ' weg' : ''}" data-k="${esc(x.k)}"><span class="aic" style="color:${x.c}"><ha-icon icon="${x.ic}"></ha-icon></span><div class="am">`
+    const zeile = (x) => `<div class="ai${AN.weg.has(x.k) ? ' weg' : ''}${x.bild !== undefined && x.bild !== null ? ' mitb' : ''}" data-k="${esc(x.k)}"><span class="aic" style="color:${x.c}"><ha-icon icon="${x.ic}"></ha-icon></span><div class="am">`
       + `<div class="asrc" data-q="${esc(x.k)}"><ha-icon icon="${x.qi}"></ha-icon><span>${kiT(x.q)}</span><ha-icon class="ach" icon="mdi:chevron-right"></ha-icon><span class="aw">${zeitTxt(x.z)}</span></div>`
-      + `<div class="an1">${esc(x.n)}</div>${x.s ? `<div class="au">${esc(x.s)}</div>` : ''}<div class="aak">${x.b.map(([t, c, a]) => `<button class="ap ${c}" data-a="${a}" data-ik="${esc(x.k)}">${t}</button>`).join('')}</div></div></div>`;
+      + `<div class="an1">${esc(x.n)}</div>${x.s ? `<div class="au">${esc(x.s)}</div>` : ''}<div class="aak">${x.b.map(([t, c, a]) => `<button class="ap ${c}" data-a="${a}" data-ik="${esc(x.k)}">${t}</button>`).join('')}</div></div>`
+      + (x.bild !== undefined && x.bild !== null ? `<span class="abild"${x.bild ? ` data-big="${esc(x.bild)}" style="background-image:url('${esc(x.bild)}')"` : ''}></span>` : '') + '</div>';
     const gruppen = gr.filter(([g]) => filt === 'alle' || filt === g).map(([g, t, hinweis]) => `<div class="agrp" data-k="g-${g}"><div class="agt"><span>${t}</span><span>${hinweis}</span></div><div class="aliste">${L.filter((x) => x.g === g).map(zeile).join('')}</div></div>`).join('');
     return `<div class="stat anst"><div class="sh akopf"><span class="dot" style="background:rgba(255,214,10,.18);color:#ffd60a"><ha-icon icon="mdi:clipboard-check-outline"></ha-icon></span>`
       + `<span class="t">${L.length === 1 ? '1 Ding wartet auf dich' : L.length + ' Dinge warten auf dich'}<small>${gr.map(([g, t]) => n(g) + ' ' + t.toLowerCase()).join(' · ')}</small></span></div>`
@@ -695,6 +706,10 @@
     .ai.weg { opacity:0; max-height:0; padding-top:0; padding-bottom:0; margin-top:-6px; }
     .aic { display:flex; justify-content:center; padding-top:16px; } .aic ha-icon { --mdc-icon-size:20px; display:flex; }
     .am { min-width:0; }
+    .ai.mitb { grid-template-columns:40px minmax(0,1fr) 76px; }
+    .abild { width:76px; height:57px; margin:16px 0 0 8px; border-radius:8px; background:rgba(118,118,128,.24) center/cover no-repeat; cursor:zoom-in; -webkit-tap-highlight-color:transparent; }
+    .abig { position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.86); display:flex; align-items:center; justify-content:center; cursor:zoom-out; }
+    .abig img { max-width:96vw; max-height:90vh; border-radius:12px; }
     .asrc { display:flex; align-items:center; gap:5px; font-size:11px; color:rgba(235,235,245,.55); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .asrc ha-icon { --mdc-icon-size:13px; display:flex; } .asrc .ach { --mdc-icon-size:14px; margin-right:auto; } .asrc .aw { font-size:11.5px; white-space:nowrap; }
     .asrc:active { opacity:.6; }
@@ -837,6 +852,7 @@
     _klick(e) {
       const h = this._h, t = e.target;
       // v3.24 Anstehend
+      const bg = t.closest('[data-big]'); if (bg) { const o = document.createElement('div'); o.className = 'abig'; const im = document.createElement('img'); im.src = bg.dataset.big; o.appendChild(im); o.onclick = () => o.remove(); this.shadowRoot.appendChild(o); return; }
       const ab = t.closest('[data-a]'); if (ab) { this._anAktion(ab.dataset.a, ab.dataset.ik); return; }
       const aq = t.closest('[data-q]'); if (aq) { const x = (this._anL || []).find((y) => y.k === aq.dataset.q); if (x) this._anGo(x.go); return; }
       const af = t.closest('[data-f]'); if (af) { this._anF = af.dataset.f; this._anR(); return; }
