@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.66 (12.12.2026): 'Regen je Stunde' – Untertitel ergänzt '· von Martin korrigiert', wenn die kleine Kippung im Admin-Portal als Regen bzw. Tauwasser korrigiert wurde.
 // wetterstation-liste-card v2.69 (10.12.2026): 'Regen je Stunde' – 'jetzt x mm/h' in eigener Zeile statt mit Trennpunkt.
 // wetterstation-liste-card v2.68 (10.12.2026): 'Regen je Stunde' – 'heute ·' im Untertitel entfernt (Diagramm zeigt den Tag).
 // wetterstation-liste-card v2.67 (10.12.2026): 'Regen je Stunde' – 'heute · max. x mm um hh Uhr' ohne Zeilenumbruch.
@@ -516,6 +517,7 @@
       const tauW = String(this._v('rain_grund') || '').includes('Schnee') ? 'Schmelzwasser' : 'Tauwasser'; // v2.62
       const v = R.v, mx = Math.max(...v), sum = v.reduce((a, b) => a + b, 0), tot = tauOn ? 0 : sum, tau = tauOn ? Math.round(sum * 10) / 10 : 0, hh = (k) => new Date(R.start + k * 3600000).getHours();
       const im = v.indexOf(mx), sub = tauOn && mx > 0 ? `trocken · <span style="color:${C.gray3}">${tauW} ${fmt(tau)} mm um ${hh(im)} Uhr</span>` : mx > 0 ? `<span class="nw">max. <b style="color:${C.blue};font-weight:500">${fmt(mx)} mm</b> um ${hh(im)} Uhr</span>` : 'trocken';
+      const korr = /^von Martin korrigiert/.test(String(this._v('rain_grund') || '')) && sum > 0 && sum <= 0.35 ? ` · <span style="color:${C.gray3}">von Martin korrigiert</span>` : ''; // v2.66
       const cur = Math.min(23, Math.floor((Date.now() - R.start) / 3600000));
       // v2.32: Achse links in mm (gerundeter Hoechstwert), Balken relativ dazu
       const top = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 15, 20, 25, 30, 40, 50].find((t) => mx <= t) || Math.ceil(mx / 10) * 10, // v2.65: feinere Stufen, hoechster Balken fuellt die Hoehe fast aus
@@ -526,7 +528,7 @@
       const np = Math.max(0, Math.min(100, (Date.now() - R.start) / 86400000 * 100)), nb = np < 6 ? 'translateX(-2px)' : np > 94 ? 'translateX(calc(-100% + 2px))' : 'translateX(-50%)';
       const now = `<span class="rbn" style="left:${np.toFixed(2)}%"><b style="transform:${nb}">jetzt</b></span>`;
       const ax = [0, 6, 12, 18].map((k) => { const x = (k + 0.5) / 24 * 100; return `<span style="left:${x}%;transform:translateX(${k ? '-50%' : '0'})${Math.abs(x - np) < 7 ? ';opacity:0' : ''}">${hh(k)}${k ? '' : ' Uhr'}</span>`; }).join('') + `<span style="right:0${np > 93 ? ';opacity:0' : ''}">24</span>`;
-      return { sub, tot, tau, html: `<div class="rbw"><div class="rbt"></div>${yax}<div class="rbs" data-rain="${R.start}|${v.join(',')}|${tauOn ? 'tau' : ''}">${bars}${now}<span class="rbl"></span></div><div class="rbx">${ax}</div></div>` };
+      return { sub: sub + korr, tot, tau, html: `<div class="rbw"><div class="rbt"></div>${yax}<div class="rbs" data-rain="${R.start}|${v.join(',')}|${tauOn ? 'tau' : ''}">${bars}${now}<span class="rbl"></span></div><div class="rbx">${ax}</div></div>` };
     }
     // Tippen/Wischen ueber die Balken: Linie + Blase mit Uhrzeit und Menge (wie Energie-Kacheln)
     _rainScrub(ev, end) {

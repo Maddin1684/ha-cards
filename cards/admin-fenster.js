@@ -1,3 +1,4 @@
+// admin-fenster.js v3.26 (12.12.2026): Anstehend · Durchsehen: kleine Regenmesser-Kippung (≤ 0,35 mm) – 'Passt' oder 'War Regen'/'War Tauwasser' (script.regen_tau_korrektur stellt die Tauwasser-Grenzen nach); Herkunftszeile öffnet die Wetterstation.
 // admin-fenster.js v3.25 (11.12.2026): Anstehend gleicht sich mit den Originalkarten ab – Stellplatz-Bewertung und Wetter-Kamera-Korrektur (Logbuch) verschwinden nach dem Schliessen des Fensters, KI-Training öffnen = Clips durchgesehen; Niederschlag-Meldung nur noch, wenn die Kamera etwas anderes sieht.
 // admin-fenster.js v3.24 (11.12.2026): Startseite 'Anstehend' (Durchsehen: Wetter-Kamera-Check, neue KI-Clips · Bestätigen: Enyaq-Stellplatz, Zirkulations-Lernplan · Schalten: Niederschlag-Meldung) mit Sprung zur Originalkarte; Status, Chips und Kacheln per morph statt Neuaufbau (Springen behoben), Bausteine einzeilig, Kachel-Untertitel fest 2 Zeilen; Zigbee-Watchdog im Status.
 // admin-fenster.js v3.23 (10.12.2026): Knopf heißt 'Neuen Satz würfeln' – zählt counter.wettertext_wurf hoch (verschiebt alle Satz-Seeds) und rechnet sofort neu.
@@ -615,6 +616,18 @@
         L.push({ k, g: 'durch', ic, c, q: 'KI · Wetter-Kamera', qi: 'mdi:camera-iris', z: new Date(nw.t), go: 'nw',
           n: (istArt ? nw.art : 'kein Niederschlag') + (decke ? ' · Schneedecke ' + nw.decke : ''), s: nw.txt + (nw.conf ? ' · Sicherheit ' + nw.conf + ' %' : ''),
           b: [['Passt', 'gr', 'nw-ok'], ['Korrigieren', 'ed', 'nw-korr']], nk: k, nid: nw.id }); } }
+    // v3.26 Durchsehen: kleine Regenmesser-Kippung (<= 0,35 mm) – als Tau-/Schmelzwasser aussortiert oder als Regen gezaehlt
+    { const fl = S['input_boolean.regen_tau_artefakt'], gr = String((S['input_text.regen_tau_artefakt_grund'] || {}).state || ''), rr = parseFloat((S['sensor.gw1100a_v2_2_5_daily_rain_rate'] || {}).state);
+      const m = gr.match(/^(\d\d):(\d\d) · /), tau = !!fl && fl.state === 'on', gez = /Regen gezählt/.test(gr);
+      if (fl && m && ((tau && !gez) || (!tau && gez && rr > 0 && rr <= 0.35))) {
+        const k = 'rg:' + heuteStr() + '|' + m[0].slice(0, 5) + '|' + (tau ? 't' : 'r');
+        if (u.rg !== k) { const z = new Date(); z.setHours(+m[1], +m[2], 0, 0);
+          const mm = String((gr.match(/· (-?[0-9.]+) mm/) || [])[1] || '').replace('.', ','), schm = /Schnee schmilzt/.test(gr), reif = /Reif taut ab/.test(gr);
+          const det = gr.split(' · ').filter((y) => /^(rF|Spreizung|Tmin|Wind) /.test(y)).join(' · ').replace(/(\d)\.(\d)/g, '$1,$2');
+          L.push({ k, g: 'durch', ic: tau ? 'mdi:snowflake-melt' : 'mdi:weather-rainy', c: tau ? '#8e8e93' : '#0a84ff', q: 'Wetterstation · Regen je Stunde', qi: 'mdi:weather-rainy', z, go: 'rg',
+            n: mm + ' mm als ' + (tau ? (schm ? 'Schmelzwasser' : 'Tauwasser') + ' gewertet' : 'Regen gezählt'),
+            s: tau ? (schm ? 'Schnee schmilzt im Trichter' : reif ? 'Reif taut in der Sonne ab' : det) : 'einzelne Kippung · ' + det,
+            b: [['Passt', 'gr', 'rg-ok'], [tau ? 'War Regen' : 'War Tauwasser', 'ed', tau ? 'rg-regen' : 'rg-tau']], rk: k }); } } }
     // Durchsehen: neue KI-Clips (seit 'Passt', hoechstens 24 h), schon korrigierte zaehlen nicht
     { const it = (T['todo.kamera_ki'] && T['todo.kamera_ki'].items) || [], korr = (T[KORR] && T[KORR].items) || [];
       const ab = Math.max(u.clips || 0, jetzt / 1000 - 86400);
@@ -725,6 +738,9 @@
       else if (a === 'sp-ok' || a === 'sp-falsch') fertig(() => { if (window.kiStellplatz) window.kiStellplatz.bewerten(h, AN.sp || [], x.x, a === 'sp-ok' ? 'ok' : 'falsch');
         anSetzen(h, (u) => erledigt(u, 'Stellplatz ' + (x.x.r === 'da' ? 'Enyaq steht da' : 'Platz leer') + (a === 'sp-ok' ? ' · stimmt' : ' · falsch'))); setTimeout(() => spLaden(h, true), 2500); });
       else if (a === 'sp-spaeter') fertig(() => anSetzen(h, (u) => { u.spaeter = Object.assign({}, u.spaeter, { [k]: morgenFrueh() }); }));
+      else if (a === 'rg-ok') fertig(() => anSetzen(h, (u) => { u.rg = x.rk; erledigt(u, 'Regenmesser ' + x.n + ' · passt'); }));
+      else if (a === 'rg-regen' || a === 'rg-tau') fertig(() => { h.callService('script', 'turn_on', { entity_id: 'script.regen_tau_korrektur', variables: { art: a === 'rg-regen' ? 'regen' : 'tau' } });
+        anSetzen(h, (u) => { u.rg = x.rk; erledigt(u, 'Regenmesser ' + x.n + (a === 'rg-regen' ? ' · war Regen' : ' · war Tauwasser')); }); });
       else if (a === 'lp-ok') fertig(() => anSetzen(h, (u) => { u.lp = x.lp; erledigt(u, 'Lernplan Zirkulation · passt'); }));
       else if (a === 'm-aus') fertig(() => { h.callService('input_select', 'select_option', { entity_id: 'input_select.niederschlag_meldung', option: 'keine' }); anSetzen(h, (u) => erledigt(u, x.n.replace(' aktiv', '') + ' beendet')); });
       else if (a === 'm-ok') fertig(() => anSetzen(h, (u) => { u.m = x.mk; erledigt(u, x.n.replace(' aktiv', '') + ' · stimmt noch'); }));
@@ -736,6 +752,7 @@
       if (art === 'nw') { const F = kartenFenster(h, 'KI · Wetter-Kamera', [{ name: 'Wetter-Kamera', karten: [{ type: 'custom:elmo-sonnen-cam-card' }] }], 0); if (F && F.beimZu) F.beimZu.push(() => nachFenster(h)); }
       else if (art === 'clips') { this._clipsGesehen(); kiFenster(h, { training: this._c.training, tab: this._c.training ? 'train' : 'hinw' }); }
       else if (art === 'sp') { const F = kartenFenster(h, 'KI · Stellplatz', [{ name: 'Stellplatz', karten: [{ type: 'custom:ki-stellplatz-card', tage: 2, offen: true }] }], 0); if (F && F.beimZu) F.beimZu.push(() => nachFenster(h)); }
+      else if (art === 'rg') kartenFenster(h, 'Wetterstation', [{ name: 'Wetterstation', karten: [{ type: 'custom:wetterstation-liste-card', title: 'Wetterstation' }] }], 0);
       else if (art === 'lp') { const c = await lpKarte(h); kartenFenster(h, 'Zirkulation · Lernplan', [{ name: 'Lernplan', karten: c ? [c] : [] }], 0); }
       else if (art === 'm') kartenFenster(h, 'Niederschlag · melden und warum', [{ name: 'Warum', karten: [{ type: 'custom:niederschlag-warum-card' }] }], 0); }
     _probleme() {
