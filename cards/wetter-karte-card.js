@@ -165,7 +165,7 @@
     .hero { position:relative; margin:0 16px; padding:10px 12px 12px; border-radius:12px; overflow:hidden; background:rgba(118,118,128,.09); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .htop { position:relative; margin:-10px -12px 0; padding:10px 12px 10px; border-radius:12px 12px 0 0; overflow:hidden; }
     .efx { position:absolute; inset:0; overflow:hidden; clip-path:inset(0); -webkit-clip-path:inset(0); isolation:isolate; transform:translateZ(0); will-change:transform; /* v2.12: eigene Ebene -> Safari schneidet Flocken sicher ab */ pointer-events:none; -webkit-mask-image:linear-gradient(#000 65%, transparent); mask-image:linear-gradient(#000 65%, transparent); }
-    .efx > div { position:absolute; pointer-events:none; }
+    .efx > div, .efx > .wkcl > div { position:absolute; pointer-events:none; }
     /* Effekte wie ELMO-Hauskarte (Regen, Schnee, Wolken, Sterne, Sternschnuppe, Sonne, Blitz, Nebel) */
     .cloud { z-index:1; left:-45%; aspect-ratio:1.5/1; background:radial-gradient(closest-side, rgba(var(--cloud-rgb,255,255,255),.95) 0%, rgba(var(--cloud-rgb,255,255,255),.6) 40%, rgba(var(--cloud-rgb,255,255,255),.18) 75%, rgba(var(--cloud-rgb,255,255,255),0) 100%);
       animation-name:wk-cloud-drift; animation-timing-function:linear; animation-iteration-count:infinite; will-change:transform, opacity; backface-visibility:hidden; }
