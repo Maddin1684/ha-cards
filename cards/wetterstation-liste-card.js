@@ -1,4 +1,4 @@
-// wetterstation-liste-card v2.66 (12.12.2026): 'Regen je Stunde' – Untertitel ergänzt '· von Martin korrigiert', wenn die kleine Kippung im Admin-Portal als Regen bzw. Tauwasser korrigiert wurde.
+// wetterstation-liste-card v2.70 (12.12.2026): 'Regen je Stunde' – Untertitel ergänzt '· von Martin korrigiert', wenn die kleine Kippung im Admin-Portal als Regen bzw. Tauwasser korrigiert wurde.
 // wetterstation-liste-card v2.69 (10.12.2026): 'Regen je Stunde' – 'jetzt x mm/h' in eigener Zeile statt mit Trennpunkt.
 // wetterstation-liste-card v2.68 (10.12.2026): 'Regen je Stunde' – 'heute ·' im Untertitel entfernt (Diagramm zeigt den Tag).
 // wetterstation-liste-card v2.67 (10.12.2026): 'Regen je Stunde' – 'heute · max. x mm um hh Uhr' ohne Zeilenumbruch.
@@ -517,7 +517,7 @@
       const tauW = String(this._v('rain_grund') || '').includes('Schnee') ? 'Schmelzwasser' : 'Tauwasser'; // v2.62
       const v = R.v, mx = Math.max(...v), sum = v.reduce((a, b) => a + b, 0), tot = tauOn ? 0 : sum, tau = tauOn ? Math.round(sum * 10) / 10 : 0, hh = (k) => new Date(R.start + k * 3600000).getHours();
       const im = v.indexOf(mx), sub = tauOn && mx > 0 ? `trocken · <span style="color:${C.gray3}">${tauW} ${fmt(tau)} mm um ${hh(im)} Uhr</span>` : mx > 0 ? `<span class="nw">max. <b style="color:${C.blue};font-weight:500">${fmt(mx)} mm</b> um ${hh(im)} Uhr</span>` : 'trocken';
-      const korr = /^von Martin korrigiert/.test(String(this._v('rain_grund') || '')) && sum > 0 && sum <= 0.35 ? ` · <span style="color:${C.gray3}">von Martin korrigiert</span>` : ''; // v2.66
+      const korr = /^von Martin korrigiert/.test(String(this._v('rain_grund') || '')) && sum > 0 && sum <= 0.35 ? ` · <span style="color:${C.gray3}">von Martin korrigiert</span>` : ''; // v2.70
       const cur = Math.min(23, Math.floor((Date.now() - R.start) / 3600000));
       // v2.32: Achse links in mm (gerundeter Hoechstwert), Balken relativ dazu
       const top = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 15, 20, 25, 30, 40, 50].find((t) => mx <= t) || Math.ceil(mx / 10) * 10, // v2.65: feinere Stufen, hoechster Balken fuellt die Hoehe fast aus
