@@ -1,3 +1,4 @@
+// warnung-ticker-card v1.47 (12.12.2026): Testoption glas_aus: true - schaltet den Glas-Weichzeichner aller Karten ab, solange der Ticker angezeigt wird (Ruckel-Test beim Scrollen auf dem iPad).
 // warnung-ticker-card v1.46 (08.12.2026): Schein ab Stufe 3 folgt der eckigen Form der Symbol-Kachel (abgerundetes Quadrat) statt rund.
 // warnung-ticker-card v1.45 (08.12.2026): Glow ab Stufe 3 als weicher Schein hinter der Symbol-Kachel (Variante D, einmal glimmen, 1,8 s) statt Lichtring.
 // warnung-ticker-card v1.44 (08.12.2026): Glow ab Stufe 3 jetzt als Lichtring an der Symbol-Kachel (Variante A) statt Leisten-Glimmen.
@@ -335,8 +336,9 @@ const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
     setConfig(c) { this._c = Object.assign({ speed: 150, nina_logo: '/local/IMG_0074.png', fw_logo: '/local/code-red.svg' }, c || {}); this._T = this._T || {}; this._sig = null; this.toggleAttribute('ohnemaske', this._c.maske === false); this.toggleAttribute('flach', this._c.ebene === false); this.toggleAttribute('klassisch', this._c.modus === 'klassisch'); }
     getCardSize() { return 1; }
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
-    connectedCallback() { if (this._L && this._L.length && !this._anim) this._load(); }
-    disconnectedCallback() { this._stop(); if (this._ro) { this._ro.disconnect(); this._ro = null; } }
+    _glas() { const b = document.body; if (!b) return; if (this.isConnected && this._c && this._c.glas_aus) b.style.setProperty('--ha-card-backdrop-filter', 'none'); else b.style.removeProperty('--ha-card-backdrop-filter'); } // v1.47: Test - Glas-Weichzeichner aller Karten aus, solange diese Karte (mit glas_aus: true) angezeigt wird
+    connectedCallback() { this._glas(); if (this._L && this._L.length && !this._anim) this._load(); }
+    disconnectedCallback() { if (this._c && this._c.glas_aus) document.body.style.removeProperty('--ha-card-backdrop-filter'); this._stop(); if (this._ro) { this._ro.disconnect(); this._ro = null; } }
     set hass(h) { this._hass = h; window._warnTicker = this; this._render(); }
 
     _items() {
