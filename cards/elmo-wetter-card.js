@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.98 (12.12.2026): Ruhe-Pause - Wettereffekte und ELMO-Leuchten halten ausserhalb des Bildschirms und bei Safari im Hintergrund an (Desktop und iPad); Minuten-Neuzeichnen wird beim Zurueckkommen nachgeholt.
 // elmo-wetter-card v3.97 (11.12.2026): Wolken-Grenze oben hoeher (34 px ueber Hausbereich, 16 px weich); iPad-Variante v1.62.
 // elmo-wetter-card v3.96 (11.12.2026): Wolken laufen oben nicht mehr ueber den Kartenrand (Clip 10 px ueber Hausbereich, 22 px weich); iPad-Variante v1.61.
 // elmo-wetter-card v3.96 (11.12.2026): Farbe beim Erscheinen des Wettertexts blendet schneller aus (1,4 s statt 2 s, Blau->Gruen 1,2 s statt 1,7 s); gilt auch fuer iPad.
@@ -2554,6 +2555,31 @@ window.__ELMO_IPAD = {
 /* === IPAD-VARIANTE ENDE === */
 (() => {
   const TAG = 'elmo-wetter-card';
+  // Ruhe-Pause (12.12.2026): ausserhalb des Bildschirms oder bei Safari im Hintergrund halten alle CSS-Animationen der Karte an.
+  const RUHE_CSS = ':host([data-ruhe]) *, :host([data-ruhe]) *::before, :host([data-ruhe]) *::after { animation-play-state: paused !important; }';
+  function ruheAn(el, weck) {
+    if (el._ruhe) return;
+    let sicht = true;
+    const upd = () => {
+      const r = el.shadowRoot;
+      if (r) {
+        try {
+          if (!el._ruheSheet) { el._ruheSheet = new CSSStyleSheet(); el._ruheSheet.replaceSync(RUHE_CSS); }
+          if (!r.adoptedStyleSheets.includes(el._ruheSheet)) r.adoptedStyleSheets = [...r.adoptedStyleSheets, el._ruheSheet];
+        } catch (e) {
+          if (!r.querySelector('style[data-ruhe]')) { const s = document.createElement('style'); s.setAttribute('data-ruhe', ''); s.textContent = RUHE_CSS; r.appendChild(s); }
+        }
+      }
+      const war = el.hasAttribute('data-ruhe'), ruhe = !sicht || document.visibilityState === 'hidden';
+      el.toggleAttribute('data-ruhe', ruhe);
+      if (war && !ruhe && weck) weck();
+    };
+    const io = window.IntersectionObserver ? new IntersectionObserver((es) => { sicht = es[es.length - 1].isIntersecting; upd(); }, { rootMargin: '150px 0px' }) : null;
+    if (io) io.observe(el);
+    document.addEventListener('visibilitychange', upd);
+    el._ruhe = { upd, aus: () => { if (io) io.disconnect(); document.removeEventListener('visibilitychange', upd); el.removeAttribute('data-ruhe'); el._ruhe = null; } };
+    upd();
+  }
   if (customElements.get(TAG)) return;
   // ===== Hausbilder vorladen (v1.7): sofort beim Laden der Ressource, passend zur Tageszeit zuerst =====
   (() => {
@@ -5251,8 +5277,8 @@ let saunaHtml = '';
     getCardSize() { return 6; }
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
     static getStubConfig() { return {}; }
-    connectedCallback() { clearInterval(this._iv); this._iv = setInterval(() => this._render(true), 60000); if (this._hass) this._render(true); if (this._root && this._c && this._c.test === 'studio' && !this._pinAus) { const c = this._root.querySelector('ha-card'); if (c) this._pinInit(c); } }
-    disconnectedCallback() { clearInterval(this._iv); if (this._pinAus) { this._pinAus(); this._pinAus = null; } }
+    connectedCallback() { clearInterval(this._iv); this._iv = setInterval(() => { if (this.hasAttribute('data-ruhe')) { this._ruheNach = true; return; } this._render(true); }, 60000); if (this._hass) this._render(true); ruheAn(this, () => { if (this._ruheNach) { this._ruheNach = false; this._render(true); } }); if (this._root && this._c && this._c.test === 'studio' && !this._pinAus) { const c = this._root.querySelector('ha-card'); if (c) this._pinInit(c); } }
+    disconnectedCallback() { clearInterval(this._iv); if (this._ruhe) this._ruhe.aus(); if (this._pinAus) { this._pinAus(); this._pinAus = null; } }
     set hass(h) { this._hass = h; if (!this._kalCb) { this._kalCb = () => { this._render(true); if (this._studio()) this._tpanel(); }; } kalLaden(h, this._kalCb); if (!this._root) this._build(); this._render(); }
     _studio() { return this._c.test === 'studio'; }
 

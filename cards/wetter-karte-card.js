@@ -1,3 +1,4 @@
+// wetter-karte-card v2.22 (12.12.2026): Ruhe-Pause - Effekte halten ausserhalb des Bildschirms und bei Safari im Hintergrund an; Minuten-Neuzeichnen wird dann beim Zurueckkommen nachgeholt.
 // wetter-karte-card v2.21 (11.12.2026): Wolken hoeher (Variante B, 1,5 : 1) mit zweiter Ballenreihe wie ELMO.
 // wetter-karte-card v2.20 (11.12.2026): realistischere Haufenwolken wie ELMO (wolkeBg) - flache Unterkante, Licht von links oben, keine runden Kanten.
 // wetter-karte-card v2.19 (09.12.2026): Fix - Effekte (Regen, Wolken) fehlten komplett (Kommentar in v2.17 hatte 'let cur' auskommentiert).
@@ -75,6 +76,31 @@
 // Temperaturfarben nach den Schwellen der Aussentemperatur-Grafik, Niederschlag in mm bzw. Schnee ca. cm; Testauswahl fuer Wetter und Warnungen)
 (() => {
   const TAG = 'wetter-karte-card';
+  // Ruhe-Pause (12.12.2026): ausserhalb des Bildschirms oder bei Safari im Hintergrund halten alle CSS-Animationen der Karte an.
+  const RUHE_CSS = ':host([data-ruhe]) *, :host([data-ruhe]) *::before, :host([data-ruhe]) *::after { animation-play-state: paused !important; }';
+  function ruheAn(el, weck) {
+    if (el._ruhe) return;
+    let sicht = true;
+    const upd = () => {
+      const r = el.shadowRoot;
+      if (r) {
+        try {
+          if (!el._ruheSheet) { el._ruheSheet = new CSSStyleSheet(); el._ruheSheet.replaceSync(RUHE_CSS); }
+          if (!r.adoptedStyleSheets.includes(el._ruheSheet)) r.adoptedStyleSheets = [...r.adoptedStyleSheets, el._ruheSheet];
+        } catch (e) {
+          if (!r.querySelector('style[data-ruhe]')) { const s = document.createElement('style'); s.setAttribute('data-ruhe', ''); s.textContent = RUHE_CSS; r.appendChild(s); }
+        }
+      }
+      const war = el.hasAttribute('data-ruhe'), ruhe = !sicht || document.visibilityState === 'hidden';
+      el.toggleAttribute('data-ruhe', ruhe);
+      if (war && !ruhe && weck) weck();
+    };
+    const io = window.IntersectionObserver ? new IntersectionObserver((es) => { sicht = es[es.length - 1].isIntersecting; upd(); }, { rootMargin: '150px 0px' }) : null;
+    if (io) io.observe(el);
+    document.addEventListener('visibilitychange', upd);
+    el._ruhe = { upd, aus: () => { if (io) io.disconnect(); document.removeEventListener('visibilitychange', upd); el.removeAttribute('data-ruhe'); el._ruhe = null; } };
+    upd();
+  }
   if (customElements.get(TAG)) return;
 
   const C = { green: '#30d158', yellow: '#ffd60a', orange: '#f56300', red: '#ff453a', purple: '#bf5af2', blue: '#0a84ff', teal: '#64d2ff', gray: '#8e8e93', gray3: '#aeaeb2' };
@@ -411,10 +437,11 @@
       this._on = true;
       if (!this._root) this._build();
       this._sub();
-      this._iv = setInterval(() => this._render(true), 60000);
+      this._iv = setInterval(() => { if (this.hasAttribute('data-ruhe')) { this._ruheNach = true; return; } this._render(true); }, 60000);
+      ruheAn(this, () => { if (this._ruheNach) { this._ruheNach = false; this._render(true); } });
     }
     disconnectedCallback() {
-      this._on = false; clearInterval(this._iv);
+      this._on = false; clearInterval(this._iv); if (this._ruhe) this._ruhe.aus();
       this._unsub();
     }
     set hass(h) {

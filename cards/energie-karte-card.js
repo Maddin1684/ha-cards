@@ -1,3 +1,4 @@
+// energie-karte-card v10.54 (12.12.2026): Ruhe-Pause - Animationen (Fluss, Akku-Welle, Leuchten) halten ausserhalb des Bildschirms und bei Safari im Hintergrund an.
 // energie-karte-card v10.53 (08.12.2026): bei Eisregen nie Schnee-Hofbild, auch wenn die Kamera Schnee liegen sah - wie ELMO.
 // energie-karte-card v10.52 (08.12.2026): bei Eisregen (sensor.niederschlagsart) kein Schnee-Hofbild aus input_boolean.schnee_hausbild - wie ELMO.
 // energie-karte-card v10.51 (08.12.2026): Schnee-Hofbild direkt aus HA (Kamera/input_boolean.schnee_hausbild) statt nur ueber die ELMO-Karte im selben Browser.
@@ -53,6 +54,31 @@
 // (Tag/Woche/Monat aus der Langzeitstatistik); Simulations-Schalter zum Testen; grafischer Editor fuer alle Entitaeten)
 (() => {
   const TAG = 'energie-karte-card';
+  // Ruhe-Pause (12.12.2026): ausserhalb des Bildschirms oder bei Safari im Hintergrund halten alle CSS-Animationen der Karte an.
+  const RUHE_CSS = ':host([data-ruhe]) *, :host([data-ruhe]) *::before, :host([data-ruhe]) *::after { animation-play-state: paused !important; }';
+  function ruheAn(el, weck) {
+    if (el._ruhe) return;
+    let sicht = true;
+    const upd = () => {
+      const r = el.shadowRoot;
+      if (r) {
+        try {
+          if (!el._ruheSheet) { el._ruheSheet = new CSSStyleSheet(); el._ruheSheet.replaceSync(RUHE_CSS); }
+          if (!r.adoptedStyleSheets.includes(el._ruheSheet)) r.adoptedStyleSheets = [...r.adoptedStyleSheets, el._ruheSheet];
+        } catch (e) {
+          if (!r.querySelector('style[data-ruhe]')) { const s = document.createElement('style'); s.setAttribute('data-ruhe', ''); s.textContent = RUHE_CSS; r.appendChild(s); }
+        }
+      }
+      const war = el.hasAttribute('data-ruhe'), ruhe = !sicht || document.visibilityState === 'hidden';
+      el.toggleAttribute('data-ruhe', ruhe);
+      if (war && !ruhe && weck) weck();
+    };
+    const io = window.IntersectionObserver ? new IntersectionObserver((es) => { sicht = es[es.length - 1].isIntersecting; upd(); }, { rootMargin: '150px 0px' }) : null;
+    if (io) io.observe(el);
+    document.addEventListener('visibilitychange', upd);
+    el._ruhe = { upd, aus: () => { if (io) io.disconnect(); document.removeEventListener('visibilitychange', upd); el.removeAttribute('data-ruhe'); el._ruhe = null; } };
+    upd();
+  }
   if (customElements.get(TAG)) return;
   // v9.0: Hausbilder schon beim Laden der Ressource vorladen (zuletzt benutzte Pfade aus localStorage), damit das Haus sofort da ist
   const PRE = []; const preload = (u) => { if (u && !PRE.includes(u)) { PRE.push(u); const im = new Image(); im.decoding = 'async'; im.src = u; } };
@@ -342,8 +368,9 @@
       clearInterval(this._iv); this._iv = setInterval(() => { this._statAt = {}; this._loadStats(); }, 600000);
       if (!this._eh) this._eh = () => this._render(); window.addEventListener('elmo-haus', this._eh);
       if (this._hass) this._loadStats();
+      ruheAn(this);
     }
-    disconnectedCallback() { if (this._eh) window.removeEventListener('elmo-haus', this._eh); clearInterval(this._iv); if (this._ro) this._ro.disconnect(); }
+    disconnectedCallback() { if (this._ruhe) this._ruhe.aus(); if (this._eh) window.removeEventListener('elmo-haus', this._eh); clearInterval(this._iv); if (this._ro) this._ro.disconnect(); }
     set hass(h) { if (this._c && this._c.verlauf && Date.now() - (this._spkAt || 0) > 300000) { this._spkAt = Date.now(); this._spark(h); }
       const first = !this._hass; this._hass = h; if (!this._root) this._build(); if (first) this._loadStats(); this._render(); if (Date.now() - (this._chAt || 0) > 60000) { this._chAt = Date.now(); const hk = new Date().getHours(); if (this._hk != null && hk !== this._hk) { this._statAt = {}; this._loadStats(); } this._hk = hk; this._chart(); } }
 

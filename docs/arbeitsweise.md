@@ -57,6 +57,7 @@
 ## Grundsätze
 
 - Erst vorhandene Helfer/Sensoren suchen, dann neue bauen.
+- Karten mit Endlos-Animationen bekommen die Ruhe-Pause (`ruheAn(this, weck)` in connectedCallback, `_ruhe.aus()` in disconnectedCallback): außerhalb des Bildschirms oder bei Safari im Hintergrund halten alle CSS-Animationen an, Minuten-Neuzeichnen wird beim Zurückkommen nachgeholt. Drin: Energie-Karte, ELMO-Wetter, Wetter-Karte; Radar hat eine eigene Pause. Kamera und Ticker bewusst ohne.
 - Kalibrierung lieber automatisch als manuelles Nachjustieren.
 - Admin-Karten kompakt, Erklärungen als Aufklapper.
 - Nur Martin darf Admin-Funktionen (Sauna-Aufgüsse bearbeiten, Kamera-Aufnahme schalten); andere sehen nur den Status.
