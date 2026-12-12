@@ -1,3 +1,4 @@
+// elmo-wetter-card v3.99 (12.12.2026): iPad-Variante v1.63 - Wolken laufen nur bis zum Trenner.
 // elmo-wetter-card v3.98 (12.12.2026): Ruhe-Pause - Wettereffekte und ELMO-Leuchten halten ausserhalb des Bildschirms und bei Safari im Hintergrund an (Desktop und iPad); Minuten-Neuzeichnen wird beim Zurueckkommen nachgeholt.
 // elmo-wetter-card v3.97 (11.12.2026): Wolken-Grenze oben hoeher (34 px ueber Hausbereich, 16 px weich); iPad-Variante v1.62.
 // elmo-wetter-card v3.96 (11.12.2026): Wolken laufen oben nicht mehr ueber den Kartenrand (Clip 10 px ueber Hausbereich, 22 px weich); iPad-Variante v1.61.
@@ -130,6 +131,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.63 (12.12.2026): Wolken-Bahn endet am Trenner (115 % statt 130 %) - Wolkendecke lief rechts in den Text.
 // elmo-wetter-ipad v1.62 (11.12.2026): Wolken-Grenze oben hoeher (34 px ueber Hausbereich).
 // elmo-wetter-ipad v1.61 (11.12.2026): Wolken oben begrenzt (Clip 10 px ueber Hausbereich, weich ausgeblendet).
 // elmo-wetter-ipad v1.60 (11.12.2026): Regentropfen duenner (Breite x0,65, Leuchtsaum x0,6).
@@ -1820,7 +1822,7 @@ window.__ELMO_IPAD = {
       return L.join(', ');
     };
 
-    const LANE_L = -10, LANE_W = 140, LANE_T = -40, LANE_H = 180; // Wolken-Bahn: Kartenrand bis Trenner, Ein-/Auszug weich ueber Maske (11.12.2026)
+    const LANE_L = -10, LANE_W = 125, LANE_T = -40, LANE_H = 180; // v1.63: rechts Ende am Trenner (115 %) statt 130 % // Wolken-Bahn: Kartenrand bis Trenner, Ein-/Auszug weich ueber Maske (11.12.2026)
     // v3.89: Verteilung/Lauf der Wolken wie bis v3.62 (vor Tiefe und Bahn), Form/Farben aktuell
     const cloudSunSide = (showRain || showSnow || sun === 'below_horizon' || condition === 'cloudy') ? 0 : (sunArc.east ? -1 : 1);
     const cloudsMarkup = Array.from({ length: cloudCount }, (_, i) => {
