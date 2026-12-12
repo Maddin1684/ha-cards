@@ -1,3 +1,4 @@
+// admin-fenster.js v3.28 (12.12.2026): Anstehend – Stellplatz nur noch bei KI unter 90 % oder Nachkontrolle; bewertete Prüfung taucht nicht erneut auf (doppeltes 'stimmt'); Vorschaubild auch bei neuen KI-Clips (Standbild aus script.kamera_ki_auswerten).
 // admin-fenster.js v3.27 (12.12.2026): Anstehend – kleines Vorschaubild rechts bei Enyaq-Stellplatz und Wetter-Kamera-Check (Bild aus /media/sonnen_cam), Antippen vergrößert.
 // admin-fenster.js v3.26 (12.12.2026): Anstehend · Durchsehen: kleine Regenmesser-Kippung (≤ 0,35 mm) – 'Passt' oder 'War Regen'/'War Tauwasser' (script.regen_tau_korrektur stellt die Tauwasser-Grenzen nach); Herkunftszeile öffnet die Wetterstation.
 // admin-fenster.js v3.25 (11.12.2026): Anstehend gleicht sich mit den Originalkarten ab – Stellplatz-Bewertung und Wetter-Kamera-Korrektur (Logbuch) verschwinden nach dem Schliessen des Fensters, KI-Training öffnen = Clips durchgesehen; Niederschlag-Meldung nur noch, wenn die Kamera etwas anderes sieht.
@@ -564,8 +565,9 @@
   const anBildUrl = (h, datei) => { const b = ANBILD[datei], jetzt = Date.now();
     if (b && (b.u === null || jetzt - b.t < 3000e3)) return b.u; if (b && b.u === '') return '';
     ANBILD[datei] = { u: b && b.u ? b.u : '', t: jetzt };
-    h.callWS({ type: 'media_source/resolve_media', media_content_id: 'media-source://media_source/local/sonnen_cam/' + datei + '.jpg', expires: 3600 })
-      .then((r) => { ANBILD[datei] = { u: h.hassUrl ? h.hassUrl(r.url) : r.url, t: Date.now() }; anMelden(); })
+    h.callWS({ type: 'media_source/resolve_media', media_content_id: 'media-source://media_source/local/' + datei + '.jpg', expires: 3600 })
+      .then((r) => { const u = h.hassUrl ? h.hassUrl(r.url) : r.url, im = new Image(); // v3.28: erst anzeigen, wenn das Bild wirklich da ist
+        im.onload = () => { ANBILD[datei] = { u, t: Date.now() }; anMelden(); }; im.onerror = () => { ANBILD[datei] = { u: null, t: Date.now() }; anMelden(); }; im.src = u; })
       .catch(() => { ANBILD[datei] = { u: null, t: Date.now() }; anMelden(); });
     return ANBILD[datei].u; };
   const anUser = (h) => { if (AN.uAbo) return; AN.uAbo = true;
@@ -625,7 +627,7 @@
         const [ic, c] = NART[nw.art] || ['mdi:snowflake', '#bf5af2'];
         L.push({ k, g: 'durch', ic, c, q: 'KI · Wetter-Kamera', qi: 'mdi:camera-iris', z: new Date(nw.t), go: 'nw',
           n: (istArt ? nw.art : 'kein Niederschlag') + (decke ? ' · Schneedecke ' + nw.decke : ''), s: nw.txt + (nw.conf ? ' · Sicherheit ' + nw.conf + ' %' : ''),
-          b: [['Passt', 'gr', 'nw-ok'], ['Korrigieren', 'ed', 'nw-korr']], nk: k, nid: nw.id, bild: nw.id ? anBildUrl(h, nw.id + '_hof') : null }); } }
+          b: [['Passt', 'gr', 'nw-ok'], ['Korrigieren', 'ed', 'nw-korr']], nk: k, nid: nw.id, bild: nw.id ? anBildUrl(h, 'sonnen_cam/' + nw.id + '_hof') : null }); } }
     // v3.26 Durchsehen: kleine Regenmesser-Kippung (<= 0,35 mm) – als Tau-/Schmelzwasser aussortiert oder als Regen gezaehlt
     { const fl = S['input_boolean.regen_tau_artefakt'], gr = String((S['input_text.regen_tau_artefakt_grund'] || {}).state || ''), rr = parseFloat((S['sensor.gw1100a_v2_2_5_daily_rain_rate'] || {}).state);
       const m = gr.match(/^(\d\d):(\d\d) · /), tau = !!fl && fl.state === 'on', gez = /Regen gezählt/.test(gr);
@@ -638,6 +640,9 @@
             n: mm + ' mm als ' + (tau ? (schm ? 'Schmelzwasser' : 'Tauwasser') + ' gewertet' : 'Regen gezählt'),
             s: tau ? (schm ? 'Schnee schmilzt im Trichter' : reif ? 'Reif taut in der Sonne ab' : det) : 'einzelne Kippung · ' + det,
             b: [['Passt', 'gr', 'rg-ok'], [tau ? 'War Regen' : 'War Tauwasser', 'ed', tau ? 'rg-regen' : 'rg-tau']], rk: k }); } } }
+    // v3.28: Standbild je Clip von script.kamera_ki_auswerten (/media/kamera_ki/bild_<hof|garten>_<Tag%2>_<HHMM>.jpg, seit 12.12.2026)
+    const clipBild = (h, x) => { const d = new Date(x.ts * 1000), z = (n) => String(n).padStart(2, '0'); const cam = /garten/i.test(x.cam) ? 'garten' : 'hof';
+      return x.ts ? anBildUrl(h, 'kamera_ki/bild_' + cam + '_' + (Math.floor(x.ts / 86400) % 2) + '_' + z(d.getHours()) + z(d.getMinutes())) : null; };
     // Durchsehen: neue KI-Clips (seit 'Passt', hoechstens 24 h), schon korrigierte zaehlen nicht
     { const it = (T['todo.kamera_ki'] && T['todo.kamera_ki'].items) || [], korr = (T[KORR] && T[KORR].items) || [];
       const ab = Math.max(u.clips || 0, jetzt / 1000 - 86400);
@@ -647,14 +652,15 @@
         neu.forEach((x) => { cams[x.cam] = (cams[x.cam] || 0) + 1; if (/Person|Mann|Frau|Kind|jemand|Paket|Bote/i.test(x.txt)) pe++; else if (/Katze|Hund|Tier|Fuchs|Vogel|Igel|Reh|Marder|Hase|Maus/i.test(x.txt)) ti++; });
         const s = Object.entries(cams).map(([c, n]) => `${c} ${n}×`).concat(pe ? [pe + '× Person'] : [], ti ? [ti + '× Tier'] : []).join(' · ');
         L.push({ k: 'clips', g: 'durch', ic: 'mdi:cctv', c: pe ? R : ti ? '#ffd60a' : '#8e8e93', q: 'KI · Training', qi: 'mdi:cctv', z: new Date(neu[0].ts * 1000), go: 'clips',
-          n: neu.length === 1 ? '1 neuer Clip' : neu.length + ' neue Clips', s: neu.length === 1 ? s + ' · ' + neu[0].txt : s, b: [['Passt', 'gr', 'clips-ok'], ['Korrigieren', 'ed', 'clips-korr']], ts: neu[0].ts }); } }
+          n: neu.length === 1 ? '1 neuer Clip' : neu.length + ' neue Clips', s: neu.length === 1 ? s + ' · ' + neu[0].txt : s, b: [['Passt', 'gr', 'clips-ok'], ['Korrigieren', 'ed', 'clips-korr']], ts: neu[0].ts, bild: clipBild(h, neu[0]) }); } }
     // Bestaetigen: Enyaq-Stellplatz (unbewertete Pruefung der letzten 24 h)
-    { const SL = AN.sp || [], offen = SL.filter((y) => !y.u && y.r !== 'unsicher' && jetzt - y.t < 864e5), x = offen[0];
+    // v3.28: nur noch, wenn die KI unter 90 % sicher war oder nachkontrolliert hat (sonst fast immer richtig); schon bewertete merkt sich AN.spBew
+    { const SL = AN.sp || [], bew = AN.spBew || (AN.spBew = new Set()), offen = SL.filter((y) => !y.u && !bew.has(y.d) && y.r !== 'unsicher' && jetzt - y.t < 864e5 && ((+y.s || 0) < 90 || y.v > 1)), x = offen[0];
       if (x && !(sp['sp:' + x.d] > jetzt)) {
         L.push({ k: 'sp:' + x.d, g: 'best', ic: 'mdi:car-electric', c: 'rgb(64,200,224)', q: 'KI · Stellplatz', qi: 'mdi:car-search', z: x.t, go: 'sp',
           n: (x.r === 'da' ? 'Enyaq steht da' : 'Platz leer') + ' – stimmt das?',
           s: [[x.p, x.a === 'da' ? 'heim' : x.a === 'weg' ? 'weg' : ''].filter(Boolean).join(' '), x.v > 1 ? 'Nachkontrolle' : '', 'KI ' + x.s + ' %', offen.length > 1 ? (offen.length - 1) + ' weitere offen' : ''].filter(Boolean).join(' · '),
-          b: [['Stimmt', 'ok', 'sp-ok'], ['Falsch', 'no', 'sp-falsch'], ['Später', 'sp', 'sp-spaeter']], x, bild: x.d ? anBildUrl(h, x.d) : null }); } }
+          b: [['Stimmt', 'ok', 'sp-ok'], ['Falsch', 'no', 'sp-falsch'], ['Später', 'sp', 'sp-spaeter']], x, bild: x.d ? anBildUrl(h, 'sonnen_cam/' + x.d) : null }); } }
     // Bestaetigen: neuer Zirkulations-Lernplan
     { const lp = AN.lp, m = S['input_boolean.zirkulation_lernmodus'];
       if (lp && lp.vor && m && m.state === 'on' && u.lp !== lp.neu) { const d = lpDiff(lp.vor, lp.neu);
@@ -750,7 +756,7 @@
       const fertig = (f) => setTimeout(() => { AN.weg.delete(k); if (f) f(); this._anHtml = ''; this._anR(); }, 330);
       if (a === 'nw-ok' || a === 'nw-korr') fertig(() => { anSetzen(h, (u) => { u.nw = x.nk; u.nwId = x.nid; erledigt(u, 'Wetter-Kamera ' + x.n + (a === 'nw-ok' ? ' · passt' : ' · korrigiert')); }); if (a === 'nw-korr') this._anGo('nw'); });
       else if (a === 'clips-ok' || a === 'clips-korr') fertig(() => { anSetzen(h, (u) => { u.clips = x.ts; erledigt(u, x.n + (a === 'clips-ok' ? ' · passt' : ' · angesehen')); }); if (a === 'clips-korr') this._anGo('clips'); });
-      else if (a === 'sp-ok' || a === 'sp-falsch') fertig(() => { if (window.kiStellplatz) window.kiStellplatz.bewerten(h, AN.sp || [], x.x, a === 'sp-ok' ? 'ok' : 'falsch');
+      else if (a === 'sp-ok' || a === 'sp-falsch') fertig(() => { (AN.spBew || (AN.spBew = new Set())).add(x.x.d); if (window.kiStellplatz) window.kiStellplatz.bewerten(h, AN.sp || [], x.x, a === 'sp-ok' ? 'ok' : 'falsch');
         anSetzen(h, (u) => erledigt(u, 'Stellplatz ' + (x.x.r === 'da' ? 'Enyaq steht da' : 'Platz leer') + (a === 'sp-ok' ? ' · stimmt' : ' · falsch'))); setTimeout(() => spLaden(h, true), 2500); });
       else if (a === 'sp-spaeter') fertig(() => anSetzen(h, (u) => { u.spaeter = Object.assign({}, u.spaeter, { [k]: morgenFrueh() }); }));
       else if (a === 'rg-ok') fertig(() => anSetzen(h, (u) => { u.rg = x.rk; erledigt(u, 'Regenmesser ' + x.n + ' · passt'); }));
