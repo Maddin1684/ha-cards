@@ -1,4 +1,4 @@
-// wetter-karte-card v2.23 (12.12.2026): Wolken laufen rechts nicht mehr hart aus der Kopfzeile - sie blenden aus, sobald sie den Rand erreichen (iPad auffaellig, schmale Karte).
+// wetter-karte-card v2.24 (12.12.2026): zurueck auf Stand v2.22 (Wolken-Aenderung v2.23 verworfen, Martin meinte die ELMO-Karte).
 // wetter-karte-card v2.22 (12.12.2026): Ruhe-Pause - Effekte halten ausserhalb des Bildschirms und bei Safari im Hintergrund an; Minuten-Neuzeichnen wird dann beim Zurueckkommen nachgeholt.
 // wetter-karte-card v2.21 (11.12.2026): Wolken hoeher (Variante B, 1,5 : 1) mit zweiter Ballenreihe wie ELMO.
 // wetter-karte-card v2.20 (11.12.2026): realistischere Haufenwolken wie ELMO (wolkeBg) - flache Unterkante, Licht von links oben, keine runden Kanten.
@@ -998,11 +998,10 @@
           const goldSh = phase === 'm' ? ['255,196,206', '255,176,186', '255,214,214', '250,160,175'] : ['255,190,150', '255,168,120', '255,206,170', '245,150,105'];
           const rgb = stormy ? (storm ? (night ? ['92,96,112', '78,82,98', '104,108,124', '86,90,106'] : ['128,133,148', '110,115,132', '96,101,118', '142,146,160']) : night ? nightRainSh : rainSh)[Math.floor(R() * 4)] : night ? nightSh[Math.floor(R() * 4)] : golden ? goldSh[Math.floor(R() * 4)] : (i === dark ? '175,172,168' : '255,255,255');
           const fl = storm, fp = fP.toFixed(2), fd = (-(((now + fOff + i * fP / n + R() * 0.8) % Number(fp)))).toFixed(2);
-          const kx = (W + wp * 0.1).toFixed(0), ko = op.toFixed(2), kf = Math.max(50, Math.min(92, Math.round((W - wp * 0.45) / Number(kx) * 100))), kn = `wkc${kx}o${ko.replace('.', '')}f${kf}`; // v2.11: feste Zahlen statt var() in Keyframes (Safari/iPad)
-          // v2.23: Wolke blendet aus, sobald sie den rechten Rand erreicht, und endet halb draussen - kein hartes Abschneiden am Rand mehr (keine Maske: Doppel-Maske gibt in Safari Gitterlinien)
-          h += `<style>@keyframes ${kn}{0%{transform:translate3d(0,0,0);opacity:0}16%{opacity:${ko}}${kf}%{opacity:${ko}}100%{transform:translate3d(${kx}px,0,0);opacity:0}}</style>`;
+          const kx = (W * 1.04 + wp * 0.2).toFixed(0), ko = op.toFixed(2), kn = `wkc${kx}o${ko.replace('.', '')}`; // v2.11: feste Zahlen statt var() in Keyframes (Safari/iPad)
+          h += `<style>@keyframes ${kn}{0%{transform:translate3d(0,0,0);opacity:0}16%{opacity:${ko}}93%{opacity:${ko}}100%{transform:translate3d(${kx}px,0,0);opacity:0}}</style>`;
           const rs = Array.from({ length: 24 }, () => R());
-          h += `<div class="cloud${fl ? ' flash l' : ''}" style="animation-name:${fl ? kn + ', wk-cloud-flash-l' : kn};top:${top}px;width:${wp.toFixed(0)}px;margin-top:-${(wp * 0.12).toFixed(0)}px;background:${wolkeBg(rgb, (k) => rs[k % 24], sunSide, null, 1.5)};--cb:${(wp / 50).toFixed(1)}px;--cloud-opacity:${op.toFixed(2)};--cloud-rgb:${rgb};left:-${(wp * 0.6).toFixed(0)}px;--dx:${kx}px;animation-duration:${d.toFixed(1)}s${fl ? ', ' + fp + 's' : ''};animation-delay:${del}s${fl ? ', ' + fd + 's' : ''}"></div>`;
+          h += `<div class="cloud${fl ? ' flash l' : ''}" style="animation-name:${fl ? kn + ', wk-cloud-flash-l' : kn};top:${top}px;width:${wp.toFixed(0)}px;margin-top:-${(wp * 0.12).toFixed(0)}px;background:${wolkeBg(rgb, (k) => rs[k % 24], sunSide, null, 1.5)};--cb:${(wp / 50).toFixed(1)}px;--cloud-opacity:${op.toFixed(2)};--cloud-rgb:${rgb};left:-${(wp * 0.6).toFixed(0)}px;--dx:${(W * 1.04 + wp * 0.2).toFixed(0)}px;animation-duration:${d.toFixed(1)}s${fl ? ', ' + fp + 's' : ''};animation-delay:${del}s${fl ? ', ' + fd + 's' : ''}"></div>`;
         }
       }
       if (rain) {
