@@ -1,3 +1,4 @@
+// sauna-card v2.15 (13.12.2026): Aufguss-Fenster – Auswahl wird sofort angezeigt (vorher erst nach Neu-Oeffnen); Foto oben in voller Groesse statt beschnitten.
 // sauna-card v2.14 (13.12.2026): Aufguss-Zaehler je Jahr (Automation zaehlt, Daten in todo.sauna_aufgusse als z/zl); Karte zeigt '2026: 7× · insgesamt 23 Aufgüsse'; Aufguss-Fenster: Zahl und Balken je Aufguss, Filter 'Häufig' (nach Anzahl), Kopf mit Jahreszahl, oben 'Kein Aufguss'.
 // sauna-card v2.13 (13.12.2026): Aufguss-Zeile mit Vorschaubild wieder im eigenen Bereich 'Aufguss' (nicht unter 'Jetzt').
 // sauna-card v2.12 (13.12.2026): Temperaturkurve kompakt (Variante E: Gaenge rot, Hoechstwert je Gang als Pille auf der Kurve, Aufheizen orange, Ziellinie gestrichelt, Foto nicht mehr dahinter); Aufguss als Zeile unter 'Jetzt' mit Vorschaubild (volles Foto), Antippen oeffnet das Aufguss-Fenster; eigener Bereich 'Aufguss' entfaellt.
@@ -516,6 +517,7 @@
     .th { flex:0 0 40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; background-size:cover; background-position:center; color:rgba(255,255,255,.9); }
     .th ha-icon { --mdc-icon-size:20px; display:flex; }
     .nm { flex:1; min-width:0; font-size:15px; line-height:1.25; } .nm small { display:block; font-size:12px; color:rgba(235,235,245,.6); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .hero.foto { height:auto; padding:0; display:block; } .hero.foto img { display:block; width:100%; height:auto; } .hero.foto > div { position:absolute; left:14px; right:14px; bottom:14px; } .hero.foto .cnt { position:absolute; left:auto; right:14px; bottom:14px; }
     .hero .cnt { position:relative; z-index:1; margin-left:auto; text-align:right; font-size:11px; color:rgba(255,255,255,.8); align-self:flex-end; } .hero .cnt b { display:block; font-size:22px; font-weight:700; color:#fff; }
     .th.kein { background:rgba(118,118,128,.28); color:rgba(235,235,245,.7); }
     .zb { display:block; height:4px; border-radius:2px; background:rgba(118,118,128,.22); margin-top:5px; overflow:hidden; } .zb i { display:block; height:100%; border-radius:2px; }
@@ -572,12 +574,16 @@
     const host = document.createElement('div'), r = host.attachShadow({ mode: 'open' }); if (opt.vollbild) host.setAttribute('voll', '');
     r.innerHTML = `<style>${CSS}${VOLL}</style><div class="w"><div class="dim"></div><div class="sh" role="dialog" aria-label="Sauna-Aufgüsse"></div><div class="fo" role="dialog" aria-label="Aufguss bearbeiten"></div></div>`;
     const wrap = r.querySelector('.w'), sh = r.querySelector('.sh'), fo = r.querySelector('.fo');
-    const gewaehlt = () => { const st = h.states[AUSWAHL]; return st ? st.state : ''; };
+    // v2.15: Auswahl sofort zeigen (lokal), danach aus dem aktuellen hass – das beim Oeffnen uebergebene hass-Objekt veraltet
+    let lokal = null, lokalAt = 0;
+    const liveH = () => { const ha = document.querySelector('home-assistant'); return (ha && ha.hass) || h; };
+    const gewaehlt = () => { if (lokal !== null && Date.now() - lokalAt < 8000) { const st0 = liveH().states[AUSWAHL]; if (st0 && st0.state === lokal) lokal = null; else return lokal; } const st = liveH().states[AUSWAHL]; return st ? st.state : ''; };
+    const waehle = (neu) => { lokal = neu; lokalAt = Date.now(); zeichnen(); h.callService('input_select', 'select_option', { entity_id: AUSWAHL, option: neu }); window.dispatchEvent(new CustomEvent('haptic', { detail: 'selection' })); setTimeout(zeichnen, 600); setTimeout(zeichnen, 2000); };
     const thumb = (a) => a.bild ? `<span class="th" style="background-image:url('${esc(a.bild)}')"></span>` : `<span class="th" style="background:${verlauf(a.familie)}"><ha-icon icon="${esc(a.icon || FAM[a.familie][1])}"></ha-icon></span>`;
     const zeichnen = () => {
       const g = gewaehlt(), ga = S.map[g], L = S.list, n = L.length;
       const LL = edit || filt === 'alle' ? L : filt === 'oft' ? L.slice().sort((x, y) => anz(y) - anz(x)) : L.filter((a) => a.familie === filt), mxz = Math.max(1, ...L.map(anz));
-      const hero = edit ? '' : `<div class="hero" style="${ga ? (ga.bild ? `background-image:url('${esc(ga.bild)}')` : `background:${verlauf(ga.familie)}`) : 'background:rgba(118,118,128,.2)'}"><div><small>Heute in der Sauna</small><strong>${esc(ga ? ga.n : (g || 'Kein Aufguss'))}</strong><span>${esc(ga ? ga.duft : (g ? '' : 'unten einen auswählen'))}</span></div>${ga && anz(ga) ? `<div class="cnt"><b>${anz(ga)}×</b>in ${JAHR()}</div>` : ''}</div>`;
+      const hero = edit ? '' : `<div class="hero${ga && ga.bild ? ' foto' : ''}" style="${ga ? (ga.bild ? '' : `background:${verlauf(ga.familie)}`) : 'background:rgba(118,118,128,.2)'}">${ga && ga.bild ? `<img src="${esc(ga.bild)}" alt="">` : ''}<div><small>Heute in der Sauna</small><strong>${esc(ga ? ga.n : (g || 'Kein Aufguss'))}</strong><span>${esc(ga ? ga.duft : (g ? '' : 'unten einen auswählen'))}</span></div>${ga && anz(ga) ? `<div class="cnt"><b>${anz(ga)}×</b>in ${JAHR()}</div>` : ''}</div>`;
       const chips = edit ? '' : `<div class="chips">${[['alle', 'Alle'], ['oft', 'Häufig'], ...Object.entries(FAM).filter(([k]) => L.some((a) => a.familie === k)).map(([k, v]) => [k, v[0]])].map(([k, t]) => `<button class="${filt === k ? 'on' : ''}" data-f="${k}">${t}</button>`).join('')}</div>`;
       const rows = (edit ? `<div class="row add" data-neu="1" tabindex="0">${'<span class="th"><ha-icon icon="mdi:plus"></ha-icon></span>'}<span class="nm">Neuer Aufguss</span></div>` : `<div class="row" data-kein="1" tabindex="0"><span class="th kein"><ha-icon icon="mdi:water-off-outline"></ha-icon></span><span class="nm">Kein Aufguss<small>ohne Aufguss saunieren</small></span>${!g ? '<span class="ok"><ha-icon icon="mdi:check"></ha-icon></span>' : ''}</div>`) +
         LL.map((a) => { const i = L.indexOf(a); return `<div class="row" data-n="${esc(a.n)}" tabindex="0">${thumb(a)}<span class="nm">${esc(a.n)}${a.neu ? '<span class="neu">NEU</span>' : ''}<small>${esc(a.duft)}</small>${!edit && anz(a) ? `<span class="zb"><i style="width:${(anz(a) / mxz * 100).toFixed(1)}%;background:linear-gradient(90deg,${(FAM[a.familie] || FAM.frisch)[2]}55,${(FAM[a.familie] || FAM.frisch)[2]})"></i></span>` : ''}</span>${edit ? '' : `<span class="zn${anz(a) ? '' : ' z'}">${anz(a) ? anz(a) + '×' : '–'}</span>`}${a.n === g ? '<span class="ok"><ha-icon icon="mdi:check"></ha-icon></span>' : ''}<button class="mv" data-hoch="${i}" ${i === 0 ? 'disabled' : ''} aria-label="nach oben"><ha-icon icon="mdi:chevron-up"></ha-icon></button><button class="mv" data-runter="${i}" ${i === n - 1 ? 'disabled' : ''} aria-label="nach unten"><ha-icon icon="mdi:chevron-down"></ha-icon></button></div>`; }).join('');
@@ -645,11 +651,10 @@
       if (t.closest('[data-sw]')) { cur.neu = !cur.neu; t.closest('[data-sw]').classList.toggle('on', cur.neu); return; }
       const ff = t.closest('[data-ff]'); if (ff) { cur.familie = ff.dataset.ff; [...r.getElementById('ff').children].forEach((b) => b.classList.toggle('on', b === ff)); if (!cur.bild) r.getElementById('pic').style.background = verlauf(cur.familie); return; }
       const ic = t.closest('[data-ic]'); if (ic) { cur.icon = ic.dataset.ic; [...r.getElementById('fi').children].forEach((b) => b.classList.toggle('on', b === ic)); return; }
-      if (t.closest('[data-kein]') && sh.contains(t.closest('[data-kein]'))) { h.callService('input_select', 'select_option', { entity_id: AUSWAHL, option: '' }); window.dispatchEvent(new CustomEvent('haptic', { detail: 'selection' })); setTimeout(zeichnen, 250); return; }
+      if (t.closest('[data-kein]') && sh.contains(t.closest('[data-kein]'))) { waehle(''); return; }
       const row = t.closest('[data-n]'); if (row && sh.contains(row)) { const a = S.map[row.dataset.n]; if (!a) return;
         if (edit) { formular(a); return; }
-        const neu = gewaehlt() === a.n ? '' : a.n; h.callService('input_select', 'select_option', { entity_id: AUSWAHL, option: neu });
-        window.dispatchEvent(new CustomEvent('haptic', { detail: 'selection' })); setTimeout(zeichnen, 250); }
+        waehle(gewaehlt() === a.n ? '' : a.n); }
     });
     // nach unten wischen schliesst (nur ganz oben, nicht im Formular)
     let y0 = null, dy = 0;
