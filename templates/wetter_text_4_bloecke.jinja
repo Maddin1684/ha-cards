@@ -1260,7 +1260,7 @@
 	{# ── Füller (13.12.2026, Martin) ──────────────────────────────────────
 	   Bleibt der Text unter 180 Zeichen (z. B. bei Regen nur Haupt- + Ausblicksatz, nachts nur der Nacht-Satz),
 	   kommen bis zu 2 passende Sätze dazu, solange sie in 255 Zeichen passen. Reihenfolge = Vorrang.
-	   Kein Morgen-Ausblick (Martins Wunsch). Ein Füller entfällt, wenn sein Thema schon im Text steht. #}
+	   Kein Morgen-Ausblick, nachts (ab 22 Uhr) kein Rückblick (Martins Wunsch). Ein Füller entfällt, wenn sein Thema schon im Text steht. #}
 	{% set fl_low = ausgabe | trim | lower %}
 	{% set fl_t = temp_now | round(0) | int %}
 	{% set fl = namespace(l=[]) %}
@@ -1270,14 +1270,7 @@
 	  {% if 7 <= h < 18 %}
 	    {% set fl_o = ['Seit Mitternacht sind ' ~ rain_str ~ ' Liter Regen gefallen', 'Bisher kamen heute ' ~ rain_str ~ ' Liter Regen zusammen', 'Der Regenmesser zeigt heute bisher ' ~ rain_str ~ ' Liter'] %}
 	    {% set fl.l = fl.l + [fl_o[sd.l[115] % 3]] %}
-	  {% elif h >= 22 %}
-	    {% set fl_o = ['Heute fielen insgesamt ' ~ rain_str ~ ' Liter Regen', 'Der Regenmesser zeigte heute ' ~ rain_str ~ ' Liter'] %}
-	    {% set fl.l = fl.l + [fl_o[sd.l[115] % 2]] %}
 	  {% endif %}
-	{% endif %}
-	{% if h >= 22 and measured_min is not none and measured_max is not none and '°c bis' not in fl_low and '°c und' not in fl_low %}
-	  {% set fl_o = ['Der Tag brachte ' ~ (measured_min | round(0) | int) ~ '°C bis ' ~ (measured_max | round(0) | int) ~ '°C', 'Heute lagen die Temperaturen zwischen ' ~ (measured_min | round(0) | int) ~ '°C und ' ~ (measured_max | round(0) | int) ~ '°C'] %}
-	  {% set fl.l = fl.l + [fl_o[sd.l[116] % 2]] %}
 	{% endif %}
 	{% if (fl_t | string) ~ '°c' not in fl_low %}
 	  {% set fl_plus = (temp_now - measured_min) | round(0) | int if measured_min is not none else 0 %}
