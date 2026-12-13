@@ -1,3 +1,4 @@
+// sauna-card v2.26 (13.12.2026): Abkuehlpause – Ring voll und ruhig (kein Pulsieren/Glow mehr), stattdessen fuellt sich das Glas-Symbol.
 // sauna-card v2.25 (13.12.2026): waehrend des Gangs glueht die Sauna-Person im Ring leicht rot.
 // sauna-card v2.24 (13.12.2026): Monatsbalken – alle Zahlen einheitlich ueber dem Balken.
 // sauna-card v2.23 (13.12.2026): Saunatage-Monatsbalken mit Anzahl im Balken (bei kleinen Balken darueber).
@@ -346,7 +347,7 @@
       const sub = d.pause ? [d.pe ? `seit ${hhmm(new Date(d.pe))}` : '', d.n ? `nach dem ${d.n}. Gang` : ''].filter(Boolean).join(' · ') || 'Pause' : this._ringSub(d.sek);
       const nG = Math.max(d.G.length, d.pause ? 0 : d.n);
       const st = Array.from({ length: nG }, (_, i) => { const lv = !d.pause && i === nG - 1 && (d.live || i >= d.G.length); return `<i><b${lv ? ' class="lv"' : ''} style="width:${lv ? (f * 100).toFixed(1) : 100}%"></b></i>`; }).join('');
-      return `<div class="r" data-more="${esc(this._e.gang_dauer)}"><div class="rg"><div class="rc"><svg viewBox="0 0 64 64"${d.pause ? ' class="rpg"' : ''}><circle cx="32" cy="32" r="27" fill="none" stroke="rgba(118,118,128,.3)" stroke-width="6"/><circle class="rk${d.pause ? ' rp' : ''}" cx="32" cy="32" r="27" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${U.toFixed(1)}" stroke-dashoffset="${(U * (1 - f)).toFixed(1)}" transform="rotate(-90 32 32)"/></svg><div class="ri${d.pause ? '' : ' rig'}">${ico(d.pause ? 'mdi:cup-water' : 'svg:sauna-person', col)}</div></div>`
+      return `<div class="r" data-more="${esc(this._e.gang_dauer)}"><div class="rg"><div class="rc"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="rgba(118,118,128,.3)" stroke-width="6"/><circle class="rk" cx="32" cy="32" r="27" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${U.toFixed(1)}" stroke-dashoffset="${(U * (1 - f)).toFixed(1)}" transform="rotate(-90 32 32)"/></svg><div class="ri${d.pause ? '' : ' rig'}">${ico(d.pause ? 'mdi:cup-water' : 'svg:sauna-person', col, d.pause ? 'a-fill' : '')}</div></div>`
         + `<div class="rt"><b style="color:${col}">${titel}</b><span class="rs${d.pause ? ' rsp' : ''}">${sub}</span>${st ? `<div class="stp">${st}</div>` : ''}</div></div></div>`;
     }
     _ringSub(sek) { const m = Math.floor(sek / 60); return m >= 15 ? (m > 15 ? `Zeit zum Abkühlen · ${m - 15} min drüber` : 'Zeit zum Abkühlen') : `noch ${15 - m} min`; } // v2.22: kuerzer
