@@ -1,3 +1,4 @@
+// multimedia-card v1.60 (13.12.2026): Radio-Favoriten – Logos fuellen das Kaestchen ganz, gewaehlter Sender mit kleinen Spielt-Balken darunter (bewegen sich nur bei Wiedergabe) statt orangem Ring.
 // multimedia-card v1.59 (08.12.2026): Sendungsbild erscheint ohne Seiten-Neuladen – fehlt es, schaut die Karte alle 4 s nach; bei neuer Sendung sofort das bisherige Danach-Bild.
 // multimedia-card v1.58 (08.12.2026): Laeuft-Pille kleiner ('Läuft' statt Grossbuchstaben), Punkt pulsiert; Danach-Bild 62x40 passend zu den zwei Zeilen.
 // multimedia-card v1.57 (08.12.2026): 'Laeuft gerade' als kleine Pille auf dem Sendungsbild, Titel oben buendig mit dem Bild; Danach-Titel bricht um (Danach + Uhrzeit klein darueber).
@@ -77,10 +78,13 @@
     .dev.open .chev .m { display:flex !important; }
     .body > .dev { padding:2px 8px 2px; margin:0 -8px 4px; border-radius:10px; background:rgba(118,118,128,.12); }
     .ex { margin:2px 0 10px 56px; display:flex; flex-direction:column; gap:10px; }
-    .rad { display:flex; justify-content:space-between; align-items:center; gap:4px; }
-    .rad button { width:30px; height:30px; border-radius:8px; border:0; padding:0; background:rgba(255,255,255,.1); cursor:pointer; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 30px; }
-    .rad button img { width:30px; height:30px; object-fit:contain; }
-    .rad button.on { box-shadow:0 0 0 2px #f56300; } /* v1.21: Auswahl in Martins Orange statt Gruen */
+    .rad { display:flex; justify-content:space-between; align-items:center; gap:4px; padding-bottom:8px; }
+    .rad button { position:relative; width:30px; height:30px; border-radius:8px; border:0; padding:0; background:rgba(255,255,255,.1); cursor:pointer; display:flex; align-items:center; justify-content:center; flex:0 0 30px; -webkit-tap-highlight-color:transparent; }
+    .rad button img { width:30px; height:30px; object-fit:cover; border-radius:8px; display:block; } /* v1.60: Logo fuellt das ganze Kaestchen */
+    .rad button.on::after { content:''; position:absolute; left:50%; bottom:-9px; width:13px; height:5px; transform:translateX(-50%); --b:var(--primary-text-color);
+      background:linear-gradient(var(--b),var(--b)) 0 100%/3px 100% no-repeat, linear-gradient(var(--b),var(--b)) 5px 100%/3px 60% no-repeat, linear-gradient(var(--b),var(--b)) 10px 100%/3px 80% no-repeat; } /* v1.60: Spielt-Balken statt orangem Ring */
+    .rad button.on.pl::after { animation:mmeq 1s ease-in-out infinite alternate; }
+    @keyframes mmeq { 0% { background-size:3px 40%,3px 100%,3px 55%; } 50% { background-size:3px 100%,3px 45%,3px 90%; } 100% { background-size:3px 65%,3px 80%,3px 35%; } }
     .rad button.off { background:rgba(255,69,58,.18); }
     .rad button.off ha-icon { --mdc-icon-size:16px; color:${C.red}; }
     .vh { display:flex; justify-content:space-between; align-items:baseline; font-size:12px; color:var(--secondary-text-color); }
@@ -410,7 +414,7 @@
         let ex = '';
         if (this._open[i] && (d.radio || (act && d.volume))) { // v1.51: Favoriten + Lautstaerke nur noch im aufgeklappten Bereich
           let rad = '';
-          if (d.radio) rad = `<div class="rad">${d.radio.map((r, k) => `<button data-dev="${i}" data-radio="${k}" class="${act && (sender === r.name || (r.station === false && (!sender || sender === 'unknown') && new RegExp(r.name, 'i').test(String(a.media_title || '') + ' ' + String(a.app_name || '')))) ? 'on' : ''}" aria-label="${esc(r.name)}"><img src="${esc(r.image)}" alt=""></button>`).join('')}
+          if (d.radio) rad = `<div class="rad">${d.radio.map((r, k) => `<button data-dev="${i}" data-radio="${k}" class="${act && (sender === r.name || (r.station === false && (!sender || sender === 'unknown') && new RegExp(r.name, 'i').test(String(a.media_title || '') + ' ' + String(a.app_name || '')))) ? 'on' : ''}${st === 'playing' ? ' pl' : ''}" aria-label="${esc(r.name)}"><img src="${esc(r.image)}" alt=""></button>`).join('')}
 ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico('mdi:power')}</button>` : ''}</div>`;
           let vol = '';
           if (act && d.volume && a.volume_level != null) {

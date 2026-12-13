@@ -73,3 +73,4 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Linke und mittlere Spalte als `vertical-stack` (12 von 24 Spalten); Überschriften darin mit `min-height: 56px`, Text unten – wie in normalen Abschnitten.
 - Personen-Leiste (fixiert in der Kopfzeile) als letzter Abschnitt, sonst belegt sie eine leere Spalte.
 - Alter Stand als versteckte Unteransicht `ipad-alt` (nur Martin).
+- Auswahl in Logo-Reihen (Radio-Favoriten): Logo füllt das Kästchen ganz (cover), gewählter Eintrag mit drei kleinen Spielt-Balken in Textfarbe darunter (bewegt nur bei Wiedergabe) – kein farbiger Ring.
