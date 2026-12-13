@@ -1,3 +1,4 @@
+// schnellwahl-card v4.33 (13.12.2026): Fix – Ueberschrift wurde nicht orange (Theme setzt Farbe fest); jetzt per Inline-Stil !important mit weichem Uebergang.
 // schnellwahl-card v4.32 (13.12.2026): Sprung-Effekt jetzt A + D: Ueberschrift kurz orange, Symbol springt kurz gross auf und wird orange (keine Buchstaben-Welle mehr), dazu der Unterstrich.
 // schnellwahl-card v4.31 (13.12.2026): Kopf-Pille deutlich deckender (lesbar beim Scrollen, ohne Kante); nach dem Sprung: Buchstaben-Welle + Schrift/Symbol kurz orange (Effekt A+C), dazu weiter der Unterstrich.
 // schnellwahl-card v4.30 (13.12.2026): oranger Schein hinter der Ueberschrift wieder entfernt – nach dem Sprung nur der orange Unterstrich.
@@ -448,7 +449,11 @@
           const R = rs.length ? rs.reduce((a, q) => ({ left: Math.min(a.left, q.left), right: Math.max(a.right, q.right), bottom: Math.max(a.bottom, q.bottom) }), { left: 1e9, right: -1e9, bottom: -1e9 }) : ziel.getBoundingClientRect();
           // v4.32: Effekt A + D – Ueberschrift kurz orange, Symbol springt dabei kurz gross auf und wird orange
           const pEl = sr && sr.querySelector('.content p, .title p, p'), ico = sr && sr.querySelector('.content ha-icon, .content ha-state-icon, .title ha-icon, ha-icon'), O = `rgb(${gf})`;
-          if (pEl && pEl.animate) pEl.animate([{ color: '#fff' }, { color: O, offset: .1 }, { color: O, offset: .75 }, { color: '#fff' }], { duration: 3400, easing: 'ease-in-out' });
+          // v4.33: Farbe per Inline-Stil mit !important (Theme/UIX setzt die Schriftfarbe der Ueberschrift fest), weich ueber transition
+          const tEls = pEl ? [pEl, ...pEl.querySelectorAll('*')] : [];
+          tEls.forEach((e) => { e.style.setProperty('transition', 'color .4s ease-in-out', 'important'); e.style.setProperty('color', O, 'important'); });
+          setTimeout(() => tEls.forEach((e) => e.style.setProperty('color', '#fff', 'important')), 2600);
+          setTimeout(() => tEls.forEach((e) => { e.style.removeProperty('color'); e.style.removeProperty('transition'); }), 3200);
           if (ico && ico.animate) ico.animate([{ transform: 'scale(1)', color: '#fff' }, { transform: 'scale(1.35) rotate(-8deg)', color: O, offset: .09 }, { transform: 'scale(.95)', color: O, offset: .17 }, { transform: 'scale(1)', color: O, offset: .24 }, { transform: 'scale(1)', color: O, offset: .75 }, { transform: 'scale(1)', color: '#fff' }], { duration: 3400, easing: 'ease-out' });
           const u = document.createElement('div');
           u.style.cssText = `position:fixed;left:${R.left}px;top:${R.bottom}px;width:${Math.max(20, R.right - R.left)}px;height:3px;border-radius:3px;background:rgb(${gf});box-shadow:0 0 8px rgba(${gf},.8);transform-origin:left center;transform:scaleX(0);pointer-events:none;z-index:8;`;
