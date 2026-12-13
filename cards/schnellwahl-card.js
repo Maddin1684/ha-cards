@@ -1,3 +1,4 @@
+// schnellwahl-card v4.18 (13.12.2026): Schiene scrollt nicht mehr (Kacheln passen sich der Hoehe an, keine Scrollanzeige); Glow nach dem Sprung kraeftiger, Ziel = Ueberschrift+Symbol (.content), Start erst wenn Seite UND Scroller stehen.
 // schnellwahl-card v4.17 (13.12.2026): nach dem Sprung leuchten Ueberschrift und Symbol des Ziels einmal kurz hell auf (weisser Glow, nur Text+Icon); Raster/Schiene ohne sichtbare Scrollleiste.
 // schnellwahl-card v4.16 (13.12.2026): neue Option raster: schiene (iPad) – Tipp auf die Daumen-Kapsel laesst eine senkrechte Schiene mit allen Bereichen vom rechten Rand einfahren; Kapsel blendet waehrenddessen aus.
 // schnellwahl-card v4.15 (13.12.2026): eigene Symbole svg:NAME (/local/icons/NAME.svg, wie multimedia-card); Template kann das Symbol mitliefern ('farbe|Text|svg:oled-tv-3'); '&' im Namen wird nicht mehr verschluckt.
@@ -131,9 +132,9 @@
     .raster.rechts { width:min(360px, calc(100vw - 72px)); } /* neben dem Knopf, auch auf dem iPhone */
     /* v4.16: raster: schiene – senkrechte Schiene am rechten Rand (iPad), faehrt ein */
     .raster.schiene, .raster.schiene.rechts { right:8px; left:auto; top:calc(var(--sw-top, 70px)) !important; bottom:14px; width:84px; max-height:none; padding:6px; gap:5px; border-radius:22px;
-      grid-template-columns:1fr; grid-auto-rows:minmax(0,1fr); transform:translateX(110px); transform-origin:right center; overflow-y:auto; }
+      grid-template-columns:1fr; grid-auto-rows:minmax(0,1fr); transform:translateX(110px); transform-origin:right center; overflow:hidden; }
     .raster.schiene.offen { transform:none; }
-    .raster.schiene button { height:auto; min-height:44px; font-size:9px; gap:2px; padding:3px 2px; border-radius:14px; }
+    .raster.schiene button { height:auto; min-height:0; font-size:9px; gap:2px; padding:3px 2px; border-radius:14px; }
     .raster.schiene button ha-icon { --mdc-icon-size:20px; }
     .raster.schiene button .st { font-size:7.5px; }
     .raster.schiene .ob { grid-column:auto; height:auto; flex-direction:column; font-size:0; gap:0; }
@@ -393,13 +394,14 @@
     }
     // v4.17: wartet, bis das Scrollen steht, dann leuchten Ueberschrift + Symbol kurz hell auf
     _leuchten(el, sc) {
-      clearTimeout(this._lt); const pos = () => (sc ? sc.scrollTop : window.scrollY); let last = -1, ruhig = 0; const t0 = Date.now();
+      clearTimeout(this._lt); const pos = () => (sc ? sc.scrollTop : 0) + window.scrollY + Math.round(el.getBoundingClientRect().top); let last = NaN, ruhig = 0; const t0 = Date.now();
       const tick = () => { const p = pos(); ruhig = Math.abs(p - last) < 1 ? ruhig + 1 : 0; last = p;
-        if (ruhig >= 2 || Date.now() - t0 > 1600) {
-          const sr = el.shadowRoot, ziel = (sr && (sr.querySelector('.title') || sr.querySelector('.container'))) || el;
-          if (ziel.animate) ziel.animate([{ filter: 'none' }, { filter: 'drop-shadow(0 0 2px rgba(255,255,255,.95)) drop-shadow(0 0 10px rgba(255,255,255,.75))', offset: .25 }, { filter: 'none' }], { duration: 1800, easing: 'ease-out' });
-        } else this._lt = setTimeout(tick, 90); };
-      this._lt = setTimeout(tick, 120);
+        if ((ruhig >= 3 && Date.now() - t0 > 350) || Date.now() - t0 > 2000) {
+          const sr = el.shadowRoot, ziel = (sr && (sr.querySelector('.content') || sr.querySelector('.title') || sr.querySelector('.container'))) || el;
+          const an = 'drop-shadow(0 0 3px rgba(255,255,255,1)) drop-shadow(0 0 12px rgba(255,255,255,.9)) brightness(1.25)';
+          if (ziel.animate) ziel.animate([{ filter: 'none' }, { filter: an, offset: .2 }, { filter: an, offset: .45 }, { filter: 'none' }], { duration: 2000, easing: 'ease-in-out' });
+        } else this._lt = setTimeout(tick, 80); };
+      this._lt = setTimeout(tick, 150);
     }
     _update() {
       const r = this._P && this._P.shadowRoot; if (!r) return;
