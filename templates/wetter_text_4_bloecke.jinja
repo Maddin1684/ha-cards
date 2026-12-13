@@ -1335,9 +1335,9 @@
 	    {% set fl.l = fl.l + [fl_o[sd.l[116] % (fl_o | count)]] %}
 	  {% endif %}
 	{% endif %}
-	{# Vergleich mit gestern (13.12.2026): Tageshöchstwert gegen input_number.aussentemperatur_max_gestern (Automation Tages Min/Max merkt ihn um Mitternacht), ab 3 Grad Unterschied, 14–22 Uhr #}
+	{# Vergleich mit gestern (13.12.2026): Tageshöchstwert gegen input_number.aussentemperatur_max_gestern (Automation Tages Min/Max merkt ihn um Mitternacht), ab 3 Grad Unterschied, nur 18–22 Uhr #}
 	{% set fl_gestern = states('input_number.aussentemperatur_max_gestern') | float(none) %}
-	{% if 14 <= h < 22 and measured_max is not none and fl_gestern is not none and 'gestern' not in fl_low %}
+	{% if 18 <= h < 22 and measured_max is not none and fl_gestern is not none and 'gestern' not in fl_low %}
 	  {% set fl_d = (measured_max | round(0) | int) - (fl_gestern | round(0) | int) %}
 	  {% set fl_mx = measured_max | round(0) | int %}
 	  {% if fl_d >= 3 %}
@@ -1348,10 +1348,18 @@
 	    {% set fl.l = fl.l + [fl_o[sd.l[116] % 2]] %}
 	  {% endif %}
 	{% endif %}
+	{# Temperatur jetzt (+ Vergleich mit gestern um diese Zeit, 13.12.2026): input_text.aussentemperatur_48h_stundlich
+	   (48 Felder, Feld = Tag gerade/ungerade × 24 + Stunde, Automation „Außentemperatur stündlich merken“). Ab 3 Grad Unterschied.
+	   18–22 Uhr ohne Vergleich – dann kommt der Höchstwert-Vergleich mit gestern. #}
 	{% if (fl_t | string) ~ '°c' not in fl_low %}
-	  {% set fl_plus = (temp_now - measured_min) | round(0) | int if measured_min is not none else 0 %}
-	  {% if 10 <= h < 18 and fl_plus >= 2 %}
-	    {% set fl_o = ['Gerade zeigt das Thermometer ' ~ fl_t ~ '°C, ' ~ fl_plus ~ ' Grad mehr als am Morgen', 'Draußen sind es derzeit ' ~ fl_t ~ '°C, ' ~ fl_plus ~ ' Grad mehr als am Morgen'] %}
+	  {% set fl_48 = states('input_text.aussentemperatur_48h_stundlich').split(',') %}
+	  {% set fl_gi = ((now().date().toordinal() - 1) % 2) * 24 + h %}
+	  {% set fl_gv = fl_48[fl_gi] | int(none) if (fl_48 | count == 48 and fl_48[fl_gi] | trim != '') else none %}
+	  {% set fl_vd = (fl_t - fl_gv) if fl_gv is not none and not (18 <= h < 22) and 'gestern' not in fl_low else 0 %}
+	  {% if fl_vd >= 3 %}
+	    {% set fl_o = ['Draußen sind es derzeit ' ~ fl_t ~ '°C, ' ~ fl_vd ~ ' Grad mehr als gestern um diese Zeit', 'Gerade zeigt das Thermometer ' ~ fl_t ~ '°C, ' ~ fl_vd ~ ' Grad mehr als gestern um diese Zeit'] %}
+	  {% elif fl_vd <= -3 %}
+	    {% set fl_o = ['Draußen sind es derzeit ' ~ fl_t ~ '°C, ' ~ (0 - fl_vd) ~ ' Grad weniger als gestern um diese Zeit', 'Gerade zeigt das Thermometer ' ~ fl_t ~ '°C, ' ~ (0 - fl_vd) ~ ' Grad weniger als gestern um diese Zeit'] %}
 	  {% else %}
 	    {% set fl_o = ['Gerade zeigt das Thermometer ' ~ fl_t ~ '°C', 'Draußen sind es derzeit ' ~ fl_t ~ '°C', 'Im Moment werden ' ~ fl_t ~ '°C gemessen'] %}
 	  {% endif %}
