@@ -1,3 +1,4 @@
+// sauna-card v2.12 (13.12.2026): Temperaturkurve kompakt (Variante E: Gaenge rot, Hoechstwert je Gang als Pille auf der Kurve, Aufheizen orange, Ziellinie gestrichelt, Foto nicht mehr dahinter); Aufguss als Zeile unter 'Jetzt' mit Vorschaubild (volles Foto), Antippen oeffnet das Aufguss-Fenster; eigener Bereich 'Aufguss' entfaellt.
 // sauna-card v2.11 (03.12.2026): Aktueller Gang mit Sauna-Person, Duftfamilie Frucht mit Zitrusfrucht, Saunatage mit Sauna-Huette.
 // sauna-card v2.10 (03.12.2026): bei 'Holz nachlegen!' zeigt die Temperatur-Zeile Holzscheite (svg:holz, orange) statt des Thermometers.
 // sauna-card v2.9 (03.12.2026): Saunagaenge wieder mit dem Original-Symbol (Person mit Pfeil) aus /local/icons/sauna-gang.svg – ohne hass-fontawesome.
@@ -97,6 +98,9 @@
     .ch { position:relative; margin:2px 0 4px; border-radius:8px; overflow:hidden; }
     .ch .bg { position:absolute; inset:0; background:25% 18%/cover no-repeat; opacity:.42; }
     .ch svg { position:relative; display:block; width:100%; height:auto; }
+    .r.big { min-height:56px; } .r.big .bd { flex-basis:60px; width:60px; height:56px; } .r.big .nm { padding:9px 0; } .r.big > .st { padding-top:16px; }
+    .pv { display:block; width:60px; aspect-ratio:3/2; border-radius:6px; background:rgba(118,118,128,.3) center/contain no-repeat; box-shadow:0 0 0 .5px rgba(255,255,255,.15); }
+    .chev { --mdc-icon-size:18px; color:var(--secondary-text-color); opacity:.7; display:flex; }
     .ci { display:flex; justify-content:space-between; gap:8px; font-size:11px; color:var(--secondary-text-color); padding:0 0 10px; }
     .bar { display:flex; gap:2px; height:8px; border-radius:4px; overflow:hidden; margin-top:2px; }
     .bar i { display:block; height:100%; }
@@ -231,6 +235,7 @@
       return g;
     }
 
+    // v2.12: kompakte Kurve (Variante E) – Gaenge rot auf der Linie und zart hinterlegt, Hoechstwert je Gang als rote Pille auf der Kurve, Aufheizen orange, gestrichelte Ziellinie
     _chart() {
       const pts = (this._pts || []).slice(), cur = num(this._v('temp')), now = Date.now(), ziel = num(this._c.ziel, 80);
       pts.push([now, cur]);
@@ -240,28 +245,37 @@
       let t0 = rise ? rise[0] - 20 * 60000 : now - 3 * 3600000; t0 = Math.max(now - 8 * 3600000, Math.min(t0, now - 90 * 60000));
       const P = pts.filter((p) => p[0] >= t0); const pre = pts.filter((p) => p[0] < t0).pop(); if (pre) P.unshift([t0, pre[1]]);
       const vmin = Math.min(...P.map((p) => p[1])), vmax = Math.max(...P.map((p) => p[1])), kalt = vmax < 40;
-      // kalt (Sauna aus): Achse eng um die Werte, damit man den Verlauf sieht; sonst 0 bis Ziel + 10
-      const stp = kalt ? [0.5, 1, 2, 5, 10].find((q) => (vmax - vmin + 2) / q <= 5) || 10 : 20;
-      const W = 300, Hh = 150, top = 8, bot = 134, ymin = kalt ? Math.floor(vmin / stp) * stp - stp : Math.min(0, Math.floor(vmin / 10) * 10), ymax = kalt ? Math.ceil(vmax / stp) * stp + stp : Math.max(ziel + 10, Math.ceil(vmax / 10) * 10);
-      const X = (t) => (t - t0) / (now - t0) * W, Y = (v) => bot - (v - ymin) / (ymax - ymin) * (bot - top), f = (v) => v.toFixed(1);
-      let d = ''; P.forEach(([t, v], i) => { d += (i ? 'L' : 'M') + f(X(t)) + ',' + f(Y(v)); });
-      const col = kalt ? 'rgba(235,235,245,.85)' : cur >= 80 ? C.red : C.orange;
-      let s = `<svg viewBox="0 0 ${W} ${Hh + 14}"><defs><linearGradient id="sacf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>`;
-      // Gaenge als orange Felder mit Nummer
-      this._gangs().forEach(([a, b, live], i) => { if (b < t0) return; const x1 = X(Math.max(a, t0)), x2 = X(Math.min(b, now));
-        s += `<rect x="${f(x1)}" y="${top - 2}" width="${f(Math.max(1.5, x2 - x1))}" height="${bot - top + 2}" fill="${C.gang}" opacity="${live ? 0.1 : 0.16}"/><text x="${f((x1 + x2) / 2)}" y="${top + 6}" text-anchor="middle" font-size="9" fill="${C.gang}">${i + 1}</text>`; });
-      for (let v = Math.ceil(ymin / stp) * stp; v <= ymax + 1e-9; v += stp) s += `<line x1="0" x2="${W}" y1="${f(Y(v))}" y2="${f(Y(v))}" stroke="rgba(235,235,245,.1)" stroke-width=".6"/><text x="2" y="${f(Y(v) - 2)}" font-size="9" fill="rgba(235,235,245,.45)">${stp < 1 ? fmt(v) : Math.round(v)}°</text>`;
-      s += `<path d="${d}L${f(X(now))},${bot}L0,${bot}Z" fill="url(#sacf)"/><path d="${d}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${f(X(now))}" cy="${f(Y(cur))}" r="3" fill="${col}"/>`;
+      // kalt (Sauna aus): Achse eng um die Werte; sonst 10 bis 100 (bzw. Hoechstwert)
+      const ymin = kalt ? Math.floor(vmin) - 1 : Math.min(10, Math.floor(vmin / 10) * 10), ymax = kalt ? Math.ceil(vmax) + 1 : Math.max(100, Math.ceil(vmax / 10) * 10 + 5);
+      const W = 300, H = 50, X = (t) => (t - t0) / (now - t0) * W, Y = (v) => H - (v - ymin) / (ymax - ymin) * (H - 2), f = (v) => v.toFixed(1);
+      const path = (A) => A.map(([t, v], i) => (i ? 'L' : 'M') + f(X(t)) + ',' + f(Y(v))).join(''), d = path(P);
+      const lc = kalt ? 'rgba(235,235,245,.85)' : 'rgba(235,235,245,.5)', fc = kalt ? 'rgba(235,235,245,1)' : C.gang;
+      let s = `<svg viewBox="0 -20 ${W} ${H + 34}"><defs><linearGradient id="sacf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${fc}" stop-opacity="${kalt ? '.18' : '.22'}"/><stop offset="1" stop-color="${fc}" stop-opacity="0"/></linearGradient></defs>`;
+      const G = this._gangs().filter(([a, b]) => b >= t0);
+      G.forEach(([a, b, live], i) => { const x1 = X(Math.max(a, t0)), x2 = X(Math.min(b, now));
+        s += `<rect x="${f(x1)}" y="-20" width="${f(Math.max(1.5, x2 - x1))}" height="${H + 20}" fill="${C.gang}" opacity="${live ? 0.07 : 0.1}"/>`;
+        if (x2 - x1 >= 6) s += `<text x="${f((x1 + x2) / 2)}" y="${H - 4}" text-anchor="middle" font-size="9" fill="${C.gang}">${this._gangs().length - G.length + i + 1}</text>`; });
+      if (kalt) s += `<text x="2" y="9" font-size="8" fill="rgba(235,235,245,.5)">${fmt(vmax)}°</text><text x="2" y="${H - 2}" font-size="8" fill="rgba(235,235,245,.5)">${fmt(vmin)}°</text>`;
+      else s += `<line x1="0" x2="${W}" y1="${f(Y(ziel))}" y2="${f(Y(ziel))}" stroke="rgba(235,235,245,.16)" stroke-dasharray="2 3" stroke-width=".6"/><text x="2" y="${f(Y(ziel) + 9)}" font-size="8" fill="rgba(235,235,245,.5)">${Math.round(ziel)}°</text>`;
+      s += `<path d="${d}L${f(X(now))},${H}L0,${H}Z" fill="url(#sacf)"/><path d="${d}" fill="none" stroke="${lc}" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>`;
+      // Aufheizen orange: vom Anstieg bis zum ersten Erreichen der Zieltemperatur (bzw. bis jetzt)
+      const hit = !kalt && rise && P.find((p) => p[0] >= rise[0] && p[1] >= ziel);
+      if (!kalt && rise) { const A = P.filter((p) => p[0] >= rise[0] - 5 * 60000 && p[0] <= (hit ? hit[0] : now)); if (A.length > 1) s += `<path d="${path(A)}" fill="none" stroke="${C.orange}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`; }
+      // Gaenge rot auf der Linie, Hoechstwert je fertigem Gang als Pille (bei Platzmangel abwechselnd unter den Punkt)
+      let lastX = -99, lastUp = false, gmax = null;
+      G.forEach(([a, b, live]) => { const seg = P.filter((p) => p[0] >= a && p[0] <= b); if (seg.length < 2) return;
+        s += `<path d="${path(seg)}" fill="none" stroke="${C.gang}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
+        const pk = seg.reduce((q, p) => (p[1] > q[1] ? p : q), seg[0]); if (!gmax || pk[1] > gmax[1]) gmax = pk;
+        if (live) return;
+        const px = Math.max(15, Math.min(W - 15, X(pk[0]))), up = px - lastX < 32 && !lastUp, py = Y(pk[1]) + (up ? 24 : 0); lastX = px; lastUp = up;
+        s += `<circle cx="${f(X(pk[0]))}" cy="${f(Y(pk[1]))}" r="2.6" fill="#fff" stroke="${C.gang}" stroke-width="1.2"/><rect x="${f(px - 15)}" y="${f(py - 19)}" width="30" height="14" rx="7" fill="${C.gang}"/><text x="${f(px)}" y="${f(py - 8.5)}" text-anchor="middle" font-size="10" font-weight="600" fill="#fff">${Math.round(pk[1])}°</text>`; });
+      s += `<circle cx="${f(X(now))}" cy="${f(Y(cur))}" r="2.6" fill="${kalt ? lc : cur >= ziel ? C.red : C.orange}"/>`;
       const span = now - t0, step = span > 4 * 3600000 ? 7200000 : span > 2 * 3600000 ? 3600000 : 1800000;
-      for (let t = Math.ceil(t0 / step) * step; t < now - span * 0.12; t += step) if (X(t) > 14) s += `<text x="${f(X(t))}" y="${Hh + 10}" text-anchor="middle" font-size="9" fill="rgba(235,235,245,.5)">${hhmm(new Date(t))}</text>`;
-      s += `<text x="${W}" y="${Hh + 10}" text-anchor="end" font-size="9" fill="rgba(235,235,245,.5)">jetzt</text></svg>`;
-      // Hoechstwert und Aufheizdauer (bis zum ersten Erreichen des Ziels)
-      const mx = P.reduce((m, p) => (p[1] > m[1] ? p : m), P[0]), hit = !kalt && rise && P.find((p) => p[0] >= rise[0] && p[1] >= ziel);
-      { const mxX = X(mx[0]), mxY = Y(mx[1]), an = mxX > W - 40 ? 'end' : mxX < 30 ? 'start' : 'middle';
-        s = s.replace(/<\/svg>$/, `<circle cx="${f(mxX)}" cy="${f(mxY)}" r="2.4" fill="#fff"/><text x="${f(mxX + (an === 'end' ? -4 : an === 'start' ? 4 : 0))}" y="${f(Math.max(9, mxY - 6))}" text-anchor="${an}" font-size="10" fill="#fff">max. ${fmt(mx[1])}°</text></svg>`); }
-      const info = `<div class="ci"><span>max. um ${hhmm(new Date(mx[0]))}</span>${hit ? `<span>aufgeheizt in ${Math.round((hit[0] - rise[0]) / 60000)} min</span>` : ''}</div>`;
-      const bg = img(this._v('aufguss'));
-      return `<div class="ch">${bg ? `<div class="bg" style="background-image:url('${bg}')"></div>` : ''}${s}</div>${info}`;
+      for (let t = Math.ceil(t0 / step) * step; t < now - span * 0.12; t += step) if (X(t) > 14) s += `<text x="${f(X(t))}" y="${H + 12}" text-anchor="middle" font-size="9" fill="rgba(235,235,245,.5)">${hhmm(new Date(t))}</text>`;
+      s += `<text x="${W}" y="${H + 12}" text-anchor="end" font-size="9" fill="rgba(235,235,245,.5)">jetzt</text></svg>`;
+      const mx = P.reduce((m, p) => (p[1] > m[1] ? p : m), P[0]), n = this._gangs().length;
+      const info = `<div class="ci"><span>${hit ? `aufgeheizt in ${Math.round((hit[0] - rise[0]) / 60000)} min` : kalt ? 'Sauna aus' : `max. um ${hhmm(new Date(mx[0]))}`}</span><span>${n ? `${n} ${n === 1 ? 'Gang' : 'Gänge'} · ` : ''}max. ${Math.round(gmax ? gmax[1] : mx[1])}°</span></div>`;
+      return `<div class="ch">${s}</div>${info}`;
     }
 
     _row(ent, badge, name, right, extra = '', attrs = '') {
@@ -305,6 +319,10 @@
       const gd = this._v('gang_dauer'), gm = /^(\d+)\.\s*Gang\D*(\d+)/.exec(gd), pm = /^Abkühlpause\D*(\d+)/.exec(gd);
       if (gm || pm || this._on('gang_aktiv')) jetzt += this._row(E.gang_dauer, ico(pm ? 'mdi:cup-water' : 'svg:sauna-person', pm ? C.blue : C.gang, pm ? 'a-fill' : 'a-pulse'), pm ? 'Abkühlpause' : 'Aktueller Gang',
         `<div class="st" style="color:${pm ? C.blue : C.gang}">${gm ? `Gang ${gm[1]} · ${gm[2]} min` : pm ? `${pm[1]} min` : esc(gd)}</div>`);
+      // v2.12: Aufguss als Zeile unter 'Jetzt' mit Vorschaubild (volles Foto 3:2, nichts abgeschnitten); Antippen oeffnet das Aufguss-Fenster
+      const as = this._s('aufguss');
+      if (as) { const cu = ok(as.state) && !/^kein/i.test(as.state) ? as.state : '', b = cu ? img(cu) : '';
+        jetzt += `<div class="r big" data-aufopen="1"><div class="bd">${b ? `<span class="pv" style="background-image:url('${esc(b)}')"></span>` : ico('mdi:water-off-outline')}</div><div class="nm">${esc(cu || 'Kein Aufguss')}<span class="sec">${cu ? esc(duft(cu)) : 'antippen zum Auswählen'}</span></div><div class="st"><ha-icon class="chev" icon="mdi:chevron-right"></ha-icon></div></div>`; }
       out.push(this._fold('jetzt', 'Jetzt', 'mdi:fire', jetzt));
 
       /* ---------- Heute ---------- */
@@ -332,16 +350,6 @@
         heute += this._row(E.gaenge, ico('svg:sauna-gang'), 'Saunagänge', `<div class="st">${gn}</div>`);
         if (ok(zt) && zt !== 'nicht gestartet') heute += this._row(E.zeit, ico('mdi:timer-sand'), 'Saunazeit', `<div class="st">${esc(zt.replace(/,\s*/g, ' '))}</div>`);
         out.push(this._fold('heute', 'Heute', 'phu:sauna-bucket', heute));
-      }
-
-      /* ---------- Aufguss ---------- */
-      const as = this._s('aufguss');
-      if (as) {
-        const cur = as.state, opts = (as.attributes.options || []), aOpen = this._aufMan != null ? this._aufMan : false, b = img(cur);
-        const tiles = opts.map((o) => `<button class="${o === cur ? 'on' : ''}" data-aufguss="${esc(o)}"><i${img(o) ? ` style="background-image:url('${img(o)}')"` : ' class="no"'}>${img(o) ? '' : ico('mdi:cancel')}</i>${esc(o || 'Kein')}</button>`).join('');
-        out.push(this._fold('aufguss', 'Aufguss', 'mdi:water-outline',
-          this._row(E.aufguss, b ? `<span class="th" style="background-image:url('${b}')"></span>` : ico('mdi:water-off-outline'), `${esc(cur || 'Kein Aufguss')}<span class="sec">${cur ? esc(duft(cur)) : 'antippen zum Auswählen'}</span>`,
-            `<div class="st">${PM}</div><div class="ex"><div><div class="tl">${tiles}</div></div></div>`, aOpen ? ' open' : '', 'data-auf="1"')));
       }
 
       /* ---------- Licht und Ambiente ---------- */
@@ -376,6 +384,7 @@
       const amb = ev.target.closest('[data-amb]'); if (amb) { H.callService('input_select', 'select_option', { entity_id: this._e.ambiente, option: amb.dataset.amb }); return; }
       if (ev.target.closest('.ex')) return;
       const ch = ev.target.closest('[data-chart]'); if (ch) { this._chartMan = !this._chartOpen(); this._hTry = 0; this._sig = ''; this._render(); return; }
+      const ao = ev.target.closest('[data-aufopen]'); if (ao) { if (window.saunaAufguesse) window.saunaAufguesse.oeffnen(H, {}); else this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: this._e.aufguss }, bubbles: true, composed: true })); return; }
       const af = ev.target.closest('[data-auf]'); if (af) { this._aufMan = !af.classList.contains('open'); this._sig = ''; this._render(); return; }
       const tg = ev.target.closest('[data-toggle]'); if (tg) { H.callService('light', 'toggle', { entity_id: tg.dataset.toggle }); return; }
       const t = ev.target.closest('[data-more]'); if (t) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: t.dataset.more }, bubbles: true, composed: true }));
