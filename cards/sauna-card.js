@@ -1,3 +1,4 @@
+// sauna-card v2.17 (13.12.2026): Demo-Modus (Option demo: true) zum Ansehen aller Zustaende (Aufheizen, Gang, Pause, Fertig, Rueckblick) mit erfundenen Werten; schaltet nichts.
 // sauna-card v2.16 (13.12.2026): Gang-Timer als Ring (immer 15 min; Gang rot mit Sauna-Person, Abkuehlpause blau mit Glas; Balken je Gang, laufender fuellt sich sekundengenau); 'Letzte Sauna' als aufklappbarer Rueckblick (wenn heute keine Sauna; Kurve aus der Statistik, Gaenge/Aufguss aus input_text.sauna_letzte_session); Saunatage aufklappbar mit Monatsbalken (Saunatag = Tageshoechstwert ab 60 °C) und Kennzahlen.
 // sauna-card v2.15 (13.12.2026): Aufguss-Fenster – Auswahl wird sofort angezeigt (vorher erst nach Neu-Oeffnen); Foto oben in voller Groesse statt beschnitten.
 // sauna-card v2.14 (13.12.2026): Aufguss-Zaehler je Jahr (Automation zaehlt, Daten in todo.sauna_aufgusse als z/zl); Karte zeigt '2026: 7× · insgesamt 23 Aufgüsse'; Aufguss-Fenster: Zahl und Balken je Aufguss, Filter 'Häufig' (nach Anzahl), Kopf mit Jahreszahl, oben 'Kein Aufguss'.
@@ -111,6 +112,8 @@
     .mx { display:flex; gap:4px; font-size:9px; color:var(--secondary-text-color); } .mx span { flex:1; text-align:center; } .mx .cm { color:var(--primary-text-color); font-weight:600; }
     .kp { display:flex; gap:6px; margin:8px 0 10px; } .kp div { flex:1; min-width:0; background:rgba(118,118,128,.16); border-radius:9px; padding:6px 8px; font-size:11px; color:var(--secondary-text-color); } .kp b { display:block; font-size:15px; font-weight:600; color:var(--primary-text-color); white-space:nowrap; }
     svg.mk { display:block; width:100%; height:auto; margin:4px 0 0; }
+    .demo { display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:10px 16px 0; font-size:12px; color:var(--secondary-text-color); } .demo span { color:#ffd60a; font-weight:600; margin-right:4px; }
+    .demo button { border:0; font:inherit; font-size:12px; height:26px; padding:0 10px; border-radius:13px; background:rgba(118,118,128,.24); color:var(--primary-text-color); cursor:pointer; } .demo button.on { background:#636366; }
     .r.big { min-height:56px; } .r.big .bd { flex-basis:60px; width:60px; height:56px; } .r.big .nm { padding:9px 0; } .r.big > .st { padding-top:16px; }
     .pv { display:block; width:60px; aspect-ratio:3/2; border-radius:6px; background:rgba(118,118,128,.3) center/contain no-repeat; box-shadow:0 0 0 .5px rgba(255,255,255,.15); }
     .chev { --mdc-icon-size:18px; color:var(--secondary-text-color); opacity:.7; display:flex; }
@@ -200,9 +203,32 @@
     }
     getCardSize() { return 10; }
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
-    connectedCallback() { this._iv = setInterval(() => { this._sig = ''; this._render(); }, 60000); }
+    connectedCallback() { this._iv = setInterval(() => { this._sig = ''; if (this._c && this._c.demo && this._hassReal) this.hass = this._hassReal; else this._render(); }, 60000); }
     disconnectedCallback() { clearInterval(this._iv); clearInterval(this._tk); this._tk = null; }
-    set hass(h) { this._hass = h; if (window.saunaAufguesse) window.saunaAufguesse.laden(h, () => this._render()); this._render(); }
+    // v2.17: Demo (Option demo: true) – spielt Aufheizen, Gang, Pause, Fertig und Rueckblick mit erfundenen Werten durch; schaltet nichts (Dienste werden nicht ausgefuehrt)
+    _demoHass(h) {
+      const sz = this._dz || (this._dz = { s: 'gang', at: Date.now() }), now = Date.now(), mn = 60000, E = this._e;
+      const hm = (t) => hhmm(new Date(t)), A = (a, b) => `${hm(now - a * mn)}-${hm(now - b * mn)}`;
+      const o = {}, set = (k, v) => { o[E[k]] = { entity_id: E[k], state: String(v), attributes: (h.states[E[k]] || {}).attributes || {}, last_changed: new Date(sz.at).toISOString() }; };
+      const S = sz.s; let el = (now - sz.at) / mn;
+      set('session', ['gang', 'pause'].includes(S) ? 'on' : 'off'); set('gang_aktiv', S === 'gang' ? 'on' : 'off'); set('heizt', S === 'heizen' ? 'on' : 'off'); set('test', 'off');
+      set('melder', 'on'); set('melder_offline', 'off');
+      if (S === 'heizen') { set('temp', Math.min(79, 55 + el * 1.2).toFixed(1)); set('rate', '1.2'); set('aufheiz', `${Math.max(1, Math.round(20 - el))} Minuten (${hm(now + (20 - el) * mn)})`); set('ablauf', ''); set('gaenge', 0); set('gang_dauer', 'unknown'); set('zeit', 'nicht gestartet'); }
+      if (S === 'gang') { set('temp', '87.5'); set('rate', '0'); set('aufheiz', 'erreicht'); set('ablauf', `${A(100, 87)};${A(65, 51)}`); set('gaenge', 2); set('gang_start', new Date(sz.at - 8.2 * mn).toISOString()); set('gang_dauer', `3. Gang ${Math.floor(8.2 + el)} min`); set('zeit', '1 h 52 min'); }
+      if (S === 'pause') { set('temp', '84.0'); set('rate', '0'); set('aufheiz', 'erreicht'); set('ablauf', `${A(100, 87)};${A(65, 51)};${A(28, 6)}`); set('gaenge', 3); set('gang_dauer', `Abkühlpause ${Math.floor(6 + el)} min`); set('zeit', '1 h 58 min'); }
+      if (S === 'fertig') { set('temp', '61.0'); set('rate', '-0.4'); set('aufheiz', 'erreicht'); set('ablauf', `${A(170, 157)};${A(135, 121)};${A(98, 86)};${A(65, 53)}`); set('gaenge', 4); set('gang_dauer', 'unknown'); set('zeit', '2 h 50 min'); }
+      if (S === 'rueck') { set('temp', '9.0'); set('rate', '0'); set('aufheiz', 'unknown'); set('ablauf', ''); set('gaenge', 0); set('gang_dauer', 'unknown'); set('zeit', 'nicht gestartet'); }
+      const pts = () => { const P = [], G = String(o[E.ablauf].state).split(';').filter((x) => x.includes('-')); const end = S === 'fertig' ? 50 : 0, start = S === 'heizen' ? 40 : S === 'fertig' ? 240 : 170;
+        for (let k = start; k >= end - (S === 'fertig' ? 50 : 0); k--) { const t = now - k * mn; let v;
+          if (S === 'heizen') v = 19 + Math.max(0, 40 - k) * 0.9; else if (S === 'rueck') v = 9; else { const hz = start - 10; v = k > hz ? 19 : k > hz - 52 ? 19 + 63 * (1 - Math.exp(-(hz - k) / 24)) / (1 - Math.exp(-52 / 24)) : 85;
+            G.forEach((g) => { const [a, b] = g.split('-'), d0 = new Date(t), at = (x) => { const [hh, mm] = x.split(':').map(Number); const d = new Date(t); d.setHours(hh, mm, 0, 0); return +d; }; const ta = at(a), tb = at(b);
+              if (t >= ta && t <= tb) { const q = (t - ta) / Math.max(1, tb - ta); v = q < 0.15 ? 85 - 6 * q / 0.15 : 79 + 11 * (q - 0.15) / 0.85; } });
+            if (S === 'fertig' && k < 53) v = Math.max(61, 85 - (53 - k) * 0.5); }
+          P.push({ lu: t / 1000, s: v.toFixed(1) }); } return P; };
+      return Object.assign({}, h, { states: Object.assign({}, h.states, o), callService: () => Promise.resolve(),
+        callWS: (m) => (m && m.type === 'history/history_during_period' ? Promise.resolve({ [E.temp]: pts() }) : h.callWS(m)) });
+    }
+    set hass(h) { this._hassReal = h; if (this._c && this._c.demo) h = this._demoHass(h); this._hass = h; if (window.saunaAufguesse) window.saunaAufguesse.laden(h, () => this._render()); this._render(); }
     _s(k) { const id = this._e[k]; return id ? this._hass.states[id] : undefined; }
     _v(k) { const s = this._s(k); return s ? s.state : ''; }
     _on(k) { return this._v(k) === 'on'; }
@@ -394,6 +420,7 @@
     _html() {
       const E = this._e, out = [];
       const t = num(this._v('temp')), heizt = this._on('heizt') || this._on('test') || (t >= 30 && num(this._v('rate')) >= 0.3), active = this._active();
+      if (this._c.demo) out.push(`<div class="demo"><span>Demo</span>${[['heizen', 'Aufheizen'], ['gang', 'Gang'], ['pause', 'Pause'], ['fertig', 'Fertig'], ['rueck', 'Rückblick']].map(([k, n]) => `<button class="${(this._dz || {}).s === k ? 'on' : ''}" data-demo="${k}">${n}</button>`).join('')}</div>`);
       if (this._c.title !== false) out.push(`<div class="hd">${esc(this._c.title || 'Sauna')}${heizt ? `<img class="hz" src="${esc(this._c.heiz_icon || '/local/icons2/pressure-high.svg')}" alt="heizt">` : ''}</div>`);
 
       /* ---------- Jetzt ---------- */
@@ -492,6 +519,7 @@
       const lx = ev.target.closest('[data-lx]'); if (lx && !ev.target.closest('.ex')) { const k = lx.dataset.lx; this._lopen[k] = !this._lopen[k]; this._sig = ''; this._render(); return; }
       const amb = ev.target.closest('[data-amb]'); if (amb) { H.callService('input_select', 'select_option', { entity_id: this._e.ambiente, option: amb.dataset.amb }); return; }
       if (ev.target.closest('.ex')) return;
+      const dm = ev.target.closest('[data-demo]'); if (dm) { this._dz = { s: dm.dataset.demo, at: Date.now() }; this._pts = null; this._hTry = 0; this._chartMan = null; this._chartHad = false; clearInterval(this._tk); this._tk = null; this.hass = this._hassReal; return; }
       const rk = ev.target.closest('[data-rk]'); if (rk) { this._rkOpen = !this._rkOpen; this._sig = ''; this._render(); return; }
       const sx = ev.target.closest('[data-sx]'); if (sx) { this._sxOpen = !this._sxOpen; this._sig = ''; this._render(); return; }
       const ch = ev.target.closest('[data-chart]'); if (ch) { this._chartMan = !this._chartOpen(); this._hTry = 0; this._sig = ''; this._render(); return; }
