@@ -1,3 +1,4 @@
+// sauna-card v2.34 (13.12.2026): Rückblick zeigt dieselbe Kurve wie 'Jetzt' (Gang-Felder mit Nummer, Höchstwert-Pillen, Ziellinie, Zeitachse, 'aufgeheizt in …').
 // sauna-card v2.33 (13.12.2026): Bereich heisst an allen Tagen 'Rückblick' (darunter der Tag: 'Heute' bzw. z. B. 'Samstag, 28.11.').
 // sauna-card v2.32 (13.12.2026): nach dem Saunieren keine doppelten Angaben – 'Saunagänge' und 'Saunazeit' unter 'Heute' entfallen (stehen im Rückblick), der Ablauf bleibt.
 // sauna-card v2.31 (13.12.2026): Temperaturkurve – Farben gehen fliessend ineinander ueber (rot ~90 °C, orange ~72, gelb ~52, grau ~32) statt Stufen.
@@ -314,13 +315,16 @@
     }
 
     // v2.12: kompakte Kurve (Variante E) – Gaenge rot auf der Linie und zart hinterlegt, Hoechstwert je Gang als rote Pille auf der Kurve, Aufheizen orange, gestrichelte Ziellinie
-    _chart() {
-      const pts = (this._pts || []).slice(), cur = num(this._v('temp')), now = Date.now(), ziel = num(this._c.ziel, 80);
-      pts.push([now, cur]);
-      if (pts.length < 3) return '<div class="ci"><span>Verlauf wird geladen …</span></div>';
+    // v2.34: gleiche Kurve fuer 'Jetzt' und den Rueckblick (opt = { P, G, id } -> vergangener Tag, ohne 'jetzt')
+    _chart(opt) {
+      const R = !!opt, allG = R ? opt.G : this._gangs(), pts = R ? opt.P.slice() : (this._pts || []).slice(), ziel = num(this._c.ziel, 80);
+      if (!R) pts.push([Date.now(), num(this._v('temp'))]);
+      if (R && pts.length) { let e = pts.length - 1; while (e > 0 && pts[e][1] < 40) e--; const tE = Math.min(pts[pts.length - 1][0], pts[e][0] + 30 * 60000); while (pts.length > 2 && pts[pts.length - 1][0] > tE) pts.pop(); }
+      const now = pts.length ? pts[pts.length - 1][0] : Date.now(), cur = pts.length ? pts[pts.length - 1][1] : 0;
+      if (pts.length < 3) return `<div class="ci"><span>${R ? 'kein Verlauf gespeichert' : 'Verlauf wird geladen …'}</span></div>`;
       // Zeitfenster: ab etwa 20 min vor dem Aufheizen (erster Wert deutlich ueber dem Tiefststand), mindestens 90 min, hoechstens 8 h
       const lo = Math.min(...pts.map((p) => p[1])), rise = pts.find((p) => p[1] > lo + 5);
-      let t0 = rise ? rise[0] - 20 * 60000 : now - 3 * 3600000; t0 = Math.max(now - 8 * 3600000, Math.min(t0, now - 90 * 60000));
+      let t0 = rise ? rise[0] - 20 * 60000 : now - 3 * 3600000; t0 = R ? Math.max(pts[0][0], t0) : Math.max(now - 8 * 3600000, Math.min(t0, now - 90 * 60000));
       const P = pts.filter((p) => p[0] >= t0); const pre = pts.filter((p) => p[0] < t0).pop(); if (pre) P.unshift([t0, pre[1]]);
       const vmin = Math.min(...P.map((p) => p[1])), vmax = Math.max(...P.map((p) => p[1])), kalt = vmax < 40;
       // kalt (Sauna aus): Achse eng um die Werte; sonst 10 bis 100 (bzw. Hoechstwert)
@@ -329,13 +333,13 @@
       const path = (A) => A.map(([t, v], i) => (i ? 'L' : 'M') + f(X(t)) + ',' + f(Y(v))).join(''), d = path(P);
       const lc = 'rgba(235,235,245,.85)';
       let s = `<svg viewBox="0 -20 ${W} ${H + 34}">`;
-      const G = this._gangs().filter(([a, b]) => b >= t0);
+      const G = allG.filter(([a, b]) => b >= t0);
       G.forEach(([a, b, live], i) => { const x1 = X(Math.max(a, t0)), x2 = X(Math.min(b, now));
         s += `<rect x="${f(x1)}" y="-20" width="${f(Math.max(1.5, x2 - x1))}" height="${H + 20}" fill="${C.gang}" opacity="${live ? 0.07 : 0.1}"/>`;
-        if (x2 - x1 >= 6) s += `<text x="${f((x1 + x2) / 2)}" y="${H - 4}" text-anchor="middle" font-size="9" fill="${C.gang}">${this._gangs().length - G.length + i + 1}</text>`; });
+        if (x2 - x1 >= 6) s += `<text x="${f((x1 + x2) / 2)}" y="${H - 4}" text-anchor="middle" font-size="9" fill="${C.gang}">${allG.length - G.length + i + 1}</text>`; });
       if (kalt) s += `<text x="2" y="9" font-size="8" fill="rgba(235,235,245,.5)">${fmt(vmax)}°</text><text x="2" y="${H - 2}" font-size="8" fill="rgba(235,235,245,.5)">${fmt(vmin)}°</text>`;
       else s += `<line x1="0" x2="${W}" y1="${f(Y(ziel))}" y2="${f(Y(ziel))}" stroke="rgba(235,235,245,.16)" stroke-dasharray="2 3" stroke-width=".6"/><text x="2" y="${f(Y(ziel) + 9)}" font-size="8" fill="rgba(235,235,245,.5)">${Math.round(ziel)}°</text>`;
-      s += kurve('sak', P, X, Y, H, ymax, ymin); // v2.30: Farbverlauf nach Temperatur, weiche Kurve
+      s += kurve(R ? opt.id || 'sar' : 'sak', P, X, Y, H, ymax, ymin); // v2.30: Farbverlauf nach Temperatur, weiche Kurve
       // Aufheizen orange: vom Anstieg bis zum ersten Erreichen der Zieltemperatur (bzw. bis jetzt)
       const hit = !kalt && rise && P.find((p) => p[0] >= rise[0] && p[1] >= ziel);
       // Gaenge rot auf der Linie, Hoechstwert je fertigem Gang als Pille (bei Platzmangel abwechselnd unter den Punkt)
@@ -345,11 +349,11 @@
         if (live) return;
         const px = Math.max(15, Math.min(W - 15, X(pk[0]))), up = px - lastX < 32 && !lastUp, py = Y(pk[1]) + (up ? 24 : 0); lastX = px; lastUp = up;
         s += `<circle cx="${f(X(pk[0]))}" cy="${f(Y(pk[1]))}" r="2.6" fill="#fff" stroke="${C.gang}" stroke-width="1.2"/><rect x="${f(px - 15)}" y="${f(py - 19)}" width="30" height="14" rx="7" fill="${C.gang}"/><text x="${f(px)}" y="${f(py - 8.5)}" text-anchor="middle" font-size="10" font-weight="600" fill="#fff">${Math.round(pk[1])}°</text>`; });
-      s += `<circle cx="${f(X(now))}" cy="${f(Y(cur))}" r="2.6" fill="rgb(${tCol(cur).join(',')})"/>`;
+      if (!R) s += `<circle cx="${f(X(now))}" cy="${f(Y(cur))}" r="2.6" fill="rgb(${tCol(cur).join(',')})"/>`;
       const span = now - t0, step = span > 4 * 3600000 ? 7200000 : span > 2 * 3600000 ? 3600000 : 1800000;
       for (let t = Math.ceil(t0 / step) * step; t < now - span * 0.12; t += step) if (X(t) > 14) s += `<text x="${f(X(t))}" y="${H + 12}" text-anchor="middle" font-size="9" fill="rgba(235,235,245,.5)">${hhmm(new Date(t))}</text>`;
-      s += `<text x="${W}" y="${H + 12}" text-anchor="end" font-size="9" fill="rgba(235,235,245,.5)">jetzt</text></svg>`;
-      const mx = P.reduce((m, p) => (p[1] > m[1] ? p : m), P[0]), n = this._gangs().length;
+      s += `<text x="${W}" y="${H + 12}" text-anchor="end" font-size="9" fill="rgba(235,235,245,.5)">${R ? hhmm(new Date(now)) : 'jetzt'}</text></svg>`;
+      const mx = P.reduce((m, p) => (p[1] > m[1] ? p : m), P[0]), n = allG.length;
       const info = `<div class="ci"><span>${hit ? `aufgeheizt in ${Math.round((hit[0] - rise[0]) / 60000)} min` : kalt ? 'Sauna aus' : `max. um ${hhmm(new Date(mx[0]))}`}</span><span>${n ? `${n} ${n === 1 ? 'Gang' : 'Gänge'} · ` : ''}max. ${Math.round(gmax ? gmax[1] : mx[1])}°</span></div>`;
       return `<div class="ch">${s}</div>${info}`;
     }
@@ -423,15 +427,7 @@
       const right = J && J.g ? `${J.g} <small>${J.g === 1 ? 'Gang' : 'Gänge'}</small>` : `${Math.round(last[1])} <small>°C</small>`;
       let ex = '';
       if (open) {
-        if (P.length > 2) { const W = 300, H = 40, t0 = P[0][0], t1 = P[P.length - 1][0], X = (t) => (t - t0) / Math.max(1, t1 - t0) * W, Y = (v) => H - 2 - Math.max(0, v) / 110 * (H - 4), f = (v) => v.toFixed(1);
-          const path = (A) => A.map(([t, v], i) => (i ? 'L' : 'M') + f(X(t)) + ',' + f(Y(v))).join('');
-          let sv = `<svg class="mk" viewBox="0 -2 ${W} ${H + 14}">`;
-          GG.forEach(([a, b], i) => { const x1 = X(a), x2 = X(b); if (x2 > 0 && x1 < W) sv += `<rect x="${f(Math.max(0, x1))}" y="-2" width="${f(Math.max(1.5, x2 - x1))}" height="${H + 2}" fill="${C.gang}" opacity=".1"/>`; });
-          sv += kurve('sar', P, X, Y, H, 110, 0); // v2.30: wie aktuelle Kurve
-          const span = t1 - t0, step = span > 6 * 3600000 ? 7200000 : 3600000;
-          for (let t = Math.ceil(t0 / step) * step; t < t1 - span * 0.08; t += step) if (X(t) > 12) sv += `<text x="${f(X(t))}" y="${H + 11}" text-anchor="middle" font-size="9" fill="rgba(235,235,245,.5)">${hhmm(new Date(t))}</text>`;
-          ex += sv + '</svg>'; }
-        else ex += `<div class="ci"><span>${heute || (this._rk && this._rk.day === day) ? 'kein Verlauf gespeichert' : 'Verlauf wird geladen …'}</span></div>`;
+        ex += this._chart({ P, G: GG.map(([x, y]) => [x, y, false]), id: heute ? 'sah' : 'sar' }); // v2.34: gleiche Kurve wie unter 'Jetzt'
         const gmin = GG.reduce((a, [x, y]) => a + Math.round((y - x) / 60000), 0);
         ex += `<div class="kp"><div><b>${Math.round(last[1])}°</b>Höchstwert</div>${GG.length ? `<div><b>${gmin} min</b>${GG.length} ${GG.length === 1 ? 'Gang' : 'Gänge'}</div>` : ''}${J && J.z ? `<div><b>${esc(J.z.replace(/,\s*/g, ' '))}</b>Saunazeit</div>` : von && bis ? `<div><b>${Math.floor((bis - von) / 3600000)} h ${String(Math.round((bis - von) / 60000) % 60).padStart(2, '0')}</b>heiß</div>` : ''}</div>`;
       }
