@@ -1,3 +1,4 @@
+// sauna-card v2.30 (13.12.2026): Temperaturkurve (aktuell und Rückblick) wie die Aussentemperatur – weiche Linie und Flaeche mit Farbverlauf nach Temperatur: ab 80 °C rot, 60–80 orange, 40–60 gelb, darunter grau; Gaenge als zarte Felder.
 // sauna-card v2.29 (13.12.2026): nach dem Saunieren erscheint 'Rückblick' auf heute (aufgeklappt: Kurve mit Gaengen, Hoechstwert, Gangzeit, Saunazeit).
 // sauna-card v2.28 (13.12.2026): Ablauf-Abschnitte antippbar (Zeit, Dauer, max. Temperatur je Gang); 'bald nachlegen' nicht waehrend eines Gangs und 8 min danach (Tuer offen); Saunatage-Zahl aus der Statistik (gleich wie die Monatsbalken).
 // sauna-card v2.27 (13.12.2026): Glas in der Abkuehlpause fuellt sich ruhiger (4 s statt 2,4 s).
@@ -199,6 +200,21 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const num = (v, d = 0) => { const n = parseFloat(v); return isNaN(n) ? d : n; };
   const fmt = (v, d = 1) => num(v).toFixed(d).replace('.', ',');
+  // v2.30: Sauna-Temperaturfarben (wie die Aussentemperatur-Kurve, aber auf Saunawerte): ab 80 rot, 60–80 orange, 40–60 gelb, darunter grau
+  const TSTUF = [[82, '#ff453a'], [78, '#f56300'], [62, '#f56300'], [58, '#ffd60a'], [42, '#ffd60a'], [38, '#8e8e93']];
+  const tGrad = (id, Y, vTop, vBot) => { const y1 = Y(vTop), y2 = Y(vBot), k = (v) => Math.max(0, Math.min(1, (Y(v) - y1) / Math.max(1e-6, y2 - y1)));
+    const st = [[0, vTop >= 82 ? '#ff453a' : (TSTUF.find((x) => vTop >= x[0]) || [0, '#8e8e93'])[1]], ...TSTUF.filter(([v]) => v < vTop && v > vBot).map(([v, c]) => [k(v), c]), [1, (TSTUF.find((x) => vBot >= x[0]) || [0, '#8e8e93'])[1]]];
+    return `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${y1.toFixed(1)}" x2="0" y2="${y2.toFixed(1)}">${st.map(([o, c]) => `<stop offset="${o.toFixed(3)}" stop-color="${c}"/>`).join('')}</linearGradient>`; };
+  // weiche Kurve (monoton, keine Ueberschwinger) wie bei der Aussentemperatur; vorher auf hoechstens ~160 Punkte ausduennen
+  const glatt = (A, X, Y) => { if (!A.length) return ''; const step = Math.max(1, Math.ceil(A.length / 160)), Q = A.filter((p, i) => i % step === 0 || i === A.length - 1).map(([t, v]) => [X(t), Y(v)]), n = Q.length, f = (v) => v.toFixed(1);
+    if (n < 3) return Q.map((q, i) => (i ? 'L' : 'M') + f(q[0]) + ',' + f(q[1])).join('');
+    const dx = [], m = []; for (let i = 0; i < n - 1; i++) { dx.push(Math.max(1e-6, Q[i + 1][0] - Q[i][0])); m.push((Q[i + 1][1] - Q[i][1]) / dx[i]); }
+    const tg = [m[0]]; for (let i = 1; i < n - 1; i++) tg.push(m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2); tg.push(m[n - 2]);
+    for (let i = 0; i < n - 1; i++) { if (m[i] === 0) { tg[i] = 0; tg[i + 1] = 0; continue; } const a = tg[i] / m[i], b = tg[i + 1] / m[i], h = a * a + b * b; if (h > 9) { const t = 3 / Math.sqrt(h); tg[i] = t * a * m[i]; tg[i + 1] = t * b * m[i]; } }
+    let d = `M${f(Q[0][0])},${f(Q[0][1])}`; for (let i = 0; i < n - 1; i++) { const h = dx[i] / 3; d += `C${f(Q[i][0] + h)},${f(Q[i][1] + tg[i] * h)} ${f(Q[i + 1][0] - h)},${f(Q[i + 1][1] - tg[i + 1] * h)} ${f(Q[i + 1][0])},${f(Q[i + 1][1])}`; } return d; };
+  const kurve = (id, A, X, Y, H, vTop, vBot) => { const d = glatt(A, X, Y); if (!d) return ''; const x0 = X(A[0][0]).toFixed(1), x1 = X(A[A.length - 1][0]).toFixed(1);
+    return `<defs>${tGrad(id + 'g', Y, vTop, vBot)}<linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset=".8" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="${id}m"><rect x="-10" y="${(Y(vTop) - 2).toFixed(1)}" width="400" height="${(H - Y(vTop) + 4).toFixed(1)}" fill="url(#${id}a)"/></mask></defs>`
+      + `<path d="${d}L${x1},${H}L${x0},${H}Z" fill="url(#${id}g)" mask="url(#${id}m)"/><path d="${d}" fill="none" stroke="url(#${id}g)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>`; };
   const hhmm = (dt) => String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
   const ok = (v) => v != null && !['', 'unknown', 'unavailable'].includes(v);
   // v2.9: svg:NAME = eigenes Symbol aus /local/icons/NAME.svg (als Maske, folgt der Textfarbe) – ohne hass-fontawesome
@@ -308,27 +324,25 @@
       const ymin = kalt ? Math.floor(vmin) - 1 : Math.min(10, Math.floor(vmin / 10) * 10), ymax = kalt ? Math.ceil(vmax) + 1 : Math.max(100, Math.ceil(vmax / 10) * 10 + 5);
       const W = 300, H = 50, X = (t) => (t - t0) / (now - t0) * W, Y = (v) => H - (v - ymin) / (ymax - ymin) * (H - 2), f = (v) => v.toFixed(1);
       const path = (A) => A.map(([t, v], i) => (i ? 'L' : 'M') + f(X(t)) + ',' + f(Y(v))).join(''), d = path(P);
-      const lc = kalt ? 'rgba(235,235,245,.85)' : 'rgba(235,235,245,.5)', fc = kalt ? 'rgba(235,235,245,1)' : C.gang;
-      let s = `<svg viewBox="0 -20 ${W} ${H + 34}"><defs><linearGradient id="sacf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${fc}" stop-opacity="${kalt ? '.18' : '.22'}"/><stop offset="1" stop-color="${fc}" stop-opacity="0"/></linearGradient></defs>`;
+      const lc = 'rgba(235,235,245,.85)';
+      let s = `<svg viewBox="0 -20 ${W} ${H + 34}">`;
       const G = this._gangs().filter(([a, b]) => b >= t0);
       G.forEach(([a, b, live], i) => { const x1 = X(Math.max(a, t0)), x2 = X(Math.min(b, now));
         s += `<rect x="${f(x1)}" y="-20" width="${f(Math.max(1.5, x2 - x1))}" height="${H + 20}" fill="${C.gang}" opacity="${live ? 0.07 : 0.1}"/>`;
         if (x2 - x1 >= 6) s += `<text x="${f((x1 + x2) / 2)}" y="${H - 4}" text-anchor="middle" font-size="9" fill="${C.gang}">${this._gangs().length - G.length + i + 1}</text>`; });
       if (kalt) s += `<text x="2" y="9" font-size="8" fill="rgba(235,235,245,.5)">${fmt(vmax)}°</text><text x="2" y="${H - 2}" font-size="8" fill="rgba(235,235,245,.5)">${fmt(vmin)}°</text>`;
       else s += `<line x1="0" x2="${W}" y1="${f(Y(ziel))}" y2="${f(Y(ziel))}" stroke="rgba(235,235,245,.16)" stroke-dasharray="2 3" stroke-width=".6"/><text x="2" y="${f(Y(ziel) + 9)}" font-size="8" fill="rgba(235,235,245,.5)">${Math.round(ziel)}°</text>`;
-      s += `<path d="${d}L${f(X(now))},${H}L0,${H}Z" fill="url(#sacf)"/><path d="${d}" fill="none" stroke="${lc}" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>`;
+      s += kurve('sak', P, X, Y, H, ymax, ymin); // v2.30: Farbverlauf nach Temperatur, weiche Kurve
       // Aufheizen orange: vom Anstieg bis zum ersten Erreichen der Zieltemperatur (bzw. bis jetzt)
       const hit = !kalt && rise && P.find((p) => p[0] >= rise[0] && p[1] >= ziel);
-      if (!kalt && rise) { const A = P.filter((p) => p[0] >= rise[0] - 5 * 60000 && p[0] <= (hit ? hit[0] : now)); if (A.length > 1) s += `<path d="${path(A)}" fill="none" stroke="${C.orange}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`; }
       // Gaenge rot auf der Linie, Hoechstwert je fertigem Gang als Pille (bei Platzmangel abwechselnd unter den Punkt)
       let lastX = -99, lastUp = false, gmax = null;
       G.forEach(([a, b, live]) => { const seg = P.filter((p) => p[0] >= a && p[0] <= b); if (seg.length < 2) return;
-        s += `<path d="${path(seg)}" fill="none" stroke="${C.gang}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
         const pk = seg.reduce((q, p) => (p[1] > q[1] ? p : q), seg[0]); if (!gmax || pk[1] > gmax[1]) gmax = pk;
         if (live) return;
         const px = Math.max(15, Math.min(W - 15, X(pk[0]))), up = px - lastX < 32 && !lastUp, py = Y(pk[1]) + (up ? 24 : 0); lastX = px; lastUp = up;
         s += `<circle cx="${f(X(pk[0]))}" cy="${f(Y(pk[1]))}" r="2.6" fill="#fff" stroke="${C.gang}" stroke-width="1.2"/><rect x="${f(px - 15)}" y="${f(py - 19)}" width="30" height="14" rx="7" fill="${C.gang}"/><text x="${f(px)}" y="${f(py - 8.5)}" text-anchor="middle" font-size="10" font-weight="600" fill="#fff">${Math.round(pk[1])}°</text>`; });
-      s += `<circle cx="${f(X(now))}" cy="${f(Y(cur))}" r="2.6" fill="${kalt ? lc : cur >= ziel ? C.red : C.orange}"/>`;
+      s += `<circle cx="${f(X(now))}" cy="${f(Y(cur))}" r="2.6" fill="${cur >= 80 ? C.red : cur >= 60 ? C.orange : cur >= 40 ? C.yellow : lc}"/>`;
       const span = now - t0, step = span > 4 * 3600000 ? 7200000 : span > 2 * 3600000 ? 3600000 : 1800000;
       for (let t = Math.ceil(t0 / step) * step; t < now - span * 0.12; t += step) if (X(t) > 14) s += `<text x="${f(X(t))}" y="${H + 12}" text-anchor="middle" font-size="9" fill="rgba(235,235,245,.5)">${hhmm(new Date(t))}</text>`;
       s += `<text x="${W}" y="${H + 12}" text-anchor="end" font-size="9" fill="rgba(235,235,245,.5)">jetzt</text></svg>`;
@@ -408,8 +422,9 @@
       if (open) {
         if (P.length > 2) { const W = 300, H = 40, t0 = P[0][0], t1 = P[P.length - 1][0], X = (t) => (t - t0) / Math.max(1, t1 - t0) * W, Y = (v) => H - 2 - Math.max(0, v) / 110 * (H - 4), f = (v) => v.toFixed(1);
           const path = (A) => A.map(([t, v], i) => (i ? 'L' : 'M') + f(X(t)) + ',' + f(Y(v))).join('');
-          let sv = `<svg class="mk" viewBox="0 -2 ${W} ${H + 14}"><path d="${path(P)}" fill="none" stroke="rgba(235,235,245,.5)" stroke-width="1.4" stroke-linejoin="round"/>`;
-          GG.forEach(([a, b]) => { const seg = P.filter((p) => p[0] >= a - 150000 && p[0] <= b + 150000); if (seg.length > 1) sv += `<path d="${path(seg)}" fill="none" stroke="${C.gang}" stroke-width="2.2" stroke-linecap="round"/>`; });
+          let sv = `<svg class="mk" viewBox="0 -2 ${W} ${H + 14}">`;
+          GG.forEach(([a, b], i) => { const x1 = X(a), x2 = X(b); if (x2 > 0 && x1 < W) sv += `<rect x="${f(Math.max(0, x1))}" y="-2" width="${f(Math.max(1.5, x2 - x1))}" height="${H + 2}" fill="${C.gang}" opacity=".1"/>`; });
+          sv += kurve('sar', P, X, Y, H, 110, 0); // v2.30: wie aktuelle Kurve
           const span = t1 - t0, step = span > 6 * 3600000 ? 7200000 : 3600000;
           for (let t = Math.ceil(t0 / step) * step; t < t1 - span * 0.08; t += step) if (X(t) > 12) sv += `<text x="${f(X(t))}" y="${H + 11}" text-anchor="middle" font-size="9" fill="rgba(235,235,245,.5)">${hhmm(new Date(t))}</text>`;
           ex += sv + '</svg>'; }
