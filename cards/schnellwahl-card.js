@@ -1,3 +1,4 @@
+// schnellwahl-card v4.26 (13.12.2026): aktueller Bereich = die zuletzt unter die Kopfzeile geschobene Ueberschrift (groesster top <= Grenze) statt hoechster Index – wichtig bei mehreren Spalten (iPad: Energie, Licht, Rollos rechts).
 // schnellwahl-card v4.25 (13.12.2026): Fix – Glow-Timer ueberschrieb die Sperre nach dem Sprung, Bereichsanzeige blieb haengen (jetzt eigener Timer); Kopf-Pille sitzt links direkt hinter den Ansichts-Symbolen (automatisch gemessen, sonst pille_left), matt ohne Glaskante und ohne Trennstrich.
 // schnellwahl-card v4.24 (13.12.2026): Glow nach dem Sprung nicht mehr auf der Schrift (bleibt weiss), sondern als weicher, unscharfer oranger Schein hinter Symbol+Ueberschrift.
 // schnellwahl-card v4.23 (13.12.2026): Option pille_pos: kopf (iPad) – Pille sitzt fest in der HA-Kopfzeile rechts neben den Personen (pille_x = Abstand zur Mitte, Standard 70 px) mit feinem Trennstrich, immer sichtbar; Raster klappt direkt unter der Kopfzeile in 2 Reihen x 7 auf.
@@ -469,7 +470,7 @@
       if (show) { bar.classList.remove('idle'); clearTimeout(this._it); this._it = setTimeout(() => { if (!this._hov) bar.classList.add('idle'); }, (Number(this._c.ausblenden) || 1) * 1000); }
       // aktuellen Bereich bestimmen
       const lim = this._off() + 6; let a = -1;
-      this._targets().forEach((t, k) => { if (t.el && t.el.getBoundingClientRect().top <= lim) a = k; });
+      let bt = -1e9; this._targets().forEach((t, k) => { if (!t.el) return; const tp = t.el.getBoundingClientRect().top; if (tp <= lim && tp > bt) { bt = tp; a = k; } });
       const sc = this._scroller(this); const atEnd = sc ? sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4 : window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
       if (atEnd && this._tg && this._tg.length && (window.scrollY > 0 || (sc && sc.scrollTop > 0))) { for (let k = this._tg.length - 1; k >= 0; k--) if (this._tg[k].el) { a = Math.max(a, k); break; } }
       if (a !== this._act && !this._lock) this._mark(a);
