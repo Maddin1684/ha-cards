@@ -1,3 +1,4 @@
+// sauna-card v2.38 (13.12.2026): an Tagen ohne Sauna steht 'Rückblick' unten direkt über 'Saison' (am Saunatag weiter unter 'Jetzt').
 // sauna-card v2.37 (13.12.2026): Aufguss-Bilder im Rückblick als Kacheln (96 px breit, Name darunter) statt kleiner Pillen.
 // sauna-card v2.36 (13.12.2026): Rückblick zeigt alle Aufgüsse des Abends (Text + kleine Bild-Chips); Monatsinfo nennt den Aufguss je Tag; Demo hat ein erfundenes Tagebuch für alle Saunatage.
 // sauna-card v2.35 (13.12.2026): Sauna-Tagebuch (todo.sauna_tagebuch) – Rückblick zeigt auch an späteren Tagen Gänge, Aufguss, Saunazeit und die feine Kurve (Karte sichert die 5-Minuten-Kurve dauerhaft); Saunatage in der Monatsinfo antippen öffnet den Rückblick dieses Tages.
@@ -562,7 +563,7 @@
 
       /* ---------- Heute ---------- */
       const G = this._gangs(), gn = num(this._v('gaenge')), zt = this._v('zeit');
-      if (!(G.length || gn > 0 || this._on('session') || active)) out.push(this._rueckHtml()); // v2.16: Rueckblick, wenn heute keine Sauna
+      const rueckSpaet = !(G.length || gn > 0 || this._on('session') || active) ? this._rueckHtml() : ''; // v2.38: an Tagen ohne Sauna steht der Rueckblick unten bei 'Saison'
       const vorbei = (G.length || gn > 0) && !this._on('session') && !this._on('gang_aktiv') && !this._on('heizt');
       if (vorbei && !(!(G.length || gn > 0 || this._on('session') || active))) out.push(this._rueckHtml(true)); // v2.29: Sauna heute beendet
       if (G.length || gn > 0 || this._on('session')) {
@@ -619,6 +620,7 @@
       out.push(this._fold('licht', 'Licht und Ambiente', 'mdi:lightbulb-outline', licht));
 
       /* ---------- Saison ---------- */
+      if (rueckSpaet) out.push(rueckSpaet);
       const ts = this._s('tage'), le = this._v('letzte');
       if (ts) out.push(this._fold('saison', 'Saison ' + new Date().getFullYear(), 'mdi:chart-bar',
         this._row(E.tage, ico('svg:sauna-huette'), `Saunatage${ok(le) ? `<span class="sec">letzte Sauna ${esc(le)}</span>` : ''}`, `<div class="st">${this._days ? this._saunaTage().length : esc(ts.state)}${PM}</div><div class="ex"><div>${this._sxOpen ? this._saisonEx() : ''}</div></div>`, this._sxOpen ? ' open' : '', 'data-sx="1"')));
