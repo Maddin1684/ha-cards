@@ -1,3 +1,4 @@
+// schnellwahl-card v4.28 (13.12.2026): oranger Schein reicht ueber die komplette Ueberschriftenzeile bis rechts (inkl. Infos), weich auslaufend.
 // schnellwahl-card v4.27 (13.12.2026): Auswahl-Strich ueberschneidet die Statuszeile nicht mehr (bei leuchtenden Kacheln tiefer, breite Kacheln etwas hoeher).
 // schnellwahl-card v4.26 (13.12.2026): aktueller Bereich = die zuletzt unter die Kopfzeile geschobene Ueberschrift (groesster top <= Grenze) statt hoechster Index – wichtig bei mehreren Spalten (iPad: Energie, Licht, Rollos rechts).
 // schnellwahl-card v4.25 (13.12.2026): Fix – Glow-Timer ueberschrieb die Sperre nach dem Sprung, Bereichsanzeige blieb haengen (jetzt eigener Timer); Kopf-Pille sitzt links direkt hinter den Ansichts-Symbolen (automatisch gemessen, sonst pille_left), matt ohne Glaskante und ohne Trennstrich.
@@ -438,10 +439,11 @@
           const sr = el.shadowRoot, ziel = (sr && (sr.querySelector('.content') || sr.querySelector('.title') || sr.querySelector('.container'))) || el;
           const gf = String(this._c.glow_farbe || '255,149,0');
           // v4.24: weicher oranger Schein HINTER Symbol + Text (Schrift bleibt weiss)
-          if (ziel !== el) { const cs = getComputedStyle(ziel); if (cs.position === 'static') ziel.style.position = 'relative'; ziel.style.isolation = 'isolate';
+          const zeile = (sr && sr.querySelector('.container')) || ziel;
+          if (zeile !== el) { const cs = getComputedStyle(zeile); if (cs.position === 'static') zeile.style.position = 'relative'; zeile.style.isolation = 'isolate';
             const g = document.createElement('div'); g.className = 'sw-schein';
-            g.style.cssText = `position:absolute;left:-14px;right:-14px;top:-8px;bottom:-8px;z-index:-1;pointer-events:none;border-radius:999px;background:radial-gradient(ellipse at 40% 50%, rgba(${gf},.42), rgba(${gf},.18) 45%, rgba(${gf},0) 72%);filter:blur(9px);opacity:0;`;
-            ziel.insertBefore(g, ziel.firstChild);
+            g.style.cssText = `position:absolute;left:-10px;right:-10px;top:-6px;bottom:-6px;z-index:-1;pointer-events:none;border-radius:999px;background:linear-gradient(90deg, rgba(${gf},0), rgba(${gf},.34) 10%, rgba(${gf},.26) 70%, rgba(${gf},.12) 92%, rgba(${gf},0));filter:blur(10px);opacity:0;`;
+            zeile.insertBefore(g, zeile.firstChild);
             const ga = g.animate ? g.animate([{ opacity: 0 }, { opacity: 1, offset: .08 }, { opacity: 1, offset: .88 }, { opacity: 0 }], { duration: 5800, easing: 'ease-in-out' }) : null;
             const gw = () => g.remove(); if (ga) ga.onfinish = gw; setTimeout(gw, 6000); }
           // v4.20: Unterstrich unter Symbol + Text (Breite = beide zusammen), als kurzes Overlay
