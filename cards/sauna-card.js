@@ -1,3 +1,4 @@
+// sauna-card v2.13 (13.12.2026): Aufguss-Zeile mit Vorschaubild wieder im eigenen Bereich 'Aufguss' (nicht unter 'Jetzt').
 // sauna-card v2.12 (13.12.2026): Temperaturkurve kompakt (Variante E: Gaenge rot, Hoechstwert je Gang als Pille auf der Kurve, Aufheizen orange, Ziellinie gestrichelt, Foto nicht mehr dahinter); Aufguss als Zeile unter 'Jetzt' mit Vorschaubild (volles Foto), Antippen oeffnet das Aufguss-Fenster; eigener Bereich 'Aufguss' entfaellt.
 // sauna-card v2.11 (03.12.2026): Aktueller Gang mit Sauna-Person, Duftfamilie Frucht mit Zitrusfrucht, Saunatage mit Sauna-Huette.
 // sauna-card v2.10 (03.12.2026): bei 'Holz nachlegen!' zeigt die Temperatur-Zeile Holzscheite (svg:holz, orange) statt des Thermometers.
@@ -319,10 +320,6 @@
       const gd = this._v('gang_dauer'), gm = /^(\d+)\.\s*Gang\D*(\d+)/.exec(gd), pm = /^Abkühlpause\D*(\d+)/.exec(gd);
       if (gm || pm || this._on('gang_aktiv')) jetzt += this._row(E.gang_dauer, ico(pm ? 'mdi:cup-water' : 'svg:sauna-person', pm ? C.blue : C.gang, pm ? 'a-fill' : 'a-pulse'), pm ? 'Abkühlpause' : 'Aktueller Gang',
         `<div class="st" style="color:${pm ? C.blue : C.gang}">${gm ? `Gang ${gm[1]} · ${gm[2]} min` : pm ? `${pm[1]} min` : esc(gd)}</div>`);
-      // v2.12: Aufguss als Zeile unter 'Jetzt' mit Vorschaubild (volles Foto 3:2, nichts abgeschnitten); Antippen oeffnet das Aufguss-Fenster
-      const as = this._s('aufguss');
-      if (as) { const cu = ok(as.state) && !/^kein/i.test(as.state) ? as.state : '', b = cu ? img(cu) : '';
-        jetzt += `<div class="r big" data-aufopen="1"><div class="bd">${b ? `<span class="pv" style="background-image:url('${esc(b)}')"></span>` : ico('mdi:water-off-outline')}</div><div class="nm">${esc(cu || 'Kein Aufguss')}<span class="sec">${cu ? esc(duft(cu)) : 'antippen zum Auswählen'}</span></div><div class="st"><ha-icon class="chev" icon="mdi:chevron-right"></ha-icon></div></div>`; }
       out.push(this._fold('jetzt', 'Jetzt', 'mdi:fire', jetzt));
 
       /* ---------- Heute ---------- */
@@ -352,6 +349,11 @@
         out.push(this._fold('heute', 'Heute', 'phu:sauna-bucket', heute));
       }
 
+      /* ---------- Aufguss ---------- */
+      // v2.13: Aufguss im eigenen Bereich 'Aufguss' mit Vorschaubild (volles Foto 3:2, nichts abgeschnitten); Antippen oeffnet das Aufguss-Fenster
+      const as = this._s('aufguss');
+      if (as) { const cu = ok(as.state) && !/^kein/i.test(as.state) ? as.state : '', b = cu ? img(cu) : '';
+        out.push(this._fold('aufguss', 'Aufguss', 'mdi:water-outline', `<div class="r big" data-aufopen="1"><div class="bd">${b ? `<span class="pv" style="background-image:url('${esc(b)}')"></span>` : ico('mdi:water-off-outline')}</div><div class="nm">${esc(cu || 'Kein Aufguss')}<span class="sec">${cu ? esc(duft(cu)) : 'antippen zum Auswählen'}</span></div><div class="st"><ha-icon class="chev" icon="mdi:chevron-right"></ha-icon></div></div>`)); }
       /* ---------- Licht und Ambiente ---------- */
       let licht = '';
       this._lopen = this._lopen || {};
