@@ -1192,25 +1192,10 @@
 	
 	{# 13.12.2026: Regen bis zum letzten Nowcast-Wert = Ende nicht bekannt (sonst wandert "bis etwa 06:44" jede Minute mit) #}
 	{% set nc.offen = nc.rain and nc.rain_minutes > 10 and nc.rain_end == nc.horizont %}
-	{# 13.12.2026 (Martin): Ende trotzdem nennen – hinter dem Nowcast-Rand die erste trockene Stunde aus Weather Fusion stündlich
-	   (Niederschlag < 0,2 mm und Wahrscheinlichkeit < 50 %). Keine trockene Stunde bis Mitternacht -> „bis in den Abend/die Nacht“. #}
-	{% set nc_ende = namespace(std=-1) %}
-	{% if nc.offen %}
-	  {% for x in (hourly or []) %}
-	    {% set xts2 = as_timestamp(x.datetime) %}
-	    {% if nc_ende.std < 0 and xts2 >= nc.horizont_ts - 1800 and xts2 <= now_ts + 18 * 3600 and (x.precipitation | float(0)) < 0.2 and (x.precipitation_probability | float(0)) < 50 %}
-	      {% set nc_ende.std = as_local(as_datetime(x.datetime)).hour %}
-	    {% endif %}
-	  {% endfor %}
-	{% endif %}
-	{% if nc_ende.std >= 0 %}
-	  {% set nc_offen_jetzt = [' und hält voraussichtlich bis etwa ' ~ nc_ende.std ~ ' Uhr an', ', trocken wird es laut Vorhersage gegen ' ~ nc_ende.std ~ ' Uhr', ' – vorbei ist er wohl erst gegen ' ~ nc_ende.std ~ ' Uhr'] %}
-	  {% set nc_offen_bald = [' und hält dann bis etwa ' ~ nc_ende.std ~ ' Uhr an', ', trocken wird es erst gegen ' ~ nc_ende.std ~ ' Uhr'] %}
-	{% else %}
-	  {% set nc_bis = 'den Abend' if h < 17 else 'die Nacht' %}
-	  {% set nc_offen_jetzt = [' und hält bis in ' ~ nc_bis ~ ' an', ', ein Ende ist bis in ' ~ nc_bis ~ ' nicht in Sicht'] %}
-	  {% set nc_offen_bald = [' und hält dann bis in ' ~ nc_bis ~ ' an'] %}
-	{% endif %}
+	{# 13.12.2026 (Martin): Uhrzeiten nur aus dem Nowcast – reicht der Regen über dessen Ende hinaus, keine Zeit nennen
+	   (die Stundenvorhersage passt dafür nicht zuverlässig genug). #}
+	{% set nc_offen_jetzt = [' und hält bis auf Weiteres an', ', ein Ende ist vorerst nicht in Sicht', ' und dürfte noch länger anhalten'] %}
+	{% set nc_offen_bald = [' und hält dann bis auf Weiteres an', ', das dürfte länger dauern'] %}
 	{% set nc_von_bis = ('gegen ' ~ nc.rain_start ~ ' Uhr') if nc.rain_start == nc.rain_end else ('von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr') %}
 	{# Zeitraum-Wortlaut (10.11.2026): nur eine Minute -> "gegen 23:29 Uhr" statt "zwischen 23:29 und 23:29 Uhr" #}
 	{% set nc_zeitraum = ('gegen ' ~ nc.rain_start ~ ' Uhr') if nc.rain_start == nc.rain_end else ('zwischen ' ~ nc.rain_start ~ ' und ' ~ nc.rain_end ~ ' Uhr') %}
