@@ -227,6 +227,12 @@
 	{% set rain_forecast= today.precipitation | float(0) %}
 	{% set rain_forecast_str = (rain_forecast | round(1)) | string | replace('.0', '') | replace('.', ',') %}
 	{% set cond         = today.condition %}
+	{# 13.12.2026: eigener letzter Text für Hysterese (Nebel, Schneeglätte, Regen-Tag) #}
+	{% set wt_vorher    = states('sensor.wetter_dashboard_text') | lower %}
+	{# Regen-Tag mit Puffer: stand schon ein nasser Ausblick/Hauptsatz im Text, gilt der Tag erst unter 45 % als trocken (vorher Wechsel im Minutentakt) #}
+	{% set nass_vorher  = ['nass', 'regenschirm', 'unbeständig', 'wechselhaft', 'wetter-poker', 'ganz trocken bleibt', 'regnet es immer'] | select('in', wt_vorher) | list | count > 0 %}
+	{% set pop_regen    = pop >= 60 or (nass_vorher and pop >= 45) %}
+	{% set cond_regen   = cond in ['rainy', 'pouring', 'lightning-rainy'] or (nass_vorher and cond == 'cloudy' and pop >= 45) %}
 	
 	{# ── Jahreszeit (nur Herbst/Frühling relevant, Sommer/Winter laufen bereits
 	   über die Temperatur-Ketten weiter unten mit eigener korrekter Saisonsprache).

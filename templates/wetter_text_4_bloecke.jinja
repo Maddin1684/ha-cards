@@ -647,9 +647,9 @@
 	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Heute steht ein außergewöhnlich heißer Sommertag bevor', 'Heute wird es hochsommerlich heiß', 'Die Hitze erreicht heute ein außergewöhnlich hohes Niveau', 'Heute droht Gluthitze', 'Heute brennt die Sonne richtig'], vm_t]) %}{% set t_opts = kb.l %}
 	  {% elif forecast_max >= 30 and cond in ['sunny', 'partlycloudy'] %}
 	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Heute wird ein sonniger und heißer Tag', 'Die Sonne legt heute kräftig los', 'Ein heißer Sommertag steht bevor', 'Heute übernimmt die Sonne klar die Hauptrolle', 'Es wird heute sonnig und heiß'], vm_t]) %}{% set t_opts = kb.l %}
-	  {% elif cond in ['rainy', 'pouring', 'lightning-rainy'] %}
+	  {% elif cond_regen %}
 	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Heute bleibt der Regenschirm sinnvoll', 'Der Tag ist nass geprägt', 'Regen spielt heute eine größere Rolle', 'Heute zeigt sich das Wetter von seiner nassen Seite', 'Heute regnet es immer wieder'], [', bis zu ' ~ rain_forecast_str ~ ' Liter sind möglich', ', es können etwa ' ~ rain_forecast_str ~ ' Liter fallen', ' – bis zu ' ~ rain_forecast_str ~ ' Liter sind drin', '']]) %}{% set t_opts = kb.l %}
-	  {% elif pop >= 60 %}
+	  {% elif pop_regen %}
 	    {% set vm_art = aus_art if aus_art is defined else precipitation_word %}{% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Heute bleibt es wechselhaft', 'Der Tag bleibt unbeständig', 'Heute ist etwas Wetter-Poker dabei', 'Heute muss man mit ' ~ vm_art ~ ' rechnen', 'Ganz trocken bleibt es heute wohl nicht'], vm_t]) %}{% set t_opts = kb.l %}
 	  {% elif currently_sunny %}
 	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Der Morgen zeigt sich sonnig und freundlich', 'Der Tag startet freundlich', 'Die Sonne zeigt sich schon am Morgen', 'Der Tag beginnt klar und ruhig', 'Schon jetzt scheint die Sonne'], vm_t]) %}{% set t_opts = kb.l %}
@@ -1335,6 +1335,19 @@
 	    {% set fl.l = fl.l + [fl_o[sd.l[116] % (fl_o | count)]] %}
 	  {% endif %}
 	{% endif %}
+	{# Vergleich mit gestern (13.12.2026): Tageshöchstwert gegen input_number.aussentemperatur_max_gestern (Automation Tages Min/Max merkt ihn um Mitternacht), ab 3 Grad Unterschied, 14–22 Uhr #}
+	{% set fl_gestern = states('input_number.aussentemperatur_max_gestern') | float(none) %}
+	{% if 14 <= h < 22 and measured_max is not none and fl_gestern is not none and 'gestern' not in fl_low %}
+	  {% set fl_d = (measured_max | round(0) | int) - (fl_gestern | round(0) | int) %}
+	  {% set fl_mx = measured_max | round(0) | int %}
+	  {% if fl_d >= 3 %}
+	    {% set fl_o = ['Mit ' ~ fl_mx ~ '°C war es heute ' ~ fl_d ~ ' Grad wärmer als gestern', 'Heute wurde es ' ~ fl_d ~ ' Grad wärmer als gestern, bis zu ' ~ fl_mx ~ '°C'] %}
+	    {% set fl.l = fl.l + [fl_o[sd.l[116] % 2]] %}
+	  {% elif fl_d <= -3 %}
+	    {% set fl_o = ['Mit höchstens ' ~ fl_mx ~ '°C blieb es heute ' ~ (0 - fl_d) ~ ' Grad kühler als gestern', 'Heute war es ' ~ (0 - fl_d) ~ ' Grad kühler als gestern, höchstens ' ~ fl_mx ~ '°C'] %}
+	    {% set fl.l = fl.l + [fl_o[sd.l[116] % 2]] %}
+	  {% endif %}
+	{% endif %}
 	{% if (fl_t | string) ~ '°c' not in fl_low %}
 	  {% set fl_plus = (temp_now - measured_min) | round(0) | int if measured_min is not none else 0 %}
 	  {% if 10 <= h < 18 and fl_plus >= 2 %}
@@ -1360,8 +1373,54 @@
 	    {% endif %}
 	  {% endfor %}
 	{% endif %}
+	{# ── Zusätze, wenn Platz ist (13.12.2026) – unabhängig von der 180-Zeichen-Grenze ─────────
+	   a) Wechsel der Niederschlagsart: heute bis Mitternacht (nachts bis Sonnenaufgang), aus Weather Fusion stündlich
+	      mit den Schnee-Grenzwerten (input_number.grenze_schnee_/_schneeregen_feuchttemperatur).
+	   b) Glätte zur Berufsverkehrszeit: Mo–Fr 5–8 Uhr. #}
+	{% set zs = namespace(l=[]) %}
+	{% set zs_gs = states('input_number.grenze_schnee_feuchttemperatur') | float(1.0) %}
+	{% set zs_gr = states('input_number.grenze_schneeregen_feuchttemperatur') | float(2.0) %}
+	{% set zs_jetzt = states('sensor.niederschlagsart') %}
+	{% set zs_nr = state_attr('sun.sun', 'next_rising') %}
+	{% set zs_ende = (as_timestamp(zs_nr) if zs_nr not in [none, 'unknown', 'unavailable'] else now_ts + 8 * 3600) if h < 6 else as_timestamp(today_at('23:59')) %}
+	{% set zw = namespace(art=zs_jetzt if zs_jetzt in ['Regen', 'Schnee', 'Schneeregen'] else '', neu='', um=-1) %}
+	{% for x in (hourly or []) %}
+	  {% set xts = as_timestamp(x.datetime) %}
+	  {% if zw.neu == '' and xts > now_ts - 1800 and xts <= zs_ende and ((x.precipitation | float(0)) >= 0.2 or (x.precipitation_probability | float(0)) >= 50) %}
+	    {% set xt = x.temperature | float(5) %}
+	    {% set xa = 'Schnee' if xt <= zs_gs + 0.5 else ('Schneeregen' if xt < zs_gr + 1 else 'Regen') %}
+	    {% if zw.art == '' %}{% set zw.art = xa %}
+	    {% elif xa != zw.art %}{% set zw.neu = xa %}{% set zw.um = as_local(as_datetime(x.datetime)).hour %}{% endif %}
+	  {% endif %}
+	{% endfor %}
+	{% if zw.neu != '' and not ('geht' in fl_out.text | lower and 'über' in fl_out.text | lower) %}
+	  {% set zs_tz = ('Gegen ' ~ zw.um ~ ' Uhr') %}
+	  {% set zs.l = zs.l + [zs_tz ~ ' geht der ' ~ zw.art ~ ' in ' ~ zw.neu ~ ' über'] %}
+	{% endif %}
+	{% set zs_glatt = (temp_now <= 1 and (humidity_now >= 90 or rain_today >= 0.3 or is_snow or nc.rain or states('sensor.schneedecke') in ['angezuckert', 'geschlossen'])) or zs_jetzt == 'Eisregen' or glaette_vorne != '' %}
+	{% if now().weekday() < 5 and 5 <= h < 8 and zs_glatt and 'arbeit' not in fl_out.text | lower %}
+	  {% if 'glatt' in fl_out.text | lower or 'glätte' in fl_out.text | lower %}
+	    {% set zs.l = zs.l + ['Für den Weg zur Arbeit lieber etwas mehr Zeit einplanen'] %}
+	  {% else %}
+	    {% set zs.l = zs.l + ['Für den Weg zur Arbeit: Straßen und Wege können glatt sein, lieber etwas mehr Zeit einplanen'] %}
+	  {% endif %}
+	{% endif %}
+	{% for e in zs.l %}
+	  {% set prev = fl_out.text[:-1] if fl_out.text[-1:] in ['.', '!', '?'] else fl_out.text %}
+	  {% if (prev ~ '. ' ~ e ~ '.') | length <= max_chars %}{% set fl_out.text = prev ~ '. ' ~ e ~ '.' %}{% endif %}
+	{% endfor %}
+	{# Sauna-Status (13.12.2026): heizt/läuft -> steht immer drin; passt er nicht, fallen Sätze vom Ende weg #}
+	{% if sauna_status_text != '' and sauna_status_text | lower not in fl_out.text | lower %}
+	  {% set sa = namespace(saetze=(fl_out.text[:-1] if fl_out.text[-1:] in ['.', '!', '?'] else fl_out.text).split('. ')) %}
+	  {% for i in range(8) %}
+	    {% if (sa.saetze | join('. ') ~ '. ' ~ sauna_status_text ~ '.') | length > max_chars and sa.saetze | count > 1 %}
+	      {% set sa.saetze = sa.saetze[:-1] %}
+	    {% endif %}
+	  {% endfor %}
+	  {% set fl_out.text = sa.saetze | join('. ') ~ '. ' ~ sauna_status_text ~ '.' %}
+	{% endif %}
 	{% set ausgabe = fl_out.text %}{{ ausgabe }}
-	{% set flp = namespace(l=[]) %}{% for e in fl.l %}{% set flp.l = flp.l + [('fueller', e)] %}{% endfor %}
+	{% set flp = namespace(l=[('sauna_status_text', sauna_status_text)]) %}{% for e in zs.l %}{% set flp.l = flp.l + [('zusatz', e)] %}{% endfor %}{% for e in fl.l %}{% set flp.l = flp.l + [('fueller', e)] %}{% endfor %}
 	{# Bausteine im Text (10.12.2026): welche Text-Variablen stehen in der Ausgabe? Reihenfolge wie im Text;
 	   Hauptsatz zuerst geprüft, darin enthaltene Bausteine zählen nicht extra. Ergebnis -> Attribut 'bausteine'. #}
 	{# Ersatzwörter aus entdoppeln() gleich behandeln: vor dem Vergleich durch ein Platzhalterzeichen ersetzen #}

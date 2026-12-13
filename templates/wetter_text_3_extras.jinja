@@ -185,7 +185,7 @@
 	      'Im Tagesverlauf steigt das Gewitterrisiko auf bis zu ' ~ ns.afternoon_max ~ '°C',
 	      'Im Laufe des Tages steigt das Gewitterrisiko auf bis zu ' ~ ns.afternoon_max ~ '°C'
 	  ] %}
-	{% elif pop >= 60 %}
+	{% elif pop_regen %}
 	  {# Art fuer den Rest des Tages, siehe ns.rest_* in der Stundenschleife #}
 	  {% if ns.rest_misch == 0 and ns.rest_regen == 0 and ns.rest_schnee > 0 %}
 	    {% set aus_art = 'Schnee' %}{% set aus_wk = 'Schneewahrscheinlichkeit' %}
@@ -296,6 +296,28 @@
 	    {% set sauna_text = sauna_opts[sd.l[68] % (sauna_opts | count)] %}
 	  {% endif %}
 	{% endif %}
+	{# Sauna-Status (13.12.2026, Martin): heizt sie oder läuft sie, steht IMMER ein Status-Satz im Text (Zusammenbau am Ende von Datei 4).
+	   Ist sie aus oder heute fertig, gelten die Regeln oben (Fr/Sa, unter 12 °C). #}
+	{% set sauna_t = states('sensor.saunatemp_sauna') | float(0) %}
+	{% set sauna_fertig = is_state('input_boolean.sauna_heute_fertig', 'on') %}
+	{% set sauna_gaenge = states('counter.sauna_gange_heute') | int(0) %}
+	{% set sauna_status_text = '' %}
+	{% if not sauna_fertig and is_state('binary_sensor.sauna_heizt', 'on') and sauna_t < 80 %}
+	  {% set sauna_bereit = states('sensor.sauna_aufheizzeit') | regex_findall_index('\\((\\d\\d:\\d\\d)\\)') if states('sensor.sauna_aufheizzeit') is search('\\(\\d\\d:\\d\\d\\)') else '' %}
+	  {% set sauna_opts = ['Die Sauna heizt gerade auf, gegen ' ~ sauna_bereit ~ ' Uhr ist sie bereit', 'Die Sauna heizt auf und ist voraussichtlich gegen ' ~ sauna_bereit ~ ' Uhr fertig'] if sauna_bereit != '' else ['Die Sauna heizt gerade auf, drinnen sind es schon ' ~ (sauna_t | round(0) | int) ~ '°C'] %}
+	  {% set sauna_status_text = sauna_opts[sd.l[68] % (sauna_opts | count)] %}
+	{% elif not sauna_fertig and (is_state('input_boolean.sauna_gang_aktiv', 'on') or is_state('input_boolean.saunazeit', 'on') or sauna_t >= 60) %}
+	  {% set st = sauna_t | round(0) | int %}
+	  {% if is_state('input_boolean.sauna_gang_aktiv', 'on') %}
+	    {% set sauna_opts = ['Gerade läuft ein Saunagang bei ' ~ st ~ '°C', 'In der Sauna läuft gerade ein Gang, die Kabine hat ' ~ st ~ '°C'] %}
+	  {% elif sauna_gaenge > 0 %}
+	    {% set sauna_opts = ['Die Sauna läuft bei ' ~ st ~ '°C, ' ~ sauna_gaenge ~ (' Gang ist' if sauna_gaenge == 1 else ' Gänge sind') ~ ' schon geschafft', 'Die Sauna ist bereit, ' ~ st ~ '°C und schon ' ~ sauna_gaenge ~ (' Gang' if sauna_gaenge == 1 else ' Gänge') ~ ' hinter uns'] %}
+	  {% else %}
+	    {% set sauna_opts = ['Die Sauna ist bereit und hat ' ~ st ~ '°C', 'Die Sauna läuft, die Kabine hat ' ~ st ~ '°C'] %}
+	  {% endif %}
+	  {% set sauna_status_text = sauna_opts[sd.l[68] % (sauna_opts | count)] %}
+	{% endif %}
+	{% if sauna_status_text != '' %}{% set sauna_text = '' %}{% endif %}
 	
 	{# ── ISS-Überflug: aktuell sichtbar, wenn binary_sensor.international_
 	   space_station_iss_10_minute_pass_warning auf 'on' steht (NEU 12.09.2026,

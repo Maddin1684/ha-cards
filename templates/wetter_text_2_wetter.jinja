@@ -66,7 +66,6 @@
 	{% set near_frost      = temp_now > 0 and temp_now <= 2 and h >= 5 %}
 	{# 09.12.2026: Schnee liegt (Kamera, sensor.schneedecke) oder faellt (is_snow) bei Frost -> Schnee-Saetze statt Scheiben-Frost #}
 	{# 13.12.2026: Hysterese gegen Hin- und Herspringen bei 1,0/1,1 °C – stand der Schnee-Glätte-Satz schon im Text, gilt er bis 1,5 °C weiter #}
-	{% set wt_vorher       = states('sensor.wetter_dashboard_text') | lower %}
 	{% set schnee_frost_vorher = 'scheiben' in wt_vorher or 'schneeglatt' in wt_vorher or 'schneeglätte' in wt_vorher or 'besen' in wt_vorher or 'schnee liegen' in wt_vorher %}
 	{% set schnee_frost    = (is_snow or states('sensor.schneedecke') in ['angezuckert', 'geschlossen']) and (temp_now <= 1 or (schnee_frost_vorher and temp_now <= 1.5)) and h >= 5 %}
 	{# 06.12.2026: Frost-Stufen nach DWD – leicht 0 bis -4,9 / kraeftig -5 bis -9,9 / streng ab -10; Alltagssprache statt DWD-"maessig" (Wunsch Martin) #}
@@ -1078,7 +1077,7 @@
 	   Der Abend-Rückblick (trockenheit_text) bleibt davon unberührt. #}
 	{% set trockenheit_morgen_text = '' %}
 	{% if dry_today_so_far and dry_days_so_far >= 7 %}
-	  {% set tr_regen_angekuendigt = cond in ['rainy', 'pouring', 'lightning-rainy', 'snowy-rainy'] or pop >= 60 %}
+	  {% set tr_regen_angekuendigt = cond in ['rainy', 'pouring', 'lightning-rainy', 'snowy-rainy'] or pop_regen %}
 	  {% set tr_trocken_sicher = cond not in ['rainy', 'pouring', 'lightning-rainy', 'snowy-rainy', 'snowy', 'hail', 'lightning'] and pop < 30 %}
 	  {% if tr_regen_angekuendigt %}
 	    {% set tr_opts = [
@@ -1810,19 +1809,21 @@
 	  {% set night_detail.text = 'in der Nacht sind Gewitter möglich' %}
 	
 	{% elif ns.night_pop_max >= 60 %}
+	  {# 13.12.2026: keine Prozentwerte – Wahrscheinlichkeit in Worten #}
+	  {% set nd_w = 'sehr wahrscheinlich' if ns.night_pop_max >= 85 else ('wahrscheinlich' if ns.night_pop_max >= 70 else 'gut möglich') %}
 	  {% if tonight_min <= 1.5 %}
 	    {% set nd_opts = [
-	        'in der Nacht bleibt Schnee bei ' ~ ns.night_pop_max | int ~ '% Wahrscheinlichkeit möglich',
-	        'die Schneewahrscheinlichkeit bleibt in der Nacht bei ' ~ ns.night_pop_max | int ~ '% hoch',
-	        'in der Nacht ist mit ' ~ ns.night_pop_max | int ~ '% Wahrscheinlichkeit Schneefall möglich',
-	        'die Nacht bleibt unsicher, Schnee ist mit ' ~ ns.night_pop_max | int ~ '% Wahrscheinlichkeit möglich'
+	        'in der Nacht ist Schnee ' ~ nd_w,
+	        'die Nacht bleibt unsicher, Schnee ist ' ~ nd_w,
+	        'in der Nacht ist weiterer Schneefall ' ~ nd_w,
+	        'auch in der Nacht ist Schnee ' ~ nd_w
 	    ] %}
 	  {% else %}
 	    {% set nd_opts = [
-	        'in der Nacht bleibt Regen bei ' ~ ns.night_pop_max | int ~ '% Wahrscheinlichkeit möglich',
-	        'die Regenwahrscheinlichkeit bleibt in der Nacht bei ' ~ ns.night_pop_max | int ~ '% hoch',
-	        'in der Nacht ist mit ' ~ ns.night_pop_max | int ~ '% Wahrscheinlichkeit weiter Regen möglich',
-	        'die Nacht bleibt unsicher, Regen ist mit ' ~ ns.night_pop_max | int ~ '% Wahrscheinlichkeit möglich'
+	        'in der Nacht ist Regen ' ~ nd_w,
+	        'die Nacht bleibt unsicher, Regen ist ' ~ nd_w,
+	        'in der Nacht ist weiterer Regen ' ~ nd_w,
+	        'auch in der Nacht ist Regen ' ~ nd_w
 	    ] %}
 	  {% endif %}
 	  {% set night_detail.text = nd_opts[sd.l[44] % (nd_opts | count)] %}
