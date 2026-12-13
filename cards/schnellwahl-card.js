@@ -1,3 +1,4 @@
+// schnellwahl-card v4.16 (13.12.2026): neue Option raster: schiene (iPad) – Tipp auf die Daumen-Kapsel laesst eine senkrechte Schiene mit allen Bereichen vom rechten Rand einfahren; Kapsel blendet waehrenddessen aus.
 // schnellwahl-card v4.15 (13.12.2026): eigene Symbole svg:NAME (/local/icons/NAME.svg, wie multimedia-card); Template kann das Symbol mitliefern ('farbe|Text|svg:oled-tv-3'); '&' im Namen wird nicht mehr verschluckt.
 // schnellwahl-card v4.14 (13.12.2026): aktueller Bereich im Raster nur noch als kleiner Strich unten (nicht mehr grau unterlegt); weitere Farben (cyan, mint, grau, eis, violett).
 // schnellwahl-card v4.13 (13.12.2026): aktive Kacheln ruhiger – Symbol bewegt sich nicht mehr, dafuer feiner Rahmen mit sanft atmendem Glow (3 s); Template kann die Farbe mitliefern ('rot|Text').
@@ -127,6 +128,17 @@
     .raster.offen { opacity:1; pointer-events:auto; }
     .raster.glas { background:rgba(30,30,44,.62); border:0; -webkit-backdrop-filter:blur(30px) saturate(1.6); backdrop-filter:blur(30px) saturate(1.6); box-shadow:0 18px 44px rgba(0,0,0,.42); }
     .raster.rechts { width:min(360px, calc(100vw - 72px)); } /* neben dem Knopf, auch auf dem iPhone */
+    /* v4.16: raster: schiene – senkrechte Schiene am rechten Rand (iPad), faehrt ein */
+    .raster.schiene, .raster.schiene.rechts { right:8px; left:auto; top:calc(var(--sw-top, 70px)) !important; bottom:14px; width:84px; max-height:none; padding:6px; gap:5px; border-radius:22px;
+      grid-template-columns:1fr; grid-auto-rows:minmax(0,1fr); transform:translateX(110px); transform-origin:right center; overflow-y:auto; }
+    .raster.schiene.offen { transform:none; }
+    .raster.schiene button { height:auto; min-height:44px; font-size:9px; gap:2px; padding:3px 2px; border-radius:14px; }
+    .raster.schiene button ha-icon { --mdc-icon-size:20px; }
+    .raster.schiene button .st { font-size:7.5px; }
+    .raster.schiene .ob { grid-column:auto; height:auto; flex-direction:column; font-size:0; gap:0; }
+    .raster.schiene .ob ha-icon { --mdc-icon-size:18px; }
+    .raster.schiene button.on::after { bottom:3px; }
+    .knopf.sch.offen { opacity:0; pointer-events:none; transform:translateX(20px); }
     .raster button { border:0; font:inherit; font-size:11px; /* v4.4: lange Namen passen auch neben der Kachel */ font-weight:500; color:rgba(255,255,255,.85); background:rgba(118,118,128,.16); border-radius:16px; height:66px; padding:4px;
       display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; cursor:pointer; transition:transform .12s, background .2s; text-align:center; line-height:1.15; }
     .raster button ha-icon { --mdc-icon-size:22px; color:rgba(255,255,255,.72); display:flex; }
@@ -234,8 +246,8 @@
       if (!this._P) { this._P = document.createElement('div'); this._P.className = 'schnellwahl-portal'; this._P.attachShadow({ mode: 'open' }); }
       if (this.isConnected && !this._P.isConnected) document.body.appendChild(this._P);
       const r = this._P.shadowRoot;
-      r.innerHTML = `<style>${CSS}</style><div class="bar" id="bar"><button class="home on" id="home" aria-label="Nach oben"><ha-icon icon="mdi:home"></ha-icon></button><div class="row" id="row"><span class="lens" id="lens"></span></div></div>` + (this._neu() ? `<div class="dim" id="dim"></div><div class="raster glas" id="raster"></div>` : '')
-        + (this._knopf() ? `<button class="knopf fx" id="knopf" lang="de" aria-label="Bereich waehlen"><ha-icon id="kicon" icon="mdi:view-grid-outline"></ha-icon><span class="kt" id="kt">Start</span></button>` : '')
+      r.innerHTML = `<style>${CSS}</style><div class="bar" id="bar"><button class="home on" id="home" aria-label="Nach oben"><ha-icon icon="mdi:home"></ha-icon></button><div class="row" id="row"><span class="lens" id="lens"></span></div></div>` + (this._neu() ? `<div class="dim" id="dim"></div><div class="raster glas${this._schiene() ? ' schiene' : ''}" id="raster"></div>` : '')
+        + (this._knopf() ? `<button class="knopf fx${this._schiene() ? ' sch' : ''}" id="knopf" lang="de" aria-label="Bereich waehlen"><ha-icon id="kicon" icon="mdi:view-grid-outline"></ha-icon><span class="kt" id="kt">Start</span></button>` : '')
         + (this._pille() ? `<button class="pa glas fx" id="pa" aria-label="Bereich waehlen"><span class="pi"><ha-icon id="pico" icon="mdi:home"></ha-icon></span><span id="ptxt">Start</span><span class="pv"><ha-icon icon="mdi:chevron-down"></ha-icon></span></button>` : '');
       // v2.0: Home -> Leiste sofort weg und bis oben (Szenen-Chips sichtbar) nicht wieder einblenden
       const homeGo = () => { this._homeAus = true; this._hov = false; r.getElementById('bar').classList.add('idle', 'weg'); this._go(-1); };
@@ -302,6 +314,7 @@
         new MutationObserver(sync).observe(bar, { attributes: true, attributeFilter: ['class'] }); sync();
         const auf = (wo) => { this._offen = true; this._hov = true; clearTimeout(this._ht); ra.classList.remove('oben', 'rechts'); ra.classList.add(wo);
           if (wo === 'oben') ra.style.top = (this._headerBottom() + 52) + 'px'; else ra.style.top = '';
+          if (this._schiene()) ra.style.setProperty('--sw-top', (this._headerBottom() + 10) + 'px');
           this._mark(this._act); [dim, ra, ...fx].forEach((e) => e.classList.add('offen')); window.dispatchEvent(new CustomEvent('haptic', { detail: 'light' })); };
         this._zu = () => { if (!this._offen) return; this._offen = false; [dim, ra, ...fx].forEach((e) => e.classList.remove('offen')); this._hov = false; this._update(); };
         const kn = r.getElementById('knopf'), pa = r.getElementById('pa');
@@ -313,6 +326,7 @@
       }
       this._built = true; this._tg = null; this._act = -2; this._renderRow();
     }
+    _schiene() { return String(this._c.raster || '').toLowerCase() === 'schiene'; }
     _knopf() { return /knopf/.test(String(this._c.modus || '').toLowerCase()); }
     _pille() { return /pille/.test(String(this._c.modus || '').toLowerCase()); }
     _neu() { return this._knopf() || this._pille(); }
