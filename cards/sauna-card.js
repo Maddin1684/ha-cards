@@ -1,3 +1,4 @@
+// sauna-card v2.37 (13.12.2026): Aufguss-Bilder im Rückblick als Kacheln (96 px breit, Name darunter) statt kleiner Pillen.
 // sauna-card v2.36 (13.12.2026): Rückblick zeigt alle Aufgüsse des Abends (Text + kleine Bild-Chips); Monatsinfo nennt den Aufguss je Tag; Demo hat ein erfundenes Tagebuch für alle Saunatage.
 // sauna-card v2.35 (13.12.2026): Sauna-Tagebuch (todo.sauna_tagebuch) – Rückblick zeigt auch an späteren Tagen Gänge, Aufguss, Saunazeit und die feine Kurve (Karte sichert die 5-Minuten-Kurve dauerhaft); Saunatage in der Monatsinfo antippen öffnet den Rückblick dieses Tages.
 // sauna-card v2.34 (13.12.2026): Rückblick zeigt dieselbe Kurve wie 'Jetzt' (Gang-Felder mit Nummer, Höchstwert-Pillen, Ziellinie, Zeitachse, 'aufgeheizt in …').
@@ -132,7 +133,7 @@
     .mb { display:flex; align-items:flex-end; gap:4px; height:60px; margin:14px 0 3px; } .mb i b { position:absolute; left:0; right:0; bottom:calc(100% + 2px); text-align:center; font-style:normal; font-size:10px; font-weight:600; color:var(--secondary-text-color); line-height:1; pointer-events:none; } .mb i.sel b, .mb i.cm b { color:var(--primary-text-color); } .mb i { position:relative; flex:1; border-radius:3px 3px 1px 1px; background:linear-gradient(180deg,${C.gang},rgba(255,69,58,.35)); } .mb i.z { height:3px; background:rgba(118,118,128,.25); } .mb i { cursor:pointer; } .mb i.cm:not(.z) { box-shadow:0 0 0 1px rgba(255,255,255,.35); } .mb i.sel { box-shadow:0 0 0 2px #fff; } .mb i.z.sel { background:rgba(255,255,255,.6); } .mx span { cursor:pointer; } .mx .sel { color:var(--primary-text-color); font-weight:700; }
     .moi { margin:8px 0 0; padding:8px 10px; border-radius:9px; background:rgba(255,69,58,.1); font-size:12px; color:var(--secondary-text-color); } .moi b { color:var(--primary-text-color); font-weight:600; font-size:13px; }
     .mot { display:flex; flex-wrap:wrap; gap:4px 10px; margin-top:5px; } .mot span { white-space:nowrap; color:var(--primary-text-color); cursor:pointer; padding:1px 6px; margin:-1px -6px; border-radius:8px; } .mot span.on { background:rgba(255,255,255,.14); } .mot small { font-size:11px; color:var(--secondary-text-color); }
-    .auc { display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 4px; } .auc span { display:inline-flex; align-items:center; gap:6px; height:24px; padding:0 9px 0 3px; border-radius:12px; background:rgba(118,118,128,.2); font-size:12px; } .auc i { display:block; width:27px; aspect-ratio:3/2; border-radius:8px; background:rgba(118,118,128,.3) center/contain no-repeat; } .mot em { font-style:normal; color:${C.gang}; margin-left:2px; } .mos { margin-top:4px; } .moh { margin-top:6px; font-size:11px; color:var(--secondary-text-color); text-align:center; opacity:.7; }
+    .auc { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; margin:4px 0 6px; } .auc span { flex:0 0 96px; font-size:11px; line-height:1.25; color:var(--primary-text-color); text-align:center; } .auc i { display:block; width:96px; aspect-ratio:3/2; border-radius:10px; margin-bottom:4px; background:rgba(118,118,128,.3) center/cover no-repeat; } .auc i.no { background:rgba(118,118,128,.24); } .mot em { font-style:normal; color:${C.gang}; margin-left:2px; } .mos { margin-top:4px; } .moh { margin-top:6px; font-size:11px; color:var(--secondary-text-color); text-align:center; opacity:.7; }
     .mx { display:flex; gap:4px; font-size:9px; color:var(--secondary-text-color); } .mx span { flex:1; text-align:center; } .mx .cm { color:var(--primary-text-color); font-weight:600; }
     .kp { display:flex; gap:6px; margin:8px 0 10px; } .kp div { flex:1; min-width:0; background:rgba(118,118,128,.16); border-radius:9px; padding:6px 8px; font-size:11px; color:var(--secondary-text-color); } .kp b { display:block; font-size:15px; font-weight:600; color:var(--primary-text-color); white-space:nowrap; }
     svg.mk { display:block; width:100%; height:auto; margin:4px 0 0; }
@@ -432,7 +433,7 @@
     }
     _aufChips(au) {
       const A = String(au || '').split(/\s*,\s*/).filter(Boolean); if (!A.length) return '';
-      return `<div class="auc">${A.map((n) => { const b = img(n); return `<span>${b ? `<i style="background-image:url('${esc(b)}')"></i>` : ''}${esc(n)}</span>`; }).join('')}</div>`;
+      return `<div class="auc">${A.map((n) => { const b = img(n); return `<span><i${b ? ` style="background-image:url('${esc(b)}')"` : ' class="no"'}></i>${esc(n)}</span>`; }).join('')}</div>`; // v2.37: groessere Kacheln
     }
     // Demo: erfundenes Tagebuch fuer alle echten Saunatage
     _tbDemo() {
