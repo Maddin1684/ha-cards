@@ -1,3 +1,4 @@
+// schnellwahl-card v4.17 (13.12.2026): nach dem Sprung leuchten Ueberschrift und Symbol des Ziels einmal kurz hell auf (weisser Glow, nur Text+Icon); Raster/Schiene ohne sichtbare Scrollleiste.
 // schnellwahl-card v4.16 (13.12.2026): neue Option raster: schiene (iPad) – Tipp auf die Daumen-Kapsel laesst eine senkrechte Schiene mit allen Bereichen vom rechten Rand einfahren; Kapsel blendet waehrenddessen aus.
 // schnellwahl-card v4.15 (13.12.2026): eigene Symbole svg:NAME (/local/icons/NAME.svg, wie multimedia-card); Template kann das Symbol mitliefern ('farbe|Text|svg:oled-tv-3'); '&' im Namen wird nicht mehr verschluckt.
 // schnellwahl-card v4.14 (13.12.2026): aktueller Bereich im Raster nur noch als kleiner Strich unten (nicht mehr grau unterlegt); weitere Farben (cyan, mint, grau, eis, violett).
@@ -139,6 +140,7 @@
     .raster.schiene .ob ha-icon { --mdc-icon-size:18px; }
     .raster.schiene button.on::after { bottom:3px; }
     .knopf.sch.offen { opacity:0; pointer-events:none; transform:translateX(20px); }
+    .raster { scrollbar-width:none; } .raster::-webkit-scrollbar { display:none; } /* v4.17 */
     .raster button { border:0; font:inherit; font-size:11px; /* v4.4: lange Namen passen auch neben der Kachel */ font-weight:500; color:rgba(255,255,255,.85); background:rgba(118,118,128,.16); border-radius:16px; height:66px; padding:4px;
       display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; cursor:pointer; transition:transform .12s, background .2s; text-align:center; line-height:1.15; }
     .raster button ha-icon { --mdc-icon-size:22px; color:rgba(255,255,255,.72); display:flex; }
@@ -387,6 +389,17 @@
       y = Math.max(0, Math.round(y));
       this._sprung = Date.now(); const bh = sofort ? 'auto' : 'smooth'; if (sc) sc.scrollTo({ top: y, behavior: bh }); else window.scrollTo({ top: y, behavior: bh });
       this._mark(i, true);
+      if (i >= 0 && !sofort) this._leuchten(t.el, sc);
+    }
+    // v4.17: wartet, bis das Scrollen steht, dann leuchten Ueberschrift + Symbol kurz hell auf
+    _leuchten(el, sc) {
+      clearTimeout(this._lt); const pos = () => (sc ? sc.scrollTop : window.scrollY); let last = -1, ruhig = 0; const t0 = Date.now();
+      const tick = () => { const p = pos(); ruhig = Math.abs(p - last) < 1 ? ruhig + 1 : 0; last = p;
+        if (ruhig >= 2 || Date.now() - t0 > 1600) {
+          const sr = el.shadowRoot, ziel = (sr && (sr.querySelector('.title') || sr.querySelector('.container'))) || el;
+          if (ziel.animate) ziel.animate([{ filter: 'none' }, { filter: 'drop-shadow(0 0 2px rgba(255,255,255,.95)) drop-shadow(0 0 10px rgba(255,255,255,.75))', offset: .25 }, { filter: 'none' }], { duration: 1800, easing: 'ease-out' });
+        } else this._lt = setTimeout(tick, 90); };
+      this._lt = setTimeout(tick, 120);
     }
     _update() {
       const r = this._P && this._P.shadowRoot; if (!r) return;
