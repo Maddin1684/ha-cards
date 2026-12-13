@@ -1,3 +1,4 @@
+// schnellwahl-card v4.22 (13.12.2026): Unterstrich naeher an der Ueberschrift; dezenter oranger Glow auf Symbol+Text wieder drin; beides steht ca. 5 s.
 // schnellwahl-card v4.21 (13.12.2026): nach dem Sprung nur noch der orange Unterstrich (kein Glow mehr); Strich reicht ueber Symbol UND Ueberschrift (Breite aus allen sichtbaren Teilen der Titelzeile).
 // schnellwahl-card v4.20 (13.12.2026): nach dem Sprung zusaetzlich ein Unterstrich in Glow-Farbe, der sich unter Symbol+Ueberschrift aufzieht und wieder ausblendet.
 // schnellwahl-card v4.19 (13.12.2026): Option scrollleiste: aus – blendet die Scrollleiste der Seite aus (Fenster + Scroll-Container); Glow nach dem Sprung laenger (3 s) und farbig (Option glow_farbe, Standard Martins Orange).
@@ -410,15 +411,17 @@
         if ((ruhig >= 3 && Date.now() - t0 > 350) || Date.now() - t0 > 2000) {
           const sr = el.shadowRoot, ziel = (sr && (sr.querySelector('.content') || sr.querySelector('.title') || sr.querySelector('.container'))) || el;
           const gf = String(this._c.glow_farbe || '255,149,0');
+          const dz = `drop-shadow(0 0 5px rgba(${gf},.55))`;
+          if (ziel.animate) ziel.animate([{ filter: 'none' }, { filter: dz, offset: .08 }, { filter: dz, offset: .88 }, { filter: 'none' }], { duration: 5800, easing: 'ease-in-out' });
           // v4.20: Unterstrich unter Symbol + Text (Breite = beide zusammen), als kurzes Overlay
           const zr = ziel.getBoundingClientRect(), tl = ziel === el ? [] : [...ziel.querySelectorAll('*')].filter((e) => !e.closest('.badges, hui-heading-badge, hui-heading-entity'));
           const rs = tl.map((e) => e.getBoundingClientRect()).filter((q) => q.width > 0 && q.height > 0 && q.width < zr.width * .9 && q.top < zr.bottom && q.bottom > zr.top);
           const R = rs.length ? rs.reduce((a, q) => ({ left: Math.min(a.left, q.left), right: Math.max(a.right, q.right), bottom: Math.max(a.bottom, q.bottom) }), { left: 1e9, right: -1e9, bottom: -1e9 }) : ziel.getBoundingClientRect();
           const u = document.createElement('div');
-          u.style.cssText = `position:fixed;left:${R.left}px;top:${R.bottom + 3}px;width:${Math.max(20, R.right - R.left)}px;height:3px;border-radius:3px;background:rgb(${gf});box-shadow:0 0 8px rgba(${gf},.8);transform-origin:left center;transform:scaleX(0);pointer-events:none;z-index:8;`;
+          u.style.cssText = `position:fixed;left:${R.left}px;top:${R.bottom}px;width:${Math.max(20, R.right - R.left)}px;height:3px;border-radius:3px;background:rgb(${gf});box-shadow:0 0 8px rgba(${gf},.8);transform-origin:left center;transform:scaleX(0);pointer-events:none;z-index:8;`;
           document.body.appendChild(u);
-          const ua = u.animate ? u.animate([{ transform: 'scaleX(0)', opacity: 1 }, { transform: 'scaleX(1)', opacity: 1, offset: .25 }, { transform: 'scaleX(1)', opacity: 1, offset: .65 }, { transform: 'scaleX(1)', opacity: 0 }], { duration: 3000, easing: 'ease-in-out' }) : null;
-          const weg = () => u.remove(); if (ua) ua.onfinish = weg; setTimeout(weg, 3200);
+          const ua = u.animate ? u.animate([{ transform: 'scaleX(0)', opacity: 1 }, { transform: 'scaleX(1)', opacity: 1, offset: .08 }, { transform: 'scaleX(1)', opacity: 1, offset: .88 }, { transform: 'scaleX(1)', opacity: 0 }], { duration: 5800, easing: 'ease-in-out' }) : null;
+          const weg = () => u.remove(); if (ua) ua.onfinish = weg; setTimeout(weg, 6000);
           const sw = () => { weg(); window.removeEventListener('scroll', sw, true); }; setTimeout(() => window.addEventListener('scroll', sw, { passive: true, capture: true, once: true }), 50);
         } else this._lt = setTimeout(tick, 80); };
       this._lt = setTimeout(tick, 150);
