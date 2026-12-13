@@ -1,3 +1,4 @@
+// sauna-card v2.21 (13.12.2026): Temperatur-Zeile – statt dauerhaft 'Temperatur erreicht': vor dem ersten Gang 'bereit seit HH:MM' (gruen), danach Verlauf der letzten 20 min ('hält die Temperatur' gruen, 'steigt', 'fällt leicht', 'fällt – bald nachlegen' orange).
 // sauna-card v2.20 (13.12.2026): Abkuehlpause – Ring bekommt beim Pulsieren einen leichten blauen Glow.
 // sauna-card v2.19 (13.12.2026): Abkuehlpause als Stoppuhr – voller blauer Ring, der leicht pulsiert (fuellt sich nicht), Zeit zaehlt sekundengenau hoch, 'seit HH:MM · nach dem n. Gang'.
 // sauna-card v2.18 (13.12.2026): Saison-Monatsbalken antippbar (Monatsinfo mit Saunatagen, Datum und Hoechstwert); Rekord mit Datum.
@@ -445,10 +446,21 @@
       const done = this._on('session') || num(this._v('gaenge')) > 0 || ok(this._v('ablauf')) || (this._pts || []).some((p) => p[0] >= +d0 && p[1] >= num(this._c.ziel, 80));
       // v1.17: Aufheizphase stockt (Rate unter 0,3 °C/min zwischen 35 und 80 °C, heute noch nicht auf 80 °C) -> 'Holz nachlegen!' (wie Automation 'Sauna Holz nachlegen')
       const holz = !reached && !done && !this._on('session') && t > 35 && t < num(this._c.ziel, 80) && ok(this._v('rate')) && num(this._v('rate')) < 0.3;
-      const sub = holz ? 'Holz nachlegen!' : reached && (heizt || t >= 40) ? 'Temperatur erreicht' : heizt ? (done ? 'heizt nach' : 'heizt') : t >= 40 ? 'kühlt ab' : 'aus';
+      // v2.21: statt dauerhaft 'Temperatur erreicht' – vor dem ersten Gang 'bereit seit HH:MM', danach der Verlauf der letzten 20 min
+      let subC = '';
+      const bereit = (() => { if (holz || !(reached && (heizt || t >= 40))) return null; const ziel = num(this._c.ziel, 80), P = (this._pts || []).filter((p) => p[0] >= +d0);
+        const hit = P.find((p) => p[1] >= ziel), Gs = this._gangs();
+        if (!Gs.length && !this._on('gang_aktiv')) { subC = C.green; return hit ? `bereit seit ${hhmm(new Date(hit[0]))}` : 'bereit'; }
+        if (!this._on('session') && !this._on('gang_aktiv') && !heizt) return 'kühlt ab'; // Sauna vorbei
+        const alt = P.filter((p) => p[0] <= Date.now() - 20 * 60000).pop(); if (!alt) { subC = C.green; return 'hält die Temperatur'; }
+        const sl = (t - alt[1]) / Math.max(1, (Date.now() - alt[0]) / 60000);
+        if (sl >= 0.15) return 'steigt';
+        if (sl <= -0.15) { if (t < ziel + 3) { subC = C.orange; return 'fällt – bald nachlegen'; } return 'fällt leicht'; }
+        subC = C.green; return 'hält die Temperatur'; })();
+      const sub = holz ? 'Holz nachlegen!' : bereit ? bereit : reached && (heizt || t >= 40) ? 'Temperatur erreicht' : heizt ? (done ? 'heizt nach' : 'heizt') : t >= 40 ? 'kühlt ab' : 'aus';
       const tc = t >= 80 || heizt ? C.red : t >= 40 ? C.orange : '';
       const open = this._chartOpen();
-      jetzt += this._row(E.temp, holz ? ico('svg:holz', C.orange) : ico('mdi:thermometer', tc), `Temperatur<span class="sec"${sub === 'Temperatur erreicht' ? ` style="color:${C.green}"` : holz ? ` style="color:${C.orange}"` : ''}>${esc(sub)}</span>`,
+      jetzt += this._row(E.temp, holz ? ico('svg:holz', C.orange) : ico('mdi:thermometer', tc), `Temperatur<span class="sec"${subC ? ` style="color:${subC}"` : sub === 'Temperatur erreicht' ? ` style="color:${C.green}"` : holz ? ` style="color:${C.orange}"` : ''}>${esc(sub)}</span>`,
         `<div class="st"><span${tc ? ` style="color:${tc}"` : ''}>${fmt(t)}</span><small>°C</small>${PM}</div><div class="ex"><div>${open || this._chartHad ? this._chart() : ''}</div></div>`,
         open ? ' open' : '', 'data-chart="1"');
       if (open) this._chartHad = true;
