@@ -1,3 +1,4 @@
+// schnellwahl-card v4.31 (13.12.2026): Kopf-Pille deutlich deckender (lesbar beim Scrollen, ohne Kante); nach dem Sprung: Buchstaben-Welle + Schrift/Symbol kurz orange (Effekt A+C), dazu weiter der Unterstrich.
 // schnellwahl-card v4.30 (13.12.2026): oranger Schein hinter der Ueberschrift wieder entfernt – nach dem Sprung nur der orange Unterstrich.
 // schnellwahl-card v4.29 (13.12.2026): oranger Schein nur von Symbol bis Ende der Ueberschrift (gleiche Breite wie der Unterstrich).
 // schnellwahl-card v4.28 (13.12.2026): oranger Schein reicht ueber die komplette Ueberschriftenzeile bis rechts (inkl. Infos), weich auslaufend.
@@ -127,7 +128,7 @@
     /* v4.23: Pille in der Kopfzeile (pille_pos: kopf) */
     .pa.kopf, .pa.kopf.show, .pa.kopf.fx { opacity:1 !important; visibility:visible !important; pointer-events:auto !important; transform:none !important; height:34px; font-size:13px; z-index:11; }
     .pa.kopf:active { transform:scale(.96) !important; }
-    .pa.kopf { border:0 !important; background:rgba(255,255,255,.08) !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; box-shadow:0 4px 14px rgba(0,0,0,.22) !important; }
+    .pa.kopf { border:0 !important; background:rgba(30,30,46,.9) !important; -webkit-backdrop-filter:blur(18px) saturate(1.3) !important; backdrop-filter:blur(18px) saturate(1.3) !important; box-shadow:0 4px 16px rgba(0,0,0,.35) !important; }
     .pa.kopf .pi { background:transparent; }
     .raster.breit { grid-template-columns:repeat(7, minmax(0,1fr)); width:min(780px, calc(100vw - 24px)); }
     .raster.breit button { height:68px; font-size:10.5px; }
@@ -444,6 +445,18 @@
           const zr = ziel.getBoundingClientRect(), tl = ziel === el ? [] : [...ziel.querySelectorAll('*')].filter((e) => !e.closest('.badges, hui-heading-badge, hui-heading-entity'));
           const rs = tl.map((e) => e.getBoundingClientRect()).filter((q) => q.width > 0 && q.height > 0 && q.width < zr.width * .9 && q.top < zr.bottom && q.bottom > zr.top);
           const R = rs.length ? rs.reduce((a, q) => ({ left: Math.min(a.left, q.left), right: Math.max(a.right, q.right), bottom: Math.max(a.bottom, q.bottom) }), { left: 1e9, right: -1e9, bottom: -1e9 }) : ziel.getBoundingClientRect();
+          // v4.31: Buchstaben-Welle + kurz orange (Text als Overlay-Kopie, Original solange unsichtbar)
+          const pEl = sr && sr.querySelector('.content p, .title p, p'), ico = sr && sr.querySelector('.content ha-icon, .content ha-state-icon, .title ha-icon, ha-icon');
+          const kf = (y) => [{ transform: 'translateY(0)', color: '#fff' }, { transform: `translateY(${y}px)`, color: `rgb(${gf})`, offset: .1 }, { transform: 'translateY(0)', color: `rgb(${gf})`, offset: .2 }, { transform: 'translateY(0)', color: `rgb(${gf})`, offset: .75 }, { transform: 'translateY(0)', color: '#fff' }];
+          if (ico && ico.animate) ico.animate([{ color: '#fff' }, { color: `rgb(${gf})`, offset: .1 }, { color: `rgb(${gf})`, offset: .75 }, { color: '#fff' }], { duration: 3400, easing: 'ease-in-out' });
+          if (pEl && pEl.textContent.trim()) { const pr = pEl.getBoundingClientRect(), pc = getComputedStyle(pEl);
+            const w = document.createElement('div'); w.style.cssText = `position:fixed;left:${pr.left}px;top:${pr.top}px;height:${pr.height}px;display:flex;align-items:center;white-space:pre;pointer-events:none;z-index:8;font:${pc.font};letter-spacing:${pc.letterSpacing};color:#fff;`;
+            const tx = pEl.textContent.trim(); [...tx].forEach((ch, k) => { const sp = document.createElement('span'); sp.textContent = ch; sp.style.display = 'inline-block'; w.appendChild(sp);
+              if (sp.animate) sp.animate(kf(-5), { duration: 3400, delay: k * 55, easing: 'ease-in-out', fill: 'both' }); });
+            document.body.appendChild(w); pEl.style.visibility = 'hidden';
+            const zurueck = () => { w.remove(); pEl.style.visibility = ''; };
+            setTimeout(zurueck, 3500 + tx.length * 55);
+            setTimeout(() => window.addEventListener('scroll', zurueck, { passive: true, capture: true, once: true }), 50); }
           const u = document.createElement('div');
           u.style.cssText = `position:fixed;left:${R.left}px;top:${R.bottom}px;width:${Math.max(20, R.right - R.left)}px;height:3px;border-radius:3px;background:rgb(${gf});box-shadow:0 0 8px rgba(${gf},.8);transform-origin:left center;transform:scaleX(0);pointer-events:none;z-index:8;`;
           document.body.appendChild(u);
