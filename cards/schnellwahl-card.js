@@ -1,3 +1,4 @@
+// schnellwahl-card v4.25 (13.12.2026): Fix – Glow-Timer ueberschrieb die Sperre nach dem Sprung, Bereichsanzeige blieb haengen (jetzt eigener Timer); Kopf-Pille sitzt links direkt hinter den Ansichts-Symbolen (automatisch gemessen, sonst pille_left), matt ohne Glaskante und ohne Trennstrich.
 // schnellwahl-card v4.24 (13.12.2026): Glow nach dem Sprung nicht mehr auf der Schrift (bleibt weiss), sondern als weicher, unscharfer oranger Schein hinter Symbol+Ueberschrift.
 // schnellwahl-card v4.23 (13.12.2026): Option pille_pos: kopf (iPad) – Pille sitzt fest in der HA-Kopfzeile rechts neben den Personen (pille_x = Abstand zur Mitte, Standard 70 px) mit feinem Trennstrich, immer sichtbar; Raster klappt direkt unter der Kopfzeile in 2 Reihen x 7 auf.
 // schnellwahl-card v4.22 (13.12.2026): Unterstrich naeher an der Ueberschrift; dezenter oranger Glow auf Symbol+Text wieder drin; beides steht ca. 5 s.
@@ -121,7 +122,8 @@
     /* v4.23: Pille in der Kopfzeile (pille_pos: kopf) */
     .pa.kopf, .pa.kopf.show, .pa.kopf.fx { opacity:1 !important; visibility:visible !important; pointer-events:auto !important; transform:none !important; height:34px; font-size:13px; z-index:11; }
     .pa.kopf:active { transform:scale(.96) !important; }
-    .pa.kopf::after { content:''; position:absolute; left:-11px; top:7px; bottom:7px; width:1px; background:rgba(255,255,255,.2); }
+    .pa.kopf { border:0 !important; background:rgba(255,255,255,.08) !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; box-shadow:0 4px 14px rgba(0,0,0,.22) !important; }
+    .pa.kopf .pi { background:transparent; }
     .raster.breit { grid-template-columns:repeat(7, minmax(0,1fr)); width:min(780px, calc(100vw - 24px)); }
     .raster.breit button { height:62px; font-size:10.5px; }
     .raster.breit .ob { grid-column:auto; height:62px; flex-direction:column; gap:5px; }
@@ -345,6 +347,16 @@
     }
     _schiene() { return String(this._c.raster || '').toLowerCase() === 'schiene'; }
     _knopf() { return /knopf/.test(String(this._c.modus || '').toLowerCase()); }
+    // v4.25: Kopf-Pille direkt rechts neben den Ansichts-Symbolen (Tabs) der HA-Kopfzeile
+    _kopfLinks() {
+      if (this._c.pille_left != null) return Number(this._c.pille_left) || 0;
+      const root = ancestor(this, ['HUI-ROOT']), sr = root && root.shadowRoot;
+      const tb = sr && (sr.querySelector('ha-tab-group') || sr.querySelector('sl-tab-group') || sr.querySelector('paper-tabs') || sr.querySelector('ha-tabs'));
+      const q = tb && tb.getBoundingClientRect(); if (q && q.width > 0) {
+        const tabs = [...tb.querySelectorAll('ha-tab-group-tab, sl-tab, paper-tab, ha-tab')].map((t) => t.getBoundingClientRect()).filter((t) => t.width > 0);
+        const re = tabs.length ? Math.max(...tabs.map((t) => t.right)) : q.right; return Math.round(re + 14); }
+      return Math.round(window.innerWidth / 2 + (Number(this._c.pille_x) || 70));
+    }
     _kopf() { return this._pille() && String(this._c.pille_pos || '').toLowerCase() === 'kopf'; }
     _pille() { return /pille/.test(String(this._c.modus || '').toLowerCase()); }
     _neu() { return this._knopf() || this._pille(); }
@@ -416,7 +428,7 @@
     }
     // v4.17: wartet, bis das Scrollen steht, dann leuchten Ueberschrift + Symbol kurz hell auf
     _leuchten(el, sc) {
-      clearTimeout(this._lt); const pos = () => (sc ? sc.scrollTop : 0) + window.scrollY + Math.round(el.getBoundingClientRect().top); let last = NaN, ruhig = 0; const t0 = Date.now();
+      clearTimeout(this._glt); const pos = () => (sc ? sc.scrollTop : 0) + window.scrollY + Math.round(el.getBoundingClientRect().top); let last = NaN, ruhig = 0; const t0 = Date.now();
       const tick = () => { const p = pos(); ruhig = Math.abs(p - last) < 1 ? ruhig + 1 : 0; last = p;
         if ((ruhig >= 3 && Date.now() - t0 > 350) || Date.now() - t0 > 2000) {
           const sr = el.shadowRoot, ziel = (sr && (sr.querySelector('.content') || sr.querySelector('.title') || sr.querySelector('.container'))) || el;
@@ -438,8 +450,8 @@
           const ua = u.animate ? u.animate([{ transform: 'scaleX(0)', opacity: 1 }, { transform: 'scaleX(1)', opacity: 1, offset: .08 }, { transform: 'scaleX(1)', opacity: 1, offset: .88 }, { transform: 'scaleX(1)', opacity: 0 }], { duration: 5800, easing: 'ease-in-out' }) : null;
           const weg = () => u.remove(); if (ua) ua.onfinish = weg; setTimeout(weg, 6000);
           const sw = () => { weg(); window.removeEventListener('scroll', sw, true); }; setTimeout(() => window.addEventListener('scroll', sw, { passive: true, capture: true, once: true }), 50);
-        } else this._lt = setTimeout(tick, 80); };
-      this._lt = setTimeout(tick, 150);
+        } else this._glt = setTimeout(tick, 80); };
+      this._glt = setTimeout(tick, 150);
     }
     _update() {
       const r = this._P && this._P.shadowRoot; if (!r) return;
@@ -449,7 +461,7 @@
       // v1.3: einblenden, sobald die Szenen-Chips (Kopfbereich der Ansicht) unter der Kopfzeile verschwunden sind; mittig unter der Kopfzeile
       const show = (vh ? p.bottom < hb + 2 : window.scrollY > 80) && p.width > 0 && !!(this._tg || this._targets()).length && this.isConnected;
       if (p.width > 0) { const s = `top:${hb + 6}px;left:${Math.round(p.left + p.width / 2)}px;max-width:${Math.max(120, Math.round(p.width - 24))}px;`; if (bar.getAttribute('style') !== s) bar.setAttribute('style', s);
-        const pa = r.getElementById('pa'); if (pa) { const ps = this._kopf() ? `top:${Math.max(4, Math.round(hb / 2 - 17))}px;left:${Math.round(window.innerWidth / 2 + (Number(this._c.pille_x) || 70))}px;` : `top:${hb + 6}px;left:${Math.round(p.left + p.width / 2)}px;`; if (pa.getAttribute('style') !== ps) pa.setAttribute('style', ps); } }
+        const pa = r.getElementById('pa'); if (pa) { const ps = this._kopf() ? `top:${Math.max(4, Math.round(hb / 2 - 17))}px;left:${this._kopfLinks()}px;` : `top:${hb + 6}px;left:${Math.round(p.left + p.width / 2)}px;`; if (pa.getAttribute('style') !== ps) pa.setAttribute('style', ps); } }
       if (show && !bar.classList.contains('show')) this._tg = null; // beim Einblenden Sichtbarkeit der Bereiche neu pruefen
       bar.classList.toggle('show', show);
       // v1.4: nach ein paar Sekunden ohne Scrollen ausblenden (nicht solange Finger/Maus auf der Leiste)
