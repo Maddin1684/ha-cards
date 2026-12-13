@@ -1,3 +1,4 @@
+// sauna-card v2.39 (13.12.2026): Rückblick-Zeile mit Sauna-Eimer (phu:sauna-bucket) statt Hütte – Hütte bleibt bei Saunatage.
 // sauna-card v2.38 (13.12.2026): an Tagen ohne Sauna steht 'Rückblick' unten direkt über 'Saison' (am Saunatag weiter unter 'Jetzt').
 // sauna-card v2.37 (13.12.2026): Aufguss-Bilder im Rückblick als Kacheln (96 px breit, Name darunter) statt kleiner Pillen.
 // sauna-card v2.36 (13.12.2026): Rückblick zeigt alle Aufgüsse des Abends (Text + kleine Bild-Chips); Monatsinfo nennt den Aufguss je Tag; Demo hat ein erfundenes Tagebuch für alle Saunatage.
@@ -488,7 +489,7 @@
         ex += `<div class="kp"><div><b>${Math.round(last[1])}°</b>Höchstwert</div>${GG.length ? `<div><b>${gmin} min</b>${GG.length} ${GG.length === 1 ? 'Gang' : 'Gänge'}</div>` : ''}${J && J.z ? `<div><b>${esc(J.z.replace(/,\s*/g, ' '))}</b>Saunazeit</div>` : von && bis ? `<div><b>${Math.floor((bis - von) / 3600000)} h ${String(Math.round((bis - von) / 60000) % 60).padStart(2, '0')}</b>heiß</div>` : ''}</div>`;
       }
       return this._fold('letzte', 'Rückblick', 'mdi:history',
-        `<div class="r${open ? ' open' : ''}" data-rk="${heute ? 'h' : '1'}"><div class="bd">${ico('svg:sauna-huette')}</div><div class="nm">${esc(wt)}<span class="sec">${sub}</span></div><div class="st">${right}${PM}</div><div class="ex"><div>${ex}</div></div></div>`);
+        `<div class="r${open ? ' open' : ''}" data-rk="${heute ? 'h' : '1'}"><div class="bd">${ico('phu:sauna-bucket')}</div><div class="nm">${esc(wt)}<span class="sec">${sub}</span></div><div class="st">${right}${PM}</div><div class="ex"><div>${ex}</div></div></div>`);
     }
     _saisonEx() {
       const T = this._saunaTage(); if (!this._days) return '<div class="ci"><span>Statistik wird geladen …</span></div>';
