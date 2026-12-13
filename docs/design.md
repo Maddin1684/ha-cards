@@ -45,6 +45,7 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Pillen 30 px, Rundung 15, Text ohne Icon: Bearbeiten/eintragen **gelb getönt** (`rgba(255,214,10,.2)`, Schrift `#ffd60a`), Speichern **grün gefüllt** (`#30d158`, schwarze Schrift, halbfett), Löschen **rot getönt** (`rgba(255,69,58,.2)`, Schrift `#ff453a`), Abbrechen grau (`rgba(118,118,128,.3)`). Kein Blau.
 - Auswahl zwischen zwei, drei Möglichkeiten als iOS-Segment: graue Spur, gewählter Teil `#636366` mit weißer Schrift.
 - Tags (NEU/MEHR/SPART …): getönt mit Alpha .22 in der Bedeutungsfarbe (Orange `#ff9f0a` = mehr, Grün = weniger/spart).
+- Auswahl in Logo-Reihen (Radio-Favoriten): Logo füllt das Kästchen ganz (cover), gewählter Eintrag mit drei kleinen Spielt-Balken in Textfarbe darunter (bewegt nur bei Wiedergabe) – kein farbiger Ring.
 
 ## Hinweise
 
@@ -73,4 +74,3 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Linke und mittlere Spalte als `vertical-stack` (12 von 24 Spalten); Überschriften darin mit `min-height: 56px`, Text unten – wie in normalen Abschnitten.
 - Personen-Leiste (fixiert in der Kopfzeile) als letzter Abschnitt, sonst belegt sie eine leere Spalte.
 - Alter Stand als versteckte Unteransicht `ipad-alt` (nur Martin).
-- Auswahl in Logo-Reihen (Radio-Favoriten): Logo füllt das Kästchen ganz (cover), gewählter Eintrag mit drei kleinen Spielt-Balken in Textfarbe darunter (bewegt nur bei Wiedergabe) – kein farbiger Ring.
