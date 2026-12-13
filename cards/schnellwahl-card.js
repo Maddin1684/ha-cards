@@ -1,3 +1,4 @@
+// schnellwahl-card v4.35 (13.12.2026): Kopf-Pille sitzt fest wie die Personen-Badges – Position wird einmal gemessen und gemerkt (nur bei Groessen-/Drehwechsel neu), springt beim Scrollen nicht mehr.
 // schnellwahl-card v4.34 (13.12.2026): Unterstrich faehrt nach dem Halten nach links wieder ein (statt ausblenden); Strich, Text- und Symbolfaerbung laufen gleich lang (~3,2 s).
 // schnellwahl-card v4.33 (13.12.2026): Fix – Ueberschrift wurde nicht orange (Theme setzt Farbe fest); jetzt per Inline-Stil !important mit weichem Uebergang.
 // schnellwahl-card v4.32 (13.12.2026): Sprung-Effekt jetzt A + D: Ueberschrift kurz orange, Symbol springt kurz gross auf und wird orange (keine Buchstaben-Welle mehr), dazu der Unterstrich.
@@ -359,6 +360,13 @@
     _schiene() { return String(this._c.raster || '').toLowerCase() === 'schiene'; }
     _knopf() { return /knopf/.test(String(this._c.modus || '').toLowerCase()); }
     // v4.25: Kopf-Pille direkt rechts neben den Ansichts-Symbolen (Tabs) der HA-Kopfzeile
+    // v4.35: Kopf-Pille fest – Lage einmal bestimmen (wenn Kopfzeile + Tabs messbar) und merken; nur bei Groessen-/Drehwechsel neu
+    _kopfPos(hb) {
+      const w = window.innerWidth + 'x' + window.innerHeight;
+      if (this._kp && this._kp.w === w) return this._kp.s;
+      const l = this._kopfLinks(); if (!(hb > 20) || !(l > 0)) return this._kp ? this._kp.s : `top:6px;left:${l || 180}px;`;
+      this._kp = { w, s: `top:${Math.round(hb / 2 - 17)}px;left:${l}px;` }; return this._kp.s;
+    }
     _kopfLinks() {
       if (this._c.pille_left != null) return Number(this._c.pille_left) || 0;
       const root = ancestor(this, ['HUI-ROOT']), sr = root && root.shadowRoot;
@@ -473,7 +481,7 @@
       // v1.3: einblenden, sobald die Szenen-Chips (Kopfbereich der Ansicht) unter der Kopfzeile verschwunden sind; mittig unter der Kopfzeile
       const show = (vh ? p.bottom < hb + 2 : window.scrollY > 80) && p.width > 0 && !!(this._tg || this._targets()).length && this.isConnected;
       if (p.width > 0) { const s = `top:${hb + 6}px;left:${Math.round(p.left + p.width / 2)}px;max-width:${Math.max(120, Math.round(p.width - 24))}px;`; if (bar.getAttribute('style') !== s) bar.setAttribute('style', s);
-        const pa = r.getElementById('pa'); if (pa) { const ps = this._kopf() ? `top:${Math.max(4, Math.round(hb / 2 - 17))}px;left:${this._kopfLinks()}px;` : `top:${hb + 6}px;left:${Math.round(p.left + p.width / 2)}px;`; if (pa.getAttribute('style') !== ps) pa.setAttribute('style', ps); } }
+        const pa = r.getElementById('pa'); if (pa) { const ps = this._kopf() ? this._kopfPos(hb) : `top:${hb + 6}px;left:${Math.round(p.left + p.width / 2)}px;`; if (pa.getAttribute('style') !== ps) pa.setAttribute('style', ps); } }
       if (show && !bar.classList.contains('show')) this._tg = null; // beim Einblenden Sichtbarkeit der Bereiche neu pruefen
       bar.classList.toggle('show', show);
       // v1.4: nach ein paar Sekunden ohne Scrollen ausblenden (nicht solange Finger/Maus auf der Leiste)
