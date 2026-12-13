@@ -1,3 +1,4 @@
+// sauna-card v2.27 (13.12.2026): Glas in der Abkuehlpause fuellt sich ruhiger (4 s statt 2,4 s).
 // sauna-card v2.26 (13.12.2026): Abkuehlpause – Ring voll und ruhig (kein Pulsieren/Glow mehr), stattdessen fuellt sich das Glas-Symbol.
 // sauna-card v2.25 (13.12.2026): waehrend des Gangs glueht die Sauna-Person im Ring leicht rot.
 // sauna-card v2.24 (13.12.2026): Monatsbalken – alle Zahlen einheitlich ueber dem Balken.
@@ -156,7 +157,7 @@
     @keyframes sacup { 0% { transform:translateY(5px); opacity:0; } 50% { opacity:1; } 100% { transform:translateY(0); opacity:1; } }
     .a-up { animation:sacup 1.4s ease-in-out infinite; }
     @keyframes sacfill { 0% { clip-path:inset(100% 0 0 0); } 60%, 100% { clip-path:inset(0 0 0 0); } }
-    .a-fill { animation:sacfill 2.4s ease-in-out infinite; }
+    .a-fill { animation:sacfill 4s ease-in-out infinite; } /* v2.27: ruhiger */
     @keyframes sacpulse { 0%, 100% { opacity:1; } 50% { opacity:.45; } }
     .a-pulse { animation:sacpulse 2s ease-in-out infinite; }
     .pg { flex:0 0 100%; height:6px; border-radius:3px; background:rgba(118,118,128,.3); overflow:hidden; margin:-4px 0 10px; }
