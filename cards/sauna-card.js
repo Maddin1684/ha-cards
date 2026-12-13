@@ -1,3 +1,4 @@
+// sauna-card v2.36 (13.12.2026): Rückblick zeigt alle Aufgüsse des Abends (Text + kleine Bild-Chips); Monatsinfo nennt den Aufguss je Tag; Demo hat ein erfundenes Tagebuch für alle Saunatage.
 // sauna-card v2.35 (13.12.2026): Sauna-Tagebuch (todo.sauna_tagebuch) – Rückblick zeigt auch an späteren Tagen Gänge, Aufguss, Saunazeit und die feine Kurve (Karte sichert die 5-Minuten-Kurve dauerhaft); Saunatage in der Monatsinfo antippen öffnet den Rückblick dieses Tages.
 // sauna-card v2.34 (13.12.2026): Rückblick zeigt dieselbe Kurve wie 'Jetzt' (Gang-Felder mit Nummer, Höchstwert-Pillen, Ziellinie, Zeitachse, 'aufgeheizt in …').
 // sauna-card v2.33 (13.12.2026): Bereich heisst an allen Tagen 'Rückblick' (darunter der Tag: 'Heute' bzw. z. B. 'Samstag, 28.11.').
@@ -130,7 +131,8 @@
     .stp { display:flex; gap:3px; margin-top:7px; } .stp i { flex:1; height:4px; border-radius:2px; background:rgba(118,118,128,.3); overflow:hidden; } .stp i b { display:block; height:100%; background:${C.gang}; border-radius:2px; transition:width .9s linear; }
     .mb { display:flex; align-items:flex-end; gap:4px; height:60px; margin:14px 0 3px; } .mb i b { position:absolute; left:0; right:0; bottom:calc(100% + 2px); text-align:center; font-style:normal; font-size:10px; font-weight:600; color:var(--secondary-text-color); line-height:1; pointer-events:none; } .mb i.sel b, .mb i.cm b { color:var(--primary-text-color); } .mb i { position:relative; flex:1; border-radius:3px 3px 1px 1px; background:linear-gradient(180deg,${C.gang},rgba(255,69,58,.35)); } .mb i.z { height:3px; background:rgba(118,118,128,.25); } .mb i { cursor:pointer; } .mb i.cm:not(.z) { box-shadow:0 0 0 1px rgba(255,255,255,.35); } .mb i.sel { box-shadow:0 0 0 2px #fff; } .mb i.z.sel { background:rgba(255,255,255,.6); } .mx span { cursor:pointer; } .mx .sel { color:var(--primary-text-color); font-weight:700; }
     .moi { margin:8px 0 0; padding:8px 10px; border-radius:9px; background:rgba(255,69,58,.1); font-size:12px; color:var(--secondary-text-color); } .moi b { color:var(--primary-text-color); font-weight:600; font-size:13px; }
-    .mot { display:flex; flex-wrap:wrap; gap:4px 10px; margin-top:5px; } .mot span { white-space:nowrap; color:var(--primary-text-color); cursor:pointer; padding:1px 6px; margin:-1px -6px; border-radius:8px; } .mot span.on { background:rgba(255,255,255,.14); } .mot em { font-style:normal; color:${C.gang}; margin-left:2px; } .mos { margin-top:4px; } .moh { margin-top:6px; font-size:11px; color:var(--secondary-text-color); text-align:center; opacity:.7; }
+    .mot { display:flex; flex-wrap:wrap; gap:4px 10px; margin-top:5px; } .mot span { white-space:nowrap; color:var(--primary-text-color); cursor:pointer; padding:1px 6px; margin:-1px -6px; border-radius:8px; } .mot span.on { background:rgba(255,255,255,.14); } .mot small { font-size:11px; color:var(--secondary-text-color); }
+    .auc { display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 4px; } .auc span { display:inline-flex; align-items:center; gap:6px; height:24px; padding:0 9px 0 3px; border-radius:12px; background:rgba(118,118,128,.2); font-size:12px; } .auc i { display:block; width:27px; aspect-ratio:3/2; border-radius:8px; background:rgba(118,118,128,.3) center/contain no-repeat; } .mot em { font-style:normal; color:${C.gang}; margin-left:2px; } .mos { margin-top:4px; } .moh { margin-top:6px; font-size:11px; color:var(--secondary-text-color); text-align:center; opacity:.7; }
     .mx { display:flex; gap:4px; font-size:9px; color:var(--secondary-text-color); } .mx span { flex:1; text-align:center; } .mx .cm { color:var(--primary-text-color); font-weight:600; }
     .kp { display:flex; gap:6px; margin:8px 0 10px; } .kp div { flex:1; min-width:0; background:rgba(118,118,128,.16); border-radius:9px; padding:6px 8px; font-size:11px; color:var(--secondary-text-color); } .kp b { display:block; font-size:15px; font-weight:600; color:var(--primary-text-color); white-space:nowrap; }
     svg.mk { display:block; width:100%; height:auto; margin:4px 0 0; }
@@ -402,6 +404,7 @@
     }
     // v2.35: Sauna-Tagebuch (todo.sauna_tagebuch, Titel = Datum, Beschreibung = 'Ablauf|Gaenge|Aufguss|Saunazeit' oder JSON mit Kurve k)
     _tbLaden() {
+      if (this._c && this._c.demo) { this._tbDemo(); return; }
       if (this._tbSub || this._tbBusy || !this._hass || !this._hass.states[TB] || !this._hass.connection) return; this._tbBusy = true;
       const setze = (items) => { const M = {}; (items || []).forEach((it) => { const d = String(it.description || ''); let e = null;
           if (d.startsWith('{')) { try { e = JSON.parse(d); } catch (x) { e = null; } }
@@ -419,6 +422,31 @@
       const d = JSON.stringify({ ab: J.ab || '', g: J.g || 0, au: J.au || '', z: J.z || '', k: { t0, v } }); this._tbW[iso] = true;
       const H = this._hassReal || this._hass;
       (e ? H.callService('todo', 'update_item', { entity_id: TB, item: e.uid, description: d }) : H.callService('todo', 'add_item', { entity_id: TB, item: iso, description: d })).catch(() => { this._tbW[iso] = false; });
+    }
+    // v2.36: alle Aufguesse eines Tages (heute: gezaehlte mit zl = heute, sonst der gewaehlte)
+    _aufHeute(iso) {
+      const L = (window.__aufg && window.__aufg.list) || [];
+      if (this._c && this._c.demo) return L.slice(0, 2).map((a) => a.n).join(', ') || 'Waldsauna, Lappland';
+      const l = L.filter((a) => a.zl === iso).map((a) => a.n), cur = this._v('aufguss');
+      return (l.length ? l : ok(cur) && !/^kein/i.test(cur) ? [cur] : []).join(', ');
+    }
+    _aufChips(au) {
+      const A = String(au || '').split(/\s*,\s*/).filter(Boolean); if (!A.length) return '';
+      return `<div class="auc">${A.map((n) => { const b = img(n); return `<span>${b ? `<i style="background-image:url('${esc(b)}')"></i>` : ''}${esc(n)}</span>`; }).join('')}</div>`;
+    }
+    // Demo: erfundenes Tagebuch fuer alle echten Saunatage
+    _tbDemo() {
+      const T = this._saunaTage(); if (!T.length || this._tbDemoN === T.length) return; this._tbDemoN = T.length;
+      const L = (window.__aufg && window.__aufg.list.length) ? window.__aufg.list.map((a) => a.n) : ['Waldsauna', 'Lappland', 'Sanibel', 'Johannisbeere', 'Eisminze', '1001 Nacht'];
+      const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, M = {};
+      T.forEach(([t, mx], i) => { const d = new Date(t), iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const g = 3 + (i % 2), st = 16 * 60 + 30 + (i * 7) % 40, GG = []; let m = st + 55;
+        for (let k = 0; k < g; k++) { const dur = 11 + (k + i) % 5; GG.push([m, m + dur]); m += dur + 17 + (k * 5 + i) % 9; }
+        const v = [], t0 = t + (st - 20) * 60000, top = Math.min(mx, 98);
+        for (let x = st - 20; x <= m + 40; x += 5) { let tv = 14; if (x >= st) tv = 14 + (top - 4 - 14) * (1 - Math.exp(-(x - st) / 18));
+          GG.forEach(([a, b]) => { if (x >= a && x <= b) tv = top - 6 + 6 * (x - a) / Math.max(1, b - a); }); if (x > m) tv = Math.max(14, (top - 6) - (x - m) * 0.6); v.push(Math.round(tv)); }
+        M[iso] = { ab: GG.map(([a, b]) => `${hm(a)}-${hm(b)}`).join(';'), g, au: [L[i % L.length]].concat(i % 3 === 0 ? [L[(i + 3) % L.length]] : []).join(', '), z: `${Math.floor((m - st) / 60)} h ${String((m - st) % 60).padStart(2, '0')} min`, k: { t0, v } }; });
+      this._tb = M; this._sig = ''; this._render();
     }
     _saunaTage() { return (this._days || []).filter((x) => x[1] >= 60); }
     async _rueck(day) {
@@ -441,7 +469,7 @@
       const tb = (this._tb || {})[iso], tbk = tb && tb.k && tb.k.v && tb.k.v.length > 2 ? tb.k.v.map((v, i) => [tb.k.t0 + i * 300000, v]) : null;
       const open = heute ? this._rkOpenH !== false : !!this._rkOpen; if (open && !heute && !tbk) this._rueck(day);
       // gemerkte Session (Automation 'Sauna letzte Session merken'): Datum|Ablauf|Gaenge|Aufguss|Saunazeit
-      const sp = String(this._v('letzte_session') || '').split('|'), J = !heute && tb ? tb : heute ? { ab: String(this._v('ablauf') || ''), g: num(this._v('gaenge')), au: ok(this._v('aufguss')) ? this._v('aufguss') : '', z: ok(this._v('zeit')) && this._v('zeit') !== 'nicht gestartet' ? this._v('zeit') : '' } : sp[0] === iso ? { ab: sp[1] || '', g: num(sp[2]), au: sp[3] || '', z: sp[4] || '' } : null;
+      const sp = String(this._v('letzte_session') || '').split('|'), J = !heute && tb ? tb : heute ? { ab: String(this._v('ablauf') || ''), g: num(this._v('gaenge')), au: this._aufHeute(iso), z: ok(this._v('zeit')) && this._v('zeit') !== 'nicht gestartet' ? this._v('zeit') : '' } : sp[0] === iso ? { ab: sp[1] || '', g: num(sp[2]), au: sp[3] || '', z: sp[4] || '' } : null;
       const at = (hm) => { const [h, m] = hm.split(':').map(Number); return day + (h * 60 + m) * 60000; };
       const GG = J && J.ab ? J.ab.split(';').filter((x) => x.includes('-')).map((x) => { const [a, b] = x.split('-'); let s1 = at(a), e1 = at(b); if (e1 < s1) e1 += 86400000; return [s1, e1]; }) : [];
       const P = heute ? hp : tbk || (this._rk && this._rk.day === day ? this._rk.P : []) || [];
@@ -449,11 +477,11 @@
       if (J && J.ab && !tbk) { if (heute ? num(this._v('temp')) < 45 : (Date.now() - day < 9 * 86400000 && this._rk && this._rk.day === day && this._rk.fein)) this._tbSchreiben(iso, J, P); }
       const hot = P.filter((p) => p[1] >= 60), von = GG.length ? GG[0][0] : hot.length ? hot[0][0] : 0, bis = GG.length ? GG[GG.length - 1][1] : hot.length ? hot[hot.length - 1][0] : 0;
       const wt = heute ? 'Heute' : dt.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit' });
-      const sub = [von && bis ? `${hhmm(new Date(von))}–${hhmm(new Date(bis))}` : '', J && J.au ? `Aufguss ${esc(J.au)}` : ''].filter(Boolean).join(' · ') || 'aufklappen für den Verlauf';
+      const sub = [von && bis ? `${hhmm(new Date(von))}–${hhmm(new Date(bis))}` : '', J && J.au ? `${J.au.includes(',') ? 'Aufgüsse' : 'Aufguss'} ${esc(J.au)}` : ''].filter(Boolean).join(' · ') || 'aufklappen für den Verlauf';
       const right = J && J.g ? `${J.g} <small>${J.g === 1 ? 'Gang' : 'Gänge'}</small>` : `${Math.round(last[1])} <small>°C</small>`;
       let ex = '';
       if (open) {
-        ex += this._chart({ P, G: GG.map(([x, y]) => [x, y, false]), id: heute ? 'sah' : 'sar' }); // v2.34: gleiche Kurve wie unter 'Jetzt'
+        ex += (J && J.au ? this._aufChips(J.au) : '') + this._chart({ P, G: GG.map(([x, y]) => [x, y, false]), id: heute ? 'sah' : 'sar' }); // v2.34: gleiche Kurve wie unter 'Jetzt'
         const gmin = GG.reduce((a, [x, y]) => a + Math.round((y - x) / 60000), 0);
         ex += `<div class="kp"><div><b>${Math.round(last[1])}°</b>Höchstwert</div>${GG.length ? `<div><b>${gmin} min</b>${GG.length} ${GG.length === 1 ? 'Gang' : 'Gänge'}</div>` : ''}${J && J.z ? `<div><b>${esc(J.z.replace(/,\s*/g, ' '))}</b>Saunazeit</div>` : von && bis ? `<div><b>${Math.floor((bis - von) / 3600000)} h ${String(Math.round((bis - von) / 60000) % 60).padStart(2, '0')}</b>heiß</div>` : ''}</div>`;
       }
@@ -469,7 +497,7 @@
       const MN = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'], dd = (t) => { const d = new Date(t); return `${d.getDate()}.${d.getMonth() + 1}.`; };
       let info = '';
       if (sel != null) { const M = T.filter(([t]) => new Date(t).getMonth() === sel);
-        info = `<div class="moi"><b>${MN[sel]}</b> · ${M.length ? `${M.length} ${M.length === 1 ? 'Saunatag' : 'Saunatage'}` : 'keine Sauna'}${M.length ? `<div class="mot">${M.map(([t, v]) => `<span data-tag="${t}"${this._rkSel === t ? ' class="on"' : ''}>${new Date(t).toLocaleDateString('de-DE', { weekday: 'short' })} ${dd(t)} <em>${Math.round(v)}°</em></span>`).join('')}</div><div class="mos">Ø Höchstwert ${Math.round(M.reduce((a, x) => a + x[1], 0) / M.length)}°</div>` : ''}</div>`; }
+        info = `<div class="moi"><b>${MN[sel]}</b> · ${M.length ? `${M.length} ${M.length === 1 ? 'Saunatag' : 'Saunatage'}` : 'keine Sauna'}${M.length ? `<div class="mot">${M.map(([t, v]) => `<span data-tag="${t}"${this._rkSel === t ? ' class="on"' : ''}>${new Date(t).toLocaleDateString('de-DE', { weekday: 'short' })} ${dd(t)} <em>${Math.round(v)}°</em>${(() => { const d = new Date(t), e = (this._tb || {})[`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`], A = e ? String(e.au || '').split(/\s*,\s*/).filter(Boolean) : []; return A.length ? ` <small>${esc(A[0])}${A.length > 1 ? ` +${A.length - 1}` : ''}</small>` : ''; })()}</span>`).join('')}</div><div class="mos">Ø Höchstwert ${Math.round(M.reduce((a, x) => a + x[1], 0) / M.length)}°</div>` : ''}</div>`; }
       const avg = T.length ? Math.round(T.reduce((a, x) => a + x[1], 0) / T.length) : 0, rk = T.length ? T.reduce((a, x) => (x[1] > a[1] ? x : a), T[0]) : null;
       const abst = T.length > 1 ? Math.round((T[T.length - 1][0] - T[0][0]) / 86400000 / (T.length - 1)) : 0;
       return `<div class="mb">${bars}</div><div class="mx">${ax}</div>${info || '<div class="moh">Balken antippen für Details</div>'}<div class="kp"><div><b>${avg ? avg + '°' : '–'}</b>Ø Höchstwert</div><div><b>${rk ? Math.round(rk[1]) + '°' : '–'}</b>Rekord${rk ? ` am ${dd(rk[0])}` : ''}</div><div><b>${abst ? abst + ' Tage' : '–'}</b>Ø Abstand</div></div>`;
