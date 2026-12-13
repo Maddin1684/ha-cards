@@ -1,3 +1,4 @@
+// sauna-card v2.29 (13.12.2026): nach dem Saunieren erscheint 'Rückblick' auf heute (aufgeklappt: Kurve mit Gaengen, Hoechstwert, Gangzeit, Saunazeit).
 // sauna-card v2.28 (13.12.2026): Ablauf-Abschnitte antippbar (Zeit, Dauer, max. Temperatur je Gang); 'bald nachlegen' nicht waehrend eines Gangs und 8 min danach (Tuer offen); Saunatage-Zahl aus der Statistik (gleich wie die Monatsbalken).
 // sauna-card v2.27 (13.12.2026): Glas in der Abkuehlpause fuellt sich ruhiger (4 s statt 2,4 s).
 // sauna-card v2.26 (13.12.2026): Abkuehlpause – Ring voll und ruhig (kein Pulsieren/Glow mehr), stattdessen fuellt sich das Glas-Symbol.
@@ -387,17 +388,20 @@
       } catch (e) { this._rk = { day, P: [] }; }
       this._rkBusy = false;
     }
-    _rueckHtml() {
-      const T = this._saunaTage(), d0 = new Date(); d0.setHours(0, 0, 0, 0); const last = T.filter((x) => x[0] < +d0).pop(); if (!last) return '';
+    _rueckHtml(heute) {
+      const T = this._saunaTage(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
+      // v2.29: nach dem Saunieren Rueckblick auf heute (aufgeklappt, bis man ihn zuklappt)
+      const hp = heute ? (this._pts || []).filter((p) => p[0] >= +d0) : null;
+      const last = heute ? [+d0, hp.length ? Math.max(...hp.map((p) => p[1])) : num(this._v('temp'))] : T.filter((x) => x[0] < +d0).pop(); if (!last) return '';
       const day = last[0], dt = new Date(day), iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-      const open = !!this._rkOpen; if (open) this._rueck(day);
+      const open = heute ? this._rkOpenH !== false : !!this._rkOpen; if (open && !heute) this._rueck(day);
       // gemerkte Session (Automation 'Sauna letzte Session merken'): Datum|Ablauf|Gaenge|Aufguss|Saunazeit
-      const sp = String(this._v('letzte_session') || '').split('|'), J = sp[0] === iso ? { ab: sp[1] || '', g: num(sp[2]), au: sp[3] || '', z: sp[4] || '' } : null;
+      const sp = String(this._v('letzte_session') || '').split('|'), J = heute ? { ab: String(this._v('ablauf') || ''), g: num(this._v('gaenge')), au: ok(this._v('aufguss')) ? this._v('aufguss') : '', z: ok(this._v('zeit')) && this._v('zeit') !== 'nicht gestartet' ? this._v('zeit') : '' } : sp[0] === iso ? { ab: sp[1] || '', g: num(sp[2]), au: sp[3] || '', z: sp[4] || '' } : null;
       const at = (hm) => { const [h, m] = hm.split(':').map(Number); return day + (h * 60 + m) * 60000; };
       const GG = J && J.ab ? J.ab.split(';').filter((x) => x.includes('-')).map((x) => { const [a, b] = x.split('-'); let s1 = at(a), e1 = at(b); if (e1 < s1) e1 += 86400000; return [s1, e1]; }) : [];
-      const P = (this._rk && this._rk.day === day ? this._rk.P : []) || [];
+      const P = heute ? hp : (this._rk && this._rk.day === day ? this._rk.P : []) || [];
       const hot = P.filter((p) => p[1] >= 60), von = GG.length ? GG[0][0] : hot.length ? hot[0][0] : 0, bis = GG.length ? GG[GG.length - 1][1] : hot.length ? hot[hot.length - 1][0] : 0;
-      const wt = dt.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit' });
+      const wt = heute ? 'Heute' : dt.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit' });
       const sub = [von && bis ? `${hhmm(new Date(von))}–${hhmm(new Date(bis))}` : '', J && J.au ? `Aufguss ${esc(J.au)}` : ''].filter(Boolean).join(' · ') || 'aufklappen für den Verlauf';
       const right = J && J.g ? `${J.g} <small>${J.g === 1 ? 'Gang' : 'Gänge'}</small>` : `${Math.round(last[1])} <small>°C</small>`;
       let ex = '';
@@ -409,12 +413,12 @@
           const span = t1 - t0, step = span > 6 * 3600000 ? 7200000 : 3600000;
           for (let t = Math.ceil(t0 / step) * step; t < t1 - span * 0.08; t += step) if (X(t) > 12) sv += `<text x="${f(X(t))}" y="${H + 11}" text-anchor="middle" font-size="9" fill="rgba(235,235,245,.5)">${hhmm(new Date(t))}</text>`;
           ex += sv + '</svg>'; }
-        else ex += `<div class="ci"><span>${this._rk && this._rk.day === day ? 'kein Verlauf gespeichert' : 'Verlauf wird geladen …'}</span></div>`;
+        else ex += `<div class="ci"><span>${heute || (this._rk && this._rk.day === day) ? 'kein Verlauf gespeichert' : 'Verlauf wird geladen …'}</span></div>`;
         const gmin = GG.reduce((a, [x, y]) => a + Math.round((y - x) / 60000), 0);
         ex += `<div class="kp"><div><b>${Math.round(last[1])}°</b>Höchstwert</div>${GG.length ? `<div><b>${gmin} min</b>${GG.length} ${GG.length === 1 ? 'Gang' : 'Gänge'}</div>` : ''}${J && J.z ? `<div><b>${esc(J.z.replace(/,\s*/g, ' '))}</b>Saunazeit</div>` : von && bis ? `<div><b>${Math.floor((bis - von) / 3600000)} h ${String(Math.round((bis - von) / 60000) % 60).padStart(2, '0')}</b>heiß</div>` : ''}</div>`;
       }
-      return this._fold('letzte', 'Letzte Sauna', 'mdi:history',
-        `<div class="r${open ? ' open' : ''}" data-rk="1"><div class="bd">${ico('svg:sauna-huette')}</div><div class="nm">${esc(wt)}<span class="sec">${sub}</span></div><div class="st">${right}${PM}</div><div class="ex"><div>${ex}</div></div></div>`);
+      return this._fold('letzte', heute ? 'Rückblick' : 'Letzte Sauna', 'mdi:history',
+        `<div class="r${open ? ' open' : ''}" data-rk="${heute ? 'h' : '1'}"><div class="bd">${ico('svg:sauna-huette')}</div><div class="nm">${esc(wt)}<span class="sec">${sub}</span></div><div class="st">${right}${PM}</div><div class="ex"><div>${ex}</div></div></div>`);
     }
     _saisonEx() {
       const T = this._saunaTage(); if (!this._days) return '<div class="ci"><span>Statistik wird geladen …</span></div>';
@@ -490,6 +494,7 @@
       /* ---------- Heute ---------- */
       const G = this._gangs(), gn = num(this._v('gaenge')), zt = this._v('zeit');
       if (!(G.length || gn > 0 || this._on('session') || active)) out.push(this._rueckHtml()); // v2.16: Rueckblick, wenn heute keine Sauna
+      else if ((G.length || gn > 0) && !this._on('session') && !this._on('gang_aktiv') && !this._on('heizt')) out.push(this._rueckHtml(true)); // v2.29: Sauna heute beendet
       if (G.length || gn > 0 || this._on('session')) {
         let heute = '';
         if (G.length) {
@@ -563,7 +568,7 @@
       const mo = ev.target.closest('[data-mo]'); if (mo) { const i = +mo.dataset.mo; this._mo = this._mo === i ? null : i; this._sig = ''; this._render(); return; }
       if (ev.target.closest('.ex')) return;
       const dm = ev.target.closest('[data-demo]'); if (dm) { this._dz = { s: dm.dataset.demo, at: Date.now() }; this._pts = null; this._hTry = 0; this._chartMan = null; this._chartHad = false; clearInterval(this._tk); this._tk = null; this.hass = this._hassReal; return; }
-      const rk = ev.target.closest('[data-rk]'); if (rk) { this._rkOpen = !this._rkOpen; this._sig = ''; this._render(); return; }
+      const rk = ev.target.closest('[data-rk]'); if (rk) { if (rk.dataset.rk === 'h') this._rkOpenH = this._rkOpenH === false; else this._rkOpen = !this._rkOpen; this._sig = ''; this._render(); return; }
       const sx = ev.target.closest('[data-sx]'); if (sx) { this._sxOpen = !this._sxOpen; this._sig = ''; this._render(); return; }
       const ch = ev.target.closest('[data-chart]'); if (ch) { this._chartMan = !this._chartOpen(); this._hTry = 0; this._sig = ''; this._render(); return; }
       const ao = ev.target.closest('[data-aufopen]'); if (ao) { if (window.saunaAufguesse) window.saunaAufguesse.oeffnen(H, {}); else this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: this._e.aufguss }, bubbles: true, composed: true })); return; }
