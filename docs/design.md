@@ -62,9 +62,10 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 
 ## Schnellwahl-Raster: aktive Bereiche
 
-- Läuft etwas (Sauna, Wäsche, Unterhaltung), bekommt die Kachel einen zarten Farbschein in Bereichsfarbe, farbiges Symbol und eine kurze Statuszeile (z. B. „heizt · 64°“).
-- Animation nur am Symbol, passend zum Bereich: Sauna flackert (flamme), Wäsche wackelt (trommel), Unterhaltung pocht (puls). Kachel selbst zoomt nicht.
-- Gesteuert per `aktiv:`-Template je Bereich in der `schnellwahl-card`.
+- Ist in einem Bereich etwas Besonderes, bekommt die Kachel einen zarten Farbschein, einen feinen Rahmen mit sanft atmendem Glow (3 s), ein farbiges Symbol und eine kurze Statuszeile (z. B. „heizt · 64°“).
+- Wenig Bewegung: Das Symbol bleibt ruhig (kein Zoom, kein Wackeln), nur der Glow atmet, und das nur bei offenem Raster.
+- Rot = Handlungsbedarf (Einsatz, Tür offen, Glätte, Müll heute, hoher Netzbezug). Im Alltag bleiben die meisten Kacheln grau.
+- Gesteuert per `aktiv:`-Template je Bereich in der `schnellwahl-card`; das Template kann die Farbe mitliefern (`rot|Text`).
 
 ## Kamera-Alarm-Chip (Dynamic Island)
 

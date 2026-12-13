@@ -1,3 +1,4 @@
+// schnellwahl-card v4.13 (13.12.2026): aktive Kacheln ruhiger – Symbol bewegt sich nicht mehr, dafuer feiner Rahmen mit sanft atmendem Glow (3 s); Template kann die Farbe mitliefern ('rot|Text').
 // schnellwahl-card v4.12 (13.12.2026): laufende Bereiche im Raster hervorgehoben – Option je Bereich aktiv (Template, Text = Status, leer = aus), farbe, animation (flamme/trommel/puls); Kachel mit Farbschein, nur das Symbol bewegt sich (laeuft nur bei offenem Raster).
 // schnellwahl-card v4.11 (03.12.2026): Kapsel etwas aufgehellt.
 // schnellwahl-card v4.10 (03.12.2026): Kapsel hebt sich etwas mehr ab – dichteres Mattglas, tieferer Schatten.
@@ -46,7 +47,7 @@
 //   bereiche: [{ name: 'Energie', heading: 'Energie' | icon: 'mdi:home-lightning-bolt' }, ...]
 //             ohne Angabe: alle Ueberschriften der Ansicht mit Text
 //   kopf_abstand: Abstand unter den Szenen-Chips in px (z. B. -28 holt die erste Ueberschrift naeher heran)
-//   je Bereich optional: aktiv: '{{ Template }}' (Ergebnis = Statuszeile, leer/false/off = nicht aktiv), farbe: orange|blau|lila|gruen|rot|gelb, animation: flamme|trommel|puls|keine
+//   je Bereich optional: aktiv: '{{ Template }}' (Ergebnis = Statuszeile, leer/false/off = nicht aktiv; 'rot|Text' setzt die Farbe), farbe: orange|blau|lila|gruen|rot|gelb|tuerkis|braun|weiss
 //   abstand:  zusaetzlicher Abstand in px unter der Leiste beim Springen (Standard 8)
 (() => {
   const TAG = 'schnellwahl-card';
@@ -130,18 +131,13 @@
     .raster button:active { transform:scale(.94); }
     .raster button.on { background:rgba(118,118,128,.42); color:#fff; } .raster button.on ha-icon { color:#fff; }
     .raster button[hidden] { display:none; }
-    /* v4.12: aktive Bereiche – Farbschein, farbiges Symbol, Statuszeile; Animation nur am Symbol */
-    .raster button.akt { background:linear-gradient(135deg, rgba(var(--c),.34), rgba(var(--c),.12)); color:#fff; gap:3px; }
+    /* v4.13: aktive Bereiche – Farbschein, farbiges Symbol, Statuszeile, Rahmen mit atmendem Glow (Symbol bleibt ruhig) */
+    .raster button.akt { background:linear-gradient(135deg, rgba(var(--c),.26), rgba(var(--c),.08)); color:#fff; gap:3px; box-shadow:inset 0 0 0 1px rgba(var(--c),.6), 0 0 12px rgba(var(--c),.35); animation:sw-glow 3s ease-in-out infinite; }
     .raster button.akt ha-icon { color:rgb(var(--c)); }
     .raster button .st { display:none; font-size:9px; font-weight:600; line-height:1; color:rgb(var(--c)); white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
     .raster button.akt .st:not(:empty) { display:block; }
-    .raster button.akt.a-flamme ha-icon { animation:sw-flamme 1.4s ease-in-out infinite; transform-origin:50% 90%; }
-    .raster button.akt.a-trommel ha-icon { animation:sw-trommel 2.2s linear infinite; }
-    .raster button.akt.a-puls ha-icon { animation:sw-puls 1.1s ease-in-out infinite; }
-    .raster:not(.offen) button.akt ha-icon { animation-play-state:paused; }
-    @keyframes sw-flamme { 0%,100% { transform:scale(1); filter:drop-shadow(0 0 0 rgba(var(--c),0)); } 50% { transform:scale(1.12,1.18); filter:drop-shadow(0 -2px 6px rgba(var(--c),.8)); } }
-    @keyframes sw-trommel { 0%,50%,100% { transform:rotate(0); } 25% { transform:rotate(-8deg); } 75% { transform:rotate(8deg); } }
-    @keyframes sw-puls { 0%,40%,100% { transform:scale(1); } 20% { transform:scale(1.15); } }
+    .raster:not(.offen) button.akt { animation-play-state:paused; }
+    @keyframes sw-glow { 0%,100% { box-shadow:inset 0 0 0 1px rgba(var(--c),.45), 0 0 6px rgba(var(--c),.18); } 50% { box-shadow:inset 0 0 0 1px rgba(var(--c),.75), 0 0 16px rgba(var(--c),.45); } }
     .raster .ob { grid-column:1/-1; height:42px; flex-direction:row; gap:8px; background:rgba(118,118,128,.1); }
   `;
 
@@ -176,13 +172,13 @@
     _aus() { (this._uns || []).forEach((p) => p.then((u) => u && u()).catch(() => {})); this._uns = []; this._subd = false; }
     _zeigAktiv() {
       const r = this._P && this._P.shadowRoot, ra = r && r.getElementById('raster'); if (!ra) return;
-      const I = this._items() || [], F = { orange: '255,149,0', blau: '10,132,255', lila: '191,90,242', gruen: '48,209,88', rot: '255,69,58', gelb: '255,214,10' };
+      const I = this._items() || [], F = { orange: '255,149,0', blau: '10,132,255', lila: '191,90,242', gruen: '48,209,88', rot: '255,69,58', gelb: '255,214,10', tuerkis: '100,210,255', braun: '172,142,104', weiss: '235,235,245' };
       I.forEach((x, i) => { const b = ra.querySelector(`button[data-i="${i}"]`); if (!b) return;
-        const v = (this._st && this._st[i]) || '', an = !!v && !['false', 'off', 'none', '0'].includes(v.toLowerCase());
+        let v = (this._st && this._st[i]) || '', fa = x.farbe; const m = /^([a-z]+|\d+,\d+,\d+)\|(.*)$/i.exec(v); if (m) { fa = m[1].toLowerCase(); v = m[2].trim() || 'on'; }
+        const an = !!v && !['false', 'off', 'none', '0'].includes(v.toLowerCase());
         const txt = an && !['true', 'on'].includes(v.toLowerCase()) ? v : '';
-        b.classList.toggle('akt', an); const a = String(x.animation || 'puls');
-        ['flamme', 'trommel', 'puls'].forEach((k) => b.classList.toggle('a-' + k, an && a === k));
-        if (an) b.style.setProperty('--c', F[x.farbe] || (/^\d+,\d+,\d+$/.test(String(x.farbe)) ? x.farbe : F.orange));
+        b.classList.toggle('akt', an);
+        if (an) b.style.setProperty('--c', F[fa] || (/^\d+,\d+,\d+$/.test(String(fa)) ? fa : F.orange));
         let st = b.querySelector('.st'); if (!st) { st = document.createElement('span'); st.className = 'st'; b.appendChild(st); }
         if (st.textContent !== txt) st.textContent = txt; });
     }
@@ -219,7 +215,7 @@
     }
     _items() {
       const B = this._c.bereiche;
-      if (Array.isArray(B) && B.length) return B.map((b) => ({ name: b.name || b.heading || '', heading: b.heading, icon: b.icon, aktiv: b.aktiv, farbe: b.farbe, animation: b.animation }));
+      if (Array.isArray(B) && B.length) return B.map((b) => ({ name: b.name || b.heading || '', heading: b.heading, icon: b.icon, aktiv: b.aktiv, farbe: b.farbe }));
       return null; // automatisch aus den Ueberschriften
     }
     _build() {
