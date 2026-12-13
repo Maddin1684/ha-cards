@@ -1,3 +1,4 @@
+// schnellwahl-card v4.27 (13.12.2026): Auswahl-Strich ueberschneidet die Statuszeile nicht mehr (bei leuchtenden Kacheln tiefer, breite Kacheln etwas hoeher).
 // schnellwahl-card v4.26 (13.12.2026): aktueller Bereich = die zuletzt unter die Kopfzeile geschobene Ueberschrift (groesster top <= Grenze) statt hoechster Index – wichtig bei mehreren Spalten (iPad: Energie, Licht, Rollos rechts).
 // schnellwahl-card v4.25 (13.12.2026): Fix – Glow-Timer ueberschrieb die Sperre nach dem Sprung, Bereichsanzeige blieb haengen (jetzt eigener Timer); Kopf-Pille sitzt links direkt hinter den Ansichts-Symbolen (automatisch gemessen, sonst pille_left), matt ohne Glaskante und ohne Trennstrich.
 // schnellwahl-card v4.24 (13.12.2026): Glow nach dem Sprung nicht mehr auf der Schrift (bleibt weiss), sondern als weicher, unscharfer oranger Schein hinter Symbol+Ueberschrift.
@@ -126,7 +127,9 @@
     .pa.kopf { border:0 !important; background:rgba(255,255,255,.08) !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; box-shadow:0 4px 14px rgba(0,0,0,.22) !important; }
     .pa.kopf .pi { background:transparent; }
     .raster.breit { grid-template-columns:repeat(7, minmax(0,1fr)); width:min(780px, calc(100vw - 24px)); }
-    .raster.breit button { height:62px; font-size:10.5px; }
+    .raster.breit button { height:68px; font-size:10.5px; }
+    .raster button.akt.on::after { bottom:3px; height:2px; } /* v4.27: Strich unter der Statuszeile */
+    .raster button.akt.on { padding-bottom:9px; }
     .raster.breit .ob { grid-column:auto; height:62px; flex-direction:column; gap:5px; }
     .pa .pi { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(118,118,128,.26); }
     .pa .pi ha-icon { --mdc-icon-size:17px; display:flex; color:rgba(255,255,255,.85); }
