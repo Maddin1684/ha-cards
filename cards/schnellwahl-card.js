@@ -1,3 +1,4 @@
+// schnellwahl-card v4.20 (13.12.2026): nach dem Sprung zusaetzlich ein Unterstrich in Glow-Farbe, der sich unter Symbol+Ueberschrift aufzieht und wieder ausblendet.
 // schnellwahl-card v4.19 (13.12.2026): Option scrollleiste: aus – blendet die Scrollleiste der Seite aus (Fenster + Scroll-Container); Glow nach dem Sprung laenger (3 s) und farbig (Option glow_farbe, Standard Martins Orange).
 // schnellwahl-card v4.18 (13.12.2026): Schiene scrollt nicht mehr (Kacheln passen sich der Hoehe an, keine Scrollanzeige); Glow nach dem Sprung kraeftiger, Ziel = Ueberschrift+Symbol (.content), Start erst wenn Seite UND Scroller stehen.
 // schnellwahl-card v4.17 (13.12.2026): nach dem Sprung leuchten Ueberschrift und Symbol des Ziels einmal kurz hell auf (weisser Glow, nur Text+Icon); Raster/Schiene ohne sichtbare Scrollleiste.
@@ -410,6 +411,16 @@
           const gf = String(this._c.glow_farbe || '255,149,0');
           const an = `drop-shadow(0 0 3px rgba(${gf},1)) drop-shadow(0 0 14px rgba(${gf},.85)) brightness(1.2)`;
           if (ziel.animate) ziel.animate([{ filter: 'none' }, { filter: an, offset: .15 }, { filter: an, offset: .6 }, { filter: 'none' }], { duration: 3000, easing: 'ease-in-out' });
+          // v4.20: Unterstrich unter Symbol + Text (Breite = beide zusammen), als kurzes Overlay
+          const tl = sr ? [...sr.querySelectorAll('.content ha-icon, .content ha-state-icon, .content p, .content .title, .title ha-icon, .title p')] : [];
+          const rs = tl.map((e) => e.getBoundingClientRect()).filter((q) => q.width > 0 && q.height > 0);
+          const R = rs.length ? rs.reduce((a, q) => ({ left: Math.min(a.left, q.left), right: Math.max(a.right, q.right), bottom: Math.max(a.bottom, q.bottom) }), { left: 1e9, right: -1e9, bottom: -1e9 }) : ziel.getBoundingClientRect();
+          const u = document.createElement('div');
+          u.style.cssText = `position:fixed;left:${R.left}px;top:${R.bottom + 3}px;width:${Math.max(20, R.right - R.left)}px;height:3px;border-radius:3px;background:rgb(${gf});box-shadow:0 0 8px rgba(${gf},.8);transform-origin:left center;transform:scaleX(0);pointer-events:none;z-index:8;`;
+          document.body.appendChild(u);
+          const ua = u.animate ? u.animate([{ transform: 'scaleX(0)', opacity: 1 }, { transform: 'scaleX(1)', opacity: 1, offset: .25 }, { transform: 'scaleX(1)', opacity: 1, offset: .65 }, { transform: 'scaleX(1)', opacity: 0 }], { duration: 3000, easing: 'ease-in-out' }) : null;
+          const weg = () => u.remove(); if (ua) ua.onfinish = weg; setTimeout(weg, 3200);
+          const sw = () => { weg(); window.removeEventListener('scroll', sw, true); }; setTimeout(() => window.addEventListener('scroll', sw, { passive: true, capture: true, once: true }), 50);
         } else this._lt = setTimeout(tick, 80); };
       this._lt = setTimeout(tick, 150);
     }
