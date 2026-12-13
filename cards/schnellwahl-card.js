@@ -1,3 +1,4 @@
+// schnellwahl-card v4.15 (13.12.2026): eigene Symbole svg:NAME (/local/icons/NAME.svg, wie multimedia-card); Template kann das Symbol mitliefern ('farbe|Text|svg:oled-tv-3'); '&' im Namen wird nicht mehr verschluckt.
 // schnellwahl-card v4.14 (13.12.2026): aktueller Bereich im Raster nur noch als kleiner Strich unten (nicht mehr grau unterlegt); weitere Farben (cyan, mint, grau, eis, violett).
 // schnellwahl-card v4.13 (13.12.2026): aktive Kacheln ruhiger – Symbol bewegt sich nicht mehr, dafuer feiner Rahmen mit sanft atmendem Glow (3 s); Template kann die Farbe mitliefern ('rot|Text').
 // schnellwahl-card v4.12 (13.12.2026): laufende Bereiche im Raster hervorgehoben – Option je Bereich aktiv (Template, Text = Status, leer = aus), farbe, animation (flamme/trommel/puls); Kachel mit Farbschein, nur das Symbol bewegt sich (laeuft nur bei offenem Raster).
@@ -154,6 +155,11 @@
     };
     walk(root); return out;
   };
+  // v4.15: Symbol setzen – mdi:/phu:/mein: ueber ha-icon, svg:NAME als Maske aus /local/icons/NAME.svg (folgt der Textfarbe)
+  const setIco = (el, icon) => { if (!el) return; icon = String(icon || ''); if (el.dataset.ico === icon) return; el.dataset.ico = icon;
+    if (icon.startsWith('svg:')) { const u = `url(/local/icons/${icon.slice(4).replace(/[^\w-]/g, '')}.svg) center/contain no-repeat`; el.removeAttribute('icon');
+      el.style.cssText = `display:inline-block;flex:none;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);background:currentColor;-webkit-mask:${u};mask:${u};`; }
+    else { el.style.cssText = ''; el.setAttribute('icon', icon); } };
   const up = (n) => n.parentNode || (n.getRootNode && n.getRootNode().host) || null;
   const ancestor = (n, tags) => { for (let p = up(n); p; p = up(p)) if (p.tagName && tags.includes(p.tagName)) return p; return null; };
 
@@ -178,9 +184,10 @@
       const I = this._items() || [], F = { orange: '255,149,0', blau: '10,132,255', lila: '191,90,242', gruen: '48,209,88', rot: '255,69,58', gelb: '255,214,10', tuerkis: '100,210,255', braun: '172,142,104', weiss: '235,235,245', cyan: '50,215,235', mint: '0,199,190', grau: '152,152,160', eis: '170,220,255', violett: '175,82,222' };
       I.forEach((x, i) => { const b = ra.querySelector(`button[data-i="${i}"]`); if (!b) return;
         let v = (this._st && this._st[i]) || '', fa = x.farbe; const m = /^([a-z]+|\d+,\d+,\d+)\|(.*)$/i.exec(v); if (m) { fa = m[1].toLowerCase(); v = m[2].trim() || 'on'; }
+        let sy = ''; const m2 = /^(.*)\|((?:svg|mdi|phu|mein):[\w-]+)$/.exec(v); if (m2) { v = m2[1].trim() || 'on'; sy = m2[2]; }
         const an = !!v && !['false', 'off', 'none', '0'].includes(v.toLowerCase());
         const txt = an && !['true', 'on'].includes(v.toLowerCase()) ? v : '';
-        b.classList.toggle('akt', an);
+        b.classList.toggle('akt', an); const hi = b.querySelector('ha-icon'); if (hi && hi.dataset.base) setIco(hi, an && sy ? sy : hi.dataset.base);
         if (an) b.style.setProperty('--c', F[fa] || (/^\d+,\d+,\d+$/.test(String(fa)) ? fa : F.orange));
         let st = b.querySelector('.st'); if (!st) { st = document.createElement('span'); st.className = 'st'; b.appendChild(st); }
         if (st.textContent !== txt) st.textContent = txt; });
@@ -315,8 +322,10 @@
       const h = '<span class="lens" id="lens"></span>' + I.map((x, i) => `<button data-i="${i}">${String(x.name).replace(/[<>&"]/g, '')}</button>`).join('');
       const row = r.getElementById('row'), hh = `<div class="trk" id="trk">${h}</div>`; if (row.innerHTML !== hh) { row.innerHTML = hh; this._act = -2; this._x = 0; this._tr = null; }
       const ra = r.getElementById('raster');
-      if (ra) { const rh = `<button class="ob" data-i="-1"><ha-icon icon="mdi:home"></ha-icon>Ganz nach oben</button>` + I.map((x, i) => `<button data-i="${i}"><ha-icon icon="${String(x.icon || 'mdi:circle-small').replace(/[<>&"]/g, '')}"></ha-icon>${String(x.name).replace(/[<>&"]/g, '')}</button>`).join('');
-        if (ra.dataset.h !== rh) { ra.innerHTML = rh; ra.dataset.h = rh; } this._zeigAktiv(); }
+      if (ra) { const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/[<>"]/g, '');
+        const rh = `<button class="ob" data-i="-1"><ha-icon icon="mdi:home"></ha-icon>Ganz nach oben</button>` + I.map((x, i) => `<button data-i="${i}"><ha-icon class="ri"></ha-icon>${esc(x.name)}</button>`).join('');
+        if (ra.dataset.h !== rh) { ra.innerHTML = rh; ra.dataset.h = rh; I.forEach((x, i) => { const e = ra.querySelector(`button[data-i="${i}"] ha-icon`); if (e) { e.dataset.base = x.icon || 'mdi:circle-small'; setIco(e, e.dataset.base); } }); }
+        this._zeigAktiv(); }
     }
     // Ueberschriften in der Ansicht suchen und den Bereichen zuordnen
     _findTargets() {
@@ -410,8 +419,8 @@
       if (this._neu()) { const I = this._items() || [], it = i >= 0 ? I[i] : null, nm = it ? it.name : 'Start', ic = it && it.icon ? it.icon : 'mdi:home';
         const kt = r.getElementById('kt'), kb = r.getElementById('knopf'), ki = r.getElementById('kicon'), pt = r.getElementById('ptxt'), pi = r.getElementById('pico');
         if (kt && kt.textContent !== nm) { kt.textContent = nm; kb.classList.add('neu'); clearTimeout(this._nt); this._nt = setTimeout(() => kb.classList.remove('neu'), 900); }
-        if (ki && this._c.knopf_symbol !== 'fest') { const k = it && it.icon ? it.icon : 'mdi:view-grid-outline'; if (ki.getAttribute('icon') !== k) ki.setAttribute('icon', k); }
-        if (pt && pt.textContent !== nm) pt.textContent = nm; if (pi && pi.getAttribute('icon') !== ic) pi.setAttribute('icon', ic); }
+        if (ki && this._c.knopf_symbol !== 'fest') { const k = it && it.icon ? it.icon : 'mdi:view-grid-outline'; setIco(ki, k); }
+        if (pt && pt.textContent !== nm) pt.textContent = nm; if (pi) setIco(pi, ic); }
       const row = r.getElementById('row'), bs = [...row.querySelectorAll('button')]; bs.forEach((b, k) => b.classList.toggle('on', k === i));
       const b = bs[i], ln = r.getElementById('lens');
       // v2.1: Glas-Linse gleitet unter den aktiven Reiter
