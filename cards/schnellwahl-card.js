@@ -1,3 +1,4 @@
+// schnellwahl-card v4.14 (13.12.2026): aktueller Bereich im Raster nur noch als kleiner Strich unten (nicht mehr grau unterlegt); weitere Farben (cyan, mint, grau, eis, violett).
 // schnellwahl-card v4.13 (13.12.2026): aktive Kacheln ruhiger – Symbol bewegt sich nicht mehr, dafuer feiner Rahmen mit sanft atmendem Glow (3 s); Template kann die Farbe mitliefern ('rot|Text').
 // schnellwahl-card v4.12 (13.12.2026): laufende Bereiche im Raster hervorgehoben – Option je Bereich aktiv (Template, Text = Status, leer = aus), farbe, animation (flamme/trommel/puls); Kachel mit Farbschein, nur das Symbol bewegt sich (laeuft nur bei offenem Raster).
 // schnellwahl-card v4.11 (03.12.2026): Kapsel etwas aufgehellt.
@@ -47,7 +48,7 @@
 //   bereiche: [{ name: 'Energie', heading: 'Energie' | icon: 'mdi:home-lightning-bolt' }, ...]
 //             ohne Angabe: alle Ueberschriften der Ansicht mit Text
 //   kopf_abstand: Abstand unter den Szenen-Chips in px (z. B. -28 holt die erste Ueberschrift naeher heran)
-//   je Bereich optional: aktiv: '{{ Template }}' (Ergebnis = Statuszeile, leer/false/off = nicht aktiv; 'rot|Text' setzt die Farbe), farbe: orange|blau|lila|gruen|rot|gelb|tuerkis|braun|weiss
+//   je Bereich optional: aktiv: '{{ Template }}' (Ergebnis = Statuszeile, leer/false/off = nicht aktiv; 'rot|Text' setzt die Farbe), farbe: orange|blau|lila|gruen|rot|gelb|tuerkis|braun|weiss|cyan|mint|grau|eis|violett
 //   abstand:  zusaetzlicher Abstand in px unter der Leiste beim Springen (Standard 8)
 (() => {
   const TAG = 'schnellwahl-card';
@@ -129,7 +130,9 @@
       display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; cursor:pointer; transition:transform .12s, background .2s; text-align:center; line-height:1.15; }
     .raster button ha-icon { --mdc-icon-size:22px; color:rgba(255,255,255,.72); display:flex; }
     .raster button:active { transform:scale(.94); }
-    .raster button.on { background:rgba(118,118,128,.42); color:#fff; } .raster button.on ha-icon { color:#fff; }
+    .raster button { position:relative; }
+    .raster button.on::after { content:''; position:absolute; bottom:6px; left:38%; right:38%; height:2px; border-radius:2px; background:rgba(255,255,255,.75); } /* v4.14: aktueller Bereich = kleiner Strich */
+    .raster button.ob.on::after { display:none; }
     .raster button[hidden] { display:none; }
     /* v4.13: aktive Bereiche – Farbschein, farbiges Symbol, Statuszeile, Rahmen mit atmendem Glow (Symbol bleibt ruhig) */
     .raster button.akt { background:linear-gradient(135deg, rgba(var(--c),.26), rgba(var(--c),.08)); color:#fff; gap:3px; box-shadow:inset 0 0 0 1px rgba(var(--c),.6), 0 0 12px rgba(var(--c),.35); animation:sw-glow 3s ease-in-out infinite; }
@@ -172,7 +175,7 @@
     _aus() { (this._uns || []).forEach((p) => p.then((u) => u && u()).catch(() => {})); this._uns = []; this._subd = false; }
     _zeigAktiv() {
       const r = this._P && this._P.shadowRoot, ra = r && r.getElementById('raster'); if (!ra) return;
-      const I = this._items() || [], F = { orange: '255,149,0', blau: '10,132,255', lila: '191,90,242', gruen: '48,209,88', rot: '255,69,58', gelb: '255,214,10', tuerkis: '100,210,255', braun: '172,142,104', weiss: '235,235,245' };
+      const I = this._items() || [], F = { orange: '255,149,0', blau: '10,132,255', lila: '191,90,242', gruen: '48,209,88', rot: '255,69,58', gelb: '255,214,10', tuerkis: '100,210,255', braun: '172,142,104', weiss: '235,235,245', cyan: '50,215,235', mint: '0,199,190', grau: '152,152,160', eis: '170,220,255', violett: '175,82,222' };
       I.forEach((x, i) => { const b = ra.querySelector(`button[data-i="${i}"]`); if (!b) return;
         let v = (this._st && this._st[i]) || '', fa = x.farbe; const m = /^([a-z]+|\d+,\d+,\d+)\|(.*)$/i.exec(v); if (m) { fa = m[1].toLowerCase(); v = m[2].trim() || 'on'; }
         const an = !!v && !['false', 'off', 'none', '0'].includes(v.toLowerCase());
