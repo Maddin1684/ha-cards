@@ -60,6 +60,12 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Immer nur eine Meldung (kein „+2“). Türen sofort, Balkon ausgenommen. Gewitter nur ca. 1 Minute nach Blitz.
 - Farben: Stromausfall, Person, Tür rot · Tier gelb · Blitz orange · Wind nach Wetterstation-Stufen.
 
+## Schnellwahl-Raster: aktive Bereiche
+
+- Läuft etwas (Sauna, Wäsche, Unterhaltung), bekommt die Kachel einen zarten Farbschein in Bereichsfarbe, farbiges Symbol und eine kurze Statuszeile (z. B. „heizt · 64°“).
+- Animation nur am Symbol, passend zum Bereich: Sauna flackert (flamme), Wäsche wackelt (trommel), Unterhaltung pocht (puls). Kachel selbst zoomt nicht.
+- Gesteuert per `aktiv:`-Template je Bereich in der `schnellwahl-card`.
+
 ## Kamera-Alarm-Chip (Dynamic Island)
 
 - Erscheint direkt in seiner Farbe (Tier gelb mit dunkler Schrift, rot sobald Person dabei), keine dunkle Start-Pille.

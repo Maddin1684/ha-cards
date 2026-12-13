@@ -1,3 +1,4 @@
+// schnellwahl-card v4.12 (13.12.2026): laufende Bereiche im Raster hervorgehoben – Option je Bereich aktiv (Template, Text = Status, leer = aus), farbe, animation (flamme/trommel/puls); Kachel mit Farbschein, nur das Symbol bewegt sich (laeuft nur bei offenem Raster).
 // schnellwahl-card v4.11 (03.12.2026): Kapsel etwas aufgehellt.
 // schnellwahl-card v4.10 (03.12.2026): Kapsel hebt sich etwas mehr ab – dichteres Mattglas, tieferer Schatten.
 // schnellwahl-card v4.9 (03.12.2026): Kapsel und Raster in Matt – Milchglas ohne Rand und Lichtkante, nur weicher Schatten.
@@ -45,6 +46,7 @@
 //   bereiche: [{ name: 'Energie', heading: 'Energie' | icon: 'mdi:home-lightning-bolt' }, ...]
 //             ohne Angabe: alle Ueberschriften der Ansicht mit Text
 //   kopf_abstand: Abstand unter den Szenen-Chips in px (z. B. -28 holt die erste Ueberschrift naeher heran)
+//   je Bereich optional: aktiv: '{{ Template }}' (Ergebnis = Statuszeile, leer/false/off = nicht aktiv), farbe: orange|blau|lila|gruen|rot|gelb, animation: flamme|trommel|puls|keine
 //   abstand:  zusaetzlicher Abstand in px unter der Leiste beim Springen (Standard 8)
 (() => {
   const TAG = 'schnellwahl-card';
@@ -128,6 +130,18 @@
     .raster button:active { transform:scale(.94); }
     .raster button.on { background:rgba(118,118,128,.42); color:#fff; } .raster button.on ha-icon { color:#fff; }
     .raster button[hidden] { display:none; }
+    /* v4.12: aktive Bereiche – Farbschein, farbiges Symbol, Statuszeile; Animation nur am Symbol */
+    .raster button.akt { background:linear-gradient(135deg, rgba(var(--c),.34), rgba(var(--c),.12)); color:#fff; gap:3px; }
+    .raster button.akt ha-icon { color:rgb(var(--c)); }
+    .raster button .st { display:none; font-size:9px; font-weight:600; line-height:1; color:rgb(var(--c)); white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+    .raster button.akt .st:not(:empty) { display:block; }
+    .raster button.akt.a-flamme ha-icon { animation:sw-flamme 1.4s ease-in-out infinite; transform-origin:50% 90%; }
+    .raster button.akt.a-trommel ha-icon { animation:sw-trommel 2.2s linear infinite; }
+    .raster button.akt.a-puls ha-icon { animation:sw-puls 1.1s ease-in-out infinite; }
+    .raster:not(.offen) button.akt ha-icon { animation-play-state:paused; }
+    @keyframes sw-flamme { 0%,100% { transform:scale(1); filter:drop-shadow(0 0 0 rgba(var(--c),0)); } 50% { transform:scale(1.12,1.18); filter:drop-shadow(0 -2px 6px rgba(var(--c),.8)); } }
+    @keyframes sw-trommel { 0%,50%,100% { transform:rotate(0); } 25% { transform:rotate(-8deg); } 75% { transform:rotate(8deg); } }
+    @keyframes sw-puls { 0%,40%,100% { transform:scale(1); } 20% { transform:scale(1.15); } }
     .raster .ob { grid-column:1/-1; height:42px; flex-direction:row; gap:8px; background:rgba(118,118,128,.1); }
   `;
 
@@ -145,19 +159,44 @@
   const ancestor = (n, tags) => { for (let p = up(n); p; p = up(p)) if (p.tagName && tags.includes(p.tagName)) return p; return null; };
 
   class SchnellwahlCard extends HTMLElement {
-    setConfig(c) { this._c = Object.assign({ abstand: 8 }, c || {}); this._built = false; if (this._P) this._build(); }
+    setConfig(c) { this._c = Object.assign({ abstand: 8 }, c || {}); this._built = false; if (this._P) this._build(); if (this._subd) this._abo(); }
     getCardSize() { return 1; }
     getGridOptions() { return { columns: 'full', rows: 'auto' }; }
-    set hass(h) { this._hass = h; if (!this._built) this._build(); }
+    set hass(h) { this._hass = h; if (!this._built) this._build(); if (!this._subd && this.isConnected) this._abo(); }
+    // v4.12: Templates der Bereiche (aktiv) live abonnieren
+    _abo() {
+      const I = this._items() || [], c = this._hass && this._hass.connection; if (!c) return;
+      this._aus(); this._subd = true; this._st = {};
+      I.forEach((x, i) => { if (!x.aktiv) return; const t = String(x.aktiv);
+        // reine Entitaet statt Template: aktiv, solange sie nicht aus ist
+        const tpl = /{[{%]/.test(t) ? t : `{{ 'on' if states('${t.replace(/'/g, '')}') not in ['off','unavailable','unknown','idle','standby'] else '' }}`;
+        this._uns.push(c.subscribeMessage((m) => { if (m && 'result' in m) { this._st[i] = String(m.result == null ? '' : m.result).trim(); this._zeigAktiv(); } }, { type: 'render_template', template: tpl })); });
+      this._zeigAktiv();
+    }
+    _aus() { (this._uns || []).forEach((p) => p.then((u) => u && u()).catch(() => {})); this._uns = []; this._subd = false; }
+    _zeigAktiv() {
+      const r = this._P && this._P.shadowRoot, ra = r && r.getElementById('raster'); if (!ra) return;
+      const I = this._items() || [], F = { orange: '255,149,0', blau: '10,132,255', lila: '191,90,242', gruen: '48,209,88', rot: '255,69,58', gelb: '255,214,10' };
+      I.forEach((x, i) => { const b = ra.querySelector(`button[data-i="${i}"]`); if (!b) return;
+        const v = (this._st && this._st[i]) || '', an = !!v && !['false', 'off', 'none', '0'].includes(v.toLowerCase());
+        const txt = an && !['true', 'on'].includes(v.toLowerCase()) ? v : '';
+        b.classList.toggle('akt', an); const a = String(x.animation || 'puls');
+        ['flamme', 'trommel', 'puls'].forEach((k) => b.classList.toggle('a-' + k, an && a === k));
+        if (an) b.style.setProperty('--c', F[x.farbe] || (/^\d+,\d+,\d+$/.test(String(x.farbe)) ? x.farbe : F.orange));
+        let st = b.querySelector('.st'); if (!st) { st = document.createElement('span'); st.className = 'st'; b.appendChild(st); }
+        if (st.textContent !== txt) st.textContent = txt; });
+    }
 
     connectedCallback() {
       this._onScroll = this._onScroll || (() => { if (this._raf) return; this._raf = requestAnimationFrame(() => { this._raf = 0; this._update(); }); });
       window.addEventListener('scroll', this._onScroll, { passive: true, capture: true });
       window.addEventListener('resize', this._onScroll, { passive: true });
       if (this._P && !this._P.isConnected) document.body.appendChild(this._P);
+      if (this._hass && !this._subd) this._abo();
       this._tg = null; setTimeout(() => { this._hide(); this._update(); }, 300); setTimeout(() => { this._hide(); this._update(); }, 1500);
     }
     disconnectedCallback() {
+      this._aus();
       if (this._P) this._P.remove();
       window.removeEventListener('scroll', this._onScroll, { capture: true });
       window.removeEventListener('resize', this._onScroll);
@@ -180,7 +219,7 @@
     }
     _items() {
       const B = this._c.bereiche;
-      if (Array.isArray(B) && B.length) return B.map((b) => ({ name: b.name || b.heading || '', heading: b.heading, icon: b.icon }));
+      if (Array.isArray(B) && B.length) return B.map((b) => ({ name: b.name || b.heading || '', heading: b.heading, icon: b.icon, aktiv: b.aktiv, farbe: b.farbe, animation: b.animation }));
       return null; // automatisch aus den Ueberschriften
     }
     _build() {
@@ -278,7 +317,7 @@
       const row = r.getElementById('row'), hh = `<div class="trk" id="trk">${h}</div>`; if (row.innerHTML !== hh) { row.innerHTML = hh; this._act = -2; this._x = 0; this._tr = null; }
       const ra = r.getElementById('raster');
       if (ra) { const rh = `<button class="ob" data-i="-1"><ha-icon icon="mdi:home"></ha-icon>Ganz nach oben</button>` + I.map((x, i) => `<button data-i="${i}"><ha-icon icon="${String(x.icon || 'mdi:circle-small').replace(/[<>&"]/g, '')}"></ha-icon>${String(x.name).replace(/[<>&"]/g, '')}</button>`).join('');
-        if (ra.innerHTML !== rh) ra.innerHTML = rh; }
+        if (ra.dataset.h !== rh) { ra.innerHTML = rh; ra.dataset.h = rh; } this._zeigAktiv(); }
     }
     // Ueberschriften in der Ansicht suchen und den Bereichen zuordnen
     _findTargets() {
