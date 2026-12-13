@@ -1,3 +1,4 @@
+// sauna-card v2.33 (13.12.2026): Bereich heisst an allen Tagen 'Rückblick' (darunter der Tag: 'Heute' bzw. z. B. 'Samstag, 28.11.').
 // sauna-card v2.32 (13.12.2026): nach dem Saunieren keine doppelten Angaben – 'Saunagänge' und 'Saunazeit' unter 'Heute' entfallen (stehen im Rückblick), der Ablauf bleibt.
 // sauna-card v2.31 (13.12.2026): Temperaturkurve – Farben gehen fliessend ineinander ueber (rot ~90 °C, orange ~72, gelb ~52, grau ~32) statt Stufen.
 // sauna-card v2.30 (13.12.2026): Temperaturkurve (aktuell und Rückblick) wie die Aussentemperatur – weiche Linie und Flaeche mit Farbverlauf nach Temperatur: ab 80 °C rot, 60–80 orange, 40–60 gelb, darunter grau; Gaenge als zarte Felder.
@@ -434,7 +435,7 @@
         const gmin = GG.reduce((a, [x, y]) => a + Math.round((y - x) / 60000), 0);
         ex += `<div class="kp"><div><b>${Math.round(last[1])}°</b>Höchstwert</div>${GG.length ? `<div><b>${gmin} min</b>${GG.length} ${GG.length === 1 ? 'Gang' : 'Gänge'}</div>` : ''}${J && J.z ? `<div><b>${esc(J.z.replace(/,\s*/g, ' '))}</b>Saunazeit</div>` : von && bis ? `<div><b>${Math.floor((bis - von) / 3600000)} h ${String(Math.round((bis - von) / 60000) % 60).padStart(2, '0')}</b>heiß</div>` : ''}</div>`;
       }
-      return this._fold('letzte', heute ? 'Rückblick' : 'Letzte Sauna', 'mdi:history',
+      return this._fold('letzte', 'Rückblick', 'mdi:history',
         `<div class="r${open ? ' open' : ''}" data-rk="${heute ? 'h' : '1'}"><div class="bd">${ico('svg:sauna-huette')}</div><div class="nm">${esc(wt)}<span class="sec">${sub}</span></div><div class="st">${right}${PM}</div><div class="ex"><div>${ex}</div></div></div>`);
     }
     _saisonEx() {
