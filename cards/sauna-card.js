@@ -1,3 +1,4 @@
+// sauna-card v2.20 (13.12.2026): Abkuehlpause – Ring bekommt beim Pulsieren einen leichten blauen Glow.
 // sauna-card v2.19 (13.12.2026): Abkuehlpause als Stoppuhr – voller blauer Ring, der leicht pulsiert (fuellt sich nicht), Zeit zaehlt sekundengenau hoch, 'seit HH:MM · nach dem n. Gang'.
 // sauna-card v2.18 (13.12.2026): Saison-Monatsbalken antippbar (Monatsinfo mit Saunatagen, Datum und Hoechstwert); Rekord mit Datum.
 // sauna-card v2.17 (13.12.2026): Demo-Modus (Option demo: true) zum Ansehen aller Zustaende (Aufheizen, Gang, Pause, Fertig, Rueckblick) mit erfundenen Werten; schaltet nichts.
@@ -107,6 +108,7 @@
     .ch svg { position:relative; display:block; width:100%; height:auto; }
     .rg { flex:0 0 100%; display:flex; align-items:center; gap:14px; padding:8px 0 10px; }
     .rg .rc { position:relative; flex:none; width:64px; height:64px; } .rg svg { display:block; width:64px; height:64px; } .rg .rk { transition:stroke-dashoffset .9s linear; } .rg .rk.rp { animation:sacring 3.2s ease-in-out infinite; } @keyframes sacring { 0%,100% { opacity:.45; } 50% { opacity:1; } }
+    .rg svg.rpg { overflow:visible; animation:sacglow 3.2s ease-in-out infinite; } @keyframes sacglow { 0%,100% { filter:drop-shadow(0 0 0 rgba(10,132,255,0)); } 50% { filter:drop-shadow(0 0 6px rgba(10,132,255,.75)); } } /* v2.20: leichter Glow im Takt */
     .rg .ri { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; --mdc-icon-size:26px; }
     .rg .rt { flex:1; min-width:0; } .rg .rt b { display:block; font-size:18px; font-weight:600; line-height:1.25; font-variant-numeric:tabular-nums; } .rg .rs { display:block; font-size:12px; color:var(--secondary-text-color); margin-top:1px; }
     .stp { display:flex; gap:3px; margin-top:7px; } .stp i { flex:1; height:4px; border-radius:2px; background:rgba(118,118,128,.3); overflow:hidden; } .stp i b { display:block; height:100%; background:${C.gang}; border-radius:2px; transition:width .9s linear; }
@@ -338,7 +340,7 @@
       const sub = d.pause ? [d.pe ? `seit ${hhmm(new Date(d.pe))}` : '', d.n ? `nach dem ${d.n}. Gang` : ''].filter(Boolean).join(' · ') || 'Pause' : this._ringSub(d.sek);
       const nG = Math.max(d.G.length, d.pause ? 0 : d.n);
       const st = Array.from({ length: nG }, (_, i) => { const lv = !d.pause && i === nG - 1 && (d.live || i >= d.G.length); return `<i><b${lv ? ' class="lv"' : ''} style="width:${lv ? (f * 100).toFixed(1) : 100}%"></b></i>`; }).join('');
-      return `<div class="r" data-more="${esc(this._e.gang_dauer)}"><div class="rg"><div class="rc"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="rgba(118,118,128,.3)" stroke-width="6"/><circle class="rk${d.pause ? ' rp' : ''}" cx="32" cy="32" r="27" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${U.toFixed(1)}" stroke-dashoffset="${(U * (1 - f)).toFixed(1)}" transform="rotate(-90 32 32)"/></svg><div class="ri">${ico(d.pause ? 'mdi:cup-water' : 'svg:sauna-person', col)}</div></div>`
+      return `<div class="r" data-more="${esc(this._e.gang_dauer)}"><div class="rg"><div class="rc"><svg viewBox="0 0 64 64"${d.pause ? ' class="rpg"' : ''}><circle cx="32" cy="32" r="27" fill="none" stroke="rgba(118,118,128,.3)" stroke-width="6"/><circle class="rk${d.pause ? ' rp' : ''}" cx="32" cy="32" r="27" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${U.toFixed(1)}" stroke-dashoffset="${(U * (1 - f)).toFixed(1)}" transform="rotate(-90 32 32)"/></svg><div class="ri">${ico(d.pause ? 'mdi:cup-water' : 'svg:sauna-person', col)}</div></div>`
         + `<div class="rt"><b style="color:${col}">${titel}</b><span class="rs${d.pause ? ' rsp' : ''}">${sub}</span>${st ? `<div class="stp">${st}</div>` : ''}</div></div></div>`;
     }
     _ringSub(sek) { const m = Math.floor(sek / 60); return m >= 15 ? (m > 15 ? `${m - 15} min über 15 min · Zeit zum Abkühlen` : '15 min erreicht · Zeit zum Abkühlen') : `noch ${15 - m} min bis 15 min`; }
