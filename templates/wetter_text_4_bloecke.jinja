@@ -34,8 +34,8 @@
 	    {% set t_opts = [
 	        sentence(night_detail.text),
 	        'Noch ist es Nacht, ' ~ night_detail.text,
-	        'Im Nachtverlauf gilt: ' ~ night_detail.text,
-	        'Vor dem Morgengrauen gilt: ' ~ night_detail.text
+	        'Im Nachtverlauf gilt: ' ~ night_detail.text[:1] | upper ~ night_detail.text[1:],
+	        'Vor dem Morgengrauen gilt: ' ~ night_detail.text[:1] | upper ~ night_detail.text[1:]
 	    ] %}
 	  {% else %}
 	    {% set t_opts = [
@@ -61,7 +61,7 @@
 	
 	  {% elif nc.rain %}
 	    {% set ns_night.risk_in_hauptsatz = true %}
-	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Aktuell fällt ' ~ precipitation_word, 'Gerade fällt ' ~ precipitation_word, 'Momentan fällt ' ~ precipitation_word, 'Vor Sonnenaufgang fällt derzeit ' ~ precipitation_word], [' und hält voraussichtlich bis etwa ' ~ nc.rain_end ~ ' Uhr an', ', gegen ' ~ nc.rain_end ~ ' Uhr sollte es nachlassen', ' und klingt voraussichtlich gegen ' ~ nc.rain_end ~ ' Uhr ab', ', trocken wird es etwa ab ' ~ nc.rain_end ~ ' Uhr', ' – bis etwa ' ~ nc.rain_end ~ ' Uhr']]) %}{% set t_opts = kb.l %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Aktuell fällt ' ~ precipitation_word, 'Gerade fällt ' ~ precipitation_word, 'Momentan fällt ' ~ precipitation_word, 'Vor Sonnenaufgang fällt derzeit ' ~ precipitation_word], ([' und hält voraussichtlich bis etwa ' ~ nc.rain_end ~ ' Uhr an', ', gegen ' ~ nc.rain_end ~ ' Uhr sollte es nachlassen', ' und klingt voraussichtlich gegen ' ~ nc.rain_end ~ ' Uhr ab', ', trocken wird es etwa ab ' ~ nc.rain_end ~ ' Uhr', ' – bis etwa ' ~ nc.rain_end ~ ' Uhr'] if not nc.offen else nc_offen_jetzt)]) %}{% set t_opts = kb.l %}
 	
 	{% elif ns.night_pop_max >= 60 %}
 	    {% set ns_night.risk_in_hauptsatz = true %}
@@ -96,8 +96,8 @@
 	      {% set t_opts = [
 	          sentence(night_detail.text),
 	          'Noch ist es Nacht, ' ~ night_detail.text,
-	          'Im Nachtverlauf gilt: ' ~ night_detail.text,
-	          'Vor dem Morgengrauen gilt: ' ~ night_detail.text
+	          'Im Nachtverlauf gilt: ' ~ night_detail.text[:1] | upper ~ night_detail.text[1:],
+	          'Vor dem Morgengrauen gilt: ' ~ night_detail.text[:1] | upper ~ night_detail.text[1:]
 	      ] %}
 	    {% else %}
 	      {% set t_opts = [
@@ -184,7 +184,7 @@
 	  {% if night_has_thunder or night_has_rain %}
 	    {% if night_detail.text != '' %}
 	      {% if ns_night.risk_in_hauptsatz %}
-	        {% set extras = extras + [sentence('Danach ' ~ night_detail.text)] %}
+	        {% set extras = extras + [sentence('Danach gilt: ' ~ night_detail.text[:1] | upper ~ night_detail.text[1:])] %}
 	      {% else %}
 	        {% set extras = extras + [sentence(night_detail.text)] %}
 	      {% endif %}
@@ -214,11 +214,11 @@
 	        'Ein kurzer Schauer ist ' ~ nc_zeitraum ~ ' möglich',
 	        'Kurzzeitig ist ' ~ precipitation_word ~ ' ' ~ nc_zeitraum ~ ' möglich',
 	        'Vorübergehend ist ' ~ precipitation_word ~ ' ' ~ nc_zeitraum ~ ' möglich',
-	        'Der DWD sieht einen kurzen ' ~ precipitation_word ~ 'schauer, etwa von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr',
-	        'Der DWD sieht einen kurzen ' ~ precipitation_word ~ 'schauer, ungefähr von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr',
-	        'Vorübergehend ist ein kurzer ' ~ precipitation_word ~ ' möglich, etwa von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr',
-	        'Kurzzeitig ist ein kurzer ' ~ precipitation_word ~ ' möglich, etwa von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr',
-	        'Vorübergehend ist ein kurzer ' ~ precipitation_word ~ ' möglich, ungefähr von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr'
+	        'Der DWD sieht einen kurzen ' ~ precipitation_word ~ 'schauer, etwa ' ~ nc_von_bis,
+	        'Der DWD sieht einen kurzen ' ~ precipitation_word ~ 'schauer, ungefähr ' ~ nc_von_bis,
+	        'Vorübergehend ist ein kurzer ' ~ precipitation_word ~ ' möglich, etwa ' ~ nc_von_bis,
+	        'Kurzzeitig ist ein kurzer ' ~ precipitation_word ~ ' möglich, etwa ' ~ nc_von_bis,
+	        'Vorübergehend ist ein kurzer ' ~ precipitation_word ~ ' möglich, ungefähr ' ~ nc_von_bis
 	    ] %}
 	  {% endif %}
 	  {% set ns_rb = namespace(list=[]) %}
@@ -243,7 +243,7 @@
 	  {% set extras = extras + [wind_text] %}
 	  {% if h < 6 %}
 	    {% if night_detail.text != '' %}
-	      {% set extras = extras + [sentence('Danach ' ~ night_detail.text)] %}
+	      {% set extras = extras + [sentence('Danach gilt: ' ~ night_detail.text[:1] | upper ~ night_detail.text[1:])] %}
 	    {% endif %}
 	  {% elif h < 18 %}
 	    {% set extras = extras + [ausblick] %}
@@ -273,20 +273,20 @@
 	{% elif nc.rain %}{% set meta.block = 'Nowcast-Regen' %}
 	
 	  {% if rain_mode == 'now' %}
-	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Aktuell fällt ' ~ precipitation_word, 'Derzeit fällt ' ~ precipitation_word, 'Momentan fällt ' ~ precipitation_word, precipitation_word ~ ' setzt sich fort', 'Gerade fällt ' ~ precipitation_word], [' und hält voraussichtlich bis etwa ' ~ nc.rain_end ~ ' Uhr an', ', gegen ' ~ nc.rain_end ~ ' Uhr sollte es nachlassen', ' und klingt voraussichtlich gegen ' ~ nc.rain_end ~ ' Uhr ab', ', trocken wird es etwa ab ' ~ nc.rain_end ~ ' Uhr', ' – bis etwa ' ~ nc.rain_end ~ ' Uhr']]) %}{% set t_opts = kb.l %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Aktuell fällt ' ~ precipitation_word, 'Derzeit fällt ' ~ precipitation_word, 'Momentan fällt ' ~ precipitation_word, precipitation_word ~ ' setzt sich fort', 'Gerade fällt ' ~ precipitation_word], ([' und hält voraussichtlich bis etwa ' ~ nc.rain_end ~ ' Uhr an', ', gegen ' ~ nc.rain_end ~ ' Uhr sollte es nachlassen', ' und klingt voraussichtlich gegen ' ~ nc.rain_end ~ ' Uhr ab', ', trocken wird es etwa ab ' ~ nc.rain_end ~ ' Uhr', ' – bis etwa ' ~ nc.rain_end ~ ' Uhr'] if not nc.offen else nc_offen_jetzt)]) %}{% set t_opts = kb.l %}
 	  {% elif rain_mode == 'soon' %}
-	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['In Kürze setzt ' ~ precipitation_word ~ ' ein', precipitation_word ~ ' beginnt in wenigen Minuten', 'Gleich kann ' ~ precipitation_word ~ ' einsetzen', 'Bald setzt ' ~ precipitation_word ~ ' ein'], [', voraussichtlich bis etwa ' ~ nc.rain_end ~ ' Uhr', ' und hält bis etwa ' ~ nc.rain_end ~ ' Uhr an', ', etwa bis ' ~ nc.rain_end ~ ' Uhr', ' und klingt gegen ' ~ nc.rain_end ~ ' Uhr wieder ab']]) %}{% set t_opts = kb.l %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['In Kürze setzt ' ~ precipitation_word ~ ' ein', precipitation_word ~ ' beginnt in wenigen Minuten', 'Gleich kann ' ~ precipitation_word ~ ' einsetzen', 'Bald setzt ' ~ precipitation_word ~ ' ein'], ([', voraussichtlich bis etwa ' ~ nc.rain_end ~ ' Uhr', ' und hält bis etwa ' ~ nc.rain_end ~ ' Uhr an', ', etwa bis ' ~ nc.rain_end ~ ' Uhr', ' und klingt gegen ' ~ nc.rain_end ~ ' Uhr wieder ab'] if not nc.offen else nc_offen_bald)]) %}{% set t_opts = kb.l %}
 	  {% else %}
 	    {% set t_opts = [
-	        precipitation_word ~ ' ist von etwa ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr möglich',
-	        precipitation_word ~ ' ist von ungefähr ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr möglich',
+	        precipitation_word ~ ' ist etwa ' ~ nc_von_bis ~ ' möglich',
+	        precipitation_word ~ ' ist ungefähr ' ~ nc_von_bis ~ ' möglich',
 	        'Der DWD sieht kurzfristig ' ~ precipitation_word ~ ', ungefähr ' ~ nc_zeitraum,
 	        'Der DWD sieht kurzfristig ' ~ precipitation_word ~ ', etwa ' ~ nc_zeitraum,
 	        precipitation_word ~ ' wird voraussichtlich ' ~ nc_zeitraum ~ ' auftreten',
 	        precipitation_word ~ ' wird vermutlich ' ~ nc_zeitraum ~ ' auftreten',
-	        'Vorübergehend bleibt ' ~ precipitation_word ~ ' möglich, etwa von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr',
-	        'Kurzzeitig bleibt ' ~ precipitation_word ~ ' möglich, etwa von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr',
-	        'Vorübergehend bleibt ' ~ precipitation_word ~ ' möglich, ungefähr von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr'
+	        'Vorübergehend bleibt ' ~ precipitation_word ~ ' möglich, etwa ' ~ nc_von_bis,
+	        'Kurzzeitig bleibt ' ~ precipitation_word ~ ' möglich, etwa ' ~ nc_von_bis,
+	        'Vorübergehend bleibt ' ~ precipitation_word ~ ' möglich, ungefähr ' ~ nc_von_bis
 	    ] %}
 	  {% endif %}
 	  {% set ns_rb = namespace(list=[]) %}
@@ -311,7 +311,7 @@
 	  {% set extras = extras + [wind_text] %}
 	  {% if h < 6 %}
 	    {% if night_detail.text != '' %}
-	      {% set extras = extras + [sentence('Danach ' ~ night_detail.text)] %}
+	      {% set extras = extras + [sentence('Danach gilt: ' ~ night_detail.text[:1] | upper ~ night_detail.text[1:])] %}
 	    {% endif %}
 	  {% elif h < 18 %}
 	    {% set extras = extras + [ausblick] %}
@@ -363,7 +363,7 @@
 	  {% set extras = extras + [wind_text] %}
 	  {% if h < 6 %}
 	    {% if night_detail.text != '' %}
-	      {% set extras = extras + [sentence('Danach ' ~ night_detail.text)] %}
+	      {% set extras = extras + [sentence('Danach gilt: ' ~ night_detail.text[:1] | upper ~ night_detail.text[1:])] %}
 	    {% endif %}
 	  {% elif h < 18 %}
 	    {% set extras = extras + [ausblick] %}
@@ -408,7 +408,7 @@
 	  {% set extras = extras + [wind_text] %}
 	  {% if h < 6 %}
 	    {% if night_detail.text != '' %}
-	      {% set extras = extras + [sentence('Danach ' ~ night_detail.text)] %}
+	      {% set extras = extras + [sentence('Danach gilt: ' ~ night_detail.text[:1] | upper ~ night_detail.text[1:])] %}
 	    {% endif %}
 	  {% elif h < 18 %}
 	    {% set extras = extras + [ausblick] %}
@@ -611,7 +611,7 @@
 	  {% set extras = extras + [wind_text] %}
 	  {% if h < 6 %}
 	    {% if night_detail.text != '' %}
-	      {% set extras = extras + [sentence('Danach ' ~ night_detail.text)] %}
+	      {% set extras = extras + [sentence('Danach gilt: ' ~ night_detail.text[:1] | upper ~ night_detail.text[1:])] %}
 	    {% endif %}
 	  {% elif h < 18 %}
 	    {% set extras = extras + [ausblick] %}
@@ -1221,9 +1221,9 @@
 	
 	  {% set t_opts = [
 	      night_detail.text,
-	      'Was die Nacht bringt: ' ~ night_detail.text,
+	      'Was die Nacht bringt: ' ~ night_detail.text[:1] | upper ~ night_detail.text[1:],
 	      'Der Abend klingt aus und ' ~ night_detail.text,
-	      'Für die Nacht gilt: ' ~ night_detail.text
+	      'Für die Nacht gilt: ' ~ night_detail.text[:1] | upper ~ night_detail.text[1:]
 	  ] %}
 	  {% set extras = [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
 	  {% if nebel_text != '' %}{% set extras = extras + [nebel_text] %}{% endif %}
@@ -1256,14 +1256,63 @@
 	  {{ build_text(bs_haupt, [glaette_spaeter] + extras) }}
 	  {% endif %}
 	
-	{% endif %}{% endset %}{{ ausgabe }}
+	{% endif %}{% endset %}
+	{# ── Füller (13.12.2026, Martin) ──────────────────────────────────────
+	   Bleibt der Text unter 180 Zeichen (z. B. bei Regen nur Haupt- + Ausblicksatz, nachts nur der Nacht-Satz),
+	   kommen bis zu 2 passende Sätze dazu, solange sie in 255 Zeichen passen. Reihenfolge = Vorrang.
+	   Kein Morgen-Ausblick (Martins Wunsch). Ein Füller entfällt, wenn sein Thema schon im Text steht. #}
+	{% set fl_low = ausgabe | trim | lower %}
+	{% set fl_t = temp_now | round(0) | int %}
+	{% set fl = namespace(l=[]) %}
+	{% if 5 <= h < 14 and snow_night_text != '' and 'schnei' not in fl_low and 'schnee' not in fl_low %}{% set fl.l = fl.l + [snow_night_text] %}{% endif %}
+	{% if night_min_text != '' and min_time is defined and min_time not in fl_low %}{% set fl.l = fl.l + [night_min_text] %}{% endif %}
+	{% if rain_today >= 0.3 and 'liter' not in fl_low and not (today_snow and temp_now <= 1) %}
+	  {% if 7 <= h < 18 %}
+	    {% set fl_o = ['Seit Mitternacht sind ' ~ rain_str ~ ' Liter Regen gefallen', 'Bisher kamen heute ' ~ rain_str ~ ' Liter Regen zusammen', 'Der Regenmesser zeigt heute bisher ' ~ rain_str ~ ' Liter'] %}
+	    {% set fl.l = fl.l + [fl_o[sd.l[115] % 3]] %}
+	  {% elif h >= 22 %}
+	    {% set fl_o = ['Heute fielen insgesamt ' ~ rain_str ~ ' Liter Regen', 'Der Regenmesser zeigte heute ' ~ rain_str ~ ' Liter'] %}
+	    {% set fl.l = fl.l + [fl_o[sd.l[115] % 2]] %}
+	  {% endif %}
+	{% endif %}
+	{% if h >= 22 and measured_min is not none and measured_max is not none and '°c bis' not in fl_low and '°c und' not in fl_low %}
+	  {% set fl_o = ['Der Tag brachte ' ~ (measured_min | round(0) | int) ~ '°C bis ' ~ (measured_max | round(0) | int) ~ '°C', 'Heute lagen die Temperaturen zwischen ' ~ (measured_min | round(0) | int) ~ '°C und ' ~ (measured_max | round(0) | int) ~ '°C'] %}
+	  {% set fl.l = fl.l + [fl_o[sd.l[116] % 2]] %}
+	{% endif %}
+	{% if (fl_t | string) ~ '°c' not in fl_low %}
+	  {% set fl_plus = (temp_now - measured_min) | round(0) | int if measured_min is not none else 0 %}
+	  {% if 10 <= h < 18 and fl_plus >= 2 %}
+	    {% set fl_o = ['Gerade zeigt das Thermometer ' ~ fl_t ~ '°C, ' ~ fl_plus ~ ' Grad mehr als am Morgen', 'Draußen sind es derzeit ' ~ fl_t ~ '°C, ' ~ fl_plus ~ ' Grad mehr als am Morgen'] %}
+	  {% else %}
+	    {% set fl_o = ['Gerade zeigt das Thermometer ' ~ fl_t ~ '°C', 'Draußen sind es derzeit ' ~ fl_t ~ '°C', 'Im Moment werden ' ~ fl_t ~ '°C gemessen'] %}
+	  {% endif %}
+	  {% set fl.l = fl.l + [fl_o[sd.l[117] % (fl_o | count)]] %}
+	{% endif %}
+	{% if 8 <= h < 16 and 'tageslicht' not in fl_low %}
+	  {% set fl_h = (tl.heute // 60) | int %}{% set fl_m = (tl.heute % 60) | round(0) | int %}
+	  {% set fl.l = fl.l + ['Elm hat heute ' ~ fl_h ~ ' Stunden' ~ ((' und ' ~ fl_m ~ ' Minuten') if fl_m > 0 else '') ~ ' Tageslicht'] %}
+	{% endif %}
+	{% set fl_out = namespace(text=ausgabe | trim, n=0) %}
+	{% if fl_out.text | length < 180 %}
+	  {% for e in fl.l %}
+	    {% if fl_out.n < 2 %}
+	      {% set prev = fl_out.text[:-1] if fl_out.text[-1:] in ['.', '!', '?'] else fl_out.text %}
+	      {% set e2 = entdoppeln(prev, e) | trim %}
+	      {% if (prev ~ '. ' ~ e2 ~ '.') | length <= max_chars %}
+	        {% set fl_out.text = prev ~ '. ' ~ e2 ~ '.' %}{% set fl_out.n = fl_out.n + 1 %}
+	      {% endif %}
+	    {% endif %}
+	  {% endfor %}
+	{% endif %}
+	{% set ausgabe = fl_out.text %}{{ ausgabe }}
+	{% set flp = namespace(l=[]) %}{% for e in fl.l %}{% set flp.l = flp.l + [('fueller', e)] %}{% endfor %}
 	{# Bausteine im Text (10.12.2026): welche Text-Variablen stehen in der Ausgabe? Reihenfolge wie im Text;
 	   Hauptsatz zuerst geprüft, darin enthaltene Bausteine zählen nicht extra. Ergebnis -> Attribut 'bausteine'. #}
 	{# Ersatzwörter aus entdoppeln() gleich behandeln: vor dem Vergleich durch ein Platzhalterzeichen ersetzen #}
 	{% set bs_norm = '(?<![\\wäöüß])(im weiteren verlauf|im laufe des tages|im tagesverlauf|voraussichtlich|zwischendurch|in der nacht|mittlerweile|heute morgen|heute nacht|phasenweise|inzwischen|vermutlich|im moment|am morgen|zeitweise|kräftigen|momentan|deutlich|merklich|ungefähr|kräftige|aktuell|derzeit|bislang|spürbar|starken|kräftig|gerade|später|bisher|starke|stark|etwa)(?![\\wäöüß])' %}
 	{% set aus_l = ausgabe | trim | lower | regex_replace(bs_norm, '¤') %}
 	{% set bsn = namespace(l=[], belegt=[], summe=0) %}
-	{% for name, val in [('hauptsatz', meta.haupt)] + [('wind_now_text', wind_now_text if wind_now_text is defined else ''), ('wind_text', wind_text if wind_text is defined else ''), ('wind_day_text', wind_day_text if wind_day_text is defined else ''), ('boen_text', boen_text if boen_text is defined else ''), ('boe_day_text', boe_day_text if boe_day_text is defined else ''), ('boe_night_text', boe_night_text if boe_night_text is defined else ''), ('wind_night_text', wind_night_text if wind_night_text is defined else ''), ('wind_boe_night_text', wind_boe_night_text if wind_boe_night_text is defined else ''), ('windstille_text', windstille_text if windstille_text is defined else ''), ('lightning_text', lightning_text if lightning_text is defined else ''), ('thunder_night_text', thunder_night_text if thunder_night_text is defined else ''), ('ibis_text', ibis_text if ibis_text is defined else ''), ('kranich_text', kranich_text if kranich_text is defined else ''), ('muggy_text', muggy_text if muggy_text is defined else ''), ('schwuele_nacht_text', schwuele_nacht_text if schwuele_nacht_text is defined else ''), ('temp_trend_text', temp_trend_text if temp_trend_text is defined else ''), ('druck_text', druck_text if druck_text is defined else ''), ('druck_tag_text', druck_tag_text if druck_tag_text is defined else ''), ('nebel_text', nebel_text if nebel_text is defined else ''), ('solar_text', solar_text if solar_text is defined else ''), ('sun_text', sun_text if sun_text is defined else ''), ('golden_hour_text', golden_hour_text if golden_hour_text is defined else ''), ('blaue_stunde_text', blaue_stunde_text if blaue_stunde_text is defined else ''), ('morgenrot_text', morgenrot_text if morgenrot_text is defined else ''), ('dunkle_wolken_text', dunkle_wolken_text if dunkle_wolken_text is defined else ''), ('mond_text', mond_text if mond_text is defined else ''), ('mondaufgang_text', mondaufgang_text if mondaufgang_text is defined else ''), ('mondaufgang_spaeter_text', mondaufgang_spaeter_text if mondaufgang_spaeter_text is defined else ''), ('mond_richtung_text', mond_richtung_text if mond_richtung_text is defined else ''), ('sterne_text', sterne_text if sterne_text is defined else ''), ('aurora_text', aurora_text if aurora_text is defined else ''), ('iss_text', iss_text if iss_text is defined else ''), ('astro_saison_text', astro_saison_text if astro_saison_text is defined else ''), ('tageslaenge_text', tageslaenge_text if tageslaenge_text is defined else ''), ('sauna_text', sauna_text if sauna_text is defined else ''), ('uv_text', uv_text if uv_text is defined else ''), ('luften_text', luften_text if luften_text is defined else ''), ('abend_abkuehlung_text', abend_abkuehlung_text if abend_abkuehlung_text is defined else ''), ('night_min_text', night_min_text if night_min_text is defined else ''), ('night_temp_text', night_temp_text if night_temp_text is defined else ''), ('snow_night_text', snow_night_text if snow_night_text is defined else ''), ('schnee_rb_text', schnee_rb_text if schnee_rb_text is defined else ''), ('schneedecke_text', schneedecke_text if schneedecke_text is defined else ''), ('spaziergang_text', spaziergang_text if spaziergang_text is defined else ''), ('glaette_vorne', glaette_vorne if glaette_vorne is defined else ''), ('glaette_spaeter', glaette_spaeter if glaette_spaeter is defined else ''), ('trockenheit_text', trockenheit_text if trockenheit_text is defined else ''), ('trockenheit_morgen_text', trockenheit_morgen_text if trockenheit_morgen_text is defined else ''), ('rain_time_text', rain_time_text if rain_time_text is defined else ''), ('ausblick', ausblick if ausblick is defined else ''), ('night_detail', night_detail.text if night_detail is defined else ''), ('tagesmax', meta.tagesmax), ('sonnenstunden', meta.sonnenstunden), ('gewitter_spaeter', meta.gewitter_spaeter), ('regen_rb', meta.regen_rb), ('gewitter_rb', meta.gewitter_rb)] %}
+	{% for name, val in [('hauptsatz', meta.haupt)] + [('wind_now_text', wind_now_text if wind_now_text is defined else ''), ('wind_text', wind_text if wind_text is defined else ''), ('wind_day_text', wind_day_text if wind_day_text is defined else ''), ('boen_text', boen_text if boen_text is defined else ''), ('boe_day_text', boe_day_text if boe_day_text is defined else ''), ('boe_night_text', boe_night_text if boe_night_text is defined else ''), ('wind_night_text', wind_night_text if wind_night_text is defined else ''), ('wind_boe_night_text', wind_boe_night_text if wind_boe_night_text is defined else ''), ('windstille_text', windstille_text if windstille_text is defined else ''), ('lightning_text', lightning_text if lightning_text is defined else ''), ('thunder_night_text', thunder_night_text if thunder_night_text is defined else ''), ('ibis_text', ibis_text if ibis_text is defined else ''), ('kranich_text', kranich_text if kranich_text is defined else ''), ('muggy_text', muggy_text if muggy_text is defined else ''), ('schwuele_nacht_text', schwuele_nacht_text if schwuele_nacht_text is defined else ''), ('temp_trend_text', temp_trend_text if temp_trend_text is defined else ''), ('druck_text', druck_text if druck_text is defined else ''), ('druck_tag_text', druck_tag_text if druck_tag_text is defined else ''), ('nebel_text', nebel_text if nebel_text is defined else ''), ('solar_text', solar_text if solar_text is defined else ''), ('sun_text', sun_text if sun_text is defined else ''), ('golden_hour_text', golden_hour_text if golden_hour_text is defined else ''), ('blaue_stunde_text', blaue_stunde_text if blaue_stunde_text is defined else ''), ('morgenrot_text', morgenrot_text if morgenrot_text is defined else ''), ('dunkle_wolken_text', dunkle_wolken_text if dunkle_wolken_text is defined else ''), ('mond_text', mond_text if mond_text is defined else ''), ('mondaufgang_text', mondaufgang_text if mondaufgang_text is defined else ''), ('mondaufgang_spaeter_text', mondaufgang_spaeter_text if mondaufgang_spaeter_text is defined else ''), ('mond_richtung_text', mond_richtung_text if mond_richtung_text is defined else ''), ('sterne_text', sterne_text if sterne_text is defined else ''), ('aurora_text', aurora_text if aurora_text is defined else ''), ('iss_text', iss_text if iss_text is defined else ''), ('astro_saison_text', astro_saison_text if astro_saison_text is defined else ''), ('tageslaenge_text', tageslaenge_text if tageslaenge_text is defined else ''), ('sauna_text', sauna_text if sauna_text is defined else ''), ('uv_text', uv_text if uv_text is defined else ''), ('luften_text', luften_text if luften_text is defined else ''), ('abend_abkuehlung_text', abend_abkuehlung_text if abend_abkuehlung_text is defined else ''), ('night_min_text', night_min_text if night_min_text is defined else ''), ('night_temp_text', night_temp_text if night_temp_text is defined else ''), ('snow_night_text', snow_night_text if snow_night_text is defined else ''), ('schnee_rb_text', schnee_rb_text if schnee_rb_text is defined else ''), ('schneedecke_text', schneedecke_text if schneedecke_text is defined else ''), ('spaziergang_text', spaziergang_text if spaziergang_text is defined else ''), ('glaette_vorne', glaette_vorne if glaette_vorne is defined else ''), ('glaette_spaeter', glaette_spaeter if glaette_spaeter is defined else ''), ('trockenheit_text', trockenheit_text if trockenheit_text is defined else ''), ('trockenheit_morgen_text', trockenheit_morgen_text if trockenheit_morgen_text is defined else ''), ('rain_time_text', rain_time_text if rain_time_text is defined else ''), ('ausblick', ausblick if ausblick is defined else ''), ('night_detail', night_detail.text if night_detail is defined else ''), ('tagesmax', meta.tagesmax), ('sonnenstunden', meta.sonnenstunden), ('gewitter_spaeter', meta.gewitter_spaeter), ('regen_rb', meta.regen_rb), ('gewitter_rb', meta.gewitter_rb)] + flp.l  %}
 	  {% set v = val | string | trim | lower | regex_replace(bs_norm, '¤') %}
 	  {% set v = v[:-1] if v[-1:] in ['.', '!', '?'] else v %}
 	  {% if v | length > 3 and v in aus_l %}

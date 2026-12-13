@@ -639,8 +639,10 @@
 	   erweitert. ELMO-Karte brauchte keine Anpassung - dort setzt bereits
 	   `nowcastRain` (identisches 10-Min-Fenster) `showRain = true`, und Nebel
 	   prüft dort `!showRain`, deckt den Fall also schon ab. #}
-	{% set nebel_aktuell_bedingung = humidity_now >= 97 and dewpoint_spread <= 0.4 and wind_now < 5 and not (nc.rain and (rain_mode in ['now', 'soon'] or nc.rain_imminent)) and not nebel_regen_karenz_aktiv %}
-	{% set nebel_moeglich_bedingung = humidity_now >= 96 and wind_45min < 10 and not (nc.rain and (rain_mode in ['now', 'soon'] or nc.rain_imminent)) and nebel_trend_plausibel and not nebel_regen_karenz_aktiv %}
+	{# 13.12.2026: Hysterese – stand Nebel schon im Text, gelten weichere Grenzen (sonst springt der Satz im Minutentakt rein und raus) #}
+	{% set nebel_vorher = 'nebel' in wt_vorher %}
+	{% set nebel_aktuell_bedingung = (humidity_now >= 97 or (nebel_vorher and humidity_now >= 95.5)) and (dewpoint_spread <= 0.4 or (nebel_vorher and dewpoint_spread <= 0.7)) and (wind_now < 5 or (nebel_vorher and wind_now < 7)) and not (nc.rain and (rain_mode in ['now', 'soon'] or nc.rain_imminent)) and not nebel_regen_karenz_aktiv %}
+	{% set nebel_moeglich_bedingung = (humidity_now >= 96 or (nebel_vorher and humidity_now >= 94)) and (wind_45min < 10 or (nebel_vorher and wind_45min < 13)) and not (nc.rain and (rain_mode in ['now', 'soon'] or nc.rain_imminent)) and nebel_trend_plausibel and not nebel_regen_karenz_aktiv %}
 	{% set nebel_text = '' %}
 	{% if nebel_aktuell_bedingung %}
 	  {% set nebel_opts = [

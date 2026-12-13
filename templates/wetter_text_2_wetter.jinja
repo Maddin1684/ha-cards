@@ -65,7 +65,10 @@
 	{# 30.11.2026: 0 bis +2 Grad kein Frost, aber Bodenfrost/Reif moeglich (eigener Zweig nach frost_now) #}
 	{% set near_frost      = temp_now > 0 and temp_now <= 2 and h >= 5 %}
 	{# 09.12.2026: Schnee liegt (Kamera, sensor.schneedecke) oder faellt (is_snow) bei Frost -> Schnee-Saetze statt Scheiben-Frost #}
-	{% set schnee_frost    = (is_snow or states('sensor.schneedecke') in ['angezuckert', 'geschlossen']) and temp_now <= 1 and h >= 5 %}
+	{# 13.12.2026: Hysterese gegen Hin- und Herspringen bei 1,0/1,1 °C – stand der Schnee-Glätte-Satz schon im Text, gilt er bis 1,5 °C weiter #}
+	{% set wt_vorher       = states('sensor.wetter_dashboard_text') | lower %}
+	{% set schnee_frost_vorher = 'scheiben' in wt_vorher or 'schneeglatt' in wt_vorher or 'schneeglätte' in wt_vorher or 'besen' in wt_vorher or 'schnee liegen' in wt_vorher %}
+	{% set schnee_frost    = (is_snow or states('sensor.schneedecke') in ['angezuckert', 'geschlossen']) and (temp_now <= 1 or (schnee_frost_vorher and temp_now <= 1.5)) and h >= 5 %}
 	{# 06.12.2026: Frost-Stufen nach DWD – leicht 0 bis -4,9 / kraeftig -5 bis -9,9 / streng ab -10; Alltagssprache statt DWD-"maessig" (Wunsch Martin) #}
 	{% set fa = 'streng' if temp_now <= -10 else 'kräftig' %}
 	{% set fa_cap = 'Strenger' if temp_now <= -10 else 'Kräftiger' %}
@@ -1166,7 +1169,7 @@
 	   beginnt z.B. in 7 Min, faellt also in ELMOs 10-Min-Fenster), waehrend
 	   rain_mode hier noch 'later' waere und solar_text faelschlich stehen
 	   bliebe - Text und Karte liefen dann auseinander. #}
-	{% set nc = namespace(rain=false, rain_start='', rain_end='', rain_minutes=0, rain_imminent=false) %}
+	{% set nc = namespace(rain=false, rain_start='', rain_end='', rain_minutes=0, rain_imminent=false, horizont='', offen=false) %}
 	{% if nowcast %}
 	  {% for x in nowcast %}
 	    {% set xdt  = as_local(as_datetime(x.datetime)) %}
@@ -1181,12 +1184,18 @@
 	      {% set nc.rain_end     = xdt.strftime('%H:%M') %}
 	      {% set nc.rain_minutes = nc.rain_minutes + 1 %}
 	    {% endif %}
+	    {% if xts >= now_ts - 60 and xts <= now_ts + 2 * 3600 %}{% set nc.horizont = xdt.strftime('%H:%M') %}{% endif %}
 	    {% if xts >= now_ts and xts <= now_ts + 10 * 60 and rain >= 0.1 %}
 	      {% set nc.rain_imminent = true %}
 	    {% endif %}
 	  {% endfor %}
 	{% endif %}
 	
+	{# 13.12.2026: Regen bis zum letzten Nowcast-Wert = Ende nicht bekannt (sonst wandert "bis etwa 06:44" jede Minute mit) #}
+	{% set nc.offen = nc.rain and nc.rain_minutes > 10 and nc.rain_end == nc.horizont %}
+	{% set nc_offen_jetzt = [' und hält vorerst an', ', ein Ende ist vorerst nicht in Sicht', ' und dürfte noch länger anhalten'] %}
+	{% set nc_offen_bald = [' und hält dann länger an', ', das dürfte länger dauern'] %}
+	{% set nc_von_bis = ('gegen ' ~ nc.rain_start ~ ' Uhr') if nc.rain_start == nc.rain_end else ('von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr') %}
 	{# Zeitraum-Wortlaut (10.11.2026): nur eine Minute -> "gegen 23:29 Uhr" statt "zwischen 23:29 und 23:29 Uhr" #}
 	{% set nc_zeitraum = ('gegen ' ~ nc.rain_start ~ ' Uhr') if nc.rain_start == nc.rain_end else ('zwischen ' ~ nc.rain_start ~ ' und ' ~ nc.rain_end ~ ' Uhr') %}
 	{% set rain_mode = 'later' %}
@@ -2067,7 +2076,7 @@
 	    {% set nm_opts = [
 	        'Die Nacht verlief kühl, das Minimum lag um ' ~ min_time ~ ' Uhr bei ' ~ (measured_min | round(0) | int) ~ '°C',
 	        'Am frühen Morgen wurden um ' ~ min_time ~ ' Uhr nur ' ~ (measured_min | round(0) | int) ~ '°C gemessen',
-	        'Das nächtliche Temperaturminimum wurde um ' ~ min_time ~ ' Uhr mit ' ~ (measured_min | round(0) | int) ~ '°C erreicht',
+	        'Der Tiefstwert wurde um ' ~ min_time ~ ' Uhr mit ' ~ (measured_min | round(0) | int) ~ '°C erreicht',
 	        'Bis ' ~ min_time ~ ' Uhr kühlte es auf ' ~ (measured_min | round(0) | int) ~ '°C ab',
 	        'Am kühlsten war es um ' ~ min_time ~ ' Uhr mit ' ~ (measured_min | round(0) | int) ~ '°C'
 	    ] %}
@@ -2076,7 +2085,7 @@
 	    {% set nm_opts = [
 	        'Die Nacht verlief frisch, das Minimum lag um ' ~ min_time ~ ' Uhr bei ' ~ (measured_min | round(0) | int) ~ '°C',
 	        'Am frühen Morgen wurden um ' ~ min_time ~ ' Uhr ' ~ (measured_min | round(0) | int) ~ '°C gemessen',
-	        'Das nächtliche Temperaturminimum lag um ' ~ min_time ~ ' Uhr bei ' ~ (measured_min | round(0) | int) ~ '°C',
+	        'Der Tiefstwert lag um ' ~ min_time ~ ' Uhr bei ' ~ (measured_min | round(0) | int) ~ '°C',
 	        'Bis ' ~ min_time ~ ' Uhr kühlte es auf ' ~ (measured_min | round(0) | int) ~ '°C ab',
 	        'Die niedrigste Temperatur der Nacht wurde um ' ~ min_time ~ ' Uhr erreicht'
 	    ] %}
@@ -2087,7 +2096,7 @@
 	        'Die Tiefsttemperatur wurde um ' ~ min_time ~ ' Uhr mit ' ~ (measured_min | round(0) | int) ~ '°C gemessen',
 	        'Am frühen Morgen wurden um ' ~ min_time ~ ' Uhr ' ~ (measured_min | round(0) | int) ~ '°C registriert',
 	        'Bis ' ~ min_time ~ ' Uhr kühlte es auf ' ~ (measured_min | round(0) | int) ~ '°C ab',
-	        'Das nächtliche Minimum lag um ' ~ min_time ~ ' Uhr bei ' ~ (measured_min | round(0) | int) ~ '°C'
+	        'Der Tiefstwert lag um ' ~ min_time ~ ' Uhr bei ' ~ (measured_min | round(0) | int) ~ '°C'
 	    ] %}
 	
 	  {% elif measured_min < 20 %}
