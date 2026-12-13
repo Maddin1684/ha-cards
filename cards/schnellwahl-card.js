@@ -472,7 +472,7 @@
       const lim = this._off() + 6; let a = -1;
       let bt = -1e9; this._targets().forEach((t, k) => { if (!t.el) return; const tp = t.el.getBoundingClientRect().top; if (tp <= lim && tp > bt) { bt = tp; a = k; } });
       const sc = this._scroller(this); const atEnd = sc ? sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4 : window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-      if (atEnd && this._tg && this._tg.length && (window.scrollY > 0 || (sc && sc.scrollTop > 0))) { for (let k = this._tg.length - 1; k >= 0; k--) if (this._tg[k].el) { a = Math.max(a, k); break; } }
+      if (atEnd && this._tg && this._tg.length && (window.scrollY > 0 || (sc && sc.scrollTop > 0))) { let mt = -1e9; this._tg.forEach((t, k) => { if (!t.el) return; const tp = t.el.getBoundingClientRect().top; if (tp > mt) { mt = tp; a = k; } }); } // v4.26: am Seitenende der unterste Bereich
       if (a !== this._act && !this._lock) this._mark(a);
     }
     // v3.3: Spur verschieben (x = Versatz nach links, wie scrollLeft); anim = weich gleiten
