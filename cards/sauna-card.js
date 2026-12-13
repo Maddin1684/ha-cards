@@ -1,3 +1,4 @@
+// sauna-card v2.22 (13.12.2026): Gang-Ring Untertext kuerzer: 'noch 7 min', ab 15 min 'Zeit zum Abkühlen' (danach '· 2 min drüber').
 // sauna-card v2.21 (13.12.2026): Temperatur-Zeile – statt dauerhaft 'Temperatur erreicht': vor dem ersten Gang 'bereit seit HH:MM' (gruen), danach Verlauf der letzten 20 min ('hält die Temperatur' gruen, 'steigt', 'fällt leicht', 'fällt – bald nachlegen' orange).
 // sauna-card v2.20 (13.12.2026): Abkuehlpause – Ring bekommt beim Pulsieren einen leichten blauen Glow.
 // sauna-card v2.19 (13.12.2026): Abkuehlpause als Stoppuhr – voller blauer Ring, der leicht pulsiert (fuellt sich nicht), Zeit zaehlt sekundengenau hoch, 'seit HH:MM · nach dem n. Gang'.
@@ -344,7 +345,7 @@
       return `<div class="r" data-more="${esc(this._e.gang_dauer)}"><div class="rg"><div class="rc"><svg viewBox="0 0 64 64"${d.pause ? ' class="rpg"' : ''}><circle cx="32" cy="32" r="27" fill="none" stroke="rgba(118,118,128,.3)" stroke-width="6"/><circle class="rk${d.pause ? ' rp' : ''}" cx="32" cy="32" r="27" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${U.toFixed(1)}" stroke-dashoffset="${(U * (1 - f)).toFixed(1)}" transform="rotate(-90 32 32)"/></svg><div class="ri">${ico(d.pause ? 'mdi:cup-water' : 'svg:sauna-person', col)}</div></div>`
         + `<div class="rt"><b style="color:${col}">${titel}</b><span class="rs${d.pause ? ' rsp' : ''}">${sub}</span>${st ? `<div class="stp">${st}</div>` : ''}</div></div></div>`;
     }
-    _ringSub(sek) { const m = Math.floor(sek / 60); return m >= 15 ? (m > 15 ? `${m - 15} min über 15 min · Zeit zum Abkühlen` : '15 min erreicht · Zeit zum Abkühlen') : `noch ${15 - m} min bis 15 min`; }
+    _ringSub(sek) { const m = Math.floor(sek / 60); return m >= 15 ? (m > 15 ? `Zeit zum Abkühlen · ${m - 15} min drüber` : 'Zeit zum Abkühlen') : `noch ${15 - m} min`; } // v2.22: kuerzer
     // laeuft ein Gang, zaehlen Ring, Zeit und Balken jede Sekunde mit (ohne die ganze Karte neu zu zeichnen)
     _tick() {
       const root = this.shadowRoot, tm = root && root.querySelector('.rg .tm'); if (!tm) { clearInterval(this._tk); this._tk = null; return; }
