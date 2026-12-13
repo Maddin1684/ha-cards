@@ -1,3 +1,4 @@
+// schnellwahl-card v4.34 (13.12.2026): Unterstrich faehrt nach dem Halten nach links wieder ein (statt ausblenden); Strich, Text- und Symbolfaerbung laufen gleich lang (~3,2 s).
 // schnellwahl-card v4.33 (13.12.2026): Fix – Ueberschrift wurde nicht orange (Theme setzt Farbe fest); jetzt per Inline-Stil !important mit weichem Uebergang.
 // schnellwahl-card v4.32 (13.12.2026): Sprung-Effekt jetzt A + D: Ueberschrift kurz orange, Symbol springt kurz gross auf und wird orange (keine Buchstaben-Welle mehr), dazu der Unterstrich.
 // schnellwahl-card v4.31 (13.12.2026): Kopf-Pille deutlich deckender (lesbar beim Scrollen, ohne Kante); nach dem Sprung: Buchstaben-Welle + Schrift/Symbol kurz orange (Effekt A+C), dazu weiter der Unterstrich.
@@ -454,12 +455,12 @@
           tEls.forEach((e) => { e.style.setProperty('transition', 'color .4s ease-in-out', 'important'); e.style.setProperty('color', O, 'important'); });
           setTimeout(() => tEls.forEach((e) => e.style.setProperty('color', '#fff', 'important')), 2600);
           setTimeout(() => tEls.forEach((e) => { e.style.removeProperty('color'); e.style.removeProperty('transition'); }), 3200);
-          if (ico && ico.animate) ico.animate([{ transform: 'scale(1)', color: '#fff' }, { transform: 'scale(1.35) rotate(-8deg)', color: O, offset: .09 }, { transform: 'scale(.95)', color: O, offset: .17 }, { transform: 'scale(1)', color: O, offset: .24 }, { transform: 'scale(1)', color: O, offset: .75 }, { transform: 'scale(1)', color: '#fff' }], { duration: 3400, easing: 'ease-out' });
+          if (ico && ico.animate) ico.animate([{ transform: 'scale(1)', color: '#fff' }, { transform: 'scale(1.35) rotate(-8deg)', color: O, offset: .09 }, { transform: 'scale(.95)', color: O, offset: .17 }, { transform: 'scale(1)', color: O, offset: .24 }, { transform: 'scale(1)', color: O, offset: .8 }, { transform: 'scale(1)', color: '#fff', offset: .94 }, { transform: 'scale(1)', color: '#fff' }], { duration: 3200, easing: 'ease-out' });
           const u = document.createElement('div');
           u.style.cssText = `position:fixed;left:${R.left}px;top:${R.bottom}px;width:${Math.max(20, R.right - R.left)}px;height:3px;border-radius:3px;background:rgb(${gf});box-shadow:0 0 8px rgba(${gf},.8);transform-origin:left center;transform:scaleX(0);pointer-events:none;z-index:8;`;
           document.body.appendChild(u);
-          const ua = u.animate ? u.animate([{ transform: 'scaleX(0)', opacity: 1 }, { transform: 'scaleX(1)', opacity: 1, offset: .08 }, { transform: 'scaleX(1)', opacity: 1, offset: .88 }, { transform: 'scaleX(1)', opacity: 0 }], { duration: 5800, easing: 'ease-in-out' }) : null;
-          const weg = () => u.remove(); if (ua) ua.onfinish = weg; setTimeout(weg, 6000);
+          const ua = u.animate ? u.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)', offset: .125 }, { transform: 'scaleX(1)', offset: .8 }, { transform: 'scaleX(0)' }], { duration: 3200, easing: 'ease-in-out' }) : null;
+          const weg = () => u.remove(); if (ua) ua.onfinish = weg; setTimeout(weg, 3400);
           const sw = () => { weg(); window.removeEventListener('scroll', sw, true); }; setTimeout(() => window.addEventListener('scroll', sw, { passive: true, capture: true, once: true }), 50);
         } else this._glt = setTimeout(tick, 80); };
       this._glt = setTimeout(tick, 150);
