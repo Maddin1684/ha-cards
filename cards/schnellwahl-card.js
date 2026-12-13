@@ -1,3 +1,4 @@
+// schnellwahl-card v4.19 (13.12.2026): Option scrollleiste: aus – blendet die Scrollleiste der Seite aus (Fenster + Scroll-Container); Glow nach dem Sprung laenger (3 s) und farbig (Option glow_farbe, Standard Martins Orange).
 // schnellwahl-card v4.18 (13.12.2026): Schiene scrollt nicht mehr (Kacheln passen sich der Hoehe an, keine Scrollanzeige); Glow nach dem Sprung kraeftiger, Ziel = Ueberschrift+Symbol (.content), Start erst wenn Seite UND Scroller stehen.
 // schnellwahl-card v4.17 (13.12.2026): nach dem Sprung leuchten Ueberschrift und Symbol des Ziels einmal kurz hell auf (weisser Glow, nur Text+Icon); Raster/Schiene ohne sichtbare Scrollleiste.
 // schnellwahl-card v4.16 (13.12.2026): neue Option raster: schiene (iPad) – Tipp auf die Daumen-Kapsel laesst eine senkrechte Schiene mit allen Bereichen vom rechten Rand einfahren; Kapsel blendet waehrenddessen aus.
@@ -213,6 +214,7 @@
       window.addEventListener('scroll', this._onScroll, { passive: true, capture: true });
       window.addEventListener('resize', this._onScroll, { passive: true });
       if (this._P && !this._P.isConnected) document.body.appendChild(this._P);
+      if (String(this._c && this._c.scrollleiste || '').toLowerCase() === 'aus') setTimeout(() => this._ohneLeiste(), 400);
       if (this._hass && !this._subd) this._abo();
       this._tg = null; setTimeout(() => { this._hide(); this._update(); }, 300); setTimeout(() => { this._hide(); this._update(); }, 1500);
     }
@@ -373,6 +375,13 @@
       const root = ancestor(this, ['HUI-ROOT']); const hd = root && root.shadowRoot && (root.shadowRoot.querySelector('.header') || root.shadowRoot.querySelector('.toolbar'));
       if (!hd) return 0; const b = hd.getBoundingClientRect(); return b.height && b.bottom > 0 ? b.bottom : 0;
     }
+    // v4.19: Scrollleiste der Seite ausblenden (Dokument und der Container, der die Ansicht scrollt)
+    _ohneLeiste() {
+      const css = (sel) => `${sel}{scrollbar-width:none !important;}${sel}::-webkit-scrollbar{display:none !important;width:0 !important;height:0 !important;}`;
+      if (!document.getElementById('sw-ohne-leiste')) { const st = document.createElement('style'); st.id = 'sw-ohne-leiste'; st.textContent = css('html') + css('body'); document.head.appendChild(st); }
+      const sc = this._scroller(this); if (!sc) return; sc.style.scrollbarWidth = 'none'; sc.setAttribute('data-sw-ohne-leiste', '');
+      const root = sc.getRootNode(); if (root instanceof ShadowRoot && !root.getElementById('sw-ohne-leiste')) { const st = document.createElement('style'); st.id = 'sw-ohne-leiste'; st.textContent = css('[data-sw-ohne-leiste]'); root.appendChild(st); }
+    }
     _scroller(el) {
       for (let p = up(el); p && p !== document; p = up(p)) {
         if (p.nodeType !== 1) continue; const s = getComputedStyle(p);
@@ -398,8 +407,9 @@
       const tick = () => { const p = pos(); ruhig = Math.abs(p - last) < 1 ? ruhig + 1 : 0; last = p;
         if ((ruhig >= 3 && Date.now() - t0 > 350) || Date.now() - t0 > 2000) {
           const sr = el.shadowRoot, ziel = (sr && (sr.querySelector('.content') || sr.querySelector('.title') || sr.querySelector('.container'))) || el;
-          const an = 'drop-shadow(0 0 3px rgba(255,255,255,1)) drop-shadow(0 0 12px rgba(255,255,255,.9)) brightness(1.25)';
-          if (ziel.animate) ziel.animate([{ filter: 'none' }, { filter: an, offset: .2 }, { filter: an, offset: .45 }, { filter: 'none' }], { duration: 2000, easing: 'ease-in-out' });
+          const gf = String(this._c.glow_farbe || '255,149,0');
+          const an = `drop-shadow(0 0 3px rgba(${gf},1)) drop-shadow(0 0 14px rgba(${gf},.85)) brightness(1.2)`;
+          if (ziel.animate) ziel.animate([{ filter: 'none' }, { filter: an, offset: .15 }, { filter: an, offset: .6 }, { filter: 'none' }], { duration: 3000, easing: 'ease-in-out' });
         } else this._lt = setTimeout(tick, 80); };
       this._lt = setTimeout(tick, 150);
     }

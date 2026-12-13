@@ -68,7 +68,7 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Farben passend zum Inhalt: Warnungen nach Stufe (gelb/orange/rot/lila, Einsatz rot), Müll in Tonnenfarbe (Rest grau, Bio braun, Papier blau, Gelber Sack gelb, Garten grün), Energie: Sonne gelb, Einspeisung grün, Enyaq cyan, hoher Bezug rot; Sauna orange, Wäsche blau, Unterhaltung lila, Polarlicht grün, Glätte eisblau.
 - Unterhaltung: Grundsymbol `mdi:youtube-tv`; leuchtet die Kachel, zeigt sie das Symbol des laufenden Geräts (Priorität TV Wohnen, TV Schlafen, Soundbar, dann Sonos/Toniebox). Kamera-Erkennungen wie in der Kamera-Karte (Person rot, Tier gelb).
 - iPad (`dashboard-ipad`): gleiche Schnellwahl mit `raster: schiene` – Daumen-Kapsel rechts, Tipp laesst eine senkrechte Schiene mit allen Bereichen vom rechten Rand einfahren (nicht dauerhaft sichtbar, keine Farbpunkte an der Kapsel).
-- Nach dem Sprung leuchten Überschrift und Symbol des Ziels einmal kurz hell (weißer Glow, ca. 1,8 s) – nur Text und Icon, kein Hintergrund. Raster/Schiene ohne sichtbare Scrollleiste.
+- Nach dem Sprung leuchten Überschrift und Symbol des Ziels einmal in Orange (Glow, ca. 3 s) – nur Text und Icon, kein Hintergrund. Raster/Schiene ohne sichtbare Scrollleiste.
 - Aktueller Bereich im Raster: nur ein kleiner weißer Strich unten in der Kachel (nicht unterlegt), damit er nicht wie „leuchtet“ aussieht.
 - Gesteuert per `aktiv:`-Template je Bereich in der `schnellwahl-card`; das Template kann die Farbe mitliefern (`rot|Text`).
 
