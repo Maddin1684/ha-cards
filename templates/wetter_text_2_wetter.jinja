@@ -1196,6 +1196,12 @@
 	   (die Stundenvorhersage passt dafür nicht zuverlässig genug). #}
 	{% set nc_offen_jetzt = [' und hält bis auf Weiteres an', ', ein Ende ist vorerst nicht in Sicht', ' und dürfte noch länger anhalten'] %}
 	{% set nc_offen_bald = [' und hält dann bis auf Weiteres an', ', das dürfte länger dauern'] %}
+	{# 13.12.2026 (Martin): „kurz“ nur, wenn der ganze Regen kurz ist – nicht, wenn ein langer Regen gleich aufhört.
+	   Beginn merkt die Automation „Nowcast Regen Beginn merken“ (Pausen unter 15 Min = derselbe Regen). #}
+	{% set nc_zul = as_timestamp(states('input_datetime.nowcast_regen_zuletzt'), 0) %}
+	{% set nc_beg = as_timestamp(states('input_datetime.nowcast_regen_beginn'), 0) %}
+	{% set nc_seit_min = ((now_ts - nc_beg) / 60) if (nc_zul > 0 and nc_beg > 0 and now_ts - nc_zul <= 16 * 60) else 0 %}
+	{% set nc_kurz_ok = nc_seit_min + nc.rain_minutes <= 20 %}
 	{% set nc_von_bis = ('gegen ' ~ nc.rain_start ~ ' Uhr') if nc.rain_start == nc.rain_end else ('von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr') %}
 	{# Zeitraum-Wortlaut (10.11.2026): nur eine Minute -> "gegen 23:29 Uhr" statt "zwischen 23:29 und 23:29 Uhr" #}
 	{% set nc_zeitraum = ('gegen ' ~ nc.rain_start ~ ' Uhr') if nc.rain_start == nc.rain_end else ('zwischen ' ~ nc.rain_start ~ ' und ' ~ nc.rain_end ~ ' Uhr') %}

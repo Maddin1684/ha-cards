@@ -203,7 +203,7 @@
 	  {{ assemble(hauptsatz, rueckblick, extras) }}
 	
 	{# ── Nowcast-Regen, kurz (höchstens 10 Min.) ───────────────────── #}
-	{% elif nc.rain and nc.rain_minutes <= 10 %}{% set meta.block = 'Nowcast-Regen kurz' %}
+	{% elif nc.rain and nc.rain_minutes <= 10 and nc_kurz_ok %}{% set meta.block = 'Nowcast-Regen kurz' %}
 	
 	  {% if rain_mode == 'now' %}
 	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Es zieht gerade nur ein kurzer Schauer durch', 'Ein kurzer ' ~ precipitation_word ~ 'schauer läuft gerade', 'Gerade fällt nur kurz ' ~ precipitation_word, 'Kurz fällt gerade ' ~ precipitation_word], [', etwa bis ' ~ nc.rain_end ~ ' Uhr', ', gegen ' ~ nc.rain_end ~ ' Uhr sollte es wieder trocken sein', ' – gegen ' ~ nc.rain_end ~ ' Uhr ist er schon wieder vorbei', ', voraussichtlich bis etwa ' ~ nc.rain_end ~ ' Uhr']]) %}{% set t_opts = kb.l %}
