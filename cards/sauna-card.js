@@ -1,3 +1,4 @@
+// sauna-card v2.18 (13.12.2026): Saison-Monatsbalken antippbar (Monatsinfo mit Saunatagen, Datum und Hoechstwert); Rekord mit Datum.
 // sauna-card v2.17 (13.12.2026): Demo-Modus (Option demo: true) zum Ansehen aller Zustaende (Aufheizen, Gang, Pause, Fertig, Rueckblick) mit erfundenen Werten; schaltet nichts.
 // sauna-card v2.16 (13.12.2026): Gang-Timer als Ring (immer 15 min; Gang rot mit Sauna-Person, Abkuehlpause blau mit Glas; Balken je Gang, laufender fuellt sich sekundengenau); 'Letzte Sauna' als aufklappbarer Rueckblick (wenn heute keine Sauna; Kurve aus der Statistik, Gaenge/Aufguss aus input_text.sauna_letzte_session); Saunatage aufklappbar mit Monatsbalken (Saunatag = Tageshoechstwert ab 60 °C) und Kennzahlen.
 // sauna-card v2.15 (13.12.2026): Aufguss-Fenster – Auswahl wird sofort angezeigt (vorher erst nach Neu-Oeffnen); Foto oben in voller Groesse statt beschnitten.
@@ -108,7 +109,9 @@
     .rg .ri { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; --mdc-icon-size:26px; }
     .rg .rt { flex:1; min-width:0; } .rg .rt b { display:block; font-size:18px; font-weight:600; line-height:1.25; font-variant-numeric:tabular-nums; } .rg .rs { display:block; font-size:12px; color:var(--secondary-text-color); margin-top:1px; }
     .stp { display:flex; gap:3px; margin-top:7px; } .stp i { flex:1; height:4px; border-radius:2px; background:rgba(118,118,128,.3); overflow:hidden; } .stp i b { display:block; height:100%; background:${C.gang}; border-radius:2px; transition:width .9s linear; }
-    .mb { display:flex; align-items:flex-end; gap:4px; height:54px; margin:2px 0 3px; } .mb i { flex:1; border-radius:3px 3px 1px 1px; background:linear-gradient(180deg,${C.gang},rgba(255,69,58,.35)); } .mb i.z { height:3px; background:rgba(118,118,128,.25); } .mb i.cm:not(.z) { box-shadow:0 0 0 1px rgba(255,255,255,.35); }
+    .mb { display:flex; align-items:flex-end; gap:4px; height:54px; margin:2px 0 3px; } .mb i { flex:1; border-radius:3px 3px 1px 1px; background:linear-gradient(180deg,${C.gang},rgba(255,69,58,.35)); } .mb i.z { height:3px; background:rgba(118,118,128,.25); } .mb i { cursor:pointer; } .mb i.cm:not(.z) { box-shadow:0 0 0 1px rgba(255,255,255,.35); } .mb i.sel { box-shadow:0 0 0 2px #fff; } .mb i.z.sel { background:rgba(255,255,255,.6); } .mx span { cursor:pointer; } .mx .sel { color:var(--primary-text-color); font-weight:700; }
+    .moi { margin:8px 0 0; padding:8px 10px; border-radius:9px; background:rgba(255,69,58,.1); font-size:12px; color:var(--secondary-text-color); } .moi b { color:var(--primary-text-color); font-weight:600; font-size:13px; }
+    .mot { display:flex; flex-wrap:wrap; gap:4px 10px; margin-top:5px; } .mot span { white-space:nowrap; color:var(--primary-text-color); } .mot em { font-style:normal; color:${C.gang}; margin-left:2px; } .mos { margin-top:4px; } .moh { margin-top:6px; font-size:11px; color:var(--secondary-text-color); text-align:center; opacity:.7; }
     .mx { display:flex; gap:4px; font-size:9px; color:var(--secondary-text-color); } .mx span { flex:1; text-align:center; } .mx .cm { color:var(--primary-text-color); font-weight:600; }
     .kp { display:flex; gap:6px; margin:8px 0 10px; } .kp div { flex:1; min-width:0; background:rgba(118,118,128,.16); border-radius:9px; padding:6px 8px; font-size:11px; color:var(--secondary-text-color); } .kp b { display:block; font-size:15px; font-weight:600; color:var(--primary-text-color); white-space:nowrap; }
     svg.mk { display:block; width:100%; height:auto; margin:4px 0 0; }
@@ -401,12 +404,17 @@
     }
     _saisonEx() {
       const T = this._saunaTage(); if (!this._days) return '<div class="ci"><span>Statistik wird geladen …</span></div>';
-      const mon = Array(12).fill(0); T.forEach(([t]) => { mon[new Date(t).getMonth()]++; }); const mx = Math.max(1, ...mon), cm = new Date().getMonth();
-      const bars = mon.map((n, i) => `<i class="${n ? '' : 'z'}${i === cm ? ' cm' : ''}" style="${n ? `height:${(n / mx * 100).toFixed(0)}%` : ''}" title="${n}"></i>`).join('');
-      const ax = 'JFMAMJJASOND'.split('').map((m, i) => `<span${i === cm ? ' class="cm"' : ''}>${m}</span>`).join('');
-      const avg = T.length ? Math.round(T.reduce((a, x) => a + x[1], 0) / T.length) : 0, rec = T.length ? Math.round(Math.max(...T.map((x) => x[1]))) : 0;
+      const mon = Array(12).fill(0); T.forEach(([t]) => { mon[new Date(t).getMonth()]++; }); const mx = Math.max(1, ...mon), cm = new Date().getMonth(), sel = this._mo;
+      // v2.18: Balken antippen -> Monatsinfo (Saunatage mit Datum und Hoechstwert)
+      const bars = mon.map((n, i) => `<i data-mo="${i}" class="${n ? '' : 'z'}${i === cm ? ' cm' : ''}${i === sel ? ' sel' : ''}" style="${n ? `height:${(n / mx * 100).toFixed(0)}%` : ''}"></i>`).join('');
+      const ax = 'JFMAMJJASOND'.split('').map((m, i) => `<span data-mo="${i}" class="${i === cm ? 'cm' : ''}${i === sel ? ' sel' : ''}">${m}</span>`).join('');
+      const MN = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'], dd = (t) => { const d = new Date(t); return `${d.getDate()}.${d.getMonth() + 1}.`; };
+      let info = '';
+      if (sel != null) { const M = T.filter(([t]) => new Date(t).getMonth() === sel);
+        info = `<div class="moi"><b>${MN[sel]}</b> · ${M.length ? `${M.length} ${M.length === 1 ? 'Saunatag' : 'Saunatage'}` : 'keine Sauna'}${M.length ? `<div class="mot">${M.map(([t, v]) => `<span>${new Date(t).toLocaleDateString('de-DE', { weekday: 'short' })} ${dd(t)} <em>${Math.round(v)}°</em></span>`).join('')}</div><div class="mos">Ø Höchstwert ${Math.round(M.reduce((a, x) => a + x[1], 0) / M.length)}°</div>` : ''}</div>`; }
+      const avg = T.length ? Math.round(T.reduce((a, x) => a + x[1], 0) / T.length) : 0, rk = T.length ? T.reduce((a, x) => (x[1] > a[1] ? x : a), T[0]) : null;
       const abst = T.length > 1 ? Math.round((T[T.length - 1][0] - T[0][0]) / 86400000 / (T.length - 1)) : 0;
-      return `<div class="mb">${bars}</div><div class="mx">${ax}</div><div class="kp"><div><b>${avg ? avg + '°' : '–'}</b>Ø Höchstwert</div><div><b>${rec ? rec + '°' : '–'}</b>Rekord</div><div><b>${abst ? abst + ' Tage' : '–'}</b>Ø Abstand</div></div>`;
+      return `<div class="mb">${bars}</div><div class="mx">${ax}</div>${info || '<div class="moh">Balken antippen für Details</div>'}<div class="kp"><div><b>${avg ? avg + '°' : '–'}</b>Ø Höchstwert</div><div><b>${rk ? Math.round(rk[1]) + '°' : '–'}</b>Rekord${rk ? ` am ${dd(rk[0])}` : ''}</div><div><b>${abst ? abst + ' Tage' : '–'}</b>Ø Abstand</div></div>`;
     }
 
     _row(ent, badge, name, right, extra = '', attrs = '') {
@@ -518,6 +526,7 @@
       const tgl = ev.target.closest('.bd[data-toggle]'); if (tgl) { H.callService('light', 'toggle', { entity_id: tgl.dataset.toggle }); return; }
       const lx = ev.target.closest('[data-lx]'); if (lx && !ev.target.closest('.ex')) { const k = lx.dataset.lx; this._lopen[k] = !this._lopen[k]; this._sig = ''; this._render(); return; }
       const amb = ev.target.closest('[data-amb]'); if (amb) { H.callService('input_select', 'select_option', { entity_id: this._e.ambiente, option: amb.dataset.amb }); return; }
+      const mo = ev.target.closest('[data-mo]'); if (mo) { const i = +mo.dataset.mo; this._mo = this._mo === i ? null : i; this._sig = ''; this._render(); return; }
       if (ev.target.closest('.ex')) return;
       const dm = ev.target.closest('[data-demo]'); if (dm) { this._dz = { s: dm.dataset.demo, at: Date.now() }; this._pts = null; this._hTry = 0; this._chartMan = null; this._chartHad = false; clearInterval(this._tk); this._tk = null; this.hass = this._hassReal; return; }
       const rk = ev.target.closest('[data-rk]'); if (rk) { this._rkOpen = !this._rkOpen; this._sig = ''; this._render(); return; }
