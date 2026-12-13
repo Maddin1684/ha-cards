@@ -1,3 +1,4 @@
+// sauna-card v2.40 (13.12.2026): Rückblick-Kachel zeigt Ø-Temperatur während der Gänge (klein darunter der Tageshöchstwert); ohne Gangzeiten weiter den Höchstwert.
 // sauna-card v2.39 (13.12.2026): Rückblick-Zeile mit Sauna-Eimer (phu:sauna-bucket) statt Hütte – Hütte bleibt bei Saunatage.
 // sauna-card v2.38 (13.12.2026): an Tagen ohne Sauna steht 'Rückblick' unten direkt über 'Saison' (am Saunatag weiter unter 'Jetzt').
 // sauna-card v2.37 (13.12.2026): Aufguss-Bilder im Rückblick als Kacheln (96 px breit, Name darunter) statt kleiner Pillen.
@@ -486,7 +487,8 @@
       if (open) {
         ex += (J && J.au ? this._aufChips(J.au) : '') + this._chart({ P, G: GG.map(([x, y]) => [x, y, false]), id: heute ? 'sah' : 'sar' }); // v2.34: gleiche Kurve wie unter 'Jetzt'
         const gmin = GG.reduce((a, [x, y]) => a + Math.round((y - x) / 60000), 0);
-        ex += `<div class="kp"><div><b>${Math.round(last[1])}°</b>Höchstwert</div>${GG.length ? `<div><b>${gmin} min</b>${GG.length} ${GG.length === 1 ? 'Gang' : 'Gänge'}</div>` : ''}${J && J.z ? `<div><b>${esc(J.z.replace(/,\s*/g, ' '))}</b>Saunazeit</div>` : von && bis ? `<div><b>${Math.floor((bis - von) / 3600000)} h ${String(Math.round((bis - von) / 60000) % 60).padStart(2, '0')}</b>heiß</div>` : ''}</div>`;
+        const inG = P.filter((p) => GG.some(([x, y]) => p[0] >= x && p[0] <= y)), avgG = inG.length ? Math.round(inG.reduce((a, p) => a + p[1], 0) / inG.length) : null; // v2.40: Ø in den Gaengen
+        ex += `<div class="kp">${avgG != null ? `<div><b>Ø ${avgG}°</b>in den Gängen · max. ${Math.round(last[1])}°</div>` : `<div><b>${Math.round(last[1])}°</b>Höchstwert</div>`}${GG.length ? `<div><b>${gmin} min</b>${GG.length} ${GG.length === 1 ? 'Gang' : 'Gänge'}</div>` : ''}${J && J.z ? `<div><b>${esc(J.z.replace(/,\s*/g, ' '))}</b>Saunazeit</div>` : von && bis ? `<div><b>${Math.floor((bis - von) / 3600000)} h ${String(Math.round((bis - von) / 60000) % 60).padStart(2, '0')}</b>heiß</div>` : ''}</div>`;
       }
       return this._fold('letzte', 'Rückblick', 'mdi:history',
         `<div class="r${open ? ' open' : ''}" data-rk="${heute ? 'h' : '1'}"><div class="bd">${ico('phu:sauna-bucket')}</div><div class="nm">${esc(wt)}<span class="sec">${sub}</span></div><div class="st">${right}${PM}</div><div class="ex"><div>${ex}</div></div></div>`);
