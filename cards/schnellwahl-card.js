@@ -1,3 +1,4 @@
+// schnellwahl-card v4.23 (13.12.2026): Option pille_pos: kopf (iPad) – Pille sitzt fest in der HA-Kopfzeile rechts neben den Personen (pille_x = Abstand zur Mitte, Standard 70 px) mit feinem Trennstrich, immer sichtbar; Raster klappt direkt unter der Kopfzeile in 2 Reihen x 7 auf.
 // schnellwahl-card v4.22 (13.12.2026): Unterstrich naeher an der Ueberschrift; dezenter oranger Glow auf Symbol+Text wieder drin; beides steht ca. 5 s.
 // schnellwahl-card v4.21 (13.12.2026): nach dem Sprung nur noch der orange Unterstrich (kein Glow mehr); Strich reicht ueber Symbol UND Ueberschrift (Breite aus allen sichtbaren Teilen der Titelzeile).
 // schnellwahl-card v4.20 (13.12.2026): nach dem Sprung zusaetzlich ein Unterstrich in Glow-Farbe, der sich unter Symbol+Ueberschrift aufzieht und wieder ausblendet.
@@ -116,6 +117,13 @@
     .pa { position:fixed; top:0; left:50%; z-index:9; height:38px; display:flex; align-items:center; gap:6px; padding:0 10px 0 5px; border-radius:999px; cursor:pointer; box-sizing:border-box;
       font:inherit; font-size:14px; font-weight:600; color:rgba(255,255,255,.9); transform:translate(-50%,-6px); }
     .pa.show { transform:translate(-50%,0); }
+    /* v4.23: Pille in der Kopfzeile (pille_pos: kopf) */
+    .pa.kopf, .pa.kopf.show, .pa.kopf.fx { opacity:1 !important; visibility:visible !important; pointer-events:auto !important; transform:none !important; height:34px; font-size:13px; z-index:11; }
+    .pa.kopf:active { transform:scale(.96) !important; }
+    .pa.kopf::after { content:''; position:absolute; left:-11px; top:7px; bottom:7px; width:1px; background:rgba(255,255,255,.2); }
+    .raster.breit { grid-template-columns:repeat(7, minmax(0,1fr)); width:min(780px, calc(100vw - 24px)); }
+    .raster.breit button { height:62px; font-size:10.5px; }
+    .raster.breit .ob { grid-column:auto; height:62px; flex-direction:column; gap:5px; }
     .pa .pi { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(118,118,128,.26); }
     .pa .pi ha-icon { --mdc-icon-size:17px; display:flex; color:rgba(255,255,255,.85); }
     .pa .pv ha-icon { --mdc-icon-size:18px; display:flex; color:rgba(255,255,255,.55); transition:transform .25s; }
@@ -254,9 +262,9 @@
       if (!this._P) { this._P = document.createElement('div'); this._P.className = 'schnellwahl-portal'; this._P.attachShadow({ mode: 'open' }); }
       if (this.isConnected && !this._P.isConnected) document.body.appendChild(this._P);
       const r = this._P.shadowRoot;
-      r.innerHTML = `<style>${CSS}</style><div class="bar" id="bar"><button class="home on" id="home" aria-label="Nach oben"><ha-icon icon="mdi:home"></ha-icon></button><div class="row" id="row"><span class="lens" id="lens"></span></div></div>` + (this._neu() ? `<div class="dim" id="dim"></div><div class="raster glas${this._schiene() ? ' schiene' : ''}" id="raster"></div>` : '')
+      r.innerHTML = `<style>${CSS}</style><div class="bar" id="bar"><button class="home on" id="home" aria-label="Nach oben"><ha-icon icon="mdi:home"></ha-icon></button><div class="row" id="row"><span class="lens" id="lens"></span></div></div>` + (this._neu() ? `<div class="dim" id="dim"></div><div class="raster glas${this._schiene() ? ' schiene' : ''}${this._kopf() ? ' breit' : ''}" id="raster"></div>` : '')
         + (this._knopf() ? `<button class="knopf fx${this._schiene() ? ' sch' : ''}" id="knopf" lang="de" aria-label="Bereich waehlen"><ha-icon id="kicon" icon="mdi:view-grid-outline"></ha-icon><span class="kt" id="kt">Start</span></button>` : '')
-        + (this._pille() ? `<button class="pa glas fx" id="pa" aria-label="Bereich waehlen"><span class="pi"><ha-icon id="pico" icon="mdi:home"></ha-icon></span><span id="ptxt">Start</span><span class="pv"><ha-icon icon="mdi:chevron-down"></ha-icon></span></button>` : '');
+        + (this._pille() ? `<button class="pa glas fx${this._kopf() ? ' kopf' : ''}" id="pa" aria-label="Bereich waehlen"><span class="pi"><ha-icon id="pico" icon="mdi:home"></ha-icon></span><span id="ptxt">Start</span><span class="pv"><ha-icon icon="mdi:chevron-down"></ha-icon></span></button>` : '');
       // v2.0: Home -> Leiste sofort weg und bis oben (Szenen-Chips sichtbar) nicht wieder einblenden
       const homeGo = () => { this._homeAus = true; this._hov = false; r.getElementById('bar').classList.add('idle', 'weg'); this._go(-1); };
       r.getElementById('home').addEventListener('click', homeGo);
@@ -321,7 +329,7 @@
         const sync = () => { fx.forEach((e) => ['show', 'idle', 'weg'].forEach((c) => e.classList.toggle(c, bar.classList.contains(c)))); };
         new MutationObserver(sync).observe(bar, { attributes: true, attributeFilter: ['class'] }); sync();
         const auf = (wo) => { this._offen = true; this._hov = true; clearTimeout(this._ht); ra.classList.remove('oben', 'rechts'); ra.classList.add(wo);
-          if (wo === 'oben') ra.style.top = (this._headerBottom() + 52) + 'px'; else ra.style.top = '';
+          if (wo === 'oben') ra.style.top = (this._headerBottom() + (this._kopf() ? 8 : 52)) + 'px'; else ra.style.top = '';
           if (this._schiene()) ra.style.setProperty('--sw-top', (this._headerBottom() + 10) + 'px');
           this._mark(this._act); [dim, ra, ...fx].forEach((e) => e.classList.add('offen')); window.dispatchEvent(new CustomEvent('haptic', { detail: 'light' })); };
         this._zu = () => { if (!this._offen) return; this._offen = false; [dim, ra, ...fx].forEach((e) => e.classList.remove('offen')); this._hov = false; this._update(); };
@@ -336,6 +344,7 @@
     }
     _schiene() { return String(this._c.raster || '').toLowerCase() === 'schiene'; }
     _knopf() { return /knopf/.test(String(this._c.modus || '').toLowerCase()); }
+    _kopf() { return this._pille() && String(this._c.pille_pos || '').toLowerCase() === 'kopf'; }
     _pille() { return /pille/.test(String(this._c.modus || '').toLowerCase()); }
     _neu() { return this._knopf() || this._pille(); }
     _renderRow() {
@@ -434,7 +443,7 @@
       // v1.3: einblenden, sobald die Szenen-Chips (Kopfbereich der Ansicht) unter der Kopfzeile verschwunden sind; mittig unter der Kopfzeile
       const show = (vh ? p.bottom < hb + 2 : window.scrollY > 80) && p.width > 0 && !!(this._tg || this._targets()).length && this.isConnected;
       if (p.width > 0) { const s = `top:${hb + 6}px;left:${Math.round(p.left + p.width / 2)}px;max-width:${Math.max(120, Math.round(p.width - 24))}px;`; if (bar.getAttribute('style') !== s) bar.setAttribute('style', s);
-        const pa = r.getElementById('pa'); if (pa) { const ps = `top:${hb + 6}px;left:${Math.round(p.left + p.width / 2)}px;`; if (pa.getAttribute('style') !== ps) pa.setAttribute('style', ps); } }
+        const pa = r.getElementById('pa'); if (pa) { const ps = this._kopf() ? `top:${Math.max(4, Math.round(hb / 2 - 17))}px;left:${Math.round(window.innerWidth / 2 + (Number(this._c.pille_x) || 70))}px;` : `top:${hb + 6}px;left:${Math.round(p.left + p.width / 2)}px;`; if (pa.getAttribute('style') !== ps) pa.setAttribute('style', ps); } }
       if (show && !bar.classList.contains('show')) this._tg = null; // beim Einblenden Sichtbarkeit der Bereiche neu pruefen
       bar.classList.toggle('show', show);
       // v1.4: nach ein paar Sekunden ohne Scrollen ausblenden (nicht solange Finger/Maus auf der Leiste)
