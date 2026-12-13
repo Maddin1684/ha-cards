@@ -1,3 +1,4 @@
+// schnellwahl-card v4.24 (13.12.2026): Glow nach dem Sprung nicht mehr auf der Schrift (bleibt weiss), sondern als weicher, unscharfer oranger Schein hinter Symbol+Ueberschrift.
 // schnellwahl-card v4.23 (13.12.2026): Option pille_pos: kopf (iPad) – Pille sitzt fest in der HA-Kopfzeile rechts neben den Personen (pille_x = Abstand zur Mitte, Standard 70 px) mit feinem Trennstrich, immer sichtbar; Raster klappt direkt unter der Kopfzeile in 2 Reihen x 7 auf.
 // schnellwahl-card v4.22 (13.12.2026): Unterstrich naeher an der Ueberschrift; dezenter oranger Glow auf Symbol+Text wieder drin; beides steht ca. 5 s.
 // schnellwahl-card v4.21 (13.12.2026): nach dem Sprung nur noch der orange Unterstrich (kein Glow mehr); Strich reicht ueber Symbol UND Ueberschrift (Breite aus allen sichtbaren Teilen der Titelzeile).
@@ -420,8 +421,13 @@
         if ((ruhig >= 3 && Date.now() - t0 > 350) || Date.now() - t0 > 2000) {
           const sr = el.shadowRoot, ziel = (sr && (sr.querySelector('.content') || sr.querySelector('.title') || sr.querySelector('.container'))) || el;
           const gf = String(this._c.glow_farbe || '255,149,0');
-          const dz = `drop-shadow(0 0 5px rgba(${gf},.55))`;
-          if (ziel.animate) ziel.animate([{ filter: 'none' }, { filter: dz, offset: .08 }, { filter: dz, offset: .88 }, { filter: 'none' }], { duration: 5800, easing: 'ease-in-out' });
+          // v4.24: weicher oranger Schein HINTER Symbol + Text (Schrift bleibt weiss)
+          if (ziel !== el) { const cs = getComputedStyle(ziel); if (cs.position === 'static') ziel.style.position = 'relative'; ziel.style.isolation = 'isolate';
+            const g = document.createElement('div'); g.className = 'sw-schein';
+            g.style.cssText = `position:absolute;left:-14px;right:-14px;top:-8px;bottom:-8px;z-index:-1;pointer-events:none;border-radius:999px;background:radial-gradient(ellipse at 40% 50%, rgba(${gf},.42), rgba(${gf},.18) 45%, rgba(${gf},0) 72%);filter:blur(9px);opacity:0;`;
+            ziel.insertBefore(g, ziel.firstChild);
+            const ga = g.animate ? g.animate([{ opacity: 0 }, { opacity: 1, offset: .08 }, { opacity: 1, offset: .88 }, { opacity: 0 }], { duration: 5800, easing: 'ease-in-out' }) : null;
+            const gw = () => g.remove(); if (ga) ga.onfinish = gw; setTimeout(gw, 6000); }
           // v4.20: Unterstrich unter Symbol + Text (Breite = beide zusammen), als kurzes Overlay
           const zr = ziel.getBoundingClientRect(), tl = ziel === el ? [] : [...ziel.querySelectorAll('*')].filter((e) => !e.closest('.badges, hui-heading-badge, hui-heading-entity'));
           const rs = tl.map((e) => e.getBoundingClientRect()).filter((q) => q.width > 0 && q.height > 0 && q.width < zr.width * .9 && q.top < zr.bottom && q.bottom > zr.top);
