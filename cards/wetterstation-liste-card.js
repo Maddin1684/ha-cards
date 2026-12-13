@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.72 (13.12.2026): Pegel-Symbol mit 30-cm-Grenze (blaue Strichlinie + Beschriftung), Fuellung unter 30 blass, ab 30 kraeftig blau.
 // wetterstation-liste-card v2.71 (13.12.2026): Pegel Elmbach ab 30 cm blau als Vorstufe (Hinweiszeile 'leicht erhöht'); ab 50 gelb heisst jetzt 'Meldestufe I' (offizielle HLNUG-Meldestufe), 70 rot bleibt.
 // wetterstation-liste-card v2.70 (12.12.2026): 'Regen je Stunde' – Untertitel ergänzt '· von Martin korrigiert', wenn die kleine Kippung im Admin-Portal als Regen bzw. Tauwasser korrigiert wurde.
 // wetterstation-liste-card v2.69 (10.12.2026): 'Regen je Stunde' – 'jetzt x mm/h' in eigener Zeile statt mit Trennpunkt.
@@ -1234,14 +1235,15 @@
       return `<span class="sec"><span class="nw">Tag: ${Math.floor(m / 60)} h ${m % 60} min</span><span class="dot"> · </span><span class="nw dl2"><b style="color:var(--primary-text-color);font-weight:500">${dd === 0 ? 'gleich lang' : `${Math.abs(dd)} min ${dd > 0 ? 'länger' : 'kürzer'}`}</b><span class="lg"> als gestern</span></span></span>`;
     }
     _pegel(v, mx) {
-      const H = 52, y = (x) => H - (Math.min(x, 100) / 100) * H, col = v >= 70 ? C.red : v >= 50 ? C.yellow : C.blue;
+      const H = 52, y = (x) => H - (Math.min(x, 100) / 100) * H, col = v >= 70 ? C.red : v >= 50 ? C.yellow : v >= 30 ? C.blue : 'rgba(10,132,255,.45)'; // v2.72: unter 30 blass, ab 30 kraeftig blau
       return `<svg width="40" height="58" viewBox="0 0 40 58" style="flex:0 0 40px"><rect x="8" y="2" width="12" height="${H}" rx="6" fill="rgba(128,128,128,.3)"/>
         <clipPath id="wlp"><rect x="8" y="2" width="12" height="${H}" rx="6"/></clipPath>
         <rect clip-path="url(#wlp)" x="8" y="${2 + y(v)}" width="12" height="${H - y(v)}" fill="${col}"/>
         <line x1="5" x2="23" y1="${2 + y(70)}" y2="${2 + y(70)}" stroke="${C.red}" stroke-width="1.2" stroke-dasharray="2 2"/>
         <line x1="5" x2="23" y1="${2 + y(50)}" y2="${2 + y(50)}" stroke="${C.yellow}" stroke-width="1.2" stroke-dasharray="2 2"/>
+        <line x1="5" x2="23" y1="${2 + y(30)}" y2="${2 + y(30)}" stroke="${C.blue}" stroke-width="1.2" stroke-dasharray="2 2"/>
         ${mx != null && mx > v ? `<line x1="6" x2="22" y1="${2 + y(mx)}" y2="${2 + y(mx)}" stroke="#fff" stroke-width="1.5" stroke-dasharray="2 2"/>` : ''}
-        <text x="25" y="${5 + y(70)}" fill="${C.red}" font-size="7">70</text><text x="25" y="${5 + y(50)}" fill="${C.yellow}" font-size="7">50</text></svg>`;
+        <text x="25" y="${5 + y(70)}" fill="${C.red}" font-size="7">70</text><text x="25" y="${5 + y(50)}" fill="${C.yellow}" font-size="7">50</text><text x="25" y="${5 + y(30)}" fill="${C.blue}" font-size="7">30</text></svg>`;
     }
     _trendSt(k) { const t = this._v(k); return `<div class="st" style="color:${this._trendCol(t)}">${esc(t)}</div>`; }
     _trendCol(t) { return /Fallend/i.test(t) ? C.blue : /Steigend/i.test(t) ? C.red : 'var(--primary-text-color)'; }
