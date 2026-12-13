@@ -1,3 +1,4 @@
+// schnellwahl-card v4.29 (13.12.2026): oranger Schein nur von Symbol bis Ende der Ueberschrift (gleiche Breite wie der Unterstrich).
 // schnellwahl-card v4.28 (13.12.2026): oranger Schein reicht ueber die komplette Ueberschriftenzeile bis rechts (inkl. Infos), weich auslaufend.
 // schnellwahl-card v4.27 (13.12.2026): Auswahl-Strich ueberschneidet die Statuszeile nicht mehr (bei leuchtenden Kacheln tiefer, breite Kacheln etwas hoeher).
 // schnellwahl-card v4.26 (13.12.2026): aktueller Bereich = die zuletzt unter die Kopfzeile geschobene Ueberschrift (groesster top <= Grenze) statt hoechster Index – wichtig bei mehreren Spalten (iPad: Energie, Licht, Rollos rechts).
@@ -438,18 +439,18 @@
         if ((ruhig >= 3 && Date.now() - t0 > 350) || Date.now() - t0 > 2000) {
           const sr = el.shadowRoot, ziel = (sr && (sr.querySelector('.content') || sr.querySelector('.title') || sr.querySelector('.container'))) || el;
           const gf = String(this._c.glow_farbe || '255,149,0');
-          // v4.24: weicher oranger Schein HINTER Symbol + Text (Schrift bleibt weiss)
-          const zeile = (sr && sr.querySelector('.container')) || ziel;
-          if (zeile !== el) { const cs = getComputedStyle(zeile); if (cs.position === 'static') zeile.style.position = 'relative'; zeile.style.isolation = 'isolate';
-            const g = document.createElement('div'); g.className = 'sw-schein';
-            g.style.cssText = `position:absolute;left:-10px;right:-10px;top:-6px;bottom:-6px;z-index:-1;pointer-events:none;border-radius:999px;background:linear-gradient(90deg, rgba(${gf},0), rgba(${gf},.34) 10%, rgba(${gf},.26) 70%, rgba(${gf},.12) 92%, rgba(${gf},0));filter:blur(10px);opacity:0;`;
-            zeile.insertBefore(g, zeile.firstChild);
-            const ga = g.animate ? g.animate([{ opacity: 0 }, { opacity: 1, offset: .08 }, { opacity: 1, offset: .88 }, { opacity: 0 }], { duration: 5800, easing: 'ease-in-out' }) : null;
-            const gw = () => g.remove(); if (ga) ga.onfinish = gw; setTimeout(gw, 6000); }
           // v4.20: Unterstrich unter Symbol + Text (Breite = beide zusammen), als kurzes Overlay
           const zr = ziel.getBoundingClientRect(), tl = ziel === el ? [] : [...ziel.querySelectorAll('*')].filter((e) => !e.closest('.badges, hui-heading-badge, hui-heading-entity'));
           const rs = tl.map((e) => e.getBoundingClientRect()).filter((q) => q.width > 0 && q.height > 0 && q.width < zr.width * .9 && q.top < zr.bottom && q.bottom > zr.top);
           const R = rs.length ? rs.reduce((a, q) => ({ left: Math.min(a.left, q.left), right: Math.max(a.right, q.right), bottom: Math.max(a.bottom, q.bottom) }), { left: 1e9, right: -1e9, bottom: -1e9 }) : ziel.getBoundingClientRect();
+          // v4.24: weicher oranger Schein HINTER Symbol + Text (Schrift bleibt weiss)
+          const zeile = (sr && sr.querySelector('.container')) || ziel, zr0 = zeile.getBoundingClientRect(); // v4.29: Schein nur von Symbol bis Textende
+          if (zeile !== el) { const cs = getComputedStyle(zeile); if (cs.position === 'static') zeile.style.position = 'relative'; zeile.style.isolation = 'isolate';
+            const g = document.createElement('div'); g.className = 'sw-schein';
+            g.style.cssText = `position:absolute;left:${Math.round(R.left - zr0.left - 10)}px;width:${Math.round(R.right - R.left + 20)}px;top:-6px;bottom:-6px;z-index:-1;pointer-events:none;border-radius:999px;background:linear-gradient(90deg, rgba(${gf},0), rgba(${gf},.36) 15%, rgba(${gf},.3) 80%, rgba(${gf},0));filter:blur(10px);opacity:0;`;
+            zeile.insertBefore(g, zeile.firstChild);
+            const ga = g.animate ? g.animate([{ opacity: 0 }, { opacity: 1, offset: .08 }, { opacity: 1, offset: .88 }, { opacity: 0 }], { duration: 5800, easing: 'ease-in-out' }) : null;
+            const gw = () => g.remove(); if (ga) ga.onfinish = gw; setTimeout(gw, 6000); }
           const u = document.createElement('div');
           u.style.cssText = `position:fixed;left:${R.left}px;top:${R.bottom}px;width:${Math.max(20, R.right - R.left)}px;height:3px;border-radius:3px;background:rgb(${gf});box-shadow:0 0 8px rgba(${gf},.8);transform-origin:left center;transform:scaleX(0);pointer-events:none;z-index:8;`;
           document.body.appendChild(u);
