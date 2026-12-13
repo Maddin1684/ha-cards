@@ -1,3 +1,4 @@
+// sauna-card v2.35 (13.12.2026): Sauna-Tagebuch (todo.sauna_tagebuch) – Rückblick zeigt auch an späteren Tagen Gänge, Aufguss, Saunazeit und die feine Kurve (Karte sichert die 5-Minuten-Kurve dauerhaft); Saunatage in der Monatsinfo antippen öffnet den Rückblick dieses Tages.
 // sauna-card v2.34 (13.12.2026): Rückblick zeigt dieselbe Kurve wie 'Jetzt' (Gang-Felder mit Nummer, Höchstwert-Pillen, Ziellinie, Zeitachse, 'aufgeheizt in …').
 // sauna-card v2.33 (13.12.2026): Bereich heisst an allen Tagen 'Rückblick' (darunter der Tag: 'Heute' bzw. z. B. 'Samstag, 28.11.').
 // sauna-card v2.32 (13.12.2026): nach dem Saunieren keine doppelten Angaben – 'Saunagänge' und 'Saunazeit' unter 'Heute' entfallen (stehen im Rückblick), der Ablauf bleibt.
@@ -129,7 +130,7 @@
     .stp { display:flex; gap:3px; margin-top:7px; } .stp i { flex:1; height:4px; border-radius:2px; background:rgba(118,118,128,.3); overflow:hidden; } .stp i b { display:block; height:100%; background:${C.gang}; border-radius:2px; transition:width .9s linear; }
     .mb { display:flex; align-items:flex-end; gap:4px; height:60px; margin:14px 0 3px; } .mb i b { position:absolute; left:0; right:0; bottom:calc(100% + 2px); text-align:center; font-style:normal; font-size:10px; font-weight:600; color:var(--secondary-text-color); line-height:1; pointer-events:none; } .mb i.sel b, .mb i.cm b { color:var(--primary-text-color); } .mb i { position:relative; flex:1; border-radius:3px 3px 1px 1px; background:linear-gradient(180deg,${C.gang},rgba(255,69,58,.35)); } .mb i.z { height:3px; background:rgba(118,118,128,.25); } .mb i { cursor:pointer; } .mb i.cm:not(.z) { box-shadow:0 0 0 1px rgba(255,255,255,.35); } .mb i.sel { box-shadow:0 0 0 2px #fff; } .mb i.z.sel { background:rgba(255,255,255,.6); } .mx span { cursor:pointer; } .mx .sel { color:var(--primary-text-color); font-weight:700; }
     .moi { margin:8px 0 0; padding:8px 10px; border-radius:9px; background:rgba(255,69,58,.1); font-size:12px; color:var(--secondary-text-color); } .moi b { color:var(--primary-text-color); font-weight:600; font-size:13px; }
-    .mot { display:flex; flex-wrap:wrap; gap:4px 10px; margin-top:5px; } .mot span { white-space:nowrap; color:var(--primary-text-color); } .mot em { font-style:normal; color:${C.gang}; margin-left:2px; } .mos { margin-top:4px; } .moh { margin-top:6px; font-size:11px; color:var(--secondary-text-color); text-align:center; opacity:.7; }
+    .mot { display:flex; flex-wrap:wrap; gap:4px 10px; margin-top:5px; } .mot span { white-space:nowrap; color:var(--primary-text-color); cursor:pointer; padding:1px 6px; margin:-1px -6px; border-radius:8px; } .mot span.on { background:rgba(255,255,255,.14); } .mot em { font-style:normal; color:${C.gang}; margin-left:2px; } .mos { margin-top:4px; } .moh { margin-top:6px; font-size:11px; color:var(--secondary-text-color); text-align:center; opacity:.7; }
     .mx { display:flex; gap:4px; font-size:9px; color:var(--secondary-text-color); } .mx span { flex:1; text-align:center; } .mx .cm { color:var(--primary-text-color); font-weight:600; }
     .kp { display:flex; gap:6px; margin:8px 0 10px; } .kp div { flex:1; min-width:0; background:rgba(118,118,128,.16); border-radius:9px; padding:6px 8px; font-size:11px; color:var(--secondary-text-color); } .kp b { display:block; font-size:15px; font-weight:600; color:var(--primary-text-color); white-space:nowrap; }
     svg.mk { display:block; width:100%; height:auto; margin:4px 0 0; }
@@ -205,6 +206,7 @@
   const num = (v, d = 0) => { const n = parseFloat(v); return isNaN(n) ? d : n; };
   const fmt = (v, d = 1) => num(v).toFixed(d).replace('.', ',');
   // v2.30/2.31: Sauna-Temperaturfarben, fliessend: rot (ab ~90) -> orange (~72) -> gelb (~52) -> grau (~32)
+  const TB = 'todo.sauna_tagebuch';
   const TSTUF = [[90, [255, 69, 58]], [72, [245, 99, 0]], [52, [255, 214, 10]], [32, [142, 142, 147]]]; // v2.31: fliessender Verlauf statt Stufen
   const tCol = (v) => { const T = TSTUF; if (v >= T[0][0]) return T[0][1]; if (v <= T[T.length - 1][0]) return T[T.length - 1][1];
     for (let i = 0; i < T.length - 1; i++) if (v <= T[i][0] && v >= T[i + 1][0]) { const k = (v - T[i + 1][0]) / (T[i][0] - T[i + 1][0]); return T[i + 1][1].map((c, j) => Math.round(c + (T[i][1][j] - c) * k)); } return T[0][1]; };
@@ -283,7 +285,7 @@
           card.addEventListener('input', (ev) => { const i = ev.target; if (!i.dataset || !i.dataset.lbr) return; i.style.setProperty('--p', i.value + '%'); const sp = i.nextElementSibling; if (sp) sp.textContent = i.value + ' %'; });
           card.addEventListener('change', (ev) => { const i = ev.target; if (!i.dataset || !i.dataset.lbr) return; i._drag = false; this._hass.callService('light', 'turn_on', { entity_id: this._e[i.dataset.lbr], brightness_pct: +i.value }); }); }
         if (this._chartOpen() || ok(this._v('ablauf')) || this._on('session')) this._hist();
-        this._stats();
+        this._stats(); this._tbLaden();
         const html = this._html();
         if (html !== this._last) { const t = document.createElement('template'); t.innerHTML = html; morph(root.querySelector('ha-card'), t.content); this._last = html; }
         if (root.querySelector('.rg .tm') && !this._tk) this._tk = setInterval(() => this._tick(), 1000); // v2.16
@@ -398,14 +400,34 @@
       } catch (e) { /* keine Statistik */ }
       this._stBusy = false;
     }
+    // v2.35: Sauna-Tagebuch (todo.sauna_tagebuch, Titel = Datum, Beschreibung = 'Ablauf|Gaenge|Aufguss|Saunazeit' oder JSON mit Kurve k)
+    _tbLaden() {
+      if (this._tbSub || this._tbBusy || !this._hass || !this._hass.states[TB] || !this._hass.connection) return; this._tbBusy = true;
+      const setze = (items) => { const M = {}; (items || []).forEach((it) => { const d = String(it.description || ''); let e = null;
+          if (d.startsWith('{')) { try { e = JSON.parse(d); } catch (x) { e = null; } }
+          if (!e) { const sp = d.split('|'); e = { ab: sp[0] || '', g: num(sp[1]), au: sp[2] || '', z: sp[3] || '' }; }
+          e.uid = it.uid; M[it.summary] = e; });
+        this._tb = M; this._sig = ''; this._render(); };
+      this._hass.connection.subscribeMessage((m) => setze(m.items), { type: 'todo/item/subscribe', entity_id: TB })
+        .then((u) => { this._tbSub = u; }).catch(() => {}).finally(() => { this._tbBusy = false; });
+    }
+    // Kurve dauerhaft im Tagebuch ablegen (5-Minuten-Werte), damit der Rueckblick auch nach Wochen gleich aussieht
+    _tbSchreiben(iso, J, P) {
+      if (!this._tb || (this._c && this._c.demo) || (this._tbW = this._tbW || {})[iso]) return; const e = this._tb[iso];
+      if (e && e.k) return; if (!P || P.length < 6) return;
+      const t0 = Math.floor(P[0][0] / 300000) * 300000, v = []; for (let t = t0; t <= P[P.length - 1][0]; t += 300000) { const q = P.filter((p) => p[0] >= t && p[0] < t + 300000); if (q.length) v.push(Math.round(q.reduce((a, p) => a + p[1], 0) / q.length)); else v.push(v.length ? v[v.length - 1] : Math.round(P[0][1])); }
+      const d = JSON.stringify({ ab: J.ab || '', g: J.g || 0, au: J.au || '', z: J.z || '', k: { t0, v } }); this._tbW[iso] = true;
+      const H = this._hassReal || this._hass;
+      (e ? H.callService('todo', 'update_item', { entity_id: TB, item: e.uid, description: d }) : H.callService('todo', 'add_item', { entity_id: TB, item: iso, description: d })).catch(() => { this._tbW[iso] = false; });
+    }
     _saunaTage() { return (this._days || []).filter((x) => x[1] >= 60); }
     async _rueck(day) {
       if (this._rkBusy || (this._rk && this._rk.day === day)) return; this._rkBusy = true;
       try { const id = this._e.temp, s = new Date(day + 12 * 3600000).toISOString(), e = new Date(day + 29 * 3600000).toISOString();
         const q = (period, ty) => this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: s, end_time: e, statistic_ids: [id], period, types: [ty] });
-        let r = await q('5minute', 'mean'), P = ((r && r[id]) || []).map((x) => [typeof x.start === 'number' ? x.start : Date.parse(x.start), x.mean]).filter((x) => x[1] != null);
+        let r = await q('5minute', 'mean'), P = ((r && r[id]) || []).map((x) => [typeof x.start === 'number' ? x.start : Date.parse(x.start), x.mean]).filter((x) => x[1] != null), fein = P.length >= 12;
         if (P.length < 12) { r = await q('hour', 'max'); P = ((r && r[id]) || []).map((x) => [typeof x.start === 'number' ? x.start : Date.parse(x.start), x.max]).filter((x) => x[1] != null); }
-        this._rk = { day, P }; this._sig = ''; this._render();
+        this._rk = { day, P, fein }; this._sig = ''; this._render();
       } catch (e) { this._rk = { day, P: [] }; }
       this._rkBusy = false;
     }
@@ -413,14 +435,18 @@
       const T = this._saunaTage(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
       // v2.29: nach dem Saunieren Rueckblick auf heute (aufgeklappt, bis man ihn zuklappt)
       const hp = heute ? (this._pts || []).filter((p) => p[0] >= +d0) : null;
-      const last = heute ? [+d0, hp.length ? Math.max(...hp.map((p) => p[1])) : num(this._v('temp'))] : T.filter((x) => x[0] < +d0).pop(); if (!last) return '';
+      const sel = !heute && this._rkSel != null ? T.find((x) => x[0] === this._rkSel) : null; // v2.35: Tag aus der Monatsinfo
+      const last = heute ? [+d0, hp.length ? Math.max(...hp.map((p) => p[1])) : num(this._v('temp'))] : sel || T.filter((x) => x[0] < +d0).pop(); if (!last) return '';
       const day = last[0], dt = new Date(day), iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-      const open = heute ? this._rkOpenH !== false : !!this._rkOpen; if (open && !heute) this._rueck(day);
+      const tb = (this._tb || {})[iso], tbk = tb && tb.k && tb.k.v && tb.k.v.length > 2 ? tb.k.v.map((v, i) => [tb.k.t0 + i * 300000, v]) : null;
+      const open = heute ? this._rkOpenH !== false : !!this._rkOpen; if (open && !heute && !tbk) this._rueck(day);
       // gemerkte Session (Automation 'Sauna letzte Session merken'): Datum|Ablauf|Gaenge|Aufguss|Saunazeit
-      const sp = String(this._v('letzte_session') || '').split('|'), J = heute ? { ab: String(this._v('ablauf') || ''), g: num(this._v('gaenge')), au: ok(this._v('aufguss')) ? this._v('aufguss') : '', z: ok(this._v('zeit')) && this._v('zeit') !== 'nicht gestartet' ? this._v('zeit') : '' } : sp[0] === iso ? { ab: sp[1] || '', g: num(sp[2]), au: sp[3] || '', z: sp[4] || '' } : null;
+      const sp = String(this._v('letzte_session') || '').split('|'), J = !heute && tb ? tb : heute ? { ab: String(this._v('ablauf') || ''), g: num(this._v('gaenge')), au: ok(this._v('aufguss')) ? this._v('aufguss') : '', z: ok(this._v('zeit')) && this._v('zeit') !== 'nicht gestartet' ? this._v('zeit') : '' } : sp[0] === iso ? { ab: sp[1] || '', g: num(sp[2]), au: sp[3] || '', z: sp[4] || '' } : null;
       const at = (hm) => { const [h, m] = hm.split(':').map(Number); return day + (h * 60 + m) * 60000; };
       const GG = J && J.ab ? J.ab.split(';').filter((x) => x.includes('-')).map((x) => { const [a, b] = x.split('-'); let s1 = at(a), e1 = at(b); if (e1 < s1) e1 += 86400000; return [s1, e1]; }) : [];
-      const P = heute ? hp : (this._rk && this._rk.day === day ? this._rk.P : []) || [];
+      const P = heute ? hp : tbk || (this._rk && this._rk.day === day ? this._rk.P : []) || [];
+      // Kurve sichern: heute, sobald die Sauna unter 45 °C ist; fruehere Tage, solange es noch 5-Minuten-Werte gibt (10 Tage)
+      if (J && J.ab && !tbk) { if (heute ? num(this._v('temp')) < 45 : (Date.now() - day < 9 * 86400000 && this._rk && this._rk.day === day && this._rk.fein)) this._tbSchreiben(iso, J, P); }
       const hot = P.filter((p) => p[1] >= 60), von = GG.length ? GG[0][0] : hot.length ? hot[0][0] : 0, bis = GG.length ? GG[GG.length - 1][1] : hot.length ? hot[hot.length - 1][0] : 0;
       const wt = heute ? 'Heute' : dt.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit' });
       const sub = [von && bis ? `${hhmm(new Date(von))}–${hhmm(new Date(bis))}` : '', J && J.au ? `Aufguss ${esc(J.au)}` : ''].filter(Boolean).join(' · ') || 'aufklappen für den Verlauf';
@@ -443,7 +469,7 @@
       const MN = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'], dd = (t) => { const d = new Date(t); return `${d.getDate()}.${d.getMonth() + 1}.`; };
       let info = '';
       if (sel != null) { const M = T.filter(([t]) => new Date(t).getMonth() === sel);
-        info = `<div class="moi"><b>${MN[sel]}</b> · ${M.length ? `${M.length} ${M.length === 1 ? 'Saunatag' : 'Saunatage'}` : 'keine Sauna'}${M.length ? `<div class="mot">${M.map(([t, v]) => `<span>${new Date(t).toLocaleDateString('de-DE', { weekday: 'short' })} ${dd(t)} <em>${Math.round(v)}°</em></span>`).join('')}</div><div class="mos">Ø Höchstwert ${Math.round(M.reduce((a, x) => a + x[1], 0) / M.length)}°</div>` : ''}</div>`; }
+        info = `<div class="moi"><b>${MN[sel]}</b> · ${M.length ? `${M.length} ${M.length === 1 ? 'Saunatag' : 'Saunatage'}` : 'keine Sauna'}${M.length ? `<div class="mot">${M.map(([t, v]) => `<span data-tag="${t}"${this._rkSel === t ? ' class="on"' : ''}>${new Date(t).toLocaleDateString('de-DE', { weekday: 'short' })} ${dd(t)} <em>${Math.round(v)}°</em></span>`).join('')}</div><div class="mos">Ø Höchstwert ${Math.round(M.reduce((a, x) => a + x[1], 0) / M.length)}°</div>` : ''}</div>`; }
       const avg = T.length ? Math.round(T.reduce((a, x) => a + x[1], 0) / T.length) : 0, rk = T.length ? T.reduce((a, x) => (x[1] > a[1] ? x : a), T[0]) : null;
       const abst = T.length > 1 ? Math.round((T[T.length - 1][0] - T[0][0]) / 86400000 / (T.length - 1)) : 0;
       return `<div class="mb">${bars}</div><div class="mx">${ax}</div>${info || '<div class="moh">Balken antippen für Details</div>'}<div class="kp"><div><b>${avg ? avg + '°' : '–'}</b>Ø Höchstwert</div><div><b>${rk ? Math.round(rk[1]) + '°' : '–'}</b>Rekord${rk ? ` am ${dd(rk[0])}` : ''}</div><div><b>${abst ? abst + ' Tage' : '–'}</b>Ø Abstand</div></div>`;
@@ -579,6 +605,7 @@
       const tgl = ev.target.closest('.bd[data-toggle]'); if (tgl) { H.callService('light', 'toggle', { entity_id: tgl.dataset.toggle }); return; }
       const lx = ev.target.closest('[data-lx]'); if (lx && !ev.target.closest('.ex')) { const k = lx.dataset.lx; this._lopen[k] = !this._lopen[k]; this._sig = ''; this._render(); return; }
       const amb = ev.target.closest('[data-amb]'); if (amb) { H.callService('input_select', 'select_option', { entity_id: this._e.ambiente, option: amb.dataset.amb }); return; }
+      const tgx = ev.target.closest('[data-tag]'); if (tgx) { const t = +tgx.dataset.tag; this._rkSel = this._rkSel === t ? null : t; this._rkOpen = true; this._sig = ''; this._render(); const f = this.shadowRoot.querySelector('.fold[data-id="letzte"]'); if (f && this._rkSel != null) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       const abx = ev.target.closest('[data-ab]'); if (abx) { const i = +abx.dataset.ab; this._abSel = this._abSel === i ? null : i; this._sig = ''; this._render(); return; }
       const mo = ev.target.closest('[data-mo]'); if (mo) { const i = +mo.dataset.mo; this._mo = this._mo === i ? null : i; this._sig = ''; this._render(); return; }
       if (ev.target.closest('.ex')) return;
