@@ -450,7 +450,7 @@
           // v4.32: Effekt A + D – Ueberschrift kurz orange, Symbol springt dabei kurz gross auf und wird orange
           const pEl = sr && sr.querySelector('.content p, .title p, p'), ico = sr && sr.querySelector('.content ha-icon, .content ha-state-icon, .title ha-icon, ha-icon'), O = `rgb(${gf})`;
           // v4.33: Farbe per Inline-Stil mit !important (Theme/UIX setzt die Schriftfarbe der Ueberschrift fest), weich ueber transition
-          const tEls = pEl ? [pEl, ...pEl.querySelectorAll('*')] : [];
+          const tEls = pEl ? [pEl, ...pEl.querySelectorAll('*')] : (ziel !== el ? [ziel] : []);
           tEls.forEach((e) => { e.style.setProperty('transition', 'color .4s ease-in-out', 'important'); e.style.setProperty('color', O, 'important'); });
           setTimeout(() => tEls.forEach((e) => e.style.setProperty('color', '#fff', 'important')), 2600);
           setTimeout(() => tEls.forEach((e) => { e.style.removeProperty('color'); e.style.removeProperty('transition'); }), 3200);
