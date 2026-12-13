@@ -74,4 +74,4 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Linke und mittlere Spalte als `vertical-stack` (12 von 24 Spalten); Überschriften darin mit `min-height: 56px`, Text unten – wie in normalen Abschnitten.
 - Personen-Leiste (fixiert in der Kopfzeile) als letzter Abschnitt, sonst belegt sie eine leere Spalte.
 - Alter Stand als versteckte Unteransicht `ipad-alt` (nur Martin).
-- Sauna-Temperaturkurven (aktuell, Rückblick): weiche Linie wie die Außentemperatur, Farbverlauf nach Wert – ab 80 °C Rot, 60–80 Orange `#f56300`, 40–60 Gelb, darunter Grau; Fläche darunter nur zart in derselben Farbe, nach unten ausblendend. Gänge als zarte rote Felder mit Höchstwert-Pille.
+- Sauna-Temperaturkurven (aktuell, Rückblick): weiche Linie wie die Außentemperatur, Farbverlauf nach Wert, fließend ineinander (Rot ~90 °C → Orange `#f56300` ~72 → Gelb ~52 → Grau ~32); Fläche darunter nur zart in derselben Farbe, nach unten ausblendend. Gänge als zarte rote Felder mit Höchstwert-Pille.

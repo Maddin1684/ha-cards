@@ -1,3 +1,4 @@
+// sauna-card v2.31 (13.12.2026): Temperaturkurve – Farben gehen fliessend ineinander ueber (rot ~90 °C, orange ~72, gelb ~52, grau ~32) statt Stufen.
 // sauna-card v2.30 (13.12.2026): Temperaturkurve (aktuell und Rückblick) wie die Aussentemperatur – weiche Linie und Flaeche mit Farbverlauf nach Temperatur: ab 80 °C rot, 60–80 orange, 40–60 gelb, darunter grau; Gaenge als zarte Felder.
 // sauna-card v2.29 (13.12.2026): nach dem Saunieren erscheint 'Rückblick' auf heute (aufgeklappt: Kurve mit Gaengen, Hoechstwert, Gangzeit, Saunazeit).
 // sauna-card v2.28 (13.12.2026): Ablauf-Abschnitte antippbar (Zeit, Dauer, max. Temperatur je Gang); 'bald nachlegen' nicht waehrend eines Gangs und 8 min danach (Tuer offen); Saunatage-Zahl aus der Statistik (gleich wie die Monatsbalken).
@@ -200,11 +201,11 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const num = (v, d = 0) => { const n = parseFloat(v); return isNaN(n) ? d : n; };
   const fmt = (v, d = 1) => num(v).toFixed(d).replace('.', ',');
-  // v2.30: Sauna-Temperaturfarben (wie die Aussentemperatur-Kurve, aber auf Saunawerte): ab 80 rot, 60–80 orange, 40–60 gelb, darunter grau
-  const TSTUF = [[82, '#ff453a'], [78, '#f56300'], [62, '#f56300'], [58, '#ffd60a'], [42, '#ffd60a'], [38, '#8e8e93']];
-  const tGrad = (id, Y, vTop, vBot) => { const y1 = Y(vTop), y2 = Y(vBot), k = (v) => Math.max(0, Math.min(1, (Y(v) - y1) / Math.max(1e-6, y2 - y1)));
-    const st = [[0, vTop >= 82 ? '#ff453a' : (TSTUF.find((x) => vTop >= x[0]) || [0, '#8e8e93'])[1]], ...TSTUF.filter(([v]) => v < vTop && v > vBot).map(([v, c]) => [k(v), c]), [1, (TSTUF.find((x) => vBot >= x[0]) || [0, '#8e8e93'])[1]]];
-    return `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${y1.toFixed(1)}" x2="0" y2="${y2.toFixed(1)}">${st.map(([o, c]) => `<stop offset="${o.toFixed(3)}" stop-color="${c}"/>`).join('')}</linearGradient>`; };
+  // v2.30/2.31: Sauna-Temperaturfarben, fliessend: rot (ab ~90) -> orange (~72) -> gelb (~52) -> grau (~32)
+  const TSTUF = [[90, [255, 69, 58]], [72, [245, 99, 0]], [52, [255, 214, 10]], [32, [142, 142, 147]]]; // v2.31: fliessender Verlauf statt Stufen
+  const tCol = (v) => { const T = TSTUF; if (v >= T[0][0]) return T[0][1]; if (v <= T[T.length - 1][0]) return T[T.length - 1][1];
+    for (let i = 0; i < T.length - 1; i++) if (v <= T[i][0] && v >= T[i + 1][0]) { const k = (v - T[i + 1][0]) / (T[i][0] - T[i + 1][0]); return T[i + 1][1].map((c, j) => Math.round(c + (T[i][1][j] - c) * k)); } return T[0][1]; };
+  const tGrad = (id, Y, vTop, vBot) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${Y(vTop).toFixed(1)}" x2="0" y2="${Y(vBot).toFixed(1)}">${Array.from({ length: 13 }, (_, i) => { const k = i / 12; return `<stop offset="${k.toFixed(3)}" stop-color="rgb(${tCol(vTop - (vTop - vBot) * k).join(',')})"/>`; }).join('')}</linearGradient>`;
   // weiche Kurve (monoton, keine Ueberschwinger) wie bei der Aussentemperatur; vorher auf hoechstens ~160 Punkte ausduennen
   const glatt = (A, X, Y) => { if (!A.length) return ''; const step = Math.max(1, Math.ceil(A.length / 160)), Q = A.filter((p, i) => i % step === 0 || i === A.length - 1).map(([t, v]) => [X(t), Y(v)]), n = Q.length, f = (v) => v.toFixed(1);
     if (n < 3) return Q.map((q, i) => (i ? 'L' : 'M') + f(q[0]) + ',' + f(q[1])).join('');
@@ -342,7 +343,7 @@
         if (live) return;
         const px = Math.max(15, Math.min(W - 15, X(pk[0]))), up = px - lastX < 32 && !lastUp, py = Y(pk[1]) + (up ? 24 : 0); lastX = px; lastUp = up;
         s += `<circle cx="${f(X(pk[0]))}" cy="${f(Y(pk[1]))}" r="2.6" fill="#fff" stroke="${C.gang}" stroke-width="1.2"/><rect x="${f(px - 15)}" y="${f(py - 19)}" width="30" height="14" rx="7" fill="${C.gang}"/><text x="${f(px)}" y="${f(py - 8.5)}" text-anchor="middle" font-size="10" font-weight="600" fill="#fff">${Math.round(pk[1])}°</text>`; });
-      s += `<circle cx="${f(X(now))}" cy="${f(Y(cur))}" r="2.6" fill="${cur >= 80 ? C.red : cur >= 60 ? C.orange : cur >= 40 ? C.yellow : lc}"/>`;
+      s += `<circle cx="${f(X(now))}" cy="${f(Y(cur))}" r="2.6" fill="rgb(${tCol(cur).join(',')})"/>`;
       const span = now - t0, step = span > 4 * 3600000 ? 7200000 : span > 2 * 3600000 ? 3600000 : 1800000;
       for (let t = Math.ceil(t0 / step) * step; t < now - span * 0.12; t += step) if (X(t) > 14) s += `<text x="${f(X(t))}" y="${H + 12}" text-anchor="middle" font-size="9" fill="rgba(235,235,245,.5)">${hhmm(new Date(t))}</text>`;
       s += `<text x="${W}" y="${H + 12}" text-anchor="end" font-size="9" fill="rgba(235,235,245,.5)">jetzt</text></svg>`;
