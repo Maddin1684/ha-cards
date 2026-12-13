@@ -1,3 +1,4 @@
+// sauna-card v2.14 (13.12.2026): Aufguss-Zaehler je Jahr (Automation zaehlt, Daten in todo.sauna_aufgusse als z/zl); Karte zeigt '2026: 7× · insgesamt 23 Aufgüsse'; Aufguss-Fenster: Zahl und Balken je Aufguss, Filter 'Häufig' (nach Anzahl), Kopf mit Jahreszahl, oben 'Kein Aufguss'.
 // sauna-card v2.13 (13.12.2026): Aufguss-Zeile mit Vorschaubild wieder im eigenen Bereich 'Aufguss' (nicht unter 'Jetzt').
 // sauna-card v2.12 (13.12.2026): Temperaturkurve kompakt (Variante E: Gaenge rot, Hoechstwert je Gang als Pille auf der Kurve, Aufheizen orange, Ziellinie gestrichelt, Foto nicht mehr dahinter); Aufguss als Zeile unter 'Jetzt' mit Vorschaubild (volles Foto), Antippen oeffnet das Aufguss-Fenster; eigener Bereich 'Aufguss' entfaellt.
 // sauna-card v2.11 (03.12.2026): Aktueller Gang mit Sauna-Person, Duftfamilie Frucht mit Zitrusfrucht, Saunatage mit Sauna-Huette.
@@ -197,7 +198,7 @@
 
     _render() {
       const H = this._hass; if (!H || !this._c) return;
-      const sig = Object.values(this._e).map((id) => { const s = H.states[id]; return s ? s.state + '|' + (s.last_changed || '') + '|' + ((s.attributes || {}).brightness || '') : '-'; }).join(';') + '|' + new Date().getMinutes() + '|' + (this._histAt || 0);
+      const sig = Object.values(this._e).map((id) => { const s = H.states[id]; return s ? s.state + '|' + (s.last_changed || '') + '|' + ((s.attributes || {}).brightness || '') : '-'; }).join(';') + '|' + new Date().getMinutes() + '|' + (this._histAt || 0) + '|' + (window.__aufg ? window.__aufg.list.map((a) => a.n + ':' + JSON.stringify(a.z || {})).join(',') : '');
       if (sig === this._sig) return; this._sig = sig;
       try {
         const root = this.shadowRoot || this.attachShadow({ mode: 'open' });
@@ -352,8 +353,10 @@
       /* ---------- Aufguss ---------- */
       // v2.13: Aufguss im eigenen Bereich 'Aufguss' mit Vorschaubild (volles Foto 3:2, nichts abgeschnitten); Antippen oeffnet das Aufguss-Fenster
       const as = this._s('aufguss');
-      if (as) { const cu = ok(as.state) && !/^kein/i.test(as.state) ? as.state : '', b = cu ? img(cu) : '';
-        out.push(this._fold('aufguss', 'Aufguss', 'mdi:water-outline', `<div class="r big" data-aufopen="1"><div class="bd">${b ? `<span class="pv" style="background-image:url('${esc(b)}')"></span>` : ico('mdi:water-off-outline')}</div><div class="nm">${esc(cu || 'Kein Aufguss')}<span class="sec">${cu ? esc(duft(cu)) : 'antippen zum Auswählen'}</span></div><div class="st"><ha-icon class="chev" icon="mdi:chevron-right"></ha-icon></div></div>`)); }
+      if (as) { const cu = ok(as.state) && !/^kein/i.test(as.state) ? as.state : '', b = cu ? img(cu) : '', SA = window.saunaAufguesse, jn = new Date().getFullYear();
+        const za = SA && SA.anz ? SA.anz(cu) : 0, zs = SA && SA.summe ? SA.summe() : 0; // v2.14: Jahreszaehler
+        const zt = zs ? `<span class="sec">${cu && za ? `${jn}: ${za}× · insgesamt ${zs} ${zs === 1 ? 'Aufguss' : 'Aufgüsse'}` : `${jn}: ${zs} ${zs === 1 ? 'Aufguss' : 'Aufgüsse'}`}</span>` : '';
+        out.push(this._fold('aufguss', 'Aufguss', 'mdi:water-outline', `<div class="r big" data-aufopen="1"><div class="bd">${b ? `<span class="pv" style="background-image:url('${esc(b)}')"></span>` : ico('mdi:water-off-outline')}</div><div class="nm">${esc(cu || 'Kein Aufguss')}<span class="sec">${cu ? esc(duft(cu)) : 'antippen zum Auswählen'}</span>${zt}</div><div class="st"><ha-icon class="chev" icon="mdi:chevron-right"></ha-icon></div></div>`)); }
       /* ---------- Licht und Ambiente ---------- */
       let licht = '';
       this._lopen = this._lopen || {};
@@ -446,7 +449,7 @@
   const verlauf = (f) => { const F = FAM[f] || FAM.frisch; return `linear-gradient(135deg,${F[2]},${F[3]})`; };
   const S = window.__aufg = { list: [], map: {}, geladen: false, hoerer: new Set(), unsub: null };
   const parse = (it) => { let d = {}; try { d = JSON.parse(it.description || '{}') || {}; } catch (e) { d = { duft: it.description || '' }; }
-    return { uid: it.uid, n: it.summary, duft: d.duft || '', familie: FAM[d.familie] ? d.familie : 'frisch', icon: d.icon || '', bild: d.bild || '', neu: !!d.neu }; };
+    return { uid: it.uid, n: it.summary, duft: d.duft || '', familie: FAM[d.familie] ? d.familie : 'frisch', icon: d.icon || '', bild: d.bild || '', neu: !!d.neu, z: (d.z && typeof d.z === 'object') ? d.z : {}, zl: d.zl || '' }; };
   const setze = (items) => { S.list = (items || []).filter((i) => i.status !== 'completed').map(parse); S.map = {}; S.list.forEach((a) => { S.map[a.n] = a; }); S.geladen = true; S.hoerer.forEach((f) => { try { f(); } catch (e) {} }); };
   const holen = async (h) => { const r = await h.callWS({ type: 'todo/item/list', entity_id: LISTE }); setze(r.items); };
   const laden = (h, cb) => {
@@ -455,7 +458,11 @@
     h.connection.subscribeMessage((m) => setze(m.items), { type: 'todo/item/subscribe', entity_id: LISTE })
       .then((u) => { S.unsub = u; }).catch(() => holen(h).catch(() => {})).finally(() => { S.laeuft = false; });
   };
-  const json = (a) => JSON.stringify({ duft: a.duft || '', familie: a.familie, icon: a.icon || '', bild: a.bild || '', neu: !!a.neu });
+  const json = (a) => JSON.stringify(Object.assign({ duft: a.duft || '', familie: a.familie, icon: a.icon || '', bild: a.bild || '', neu: !!a.neu }, a.z && Object.keys(a.z).length ? { z: a.z } : {}, a.zl ? { zl: a.zl } : {}));
+  // v2.14: Aufguss-Zaehler je Jahr (zaehlt die Automation 'Sauna Aufguss zaehlen')
+  const JAHR = () => String(new Date().getFullYear());
+  const anz = (a) => (a && a.z && +a.z[JAHR()]) || 0;
+  const summe = () => S.list.reduce((x, a) => x + anz(a), 0);
   // input_select mitfuehren (nur Admin)
   const auswahlSync = async (h, namen) => {
     const L = await h.callWS({ type: 'input_select/list' }); const e = (L || []).find((x) => 'input_select.' + x.id === AUSWAHL) || (L || []).find((x) => x.name === 'Aufguss');
@@ -509,6 +516,10 @@
     .th { flex:0 0 40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; background-size:cover; background-position:center; color:rgba(255,255,255,.9); }
     .th ha-icon { --mdc-icon-size:20px; display:flex; }
     .nm { flex:1; min-width:0; font-size:15px; line-height:1.25; } .nm small { display:block; font-size:12px; color:rgba(235,235,245,.6); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .hero .cnt { position:relative; z-index:1; margin-left:auto; text-align:right; font-size:11px; color:rgba(255,255,255,.8); align-self:flex-end; } .hero .cnt b { display:block; font-size:22px; font-weight:700; color:#fff; }
+    .th.kein { background:rgba(118,118,128,.28); color:rgba(235,235,245,.7); }
+    .zb { display:block; height:4px; border-radius:2px; background:rgba(118,118,128,.22); margin-top:5px; overflow:hidden; } .zb i { display:block; height:100%; border-radius:2px; }
+    .zn { flex:none; min-width:28px; text-align:right; font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; } .zn.z { color:rgba(235,235,245,.4); font-weight:400; }
     .neu { display:inline-block; font-size:10px; font-weight:700; color:#000; background:#f56300; border-radius:6px; padding:1px 5px; margin-left:6px; vertical-align:2px; }
     .ok { color:#30d158; display:flex; } .ok ha-icon { --mdc-icon-size:20px; }
     .mv { display:none; flex:none; width:30px; height:30px; border-radius:50%; border:0; padding:0; background:rgba(118,118,128,.24); color:rgba(235,235,245,.8); align-items:center; justify-content:center; cursor:pointer; }
@@ -565,14 +576,14 @@
     const thumb = (a) => a.bild ? `<span class="th" style="background-image:url('${esc(a.bild)}')"></span>` : `<span class="th" style="background:${verlauf(a.familie)}"><ha-icon icon="${esc(a.icon || FAM[a.familie][1])}"></ha-icon></span>`;
     const zeichnen = () => {
       const g = gewaehlt(), ga = S.map[g], L = S.list, n = L.length;
-      const LL = edit || filt === 'alle' ? L : L.filter((a) => a.familie === filt);
-      const hero = edit ? '' : `<div class="hero" style="${ga ? (ga.bild ? `background-image:url('${esc(ga.bild)}')` : `background:${verlauf(ga.familie)}`) : 'background:rgba(118,118,128,.2)'}"><div><small>Heute in der Sauna</small><strong>${esc(ga ? ga.n : (g || 'Kein Aufguss'))}</strong><span>${esc(ga ? ga.duft : (g ? '' : 'unten einen auswählen'))}</span></div></div>`;
-      const chips = edit ? '' : `<div class="chips">${[['alle', 'Alle'], ...Object.entries(FAM).filter(([k]) => L.some((a) => a.familie === k)).map(([k, v]) => [k, v[0]])].map(([k, t]) => `<button class="${filt === k ? 'on' : ''}" data-f="${k}">${t}</button>`).join('')}</div>`;
-      const rows = (edit ? `<div class="row add" data-neu="1" tabindex="0">${'<span class="th"><ha-icon icon="mdi:plus"></ha-icon></span>'}<span class="nm">Neuer Aufguss</span></div>` : '') +
-        LL.map((a) => { const i = L.indexOf(a); return `<div class="row" data-n="${esc(a.n)}" tabindex="0">${thumb(a)}<span class="nm">${esc(a.n)}${a.neu ? '<span class="neu">NEU</span>' : ''}<small>${esc(a.duft)}</small></span>${a.n === g ? '<span class="ok"><ha-icon icon="mdi:check"></ha-icon></span>' : ''}<button class="mv" data-hoch="${i}" ${i === 0 ? 'disabled' : ''} aria-label="nach oben"><ha-icon icon="mdi:chevron-up"></ha-icon></button><button class="mv" data-runter="${i}" ${i === n - 1 ? 'disabled' : ''} aria-label="nach unten"><ha-icon icon="mdi:chevron-down"></ha-icon></button></div>`; }).join('');
+      const LL = edit || filt === 'alle' ? L : filt === 'oft' ? L.slice().sort((x, y) => anz(y) - anz(x)) : L.filter((a) => a.familie === filt), mxz = Math.max(1, ...L.map(anz));
+      const hero = edit ? '' : `<div class="hero" style="${ga ? (ga.bild ? `background-image:url('${esc(ga.bild)}')` : `background:${verlauf(ga.familie)}`) : 'background:rgba(118,118,128,.2)'}"><div><small>Heute in der Sauna</small><strong>${esc(ga ? ga.n : (g || 'Kein Aufguss'))}</strong><span>${esc(ga ? ga.duft : (g ? '' : 'unten einen auswählen'))}</span></div>${ga && anz(ga) ? `<div class="cnt"><b>${anz(ga)}×</b>in ${JAHR()}</div>` : ''}</div>`;
+      const chips = edit ? '' : `<div class="chips">${[['alle', 'Alle'], ['oft', 'Häufig'], ...Object.entries(FAM).filter(([k]) => L.some((a) => a.familie === k)).map(([k, v]) => [k, v[0]])].map(([k, t]) => `<button class="${filt === k ? 'on' : ''}" data-f="${k}">${t}</button>`).join('')}</div>`;
+      const rows = (edit ? `<div class="row add" data-neu="1" tabindex="0">${'<span class="th"><ha-icon icon="mdi:plus"></ha-icon></span>'}<span class="nm">Neuer Aufguss</span></div>` : `<div class="row" data-kein="1" tabindex="0"><span class="th kein"><ha-icon icon="mdi:water-off-outline"></ha-icon></span><span class="nm">Kein Aufguss<small>ohne Aufguss saunieren</small></span>${!g ? '<span class="ok"><ha-icon icon="mdi:check"></ha-icon></span>' : ''}</div>`) +
+        LL.map((a) => { const i = L.indexOf(a); return `<div class="row" data-n="${esc(a.n)}" tabindex="0">${thumb(a)}<span class="nm">${esc(a.n)}${a.neu ? '<span class="neu">NEU</span>' : ''}<small>${esc(a.duft)}</small>${!edit && anz(a) ? `<span class="zb"><i style="width:${(anz(a) / mxz * 100).toFixed(1)}%;background:linear-gradient(90deg,${(FAM[a.familie] || FAM.frisch)[2]}55,${(FAM[a.familie] || FAM.frisch)[2]})"></i></span>` : ''}</span>${edit ? '' : `<span class="zn${anz(a) ? '' : ' z'}">${anz(a) ? anz(a) + '×' : '–'}</span>`}${a.n === g ? '<span class="ok"><ha-icon icon="mdi:check"></ha-icon></span>' : ''}<button class="mv" data-hoch="${i}" ${i === 0 ? 'disabled' : ''} aria-label="nach oben"><ha-icon icon="mdi:chevron-up"></ha-icon></button><button class="mv" data-runter="${i}" ${i === n - 1 ? 'disabled' : ''} aria-label="nach unten"><ha-icon icon="mdi:chevron-down"></ha-icon></button></div>`; }).join('');
       const keine = !S.geladen ? '<div class="row"><span class="nm">wird geladen …</span></div>' : (!LL.length && !edit ? '<div class="row"><span class="nm">Keine Aufgüsse in dieser Familie</span></div>' : '');
       sh.innerHTML = `${opt.vollbild ? `<div class="top"><button class="zur" data-zu="1" aria-label="Zurück"><ha-icon icon="mdi:chevron-left"></ha-icon>Zurück</button><h2>Aufgüsse</h2><span class="platz">${admin && opt.bearbeiten ? `<button class="tb y" data-ed="1">${edit ? 'Fertig' : 'Bearbeiten'}</button>` : ''}</span></div>` : `<div class="gr"></div><div class="top"><h2>Aufgüsse</h2>${admin && opt.bearbeiten ? `<button class="tb y" data-ed="1">${edit ? 'Fertig' : 'Bearbeiten'}</button>` : ''}<button class="x" data-zu="1" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div>`}
-        ${hero}${chips}<div class="sec">${edit ? 'Aufgüsse bearbeiten' : (filt === 'alle' ? 'Alle Aufgüsse' : FAM[filt][0]) + ' · ' + LL.length}</div>
+        ${hero}${chips}<div class="sec">${edit ? 'Aufgüsse bearbeiten' : (filt === 'alle' ? 'Alle Aufgüsse' : filt === 'oft' ? `${JAHR()} · ${summe()} Aufgüsse · ${L.filter(anz).length} verschiedene` : FAM[filt][0]) + (filt === 'oft' ? '' : ' · ' + LL.length)}</div>
         <div class="list${edit ? ' ed' : ''}">${rows}${keine}</div>
         <p class="hint">${edit ? 'Antippen zum Ändern · Pfeile zum Sortieren' : 'Antippen wählt den Aufguss für heute.'}</p><p class="err" id="err"></p>`;
     };
@@ -634,6 +645,7 @@
       if (t.closest('[data-sw]')) { cur.neu = !cur.neu; t.closest('[data-sw]').classList.toggle('on', cur.neu); return; }
       const ff = t.closest('[data-ff]'); if (ff) { cur.familie = ff.dataset.ff; [...r.getElementById('ff').children].forEach((b) => b.classList.toggle('on', b === ff)); if (!cur.bild) r.getElementById('pic').style.background = verlauf(cur.familie); return; }
       const ic = t.closest('[data-ic]'); if (ic) { cur.icon = ic.dataset.ic; [...r.getElementById('fi').children].forEach((b) => b.classList.toggle('on', b === ic)); return; }
+      if (t.closest('[data-kein]') && sh.contains(t.closest('[data-kein]'))) { h.callService('input_select', 'select_option', { entity_id: AUSWAHL, option: '' }); window.dispatchEvent(new CustomEvent('haptic', { detail: 'selection' })); setTimeout(zeichnen, 250); return; }
       const row = t.closest('[data-n]'); if (row && sh.contains(row)) { const a = S.map[row.dataset.n]; if (!a) return;
         if (edit) { formular(a); return; }
         const neu = gewaehlt() === a.n ? '' : a.n; h.callService('input_select', 'select_option', { entity_id: AUSWAHL, option: neu });
@@ -650,7 +662,7 @@
     window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: true } })); // Personen-Leiste ausblenden, solange das Fenster offen ist
     document.body.appendChild(host); requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('on')));
   }
-  window.saunaAufguesse = { laden, oeffnen };
+  window.saunaAufguesse = { laden, oeffnen, anz: (n) => anz(S.map[n]), summe };
   // Tipp-Aktion aus dem Dashboard: tap_action { action: fire-dom-event, sauna_aufguesse: true, bearbeiten: true|false }
   window.addEventListener('ll-custom', (e) => { const d = e.detail || {}; if (!d.sauna_aufguesse) return;
     const ha = document.querySelector('home-assistant'); const h = ha && ha.hass; if (h) oeffnen(h, { bearbeiten: !!d.bearbeiten }); });
