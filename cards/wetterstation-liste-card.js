@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.71 (13.12.2026): Pegel Elmbach ab 30 cm blau als Vorstufe (Hinweiszeile 'leicht erhöht'); ab 50 gelb heisst jetzt 'Meldestufe I' (offizielle HLNUG-Meldestufe), 70 rot bleibt.
 // wetterstation-liste-card v2.70 (12.12.2026): 'Regen je Stunde' – Untertitel ergänzt '· von Martin korrigiert', wenn die kleine Kippung im Admin-Portal als Regen bzw. Tauwasser korrigiert wurde.
 // wetterstation-liste-card v2.69 (10.12.2026): 'Regen je Stunde' – 'jetzt x mm/h' in eigener Zeile statt mit Trennpunkt.
 // wetterstation-liste-card v2.68 (10.12.2026): 'Regen je Stunde' – 'heute ·' im Untertitel entfernt (Diagramm zeigt den Tag).
@@ -1345,8 +1346,8 @@
       const st = this._v('rain_start');
       const peg = num(this._v('pegel')), pTr = num(this._v('pegel_trend'));
       const pRate = this._d3 && this._d3[E.pegel] ? this._d3[E.pegel].d : null, pm = this._pmax;
-      const pegC = peg >= 70 ? C.red : peg >= 50 ? C.yellow : '';
-      const pW = peg >= 50 ? wnL(pegC, pTr > 0 ? 'mdi:waves-arrow-up' : 'mdi:waves', peg >= 70 ? 'Hoher Pegel Elmbach' : 'Erhöhter Pegel Elmbach', `${fmt(peg)} cm, ${pTr > 0 ? 'steigt' : pTr < 0 ? 'fällt' : 'gleichbleibend'}`) : '';
+      const pegC = peg >= 70 ? C.red : peg >= 50 ? C.yellow : peg >= 30 ? C.blue : ''; // v2.71: ab 30 cm blau (Vorstufe)
+      const pW = peg >= 30 ? wnL(pegC, pTr > 0 ? 'mdi:waves-arrow-up' : 'mdi:waves', peg >= 70 ? 'Hoher Pegel Elmbach' : peg >= 50 ? 'Erhöhter Pegel Elmbach · Meldestufe I' : 'Pegel Elmbach leicht erhöht', `${fmt(peg)} cm, ${pTr > 0 ? 'steigt' : pTr < 0 ? 'fällt' : 'gleichbleibend'}`) : '';
       out.push(this._fold('niederschlag', 'Niederschlag',
         this._row(E.rain_prob, ico('mdi:weather-partly-rainy'), 'Wahrscheinlichkeit Niederschlag', this._ring(num(this._v('rain_prob')), C.blue)) +
         this._row(E.rain_start, ico('mdi:cloud-clock'), 'Beginn Niederschlag', `<div class="st" style="color:${/eisregen/i.test(st) && /fällt/.test(st) ? (C.red || '#ff453a') : /regnet|schneit|fällt/.test(st) ? C.blue : 'var(--primary-text-color)'}">${esc(st)}</div>`) +
