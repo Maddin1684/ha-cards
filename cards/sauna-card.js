@@ -1,3 +1,4 @@
+// sauna-card v2.28 (13.12.2026): Ablauf-Abschnitte antippbar (Zeit, Dauer, max. Temperatur je Gang); 'bald nachlegen' nicht waehrend eines Gangs und 8 min danach (Tuer offen); Saunatage-Zahl aus der Statistik (gleich wie die Monatsbalken).
 // sauna-card v2.27 (13.12.2026): Glas in der Abkuehlpause fuellt sich ruhiger (4 s statt 2,4 s).
 // sauna-card v2.26 (13.12.2026): Abkuehlpause – Ring voll und ruhig (kein Pulsieren/Glow mehr), stattdessen fuellt sich das Glas-Symbol.
 // sauna-card v2.25 (13.12.2026): waehrend des Gangs glueht die Sauna-Person im Ring leicht rot.
@@ -128,6 +129,8 @@
     svg.mk { display:block; width:100%; height:auto; margin:4px 0 0; }
     .demo { display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:10px 16px 0; font-size:12px; color:var(--secondary-text-color); } .demo span { color:#ffd60a; font-weight:600; margin-right:4px; }
     .demo button { border:0; font:inherit; font-size:12px; height:26px; padding:0 10px; border-radius:13px; background:rgba(118,118,128,.24); color:var(--primary-text-color); cursor:pointer; } .demo button.on { background:#636366; }
+    .bar.ab-t { height:12px; border-radius:5px; } .bar.ab-t i { cursor:pointer; }
+    .abi { margin-top:6px; padding:6px 9px; border-left:3px solid; border-radius:4px 8px 8px 4px; background:rgba(118,118,128,.16); font-size:12px; color:var(--secondary-text-color); } .abi b { font-weight:600; }
     .r.big { min-height:56px; } .r.big .bd { flex-basis:60px; width:60px; height:56px; } .r.big .nm { padding:9px 0; } .r.big > .st { padding-top:16px; }
     .pv { display:block; width:60px; aspect-ratio:3/2; border-radius:6px; background:rgba(118,118,128,.3) center/contain no-repeat; box-shadow:0 0 0 .5px rgba(255,255,255,.15); }
     .chev { --mdc-icon-size:18px; color:var(--secondary-text-color); opacity:.7; display:flex; }
@@ -462,7 +465,8 @@
         const alt = P.filter((p) => p[0] <= Date.now() - 20 * 60000).pop(); if (!alt) { subC = C.green; return 'hält die Temperatur'; }
         const sl = (t - alt[1]) / Math.max(1, (Date.now() - alt[0]) / 60000);
         if (sl >= 0.15) return 'steigt';
-        if (sl <= -0.15) { if (t < ziel + 3) { subC = C.orange; return 'fällt – bald nachlegen'; } return 'fällt leicht'; }
+        const tuer = this._on('gang_aktiv') || (Gs.length && !Gs[Gs.length - 1][2] && Date.now() - Gs[Gs.length - 1][1] < 8 * 60000); // v2.28: Tuer war offen
+        if (sl <= -0.15) { if (t < ziel + 3 && !tuer) { subC = C.orange; return 'fällt – bald nachlegen'; } return 'fällt leicht'; }
         subC = C.green; return 'hält die Temperatur'; })();
       const sub = holz ? 'Holz nachlegen!' : bereit ? bereit : reached && (heizt || t >= 40) ? 'Temperatur erreicht' : heizt ? (done ? 'heizt nach' : 'heizt') : t >= 40 ? 'kühlt ab' : 'aus';
       const tc = t >= 80 || heizt ? C.red : t >= 40 ? C.orange : '';
@@ -498,13 +502,20 @@
           const last = G[G.length - 1]; if (!last[2] && this._on('session')) blocks.push(['p', last[1], Date.now(), true]);
           let gs = 0, ps = 0, hs = 0; const tot = blocks.reduce((a, b) => a + Math.max(b[2] - b[1], 60000), 0), KC = { g: C.gang, p: C.blue, h: C.orange, w: 'rgba(118,118,128,.45)' };
           const fl = (a, b) => (Math.max(b - a, 60000) / tot * 100).toFixed(2);
-          const bar = blocks.map(([k, a, b, live]) => { const d = Math.max(0, Math.round((b - a) / 60000)); if (k === 'g') gs += d; else if (k === 'p') ps += d; else if (k === 'h') hs += d;
-            return `<i style="flex:${fl(a, b)};background:${KC[k]};opacity:${live ? 0.55 : 1}"></i>`; }).join('');
+          const sel = this._abSel != null && this._abSel < blocks.length ? this._abSel : null; // v2.28: Abschnitt antippen -> Details
+          const bar = blocks.map(([k, a, b, live], i) => { const d = Math.max(0, Math.round((b - a) / 60000)); if (k === 'g') gs += d; else if (k === 'p') ps += d; else if (k === 'h') hs += d;
+            return `<i data-ab="${i}" style="flex:${fl(a, b)};background:${KC[k]};opacity:${live ? 0.55 : sel != null && sel !== i ? 0.4 : 1}"></i>`; }).join('');
+          let abInfo = '';
+          if (sel != null) { const [k, a, b, live] = blocks[sel], d = Math.max(0, Math.round((b - a) / 60000)), gi = blocks.slice(0, sel + 1).filter((x) => x[0] === 'g').length;
+            const nm = { g: `${gi}. Gang`, p: 'Abkühlpause', h: 'Aufheizen', w: 'Warten bis zum 1. Gang' }[k], seg = (this._pts || []).filter((p) => p[0] >= a && p[0] <= b);
+            const mxv = seg.length ? Math.max(...seg.map((p) => p[1])) : null, mnv = seg.length ? Math.min(...seg.map((p) => p[1])) : null;
+            const ex = k === 'g' && mxv != null ? ` · max. ${Math.round(mxv)} °C` : k === 'h' && mnv != null ? ` · ${Math.round(mnv)} → ${Math.round(mxv)} °C` : '';
+            abInfo = `<div class="abi" style="border-left-color:${KC[k]}"><b style="color:${k === 'w' ? 'var(--primary-text-color)' : KC[k]}">${nm}</b> · ${hhmm(new Date(a))}–${live ? 'jetzt' : hhmm(new Date(b))} · ${d} min${ex}</div>`; }
           // Dauer unter jedem Abschnitt (nur wenn genug Platz, ca. 7 % der Breite)
           const bl = blocks.map(([k, a, b]) => { const d = Math.max(0, Math.round((b - a) / 60000)), f = +fl(a, b);
             return `<span style="flex:${fl(a, b)};color:${k === 'w' ? 'var(--secondary-text-color)' : KC[k]}">${f >= 12 ? d + ' min' : f >= 6 ? d + "'" : ''}</span>`; }).join('');
           heute += `<div class="r" data-more="${esc(E.ablauf)}"><div class="ab"><div style="font-size:14px;margin-bottom:6px">Ablauf</div>
-            <div class="bar">${bar}</div><div class="bl">${bl}</div><div class="tt"><span>${ico('mdi:play-circle-outline')}${hhmm(new Date(blocks[0][1]))}</span><span>${this._on('session') || last[2] ? 'jetzt' : hhmm(new Date(blocks[blocks.length - 1][2]))}${ico(this._on('session') || last[2] ? 'mdi:clock-outline' : 'mdi:stop-circle-outline')}</span></div><div class="lg"><span>${hs ? `<span style="color:${C.orange}">●</span> ${hs} min Aufheizen · ` : ''}<span style="color:${C.gang}">●</span> ${gs} min Gang · <span style="color:${C.blue}">●</span> ${ps} min Pause</span></div></div></div>`;
+            <div class="bar ab-t">${bar}</div><div class="bl">${bl}</div>${abInfo}<div class="tt"><span>${ico('mdi:play-circle-outline')}${hhmm(new Date(blocks[0][1]))}</span><span>${this._on('session') || last[2] ? 'jetzt' : hhmm(new Date(blocks[blocks.length - 1][2]))}${ico(this._on('session') || last[2] ? 'mdi:clock-outline' : 'mdi:stop-circle-outline')}</span></div><div class="lg"><span>${hs ? `<span style="color:${C.orange}">●</span> ${hs} min Aufheizen · ` : ''}<span style="color:${C.gang}">●</span> ${gs} min Gang · <span style="color:${C.blue}">●</span> ${ps} min Pause</span></div></div></div>`;
         }
         heute += this._row(E.gaenge, ico('svg:sauna-gang'), 'Saunagänge', `<div class="st">${gn}</div>`);
         if (ok(zt) && zt !== 'nicht gestartet') heute += this._row(E.zeit, ico('mdi:timer-sand'), 'Saunazeit', `<div class="st">${esc(zt.replace(/,\s*/g, ' '))}</div>`);
@@ -535,7 +546,7 @@
       /* ---------- Saison ---------- */
       const ts = this._s('tage'), le = this._v('letzte');
       if (ts) out.push(this._fold('saison', 'Saison ' + new Date().getFullYear(), 'mdi:chart-bar',
-        this._row(E.tage, ico('svg:sauna-huette'), `Saunatage${ok(le) ? `<span class="sec">letzte Sauna ${esc(le)}</span>` : ''}`, `<div class="st">${esc(ts.state)}${PM}</div><div class="ex"><div>${this._sxOpen ? this._saisonEx() : ''}</div></div>`, this._sxOpen ? ' open' : '', 'data-sx="1"')));
+        this._row(E.tage, ico('svg:sauna-huette'), `Saunatage${ok(le) ? `<span class="sec">letzte Sauna ${esc(le)}</span>` : ''}`, `<div class="st">${this._days ? this._saunaTage().length : esc(ts.state)}${PM}</div><div class="ex"><div>${this._sxOpen ? this._saisonEx() : ''}</div></div>`, this._sxOpen ? ' open' : '', 'data-sx="1"')));
       return out.join('');
     }
 
@@ -548,6 +559,7 @@
       const tgl = ev.target.closest('.bd[data-toggle]'); if (tgl) { H.callService('light', 'toggle', { entity_id: tgl.dataset.toggle }); return; }
       const lx = ev.target.closest('[data-lx]'); if (lx && !ev.target.closest('.ex')) { const k = lx.dataset.lx; this._lopen[k] = !this._lopen[k]; this._sig = ''; this._render(); return; }
       const amb = ev.target.closest('[data-amb]'); if (amb) { H.callService('input_select', 'select_option', { entity_id: this._e.ambiente, option: amb.dataset.amb }); return; }
+      const abx = ev.target.closest('[data-ab]'); if (abx) { const i = +abx.dataset.ab; this._abSel = this._abSel === i ? null : i; this._sig = ''; this._render(); return; }
       const mo = ev.target.closest('[data-mo]'); if (mo) { const i = +mo.dataset.mo; this._mo = this._mo === i ? null : i; this._sig = ''; this._render(); return; }
       if (ev.target.closest('.ex')) return;
       const dm = ev.target.closest('[data-demo]'); if (dm) { this._dz = { s: dm.dataset.demo, at: Date.now() }; this._pts = null; this._hTry = 0; this._chartMan = null; this._chartHad = false; clearInterval(this._tk); this._tk = null; this.hass = this._hassReal; return; }
