@@ -66,6 +66,7 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Wenig Bewegung: Das Symbol bleibt ruhig (kein Zoom, kein Wackeln), nur der Glow atmet, und das nur bei offenem Raster.
 - Rot = Handlungsbedarf (Einsatz, Tür offen, Glätte, Müll heute, hoher Netzbezug). Im Alltag bleiben die meisten Kacheln grau.
 - Farben passend zum Inhalt: Warnungen nach Stufe (gelb/orange/rot/lila, Einsatz rot), Müll in Tonnenfarbe (Rest grau, Bio braun, Papier blau, Gelber Sack gelb, Garten grün), Energie: Sonne gelb, Einspeisung grün, Enyaq cyan, hoher Bezug rot; Sauna orange, Wäsche blau, Unterhaltung lila, Polarlicht grün, Glätte eisblau.
+- Unterhaltung: Grundsymbol ist das OLED-TV-Symbol (`svg:oled-tv-3`); leuchtet die Kachel, zeigt sie das Symbol des laufenden Geräts (Priorität TV Wohnen, TV Schlafen, Soundbar, dann Sonos/Toniebox). Kamera-Erkennungen wie in der Kamera-Karte (Person rot, Tier gelb).
 - Aktueller Bereich im Raster: nur ein kleiner weißer Strich unten in der Kachel (nicht unterlegt), damit er nicht wie „leuchtet“ aussieht.
 - Gesteuert per `aktiv:`-Template je Bereich in der `schnellwahl-card`; das Template kann die Farbe mitliefern (`rot|Text`).
 
