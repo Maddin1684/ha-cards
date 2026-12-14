@@ -87,3 +87,5 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Personen-Leiste (fixiert in der Kopfzeile) als letzter Abschnitt, sonst belegt sie eine leere Spalte.
 - Alter Stand als versteckte Unteransicht `ipad-alt` (nur Martin).
 - Sauna-Temperaturkurven (aktuell, Rückblick): weiche Linie wie die Außentemperatur, Farbverlauf nach Wert, fließend ineinander (Rot ~90 °C → Orange `#f56300` ~72 → Gelb ~52 → Grau ~32); Fläche darunter nur zart in derselben Farbe, nach unten ausblendend. Gänge als zarte rote Felder mit Höchstwert-Pille.
+
+- Eigene Fenster (Sheets): ausgeblendete Ebenen (opacity 0) immer mit `pointer-events:none` – sonst fangen sie auf breiten Bildschirmen (iPad) unsichtbar alle Tipps ab.
