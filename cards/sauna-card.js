@@ -1,3 +1,4 @@
+// sauna-card v2.45 (14.12.2026): Aufguss-Fenster liegt jetzt sicher ganz vorne (Top-Layer bzw. im offenen Dialog) – am iPad lag es hinter der Oberfläche und reagierte nicht.
 // sauna-card v2.44 (14.12.2026): Aufguss-Fenster – Auswahl schaltet immer über die aktuelle HA-Verbindung (vorher die beim Öffnen; nach einem Verbindungsabbruch reagierte das Fenster nicht mehr); Schalten passiert vor dem Neuzeichnen.
 // sauna-card v2.43 (14.12.2026): Aufguss-Fenster – ohne Aufguss zeigt der Kopf ein Foto der Sauna (/local/sauna/kein-aufguss.webp); in der Karte bleibt das Symbol.
 // sauna-card v2.42 (14.12.2026): Vorschaubilder im Aufguss-Fenster – Ausschnitt so verschoben, dass der Name auf dem Schild mittig sitzt und lange Namen nicht abgeschnitten werden.
@@ -932,7 +933,12 @@
     S.hoerer.add(zeichnen); zeichnen();
     if (!S.geladen) holen(h).catch(fehler);
     window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: true } })); // Personen-Leiste ausblenden, solange das Fenster offen ist
-    document.body.appendChild(host); requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('on')));
+    // v2.45: ganz nach vorn – offenes modales Dialogfenster als Elternteil (sonst ist alles daneben gesperrt), sonst Top-Layer per popover
+    const modal = (() => { const such = (root) => { for (const d of root.querySelectorAll('*')) { if (d.tagName === 'DIALOG' && d.open) { try { if (d.matches(':modal')) return d; } catch (e) { return d; } } if (d.shadowRoot) { const x = such(d.shadowRoot); if (x) return x; } } return null; }; try { return such(document); } catch (e) { return null; } })();
+    host.style.cssText = 'position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:visible;z-index:2147483000;color:#fff';
+    if (modal) modal.appendChild(host);
+    else { document.body.appendChild(host); if (host.showPopover) { try { host.setAttribute('popover', 'manual'); host.showPopover(); } catch (e) { /* Browser ohne popover: z-index reicht */ } } }
+    requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('on')));
   }
   window.saunaAufguesse = { laden, oeffnen, anz: (n) => anz(S.map[n]), summe };
   // Tipp-Aktion aus dem Dashboard: tap_action { action: fire-dom-event, sauna_aufguesse: true, bearbeiten: true|false }
