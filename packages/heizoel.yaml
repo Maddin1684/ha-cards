@@ -1,0 +1,24 @@
+# Heizölpreis – Stand 14.12.2026
+# Kommt per shell_command.paket_holen (name: heizoel) nach /config/packages/.
+# Ersetzt den Anfang Dezember 2026 verschwundenen sensor.heizolpreis.
+# Quelle: heizoel24.de, bundesweiter Durchschnittspreis Heizöl Standard
+# schwefelarm in € je 100 Liter (inkl. MwSt.). Stündliche Abfrage.
+# Einheit "€" wie beim alten Sensor, damit die Langzeitstatistik weiterläuft.
+
+rest:
+  - resource_template: >-
+      https://www.heizoel24.de/api/chartapi/GetAveragePriceHistory?countryId=1&minDate={{ (now() - timedelta(days=7)).strftime('%Y-%m-%d') }}&maxDate={{ now().strftime('%Y-%m-%d') }}
+    scan_interval: 3600
+    timeout: 30
+    sensor:
+      - name: Heizölpreis
+        unique_id: heizoel24_heizolpreis
+        icon: mdi:oil
+        unit_of_measurement: "€"
+        state_class: measurement
+        availability: "{{ value_json is defined and value_json.CurrentPrice is defined }}"
+        value_template: "{{ value_json.CurrentPrice | float(0) | round(2) }}"
+        json_attributes:
+          - ChangePercent
+          - ProductName
+          - ChartUnit
