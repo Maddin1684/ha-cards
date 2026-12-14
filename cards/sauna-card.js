@@ -1,3 +1,4 @@
+// sauna-card v2.44 (14.12.2026): Aufguss-Fenster – Auswahl schaltet immer über die aktuelle HA-Verbindung (vorher die beim Öffnen; nach einem Verbindungsabbruch reagierte das Fenster nicht mehr); Schalten passiert vor dem Neuzeichnen.
 // sauna-card v2.43 (14.12.2026): Aufguss-Fenster – ohne Aufguss zeigt der Kopf ein Foto der Sauna (/local/sauna/kein-aufguss.webp); in der Karte bleibt das Symbol.
 // sauna-card v2.42 (14.12.2026): Vorschaubilder im Aufguss-Fenster – Ausschnitt so verschoben, dass der Name auf dem Schild mittig sitzt und lange Namen nicht abgeschnitten werden.
 // sauna-card v2.41 (14.12.2026): Aufguss-Fenster – Foto oben ohne darübergelegten Text (Name steht im Bild), Angaben als Zeile darunter; Vorschaubilder in der Liste 3:2 mit Ausschnitt aufs Schild, damit der Name mittig steht.
@@ -842,7 +843,7 @@
     let lokal = null, lokalAt = 0;
     const liveH = () => { const ha = document.querySelector('home-assistant'); return (ha && ha.hass) || h; };
     const gewaehlt = () => { if (lokal !== null && Date.now() - lokalAt < 8000) { const st0 = liveH().states[AUSWAHL]; if (st0 && st0.state === lokal) lokal = null; else return lokal; } const st = liveH().states[AUSWAHL]; return st ? st.state : ''; };
-    const waehle = (neu) => { lokal = neu; lokalAt = Date.now(); zeichnen(); h.callService('input_select', 'select_option', { entity_id: AUSWAHL, option: neu }); window.dispatchEvent(new CustomEvent('haptic', { detail: 'selection' })); setTimeout(zeichnen, 600); setTimeout(zeichnen, 2000); };
+    const waehle = (neu) => { lokal = neu; lokalAt = Date.now(); Promise.resolve(liveH().callService('input_select', 'select_option', { entity_id: AUSWAHL, option: neu })).catch(() => { lokal = null; zeichnen(); }); try { zeichnen(); } catch (e) { /* Anzeige folgt beim naechsten Zeichnen */ } window.dispatchEvent(new CustomEvent('haptic', { detail: 'selection' })); setTimeout(zeichnen, 600); setTimeout(zeichnen, 2000); };
     const thumb = (a) => a.bild ? `<span class="th foto" style="background-image:url('${esc(a.bild)}')"></span>` : `<span class="th" style="background:${verlauf(a.familie)}"><ha-icon icon="${esc(a.icon || FAM[a.familie][1])}"></ha-icon></span>`;
     const zeichnen = () => {
       const g = gewaehlt(), ga = S.map[g], L = S.list, n = L.length;
@@ -885,18 +886,18 @@
       if (S.list.some((x) => x.n.toLowerCase() === name.toLowerCase() && x.uid !== cur.uid)) { fehler('Den Namen gibt es schon'); return; }
       busy = true; const alt = cur.uid ? cur.n : null;
       try {
-        if (cur.uid) await h.callService('todo', 'update_item', { entity_id: LISTE, item: cur.uid, rename: name, description: json(cur) });
-        else { await h.callService('todo', 'add_item', { entity_id: LISTE, item: name, description: json(cur) }); await holen(h);
+        if (cur.uid) await liveH().callService('todo', 'update_item', { entity_id: LISTE, item: cur.uid, rename: name, description: json(cur) });
+        else { await liveH().callService('todo', 'add_item', { entity_id: LISTE, item: name, description: json(cur) }); await holen(h);
           const neu = S.list.find((x) => x.n === name); if (neu && S.list[0] && S.list[0].uid !== neu.uid) await h.callWS({ type: 'todo/item/move', entity_id: LISTE, uid: neu.uid }); }
         await holen(h); const namen = S.list.map((x) => x.n); await auswahlSync(h, namen);
-        if (alt && alt !== name && gewaehlt() === alt) await h.callService('input_select', 'select_option', { entity_id: AUSWAHL, option: name });
+        if (alt && alt !== name && gewaehlt() === alt) await liveH().callService('input_select', 'select_option', { entity_id: AUSWAHL, option: name });
         busy = false; fo.classList.remove('auf'); zeichnen();
       } catch (e) { fehler(e); }
     };
     const loeschen = async () => {
       if (busy || !cur || !cur.uid) return; if (!fo.querySelector('[data-del]').dataset.sicher) { const b = fo.querySelector('[data-del]'); b.dataset.sicher = '1'; b.textContent = 'Wirklich löschen?'; return; }
-      busy = true; try { const war = gewaehlt() === cur.n; await h.callService('todo', 'remove_item', { entity_id: LISTE, item: [cur.uid] }); await holen(h);
-        if (war) await h.callService('input_select', 'select_option', { entity_id: AUSWAHL, option: '' }); await auswahlSync(h, S.list.map((x) => x.n)); busy = false; fo.classList.remove('auf'); zeichnen(); } catch (e) { fehler(e); }
+      busy = true; try { const war = gewaehlt() === cur.n; await liveH().callService('todo', 'remove_item', { entity_id: LISTE, item: [cur.uid] }); await holen(h);
+        if (war) await liveH().callService('input_select', 'select_option', { entity_id: AUSWAHL, option: '' }); await auswahlSync(h, S.list.map((x) => x.n)); busy = false; fo.classList.remove('auf'); zeichnen(); } catch (e) { fehler(e); }
     };
     const verschieben = async (i, d) => {
       if (busy) return; const L = S.list, j = i + d; if (j < 0 || j >= L.length) return; busy = true;
