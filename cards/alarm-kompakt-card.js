@@ -1,3 +1,4 @@
+// alarm-kompakt-card v1.9 (15.12.2026): iPad (schmale Karte) – Titel wird nicht mehr abgeschnitten: 'seit' ohne 'Uhr', Abstand im Kopf kleiner, 'seit' darf notfalls umbrechen.
 // alarm-kompakt-card v1.8 (15.12.2026): Status rechts zweizeilig – darunter grau 'seit …' (echtes seit aus dem Verlauf, __echtSeit v2) bei deaktiviert/scharf.
 // alarm-kompakt-card v1.7 (01.12.2026): ausgeloest – Schalter ausgeblendet, Ausloeser als Pillen, Dauer, Regler 'Zum Beenden schieben'; roter Rand statt roter Flaeche/Blinken
 // alarm-kompakt-card (30.11.2026): Groessen/Rundungen vereinheitlicht – Umschalter 9/7, Bestaetigungs-Knoepfe wie Pillen (30 px, 13 px, Rundung 15).
@@ -25,9 +26,9 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
   if (customElements.get(TAG)) return;
   const CSS = `
     :host { display:block; }
-    ha-card { padding:4px 16px 14px; overflow:hidden; -webkit-tap-highlight-color:transparent; transition:background .3s, box-shadow .3s; }
+    ha-card { container-type:inline-size; padding:4px 16px 14px; overflow:hidden; -webkit-tap-highlight-color:transparent; transition:background .3s, box-shadow .3s; }
     ha-card.alarm { box-shadow:inset 0 0 0 1px rgba(255,69,58,.6); }
-    .hd { display:flex; align-items:center; gap:16px; height:44px; border-bottom:0.5px solid var(--divider-color, rgba(128,128,128,.3)); margin-bottom:10px; cursor:pointer; }
+    .hd { display:flex; align-items:center; gap:16px; min-height:44px; border-bottom:0.5px solid var(--divider-color, rgba(128,128,128,.3)); margin-bottom:10px; cursor:pointer; }
     .ft { flex:0 0 28px; width:28px; height:28px; border-radius:7px; background:rgba(118,118,128,.28); display:flex; align-items:center; justify-content:center; transition:background .3s; }
     .ft ha-icon { --mdc-icon-size:20px; display:flex; }
     .alarm .ft { background:rgba(255,69,58,.25); }
@@ -42,8 +43,10 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .sl .kn ha-icon { --mdc-icon-size:20px; display:flex; }
     .sl.zur .kn, .sl.zur .fl { transition:transform .25s, width .25s; }
     .sl.ok { background:rgba(48,209,88,.22); color:#30d158; } .sl.ok .kn { background:#30d158; } .sl.ok .fl { background:rgba(48,209,88,.28); }
-    .lbl { flex:1; min-width:0; font-weight:500; font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--primary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .st { flex:none; font-size:14px; line-height:17px; white-space:nowrap; text-align:right; }
+    .lbl { flex:1 0 auto; min-width:0; font-weight:500; font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--primary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .st { flex:0 1 auto; min-width:0; font-size:14px; line-height:17px; white-space:nowrap; text-align:right; }
+    .st small { white-space:normal; }
+    @container (max-width: 300px) { .hd { gap:10px; } .lbl { letter-spacing:.02em; } }
     .st small { display:block; font-size:12px; line-height:15px; color:var(--secondary-text-color); }
     .st small:empty { display:none; }
     .seg { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:2px; background:rgba(118,118,128,.2); border-radius:9px; padding:2px; }
@@ -65,7 +68,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
   ];
   const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const n = new Date(), dd = Math.round((new Date(n.toDateString()) - new Date(d.toDateString())) / 864e5);
     const tag = dd <= 0 ? '' : dd === 1 ? 'gestern ' : dd < 7 ? ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()] + ' ' : d.getDate() + '.' + (d.getMonth() + 1) + '. ';
-    return 'seit ' + tag + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' Uhr'; };
+    return 'seit ' + tag + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   const ICON = { disarmed: 'mdi:shield-check', armed_away: 'mdi:shield-lock', armed_night: 'mdi:shield-moon', triggered: 'mdi:shield-alert-outline', arming: 'mdi:shield-sync', pending: 'mdi:shield-alert' };
 
   class AlarmKompaktCard extends HTMLElement {
