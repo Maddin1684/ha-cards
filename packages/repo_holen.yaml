@@ -1,0 +1,12 @@
+# Repo-Holer – Stand 14.12.2026
+# Einmalig nach /config/packages/repo_holen.yaml kopieren, dann HA neu starten
+# (oder shell_command.reload). Danach holt Claude weitere Pakete selbst:
+#   shell_command.paket_holen  (data: name: <dateiname ohne .yaml>, commit: <Commit-Hash>)
+# laedt packages/<name>.yaml aus Maddin1684/ha-cards nach /config/packages/<name>.yaml.
+# Namen/Hash werden auf a-z0-9_ bzw. Hex gefiltert – nur Dateien aus diesem Repo.
+
+shell_command:
+  paket_holen: >-
+    curl -sSf --create-dirs
+    -o /config/packages/{{ name | regex_replace('[^a-z0-9_]', '') }}.yaml
+    https://raw.githubusercontent.com/Maddin1684/ha-cards/{{ commit | regex_replace('[^0-9a-f]', '') }}/packages/{{ name | regex_replace('[^a-z0-9_]', '') }}.yaml
