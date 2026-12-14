@@ -1,3 +1,4 @@
+// sauger-karte-card v3.67 (14.12.2026): gesicherte Hindernisse aus 4 Textfeldern je Etage (_2, _3, _4) – vorher nach 7 Hindernissen abgeschnitten.
 // sauger-karte-card v3.65 (06.12.2026): Warn-Kacheln (z. B. Wassertank leer) blinken nicht mehr – bleiben rot.
 // sauger-karte-card v3.66 (07.12.2026): Hindernisfotos laden sofort – Vorschaubilder werden schon beim Oeffnen des Dashboards im Hintergrund geholt (4 parallel statt einzeln nacheinander), bleiben gemerkt und laden nicht mehr bei jedem Token-Wechsel neu; Grossbild erst im Vollbild.
 // sauger-karte-card v3.64 (05.12.2026): gemerkte Fahrspur und Hindernisse je Etage getrennt (gleiche map_id bei OG/DG legte die OG-Spur auf die DG-Karte).
@@ -599,8 +600,11 @@ if (!window.__echtSeit) { const M = {}, W = {}; window.__echtSeit = (hass, eid, 
       if (live.length) { this._cacheObs(ck, live, c); const sig = JSON.stringify(ids(live)); return c && c.sig === sig && !today(c.t) ? [] : live; }
       if (c && today(c.t) && (c.list || []).length) return c.list;
       // v3.17: gesicherte Hindernisse dieser Etage aus input_text.sauger_hindernisse_<etage> (ohne Fotos)
-      { const tx = this._hass.states['input_text.sauger_hindernisse_' + slug(v && v.attributes.selected_map)], raw = tx ? tx.state : '', d0 = new Date(), ds = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0') + '-' + String(d0.getDate()).padStart(2, '0');
-        if (raw.startsWith(ds + '#')) return raw.slice(ds.length + 1).split(';').filter(Boolean).map((e) => { const [id, x, y, p, type, room] = e.split('|');
+      // v3.67: verteilt auf input_text.sauger_hindernisse_<etage>, _2, _3, _4 (je 255 Zeichen) – vorher war nach 7 Hindernissen Schluss
+      { const hb = 'input_text.sauger_hindernisse_' + slug(v && v.attributes.selected_map), d0 = new Date(), ds = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0') + '-' + String(d0.getDate()).padStart(2, '0');
+        const tx = this._hass.states[hb], raw = tx ? tx.state : '';
+        const all = ['', '_2', '_3', '_4'].map((sf) => { const s0 = this._hass.states[hb + sf]; return s0 && String(s0.state).startsWith(ds + '#') ? String(s0.state).slice(ds.length + 1) : ''; }).join('');
+        if (raw.startsWith(ds + '#')) return all.split(';').filter(Boolean).map((e) => { const [id, x, y, p, type, room] = e.split('|');
           return { id, x: +x, y: +y, p: +p, type: type || 'Hindernis', room: room || '', pic: '', icon: OBST.find(([re]) => re.test(type || ''))[1], gelb: /partikel|particle|dust|krümel/i.test(type || '') }; }); }
       return [];
     }
