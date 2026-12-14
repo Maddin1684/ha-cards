@@ -1,3 +1,4 @@
+// sauna-card v2.42 (14.12.2026): Vorschaubilder im Aufguss-Fenster – Ausschnitt so verschoben, dass der Name auf dem Schild mittig sitzt und lange Namen nicht abgeschnitten werden.
 // sauna-card v2.41 (14.12.2026): Aufguss-Fenster – Foto oben ohne darübergelegten Text (Name steht im Bild), Angaben als Zeile darunter; Vorschaubilder in der Liste 3:2 mit Ausschnitt aufs Schild, damit der Name mittig steht.
 // sauna-card v2.40 (13.12.2026): Rückblick-Kachel zeigt Ø-Temperatur während der Gänge (klein darunter der Tageshöchstwert); ohne Gangzeiten weiter den Höchstwert.
 // sauna-card v2.39 (13.12.2026): Rückblick-Zeile mit Sauna-Eimer (phu:sauna-bucket) statt Hütte – Hütte bleibt bei Saunatage.
@@ -772,7 +773,7 @@
     .list { border-radius:14px; background:rgba(118,118,128,.16); overflow:hidden; }
     .row { position:relative; display:flex; align-items:center; gap:12px; min-height:56px; padding:6px 12px 6px 10px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .row + .row::before { content:''; position:absolute; top:0; left:62px; right:0; height:.5px; background:rgba(84,84,88,.6); }
-    .th.foto { flex-basis:60px; width:60px; background-size:130% auto; background-position:45% 60%; } /* v2.41: 3:2, Ausschnitt aufs Schild -> Name mittig */
+    .th.foto { flex-basis:60px; width:60px; background-size:115% auto; background-position:8% 60%; } /* v2.42: Schild-Mitte (~44 % der Bildbreite) mittig, lange Namen passen; v2.41: 3:2, Ausschnitt aufs Schild -> Name mittig */
     .th { flex:0 0 40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; background-size:cover; background-position:center; color:rgba(255,255,255,.9); }
     .th ha-icon { --mdc-icon-size:20px; display:flex; }
     .nm { flex:1; min-width:0; font-size:15px; line-height:1.25; } .nm small { display:block; font-size:12px; color:rgba(235,235,245,.6); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
