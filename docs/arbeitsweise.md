@@ -65,4 +65,4 @@
 - Nur Martin darf Admin-Funktionen (Sauna-Aufgüsse bearbeiten, Kamera-Aufnahme schalten); andere sehen nur den Status.
 - Admin-Portal: „KI · Ereignisse“ (Kamera-KI, Clips) und „KI · Zustände“ (Sonnen-Kamera, Stellplatz) getrennt; neue Zustands-Prüfungen gehören zu „KI · Zustände“.
 - Kamera-Standbilder unter `/media/sonnen_cam/` nur als 2-Tage-Ringspeicher (Namen mit `Tga`/`Tgb`), nie mit Datum im Namen – sonst wächst der Ordner endlos.
-- Echtes „seit“ (`window.__echtSeit`, in luftqualitaet-, sauger-karte- und tuer-kopf-card identisch): Änderungen immer in allen drei Dateien und `window.__echtSeitV` hochzählen – sonst gewinnt die zuerst geladene alte Fassung. Misslingt die Verlaufsabfrage (z. B. nach HA-Neustart), wird nach 30 s erneut gefragt, nie die Neustart-Zeit gemerkt.
+- Echtes „seit“ (`window.__echtSeit`, in luftqualitaet-, sauger-karte-, tuer-kopf- und alarm-kompakt-card identisch): Änderungen immer in allen vier Dateien und `window.__echtSeitV` hochzählen – sonst gewinnt die zuerst geladene alte Fassung. Misslingt die Verlaufsabfrage (z. B. nach HA-Neustart), wird nach 30 s erneut gefragt, nie die Neustart-Zeit gemerkt.

@@ -1,3 +1,4 @@
+// alarm-kompakt-card v1.8 (15.12.2026): Status rechts zweizeilig – darunter grau 'seit …' (echtes seit aus dem Verlauf, __echtSeit v2) bei deaktiviert/scharf.
 // alarm-kompakt-card v1.7 (01.12.2026): ausgeloest – Schalter ausgeblendet, Ausloeser als Pillen, Dauer, Regler 'Zum Beenden schieben'; roter Rand statt roter Flaeche/Blinken
 // alarm-kompakt-card (30.11.2026): Groessen/Rundungen vereinheitlicht – Umschalter 9/7, Bestaetigungs-Knoepfe wie Pillen (30 px, 13 px, Rundung 15).
 // alarm-kompakt-card v1.5 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
@@ -10,6 +11,15 @@
 // (Deaktiviert gruen, Aktiviert · Abwesend/Nacht rot, Ausgeloest rot blinkend), darunter Schalter Aus/Abwesend/Nacht.
 // Jede Aenderung muss bestaetigt werden (Frage unter dem Schalter, verschwindet nach 6 s ohne Aktion).
 // Optionen: entity (Standard alarm_control_panel.alarmo), name (Standard Alarmsystem), farbe_aus, farbe_an.
+// Echtes 'seit': last_changed wird bei einem HA-Neustart neu gesetzt -> letzte echte Aenderung aus dem Verlauf (nicht verfuegbar/unbekannt zaehlen nicht), bis 14 Tage zurueck; geteilt von allen Karten
+if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {}, R = {}; window.__echtSeit = (hass, eid, cb) => { const s = hass && hass.states[eid]; if (!s) return NaN; const lc = Date.parse(s.last_changed), k = eid + '|' + s.state + '|' + lc;
+  if (k in M) return M[k]; if (W[k]) { if (cb) W[k].push(cb); return lc; } const r0 = R[k]; if (r0 && Date.now() < r0.t) { if (cb && !r0.cb.includes(cb)) r0.cb.push(cb); return lc; } W[k] = cb ? [cb] : [];
+  // v2 (14.12.2026): schlaegt die Abfrage fehl oder kommt leer zurueck (z. B. kurz nach einem HA-Neustart, Recorder noch nicht bereit), wird NICHT mehr die Neustart-Zeit gemerkt, sondern nach 30 s erneut gefragt (max. 20x)
+  hass.callWS({ type: 'history/history_during_period', start_time: new Date(lc - 14 * 864e5).toISOString(), end_time: new Date(lc + 1000).toISOString(), entity_ids: [eid], minimal_response: true, no_attributes: true, significant_changes_only: false })
+    .then((r) => { const L = (r && r[eid]) || []; if (!L.length) throw new Error('leer'); let t = lc; for (let i = L.length - 1; i >= 0; i--) { const x = L[i]; if (x.s === s.state) t = (x.lc || x.lu) * 1000; else if (x.s !== 'unavailable' && x.s !== 'unknown') break; } M[k] = Math.min(t, lc); delete R[k]; })
+    .catch(() => { const n = ((R[k] && R[k].n) || 0) + 1; if (n > 20) { M[k] = lc; delete R[k]; return; } const cbs = (W[k] || []).slice(); R[k] = { n, t: Date.now() + 30000, cb: cbs }; setTimeout(() => { const o = R[k]; (o ? o.cb : cbs).forEach((f) => { try { f(); } catch (e) {} }); }, 31000); })
+    .finally(() => { (W[k] || []).forEach((f) => { try { f(); } catch (e) {} }); delete W[k]; });
+  return lc; }; }
 (() => {
   const TAG = 'alarm-kompakt-card';
   if (customElements.get(TAG)) return;
@@ -33,7 +43,9 @@
     .sl.zur .kn, .sl.zur .fl { transition:transform .25s, width .25s; }
     .sl.ok { background:rgba(48,209,88,.22); color:#30d158; } .sl.ok .kn { background:#30d158; } .sl.ok .fl { background:rgba(48,209,88,.28); }
     .lbl { flex:1; min-width:0; font-weight:500; font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--primary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .st { flex:none; font-size:14px; white-space:nowrap; }
+    .st { flex:none; font-size:14px; line-height:17px; white-space:nowrap; text-align:right; }
+    .st small { display:block; font-size:12px; line-height:15px; color:var(--secondary-text-color); }
+    .st small:empty { display:none; }
     .seg { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:2px; background:rgba(118,118,128,.2); border-radius:9px; padding:2px; }
     .sg { display:flex; align-items:center; justify-content:center; gap:5px; font:inherit; font-size:14px; line-height:18px; padding:7px 0; border:0; border-radius:7px; background:transparent; color:var(--secondary-text-color); white-space:nowrap; cursor:pointer; transition:background .25s, color .25s; }
     .sg ha-icon { --mdc-icon-size:16px; display:flex; }
@@ -51,6 +63,9 @@
     { k: 'armed_away', n: 'Abwesend', icon: 'mdi:home-export-outline', svc: 'alarm_arm_away' },
     { k: 'armed_night', n: 'Nacht', icon: 'mdi:weather-night', svc: 'alarm_arm_night' },
   ];
+  const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const n = new Date(), dd = Math.round((new Date(n.toDateString()) - new Date(d.toDateString())) / 864e5);
+    const tag = dd <= 0 ? '' : dd === 1 ? 'gestern ' : dd < 7 ? ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()] + ' ' : d.getDate() + '.' + (d.getMonth() + 1) + '. ';
+    return 'seit ' + tag + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' Uhr'; };
   const ICON = { disarmed: 'mdi:shield-check', armed_away: 'mdi:shield-lock', armed_night: 'mdi:shield-moon', triggered: 'mdi:shield-alert-outline', arming: 'mdi:shield-sync', pending: 'mdi:shield-alert' };
 
   class AlarmKompaktCard extends HTMLElement {
@@ -64,7 +79,7 @@
 
     _build() {
       const r = this.shadowRoot || this.attachShadow({ mode: 'open' }); this._root = r; this._sig = '';
-      r.innerHTML = `<style>${CSS}</style><ha-card id="card"><div class="hd" id="hd"><span class="ft"><ha-icon id="ic"></ha-icon></span><span class="lbl">${this._c.name}</span><span class="st" id="st"></span></div>
+      r.innerHTML = `<style>${CSS}</style><ha-card id="card"><div class="hd" id="hd"><span class="ft"><ha-icon id="ic"></ha-icon></span><span class="lbl">${this._c.name}</span><span class="st"><span id="st"></span><small id="se"></small></span></div>
         <div class="seg" id="seg">${MODES.map((m) => `<button class="sg" data-k="${m.k}"><ha-icon icon="${m.icon}"></ha-icon>${m.n}</button>`).join('')}</div>
         <div id="al"><div class="pl" id="pl"></div><div class="sl" id="sl"><i class="fl"></i><span class="kn"><ha-icon icon="mdi:chevron-double-right"></ha-icon></span><span class="tx">Zum Beenden schieben</span></div></div>
         <div class="cf" id="cf"><div><div class="cfi"><span id="cft"></span><button class="cb" data-no="1">Abbrechen</button><button class="cb" id="yes" data-yes="1"></button></div></div></div></ha-card>`;
@@ -109,7 +124,7 @@
     _render() {
       if (!this._root || !this._hass) return;
       const s = this._hass.states[this._c.entity], st = s ? s.state : 'unavailable', am = s && s.attributes.arm_mode;
-      const os = s && s.attributes.open_sensors, sig = st + '|' + am + '|' + JSON.stringify(os || '') + '|' + (st === 'triggered' ? Math.floor(Date.now() / 60000) : ''); if (sig === this._sig) return; const war = (this._sig || '').split('|')[0]; this._sig = sig;
+      const os = s && s.attributes.open_sensors, sig = st + '|' + am + '|' + JSON.stringify(os || '') + '|' + (st === 'triggered' ? Math.floor(Date.now() / 60000) : new Date().toDateString()) + '|' + (s ? s.last_changed : ''); if (sig === this._sig) return; const war = (this._sig || '').split('|')[0]; this._sig = sig;
       const AN = this._c.farbe_an, AUS = this._c.farbe_aus, OR = '#f56300';
       const nm = (k) => (k === 'armed_night' ? 'Nacht' : 'Abwesend');
       let txt, col;
@@ -128,6 +143,9 @@
         r.getElementById('pl').innerHTML = ids.map((e) => `<span>${esc((H.states[e] && H.states[e].attributes.friendly_name) || e)}</span>`).join('') + `<span class="n">${min < 1 ? 'gerade eben' : 'seit ' + min + ' Min.'}</span>`; }
       if (war !== st) this._resetSlide();
       const st$ = r.getElementById('st'); st$.textContent = txt; st$.style.color = col;
+      // v1.8: 'seit …' grau darunter (nur deaktiviert / scharf); Zeit aus dem Verlauf, damit ein HA-Neustart sie nicht zuruecksetzt
+      const ruhig = st === 'disarmed' || st === 'armed_away' || st === 'armed_night';
+      r.getElementById('se').textContent = ruhig ? SEIT_TXT(window.__echtSeit(this._hass, this._c.entity, () => { this._sig = ''; this._render(); })) : '';
       const ic = r.getElementById('ic'); ic.setAttribute('icon', ICON[st] || 'mdi:shield-off'); ic.style.color = col;
       const mode = this._mode();
       r.querySelectorAll('.sg').forEach((b) => { const k = b.dataset.k;
