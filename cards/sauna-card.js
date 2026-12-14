@@ -1,3 +1,4 @@
+// sauna-card v2.46 (14.12.2026): iPad – Aufguss-Liste reagiert wieder: das unsichtbare Bearbeiten-Fenster lag auf breiten Bildschirmen über der Liste und fing Tippen und Wischen ab.
 // sauna-card v2.45 (14.12.2026): Aufguss-Fenster liegt jetzt sicher ganz vorne (Top-Layer bzw. im offenen Dialog) – am iPad lag es hinter der Oberfläche und reagierte nicht.
 // sauna-card v2.44 (14.12.2026): Aufguss-Fenster – Auswahl schaltet immer über die aktuelle HA-Verbindung (vorher die beim Öffnen; nach einem Verbindungsabbruch reagierte das Fenster nicht mehr); Schalten passiert vor dem Neuzeichnen.
 // sauna-card v2.43 (14.12.2026): Aufguss-Fenster – ohne Aufguss zeigt der Kopf ein Foto der Sauna (/local/sauna/kein-aufguss.webp); in der Karte bleibt das Symbol.
@@ -754,6 +755,7 @@
     .sh::-webkit-scrollbar, .fo::-webkit-scrollbar { display:none; }
     .on .dim { opacity:1; } .on .sh { transform:none; } .fo.auf { transform:none; }
     .drag .sh { transition:none; }
+    .fo:not(.auf) { pointer-events:none; } /* v2.46: unsichtbares Bearbeiten-Fenster lag am iPad (breit) ueber der Liste und schluckte alle Tipps */
     @media (min-width:700px) { .sh, .fo { left:50%; right:auto; width:460px; bottom:auto; top:50%; max-height:calc(100% - 80px); transform:translate(-50%,-46%); opacity:0; transition:transform .35s cubic-bezier(.2,.9,.25,1), opacity .25s; }
       .fo { height:min(760px, calc(100% - 80px)); } .on .sh { transform:translate(-50%,-50%); opacity:1; } .fo.auf { transform:translate(-50%,-50%); opacity:1; } .gr { visibility:hidden; } }
     .gr { width:36px; height:5px; border-radius:3px; background:rgba(235,235,245,.28); margin:7px auto 0; }
