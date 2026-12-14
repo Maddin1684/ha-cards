@@ -1,3 +1,4 @@
+// admin-fenster.js v3.29 (15.12.2026): Winter-Kacheln (Niederschlag · melden, Schnee-Hausbild, Radar-Angleichung) grau mit Pille 'nur bei Frost', solange es über 5 °C ist und weder Schnee noch Eisregen/Schneedecke/Meldung vorliegt (30 min Nachlauf); bleiben antippbar.
 // admin-fenster.js v3.28 (12.12.2026): Anstehend – Stellplatz nur noch bei KI unter 90 % oder Nachkontrolle; bewertete Prüfung taucht nicht erneut auf (doppeltes 'stimmt'); Vorschaubild auch bei neuen KI-Clips (Standbild aus script.kamera_ki_auswerten).
 // admin-fenster.js v3.27 (12.12.2026): Anstehend – kleines Vorschaubild rechts bei Enyaq-Stellplatz und Wetter-Kamera-Check (Bild aus /media/sonnen_cam), Antippen vergrößert.
 // admin-fenster.js v3.26 (12.12.2026): Anstehend · Durchsehen: kleine Regenmesser-Kippung (≤ 0,35 mm) – 'Passt' oder 'War Regen'/'War Tauwasser' (script.regen_tau_korrektur stellt die Tauwasser-Grenzen nach); Herkunftszeile öffnet die Wetterstation.
@@ -485,6 +486,8 @@
     .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
     .tile { position:relative; border-radius:18px; padding:13px; background:linear-gradient(150deg,rgba(14,30,90,.6),rgba(8,12,44,.6)); border:1px solid color-mix(in srgb, var(--c) 38%, transparent); box-shadow:0 0 16px color-mix(in srgb, var(--c) 18%, transparent), inset 0 .5px 0 rgba(255,255,255,.16); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); cursor:pointer; min-height:92px; display:flex; flex-direction:column; justify-content:space-between; transition:transform .12s; -webkit-tap-highlight-color:transparent; }
     .tile:active { transform:scale(.97); }
+    .tile.ruht { border-color:rgba(255,255,255,.1); box-shadow:inset 0 .5px 0 rgba(255,255,255,.1); } .tile.ruht .ic, .tile.ruht .n, .tile.ruht .s { filter:grayscale(1); opacity:.45; }
+    .sz { position:absolute; top:12px; right:10px; font-size:11px; line-height:16px; padding:0 7px; border-radius:8px; color:rgba(255,255,255,.6); background:rgba(118,118,128,.24); white-space:nowrap; }
     .ic { width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:color-mix(in srgb, var(--c) 20%, transparent); color:var(--c); box-shadow:0 0 12px color-mix(in srgb, var(--c) 35%, transparent); } .ic ha-icon { --mdc-icon-size:20px; display:flex; }
     .ki { background:linear-gradient(90deg,#2196f3,#1565c0,#30d158,#00e5ff); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent; }
     .n { font-size:15px; font-weight:600; margin-top:10px; line-height:1.2; } .s { font-size:12px; opacity:.65; margin-top:2px; line-height:1.25; height:2.5em; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; } .s.w { color:#ffb340; opacity:1; }
@@ -816,12 +819,18 @@
       const hw = +((S[HINW] || {}).state) || 0, kr = +((S[KORR] || {}).state) || 0, au = +((S['todo.sauna_aufgusse'] || {}).state) || 0;
       const sel = S['input_select.sauna_aufguss_hintergrund'], heute = sel && sel.state && !schlecht(sel) ? ' · heute ' + sel.state : '';
       const t = S['sensor.wetter_dashboard_text'], len = schlecht(t) ? 0 : String(t.state).length;
+      // v3.29: Winter-Kacheln (Niederschlag, Hausbild, Radar) grau, solange weder Frost noch Schnee/Eisregen; 30 min Nachlauf
+      const st = (e) => (S[e] || {}).state, ta = parseFloat(st('sensor.wohnen_wohnen_wohnen_aussen_temperature'));
+      const jetztW = (isFinite(ta) && ta < 5) || ['Schnee', 'Schneeregen', 'Eisregen'].includes(st('sensor.niederschlagsart')) || st('binary_sensor.eisregen_lage') === 'on' || st('binary_sensor.niederschlagsart_schnee') === 'on'
+        || ['angezuckert', 'geschlossen'].includes(st('sensor.schneedecke')) || st('input_boolean.schnee_hausbild') === 'on' || st('binary_sensor.schneefall_kamera') === 'on' || w('nw') || w('hb') || w('ra');
+      if (jetztW) this._winterBis = Date.now() + 30 * 60000;
+      const ruht = !(this._winterBis > Date.now());
       return [
         // v3.19: nach Themen sortiert (Wetter, Kamera-KI, Haus), klarere Namen
         ['kal', 'Wettertext & Sonne', 'mdi:tune-variant', `Text ${len}/255 · Kalibrierung`],
-        ['nw', 'Niederschlag · melden', 'mdi:weather-snowy-rainy', nwText(S), w('nw')],
-        ['hb', 'Schnee-Hausbild', 'mdi:home-variant', hbText(S)],
-        ['ra', 'Radar-Angleichung', 'mdi:radar', raText(this._h)],
+        ['nw', 'Niederschlag · melden', 'mdi:weather-snowy-rainy', nwText(S), w('nw'), ruht],
+        ['hb', 'Schnee-Hausbild', 'mdi:home-variant', hbText(S), false, ruht],
+        ['ra', 'Radar-Angleichung', 'mdi:radar', raText(this._h), false, ruht],
         ...(this._c.zustaende ? [['zu', 'KI · Wetter & Stellplatz', 'mdi:camera-iris', 'Wetter-Kamera · Stellplatz']] : []),
         ['ki', 'KI · Training', 'mdi:cctv', `${hw} Hinweise · ${kr} Korrekturen`, w('ki')],
         ['auf', 'Sauna-Aufgüsse', 'phu:sauna-bucket', `${au}${heute}`],
@@ -852,7 +861,7 @@
         const ch = R0.getElementById('ch'); if (ch && this._chips.parentNode !== ch) ch.appendChild(this._chips); }
       if (!neuSig) return;
       const FARBE = { nw: '#0a84ff', hb: '#bf5af2', ra: '#f56300', elmo: '#3d8bff', ki: '#22d3ee', zu: '#30d158', auf: '#ff9a3c', abf: '#39e58c', kal: '#a78bfa' };
-      morph(R0.getElementById('gr'), K.map(([id, n, ic, s, w]) => `<div class="tile" style="--c:${FARBE[id]}" data-go="${id}" role="button" tabindex="0">${w ? '<span class="pt"></span>' : ''}<span class="ic"><ha-icon icon="${ic}"></ha-icon></span><div><div class="n">${kiT(n)}</div><div class="s${w ? ' w' : ''}">${esc(s)}</div></div></div>`).join(''));
+      morph(R0.getElementById('gr'), K.map(([id, n, ic, s, w, ru]) => `<div class="tile${ru ? ' ruht' : ''}" style="--c:${FARBE[id]}" data-go="${id}" role="button" tabindex="0">${w ? '<span class="pt"></span>' : ''}${ru ? '<span class="sz">nur bei Frost</span>' : ''}<span class="ic"><ha-icon icon="${ic}"></ha-icon></span><div><div class="n">${kiT(n)}</div><div class="s${w ? ' w' : ''}">${esc(s)}</div></div></div>`).join(''));
       const dc = R0.getElementById('dc'); if (dc && !dc.childElementCount) dc.innerHTML = D.map((d, i) => `<div class="doc" data-doc="${i}" role="button" tabindex="0"><ha-icon icon="${esc(d.icon || 'mdi:book-open-variant')}"></ha-icon><span>${esc(d.name)}</span></div>`).join('');
     }
     _klick(e) {
