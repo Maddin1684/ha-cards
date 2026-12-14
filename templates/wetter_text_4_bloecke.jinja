@@ -1312,7 +1312,15 @@
 	      {% set fl_o = ['Bis zum Morgen kühlt es auf etwa ' ~ fn_t ~ '°C ab', 'Bis Sonnenaufgang sinkt die Temperatur auf etwa ' ~ fn_t ~ '°C', 'Am kältesten wird es gegen ' ~ fn.tmin_h ~ ' Uhr mit etwa ' ~ fn_t ~ '°C'] %}
 	      {% set fl.l = fl.l + [fl_o[sd.l[117] % (fl_o | count)]] %}
 	    {% elif fn.tmin >= temp_now - 0.3 %}
-	      {% set fl_o = ['Die Temperatur bleibt in der Nacht fast gleich bei etwa ' ~ (temp_now | round(0) | int) ~ '°C', 'Es kühlt kaum ab, die Temperatur hält sich bei etwa ' ~ (temp_now | round(0) | int) ~ '°C'] %}
+	      {# „kühlt kaum ab“ nur bei warmen Nächten (Sommer); kalt: Wolken halten die Temperatur / Frost bleibt aus (Martin 14.12.2026) #}
+	      {% set fn_tn = temp_now | round(0) | int %}
+	      {% if temp_now >= 15 %}
+	        {% set fl_o = ['Die Temperatur bleibt in der Nacht fast gleich bei etwa ' ~ fn_tn ~ '°C', 'Es kühlt kaum ab, die Temperatur hält sich bei etwa ' ~ fn_tn ~ '°C'] %}
+	      {% else %}
+	        {% set fl_o = ['Die Temperatur bleibt in der Nacht fast gleich bei etwa ' ~ fn_tn ~ '°C'] %}
+	        {% if not bs_klar %}{% set fl_o = fl_o + ['Die Wolken halten die Temperatur die Nacht über bei etwa ' ~ fn_tn ~ '°C'] %}{% endif %}
+	        {% if fn.tmin >= 2 and temp_now < 10 %}{% set fl_o = fl_o + ['Frost bleibt aus, die Temperatur hält sich bei etwa ' ~ fn_tn ~ '°C'] %}{% endif %}
+	      {% endif %}
 	      {% set fl.l = fl.l + [fl_o[sd.l[117] % (fl_o | count)]] %}
 	    {% endif %}
 	  {% endif %}
