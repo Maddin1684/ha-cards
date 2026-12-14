@@ -1,3 +1,4 @@
+// sauna-card v2.41 (14.12.2026): Aufguss-Fenster – Foto oben ohne darübergelegten Text (Name steht im Bild), Angaben als Zeile darunter; Vorschaubilder in der Liste 3:2 mit Ausschnitt aufs Schild, damit der Name mittig steht.
 // sauna-card v2.40 (13.12.2026): Rückblick-Kachel zeigt Ø-Temperatur während der Gänge (klein darunter der Tageshöchstwert); ohne Gangzeiten weiter den Höchstwert.
 // sauna-card v2.39 (13.12.2026): Rückblick-Zeile mit Sauna-Eimer (phu:sauna-bucket) statt Hütte – Hütte bleibt bei Saunatage.
 // sauna-card v2.38 (13.12.2026): an Tagen ohne Sauna steht 'Rückblick' unten direkt über 'Saison' (am Saunatag weiter unter 'Jetzt').
@@ -771,10 +772,14 @@
     .list { border-radius:14px; background:rgba(118,118,128,.16); overflow:hidden; }
     .row { position:relative; display:flex; align-items:center; gap:12px; min-height:56px; padding:6px 12px 6px 10px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .row + .row::before { content:''; position:absolute; top:0; left:62px; right:0; height:.5px; background:rgba(84,84,88,.6); }
+    .th.foto { flex-basis:60px; width:60px; background-size:130% auto; background-position:45% 60%; } /* v2.41: 3:2, Ausschnitt aufs Schild -> Name mittig */
     .th { flex:0 0 40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; background-size:cover; background-position:center; color:rgba(255,255,255,.9); }
     .th ha-icon { --mdc-icon-size:20px; display:flex; }
     .nm { flex:1; min-width:0; font-size:15px; line-height:1.25; } .nm small { display:block; font-size:12px; color:rgba(235,235,245,.6); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .hero.foto { height:auto; padding:0; display:block; } .hero.foto img { display:block; width:100%; height:auto; } .hero.foto > div { position:absolute; left:14px; right:14px; bottom:14px; } .hero.foto .cnt { position:absolute; left:auto; right:14px; bottom:14px; }
+    /* v2.41: Foto ohne Text darueber (Name steht im Bild); Angaben als Zeile darunter */
+    .hero.foto { height:auto; padding:0; display:flex; flex-wrap:wrap; align-items:center; background:rgba(118,118,128,.16); } .hero.foto::after { display:none; } .hero.foto img { display:block; width:100%; height:auto; flex:0 0 100%; }
+    .hero.foto > div { flex:1; min-width:0; padding:10px 14px 12px; } .hero.foto strong { font-size:17px; } .hero.foto span { color:var(--secondary-text-color, rgba(235,235,245,.6)); } .hero.foto small { color:var(--secondary-text-color, rgba(235,235,245,.6)); }
+    .hero.foto .cnt { flex:none; padding:10px 14px 12px; align-self:center; } .hero.foto .cnt b { font-size:20px; } .hero.foto .cnt { color:rgba(235,235,245,.6); }
     .hero .cnt { position:relative; z-index:1; margin-left:auto; text-align:right; font-size:11px; color:rgba(255,255,255,.8); align-self:flex-end; } .hero .cnt b { display:block; font-size:22px; font-weight:700; color:#fff; }
     .th.kein { background:rgba(118,118,128,.28); color:rgba(235,235,245,.7); }
     .zb { display:block; height:4px; border-radius:2px; background:rgba(118,118,128,.22); margin-top:5px; overflow:hidden; } .zb i { display:block; height:100%; border-radius:2px; }
@@ -836,7 +841,7 @@
     const liveH = () => { const ha = document.querySelector('home-assistant'); return (ha && ha.hass) || h; };
     const gewaehlt = () => { if (lokal !== null && Date.now() - lokalAt < 8000) { const st0 = liveH().states[AUSWAHL]; if (st0 && st0.state === lokal) lokal = null; else return lokal; } const st = liveH().states[AUSWAHL]; return st ? st.state : ''; };
     const waehle = (neu) => { lokal = neu; lokalAt = Date.now(); zeichnen(); h.callService('input_select', 'select_option', { entity_id: AUSWAHL, option: neu }); window.dispatchEvent(new CustomEvent('haptic', { detail: 'selection' })); setTimeout(zeichnen, 600); setTimeout(zeichnen, 2000); };
-    const thumb = (a) => a.bild ? `<span class="th" style="background-image:url('${esc(a.bild)}')"></span>` : `<span class="th" style="background:${verlauf(a.familie)}"><ha-icon icon="${esc(a.icon || FAM[a.familie][1])}"></ha-icon></span>`;
+    const thumb = (a) => a.bild ? `<span class="th foto" style="background-image:url('${esc(a.bild)}')"></span>` : `<span class="th" style="background:${verlauf(a.familie)}"><ha-icon icon="${esc(a.icon || FAM[a.familie][1])}"></ha-icon></span>`;
     const zeichnen = () => {
       const g = gewaehlt(), ga = S.map[g], L = S.list, n = L.length;
       const LL = edit || filt === 'alle' ? L : filt === 'oft' ? L.slice().sort((x, y) => anz(y) - anz(x)) : L.filter((a) => a.familie === filt), mxz = Math.max(1, ...L.map(anz));
