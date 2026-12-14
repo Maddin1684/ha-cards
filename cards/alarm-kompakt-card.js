@@ -1,3 +1,4 @@
+// alarm-kompakt-card v1.10 (15.12.2026): Test 5a – scharf (Abwesend/Nacht): Symbolkaestchen im Kopf rot getoent.
 // alarm-kompakt-card v1.9 (15.12.2026): iPad (schmale Karte) – Titel wird nicht mehr abgeschnitten: 'seit' ohne 'Uhr', Abstand im Kopf kleiner, 'seit' darf notfalls umbrechen.
 // alarm-kompakt-card v1.8 (15.12.2026): Status rechts zweizeilig – darunter grau 'seit …' (echtes seit aus dem Verlauf, __echtSeit v2) bei deaktiviert/scharf.
 // alarm-kompakt-card v1.7 (01.12.2026): ausgeloest – Schalter ausgeblendet, Ausloeser als Pillen, Dauer, Regler 'Zum Beenden schieben'; roter Rand statt roter Flaeche/Blinken
@@ -31,7 +32,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .hd { display:flex; align-items:center; gap:16px; min-height:44px; border-bottom:0.5px solid var(--divider-color, rgba(128,128,128,.3)); margin-bottom:10px; cursor:pointer; }
     .ft { flex:0 0 28px; width:28px; height:28px; border-radius:7px; background:rgba(118,118,128,.28); display:flex; align-items:center; justify-content:center; transition:background .3s; }
     .ft ha-icon { --mdc-icon-size:20px; display:flex; }
-    .alarm .ft { background:rgba(255,69,58,.25); }
+    .alarm .ft, .scharf .ft { background:rgba(255,69,58,.25); }
     #al { display:none; } .alarm #al { display:block; } .alarm #seg, .alarm #cf { display:none; }
     .pl { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
     .pl span { font-size:12px; line-height:1; padding:5px 9px; border-radius:11px; background:rgba(255,69,58,.2); color:#ff453a; }
@@ -138,7 +139,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       else if (st === 'pending') { txt = 'Alarm gleich'; col = OR; }
       else { txt = st === 'unavailable' ? 'Nicht erreichbar' : st; col = 'var(--secondary-text-color)'; }
       const r = this._root, trig = st === 'triggered';
-      r.getElementById('card').classList.toggle('alarm', trig);
+      r.getElementById('card').classList.toggle('alarm', trig); r.getElementById('card').classList.toggle('scharf', st === 'armed_away' || st === 'armed_night');
       // Ausloeser (Alarmo: open_sensors) als Pillen + Dauer; Minute laufend aktualisieren
       clearInterval(this._iv); if (trig) { this._iv = setInterval(() => { this._sig = ''; this._render(); }, 30000);
         const H = this._hass, ids = os && typeof os === 'object' ? Object.keys(os) : [], min = Math.max(0, Math.round((Date.now() - Date.parse(s.last_changed)) / 60000));
