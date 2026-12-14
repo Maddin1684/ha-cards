@@ -1,3 +1,4 @@
+// schnellwahl-card v4.36 (14.12.2026): Option sprung_effekt: aus – kein Unterstrich/Faerben nach dem Sprung (iPhone-Dashboard).
 // schnellwahl-card v4.35 (13.12.2026): Kopf-Pille sitzt fest wie die Personen-Badges – Position wird einmal gemessen und gemerkt (nur bei Groessen-/Drehwechsel neu), springt beim Scrollen nicht mehr.
 // schnellwahl-card v4.34 (13.12.2026): Unterstrich faehrt nach dem Halten nach links wieder ein (statt ausblenden); Strich, Text- und Symbolfaerbung laufen gleich lang (~3,2 s).
 // schnellwahl-card v4.33 (13.12.2026): Fix – Ueberschrift wurde nicht orange (Theme setzt Farbe fest); jetzt per Inline-Stil !important mit weichem Uebergang.
@@ -443,7 +444,7 @@
       y = Math.max(0, Math.round(y));
       this._sprung = Date.now(); const bh = sofort ? 'auto' : 'smooth'; if (sc) sc.scrollTo({ top: y, behavior: bh }); else window.scrollTo({ top: y, behavior: bh });
       this._mark(i, true);
-      if (i >= 0 && !sofort) this._leuchten(t.el, sc);
+      if (i >= 0 && !sofort && String(this._c.sprung_effekt || '').toLowerCase() !== 'aus') this._leuchten(t.el, sc); // v4.36: per Option abschaltbar
     }
     // v4.17: wartet, bis das Scrollen steht, dann leuchten Ueberschrift + Symbol kurz hell auf
     _leuchten(el, sc) {
