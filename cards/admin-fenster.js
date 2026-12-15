@@ -1,3 +1,4 @@
+// admin-fenster.js v3.30 (15.12.2026): Anstehend – KI-Clips einzeln untereinander mit Vorschaubild, nur noch wenn die KI nichts erkannt hat (unklar/leer); 'Passt' je Clip, KI-Training öffnen = alle durchgesehen.
 // admin-fenster.js v3.29 (15.12.2026): Winter-Kacheln (Niederschlag · melden, Schnee-Hausbild, Radar-Angleichung) grau mit Pille 'nur bei Frost', solange es über 5 °C ist und weder Schnee noch Eisregen/Schneedecke/Meldung vorliegt (30 min Nachlauf); bleiben antippbar.
 // admin-fenster.js v3.28 (12.12.2026): Anstehend – Stellplatz nur noch bei KI unter 90 % oder Nachkontrolle; bewertete Prüfung taucht nicht erneut auf (doppeltes 'stimmt'); Vorschaubild auch bei neuen KI-Clips (Standbild aus script.kamera_ki_auswerten).
 // admin-fenster.js v3.27 (12.12.2026): Anstehend – kleines Vorschaubild rechts bei Enyaq-Stellplatz und Wetter-Kamera-Check (Bild aus /media/sonnen_cam), Antippen vergrößert.
@@ -646,16 +647,15 @@
     // v3.28: Standbild je Clip von script.kamera_ki_auswerten (/media/kamera_ki/bild_<hof|garten>_<Tag%2>_<HHMM>.jpg, seit 12.12.2026)
     const clipBild = (h, x) => { const d = new Date(x.ts * 1000), z = (n) => String(n).padStart(2, '0'); const cam = /garten/i.test(x.cam) ? 'garten' : 'hof';
       return x.ts ? anBildUrl(h, 'kamera_ki/bild_' + cam + '_' + (Math.floor(x.ts / 86400) % 2) + '_' + z(d.getHours()) + z(d.getMinutes())) : null; };
-    // Durchsehen: neue KI-Clips (seit 'Passt', hoechstens 24 h), schon korrigierte zaehlen nicht
-    { const it = (T['todo.kamera_ki'] && T['todo.kamera_ki'].items) || [], korr = (T[KORR] && T[KORR].items) || [];
+    // v3.30: KI-Clips einzeln untereinander mit Bild – nur wenn wirklich etwas zu tun ist (KI hat nichts erkannt / unklar / leer)
+    { const it = (T['todo.kamera_ki'] && T['todo.kamera_ki'].items) || [], korr = (T[KORR] && T[KORR].items) || [], ok = new Set(u.clipsOk || []);
       const ab = Math.max(u.clips || 0, jetzt / 1000 - 86400);
-      const neu = it.map((i) => { const p = String(i.summary || '').split('|'); return { s: i.summary, cam: p[0], ts: +p[1] || 0, txt: i.description || '' }; })
-        .filter((x) => x.ts > ab && !korr.some((k) => String(k.description || '').indexOf('key=' + x.s) >= 0)).sort((a, b) => b.ts - a.ts);
-      if (neu.length) { const cams = {}; let pe = 0, ti = 0;
-        neu.forEach((x) => { cams[x.cam] = (cams[x.cam] || 0) + 1; if (/Person|Mann|Frau|Kind|jemand|Paket|Bote/i.test(x.txt)) pe++; else if (/Katze|Hund|Tier|Fuchs|Vogel|Igel|Reh|Marder|Hase|Maus/i.test(x.txt)) ti++; });
-        const s = Object.entries(cams).map(([c, n]) => `${c} ${n}×`).concat(pe ? [pe + '× Person'] : [], ti ? [ti + '× Tier'] : []).join(' · ');
-        L.push({ k: 'clips', g: 'durch', ic: 'mdi:cctv', c: pe ? R : ti ? '#ffd60a' : '#8e8e93', q: 'KI · Training', qi: 'mdi:cctv', z: new Date(neu[0].ts * 1000), go: 'clips',
-          n: neu.length === 1 ? '1 neuer Clip' : neu.length + ' neue Clips', s: neu.length === 1 ? s + ' · ' + neu[0].txt : s, b: [['Passt', 'gr', 'clips-ok'], ['Korrigieren', 'ed', 'clips-korr']], ts: neu[0].ts, bild: clipBild(h, neu[0]) }); } }
+      const unklar = (t) => { t = String(t || '').trim(); return !t || /nichts eindeutig|nichts (zu )?erkenn|nicht erkennbar|unklar|unbekannt|nicht beurteilbar|bild unbrauchbar|kein(e)? beschreibung/i.test(t); };
+      it.map((i) => { const p = String(i.summary || '').split('|'); return { s: i.summary, cam: p[0], ts: +p[1] || 0, txt: String(i.description || '').trim() }; })
+        .filter((x) => x.ts > ab && !/^✓/.test(x.txt) && unklar(x.txt) && !ok.has(x.s) && !korr.some((k) => String(k.description || '').indexOf('key=' + x.s) >= 0))
+        .sort((a, b) => b.ts - a.ts).slice(0, 8)
+        .forEach((x) => L.push({ k: 'clip:' + x.s, g: 'durch', ic: 'mdi:cctv', c: '#ffd60a', q: 'KI · Training · ' + x.cam, qi: 'mdi:cctv', z: new Date(x.ts * 1000), go: 'clips',
+          n: x.txt ? 'KI hat nichts erkannt' : 'Clip ohne Beschreibung', s: x.txt ? '„' + x.txt + '“ – was ist zu sehen?' : '', b: [['Passt', 'gr', 'clip-ok'], ['Korrigieren', 'ed', 'clip-korr']], cs: x.s, ts: x.ts, bild: clipBild(h, x) })); }
     // Bestaetigen: Enyaq-Stellplatz (unbewertete Pruefung der letzten 24 h)
     // v3.28: nur noch, wenn die KI unter 90 % sicher war oder nachkontrolliert hat (sonst fast immer richtig); schon bewertete merkt sich AN.spBew
     { const SL = AN.sp || [], bew = AN.spBew || (AN.spBew = new Set()), offen = SL.filter((y) => !y.u && !bew.has(y.d) && y.r !== 'unsicher' && jetzt - y.t < 864e5 && ((+y.s || 0) < 90 || y.v > 1)), x = offen[0];
@@ -758,7 +758,7 @@
       AN.weg.add(k); this._anHtml = ''; this._anR();
       const fertig = (f) => setTimeout(() => { AN.weg.delete(k); if (f) f(); this._anHtml = ''; this._anR(); }, 330);
       if (a === 'nw-ok' || a === 'nw-korr') fertig(() => { anSetzen(h, (u) => { u.nw = x.nk; u.nwId = x.nid; erledigt(u, 'Wetter-Kamera ' + x.n + (a === 'nw-ok' ? ' · passt' : ' · korrigiert')); }); if (a === 'nw-korr') this._anGo('nw'); });
-      else if (a === 'clips-ok' || a === 'clips-korr') fertig(() => { anSetzen(h, (u) => { u.clips = x.ts; erledigt(u, x.n + (a === 'clips-ok' ? ' · passt' : ' · angesehen')); }); if (a === 'clips-korr') this._anGo('clips'); });
+      else if (a === 'clip-ok' || a === 'clip-korr') fertig(() => { anSetzen(h, (u) => { u.clipsOk = [x.cs].concat(u.clipsOk || []).slice(0, 40); erledigt(u, 'Clip ' + (x.q.split(' · ')[2] || '') + ' ' + hm2(x.z) + (a === 'clip-ok' ? ' · passt' : ' · korrigiert')); }); if (a === 'clip-korr') this._anGo('clips'); });
       else if (a === 'sp-ok' || a === 'sp-falsch') fertig(() => { (AN.spBew || (AN.spBew = new Set())).add(x.x.d); if (window.kiStellplatz) window.kiStellplatz.bewerten(h, AN.sp || [], x.x, a === 'sp-ok' ? 'ok' : 'falsch');
         anSetzen(h, (u) => erledigt(u, 'Stellplatz ' + (x.x.r === 'da' ? 'Enyaq steht da' : 'Platz leer') + (a === 'sp-ok' ? ' · stimmt' : ' · falsch'))); setTimeout(() => spLaden(h, true), 2500); });
       else if (a === 'sp-spaeter') fertig(() => anSetzen(h, (u) => { u.spaeter = Object.assign({}, u.spaeter, { [k]: morgenFrueh() }); }));
@@ -771,7 +771,7 @@
       else fertig();
     }
     // v3.25: KI-Training geoeffnet (Kachel oder Herkunftszeile) = neue Clips durchgesehen
-    _clipsGesehen() { const x = (this._anL || []).find((y) => y.k === 'clips'); if (x) anSetzen(this._h, (u) => { u.clips = x.ts; erledigt(u, x.n + ' · angesehen'); }); }
+    _clipsGesehen() { const c = (this._anL || []).filter((y) => /^clip:/.test(y.k)); if (c.length) anSetzen(this._h, (u) => { u.clips = Math.max(...c.map((y) => y.ts)); erledigt(u, (c.length === 1 ? '1 Clip' : c.length + ' Clips') + ' · angesehen'); }); }
     async _anGo(art) { const h = this._h;
       if (art === 'nw') { const F = kartenFenster(h, 'KI · Wetter-Kamera', [{ name: 'Wetter-Kamera', karten: [{ type: 'custom:elmo-sonnen-cam-card' }] }], 0); if (F && F.beimZu) F.beimZu.push(() => nachFenster(h)); }
       else if (art === 'clips') { this._clipsGesehen(); kiFenster(h, { training: this._c.training, tab: this._c.training ? 'train' : 'hinw' }); }
