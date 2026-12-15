@@ -1,3 +1,4 @@
+// alarm-kompakt-card v1.12 (15.12.2026): Status (z. B. 'Aktiviert · Nacht') auf gleicher Hoehe wie der Titel, 'seit' darunter.
 // alarm-kompakt-card v1.11 (15.12.2026): Test 5a wieder raus – Symbolkaestchen bei scharf grau wie vorher.
 // alarm-kompakt-card v1.10 (15.12.2026): Test 5a – scharf (Abwesend/Nacht): Symbolkaestchen im Kopf rot getoent.
 // alarm-kompakt-card v1.9 (15.12.2026): iPad (schmale Karte) – Titel wird nicht mehr abgeschnitten: 'seit' ohne 'Uhr', Abstand im Kopf kleiner, 'seit' darf notfalls umbrechen.
@@ -30,8 +31,8 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     :host { display:block; }
     ha-card { container-type:inline-size; padding:4px 16px 14px; overflow:hidden; -webkit-tap-highlight-color:transparent; transition:background .3s, box-shadow .3s; }
     ha-card.alarm { box-shadow:inset 0 0 0 1px rgba(255,69,58,.6); }
-    .hd { display:flex; align-items:center; gap:16px; min-height:44px; border-bottom:0.5px solid var(--divider-color, rgba(128,128,128,.3)); margin-bottom:10px; cursor:pointer; }
-    .ft { flex:0 0 28px; width:28px; height:28px; border-radius:7px; background:rgba(118,118,128,.28); display:flex; align-items:center; justify-content:center; transition:background .3s; }
+    .hd { display:flex; align-items:flex-start; gap:16px; min-height:44px; padding:13.5px 0 9px; border-bottom:0.5px solid var(--divider-color, rgba(128,128,128,.3)); margin-bottom:10px; cursor:pointer; }
+    .ft { flex:0 0 28px; width:28px; height:28px; margin:-5.5px 0; border-radius:7px; background:rgba(118,118,128,.28); display:flex; align-items:center; justify-content:center; transition:background .3s; }
     .ft ha-icon { --mdc-icon-size:20px; display:flex; }
     .alarm .ft { background:rgba(255,69,58,.25); }
     #al { display:none; } .alarm #al { display:block; } .alarm #seg, .alarm #cf { display:none; }
@@ -45,7 +46,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .sl .kn ha-icon { --mdc-icon-size:20px; display:flex; }
     .sl.zur .kn, .sl.zur .fl { transition:transform .25s, width .25s; }
     .sl.ok { background:rgba(48,209,88,.22); color:#30d158; } .sl.ok .kn { background:#30d158; } .sl.ok .fl { background:rgba(48,209,88,.28); }
-    .lbl { flex:1 0 auto; min-width:0; font-weight:500; font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--primary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .lbl { flex:1 0 auto; min-width:0; line-height:17px; font-weight:500; font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--primary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .st { flex:0 1 auto; min-width:0; font-size:14px; line-height:17px; white-space:nowrap; text-align:right; }
     .st small { white-space:normal; }
     @container (max-width: 300px) { .hd { gap:10px; } .lbl { letter-spacing:.02em; } }
