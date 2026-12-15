@@ -1,3 +1,4 @@
+// wetter-karte-card v2.31 (15.12.2026): Option icon_stil: weich – eigene Wetter-Icons (Stil Weich, alle animiert, klein langsamer): Sonne atmend (Option sonne_dreht: true = Strahlen drehen zusaetzlich), goldener Mond in aktueller Phase (sensor.astroweather_moon_phase / sensor.moon_phase), Pulverschnee, Gewitter mit dauerhaftem Blitz der abwechselnd hell aufblitzt.
 // wetter-karte-card v2.30 (15.12.2026): Kopf symmetrisch - Wolke links und Tendenz-Pfeile rechts buendig mit dem Inhalt darunter (gleicher Randabstand).
 // wetter-karte-card v2.29 (15.12.2026): Tendenz-Thermometer naeher an die Zahl, Temperatur-Block weiter nach rechts.
 // wetter-karte-card v2.28 (15.12.2026): Tendenz-Thermometer wieder in alter Groesse (v2.27 war viel zu gross), bleibt dicht an der Zahl.
@@ -416,6 +417,59 @@
       `<path transform="translate(197 117)" d="M115,218.16C115,249.55,89.93,275,59,275S3,249.55,3,218.16a57,57,0,0,1,24-46.6V35.48a32,32,0,1,1,64,0V171.56A57,57,0,0,1,115,218.16ZM63,83H91M63,51H91M63,115H91" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" fill="url(#${id}a)" stroke="url(#${id}b)"/>${ch}</svg>`;
   };
   const THDIR = { 'Steigend': 'up', 'Fallend': 'down', 'Konstant': 'flat' };
+  // v2.31 (15.12.2026): Wetter-Icons im Stil 'Weich' (Option icon_stil: weich) - in der Karte erzeugt statt aus /local/wettericons
+  let wN = 0;
+  const WCL = 'M19.5 44.5h26a8.2 8.2 0 0 0 .9-16.35A12.2 12.2 0 0 0 23.3 26a9.3 9.3 0 0 0-3.8 18.5z';
+  const wCloud = (x, y, s, dark, flash, sl) => {
+    const id = 'wc' + (++wN), c0 = dark ? '#d1d1d6' : '#ffffff', c1 = dark ? '#aeaeb2' : '#f2f2f7', c2 = dark ? '#636366' : '#c7c7cc';
+    const fl = flash ? `<path d="${WCL}" fill="#fff6c2" opacity="0"><animate attributeName="opacity" values="0;0;.8;0;0;.6;0;0" keyTimes="0;.3;.33;.38;.7;.73;.78;1" dur="${3.4 * sl}s" repeatCount="indefinite"/></path>` : '';
+    return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c0}"/><stop offset=".55" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient><filter id="${id}f" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.6" flood-color="#000" flood-opacity=".28"/></filter></defs>` +
+      `<g transform="translate(${x} ${y}) scale(${s})"><g><animateTransform attributeName="transform" type="translate" values="0 0;1.3 0;0 0" dur="${5 * sl}s" repeatCount="indefinite"/><path d="${WCL}" fill="url(#${id})" filter="url(#${id}f)"/>${fl}</g></g>`;
+  };
+  const wSun = (cx, cy, r, sl, dreht) => {
+    const id = 'ws' + (++wN), L = r + 5, a1 = (r + 4.5).toFixed(1);
+    const rays = Array.from({ length: 8 }, (_, i) => `<line x1="${cx}" y1="${(cy - r - 3.5).toFixed(1)}" x2="${cx}" y2="${(cy - L).toFixed(1)}" transform="rotate(${i * 45} ${cx} ${cy})"><animate attributeName="y2" values="${(cy - a1).toFixed(1)};${(cy - r - 8.5).toFixed(1)};${(cy - a1).toFixed(1)}" dur="${2 * sl}s" repeatCount="indefinite"/></line>`).join('');
+    const spin = dreht ? `<animateTransform attributeName="transform" type="rotate" from="0 ${cx} ${cy}" to="360 ${cx} ${cy}" dur="${14 * sl}s" repeatCount="indefinite"/>` : '';
+    return `<defs><radialGradient id="${id}" cx="38%" cy="35%" r="72%"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#ffd60a"/><stop offset="1" stop-color="#ff9f0a"/></radialGradient></defs>` +
+      `<g stroke="#ffd60a" stroke-width="${(r / 4).toFixed(1)}" stroke-linecap="round">${spin}${rays}</g><circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${id})"/>`;
+  };
+  // Mond in der aktuellen Phase (k = beleuchteter Anteil 0..1, zu = zunehmend), goldene Farbe wie Variante 'Goldener Mond'
+  const wMoon = (cx, cy, r, k, zu, sl) => {
+    const id = 'wm' + (++wN); k = Math.max(0, Math.min(1, isNaN(k) ? 0.5 : k));
+    const side = zu ? 1 : 0, rx = Math.abs(1 - 2 * k) * r, sw = k < 0.5 ? 1 - side : side;
+    const lit = k > 0.97 ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${id})"/>` : k < 0.03 ? '' : `<path d="M${cx} ${cy - r}A${r} ${r} 0 0 ${side} ${cx} ${cy + r}A${rx.toFixed(2)} ${r} 0 0 ${sw} ${cx} ${cy - r}Z" fill="url(#${id})"/>`;
+    return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset="1" stop-color="#ffcc33"/></linearGradient></defs>` +
+      `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffe680" opacity=".12"/><g style="filter:drop-shadow(0 0 4px rgba(255,214,10,.45))">${lit}<animate attributeName="opacity" values=".88;1;.88" dur="${4 * sl}s" repeatCount="indefinite"/></g>`;
+  };
+  const wStars = (sl) => [[48, 14, 1.4, 0], [55, 28, 1, 0.9], [42, 8, 0.9, 1.7]].map(([x, y, r, d]) => `<path d="M${x} ${y - r * 2}l${r * .5} ${r * 1.5} ${r * 1.5} ${r * .5}-${r * 1.5} ${r * .5}-${r * .5} ${r * 1.5}-${r * .5}-${r * 1.5}-${r * 1.5}-${r * .5} ${r * 1.5}-${r * .5}z" fill="#ffe680"><animate attributeName="opacity" values="1;.2;1" dur="${2.6 * sl}s" begin="${d}s" repeatCount="indefinite"/></path>`).join('');
+  const wDrops = (xs, y0, sl) => xs.map((x, i) => { const t = (0.95 * sl).toFixed(2), b = (i * 0.27 * sl).toFixed(2); return `<line x1="${x + 2}" y1="${y0}" x2="${x - 2}" y2="${y0 + 8}" stroke="#409cff" stroke-width="2.3" stroke-linecap="round"><animateTransform attributeName="transform" type="translate" values="1.5 -4;-1.5 5" dur="${t}s" begin="${b}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.2;.7;1" dur="${t}s" begin="${b}s" repeatCount="indefinite"/></line>`; }).join('');
+  const wSnow = (pts, sl) => pts.map(([x, y, r], i) => { const t = (2.8 * sl).toFixed(2), b = (i * 0.93 * sl).toFixed(2); return `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"><animateTransform attributeName="transform" type="translate" values="0 -4;1.5 3;-0.5 9" dur="${t}s" begin="${b}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.75;1" dur="${t}s" begin="${b}s" repeatCount="indefinite"/></circle>`; }).join('');
+  const wGrains = (xs, y0, sl) => xs.map((x, i) => `<circle cx="${x}" cy="${y0}" r="2" fill="#f2f2f7"><animateTransform attributeName="transform" type="translate" values="0 -3;0 6" dur="${(0.9 * sl).toFixed(2)}s" begin="${(i * 0.3 * sl).toFixed(2)}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="${(0.9 * sl).toFixed(2)}s" begin="${(i * 0.3 * sl).toFixed(2)}s" repeatCount="indefinite"/></circle>`).join('');
+  // Blitz immer sichtbar, blitzt abwechselnd hell auf (zweimal je Zyklus)
+  const wBolt = (sl) => { const id = 'wb' + (++wN), P = 'M35 36l-9 14h6.5l-4.5 12 13-16.5h-6.5l4.5-9.5z', d = (3.4 * sl).toFixed(2);
+    return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#ff9f0a"/></linearGradient></defs><path d="${P}" fill="url(#${id})"/>` +
+      `<path d="${P}" fill="#fffbe6" opacity="0" style="filter:drop-shadow(0 0 4px rgba(255,214,10,.95))"><animate attributeName="opacity" values="0;0;1;0;0;1;0;0" keyTimes="0;.3;.33;.38;.7;.73;.78;1" dur="${d}s" repeatCount="indefinite"/></path>`; };
+  const wIcon = (c, o) => {
+    const sl = o.klein ? 1.4 : 1; let b = '';
+    switch (c) {
+      case 'sunny': b = wSun(32, 32, 11, sl, o.dreht); break;
+      case 'clear-night': b = wMoon(30, 34, 14, o.k, o.zu, sl) + wStars(sl); break;
+      case 'partlycloudy': b = wSun(24, 22, 9, sl, o.dreht) + wCloud(4, 6, 0.95, false, false, sl); break;
+      case 'partlycloudy-night': b = wMoon(24, 22, 10, o.k, o.zu, sl) + wCloud(4, 6, 0.95, false, false, sl); break;
+      case 'cloudy': b = wCloud(-8, -4, 0.85, true, false, sl) + wCloud(2, 4, 1, false, false, sl); break;
+      case 'fog': b = wCloud(0, -6, 1, false, false, sl) + [44, 50, 56].map((y, i) => `<line x1="${14 + i * 3}" y1="${y}" x2="${50 - i * 2}" y2="${y}" stroke="#c7c7cc" stroke-width="2" stroke-linecap="round" opacity=".85"><animateTransform attributeName="transform" type="translate" values="0 0;${i % 2 ? -3 : 3} 0;0 0" dur="${4 * sl}s" repeatCount="indefinite"/></line>`).join(''); break;
+      case 'rainy': b = wCloud(0, -9, 1, false, false, sl) + wDrops([24, 33, 42], 44, sl); break;
+      case 'pouring': b = wCloud(0, -9, 1, false, false, sl) + wDrops([20, 28, 36, 44], 44, sl) + wDrops([32], 54, sl); break;
+      case 'snowy': b = wCloud(0, -9, 1, false, false, sl) + wSnow([[23, 49, 1.6], [33, 52, 2.1], [42, 48, 1.4]], sl); break;
+      case 'snowy-rainy': b = wCloud(0, -9, 1, false, false, sl) + wDrops([23, 41], 44, sl) + wSnow([[32, 51, 1.9]], sl); break;
+      case 'hail': b = wCloud(0, -9, 1, false, false, sl) + wGrains([23, 33, 43], 48, sl) + wGrains([28, 38], 56, sl); break;
+      case 'lightning': b = wCloud(0, -10, 1, true, true, sl) + wBolt(sl); break;
+      case 'lightning-rainy': b = wCloud(0, -10, 1, true, true, sl) + wBolt(sl) + wDrops([20, 46], 42, sl); break;
+      case 'windy': case 'windy-variant': b = [['M8 24h30a6 6 0 1 0-6-6', 0.8], ['M8 32h42a6 6 0 1 1-6 6', 1], ['M8 40h22a5 5 0 1 1-5 5', 0.8]].map(([p, op], i) => `<path d="${p}" fill="none" stroke="#fff" stroke-opacity="${op}" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="70"><animate attributeName="stroke-dashoffset" values="70;0;0;-70" keyTimes="0;.4;.7;1" dur="${3 * sl}s" begin="${i * 0.3}s" repeatCount="indefinite"/></path>`).join(''); break;
+      default: b = `<path d="M32 10l24 42H8z" fill="none" stroke="#ff453a" stroke-width="3" stroke-linejoin="round"/><line x1="32" y1="26" x2="32" y2="38" stroke="#ff453a" stroke-width="3.2" stroke-linecap="round"/><circle cx="32" cy="45" r="2" fill="#ff453a"/>`;
+    }
+    return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" style="overflow:visible">${b}</svg>`;
+  };
   const svgUse = (t) => t.replace(/@@P@@/g, 'wk' + (++svgN) + '-');
   // v1.68: Symbole gleich beim Laden der Seite vorladen – Warn-Symbole (MDI), Wetter-/Tendenz-SVGs und NINA-Bild erschienen sonst erst nach einigen Sekunden leer -> gefuellt
   (() => { if (window.__wkPre) return; window.__wkPre = true;
@@ -641,7 +695,10 @@
     /* ---------- Hilfen ---------- */
     _night() { const s = this._hass && this._hass.states[this._c.sun]; return s ? s.state === 'below_horizon' : false; }
     _cond(c, night) { if (night && c === 'sunny') return 'clear-night'; if (night && c === 'partlycloudy') return 'partlycloudy-night'; return c || 'exceptional'; }
+    _wo(klein) { const H = this._hass && this._hass.states, m = H && H[this._c.mond_entity || 'sensor.astroweather_moon_phase'], ph = H && H[this._c.mondphase_entity || 'sensor.moon_phase'];
+      return { klein, dreht: !!this._c.sonne_dreht, k: m ? parseFloat(m.state) / 100 : NaN, zu: ph ? /waxing|first|new/.test(ph.state) : true }; }
     _img(cond) {
+      if (this._c.icon_stil === 'weich') return `<span class="si" data-ok="1">${wIcon(cond, this._wo(true))}</span>`;
       const p = this._c.icons_path;
       if (!p) return ico(MDI[cond] || 'mdi:weather-cloudy');
       return `<span class="si" data-src="${esc(p.replace(/\/$/, ''))}/${esc(cond)}.svg" data-f="${MDI[cond] || 'mdi:weather-cloudy'}"></span>`;
@@ -700,12 +757,14 @@
       const key = [c, wf, night ? 'n' : 't', el < 4 && el > -4 && !night ? 'g' + phase : '', Math.floor(Date.now() / 3600000), hh].join('|');
       if (key !== this._fxKey) { this._fxKey = key; const e = this._root.getElementById('fx'); if (e) e.innerHTML = this._fxHtml(cc, night, el, phase, wf); }
       // Hauptsymbol als eingebettetes SVG (nicht als <img>): Animation laeuft dann wie bei der weather-forecast-card fluessig
-      if (this._last.cur !== cc) {
-        this._last.cur = cc;
+      const wo = this._c.icon_stil === 'weich' ? this._wo(false) : null, curKey = cc + (wo ? '|' + Math.round((wo.k || 0) * 40) + (wo.zu ? 'z' : 'a') : '');
+      if (this._last.cur !== curKey) {
+        this._last.cur = curKey;
         const el = this._root.getElementById('cur');
         el.innerHTML = `<div class="mi"></div><div class="ct">${this._c.ort_label ? `<div class="ck">${esc(this._c.ort_label)}</div>` : ''}<div class="cn">${esc(NAMES[cc] || cc).split(' ').map((w) => `<span class="w1">${w}</span>`).join('')}</div></div>`;
         const mi = el.firstChild, path = this._c.icons_path;
-        if (!path) mi.innerHTML = ico(MDI[cc] || 'mdi:weather-cloudy');
+        if (wo) mi.innerHTML = wIcon(cc, wo);
+        else if (!path) mi.innerHTML = ico(MDI[cc] || 'mdi:weather-cloudy');
         else svgText(`${path.replace(/\/$/, '')}/${cc}.svg`).then((t) => { if (this._last.cur === cc && mi.isConnected) mi.innerHTML = svgUse(t); })
           .catch(() => { if (this._last.cur === cc) mi.innerHTML = ico(MDI[cc] || 'mdi:weather-cloudy'); });
       }
