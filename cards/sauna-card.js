@@ -1,3 +1,4 @@
+// sauna-card v2.57 (15.12.2026): Abstand Zahl/Thermometer wie Wetterkarte (+5,5 px).
 // sauna-card v2.56 (15.12.2026): Zahl 3 px weiter links (mehr Luft zum Thermometer), auf schmaler Karte 15 px wie Wetterkarte.
 // sauna-card v2.55 (15.12.2026): Tendenz-Thermometer sitzt exakt wie in der Wetter-Vorhersage (dicht an der Zahl, gleiche Hoehe).
 // sauna-card v2.54 (15.12.2026): Temperaturzahl immer weiss (wie Wetterkarte) – Farbe nur noch ueber Thermometer, Kurve und Hinweise.
@@ -132,8 +133,8 @@
     .st { font-size:14px; line-height:1.3; color:var(--primary-text-color); text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
     .st small { font-size:12px; color:var(--secondary-text-color); margin-left:2px; }
     .st .ti { display:inline-block; width:38px; height:38px; vertical-align:middle; margin:-8px -6px -8px -3px; } .st .ti svg { width:100%; height:100%; display:block; }
-    .st .tv0 { font-size:17px; font-weight:500; line-height:22px; vertical-align:middle; } .st .ti.th { width:19px; height:23px; margin:-5px 1px 0 2px; } @container (max-width: 380px) { .st .tv0 { font-size:15px; } } /* schmal (iPhone) 15 px wie Wetterkarte */ /* wie Wetterkarte */
-    .st.sm .ti.th { width:15px; height:18px; margin:-3px 1px 0 2px; } .st.sm .ti:not(.th) { width:30px; height:30px; margin:-6px -5px -6px -2px; } /* zugeklappt: Groesse wie die anderen Zeilen */
+    .st .tv0 { font-size:17px; font-weight:500; line-height:22px; vertical-align:middle; } .st .ti.th { width:19px; height:23px; margin:-5px 1px 0 7.5px; } @container (max-width: 380px) { .st .tv0 { font-size:15px; } } /* schmal (iPhone) 15 px wie Wetterkarte */ /* wie Wetterkarte */
+    .st.sm .ti.th { width:15px; height:18px; margin:-3px 1px 0 6px; } .st.sm .ti:not(.th) { width:30px; height:30px; margin:-6px -5px -6px -2px; } /* zugeklappt: Groesse wie die anderen Zeilen */
     .pw { display:block; text-align:right; margin:3px -1px -2px 0; line-height:0; }
     .pc { display:inline-flex; color:var(--secondary-text-color); opacity:.7; }
     .pc ha-icon { --mdc-icon-size:13px; display:flex; }

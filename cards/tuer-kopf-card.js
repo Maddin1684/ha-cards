@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.96 (15.12.2026): Solar-Puffer – Abstand Zahl/Thermometer nach iPhone-Screenshot an die Wetterkarte angeglichen (+5,5 px), 15 px schon ab Zeilenbreite 370 px (iPhone).
 // tuer-kopf-card v3.95 (15.12.2026): Solar-Puffer – Zahl 3 px weiter links (mehr Luft zum Thermometer), auf schmaler Karte 15 px wie Wetterkarte.
 // tuer-kopf-card v3.94 (15.12.2026): Solar-Puffer-Thermometer sitzt exakt wie in der Wetter-Vorhersage (dicht an der Zahl, gleiche Hoehe).
 // tuer-kopf-card v3.93 (15.12.2026): Solar-Puffer-Temperatur immer weiss (wie Wetterkarte) – Farbe nur ueber Thermometer, Kurve und Hinweise.
@@ -434,7 +435,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .hb ha-icon { --mdc-icon-size:15px; position:absolute; left:0; top:1px; display:flex; }
     .hb .fl { --mdc-icon-size:10px; left:auto; right:-3px; top:-3px; animation:wwfl 1.2s ease-in-out infinite alternate; }
     @keyframes wwfl { from { transform:scale(.85); opacity:.75; } to { transform:scale(1.1); opacity:1; } }
-    .tr0 img { width:38px; height:38px; display:block; margin:-8px -6px -8px -7px; } .tr0 .ti, .tr0 .ti svg { width:19px; height:23px; display:block; } .tr0 .ti { margin:0 2px 5px 1px; } @container (max-width: 350px) { .pf .tv0 { font-size:15px; } } /* schmal (iPhone) 15 px wie Wetterkarte */ /* wie Wetterkarte */
+    .tr0 img { width:38px; height:38px; display:block; margin:-8px -6px -8px -7px; } .tr0 .ti, .tr0 .ti svg { width:19px; height:23px; display:block; } .tr0 .ti { margin:0 2px 5px 6.5px; } @container (max-width: 370px) { .pf .tv0 { font-size:15px; } } /* schmal (iPhone) 15 px wie Wetterkarte */ /* wie Wetterkarte */
     .lg { grid-column:2; display:flex; align-items:center; gap:5px; justify-content:flex-end; font-size:10px; color:var(--secondary-text-color); margin-top:3px; }
     .lg i { width:10px; height:8px; border-radius:2px; background:rgba(48,209,88,.3); border-left:1px solid #30d158; }
     .tv i { font-style:normal; font-size:14px; font-weight:500; margin-left:2px; opacity:.85; }
