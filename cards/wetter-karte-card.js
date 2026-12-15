@@ -1,3 +1,4 @@
+// wetter-karte-card v2.43 (15.12.2026): Windpfeile der Vorhersage wie der Pfeil der Windrose (schmal, Kontur, zur Spitze ausgeblendet, Farbe nach Windstaerke).
 // wetter-karte-card v2.42 (15.12.2026): Sterne nur noch direkt hinter der Mondscheibe ausgespart (v2.40 sparte das ganze Icon-Feld aus -> links und neben dem Mond fehlten Sterne).
 // wetter-karte-card v2.41 (15.12.2026): optimiert – Zustandstext (z. B. 'Klar') naeher am grossen Icon (14 px, schmal 11 px).
 // wetter-karte-card v2.40 (15.12.2026): grosses Icon immer vor den Effekten – keine Sterne/Sternschnuppen hinter dem grossen Icon (z. B. klare Nacht: Sterne lagen auf dem Mond).
@@ -397,7 +398,7 @@
     .cg.wd { margin:6px 0 10px; }
     .cg.wd .cc { gap:2px; font-size:12px; color:var(--secondary-text-color); white-space:nowrap; }
     .cg.wd .wa { width:16px; height:16px; display:flex; align-items:center; justify-content:center; }
-    .cg.wd .wa ha-icon { --mdc-icon-size:14px; width:14px; height:14px; display:flex; }
+    .cg.wd .wa ha-icon { --mdc-icon-size:14px; width:14px; height:14px; display:flex; } .cg.wd .wa svg { width:14px; height:14px; display:block; }
     .cg.wd .wv { line-height:14px; }
     .cg.wd small { font-size:10px; }
     .bsvg { display:block; width:100%; }
@@ -501,6 +502,7 @@
     return big ? g + `<circle cx="32" cy="32" r="10.5" stroke="${c[2]}" stroke-miterlimit="10" stroke-width=".5" fill="url(#${id})"/><path d="M32,15.71V9.5m0,45V48.29M43.52,20.48l4.39-4.39M16.09,47.91l4.39-4.39m0-23-4.39-4.39M47.91,47.91l-4.39-4.39M15.71,32H9.5m45,0H48.29" fill="none" stroke="${c[3]}" stroke-linecap="round" stroke-miterlimit="10" stroke-width="3"><animateTransform attributeName="transform" dur="45s" values="0 32 32; 360 32 32" repeatCount="indefinite" type="rotate"/></path>`
       : g + `<circle cx="19" cy="24" r="5" stroke="${c[2]}" stroke-miterlimit="10" stroke-width=".5" fill="url(#${id})"/><path d="M19,15.67V12.5m0,23V32.33m5.89-14.22,2.24-2.24M10.87,32.13l2.24-2.24m0-11.78-2.24-2.24M27.13,32.13l-2.24-2.24M7.5,24h3.17M30.5,24H27.33" fill="none" stroke="${c[3]}" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2"><animateTransform attributeName="transform" type="rotate" values="0 19 24; 360 19 24" dur="45s" repeatCount="indefinite"/></path>`; };
   // Mond (N2): echte Phase, zarte Krater, wiegt langsam (A7); sterne = 2 goldene Funkelsterne (A8)
+  let wpN = 0; // v2.43: IDs der Windpfeil-Verlaeufe
   const oMoon = (cx, cy, r, k, zu, sterne) => { const id = 'om' + (++oN); k = Math.max(0, Math.min(1, isNaN(k) ? 0.5 : k));
     const side = zu ? 1 : 0, rx = Math.abs(1 - 2 * k) * r, sw = k < 0.5 ? 1 - side : side;
     const sh = k > 0.97 ? `<circle cx="${cx}" cy="${cy}" r="${r}"/>` : k < 0.03 ? '' : `<path d="M${cx} ${cy - r}A${r} ${r} 0 0 ${side} ${cx} ${cy + r}A${rx.toFixed(2)} ${r} 0 0 ${sw} ${cx} ${cy - r}Z"/>`;
@@ -1047,6 +1049,8 @@
       const y = (v) => PT + (hi - v) / Math.max(1, hi - lo) * (CH - PT - PB), X = (i) => (i + 0.5) / n * 100;
       const col = `grid-template-columns:repeat(${n},minmax(0,1fr))`, today0 = this._dayName(D[0]) === 'Heute';
       const pMax = Math.max(2, ...D.map((x) => x.pr));
+      // v2.43: Windpfeil wie in der Windrose (schmaler Pfeil mit Kontur, zur Spitze weich ausgeblendet); Spitze zeigt, wohin der Wind weht
+      const wPfeil = (col, b) => { const id = 'wp' + (++wpN); return `<svg viewBox="-2 -2 26 30" style="transform:rotate(${b}deg)"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}"/><stop offset="1" stop-color="${col}" stop-opacity=".25"/></linearGradient></defs><path d="M11,28 L0,0 L11,8 L22,0 Z" fill="url(#${id})" stroke="${col}" stroke-width="1.4" stroke-linejoin="round"/></svg>`; };
       const wc = (v) => (v < 39 ? C.green : v < 62 ? C.yellow : v < 89 ? C.orange : v < 118 ? C.red : C.purple); // v1.54: Mittelwind der Vorhersage nach Beaufort/Kuestenwarnung (wie Windstaerke in der Wetterstation)
       // Kopf: Tag + Icon
       let s = `<div class="cg" style="${col}">${D.map((x) => `<div class="cc dc${this._dsel === x.i ? ' sel' : ''}" data-day="${x.i}"><div class="d${this._dayName(x) === 'Heute' ? ' n' : ''}">${this._dayName(x)}</div>${this._img(x.cond)}</div>`).join('')}</div>`;
@@ -1078,7 +1082,7 @@
         return `<div class="cc"><div class="pb" style="flex-direction:column;justify-content:flex-end">${segs.map((z, j) => `<span style="height:${z[0].toFixed(1)}px;background:${z[1]};border-radius:${segs.length === 1 ? '2px' : j === 0 ? '2px 2px 0 0' : j === segs.length - 1 ? '0 0 2px 2px' : '0'}"></span>`).join('')}</div>${sv}${fv}${rv}</div>`;
       }).join('')}</div>`;
       // Wind
-      s += `<div class="cg wd" style="${col}">${D.map((x) => isNaN(x.ws) ? '<div class="cc"></div>' : `<div class="cc"><span class="wa"><ha-icon icon="mdi:navigation" style="color:${wc(x.ws)};transform:rotate(${isNaN(x.wb) ? 0 : Math.round(x.wb + 180)}deg)"></ha-icon></span><span class="wv">${Math.round(x.ws)}<small> km/h</small></span></div>`).join('')}</div>`;
+      s += `<div class="cg wd" style="${col}">${D.map((x) => isNaN(x.ws) ? '<div class="cc"></div>' : `<div class="cc"><span class="wa">${wPfeil(wc(x.ws), isNaN(x.wb) ? 180 : Math.round(x.wb))}</span><span class="wv">${Math.round(x.ws)}<small> km/h</small></span></div>`).join('')}</div>`;
       return s;
     }
 
