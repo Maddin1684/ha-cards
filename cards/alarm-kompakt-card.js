@@ -1,3 +1,4 @@
+// alarm-kompakt-card v1.13 (15.12.2026): Trennlinie unter dem Kopf naeher an der seit-Zeile (Abstand unten 9 -> 3 px).
 // alarm-kompakt-card v1.12 (15.12.2026): Status (z. B. 'Aktiviert · Nacht') auf gleicher Hoehe wie der Titel, 'seit' darunter.
 // alarm-kompakt-card v1.11 (15.12.2026): Test 5a wieder raus – Symbolkaestchen bei scharf grau wie vorher.
 // alarm-kompakt-card v1.10 (15.12.2026): Test 5a – scharf (Abwesend/Nacht): Symbolkaestchen im Kopf rot getoent.
@@ -31,7 +32,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     :host { display:block; }
     ha-card { container-type:inline-size; padding:4px 16px 14px; overflow:hidden; -webkit-tap-highlight-color:transparent; transition:background .3s, box-shadow .3s; }
     ha-card.alarm { box-shadow:inset 0 0 0 1px rgba(255,69,58,.6); }
-    .hd { display:flex; align-items:flex-start; gap:16px; min-height:44px; padding:13.5px 0 9px; border-bottom:0.5px solid var(--divider-color, rgba(128,128,128,.3)); margin-bottom:10px; cursor:pointer; }
+    .hd { display:flex; align-items:flex-start; gap:16px; min-height:44px; padding:13.5px 0 3px; border-bottom:0.5px solid var(--divider-color, rgba(128,128,128,.3)); margin-bottom:10px; cursor:pointer; }
     .ft { flex:0 0 28px; width:28px; height:28px; margin:-5.5px 0; border-radius:7px; background:rgba(118,118,128,.28); display:flex; align-items:center; justify-content:center; transition:background .3s; }
     .ft ha-icon { --mdc-icon-size:20px; display:flex; }
     .alarm .ft { background:rgba(255,69,58,.25); }
