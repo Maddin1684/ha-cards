@@ -1337,7 +1337,8 @@
 	  {% elif is_state('sensor.moon_api', 'up') and (state_attr('sensor.moon_api', 'moon_altitude') | float(-90)) >= 5 and not (bs_klar or bs_teils) and 'mond' not in fl_low %}
 	    {% set fn_alt = state_attr('sensor.moon_api', 'moon_altitude') | float(0) %}
 	    {% set fn_zu = 'zunehmende ' if 'waxing' in moon else ('abnehmende ' if 'waning' in moon else '') %}
-	    {% set fn_mond = ('die ' ~ fn_zu ~ 'Mondsichel') if mv_pct < 25 else (('der ' ~ fn_zu ~ 'Halbmond') if mv_pct < 75 else ('der fast volle Mond' if mv_pct < 97 else 'der Vollmond')) %}
+	    {# Phasenname aus sensor.moon_phase (wie die übrigen Anzeigen), nicht aus der Beleuchtung #}
+	    {% set fn_mond = ('die ' ~ fn_zu ~ 'Mondsichel') if 'crescent' in moon else (('der ' ~ fn_zu ~ 'Halbmond') if 'quarter' in moon else (('der Vollmond') if moon == 'full_moon' else (('der fast volle Mond') if mv_pct >= 85 else ('der ' ~ fn_zu ~ 'Mond')))) %}
 	    {% set fn_ort = mond_richtung(state_attr('sensor.moon_api', 'moon_azimuth') | float(0)) | trim | replace('hinter dem', 'über dem') %}
 	    {% set fn_hoehe = 'tief ' if fn_alt < 20 else ('hoch ' if fn_alt >= 45 else '') %}
 	    {% if fn_ort.startswith('mit Blick') %}

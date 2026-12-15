@@ -1093,7 +1093,8 @@
 	  {% endfor %}{% endfor %}
 	  {% if st_mond.p is not none %}
 	    {% set pm = st_mond.p %}
-	    {% set mo_name = 'die Mondsichel' if mv_pct < 25 else ('der Halbmond' if mv_pct < 75 else ('der fast volle Mond' if mv_pct < 97 else 'der Vollmond')) %}
+	    {# Phasenname aus sensor.moon_phase (wie die übrigen Anzeigen), nicht aus der Beleuchtung #}
+	    {% set mo_name = 'die Mondsichel' if 'crescent' in moon else ('der Halbmond' if 'quarter' in moon else ('der Vollmond' if moon == 'full_moon' else ('der fast volle Mond' if mv_pct >= 85 else 'der Mond'))) %}
 	    {% set pm_dat = {'Venus': 'der Venus', 'Jupiter': 'Jupiter', 'Saturn': 'Saturn', 'Mars': 'Mars'}[pm[0]] %}
 	    {% set pm_nom = {'Venus': 'die Venus', 'Jupiter': 'Jupiter', 'Saturn': 'Saturn', 'Mars': 'Mars'}[pm[0]] %}
 	    {% set st_alt = (pm[1] + mo_alt) / 2 %}
