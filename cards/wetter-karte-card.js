@@ -1,3 +1,4 @@
+// wetter-karte-card v2.28 (15.12.2026): Tendenz-Thermometer wieder in alter Groesse (v2.27 war viel zu gross), bleibt dicht an der Zahl.
 // wetter-karte-card v2.27 (15.12.2026): Tendenz-Thermometer auf Inhalt zugeschnitten - naeher an der Temperatur, Block rechtsbuendig.
 // wetter-karte-card v2.26 (15.12.2026): Tendenz-Thermometer naeher an die Temperatur (Abstand optimiert).
 // wetter-karte-card v2.25 (15.12.2026): Tendenz-Thermometer eingebettet - Saeule in Farbe/Hoehe der Aussentemperatur (Skala wie Grafik), Pfeile rot steigend / blau fallend / weiss konstant; stark steigend/fallend weiter pressure-high/-low.
@@ -247,7 +248,7 @@
     .tmp .tq { display:inline-flex; align-items:center; gap:3px; font-size:12px; line-height:16px; color:var(--secondary-text-color); white-space:nowrap; margin-top:1px; } .tmp .tq ha-icon { --mdc-icon-size:13px; display:flex; }
     .tmp .th { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:500; line-height:18px; padding:0 8px; border-radius:9px; white-space:nowrap; margin-top:4px; } .tmp .th ha-icon { --mdc-icon-size:13px; display:flex; }
     .tmp .si, .tmp .si svg, .tmp img { width:38px; height:38px; } .tmp .tr0 .si { margin:-8px -6px -8px -7px; }
-    .tmp .tg .si.th, .tmp .tg .si.th svg { width:32px; height:38px; } .tmp .tg .si.th { margin:0 0 -3px 2px; } /* v2.27: Bild auf Thermometer+Pfeile zugeschnitten -> dicht an der Zahl, rechtsbuendig */
+    .tmp .tg .si.th, .tmp .tg .si.th svg { width:19px; height:23px; } .tmp .tg .si.th { margin:0 0 2px 4px; } /* v2.28: zugeschnitten, Thermometer so gross wie vorher (~21 px), dicht an der Zahl, rechtsbuendig */
     .spr { cursor:pointer; } .spr:empty { display:none; }
     .spk { position:relative; height:124px; } .spi { position:absolute; top:0; bottom:0; left:30px; right:0; } .spi svg { position:absolute; inset:0; display:block; width:100%; height:100%; }
     .yax { position:absolute; left:0; top:0; bottom:0; width:28px; } .yax span { position:absolute; right:0; transform:translateY(-50%); font-size:9px; line-height:10px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; }
