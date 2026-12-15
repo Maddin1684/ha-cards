@@ -1,3 +1,4 @@
+// wetter-karte-card v2.27 (15.12.2026): Tendenz-Thermometer auf Inhalt zugeschnitten - naeher an der Temperatur, Block rechtsbuendig.
 // wetter-karte-card v2.26 (15.12.2026): Tendenz-Thermometer naeher an die Temperatur (Abstand optimiert).
 // wetter-karte-card v2.25 (15.12.2026): Tendenz-Thermometer eingebettet - Saeule in Farbe/Hoehe der Aussentemperatur (Skala wie Grafik), Pfeile rot steigend / blau fallend / weiss konstant; stark steigend/fallend weiter pressure-high/-low.
 // wetter-karte-card v2.24 (12.12.2026): zurueck auf Stand v2.22 (Wolken-Aenderung v2.23 verworfen, Martin meinte die ELMO-Karte).
@@ -246,7 +247,7 @@
     .tmp .tq { display:inline-flex; align-items:center; gap:3px; font-size:12px; line-height:16px; color:var(--secondary-text-color); white-space:nowrap; margin-top:1px; } .tmp .tq ha-icon { --mdc-icon-size:13px; display:flex; }
     .tmp .th { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:500; line-height:18px; padding:0 8px; border-radius:9px; white-space:nowrap; margin-top:4px; } .tmp .th ha-icon { --mdc-icon-size:13px; display:flex; }
     .tmp .si, .tmp .si svg, .tmp img { width:38px; height:38px; } .tmp .tr0 .si { margin:-8px -6px -8px -7px; }
-    .tmp .tg .si.th { margin-left:-12px; } /* v2.26: Thermometer hat links viel Leerraum im Bild -> naeher an die Zahl */
+    .tmp .tg .si.th, .tmp .tg .si.th svg { width:32px; height:38px; } .tmp .tg .si.th { margin:0 0 -3px 2px; } /* v2.27: Bild auf Thermometer+Pfeile zugeschnitten -> dicht an der Zahl, rechtsbuendig */
     .spr { cursor:pointer; } .spr:empty { display:none; }
     .spk { position:relative; height:124px; } .spi { position:absolute; top:0; bottom:0; left:30px; right:0; } .spi svg { position:absolute; inset:0; display:block; width:100%; height:100%; }
     .yax { position:absolute; left:0; top:0; bottom:0; width:28px; } .yax span { position:absolute; right:0; transform:translateY(-50%); font-size:9px; line-height:10px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -712,7 +713,7 @@
       const PF = '#8c34fd', tw = isNaN(tval) ? null : tval >= 38 ? [C.purple, 'mdi:alert', 'Extreme Hitze', 1] : tval >= 35 ? [C.red, 'mdi:thermometer-chevron-up', 'Starke Hitze'] : tval >= 30 ? [C.orange, 'mdi:thermometer-chevron-up', 'Hitze']
         : tval <= -20 ? [C.purple, 'mdi:alert', 'Extremer Frost', 1] : tval <= -10 ? [C.purple, 'mdi:alert', 'Strenger Frost', 1] : tval <= -5 ? [C.blue, 'mdi:snowflake-thermometer', 'Kräftiger Frost'] : null;
       const tpath = (this._c.trend_icons_path || '').replace(/\/$/, '');
-            this._set('tmp', isNaN(tval) ? '' : `<div class="tg"><div class="tl">${this._c.temp_label ? `<div class="ck">${esc(this._c.temp_label)}</div>` : ''}<span class="tv0">${String(Math.round(tval * 10) / 10).replace('.', ',').replace('-', '−')} °C</span></div>${THDIR[trs] ? `<span class="si th" data-ok="1">${thermoSvg(THDIR[trs], tc(tval), (tval + 10) / 45)}</span>` : tpath ? `<span class="si" data-src="${esc(tpath)}/${TRI[trs] || 'thermometer-glass.svg'}" data-f="mdi:thermometer"></span>` : ''}</div>${tw ? `<div class="th" style="color:${tw[0]};background:${tw[0]}26">${ico(tw[1])}${tw[2]}</div>` : ''}`);
+            this._set('tmp', isNaN(tval) ? '' : `<div class="tg"><div class="tl">${this._c.temp_label ? `<div class="ck">${esc(this._c.temp_label)}</div>` : ''}<span class="tv0">${String(Math.round(tval * 10) / 10).replace('.', ',').replace('-', '−')} °C</span></div>${THDIR[trs] ? `<span class="si th" data-ok="1">${thermoSvg(THDIR[trs], tc(tval), (tval + 10) / 45).replace('viewBox="0 0 512 512"', 'viewBox="190 105 250 300"')}</span>` : tpath ? `<span class="si" data-src="${esc(tpath)}/${TRI[trs] || 'thermometer-glass.svg'}" data-f="mdi:thermometer"></span>` : ''}</div>${tw ? `<div class="th" style="color:${tw[0]};background:${tw[0]}26">${ico(tw[1])}${tw[2]}</div>` : ''}`);
       // v1.92: neuer Messwert der Wetterstation (last_updated aendert sich) -> einmal Glanz ueber 'GARTEN', Zahl leuchtet kurz auf
       { const lu = ts ? (ts.last_reported || ts.last_updated) : ''; if (lu && this._tLu && lu !== this._tLu && !this._ttest) requestAnimationFrame(() => { const r = this._root, k = r && r.querySelector('#tmp .ck'), v = r && r.querySelector('#tmp .tv0');
           [k, v].forEach((e) => { if (!e) return; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }); clearTimeout(this._tGo); this._tGo = setTimeout(() => { if (v) v.classList.remove('go'); }, 900); });

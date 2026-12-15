@@ -1,3 +1,4 @@
+// sauna-card v2.48 (15.12.2026): Tendenz-Icon groesser (42 px), Pfeile gut erkennbar.
 // sauna-card v2.47 (15.12.2026): Heiz-Symbol am Titel ersetzt durch Tendenz-Icon neben der Temperatur (nur beim Heizen): Thermometer in Sauna-Farbe, Pfeile nach Rate (ab 1 °C/min grosser roter Pfeil).
 // sauna-card v2.46 (14.12.2026): iPad – Aufguss-Liste reagiert wieder: das unsichtbare Bearbeiten-Fenster lag auf breiten Bildschirmen über der Liste und fing Tippen und Wischen ab.
 // sauna-card v2.45 (14.12.2026): Aufguss-Fenster liegt jetzt sicher ganz vorne (Top-Layer bzw. im offenen Dialog) – am iPad lag es hinter der Oberfläche und reagierte nicht.
@@ -122,7 +123,7 @@
     .r > .st { padding-top:10px; }
     .st { font-size:14px; line-height:1.3; color:var(--primary-text-color); text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
     .st small { font-size:12px; color:var(--secondary-text-color); margin-left:2px; }
-    .st .ti { display:inline-block; width:30px; height:30px; vertical-align:middle; margin:-8px -6px -6px -2px; } .st .ti svg { width:100%; height:100%; display:block; }
+    .st .ti { display:inline-block; width:42px; height:42px; vertical-align:middle; margin:-12px -8px -12px -6px; } .st .ti svg { width:100%; height:100%; display:block; }
     .pw { display:block; text-align:right; margin:3px -1px -2px 0; line-height:0; }
     .pc { display:inline-flex; color:var(--secondary-text-color); opacity:.7; }
     .pc ha-icon { --mdc-icon-size:13px; display:flex; }
