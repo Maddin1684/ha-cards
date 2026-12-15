@@ -1,3 +1,4 @@
+// wetter-karte-card v2.33 (15.12.2026): icon_stil: optimiert – bisherige Icons in Apple-Farben, Mond in echter Phase (wiegt, Goldsterne), Schnee mit Tiefe, Gewitter grau mit doppelt blinkendem Blitz; Sonne oben in der Karte golden (Sonne unter 10 Grad) bzw. rot-orange bei Morgen-/Abendrot (unter 4 Grad).
 // wetter-karte-card v2.32 (15.12.2026): Option icon_stil: flach – eigene Icons ohne Verlaeufe/Schatten/Schein (klare Apple-Farben), sonst wie weich.
 // wetter-karte-card v2.31 (15.12.2026): Option icon_stil: weich – eigene Wetter-Icons (Stil Weich, alle animiert, klein langsamer): Sonne atmend (Option sonne_dreht: true = Strahlen drehen zusaetzlich), goldener Mond in aktueller Phase (sensor.astroweather_moon_phase / sensor.moon_phase), Pulverschnee, Gewitter mit dauerhaftem Blitz der abwechselnd hell aufblitzt.
 // wetter-karte-card v2.30 (15.12.2026): Kopf symmetrisch - Wolke links und Tendenz-Pfeile rechts buendig mit dem Inhalt darunter (gleicher Randabstand).
@@ -471,6 +472,54 @@
     }
     return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" style="overflow:visible">${b}</svg>`;
   };
+  // v2.33 (15.12.2026): icon_stil 'optimiert' – Martins bisherige Icons (Meteocons-Form) in Apple-Farben, Mond in echter Phase (wiegt, 2 Goldsterne), Schnee mit Tiefe, Gewitter mit grauer Wolke und doppelt blinkendem Blitz; Sonne golden/rot zur goldenen Stunde bzw. Morgen-/Abendrot
+  let oN = 0;
+  const OCL = 'M46.5,31.5l-.32,0a10.49,10.49,0,0,0-19.11-8,7,7,0,0,0-10.57,6,7.21,7.21,0,0,0,.1,1.14A7.5,7.5,0,0,0,18,45.5a4.19,4.19,0,0,0,.5,0v0h28a7,7,0,0,0,0-14Z';
+  const oCloud = (dark, drift, glow) => { const id = 'oc' + (++oN);
+    return `<defs><linearGradient id="${id}" x1="22.56" y1="21.96" x2="39.2" y2="50.8" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${dark ? '#d1d5db' : '#f3f7fe'}"/><stop offset=".45" stop-color="${dark ? '#c7cbd3' : '#f3f7fe'}"/><stop offset="1" stop-color="${dark ? '#9ca3af' : '#deeafb'}"/></linearGradient></defs>` +
+      `<g>${drift ? `<animateTransform attributeName="transform" type="translate" values="-${drift} 0;${drift} 0;-${drift} 0" dur="7s" repeatCount="indefinite"/>` : ''}<path d="${OCL}" stroke="${dark ? '#b8bdc6' : '#e6effc'}" stroke-miterlimit="10" stroke-width=".5" fill="url(#${id})"/>${glow || ''}</g>`; };
+  const OSUN = { normal: ['#ffd60a', '#ff9f0a', '#ffc300', '#ffd60a'], gold: ['#ffc93c', '#ff8c1a', '#ffa31a', '#ffb340'], rot: ['#ff9f0a', '#ff5e3a', '#ff7a2e', '#ff8a3d'] };
+  const oSun = (big, tint) => { const id = 'os' + (++oN), c = OSUN[tint] || OSUN.normal;
+    const g = `<defs><linearGradient id="${id}" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".45" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient></defs>`;
+    return big ? g + `<circle cx="32" cy="32" r="10.5" stroke="${c[2]}" stroke-miterlimit="10" stroke-width=".5" fill="url(#${id})"/><path d="M32,15.71V9.5m0,45V48.29M43.52,20.48l4.39-4.39M16.09,47.91l4.39-4.39m0-23-4.39-4.39M47.91,47.91l-4.39-4.39M15.71,32H9.5m45,0H48.29" fill="none" stroke="${c[3]}" stroke-linecap="round" stroke-miterlimit="10" stroke-width="3"><animateTransform attributeName="transform" dur="45s" values="0 32 32; 360 32 32" repeatCount="indefinite" type="rotate"/></path>`
+      : g + `<circle cx="19" cy="24" r="5" stroke="${c[2]}" stroke-miterlimit="10" stroke-width=".5" fill="url(#${id})"/><path d="M19,15.67V12.5m0,23V32.33m5.89-14.22,2.24-2.24M10.87,32.13l2.24-2.24m0-11.78-2.24-2.24M27.13,32.13l-2.24-2.24M7.5,24h3.17M30.5,24H27.33" fill="none" stroke="${c[3]}" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2"><animateTransform attributeName="transform" type="rotate" values="0 19 24; 360 19 24" dur="45s" repeatCount="indefinite"/></path>`; };
+  // Mond (N2): echte Phase, zarte Krater, wiegt langsam (A7); sterne = 2 goldene Funkelsterne (A8)
+  const oMoon = (cx, cy, r, k, zu, sterne) => { const id = 'om' + (++oN); k = Math.max(0, Math.min(1, isNaN(k) ? 0.5 : k));
+    const side = zu ? 1 : 0, rx = Math.abs(1 - 2 * k) * r, sw = k < 0.5 ? 1 - side : side;
+    const sh = k > 0.97 ? `<circle cx="${cx}" cy="${cy}" r="${r}"/>` : k < 0.03 ? '' : `<path d="M${cx} ${cy - r}A${r} ${r} 0 0 ${side} ${cx} ${cy + r}A${rx.toFixed(2)} ${r} 0 0 ${sw} ${cx} ${cy - r}Z"/>`;
+    const f = (a, b, s) => `<circle cx="${(cx + a * r).toFixed(1)}" cy="${(cy + b * r).toFixed(1)}" r="${(s * r).toFixed(2)}"/>`;
+    const sp = (x, y, s, b) => `<path d="M${x} ${y - s}Q${x} ${y} ${x + s} ${y}Q${x} ${y} ${x} ${y + s}Q${x} ${y} ${x - s} ${y}Q${x} ${y} ${x} ${y - s}Z" fill="#ffd60a" opacity="0"><animate attributeName="opacity" values="0;1;0" dur="3.2s" begin="${b}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="rotate" values="0 ${x} ${y};45 ${x} ${y}" dur="3.2s" begin="${b}s" repeatCount="indefinite"/></path>`;
+    return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset="1" stop-color="#ffcc33"/></linearGradient><clipPath id="${id}c">${sh}</clipPath></defs>` +
+      (sterne ? sp(52, 16, 2.6, 0) + sp(54, 40, 1.8, -1.6) : '') +
+      `<g style="filter:drop-shadow(0 0 3px rgba(255,214,10,.5))"><animateTransform attributeName="transform" type="rotate" values="-5 ${cx} ${cy};5 ${cx} ${cy};-5 ${cx} ${cy}" dur="9s" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" repeatCount="indefinite"/>` +
+      `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffe680" opacity=".12"/><g fill="url(#${id})">${sh}</g><g clip-path="url(#${id}c)" fill="#c9a227" opacity=".35">${f(0.6, -0.33, 0.147)}${f(0.73, 0.27, 0.1)}${f(0.4, 0.53, 0.073)}</g></g>`; };
+  const oRainDefs = () => { const id = 'or' + (++oN); return [id, `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#409cff"/><stop offset="1" stop-color="#0a84ff"/></linearGradient></defs>`]; };
+  const oRain = (id, xs, dur = 0.7, begins = [0, -0.4, -0.2]) => xs.map((x, i) => `<line x1="${x + 0.39}" y1="43.03" x2="${x - 0.39}" y2="47.97" fill="none" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" stroke="url(#${id})"><animateTransform attributeName="transform" type="translate" values="1 -5; -2 10" begin="${begins[i] || 0}s" dur="${dur}s" repeatCount="indefinite"/><animate attributeName="opacity" begin="${begins[i] || 0}s" values="0;1;1;0" dur="${dur}s" repeatCount="indefinite"/></line>`).join('');
+  const oDot = (x, r, vals, dur, b) => `<circle cx="${x}" cy="45" r="${r}" fill="#fff"><animateTransform attributeName="transform" type="translate" values="${vals}" dur="${dur}s" begin="${b}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;1;0" dur="${dur}s" begin="${b}s" repeatCount="indefinite"/></circle>`;
+  const oSnow = () => oDot(23, 1.9, '1 -6; -1 13', 3, 0) + oDot(37, 1.6, '1 -6; -1 13', 3, -1.5) + oDot(30, 1, '0 -6; 0 12', 5.4, -1.2) + oDot(41, 0.8, '0 -6; 0 12', 5.4, -3.9) + oDot(27, 1.3, '0 -6; 0 12.5', 4.2, -2.6);
+  const OKT = 'keyTimes="0;.35;.38;.43;.47;.52;.6;1" dur="3s" repeatCount="indefinite"';
+  const oStorm = () => { const id = 'ob' + (++oN), P = '30 36 26 48 30 48 28 58 38 44 32 44 36 36 30 36';
+    return oCloud(true, 0, `<path d="${OCL}" fill="#fff3b0" opacity="0"><animate attributeName="opacity" values="0;0;.7;.1;.7;.2;0;0" ${OKT}/></path>`) +
+      `<defs><linearGradient id="${id}" x1="26.74" y1="37.88" x2="35.76" y2="53.52" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd60a"/><stop offset="1" stop-color="#ff9f0a"/></linearGradient></defs><polygon points="${P}" stroke="#ffb800" stroke-width=".5" fill="url(#${id})" opacity="0"><animate attributeName="opacity" values="0;0;1;.15;1;.6;0;0" ${OKT}/></polygon><polygon points="${P}" fill="#fffbe6" opacity="0"><animate attributeName="opacity" values="0;0;.9;0;.9;0;0;0" ${OKT}/></polygon>`; };
+  const oIcon = (c, o) => { let b = '';
+    switch (c) {
+      case 'sunny': b = oSun(true, o.sonne); break;
+      case 'clear-night': b = oMoon(32, 32, 15, o.k, o.zu, true); break;
+      case 'partlycloudy': b = oSun(false, o.sonne) + oCloud(false, 0); break;
+      case 'partlycloudy-night': b = oMoon(19, 24, 10.5, o.k, o.zu, false) + oCloud(false, 0); break;
+      case 'cloudy': b = oCloud(false, 3); break;
+      case 'fog': { b = oCloud(false, 0) + [[58, '0s'], [52, '-4s']].map(([y, bg]) => `<line x1="17" y1="${y}" x2="47" y2="${y}" fill="none" stroke-linecap="round" stroke-width="3" stroke="#d4d7dd"><animateTransform attributeName="transform" type="translate" values="-4 0; 4 0; -4 0" dur="5s" begin="${bg}" repeatCount="indefinite"/></line>`).join(''); break; }
+      case 'rainy': { const [id, d] = oRainDefs(); b = oCloud(false, 0) + d + oRain(id, [24, 31, 38]); break; }
+      case 'pouring': { const [id, d] = oRainDefs(); b = oCloud(true, 2) + d + oRain(id, [21, 28, 35, 42], 0.6, [0, -0.3, -0.15, -0.45]); break; }
+      case 'snowy': b = oCloud(false, 0) + oSnow(); break;
+      case 'snowy-rainy': { const [id, d] = oRainDefs(); b = oCloud(false, 0) + d + oDot(24, 1.6, '1 -6; -1 13', 3, 0) + oDot(38, 1.2, '0 -6; 0 12', 5, -2) + oRain(id, [31], 1.2, [-0.4]); break; }
+      case 'hail': b = oCloud(false, 0) + [24, 31, 38].map((x, i) => `<circle cx="${x}" cy="45" r="1.5" fill="#fff"><animateTransform attributeName="transform" type="translate" values="1 -5; -2 18; -4 14" dur=".6s" begin="${[0, -0.4, -0.2][i]}s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;1;0" dur=".6s" begin="${[0, -0.4, -0.2][i]}s" repeatCount="indefinite"/></circle>`).join(''); break;
+      case 'lightning': b = oStorm(); break;
+      case 'lightning-rainy': { const [id, d] = oRainDefs(); b = oStorm() + d + oRain(id, [24, 38], 0.7, [0, -0.2]); break; }
+      case 'windy': case 'windy-variant': { const id = 'ow' + (++oN); b = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4d7dd"/><stop offset="1" stop-color="#bec1c6"/></linearGradient></defs><path d="M43.64,20a5,5,0,1,1,3.61,8.46H11.75" fill="none" stroke-dasharray="35 22" stroke-linecap="round" stroke-width="3" stroke="url(#${id})"><animate attributeName="stroke-dashoffset" values="-57; 57" dur="2s" repeatCount="indefinite"/></path><path d="M29.14,44a5,5,0,1,0,3.61-8.46h-21" fill="none" stroke-dasharray="24 15" stroke-linecap="round" stroke-width="3" stroke="url(#${id})"><animate attributeName="stroke-dashoffset" values="-39; 39" dur="2s" begin="-1.5s" repeatCount="indefinite"/></path>`; break; }
+      default: b = `<path d="M32 12l21 37H11z" fill="none" stroke="#ff453a" stroke-width="3" stroke-linejoin="round"/><line x1="32" y1="26" x2="32" y2="37" stroke="#ff453a" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="43" r="1.8" fill="#ff453a"/>`;
+    }
+    return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" style="overflow:visible">${b}</svg>`; };
   const svgUse = (t) => t.replace(/@@P@@/g, 'wk' + (++svgN) + '-');
   // v1.68: Symbole gleich beim Laden der Seite vorladen – Warn-Symbole (MDI), Wetter-/Tendenz-SVGs und NINA-Bild erschienen sonst erst nach einigen Sekunden leer -> gefuellt
   (() => { if (window.__wkPre) return; window.__wkPre = true;
@@ -699,6 +748,7 @@
     _wo(klein) { const H = this._hass && this._hass.states, m = H && H[this._c.mond_entity || 'sensor.astroweather_moon_phase'], ph = H && H[this._c.mondphase_entity || 'sensor.moon_phase'];
       return { klein, flach: this._c.icon_stil === 'flach', dreht: !!this._c.sonne_dreht, k: m ? parseFloat(m.state) / 100 : NaN, zu: ph ? /waxing|first|new/.test(ph.state) : true }; }
     _img(cond) {
+      if (this._c.icon_stil === 'optimiert') return `<span class="si" data-ok="1">${oIcon(cond, this._wo(true))}</span>`;
       if (/^(weich|flach)$/.test(this._c.icon_stil || '')) return `<span class="si" data-ok="1">${wIcon(cond, this._wo(true))}</span>`;
       const p = this._c.icons_path;
       if (!p) return ico(MDI[cond] || 'mdi:weather-cloudy');
@@ -758,13 +808,16 @@
       const key = [c, wf, night ? 'n' : 't', el < 4 && el > -4 && !night ? 'g' + phase : '', Math.floor(Date.now() / 3600000), hh].join('|');
       if (key !== this._fxKey) { this._fxKey = key; const e = this._root.getElementById('fx'); if (e) e.innerHTML = this._fxHtml(cc, night, el, phase, wf); }
       // Hauptsymbol als eingebettetes SVG (nicht als <img>): Animation laeuft dann wie bei der weather-forecast-card fluessig
-      const wo = /^(weich|flach)$/.test(this._c.icon_stil || '') ? this._wo(false) : null, curKey = cc + (wo ? '|' + Math.round((wo.k || 0) * 40) + (wo.zu ? 'z' : 'a') : '');
+      const wo = /^(weich|flach|optimiert)$/.test(this._c.icon_stil || '') ? this._wo(false) : null;
+      // Sonne zur goldenen Stunde golden, bei Morgen-/Abendrot (wie Hintergrund: Sonne unter 4 Grad) rot-orange
+      if (wo) wo.sonne = night ? 'normal' : el < 4 && el > -4 ? 'rot' : el < 10 ? 'gold' : 'normal';
+      const curKey = cc + (wo ? '|' + Math.round((wo.k || 0) * 40) + (wo.zu ? 'z' : 'a') + wo.sonne : '');
       if (this._last.cur !== curKey) {
         this._last.cur = curKey;
         const el = this._root.getElementById('cur');
         el.innerHTML = `<div class="mi"></div><div class="ct">${this._c.ort_label ? `<div class="ck">${esc(this._c.ort_label)}</div>` : ''}<div class="cn">${esc(NAMES[cc] || cc).split(' ').map((w) => `<span class="w1">${w}</span>`).join('')}</div></div>`;
         const mi = el.firstChild, path = this._c.icons_path;
-        if (wo) mi.innerHTML = wIcon(cc, wo);
+        if (wo) mi.innerHTML = this._c.icon_stil === 'optimiert' ? oIcon(cc, wo) : wIcon(cc, wo);
         else if (!path) mi.innerHTML = ico(MDI[cc] || 'mdi:weather-cloudy');
         else svgText(`${path.replace(/\/$/, '')}/${cc}.svg`).then((t) => { if (this._last.cur === cc && mi.isConnected) mi.innerHTML = svgUse(t); })
           .catch(() => { if (this._last.cur === cc) mi.innerHTML = ico(MDI[cc] || 'mdi:weather-cloudy'); });
