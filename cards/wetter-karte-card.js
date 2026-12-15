@@ -1,3 +1,4 @@
+// wetter-karte-card v2.42 (15.12.2026): Sterne nur noch direkt hinter der Mondscheibe ausgespart (v2.40 sparte das ganze Icon-Feld aus -> links und neben dem Mond fehlten Sterne).
 // wetter-karte-card v2.41 (15.12.2026): optimiert – Zustandstext (z. B. 'Klar') naeher am grossen Icon (14 px, schmal 11 px).
 // wetter-karte-card v2.40 (15.12.2026): grosses Icon immer vor den Effekten – keine Sterne/Sternschnuppen hinter dem grossen Icon (z. B. klare Nacht: Sterne lagen auf dem Mond).
 // wetter-karte-card v2.39 (15.12.2026): Option effekte: neu – Wolken in zwei Ebenen (hinten kleiner/blasser/langsamer), Blitz als Lichtebene statt Helligkeitsfilter + Kopf hellt kurz mit auf, Regen/Schnee mit Tiefe (jedes 3. weiter hinten), Tropfen ohne Einzel-Schein, Sterne funkeln nur ueber Helligkeit, Flocken mit 4 Schaukel-Rhythmen.
@@ -1097,7 +1098,8 @@
         const fxEl = this._root.getElementById('fx'), miEl = this._root.querySelector('#cur .mi');
         const fr = fxEl && fxEl.getBoundingClientRect(), mr = miEl && miEl.getBoundingClientRect();
         const FW = (fr && fr.width) || 480, FH = (fr && fr.height) || 130;
-        const ic = mr && mr.width ? { x: mr.left - fr.left + mr.width / 2, y: mr.top - fr.top + mr.height / 2, r: mr.width / 2 + 6 } : { x: 46, y: 50, r: 48 };
+        const kf = c === 'clear-night' ? 0.25 : 0.42; // v2.42: nur die Mondscheibe (bzw. Wolke+Mond) freihalten, nicht das ganze Icon-Feld
+        const ic = mr && mr.width ? { x: mr.left - fr.left + mr.width / 2, y: mr.top - fr.top + mr.height / 2, r: mr.width * kf + 3 } : { x: 38, y: 50, r: 80 * kf + 3 };
         const frei = (lx, ty) => Math.hypot(lx / 100 * FW - ic.x, ty / 100 * FH - ic.y) > ic.r;
         for (let i = 0; i < 60; i++) {
           const br = i % 8 === 0, sz = (br ? 1.8 + R() * 0.4 : 0.9 + R() * 1.1).toFixed(1), d = br ? 5 + R() * 3 : 3 + R() * 2.5;
