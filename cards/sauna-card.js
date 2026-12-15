@@ -1,3 +1,4 @@
+// sauna-card v2.47 (15.12.2026): Heiz-Symbol am Titel ersetzt durch Tendenz-Icon neben der Temperatur (nur beim Heizen): Thermometer in Sauna-Farbe, Pfeile nach Rate (ab 1 °C/min grosser roter Pfeil).
 // sauna-card v2.46 (14.12.2026): iPad – Aufguss-Liste reagiert wieder: das unsichtbare Bearbeiten-Fenster lag auf breiten Bildschirmen über der Liste und fing Tippen und Wischen ab.
 // sauna-card v2.45 (14.12.2026): Aufguss-Fenster liegt jetzt sicher ganz vorne (Top-Layer bzw. im offenen Dialog) – am iPad lag es hinter der Oberfläche und reagierte nicht.
 // sauna-card v2.44 (14.12.2026): Aufguss-Fenster – Auswahl schaltet immer über die aktuelle HA-Verbindung (vorher die beim Öffnen; nach einem Verbindungsabbruch reagierte das Fenster nicht mehr); Schalten passiert vor dem Neuzeichnen.
@@ -121,6 +122,7 @@
     .r > .st { padding-top:10px; }
     .st { font-size:14px; line-height:1.3; color:var(--primary-text-color); text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
     .st small { font-size:12px; color:var(--secondary-text-color); margin-left:2px; }
+    .st .ti { display:inline-block; width:30px; height:30px; vertical-align:middle; margin:-8px -6px -6px -2px; } .st .ti svg { width:100%; height:100%; display:block; }
     .pw { display:block; text-align:right; margin:3px -1px -2px 0; line-height:0; }
     .pc { display:inline-flex; color:var(--secondary-text-color); opacity:.7; }
     .pc ha-icon { --mdc-icon-size:13px; display:flex; }
@@ -246,6 +248,22 @@
   const LCOL = [['Warmweiß', { k: 2700 }], ['Neutral', { k: 4000 }], ['Orange', { rgb: [255, 116, 0] }], ['Rot', { rgb: [255, 0, 0] }], ['Pink', { rgb: [255, 45, 120] }], ['Lila', { rgb: [175, 82, 222] }], ['Blau', { rgb: [10, 132, 255] }], ['Türkis', { rgb: [100, 210, 255] }], ['Grün', { rgb: [48, 209, 88] }]]
     .map(([n, v]) => [n, Object.assign(v, { css: v.k ? `rgb(${k2rgb(v.k).join(',')})` : `rgb(${v.rgb.join(',')})` })]);
   const sameCol = (a, v) => v.k ? a.color_mode === 'color_temp' && Math.abs((a.color_temp_kelvin || 0) - v.k) < 250 : a.color_mode !== 'color_temp' && a.rgb_color && a.rgb_color.every((x, i) => Math.abs(x - v.rgb[i]) < 30);
+  // Tendenz-Thermometer (15.12.2026): Saeule in der Farbe/Hoehe des Werts, Pfeile = Tendenz (hoch rot, runter blau, konstant weiss zur Seite)
+  let thN = 0;
+  const thermoSvg = (dir, col, fill) => {
+    const id = 'th' + (++thN), y = (300 - Math.min(1, Math.max(0, fill)) * 150).toFixed(1), B = ['-1s', '-1.1s', '-1.2s'], ks = '.55, 0, .1, 1; .55, 0, .1, 1';
+    const pc = dir === 'up' ? '#ff453a' : dir === 'down' ? '#0a84ff' : '#ffffff';
+    const ch = B.map((b, n) => {
+      const pts = dir === 'up' ? `326 ${281 - n * 27 + 22} 350 ${281 - n * 27} 374 ${281 - n * 27 + 22}` : dir === 'down' ? `326 ${237 + n * 27} 350 ${259 + n * 27} 374 ${237 + n * 27}` : `${340 + n * 27} 235 ${362 + n * 27} 259 ${340 + n * 27} 283`;
+      const tv = dir === 'up' ? '0 30; 0 0; 0 -30' : dir === 'down' ? '0 -30; 0 0; 0 30' : '-20 0; 0 0; 20 0';
+      return `<polyline points="${pts}" fill="none" stroke="${pc}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="0"><animateTransform attributeName="transform" type="translate" values="${tv}" begin="${b}" dur="3s" calcMode="spline" keySplines="${ks}" repeatCount="indefinite"/><animate attributeName="opacity" values="0; 1; 0" begin="${b}" dur="3s" calcMode="spline" keySplines="${ks}" repeatCount="indefinite"/></polyline>`;
+    }).join('');
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="${id}a" x1="-7.17" y1="36.31" x2="116.44" y2="250.4" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#515a69" stop-opacity=".05"/><stop offset=".45" stop-color="#6b7280" stop-opacity=".05"/><stop offset="1" stop-color="#384354" stop-opacity=".1"/></linearGradient><linearGradient id="${id}b" x1="-8.67" y1="33.71" x2="117.94" y2="253" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d4d7dd"/><stop offset=".45" stop-color="#d4d7dd"/><stop offset="1" stop-color="#bec1c6"/></linearGradient></defs>` +
+      `<circle cx="256" cy="336" r="36" fill="${col}"/><path d="M256,${y}V336" fill="none" stroke="${col}" stroke-linecap="round" stroke-width="24"><animateTransform attributeName="transform" type="translate" values="0 0; 0 4; 0 0" dur="2s" calcMode="spline" keySplines=".42, 0, .58, 1; .42, 0, .58, 1" repeatCount="indefinite"/></path>` +
+      `<path transform="translate(197 117)" d="M115,218.16C115,249.55,89.93,275,59,275S3,249.55,3,218.16a57,57,0,0,1,24-46.6V35.48a32,32,0,1,1,64,0V171.56A57,57,0,0,1,115,218.16ZM63,83H91M63,51H91M63,115H91" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" fill="url(#${id}a)" stroke="url(#${id}b)"/>${ch}</svg>`;
+  };
+  const THDIR = { 'Steigend': 'up', 'Fallend': 'down', 'Konstant': 'flat' };
+  const PHI = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><polyline points="32 44 32 20 26.21 26.89 32 20 37.78 26.89" fill="none" stroke="#ff453a" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"><animateTransform attributeName="transform" type="translate" values="0 0; 0 0; 0 -9; 0 -9" dur="1.5s" keyTimes="0;0.5;0.9;1" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0;0" dur="1.5s" keyTimes="0;0.3;0.8;0.9;1" repeatCount="indefinite"/></polyline></svg>';
   const PM = '<span class="pw"><span class="pc"><ha-icon class="p" icon="mdi:plus-circle-outline"></ha-icon><ha-icon class="m" icon="mdi:minus-circle-outline"></ha-icon></span></span>';
 
   class SaunaCard extends HTMLElement {
@@ -526,7 +544,7 @@
       const E = this._e, out = [];
       const t = num(this._v('temp')), heizt = this._on('heizt') || this._on('test') || (t >= 30 && num(this._v('rate')) >= 0.3), active = this._active();
       if (this._c.demo) out.push(`<div class="demo"><span>Demo</span>${[['heizen', 'Aufheizen'], ['gang', 'Gang'], ['pause', 'Pause'], ['fertig', 'Fertig'], ['rueck', 'Rückblick']].map(([k, n]) => `<button class="${(this._dz || {}).s === k ? 'on' : ''}" data-demo="${k}">${n}</button>`).join('')}</div>`);
-      if (this._c.title !== false) out.push(`<div class="hd">${esc(this._c.title || 'Sauna')}${heizt ? `<img class="hz" src="${esc(this._c.heiz_icon || '/local/icons2/pressure-high.svg')}" alt="heizt">` : ''}</div>`);
+      if (this._c.title !== false) out.push(`<div class="hd">${esc(this._c.title || 'Sauna')}</div>`);
 
       /* ---------- Jetzt ---------- */
       let jetzt = '';
@@ -554,8 +572,10 @@
       const sub = holz ? 'Holz nachlegen!' : bereit ? bereit : reached && (heizt || t >= 40) ? 'Temperatur erreicht' : heizt ? (done ? 'heizt nach' : 'heizt') : t >= 40 ? 'kühlt ab' : 'aus';
       const tc = t >= 80 || heizt ? C.red : t >= 40 ? C.orange : '';
       const open = this._chartOpen();
+      // v2.47: Tendenz-Icon neben der Temperatur, solange geheizt wird (Rate in °C/min)
+      const rt = num(this._v('rate')), tri = !heizt || !ok(this._v('rate')) ? '' : rt >= 1 ? `<span class="ti">${PHI}</span>` : `<span class="ti">${thermoSvg(rt >= 0.15 ? 'up' : rt <= -0.15 ? 'down' : 'flat', `rgb(${tCol(t).join(',')})`, (t - 20) / 75)}</span>`;
       jetzt += this._row(E.temp, holz ? ico('svg:holz', C.orange) : ico('mdi:thermometer', tc), `Temperatur<span class="sec"${subC ? ` style="color:${subC}"` : sub === 'Temperatur erreicht' ? ` style="color:${C.green}"` : holz ? ` style="color:${C.orange}"` : ''}>${esc(sub)}</span>`,
-        `<div class="st"><span${tc ? ` style="color:${tc}"` : ''}>${fmt(t)}</span><small>°C</small>${PM}</div><div class="ex"><div>${open || this._chartHad ? this._chart() : ''}</div></div>`,
+        `<div class="st"><span${tc ? ` style="color:${tc}"` : ''}>${fmt(t)}</span><small>°C</small>${tri}${PM}</div><div class="ex"><div>${open || this._chartHad ? this._chart() : ''}</div></div>`,
         open ? ' open' : '', 'data-chart="1"');
       if (open) this._chartHad = true;
       // Aufheizen: Restzeit mit animiertem Pfeil-Symbol und Fortschrittsbalken (Farbverlauf gruen - gelb - rot wie bisher)

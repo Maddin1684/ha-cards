@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.73 (15.12.2026): Temperaturtendenz als Tendenz-Thermometer (Saeule in Farbe/Hoehe der Aussentemperatur, Pfeile rot/blau/weiss); Luftdrucktendenz 'Konstant' = weisser Pfeil zur Seite.
 // wetterstation-liste-card v2.72 (13.12.2026): Pegel-Symbol mit 30-cm-Grenze (blaue Strichlinie + Beschriftung), Fuellung unter 30 blass, ab 30 kraeftig blau.
 // wetterstation-liste-card v2.71 (13.12.2026): Pegel Elmbach ab 30 cm blau als Vorstufe (Hinweiszeile 'leicht erhöht'); ab 50 gelb heisst jetzt 'Meldestufe I' (offizielle HLNUG-Meldestufe), 70 rot bleibt.
 // wetterstation-liste-card v2.70 (12.12.2026): 'Regen je Stunde' – Untertitel ergänzt '· von Martin korrigiert', wenn die kleine Kippung im Admin-Portal als Regen bzw. Tauwasser korrigiert wurde.
@@ -331,6 +332,26 @@
   // DOM nur dort aendern, wo sich etwas geaendert hat (kein Neuaufbau -> kein Springen/Flackern)
   /* v2.63: animiertes SVG eingebettet (eigener Shadow-Root, IDs/Styles gekapselt); Abgleich laesst es unangetastet, solange src gleich bleibt */
   const SVGC = new Map();
+  // Tendenz-Thermometer (15.12.2026): Saeule in der Farbe/Hoehe des Werts, Pfeile = Tendenz (hoch rot, runter blau, konstant weiss zur Seite)
+  let thN = 0;
+  const thermoSvg = (dir, col, fill) => {
+    const id = 'th' + (++thN), y = (300 - Math.min(1, Math.max(0, fill)) * 150).toFixed(1), B = ['-1s', '-1.1s', '-1.2s'], ks = '.55, 0, .1, 1; .55, 0, .1, 1';
+    const pc = dir === 'up' ? '#ff453a' : dir === 'down' ? '#0a84ff' : '#ffffff';
+    const ch = B.map((b, n) => {
+      const pts = dir === 'up' ? `326 ${281 - n * 27 + 22} 350 ${281 - n * 27} 374 ${281 - n * 27 + 22}` : dir === 'down' ? `326 ${237 + n * 27} 350 ${259 + n * 27} 374 ${237 + n * 27}` : `${340 + n * 27} 235 ${362 + n * 27} 259 ${340 + n * 27} 283`;
+      const tv = dir === 'up' ? '0 30; 0 0; 0 -30' : dir === 'down' ? '0 -30; 0 0; 0 30' : '-20 0; 0 0; 20 0';
+      return `<polyline points="${pts}" fill="none" stroke="${pc}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="0"><animateTransform attributeName="transform" type="translate" values="${tv}" begin="${b}" dur="3s" calcMode="spline" keySplines="${ks}" repeatCount="indefinite"/><animate attributeName="opacity" values="0; 1; 0" begin="${b}" dur="3s" calcMode="spline" keySplines="${ks}" repeatCount="indefinite"/></polyline>`;
+    }).join('');
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="${id}a" x1="-7.17" y1="36.31" x2="116.44" y2="250.4" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#515a69" stop-opacity=".05"/><stop offset=".45" stop-color="#6b7280" stop-opacity=".05"/><stop offset="1" stop-color="#384354" stop-opacity=".1"/></linearGradient><linearGradient id="${id}b" x1="-8.67" y1="33.71" x2="117.94" y2="253" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d4d7dd"/><stop offset=".45" stop-color="#d4d7dd"/><stop offset="1" stop-color="#bec1c6"/></linearGradient></defs>` +
+      `<circle cx="256" cy="336" r="36" fill="${col}"/><path d="M256,${y}V336" fill="none" stroke="${col}" stroke-linecap="round" stroke-width="24"><animateTransform attributeName="transform" type="translate" values="0 0; 0 4; 0 0" dur="2s" calcMode="spline" keySplines=".42, 0, .58, 1; .42, 0, .58, 1" repeatCount="indefinite"/></path>` +
+      `<path transform="translate(197 117)" d="M115,218.16C115,249.55,89.93,275,59,275S3,249.55,3,218.16a57,57,0,0,1,24-46.6V35.48a32,32,0,1,1,64,0V171.56A57,57,0,0,1,115,218.16ZM63,83H91M63,51H91M63,115H91" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" fill="url(#${id}a)" stroke="url(#${id}b)"/>${ch}</svg>`;
+  };
+  const THDIR = { 'Steigend': 'up', 'Fallend': 'down', 'Konstant': 'flat' };
+  // Aussentemperatur-Farben wie Grafik/Wetterkarte
+  const TH = [[-5, [140, 52, 253]], [-2, [94, 92, 230]], [1, [10, 132, 255]], [6, [100, 210, 255]], [14, [48, 209, 88]], [19, [255, 214, 10]], [25, [255, 159, 10]], [30, [245, 99, 0]], [35, [255, 69, 58]]];
+  const tcA = (v) => { if (v <= TH[0][0]) return `rgb(${TH[0][1]})`; for (let i = 1; i < TH.length; i++) if (v <= TH[i][0]) { const a = TH[i - 1], b = TH[i], f = (v - a[0]) / (b[0] - a[0]); return `rgb(${a[1].map((x, k) => Math.round(x + (b[1][k] - x) * f))})`; } return `rgb(${TH[TH.length - 1][1]})`; };
+  const svgKey = (k, f) => { if (!SVGC.has(k)) SVGC.set(k, Promise.resolve(f())); return k; };
+  const DRUCK_KONST = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><polyline points="20 32 44 32 37.11 26.21 44 32 37.11 37.78" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"><animateTransform attributeName="transform" type="translate" values="0 0; 0 0; 9 0; 9 0" dur="1.5s" keyTimes="0;0.5;0.9;1" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0;0" dur="1.5s" keyTimes="0;0.3;0.8;0.9;1" repeatCount="indefinite"/></polyline></svg>';
   if (!customElements.get('wsl-anim-svg')) customElements.define('wsl-anim-svg', class extends HTMLElement {
     static get observedAttributes() { return ['src']; }
     connectedCallback() { this._go(); }
@@ -1298,7 +1319,9 @@
 
       /* ---------- Klima ---------- */
       const tT = this._v('temp_trend'), pT = this._v('pressure_trend');
-      const tPic = this._a('temp_trend', 'entity_picture'), pPic = this._a('pressure_trend', 'entity_picture');
+      const tm0 = num(this._v('temp_main'));
+      const tPic = THDIR[tT] && !isNaN(tm0) ? svgKey(`th-${THDIR[tT]}-${Math.round(tm0 * 2) / 2}.svg`, () => thermoSvg(THDIR[tT], tcA(tm0), (tm0 + 10) / 45)) : this._a('temp_trend', 'entity_picture');
+      const pPic = pT === 'Konstant' ? svgKey('druck-konstant.svg', () => DRUCK_KONST) : this._a('pressure_trend', 'entity_picture');
       const temp = num(this._v('temp')), dew = num(this._v('dewpoint')), spread = Math.max(0, temp - dew), hum = num(this._v('humidity'));
       const prs = num(this._v('pressure')), rh0 = num(this._v('rain_hour'));
       const p3 = this._d3 && this._d3[E.pressure] ? this._d3[E.pressure].d : null;
