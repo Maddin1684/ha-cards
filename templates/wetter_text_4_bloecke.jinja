@@ -471,7 +471,12 @@
 	      ] %}
 	    {% endif %}
 	  {% elif show_rain_amount %}
-	    {% if h < 10 %}
+	    {# Regenmenge abgestuft (15.12.2026, Martin): unter 1 l nur Tropfen/Niesel, unter 3 l leichter Regen, erst ab 3 l 'nasse Nacht' #}
+	    {% if h < 10 and rain_today < 1 %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['In der Nacht fielen nur ein paar Tropfen', 'Die Nacht brachte etwas Niesel', 'Über Nacht gab es nur ein paar Tropfen', 'In der Nacht nieselte es kurz'], [', ' ~ rain_str ~ ' Liter', ' – gerade mal ' ~ rain_str ~ ' Liter', ', der Regenmesser zeigt ' ~ rain_str ~ ' Liter']]) %}{% set t_opts = kb.l %}
+	    {% elif h < 10 and rain_today < 3 %}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['In der Nacht regnete es etwas', 'Leichter Regen in der Nacht', 'Die Nacht brachte leichten Regen', 'Über Nacht fiel etwas Regen'], [', ' ~ rain_str ~ ' Liter kamen zusammen', ', insgesamt ' ~ rain_str ~ ' Liter', ', der Regenmesser zeigt ' ~ rain_str ~ ' Liter']]) %}{% set t_opts = kb.l %}
+	    {% elif h < 10 %}
 	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [[rain_time_text, 'Eine nasse Nacht liegt hinter uns', 'Der Morgen startet nach einer nassen Nacht', 'Die Nacht war nass'], [', insgesamt ' ~ rain_str ~ ' Liter seit Mitternacht', ', der Regenmesser zeigt ' ~ rain_str ~ ' Liter', ' – ' ~ rain_str ~ ' Liter sind zusammengekommen']]) %}{% set t_opts = kb.l %}
 	    {% else %}
 	      {% if rain_recently_ended %}
@@ -479,7 +484,7 @@
 	            rain_time_text ~ ', inzwischen hat der Regen nachgelassen',
 	            rain_time_text ~ ', mittlerweile hat der Regen nachgelassen',
 	            rain_time_text ~ '. Seitdem hat sich die Lage beruhigt',
-	            'Der Vormittag startete nass, ' ~ rain_str ~ ' Liter fielen bereits',
+	            ('Der Vormittag startete nass, ' ~ rain_str ~ ' Liter fielen bereits' if rain_today >= 3 else 'Bisher fielen nur ' ~ rain_str ~ ' Liter'),
 	            rain_time_text ~ ', der Regen ist vorerst vorbei'
 	        ] %}
 	      {% elif rain_end_time_str != '' %}
@@ -494,7 +499,7 @@
 	            rain_time_text ~ ', insgesamt ' ~ rain_str ~ ' Liter, mittlerweile ist es trocken',
 	            rain_time_text ~ ', insgesamt ' ~ rain_str ~ ' Liter, inzwischen ist es trocken',
 	            rain_time_text ~ ', seither ist es trocken geblieben',
-	            'Der Vormittag startete nass, ' ~ rain_str ~ ' Liter fielen bereits',
+	            ('Der Vormittag startete nass, ' ~ rain_str ~ ' Liter fielen bereits' if rain_today >= 3 else 'Bisher fielen nur ' ~ rain_str ~ ' Liter'),
 	            rain_time_text ~ ', der Regen ist vorerst vorbei'
 	        ] %}
 	      {% endif %}
