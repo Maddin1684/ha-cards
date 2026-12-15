@@ -1,4 +1,4 @@
-// wetter-karte-card v2.37 (15.12.2026): Option hintergrund: apple – Apple-Himmel im Kopf (Verlauf nach Sonnenhoehe, Wolkenebenen, dezenter Regen/Schnee mit Tiefe, Blitz hellt Himmel auf); Sonnenstrahlen wie bisher, an der Sonnenposition.
+// wetter-karte-card v2.38 (15.12.2026): zurueck auf Stand v2.36 (Apple-Himmel v2.37 verworfen).
 // wetter-karte-card v2.36 (15.12.2026): optimiert – grosses Icon oben weiter rechts (eigene Icons brauchen weniger Ausgleich links).
 // wetter-karte-card v2.35 (15.12.2026): optimiert – Nebel als Dunstschleier (weiche Bahnen ueber der Wolke), Wind als treibende Wolke mit Windlinien.
 // wetter-karte-card v2.34 (15.12.2026): optimiert – Sonne nur noch golden zur goldenen Stunde (kein Rot), Mond wiegt deutlicher (±11 Grad, 8 s).
@@ -115,125 +115,6 @@
     el._ruhe = { upd, aus: () => { if (io) io.disconnect(); document.removeEventListener('visibilitychange', upd); el.removeAttribute('data-ruhe'); el._ruhe = null; } };
     upd();
   }
-  // Apple-Himmel (v2.37, Option hintergrund: apple): ein Canvas hinter dem Kopf – Himmelsverlauf nach Sonnenhoehe (Morgen-/Abendrot),
-  // drei Wolkenebenen, Regen/Schnee dezent in drei Tiefen, Blitz hellt Himmel und Wolken auf. Wolken in halber Aufloesung, Pixeldichte max. 2, pausiert mit der Ruhe-Pause.
-  const HIMMEL = (() => {
-    const lerp = (a, b, t) => a + (b - a) * t, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-    const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-    const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
-    const rnd = (s) => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-    let SP = null, FL = null;
-    const sprite = (seed) => {
-      const c = document.createElement('canvas'); c.width = 520; c.height = 230; const x = c.getContext('2d'), r = rnd(seed), n = 18;
-      for (let i = 0; i < n; i++) {
-        const t = i / (n - 1), b = Math.sin(t * Math.PI), cx = 55 + t * 410 + (r() - 0.5) * 30, cy = 160 - b * 58 * (0.55 + r() * 0.7) + (r() - 0.5) * 16, rad = 34 + b * 62 * (0.55 + r() * 0.6);
-        const g = x.createRadialGradient(cx, cy, 0, cx, cy, rad); g.addColorStop(0, 'rgba(255,255,255,.6)'); g.addColorStop(0.55, 'rgba(255,255,255,.34)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-        x.fillStyle = g; x.beginPath(); x.arc(cx, cy, rad, 0, 7); x.fill();
-      }
-      const g = x.createLinearGradient(0, 150, 0, 215); g.addColorStop(0, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-      x.fillStyle = g; x.beginPath(); x.ellipse(260, 178, 215, 34, 0, 0, 7); x.fill(); return c;
-    };
-    const flake = () => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
-      g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return c; };
-    // Zielwerte je Zustand (Regen/Schnee bewusst dezent)
-    const Z = (cover, dark, desat, rain = 0, snow = 0, storm = 0, fog = 0) => ({ cover, dark, desat, rain, snow, storm, fog });
-    const ZIEL = (c) => /lightning|exceptional/.test(c) ? Z(1, 0.62, 0.72, 0.6, 0, 1) : c === 'pouring' ? Z(1, 0.48, 0.72, 0.55) : c === 'snowy-rainy' ? Z(1, 0.25, 0.75, 0.2, 0.22)
-      : /rainy|hail/.test(c) ? Z(1, 0.38, 0.68, 0.3) : c === 'snowy' ? Z(1, 0.12, 0.76, 0, 0.35) : c === 'fog' ? Z(0.3, 0.08, 0.82, 0, 0, 0, 1) : c === 'cloudy' ? Z(0.85, 0.22, 0.55)
-      : /partlycloudy|windy/.test(c) ? Z(0.35, 0, 0.08) : Z(0, 0, 0);
-    // Himmel nach Sonnenhoehe; bei -3 und 2 Grad je Morgen (m) / Abend (a) eigene Farben
-    const KF = [[-18, [7, 11, 28], [20, 30, 60]], [-8, [12, 18, 46], [40, 48, 92]], [-3, { m: [[36, 48, 102], [208, 124, 122]], a: [[30, 36, 90], [196, 96, 112]] }],
-      [2, { m: [[66, 112, 192], [246, 182, 150]], a: [[52, 74, 146], [244, 140, 94]] }], [8, [52, 116, 212], [168, 200, 236]], [20, [40, 114, 222], [140, 196, 246]]];
-    const kf = (k, ph) => (k[1].m ? k[1][ph] : [k[1], k[2]]);
-    const skyAt = (el, ph) => {
-      if (el <= KF[0][0]) return kf(KF[0], ph); if (el >= KF[KF.length - 1][0]) return kf(KF[KF.length - 1], ph);
-      for (let i = 0; i < KF.length - 1; i++) if (el <= KF[i + 1][0]) { const a = kf(KF[i], ph), b = kf(KF[i + 1], ph), t = (el - KF[i][0]) / (KF[i + 1][0] - KF[i][0]), s = t * t * (3 - 2 * t); return [mix(a[0], b[0], s), mix(a[1], b[1], s)]; }
-      return kf(KF[0], ph);
-    };
-    const wetter = (c, w) => { const L = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; let g = [L, L, L * 1.05];
-      if (w.snow > 0) g = mix(g, [L * 1.12 + 18, L * 1.14 + 20, L * 1.18 + 26], cl(w.snow * 2.5));
-      return mix(c, g, w.desat).map((v) => v * (1 - w.dark * 0.42)); };
-    const LCFG = [{ y: [-0.1, 0.35], s: [0.45, 0.7], v: 5, n: 12, a: 0.55 }, { y: [0.05, 0.55], s: [0.65, 0.95], v: 9, n: 12, a: 0.65 }, { y: [0.2, 0.75], s: [0.9, 1.25], v: 15, n: 10, a: 0.72 }];
-    const RB = [{ w: 0.6, a: 0.16, len: 6, v: 170 }, { w: 0.9, a: 0.24, len: 9, v: 235 }, { w: 1.25, a: 0.34, len: 13, v: 320 }];
-    const SB = [{ r: 0.9, a: 0.5, v: 9, sw: 3 }, { r: 1.4, a: 0.65, v: 15, sw: 5 }, { r: 2.2, a: 0.75, v: 24, sw: 8 }];
-    const FSEQ = [[0, 0], [40, 0.95], [110, 0.25], [170, 0.75], [260, 0.15], [330, 0.45], [700, 0]];
-    return function (cv, host) {
-      const ctx = cv.getContext('2d'), R = rnd(13);
-      if (!SP) { SP = Array.from({ length: 7 }, (_, i) => sprite(11 + i * 97)); FL = flake(); }
-      const tgt = Z(0, 0, 0), cur = Z(0, 0, 0); let erst = true;
-      const st = { el: 30, ph: 'm', night: false, sx: 0.25, sy: 0.25, wf: 1 };
-      let W = 0, H = 0, raf = 0, last = 0, nextFlash = Infinity, flashT = -1e9, boltX = 0.5, bolt = null;
-      const layers = [0, 1, 2].map(() => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d') }; });
-      const clouds = LCFG.map((L, li) => Array.from({ length: L.n }, (_, i) => ({ sp: SP[(i + li * 3) % SP.length], x: R() * 1.2 - 0.1, y: lerp(L.y[0], L.y[1], R()), s: lerp(L.s[0], L.s[1], R()), a: 0, v: L.v * (0.75 + R() * 0.5) })));
-      const rain = Array.from({ length: 120 }, (_, i) => ({ b: i % 3, x: R(), y: R(), o: R() }));
-      const snow = Array.from({ length: 90 }, (_, i) => ({ b: i % 3, x: R(), y: R(), o: R(), p: R() * 6.28 }));
-      const stars = Array.from({ length: 70 }, () => ({ x: R(), y: R() * 0.8, r: R() * 1 + 0.3, p: R() * 6.28, f: 0.6 + R() * 1.6 }));
-      const resize = () => { const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return false; const d = Math.min(window.devicePixelRatio || 1, 2);
-        W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0);
-        for (const l of layers) { l.c.width = Math.max(1, Math.round(W * d * 0.5)); l.c.height = Math.max(1, Math.round(H * d * 0.5)); } return true; };
-      const ro = window.ResizeObserver ? new ResizeObserver(() => resize()) : null; if (ro) ro.observe(cv);
-      const startFlash = (t) => { flashT = t; boltX = 0.15 + R() * 0.7; bolt = null;
-        if (R() < 0.7) { const p = [[boltX * W, -5]]; let x = boltX * W, y = -5; const e = H * (0.5 + R() * 0.3); while (y < e) { y += 6 + R() * 12; x += (R() - 0.5) * 16; p.push([x, y]); } bolt = p; } };
-      const flashAt = (t) => { const d = t - flashT; if (d < 0 || d > 700) return 0; for (let i = 0; i < FSEQ.length - 1; i++) { const a = FSEQ[i], b = FSEQ[i + 1]; if (d <= b[0]) return lerp(a[1], b[1], (d - a[0]) / (b[0] - a[0])); } return 0; };
-      const drawClouds = (li, lit, shade, dt) => {
-        const l = layers[li], x = l.x, cw = l.c.width, ch = l.c.height, L = LCFG[li], q = cw / W, k = (H / 230) * 1.15;
-        x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, cw, ch);
-        const vis = cur.cover * L.n * 1.05; let any = false;
-        clouds[li].forEach((c, i) => {
-          const want = i < vis ? cl(vis - i) : 0; c.a += (want - c.a) * cl(dt * 0.8);
-          const sw = 520 * c.s * k, sh = 230 * c.s * k; c.x += (c.v * dt * st.wf * (1 + cur.storm * 0.6)) / W; if (c.x * W > W + 10) c.x = -sw / W;
-          if (c.a < 0.01) return; any = true; x.globalAlpha = c.a; x.drawImage(c.sp, c.x * W * q, (c.y * H - sh * 0.6) * q, sw * q, sh * q);
-        });
-        if (!any) return; x.globalAlpha = 1; x.globalCompositeOperation = 'source-atop';
-        const g = x.createLinearGradient(0, 0, 0, ch); g.addColorStop(0, rgb(lit)); g.addColorStop(1, rgb(shade)); x.fillStyle = g; x.fillRect(0, 0, cw, ch);
-        ctx.globalAlpha = L.a + cur.cover * 0.28; ctx.drawImage(l.c, 0, 0, W, H); ctx.globalAlpha = 1;
-      };
-      const drawRain = (bi, dt) => { if (cur.rain < 0.01) return; const n = rain.length * cur.rain, B = RB[bi], sl = 0.18 + cur.storm * 0.08 + (st.wf - 1) * 0.06;
-        ctx.lineCap = 'round'; ctx.strokeStyle = `rgba(215,228,248,${B.a})`; ctx.lineWidth = B.w; ctx.beginPath();
-        for (let i = 0; i < rain.length; i++) { const d = rain[i]; if (d.b !== bi || i >= n) continue; d.y += (B.v * dt / H) * (0.9 + d.o * 0.2); if (d.y > 1.08) { d.y = -0.08; d.x = R() * 1.15 - 0.05; }
-          const px = d.x * W, py = d.y * H; ctx.moveTo(px, py); ctx.lineTo(px - B.len * sl, py - B.len); }
-        ctx.stroke(); };
-      const drawSnow = (bi, dt, t) => { if (cur.snow < 0.01) return; const n = snow.length * cur.snow, B = SB[bi]; ctx.globalAlpha = B.a;
-        for (let i = 0; i < snow.length; i++) { const f = snow[i]; if (f.b !== bi || i >= n) continue; f.y += (B.v * dt / H) * (0.8 + f.o * 0.4); if (f.y > 1.06) { f.y = -0.06; f.x = R(); }
-          const px = f.x * W + Math.sin((t / 1000) * (0.6 + f.o) + f.p) * B.sw, r = B.r * (0.8 + f.o * 0.4) * 2; ctx.drawImage(FL, px - r, f.y * H - r, r * 2, r * 2); }
-        ctx.globalAlpha = 1; };
-      const frame = (t) => {
-        raf = 0; if (!host.isConnected || host.hasAttribute('data-ruhe')) return;
-        raf = requestAnimationFrame(frame); if (t - last < 15) return; // max. ~60 Bilder/s (iPad ProMotion nicht 120)
-        if (!W && !resize()) return; const dt = Math.min(0.05, (t - last) / 1000); last = t;
-        const kk = erst ? 1 : cl(dt * 1.6); erst = false; for (const p in tgt) cur[p] += (tgt[p] - cur[p]) * kk;
-        if (cur.storm > 0.5 && t > nextFlash) { startFlash(t); nextFlash = t + 3000 + R() * 6000; }
-        const fl = flashAt(t), el = st.el, night = cl((-el - 2) / 8), warm = Math.exp(-(((el - 1) / 4.5) ** 2)), nb = 1 - night * 0.72;
-        let [top, bot] = skyAt(el, st.ph); top = wetter(top, cur); bot = wetter(bot, cur);
-        const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, rgb(top)); g.addColorStop(1, rgb(bot)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-        const sa = night * cl(1 - cur.cover * 1.25) * cl(1 - cur.fog);
-        if (sa > 0.01) { ctx.fillStyle = '#fff'; for (const s of stars) { ctx.globalAlpha = sa * (0.4 + 0.6 * Math.sin((t / 1000) * s.f + s.p) ** 2); ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
-        const sun = cl(1 - cur.cover * 0.85) * (1 - night) * cl((el + 4) / 6);
-        if (sun > 0.01) { const sx = st.sx * W, sy = st.sy * H, sc = mix([255, 250, 235], [255, 186, 120], cl(warm)), r = Math.max(W, H) * 0.7, sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, r);
-          sg.addColorStop(0, rgb(sc, 0.85 * sun)); sg.addColorStop(0.04, rgb(sc, 0.5 * sun)); sg.addColorStop(0.25, rgb(sc, 0.14 * sun)); sg.addColorStop(1, rgb(sc, 0)); ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H); }
-        if (fl > 0) { const bg = ctx.createRadialGradient(boltX * W, H * 0.2, 0, boltX * W, H * 0.2, W * 0.8); bg.addColorStop(0, `rgba(210,220,255,${0.75 * fl})`); bg.addColorStop(1, `rgba(170,180,230,${0.2 * fl})`);
-          ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
-        let lit = mix([255, 255, 255], st.ph === 'm' ? [255, 200, 196] : [255, 190, 150], cl(warm) * 0.75).map((v) => v * nb * (1 - cur.dark * 0.5));
-        if (cur.snow > 0) lit = mix(lit, [232, 236, 244].map((v) => v * nb), cl(cur.snow * 1.7) * 0.6);
-        let shade = mix(lit, mix(bot, [96, 102, 114], 0.6), 0.3 + cur.dark * 0.3).map((v) => v * (1 - cur.dark * 0.18));
-        lit = mix(lit, [240, 244, 255], fl * 0.85); shade = mix(shade, [200, 208, 240], fl * 0.6);
-        drawClouds(0, lit, shade, dt);
-        if (fl > 0.05 && bolt) { ctx.save(); ctx.strokeStyle = `rgba(240,244,255,${fl})`; ctx.shadowColor = 'rgba(190,205,255,.95)'; ctx.shadowBlur = 10; ctx.lineJoin = 'round'; ctx.lineWidth = 1.6;
-          ctx.beginPath(); bolt.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke(); ctx.restore(); }
-        drawRain(0, dt); drawSnow(0, dt, t); drawClouds(1, lit, shade, dt); drawRain(1, dt); drawSnow(1, dt, t); drawClouds(2, lit, shade, dt); drawRain(2, dt); drawSnow(2, dt, t);
-        if (cur.fog > 0.01) { const fc = [205, 208, 212].map((v) => v * nb);
-          for (let i = 0; i < 3; i++) { const y = H * (0.3 + i * 0.25), o = Math.sin(t / 9000 + i * 2) * W * 0.06, fg = ctx.createLinearGradient(0, y - H * 0.25, 0, y + H * 0.25);
-            fg.addColorStop(0, rgb(fc, 0)); fg.addColorStop(0.5, rgb(fc, 0.4 * cur.fog)); fg.addColorStop(1, rgb(fc, 0)); ctx.fillStyle = fg; ctx.fillRect(o - W * 0.1, y - H * 0.25, W * 1.2, H * 0.5); }
-          ctx.fillStyle = rgb(fc, 0.22 * cur.fog); ctx.fillRect(0, 0, W, H); }
-        if (fl > 0) { ctx.fillStyle = `rgba(225,232,255,${0.2 * fl})`; ctx.fillRect(0, 0, W, H); }
-        ctx.fillStyle = 'rgba(0,0,0,.1)'; ctx.fillRect(0, 0, W, H); // Text bleibt lesbar
-      };
-      return {
-        set(c, o) { Object.assign(tgt, ZIEL(c)); Object.assign(st, o || {}); if (tgt.storm && nextFlash === Infinity) nextFlash = performance.now() + 1200; if (!tgt.storm) nextFlash = Infinity; this.start(); },
-        start() { if (!raf && host.isConnected && !host.hasAttribute('data-ruhe')) { last = performance.now() - 16; raf = requestAnimationFrame(frame); } },
-        aus() { if (raf) cancelAnimationFrame(raf); raf = 0; if (ro) ro.disconnect(); },
-      };
-    };
-  })();
   if (customElements.get(TAG)) return;
 
   const C = { green: '#30d158', yellow: '#ffd60a', orange: '#f56300', red: '#ff453a', purple: '#bf5af2', blue: '#0a84ff', teal: '#64d2ff', gray: '#8e8e93', gray3: '#aeaeb2' };
@@ -298,7 +179,6 @@
     .htop { position:relative; margin:-10px -12px 0; padding:10px 12px 10px; border-radius:12px 12px 0 0; overflow:hidden; }
     .efx { position:absolute; inset:0; overflow:hidden; clip-path:inset(0); -webkit-clip-path:inset(0); isolation:isolate; transform:translateZ(0); will-change:transform; /* v2.12: eigene Ebene -> Safari schneidet Flocken sicher ab */ pointer-events:none; -webkit-mask-image:linear-gradient(#000 65%, transparent); mask-image:linear-gradient(#000 65%, transparent); }
     .efx > div { position:absolute; pointer-events:none; }
-    .sky { position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; opacity:.92; -webkit-mask-image:linear-gradient(#000 60%, transparent); mask-image:linear-gradient(#000 60%, transparent); }
     /* Effekte wie ELMO-Hauskarte (Regen, Schnee, Wolken, Sterne, Sternschnuppe, Sonne, Blitz, Nebel) */
     .cloud { z-index:1; left:-45%; aspect-ratio:1.5/1; background:radial-gradient(closest-side, rgba(var(--cloud-rgb,255,255,255),.95) 0%, rgba(var(--cloud-rgb,255,255,255),.6) 40%, rgba(var(--cloud-rgb,255,255,255),.18) 75%, rgba(var(--cloud-rgb,255,255,255),0) 100%);
       animation-name:wk-cloud-drift; animation-timing-function:linear; animation-iteration-count:infinite; will-change:transform, opacity; backface-visibility:hidden; }
@@ -690,11 +570,10 @@
       if (!this._root) this._build();
       this._sub();
       this._iv = setInterval(() => { if (this.hasAttribute('data-ruhe')) { this._ruheNach = true; return; } this._render(true); }, 60000);
-      ruheAn(this, () => { if (this._sky) this._sky.start(); if (this._ruheNach) { this._ruheNach = false; this._render(true); } });
-      if (this._sky) this._sky.start();
+      ruheAn(this, () => { if (this._ruheNach) { this._ruheNach = false; this._render(true); } });
     }
     disconnectedCallback() {
-      this._on = false; clearInterval(this._iv); if (this._ruhe) this._ruhe.aus(); if (this._sky) { this._sky.aus(); this._sky = null; }
+      this._on = false; clearInterval(this._iv); if (this._ruhe) this._ruhe.aus();
       this._unsub();
     }
     set hass(h) {
@@ -808,11 +687,10 @@
     _build() {
       const root = this.shadowRoot || this.attachShadow({ mode: 'open' });
       this._root = root;
-      if (this._sky) { this._sky.aus(); this._sky = null; }
       root.innerHTML = `<style>${CSS}</style><ha-card>
         <div class="hd"></div>
         <div class="tst" id="tst"></div>
-        <div class="hero" id="hero"><div class="htop">${this._c.hintergrund === 'apple' ? '<canvas class="sky" id="sky"></canvas>' : ''}<div class="efx" id="fx"></div><div class="top"><div class="cur" id="cur"></div><div class="tmp" id="tmp"></div></div></div><div class="seg" id="seg"><span class="sh" id="segh">Letzte 24 Stunden</span><span class="ic"><span data-seg="past">Rückblick</span><span data-seg="next">Ausblick</span></span></div><div class="spr" id="spk"></div><div class="hrs" id="hrs"></div></div>
+        <div class="hero" id="hero"><div class="htop"><div class="efx" id="fx"></div><div class="top"><div class="cur" id="cur"></div><div class="tmp" id="tmp"></div></div></div><div class="seg" id="seg"><span class="sh" id="segh">Letzte 24 Stunden</span><span class="ic"><span data-seg="past">Rückblick</span><span data-seg="next">Ausblick</span></span></div><div class="spr" id="spk"></div><div class="hrs" id="hrs"></div></div>
         <div id="ex"></div>
         <div class="fold" data-id="warn"><div class="fh"><span class="ft">${ico('mdi:alert-outline')}</span><span class="lbl">Warnungen</span><span class="fx" id="wfx"></span></div><div class="fb"><div class="fi" id="wl"></div></div></div>
         <div class="fold" data-id="fc"><div class="fh"><span class="ft">${ico('mdi:calendar-month-outline')}</span><span class="lbl">Vorhersage</span><span class="fx" id="ffx"></span></div><div class="fb"><div class="fi" id="fl"></div></div></div>
@@ -932,19 +810,8 @@
       // v1.66: Wolkentempo nach Wind – Zustand 'windig' oder Wind der Wetter-Entitaet (ab 20 km/h schneller, ab 39 km/h schnell, ab 62 km/h Sturm)
       const wtm = /^(.*)-windy$/.exec(c), cc = wtm ? wtm[1] : c, wsp = this._test === 'live' ? num(we.attributes.wind_speed) : wtm ? 70 : /windy/.test(c) ? 45 : 0;
       const wf = wsp >= 62 ? 4 : wsp >= 39 ? 2.6 : wsp >= 20 ? 1.6 : /windy/.test(cc) ? 2.6 : 1;
-      // v2.37: Apple-Himmel – Sonnenposition aus Azimut/Hoehe (im Test fest), Himmel nach Sonnenhoehe (Test-Nacht = -14 Grad)
-      let ap = null;
-      if (this._c.hintergrund === 'apple') {
-        const cvs = this._root.getElementById('sky');
-        if (cvs) {
-          const az = this._test === 'live' ? num(sunS && sunS.attributes.azimuth, 180) : tm ? (phase === 'm' ? 125 : 235) : 150;
-          ap = { x: Math.max(0.08, Math.min(0.92, (az - 100) / 160)), y: 0.62 - Math.max(0, Math.min(el, 30)) / 30 * 0.5 };
-          if (!this._sky) this._sky = HIMMEL(cvs, this);
-          this._sky.set(cc, { el: this._test !== 'live' && night ? -14 : el, ph: phase, night, sx: ap.x, sy: ap.y, wf });
-        }
-      }
-      const key = [c, wf, night ? 'n' : 't', el < 4 && el > -4 && !night ? 'g' + phase : '', Math.floor(Date.now() / 3600000), hh, ap ? Math.round(ap.x * 40) + '_' + Math.round(ap.y * 40) : ''].join('|');
-      if (key !== this._fxKey) { this._fxKey = key; const e = this._root.getElementById('fx'); if (e) e.innerHTML = this._fxHtml(cc, night, el, phase, wf, ap); }
+      const key = [c, wf, night ? 'n' : 't', el < 4 && el > -4 && !night ? 'g' + phase : '', Math.floor(Date.now() / 3600000), hh].join('|');
+      if (key !== this._fxKey) { this._fxKey = key; const e = this._root.getElementById('fx'); if (e) e.innerHTML = this._fxHtml(cc, night, el, phase, wf); }
       // Hauptsymbol als eingebettetes SVG (nicht als <img>): Animation laeuft dann wie bei der weather-forecast-card fluessig
       const wo = /^(weich|flach|optimiert)$/.test(this._c.icon_stil || '') ? this._wo(false) : null;
       // Sonne zur goldenen Stunde golden, bei Morgen-/Abendrot (wie Hintergrund: Sonne unter 4 Grad) rot-orange
@@ -1203,17 +1070,17 @@
     }
 
     /* ---------- Effekte (CSS wie ELMO-Hauskarte, Startzeit nach Uhrzeit -> kein Neustart) ---------- */
-    _fxHtml(c, night, el, phase, wf = 1, ap = null) {
+    _fxHtml(c, night, el, phase, wf = 1) {
       const now = Date.now() / 1000, neg = (d, off) => (-((now + (off || 0)) % d)).toFixed(2);
       let sd = Math.floor(now / 3600) * 7919 + 17; const R = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
       const rain = /rainy|pouring|hail|lightning/.test(c) && c !== 'snowy-rainy', snow = /snowy/.test(c), storm = /lightning|exceptional/.test(c);
       const fog = c === 'fog', partly = /partlycloudy/.test(c), sun = c === 'sunny' || (c === 'partlycloudy' && !night), stars = c === 'clear-night' || (partly && night);
-      const showClouds = !ap && (c === 'cloudy' || partly || rain || snow || /windy/.test(c));
+      const showClouds = c === 'cloudy' || partly || rain || snow || /windy/.test(c);
       const fall = Math.max(80, ((this._root.getElementById('fx') || {}).clientHeight || 130) + 6); // v2.12: Fallweg nur bis zum Ende des Effekt-Bereichs (vorher ganze Kartenhoehe)
       let h = '';
       if (stars) {
         // v1.62: mehr Sterne, jeder 8. heller mit kraeftigem Funkeln; zwei Sternschnuppen versetzt
-        for (let i = 0; i < (ap ? 0 : 60); i++) {
+        for (let i = 0; i < 60; i++) {
           const br = i % 8 === 0, sz = (br ? 1.8 + R() * 0.4 : 0.9 + R() * 1.1).toFixed(1), d = br ? 5 + R() * 3 : 3 + R() * 2.5;
           h += `<div class="star${br ? ' br' : ''}" style="left:${(R() * 100).toFixed(1)}%;top:${(R() * 92).toFixed(1)}%;width:${sz}px;height:${sz}px;animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 1.3)}s"></div>`;
         }
@@ -1223,14 +1090,10 @@
       }
       // goldene Stunde (Sonne zwischen -4° und 4°, also etwa 30–50 min um Auf-/Untergang): Morgenrot (rosa-rot) bzw. Abendrot (orange-rot) am Himmel, Wolken warm angestrahlt
       const golden = !night && el < 4 && el > -4 && !/rainy|pouring|snowy|lightning|fog|hail|exceptional/.test(c);
-      if (golden && !ap) h += `<div class="sky-gold ${phase === 'm' ? 'mo' : 'ab'}"></div>`;
+      if (golden) h += `<div class="sky-gold ${phase === 'm' ? 'mo' : 'ab'}"></div>`;
       if (sun) {
         const gold = el < 4;
-        // v2.37: im Apple-Himmel sitzen Schein und Strahlenkranz an der Sonnenposition (sonst links oben wie bisher)
-        const fxE = this._root.getElementById('fx') || {}, fW = fxE.clientWidth || 480, fH = fxE.clientHeight || 110;
-        const pl = ap ? ` style="left:${(ap.x * fW - fW * 0.75).toFixed(0)}px;top:${(ap.y * fH - fH * 1.3).toFixed(0)}px"` : '';
-        const pr = ap ? `left:${(ap.x * fW - 400).toFixed(0)}px;top:${(ap.y * fH - 400).toFixed(0)}px;` : '';
-        h += `<div class="sun-light${gold ? ' gold' : ''}"${pl}></div><div class="sun-rays${gold ? ' gold' : ''}" style="${pr}animation-delay:${neg(90)}s, ${neg(7)}s"></div><div class="sun-sweep${gold ? ' gold' : ''}" style="animation-delay:${neg(14)}s"></div>`;
+        h += `<div class="sun-light${gold ? ' gold' : ''}"></div><div class="sun-rays${gold ? ' gold' : ''}" style="animation-delay:${neg(90)}s, ${neg(7)}s"></div><div class="sun-sweep${gold ? ' gold' : ''}" style="animation-delay:${neg(14)}s"></div>`;
       }
       // Haufenwolke (11.12.2026, Hoehe B): zwei Reihen runder Ballen mit gemeinsamer flacher Unterkante, Kern verbindet die Reihen,
       // Licht von der Sonnenseite, festere Oberkante, weich ausfransende Unterseite. Jeder Ballen bleibt in der Box (keine harte Kante),
@@ -1281,7 +1144,7 @@
           h += `<div class="cloud${fl ? ' flash l' : ''}" style="animation-name:${fl ? kn + ', wk-cloud-flash-l' : kn};top:${top}px;width:${wp.toFixed(0)}px;margin-top:-${(wp * 0.12).toFixed(0)}px;background:${wolkeBg(rgb, (k) => rs[k % 24], sunSide, null, 1.5)};--cb:${(wp / 50).toFixed(1)}px;--cloud-opacity:${op.toFixed(2)};--cloud-rgb:${rgb};left:-${(wp * 0.6).toFixed(0)}px;--dx:${(W * 1.04 + wp * 0.2).toFixed(0)}px;animation-duration:${d.toFixed(1)}s${fl ? ', ' + fp + 's' : ''};animation-delay:${del}s${fl ? ', ' + fd + 's' : ''}"></div>`;
         }
       }
-      if (rain && !ap) {
+      if (rain) {
         h += `<style>@keyframes wkr${fall}{0%{transform:translateY(0);opacity:0}10%{opacity:.9}90%{opacity:.8}97%{opacity:.45}100%{transform:translateY(${fall}px);opacity:0}}</style>`;
         const n = c === 'pouring' || storm ? 36 : 26, gap = 108 / n; let cur = -4; // v2.18: dezenter, aber sichtbar
         for (let i = 0; i < n; i++) {
@@ -1290,14 +1153,14 @@
           h += `<div class="rain-drop" style="animation-name:wkr${fall};left:${cur.toFixed(1)}%;width:1.5px;height:${len}px;--fall:${fall}px;--drop-alpha:${(0.62 + R() * 0.2).toFixed(2)};--glow-alpha:${(0.4 + R() * 0.25).toFixed(2)};animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 0.37)}s"></div>`;
         }
       }
-      if (snow && !ap) {
+      if (snow) {
         h += `<style>@keyframes wks${fall}{0%{transform:translate(0,0);opacity:0}10%{opacity:.6}50%{transform:translate(8px,${fall / 2}px)}100%{transform:translate(-6px,${fall}px);opacity:.15}}</style>`;
         for (let i = 0; i < 26; i++) {
           const sz = (1.2 + R() * 1.3).toFixed(1), d = 4.5 + R() * 2.5;
           h += `<div class="snow-flake" style="animation-name:wks${fall};left:${(R() * 104).toFixed(1)}%;width:${sz}px;height:${sz}px;--fall:${fall}px;animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 1.6)}s"></div>`;
         }
       }
-      if (fog && !ap) {
+      if (fog) {
         for (let i = 0; i < 5; i++) {
           const d = 7 + i * 1.6 + R() * 2;
           h += `<div class="fog-band" style="top:${(18 + i * 15 + R() * 4).toFixed(1)}%;height:${(22 + R() * 8).toFixed(1)}%;--fog-opacity:${(0.5 - i * 0.045).toFixed(2)};animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d)}s"></div>`;
