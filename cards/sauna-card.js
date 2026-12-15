@@ -1,3 +1,4 @@
+// sauna-card v2.55 (15.12.2026): Tendenz-Thermometer sitzt exakt wie in der Wetter-Vorhersage (dicht an der Zahl, gleiche Hoehe).
 // sauna-card v2.54 (15.12.2026): Temperaturzahl immer weiss (wie Wetterkarte) – Farbe nur noch ueber Thermometer, Kurve und Hinweise.
 // sauna-card v2.53 (15.12.2026): grosse Temperatur + Tendenz-Icon gelten, solange die Sauna laeuft (wie das automatische Aufklappen: heizt, Session, Gang oder ab 50 °C), nicht nur beim Heizen.
 // sauna-card v2.52 (15.12.2026): Temperatur-Wert genau wie die anderen Werte (z. B. Rueckblick '97 °C'): gleiche Schrift, Plus darunter statt daneben.
@@ -130,8 +131,8 @@
     .st { font-size:14px; line-height:1.3; color:var(--primary-text-color); text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
     .st small { font-size:12px; color:var(--secondary-text-color); margin-left:2px; }
     .st .ti { display:inline-block; width:38px; height:38px; vertical-align:middle; margin:-8px -6px -8px -3px; } .st .ti svg { width:100%; height:100%; display:block; }
-    .st .tv0 { font-size:17px; font-weight:500; line-height:22px; vertical-align:middle; } .st .ti.th { width:19px; height:23px; margin:-4px 0 0 3px; } /* wie Wetterkarte */
-    .st.sm .ti.th { width:15px; height:18px; margin:-3px 0 0 3px; } .st.sm .ti:not(.th) { width:30px; height:30px; margin:-6px -5px -6px -2px; } /* zugeklappt: Groesse wie die anderen Zeilen */
+    .st .tv0 { font-size:17px; font-weight:500; line-height:22px; vertical-align:middle; } .st .ti.th { width:19px; height:23px; margin:-5px 4px 0 -1px; } /* wie Wetterkarte */
+    .st.sm .ti.th { width:15px; height:18px; margin:-3px 4px 0 -1px; } .st.sm .ti:not(.th) { width:30px; height:30px; margin:-6px -5px -6px -2px; } /* zugeklappt: Groesse wie die anderen Zeilen */
     .pw { display:block; text-align:right; margin:3px -1px -2px 0; line-height:0; }
     .pc { display:inline-flex; color:var(--secondary-text-color); opacity:.7; }
     .pc ha-icon { --mdc-icon-size:13px; display:flex; }

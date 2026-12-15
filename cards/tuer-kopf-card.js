@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.94 (15.12.2026): Solar-Puffer-Thermometer sitzt exakt wie in der Wetter-Vorhersage (dicht an der Zahl, gleiche Hoehe).
 // tuer-kopf-card v3.93 (15.12.2026): Solar-Puffer-Temperatur immer weiss (wie Wetterkarte) – Farbe nur ueber Thermometer, Kurve und Hinweise.
 // tuer-kopf-card v3.92 (15.12.2026): Solar-Puffer-Verlauf mit Farbverlauf nach Temperatur (bis 40 blau, 50 gelb, 60 Orange, ab 70 rot), Flaeche zart ausblendend wie Sauna/Aussen; Thermometer-Saeule im selben Verlauf.
 // tuer-kopf-card v3.91 (15.12.2026): Solar-Puffer Tendenz-Thermometer im Stil der Wetterkarte (zugeschnitten, 19 x 23 px, dicht an der Zahl).
@@ -432,7 +433,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .hb ha-icon { --mdc-icon-size:15px; position:absolute; left:0; top:1px; display:flex; }
     .hb .fl { --mdc-icon-size:10px; left:auto; right:-3px; top:-3px; animation:wwfl 1.2s ease-in-out infinite alternate; }
     @keyframes wwfl { from { transform:scale(.85); opacity:.75; } to { transform:scale(1.1); opacity:1; } }
-    .tr0 img { width:38px; height:38px; display:block; margin:-8px -6px -8px -7px; } .tr0 .ti, .tr0 .ti svg { width:19px; height:23px; display:block; } .tr0 .ti { margin:0 0 2px 3px; } /* wie Wetterkarte */
+    .tr0 img { width:38px; height:38px; display:block; margin:-8px -6px -8px -7px; } .tr0 .ti, .tr0 .ti svg { width:19px; height:23px; display:block; } .tr0 .ti { margin:0 5px 5px -2px; } /* wie Wetterkarte */
     .lg { grid-column:2; display:flex; align-items:center; gap:5px; justify-content:flex-end; font-size:10px; color:var(--secondary-text-color); margin-top:3px; }
     .lg i { width:10px; height:8px; border-radius:2px; background:rgba(48,209,88,.3); border-left:1px solid #30d158; }
     .tv i { font-style:normal; font-size:14px; font-weight:500; margin-left:2px; opacity:.85; }
