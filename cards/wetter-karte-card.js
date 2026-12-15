@@ -1,3 +1,4 @@
+// wetter-karte-card v2.34 (15.12.2026): optimiert – Sonne nur noch golden zur goldenen Stunde (kein Rot), Mond wiegt deutlicher (±11 Grad, 8 s).
 // wetter-karte-card v2.33 (15.12.2026): icon_stil: optimiert – bisherige Icons in Apple-Farben, Mond in echter Phase (wiegt, Goldsterne), Schnee mit Tiefe, Gewitter grau mit doppelt blinkendem Blitz; Sonne oben in der Karte golden (Sonne unter 10 Grad) bzw. rot-orange bei Morgen-/Abendrot (unter 4 Grad).
 // wetter-karte-card v2.32 (15.12.2026): Option icon_stil: flach – eigene Icons ohne Verlaeufe/Schatten/Schein (klare Apple-Farben), sonst wie weich.
 // wetter-karte-card v2.31 (15.12.2026): Option icon_stil: weich – eigene Wetter-Icons (Stil Weich, alle animiert, klein langsamer): Sonne atmend (Option sonne_dreht: true = Strahlen drehen zusaetzlich), goldener Mond in aktueller Phase (sensor.astroweather_moon_phase / sensor.moon_phase), Pulverschnee, Gewitter mit dauerhaftem Blitz der abwechselnd hell aufblitzt.
@@ -491,7 +492,7 @@
     const sp = (x, y, s, b) => `<path d="M${x} ${y - s}Q${x} ${y} ${x + s} ${y}Q${x} ${y} ${x} ${y + s}Q${x} ${y} ${x - s} ${y}Q${x} ${y} ${x} ${y - s}Z" fill="#ffd60a" opacity="0"><animate attributeName="opacity" values="0;1;0" dur="3.2s" begin="${b}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="rotate" values="0 ${x} ${y};45 ${x} ${y}" dur="3.2s" begin="${b}s" repeatCount="indefinite"/></path>`;
     return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset="1" stop-color="#ffcc33"/></linearGradient><clipPath id="${id}c">${sh}</clipPath></defs>` +
       (sterne ? sp(52, 16, 2.6, 0) + sp(54, 40, 1.8, -1.6) : '') +
-      `<g style="filter:drop-shadow(0 0 3px rgba(255,214,10,.5))"><animateTransform attributeName="transform" type="rotate" values="-5 ${cx} ${cy};5 ${cx} ${cy};-5 ${cx} ${cy}" dur="9s" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" repeatCount="indefinite"/>` +
+      `<g style="filter:drop-shadow(0 0 3px rgba(255,214,10,.5))"><animateTransform attributeName="transform" type="rotate" values="-11 ${cx} ${cy};11 ${cx} ${cy};-11 ${cx} ${cy}" dur="8s" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" repeatCount="indefinite"/>` +
       `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffe680" opacity=".12"/><g fill="url(#${id})">${sh}</g><g clip-path="url(#${id}c)" fill="#c9a227" opacity=".35">${f(0.6, -0.33, 0.147)}${f(0.73, 0.27, 0.1)}${f(0.4, 0.53, 0.073)}</g></g>`; };
   const oRainDefs = () => { const id = 'or' + (++oN); return [id, `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#409cff"/><stop offset="1" stop-color="#0a84ff"/></linearGradient></defs>`]; };
   const oRain = (id, xs, dur = 0.7, begins = [0, -0.4, -0.2]) => xs.map((x, i) => `<line x1="${x + 0.39}" y1="43.03" x2="${x - 0.39}" y2="47.97" fill="none" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" stroke="url(#${id})"><animateTransform attributeName="transform" type="translate" values="1 -5; -2 10" begin="${begins[i] || 0}s" dur="${dur}s" repeatCount="indefinite"/><animate attributeName="opacity" begin="${begins[i] || 0}s" values="0;1;1;0" dur="${dur}s" repeatCount="indefinite"/></line>`).join('');
@@ -810,7 +811,7 @@
       // Hauptsymbol als eingebettetes SVG (nicht als <img>): Animation laeuft dann wie bei der weather-forecast-card fluessig
       const wo = /^(weich|flach|optimiert)$/.test(this._c.icon_stil || '') ? this._wo(false) : null;
       // Sonne zur goldenen Stunde golden, bei Morgen-/Abendrot (wie Hintergrund: Sonne unter 4 Grad) rot-orange
-      if (wo) wo.sonne = night ? 'normal' : el < 4 && el > -4 ? 'rot' : el < 10 ? 'gold' : 'normal';
+      if (wo) wo.sonne = !night && el < 10 && el > -4 ? 'gold' : 'normal'; // v2.34: nur goldene Stunde, kein Morgen-/Abendrot mehr
       const curKey = cc + (wo ? '|' + Math.round((wo.k || 0) * 40) + (wo.zu ? 'z' : 'a') + wo.sonne : '');
       if (this._last.cur !== curKey) {
         this._last.cur = curKey;
