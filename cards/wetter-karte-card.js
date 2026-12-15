@@ -1,3 +1,4 @@
+// wetter-karte-card v2.35 (15.12.2026): optimiert – Nebel als Dunstschleier (weiche Bahnen ueber der Wolke), Wind als treibende Wolke mit Windlinien.
 // wetter-karte-card v2.34 (15.12.2026): optimiert – Sonne nur noch golden zur goldenen Stunde (kein Rot), Mond wiegt deutlicher (±11 Grad, 8 s).
 // wetter-karte-card v2.33 (15.12.2026): icon_stil: optimiert – bisherige Icons in Apple-Farben, Mond in echter Phase (wiegt, Goldsterne), Schnee mit Tiefe, Gewitter grau mit doppelt blinkendem Blitz; Sonne oben in der Karte golden (Sonne unter 10 Grad) bzw. rot-orange bei Morgen-/Abendrot (unter 4 Grad).
 // wetter-karte-card v2.32 (15.12.2026): Option icon_stil: flach – eigene Icons ohne Verlaeufe/Schatten/Schein (klare Apple-Farben), sonst wie weich.
@@ -509,7 +510,7 @@
       case 'partlycloudy': b = oSun(false, o.sonne) + oCloud(false, 0); break;
       case 'partlycloudy-night': b = oMoon(19, 24, 10.5, o.k, o.zu, false) + oCloud(false, 0); break;
       case 'cloudy': b = oCloud(false, 3); break;
-      case 'fog': { b = oCloud(false, 0) + [[58, '0s'], [52, '-4s']].map(([y, bg]) => `<line x1="17" y1="${y}" x2="47" y2="${y}" fill="none" stroke-linecap="round" stroke-width="3" stroke="#d4d7dd"><animateTransform attributeName="transform" type="translate" values="-4 0; 4 0; -4 0" dur="5s" begin="${bg}" repeatCount="indefinite"/></line>`).join(''); break; }
+      case 'fog': { const f = 'of' + (++oN); b = `<g transform="translate(0 -4)" opacity=".9">${oCloud(false, 0)}</g><defs><filter id="${f}" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="1.6"/></filter></defs>` + [[10, 46, 40, 0], [18, 56, 48, -3], [8, 42, 56, -6]].map(([x1, x2, y, bg]) => `<rect x="${x1}" y="${y - 2.5}" width="${x2 - x1}" height="5" rx="2.5" fill="#f3f4f6" opacity=".75" filter="url(#${f})"><animateTransform attributeName="transform" type="translate" values="-5 0;5 0;-5 0" dur="9s" begin="${bg}s" repeatCount="indefinite"/></rect>`).join(''); break; } // v2.35: Dunstschleier (F4)
       case 'rainy': { const [id, d] = oRainDefs(); b = oCloud(false, 0) + d + oRain(id, [24, 31, 38]); break; }
       case 'pouring': { const [id, d] = oRainDefs(); b = oCloud(true, 2) + d + oRain(id, [21, 28, 35, 42], 0.6, [0, -0.3, -0.15, -0.45]); break; }
       case 'snowy': b = oCloud(false, 0) + oSnow(); break;
@@ -517,7 +518,8 @@
       case 'hail': b = oCloud(false, 0) + [24, 31, 38].map((x, i) => `<circle cx="${x}" cy="45" r="1.5" fill="#fff"><animateTransform attributeName="transform" type="translate" values="1 -5; -2 18; -4 14" dur=".6s" begin="${[0, -0.4, -0.2][i]}s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;1;0" dur=".6s" begin="${[0, -0.4, -0.2][i]}s" repeatCount="indefinite"/></circle>`).join(''); break;
       case 'lightning': b = oStorm(); break;
       case 'lightning-rainy': { const [id, d] = oRainDefs(); b = oStorm() + d + oRain(id, [24, 38], 0.7, [0, -0.2]); break; }
-      case 'windy': case 'windy-variant': { const id = 'ow' + (++oN); b = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4d7dd"/><stop offset="1" stop-color="#bec1c6"/></linearGradient></defs><path d="M43.64,20a5,5,0,1,1,3.61,8.46H11.75" fill="none" stroke-dasharray="35 22" stroke-linecap="round" stroke-width="3" stroke="url(#${id})"><animate attributeName="stroke-dashoffset" values="-57; 57" dur="2s" repeatCount="indefinite"/></path><path d="M29.14,44a5,5,0,1,0,3.61-8.46h-21" fill="none" stroke-dasharray="24 15" stroke-linecap="round" stroke-width="3" stroke="url(#${id})"><animate attributeName="stroke-dashoffset" values="-39; 39" dur="2s" begin="-1.5s" repeatCount="indefinite"/></path>`; break; }
+      case 'windy': case 'windy-variant': { const ln = (d, len, gap, dur, bg) => `<path d="${d}" fill="none" stroke="#e5e7eb" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="${len} ${gap}"><animate attributeName="stroke-dashoffset" values="${len + gap};-${len + gap}" dur="${dur}s" begin="${bg}s" repeatCount="indefinite"/></path>`;
+        b = `<g><animateTransform attributeName="transform" type="translate" values="-4 -6;4 -6;-4 -6" dur="3s" repeatCount="indefinite"/>${oCloud(false, 0)}</g>` + ln('M6 46h28', 14, 26, 1.2, 0) + ln('M14 53h36', 18, 30, 1.4, -0.6); break; } // v2.35: Wolke im Wind (W4)
       default: b = `<path d="M32 12l21 37H11z" fill="none" stroke="#ff453a" stroke-width="3" stroke-linejoin="round"/><line x1="32" y1="26" x2="32" y2="37" stroke="#ff453a" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="43" r="1.8" fill="#ff453a"/>`;
     }
     return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" style="overflow:visible">${b}</svg>`; };
