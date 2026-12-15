@@ -1,3 +1,4 @@
+// wetter-karte-card v2.39 (15.12.2026): Option effekte: neu – Wolken in zwei Ebenen (hinten kleiner/blasser/langsamer), Blitz als Lichtebene statt Helligkeitsfilter + Kopf hellt kurz mit auf, Regen/Schnee mit Tiefe (jedes 3. weiter hinten), Tropfen ohne Einzel-Schein, Sterne funkeln nur ueber Helligkeit, Flocken mit 4 Schaukel-Rhythmen.
 // wetter-karte-card v2.38 (15.12.2026): zurueck auf Stand v2.36 (Apple-Himmel v2.37 verworfen).
 // wetter-karte-card v2.36 (15.12.2026): optimiert – grosses Icon oben weiter rechts (eigene Icons brauchen weniger Ausgleich links).
 // wetter-karte-card v2.35 (15.12.2026): optimiert – Nebel als Dunstschleier (weiche Bahnen ueber der Wolke), Wind als treibende Wolke mit Windlinien.
@@ -179,6 +180,15 @@
     .htop { position:relative; margin:-10px -12px 0; padding:10px 12px 10px; border-radius:12px 12px 0 0; overflow:hidden; }
     .efx { position:absolute; inset:0; overflow:hidden; clip-path:inset(0); -webkit-clip-path:inset(0); isolation:isolate; transform:translateZ(0); will-change:transform; /* v2.12: eigene Ebene -> Safari schneidet Flocken sicher ab */ pointer-events:none; -webkit-mask-image:linear-gradient(#000 65%, transparent); mask-image:linear-gradient(#000 65%, transparent); }
     .efx > div { position:absolute; pointer-events:none; }
+    /* v2.39 effekte: neu */
+    .rain-drop.n2 { box-shadow:none; background:linear-gradient(to bottom, rgba(190,225,255,0), rgba(185,222,255,var(--drop-alpha,1)) 75%, rgba(225,242,255,var(--drop-alpha,1))); }
+    .star.n2 { animation-name:wk-star2; } .star.br.n2 { animation-name:wk-star-br2; }
+    @keyframes wk-star2 { 0%, 100% { opacity:.25; } 50% { opacity:.6; } }
+    @keyframes wk-star-br2 { 0%, 100% { opacity:.35; } 40% { opacity:.75; } 55% { opacity:.5; } 70% { opacity:.7; } }
+    .cloud.fl2 { filter:blur(var(--cb,2.4px)); }
+    .cloud.fl2::after { content:""; position:absolute; inset:0; width:auto; height:auto; background:inherit; filter:brightness(4.5); opacity:0; animation:wk-fl2 24s linear infinite; animation-delay:var(--fd,0s); }
+    @keyframes wk-fl2 { 0% { opacity:0; } .25% { opacity:1; } .5% { opacity:.12; } .75% { opacity:.8; } 1.125%, 100% { opacity:0; } }
+    .hflash { z-index:0; inset:0; background:radial-gradient(ellipse 90% 130% at 50% 0%, rgba(215,225,255,.2), rgba(215,225,255,.05) 70%, transparent); opacity:0; animation:wk-fl2 24s linear infinite; }
     /* Effekte wie ELMO-Hauskarte (Regen, Schnee, Wolken, Sterne, Sternschnuppe, Sonne, Blitz, Nebel) */
     .cloud { z-index:1; left:-45%; aspect-ratio:1.5/1; background:radial-gradient(closest-side, rgba(var(--cloud-rgb,255,255,255),.95) 0%, rgba(var(--cloud-rgb,255,255,255),.6) 40%, rgba(var(--cloud-rgb,255,255,255),.18) 75%, rgba(var(--cloud-rgb,255,255,255),0) 100%);
       animation-name:wk-cloud-drift; animation-timing-function:linear; animation-iteration-count:infinite; will-change:transform, opacity; backface-visibility:hidden; }
@@ -1071,6 +1081,7 @@
 
     /* ---------- Effekte (CSS wie ELMO-Hauskarte, Startzeit nach Uhrzeit -> kein Neustart) ---------- */
     _fxHtml(c, night, el, phase, wf = 1) {
+      const nz = this._c.effekte === 'neu'; // v2.39
       const now = Date.now() / 1000, neg = (d, off) => (-((now + (off || 0)) % d)).toFixed(2);
       let sd = Math.floor(now / 3600) * 7919 + 17; const R = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
       const rain = /rainy|pouring|hail|lightning/.test(c) && c !== 'snowy-rainy', snow = /snowy/.test(c), storm = /lightning|exceptional/.test(c);
@@ -1082,7 +1093,7 @@
         // v1.62: mehr Sterne, jeder 8. heller mit kraeftigem Funkeln; zwei Sternschnuppen versetzt
         for (let i = 0; i < 60; i++) {
           const br = i % 8 === 0, sz = (br ? 1.8 + R() * 0.4 : 0.9 + R() * 1.1).toFixed(1), d = br ? 5 + R() * 3 : 3 + R() * 2.5;
-          h += `<div class="star${br ? ' br' : ''}" style="left:${(R() * 100).toFixed(1)}%;top:${(R() * 92).toFixed(1)}%;width:${sz}px;height:${sz}px;animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 1.3)}s"></div>`;
+          h += `<div class="star${br ? ' br' : ''}${nz ? ' n2' : ''}" style="left:${(R() * 100).toFixed(1)}%;top:${(R() * 92).toFixed(1)}%;width:${sz}px;height:${sz}px;animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 1.3)}s"></div>`;
         }
         const dirs = [[60, 22], [-60, 22], [56, 28], [-56, 28]];
         [[11, 0], [17, 6]].forEach(([md, off]) => { const dr = dirs[Math.floor(R() * dirs.length)], ang = (Math.atan2(dr[1], dr[0]) * 180 / Math.PI + 180).toFixed(1);
@@ -1132,16 +1143,16 @@
         for (let i = 0; i < n; i++) {
           // v1.43: Wolken in Pixelgroesse wie ELMO (bauschig, ca. 2,7 : 1) statt Prozent der breiten Karte (wurden flach und lang gezogen)
           const W = Math.max(240, (this._root.getElementById('hero') || {}).clientWidth || 480), big = i % 3 === 0;
-          const wp = Math.min(W * 0.42, big ? 140 + R() * 50 : 85 + R() * 45), w = wp / W * 100, top = (2 + R() * 44).toFixed(0);
-          const op = stormy ? (0.55 + R() * 0.3) : night ? (0.42 + R() * 0.2) : (0.25 + R() * 0.2);
-          const d = (25 + R() * 13) / wf, del = (Number(neg(d)) - i * stag / wf).toFixed(2);
+          const far = nz && (i % 5 === 1 || i % 5 === 3), wp = Math.min(W * 0.42, big ? 140 + R() * 50 : 85 + R() * 45) * (!nz ? 1 : far ? 0.6 : 1.08), w = wp / W * 100, top = (!nz ? 2 + R() * 44 : far ? R() * 24 : 8 + R() * 40).toFixed(0);
+          const op = (stormy ? (0.55 + R() * 0.3) : night ? (0.42 + R() * 0.2) : (0.25 + R() * 0.2)) * (far ? 0.6 : 1);
+          const d = (25 + R() * 13) * (!nz ? 1 : far ? 1.75 : 0.85) / wf, del = (Number(neg(d)) - i * stag / wf).toFixed(2);
           const goldSh = phase === 'm' ? ['255,196,206', '255,176,186', '255,214,214', '250,160,175'] : ['255,190,150', '255,168,120', '255,206,170', '245,150,105'];
           const rgb = stormy ? (storm ? (night ? ['92,96,112', '78,82,98', '104,108,124', '86,90,106'] : ['128,133,148', '110,115,132', '96,101,118', '142,146,160']) : night ? nightRainSh : rainSh)[Math.floor(R() * 4)] : night ? nightSh[Math.floor(R() * 4)] : golden ? goldSh[Math.floor(R() * 4)] : (i === dark ? '175,172,168' : '255,255,255');
           const fl = storm, fp = fP.toFixed(2), fd = (-(((now + fOff + i * fP / n + R() * 0.8) % Number(fp)))).toFixed(2);
           const kx = (W * 1.04 + wp * 0.2).toFixed(0), ko = op.toFixed(2), kn = `wkc${kx}o${ko.replace('.', '')}`; // v2.11: feste Zahlen statt var() in Keyframes (Safari/iPad)
           h += `<style>@keyframes ${kn}{0%{transform:translate3d(0,0,0);opacity:0}16%{opacity:${ko}}93%{opacity:${ko}}100%{transform:translate3d(${kx}px,0,0);opacity:0}}</style>`;
           const rs = Array.from({ length: 24 }, () => R());
-          h += `<div class="cloud${fl ? ' flash l' : ''}" style="animation-name:${fl ? kn + ', wk-cloud-flash-l' : kn};top:${top}px;width:${wp.toFixed(0)}px;margin-top:-${(wp * 0.12).toFixed(0)}px;background:${wolkeBg(rgb, (k) => rs[k % 24], sunSide, null, 1.5)};--cb:${(wp / 50).toFixed(1)}px;--cloud-opacity:${op.toFixed(2)};--cloud-rgb:${rgb};left:-${(wp * 0.6).toFixed(0)}px;--dx:${(W * 1.04 + wp * 0.2).toFixed(0)}px;animation-duration:${d.toFixed(1)}s${fl ? ', ' + fp + 's' : ''};animation-delay:${del}s${fl ? ', ' + fd + 's' : ''}"></div>`;
+          h += `<div class="cloud${fl ? (nz ? ' fl2' : ' flash l') : ''}" style="${nz ? `z-index:${far ? 0 : 1};` : ''}animation-name:${fl && !nz ? kn + ', wk-cloud-flash-l' : kn};top:${top}px;width:${wp.toFixed(0)}px;margin-top:-${(wp * 0.12).toFixed(0)}px;background:${wolkeBg(rgb, (k) => rs[k % 24], sunSide, null, 1.5)};--cb:${(wp / 50).toFixed(1)}px;--cloud-opacity:${op.toFixed(2)};--cloud-rgb:${rgb};left:-${(wp * 0.6).toFixed(0)}px;--dx:${(W * 1.04 + wp * 0.2).toFixed(0)}px;animation-duration:${d.toFixed(1)}s${fl && !nz ? ', ' + fp + 's' : ''};animation-delay:${del}s${fl && !nz ? ', ' + fd + 's' : ''}${fl && nz ? `;--fd:${fd}s` : ''}"></div>${fl && nz ? `<div class="hflash" style="animation-delay:${fd}s"></div>` : ''}`;
         }
       }
       if (rain) {
@@ -1150,10 +1161,20 @@
         for (let i = 0; i < n; i++) {
           cur += gap * (0.45 + R() * 1.1);
           const d = (c === 'pouring' || storm ? 0.46 : 0.66) + R() * 0.12, len = (8 + R() * 4).toFixed(1);
+          if (nz) { const far = i % 3 === 0, dd = far ? d * 1.35 : d, a0 = (0.62 + R() * 0.2) * (far ? 0.55 : 1);
+            h += `<div class="rain-drop n2" style="animation-name:wkr${fall};left:${cur.toFixed(1)}%;width:${far ? 1 : 1.5}px;height:${(len * (far ? 0.65 : 1)).toFixed(1)}px;--fall:${fall}px;--drop-alpha:${a0.toFixed(2)};animation-duration:${dd.toFixed(2)}s;animation-delay:${neg(dd, i * 0.37)}s"></div>`; continue; }
           h += `<div class="rain-drop" style="animation-name:wkr${fall};left:${cur.toFixed(1)}%;width:1.5px;height:${len}px;--fall:${fall}px;--drop-alpha:${(0.62 + R() * 0.2).toFixed(2)};--glow-alpha:${(0.4 + R() * 0.25).toFixed(2)};animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 0.37)}s"></div>`;
         }
       }
-      if (snow) {
+      if (snow && nz) {
+        // v2.39: 4 Schaukel-Rhythmen, jede 3. Flocke weiter hinten (kleiner, blasser, langsamer)
+        [[8, -6], [-7, 5], [11, -9], [5, -4]].forEach(([m, e], k) => { [0, 1].forEach((f) => { const o = f ? 0.55 : 1;
+          h += `<style>@keyframes wkn${fall}_${k}${f}{0%{transform:translate(0,0);opacity:0}10%{opacity:${(0.6 * o).toFixed(2)}}50%{transform:translate(${m}px,${fall / 2}px)}100%{transform:translate(${e}px,${fall}px);opacity:${(0.15 * o).toFixed(2)}}}</style>`; }); });
+        for (let i = 0; i < 26; i++) {
+          const far = i % 3 === 0, sz = ((1.2 + R() * 1.3) * (far ? 0.6 : 1)).toFixed(1), d = (4.5 + R() * 2.5) * (far ? 1.35 : 1), k = Math.floor(R() * 4);
+          h += `<div class="snow-flake" style="animation-name:wkn${fall}_${k}${far ? 1 : 0};left:${(R() * 104).toFixed(1)}%;width:${sz}px;height:${sz}px;--fall:${fall}px;animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 1.6)}s"></div>`;
+        }
+      } else if (snow) {
         h += `<style>@keyframes wks${fall}{0%{transform:translate(0,0);opacity:0}10%{opacity:.6}50%{transform:translate(8px,${fall / 2}px)}100%{transform:translate(-6px,${fall}px);opacity:.15}}</style>`;
         for (let i = 0; i < 26; i++) {
           const sz = (1.2 + R() * 1.3).toFixed(1), d = 4.5 + R() * 2.5;
