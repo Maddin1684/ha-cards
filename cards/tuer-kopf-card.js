@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.93 (15.12.2026): Solar-Puffer-Temperatur immer weiss (wie Wetterkarte) – Farbe nur ueber Thermometer, Kurve und Hinweise.
 // tuer-kopf-card v3.92 (15.12.2026): Solar-Puffer-Verlauf mit Farbverlauf nach Temperatur (bis 40 blau, 50 gelb, 60 Orange, ab 70 rot), Flaeche zart ausblendend wie Sauna/Aussen; Thermometer-Saeule im selben Verlauf.
 // tuer-kopf-card v3.91 (15.12.2026): Solar-Puffer Tendenz-Thermometer im Stil der Wetterkarte (zugeschnitten, 19 x 23 px, dicht an der Zahl).
 // tuer-kopf-card v3.90 (15.12.2026): warmwasser-row – Solar-Puffer zeigt auch bei 'Konstant' wieder ein Tendenz-Bild (Thermometer mit weissen Pfeilen).
@@ -529,7 +530,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
         eta && eta.getDate() === new Date().getDate() ? `<b style="color:${C.red}">${Z} °C</b> ca. ${hm(eta)} Uhr` : ''].filter(Boolean).map((x) => `<span class="nw">${x}</span>`).join(' · ');
       const HEISS = +(this._c.heiss || 70); // ab hier Tag 'Verbruehungsgefahr' + Temperatur rot
       const ip = (this._c.trend_icons_path || '/local/icons2').replace(/\/$/, '');
-      const pf = isNaN(tv) ? '' : `<div class="pf" data-more="t"><span class="pn">Solar-Puffer<small>${pz}</small></span><span class="pr"><span class="tr0"><span class="tv0" style="color:${tv >= HEISS ? C.red : tv < Z ? C.blue : 'var(--primary-text-color)'}">${f1(tv)} °C</span>${tn ? (THDIR[tn] ? `<span class="ti" title="${tn}">${thermoSvg(THDIR[tn], solarFarbe(tv), tv / 85).replace('viewBox="0 0 512 512"', 'viewBox="190 105 250 300"')}</span>` : `<img src="${ip}/${TRI[tn]}" alt="${tn}" title="${tn}">`) : ''}</span>` +
+      const pf = isNaN(tv) ? '' : `<div class="pf" data-more="t"><span class="pn">Solar-Puffer<small>${pz}</small></span><span class="pr"><span class="tr0"><span class="tv0">${f1(tv)} °C</span>${tn ? (THDIR[tn] ? `<span class="ti" title="${tn}">${thermoSvg(THDIR[tn], solarFarbe(tv), tv / 85).replace('viewBox="0 0 512 512"', 'viewBox="190 105 250 300"')}</span>` : `<img src="${ip}/${TRI[tn]}" alt="${tn}" title="${tn}">`) : ''}</span>` +
         (tv >= HEISS ? `<span class="vb"><span class="hb"><ha-icon icon="mdi:hand-back-right-outline"></ha-icon><ha-icon class="fl" icon="mdi:fire"></ha-icon></span>Verbrühungsgefahr</span>` : '') + '</span></div>';
       const st1 = na ? `<span style="color:${C.red}">nicht erreichbar</span>` : on ? `<span style="color:${C.green}">zugeschaltet</span>` : 'aus';
       this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="w"><div class="t"><span class="ic${on ? ' on' : ''}"><ha-icon icon="${this._c.icon || 'mdi:water-boiler'}"></ha-icon></span>` +
