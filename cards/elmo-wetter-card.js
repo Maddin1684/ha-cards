@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.00 (15.12.2026): Wolken-Tiefe in zwei Ebenen wie Wetterkarte (hinten kleiner/blasser/hoeher/langsamer, vorne groesser/schneller), je Ebene gleichmaessig verteilt (kein Haufen), Tempo-Spiel +-15 %; iPad-Variante v1.64.
 // elmo-wetter-card v3.99 (12.12.2026): iPad-Variante v1.63 - Wolken laufen nur bis zum Trenner.
 // elmo-wetter-card v3.98 (12.12.2026): Ruhe-Pause - Wettereffekte und ELMO-Leuchten halten ausserhalb des Bildschirms und bei Safari im Hintergrund an (Desktop und iPad); Minuten-Neuzeichnen wird beim Zurueckkommen nachgeholt.
 // elmo-wetter-card v3.97 (11.12.2026): Wolken-Grenze oben hoeher (34 px ueber Hausbereich, 16 px weich); iPad-Variante v1.62.
@@ -131,6 +132,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.64 (15.12.2026): Wolken-Tiefe in zwei Ebenen (hinten kleiner/blasser/hoeher/langsamer, vorne groesser/schneller), je Ebene gleichmaessig verteilt (kein Haufen), Tempo-Spiel +-15 %.
 // elmo-wetter-ipad v1.63 (12.12.2026): Wolken-Bahn endet am Trenner (115 % statt 130 %) - Wolkendecke lief rechts in den Text.
 // elmo-wetter-ipad v1.62 (11.12.2026): Wolken-Grenze oben hoeher (34 px ueber Hausbereich).
 // elmo-wetter-ipad v1.61 (11.12.2026): Wolken oben begrenzt (Clip 10 px ueber Hausbereich, weich ausgeblendet).
@@ -1825,22 +1827,36 @@ window.__ELMO_IPAD = {
     const LANE_L = -10, LANE_W = 125, LANE_T = -40, LANE_H = 180; // v1.63: rechts Ende am Trenner (115 %) statt 130 % // Wolken-Bahn: Kartenrand bis Trenner, Ein-/Auszug weich ueber Maske (11.12.2026)
     // v3.89: Verteilung/Lauf der Wolken wie bis v3.62 (vor Tiefe und Bahn), Form/Farben aktuell
     const cloudSunSide = (showRain || showSnow || sun === 'below_horizon' || condition === 'cloudy') ? 0 : (sunArc.east ? -1 : 1);
+    const nearIdx = [], farIdx = []; for (let k = 0; k < cloudCount; k++) (k === bigIndexA || k === bigIndexB ? nearIdx : farIdx).push(k); // v4.00/v1.64
     const cloudsMarkup = Array.from({ length: cloudCount }, (_, i) => {
       const seed = cloudBucket * 1000 + i + 20000;
       const isBig = i === bigIndexA || i === bigIndexB;
-      const top = (2 - 0.8 * SKY_EXTRA_PCT + seededRandom(seed) * 24).toFixed(1); // Wolken ueber dem Dach (29.10.2026)
-      const width = isBig
+      let top = (2 - 0.8 * SKY_EXTRA_PCT + seededRandom(seed) * 24).toFixed(1); // Wolken ueber dem Dach (29.10.2026)
+      let width = isBig
         ? (66 + seededRandom(seed + 10) * 20).toFixed(0)
         : (38 + seededRandom(seed + 10) * 24).toFixed(0);
       const depth = isBig ? 0.85 + seededRandom(seed + 40) * 0.15 : seededRandom(seed + 40) * 0.7;
-      const opacity = isStormy
+      let opacity = isStormy
         ? ((0.55 + seededRandom(seed + 20) * 0.3) * (0.8 + 0.2 * depth)).toFixed(2)
         : ((0.25 + seededRandom(seed + 20) * 0.2) * (0.6 + 0.4 * depth)).toFixed(2);
       // Tiefe (v3.90, auf der Verteilung von v3.62): grosse Wolken vorne (schneller, kraeftiger), kleine hinten (langsamer, blasser); Lage/Groesse unveraendert
-      const duration = (showWind
+      let duration = (showWind
         ? 8 + seededRandom(seed + 30) * 5
         : 25 + seededRandom(seed + 30) * 13) / (0.55 + 0.9 * depth);
-      const delay = (-(nowSec % duration) - i * staggerUnit).toFixed(2);
+      let delay = (-(nowSec % duration) - i * staggerUnit).toFixed(2);
+      // Tiefe in zwei Ebenen (15.12.2026): hinten kleiner, blasser, hoeher, langsamer; vorne (2 grosse) etwas groesser, schneller.
+      // Je Ebene gleiches Tempo und gleichmaessig verteilt (kein Haufen); Tempo-Spiel +-15 % unterwegs, im Mittel gleich (kein Ueberholen).
+      let jt = 0;
+      {
+        const L = isBig ? nearIdx : farIdx, k = L.indexOf(i), m = L.length;
+        width = (Number(width) * (isBig ? 0.95 : 0.5 + 0.3 * depth)).toFixed(0);
+        opacity = (Number(opacity) * (0.55 + 0.45 * depth)).toFixed(2);
+        duration = showWind ? (isBig ? 8 : 15) : (isBig ? 20 : 38);
+        top = (2 - 0.8 * SKY_EXTRA_PCT + (isBig ? 14 : 0) + (k % 2) * 6 + seededRandom(seed) * 3).toFixed(1);
+        const ph = ((nowSec / duration) + k / m + (isBig ? 0.5 / m : 0) + (seededRandom(seed + 90) - 0.5) * 0.08) % 1;
+        delay = (-ph * duration).toFixed(2);
+        jt = (seededRandom(seed + 123) - 0.5) * 0.10;
+      }
       const startLeft = -10;
       const endLeft = 130 - width;
       const rainShades = ['150,148,145', '120,118,116', '95,93,91', '165,162,158'];
@@ -1890,8 +1906,8 @@ window.__ELMO_IPAD = {
 
       const travelPx = ((endLeft - startLeft) / 100 * 80).toFixed(0);
       // Ticker-Ruckeln iPad (07.12.2026): Keyframes mit festen Zahlen statt var() – Safari kann var()-Keyframes nicht auf der Grafikkarte abspielen
-      const kfN = `ecd${i}t${travelPx}o${String(opacity).replace(".", "")}`;
-      const kfCss = `@keyframes ${kfN}{0%{transform:translateX(0);opacity:0}16%{opacity:${opacity}}93%{opacity:${opacity}}100%{transform:translateX(${travelPx}px);opacity:0}}`;
+      const kfN = `ecd${i}t${travelPx}o${String(opacity).replace(".", "")}j${Math.round((jt + 0.05) * 1000)}`;
+      const kfCss = `@keyframes ${kfN}{0%{transform:translateX(0);opacity:0}16%{opacity:${opacity}}33%{transform:translateX(${(travelPx * (0.33 + jt)).toFixed(1)}px)}66%{transform:translateX(${(travelPx * (0.66 - jt * 0.6)).toFixed(1)}px)}93%{opacity:${opacity}}100%{transform:translateX(${travelPx}px);opacity:0}}`;
       const animName = isFlashingCloud ? `${kfN}, cloud-lightning-pulse` : kfN;
       return `<style>${kfCss}</style><div class="${cloudClass}" style="top:${top}%; z-index:${4 + Math.round(depth * 4)}; width:${width}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; height:${(Number(width) / 1.5).toFixed(1)}%; margin-top:${(9.5 - 0.428 * Number(width)).toFixed(1)}%; background:${wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi)}; --travel-x:${travelPx}px; animation-name:${animName}; animation-duration:${animDuration}; animation-delay:${animDelay};"></div>`;
     }).join('');
@@ -4429,22 +4445,36 @@ window.__ELMO_IPAD = {
     const LANE_L = -10, LANE_W = 125, LANE_T = -40, LANE_H = 180; // Wolken-Bahn: Kartenrand bis Trenner, Ein-/Auszug weich ueber Maske (11.12.2026)
     // v3.89: Verteilung/Lauf der Wolken wie bis v3.62 (vor Tiefe und Bahn), Form/Farben aktuell
     const cloudSunSide = (showRain || showSnow || sun === 'below_horizon' || condition === 'cloudy') ? 0 : (sunArc.east ? -1 : 1);
+    const nearIdx = [], farIdx = []; for (let k = 0; k < cloudCount; k++) (k === bigIndexA || k === bigIndexB ? nearIdx : farIdx).push(k); // v4.00/v1.64
     const cloudsMarkup = Array.from({ length: cloudCount }, (_, i) => {
       const seed = cloudBucket * 1000 + i + 20000;
       const isBig = i === bigIndexA || i === bigIndexB;
-      const top = (2 - 0.8 * SKY_EXTRA_PCT + seededRandom(seed) * 24).toFixed(1); // Wolken ueber dem Dach (29.10.2026)
-      const width = isBig
+      let top = (2 - 0.8 * SKY_EXTRA_PCT + seededRandom(seed) * 24).toFixed(1); // Wolken ueber dem Dach (29.10.2026)
+      let width = isBig
         ? (66 + seededRandom(seed + 10) * 20).toFixed(0)
         : (38 + seededRandom(seed + 10) * 24).toFixed(0);
       const depth = isBig ? 0.85 + seededRandom(seed + 40) * 0.15 : seededRandom(seed + 40) * 0.7;
-      const opacity = isStormy
+      let opacity = isStormy
         ? ((0.55 + seededRandom(seed + 20) * 0.3) * (0.8 + 0.2 * depth)).toFixed(2)
         : ((0.25 + seededRandom(seed + 20) * 0.2) * (0.6 + 0.4 * depth)).toFixed(2);
       // Tiefe (v3.90, auf der Verteilung von v3.62): grosse Wolken vorne (schneller, kraeftiger), kleine hinten (langsamer, blasser); Lage/Groesse unveraendert
-      const duration = (showWind
+      let duration = (showWind
         ? 8 + seededRandom(seed + 30) * 5
         : 25 + seededRandom(seed + 30) * 13) / (0.55 + 0.9 * depth);
-      const delay = (-(nowSec % duration) - i * staggerUnit).toFixed(2);
+      let delay = (-(nowSec % duration) - i * staggerUnit).toFixed(2);
+      // Tiefe in zwei Ebenen (15.12.2026): hinten kleiner, blasser, hoeher, langsamer; vorne (2 grosse) etwas groesser, schneller.
+      // Je Ebene gleiches Tempo und gleichmaessig verteilt (kein Haufen); Tempo-Spiel +-15 % unterwegs, im Mittel gleich (kein Ueberholen).
+      let jt = 0;
+      {
+        const L = isBig ? nearIdx : farIdx, k = L.indexOf(i), m = L.length;
+        width = (Number(width) * (isBig ? 0.95 : 0.5 + 0.3 * depth)).toFixed(0);
+        opacity = (Number(opacity) * (0.55 + 0.45 * depth)).toFixed(2);
+        duration = showWind ? (isBig ? 8 : 15) : (isBig ? 20 : 38);
+        top = (2 - 0.8 * SKY_EXTRA_PCT + (isBig ? 14 : 0) + (k % 2) * 6 + seededRandom(seed) * 3).toFixed(1);
+        const ph = ((nowSec / duration) + k / m + (isBig ? 0.5 / m : 0) + (seededRandom(seed + 90) - 0.5) * 0.08) % 1;
+        delay = (-ph * duration).toFixed(2);
+        jt = (seededRandom(seed + 123) - 0.5) * 0.10;
+      }
       const startLeft = -10;
       const endLeft = 115 - width;
       const rainShades = ['150,148,145', '120,118,116', '95,93,91', '165,162,158'];
@@ -4495,7 +4525,11 @@ window.__ELMO_IPAD = {
         ? `${delay}s, ${lightningDelay}s`
         : `${delay}s`;
 
-      return `<div class="${cloudClass}" style="top:${top}%; z-index:${4 + Math.round(depth * 4)}; width:${width}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; height:${(Number(width) / 1.5).toFixed(1)}%; margin-top:${(9.5 - 0.428 * Number(width)).toFixed(1)}%; background:${wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi)}; --start-left:${startLeft}%; --end-left:${endLeft}%; animation-duration:${animDuration}; animation-delay:${animDelay};"></div>`;
+      // feste Keyframes je Wolke (Tempo-Spiel 33 %/66 %), Lauf wie cloud-drift ueber left
+      const kfD = `ecdd${i}e${Math.round(endLeft)}o${String(opacity).replace(".", "")}j${Math.round((jt + 0.05) * 1000)}`;
+      const lAt = (f) => (startLeft + (endLeft - startLeft) * f).toFixed(1);
+      const kfDCss = `@keyframes ${kfD}{0%{left:${startLeft}%;opacity:0}6%{opacity:${opacity}}33%{left:${lAt(0.33 + jt)}%}66%{left:${lAt(0.66 - jt * 0.6)}%}94%{opacity:${opacity}}100%{left:${endLeft}%;opacity:0}}`;
+      return `<style>${kfDCss}</style><div class="${cloudClass}" style="top:${top}%; z-index:${4 + Math.round(depth * 4)}; width:${width}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; height:${(Number(width) / 1.5).toFixed(1)}%; margin-top:${(9.5 - 0.428 * Number(width)).toFixed(1)}%; background:${wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi)}; --start-left:${startLeft}%; --end-left:${endLeft}%; animation-name:${isFlashingCloud ? kfD + ', cloud-lightning-pulse' : kfD}; animation-duration:${animDuration}; animation-delay:${animDelay};"></div>`;
     }).join('');
     // Wolkendecke (11.12.2026): bei bewoelkt/Regen/Schnee eine weiche graue Schicht im oberen Himmel, Dichte nach Bewoelkungsgrad
     // (50 % -> keine, 95 % -> dicht); eine Flaeche, zieht sehr langsam (Muster wiederholt sich nach halber Breite -> nahtlos)
