@@ -1,3 +1,4 @@
+// sauna-card v2.53 (15.12.2026): grosse Temperatur + Tendenz-Icon gelten, solange die Sauna laeuft (wie das automatische Aufklappen: heizt, Session, Gang oder ab 50 °C), nicht nur beim Heizen.
 // sauna-card v2.52 (15.12.2026): Temperatur-Wert genau wie die anderen Werte (z. B. Rueckblick '97 °C'): gleiche Schrift, Plus darunter statt daneben.
 // sauna-card v2.51 (15.12.2026): zugeklappte Temperatur wie die anderen Statuswerte (14 px, '°C' gleich gross statt klein/grau).
 // sauna-card v2.50 (15.12.2026): grosse Temperatur (17 px wie Wetterkarte) nur bei aufgeklapptem Diagramm und laufender Sauna, sonst normale Zeilengroesse.
@@ -580,9 +581,9 @@
       const tc = t >= 80 || heizt ? C.red : t >= 40 ? C.orange : '';
       const open = this._chartOpen();
       // v2.47: Tendenz-Icon neben der Temperatur, solange geheizt wird (Rate in °C/min)
-      const rt = num(this._v('rate')), tri = !heizt || !ok(this._v('rate')) ? '' : rt >= 1 ? `<span class="ti">${PHI}</span>` : `<span class="ti th">${thermoSvg(rt >= 0.15 ? 'up' : rt <= -0.15 ? 'down' : 'flat', `rgb(${tCol(t).join(',')})`, (t - 20) / 75).replace('viewBox="0 0 512 512"', 'viewBox="190 105 250 300"')}</span>`;
+      const rt = num(this._v('rate')), tri = !active || !ok(this._v('rate')) ? '' : rt >= 1 ? `<span class="ti">${PHI}</span>` : `<span class="ti th">${thermoSvg(rt >= 0.15 ? 'up' : rt <= -0.15 ? 'down' : 'flat', `rgb(${tCol(t).join(',')})`, (t - 20) / 75).replace('viewBox="0 0 512 512"', 'viewBox="190 105 250 300"')}</span>`;
       jetzt += this._row(E.temp, holz ? ico('svg:holz', C.orange) : ico('mdi:thermometer', tc), `Temperatur<span class="sec"${subC ? ` style="color:${subC}"` : sub === 'Temperatur erreicht' ? ` style="color:${C.green}"` : holz ? ` style="color:${C.orange}"` : ''}>${esc(sub)}</span>`,
-        `${open && heizt ? `<div class="st"><span class="tv0"${tc ? ` style="color:${tc}"` : ''}>${fmt(t)} °C</span>${tri}${PM}</div>` : `<div class="st sm"><span${tc ? ` style="color:${tc}"` : ''}>${fmt(t)}</span> <small>°C</small>${tri}${PM}</div>`}<div class="ex"><div>${open || this._chartHad ? this._chart() : ''}</div></div>`,
+        `${open && active ? `<div class="st"><span class="tv0"${tc ? ` style="color:${tc}"` : ''}>${fmt(t)} °C</span>${tri}${PM}</div>` : `<div class="st sm"><span${tc ? ` style="color:${tc}"` : ''}>${fmt(t)}</span> <small>°C</small>${tri}${PM}</div>`}<div class="ex"><div>${open || this._chartHad ? this._chart() : ''}</div></div>`,
         open ? ' open' : '', 'data-chart="1"');
       if (open) this._chartHad = true;
       // Aufheizen: Restzeit mit animiertem Pfeil-Symbol und Fortschrittsbalken (Farbverlauf gruen - gelb - rot wie bisher)
