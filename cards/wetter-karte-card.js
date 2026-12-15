@@ -1,3 +1,4 @@
+// wetter-karte-card v2.41 (15.12.2026): optimiert – Zustandstext (z. B. 'Klar') naeher am grossen Icon (14 px, schmal 11 px).
 // wetter-karte-card v2.40 (15.12.2026): grosses Icon immer vor den Effekten – keine Sterne/Sternschnuppen hinter dem grossen Icon (z. B. klare Nacht: Sterne lagen auf dem Mond).
 // wetter-karte-card v2.39 (15.12.2026): Option effekte: neu – Wolken in zwei Ebenen (hinten kleiner/blasser/langsamer), Blitz als Lichtebene statt Helligkeitsfilter + Kopf hellt kurz mit auf, Regen/Schnee mit Tiefe (jedes 3. weiter hinten), Tropfen ohne Einzel-Schein, Sterne funkeln nur ueber Helligkeit, Flocken mit 4 Schaukel-Rhythmen.
 // wetter-karte-card v2.38 (15.12.2026): zurueck auf Stand v2.36 (Apple-Himmel v2.37 verworfen).
@@ -268,7 +269,7 @@
     .tmp .tq { display:inline-flex; align-items:center; gap:3px; font-size:12px; line-height:16px; color:var(--secondary-text-color); white-space:nowrap; margin-top:1px; } .tmp .tq ha-icon { --mdc-icon-size:13px; display:flex; }
     .tmp .th { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:500; line-height:18px; padding:0 8px; border-radius:9px; white-space:nowrap; margin-top:4px; } .tmp .th ha-icon { --mdc-icon-size:13px; display:flex; }
     .tmp .si, .tmp .si svg, .tmp img { width:38px; height:38px; } .tmp .tr0 .si { margin:-8px -6px -8px -7px; }
-    .tmp .tg .si.th, .tmp .tg .si.th svg { width:19px; height:23px; } .tmp .tg .si.th { margin:0 -14px 2px -1px; } .cur .mi { margin-left:-18px; } .cur .mi.o { margin-left:-7px; } /* v2.36: eigene Icons haben weniger Rand links */ /* v2.30: Wolke und Pfeile buendig mit 'LETZTE 24 STUNDEN' bzw. Rueckblick/Ausblick */ /* v2.28: zugeschnitten, Thermometer so gross wie vorher (~21 px), dicht an der Zahl, rechtsbuendig */
+    .tmp .tg .si.th, .tmp .tg .si.th svg { width:19px; height:23px; } .tmp .tg .si.th { margin:0 -14px 2px -1px; } .cur .mi { margin-left:-18px; } .cur .mi.o { margin-left:-7px; margin-right:-14px; } /* v2.41: Zustandstext naeher am Icon */ /* v2.36: eigene Icons haben weniger Rand links */ /* v2.30: Wolke und Pfeile buendig mit 'LETZTE 24 STUNDEN' bzw. Rueckblick/Ausblick */ /* v2.28: zugeschnitten, Thermometer so gross wie vorher (~21 px), dicht an der Zahl, rechtsbuendig */
     .spr { cursor:pointer; } .spr:empty { display:none; }
     .spk { position:relative; height:124px; } .spi { position:absolute; top:0; bottom:0; left:30px; right:0; } .spi svg { position:absolute; inset:0; display:block; width:100%; height:100%; }
     .yax { position:absolute; left:0; top:0; bottom:0; width:28px; } .yax span { position:absolute; right:0; transform:translateY(-50%); font-size:9px; line-height:10px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -359,7 +360,7 @@
       .hd { font-size:var(--ha-card-header-font-size, 22px); line-height:40px; padding:10px 12px 2px; }
       .hero, .tst { margin-left:12px; margin-right:12px; } .tst { padding:0 0 10px; }
       .fold { padding:0 12px; }
-      .cur img, .cur ha-icon, .cur .mi, .cur .mi svg { width:66px; height:66px; --mdc-icon-size:66px; } .cur .mi { margin-left:-15px; } .cur .mi.o { margin-left:-6px; } .cur { min-height:66px; } .cur { gap:8px; } .cur .cn { font-size:15px; } .tmp .tv0 { font-size:15px; } .cur .cs .cl { display:none; } .tmp .si, .tmp .si svg { width:34px; height:34px; } .spk { height:112px; } .hero { padding:8px 8px 10px; } .htop { margin:-8px -8px 0; padding:8px 8px 10px; }
+      .cur img, .cur ha-icon, .cur .mi, .cur .mi svg { width:66px; height:66px; --mdc-icon-size:66px; } .cur .mi { margin-left:-15px; } .cur .mi.o { margin-left:-6px; margin-right:-11px; } .cur { min-height:66px; } .cur { gap:8px; } .cur .cn { font-size:15px; } .tmp .tv0 { font-size:15px; } .cur .cs .cl { display:none; } .tmp .si, .tmp .si svg { width:34px; height:34px; } .spk { height:112px; } .hero { padding:8px 8px 10px; } .htop { margin:-8px -8px 0; padding:8px 8px 10px; }
       .fh .fx .vb, .fh .fx .vb + .dt { display:none; }
 
       .h img, .h ha-icon, .h .si, .h .si svg { width:22px; height:22px; --mdc-icon-size:20px; }
