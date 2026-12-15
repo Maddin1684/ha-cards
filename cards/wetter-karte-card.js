@@ -1,3 +1,4 @@
+// wetter-karte-card v2.40 (15.12.2026): grosses Icon immer vor den Effekten – keine Sterne/Sternschnuppen hinter dem grossen Icon (z. B. klare Nacht: Sterne lagen auf dem Mond).
 // wetter-karte-card v2.39 (15.12.2026): Option effekte: neu – Wolken in zwei Ebenen (hinten kleiner/blasser/langsamer), Blitz als Lichtebene statt Helligkeitsfilter + Kopf hellt kurz mit auf, Regen/Schnee mit Tiefe (jedes 3. weiter hinten), Tropfen ohne Einzel-Schein, Sterne funkeln nur ueber Helligkeit, Flocken mit 4 Schaukel-Rhythmen.
 // wetter-karte-card v2.38 (15.12.2026): zurueck auf Stand v2.36 (Apple-Himmel v2.37 verworfen).
 // wetter-karte-card v2.36 (15.12.2026): optimiert – grosses Icon oben weiter rechts (eigene Icons brauchen weniger Ausgleich links).
@@ -1091,13 +1092,21 @@
       let h = '';
       if (stars) {
         // v1.62: mehr Sterne, jeder 8. heller mit kraeftigem Funkeln; zwei Sternschnuppen versetzt
+        // v2.40: keine Sterne hinter dem grossen Icon (dunkle Mondseite ist durchsichtig -> Sterne sahen aus wie auf dem Mond)
+        const fxEl = this._root.getElementById('fx'), miEl = this._root.querySelector('#cur .mi');
+        const fr = fxEl && fxEl.getBoundingClientRect(), mr = miEl && miEl.getBoundingClientRect();
+        const FW = (fr && fr.width) || 480, FH = (fr && fr.height) || 130;
+        const ic = mr && mr.width ? { x: mr.left - fr.left + mr.width / 2, y: mr.top - fr.top + mr.height / 2, r: mr.width / 2 + 6 } : { x: 46, y: 50, r: 48 };
+        const frei = (lx, ty) => Math.hypot(lx / 100 * FW - ic.x, ty / 100 * FH - ic.y) > ic.r;
         for (let i = 0; i < 60; i++) {
           const br = i % 8 === 0, sz = (br ? 1.8 + R() * 0.4 : 0.9 + R() * 1.1).toFixed(1), d = br ? 5 + R() * 3 : 3 + R() * 2.5;
-          h += `<div class="star${br ? ' br' : ''}${nz ? ' n2' : ''}" style="left:${(R() * 100).toFixed(1)}%;top:${(R() * 92).toFixed(1)}%;width:${sz}px;height:${sz}px;animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 1.3)}s"></div>`;
+          let lx = R() * 100, ty = R() * 92; for (let t = 0; t < 8 && !frei(lx, ty); t++) { lx = R() * 100; ty = R() * 92; }
+          if (!frei(lx, ty)) continue;
+          h += `<div class="star${br ? ' br' : ''}${nz ? ' n2' : ''}" style="left:${lx.toFixed(1)}%;top:${ty.toFixed(1)}%;width:${sz}px;height:${sz}px;animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 1.3)}s"></div>`;
         }
         const dirs = [[60, 22], [-60, 22], [56, 28], [-56, 28]];
         [[11, 0], [17, 6]].forEach(([md, off]) => { const dr = dirs[Math.floor(R() * dirs.length)], ang = (Math.atan2(dr[1], dr[0]) * 180 / Math.PI + 180).toFixed(1);
-          h += `<div class="shooting-star" style="top:${(6 + R() * 18).toFixed(1)}%;left:${(dr[0] > 0 ? 20 + R() * 35 : 50 + R() * 35).toFixed(1)}%;--mx:${dr[0]}px;--my:${dr[1]}px;--trail-rotate:${ang}deg;animation-duration:${md}s;animation-delay:${neg(md, off)}s"></div>`; });
+          h += `<div class="shooting-star" style="top:${(6 + R() * 18).toFixed(1)}%;left:${Math.max(dr[0] > 0 ? 20 + R() * 35 : 50 + R() * 35, (ic.x + ic.r + 4) / FW * 100 + (dr[0] < 0 ? 60 / FW * 100 : 0)).toFixed(1)}%;--mx:${dr[0]}px;--my:${dr[1]}px;--trail-rotate:${ang}deg;animation-duration:${md}s;animation-delay:${neg(md, off)}s"></div>`; });
       }
       // goldene Stunde (Sonne zwischen -4° und 4°, also etwa 30–50 min um Auf-/Untergang): Morgenrot (rosa-rot) bzw. Abendrot (orange-rot) am Himmel, Wolken warm angestrahlt
       const golden = !night && el < 4 && el > -4 && !/rainy|pouring|snowy|lightning|fog|hail|exceptional/.test(c);
