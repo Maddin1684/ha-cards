@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.95 (15.12.2026): Solar-Puffer – Zahl 3 px weiter links (mehr Luft zum Thermometer), auf schmaler Karte 15 px wie Wetterkarte.
 // tuer-kopf-card v3.94 (15.12.2026): Solar-Puffer-Thermometer sitzt exakt wie in der Wetter-Vorhersage (dicht an der Zahl, gleiche Hoehe).
 // tuer-kopf-card v3.93 (15.12.2026): Solar-Puffer-Temperatur immer weiss (wie Wetterkarte) – Farbe nur ueber Thermometer, Kurve und Hinweise.
 // tuer-kopf-card v3.92 (15.12.2026): Solar-Puffer-Verlauf mit Farbverlauf nach Temperatur (bis 40 blau, 50 gelb, 60 Orange, ab 70 rot), Flaeche zart ausblendend wie Sauna/Aussen; Thermometer-Saeule im selben Verlauf.
@@ -403,7 +404,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
   const solarRgb = (v) => { if (v <= SOL[0][0]) return SOL[0][1]; for (let i = 1; i < SOL.length; i++) if (v <= SOL[i][0]) { const a = SOL[i - 1], b = SOL[i], f = (v - a[0]) / (b[0] - a[0]); return a[1].map((x, k) => Math.round(x + (b[1][k] - x) * f)); } return SOL[SOL.length - 1][1]; };
   const solarFarbe = (v) => `rgb(${solarRgb(v).join(',')})`;
   const CSS = `
-    :host { display:block; }
+    :host { display:block; container-type:inline-size; }
     .w { padding:4px 0 6px; } /* Kaestchen kommt von der Heizungs-Karte (jede Zeile im Apple-Grau) */
     .t { display:flex; align-items:center; gap:16px; min-height:40px; }
     .t { align-items:flex-start !important; }
@@ -433,7 +434,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .hb ha-icon { --mdc-icon-size:15px; position:absolute; left:0; top:1px; display:flex; }
     .hb .fl { --mdc-icon-size:10px; left:auto; right:-3px; top:-3px; animation:wwfl 1.2s ease-in-out infinite alternate; }
     @keyframes wwfl { from { transform:scale(.85); opacity:.75; } to { transform:scale(1.1); opacity:1; } }
-    .tr0 img { width:38px; height:38px; display:block; margin:-8px -6px -8px -7px; } .tr0 .ti, .tr0 .ti svg { width:19px; height:23px; display:block; } .tr0 .ti { margin:0 5px 5px -2px; } /* wie Wetterkarte */
+    .tr0 img { width:38px; height:38px; display:block; margin:-8px -6px -8px -7px; } .tr0 .ti, .tr0 .ti svg { width:19px; height:23px; display:block; } .tr0 .ti { margin:0 2px 5px 1px; } @container (max-width: 350px) { .pf .tv0 { font-size:15px; } } /* schmal (iPhone) 15 px wie Wetterkarte */ /* wie Wetterkarte */
     .lg { grid-column:2; display:flex; align-items:center; gap:5px; justify-content:flex-end; font-size:10px; color:var(--secondary-text-color); margin-top:3px; }
     .lg i { width:10px; height:8px; border-radius:2px; background:rgba(48,209,88,.3); border-left:1px solid #30d158; }
     .tv i { font-style:normal; font-size:14px; font-weight:500; margin-left:2px; opacity:.85; }
