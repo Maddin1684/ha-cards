@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.92 (15.12.2026): Solar-Puffer-Verlauf mit Farbverlauf nach Temperatur (bis 40 blau, 50 gelb, 60 Orange, ab 70 rot), Flaeche zart ausblendend wie Sauna/Aussen; Thermometer-Saeule im selben Verlauf.
 // tuer-kopf-card v3.91 (15.12.2026): Solar-Puffer Tendenz-Thermometer im Stil der Wetterkarte (zugeschnitten, 19 x 23 px, dicht an der Zahl).
 // tuer-kopf-card v3.90 (15.12.2026): warmwasser-row – Solar-Puffer zeigt auch bei 'Konstant' wieder ein Tendenz-Bild (Thermometer mit weissen Pfeilen).
 // tuer-kopf-card v3.89 (15.12.2026): warmwasser-row – Tendenz-Thermometer eingebettet, Saeule in Solar-Farbe (unter 40 blau, bis 70 Orange, ab 70 rot) und Hoehe nach Puffer-Temperatur; stark steigend/fallend weiter pressure-high/-low.
@@ -395,7 +396,10 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       `<path transform="translate(197 117)" d="M115,218.16C115,249.55,89.93,275,59,275S3,249.55,3,218.16a57,57,0,0,1,24-46.6V35.48a32,32,0,1,1,64,0V171.56A57,57,0,0,1,115,218.16ZM63,83H91M63,51H91M63,115H91" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" fill="url(#${id}a)" stroke="url(#${id}b)"/>${ch}</svg>`;
   };
   const THDIR = { 'Steigend': 'up', 'Fallend': 'down', 'Konstant': 'flat' };
-  const solarFarbe = (v) => (v < 40 ? C.blue : v < 70 ? C.orange : C.red); // Solar-Puffer: unter 40 blau, bis 70 Orange, ab 70 rot
+  // Solar-Puffer-Farben (fliessend): bis 40 blau, 50 gelb, 60 Martins Orange, ab 70 rot
+  const SOL = [[40, [10, 132, 255]], [50, [255, 214, 10]], [60, [245, 99, 0]], [70, [255, 69, 58]]];
+  const solarRgb = (v) => { if (v <= SOL[0][0]) return SOL[0][1]; for (let i = 1; i < SOL.length; i++) if (v <= SOL[i][0]) { const a = SOL[i - 1], b = SOL[i], f = (v - a[0]) / (b[0] - a[0]); return a[1].map((x, k) => Math.round(x + (b[1][k] - x) * f)); } return SOL[SOL.length - 1][1]; };
+  const solarFarbe = (v) => `rgb(${solarRgb(v).join(',')})`;
   const CSS = `
     :host { display:block; }
     .w { padding:4px 0 6px; } /* Kaestchen kommt von der Heizungs-Karte (jede Zeile im Apple-Grau) */
@@ -500,10 +504,11 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       if (st0 != null) ON.push([st0, Date.now()]);
       this._G = { P, t0, Y, Hh, ON: [] }; // Zuschaltzeiten nicht mehr markiert (im Winter wochenlang an)
       if (P.length > 1) { const d = P.map((p, i) => (i ? 'L' : 'M') + Math.max(0, X(p[0])).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(''), last = P[P.length - 1];
-        svg += `<defs><linearGradient id="wwf" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${C.blue}" stop-opacity=".45"/><stop offset="1" stop-color="${C.blue}" stop-opacity="0"/></linearGradient></defs>` +
+        const gst = Array.from({ length: 13 }, (_, i) => { const k = i / 12; return `<stop offset="${k.toFixed(3)}" stop-color="${solarFarbe(hi - (hi - lo) * k)}"/>`; }).join('');
+        svg += `<defs><linearGradient id="wwl" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${Y(hi).toFixed(1)}" y2="${Y(lo).toFixed(1)}">${gst}</linearGradient><linearGradient id="wwa" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="wwm"><rect x="0" y="0" width="${W}" height="${Hh}" fill="url(#wwa)"/></mask></defs>` +
           `<line x1="0" x2="${W}" y1="${Y(Z).toFixed(1)}" y2="${Y(Z).toFixed(1)}" stroke="${C.red}" stroke-width="1" stroke-dasharray="4 3"/><text x="${W - 2}" y="${(Y(Z) - 3).toFixed(1)}" fill="${C.red}" font-size="9" text-anchor="end">${Z} °C Ziel</text>` +
-          `<path d="${d}L${X(last[0]).toFixed(1)},${Hh}L${Math.max(0, X(P[0][0])).toFixed(1)},${Hh}Z" fill="url(#wwf)"/><path d="${d}" fill="none" stroke="${C.blue}" stroke-width="1.6" stroke-linejoin="round"/>` +
-          `<circle cx="${X(last[0]).toFixed(1)}" cy="${Y(last[1]).toFixed(1)}" r="3" fill="${C.blue}" stroke="#fff" stroke-width="1"/>`; }
+          `<path d="${d}L${X(last[0]).toFixed(1)},${Hh}L${Math.max(0, X(P[0][0])).toFixed(1)},${Hh}Z" fill="url(#wwl)" mask="url(#wwm)"/><path d="${d}" fill="none" stroke="url(#wwl)" stroke-width="1.6" stroke-linejoin="round"/>` +
+          `<circle cx="${X(last[0]).toFixed(1)}" cy="${Y(last[1]).toFixed(1)}" r="3" fill="${solarFarbe(last[1])}" stroke="#fff" stroke-width="1"/>`; }
       const ax = [0, 6, 12, 18].map((k) => { const d = new Date(t0 + k * 3600000); return `<span style="left:${(k / 24 * 100).toFixed(1)}%;${k ? 'transform:translateX(-50%)' : ''}">${d.getHours()} Uhr</span>`; }).join('') + '<span style="right:0">jetzt</span>';
       // Hinweis (Vorrang: Schalter nicht erreichbar/Batterie, heizt, Solar reicht nicht, Fuehler-Batterie)
       const bv = b ? parseFloat(b.state) : NaN, hour = new Date().getHours();
