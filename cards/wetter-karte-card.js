@@ -1,3 +1,4 @@
+// wetter-karte-card v2.25 (15.12.2026): Tendenz-Thermometer eingebettet - Saeule in Farbe/Hoehe der Aussentemperatur (Skala wie Grafik), Pfeile rot steigend / blau fallend / weiss konstant; stark steigend/fallend weiter pressure-high/-low.
 // wetter-karte-card v2.24 (12.12.2026): zurueck auf Stand v2.22 (Wolken-Aenderung v2.23 verworfen, Martin meinte die ELMO-Karte).
 // wetter-karte-card v2.22 (12.12.2026): Ruhe-Pause - Effekte halten ausserhalb des Bildschirms und bei Safari im Hintergrund an; Minuten-Neuzeichnen wird dann beim Zurueckkommen nachgeholt.
 // wetter-karte-card v2.21 (11.12.2026): Wolken hoeher (Variante B, 1,5 : 1) mit zweiter Ballenreihe wie ELMO.
@@ -394,6 +395,21 @@
     return x.replace(/\bid="([^"]+)"/g, 'id="@@P@@$1"').replace(/url\(#([^)]+)\)/g, 'url(#@@P@@$1)').replace(/href="#([^"]+)"/g, 'href="#@@P@@$1"');
   }).catch((e) => { delete SVGC[url]; throw e; }));
   // jede Einfuegung bekommt eigene IDs (gleiches Symbol mehrfach in der Karte)
+  // Tendenz-Thermometer (15.12.2026): Saeule in der Farbe/Hoehe des Werts, Pfeile = Tendenz (hoch rot, runter blau, konstant weiss zur Seite)
+  let thN = 0;
+  const thermoSvg = (dir, col, fill) => {
+    const id = 'th' + (++thN), y = (300 - Math.min(1, Math.max(0, fill)) * 150).toFixed(1), B = ['-1s', '-1.1s', '-1.2s'], ks = '.55, 0, .1, 1; .55, 0, .1, 1';
+    const pc = dir === 'up' ? '#ff453a' : dir === 'down' ? '#0a84ff' : '#ffffff';
+    const ch = B.map((b, n) => {
+      const pts = dir === 'up' ? `326 ${281 - n * 27 + 22} 350 ${281 - n * 27} 374 ${281 - n * 27 + 22}` : dir === 'down' ? `326 ${237 + n * 27} 350 ${259 + n * 27} 374 ${237 + n * 27}` : `${340 + n * 27} 235 ${362 + n * 27} 259 ${340 + n * 27} 283`;
+      const tv = dir === 'up' ? '0 30; 0 0; 0 -30' : dir === 'down' ? '0 -30; 0 0; 0 30' : '-20 0; 0 0; 20 0';
+      return `<polyline points="${pts}" fill="none" stroke="${pc}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="0"><animateTransform attributeName="transform" type="translate" values="${tv}" begin="${b}" dur="3s" calcMode="spline" keySplines="${ks}" repeatCount="indefinite"/><animate attributeName="opacity" values="0; 1; 0" begin="${b}" dur="3s" calcMode="spline" keySplines="${ks}" repeatCount="indefinite"/></polyline>`;
+    }).join('');
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="${id}a" x1="-7.17" y1="36.31" x2="116.44" y2="250.4" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#515a69" stop-opacity=".05"/><stop offset=".45" stop-color="#6b7280" stop-opacity=".05"/><stop offset="1" stop-color="#384354" stop-opacity=".1"/></linearGradient><linearGradient id="${id}b" x1="-8.67" y1="33.71" x2="117.94" y2="253" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d4d7dd"/><stop offset=".45" stop-color="#d4d7dd"/><stop offset="1" stop-color="#bec1c6"/></linearGradient></defs>` +
+      `<circle cx="256" cy="336" r="36" fill="${col}"/><path d="M256,${y}V336" fill="none" stroke="${col}" stroke-linecap="round" stroke-width="24"><animateTransform attributeName="transform" type="translate" values="0 0; 0 4; 0 0" dur="2s" calcMode="spline" keySplines=".42, 0, .58, 1; .42, 0, .58, 1" repeatCount="indefinite"/></path>` +
+      `<path transform="translate(197 117)" d="M115,218.16C115,249.55,89.93,275,59,275S3,249.55,3,218.16a57,57,0,0,1,24-46.6V35.48a32,32,0,1,1,64,0V171.56A57,57,0,0,1,115,218.16ZM63,83H91M63,51H91M63,115H91" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" fill="url(#${id}a)" stroke="url(#${id}b)"/>${ch}</svg>`;
+  };
+  const THDIR = { 'Steigend': 'up', 'Fallend': 'down', 'Konstant': 'flat' };
   const svgUse = (t) => t.replace(/@@P@@/g, 'wk' + (++svgN) + '-');
   // v1.68: Symbole gleich beim Laden der Seite vorladen – Warn-Symbole (MDI), Wetter-/Tendenz-SVGs und NINA-Bild erschienen sonst erst nach einigen Sekunden leer -> gefuellt
   (() => { if (window.__wkPre) return; window.__wkPre = true;
@@ -694,7 +710,7 @@
       const PF = '#8c34fd', tw = isNaN(tval) ? null : tval >= 38 ? [C.purple, 'mdi:alert', 'Extreme Hitze', 1] : tval >= 35 ? [C.red, 'mdi:thermometer-chevron-up', 'Starke Hitze'] : tval >= 30 ? [C.orange, 'mdi:thermometer-chevron-up', 'Hitze']
         : tval <= -20 ? [C.purple, 'mdi:alert', 'Extremer Frost', 1] : tval <= -10 ? [C.purple, 'mdi:alert', 'Strenger Frost', 1] : tval <= -5 ? [C.blue, 'mdi:snowflake-thermometer', 'Kräftiger Frost'] : null;
       const tpath = (this._c.trend_icons_path || '').replace(/\/$/, '');
-            this._set('tmp', isNaN(tval) ? '' : `<div class="tg"><div class="tl">${this._c.temp_label ? `<div class="ck">${esc(this._c.temp_label)}</div>` : ''}<span class="tv0">${String(Math.round(tval * 10) / 10).replace('.', ',').replace('-', '−')} °C</span></div>${tpath ? `<span class="si" data-src="${esc(tpath)}/${TRI[trs] || 'thermometer-glass.svg'}" data-f="mdi:thermometer"></span>` : ''}</div>${tw ? `<div class="th" style="color:${tw[0]};background:${tw[0]}26">${ico(tw[1])}${tw[2]}</div>` : ''}`);
+            this._set('tmp', isNaN(tval) ? '' : `<div class="tg"><div class="tl">${this._c.temp_label ? `<div class="ck">${esc(this._c.temp_label)}</div>` : ''}<span class="tv0">${String(Math.round(tval * 10) / 10).replace('.', ',').replace('-', '−')} °C</span></div>${THDIR[trs] ? `<span class="si" data-ok="1">${thermoSvg(THDIR[trs], tc(tval), (tval + 10) / 45)}</span>` : tpath ? `<span class="si" data-src="${esc(tpath)}/${TRI[trs] || 'thermometer-glass.svg'}" data-f="mdi:thermometer"></span>` : ''}</div>${tw ? `<div class="th" style="color:${tw[0]};background:${tw[0]}26">${ico(tw[1])}${tw[2]}</div>` : ''}`);
       // v1.92: neuer Messwert der Wetterstation (last_updated aendert sich) -> einmal Glanz ueber 'GARTEN', Zahl leuchtet kurz auf
       { const lu = ts ? (ts.last_reported || ts.last_updated) : ''; if (lu && this._tLu && lu !== this._tLu && !this._ttest) requestAnimationFrame(() => { const r = this._root, k = r && r.querySelector('#tmp .ck'), v = r && r.querySelector('#tmp .tv0');
           [k, v].forEach((e) => { if (!e) return; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }); clearTimeout(this._tGo); this._tGo = setTimeout(() => { if (v) v.classList.remove('go'); }, 900); });

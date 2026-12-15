@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.89 (15.12.2026): warmwasser-row – Tendenz-Thermometer eingebettet, Saeule in Solar-Farbe (unter 40 blau, bis 70 Orange, ab 70 rot) und Hoehe nach Puffer-Temperatur; stark steigend/fallend weiter pressure-high/-low.
 // tuer-kopf-card v3.88 (15.12.2026): warmwasser-row – Solar-Puffer ohne Tendenz-Bild bei 'Konstant' (nur noch steigend/fallend).
 // tuer-kopf-card v3.87 (14.12.2026): echtes 'seit' (__echtSeit v2) fragt nach einem HA-Neustart erneut nach, statt die Neustart-Zeit zu merken.
 // tuer-kopf-card v3.86 (10.12.2026): abfall-karte-card – 'Rausgestellt' gleicht sich zwischen Geraeten ab: neuerer Stand im Browser wird nach HA nachgezogen.
@@ -377,6 +378,22 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
   const TAG = 'warmwasser-row';
   if (customElements.get(TAG)) return;
   const C = { green: '#30d158', red: '#ff453a', orange: '#f56300', blue: '#0a84ff', yellow: '#ffd60a' };
+  // Tendenz-Thermometer (15.12.2026): Saeule in der Farbe/Hoehe des Werts, Pfeile = Tendenz (hoch rot, runter blau, konstant weiss zur Seite)
+  let thN = 0;
+  const thermoSvg = (dir, col, fill) => {
+    const id = 'th' + (++thN), y = (300 - Math.min(1, Math.max(0, fill)) * 150).toFixed(1), B = ['-1s', '-1.1s', '-1.2s'], ks = '.55, 0, .1, 1; .55, 0, .1, 1';
+    const pc = dir === 'up' ? '#ff453a' : dir === 'down' ? '#0a84ff' : '#ffffff';
+    const ch = B.map((b, n) => {
+      const pts = dir === 'up' ? `326 ${281 - n * 27 + 22} 350 ${281 - n * 27} 374 ${281 - n * 27 + 22}` : dir === 'down' ? `326 ${237 + n * 27} 350 ${259 + n * 27} 374 ${237 + n * 27}` : `${340 + n * 27} 235 ${362 + n * 27} 259 ${340 + n * 27} 283`;
+      const tv = dir === 'up' ? '0 30; 0 0; 0 -30' : dir === 'down' ? '0 -30; 0 0; 0 30' : '-20 0; 0 0; 20 0';
+      return `<polyline points="${pts}" fill="none" stroke="${pc}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="0"><animateTransform attributeName="transform" type="translate" values="${tv}" begin="${b}" dur="3s" calcMode="spline" keySplines="${ks}" repeatCount="indefinite"/><animate attributeName="opacity" values="0; 1; 0" begin="${b}" dur="3s" calcMode="spline" keySplines="${ks}" repeatCount="indefinite"/></polyline>`;
+    }).join('');
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="${id}a" x1="-7.17" y1="36.31" x2="116.44" y2="250.4" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#515a69" stop-opacity=".05"/><stop offset=".45" stop-color="#6b7280" stop-opacity=".05"/><stop offset="1" stop-color="#384354" stop-opacity=".1"/></linearGradient><linearGradient id="${id}b" x1="-8.67" y1="33.71" x2="117.94" y2="253" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d4d7dd"/><stop offset=".45" stop-color="#d4d7dd"/><stop offset="1" stop-color="#bec1c6"/></linearGradient></defs>` +
+      `<circle cx="256" cy="336" r="36" fill="${col}"/><path d="M256,${y}V336" fill="none" stroke="${col}" stroke-linecap="round" stroke-width="24"><animateTransform attributeName="transform" type="translate" values="0 0; 0 4; 0 0" dur="2s" calcMode="spline" keySplines=".42, 0, .58, 1; .42, 0, .58, 1" repeatCount="indefinite"/></path>` +
+      `<path transform="translate(197 117)" d="M115,218.16C115,249.55,89.93,275,59,275S3,249.55,3,218.16a57,57,0,0,1,24-46.6V35.48a32,32,0,1,1,64,0V171.56A57,57,0,0,1,115,218.16ZM63,83H91M63,51H91M63,115H91" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" fill="url(#${id}a)" stroke="url(#${id}b)"/>${ch}</svg>`;
+  };
+  const THDIR = { 'Steigend': 'up', 'Fallend': 'down', 'Konstant': 'flat' };
+  const solarFarbe = (v) => (v < 40 ? C.blue : v < 70 ? C.orange : C.red); // Solar-Puffer: unter 40 blau, bis 70 Orange, ab 70 rot
   const CSS = `
     :host { display:block; }
     .w { padding:4px 0 6px; } /* Kaestchen kommt von der Heizungs-Karte (jede Zeile im Apple-Grau) */
@@ -408,7 +425,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .hb ha-icon { --mdc-icon-size:15px; position:absolute; left:0; top:1px; display:flex; }
     .hb .fl { --mdc-icon-size:10px; left:auto; right:-3px; top:-3px; animation:wwfl 1.2s ease-in-out infinite alternate; }
     @keyframes wwfl { from { transform:scale(.85); opacity:.75; } to { transform:scale(1.1); opacity:1; } }
-    .tr0 img { width:38px; height:38px; margin:-8px -6px -8px -7px; }
+    .tr0 img, .tr0 .ti, .tr0 .ti svg { width:38px; height:38px; display:block; } .tr0 img, .tr0 .ti { margin:-8px -6px -8px -7px; }
     .lg { grid-column:2; display:flex; align-items:center; gap:5px; justify-content:flex-end; font-size:10px; color:var(--secondary-text-color); margin-top:3px; }
     .lg i { width:10px; height:8px; border-radius:2px; background:rgba(48,209,88,.3); border-left:1px solid #30d158; }
     .tv i { font-style:normal; font-size:14px; font-weight:500; margin-left:2px; opacity:.85; }
@@ -505,7 +522,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
         eta && eta.getDate() === new Date().getDate() ? `<b style="color:${C.red}">${Z} °C</b> ca. ${hm(eta)} Uhr` : ''].filter(Boolean).map((x) => `<span class="nw">${x}</span>`).join(' · ');
       const HEISS = +(this._c.heiss || 70); // ab hier Tag 'Verbruehungsgefahr' + Temperatur rot
       const ip = (this._c.trend_icons_path || '/local/icons2').replace(/\/$/, '');
-      const pf = isNaN(tv) ? '' : `<div class="pf" data-more="t"><span class="pn">Solar-Puffer<small>${pz}</small></span><span class="pr"><span class="tr0"><span class="tv0" style="color:${tv >= HEISS ? C.red : tv < Z ? C.blue : 'var(--primary-text-color)'}">${f1(tv)} °C</span>${tn && tn !== 'Konstant' ? `<img src="${ip}/${TRI[tn]}" alt="${tn}" title="${tn}">` : ''}</span>` +
+      const pf = isNaN(tv) ? '' : `<div class="pf" data-more="t"><span class="pn">Solar-Puffer<small>${pz}</small></span><span class="pr"><span class="tr0"><span class="tv0" style="color:${tv >= HEISS ? C.red : tv < Z ? C.blue : 'var(--primary-text-color)'}">${f1(tv)} °C</span>${tn && tn !== 'Konstant' ? (THDIR[tn] ? `<span class="ti" title="${tn}">${thermoSvg(THDIR[tn], solarFarbe(tv), tv / 85)}</span>` : `<img src="${ip}/${TRI[tn]}" alt="${tn}" title="${tn}">`) : ''}</span>` +
         (tv >= HEISS ? `<span class="vb"><span class="hb"><ha-icon icon="mdi:hand-back-right-outline"></ha-icon><ha-icon class="fl" icon="mdi:fire"></ha-icon></span>Verbrühungsgefahr</span>` : '') + '</span></div>';
       const st1 = na ? `<span style="color:${C.red}">nicht erreichbar</span>` : on ? `<span style="color:${C.green}">zugeschaltet</span>` : 'aus';
       this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="w"><div class="t"><span class="ic${on ? ' on' : ''}"><ha-icon icon="${this._c.icon || 'mdi:water-boiler'}"></ha-icon></span>` +

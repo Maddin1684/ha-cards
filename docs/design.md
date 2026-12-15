@@ -87,5 +87,6 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Personen-Leiste (fixiert in der Kopfzeile) als letzter Abschnitt, sonst belegt sie eine leere Spalte.
 - Alter Stand als versteckte Unteransicht `ipad-alt` (nur Martin).
 - Sauna-Temperaturkurven (aktuell, Rückblick): weiche Linie wie die Außentemperatur, Farbverlauf nach Wert, fließend ineinander (Rot ~90 °C → Orange `#f56300` ~72 → Gelb ~52 → Grau ~32); Fläche darunter nur zart in derselben Farbe, nach unten ausblendend. Gänge als zarte rote Felder mit Höchstwert-Pille.
+- Tendenz-Thermometer (eingebettetes SVG `thermoSvg` in wetter-karte- und tuer-kopf-card): Säule in Farbe und Höhe des Werts (Außen = Skala der Außentemperatur-Grafik, Solar-Puffer: unter 40 blau, bis 70 `#f56300`, ab 70 rot), Pfeile = Tendenz (steigend rot nach oben, fallend blau nach unten, konstant weiß zur Seite). Stark steigend/fallend bleiben die großen Pfeile `pressure-high`/`pressure-low`.
 
 - Eigene Fenster (Sheets): ausgeblendete Ebenen (opacity 0) immer mit `pointer-events:none` – sonst fangen sie auf breiten Bildschirmen (iPad) unsichtbar alle Tipps ab.
