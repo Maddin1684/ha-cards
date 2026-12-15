@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.91 (15.12.2026): Solar-Puffer Tendenz-Thermometer im Stil der Wetterkarte (zugeschnitten, 19 x 23 px, dicht an der Zahl).
 // tuer-kopf-card v3.90 (15.12.2026): warmwasser-row – Solar-Puffer zeigt auch bei 'Konstant' wieder ein Tendenz-Bild (Thermometer mit weissen Pfeilen).
 // tuer-kopf-card v3.89 (15.12.2026): warmwasser-row – Tendenz-Thermometer eingebettet, Saeule in Solar-Farbe (unter 40 blau, bis 70 Orange, ab 70 rot) und Hoehe nach Puffer-Temperatur; stark steigend/fallend weiter pressure-high/-low.
 // tuer-kopf-card v3.88 (15.12.2026): warmwasser-row – Solar-Puffer ohne Tendenz-Bild bei 'Konstant' (nur noch steigend/fallend).
@@ -426,7 +427,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .hb ha-icon { --mdc-icon-size:15px; position:absolute; left:0; top:1px; display:flex; }
     .hb .fl { --mdc-icon-size:10px; left:auto; right:-3px; top:-3px; animation:wwfl 1.2s ease-in-out infinite alternate; }
     @keyframes wwfl { from { transform:scale(.85); opacity:.75; } to { transform:scale(1.1); opacity:1; } }
-    .tr0 img, .tr0 .ti, .tr0 .ti svg { width:38px; height:38px; display:block; } .tr0 img, .tr0 .ti { margin:-8px -6px -8px -7px; }
+    .tr0 img { width:38px; height:38px; display:block; margin:-8px -6px -8px -7px; } .tr0 .ti, .tr0 .ti svg { width:19px; height:23px; display:block; } .tr0 .ti { margin:0 0 2px 3px; } /* wie Wetterkarte */
     .lg { grid-column:2; display:flex; align-items:center; gap:5px; justify-content:flex-end; font-size:10px; color:var(--secondary-text-color); margin-top:3px; }
     .lg i { width:10px; height:8px; border-radius:2px; background:rgba(48,209,88,.3); border-left:1px solid #30d158; }
     .tv i { font-style:normal; font-size:14px; font-weight:500; margin-left:2px; opacity:.85; }
@@ -523,7 +524,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
         eta && eta.getDate() === new Date().getDate() ? `<b style="color:${C.red}">${Z} °C</b> ca. ${hm(eta)} Uhr` : ''].filter(Boolean).map((x) => `<span class="nw">${x}</span>`).join(' · ');
       const HEISS = +(this._c.heiss || 70); // ab hier Tag 'Verbruehungsgefahr' + Temperatur rot
       const ip = (this._c.trend_icons_path || '/local/icons2').replace(/\/$/, '');
-      const pf = isNaN(tv) ? '' : `<div class="pf" data-more="t"><span class="pn">Solar-Puffer<small>${pz}</small></span><span class="pr"><span class="tr0"><span class="tv0" style="color:${tv >= HEISS ? C.red : tv < Z ? C.blue : 'var(--primary-text-color)'}">${f1(tv)} °C</span>${tn ? (THDIR[tn] ? `<span class="ti" title="${tn}">${thermoSvg(THDIR[tn], solarFarbe(tv), tv / 85)}</span>` : `<img src="${ip}/${TRI[tn]}" alt="${tn}" title="${tn}">`) : ''}</span>` +
+      const pf = isNaN(tv) ? '' : `<div class="pf" data-more="t"><span class="pn">Solar-Puffer<small>${pz}</small></span><span class="pr"><span class="tr0"><span class="tv0" style="color:${tv >= HEISS ? C.red : tv < Z ? C.blue : 'var(--primary-text-color)'}">${f1(tv)} °C</span>${tn ? (THDIR[tn] ? `<span class="ti" title="${tn}">${thermoSvg(THDIR[tn], solarFarbe(tv), tv / 85).replace('viewBox="0 0 512 512"', 'viewBox="190 105 250 300"')}</span>` : `<img src="${ip}/${TRI[tn]}" alt="${tn}" title="${tn}">`) : ''}</span>` +
         (tv >= HEISS ? `<span class="vb"><span class="hb"><ha-icon icon="mdi:hand-back-right-outline"></ha-icon><ha-icon class="fl" icon="mdi:fire"></ha-icon></span>Verbrühungsgefahr</span>` : '') + '</span></div>';
       const st1 = na ? `<span style="color:${C.red}">nicht erreichbar</span>` : on ? `<span style="color:${C.green}">zugeschaltet</span>` : 'aus';
       this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="w"><div class="t"><span class="ic${on ? ' on' : ''}"><ha-icon icon="${this._c.icon || 'mdi:water-boiler'}"></ha-icon></span>` +
