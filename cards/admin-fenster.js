@@ -1,3 +1,4 @@
+// admin-fenster.js v3.31 (15.12.2026): Anstehend – unklarer KI-Clip verschwand, weil der alte Gesehen-Stempel neuere Clips abdeckte; jetzt nur noch per 'Passt'/'Korrigieren' je Clip weg (48 h).
 // admin-fenster.js v3.30 (15.12.2026): Anstehend – KI-Clips einzeln untereinander mit Vorschaubild, nur noch wenn die KI nichts erkannt hat (unklar/leer); 'Passt' je Clip, KI-Training öffnen = alle durchgesehen.
 // admin-fenster.js v3.29 (15.12.2026): Winter-Kacheln (Niederschlag · melden, Schnee-Hausbild, Radar-Angleichung) grau mit Pille 'nur bei Frost', solange es über 5 °C ist und weder Schnee noch Eisregen/Schneedecke/Meldung vorliegt (30 min Nachlauf); bleiben antippbar.
 // admin-fenster.js v3.28 (12.12.2026): Anstehend – Stellplatz nur noch bei KI unter 90 % oder Nachkontrolle; bewertete Prüfung taucht nicht erneut auf (doppeltes 'stimmt'); Vorschaubild auch bei neuen KI-Clips (Standbild aus script.kamera_ki_auswerten).
@@ -649,7 +650,7 @@
       return x.ts ? anBildUrl(h, 'kamera_ki/bild_' + cam + '_' + (Math.floor(x.ts / 86400) % 2) + '_' + z(d.getHours()) + z(d.getMinutes())) : null; };
     // v3.30: KI-Clips einzeln untereinander mit Bild – nur wenn wirklich etwas zu tun ist (KI hat nichts erkannt / unklar / leer)
     { const it = (T['todo.kamera_ki'] && T['todo.kamera_ki'].items) || [], korr = (T[KORR] && T[KORR].items) || [], ok = new Set(u.clipsOk || []);
-      const ab = Math.max(u.clips || 0, jetzt / 1000 - 86400);
+      const ab = jetzt / 1000 - 2 * 86400; // v3.31: alter Gesehen-Stempel (u.clips) gilt hier nicht mehr – nur 'Passt'/'Korrigieren' je Clip
       const unklar = (t) => { t = String(t || '').trim(); return !t || /nichts eindeutig|nichts (zu )?erkenn|nicht erkennbar|unklar|unbekannt|nicht beurteilbar|bild unbrauchbar|kein(e)? beschreibung/i.test(t); };
       it.map((i) => { const p = String(i.summary || '').split('|'); return { s: i.summary, cam: p[0], ts: +p[1] || 0, txt: String(i.description || '').trim() }; })
         .filter((x) => x.ts > ab && !/^✓/.test(x.txt) && unklar(x.txt) && !ok.has(x.s) && !korr.some((k) => String(k.description || '').indexOf('key=' + x.s) >= 0))
@@ -771,7 +772,7 @@
       else fertig();
     }
     // v3.25: KI-Training geoeffnet (Kachel oder Herkunftszeile) = neue Clips durchgesehen
-    _clipsGesehen() { const c = (this._anL || []).filter((y) => /^clip:/.test(y.k)); if (c.length) anSetzen(this._h, (u) => { u.clips = Math.max(...c.map((y) => y.ts)); erledigt(u, (c.length === 1 ? '1 Clip' : c.length + ' Clips') + ' · angesehen'); }); }
+    _clipsGesehen() { const c = (this._anL || []).filter((y) => /^clip:/.test(y.k)); if (c.length) anSetzen(this._h, (u) => { u.clipsOk = c.map((y) => y.cs).concat(u.clipsOk || []).slice(0, 40); erledigt(u, (c.length === 1 ? '1 Clip' : c.length + ' Clips') + ' · angesehen'); }); }
     async _anGo(art) { const h = this._h;
       if (art === 'nw') { const F = kartenFenster(h, 'KI · Wetter-Kamera', [{ name: 'Wetter-Kamera', karten: [{ type: 'custom:elmo-sonnen-cam-card' }] }], 0); if (F && F.beimZu) F.beimZu.push(() => nachFenster(h)); }
       else if (art === 'clips') { this._clipsGesehen(); kiFenster(h, { training: this._c.training, tab: this._c.training ? 'train' : 'hinw' }); }
