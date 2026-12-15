@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.65 (15.12.2026): Nachtwolken wie bisher, abwechselnd hellt je Wolke eine etwas hellere Ebene weich auf (16 s, versetzt).
 // elmo-wetter-ipad v1.64 (15.12.2026): Wolken-Tiefe in zwei Ebenen (hinten kleiner/blasser/hoeher/langsamer, vorne groesser/schneller), je Ebene gleichmaessig verteilt (kein Haufen), Tempo-Spiel +-15 %.
 // elmo-wetter-ipad v1.63 (12.12.2026): Wolken-Bahn endet am Trenner (115 % statt 130 %) - Wolkendecke lief rechts in den Text.
 // elmo-wetter-ipad v1.62 (11.12.2026): Wolken-Grenze oben hoeher (34 px ueber Hausbereich).
@@ -1730,7 +1731,7 @@ window.__ELMO_IPAD = {
       const isNightClouds = sun === 'below_horizon';
       const nightShades = ['95,99,120', '78,82,102', '110,114,132', '68,72,90'];
       let cloudRgb;
-      let cloudGlowCss = ''; let cloudHi = null;
+      let cloudGlowCss = ''; let cloudHi = null; let nachtHell = '';
       if (showRain || showSnow) {
         cloudRgb = isNightClouds
           ? ['128,132,158', '112,116,142', '142,146,168', '104,108,132'][Math.floor(seededRandom(seed + 77) * 4)]
@@ -1750,6 +1751,7 @@ window.__ELMO_IPAD = {
         cloudRgb = blueHourShades[Math.floor(seededRandom(seed + 77) * blueHourShades.length)];
       } else if (isNightClouds) {
         cloudRgb = nightShades[Math.floor(seededRandom(seed + 77) * nightShades.length)];
+        nachtHell = ['124,128,158', '108,112,142', '136,140,168', '98,102,132'][Math.floor(seededRandom(seed + 77) * 4)]; // 15.12.2026: abwechselnd heller (Mondlicht)
       } else {
         // Wolkenton aus der Kamera (04.11.2026), sonst weiss mit einer grauen Wolke
         const camTon = WOLKEN_TON[camWolkenton];
@@ -1775,7 +1777,9 @@ window.__ELMO_IPAD = {
       const kfN = `ecd${i}t${travelPx}o${String(opacity).replace(".", "")}j${Math.round((jt + 0.05) * 1000)}`;
       const kfCss = `@keyframes ${kfN}{0%{transform:translateX(0);opacity:0}16%{opacity:${opacity}}33%{transform:translateX(${(travelPx * (0.33 + jt)).toFixed(1)}px)}66%{transform:translateX(${(travelPx * (0.66 - jt * 0.6)).toFixed(1)}px)}93%{opacity:${opacity}}100%{transform:translateX(${travelPx}px);opacity:0}}`;
       const animName = isFlashingCloud ? `${kfN}, cloud-lightning-pulse` : kfN;
-      return `<style>${kfCss}</style><div class="${cloudClass}" style="top:${top}%; z-index:${4 + Math.round(depth * 4)}; width:${width}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; height:${(Number(width) / 1.5).toFixed(1)}%; margin-top:${(9.5 - 0.428 * Number(width)).toFixed(1)}%; background:${wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi)}; --travel-x:${travelPx}px; animation-name:${animName}; animation-duration:${animDuration}; animation-delay:${animDelay};"></div>`;
+      // Nachtwolken (15.12.2026): wie bisher, abwechselnd hellt je Wolke eine hellere Ebene weich auf (nur Deckkraft, 16 s, versetzt)
+      const nachtHellHtml = nachtHell ? `<style>@keyframes elmo-nacht-hell{0%,55%,100%{opacity:0}70%,80%{opacity:.75}}</style><div style="position:absolute; inset:0; opacity:0; pointer-events:none; background:${wolkeBg(nachtHell, (n) => seededRandom(seed + 500 + n), 0, null)}; animation:elmo-nacht-hell 16s ease-in-out infinite; animation-delay:${(-((nowSec + i * 5.3) % 16)).toFixed(1)}s;"></div>` : '';
+      return `<style>${kfCss}</style><div class="${cloudClass}" style="top:${top}%; z-index:${4 + Math.round(depth * 4)}; width:${width}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; height:${(Number(width) / 1.5).toFixed(1)}%; margin-top:${(9.5 - 0.428 * Number(width)).toFixed(1)}%; background:${wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi)}; --travel-x:${travelPx}px; animation-name:${animName}; animation-duration:${animDuration}; animation-delay:${animDelay};">${nachtHellHtml}</div>`;
     }).join('');
     // Wolkendecke (11.12.2026): bei bewoelkt/Regen/Schnee eine weiche graue Schicht im oberen Himmel, Dichte nach Bewoelkungsgrad
     // (50 % -> keine, 95 % -> dicht); eine Flaeche, zieht sehr langsam (Muster wiederholt sich nach halber Breite -> nahtlos)
