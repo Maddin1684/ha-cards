@@ -1,3 +1,4 @@
+// wetter-karte-card v2.44 (15.12.2026): Windpfeile der Vorhersage minimal kleiner (12 statt 14 px).
 // wetter-karte-card v2.43 (15.12.2026): Windpfeile der Vorhersage wie der Pfeil der Windrose (schmal, Kontur, zur Spitze ausgeblendet, Farbe nach Windstaerke).
 // wetter-karte-card v2.42 (15.12.2026): Sterne nur noch direkt hinter der Mondscheibe ausgespart (v2.40 sparte das ganze Icon-Feld aus -> links und neben dem Mond fehlten Sterne).
 // wetter-karte-card v2.41 (15.12.2026): optimiert – Zustandstext (z. B. 'Klar') naeher am grossen Icon (14 px, schmal 11 px).
@@ -398,7 +399,7 @@
     .cg.wd { margin:6px 0 10px; }
     .cg.wd .cc { gap:2px; font-size:12px; color:var(--secondary-text-color); white-space:nowrap; }
     .cg.wd .wa { width:16px; height:16px; display:flex; align-items:center; justify-content:center; }
-    .cg.wd .wa ha-icon { --mdc-icon-size:14px; width:14px; height:14px; display:flex; } .cg.wd .wa svg { width:14px; height:14px; display:block; }
+    .cg.wd .wa ha-icon { --mdc-icon-size:14px; width:14px; height:14px; display:flex; } .cg.wd .wa svg { width:12px; height:12px; display:block; }
     .cg.wd .wv { line-height:14px; }
     .cg.wd small { font-size:10px; }
     .bsvg { display:block; width:100%; }
