@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.79 (16.12.2026): Abend-/Morgenrot mit Erdschatten - tiefe/vordere Wolken werden zuerst grau, hohe/hintere gluehen am laengsten.
 // elmo-wetter-ipad v1.78 (16.12.2026): goldene Stunde mit Tiefe - Wolken unterschiedlich stark angestrahlt.
 // elmo-wetter-ipad v1.77 (16.12.2026): Wolken 10 px hoeher.
 // elmo-wetter-ipad v1.76 (16.12.2026): Wolken erscheinen direkt am linken Kartenrand (Clip-Rahmen 10 px weiter links, Einblendung 3 %).
@@ -1217,8 +1218,11 @@ window.__ELMO_IPAD = {
     return p.map((v, j) => Math.round(v * 0.3 + camGlutRgb[j] * 0.7)).join(',');
   };
   const glutRgb = glutMitKamera(abendrotRgb);
-  const glutCloud = (glowRgb, kernRgb, seed) => {
-    const lit = glutK >= 0.9 || seededRandom(seed + 311) < 0.5 + 0.5 * glutK; // v4.13: mehr Wolken gefaerbt
+  const glutCloud = (glowRgb, kernRgb, seed, sK = null) => {
+    // v4.19: sK = Licht hinter dem Erdschatten (0..1) - steuert Abend-/Morgenrot je Wolke statt Zufall
+    const glutK0 = glutK;
+    const lit = sK !== null ? sK > 0.35 : (glutK0 >= 0.9 || seededRandom(seed + 311) < 0.5 + 0.5 * glutK0); // v4.13: mehr Wolken gefaerbt
+    { const glutK = sK !== null ? glutK0 * Math.max(0.15, sK) : glutK0;
     const n = kernRgb.split(',').map(Number), g = String(glowRgb).split(',').map(Number);
     const m = (f) => n.map((v, j) => Math.round(v + (g[j] - v) * f)).join(',');
     const rim = lit ? m(Math.min(0.92, 0.7 + 0.25 * glutK)) : m(0.3 * glutK);
@@ -1226,7 +1230,7 @@ window.__ELMO_IPAD = {
     // Kern weg von der Sonne versetzt -> leuchtender Rand auf der Sonnenseite und unten
     const gx = (sunArc.east ? 50 + 14 * (1 - glutK) : 50 - 14 * (1 - glutK)).toFixed(0);
     const gy = (50 - 12 * (1 - glutK)).toFixed(0);
-    return { rgb: rim, core, css: ` background:radial-gradient(closest-side at ${gx}% ${gy}%, rgba(${core},0.95) 0%, rgba(${core},0.8) ${Math.round(25 + 20 * glutK)}%, rgba(${core},0) 92%), radial-gradient(closest-side, rgba(${rim},0.75) 0%, rgba(${rim},0.6) 45%, rgba(${rim},0.2) 75%, rgba(${rim},0) 100%);` };
+    return { rgb: rim, core, css: ` background:radial-gradient(closest-side at ${gx}% ${gy}%, rgba(${core},0.95) 0%, rgba(${core},0.8) ${Math.round(25 + 20 * glutK)}%, rgba(${core},0) 92%), radial-gradient(closest-side, rgba(${rim},0.75) 0%, rgba(${rim},0.6) 45%, rgba(${rim},0.2) 75%, rgba(${rim},0) 100%);` }; }
   };
   let horizonGlowRgb = null, horizonGlowOpacity = 0;
   if (showAbendrot) {
@@ -1812,7 +1816,11 @@ window.__ELMO_IPAD = {
         cloudRgb = camTonG ? (seededRandom(seed + 77) < dAnt ? camTonG[1] : camTonG[0]) : (i === darkIndex ? '206,204,204' : '232,232,236');
       } else if (showAbendrot && condition === 'partlycloudy') {
         // Abend-/Morgenrot (29.10.2026): gleiche Farbe wie das Horizontgluehen
-        const gcR = glutCloud(glutRgb, GLUT_KERN[daemmerTypS] || GLUT_KERN.golden, seed);
+        // v4.19 Erdschatten: unter dem Horizont liegen zuerst die tiefen/vorderen Wolken im Schatten (grau), die hohen/hinteren glühen am laengsten;
+        // morgens umgekehrt (gleiche Formel ueber die Sonnenhoehe). schatten 0 bei -0,8 Grad, 1 am Ende des Gluehens.
+        const schatten = Math.max(0, Math.min(1, (-roetElev - 0.8) / (Math.abs(daemmerPal.bis) - 0.8)));
+        const sK = Math.max(0, Math.min(1, (1 - depth + 0.25 - schatten * 1.1) / 0.35));
+        const gcR = glutCloud(glutRgb, GLUT_KERN[daemmerTypS] || GLUT_KERN.golden, seed, sK);
         cloudRgb = gcR.rgb; cloudHi = gcR.core;
       } else if (showBlueHour && condition !== 'cloudy') {
         const blueHourShades = ['112,132,186', '96,116,170', '128,146,196', '88,106,158'];
