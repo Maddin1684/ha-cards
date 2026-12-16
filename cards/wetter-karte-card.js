@@ -1,3 +1,4 @@
+// wetter-karte-card v2.64 (16.12.2026): keine Sterne mehr direkt an der Temperatur - kleiner sternfreier Abstand (10 px) um GARTEN, Zahl und Tendenz.
 // wetter-karte-card v2.63 (16.12.2026): Nachtwolken wieder im helleren Blaugrau von v1.67 (auf der Wetterkarte besser erkennbar), mehr Wolken (v2.62) bleiben.
 // wetter-karte-card v2.62 (16.12.2026): nachts mehr Wolken im aktuellen Wetter (teils bewoelkt 6 statt 4, bewoelkt 8 statt 6).
 // wetter-karte-card v2.61 (16.12.2026): Nachtwolken im aktuellen Wetter in derselben Farbe wie ELMO (kuehles Blau-Violett statt Blaugrau).
@@ -1185,7 +1186,10 @@
         const FW = (fr && fr.width) || 480, FH = (fr && fr.height) || 130;
         const kf = c === 'clear-night' ? 0.25 : 0.42; // v2.42: nur die Mondscheibe (bzw. Wolke+Mond) freihalten, nicht das ganze Icon-Feld
         const ic = mr && mr.width ? { x: mr.left - fr.left + mr.width / 2, y: mr.top - fr.top + mr.height / 2, r: mr.width * kf + 3 } : { x: 38, y: 50, r: 80 * kf + 3 };
-        const frei = (lx, ty) => Math.hypot(lx / 100 * FW - ic.x, ty / 100 * FH - ic.y) > ic.r;
+        // v2.64: auch um die Temperatur (GARTEN + Zahl + Tendenz) einen kleinen sternfreien Abstand halten
+        const tEl = this._root.getElementById('tmp'), trc = tEl && tEl.getBoundingClientRect(), PAD = 10;
+        const tz = (trc && trc.width && fr) ? { l: trc.left - fr.left - PAD, r: trc.right - fr.left + PAD, t: trc.top - fr.top - PAD, b: trc.bottom - fr.top + PAD } : null;
+        const frei = (lx, ty) => { const px = lx / 100 * FW, py = ty / 100 * FH; return Math.hypot(px - ic.x, py - ic.y) > ic.r && !(tz && px > tz.l && px < tz.r && py > tz.t && py < tz.b); };
         for (let i = 0; i < 60; i++) {
           const br = i % 8 === 0, sz = (br ? 1.8 + R() * 0.4 : 0.9 + R() * 1.1).toFixed(1), d = br ? 5 + R() * 3 : 3 + R() * 2.5;
           let lx = R() * 100, ty = R() * 92; for (let t = 0; t < 8 && !frei(lx, ty); t++) { lx = R() * 100; ty = R() * 92; }
