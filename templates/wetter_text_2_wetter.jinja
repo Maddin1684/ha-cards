@@ -675,6 +675,18 @@
 	          'Das goldene Abendlicht liegt jetzt über Elm'
 	      ] %}
 	  {# Kamera sieht kraeftige Glut schon vor Sonnenuntergang (04.11.2026) #}
+	  {# Wolken am Himmel (16.12.2026, Martin): "taucht alles in goldenes Licht" passt nur bei klarem Himmel.
+	     Ist es teilweise/ueberwiegend bewoelkt (Kamera-Klasse, sonst Sonnenklassifikation), beschreiben die Saetze
+	     goldene Wolkenraender und Licht zwischen den Wolken. #}
+	  {% set gh_klasse = cam_r[1] if cam_frisch and cam_r | count > 1 else aktuell_stufe %}
+	  {% if gh_klasse in ['Teilweise', 'Teilweise bewölkt, etwas Sonne', 'Bewölkt'] %}
+	    {% set golden_hour_opts = [
+	        'Die tiefe Sonne lässt die Wolkenränder über Elm golden leuchten',
+	        'Zwischen den Wolken fällt jetzt goldenes Abendlicht über Elm',
+	        'Die Wolken über Elm bekommen im tiefen Sonnenlicht goldene Ränder',
+	        'Die tiefstehende Sonne setzt den Wolken über Elm goldene Kanten auf'
+	    ] %}
+	  {% endif %}
 	  {# Kamera sieht zartes Rosa (16.12.2026): kein "goldenes Licht", sondern leichtes Abendrot #}
 	  {% if cam_glut == 'leicht' %}
 	    {% set golden_hour_opts = ['Die tiefe Sonne färbt die Wolken über Elm zart rosa', 'Über Elm zeigt sich ein leichtes Abendrot', 'Die Wolken über Elm schimmern im Abendlicht leicht rosa'] %}
