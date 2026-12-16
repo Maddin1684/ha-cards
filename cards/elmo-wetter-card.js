@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.13 (16.12.2026): Abendrot/Morgenrot/Goldene Stunde faerben im Studio auch, wenn der echte Daemmerungs-Farbtyp 'keine' ist; Glut reicht weiter in die Wolken (goldene Stunde: sonnenseitige Ballenhaelfte getoent; Abendrot: mehr und kraeftiger gefaerbte Wolken); iPad-Variante v1.73.
 // elmo-wetter-card v4.12 (16.12.2026): ELMO-Studio Sonnenstand-Schnellwahl unter dem Tageszeit-Regler (Gold 10/6/3/1°, Abendrot −1,5/−3,5°, Blaue Stunde −6°, Morgenrot −1,5°, Morgengold 3°) - setzt Chip und passende Uhrzeit.
 // elmo-wetter-card v4.11 (16.12.2026): tiefe Sonne wie echtes Licht (gleichmaessig goldene Scheibe, weich ueberstrahlt, kein Ring); Wolken unter 8 Grad zunehmend ganz von unten angestrahlt (Wolke vor der Sonne bleibt dunkler mit Rand); Schleier golden/rosa in goldener Stunde und Abendrot, auch mit Quellwolken gemischt; Studio: Goldene Stunde/Abendrot/Blaue Stunde mit Tageszeit-Regler kombinierbar (Regler bestimmt die Hoehe); iPad-Variante v1.72.
 // elmo-wetter-card v4.10 (16.12.2026): Goldrand der goldenen Stunde nicht mehr senkrecht abgeschnitten (Rand-Ballen bleiben in der Wolken-Box); Wolken laufen 12 px weiter bis zum Trenner, rechts schmaler ausgeblendet; iPad-Variante v1.71.
@@ -144,6 +145,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.73 (16.12.2026): Abendrot faerbt im Studio auch bei echtem Farbtyp 'keine'; Glut reicht weiter in die Wolken (alle Optionen).
 // elmo-wetter-ipad v1.72 (16.12.2026): tiefe Sonne wie echtes Licht (ohne Ring), Wolken unter 8 Grad zunehmend ganz angestrahlt, Schleier golden/rosa und mit Quellwolken gemischt, Studio-Regler bestimmt die Sonnenhoehe.
 // elmo-wetter-ipad v1.71 (16.12.2026): Goldrand nicht mehr senkrecht abgeschnitten (Rand bleibt in der Wolken-Box); Wolken laufen 12 px weiter bis zum Trenner.
 // elmo-wetter-ipad v1.70 (16.12.2026): nach Sonnenuntergang Kamera-Himmel bis zum Infrarot (Sonnenklassifikation statt Fusion, bis 'Nacht').
@@ -1281,20 +1283,22 @@ window.__ELMO_IPAD = {
   //   dunst:  Sicht < 10 km oder Feuchte >= 90 % -> Pfirsich bis Rosa, breiter, weicher
   //   keine:  kein Gluehen, keine Wolkenfaerbung
   const daemmerTyp = TEST.daemmerung_rot ? 'rot' : (TEST.daemmerung_dunst ? 'dunst' : (TEST.daemmerung_keine ? 'keine' : (TEST.daemmerung_golden ? 'golden' : ((glutHwAktiv && states['sensor.daemmerung_farbtyp']?.state !== 'dunst') ? 'rot' : (states['sensor.daemmerung_farbtyp']?.state || 'golden')))));
+  // v4.13: im Studio faerbt Abend-/Morgenrot/Goldene Stunde auch, wenn der echte Farbtyp gerade 'keine' meldet (nur Chip 'keine' schaltet ab)
+  const daemmerTypS = (daemmerTyp === 'keine' && !TEST.daemmerung_keine && (TEST.abendrot || TEST.morgenrot || TEST.goldenestunde)) ? ((TEST.abendrot || TEST.morgenrot) ? 'rot' : 'golden') : daemmerTyp;
   const DAEMMER_PAL = {
     golden: { stops: [[255, 182, 92], [255, 150, 70], [255, 128, 62]], bis: -3, gh: '255,170,70', breite: 1, deckkraft: 0.85 },
     rot: { stops: [[255, 140, 80], [240, 80, 96], [196, 78, 140]], bis: -4.5, gh: '255,140,60', breite: 1.1, deckkraft: 0.9 },
     dunst: { stops: [[255, 176, 138], [244, 158, 150], [232, 138, 160]], bis: -3.5, gh: '255,160,120', breite: 1.35, deckkraft: 0.65 }
   };
-  const daemmerPal = DAEMMER_PAL[daemmerTyp] || DAEMMER_PAL.golden;
+  const daemmerPal = DAEMMER_PAL[daemmerTypS] || DAEMMER_PAL.golden;
   const abendrotT = Math.max(0, Math.min(1, roetElev / daemmerPal.bis));
   const abendrotMix = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
   const abendrotRgb = (abendrotT < 0.5
     ? abendrotMix(daemmerPal.stops[0], daemmerPal.stops[1], abendrotT * 2)
     : abendrotMix(daemmerPal.stops[1], daemmerPal.stops[2], (abendrotT - 0.5) * 2)).join(',');
-  const showAbendrot = daemmerTyp !== 'keine' && roetElev < 0 && roetElev > daemmerPal.bis;
+  const showAbendrot = daemmerTypS !== 'keine' && roetElev < 0 && roetElev > daemmerPal.bis;
   // ==== GLUT-STAERKE DER WOLKEN (04.11.2026) ====
-  // Farbe kommt weiter aus daemmerTyp (golden/rot/dunst) und Sonnenhoehe, die Staerke
+  // Farbe kommt weiter aus daemmerTypS (golden/rot/dunst) und Sonnenhoehe, die Staerke
   // glutK (0..1) bestimmt, WIE VIEL der Wolke diese Farbe bekommt: schwach = nur Raender
   // (Sonnenseite + Unterseite) und nur ein Teil der Wolken, kraeftig = ganze Wolken.
   // Quelle 1 Kamera (input_text.sonnen_cam_letzte_runde, Feld 5 Glut, max. 30 Min alt,
@@ -1314,8 +1318,8 @@ window.__ELMO_IPAD = {
     : glutCam === 'golden' ? 0.55 + 0.45 * glutKlar
     : glutCam === 'leicht' ? 0.3
     : glutCam === 'keine' ? 0.15
-    : daemmerTyp === 'rot' ? Math.max(0.45, Math.min(0.85, 0.45 + (glutHoch - 20) / 100))
-    : daemmerTyp === 'dunst' ? 0.3
+    : daemmerTypS === 'rot' ? Math.max(0.45, Math.min(0.85, 0.45 + (glutHoch - 20) / 100))
+    : daemmerTypS === 'dunst' ? 0.3
     : 0.4 + 0.3 * glutKlar;
   if (TEST.glut_leicht) glutK = 0.25;
   if (TEST.glut_kraeftig) glutK = 1;
@@ -1356,11 +1360,11 @@ window.__ELMO_IPAD = {
   };
   const glutRgb = glutMitKamera(abendrotRgb);
   const glutCloud = (glowRgb, kernRgb, seed) => {
-    const lit = glutK >= 0.9 || seededRandom(seed + 311) < 0.35 + 0.65 * glutK;
+    const lit = glutK >= 0.9 || seededRandom(seed + 311) < 0.5 + 0.5 * glutK; // v4.13: mehr Wolken gefaerbt
     const n = kernRgb.split(',').map(Number), g = String(glowRgb).split(',').map(Number);
     const m = (f) => n.map((v, j) => Math.round(v + (g[j] - v) * f)).join(',');
-    const rim = lit ? m(Math.min(1, 0.6 + 0.5 * glutK)) : m(0.15 * glutK);
-    const core = lit ? m(Math.pow(glutK, 1.6)) : m(0.05 * glutK);
+    const rim = lit ? m(Math.min(1, 0.75 + 0.4 * glutK)) : m(0.3 * glutK);
+    const core = lit ? m(Math.min(1, 0.25 + Math.pow(glutK, 1.2))) : m(0.12 * glutK); // v4.13: Faerbung reicht weiter in die Wolke
     // Kern weg von der Sonne versetzt -> leuchtender Rand auf der Sonnenseite und unten
     const gx = (sunArc.east ? 50 + 14 * (1 - glutK) : 50 - 14 * (1 - glutK)).toFixed(0);
     const gy = (50 - 12 * (1 - glutK)).toFixed(0);
@@ -1370,7 +1374,7 @@ window.__ELMO_IPAD = {
   if (showAbendrot) {
     horizonGlowRgb = glutRgb;
     horizonGlowOpacity = daemmerPal.deckkraft;
-  } else if (daemmerTyp !== 'keine' && roetElev >= 0 && roetElev < 10) {
+  } else if (daemmerTypS !== 'keine' && roetElev >= 0 && roetElev < 10) {
     horizonGlowRgb = glutMitKamera(daemmerPal.gh);
     horizonGlowOpacity = Math.max(0, Math.min(1, (12 - roetElev) / 12)) * 0.7;
   }
@@ -1378,7 +1382,7 @@ window.__ELMO_IPAD = {
     // Mitte bei 13 % (Aufgang) bzw. 87 % (Untergang) auf Horizonthoehe, Groesse je Typ
     const glowW = 70 * daemmerPal.breite, glowH = 46 * daemmerPal.breite;
     const glowLeft = (sunArc.east ? 13 : 87) - glowW / 2;
-    backHtml += `<div class="horizon-glow" style="position:absolute; left:${glowLeft.toFixed(1)}%; top:${(ARC_BASE + 3 - glowH / 2).toFixed(1)}%; width:${glowW.toFixed(1)}%; height:${glowH.toFixed(1)}%; border-radius:50%; pointer-events:none; filter:blur(${daemmerTyp === 'dunst' ? 6 : 4}px); opacity:${horizonGlowOpacity.toFixed(2)}; background:radial-gradient(ellipse 50% 50% at 50% 50%, rgba(${horizonGlowRgb},0.75) 0%, rgba(${horizonGlowRgb},0.3) 45%, rgba(${horizonGlowRgb},0) 75%);"></div>`;
+    backHtml += `<div class="horizon-glow" style="position:absolute; left:${glowLeft.toFixed(1)}%; top:${(ARC_BASE + 3 - glowH / 2).toFixed(1)}%; width:${glowW.toFixed(1)}%; height:${glowH.toFixed(1)}%; border-radius:50%; pointer-events:none; filter:blur(${daemmerTypS === 'dunst' ? 6 : 4}px); opacity:${horizonGlowOpacity.toFixed(2)}; background:radial-gradient(ellipse 50% 50% at 50% 50%, rgba(${horizonGlowRgb},0.75) 0%, rgba(${horizonGlowRgb},0.3) 45%, rgba(${horizonGlowRgb},0) 75%);"></div>`;
   }
   // Sonne + Halo erst nach dem Horizontgluehen (10.11.2026), damit kein Schleier vor der Sonne liegt
   backHtml += sunLayerHtml;
@@ -1386,7 +1390,7 @@ window.__ELMO_IPAD = {
     // Schleierstreifen VOR der Sonne (25.11.2026): faserig, schraeg, langsam ziehend; dicht = kraeftiger plus milchiger Himmel
     const slDicht = schleierStufe === 'dicht';
     // v4.11: Schleier faerben sich mit - golden zur goldenen Stunde, im Abend-/Morgenrot in der Glutfarbe (Kamera meldet keine Glut -> weiss)
-    const slGlutOk = daemmerTyp !== 'keine' && !(glutCam === 'keine' && !TEST.goldenestunde && !TEST.abendrot && !TEST.morgenrot);
+    const slGlutOk = daemmerTypS !== 'keine' && !(glutCam === 'keine' && !TEST.goldenestunde && !TEST.abendrot && !TEST.morgenrot);
     const slC = (slGlutOk && showAbendrot) ? glutRgb.split(',').map(Number).map((v, j) => Math.round(v + ([255, 245, 235][j] - v) * 0.25)).join(',')
       : (slGlutOk && sunElevationNow >= -0.8 && sunElevationNow < 10) ? glutMitKamera(`255,${Math.round(214 + (sunElevationNow / 10) * 30)},${Math.round(150 + (sunElevationNow / 10) * 80)}`) : '255,255,255';
     const slStreifen = [[-8, -8, 72, 5], [-4, 32, 60, 2], [1, -12, 58, 3], [5, 36, 70, 6], [10, 0, 54, 2], [14, -8, 64, 4], [19, 40, 52, 2]]; // nur im Wolkenbereich ueber dem Dach (wie die Quellwolken, top -10..14 %)
@@ -1876,6 +1880,8 @@ window.__ELMO_IPAD = {
       if (rimRgb && sunSide) {
         // v4.10: Rand-Ballen bleiben in der Wolken-Box (sonst schnitt die Box den Goldschein senkrecht ab)
         const rimB = (rw, x, y, f, dx, dy, col, a) => { const cx = x + sunSide * dx, cy = y + dy, r = Math.min(rw * f, cx, 100 - cx, cy / A, (100 - cy) / A); if (r > 1.5) L.push(g(r, cx, cy, col, a)); };
+        // v4.13: Glut reicht weiter in die Wolke - sonnenseitige Haelfte jedes Ballens leicht golden getoent
+        for (const [rw, x, y] of P) { const cx = x + sunSide * rw * 0.42, cy = y + rw * 0.3, r = Math.min(rw * 0.92, cx, 100 - cx, cy / A, (100 - cy) / A); if (r > 1.5) L.unshift(g(r, cx, cy, rimRgb, 0.5 + 0.2 * fill)); }
         for (const [rw, x, y] of P) rimB(rw, x, y, 1.06, 3.2, 2.4, '255,236,186', 1);
         for (const [rw, x, y] of P) rimB(rw, x, y, 1.32, 9, 5, rimRgb, 0.95);
       }
@@ -1945,7 +1951,7 @@ window.__ELMO_IPAD = {
         cloudRgb = camTonG ? (seededRandom(seed + 77) < dAnt ? camTonG[1] : camTonG[0]) : (i === darkIndex ? '206,204,204' : '232,232,236');
       } else if (showAbendrot && condition === 'partlycloudy') {
         // Abend-/Morgenrot (29.10.2026): gleiche Farbe wie das Horizontgluehen
-        const gcR = glutCloud(glutRgb, GLUT_KERN[daemmerTyp] || GLUT_KERN.golden, seed);
+        const gcR = glutCloud(glutRgb, GLUT_KERN[daemmerTypS] || GLUT_KERN.golden, seed);
         cloudRgb = gcR.rgb; cloudHi = gcR.core;
       } else if (showBlueHour && condition !== 'cloudy') {
         const blueHourShades = ['112,132,186', '96,116,170', '128,146,196', '88,106,158'];
@@ -3869,20 +3875,22 @@ window.__ELMO_IPAD = {
   //   dunst:  Sicht < 10 km oder Feuchte >= 90 % -> Pfirsich bis Rosa, breiter, weicher
   //   keine:  kein Gluehen, keine Wolkenfaerbung
   const daemmerTyp = TEST.daemmerung_rot ? 'rot' : (TEST.daemmerung_dunst ? 'dunst' : (TEST.daemmerung_keine ? 'keine' : (TEST.daemmerung_golden ? 'golden' : ((glutHwAktiv && states['sensor.daemmerung_farbtyp']?.state !== 'dunst') ? 'rot' : (states['sensor.daemmerung_farbtyp']?.state || 'golden')))));
+  // v4.13: im Studio faerbt Abend-/Morgenrot/Goldene Stunde auch, wenn der echte Farbtyp gerade 'keine' meldet (nur Chip 'keine' schaltet ab)
+  const daemmerTypS = (daemmerTyp === 'keine' && !TEST.daemmerung_keine && (TEST.abendrot || TEST.morgenrot || TEST.goldenestunde)) ? ((TEST.abendrot || TEST.morgenrot) ? 'rot' : 'golden') : daemmerTyp;
   const DAEMMER_PAL = {
     golden: { stops: [[255, 182, 92], [255, 150, 70], [255, 128, 62]], bis: -3, gh: '255,170,70', breite: 1, deckkraft: 0.85 },
     rot: { stops: [[255, 140, 80], [240, 80, 96], [196, 78, 140]], bis: -4.5, gh: '255,140,60', breite: 1.1, deckkraft: 0.9 },
     dunst: { stops: [[255, 176, 138], [244, 158, 150], [232, 138, 160]], bis: -3.5, gh: '255,160,120', breite: 1.35, deckkraft: 0.65 }
   };
-  const daemmerPal = DAEMMER_PAL[daemmerTyp] || DAEMMER_PAL.golden;
+  const daemmerPal = DAEMMER_PAL[daemmerTypS] || DAEMMER_PAL.golden;
   const abendrotT = Math.max(0, Math.min(1, roetElev / daemmerPal.bis));
   const abendrotMix = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
   const abendrotRgb = (abendrotT < 0.5
     ? abendrotMix(daemmerPal.stops[0], daemmerPal.stops[1], abendrotT * 2)
     : abendrotMix(daemmerPal.stops[1], daemmerPal.stops[2], (abendrotT - 0.5) * 2)).join(',');
-  const showAbendrot = daemmerTyp !== 'keine' && roetElev < 0 && roetElev > daemmerPal.bis;
+  const showAbendrot = daemmerTypS !== 'keine' && roetElev < 0 && roetElev > daemmerPal.bis;
   // ==== GLUT-STAERKE DER WOLKEN (04.11.2026) ====
-  // Farbe kommt weiter aus daemmerTyp (golden/rot/dunst) und Sonnenhoehe, die Staerke
+  // Farbe kommt weiter aus daemmerTypS (golden/rot/dunst) und Sonnenhoehe, die Staerke
   // glutK (0..1) bestimmt, WIE VIEL der Wolke diese Farbe bekommt: schwach = nur Raender
   // (Sonnenseite + Unterseite) und nur ein Teil der Wolken, kraeftig = ganze Wolken.
   // Quelle 1 Kamera (input_text.sonnen_cam_letzte_runde, Feld 5 Glut, max. 30 Min alt,
@@ -3902,8 +3910,8 @@ window.__ELMO_IPAD = {
     : glutCam === 'golden' ? 0.55 + 0.45 * glutKlar
     : glutCam === 'leicht' ? 0.3
     : glutCam === 'keine' ? 0.15
-    : daemmerTyp === 'rot' ? Math.max(0.45, Math.min(0.85, 0.45 + (glutHoch - 20) / 100))
-    : daemmerTyp === 'dunst' ? 0.3
+    : daemmerTypS === 'rot' ? Math.max(0.45, Math.min(0.85, 0.45 + (glutHoch - 20) / 100))
+    : daemmerTypS === 'dunst' ? 0.3
     : 0.4 + 0.3 * glutKlar;
   if (TEST.glut_leicht) glutK = 0.25;
   if (TEST.glut_kraeftig) glutK = 1;
@@ -3944,11 +3952,11 @@ window.__ELMO_IPAD = {
   };
   const glutRgb = glutMitKamera(abendrotRgb);
   const glutCloud = (glowRgb, kernRgb, seed) => {
-    const lit = glutK >= 0.9 || seededRandom(seed + 311) < 0.35 + 0.65 * glutK;
+    const lit = glutK >= 0.9 || seededRandom(seed + 311) < 0.5 + 0.5 * glutK; // v4.13: mehr Wolken gefaerbt
     const n = kernRgb.split(',').map(Number), g = String(glowRgb).split(',').map(Number);
     const m = (f) => n.map((v, j) => Math.round(v + (g[j] - v) * f)).join(',');
-    const rim = lit ? m(Math.min(1, 0.6 + 0.5 * glutK)) : m(0.15 * glutK);
-    const core = lit ? m(Math.pow(glutK, 1.6)) : m(0.05 * glutK);
+    const rim = lit ? m(Math.min(1, 0.75 + 0.4 * glutK)) : m(0.3 * glutK);
+    const core = lit ? m(Math.min(1, 0.25 + Math.pow(glutK, 1.2))) : m(0.12 * glutK); // v4.13: Faerbung reicht weiter in die Wolke
     // Kern weg von der Sonne versetzt -> leuchtender Rand auf der Sonnenseite und unten
     const gx = (sunArc.east ? 50 + 14 * (1 - glutK) : 50 - 14 * (1 - glutK)).toFixed(0);
     const gy = (50 - 12 * (1 - glutK)).toFixed(0);
@@ -3958,7 +3966,7 @@ window.__ELMO_IPAD = {
   if (showAbendrot) {
     horizonGlowRgb = glutRgb;
     horizonGlowOpacity = daemmerPal.deckkraft;
-  } else if (daemmerTyp !== 'keine' && roetElev >= 0 && roetElev < 10) {
+  } else if (daemmerTypS !== 'keine' && roetElev >= 0 && roetElev < 10) {
     horizonGlowRgb = glutMitKamera(daemmerPal.gh);
     horizonGlowOpacity = Math.max(0, Math.min(1, (12 - roetElev) / 12)) * 0.7;
   }
@@ -3966,7 +3974,7 @@ window.__ELMO_IPAD = {
     // Mitte bei 13 % (Aufgang) bzw. 87 % (Untergang) auf Horizonthoehe, Groesse je Typ
     const glowW = 70 * daemmerPal.breite, glowH = 46 * daemmerPal.breite;
     const glowLeft = (sunArc.east ? 13 : 87) - glowW / 2;
-    backHtml += `<div class="horizon-glow" style="position:absolute; left:${glowLeft.toFixed(1)}%; top:${(ARC_BASE + 3 - glowH / 2).toFixed(1)}%; width:${glowW.toFixed(1)}%; height:${glowH.toFixed(1)}%; border-radius:50%; pointer-events:none; filter:blur(${daemmerTyp === 'dunst' ? 6 : 4}px); opacity:${horizonGlowOpacity.toFixed(2)}; background:radial-gradient(ellipse 50% 50% at 50% 50%, rgba(${horizonGlowRgb},0.75) 0%, rgba(${horizonGlowRgb},0.3) 45%, rgba(${horizonGlowRgb},0) 75%);"></div>`;
+    backHtml += `<div class="horizon-glow" style="position:absolute; left:${glowLeft.toFixed(1)}%; top:${(ARC_BASE + 3 - glowH / 2).toFixed(1)}%; width:${glowW.toFixed(1)}%; height:${glowH.toFixed(1)}%; border-radius:50%; pointer-events:none; filter:blur(${daemmerTypS === 'dunst' ? 6 : 4}px); opacity:${horizonGlowOpacity.toFixed(2)}; background:radial-gradient(ellipse 50% 50% at 50% 50%, rgba(${horizonGlowRgb},0.75) 0%, rgba(${horizonGlowRgb},0.3) 45%, rgba(${horizonGlowRgb},0) 75%);"></div>`;
   }
   // Sonne + Halo erst nach dem Horizontgluehen (10.11.2026), damit kein Schleier vor der Sonne liegt
   backHtml += sunLayerHtml;
@@ -3974,7 +3982,7 @@ window.__ELMO_IPAD = {
     // Schleierstreifen VOR der Sonne (25.11.2026): faserig, schraeg, langsam ziehend; dicht = kraeftiger plus milchiger Himmel
     const slDicht = schleierStufe === 'dicht';
     // v4.11: Schleier faerben sich mit - golden zur goldenen Stunde, im Abend-/Morgenrot in der Glutfarbe (Kamera meldet keine Glut -> weiss)
-    const slGlutOk = daemmerTyp !== 'keine' && !(glutCam === 'keine' && !TEST.goldenestunde && !TEST.abendrot && !TEST.morgenrot);
+    const slGlutOk = daemmerTypS !== 'keine' && !(glutCam === 'keine' && !TEST.goldenestunde && !TEST.abendrot && !TEST.morgenrot);
     const slC = (slGlutOk && showAbendrot) ? glutRgb.split(',').map(Number).map((v, j) => Math.round(v + ([255, 245, 235][j] - v) * 0.25)).join(',')
       : (slGlutOk && sunElevationNow >= -0.8 && sunElevationNow < 10) ? glutMitKamera(`255,${Math.round(214 + (sunElevationNow / 10) * 30)},${Math.round(150 + (sunElevationNow / 10) * 80)}`) : '255,255,255';
     const slStreifen = [[-8, -8, 72, 5], [-4, 32, 60, 2], [1, -12, 58, 3], [5, 36, 70, 6], [10, 0, 54, 2], [14, -8, 64, 4], [19, 40, 52, 2]]; // nur im Wolkenbereich ueber dem Dach (wie die Quellwolken, top -10..14 %)
@@ -4562,6 +4570,8 @@ window.__ELMO_IPAD = {
       if (rimRgb && sunSide) {
         // v4.10: Rand-Ballen bleiben in der Wolken-Box (sonst schnitt die Box den Goldschein senkrecht ab)
         const rimB = (rw, x, y, f, dx, dy, col, a) => { const cx = x + sunSide * dx, cy = y + dy, r = Math.min(rw * f, cx, 100 - cx, cy / A, (100 - cy) / A); if (r > 1.5) L.push(g(r, cx, cy, col, a)); };
+        // v4.13: Glut reicht weiter in die Wolke - sonnenseitige Haelfte jedes Ballens leicht golden getoent
+        for (const [rw, x, y] of P) { const cx = x + sunSide * rw * 0.42, cy = y + rw * 0.3, r = Math.min(rw * 0.92, cx, 100 - cx, cy / A, (100 - cy) / A); if (r > 1.5) L.unshift(g(r, cx, cy, rimRgb, 0.5 + 0.2 * fill)); }
         for (const [rw, x, y] of P) rimB(rw, x, y, 1.06, 3.2, 2.4, '255,236,186', 1);
         for (const [rw, x, y] of P) rimB(rw, x, y, 1.32, 9, 5, rimRgb, 0.95);
       }
@@ -4632,7 +4642,7 @@ window.__ELMO_IPAD = {
         cloudRgb = camTonG ? (seededRandom(seed + 77) < dAnt ? camTonG[1] : camTonG[0]) : (i === darkIndex ? '206,204,204' : '232,232,236');
       } else if (showAbendrot && condition === 'partlycloudy') {
         // Abend-/Morgenrot (29.10.2026): gleiche Farbe wie das Horizontgluehen
-        const gcR = glutCloud(glutRgb, GLUT_KERN[daemmerTyp] || GLUT_KERN.golden, seed);
+        const gcR = glutCloud(glutRgb, GLUT_KERN[daemmerTypS] || GLUT_KERN.golden, seed);
         cloudRgb = gcR.rgb; cloudHi = gcR.core;
       } else if (showBlueHour && condition !== 'cloudy') {
         const blueHourShades = ['112,132,186', '96,116,170', '128,146,196', '88,106,158'];
