@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.74 (16.12.2026): Gold der goldenen Stunde kraeftiger (satteres Gold, Fuellung ab 12 Grad, Sonnenseite staerker getoent).
 // elmo-wetter-ipad v1.73 (16.12.2026): Abendrot faerbt im Studio auch bei echtem Farbtyp 'keine'; Glut reicht weiter in die Wolken (alle Optionen).
 // elmo-wetter-ipad v1.72 (16.12.2026): tiefe Sonne wie echtes Licht (ohne Ring), Wolken unter 8 Grad zunehmend ganz angestrahlt, Schleier golden/rosa und mit Quellwolken gemischt, Studio-Regler bestimmt die Sonnenhoehe.
 // elmo-wetter-ipad v1.71 (16.12.2026): Goldrand nicht mehr senkrecht abgeschnitten (Rand bleibt in der Wolken-Box); Wolken laufen 12 px weiter bis zum Trenner.
@@ -1694,7 +1695,7 @@ window.__ELMO_IPAD = {
     const wolkeBg = (rgb, rnd, sunSide, hiRgb, A = 1.5, rimRgb = null, gl = 0, fill = 0, warmRgb = null) => {
       // v4.11: tiefe Sonne strahlt die Wolke von unten an (fill 0..1) - Koerper wird warm getoent
       const wC = warmRgb ? String(warmRgb).split(',').map(Number) : null;
-      if (fill > 0 && wC) rgb = String(rgb).split(',').map(Number).map((v, j) => Math.round(v + (wC[j] - v) * fill * 0.55)).join(',');
+      if (fill > 0 && wC) rgb = String(rgb).split(',').map(Number).map((v, j) => Math.round(v + (wC[j] - v) * fill * 0.8)).join(','); // v4.14: kraeftiger
       const c = String(rgb).split(',').map(Number);
       const mx = (b, f) => c.map((v, j) => Math.round(v + (b[j] - v) * f)).join(',');
       const sh = mx([95, 85, 175], 0.42 * (1 - fill * 0.6)), hi = hiRgb || mx([255, 255, 255], 0.85); // 11.12.: Schatten blau-violett, Licht fast weiss (Kontrast auf Lila)
@@ -1710,8 +1711,8 @@ window.__ELMO_IPAD = {
       const topY = Math.min(...P.map((p) => p[2]));
       const L = [];
       if (fill > 0 && wC && sunSide) {
-        L.push(g(34, 50 + sunSide * 6, 70, wC.join(','), 0.75 * fill, 0.42));
-        L.push(g(26, 50 - sunSide * 10, 56, wC.map((v, j) => Math.round(v + ([255, 240, 210][j] - v) * 0.35)).join(','), 0.5 * fill, 0.6));
+        L.push(g(34, 50 + sunSide * 6, 70, wC.join(','), Math.min(1, 1.1 * fill), 0.42));
+        L.push(g(26, 50 - sunSide * 10, 56, wC.map((v, j) => Math.round(v + ([255, 240, 210][j] - v) * 0.35)).join(','), 0.65 * fill, 0.6));
       }
       if (sunSide && gl > 0) {
         // Gegenlicht (16.12.2026, Variante B): Kern zur Sonne hin grau-blau, sonnenferne Oberseite etwas heller
@@ -1734,8 +1735,8 @@ window.__ELMO_IPAD = {
         // v4.10: Rand-Ballen bleiben in der Wolken-Box (sonst schnitt die Box den Goldschein senkrecht ab)
         const rimB = (rw, x, y, f, dx, dy, col, a) => { const cx = x + sunSide * dx, cy = y + dy, r = Math.min(rw * f, cx, 100 - cx, cy / A, (100 - cy) / A); if (r > 1.5) L.push(g(r, cx, cy, col, a)); };
         // v4.13: Glut reicht weiter in die Wolke - sonnenseitige Haelfte jedes Ballens leicht golden getoent
-        for (const [rw, x, y] of P) { const cx = x + sunSide * rw * 0.42, cy = y + rw * 0.3, r = Math.min(rw * 0.92, cx, 100 - cx, cy / A, (100 - cy) / A); if (r > 1.5) L.unshift(g(r, cx, cy, rimRgb, 0.5 + 0.2 * fill)); }
-        for (const [rw, x, y] of P) rimB(rw, x, y, 1.06, 3.2, 2.4, '255,236,186', 1);
+        for (const [rw, x, y] of P) { const cx = x + sunSide * rw * 0.38, cy = y + rw * 0.28, r = Math.min(rw * 1.0, cx, 100 - cx, cy / A, (100 - cy) / A); if (r > 1.5) L.unshift(g(r, cx, cy, rimRgb, 0.72 + 0.25 * fill)); } // v4.14: kraeftiger
+        for (const [rw, x, y] of P) rimB(rw, x, y, 1.06, 3.2, 2.4, '255,226,160', 1);
         for (const [rw, x, y] of P) rimB(rw, x, y, 1.32, 9, 5, rimRgb, 0.95);
       }
       return L.join(', ');
@@ -1794,11 +1795,12 @@ window.__ELMO_IPAD = {
         const tClouds = Math.max(0, Math.min(1, (12 - sunElevationNow) / 12));
         const mixC = (a, b) => Math.round(a + (b - a) * tClouds);
         const camGl = (camAlterMin >= 0 && camAlterMin <= 30) ? camRunde[4] : '';
-        goldRand = (camGl === 'keine' && !TEST.goldenestunde) ? null : glutMitKamera(`255,${mixC(214,168)},${mixC(140,78)}`);
+        goldRand = (camGl === 'keine' && !TEST.goldenestunde) ? null : glutMitKamera(`255,${mixC(198,150)},${mixC(112,60)}`); // v4.14: satteres Gold
         // v4.11: unter 8 Grad leuchten die Wolken zunehmend ganz (von unten angestrahlt), bei 1 Grad fast komplett; kraeftige Glut = voll
-        const eG = Math.max(0, Math.min(8, sunElevationNow));
-        gFill = goldRand ? Math.max(0, Math.min(1, (8 - sunElevationNow) / 8)) * ((camGl === 'kräftig' || TEST.glut_kraeftig) ? 1 : 0.8) : 0;
-        gWarm = glutMitKamera(`255,${Math.round(196 - (8 - eG) * 7)},${Math.round(120 - (8 - eG) * 6)}`);
+        const eG = Math.max(0, Math.min(12, sunElevationNow));
+        gFill = goldRand ? Math.max(0, Math.min(1, (14 - sunElevationNow) / 10)) * ((camGl === 'kräftig' || TEST.glut_kraeftig) ? 1 : 0.85) : 0; // v4.14: ab 12 Grad, kraeftiger
+        gWarm = glutMitKamera(`255,${Math.round(220 - (12 - eG) * 3.5)},${Math.round(156 - (12 - eG) * 4.5)}`); // hell genug, dass es auf dem dunklen Grund golden statt braun wirkt
+        if (gFill > 0) opacity = Math.min(0.85, Number(opacity) * (1.25 + 0.55 * gFill)).toFixed(2); // v4.14: angestrahlte Wolken deckender
         const camTonG = WOLKEN_TON[camWolkenton];
         const dAnt = { wenig: 0.15, mittel: 0.4, viel: 0.7 }[camDunkel] ?? 0.15;
         cloudRgb = camTonG ? (seededRandom(seed + 77) < dAnt ? camTonG[1] : camTonG[0]) : (i === darkIndex ? '206,204,204' : '232,232,236');
