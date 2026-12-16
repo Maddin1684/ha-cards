@@ -1,3 +1,4 @@
+// wetter-karte-card v2.66 (16.12.2026): Sterne (effekte: neu) funkeln deutlicher – Helligkeit .15 bis voll mit kurzem Aufblitzen, etwas kraeftigerer Schein.
 // wetter-karte-card v2.65 (16.12.2026): Mondphase aus sensor.mondphase_elm (eine Quelle fuer alle Karten).
 // wetter-karte-card v2.64 (16.12.2026): keine Sterne mehr direkt an der Temperatur - kleiner sternfreier Abstand (10 px) um GARTEN, Zahl und Tendenz.
 // wetter-karte-card v2.63 (16.12.2026): Nachtwolken wieder im helleren Blaugrau von v1.67 (auf der Wetterkarte besser erkennbar), mehr Wolken (v2.62) bleiben.
@@ -209,9 +210,9 @@
     .efx > div { position:absolute; pointer-events:none; }
     /* v2.39 effekte: neu */
     .rain-drop.n2 { box-shadow:none; background:linear-gradient(to bottom, rgba(190,225,255,0), rgba(185,222,255,var(--drop-alpha,1)) 75%, rgba(225,242,255,var(--drop-alpha,1))); }
-    .star.n2 { animation-name:wk-star2; } .star.br.n2 { animation-name:wk-star-br2; }
-    @keyframes wk-star2 { 0%, 100% { opacity:.25; } 50% { opacity:.6; } }
-    @keyframes wk-star-br2 { 0%, 100% { opacity:.35; } 40% { opacity:.75; } 55% { opacity:.5; } 70% { opacity:.7; } }
+    .star.n2 { animation-name:wk-star2; box-shadow:0 0 4px 1px rgba(255,255,255,.85); } .star.br.n2 { animation-name:wk-star-br2; box-shadow:0 0 5px 1px rgba(225,236,255,.8); }
+    @keyframes wk-star2 { 0%, 100% { opacity:.15; } 40% { opacity:.5; } 50% { opacity:1; } 60% { opacity:.5; } }
+    @keyframes wk-star-br2 { 0%, 100% { opacity:.2; } 32% { opacity:.95; } 40% { opacity:.4; } 50% { opacity:1; } 62% { opacity:.45; } }
     .cloud.fl2 { filter:blur(var(--cb,2.4px)); }
     .cloud.fl2::after { content:""; position:absolute; inset:0; width:auto; height:auto; background:inherit; filter:brightness(4.5); opacity:0; animation:wk-fl2 24s linear infinite; animation-delay:var(--fd,0s); }
     @keyframes wk-fl2 { 0% { opacity:0; } .25% { opacity:1; } .5% { opacity:.12; } .75% { opacity:.8; } 1.125%, 100% { opacity:0; } }
