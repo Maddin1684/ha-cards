@@ -54,7 +54,7 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 
 ## Akuthinweis-Kachel (Footer)
 
-- Mattglas wie die Daumen-Kapsel (seit 07.12.2026): Radius 16, `rgba(48,46,66,.58)`, Blur 34 + Sättigung 1.5, **kein Rand, keine Lichtkante, kein Schatten** (der Schatten wirkte unten eckig und scharf).
+- Mattglas wie die Daumen-Kapsel (seit 07.12.2026): Radius 16, `rgba(48,46,66,.58)`, Blur 18 + Sättigung 1.5 (seit 16.12.2026, vorher 34 – optisch gleich, schneller auf dem iPad), **kein Rand, keine Lichtkante, kein Schatten** (der Schatten wirkte unten eckig und scharf).
 - Zarter Farbschein von links in der Meldungsfarbe: `linear-gradient(90deg, <Farbe>42 0%, <Farbe>0f 45%, transparent 75%)` über dem Mattglas; bei Wind/Böen per Jinja nach Stufe.
 - Icon ohne Kreis; Titel 14 px + graue Zusatzzeile 12 px.
 - Immer nur eine Meldung (kein „+2“). Türen sofort, Balkon ausgenommen. Gewitter nur ca. 1 Minute nach Blitz.

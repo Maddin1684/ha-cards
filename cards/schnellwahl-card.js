@@ -1,3 +1,4 @@
+// schnellwahl-card v4.37 (16.12.2026): Performance – Mattglas der Daumen-Kapsel blur 18 statt 34 px (optisch gleich, weniger GPU-Last auf dem iPad).
 // schnellwahl-card v4.36 (14.12.2026): Option sprung_effekt: aus – kein Unterstrich/Faerben nach dem Sprung (iPhone-Dashboard).
 // schnellwahl-card v4.35 (13.12.2026): Kopf-Pille sitzt fest wie die Personen-Badges – Position wird einmal gemessen und gemerkt (nur bei Groessen-/Drehwechsel neu), springt beim Scrollen nicht mehr.
 // schnellwahl-card v4.34 (13.12.2026): Unterstrich faehrt nach dem Halten nach links wieder ein (statt ausblenden); Strich, Text- und Symbolfaerbung laufen gleich lang (~3,2 s).
@@ -118,7 +119,7 @@
     .knopf { position:fixed; right:-16px; top:calc(50% - 38px); z-index:9; width:64px; min-height:76px; padding:8px 16px 8px 4px; border-radius:24px; box-sizing:border-box; cursor:pointer;
       display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font:inherit; color:rgba(255,255,255,.88); transform:translateX(14px);
       background:rgba(48,46,66,.58); border:0; /* v4.11: etwas heller */ /* v4.10: Matt, etwas dichter und mit tieferem Schatten – hebt sich ab, Werte darunter scheinen nicht mehr durch */
-      -webkit-backdrop-filter:blur(34px) saturate(1.5); backdrop-filter:blur(34px) saturate(1.5); box-shadow:0 12px 34px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.25); }
+      -webkit-backdrop-filter:blur(18px) saturate(1.5); backdrop-filter:blur(18px) saturate(1.5); box-shadow:0 12px 34px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.25); }
     .knopf.show { transform:none; }
     .knopf ha-icon { --mdc-icon-size:19px; display:flex; }
     .knopf .kt { width:42px; font-size:9px; font-weight:600; line-height:10.5px; text-align:center; color:rgba(255,255,255,.7); -webkit-hyphens:auto; hyphens:auto; overflow-wrap:break-word; transition:color .6s; }
