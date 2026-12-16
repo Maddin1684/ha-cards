@@ -1,3 +1,4 @@
+// wetter-karte-card v2.69 (16.12.2026): weniger Sterne im Kopf (44 statt 60).
 // wetter-karte-card v2.68 (16.12.2026): Sterne (effekte: neu) funkeln wie auf ELMO – Helligkeit .25–.6 mit sanftem Atmen (Groesse .88–1,08), 3–5,5 s, ohne Sonder-Funkeln der hellen Sterne; Animation nur ueber Deckkraft/Transform (GPU).
 // wetter-karte-card v2.67 (16.12.2026): Sterne-Funkeln wieder ruhiger – Helligkeit .2–.8 weich ohne Aufblitzen, 1,6x langsamer, Schein etwas zarter.
 // wetter-karte-card v2.66 (16.12.2026): Sterne (effekte: neu) funkeln deutlicher – Helligkeit .15 bis voll mit kurzem Aufblitzen, etwas kraeftigerer Schein.
@@ -1193,7 +1194,7 @@
         const tEl = this._root.getElementById('tmp'), trc = tEl && tEl.getBoundingClientRect(), PAD = 10;
         const tz = (trc && trc.width && fr) ? { l: trc.left - fr.left - PAD, r: trc.right - fr.left + PAD, t: trc.top - fr.top - PAD, b: trc.bottom - fr.top + PAD } : null;
         const frei = (lx, ty) => { const px = lx / 100 * FW, py = ty / 100 * FH; return Math.hypot(px - ic.x, py - ic.y) > ic.r && !(tz && px > tz.l && px < tz.r && py > tz.t && py < tz.b); };
-        for (let i = 0; i < 60; i++) {
+        for (let i = 0; i < 44; i++) {
           const br = i % 8 === 0, sz = (br ? 1.8 + R() * 0.4 : 0.9 + R() * 1.1).toFixed(1), d = nz ? 3 + R() * 2.5 : (br ? 5 + R() * 3 : 3 + R() * 2.5);
           let lx = R() * 100, ty = R() * 92; for (let t = 0; t < 8 && !frei(lx, ty); t++) { lx = R() * 100; ty = R() * 92; }
           if (!frei(lx, ty)) continue;
