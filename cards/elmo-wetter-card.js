@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.03 (16.12.2026): Studio-Regler Bewoelkung mit wolken_stufen nach Kamera-Skala (bis 30 sonnig, 31-84 teils, ab 85 bewoelkt).
 // elmo-wetter-card v4.02 (16.12.2026): Test-Option wolken_stufen - teils bewoelkt in drei Stufen (aufgelockert 3-4 kleine Wolken, wechselnd 5, ueberwiegend 6 + zarte helle Decke, Sonne gedaempft); nur Desktop, live unveraendert.
 // elmo-wetter-card v4.01 (15.12.2026): Nachtwolken wie bisher, abwechselnd hellt je Wolke eine etwas hellere Ebene weich auf (16 s, versetzt, nur Deckkraft); iPad-Variante v1.65.
 // elmo-wetter-card v4.00 (15.12.2026): Wolken-Tiefe in zwei Ebenen wie Wetterkarte (hinten kleiner/blasser/hoeher/langsamer, vorne groesser/schneller), je Ebene gleichmaessig verteilt (kein Haufen), Tempo-Spiel +-15 %; iPad-Variante v1.64.
@@ -5526,7 +5527,7 @@ let saunaHtml = '';
       else if (sun && sun.state === 'above_horizon') t.__cond = 'sunny';
       else if (sun) t.__cond = 'clear-night';
       // Studio-Regler Bewoelkung (11.12.2026): bis 25 % klar, bis 65 % teils bewoelkt, darueber bewoelkt (Regen/Schnee/Blitz bleiben eigene Tests)
-      if (t.__bg != null) { const tag = sun ? sun.state === 'above_horizon' : (this._hass.states['sun.sun'] || {}).state !== 'below_horizon'; t.__cond = t.__bg <= 25 ? (tag ? 'sunny' : 'clear-night') : t.__bg <= 65 ? 'partlycloudy' : 'cloudy'; }
+      if (t.__bg != null) { const tag = sun ? sun.state === 'above_horizon' : (this._hass.states['sun.sun'] || {}).state !== 'below_horizon'; const ws = !!this._c.wolken_stufen; t.__cond = t.__bg <= (ws ? 30 : 25) ? (tag ? 'sunny' : 'clear-night') : t.__bg <= (ws ? 84 : 65) ? 'partlycloudy' : 'cloudy'; } // v4.03: mit wolken_stufen Skala der Kamera (30/85)
       if (!sun) return { states: H.states, t };
       const s0 = H.states['sun.sun'] || { attributes: {} };
       const states = Object.assign({}, H.states, { 'sun.sun': Object.assign({}, s0, { state: sun.state, attributes: Object.assign({}, s0.attributes, { elevation: sun.elevation, rising: sun.rising }) }) });
