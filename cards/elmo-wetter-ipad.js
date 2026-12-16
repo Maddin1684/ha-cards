@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.68 (16.12.2026): goldener Rand auch auf sonnenfernen Wolken (60 % statt 25 %).
 // elmo-wetter-ipad v1.67 (16.12.2026): goldene Stunde Variante C - Wolken weiss/grau, nur Rand zur Sonne golden, staerker je naeher an der Sonne; Kamera ohne Glut = kein Rand.
 // elmo-wetter-ipad v1.66 (16.12.2026): teils bewoelkt in drei Stufen (aufgelockert 31-50 / wechselnd 51-70 / ueberwiegend 71-84 mit heller Decke und gedaempfter Sonne).
 // elmo-wetter-ipad v1.65 (15.12.2026): Nachtwolken wie bisher, abwechselnd hellt je Wolke eine etwas hellere Ebene weich auf (16 s, versetzt).
@@ -1792,8 +1793,8 @@ window.__ELMO_IPAD = {
       const nachtHellHtml = nachtHell ? `<style>@keyframes elmo-nacht-hell{0%,55%,100%{opacity:0}70%,80%{opacity:.75}}</style><div style="position:absolute; inset:0; opacity:0; pointer-events:none; background:${wolkeBg(nachtHell, (n) => seededRandom(seed + 500 + n), 0, null)}; animation:elmo-nacht-hell 16s ease-in-out infinite; animation-delay:${(-((nowSec + i * 5.3) % 16)).toFixed(1)}s;"></div>` : '';
       const wDiv = (bg, kn) => `<div class="${cloudClass}" style="top:${top}%; z-index:${4 + Math.round(depth * 4)}; width:${width}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; height:${(Number(width) / 1.5).toFixed(1)}%; margin-top:${(9.5 - 0.428 * Number(width)).toFixed(1)}%; background:${bg}; --travel-x:${travelPx}px; animation-name:${kn}; animation-duration:${animDuration}; animation-delay:${animDelay};">${nachtHellHtml}</div>`;
       if (goldRand) {
-        // Variante C: Ebene A ohne Rand, Ebene B mit Goldrand; zur Sonne hin blendet B ein (Rand 25 % -> 100 %)
-        const w0 = cloudSunSide > 0 ? 0.25 : 1, w1 = cloudSunSide > 0 ? 1 : 0.25;
+        // Variante C: Ebene A ohne Rand, Ebene B mit Goldrand; zur Sonne hin blendet B ein (Rand 60 % -> 100 %)
+        const w0 = cloudSunSide > 0 ? 0.6 : 1, w1 = cloudSunSide > 0 ? 1 : 0.6; // v4.07/v1.68: Rand auch auf sonnenfernen Wolken (60 %)
         const kf = (n, o0, o1) => `@keyframes ${n}{0%{transform:translateX(0);opacity:0}16%{opacity:${o0.toFixed(3)}}33%{transform:translateX(${(travelPx * (0.33 + jt)).toFixed(1)}px)}66%{transform:translateX(${(travelPx * (0.66 - jt * 0.6)).toFixed(1)}px)}93%{opacity:${o1.toFixed(3)}}100%{transform:translateX(${travelPx}px);opacity:0}}`;
         const nA = kfN + 'ga', nB = kfN + 'gb', op = Number(opacity);
         const bgW = (r) => wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi, 1.5, r);
