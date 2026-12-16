@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.66 (16.12.2026): teils bewoelkt in drei Stufen (aufgelockert 31-50 / wechselnd 51-70 / ueberwiegend 71-84 mit heller Decke und gedaempfter Sonne).
 // elmo-wetter-ipad v1.65 (15.12.2026): Nachtwolken wie bisher, abwechselnd hellt je Wolke eine etwas hellere Ebene weich auf (16 s, versetzt).
 // elmo-wetter-ipad v1.64 (15.12.2026): Wolken-Tiefe in zwei Ebenen (hinten kleiner/blasser/hoeher/langsamer, vorne groesser/schneller), je Ebene gleichmaessig verteilt (kein Haufen), Tempo-Spiel +-15 %.
 // elmo-wetter-ipad v1.63 (12.12.2026): Wolken-Bahn endet am Trenner (115 % statt 130 %) - Wolkendecke lief rechts in den Text.
@@ -1643,8 +1644,9 @@ window.__ELMO_IPAD = {
     const bgHelfer = parseFloat(states['sensor.elmo_bewoelkungsgrad']?.state);
     const bewGrad = (TESTX && TESTX.__bg != null) ? Number(TESTX.__bg) : TEST.wolken ? 80 : (!TX && Number.isFinite(bgHelfer)) ? bgHelfer : (bgCamOk ? Math.max(bgBer[0], Math.min(bgBer[1], bgSensor)) : bgSensor); // Studio-Regler __bg
     // Anzahl Haufenwolken: teils bewoelkt 3-6, bewoelkt/Regen/Schnee 2-6 (dichter Himmel = Wolkendecke dahinter statt vieler Wolken)
+    // v1.66 (16.12.2026): teils bewoelkt in drei Stufen - aufgelockert 31-50 (4 kleine), wechselnd 51-70 (5), ueberwiegend 71-84 (6 + helle Decke, Sonne gedaempft)
     const cloudCount = isPartly
-      ? Math.max(3, Math.min(6, Math.round(1 + bewGrad / 12)))
+      ? (bewGrad <= 50 ? 4 : bewGrad <= 70 ? 5 : 6)
       : Math.max(2, Math.min(6, Math.round(2 + (bewGrad - 50) / 45 * 4)));
     const darkIndex = Math.floor(seededRandom(cloudBucket * 13 + 99) * cloudCount);
     const bigIndexA = Math.floor(seededRandom(cloudBucket * 17 + 41) * cloudCount);
@@ -1717,6 +1719,7 @@ window.__ELMO_IPAD = {
       {
         const L = isBig ? nearIdx : farIdx, k = L.indexOf(i), m = L.length;
         width = (Number(width) * (isBig ? 0.95 : 0.5 + 0.3 * depth)).toFixed(0);
+        if (isPartly && bewGrad <= 50) width = (Number(width) * 0.8).toFixed(0); // v1.66: aufgelockert = kleinere Wolken
         opacity = (Number(opacity) * (0.55 + 0.45 * depth)).toFixed(2);
         duration = showWind ? (isBig ? 8 : 15) : (isBig ? 20 : 38);
         top = (2 - 0.8 * SKY_EXTRA_PCT + (isBig ? 14 : 0) + (k % 2) * 6 + seededRandom(seed) * 3).toFixed(1);
@@ -1784,9 +1787,10 @@ window.__ELMO_IPAD = {
     // Wolkendecke (11.12.2026): bei bewoelkt/Regen/Schnee eine weiche graue Schicht im oberen Himmel, Dichte nach Bewoelkungsgrad
     // (50 % -> keine, 95 % -> dicht); eine Flaeche, zieht sehr langsam (Muster wiederholt sich nach halber Breite -> nahtlos)
     let deckHtml = '';
-    const deckA = Math.max(0, Math.min(1, (bewGrad - 50) / 45));
-    if (!isPartly && deckA > 0.08) {
-      const dRgb = isStormy ? (sun === 'below_horizon' ? '108,106,118' : '150,152,166') : (sun === 'below_horizon' ? '90,94,115' : '205,208,222');
+    const leichtDecke = isPartly && bewGrad > 70; // v1.66: ueberwiegend bewoelkt = zarte helle Decke
+    const deckA = leichtDecke ? 0.22 : Math.max(0, Math.min(1, (bewGrad - 50) / 45));
+    if ((!isPartly && deckA > 0.08) || leichtDecke) {
+      const dRgb = leichtDecke ? (sun === 'below_horizon' ? '104,108,130' : '236,238,244') : isStormy ? (sun === 'below_horizon' ? '108,106,118' : '150,152,166') : (sun === 'below_horizon' ? '90,94,115' : '205,208,222');
       const dL = [];
       for (let k = 0; k < 12; k++) {
         const j = k % 6, x = j * 8.33 + 4 + (k >= 6 ? 50 : 0), y = 38 + ((j * 37) % 5) * 6, rw = 7 + ((j * 53) % 4);
@@ -1802,7 +1806,7 @@ window.__ELMO_IPAD = {
     }
     const cloudLane = `<div class="cloud-lane" style="position:absolute; left:${LANE_L}%; top:${LANE_T}%; width:${LANE_W}%; height:${LANE_H}%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);">${deckHtml}</div><div class="cloud-clip" style="position:absolute; left:0; top:-34px; bottom:-40%; width:100%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);"><div style="position:absolute; inset:0; -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 16px); mask-image:linear-gradient(to bottom, transparent 0, #000 16px);"><div style="position:absolute; left:0; top:34px; width:100%; height:calc((100% - 34px) / 1.4);">${cloudsMarkup}</div></div></div>`; // v3.97: oben am Kartenrand begrenzt (34 px ueber Hausbereich), weich // v3.93: Wolken enden an Kartenrand/Trenner (weich), Lage wie v3.62
     if (isPartly) {
-      backHtml += sunBackHtml + cloudLane;
+      backHtml += (bewGrad > 70 ? `<div style="opacity:.6">${sunBackHtml}</div>` : sunBackHtml) + cloudLane; // v1.66: Sonne gedaempft
     } else {
       cloudHtml = cloudLane;
     }
