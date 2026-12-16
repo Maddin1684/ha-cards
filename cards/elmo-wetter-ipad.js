@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.71 (16.12.2026): Goldrand nicht mehr senkrecht abgeschnitten (Rand bleibt in der Wolken-Box); Wolken laufen 12 px weiter bis zum Trenner.
 // elmo-wetter-ipad v1.70 (16.12.2026): nach Sonnenuntergang Kamera-Himmel bis zum Infrarot (Sonnenklassifikation statt Fusion, bis 'Nacht').
 // elmo-wetter-ipad v1.69 (16.12.2026): goldene Stunde Gegenlicht (Variante B), tiefe Sonne ohne weissen Kern, Studio-Uhrzeit bewegt Sonne/Mond.
 // elmo-wetter-ipad v1.68 (16.12.2026): goldener Rand auch auf sonnenfernen Wolken (60 % statt 25 %).
@@ -1705,8 +1706,10 @@ window.__ELMO_IPAD = {
       // goldene Stunde Variante C (16.12.2026): goldene Ballen leicht zur Sonne versetzt UNTER der Wolke -> leuchtender Rand zur Sonne
       // v4.08 Gegenlicht B: heller schmaler Saum direkt an der Kante, darunter breiter Goldschein
       if (rimRgb && sunSide) {
-        for (const [rw, x, y] of P) L.push(g(rw * 1.06, x + sunSide * 3.2, y + 2.4, '255,236,186', 1));
-        for (const [rw, x, y] of P) L.push(g(rw * 1.32, x + sunSide * 9, y + 5, rimRgb, 0.95));
+        // v4.10: Rand-Ballen bleiben in der Wolken-Box (sonst schnitt die Box den Goldschein senkrecht ab)
+        const rimB = (rw, x, y, f, dx, dy, col, a) => { const cx = x + sunSide * dx, cy = y + dy, r = Math.min(rw * f, cx, 100 - cx, cy / A, (100 - cy) / A); if (r > 1.5) L.push(g(r, cx, cy, col, a)); };
+        for (const [rw, x, y] of P) rimB(rw, x, y, 1.06, 3.2, 2.4, '255,236,186', 1);
+        for (const [rw, x, y] of P) rimB(rw, x, y, 1.32, 9, 5, rimRgb, 0.95);
       }
       return L.join(', ');
     };
@@ -1836,7 +1839,7 @@ window.__ELMO_IPAD = {
       // seitlich ueber die Randmaske der Wolken-Bahn; Grundschleier als sehr breites, flaches Oval (kaum Kuppel), endet innerhalb der Karte.
       deckHtml = `<style>@keyframes elmo-deck{from{transform:translateX(-50%)}to{transform:translateX(0)}}</style><div class="cloud-deck-wrap" style="position:absolute; left:6%; top:19%; width:88%; height:22%; z-index:1; pointer-events:none; overflow:hidden; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 24%, #000 76%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 24%, #000 76%, transparent 100%); opacity:${(0.35 + 0.45 * deckA).toFixed(2)};"><div style="position:absolute; inset:0; background:${dBase};"></div><div class="cloud-deck" style="position:absolute; left:0; top:0; width:200%; height:100%; background:${dL.join(', ')}; animation:elmo-deck 80s linear infinite; animation-delay:${(-(nowSec % 80)).toFixed(1)}s;"></div></div>`;
     }
-    const cloudLane = `<div class="cloud-lane" style="position:absolute; left:${LANE_L}%; top:${LANE_T}%; width:${LANE_W}%; height:${LANE_H}%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);">${deckHtml}</div><div class="cloud-clip" style="position:absolute; left:0; top:-34px; bottom:-40%; width:100%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);"><div style="position:absolute; inset:0; -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 16px); mask-image:linear-gradient(to bottom, transparent 0, #000 16px);"><div style="position:absolute; left:0; top:34px; width:100%; height:calc((100% - 34px) / 1.4);">${cloudsMarkup}</div></div></div>`; // v3.97: oben am Kartenrand begrenzt (34 px ueber Hausbereich), weich // v3.93: Wolken enden an Kartenrand/Trenner (weich), Lage wie v3.62
+    const cloudLane = `<div class="cloud-lane" style="position:absolute; left:${LANE_L}%; top:${LANE_T}%; width:${LANE_W}%; height:${LANE_H}%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);">${deckHtml}</div><div class="cloud-clip" style="position:absolute; left:0; top:-34px; bottom:-40%; width:calc(100% + 12px); overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 7%, #000 95%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 7%, #000 95%, transparent 100%);"><div style="position:absolute; inset:0; -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 16px); mask-image:linear-gradient(to bottom, transparent 0, #000 16px);"><div style="position:absolute; left:0; top:34px; width:calc(100% - 12px); height:calc((100% - 34px) / 1.4);">${cloudsMarkup}</div></div></div>`; // v3.97: oben am Kartenrand begrenzt (34 px ueber Hausbereich), weich // v3.93: Wolken enden an Kartenrand/Trenner (weich), Lage wie v3.62
     if (isPartly) {
       backHtml += (bewGrad > 70 ? `<div style="opacity:.6">${sunBackHtml}</div>` : sunBackHtml) + cloudLane; // v1.66: Sonne gedaempft
     } else {
