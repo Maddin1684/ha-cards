@@ -1,3 +1,4 @@
+// wetter-karte-card v2.46 (16.12.2026): Testmodus – Knoepfe 'Test Tendenz' (stark steigend … stark fallend) zum Simulieren der Tendenz-Anzeige.
 // wetter-karte-card v2.45 (16.12.2026): Option tendenz: pfeile – Tendenz als 3 kleine animierte Winkel (rot/weiss/blau) statt Thermometer.
 // wetter-karte-card v2.44 (15.12.2026): Windpfeile der Vorhersage minimal kleiner (12 statt 14 px).
 // wetter-karte-card v2.43 (15.12.2026): Windpfeile der Vorhersage wie der Pfeil der Windrose (schmal, Kontur, zur Spitze ausgeblendet, Farbe nach Windstaerke).
@@ -171,6 +172,7 @@
   // Tendenz-Icons wie Aussentemperatur-Titel
   const TRI = { 'Fallend': 'Fallend.svg', 'Steigend': 'Steigend.svg', 'Stark Steigend': 'pressure-high.svg', 'Stark Fallend': 'pressure-low.svg', 'Konstant': 'thermometer-glass.svg' };
   const TESTS = [['live', 'Live'], ['sunny', 'Sonne'], ['partlycloudy', 'Teils bewölkt'], ['partlycloudy-night', 'Teils bewölkt Nacht'], ['sunny-dawn', 'Sonne Morgenrot'], ['sunny-dusk', 'Sonne Abendrot'], ['partlycloudy-dawn', 'Teils bewölkt Morgenrot'], ['partlycloudy-dusk', 'Teils bewölkt Abendrot'], ['cloudy', 'Wolken'], ['rainy', 'Regen'], ['snowy', 'Schnee'], ['clear-night', 'Klare Nacht'], ['lightning-rainy', 'Gewitter'], ['fog', 'Nebel'], ['windy', 'Wind'], ['rainy-windy', 'Regen + Sturm']];
+  const TRTESTS = [['live', 'Live'], ['Stark Steigend', 'Stark steigend'], ['Steigend', 'Steigend'], ['Konstant', 'Konstant'], ['Fallend', 'Fallend'], ['Stark Fallend', 'Stark fallend']];
   const TTESTS = [['live', 'Live'], ['31', 'Hitze 31°'], ['36', 'Starke Hitze 36°'], ['39', 'Extreme Hitze 39°'], ['-6', 'Frost −6°'], ['-12', 'Strenger Frost −12°']];
   const WTESTS = [['live', 'Live'], ['keine', 'Keine'], ['beispiel', 'Beispiel']];
 
@@ -581,7 +583,7 @@
   class WetterKarteCard extends HTMLElement {
     setConfig(c) {
       this._c = Object.assign({}, DEF, c || {});
-      this._test = 'live'; this._wtest = 'live'; this._ttest = 'live'; this._open = {}; this._wop = {};
+      this._test = 'live'; this._wtest = 'live'; this._ttest = 'live'; this._trtest = 'live'; this._open = {}; this._wop = {};
       this._fc = { daily: null, hourly: null };
       this._last = {}; this._hist = null; this._histAt = 0;
       if (this._root) this._build();
@@ -763,6 +765,7 @@
       const dy = t.closest('[data-day]'); if (dy) { const k = Number(dy.dataset.day); this._dsel = this._dsel === k ? null : k; this._render(true); return; }
       const sg = t.closest('[data-seg]'); if (sg) { this._seg = sg.dataset.seg; this._segUpd(); requestAnimationFrame(() => this._segUpd()); return; }
       const tb = t.closest('[data-t]'); if (tb) { this._test = tb.dataset.t; this._render(true); return; }
+      const trb = t.closest('[data-trt]'); if (trb) { this._trtest = trb.dataset.trt; this._render(true); return; }
       const ttb = t.closest('[data-tt]'); if (ttb) { this._ttest = ttb.dataset.tt; this._render(true); return; }
       const wb = t.closest('[data-wt]'); if (wb) { this._wtest = wb.dataset.wt; this._render(true); return; }
       const fh = t.closest('.fh'); if (fh) { const f = fh.parentElement, id = f.dataset.id; this._open[id] = f.classList.toggle('closed') ? 'zu' : 'auf'; this._render(true); return; }
@@ -821,7 +824,7 @@
     }
     _tests() {
       const b = (a, v, cur, k) => `<button data-${k}="${v}" class="${v === cur ? 'on' : ''}">${esc(a)}</button>`;
-      return `<span class="lb">Test Wetter</span>${TESTS.map(([v, a]) => b(a, v, this._test, 't')).join('')}<span class="lb">Test Temperatur</span>${TTESTS.map(([v, a]) => b(a, v, this._ttest || 'live', 'tt')).join('')}<span class="lb">Test Warnungen</span>${WTESTS.map(([v, a]) => b(a, v, this._wtest, 'wt')).join('')}`;
+      return `<span class="lb">Test Wetter</span>${TESTS.map(([v, a]) => b(a, v, this._test, 't')).join('')}<span class="lb">Test Temperatur</span>${TTESTS.map(([v, a]) => b(a, v, this._ttest || 'live', 'tt')).join('')}<span class="lb">Test Tendenz</span>${TRTESTS.map(([v, a]) => b(a, v, this._trtest || 'live', 'trt')).join('')}<span class="lb">Test Warnungen</span>${WTESTS.map(([v, a]) => b(a, v, this._wtest, 'wt')).join('')}`;
     }
 
     _hero(we) {
@@ -855,7 +858,7 @@
       }
       // Aussentemperatur + Tendenz
       const ts = this._hass.states[this._c.temperature_entity], tr = this._hass.states[this._c.trend_entity];
-      const tval = this._ttest && this._ttest !== 'live' ? Number(this._ttest) : ts ? num(ts.state, NaN) : NaN, trs = tr ? tr.state : '';
+      const tval = this._ttest && this._ttest !== 'live' ? Number(this._ttest) : ts ? num(ts.state, NaN) : NaN, trs = this._trtest && this._trtest !== 'live' ? this._trtest : tr ? tr.state : '';
       // v1.55: Hinweis zur aktuellen Temperatur
       const PF = '#8c34fd', tw = isNaN(tval) ? null : tval >= 38 ? [C.purple, 'mdi:alert', 'Extreme Hitze', 1] : tval >= 35 ? [C.red, 'mdi:thermometer-chevron-up', 'Starke Hitze'] : tval >= 30 ? [C.orange, 'mdi:thermometer-chevron-up', 'Hitze']
         : tval <= -20 ? [C.purple, 'mdi:alert', 'Extremer Frost', 1] : tval <= -10 ? [C.purple, 'mdi:alert', 'Strenger Frost', 1] : tval <= -5 ? [C.blue, 'mdi:snowflake-thermometer', 'Kräftiger Frost'] : null;
