@@ -675,6 +675,10 @@
 	          'Das goldene Abendlicht liegt jetzt über Elm'
 	      ] %}
 	  {# Kamera sieht kraeftige Glut schon vor Sonnenuntergang (04.11.2026) #}
+	  {# Kamera sieht zartes Rosa (16.12.2026): kein "goldenes Licht", sondern leichtes Abendrot #}
+	  {% if cam_glut == 'leicht' %}
+	    {% set golden_hour_opts = ['Die tiefe Sonne färbt die Wolken über Elm zart rosa', 'Über Elm zeigt sich ein leichtes Abendrot', 'Die Wolken über Elm schimmern im Abendlicht leicht rosa'] %}
+	  {% endif %}
 	  {% if cam_glut == 'kräftig' %}
 	    {% set golden_hour_opts = ['Dramatischer Abendhimmel: dunkle Wolken glühen über Elm rot auf', 'Über Elm glühen dunkle Wolken im Abendlicht kräftig rot'] if cam_dramatisch else ['Die tiefe Sonne färbt die Wolken über Elm schon kräftig rot', 'Ein kräftiges Abendrot färbt gerade die Wolken über Elm', 'Der Abendhimmel über Elm glüht gerade kräftig rot'] %}
 	  {% endif %}
