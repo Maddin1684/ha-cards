@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.75 (16.12.2026): Abendrot natuerlicher - Pfirsich/Lachs/Mauve statt Rot/Magenta, Wolken behalten etwas Eigenfarbe.
 // elmo-wetter-ipad v1.74 (16.12.2026): Gold der goldenen Stunde kraeftiger (satteres Gold, Fuellung ab 12 Grad, Sonnenseite staerker getoent).
 // elmo-wetter-ipad v1.73 (16.12.2026): Abendrot faerbt im Studio auch bei echtem Farbtyp 'keine'; Glut reicht weiter in die Wolken (alle Optionen).
 // elmo-wetter-ipad v1.72 (16.12.2026): tiefe Sonne wie echtes Licht (ohne Ring), Wolken unter 8 Grad zunehmend ganz angestrahlt, Schleier golden/rosa und mit Quellwolken gemischt, Studio-Regler bestimmt die Sonnenhoehe.
@@ -1141,7 +1142,7 @@ window.__ELMO_IPAD = {
   const daemmerTypS = (daemmerTyp === 'keine' && !TEST.daemmerung_keine && (TEST.abendrot || TEST.morgenrot || TEST.goldenestunde)) ? ((TEST.abendrot || TEST.morgenrot) ? 'rot' : 'golden') : daemmerTyp;
   const DAEMMER_PAL = {
     golden: { stops: [[255, 182, 92], [255, 150, 70], [255, 128, 62]], bis: -3, gh: '255,170,70', breite: 1, deckkraft: 0.85 },
-    rot: { stops: [[255, 140, 80], [240, 80, 96], [196, 78, 140]], bis: -4.5, gh: '255,140,60', breite: 1.1, deckkraft: 0.9 },
+    rot: { stops: [[255, 168, 108], [238, 146, 134], [196, 124, 156]], bis: -4.5, gh: '255,140,60', breite: 1.1, deckkraft: 0.9 },
     dunst: { stops: [[255, 176, 138], [244, 158, 150], [232, 138, 160]], bis: -3.5, gh: '255,160,120', breite: 1.35, deckkraft: 0.65 }
   };
   const daemmerPal = DAEMMER_PAL[daemmerTypS] || DAEMMER_PAL.golden;
@@ -1217,8 +1218,8 @@ window.__ELMO_IPAD = {
     const lit = glutK >= 0.9 || seededRandom(seed + 311) < 0.5 + 0.5 * glutK; // v4.13: mehr Wolken gefaerbt
     const n = kernRgb.split(',').map(Number), g = String(glowRgb).split(',').map(Number);
     const m = (f) => n.map((v, j) => Math.round(v + (g[j] - v) * f)).join(',');
-    const rim = lit ? m(Math.min(1, 0.75 + 0.4 * glutK)) : m(0.3 * glutK);
-    const core = lit ? m(Math.min(1, 0.25 + Math.pow(glutK, 1.2))) : m(0.12 * glutK); // v4.13: Faerbung reicht weiter in die Wolke
+    const rim = lit ? m(Math.min(0.92, 0.7 + 0.25 * glutK)) : m(0.3 * glutK);
+    const core = lit ? m(Math.min(0.8, 0.3 + 0.55 * Math.pow(glutK, 1.2))) : m(0.12 * glutK); // v4.13: Faerbung reicht weiter in die Wolke; v4.15: Wolke behaelt etwas Eigenfarbe (wirkt echter)
     // Kern weg von der Sonne versetzt -> leuchtender Rand auf der Sonnenseite und unten
     const gx = (sunArc.east ? 50 + 14 * (1 - glutK) : 50 - 14 * (1 - glutK)).toFixed(0);
     const gy = (50 - 12 * (1 - glutK)).toFixed(0);
