@@ -1,3 +1,4 @@
+// wetter-karte-card v2.63 (16.12.2026): Nachtwolken wieder im helleren Blaugrau von v1.67 (auf der Wetterkarte besser erkennbar), mehr Wolken (v2.62) bleiben.
 // wetter-karte-card v2.62 (16.12.2026): nachts mehr Wolken im aktuellen Wetter (teils bewoelkt 6 statt 4, bewoelkt 8 statt 6).
 // wetter-karte-card v2.61 (16.12.2026): Nachtwolken im aktuellen Wetter in derselben Farbe wie ELMO (kuehles Blau-Violett statt Blaugrau).
 // wetter-karte-card v2.60 (16.12.2026): Heute-Symbol aus dem Tagesverlauf von Weather Fusion (bisherige Tagesstunden + restliche Tagesstunden) statt Fusion-Tageswert – der zaehlte abends nur noch die Nachtstunden (klar -> Sonne).
@@ -1235,7 +1236,7 @@
         // Gewitter: alle Wolken blitzen, versetzt nacheinander (je Wolke eigener Takt)
         const fP = 24, fOff = R() * fP;
         // v1.59: Regen-/Gewitter-/Schneewolken heller (auf der dunklen Glas-Karte wirkten die ELMO-Grautoene fast schwarz)
-        const rainSh = ['200,204,212', '180,184,194', '165,170,182', '215,218,226'], nightSh = ['104,108,146', '92,98,138', '116,120,158', '86,92,130'] /* v2.61: gleiches Blau-Violett wie ELMO-Nachtwolken */, nightRainSh = ['150,152,166', '135,137,152', '162,164,178', '142,144,160'];
+        const rainSh = ['200,204,212', '180,184,194', '165,170,182', '215,218,226'], nightSh = ['128,133,156', '112,117,142', '145,150,170', '102,107,132'] /* v2.63: zurueck auf das hellere Blaugrau (besser erkennbar als das ELMO-Blau-Violett) */, nightRainSh = ['150,152,166', '135,137,152', '162,164,178', '142,144,160'];
         for (let i = 0; i < n; i++) {
           // v1.43: Wolken in Pixelgroesse wie ELMO (bauschig, ca. 2,7 : 1) statt Prozent der breiten Karte (wurden flach und lang gezogen)
           const W = Math.max(240, (this._root.getElementById('hero') || {}).clientWidth || 480), big = i % 3 === 0;
