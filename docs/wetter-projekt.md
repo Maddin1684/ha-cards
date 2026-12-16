@@ -69,6 +69,6 @@
 - Kamera-Klasse (seit 16.12.2026, eine Quelle für alle): Ø Bewölkung der sicheren Himmelsbilder – bis 30 % mit Sonne im Bild Sonnig, 31–84 % Teilweise, ab 85 % Bewölkt (nur mit von der Station bestätigter Sonne über der Schattengrenze Teilweise). Sonnenklassifikation und ELMO-Bewölkungsgrad deuten nichts mehr um.
 - ELMO-Wolken bei „Teilweise“ (seit 16.12.2026, Desktop und iPad): drei Stufen nach `sensor.elmo_bewoelkungsgrad` – 31–50 % aufgelockert (4 kleine Wolken), 51–70 % wechselnd (5), 71–84 % überwiegend (6 + zarte helle Decke, Sonne gedämpft). Studio-Regler nutzt dieselbe Skala (bis 30 sonnig, ab 85 bewölkt). Bewusst nicht feiner, damit die Karte bei schwankenden KI-Werten nicht springt.
 - Wettertext „Teilweise“ (seit 16.12.2026): Satz-Pool nach denselben drei Stufen aus `sensor.elmo_bewoelkungsgrad` (aufgelockert / wechselnd / meist bewölkt), Frühlingssätze nur bis 70 %.
-- Himmelsglut „golden“ (seit 16.12.2026): zählt nur bei Sonne unter 10° und kräftig orange-goldener Glutfarbe (Sättigung ≥ 50 %, Rot − Blau ≥ 110), sonst keine.
+- Himmelsglut „golden“ (seit 16.12.2026): zählt nur bei Sonne unter 10° und kräftig orange-goldener Glutfarbe (Sättigung ≥ 50 %, Rot − Blau ≥ 110), sonst keine. Rosa/Rot (leicht/kräftig) aus nur einem Bild zählt nur, wenn es das Bild auf der Sonnenseite ist (abends Schlüchtern, morgens Kohlewald).
 - Luftdruck-Bausteine nur aus Druckänderung 12 h, keine Regen-Aussagen daraus.
 - Polarlicht: Quelle Theusner (nicht NOAA).
