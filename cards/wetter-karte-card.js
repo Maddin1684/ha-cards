@@ -1,3 +1,4 @@
+// wetter-karte-card v2.60 (16.12.2026): Heute-Symbol aus dem Tagesverlauf von Weather Fusion (bisherige Tagesstunden + restliche Tagesstunden) statt Fusion-Tageswert – der zaehlte abends nur noch die Nachtstunden (klar -> Sonne).
 // wetter-karte-card v2.59 (16.12.2026): Tendenz-Pfeile wieder exakt Thermometer-Kurven (Ein-/Ausblenden), nur Takt 2,4 s statt 3 s.
 // wetter-karte-card v2.58 (16.12.2026): Tendenz-Pfeile kuerzere Pause zwischen Aus- und Einblenden (2,6 s, schneller sichtbar, laenger sichtbar).
 // wetter-karte-card v2.57 (16.12.2026): animation thermo – Winkel duenner (2,1) und mehr Abstand (5,5).
@@ -1081,8 +1082,32 @@
         if (h && h.p >= 0.05) { share = h.sw / h.p; cmw = h.sw > 0 ? h.cm / h.sw : 0.7; fzs = h.fz / h.p; }
         else { const c = x.condition || ''; share = c === 'snowy' ? 1 : c === 'snowy-rainy' ? 0.5 : 0; cmw = rt((hi + lo) / 2); }
         const fz = pr * fzs, sw = pr * share, cm = sw * cmw, rain = Math.max(0, pr - sw - fz), snow = cm >= 0.5, fzv = fz >= 0.1 ? fz : 0;
-        return { ws: num(x.wind_speed, NaN), wb: num(x.wind_bearing, NaN), d, i, cond: x.condition, hi, lo, pr, pp: Math.round(num(x.precipitation_probability)), snow, cm, sw: snow ? sw : 0, fz: fzv, rain: (snow ? rain : pr - fzv) };
+        return { ws: num(x.wind_speed, NaN), wb: num(x.wind_bearing, NaN), d, i, cond: (i === 0 && sameDay(d, new Date()) ? this._todayCond(x.condition) : x.condition), hi, lo, pr, pp: Math.round(num(x.precipitation_probability)), snow, cm, sw: snow ? sw : 0, fz: fzv, rain: (snow ? rain : pr - fzv) };
       });
+    }
+    // v2.60: Heute-Symbol = haeufigster Zustand der Fusion-Entitaet ueber die Tagesstunden (seit Mitternacht verlaufen + restliche Stundenvorhersage).
+    // Fusions eigener Tageswert fuer heute rechnet nur die noch kommenden Stunden – abends also nur Nacht (klar -> „sunny“).
+    _loadDay() {
+      if (!this._hass || this._dayBusy || Date.now() - (this._dayAt || 0) < 600000) return;
+      this._dayBusy = true; this._dayAt = Date.now();
+      const st = new Date(); st.setHours(0, 0, 0, 0);
+      this._hass.callWS({ type: 'history/history_during_period', start_time: st.toISOString(), end_time: new Date().toISOString(), entity_ids: [this._c.entity],
+        minimal_response: true, no_attributes: true, significant_changes_only: false })
+        .then((r) => { const a = (r && r[this._c.entity]) || []; this._dayHist = a.map((x) => ({ t: (x.lu || x.lc) * 1000, s: x.s })).filter((x) => x.s && !/unknown|unavailable/.test(x.s)); this._render(true); })
+        .catch((e) => console.warn(TAG, 'heute', e)).finally(() => { this._dayBusy = false; });
+    }
+    _todayCond(fus) {
+      this._loadDay();
+      const W = {}, add = (c, m) => { if (!c || m <= 0) return; c = c === 'clear-night' ? 'sunny' : c === 'partlycloudy-night' ? 'partlycloudy' : c; W[c] = (W[c] || 0) + m; };
+      const now = Date.now(), st = new Date(); st.setHours(0, 0, 0, 0);
+      const Hs = this._dayHist || [];
+      for (let i = 0; i < Hs.length; i++) {
+        const a = Math.max(Hs[i].t, st.getTime()), b = i + 1 < Hs.length ? Hs[i + 1].t : now;
+        for (let t = a; t < b; t += 600000) if (!this._isNightAt(new Date(t))) add(Hs[i].s, Math.min(10, (b - t) / 60000));
+      }
+      (this._fc.hourly || []).forEach((h) => { const d = new Date(h.datetime); if (d.getTime() > now && sameDay(d, new Date()) && !this._isNightAt(d)) add(h.condition, 60); });
+      const k = Object.keys(W); if (!k.length) return fus;
+      return k.reduce((x, y) => (W[y] > W[x] ? y : x));
     }
     _fcast(we) {
       this._loadFz(we);
