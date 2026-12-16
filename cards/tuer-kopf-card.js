@@ -1,3 +1,4 @@
+// tuer-kopf-card v3.98 (16.12.2026): Solar-Puffer Tendenz-Pfeile mit Thermometer-Animation (Strich 2,1, Abstand 5,5) wie Wetterkarte/Sauna.
 // tuer-kopf-card v3.97 (16.12.2026): Solar-Puffer – Option tendenz: pfeile (3 kleine Winkel wie Wetterkarte, stark = grosser Pfeil).
 // tuer-kopf-card v3.96 (15.12.2026): Solar-Puffer – Abstand Zahl/Thermometer nach iPhone-Screenshot an die Wetterkarte angeglichen (+5,5 px), 15 px schon ab Zeilenbreite 370 px (iPhone).
 // tuer-kopf-card v3.95 (15.12.2026): Solar-Puffer – Zahl 3 px weiter links (mehr Luft zum Thermometer), auf schmaler Karte 15 px wie Wetterkarte.
@@ -389,12 +390,8 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
   // Tendenz-Thermometer (15.12.2026): Saeule in der Farbe/Hoehe des Werts, Pfeile = Tendenz (hoch rot, runter blau, konstant weiss zur Seite)
   let thN = 0;
   // v3.97 (16.12.2026): Option tendenz: pfeile – 3 kleine Winkel statt Thermometer, stark = grosser Pfeil in Apple-Farben (wie Wetterkarte)
-  const tendPfeile = (dir, fast) => { const d = fast ? 1.4 : 2.4, c = dir === 'up' ? '#ff453a' : dir === 'down' ? '#0a84ff' : '#ffffff'; let s = '';
-    for (let i = 0; i < 3; i++) { const b = (-i * d / 3).toFixed(2); let pts, mv;
-      if (dir === 'up') { const y = 16 - i * 4.5; pts = `3 ${y + 5} 8 ${y} 13 ${y + 5}`; mv = '0 4;0 -4'; }
-      else if (dir === 'down') { const y = 7 + i * 4.5; pts = `3 ${y} 8 ${y + 5} 13 ${y}`; mv = '0 -4;0 4'; }
-      else { const x = 1 + i * 4.5; pts = `${x} 9 ${x + 5} 14 ${x} 19`; mv = '-2 0;2 0'; }
-      s += `<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0"><animateTransform attributeName="transform" type="translate" values="${mv}" dur="${d}s" begin="${b}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.95;0" dur="${d}s" begin="${b}s" repeatCount="indefinite"/></polyline>`; }
+  const tendPfeile = (dir) => { const P = (d, k) => d === 'up' ? (y => `3 ${y + 5} 8 ${y} 13 ${y + 5}`)(17 - k * 5.5) : d === 'down' ? (y => `3 ${y} 8 ${y + 5} 13 ${y}`)(6 + k * 5.5) : (x => `${x} 9 ${x + 5} 14 ${x} 19`)(k * 5.5), c = dir === 'up' ? '#ff453a' : dir === 'down' ? '#0a84ff' : '#ffffff', mv = (a) => dir === 'up' ? `0 ${-a}` : dir === 'down' ? `0 ${a}` : `${a} 0`, ks = '.55, 0, .1, 1; .55, 0, .1, 1'; let s = '';
+    ['-1s', '-1.1s', '-1.2s'].forEach((b, n) => { s += `<polyline points="${P(dir, n)}" fill="none" stroke="${c}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" opacity="0"><animateTransform attributeName="transform" type="translate" values="${mv(-5)}; 0 0; ${mv(5)}" begin="${b}" dur="3s" calcMode="spline" keySplines="${ks}" repeatCount="indefinite"/><animate attributeName="opacity" values="0; 1; 0" begin="${b}" dur="3s" calcMode="spline" keySplines="${ks}" repeatCount="indefinite"/></polyline>`; });
     return `<svg viewBox="0 0 16 28" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:100%;overflow:visible">${s}</svg>`; };
   const bigPf = (dir) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><polyline points="${dir === 'up' ? '32 44 32 20 26.21 26.89 32 20 37.78 26.89' : '32 20 32 44 26.21 37.11 32 44 37.78 37.11'}" fill="none" stroke="${dir === 'up' ? '#ff453a' : '#0a84ff'}" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"><animateTransform attributeName="transform" type="translate" values="${dir === 'up' ? '0 -5; 0 -5; 0 -14; 0 -14' : '0 0; 0 0; 0 9; 0 9'}" dur="1.5s" keyTimes="0;0.5;0.9;1" repeatCount="indefinite"/><animate attributeName="opacity" values="0; 1; 1; 0; 0" dur="1.5s" keyTimes="0;0.3;0.8;0.9;1" repeatCount="indefinite"/></polyline></svg>`;
   const thermoSvg = (dir, col, fill) => {
