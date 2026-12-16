@@ -1,3 +1,4 @@
+// energie-karte-card v10.55 (16.12.2026): Enyaq-Kachel heisst unten 'Batterie' statt 'Akku'.
 // energie-karte-card v10.54 (12.12.2026): Ruhe-Pause - Animationen (Fluss, Akku-Welle, Leuchten) halten ausserhalb des Bildschirms und bei Safari im Hintergrund an.
 // energie-karte-card v10.53 (08.12.2026): bei Eisregen nie Schnee-Hofbild, auch wenn die Kamera Schnee liegen sah - wie ELMO.
 // energie-karte-card v10.52 (08.12.2026): bei Eisregen (sensor.niederschlagsart) kein Schnee-Hofbild aus input_boolean.schnee_hausbild - wie ELMO.
@@ -621,8 +622,8 @@
       // Enyaq
       const cOn = s.wall > 0; tk('car', C.cyan, cOn, 'cr' + (s.weg ? ' weg' : '')); icon('car', cOn ? 'ev' : 'car', cOn ? C.cyan : C.t2);
       this._set('cgs', 'html', s.weg ? 'unterwegs' : ''); this._set('cgs', 'color', C.t2); // v10.6: wie 'Bezug' bei Netz
-      if (s.weg) { val('car', `${s.car} %`, C.t2); this._set('d-car', 'html', s.km ? `${s.km}\u202fkm` : 'Akku'); }
-      else { val('car', cOn ? fmtW(s.wall) : `${s.car} %`, cOn ? C.cyan : C.t2); this._set('d-car', 'html', cOn ? `<span class="lpq"><ha-icon class="bi" icon="mdi:battery-medium"></ha-icon>${s.car}\u202f%</span>${dc(s.wallday)}\u202fkWh` : s.wallday > 0 ? `${dc(s.wallday)}\u202fkWh heute` : 'Akku'); }
+      if (s.weg) { val('car', `${s.car} %`, C.t2); this._set('d-car', 'html', s.km ? `${s.km}\u202fkm` : 'Batterie'); }
+      else { val('car', cOn ? fmtW(s.wall) : `${s.car} %`, cOn ? C.cyan : C.t2); this._set('d-car', 'html', cOn ? `<span class="lpq"><ha-icon class="bi" icon="mdi:battery-medium"></ha-icon>${s.car}\u202f%</span>${dc(s.wallday)}\u202fkWh` : s.wallday > 0 ? `${dc(s.wallday)}\u202fkWh heute` : 'Batterie'); }
       // v10.44: Ladestand beim Laden rechts direkt ueber der Ladeleiste, links die geladenen kWh
       this._set('csoc', 'width', Math.max(0.5, s.car) + '%'); this._set('ctip', 'left', Math.max(0.5, s.car) + '%'); if (cOn) this._set('csoc2', '--ct', WALL_T + 's'); this._set('csoc', '--sc', C.cyan); this._set('csoc', 'cls', cOn ? 'chg' : '');
     }
