@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.67 (16.12.2026): goldene Stunde Variante C - Wolken weiss/grau, nur Rand zur Sonne golden, staerker je naeher an der Sonne; Kamera ohne Glut = kein Rand.
 // elmo-wetter-ipad v1.66 (16.12.2026): teils bewoelkt in drei Stufen (aufgelockert 31-50 / wechselnd 51-70 / ueberwiegend 71-84 mit heller Decke und gedaempfter Sonne).
 // elmo-wetter-ipad v1.65 (15.12.2026): Nachtwolken wie bisher, abwechselnd hellt je Wolke eine etwas hellere Ebene weich auf (16 s, versetzt).
 // elmo-wetter-ipad v1.64 (15.12.2026): Wolken-Tiefe in zwei Ebenen (hinten kleiner/blasser/hoeher/langsamer, vorne groesser/schneller), je Ebene gleichmaessig verteilt (kein Haufen), Tempo-Spiel +-15 %.
@@ -1665,7 +1666,7 @@ window.__ELMO_IPAD = {
     // Haufenwolke (11.12.2026, Hoehe B): zwei Reihen runder Ballen mit gemeinsamer flacher Unterkante, Kern verbindet die Reihen,
     // Licht von der Sonnenseite, festere Oberkante, weich ausfransende Unterseite. Jeder Ballen bleibt in der Box (keine harte Kante),
     // kein Weichzeichner. A = Breite/Hoehe der Box (1,5), sunSide -1 = Sonne links, 1 = rechts, 0 = diffus; hiRgb optional (Glut-Kern).
-    const wolkeBg = (rgb, rnd, sunSide, hiRgb, A = 1.5) => {
+    const wolkeBg = (rgb, rnd, sunSide, hiRgb, A = 1.5, rimRgb = null) => {
       const c = String(rgb).split(',').map(Number);
       const mx = (b, f) => c.map((v, j) => Math.round(v + (b[j] - v) * f)).join(',');
       const sh = mx([95, 85, 175], 0.42), hi = hiRgb || mx([255, 255, 255], 0.85); // 11.12.: Schatten blau-violett, Licht fast weiss (Kontrast auf Lila)
@@ -1690,6 +1691,8 @@ window.__ELMO_IPAD = {
       for (const [rw, x, y] of P) if (y < 60) L.unshift(g(rw * 0.9, x, Math.min(96, y + rw * 0.55), sh, 0.07, 0.5));
       for (const [rw, x, y] of P) L.push(g(rw, x, y, rgb, 0.86 * Math.min(1, rw / 14), 1, y < 72 ? 2 : true));
       L.push(g(38, 50, 76, rgb, 0.6, 0.22));
+      // goldene Stunde Variante C (16.12.2026): goldene Ballen leicht zur Sonne versetzt UNTER der Wolke -> leuchtender Rand zur Sonne
+      if (rimRgb && sunSide) for (const [rw, x, y] of P) L.push(g(rw * 1.12, x + sunSide * 5.5, y + 3.5, rimRgb, 1));
       return L.join(', ');
     };
 
@@ -1734,17 +1737,22 @@ window.__ELMO_IPAD = {
       const isNightClouds = sun === 'below_horizon';
       const nightShades = ['95,99,120', '78,82,102', '110,114,132', '68,72,90'];
       let cloudRgb;
-      let cloudGlowCss = ''; let cloudHi = null; let nachtHell = '';
+      let cloudGlowCss = ''; let cloudHi = null; let nachtHell = ''; let goldRand = null;
       if (showRain || showSnow) {
         cloudRgb = isNightClouds
           ? ['128,132,158', '112,116,142', '142,146,168', '104,108,132'][Math.floor(seededRandom(seed + 77) * 4)]
           : rainShades[Math.floor(seededRandom(seed + 77) * rainShades.length)];
       } else if (isGoldenHourClouds) {
+        // Goldene Stunde Variante C (16.12.2026, Martin): Wolken bleiben weiss/grau (Kamera-Wolkenton), nur der Rand zur Sonne
+        // leuchtet golden - umso staerker, je naeher die Wolke der Sonne kommt (zwei Ebenen, Ueberblendung nur ueber Deckkraft).
+        // Sieht die Kamera (Runde max. 30 Min) keine Glut, bekommt die Wolke keinen Rand.
         const tClouds = Math.max(0, Math.min(1, (12 - sunElevationNow) / 12));
         const mixC = (a, b) => Math.round(a + (b - a) * tClouds);
-        cloudRgb = `${mixC(255,255)},${mixC(242,165)},${mixC(207,110)}`;
-        const gcG = glutCloud(glutMitKamera(cloudRgb), GLUT_KERN.hell, seed);
-        cloudRgb = gcG.rgb; cloudHi = gcG.core;
+        const camGl = (camAlterMin >= 0 && camAlterMin <= 30) ? camRunde[4] : '';
+        goldRand = (camGl === 'keine' && !TEST.goldenestunde) ? null : glutMitKamera(`255,${mixC(214,168)},${mixC(140,78)}`);
+        const camTonG = WOLKEN_TON[camWolkenton];
+        const dAnt = { wenig: 0.15, mittel: 0.4, viel: 0.7 }[camDunkel] ?? 0.15;
+        cloudRgb = camTonG ? (seededRandom(seed + 77) < dAnt ? camTonG[1] : camTonG[0]) : (i === darkIndex ? '206,204,204' : '246,245,244');
       } else if (showAbendrot && condition === 'partlycloudy') {
         // Abend-/Morgenrot (29.10.2026): gleiche Farbe wie das Horizontgluehen
         const gcR = glutCloud(glutRgb, GLUT_KERN[daemmerTyp] || GLUT_KERN.golden, seed);
@@ -1782,7 +1790,16 @@ window.__ELMO_IPAD = {
       const animName = isFlashingCloud ? `${kfN}, cloud-lightning-pulse` : kfN;
       // Nachtwolken (15.12.2026): wie bisher, abwechselnd hellt je Wolke eine hellere Ebene weich auf (nur Deckkraft, 16 s, versetzt)
       const nachtHellHtml = nachtHell ? `<style>@keyframes elmo-nacht-hell{0%,55%,100%{opacity:0}70%,80%{opacity:.75}}</style><div style="position:absolute; inset:0; opacity:0; pointer-events:none; background:${wolkeBg(nachtHell, (n) => seededRandom(seed + 500 + n), 0, null)}; animation:elmo-nacht-hell 16s ease-in-out infinite; animation-delay:${(-((nowSec + i * 5.3) % 16)).toFixed(1)}s;"></div>` : '';
-      return `<style>${kfCss}</style><div class="${cloudClass}" style="top:${top}%; z-index:${4 + Math.round(depth * 4)}; width:${width}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; height:${(Number(width) / 1.5).toFixed(1)}%; margin-top:${(9.5 - 0.428 * Number(width)).toFixed(1)}%; background:${wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi)}; --travel-x:${travelPx}px; animation-name:${animName}; animation-duration:${animDuration}; animation-delay:${animDelay};">${nachtHellHtml}</div>`;
+      const wDiv = (bg, kn) => `<div class="${cloudClass}" style="top:${top}%; z-index:${4 + Math.round(depth * 4)}; width:${width}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; height:${(Number(width) / 1.5).toFixed(1)}%; margin-top:${(9.5 - 0.428 * Number(width)).toFixed(1)}%; background:${bg}; --travel-x:${travelPx}px; animation-name:${kn}; animation-duration:${animDuration}; animation-delay:${animDelay};">${nachtHellHtml}</div>`;
+      if (goldRand) {
+        // Variante C: Ebene A ohne Rand, Ebene B mit Goldrand; zur Sonne hin blendet B ein (Rand 25 % -> 100 %)
+        const w0 = cloudSunSide > 0 ? 0.25 : 1, w1 = cloudSunSide > 0 ? 1 : 0.25;
+        const kf = (n, o0, o1) => `@keyframes ${n}{0%{transform:translateX(0);opacity:0}16%{opacity:${o0.toFixed(3)}}33%{transform:translateX(${(travelPx * (0.33 + jt)).toFixed(1)}px)}66%{transform:translateX(${(travelPx * (0.66 - jt * 0.6)).toFixed(1)}px)}93%{opacity:${o1.toFixed(3)}}100%{transform:translateX(${travelPx}px);opacity:0}}`;
+        const nA = kfN + 'ga', nB = kfN + 'gb', op = Number(opacity);
+        const bgW = (r) => wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi, 1.5, r);
+        return `<style>${kf(nA, op * (1 - w0), op * (1 - w1))}${kf(nB, op * w0, op * w1)}</style>` + wDiv(bgW(null), nA) + wDiv(bgW(goldRand), nB);
+      }
+      return `<style>${kfCss}</style>` + wDiv(wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi), animName);
     }).join('');
     // Wolkendecke (11.12.2026): bei bewoelkt/Regen/Schnee eine weiche graue Schicht im oberen Himmel, Dichte nach Bewoelkungsgrad
     // (50 % -> keine, 95 % -> dicht); eine Flaeche, zieht sehr langsam (Muster wiederholt sich nach halber Breite -> nahtlos)
