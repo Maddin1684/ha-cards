@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.24 (16.12.2026): Mondbild aus sensor.mondphase_elm (eine Mondphase fuer alle Karten, Phase nach tatsaechlicher Beleuchtung); iPad-Variante v1.84.
 // elmo-wetter-card v4.23 (16.12.2026): Nachtwolken etwas dunkler (Blau-Violett ca. 15 % tiefer, Deckkraft bleibt); iPad-Variante v1.83.
 // elmo-wetter-card v4.22 (16.12.2026): Nachtwolken sichtbarer und realistischer - kuehles Blau-Violett statt Grau, Mondlicht-Ebene heller, Deckkraft x1,7 (max. 0,6); iPad-Variante v1.82.
 // elmo-wetter-card v4.21 (16.12.2026): Erdschatten im Abendrot nur noch dezent - Wolken bleiben bis zum Ende gefaerbt, vordere nur etwas schwaecher (min. 65 % Glut); iPad-Variante v1.81.
@@ -155,6 +156,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.84 (16.12.2026): Mondbild aus sensor.mondphase_elm.
 // elmo-wetter-ipad v1.83 (16.12.2026): Nachtwolken etwas dunkler.
 // elmo-wetter-ipad v1.82 (16.12.2026): Nachtwolken sichtbarer (Blau-Violett statt Grau, deckender).
 // elmo-wetter-ipad v1.81 (16.12.2026): Erdschatten nur noch dezent.
@@ -1435,7 +1437,7 @@ window.__ELMO_IPAD = {
     const MOON_STAR_GAP = 9;   // iPad-eigen (Desktop 5)
     const MOON_GLOW_PCT = 15;  // iPad-eigen (Desktop 9), Lichthof 2,8-fache Mondgroesse
     const moonGapPos = moonUp ? arcPos(moonArc.f, Math.max(0, moonArc.alt), moonArc.maxAlt) : null;
-    const moonPicture = states['sensor.mondphasen']?.attributes?.entity_picture;
+    const moonPicture = states['sensor.mondphase_elm']?.attributes?.entity_picture || states['sensor.mondphasen']?.attributes?.entity_picture; // v4.24: eine Mondphase fuer alle Karten
     if (moonPicture && moonUp) {
       // Position auf dem Tagesbogen (29.10.2026, vorher feste Ecke oben rechts).
       // Grafik/Phase bleibt sensor.mondphasen. Tief am Horizont (unter 8 Grad)
@@ -4049,7 +4051,7 @@ window.__ELMO_IPAD = {
     const MOON_STAR_GAP = 5;   // iPad: 9
     const MOON_GLOW_PCT = 9;   // iPad: 15 (Lichthof 2,8-fache Mondgroesse)
     const moonGapPos = moonUp ? arcPos(moonArc.f, Math.max(0, moonArc.alt), moonArc.maxAlt) : null;
-    const moonPicture = states['sensor.mondphasen']?.attributes?.entity_picture;
+    const moonPicture = states['sensor.mondphase_elm']?.attributes?.entity_picture || states['sensor.mondphasen']?.attributes?.entity_picture; // v4.24: eine Mondphase fuer alle Karten
     if (moonPicture && moonUp) {
       // Position auf dem Tagesbogen (29.10.2026, vorher feste Ecke oben rechts).
       // Grafik/Phase bleibt sensor.mondphasen. Tief am Horizont (unter 8 Grad)

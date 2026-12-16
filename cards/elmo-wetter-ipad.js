@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.84 (16.12.2026): Mondbild aus sensor.mondphase_elm.
 // elmo-wetter-ipad v1.83 (16.12.2026): Nachtwolken etwas dunkler.
 // elmo-wetter-ipad v1.82 (16.12.2026): Nachtwolken sichtbarer (Blau-Violett statt Grau, deckender).
 // elmo-wetter-ipad v1.81 (16.12.2026): Erdschatten nur noch dezent.
@@ -1278,7 +1279,7 @@ window.__ELMO_IPAD = {
     const MOON_STAR_GAP = 9;   // iPad-eigen (Desktop 5)
     const MOON_GLOW_PCT = 15;  // iPad-eigen (Desktop 9), Lichthof 2,8-fache Mondgroesse
     const moonGapPos = moonUp ? arcPos(moonArc.f, Math.max(0, moonArc.alt), moonArc.maxAlt) : null;
-    const moonPicture = states['sensor.mondphasen']?.attributes?.entity_picture;
+    const moonPicture = states['sensor.mondphase_elm']?.attributes?.entity_picture || states['sensor.mondphasen']?.attributes?.entity_picture; // v4.24: eine Mondphase fuer alle Karten
     if (moonPicture && moonUp) {
       // Position auf dem Tagesbogen (29.10.2026, vorher feste Ecke oben rechts).
       // Grafik/Phase bleibt sensor.mondphasen. Tief am Horizont (unter 8 Grad)
