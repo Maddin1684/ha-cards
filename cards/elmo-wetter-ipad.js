@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.78 (16.12.2026): goldene Stunde mit Tiefe - Wolken unterschiedlich stark angestrahlt.
 // elmo-wetter-ipad v1.77 (16.12.2026): Wolken 10 px hoeher.
 // elmo-wetter-ipad v1.76 (16.12.2026): Wolken erscheinen direkt am linken Kartenrand (Clip-Rahmen 10 px weiter links, Einblendung 3 %).
 // elmo-wetter-ipad v1.75 (16.12.2026): Abendrot natuerlicher - Pfirsich/Lachs/Mauve statt Rot/Magenta, Wolken behalten etwas Eigenfarbe.
@@ -1803,6 +1804,8 @@ window.__ELMO_IPAD = {
         const eG = Math.max(0, Math.min(12, sunElevationNow));
         gFill = goldRand ? Math.max(0, Math.min(1, (14 - sunElevationNow) / 10)) * ((camGl === 'kräftig' || TEST.glut_kraeftig) ? 1 : 0.85) : 0; // v4.14: ab 12 Grad, kraeftiger
         gWarm = glutMitKamera(`255,${Math.round(220 - (12 - eG) * 3.5)},${Math.round(156 - (12 - eG) * 4.5)}`); // hell genug, dass es auf dem dunklen Grund golden statt braun wirkt
+        // v4.18: Tiefe - nicht jede Wolke gleich stark angestrahlt; hintere/hoehere Wolken fangen das tiefe Licht staerker, vordere bleiben teils dunkler
+        if (gFill > 0) gFill *= Math.max(0.3, Math.min(1, 0.4 + 0.4 * (1 - depth) + 0.4 * seededRandom(seed + 733)));
         if (gFill > 0) opacity = Math.min(0.85, Number(opacity) * (1.25 + 0.55 * gFill)).toFixed(2); // v4.14: angestrahlte Wolken deckender
         const camTonG = WOLKEN_TON[camWolkenton];
         const dAnt = { wenig: 0.15, mittel: 0.4, viel: 0.7 }[camDunkel] ?? 0.15;
