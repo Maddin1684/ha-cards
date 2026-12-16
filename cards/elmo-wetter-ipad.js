@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.83 (16.12.2026): Nachtwolken etwas dunkler.
 // elmo-wetter-ipad v1.82 (16.12.2026): Nachtwolken sichtbarer (Blau-Violett statt Grau, deckender).
 // elmo-wetter-ipad v1.81 (16.12.2026): Erdschatten nur noch dezent.
 // elmo-wetter-ipad v1.80 (16.12.2026): Erdschatten schwaecher - weniger graue Wolken im Abendrot.
@@ -1830,8 +1831,8 @@ window.__ELMO_IPAD = {
         cloudRgb = blueHourShades[Math.floor(seededRandom(seed + 77) * blueHourShades.length)];
       } else if (isNightClouds) {
         // v4.22 (16.12.2026): Nachtwolken sichtbarer und realistischer - kuehles Blau-Violett (vom Restlicht/Mond aufgehellt) statt Grau, deckender
-        cloudRgb = ['122,126,166', '108,114,156', '136,140,178', '100,106,148'][Math.floor(seededRandom(seed + 77) * 4)];
-        nachtHell = ['156,160,198', '140,146,188', '170,174,206', '132,138,180'][Math.floor(seededRandom(seed + 77) * 4)]; // 15.12.2026: abwechselnd heller (Mondlicht)
+        cloudRgb = ['104,108,146', '92,98,138', '116,120,158', '86,92,130'][Math.floor(seededRandom(seed + 77) * 4)];
+        nachtHell = ['136,140,178', '122,128,168', '148,152,188', '114,120,160'][Math.floor(seededRandom(seed + 77) * 4)]; // 15.12.2026: abwechselnd heller (Mondlicht)
         opacity = Math.min(0.6, Number(opacity) * 1.7).toFixed(2);
       } else {
         // Wolkenton aus der Kamera (04.11.2026), sonst weiss mit einer grauen Wolke
