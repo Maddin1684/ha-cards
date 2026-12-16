@@ -1,3 +1,4 @@
+// sauna-card v2.60 (16.12.2026): kleine Pfeile enger, grosser Pfeil (stark steigend) auf Hoehe der kleinen.
 // sauna-card v2.59 (16.12.2026): tendenz pfeile – stark steigend wieder mit grossem Pfeil; Option tendenz: thermo_pfeile (Thermometer + 3 kleine Pfeile).
 // sauna-card v2.58 (16.12.2026): Option tendenz: pfeile – Tendenz als 3 kleine animierte Winkel statt Thermometer.
 // sauna-card v2.57 (15.12.2026): Abstand Zahl/Thermometer wie Wetterkarte (+5,5 px).
@@ -135,7 +136,7 @@
     .st { font-size:14px; line-height:1.3; color:var(--primary-text-color); text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
     .st small { font-size:12px; color:var(--secondary-text-color); margin-left:2px; }
     .st .ti { display:inline-block; width:38px; height:38px; vertical-align:middle; margin:-8px -6px -8px -3px; } .st .ti svg { width:100%; height:100%; display:block; }
-    .st .tpf { display:inline-block; width:12px; height:16px; vertical-align:middle; margin:-3px 0 0 4px; } .st .tpf.tp2 { margin-left:1px; }
+    .st .tpf { display:inline-block; width:12px; height:16px; vertical-align:middle; margin:-3px 0 0 4px; } .st .tpf.tp2 { margin-left:1px; } .st .ti.sp { position:relative; top:3px; margin-left:-8px; }
     .st .tv0 { font-size:17px; font-weight:500; line-height:22px; vertical-align:middle; } .st .ti.th { width:19px; height:23px; margin:-5px 1px 0 7.5px; } @container (max-width: 380px) { .st .tv0 { font-size:15px; } } /* schmal (iPhone) 15 px wie Wetterkarte */ /* wie Wetterkarte */
     .st.sm .ti.th { width:15px; height:18px; margin:-3px 1px 0 6px; } .st.sm .ti:not(.th) { width:30px; height:30px; margin:-6px -5px -6px -2px; } /* zugeklappt: Groesse wie die anderen Zeilen */
     .pw { display:block; text-align:right; margin:3px -1px -2px 0; line-height:0; }
@@ -282,8 +283,8 @@
   // v2.45 (16.12.2026): Option tendenz: pfeile – statt Thermometer nur 3 kleine animierte Winkel (rot steigend, weiss konstant, blau fallend; stark = schneller)
   const tendPfeile = (dir, fast) => { const d = fast ? 1.4 : 2.4, c = dir === 'up' ? '#ff453a' : dir === 'down' ? '#0a84ff' : '#ffffff'; let s = '';
     for (let i = 0; i < 3; i++) { const b = (-i * d / 3).toFixed(2); let pts, mv;
-      if (dir === 'up') { const y = 22 - i * 7; pts = `3 ${y + 5} 8 ${y} 13 ${y + 5}`; mv = '0 4;0 -4'; }
-      else if (dir === 'down') { const y = 6 + i * 7; pts = `3 ${y} 8 ${y + 5} 13 ${y}`; mv = '0 -4;0 4'; }
+      if (dir === 'up') { const y = 16 - i * 4.5; pts = `3 ${y + 5} 8 ${y} 13 ${y + 5}`; mv = '0 4;0 -4'; }
+      else if (dir === 'down') { const y = 7 + i * 4.5; pts = `3 ${y} 8 ${y + 5} 13 ${y}`; mv = '0 -4;0 4'; }
       else { const x = 1 + i * 4.5; pts = `${x} 9 ${x + 4} 14 ${x} 19`; mv = '-2 0;2 0'; }
       s += `<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0"><animateTransform attributeName="transform" type="translate" values="${mv}" dur="${d}s" begin="${b}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.95;0" dur="${d}s" begin="${b}s" repeatCount="indefinite"/></polyline>`; }
     return `<svg viewBox="0 0 16 28" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:100%;overflow:visible">${s}</svg>`; };
@@ -597,7 +598,7 @@
       const tc = t >= 80 || heizt ? C.red : t >= 40 ? C.orange : '';
       const open = this._chartOpen();
       // v2.47: Tendenz-Icon neben der Temperatur, solange geheizt wird (Rate in °C/min)
-      const rt = num(this._v('rate')), tri = !active || !ok(this._v('rate')) ? '' : rt >= 1 ? `<span class="ti">${PHI}</span>` : this._c.tendenz === 'pfeile' ? `<span class="tpf">${tendPfeile(rt >= 0.15 ? 'up' : rt <= -0.15 ? 'down' : 'flat', 0)}</span>` : `<span class="ti th">${thermoSvg(rt >= 0.15 ? 'up' : rt <= -0.15 ? 'down' : 'flat', `rgb(${tCol(t).join(',')})`, (t - 20) / 75).replace('viewBox="0 0 512 512"', 'viewBox="190 105 250 300"')}</span>${this._c.tendenz === 'thermo_pfeile' ? `<span class="tpf tp2">${tendPfeile(rt >= 0.15 ? 'up' : rt <= -0.15 ? 'down' : 'flat', 0)}</span>` : ''}`;
+      const rt = num(this._v('rate')), tri = !active || !ok(this._v('rate')) ? '' : rt >= 1 ? `<span class="ti${/^(pfeile|thermo_pfeile)$/.test(this._c.tendenz || '') ? ' sp' : ''}">${PHI}</span>` : this._c.tendenz === 'pfeile' ? `<span class="tpf">${tendPfeile(rt >= 0.15 ? 'up' : rt <= -0.15 ? 'down' : 'flat', 0)}</span>` : `<span class="ti th">${thermoSvg(rt >= 0.15 ? 'up' : rt <= -0.15 ? 'down' : 'flat', `rgb(${tCol(t).join(',')})`, (t - 20) / 75).replace('viewBox="0 0 512 512"', 'viewBox="190 105 250 300"')}</span>${this._c.tendenz === 'thermo_pfeile' ? `<span class="tpf tp2">${tendPfeile(rt >= 0.15 ? 'up' : rt <= -0.15 ? 'down' : 'flat', 0)}</span>` : ''}`;
       jetzt += this._row(E.temp, holz ? ico('svg:holz', C.orange) : ico('mdi:thermometer', tc), `Temperatur<span class="sec"${subC ? ` style="color:${subC}"` : sub === 'Temperatur erreicht' ? ` style="color:${C.green}"` : holz ? ` style="color:${C.orange}"` : ''}>${esc(sub)}</span>`,
         `${open && active ? `<div class="st"><span class="tv0">${fmt(t)} °C</span>${tri}${PM}</div>` : `<div class="st sm"><span>${fmt(t)}</span> <small>°C</small>${tri}${PM}</div>`}<div class="ex"><div>${open || this._chartHad ? this._chart() : ''}</div></div>`,
         open ? ' open' : '', 'data-chart="1"');
