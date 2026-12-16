@@ -66,5 +66,7 @@
 - Station Ecowitt GW1100A am Dachgiebel; Regenmesser ist eine Wippe → misst keinen Schnee.
 - Vorhersage bevorzugt aus `weather.weather_fusion_ai_elm`; Nowcast `sensor.dwd_nowcast_minuten_forecast`.
 - Sonnenklassifikation: drei Stufen (Bewölkt / Teilweise / Sonnig); Kamera und Martins Meldungen gelten immer als Realität. „Teilweise“ = Sonne scheint durch und Wolken sichtbar, oder häufiger Wechsel hell/dunkel.
+- Kamera-Klasse (seit 16.12.2026, eine Quelle für alle): Ø Bewölkung der sicheren Himmelsbilder – bis 30 % mit Sonne im Bild Sonnig, 31–84 % Teilweise, ab 85 % Bewölkt (nur mit von der Station bestätigter Sonne über der Schattengrenze Teilweise). Sonnenklassifikation und ELMO-Bewölkungsgrad deuten nichts mehr um.
+- Himmelsglut „golden“ (seit 16.12.2026): zählt nur bei Sonne unter 10° und kräftig orange-goldener Glutfarbe (Sättigung ≥ 50 %, Rot − Blau ≥ 110), sonst keine.
 - Luftdruck-Bausteine nur aus Druckänderung 12 h, keine Regen-Aussagen daraus.
 - Polarlicht: Quelle Theusner (nicht NOAA).
