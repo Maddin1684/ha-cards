@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.02 (16.12.2026): Test-Option wolken_stufen - teils bewoelkt in drei Stufen (aufgelockert 3-4 kleine Wolken, wechselnd 5, ueberwiegend 6 + zarte helle Decke, Sonne gedaempft); nur Desktop, live unveraendert.
 // elmo-wetter-card v4.01 (15.12.2026): Nachtwolken wie bisher, abwechselnd hellt je Wolke eine etwas hellere Ebene weich auf (16 s, versetzt, nur Deckkraft); iPad-Variante v1.65.
 // elmo-wetter-card v4.00 (15.12.2026): Wolken-Tiefe in zwei Ebenen wie Wetterkarte (hinten kleiner/blasser/hoeher/langsamer, vorne groesser/schneller), je Ebene gleichmaessig verteilt (kein Haufen), Tempo-Spiel +-15 %; iPad-Variante v1.64.
 // elmo-wetter-card v3.99 (12.12.2026): iPad-Variante v1.63 - Wolken laufen nur bis zum Trenner.
@@ -4395,7 +4396,11 @@ window.__ELMO_IPAD = {
     const bgHelfer = parseFloat(states['sensor.elmo_bewoelkungsgrad']?.state);
     const bewGrad = (TESTX && TESTX.__bg != null) ? Number(TESTX.__bg) : TEST.wolken ? 80 : (!TX && Number.isFinite(bgHelfer)) ? bgHelfer : (bgCamOk ? Math.max(bgBer[0], Math.min(bgBer[1], bgSensor)) : bgSensor); // Studio-Regler __bg
     // Anzahl Haufenwolken: teils bewoelkt 3-6, bewoelkt/Regen/Schnee 2-6 (dichter Himmel = Wolkendecke dahinter statt vieler Wolken)
-    const cloudCount = isPartly
+    // v4.02 (16.12.2026): Option wolken_stufen - teils bewoelkt in drei Stufen (31-50 aufgelockert 3-4, 51-70 wechselnd 5, 71-84 ueberwiegend 6 + helle Decke)
+    const WSTUFE = !!(variables && variables.wolkenstufen);
+    const cloudCount = (WSTUFE && isPartly)
+      ? (bewGrad <= 40 ? 3 : bewGrad <= 50 ? 4 : bewGrad <= 70 ? 5 : 6)
+      : isPartly
       ? Math.max(3, Math.min(6, Math.round(1 + bewGrad / 12)))
       : Math.max(2, Math.min(6, Math.round(2 + (bewGrad - 50) / 45 * 4)));
     const darkIndex = Math.floor(seededRandom(cloudBucket * 13 + 99) * cloudCount);
@@ -4473,6 +4478,7 @@ window.__ELMO_IPAD = {
       {
         const L = isBig ? nearIdx : farIdx, k = L.indexOf(i), m = L.length;
         width = (Number(width) * (isBig ? 0.95 : 0.5 + 0.3 * depth)).toFixed(0);
+        if (WSTUFE && isPartly && bewGrad <= 50) width = (Number(width) * 0.8).toFixed(0); // v4.02: aufgelockert = kleinere Wolken
         opacity = (Number(opacity) * (0.55 + 0.45 * depth)).toFixed(2);
         duration = showWind ? (isBig ? 8 : 15) : (isBig ? 20 : 38);
         top = (2 - 0.8 * SKY_EXTRA_PCT + (isBig ? 14 : 0) + (k % 2) * 6 + seededRandom(seed) * 3).toFixed(1);
@@ -4542,9 +4548,10 @@ window.__ELMO_IPAD = {
     // Wolkendecke (11.12.2026): bei bewoelkt/Regen/Schnee eine weiche graue Schicht im oberen Himmel, Dichte nach Bewoelkungsgrad
     // (50 % -> keine, 95 % -> dicht); eine Flaeche, zieht sehr langsam (Muster wiederholt sich nach halber Breite -> nahtlos)
     let deckHtml = '';
-    const deckA = Math.max(0, Math.min(1, (bewGrad - 50) / 45));
-    if (!isPartly && deckA > 0.08) {
-      const dRgb = isStormy ? (sun === 'below_horizon' ? '108,106,118' : '150,152,166') : (sun === 'below_horizon' ? '90,94,115' : '205,208,222');
+    const leichtDecke = WSTUFE && isPartly && bewGrad > 70; // v4.02: ueberwiegend bewoelkt = zarte helle Decke
+    const deckA = leichtDecke ? 0.22 : Math.max(0, Math.min(1, (bewGrad - 50) / 45));
+    if ((!isPartly && deckA > 0.08) || leichtDecke) {
+      const dRgb = leichtDecke ? (sun === 'below_horizon' ? '104,108,130' : '236,238,244') : isStormy ? (sun === 'below_horizon' ? '108,106,118' : '150,152,166') : (sun === 'below_horizon' ? '90,94,115' : '205,208,222');
       const dL = [];
       for (let k = 0; k < 12; k++) {
         const j = k % 6, x = j * 8.33 + 4 + (k >= 6 ? 50 : 0), y = 38 + ((j * 37) % 5) * 6, rw = 7 + ((j * 53) % 4);
@@ -4560,7 +4567,7 @@ window.__ELMO_IPAD = {
     }
     const cloudLane = `<div class="cloud-lane" style="position:absolute; left:${LANE_L}%; top:${LANE_T}%; width:${LANE_W}%; height:${LANE_H}%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);">${deckHtml}</div><div class="cloud-clip" style="position:absolute; left:0; top:-34px; bottom:-40%; width:100%; overflow:hidden; pointer-events:none; z-index:4; -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%); mask-image:linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);"><div style="position:absolute; inset:0; -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 16px); mask-image:linear-gradient(to bottom, transparent 0, #000 16px);"><div style="position:absolute; left:0; top:34px; width:100%; height:calc((100% - 34px) / 1.4);">${cloudsMarkup}</div></div></div>`; // v3.97: oben am Kartenrand begrenzt (34 px ueber Hausbereich), weich // v3.93: Wolken enden an Kartenrand/Trenner (weich), Lage wie v3.62
     if (isPartly) {
-      backHtml += sunBackHtml + cloudLane;
+      backHtml += ((WSTUFE && bewGrad > 70) ? `<div style="opacity:.6">${sunBackHtml}</div>` : sunBackHtml) + cloudLane; // v4.02: Sonne gedaempft
     } else {
       cloudHtml = cloudLane;
     }
@@ -5649,7 +5656,7 @@ let saunaHtml = '';
         const w = (H.states['sensor.wetter_dashboard_text'] || {}).state || '';
         try { localStorage.setItem('wetterki_last_text_normalized', w.replace(/\b\d{1,2}:\d{2}\b/g, '§ZEIT§')); localStorage.setItem('wetterki_type_start', '0'); } catch (e) {} }
       else if (!this._typed && H.states['sensor.wetter_dashboard_text']) { this._typed = true; try { localStorage.removeItem('wetterki_last_text_normalized'); } catch (e) {} }
-      try { html = tpl(H, sim.states, undefined, H.user || { name: '' }, { geraet: this._c.geraet || 'desktop', pos: this._posAll() }, undefined, undefined, sim.t); }
+      try { html = tpl(H, sim.states, undefined, H.user || { name: '' }, { geraet: this._c.geraet || 'desktop', pos: this._posAll(), wolkenstufen: !!this._c.wolken_stufen }, undefined, undefined, sim.t); }
       catch (e) { console.error(TAG, e); html = `<div class="err">${TAG} Fehler: ${String(e && e.message || e).replace(/[<>&]/g, '')}</div>`; }
       // v3.53: Option gross (z. B. 1.35) - Haus und Text groesser, fuer ELMO ueber zwei Spalten
       if (this._c.gross && html) { const f = Math.max(1, Math.min(2, +this._c.gross || 1.35)), px = (n) => Math.round(n * f) + 'px';
