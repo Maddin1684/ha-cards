@@ -883,29 +883,20 @@
 	        'Momentan zeigen sich schon einige sonnige Abschnitte.'
 	    ] %}
 	  {% elif aktuell_teilweise %}
-	    {% set solar_opts = [
-	        'Aktuell blitzt die Sonne immer mal wieder durch.',
-	        'Gerade blitzt die Sonne immer mal wieder durch.',
-	        'Im Moment blitzt die Sonne immer mal wieder durch.',
-	        'Derzeit blitzt die Sonne immer mal wieder durch.',
-	        'Momentan blitzt die Sonne immer mal wieder durch.',
-	        'Aktuell zeigt sich nur vereinzelt etwas Sonne.',
-	        'Gerade zeigt sich nur vereinzelt etwas Sonne.',
-	        'Im Moment zeigt sich nur vereinzelt etwas Sonne.',
-	        'Derzeit zeigt sich nur vereinzelt etwas Sonne.',
-	        'Momentan zeigt sich nur vereinzelt etwas Sonne.',
-	        'Aktuell ist es meist bewölkt, mit gelegentlichen Sonnenmomenten.',
-	        'Gerade ist es meist bewölkt, mit gelegentlichen Sonnenmomenten.',
-	        'Im Moment ist es meist bewölkt, mit gelegentlichen Sonnenmomenten.',
-	        'Derzeit ist es meist bewölkt, mit gelegentlichen Sonnenmomenten.',
-	        'Momentan ist es meist bewölkt, mit gelegentlichen Sonnenmomenten.',
-	        'Aktuell kommt die Sonne nur hin und wieder zum Vorschein.',
-	        'Gerade kommt die Sonne nur hin und wieder zum Vorschein.',
-	        'Im Moment kommt die Sonne nur hin und wieder zum Vorschein.',
-	        'Derzeit kommt die Sonne nur hin und wieder zum Vorschein.',
-	        'Momentan kommt die Sonne nur hin und wieder zum Vorschein.'
-	    ] %}
-	    {% if fruehling_ok_aktuell %}
+	    {# Teilweise in drei Stufen (16.12.2026, wie die ELMO-Wolken): sensor.elmo_bewoelkungsgrad
+	       31-50 aufgelockert, 51-70 wechselnd, 71-84 ueberwiegend bewoelkt. Fehlt der Wert: wechselnd. #}
+	    {% set tw_bg = states('sensor.elmo_bewoelkungsgrad') | float(60) %}
+	    {% if tw_bg <= 50 %}
+	      {% set tw_kerne = ['scheint die Sonne zwischen einzelnen Wolken oft durch.', 'ziehen nur einzelne Wolken vor der Sonne vorbei.', 'ist es aufgelockert bewölkt mit viel Sonne.', 'setzt sich die Sonne zwischen den Wolken immer wieder durch.'] %}
+	    {% elif tw_bg <= 70 %}
+	      {% set tw_kerne = ['wechseln sich Sonne und Wolken ab.', 'blitzt die Sonne immer mal wieder durch.', 'ist es wechselnd bewölkt mit sonnigen Abschnitten.'] %}
+	    {% else %}
+	      {% set tw_kerne = ['ist es meist bewölkt, mit gelegentlichen Sonnenmomenten.', 'zeigt sich nur vereinzelt etwas Sonne.', 'kommt die Sonne nur hin und wieder zum Vorschein.'] %}
+	    {% endif %}
+	    {% set tw_ns = namespace(l=[]) %}
+	    {% for tw_p in ['Aktuell', 'Gerade', 'Im Moment', 'Derzeit', 'Momentan'] %}{% for tw_k in tw_kerne %}{% set tw_ns.l = tw_ns.l + [tw_p ~ ' ' ~ tw_k] %}{% endfor %}{% endfor %}
+	    {% set solar_opts = tw_ns.l %}
+	    {% if fruehling_ok_aktuell and tw_bg <= 70 %}
 	      {% set solar_opts = solar_opts + [
 	          'Ein typischer Frühlingstag, die Sonne blitzt zwischendurch immer wieder durch.',
 	          'Frühlingshaftes Wetter: die Sonne zeigt sich zwischen den Wolken immer wieder.'
