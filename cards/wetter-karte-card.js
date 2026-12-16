@@ -1,3 +1,4 @@
+// wetter-karte-card v2.50 (16.12.2026): Konstant-Winkel gleiche Form wie steigend/fallend (10 x 5, nur gedreht).
 // wetter-karte-card v2.49 (16.12.2026): Option animation: fluss – Tendenz-Pfeile (klein, im Thermometer, gross) als weiches Laufband.
 // wetter-karte-card v2.48 (16.12.2026): kleine Pfeile enger (Abstand wie konstant), grosse Stark-Pfeile auf Hoehe der kleinen.
 // wetter-karte-card v2.47 (16.12.2026): tendenz pfeile – stark steigend/fallend wieder mit den bisherigen grossen Pfeilen; neue Option tendenz: thermo_pfeile (Thermometer + 3 kleine Pfeile).
@@ -434,7 +435,7 @@
 
   // v2.49 (16.12.2026): Option animation: fluss – Tendenz-Winkel als gleichmaessiges Laufband, grosser Pfeil weich und durchgehend
   let FL = false;
-  const FLG = { s: [4.5, 2, (d, k) => d === 'up' ? (y => `3 ${y + 5} 8 ${y} 13 ${y + 5}`)(16 - k * 4.5) : d === 'down' ? (y => `3 ${y} 8 ${y + 5} 13 ${y}`)(7 + k * 4.5) : (x => `${x} 9 ${x + 4} 14 ${x} 19`)(1 + k * 4.5)],
+  const FLG = { s: [4.5, 2, (d, k) => d === 'up' ? (y => `3 ${y + 5} 8 ${y} 13 ${y + 5}`)(16 - k * 4.5) : d === 'down' ? (y => `3 ${y} 8 ${y + 5} 13 ${y}`)(7 + k * 4.5) : (x => `${x} 9 ${x + 5} 14 ${x} 19`)(1 + k * 4.5)],
     t: [27, 9, (d, k) => d === 'up' ? (y => `326 ${y + 22} 350 ${y} 374 ${y + 22}`)(281 - k * 27) : d === 'down' ? (y => `326 ${y} 350 ${y + 22} 374 ${y}`)(237 + k * 27) : (x => `${x} 235 ${x + 22} 259 ${x} 283`)(340 + k * 27)] };
   const flMv = (d, a) => d === 'up' ? `0 ${-a}` : d === 'down' ? `0 ${a}` : `${a} 0`;
   const flussCh = (dir, g) => { const [st, w, P] = FLG[g], c = dir === 'up' ? '#ff453a' : dir === 'down' ? '#0a84ff' : '#ffffff', o = [0, .55, 1, .55, 0]; let s = '';
@@ -460,7 +461,7 @@
     for (let i = 0; i < 3; i++) { const b = (-i * d / 3).toFixed(2); let pts, mv;
       if (dir === 'up') { const y = 16 - i * 4.5; pts = `3 ${y + 5} 8 ${y} 13 ${y + 5}`; mv = '0 4;0 -4'; }
       else if (dir === 'down') { const y = 7 + i * 4.5; pts = `3 ${y} 8 ${y + 5} 13 ${y}`; mv = '0 -4;0 4'; }
-      else { const x = 1 + i * 4.5; pts = `${x} 9 ${x + 4} 14 ${x} 19`; mv = '-2 0;2 0'; }
+      else { const x = 1 + i * 4.5; pts = `${x} 9 ${x + 5} 14 ${x} 19`; mv = '-2 0;2 0'; }
       s += `<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0"><animateTransform attributeName="transform" type="translate" values="${mv}" dur="${d}s" begin="${b}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.95;0" dur="${d}s" begin="${b}s" repeatCount="indefinite"/></polyline>`; }
     return `<svg viewBox="0 0 16 28" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:100%;overflow:visible">${s}</svg>`; };
   const TPF = { 'Stark Steigend': ['up', 1], 'Steigend': ['up', 0], 'Konstant': ['flat', 0], 'Fallend': ['down', 0], 'Stark Fallend': ['down', 1] };
