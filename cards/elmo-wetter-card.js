@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.26 (16.12.2026): hintere Wolken mit eigener, je Wolke zufaelliger Form (flache Ballenreihe, Stratocumulus) statt verkleinerter Haufenwolke - sahen alle gleich aus; iPad-Variante v1.86.
 // elmo-wetter-card v4.25 (16.12.2026): hintere kleine Wolken wie in der Ferne - flacher (Hoehe x0,62-1) und zarter (Deckkraft x0,8-1, keine Unschaerfe wegen iPad-Leistung) statt runder Wattebausch; iPad-Variante v1.85.
 // elmo-wetter-card v4.25 (16.12.2026): iPad-Wolken laufen wie am Desktop bis zum Trenner (iPad-Variante v1.85).
 // elmo-wetter-card v4.24 (16.12.2026): Mondbild aus sensor.mondphase_elm (eine Mondphase fuer alle Karten, Phase nach tatsaechlicher Beleuchtung); iPad-Variante v1.84.
@@ -158,6 +159,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.86 (16.12.2026): hintere Wolken mit eigener Form je Wolke (flache Ballenreihe, mal kleiner Turm, mal zerfasert) statt verkleinerter Haufenwolke.
 // elmo-wetter-ipad v1.85 (16.12.2026): Wolken laufen wie am Desktop bis zum Trenner (Weg in % der Wolkenbreite statt fester Pixel).
 // elmo-wetter-ipad v1.85 (16.12.2026): hintere kleine Wolken flacher und weicher (Ferne).
 // elmo-wetter-ipad v1.84 (16.12.2026): Mondbild aus sensor.mondphase_elm.
@@ -1867,7 +1869,7 @@ window.__ELMO_IPAD = {
     // Haufenwolke (11.12.2026, Hoehe B): zwei Reihen runder Ballen mit gemeinsamer flacher Unterkante, Kern verbindet die Reihen,
     // Licht von der Sonnenseite, festere Oberkante, weich ausfransende Unterseite. Jeder Ballen bleibt in der Box (keine harte Kante),
     // kein Weichzeichner. A = Breite/Hoehe der Box (1,5), sunSide -1 = Sonne links, 1 = rechts, 0 = diffus; hiRgb optional (Glut-Kern).
-    const wolkeBg = (rgb, rnd, sunSide, hiRgb, A = 1.5, rimRgb = null, gl = 0, fill = 0, warmRgb = null) => {
+    const wolkeBg = (rgb, rnd, sunSide, hiRgb, A = 1.5, rimRgb = null, gl = 0, fill = 0, warmRgb = null, fern = false) => {
       // v4.11: tiefe Sonne strahlt die Wolke von unten an (fill 0..1) - Koerper wird warm getoent
       const wC = warmRgb ? String(warmRgb).split(',').map(Number) : null;
       if (fill > 0 && wC) rgb = String(rgb).split(',').map(Number).map((v, j) => Math.round(v + (wC[j] - v) * fill * 0.8)).join(','); // v4.14: kraeftiger
@@ -1879,7 +1881,11 @@ window.__ELMO_IPAD = {
       const ST_X = [[1, 0], [0.97, 48], [0.88, 68], [0.5, 84], [0.1, 94], [0, 100]]; // v3.91 wulstig: festere Ballenkante
       const g = (rw, x, y, col, a, sq = 1, fest = false) => `radial-gradient(${rw.toFixed(1)}% ${(rw * A * sq).toFixed(1)}% at ${x.toFixed(1)}% ${y.toFixed(1)}%, ${(fest === 2 ? ST_X : fest ? ST_F : ST_W).map(([f, p]) => `rgba(${col},${(a * f).toFixed(2)}) ${p}%`).join(', ')})`;
       // v3.91 wulstiger (zwischen Mockup B und C): Ballen x1,13, vier Zusatz-Wulste oben, festere Kante, leichter Eigenschatten unter den oberen Ballen
-      const P = [[15, 28, 68], [17, 45, 62], [16, 62, 63], [13, 76, 69], [11, 16, 73], [10, 85, 73], [13, 40, 42], [12, 56, 38], [9, 31, 35], [10, 47, 28], [9, 63, 33]].map(([rw, x, y], i) => {
+      // v4.26: hintere Wolken mit eigener, je Wolke zufaelliger Form - flache Reihe unregelmaessiger Ballen (Stratocumulus), mal mit kleinem Turm, mal zerfasert
+      const fernP = () => { const k = 4 + Math.floor(rnd(60) * 4), turm = rnd(61) > 0.45 ? 0.25 + rnd(62) * 0.5 : -1, out = []; let x = 10 + rnd(63) * 8;
+        for (let j = 0; j < k && x < 92; j++) { const rw = 5 + rnd(64 + j) * 11, nah = turm >= 0 ? Math.max(0, 1 - Math.abs(x / 100 - turm) * 3.2) : 0; out.push([rw, x, 68 + (rnd(72 + j) - 0.5) * 16 - nah * 22]); if (nah > 0.4) out.push([rw * 0.75, x + (rnd(80 + j) - 0.5) * 6, 44 - nah * 10]); x += rw * (0.6 + rnd(88 + j) * 0.7); }
+        return out; };
+      const P = (fern ? fernP() : [[15, 28, 68], [17, 45, 62], [16, 62, 63], [13, 76, 69], [11, 16, 73], [10, 85, 73], [13, 40, 42], [12, 56, 38], [9, 31, 35], [10, 47, 28], [9, 63, 33]]).map(([rw, x, y], i) => {
         rw *= (0.92 + rnd(i) * 0.16) * 1.08; x += (rnd(i + 8) - 0.5) * 4; y += (rnd(i + 16) - 0.5) * 4;
         return [Math.min(rw, x, 100 - x, y / A, (100 - y) / A), x, y];
       });
@@ -2023,8 +2029,9 @@ window.__ELMO_IPAD = {
       const kfN = `ecd${i}t${travelPx}o${String(opacity).replace(".", "")}j${Math.round((jt + 0.05) * 1000)}`;
       const kfCss = `@keyframes ${kfN}{0%{transform:translateX(0);opacity:0}16%{opacity:${opacity}}33%{transform:translateX(${(travelPx * (0.33 + jt)).toFixed(1)}%)}66%{transform:translateX(${(travelPx * (0.66 - jt * 0.6)).toFixed(1)}%)}93%{opacity:${opacity}}100%{transform:translateX(${travelPx}%);opacity:0}}`;
       const animName = isFlashingCloud ? `${kfN}, cloud-lightning-pulse` : kfN;
+      const wolkeBgD = (rgb, rnd, sS, hi, A = 1.5, r = null, gl = 0, fill = 0, w = null) => wolkeBg(rgb, rnd, sS, hi, A, r, gl, fill, w, depth < 0.7); // v4.26: hintere Wolken eigene Form
       // Nachtwolken (15.12.2026): wie bisher, abwechselnd hellt je Wolke eine hellere Ebene weich auf (nur Deckkraft, 16 s, versetzt)
-      const nachtHellHtml = nachtHell ? `<style>@keyframes elmo-nacht-hell{0%,55%,100%{opacity:0}70%,80%{opacity:.75}}</style><div style="position:absolute; inset:0; opacity:0; pointer-events:none; background:${wolkeBg(nachtHell, (n) => seededRandom(seed + 500 + n), 0, null)}; animation:elmo-nacht-hell 16s ease-in-out infinite; animation-delay:${(-((nowSec + i * 5.3) % 16)).toFixed(1)}s;"></div>` : '';
+      const nachtHellHtml = nachtHell ? `<style>@keyframes elmo-nacht-hell{0%,55%,100%{opacity:0}70%,80%{opacity:.75}}</style><div style="position:absolute; inset:0; opacity:0; pointer-events:none; background:${wolkeBgD(nachtHell, (n) => seededRandom(seed + 500 + n), 0, null)}; animation:elmo-nacht-hell 16s ease-in-out infinite; animation-delay:${(-((nowSec + i * 5.3) % 16)).toFixed(1)}s;"></div>` : '';
       // v4.25: hintere (kleine) Wolken wie in der Ferne - flacher und weicher statt kleiner Wattebausch
       const fernH = depth < 0.7 ? 0.62 + 0.38 * (depth / 0.7) : 1, fernBlur = ''; // keine Unschaerfe (iPad-Leistung, siehe .cloud) - weicher ueber etwas weniger Deckkraft
       if (depth < 0.7) opacity = (Number(opacity) * (0.8 + 0.2 * depth / 0.7)).toFixed(2);
@@ -2034,10 +2041,10 @@ window.__ELMO_IPAD = {
         const w0 = cloudSunSide > 0 ? 0.6 : 1, w1 = cloudSunSide > 0 ? 1 : 0.6; // v4.07/v1.68: Rand auch auf sonnenfernen Wolken (60 %)
         const kf = (n, o0, o1) => `@keyframes ${n}{0%{transform:translateX(0);opacity:0}16%{opacity:${o0.toFixed(3)}}33%{transform:translateX(${(travelPx * (0.33 + jt)).toFixed(1)}%)}66%{transform:translateX(${(travelPx * (0.66 - jt * 0.6)).toFixed(1)}%)}93%{opacity:${o1.toFixed(3)}}100%{transform:translateX(${travelPx}%);opacity:0}}`;
         const nA = kfN + 'ga', nB = kfN + 'gb', op = Number(opacity);
-        const bgW = (r) => wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi, 1.5, r, (r ? 1 : 0.4) * (1 - gFill * 0.7), r ? gFill * 0.45 : gFill, gWarm); // v4.08: Gegenlicht, Ebene ohne Rand schwaecher; v4.11: Ebene vor der Sonne bleibt dunkler mit Rand, sonst leuchtet die Wolke von unten
+        const bgW = (r) => wolkeBgD(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi, 1.5, r, (r ? 1 : 0.4) * (1 - gFill * 0.7), r ? gFill * 0.45 : gFill, gWarm); // v4.08: Gegenlicht, Ebene ohne Rand schwaecher; v4.11: Ebene vor der Sonne bleibt dunkler mit Rand, sonst leuchtet die Wolke von unten
         return `<style>${kf(nA, op * (1 - w0), op * (1 - w1))}${kf(nB, op * w0, op * w1)}</style>` + wDiv(bgW(null), nA) + wDiv(bgW(goldRand), nB);
       }
-      return `<style>${kfCss}</style>` + wDiv(wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi), animName);
+      return `<style>${kfCss}</style>` + wDiv(wolkeBgD(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi), animName);
     }).join('');
     // Wolkendecke (11.12.2026): bei bewoelkt/Regen/Schnee eine weiche graue Schicht im oberen Himmel, Dichte nach Bewoelkungsgrad
     // (50 % -> keine, 95 % -> dicht); eine Flaeche, zieht sehr langsam (Muster wiederholt sich nach halber Breite -> nahtlos)
@@ -4573,7 +4580,7 @@ window.__ELMO_IPAD = {
     // Haufenwolke (11.12.2026, Hoehe B): zwei Reihen runder Ballen mit gemeinsamer flacher Unterkante, Kern verbindet die Reihen,
     // Licht von der Sonnenseite, festere Oberkante, weich ausfransende Unterseite. Jeder Ballen bleibt in der Box (keine harte Kante),
     // kein Weichzeichner. A = Breite/Hoehe der Box (1,5), sunSide -1 = Sonne links, 1 = rechts, 0 = diffus; hiRgb optional (Glut-Kern).
-    const wolkeBg = (rgb, rnd, sunSide, hiRgb, A = 1.5, rimRgb = null, gl = 0, fill = 0, warmRgb = null) => {
+    const wolkeBg = (rgb, rnd, sunSide, hiRgb, A = 1.5, rimRgb = null, gl = 0, fill = 0, warmRgb = null, fern = false) => {
       // v4.11: tiefe Sonne strahlt die Wolke von unten an (fill 0..1) - Koerper wird warm getoent
       const wC = warmRgb ? String(warmRgb).split(',').map(Number) : null;
       if (fill > 0 && wC) rgb = String(rgb).split(',').map(Number).map((v, j) => Math.round(v + (wC[j] - v) * fill * 0.8)).join(','); // v4.14: kraeftiger
@@ -4585,7 +4592,11 @@ window.__ELMO_IPAD = {
       const ST_X = [[1, 0], [0.97, 48], [0.88, 68], [0.5, 84], [0.1, 94], [0, 100]]; // v3.91 wulstig: festere Ballenkante
       const g = (rw, x, y, col, a, sq = 1, fest = false) => `radial-gradient(${rw.toFixed(1)}% ${(rw * A * sq).toFixed(1)}% at ${x.toFixed(1)}% ${y.toFixed(1)}%, ${(fest === 2 ? ST_X : fest ? ST_F : ST_W).map(([f, p]) => `rgba(${col},${(a * f).toFixed(2)}) ${p}%`).join(', ')})`;
       // v3.91 wulstiger (zwischen Mockup B und C): Ballen x1,13, vier Zusatz-Wulste oben, festere Kante, leichter Eigenschatten unter den oberen Ballen
-      const P = [[15, 28, 68], [17, 45, 62], [16, 62, 63], [13, 76, 69], [11, 16, 73], [10, 85, 73], [13, 40, 42], [12, 56, 38], [9, 31, 35], [10, 47, 28], [9, 63, 33]].map(([rw, x, y], i) => {
+      // v4.26: hintere Wolken mit eigener, je Wolke zufaelliger Form - flache Reihe unregelmaessiger Ballen (Stratocumulus), mal mit kleinem Turm, mal zerfasert
+      const fernP = () => { const k = 4 + Math.floor(rnd(60) * 4), turm = rnd(61) > 0.45 ? 0.25 + rnd(62) * 0.5 : -1, out = []; let x = 10 + rnd(63) * 8;
+        for (let j = 0; j < k && x < 92; j++) { const rw = 5 + rnd(64 + j) * 11, nah = turm >= 0 ? Math.max(0, 1 - Math.abs(x / 100 - turm) * 3.2) : 0; out.push([rw, x, 68 + (rnd(72 + j) - 0.5) * 16 - nah * 22]); if (nah > 0.4) out.push([rw * 0.75, x + (rnd(80 + j) - 0.5) * 6, 44 - nah * 10]); x += rw * (0.6 + rnd(88 + j) * 0.7); }
+        return out; };
+      const P = (fern ? fernP() : [[15, 28, 68], [17, 45, 62], [16, 62, 63], [13, 76, 69], [11, 16, 73], [10, 85, 73], [13, 40, 42], [12, 56, 38], [9, 31, 35], [10, 47, 28], [9, 63, 33]]).map(([rw, x, y], i) => {
         rw *= (0.92 + rnd(i) * 0.16) * 1.08; x += (rnd(i + 8) - 0.5) * 4; y += (rnd(i + 16) - 0.5) * 4;
         return [Math.min(rw, x, 100 - x, y / A, (100 - y) / A), x, y];
       });
@@ -4728,8 +4739,9 @@ window.__ELMO_IPAD = {
       const kfD = `ecdd${i}e${Math.round(endLeft)}o${String(opacity).replace(".", "")}j${Math.round((jt + 0.05) * 1000)}`;
       const lAt = (f) => (startLeft + (endLeft - startLeft) * f).toFixed(1);
       const kfDCss = `@keyframes ${kfD}{0%{left:${startLeft}%;opacity:0}6%{opacity:${opacity}}33%{left:${lAt(0.33 + jt)}%}66%{left:${lAt(0.66 - jt * 0.6)}%}94%{opacity:${opacity}}100%{left:${endLeft}%;opacity:0}}`;
+      const wolkeBgD = (rgb, rnd, sS, hi, A = 1.5, r = null, gl = 0, fill = 0, w = null) => wolkeBg(rgb, rnd, sS, hi, A, r, gl, fill, w, depth < 0.7); // v4.26: hintere Wolken eigene Form
       // Nachtwolken (15.12.2026): wie bisher, abwechselnd hellt je Wolke eine hellere Ebene weich auf (nur Deckkraft, 16 s, versetzt)
-      const nachtHellHtml = nachtHell ? `<style>@keyframes elmo-nacht-hell{0%,55%,100%{opacity:0}70%,80%{opacity:.75}}</style><div style="position:absolute; inset:0; opacity:0; pointer-events:none; background:${wolkeBg(nachtHell, (n) => seededRandom(seed + 500 + n), 0, null)}; animation:elmo-nacht-hell 16s ease-in-out infinite; animation-delay:${(-((nowSec + i * 5.3) % 16)).toFixed(1)}s;"></div>` : '';
+      const nachtHellHtml = nachtHell ? `<style>@keyframes elmo-nacht-hell{0%,55%,100%{opacity:0}70%,80%{opacity:.75}}</style><div style="position:absolute; inset:0; opacity:0; pointer-events:none; background:${wolkeBgD(nachtHell, (n) => seededRandom(seed + 500 + n), 0, null)}; animation:elmo-nacht-hell 16s ease-in-out infinite; animation-delay:${(-((nowSec + i * 5.3) % 16)).toFixed(1)}s;"></div>` : '';
       // v4.25: hintere (kleine) Wolken wie in der Ferne - flacher und weicher statt kleiner Wattebausch
       const fernH = depth < 0.7 ? 0.62 + 0.38 * (depth / 0.7) : 1, fernBlur = ''; // keine Unschaerfe (iPad-Leistung, siehe .cloud) - weicher ueber etwas weniger Deckkraft
       if (depth < 0.7) opacity = (Number(opacity) * (0.8 + 0.2 * depth / 0.7)).toFixed(2);
@@ -4739,10 +4751,10 @@ window.__ELMO_IPAD = {
         const w0 = cloudSunSide > 0 ? 0.6 : 1, w1 = cloudSunSide > 0 ? 1 : 0.6; // v4.07/v1.68: Rand auch auf sonnenfernen Wolken (60 %)
         const kf = (n, o0, o1) => `@keyframes ${n}{0%{left:${startLeft}%;opacity:0}6%{opacity:${o0.toFixed(3)}}33%{left:${lAt(0.33 + jt)}%}66%{left:${lAt(0.66 - jt * 0.6)}%}94%{opacity:${o1.toFixed(3)}}100%{left:${endLeft}%;opacity:0}}`;
         const nA = kfD + 'ga', nB = kfD + 'gb', op = Number(opacity);
-        const bgW = (r) => wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi, 1.5, r, (r ? 1 : 0.4) * (1 - gFill * 0.7), r ? gFill * 0.45 : gFill, gWarm); // v4.08: Gegenlicht, Ebene ohne Rand schwaecher; v4.11: Ebene vor der Sonne bleibt dunkler mit Rand, sonst leuchtet die Wolke von unten
+        const bgW = (r) => wolkeBgD(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi, 1.5, r, (r ? 1 : 0.4) * (1 - gFill * 0.7), r ? gFill * 0.45 : gFill, gWarm); // v4.08: Gegenlicht, Ebene ohne Rand schwaecher; v4.11: Ebene vor der Sonne bleibt dunkler mit Rand, sonst leuchtet die Wolke von unten
         return `<style>${kf(nA, op * (1 - w0), op * (1 - w1))}${kf(nB, op * w0, op * w1)}</style>` + wDiv(bgW(null), nA) + wDiv(bgW(goldRand), nB);
       }
-      return `<style>${kfDCss}</style>` + wDiv(wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi), kfD);
+      return `<style>${kfDCss}</style>` + wDiv(wolkeBgD(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi), kfD);
     }).join('');
     // Wolkendecke (11.12.2026): bei bewoelkt/Regen/Schnee eine weiche graue Schicht im oberen Himmel, Dichte nach Bewoelkungsgrad
     // (50 % -> keine, 95 % -> dicht); eine Flaeche, zieht sehr langsam (Muster wiederholt sich nach halber Breite -> nahtlos)
