@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.25 (16.12.2026): hintere kleine Wolken wie in der Ferne - flacher (Hoehe x0,62-1) und zarter (Deckkraft x0,8-1, keine Unschaerfe wegen iPad-Leistung) statt runder Wattebausch; iPad-Variante v1.85.
 // elmo-wetter-card v4.25 (16.12.2026): iPad-Wolken laufen wie am Desktop bis zum Trenner (iPad-Variante v1.85).
 // elmo-wetter-card v4.24 (16.12.2026): Mondbild aus sensor.mondphase_elm (eine Mondphase fuer alle Karten, Phase nach tatsaechlicher Beleuchtung); iPad-Variante v1.84.
 // elmo-wetter-card v4.23 (16.12.2026): Nachtwolken etwas dunkler (Blau-Violett ca. 15 % tiefer, Deckkraft bleibt); iPad-Variante v1.83.
@@ -158,6 +159,7 @@
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
 // elmo-wetter-ipad v1.85 (16.12.2026): Wolken laufen wie am Desktop bis zum Trenner (Weg in % der Wolkenbreite statt fester Pixel).
+// elmo-wetter-ipad v1.85 (16.12.2026): hintere kleine Wolken flacher und weicher (Ferne).
 // elmo-wetter-ipad v1.84 (16.12.2026): Mondbild aus sensor.mondphase_elm.
 // elmo-wetter-ipad v1.83 (16.12.2026): Nachtwolken etwas dunkler.
 // elmo-wetter-ipad v1.82 (16.12.2026): Nachtwolken sichtbarer (Blau-Violett statt Grau, deckender).
@@ -2023,7 +2025,10 @@ window.__ELMO_IPAD = {
       const animName = isFlashingCloud ? `${kfN}, cloud-lightning-pulse` : kfN;
       // Nachtwolken (15.12.2026): wie bisher, abwechselnd hellt je Wolke eine hellere Ebene weich auf (nur Deckkraft, 16 s, versetzt)
       const nachtHellHtml = nachtHell ? `<style>@keyframes elmo-nacht-hell{0%,55%,100%{opacity:0}70%,80%{opacity:.75}}</style><div style="position:absolute; inset:0; opacity:0; pointer-events:none; background:${wolkeBg(nachtHell, (n) => seededRandom(seed + 500 + n), 0, null)}; animation:elmo-nacht-hell 16s ease-in-out infinite; animation-delay:${(-((nowSec + i * 5.3) % 16)).toFixed(1)}s;"></div>` : '';
-      const wDiv = (bg, kn) => `<div class="${cloudClass}" style="top:${top}%; z-index:${4 + Math.round(depth * 4)}; width:${width}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; height:${(Number(width) / 1.5).toFixed(1)}%; margin-top:${(9.5 - 0.428 * Number(width)).toFixed(1)}%; background:${bg}; --travel-x:${travelPx}px; animation-name:${kn}; animation-duration:${animDuration}; animation-delay:${animDelay};">${nachtHellHtml}</div>`;
+      // v4.25: hintere (kleine) Wolken wie in der Ferne - flacher und weicher statt kleiner Wattebausch
+      const fernH = depth < 0.7 ? 0.62 + 0.38 * (depth / 0.7) : 1, fernBlur = ''; // keine Unschaerfe (iPad-Leistung, siehe .cloud) - weicher ueber etwas weniger Deckkraft
+      if (depth < 0.7) opacity = (Number(opacity) * (0.8 + 0.2 * depth / 0.7)).toFixed(2);
+      const wDiv = (bg, kn) => `<div class="${cloudClass}" style="top:${top}%; z-index:${4 + Math.round(depth * 4)}; width:${width}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; height:${(Number(width) / 1.5 * fernH).toFixed(1)}%; margin-top:${(9.5 - 0.428 * Number(width)).toFixed(1)}%; background:${bg};${fernBlur} --travel-x:${travelPx}px; animation-name:${kn}; animation-duration:${animDuration}; animation-delay:${animDelay};">${nachtHellHtml}</div>`;
       if (goldRand) {
         // Variante C: Ebene A ohne Rand, Ebene B mit Goldrand; zur Sonne hin blendet B ein (Rand 60 % -> 100 %)
         const w0 = cloudSunSide > 0 ? 0.6 : 1, w1 = cloudSunSide > 0 ? 1 : 0.6; // v4.07/v1.68: Rand auch auf sonnenfernen Wolken (60 %)
@@ -4725,7 +4730,10 @@ window.__ELMO_IPAD = {
       const kfDCss = `@keyframes ${kfD}{0%{left:${startLeft}%;opacity:0}6%{opacity:${opacity}}33%{left:${lAt(0.33 + jt)}%}66%{left:${lAt(0.66 - jt * 0.6)}%}94%{opacity:${opacity}}100%{left:${endLeft}%;opacity:0}}`;
       // Nachtwolken (15.12.2026): wie bisher, abwechselnd hellt je Wolke eine hellere Ebene weich auf (nur Deckkraft, 16 s, versetzt)
       const nachtHellHtml = nachtHell ? `<style>@keyframes elmo-nacht-hell{0%,55%,100%{opacity:0}70%,80%{opacity:.75}}</style><div style="position:absolute; inset:0; opacity:0; pointer-events:none; background:${wolkeBg(nachtHell, (n) => seededRandom(seed + 500 + n), 0, null)}; animation:elmo-nacht-hell 16s ease-in-out infinite; animation-delay:${(-((nowSec + i * 5.3) % 16)).toFixed(1)}s;"></div>` : '';
-      const wDiv = (bg, kn) => `<div class="${cloudClass}" style="top:${top}%; z-index:${4 + Math.round(depth * 4)}; width:${width}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; height:${(Number(width) / 1.5).toFixed(1)}%; margin-top:${(9.5 - 0.428 * Number(width)).toFixed(1)}%; background:${bg}; --start-left:${startLeft}%; --end-left:${endLeft}%; animation-name:${isFlashingCloud ? kn + ', cloud-lightning-pulse' : kn}; animation-duration:${animDuration}; animation-delay:${animDelay};">${nachtHellHtml}</div>`;
+      // v4.25: hintere (kleine) Wolken wie in der Ferne - flacher und weicher statt kleiner Wattebausch
+      const fernH = depth < 0.7 ? 0.62 + 0.38 * (depth / 0.7) : 1, fernBlur = ''; // keine Unschaerfe (iPad-Leistung, siehe .cloud) - weicher ueber etwas weniger Deckkraft
+      if (depth < 0.7) opacity = (Number(opacity) * (0.8 + 0.2 * depth / 0.7)).toFixed(2);
+      const wDiv = (bg, kn) => `<div class="${cloudClass}" style="top:${top}%; z-index:${4 + Math.round(depth * 4)}; width:${width}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; height:${(Number(width) / 1.5 * fernH).toFixed(1)}%; margin-top:${(9.5 - 0.428 * Number(width)).toFixed(1)}%; background:${bg};${fernBlur} --start-left:${startLeft}%; --end-left:${endLeft}%; animation-name:${isFlashingCloud ? kn + ', cloud-lightning-pulse' : kn}; animation-duration:${animDuration}; animation-delay:${animDelay};">${nachtHellHtml}</div>`;
       if (goldRand) {
         // Variante C: Ebene A ohne Rand, Ebene B mit Goldrand; zur Sonne hin blendet B ein (Rand 60 % -> 100 %)
         const w0 = cloudSunSide > 0 ? 0.6 : 1, w1 = cloudSunSide > 0 ? 1 : 0.6; // v4.07/v1.68: Rand auch auf sonnenfernen Wolken (60 %)
