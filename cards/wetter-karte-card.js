@@ -1,3 +1,4 @@
+// wetter-karte-card v2.59 (16.12.2026): Tendenz-Pfeile wieder exakt Thermometer-Kurven (Ein-/Ausblenden), nur Takt 2,4 s statt 3 s.
 // wetter-karte-card v2.58 (16.12.2026): Tendenz-Pfeile kuerzere Pause zwischen Aus- und Einblenden (2,6 s, schneller sichtbar, laenger sichtbar).
 // wetter-karte-card v2.57 (16.12.2026): animation thermo – Winkel duenner (2,1) und mehr Abstand (5,5).
 // wetter-karte-card v2.56 (16.12.2026): Option animation: thermo – kleine Tendenz-Winkel mit der Thermometer-Animation.
@@ -463,7 +464,7 @@
   // v2.56 (16.12.2026): Option animation: thermo – kleine Winkel mit derselben Animation wie die Winkel im Tendenz-Thermometer (3 s, fast gleichzeitig, weich rein/raus)
   let TA = false;
   const thermoPf = (dir) => { const P = (d, k) => d === 'up' ? (y => `3 ${y + 5} 8 ${y} 13 ${y + 5}`)(17 - k * 5.5) : d === 'down' ? (y => `3 ${y} 8 ${y + 5} 13 ${y}`)(6 + k * 5.5) : (x => `${x} 9 ${x + 5} 14 ${x} 19`)(k * 5.5), c = dir === 'up' ? '#ff453a' : dir === 'down' ? '#0a84ff' : '#ffffff', ks = '.55, 0, .1, 1; .55, 0, .1, 1'; let s = '';
-    ['-1s', '-1.1s', '-1.2s'].forEach((b, n) => { s += `<polyline points="${P(dir, n)}" fill="none" stroke="${c}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" opacity="0"><animateTransform attributeName="transform" type="translate" values="${flMv(dir, -5)}; 0 0; ${flMv(dir, 5)}" begin="${b}" dur="2.6s" calcMode="spline" keySplines="${ks}" repeatCount="indefinite"/><animate attributeName="opacity" values="0; 1; 0" keyTimes="0; .4; 1" begin="${b}" dur="2.6s" calcMode="spline" keySplines=".2, 0, .4, 1; .6, 0, .85, 1" repeatCount="indefinite"/></polyline>`; });
+    ['-1s', '-1.1s', '-1.2s'].forEach((b, n) => { s += `<polyline points="${P(dir, n)}" fill="none" stroke="${c}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" opacity="0"><animateTransform attributeName="transform" type="translate" values="${flMv(dir, -5)}; 0 0; ${flMv(dir, 5)}" begin="${b}" dur="2.4s" calcMode="spline" keySplines="${ks}" repeatCount="indefinite"/><animate attributeName="opacity" values="0; 1; 0" begin="${b}" dur="2.4s" calcMode="spline" keySplines="${ks}" repeatCount="indefinite"/></polyline>`; });
     return `<svg viewBox="0 0 16 28" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:100%;overflow:visible">${s}</svg>`; };
   const thermoSvg = (dir, col, fill) => {
     const id = 'th' + (++thN), y = (300 - Math.min(1, Math.max(0, fill)) * 150).toFixed(1), B = ['-1s', '-1.1s', '-1.2s'], ks = '.55, 0, .1, 1; .55, 0, .1, 1';
