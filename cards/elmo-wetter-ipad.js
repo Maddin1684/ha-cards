@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.70 (16.12.2026): nach Sonnenuntergang Kamera-Himmel bis zum Infrarot (Sonnenklassifikation statt Fusion, bis 'Nacht').
 // elmo-wetter-ipad v1.69 (16.12.2026): goldene Stunde Gegenlicht (Variante B), tiefe Sonne ohne weissen Kern, Studio-Uhrzeit bewegt Sonne/Mond.
 // elmo-wetter-ipad v1.68 (16.12.2026): goldener Rand auch auf sonnenfernen Wolken (60 % statt 25 %).
 // elmo-wetter-ipad v1.67 (16.12.2026): goldene Stunde Variante C - Wolken weiss/grau, nur Rand zur Sonne golden, staerker je naeher an der Sonne; Kamera ohne Glut = kein Rand.
@@ -497,10 +498,13 @@ window.__ELMO_IPAD = {
   };
 
   let condition;
-  if (sun === 'below_horizon') {
+  // v4.09 (16.12.2026, Kamera bis Infrarot): nach Sonnenuntergang gilt die Kamera-Stufe weiter, bis die Sonnenklassifikation
+  // 'Nacht' zeigt (binary_sensor.kamera_nacht) - erst dann das Wetter-Modell (Fusion); Sonnig heisst dann klarer Himmel
+  if (sun === 'below_horizon' && !skyMap[sonnenklassifikation]) {
     condition = (states[weatherEntityId]?.state ?? 'unknown').toLowerCase();
   } else {
     condition = skyMap[sonnenklassifikation] ?? 'cloudy';
+    if (sun === 'below_horizon' && condition === 'sunny') condition = 'clear-night';
   }
   // v1.4: Test-Himmel (von der Karte gesetzt)
   if (TESTX && TESTX.__cond) condition = TESTX.__cond;

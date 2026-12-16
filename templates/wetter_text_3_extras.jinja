@@ -790,7 +790,12 @@
 	{% set bs_elev = state_attr('sun.sun', 'elevation') | float(99) %}
 	{% set bs_rising = state_attr('sun.sun', 'rising') %}
 	{% set bs_unter = is_state('sun.sun', 'below_horizon') %}
-	{% set bs_sky = states('weather.weather_fusion_ai_elm') %}
+	{# Kamera bis Infrarot (16.12.2026, Variante B): bis binary_sensor.kamera_nacht an ist, beschreibt die frische Kamera-Runde
+   (max. 30 Min, einig/einzeln) den Himmel der Daemmerung - erst danach die Fusion-Vorhersage. #}
+{% set bs_cam = states('input_text.sonnen_cam_letzte_runde').split('|') %}
+{% set bs_cam_ok = is_state('binary_sensor.kamera_nacht', 'off') and bs_cam | count >= 4 and bs_cam[2] in ['einig', 'einzeln']
+   and (as_timestamp(now()) - as_timestamp(bs_cam[0], 0)) <= 1800 %}
+{% set bs_sky = {'Sonnig': 'sunny', 'Teilweise': 'partlycloudy', 'Bewölkt': 'cloudy', 'Nebel': 'fog'}.get(bs_cam[1], states('weather.weather_fusion_ai_elm')) if bs_cam_ok else states('weather.weather_fusion_ai_elm') %}
 	{% set bs_klar = bs_sky in ['sunny', 'clear-night'] %}
 	{% set bs_teils = bs_sky == 'partlycloudy' %}
 	{% set bs_trocken = not (nc.rain and (rain_mode in ['now', 'soon'] or nc.rain_imminent))

@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.09 (16.12.2026): nach Sonnenuntergang zeigt ELMO den Kamera-Himmel bis die Kameras auf Infrarot sind (Sonnenklassifikation bis 'Nacht', dann Fusion); iPad-Variante v1.70.
 // elmo-wetter-card v4.08 (16.12.2026): goldene Stunde Gegenlicht (Variante B) - Kern zur Sonne grau-blau, breiter heller Goldrand; tiefe Sonne ohne weissen Kern; ELMO-Studio Tageszeit nach echtem Sonnenbogen von heute (Viertelstunden, bewegt Sonne/Mond), Sonnenstand-Chips stellen die Uhrzeit; iPad-Variante v1.69.
 // elmo-wetter-card v4.07 (16.12.2026): goldener Rand auch auf sonnenfernen Wolken (60 % statt 25 %); iPad-Variante v1.68.
 // elmo-wetter-card v4.06 (16.12.2026): Studio-Hinweis Bewoelkung mit neuer Skala; goldene Stunde Variante C - Wolken weiss/grau (Kamera-Wolkenton), nur der Rand zur Sonne leuchtet golden, staerker je naeher an der Sonne (zwei Ebenen, nur Deckkraft); Kamera ohne Glut = kein Rand; iPad-Variante v1.67.
@@ -140,6 +141,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.70 (16.12.2026): nach Sonnenuntergang Kamera-Himmel bis zum Infrarot (Sonnenklassifikation statt Fusion, bis 'Nacht').
 // elmo-wetter-ipad v1.69 (16.12.2026): goldene Stunde Gegenlicht (Variante B), tiefe Sonne ohne weissen Kern, Studio-Uhrzeit bewegt Sonne/Mond.
 // elmo-wetter-ipad v1.68 (16.12.2026): goldener Rand auch auf sonnenfernen Wolken (60 % statt 25 %).
 // elmo-wetter-ipad v1.67 (16.12.2026): goldene Stunde Variante C - Wolken weiss/grau, nur Rand zur Sonne golden, staerker je naeher an der Sonne; Kamera ohne Glut = kein Rand.
@@ -639,10 +641,13 @@ window.__ELMO_IPAD = {
   };
 
   let condition;
-  if (sun === 'below_horizon') {
+  // v4.09 (16.12.2026, Kamera bis Infrarot): nach Sonnenuntergang gilt die Kamera-Stufe weiter, bis die Sonnenklassifikation
+  // 'Nacht' zeigt (binary_sensor.kamera_nacht) - erst dann das Wetter-Modell (Fusion); Sonnig heisst dann klarer Himmel
+  if (sun === 'below_horizon' && !skyMap[sonnenklassifikation]) {
     condition = (states[weatherEntityId]?.state ?? 'unknown').toLowerCase();
   } else {
     condition = skyMap[sonnenklassifikation] ?? 'cloudy';
+    if (sun === 'below_horizon' && condition === 'sunny') condition = 'clear-night';
   }
   // v1.4: Test-Himmel (von der Karte gesetzt)
   if (TESTX && TESTX.__cond) condition = TESTX.__cond;
@@ -3116,10 +3121,13 @@ window.__ELMO_IPAD = {
   };
 
   let condition;
-  if (sun === 'below_horizon') {
+  // v4.09 (16.12.2026, Kamera bis Infrarot): nach Sonnenuntergang gilt die Kamera-Stufe weiter, bis die Sonnenklassifikation
+  // 'Nacht' zeigt (binary_sensor.kamera_nacht) - erst dann das Wetter-Modell (Fusion); Sonnig heisst dann klarer Himmel
+  if (sun === 'below_horizon' && !skyMap[sonnenklassifikation]) {
     condition = (states[weatherEntityId]?.state ?? 'unknown').toLowerCase();
   } else {
     condition = skyMap[sonnenklassifikation] ?? 'cloudy';
+    if (sun === 'below_horizon' && condition === 'sunny') condition = 'clear-night';
   }
   // v1.4: Test-Himmel (von der Karte gesetzt)
   if (TESTX && TESTX.__cond) condition = TESTX.__cond;
