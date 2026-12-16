@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.04 (16.12.2026): wolken_stufen nur noch drei Stufen - aufgelockert 31-50 (4 kleine Wolken), wechselnd 51-70 (5), ueberwiegend 71-84 (6 + helle Decke).
 // elmo-wetter-card v4.03 (16.12.2026): Studio-Regler Bewoelkung mit wolken_stufen nach Kamera-Skala (bis 30 sonnig, 31-84 teils, ab 85 bewoelkt).
 // elmo-wetter-card v4.02 (16.12.2026): Test-Option wolken_stufen - teils bewoelkt in drei Stufen (aufgelockert 3-4 kleine Wolken, wechselnd 5, ueberwiegend 6 + zarte helle Decke, Sonne gedaempft); nur Desktop, live unveraendert.
 // elmo-wetter-card v4.01 (15.12.2026): Nachtwolken wie bisher, abwechselnd hellt je Wolke eine etwas hellere Ebene weich auf (16 s, versetzt, nur Deckkraft); iPad-Variante v1.65.
@@ -4400,7 +4401,7 @@ window.__ELMO_IPAD = {
     // v4.02 (16.12.2026): Option wolken_stufen - teils bewoelkt in drei Stufen (31-50 aufgelockert 3-4, 51-70 wechselnd 5, 71-84 ueberwiegend 6 + helle Decke)
     const WSTUFE = !!(variables && variables.wolkenstufen);
     const cloudCount = (WSTUFE && isPartly)
-      ? (bewGrad <= 40 ? 3 : bewGrad <= 50 ? 4 : bewGrad <= 70 ? 5 : 6)
+      ? (bewGrad <= 50 ? 4 : bewGrad <= 70 ? 5 : 6) /* v4.04: drei Stufen */
       : isPartly
       ? Math.max(3, Math.min(6, Math.round(1 + bewGrad / 12)))
       : Math.max(2, Math.min(6, Math.round(2 + (bewGrad - 50) / 45 * 4)));
