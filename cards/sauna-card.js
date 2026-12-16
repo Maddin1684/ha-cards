@@ -1,3 +1,4 @@
+// sauna-card v2.63 (16.12.2026): grosser Pfeil bei tendenz pfeile 3 px hoeher.
 // sauna-card v2.62 (16.12.2026): Konstant-Winkel gleiche Form wie steigend/fallend (10 x 5, nur gedreht).
 // sauna-card v2.61 (16.12.2026): Option animation: fluss – Tendenz-Pfeile als weiches Laufband.
 // sauna-card v2.60 (16.12.2026): kleine Pfeile enger, grosser Pfeil (stark steigend) auf Hoehe der kleinen.
@@ -138,7 +139,7 @@
     .st { font-size:14px; line-height:1.3; color:var(--primary-text-color); text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
     .st small { font-size:12px; color:var(--secondary-text-color); margin-left:2px; }
     .st .ti { display:inline-block; width:38px; height:38px; vertical-align:middle; margin:-8px -6px -8px -3px; } .st .ti svg { width:100%; height:100%; display:block; }
-    .st .tpf { display:inline-block; width:12px; height:16px; vertical-align:middle; margin:-3px 0 0 4px; } .st .tpf.tp2 { margin-left:1px; } .st .ti.sp { position:relative; top:3px; margin-left:-8px; }
+    .st .tpf { display:inline-block; width:12px; height:16px; vertical-align:middle; margin:-3px 0 0 4px; } .st .tpf.tp2 { margin-left:1px; } .st .ti.sp { position:relative; top:0; margin-left:-8px; }
     .st .tv0 { font-size:17px; font-weight:500; line-height:22px; vertical-align:middle; } .st .ti.th { width:19px; height:23px; margin:-5px 1px 0 7.5px; } @container (max-width: 380px) { .st .tv0 { font-size:15px; } } /* schmal (iPhone) 15 px wie Wetterkarte */ /* wie Wetterkarte */
     .st.sm .ti.th { width:15px; height:18px; margin:-3px 1px 0 6px; } .st.sm .ti:not(.th) { width:30px; height:30px; margin:-6px -5px -6px -2px; } /* zugeklappt: Groesse wie die anderen Zeilen */
     .pw { display:block; text-align:right; margin:3px -1px -2px 0; line-height:0; }
