@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.21 (16.12.2026): Erdschatten im Abendrot nur noch dezent - Wolken bleiben bis zum Ende gefaerbt, vordere nur etwas schwaecher (min. 65 % Glut); iPad-Variante v1.81.
 // elmo-wetter-card v4.20 (16.12.2026): Erdschatten im Abendrot schwaecher - Schatten steigt spaeter, Schattenwolken behalten einen Hauch Glut (weniger grau); iPad-Variante v1.80.
 // elmo-wetter-card v4.19 (16.12.2026): Abend-/Morgenrot mit Erdschatten - mit sinkender Sonne werden zuerst die vorderen/tiefen Wolken grau, die hinteren/hohen gluehen bis zum Ende des Abendrots; morgens umgekehrt; iPad-Variante v1.79.
 // elmo-wetter-card v4.18 (16.12.2026): goldene Stunde mit Tiefe - jede Wolke unterschiedlich stark angestrahlt (hintere/kleine staerker, vordere/grosse teils dunkler, Faktor 0,3-1); iPad-Variante v1.78.
@@ -152,6 +153,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.81 (16.12.2026): Erdschatten nur noch dezent.
 // elmo-wetter-ipad v1.80 (16.12.2026): Erdschatten schwaecher - weniger graue Wolken im Abendrot.
 // elmo-wetter-ipad v1.79 (16.12.2026): Abend-/Morgenrot mit Erdschatten - tiefe/vordere Wolken werden zuerst grau, hohe/hintere gluehen am laengsten.
 // elmo-wetter-ipad v1.78 (16.12.2026): goldene Stunde mit Tiefe - Wolken unterschiedlich stark angestrahlt.
@@ -1377,7 +1379,7 @@ window.__ELMO_IPAD = {
     // v4.19: sK = Licht hinter dem Erdschatten (0..1) - steuert Abend-/Morgenrot je Wolke statt Zufall
     const glutK0 = glutK;
     const lit = sK !== null ? sK > 0.2 : (glutK0 >= 0.9 || seededRandom(seed + 311) < 0.5 + 0.5 * glutK0); // v4.13: mehr Wolken gefaerbt
-    { const glutK = sK !== null ? glutK0 * Math.max(0.4, sK) : glutK0; // v4.20: Schattenwolken behalten einen Hauch Glut
+    { const glutK = sK !== null ? glutK0 * Math.max(0.65, sK) : glutK0; // v4.20: Schattenwolken behalten einen Hauch Glut
     const n = kernRgb.split(',').map(Number), g = String(glowRgb).split(',').map(Number);
     const m = (f) => n.map((v, j) => Math.round(v + (g[j] - v) * f)).join(',');
     const rim = lit ? m(Math.min(0.92, 0.7 + 0.25 * glutK)) : m((sK !== null ? 0.55 : 0.3) * glutK);
@@ -1974,7 +1976,7 @@ window.__ELMO_IPAD = {
         // v4.19 Erdschatten: unter dem Horizont liegen zuerst die tiefen/vorderen Wolken im Schatten (grau), die hohen/hinteren glühen am laengsten;
         // morgens umgekehrt (gleiche Formel ueber die Sonnenhoehe). schatten 0 bei -0,8 Grad, 1 am Ende des Gluehens.
         const schatten = Math.max(0, Math.min(1, (-roetElev - 0.8) / (Math.abs(daemmerPal.bis) - 0.8)));
-        const sK = Math.max(0, Math.min(1, (1 - depth + 0.6 - schatten * 0.9) / 0.4)); // v4.20: weniger grau, Schatten steigt spaeter
+        const sK = Math.max(0, Math.min(1, (1 - depth + 0.9 - schatten * 0.9) / 0.4)); // v4.20: weniger grau, Schatten steigt spaeter
         const gcR = glutCloud(glutRgb, GLUT_KERN[daemmerTypS] || GLUT_KERN.golden, seed, sK);
         cloudRgb = gcR.rgb; cloudHi = gcR.core;
       } else if (showBlueHour && condition !== 'cloudy') {
@@ -3979,7 +3981,7 @@ window.__ELMO_IPAD = {
     // v4.19: sK = Licht hinter dem Erdschatten (0..1) - steuert Abend-/Morgenrot je Wolke statt Zufall
     const glutK0 = glutK;
     const lit = sK !== null ? sK > 0.2 : (glutK0 >= 0.9 || seededRandom(seed + 311) < 0.5 + 0.5 * glutK0); // v4.13: mehr Wolken gefaerbt
-    { const glutK = sK !== null ? glutK0 * Math.max(0.4, sK) : glutK0; // v4.20: Schattenwolken behalten einen Hauch Glut
+    { const glutK = sK !== null ? glutK0 * Math.max(0.65, sK) : glutK0; // v4.20: Schattenwolken behalten einen Hauch Glut
     const n = kernRgb.split(',').map(Number), g = String(glowRgb).split(',').map(Number);
     const m = (f) => n.map((v, j) => Math.round(v + (g[j] - v) * f)).join(',');
     const rim = lit ? m(Math.min(0.92, 0.7 + 0.25 * glutK)) : m((sK !== null ? 0.55 : 0.3) * glutK);
@@ -4675,7 +4677,7 @@ window.__ELMO_IPAD = {
         // v4.19 Erdschatten: unter dem Horizont liegen zuerst die tiefen/vorderen Wolken im Schatten (grau), die hohen/hinteren glühen am laengsten;
         // morgens umgekehrt (gleiche Formel ueber die Sonnenhoehe). schatten 0 bei -0,8 Grad, 1 am Ende des Gluehens.
         const schatten = Math.max(0, Math.min(1, (-roetElev - 0.8) / (Math.abs(daemmerPal.bis) - 0.8)));
-        const sK = Math.max(0, Math.min(1, (1 - depth + 0.6 - schatten * 0.9) / 0.4)); // v4.20: weniger grau, Schatten steigt spaeter
+        const sK = Math.max(0, Math.min(1, (1 - depth + 0.9 - schatten * 0.9) / 0.4)); // v4.20: weniger grau, Schatten steigt spaeter
         const gcR = glutCloud(glutRgb, GLUT_KERN[daemmerTypS] || GLUT_KERN.golden, seed, sK);
         cloudRgb = gcR.rgb; cloudHi = gcR.core;
       } else if (showBlueHour && condition !== 'cloudy') {
