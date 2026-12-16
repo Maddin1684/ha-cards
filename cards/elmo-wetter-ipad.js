@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.72 (16.12.2026): tiefe Sonne wie echtes Licht (ohne Ring), Wolken unter 8 Grad zunehmend ganz angestrahlt, Schleier golden/rosa und mit Quellwolken gemischt, Studio-Regler bestimmt die Sonnenhoehe.
 // elmo-wetter-ipad v1.71 (16.12.2026): Goldrand nicht mehr senkrecht abgeschnitten (Rand bleibt in der Wolken-Box); Wolken laufen 12 px weiter bis zum Trenner.
 // elmo-wetter-ipad v1.70 (16.12.2026): nach Sonnenuntergang Kamera-Himmel bis zum Infrarot (Sonnenklassifikation statt Fusion, bis 'Nacht').
 // elmo-wetter-ipad v1.69 (16.12.2026): goldene Stunde Gegenlicht (Variante B), tiefe Sonne ohne weissen Kern, Studio-Uhrzeit bewegt Sonne/Mond.
@@ -336,9 +337,9 @@ window.__ELMO_IPAD = {
   if (TDAY) sunArc.f = 0.5;
   // TEST.goldenestunde simuliert 5 Grad Hoehe - dann auch die passende Position
   // am Abendhorizont (rechts), sonst stuende die Sonne mittags tief hinter dem Haus.
-  if (TEST.goldenestunde && TEST_BOGEN_F === null) { sunArc.f = 0.93; sunArc.east = false; }
-  if (TEST.abendrot) { sunArc.east = false; if (TEST_BOGEN_F === null) sunArc.f = 0.97; }
-  if (TEST.morgenrot) { sunArc.east = true; if (TEST_BOGEN_F === null) sunArc.f = 0.03; }
+  if (TEST.goldenestunde && TEST_BOGEN_F === null && !states['sun.sun']?.attributes?.elmo_sim_ms) { sunArc.f = 0.93; sunArc.east = false; }
+  if (TEST.abendrot && !states['sun.sun']?.attributes?.elmo_sim_ms) { sunArc.east = false; if (TEST_BOGEN_F === null) sunArc.f = 0.97; }
+  if (TEST.morgenrot && !states['sun.sun']?.attributes?.elmo_sim_ms) { sunArc.east = true; if (TEST_BOGEN_F === null) sunArc.f = 0.03; }
   const moonArc = (() => {
     const Dm = (297.8502 + 12.19074912 * arcD) * arcRad, M = (134.9634 + 13.06499295 * arcD) * arcRad;
     const Ms = (357.5291 + 0.98560028 * arcD) * arcRad, F = (93.2721 + 13.22935024 * arcD) * arcRad;
@@ -1042,19 +1043,20 @@ window.__ELMO_IPAD = {
   // Stufe Bewoelkt ist. Die Stufe (sensor.sonnenklassifikation_heute) und das Hausbild bleiben unberuehrt.
   const slCam = (states['input_text.sonnen_cam_letzte_runde']?.state ?? '').split('|');
   const slAlter = slCam.length >= 18 ? (Date.now() - Date.parse(slCam[0])) / 60000 : 9999;
-  let schleierStufe = (slAlter >= 0 && slAlter <= 60 && ['leicht', 'dicht'].includes(slCam[16]) && slCam[17] !== 'ja') ? slCam[16] : '';
+  let schleierStufe = (slAlter >= 0 && slAlter <= 60 && ['leicht', 'dicht'].includes(slCam[16])) ? slCam[16] : ''; // v4.11: auch mit Quellwolken (dann beides)
+  const slQuell = !TX && slAlter >= 0 && slAlter <= 60 && slCam[17] === 'ja';
   if (TX) schleierStufe = '';
   if (TEST.schleier) schleierStufe = 'leicht';
   if (TEST.schleierdicht) schleierStufe = 'dicht';
   if (TEST.schleier || TEST.schleierdicht) showSun = true;
-  if ((sun === 'below_horizon' && !TEST.schleier && !TEST.schleierdicht) || showRain || showSnow || showLightning || showFog) schleierStufe = '';
-  if (schleierStufe === 'leicht' && !showSun) schleierStufe = '';
-  if (schleierStufe === 'dicht') showSun = true;
+  if ((sun === 'below_horizon' && sunElevationNow < -4.5 && !TEST.schleier && !TEST.schleierdicht) || showRain || showSnow || showLightning || showFog) schleierStufe = ''; // v4.11: bis zum Ende des Abendrots
+  if (schleierStufe === 'leicht' && !showSun && sunElevationNow >= 0) schleierStufe = '';
+  if (schleierStufe === 'dicht' && sunElevationNow >= 0) showSun = true;
   let sunHtml = '';
   let sunBackHtml = '';
   let sunLayerHtml = '';
   if (showSun) {
-    const sunElevation = TDAY ? Math.max(10, sunArc.maxAlt * 0.8) : TEST.goldenestunde ? 5 : ((TEST.abendrot || TEST.morgenrot) ? 0 : Number(states['sun.sun']?.attributes?.elevation ?? 45));
+    const sunElevation = TDAY ? Math.max(10, sunArc.maxAlt * 0.8) : TEST.goldenestunde ? Number(states['sun.sun']?.attributes?.elevation ?? 5) : ((TEST.abendrot || TEST.morgenrot) ? 0 : Number(states['sun.sun']?.attributes?.elevation ?? 45)); // v4.11: Studio-Regler bestimmt die Hoehe
     const isGoldenHour = sunElevation < 10;
     const lerp = (a, b, t) => a + (b - a) * t;
     const t = Math.max(0, Math.min(1, (12 - sunElevation) / 12));
@@ -1070,7 +1072,16 @@ window.__ELMO_IPAD = {
     const sh2 = sunCamMix(`${mix(255,255)},${mix(205,150)},${mix(100,80)}`, sunElevation);
     const sh3 = sunCamMix(`${mix(255,235)},${mix(170,90)},${mix(60,45)}`, sunElevation);
     const sh4 = sunCamMix(`${mix(255,210)},${mix(150,70)},${mix(40,35)}`, sunElevation);
-    const sunStyle = `top:${sunTop}%; left:${sunLeft}%; right:auto; background:radial-gradient(circle, ${bg1} 0%, ${bg2} 50%, ${bg3} 100%); box-shadow: 0 0 5px 1px rgba(${sh1},0.95), 0 0 7px 3px rgba(${sh2},0.6), 0 0 12px 5px rgba(${sh3},0.32), 0 0 19px 7px rgba(${sh4},0.15);`;
+    let sunStyle = `top:${sunTop}%; left:${sunLeft}%; right:auto; background:radial-gradient(circle, ${bg1} 0%, ${bg2} 50%, ${bg3} 100%); box-shadow: 0 0 5px 1px rgba(${sh1},0.95), 0 0 7px 3px rgba(${sh2},0.6), 0 0 12px 5px rgba(${sh3},0.32), 0 0 19px 7px rgba(${sh4},0.15);`;
+    if (sunElevation < 12) {
+      // v4.11 (16.12.2026): tiefe Sonne wie echtes Licht - gleichmaessig goldene Scheibe ohne dunklen Rand/Ring, weich ueberstrahlt;
+      // unter 4 Grad roeter und etwas schwaecher. Kamera-Sonnenfarbe wird wie bisher eingemischt.
+      const su = Math.max(0, Math.min(1, (4 - sunElevation) / 6));
+      const sd = sunCamMix(`255,${mix(236,198) - Math.round(36 * su)},${mix(176,112) - Math.round(48 * su)}`, sunElevation);
+      const sdc = sd.split(',').map(Number).map((v, j) => Math.round(v + ([255, 244, 214][j] - v) * 0.18)).join(',');
+      const sg2 = `255,${mix(214,150) - Math.round(40 * su)},${mix(150,70) - Math.round(20 * su)}`, sg3 = `${mix(255,250)},${mix(190,118) - Math.round(30 * su)},${mix(110,60)}`, sa = 1 - 0.25 * su;
+      sunStyle = `top:${sunTop}%; left:${sunLeft}%; right:auto; background:radial-gradient(circle, rgb(${sdc}) 0%, rgb(${sd}) 70%, rgb(${sd}) 100%); box-shadow: 0 0 3px 1px rgba(${sd},${sa.toFixed(2)}), 0 0 7px 3px rgba(${sd},${(0.75 * sa).toFixed(2)}), 0 0 13px 6px rgba(${sg2},${(0.42 * sa).toFixed(2)}), 0 0 22px 9px rgba(${sg3},${(0.22 * sa).toFixed(2)}), 0 0 34px 14px rgba(${sg3},${(0.1 * sa).toFixed(2)});`;
+    }
     const sunDiv = `<div class="sun-glow" style="${sunStyle}"></div>`;
     // Seit 29.10.2026 immer hinter dem Haus (Tagesbogen fuehrt ueber das Dach).
     // Bei teils bewoelkt weiter ueber sunBackHtml, damit Wolken davor ziehen.
@@ -1116,7 +1127,7 @@ window.__ELMO_IPAD = {
   // Abend-/Morgenrot (Orange -> Rosa) - fuellt die Luecke bis zur Blauen
   // Stunde (ab -3 Grad). Dieselbe Farbe bekommen die Wolken (abendrotRgb).
   // Nicht bei geschlossener Wolkendecke, Regen, Schnee oder Nebel (blueSkyOk).
-  const roetElev = (TEST.abendrot || TEST.morgenrot) ? -1.5 : (TEST.goldenestunde ? 5 : sunElevationNow);
+  const roetElev = sunElevationNow; // v4.11: Studio setzt die Hoehe ueber sun.sun (Chip oder Tageszeit-Regler)
   // Daemmerungs-Farbtyp (29.10.2026): sensor.daemmerung_farbtyp (golden/rot/dunst/keine)
   // bestimmt Farbe, Breite und Dauer des Gluehens - Wolken nutzen dieselbe Farbe.
   //   golden: klare Luft ohne hohe Wolken -> Gold bis Orange, kein Rosa (bis -3 Grad)
@@ -1228,8 +1239,12 @@ window.__ELMO_IPAD = {
   if (schleierStufe) {
     // Schleierstreifen VOR der Sonne (25.11.2026): faserig, schraeg, langsam ziehend; dicht = kraeftiger plus milchiger Himmel
     const slDicht = schleierStufe === 'dicht';
+    // v4.11: Schleier faerben sich mit - golden zur goldenen Stunde, im Abend-/Morgenrot in der Glutfarbe (Kamera meldet keine Glut -> weiss)
+    const slGlutOk = daemmerTyp !== 'keine' && !(glutCam === 'keine' && !TEST.goldenestunde && !TEST.abendrot && !TEST.morgenrot);
+    const slC = (slGlutOk && showAbendrot) ? glutRgb.split(',').map(Number).map((v, j) => Math.round(v + ([255, 245, 235][j] - v) * 0.25)).join(',')
+      : (slGlutOk && sunElevationNow >= -0.8 && sunElevationNow < 10) ? glutMitKamera(`255,${Math.round(214 + (sunElevationNow / 10) * 30)},${Math.round(150 + (sunElevationNow / 10) * 80)}`) : '255,255,255';
     const slStreifen = [[-8, -8, 72, 5], [-4, 32, 60, 2], [1, -12, 58, 3], [5, 36, 70, 6], [10, 0, 54, 2], [14, -8, 64, 4], [19, 40, 52, 2]]; // nur im Wolkenbereich ueber dem Dach (wie die Quellwolken, top -10..14 %)
-    backHtml += `<style>@keyframes elmo-sl-drift{from{transform:translateX(-5%) rotate(-9deg)}to{transform:translateX(5%) rotate(-9deg)}}.schleier-hof{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.55) 0%,rgba(255,250,232,.28) 24%,rgba(255,255,255,.08) 50%,transparent 70%)}.schleier-ring{position:absolute;width:58%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:radial-gradient(circle,transparent 60%,rgba(255,240,220,.09) 64%,rgba(200,225,255,.06) 67%,transparent 71%)}.schleier-streif{position:absolute;border-radius:50%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7) 35%,rgba(255,255,255,.82) 55%,transparent);animation:elmo-sl-drift 60s ease-in-out infinite alternate}</style>`;
+    backHtml += `<style>@keyframes elmo-sl-drift{from{transform:translateX(-5%) rotate(-9deg)}to{transform:translateX(5%) rotate(-9deg)}}.schleier-hof{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.55) 0%,rgba(255,250,232,.28) 24%,rgba(255,255,255,.08) 50%,transparent 70%)}.schleier-ring{position:absolute;width:58%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:radial-gradient(circle,transparent 60%,rgba(255,240,220,.09) 64%,rgba(200,225,255,.06) 67%,transparent 71%)}.schleier-streif{position:absolute;border-radius:50%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(${slC},.7) 35%,rgba(${slC},.82) 55%,transparent);animation:elmo-sl-drift 60s ease-in-out infinite alternate}</style>`;
     backHtml += `<div class="elmo-sl-clip" style="position:absolute; inset:0; pointer-events:none;">`; // v3.2: Schleier bleibt in der Karte
     backHtml += `<div class="schleier-milch" style="position:absolute; inset:-30% -10% 50% -10%; pointer-events:none; opacity:${slDicht ? 1 : 0.5}; background:radial-gradient(closest-side at 50% 45%, rgba(235,240,250,.18), rgba(235,240,250,.06) 60%, transparent);"></div>`;
     backHtml += slStreifen.map(([top, left, width, h], i) => `<div class="schleier-streif" style="top:${top}%; left:${left}%; width:${width}%; height:${h}px; filter:blur(${h > 4 ? 3 : 1.5}px); opacity:${slDicht ? 0.7 : 0.5}; animation-delay:${(-((nowSec + i * 9) % 60)).toFixed(1)}s;"></div>`).join('');
@@ -1632,7 +1647,7 @@ window.__ELMO_IPAD = {
   const showHase = KAL('hase', (isKarfreitag && !(sun === 'below_horizon' && sunRisingNow)) || isKarsamstag || isOstersonntag || isOstermontag || (isDienstagNachOstern && sun === 'below_horizon' && sunRisingNow)) || TEST.hase;
   const haseHtml = showHase ? `<div class="hase" style="animation-delay:${haseCrossDelay}s, ${haseHopDelay}s;"></div>` : '';
   // Schleier ohne Quellwolken (25.11.2026): keine Quellwolken, der Himmel bekommt stattdessen Schleierstreifen
-  const showClouds = ((!TX || !!(TESTX && TESTX.__cond)) && (condition === 'cloudy' || condition === 'partlycloudy') && !schleierStufe) || showRain || showSnow || TEST.wolken;
+  const showClouds = ((!TX || !!(TESTX && TESTX.__cond)) && (condition === 'cloudy' || condition === 'partlycloudy') && (!schleierStufe || slQuell)) || showRain || showSnow || TEST.wolken; // v4.11: Schleier + Quellwolken gemischt
 
   let cloudHtml = '';
 
@@ -1673,10 +1688,13 @@ window.__ELMO_IPAD = {
     // Haufenwolke (11.12.2026, Hoehe B): zwei Reihen runder Ballen mit gemeinsamer flacher Unterkante, Kern verbindet die Reihen,
     // Licht von der Sonnenseite, festere Oberkante, weich ausfransende Unterseite. Jeder Ballen bleibt in der Box (keine harte Kante),
     // kein Weichzeichner. A = Breite/Hoehe der Box (1,5), sunSide -1 = Sonne links, 1 = rechts, 0 = diffus; hiRgb optional (Glut-Kern).
-    const wolkeBg = (rgb, rnd, sunSide, hiRgb, A = 1.5, rimRgb = null, gl = 0) => {
+    const wolkeBg = (rgb, rnd, sunSide, hiRgb, A = 1.5, rimRgb = null, gl = 0, fill = 0, warmRgb = null) => {
+      // v4.11: tiefe Sonne strahlt die Wolke von unten an (fill 0..1) - Koerper wird warm getoent
+      const wC = warmRgb ? String(warmRgb).split(',').map(Number) : null;
+      if (fill > 0 && wC) rgb = String(rgb).split(',').map(Number).map((v, j) => Math.round(v + (wC[j] - v) * fill * 0.55)).join(',');
       const c = String(rgb).split(',').map(Number);
       const mx = (b, f) => c.map((v, j) => Math.round(v + (b[j] - v) * f)).join(',');
-      const sh = mx([95, 85, 175], 0.42), hi = hiRgb || mx([255, 255, 255], 0.85); // 11.12.: Schatten blau-violett, Licht fast weiss (Kontrast auf Lila)
+      const sh = mx([95, 85, 175], 0.42 * (1 - fill * 0.6)), hi = hiRgb || mx([255, 255, 255], 0.85); // 11.12.: Schatten blau-violett, Licht fast weiss (Kontrast auf Lila)
       const ST_W = [[1, 0], [0.9, 30], [0.66, 52], [0.38, 70], [0.14, 86], [0, 100]];
       const ST_F = [[1, 0], [0.95, 40], [0.8, 62], [0.45, 80], [0.12, 92], [0, 100]];
       const ST_X = [[1, 0], [0.97, 48], [0.88, 68], [0.5, 84], [0.1, 94], [0, 100]]; // v3.91 wulstig: festere Ballenkante
@@ -1688,10 +1706,14 @@ window.__ELMO_IPAD = {
       });
       const topY = Math.min(...P.map((p) => p[2]));
       const L = [];
+      if (fill > 0 && wC && sunSide) {
+        L.push(g(34, 50 + sunSide * 6, 70, wC.join(','), 0.75 * fill, 0.42));
+        L.push(g(26, 50 - sunSide * 10, 56, wC.map((v, j) => Math.round(v + ([255, 240, 210][j] - v) * 0.35)).join(','), 0.5 * fill, 0.6));
+      }
       if (sunSide && gl > 0) {
         // Gegenlicht (16.12.2026, Variante B): Kern zur Sonne hin grau-blau, sonnenferne Oberseite etwas heller
-        L.push(g(30, 50 + sunSide * 14, 62, '74,76,104', 0.78 * gl + 0.12, 0.62));
-        L.push(g(22, 50 + sunSide * 8, 72, '74,76,104', 0.62 * gl + 0.1, 0.4));
+        L.push(g(30, 50 + sunSide * 14, 62, '74,76,104', (0.78 * gl + 0.12) * (1 - fill * 0.85), 0.62));
+        L.push(g(22, 50 + sunSide * 8, 72, '74,76,104', (0.62 * gl + 0.1) * (1 - fill * 0.85), 0.4));
         L.push(g(22, 50 - sunSide * 20, topY + 10, hi, 0.28, 0.5, true));
       } else if (sunSide) {
         L.push(g(24, 50 + sunSide * 16, topY + 8, hi, 0.6, 0.55, true));
@@ -1755,7 +1777,7 @@ window.__ELMO_IPAD = {
       const isNightClouds = sun === 'below_horizon';
       const nightShades = ['95,99,120', '78,82,102', '110,114,132', '68,72,90'];
       let cloudRgb;
-      let cloudGlowCss = ''; let cloudHi = null; let nachtHell = ''; let goldRand = null;
+      let cloudGlowCss = ''; let cloudHi = null; let nachtHell = ''; let goldRand = null; let gFill = 0, gWarm = null;
       if (showRain || showSnow) {
         cloudRgb = isNightClouds
           ? ['128,132,158', '112,116,142', '142,146,168', '104,108,132'][Math.floor(seededRandom(seed + 77) * 4)]
@@ -1768,6 +1790,10 @@ window.__ELMO_IPAD = {
         const mixC = (a, b) => Math.round(a + (b - a) * tClouds);
         const camGl = (camAlterMin >= 0 && camAlterMin <= 30) ? camRunde[4] : '';
         goldRand = (camGl === 'keine' && !TEST.goldenestunde) ? null : glutMitKamera(`255,${mixC(214,168)},${mixC(140,78)}`);
+        // v4.11: unter 8 Grad leuchten die Wolken zunehmend ganz (von unten angestrahlt), bei 1 Grad fast komplett; kraeftige Glut = voll
+        const eG = Math.max(0, Math.min(8, sunElevationNow));
+        gFill = goldRand ? Math.max(0, Math.min(1, (8 - sunElevationNow) / 8)) * ((camGl === 'kräftig' || TEST.glut_kraeftig) ? 1 : 0.8) : 0;
+        gWarm = glutMitKamera(`255,${Math.round(196 - (8 - eG) * 7)},${Math.round(120 - (8 - eG) * 6)}`);
         const camTonG = WOLKEN_TON[camWolkenton];
         const dAnt = { wenig: 0.15, mittel: 0.4, viel: 0.7 }[camDunkel] ?? 0.15;
         cloudRgb = camTonG ? (seededRandom(seed + 77) < dAnt ? camTonG[1] : camTonG[0]) : (i === darkIndex ? '206,204,204' : '232,232,236');
@@ -1814,7 +1840,7 @@ window.__ELMO_IPAD = {
         const w0 = cloudSunSide > 0 ? 0.6 : 1, w1 = cloudSunSide > 0 ? 1 : 0.6; // v4.07/v1.68: Rand auch auf sonnenfernen Wolken (60 %)
         const kf = (n, o0, o1) => `@keyframes ${n}{0%{transform:translateX(0);opacity:0}16%{opacity:${o0.toFixed(3)}}33%{transform:translateX(${(travelPx * (0.33 + jt)).toFixed(1)}px)}66%{transform:translateX(${(travelPx * (0.66 - jt * 0.6)).toFixed(1)}px)}93%{opacity:${o1.toFixed(3)}}100%{transform:translateX(${travelPx}px);opacity:0}}`;
         const nA = kfN + 'ga', nB = kfN + 'gb', op = Number(opacity);
-        const bgW = (r) => wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi, 1.5, r, r ? 1 : 0.4); // v4.08: Gegenlicht, Ebene ohne Rand schwaecher
+        const bgW = (r) => wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi, 1.5, r, (r ? 1 : 0.4) * (1 - gFill * 0.7), r ? gFill * 0.45 : gFill, gWarm); // v4.08: Gegenlicht, Ebene ohne Rand schwaecher; v4.11: Ebene vor der Sonne bleibt dunkler mit Rand, sonst leuchtet die Wolke von unten
         return `<style>${kf(nA, op * (1 - w0), op * (1 - w1))}${kf(nB, op * w0, op * w1)}</style>` + wDiv(bgW(null), nA) + wDiv(bgW(goldRand), nB);
       }
       return `<style>${kfCss}</style>` + wDiv(wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi), animName);
