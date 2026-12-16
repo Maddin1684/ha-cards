@@ -1,3 +1,4 @@
+// wetter-karte-card v2.68 (16.12.2026): Sterne (effekte: neu) funkeln wie auf ELMO – Helligkeit .25–.6 mit sanftem Atmen (Groesse .88–1,08), 3–5,5 s, ohne Sonder-Funkeln der hellen Sterne; Animation nur ueber Deckkraft/Transform (GPU).
 // wetter-karte-card v2.67 (16.12.2026): Sterne-Funkeln wieder ruhiger – Helligkeit .2–.8 weich ohne Aufblitzen, 1,6x langsamer, Schein etwas zarter.
 // wetter-karte-card v2.66 (16.12.2026): Sterne (effekte: neu) funkeln deutlicher – Helligkeit .15 bis voll mit kurzem Aufblitzen, etwas kraeftigerer Schein.
 // wetter-karte-card v2.65 (16.12.2026): Mondphase aus sensor.mondphase_elm (eine Quelle fuer alle Karten).
@@ -211,9 +212,8 @@
     .efx > div { position:absolute; pointer-events:none; }
     /* v2.39 effekte: neu */
     .rain-drop.n2 { box-shadow:none; background:linear-gradient(to bottom, rgba(190,225,255,0), rgba(185,222,255,var(--drop-alpha,1)) 75%, rgba(225,242,255,var(--drop-alpha,1))); }
-    .star.n2 { animation-name:wk-star2; box-shadow:0 0 3.5px rgba(255,255,255,.85); } .star.br.n2 { animation-name:wk-star-br2; box-shadow:0 0 4px rgba(225,236,255,.75); }
-    @keyframes wk-star2 { 0%, 100% { opacity:.2; } 50% { opacity:.8; } }
-    @keyframes wk-star-br2 { 0%, 100% { opacity:.28; } 45% { opacity:.85; } 70% { opacity:.6; } }
+    .star.n2, .star.br.n2 { animation-name:wk-star2; box-shadow:0 0 3px rgba(255,255,255,.8); backface-visibility:hidden; }
+    @keyframes wk-star2 { 0%, 100% { opacity:.25; transform:scale(.88); } 50% { opacity:.6; transform:scale(1.08); } }
     .cloud.fl2 { filter:blur(var(--cb,2.4px)); }
     .cloud.fl2::after { content:""; position:absolute; inset:0; width:auto; height:auto; background:inherit; filter:brightness(4.5); opacity:0; animation:wk-fl2 24s linear infinite; animation-delay:var(--fd,0s); }
     @keyframes wk-fl2 { 0% { opacity:0; } .25% { opacity:1; } .5% { opacity:.12; } .75% { opacity:.8; } 1.125%, 100% { opacity:0; } }
@@ -1194,7 +1194,7 @@
         const tz = (trc && trc.width && fr) ? { l: trc.left - fr.left - PAD, r: trc.right - fr.left + PAD, t: trc.top - fr.top - PAD, b: trc.bottom - fr.top + PAD } : null;
         const frei = (lx, ty) => { const px = lx / 100 * FW, py = ty / 100 * FH; return Math.hypot(px - ic.x, py - ic.y) > ic.r && !(tz && px > tz.l && px < tz.r && py > tz.t && py < tz.b); };
         for (let i = 0; i < 60; i++) {
-          const br = i % 8 === 0, sz = (br ? 1.8 + R() * 0.4 : 0.9 + R() * 1.1).toFixed(1), d = (br ? 5 + R() * 3 : 3 + R() * 2.5) * (nz ? 1.6 : 1);
+          const br = i % 8 === 0, sz = (br ? 1.8 + R() * 0.4 : 0.9 + R() * 1.1).toFixed(1), d = nz ? 3 + R() * 2.5 : (br ? 5 + R() * 3 : 3 + R() * 2.5);
           let lx = R() * 100, ty = R() * 92; for (let t = 0; t < 8 && !frei(lx, ty); t++) { lx = R() * 100; ty = R() * 92; }
           if (!frei(lx, ty)) continue;
           h += `<div class="star${br ? ' br' : ''}${nz ? ' n2' : ''}" style="left:${lx.toFixed(1)}%;top:${ty.toFixed(1)}%;width:${sz}px;height:${sz}px;animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 1.3)}s"></div>`;
