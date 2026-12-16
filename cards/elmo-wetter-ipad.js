@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.85 (16.12.2026): Wolken laufen wie am Desktop bis zum Trenner (Weg in % der Wolkenbreite statt fester Pixel).
 // elmo-wetter-ipad v1.84 (16.12.2026): Mondbild aus sensor.mondphase_elm.
 // elmo-wetter-ipad v1.83 (16.12.2026): Nachtwolken etwas dunkler.
 // elmo-wetter-ipad v1.82 (16.12.2026): Nachtwolken sichtbarer (Blau-Violett statt Grau, deckender).
@@ -1855,10 +1856,11 @@ window.__ELMO_IPAD = {
         ? `${delay}s, ${lightningDelay}s`
         : `${delay}s`;
 
-      const travelPx = ((endLeft - startLeft) / 100 * 80).toFixed(0);
+      // v1.85 (16.12.2026): Weg in % der eigenen Wolkenbreite (wie Desktop bis zum Trenner) statt fester 80 px pro 100 %
+      const travelPx = ((endLeft - startLeft) / Number(width) * 100).toFixed(0);
       // Ticker-Ruckeln iPad (07.12.2026): Keyframes mit festen Zahlen statt var() – Safari kann var()-Keyframes nicht auf der Grafikkarte abspielen
       const kfN = `ecd${i}t${travelPx}o${String(opacity).replace(".", "")}j${Math.round((jt + 0.05) * 1000)}`;
-      const kfCss = `@keyframes ${kfN}{0%{transform:translateX(0);opacity:0}16%{opacity:${opacity}}33%{transform:translateX(${(travelPx * (0.33 + jt)).toFixed(1)}px)}66%{transform:translateX(${(travelPx * (0.66 - jt * 0.6)).toFixed(1)}px)}93%{opacity:${opacity}}100%{transform:translateX(${travelPx}px);opacity:0}}`;
+      const kfCss = `@keyframes ${kfN}{0%{transform:translateX(0);opacity:0}16%{opacity:${opacity}}33%{transform:translateX(${(travelPx * (0.33 + jt)).toFixed(1)}%)}66%{transform:translateX(${(travelPx * (0.66 - jt * 0.6)).toFixed(1)}%)}93%{opacity:${opacity}}100%{transform:translateX(${travelPx}%);opacity:0}}`;
       const animName = isFlashingCloud ? `${kfN}, cloud-lightning-pulse` : kfN;
       // Nachtwolken (15.12.2026): wie bisher, abwechselnd hellt je Wolke eine hellere Ebene weich auf (nur Deckkraft, 16 s, versetzt)
       const nachtHellHtml = nachtHell ? `<style>@keyframes elmo-nacht-hell{0%,55%,100%{opacity:0}70%,80%{opacity:.75}}</style><div style="position:absolute; inset:0; opacity:0; pointer-events:none; background:${wolkeBg(nachtHell, (n) => seededRandom(seed + 500 + n), 0, null)}; animation:elmo-nacht-hell 16s ease-in-out infinite; animation-delay:${(-((nowSec + i * 5.3) % 16)).toFixed(1)}s;"></div>` : '';
@@ -1866,7 +1868,7 @@ window.__ELMO_IPAD = {
       if (goldRand) {
         // Variante C: Ebene A ohne Rand, Ebene B mit Goldrand; zur Sonne hin blendet B ein (Rand 60 % -> 100 %)
         const w0 = cloudSunSide > 0 ? 0.6 : 1, w1 = cloudSunSide > 0 ? 1 : 0.6; // v4.07/v1.68: Rand auch auf sonnenfernen Wolken (60 %)
-        const kf = (n, o0, o1) => `@keyframes ${n}{0%{transform:translateX(0);opacity:0}16%{opacity:${o0.toFixed(3)}}33%{transform:translateX(${(travelPx * (0.33 + jt)).toFixed(1)}px)}66%{transform:translateX(${(travelPx * (0.66 - jt * 0.6)).toFixed(1)}px)}93%{opacity:${o1.toFixed(3)}}100%{transform:translateX(${travelPx}px);opacity:0}}`;
+        const kf = (n, o0, o1) => `@keyframes ${n}{0%{transform:translateX(0);opacity:0}16%{opacity:${o0.toFixed(3)}}33%{transform:translateX(${(travelPx * (0.33 + jt)).toFixed(1)}%)}66%{transform:translateX(${(travelPx * (0.66 - jt * 0.6)).toFixed(1)}%)}93%{opacity:${o1.toFixed(3)}}100%{transform:translateX(${travelPx}%);opacity:0}}`;
         const nA = kfN + 'ga', nB = kfN + 'gb', op = Number(opacity);
         const bgW = (r) => wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi, 1.5, r, (r ? 1 : 0.4) * (1 - gFill * 0.7), r ? gFill * 0.45 : gFill, gWarm); // v4.08: Gegenlicht, Ebene ohne Rand schwaecher; v4.11: Ebene vor der Sonne bleibt dunkler mit Rand, sonst leuchtet die Wolke von unten
         return `<style>${kf(nA, op * (1 - w0), op * (1 - w1))}${kf(nB, op * w0, op * w1)}</style>` + wDiv(bgW(null), nA) + wDiv(bgW(goldRand), nB);
