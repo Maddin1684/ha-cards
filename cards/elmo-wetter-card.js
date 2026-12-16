@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.22 (16.12.2026): Nachtwolken sichtbarer und realistischer - kuehles Blau-Violett statt Grau, Mondlicht-Ebene heller, Deckkraft x1,7 (max. 0,6); iPad-Variante v1.82.
 // elmo-wetter-card v4.21 (16.12.2026): Erdschatten im Abendrot nur noch dezent - Wolken bleiben bis zum Ende gefaerbt, vordere nur etwas schwaecher (min. 65 % Glut); iPad-Variante v1.81.
 // elmo-wetter-card v4.20 (16.12.2026): Erdschatten im Abendrot schwaecher - Schatten steigt spaeter, Schattenwolken behalten einen Hauch Glut (weniger grau); iPad-Variante v1.80.
 // elmo-wetter-card v4.19 (16.12.2026): Abend-/Morgenrot mit Erdschatten - mit sinkender Sonne werden zuerst die vorderen/tiefen Wolken grau, die hinteren/hohen gluehen bis zum Ende des Abendrots; morgens umgekehrt; iPad-Variante v1.79.
@@ -153,6 +154,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.82 (16.12.2026): Nachtwolken sichtbarer (Blau-Violett statt Grau, deckender).
 // elmo-wetter-ipad v1.81 (16.12.2026): Erdschatten nur noch dezent.
 // elmo-wetter-ipad v1.80 (16.12.2026): Erdschatten schwaecher - weniger graue Wolken im Abendrot.
 // elmo-wetter-ipad v1.79 (16.12.2026): Abend-/Morgenrot mit Erdschatten - tiefe/vordere Wolken werden zuerst grau, hohe/hintere gluehen am laengsten.
@@ -1983,8 +1985,10 @@ window.__ELMO_IPAD = {
         const blueHourShades = ['112,132,186', '96,116,170', '128,146,196', '88,106,158'];
         cloudRgb = blueHourShades[Math.floor(seededRandom(seed + 77) * blueHourShades.length)];
       } else if (isNightClouds) {
-        cloudRgb = nightShades[Math.floor(seededRandom(seed + 77) * nightShades.length)];
-        nachtHell = ['124,128,158', '108,112,142', '136,140,168', '98,102,132'][Math.floor(seededRandom(seed + 77) * 4)]; // 15.12.2026: abwechselnd heller (Mondlicht)
+        // v4.22 (16.12.2026): Nachtwolken sichtbarer und realistischer - kuehles Blau-Violett (vom Restlicht/Mond aufgehellt) statt Grau, deckender
+        cloudRgb = ['122,126,166', '108,114,156', '136,140,178', '100,106,148'][Math.floor(seededRandom(seed + 77) * 4)];
+        nachtHell = ['156,160,198', '140,146,188', '170,174,206', '132,138,180'][Math.floor(seededRandom(seed + 77) * 4)]; // 15.12.2026: abwechselnd heller (Mondlicht)
+        opacity = Math.min(0.6, Number(opacity) * 1.7).toFixed(2);
       } else {
         // Wolkenton aus der Kamera (04.11.2026), sonst weiss mit einer grauen Wolke
         const camTon = WOLKEN_TON[camWolkenton];
@@ -4684,8 +4688,10 @@ window.__ELMO_IPAD = {
         const blueHourShades = ['112,132,186', '96,116,170', '128,146,196', '88,106,158'];
         cloudRgb = blueHourShades[Math.floor(seededRandom(seed + 77) * blueHourShades.length)];
       } else if (isNightClouds) {
-        cloudRgb = nightShades[Math.floor(seededRandom(seed + 77) * nightShades.length)];
-        nachtHell = ['124,128,158', '108,112,142', '136,140,168', '98,102,132'][Math.floor(seededRandom(seed + 77) * 4)]; // 15.12.2026: abwechselnd heller (Mondlicht)
+        // v4.22 (16.12.2026): Nachtwolken sichtbarer und realistischer - kuehles Blau-Violett (vom Restlicht/Mond aufgehellt) statt Grau, deckender
+        cloudRgb = ['122,126,166', '108,114,156', '136,140,178', '100,106,148'][Math.floor(seededRandom(seed + 77) * 4)];
+        nachtHell = ['156,160,198', '140,146,188', '170,174,206', '132,138,180'][Math.floor(seededRandom(seed + 77) * 4)]; // 15.12.2026: abwechselnd heller (Mondlicht)
+        opacity = Math.min(0.6, Number(opacity) * 1.7).toFixed(2);
       } else {
         // Wolkenton aus der Kamera (04.11.2026), sonst weiss mit einer grauen Wolke
         const camTon = WOLKEN_TON[camWolkenton];
