@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.69 (16.12.2026): goldene Stunde Gegenlicht (Variante B), tiefe Sonne ohne weissen Kern, Studio-Uhrzeit bewegt Sonne/Mond.
 // elmo-wetter-ipad v1.68 (16.12.2026): goldener Rand auch auf sonnenfernen Wolken (60 % statt 25 %).
 // elmo-wetter-ipad v1.67 (16.12.2026): goldene Stunde Variante C - Wolken weiss/grau, nur Rand zur Sonne golden, staerker je naeher an der Sonne; Kamera ohne Glut = kein Rand.
 // elmo-wetter-ipad v1.66 (16.12.2026): teils bewoelkt in drei Stufen (aufgelockert 31-50 / wechselnd 51-70 / ueberwiegend 71-84 mit heller Decke und gedaempfter Sonne).
@@ -295,7 +296,7 @@ window.__ELMO_IPAD = {
   const arcLat = Number(states['zone.home']?.attributes?.latitude ?? 50.358);
   const arcLon = Number(states['zone.home']?.attributes?.longitude ?? 9.58);
   const arcRad = Math.PI / 180;
-  const arcD = Date.now() / 86400000 + 2440587.5 - 2451545.0;
+  const arcD = (Number(states['sun.sun']?.attributes?.elmo_sim_ms) || Date.now()) / 86400000 + 2440587.5 - 2451545.0; // v4.08: Studio-Tageszeit bewegt Sonne/Mond auf dem Bogen
   const arcLst = (((280.46061837 + 360.98564736629 * arcD + arcLon) % 360) + 360) % 360;
   const arcEps = 23.43928 * arcRad;
   const arcEq = (lamDeg, betDeg) => {
@@ -1057,10 +1058,10 @@ window.__ELMO_IPAD = {
     const sunTop = (sunArcPos.top - 4).toFixed(1);
     const sunLeft = (sunArcPos.left - 4).toFixed(1);
     const mix = (a, b) => Math.round(lerp(a, b, t));
-    const bg1 = `rgb(${mix(255,255)},${mix(253,248)},${mix(246,235)})`;
+    const bg1 = `rgb(${mix(255,255)},${mix(253,196)},${mix(246,118)})`; // v4.08: tiefe Sonne ohne weissen Kern
     const bg2 = `rgb(${sunCamMix(`${mix(255,255)},${mix(242,165)},${mix(207,110)}`, sunElevation)})`;
     const bg3 = `rgb(${sunCamMix(`${mix(255,255)},${mix(230,80)},${mix(168,40)}`, sunElevation)})`;
-    const sh1 = `${mix(255,255)},${mix(255,240)},${mix(255,225)}`;
+    const sh1 = `${mix(255,255)},${mix(255,184)},${mix(255,104)}`;
     const sh2 = sunCamMix(`${mix(255,255)},${mix(205,150)},${mix(100,80)}`, sunElevation);
     const sh3 = sunCamMix(`${mix(255,235)},${mix(170,90)},${mix(60,45)}`, sunElevation);
     const sh4 = sunCamMix(`${mix(255,210)},${mix(150,70)},${mix(40,35)}`, sunElevation);
@@ -1667,7 +1668,7 @@ window.__ELMO_IPAD = {
     // Haufenwolke (11.12.2026, Hoehe B): zwei Reihen runder Ballen mit gemeinsamer flacher Unterkante, Kern verbindet die Reihen,
     // Licht von der Sonnenseite, festere Oberkante, weich ausfransende Unterseite. Jeder Ballen bleibt in der Box (keine harte Kante),
     // kein Weichzeichner. A = Breite/Hoehe der Box (1,5), sunSide -1 = Sonne links, 1 = rechts, 0 = diffus; hiRgb optional (Glut-Kern).
-    const wolkeBg = (rgb, rnd, sunSide, hiRgb, A = 1.5, rimRgb = null) => {
+    const wolkeBg = (rgb, rnd, sunSide, hiRgb, A = 1.5, rimRgb = null, gl = 0) => {
       const c = String(rgb).split(',').map(Number);
       const mx = (b, f) => c.map((v, j) => Math.round(v + (b[j] - v) * f)).join(',');
       const sh = mx([95, 85, 175], 0.42), hi = hiRgb || mx([255, 255, 255], 0.85); // 11.12.: Schatten blau-violett, Licht fast weiss (Kontrast auf Lila)
@@ -1682,7 +1683,12 @@ window.__ELMO_IPAD = {
       });
       const topY = Math.min(...P.map((p) => p[2]));
       const L = [];
-      if (sunSide) {
+      if (sunSide && gl > 0) {
+        // Gegenlicht (16.12.2026, Variante B): Kern zur Sonne hin grau-blau, sonnenferne Oberseite etwas heller
+        L.push(g(30, 50 + sunSide * 14, 62, '74,76,104', 0.78 * gl + 0.12, 0.62));
+        L.push(g(22, 50 + sunSide * 8, 72, '74,76,104', 0.62 * gl + 0.1, 0.4));
+        L.push(g(22, 50 - sunSide * 20, topY + 10, hi, 0.28, 0.5, true));
+      } else if (sunSide) {
         L.push(g(24, 50 + sunSide * 16, topY + 8, hi, 0.6, 0.55, true));
         L.push(g(26, 50 - sunSide * 14, 82, sh, 0.55, 0.3));
       }
@@ -1693,7 +1699,11 @@ window.__ELMO_IPAD = {
       for (const [rw, x, y] of P) L.push(g(rw, x, y, rgb, 0.86 * Math.min(1, rw / 14), 1, y < 72 ? 2 : true));
       L.push(g(38, 50, 76, rgb, 0.6, 0.22));
       // goldene Stunde Variante C (16.12.2026): goldene Ballen leicht zur Sonne versetzt UNTER der Wolke -> leuchtender Rand zur Sonne
-      if (rimRgb && sunSide) for (const [rw, x, y] of P) L.push(g(rw * 1.12, x + sunSide * 5.5, y + 3.5, rimRgb, 1));
+      // v4.08 Gegenlicht B: heller schmaler Saum direkt an der Kante, darunter breiter Goldschein
+      if (rimRgb && sunSide) {
+        for (const [rw, x, y] of P) L.push(g(rw * 1.06, x + sunSide * 3.2, y + 2.4, '255,236,186', 1));
+        for (const [rw, x, y] of P) L.push(g(rw * 1.32, x + sunSide * 9, y + 5, rimRgb, 0.95));
+      }
       return L.join(', ');
     };
 
@@ -1753,7 +1763,7 @@ window.__ELMO_IPAD = {
         goldRand = (camGl === 'keine' && !TEST.goldenestunde) ? null : glutMitKamera(`255,${mixC(214,168)},${mixC(140,78)}`);
         const camTonG = WOLKEN_TON[camWolkenton];
         const dAnt = { wenig: 0.15, mittel: 0.4, viel: 0.7 }[camDunkel] ?? 0.15;
-        cloudRgb = camTonG ? (seededRandom(seed + 77) < dAnt ? camTonG[1] : camTonG[0]) : (i === darkIndex ? '206,204,204' : '246,245,244');
+        cloudRgb = camTonG ? (seededRandom(seed + 77) < dAnt ? camTonG[1] : camTonG[0]) : (i === darkIndex ? '206,204,204' : '232,232,236');
       } else if (showAbendrot && condition === 'partlycloudy') {
         // Abend-/Morgenrot (29.10.2026): gleiche Farbe wie das Horizontgluehen
         const gcR = glutCloud(glutRgb, GLUT_KERN[daemmerTyp] || GLUT_KERN.golden, seed);
@@ -1797,7 +1807,7 @@ window.__ELMO_IPAD = {
         const w0 = cloudSunSide > 0 ? 0.6 : 1, w1 = cloudSunSide > 0 ? 1 : 0.6; // v4.07/v1.68: Rand auch auf sonnenfernen Wolken (60 %)
         const kf = (n, o0, o1) => `@keyframes ${n}{0%{transform:translateX(0);opacity:0}16%{opacity:${o0.toFixed(3)}}33%{transform:translateX(${(travelPx * (0.33 + jt)).toFixed(1)}px)}66%{transform:translateX(${(travelPx * (0.66 - jt * 0.6)).toFixed(1)}px)}93%{opacity:${o1.toFixed(3)}}100%{transform:translateX(${travelPx}px);opacity:0}}`;
         const nA = kfN + 'ga', nB = kfN + 'gb', op = Number(opacity);
-        const bgW = (r) => wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi, 1.5, r);
+        const bgW = (r) => wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi, 1.5, r, r ? 1 : 0.4); // v4.08: Gegenlicht, Ebene ohne Rand schwaecher
         return `<style>${kf(nA, op * (1 - w0), op * (1 - w1))}${kf(nB, op * w0, op * w1)}</style>` + wDiv(bgW(null), nA) + wDiv(bgW(goldRand), nB);
       }
       return `<style>${kfCss}</style>` + wDiv(wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi), animName);

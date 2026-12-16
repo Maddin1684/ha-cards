@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.08 (16.12.2026): goldene Stunde Gegenlicht (Variante B) - Kern zur Sonne grau-blau, breiter heller Goldrand; tiefe Sonne ohne weissen Kern; ELMO-Studio Tageszeit nach echtem Sonnenbogen von heute (Viertelstunden, bewegt Sonne/Mond), Sonnenstand-Chips stellen die Uhrzeit; iPad-Variante v1.69.
 // elmo-wetter-card v4.07 (16.12.2026): goldener Rand auch auf sonnenfernen Wolken (60 % statt 25 %); iPad-Variante v1.68.
 // elmo-wetter-card v4.06 (16.12.2026): Studio-Hinweis Bewoelkung mit neuer Skala; goldene Stunde Variante C - Wolken weiss/grau (Kamera-Wolkenton), nur der Rand zur Sonne leuchtet golden, staerker je naeher an der Sonne (zwei Ebenen, nur Deckkraft); Kamera ohne Glut = kein Rand; iPad-Variante v1.67.
 // elmo-wetter-card v4.05 (16.12.2026): Teils bewoelkt in drei Stufen fest eingebaut (Desktop und iPad v1.66), Studio-Regler nach Kamera-Skala (bis 30 sonnig, 31-84 teils, ab 85 bewoelkt).
@@ -139,6 +140,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.69 (16.12.2026): goldene Stunde Gegenlicht (Variante B), tiefe Sonne ohne weissen Kern, Studio-Uhrzeit bewegt Sonne/Mond.
 // elmo-wetter-ipad v1.68 (16.12.2026): goldener Rand auch auf sonnenfernen Wolken (60 % statt 25 %).
 // elmo-wetter-ipad v1.67 (16.12.2026): goldene Stunde Variante C - Wolken weiss/grau, nur Rand zur Sonne golden, staerker je naeher an der Sonne; Kamera ohne Glut = kein Rand.
 // elmo-wetter-ipad v1.66 (16.12.2026): teils bewoelkt in drei Stufen (aufgelockert 31-50 / wechselnd 51-70 / ueberwiegend 71-84 mit heller Decke und gedaempfter Sonne).
@@ -436,7 +438,7 @@ window.__ELMO_IPAD = {
   const arcLat = Number(states['zone.home']?.attributes?.latitude ?? 50.358);
   const arcLon = Number(states['zone.home']?.attributes?.longitude ?? 9.58);
   const arcRad = Math.PI / 180;
-  const arcD = Date.now() / 86400000 + 2440587.5 - 2451545.0;
+  const arcD = (Number(states['sun.sun']?.attributes?.elmo_sim_ms) || Date.now()) / 86400000 + 2440587.5 - 2451545.0; // v4.08: Studio-Tageszeit bewegt Sonne/Mond auf dem Bogen
   const arcLst = (((280.46061837 + 360.98564736629 * arcD + arcLon) % 360) + 360) % 360;
   const arcEps = 23.43928 * arcRad;
   const arcEq = (lamDeg, betDeg) => {
@@ -1198,10 +1200,10 @@ window.__ELMO_IPAD = {
     const sunTop = (sunArcPos.top - 4).toFixed(1);
     const sunLeft = (sunArcPos.left - 4).toFixed(1);
     const mix = (a, b) => Math.round(lerp(a, b, t));
-    const bg1 = `rgb(${mix(255,255)},${mix(253,248)},${mix(246,235)})`;
+    const bg1 = `rgb(${mix(255,255)},${mix(253,196)},${mix(246,118)})`; // v4.08: tiefe Sonne ohne weissen Kern
     const bg2 = `rgb(${sunCamMix(`${mix(255,255)},${mix(242,165)},${mix(207,110)}`, sunElevation)})`;
     const bg3 = `rgb(${sunCamMix(`${mix(255,255)},${mix(230,80)},${mix(168,40)}`, sunElevation)})`;
-    const sh1 = `${mix(255,255)},${mix(255,240)},${mix(255,225)}`;
+    const sh1 = `${mix(255,255)},${mix(255,184)},${mix(255,104)}`;
     const sh2 = sunCamMix(`${mix(255,255)},${mix(205,150)},${mix(100,80)}`, sunElevation);
     const sh3 = sunCamMix(`${mix(255,235)},${mix(170,90)},${mix(60,45)}`, sunElevation);
     const sh4 = sunCamMix(`${mix(255,210)},${mix(150,70)},${mix(40,35)}`, sunElevation);
@@ -1808,7 +1810,7 @@ window.__ELMO_IPAD = {
     // Haufenwolke (11.12.2026, Hoehe B): zwei Reihen runder Ballen mit gemeinsamer flacher Unterkante, Kern verbindet die Reihen,
     // Licht von der Sonnenseite, festere Oberkante, weich ausfransende Unterseite. Jeder Ballen bleibt in der Box (keine harte Kante),
     // kein Weichzeichner. A = Breite/Hoehe der Box (1,5), sunSide -1 = Sonne links, 1 = rechts, 0 = diffus; hiRgb optional (Glut-Kern).
-    const wolkeBg = (rgb, rnd, sunSide, hiRgb, A = 1.5, rimRgb = null) => {
+    const wolkeBg = (rgb, rnd, sunSide, hiRgb, A = 1.5, rimRgb = null, gl = 0) => {
       const c = String(rgb).split(',').map(Number);
       const mx = (b, f) => c.map((v, j) => Math.round(v + (b[j] - v) * f)).join(',');
       const sh = mx([95, 85, 175], 0.42), hi = hiRgb || mx([255, 255, 255], 0.85); // 11.12.: Schatten blau-violett, Licht fast weiss (Kontrast auf Lila)
@@ -1823,7 +1825,12 @@ window.__ELMO_IPAD = {
       });
       const topY = Math.min(...P.map((p) => p[2]));
       const L = [];
-      if (sunSide) {
+      if (sunSide && gl > 0) {
+        // Gegenlicht (16.12.2026, Variante B): Kern zur Sonne hin grau-blau, sonnenferne Oberseite etwas heller
+        L.push(g(30, 50 + sunSide * 14, 62, '74,76,104', 0.78 * gl + 0.12, 0.62));
+        L.push(g(22, 50 + sunSide * 8, 72, '74,76,104', 0.62 * gl + 0.1, 0.4));
+        L.push(g(22, 50 - sunSide * 20, topY + 10, hi, 0.28, 0.5, true));
+      } else if (sunSide) {
         L.push(g(24, 50 + sunSide * 16, topY + 8, hi, 0.6, 0.55, true));
         L.push(g(26, 50 - sunSide * 14, 82, sh, 0.55, 0.3));
       }
@@ -1834,7 +1841,11 @@ window.__ELMO_IPAD = {
       for (const [rw, x, y] of P) L.push(g(rw, x, y, rgb, 0.86 * Math.min(1, rw / 14), 1, y < 72 ? 2 : true));
       L.push(g(38, 50, 76, rgb, 0.6, 0.22));
       // goldene Stunde Variante C (16.12.2026): goldene Ballen leicht zur Sonne versetzt UNTER der Wolke -> leuchtender Rand zur Sonne
-      if (rimRgb && sunSide) for (const [rw, x, y] of P) L.push(g(rw * 1.12, x + sunSide * 5.5, y + 3.5, rimRgb, 1));
+      // v4.08 Gegenlicht B: heller schmaler Saum direkt an der Kante, darunter breiter Goldschein
+      if (rimRgb && sunSide) {
+        for (const [rw, x, y] of P) L.push(g(rw * 1.06, x + sunSide * 3.2, y + 2.4, '255,236,186', 1));
+        for (const [rw, x, y] of P) L.push(g(rw * 1.32, x + sunSide * 9, y + 5, rimRgb, 0.95));
+      }
       return L.join(', ');
     };
 
@@ -1894,7 +1905,7 @@ window.__ELMO_IPAD = {
         goldRand = (camGl === 'keine' && !TEST.goldenestunde) ? null : glutMitKamera(`255,${mixC(214,168)},${mixC(140,78)}`);
         const camTonG = WOLKEN_TON[camWolkenton];
         const dAnt = { wenig: 0.15, mittel: 0.4, viel: 0.7 }[camDunkel] ?? 0.15;
-        cloudRgb = camTonG ? (seededRandom(seed + 77) < dAnt ? camTonG[1] : camTonG[0]) : (i === darkIndex ? '206,204,204' : '246,245,244');
+        cloudRgb = camTonG ? (seededRandom(seed + 77) < dAnt ? camTonG[1] : camTonG[0]) : (i === darkIndex ? '206,204,204' : '232,232,236');
       } else if (showAbendrot && condition === 'partlycloudy') {
         // Abend-/Morgenrot (29.10.2026): gleiche Farbe wie das Horizontgluehen
         const gcR = glutCloud(glutRgb, GLUT_KERN[daemmerTyp] || GLUT_KERN.golden, seed);
@@ -1938,7 +1949,7 @@ window.__ELMO_IPAD = {
         const w0 = cloudSunSide > 0 ? 0.6 : 1, w1 = cloudSunSide > 0 ? 1 : 0.6; // v4.07/v1.68: Rand auch auf sonnenfernen Wolken (60 %)
         const kf = (n, o0, o1) => `@keyframes ${n}{0%{transform:translateX(0);opacity:0}16%{opacity:${o0.toFixed(3)}}33%{transform:translateX(${(travelPx * (0.33 + jt)).toFixed(1)}px)}66%{transform:translateX(${(travelPx * (0.66 - jt * 0.6)).toFixed(1)}px)}93%{opacity:${o1.toFixed(3)}}100%{transform:translateX(${travelPx}px);opacity:0}}`;
         const nA = kfN + 'ga', nB = kfN + 'gb', op = Number(opacity);
-        const bgW = (r) => wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi, 1.5, r);
+        const bgW = (r) => wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi, 1.5, r, r ? 1 : 0.4); // v4.08: Gegenlicht, Ebene ohne Rand schwaecher
         return `<style>${kf(nA, op * (1 - w0), op * (1 - w1))}${kf(nB, op * w0, op * w1)}</style>` + wDiv(bgW(null), nA) + wDiv(bgW(goldRand), nB);
       }
       return `<style>${kfCss}</style>` + wDiv(wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi), animName);
@@ -2898,7 +2909,7 @@ window.__ELMO_IPAD = {
   const arcLat = Number(states['zone.home']?.attributes?.latitude ?? 50.358);
   const arcLon = Number(states['zone.home']?.attributes?.longitude ?? 9.58);
   const arcRad = Math.PI / 180;
-  const arcD = Date.now() / 86400000 + 2440587.5 - 2451545.0;
+  const arcD = (Number(states['sun.sun']?.attributes?.elmo_sim_ms) || Date.now()) / 86400000 + 2440587.5 - 2451545.0; // v4.08: Studio-Tageszeit bewegt Sonne/Mond auf dem Bogen
   const arcLst = (((280.46061837 + 360.98564736629 * arcD + arcLon) % 360) + 360) % 360;
   const arcEps = 23.43928 * arcRad;
   const arcEq = (lamDeg, betDeg) => {
@@ -3743,10 +3754,10 @@ window.__ELMO_IPAD = {
     // (02.09.2026, vorher unterschiedliche Paletten - Aufgang kuehleres
     // Pink/Lachs, Untergang warmes Orange/Rot; auf Wunsch vereinheitlicht
     // und insgesamt goldener/roetlicher gemacht).
-    const bg1 = `rgb(${mix(255,255)},${mix(253,248)},${mix(246,235)})`;
+    const bg1 = `rgb(${mix(255,255)},${mix(253,196)},${mix(246,118)})`; // v4.08: tiefe Sonne ohne weissen Kern
     const bg2 = `rgb(${sunCamMix(`${mix(255,255)},${mix(242,165)},${mix(207,110)}`, sunElevation)})`;
     const bg3 = `rgb(${sunCamMix(`${mix(255,255)},${mix(230,80)},${mix(168,40)}`, sunElevation)})`;
-    const sh1 = `${mix(255,255)},${mix(255,240)},${mix(255,225)}`;
+    const sh1 = `${mix(255,255)},${mix(255,184)},${mix(255,104)}`;
     const sh2 = sunCamMix(`${mix(255,255)},${mix(205,150)},${mix(100,80)}`, sunElevation);
     const sh3 = sunCamMix(`${mix(255,235)},${mix(170,90)},${mix(60,45)}`, sunElevation);
     const sh4 = sunCamMix(`${mix(255,210)},${mix(150,70)},${mix(40,35)}`, sunElevation);
@@ -4451,7 +4462,7 @@ window.__ELMO_IPAD = {
     // Haufenwolke (11.12.2026, Hoehe B): zwei Reihen runder Ballen mit gemeinsamer flacher Unterkante, Kern verbindet die Reihen,
     // Licht von der Sonnenseite, festere Oberkante, weich ausfransende Unterseite. Jeder Ballen bleibt in der Box (keine harte Kante),
     // kein Weichzeichner. A = Breite/Hoehe der Box (1,5), sunSide -1 = Sonne links, 1 = rechts, 0 = diffus; hiRgb optional (Glut-Kern).
-    const wolkeBg = (rgb, rnd, sunSide, hiRgb, A = 1.5, rimRgb = null) => {
+    const wolkeBg = (rgb, rnd, sunSide, hiRgb, A = 1.5, rimRgb = null, gl = 0) => {
       const c = String(rgb).split(',').map(Number);
       const mx = (b, f) => c.map((v, j) => Math.round(v + (b[j] - v) * f)).join(',');
       const sh = mx([95, 85, 175], 0.42), hi = hiRgb || mx([255, 255, 255], 0.85); // 11.12.: Schatten blau-violett, Licht fast weiss (Kontrast auf Lila)
@@ -4466,7 +4477,12 @@ window.__ELMO_IPAD = {
       });
       const topY = Math.min(...P.map((p) => p[2]));
       const L = [];
-      if (sunSide) {
+      if (sunSide && gl > 0) {
+        // Gegenlicht (16.12.2026, Variante B): Kern zur Sonne hin grau-blau, sonnenferne Oberseite etwas heller
+        L.push(g(30, 50 + sunSide * 14, 62, '74,76,104', 0.78 * gl + 0.12, 0.62));
+        L.push(g(22, 50 + sunSide * 8, 72, '74,76,104', 0.62 * gl + 0.1, 0.4));
+        L.push(g(22, 50 - sunSide * 20, topY + 10, hi, 0.28, 0.5, true));
+      } else if (sunSide) {
         L.push(g(24, 50 + sunSide * 16, topY + 8, hi, 0.6, 0.55, true));
         L.push(g(26, 50 - sunSide * 14, 82, sh, 0.55, 0.3));
       }
@@ -4477,7 +4493,11 @@ window.__ELMO_IPAD = {
       for (const [rw, x, y] of P) L.push(g(rw, x, y, rgb, 0.86 * Math.min(1, rw / 14), 1, y < 72 ? 2 : true));
       L.push(g(38, 50, 76, rgb, 0.6, 0.22));
       // goldene Stunde Variante C (16.12.2026): goldene Ballen leicht zur Sonne versetzt UNTER der Wolke -> leuchtender Rand zur Sonne
-      if (rimRgb && sunSide) for (const [rw, x, y] of P) L.push(g(rw * 1.12, x + sunSide * 5.5, y + 3.5, rimRgb, 1));
+      // v4.08 Gegenlicht B: heller schmaler Saum direkt an der Kante, darunter breiter Goldschein
+      if (rimRgb && sunSide) {
+        for (const [rw, x, y] of P) L.push(g(rw * 1.06, x + sunSide * 3.2, y + 2.4, '255,236,186', 1));
+        for (const [rw, x, y] of P) L.push(g(rw * 1.32, x + sunSide * 9, y + 5, rimRgb, 0.95));
+      }
       return L.join(', ');
     };
 
@@ -4538,7 +4558,7 @@ window.__ELMO_IPAD = {
         goldRand = (camGl === 'keine' && !TEST.goldenestunde) ? null : glutMitKamera(`255,${mixC(214,168)},${mixC(140,78)}`);
         const camTonG = WOLKEN_TON[camWolkenton];
         const dAnt = { wenig: 0.15, mittel: 0.4, viel: 0.7 }[camDunkel] ?? 0.15;
-        cloudRgb = camTonG ? (seededRandom(seed + 77) < dAnt ? camTonG[1] : camTonG[0]) : (i === darkIndex ? '206,204,204' : '246,245,244');
+        cloudRgb = camTonG ? (seededRandom(seed + 77) < dAnt ? camTonG[1] : camTonG[0]) : (i === darkIndex ? '206,204,204' : '232,232,236');
       } else if (showAbendrot && condition === 'partlycloudy') {
         // Abend-/Morgenrot (29.10.2026): gleiche Farbe wie das Horizontgluehen
         const gcR = glutCloud(glutRgb, GLUT_KERN[daemmerTyp] || GLUT_KERN.golden, seed);
@@ -4581,7 +4601,7 @@ window.__ELMO_IPAD = {
         const w0 = cloudSunSide > 0 ? 0.6 : 1, w1 = cloudSunSide > 0 ? 1 : 0.6; // v4.07/v1.68: Rand auch auf sonnenfernen Wolken (60 %)
         const kf = (n, o0, o1) => `@keyframes ${n}{0%{left:${startLeft}%;opacity:0}6%{opacity:${o0.toFixed(3)}}33%{left:${lAt(0.33 + jt)}%}66%{left:${lAt(0.66 - jt * 0.6)}%}94%{opacity:${o1.toFixed(3)}}100%{left:${endLeft}%;opacity:0}}`;
         const nA = kfD + 'ga', nB = kfD + 'gb', op = Number(opacity);
-        const bgW = (r) => wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi, 1.5, r);
+        const bgW = (r) => wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi, 1.5, r, r ? 1 : 0.4); // v4.08: Gegenlicht, Ebene ohne Rand schwaecher
         return `<style>${kf(nA, op * (1 - w0), op * (1 - w1))}${kf(nB, op * w0, op * w1)}</style>` + wDiv(bgW(null), nA) + wDiv(bgW(goldRand), nB);
       }
       return `<style>${kfDCss}</style>` + wDiv(wolkeBg(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi), kfD);
@@ -5454,9 +5474,12 @@ let saunaHtml = '';
       const k = b.dataset.k, g = b.dataset.g, v = !this._t[k];
       if (EXCL.includes(g)) (GROUPS.find((x) => x[0] === g) || [0, []])[1].forEach((x) => { delete this._t[x]; });
       if (v) this._t[k] = true; else delete this._t[k];
+      // v4.08: Sonnenstand-Chips stellen den Tageszeit-Regler auf die passende Uhrzeit von heute
+      const ZC = { goldenestunde: [5, true], abendrot: [-1.5, true], morgenrot: [-1.5, false], blauestunde: [-6, true] };
+      if (v && ZC[k]) this._t.__h = this._zeitFuer(ZC[k][0], ZC[k][1]);
       this._tpanel(); this._render(true);
     }
-    _tchange(ev) { if (ev.target.dataset && ev.target.dataset.hr != null) { this._t.__h = +ev.target.value; this._render(true); this._tpanel(); return; } if (ev.target.dataset && ev.target.dataset.bg != null) { this._t.__bg = +ev.target.value; this._render(true); this._tpanel(); return; } const s = ev.target.dataset && ev.target.dataset.s; if (!s) return; const v = ev.target.value || ''; if (v) this._t[s] = s === 'grussDatum' && v.length === 16 ? v + ':00' : v; else delete this._t[s]; this._render(true); }
+    _tchange(ev) { if (ev.target.dataset && ev.target.dataset.hr != null) { this._t.__h = +ev.target.value; ['goldenestunde', 'abendrot', 'morgenrot', 'blauestunde'].forEach((x) => delete this._t[x]); this._render(true); this._tpanel(); return; } /* v4.08: Regler bestimmt dann den Sonnenstand */ if (ev.target.dataset && ev.target.dataset.bg != null) { this._t.__bg = +ev.target.value; this._render(true); this._tpanel(); return; } const s = ev.target.dataset && ev.target.dataset.s; if (!s) return; const v = ev.target.value || ''; if (v) this._t[s] = s === 'grussDatum' && v.length === 16 ? v + ':00' : v; else delete this._t[s]; this._render(true); }
 
     /* ---------- Positionen ---------- */
     _houseKey() { const im = this._grid && this._grid.querySelector('.house-image img'); const m = im && /\/([^/]+)\.(?:png|webp)/.exec(im.dataset.o || im.getAttribute('src') || ''); return m ? m[1] : ''; }
@@ -5543,6 +5566,17 @@ let saunaHtml = '';
       el.classList.add('ty-an');
     }
 
+    /* ---------- Studio-Tageszeit nach echtem Sonnenbogen (v4.08, 16.12.2026) ---------- */
+    _tMs(h) { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() + Math.round(h * 3600000); }
+    _sEl(ms) { // Sonnenhoehe in Grad (NOAA-Kurzform, wie der Tagesbogen der Karte)
+      const H = this._hass, z = (H && H.states['zone.home'] && H.states['zone.home'].attributes) || {}, la = (z.latitude || 50.358) * Math.PI / 180, lo = z.longitude || 9.58, r = Math.PI / 180;
+      const d = ms / 86400000 + 2440587.5 - 2451545.0, g = (357.529 + 0.98560028 * d) * r, l = (280.459 + 0.98564736 * d + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * r, e = 23.439 * r;
+      const ra = Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l)), dec = Math.asin(Math.sin(e) * Math.sin(l)), ha = ((280.46061837 + 360.98564736629 * d + lo) % 360) * r - ra;
+      return Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(ha)) / r;
+    }
+    _zeitFuer(ziel, abends) { let best = null, bd = 99; for (let q = abends ? 48 : 0; q < (abends ? 96 : 48); q++) { const h = q / 4, dd = Math.abs(this._sEl(this._tMs(h)) - ziel); if (dd < bd) { bd = dd; best = h; } } return best; }
+    _hhmm(h) { return `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`; }
+
     /* ---------- Tageszeit/Himmel fuer Tests simulieren (v1.4) ---------- */
     _sim() {
       const H = this._hass, t = Object.assign({}, this._t || {});
@@ -5560,8 +5594,10 @@ let saunaHtml = '';
         if (!any('regen', 'schnee', 'schneeschauer', 'blitz', 'wolken', 'nebel', 'bodennebel')) t.sterne = true; }
       else if (any('sonne', 'schleier', 'schleierdicht', 'regenbogen')) { sun = { state: 'above_horizon', elevation: 25, rising: false }; if (t.regenbogen) t.sonne = true; }
       // ELMO-Studio: Tageszeit-Regler (Stunde -> Sonnenhoehe), nur wenn kein anderer Test den Sonnenstand vorgibt
-      if (!sun && t.__h != null) { const h = t.__h, el = h >= 6 && h <= 18 ? Math.round(45 * Math.sin(Math.PI * (h - 6) / 12) - 3) : (h > 18 && h < 20) || (h > 4 && h < 6) ? -4 : -25;
-        sun = { state: el > 0 ? 'above_horizon' : 'below_horizon', elevation: el, rising: h < 12 }; }
+      // v4.08: echter Sonnenbogen von heute statt fester 6-18-Uhr-Kurve; die Uhrzeit bewegt auch Sonne/Mond auf dem Bogen (elmo_sim_ms)
+      const simMs = t.__h != null ? this._tMs(t.__h) : null;
+      if (!sun && simMs) { const el = this._sEl(simMs);
+        sun = { state: el > -0.833 ? 'above_horizon' : 'below_horizon', elevation: Math.round(el * 10) / 10, rising: this._sEl(simMs + 600000) > el }; }
       // Himmel: gefaerbte Wolken brauchen 'teils bewoelkt'
       if (any('glut_leicht', 'glut_kraeftig', 'glutfarbe', 'wolkenton', 'goldenestunde', 'abendrot', 'morgenrot', 'wolken')) t.__cond = 'partlycloudy';
       else if (sun && sun.state === 'above_horizon') t.__cond = 'sunny';
@@ -5570,7 +5606,7 @@ let saunaHtml = '';
       if (t.__bg != null) { const tag = sun ? sun.state === 'above_horizon' : (this._hass.states['sun.sun'] || {}).state !== 'below_horizon'; const ws = true; /* v4.05: Studio immer nach Kamera-Skala */ t.__cond = t.__bg <= (ws ? 30 : 25) ? (tag ? 'sunny' : 'clear-night') : t.__bg <= (ws ? 84 : 65) ? 'partlycloudy' : 'cloudy'; } // v4.03: mit wolken_stufen Skala der Kamera (30/85)
       if (!sun) return { states: H.states, t };
       const s0 = H.states['sun.sun'] || { attributes: {} };
-      const states = Object.assign({}, H.states, { 'sun.sun': Object.assign({}, s0, { state: sun.state, attributes: Object.assign({}, s0.attributes, { elevation: sun.elevation, rising: sun.rising }) }) });
+      const states = Object.assign({}, H.states, { 'sun.sun': Object.assign({}, s0, { state: sun.state, attributes: Object.assign({}, s0.attributes, { elevation: sun.elevation, rising: sun.rising }, simMs ? { elmo_sim_ms: simMs } : {}) }) });
       return { states, t };
     }
 
@@ -5579,8 +5615,9 @@ let saunaHtml = '';
       const el = this._panelEl; if (!el) return; const t = this._t, tab = this._tab || 'test', esc = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       let h = `<div class="seg">${[['test', 'Testen'], ['kal', 'Kalender'], ['pos', 'Positionen']].map(([k, n]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
       if (tab === 'test') {
-        const hr = t.__h != null ? t.__h : new Date().getHours();
-        h += `<div class="bd"><div class="bk"><div class="sec">Tageszeit</div><div class="list"><div class="sl"><span style="min-width:auto">🌙</span><input type="range" min="0" max="23" step="1" value="${hr}" data-hr="1" aria-label="Tageszeit"><span>${t.__h != null ? hr + ':00' : 'echt'}</span></div></div></div>`;
+        const hr = t.__h != null ? t.__h : ((d) => d.getHours() + Math.floor(d.getMinutes() / 15) / 4)(new Date());
+        const hEl = t.__h != null ? this._sEl(this._tMs(hr)) : null;
+        h += `<div class="bd"><div class="bk"><div class="sec">Tageszeit</div><div class="list"><div class="sl"><span style="min-width:auto">🌙</span><input type="range" min="0" max="23.75" step="0.25" value="${hr}" data-hr="1" aria-label="Tageszeit"><span>${t.__h != null ? this._hhmm(hr) : 'echt'}</span></div></div>${hEl != null ? `<p class="hint">Sonne heute um ${this._hhmm(hr)}: ${hEl.toFixed(1).replace('.', ',')}° (echter Sonnenbogen)</p>` : ''}</div>`;
         h += `<div class="bk"><div class="sec">Bewölkung</div><div class="list"><div class="sl"><span style="min-width:auto">☁️</span><input type="range" min="0" max="100" step="5" value="${t.__bg != null ? t.__bg : 80}" data-bg="1" aria-label="Bewölkungsgrad"><span>${t.__bg != null ? t.__bg + ' %' : 'echt'}</span></div></div><p class="hint">bis 30 % klar · 31–50 % aufgelockert · 51–70 % wechselnd · 71–84 % überwiegend (helle Decke) · ab 85 % bewölkt mit Wolkendecke. Mit Regen/Schnee und Goldener Stunde kombinierbar.${t.__bg != null ? ' <button class="btn" data-bgx="1">echt</button>' : ''}</p></div>`;
         GROUPS.filter(([g]) => g !== 'Hausbild (eins)').forEach(([g, keys]) => { h += `<div class="bk"><div class="sec">${g === 'Besonderes' ? 'Anlässe & Besonderes' : g}</div><div class="chips">${keys.map((k) => `<button class="chip${t[k] ? ' on' : ''}" data-k="${k}" data-g="${g}">${LBL[k] || k}</button>`).join('')}</div></div>`; });
         h += '</div>';
