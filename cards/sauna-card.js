@@ -1,3 +1,4 @@
+// sauna-card v2.61 (16.12.2026): Option animation: fluss – Tendenz-Pfeile als weiches Laufband.
 // sauna-card v2.60 (16.12.2026): kleine Pfeile enger, grosser Pfeil (stark steigend) auf Hoehe der kleinen.
 // sauna-card v2.59 (16.12.2026): tendenz pfeile – stark steigend wieder mit grossem Pfeil; Option tendenz: thermo_pfeile (Thermometer + 3 kleine Pfeile).
 // sauna-card v2.58 (16.12.2026): Option tendenz: pfeile – Tendenz als 3 kleine animierte Winkel statt Thermometer.
@@ -266,10 +267,22 @@
   const sameCol = (a, v) => v.k ? a.color_mode === 'color_temp' && Math.abs((a.color_temp_kelvin || 0) - v.k) < 250 : a.color_mode !== 'color_temp' && a.rgb_color && a.rgb_color.every((x, i) => Math.abs(x - v.rgb[i]) < 30);
   // Tendenz-Thermometer (15.12.2026): Saeule in der Farbe/Hoehe des Werts, Pfeile = Tendenz (hoch rot, runter blau, konstant weiss zur Seite)
   let thN = 0;
+
+  // v2.61 (16.12.2026): Option animation: fluss – Tendenz-Winkel als gleichmaessiges Laufband, grosser Pfeil weich und durchgehend
+  let FL = false;
+  const FLG = { s: [4.5, 2, (d, k) => d === 'up' ? (y => `3 ${y + 5} 8 ${y} 13 ${y + 5}`)(16 - k * 4.5) : d === 'down' ? (y => `3 ${y} 8 ${y + 5} 13 ${y}`)(7 + k * 4.5) : (x => `${x} 9 ${x + 4} 14 ${x} 19`)(1 + k * 4.5)],
+    t: [27, 9, (d, k) => d === 'up' ? (y => `326 ${y + 22} 350 ${y} 374 ${y + 22}`)(281 - k * 27) : d === 'down' ? (y => `326 ${y} 350 ${y + 22} 374 ${y}`)(237 + k * 27) : (x => `${x} 235 ${x + 22} 259 ${x} 283`)(340 + k * 27)] };
+  const flMv = (d, a) => d === 'up' ? `0 ${-a}` : d === 'down' ? `0 ${a}` : `${a} 0`;
+  const flussCh = (dir, g) => { const [st, w, P] = FLG[g], c = dir === 'up' ? '#ff453a' : dir === 'down' ? '#0a84ff' : '#ffffff', o = [0, .55, 1, .55, 0]; let s = '';
+    for (let k = 0; k < 4; k++) s += `<polyline points="${P(dir, k - 0.5)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${o[k]}"><animateTransform attributeName="transform" type="translate" values="0 0;${flMv(dir, st)}" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="${o[k]};${o[k + 1]}" dur="1.6s" repeatCount="indefinite"/></polyline>`;
+    return s; };
+  const bigFluss = (dir) => { const c = dir === 'up' ? '#ff453a' : '#0a84ff', p = dir === 'up' ? '32 44 32 20 26.21 26.89 32 20 37.78 26.89' : '32 20 32 44 26.21 37.11 32 44 37.78 37.11'; let s = '';
+    for (let j = 0; j < 2; j++) s += `<polyline points="${p}" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0"><animateTransform attributeName="transform" type="translate" values="${flMv(dir, -5)};${flMv(dir, 5)}" calcMode="spline" keySplines="0.3 0 0.7 1" dur="1.2s" begin="${-j * 0.6}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" keyTimes="0;.45;1" dur="1.2s" begin="${-j * 0.6}s" repeatCount="indefinite"/></polyline>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${s}</svg>`; };
   const thermoSvg = (dir, col, fill) => {
     const id = 'th' + (++thN), y = (300 - Math.min(1, Math.max(0, fill)) * 150).toFixed(1), B = ['-1s', '-1.1s', '-1.2s'], ks = '.55, 0, .1, 1; .55, 0, .1, 1';
     const pc = dir === 'up' ? '#ff453a' : dir === 'down' ? '#0a84ff' : '#ffffff';
-    const ch = B.map((b, n) => {
+    const ch = FL ? flussCh(dir, 't') : B.map((b, n) => {
       const pts = dir === 'up' ? `326 ${281 - n * 27 + 22} 350 ${281 - n * 27} 374 ${281 - n * 27 + 22}` : dir === 'down' ? `326 ${237 + n * 27} 350 ${259 + n * 27} 374 ${237 + n * 27}` : `${340 + n * 27} 235 ${362 + n * 27} 259 ${340 + n * 27} 283`;
       const tv = dir === 'up' ? '0 30; 0 0; 0 -30' : dir === 'down' ? '0 -30; 0 0; 0 30' : '-20 0; 0 0; 20 0';
       return `<polyline points="${pts}" fill="none" stroke="${pc}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="0"><animateTransform attributeName="transform" type="translate" values="${tv}" begin="${b}" dur="3s" calcMode="spline" keySplines="${ks}" repeatCount="indefinite"/><animate attributeName="opacity" values="0; 1; 0" begin="${b}" dur="3s" calcMode="spline" keySplines="${ks}" repeatCount="indefinite"/></polyline>`;
@@ -281,7 +294,7 @@
   const THDIR = { 'Steigend': 'up', 'Fallend': 'down', 'Konstant': 'flat' };
   const PHI = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><polyline points="32 44 32 20 26.21 26.89 32 20 37.78 26.89" fill="none" stroke="#ff453a" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"><animateTransform attributeName="transform" type="translate" values="0 0; 0 0; 0 -9; 0 -9" dur="1.5s" keyTimes="0;0.5;0.9;1" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0;0" dur="1.5s" keyTimes="0;0.3;0.8;0.9;1" repeatCount="indefinite"/></polyline></svg>';
   // v2.45 (16.12.2026): Option tendenz: pfeile – statt Thermometer nur 3 kleine animierte Winkel (rot steigend, weiss konstant, blau fallend; stark = schneller)
-  const tendPfeile = (dir, fast) => { const d = fast ? 1.4 : 2.4, c = dir === 'up' ? '#ff453a' : dir === 'down' ? '#0a84ff' : '#ffffff'; let s = '';
+  const tendPfeile = (dir, fast) => { if (FL) return `<svg viewBox="0 0 16 28" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:100%;overflow:visible">${flussCh(dir, 's')}</svg>`; const d = fast ? 1.4 : 2.4, c = dir === 'up' ? '#ff453a' : dir === 'down' ? '#0a84ff' : '#ffffff'; let s = '';
     for (let i = 0; i < 3; i++) { const b = (-i * d / 3).toFixed(2); let pts, mv;
       if (dir === 'up') { const y = 16 - i * 4.5; pts = `3 ${y + 5} 8 ${y} 13 ${y + 5}`; mv = '0 4;0 -4'; }
       else if (dir === 'down') { const y = 7 + i * 4.5; pts = `3 ${y} 8 ${y + 5} 13 ${y}`; mv = '0 -4;0 4'; }
@@ -598,7 +611,8 @@
       const tc = t >= 80 || heizt ? C.red : t >= 40 ? C.orange : '';
       const open = this._chartOpen();
       // v2.47: Tendenz-Icon neben der Temperatur, solange geheizt wird (Rate in °C/min)
-      const rt = num(this._v('rate')), tri = !active || !ok(this._v('rate')) ? '' : rt >= 1 ? `<span class="ti${/^(pfeile|thermo_pfeile)$/.test(this._c.tendenz || '') ? ' sp' : ''}">${PHI}</span>` : this._c.tendenz === 'pfeile' ? `<span class="tpf">${tendPfeile(rt >= 0.15 ? 'up' : rt <= -0.15 ? 'down' : 'flat', 0)}</span>` : `<span class="ti th">${thermoSvg(rt >= 0.15 ? 'up' : rt <= -0.15 ? 'down' : 'flat', `rgb(${tCol(t).join(',')})`, (t - 20) / 75).replace('viewBox="0 0 512 512"', 'viewBox="190 105 250 300"')}</span>${this._c.tendenz === 'thermo_pfeile' ? `<span class="tpf tp2">${tendPfeile(rt >= 0.15 ? 'up' : rt <= -0.15 ? 'down' : 'flat', 0)}</span>` : ''}`;
+      FL = this._c.animation === 'fluss';
+      const rt = num(this._v('rate')), tri = !active || !ok(this._v('rate')) ? '' : rt >= 1 ? `<span class="ti${/^(pfeile|thermo_pfeile)$/.test(this._c.tendenz || '') ? ' sp' : ''}">${FL ? bigFluss('up') : PHI}</span>` : this._c.tendenz === 'pfeile' ? `<span class="tpf">${tendPfeile(rt >= 0.15 ? 'up' : rt <= -0.15 ? 'down' : 'flat', 0)}</span>` : `<span class="ti th">${thermoSvg(rt >= 0.15 ? 'up' : rt <= -0.15 ? 'down' : 'flat', `rgb(${tCol(t).join(',')})`, (t - 20) / 75).replace('viewBox="0 0 512 512"', 'viewBox="190 105 250 300"')}</span>${this._c.tendenz === 'thermo_pfeile' ? `<span class="tpf tp2">${tendPfeile(rt >= 0.15 ? 'up' : rt <= -0.15 ? 'down' : 'flat', 0)}</span>` : ''}`;
       jetzt += this._row(E.temp, holz ? ico('svg:holz', C.orange) : ico('mdi:thermometer', tc), `Temperatur<span class="sec"${subC ? ` style="color:${subC}"` : sub === 'Temperatur erreicht' ? ` style="color:${C.green}"` : holz ? ` style="color:${C.orange}"` : ''}>${esc(sub)}</span>`,
         `${open && active ? `<div class="st"><span class="tv0">${fmt(t)} °C</span>${tri}${PM}</div>` : `<div class="st sm"><span>${fmt(t)}</span> <small>°C</small>${tri}${PM}</div>`}<div class="ex"><div>${open || this._chartHad ? this._chart() : ''}</div></div>`,
         open ? ' open' : '', 'data-chart="1"');

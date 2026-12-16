@@ -1,3 +1,4 @@
+// wetter-karte-card v2.49 (16.12.2026): Option animation: fluss – Tendenz-Pfeile (klein, im Thermometer, gross) als weiches Laufband.
 // wetter-karte-card v2.48 (16.12.2026): kleine Pfeile enger (Abstand wie konstant), grosse Stark-Pfeile auf Hoehe der kleinen.
 // wetter-karte-card v2.47 (16.12.2026): tendenz pfeile – stark steigend/fallend wieder mit den bisherigen grossen Pfeilen; neue Option tendenz: thermo_pfeile (Thermometer + 3 kleine Pfeile).
 // wetter-karte-card v2.46 (16.12.2026): Testmodus – Knoepfe 'Test Tendenz' (stark steigend … stark fallend) zum Simulieren der Tendenz-Anzeige.
@@ -430,10 +431,22 @@
   // jede Einfuegung bekommt eigene IDs (gleiches Symbol mehrfach in der Karte)
   // Tendenz-Thermometer (15.12.2026): Saeule in der Farbe/Hoehe des Werts, Pfeile = Tendenz (hoch rot, runter blau, konstant weiss zur Seite)
   let thN = 0;
+
+  // v2.49 (16.12.2026): Option animation: fluss – Tendenz-Winkel als gleichmaessiges Laufband, grosser Pfeil weich und durchgehend
+  let FL = false;
+  const FLG = { s: [4.5, 2, (d, k) => d === 'up' ? (y => `3 ${y + 5} 8 ${y} 13 ${y + 5}`)(16 - k * 4.5) : d === 'down' ? (y => `3 ${y} 8 ${y + 5} 13 ${y}`)(7 + k * 4.5) : (x => `${x} 9 ${x + 4} 14 ${x} 19`)(1 + k * 4.5)],
+    t: [27, 9, (d, k) => d === 'up' ? (y => `326 ${y + 22} 350 ${y} 374 ${y + 22}`)(281 - k * 27) : d === 'down' ? (y => `326 ${y} 350 ${y + 22} 374 ${y}`)(237 + k * 27) : (x => `${x} 235 ${x + 22} 259 ${x} 283`)(340 + k * 27)] };
+  const flMv = (d, a) => d === 'up' ? `0 ${-a}` : d === 'down' ? `0 ${a}` : `${a} 0`;
+  const flussCh = (dir, g) => { const [st, w, P] = FLG[g], c = dir === 'up' ? '#ff453a' : dir === 'down' ? '#0a84ff' : '#ffffff', o = [0, .55, 1, .55, 0]; let s = '';
+    for (let k = 0; k < 4; k++) s += `<polyline points="${P(dir, k - 0.5)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${o[k]}"><animateTransform attributeName="transform" type="translate" values="0 0;${flMv(dir, st)}" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="${o[k]};${o[k + 1]}" dur="1.6s" repeatCount="indefinite"/></polyline>`;
+    return s; };
+  const bigFluss = (dir) => { const c = dir === 'up' ? '#ff453a' : '#0a84ff', p = dir === 'up' ? '32 44 32 20 26.21 26.89 32 20 37.78 26.89' : '32 20 32 44 26.21 37.11 32 44 37.78 37.11'; let s = '';
+    for (let j = 0; j < 2; j++) s += `<polyline points="${p}" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0"><animateTransform attributeName="transform" type="translate" values="${flMv(dir, -5)};${flMv(dir, 5)}" calcMode="spline" keySplines="0.3 0 0.7 1" dur="1.2s" begin="${-j * 0.6}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" keyTimes="0;.45;1" dur="1.2s" begin="${-j * 0.6}s" repeatCount="indefinite"/></polyline>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${s}</svg>`; };
   const thermoSvg = (dir, col, fill) => {
     const id = 'th' + (++thN), y = (300 - Math.min(1, Math.max(0, fill)) * 150).toFixed(1), B = ['-1s', '-1.1s', '-1.2s'], ks = '.55, 0, .1, 1; .55, 0, .1, 1';
     const pc = dir === 'up' ? '#ff453a' : dir === 'down' ? '#0a84ff' : '#ffffff';
-    const ch = B.map((b, n) => {
+    const ch = FL ? flussCh(dir, 't') : B.map((b, n) => {
       const pts = dir === 'up' ? `326 ${281 - n * 27 + 22} 350 ${281 - n * 27} 374 ${281 - n * 27 + 22}` : dir === 'down' ? `326 ${237 + n * 27} 350 ${259 + n * 27} 374 ${237 + n * 27}` : `${340 + n * 27} 235 ${362 + n * 27} 259 ${340 + n * 27} 283`;
       const tv = dir === 'up' ? '0 30; 0 0; 0 -30' : dir === 'down' ? '0 -30; 0 0; 0 30' : '-20 0; 0 0; 20 0';
       return `<polyline points="${pts}" fill="none" stroke="${pc}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="0"><animateTransform attributeName="transform" type="translate" values="${tv}" begin="${b}" dur="3s" calcMode="spline" keySplines="${ks}" repeatCount="indefinite"/><animate attributeName="opacity" values="0; 1; 0" begin="${b}" dur="3s" calcMode="spline" keySplines="${ks}" repeatCount="indefinite"/></polyline>`;
@@ -443,7 +456,7 @@
       `<path transform="translate(197 117)" d="M115,218.16C115,249.55,89.93,275,59,275S3,249.55,3,218.16a57,57,0,0,1,24-46.6V35.48a32,32,0,1,1,64,0V171.56A57,57,0,0,1,115,218.16ZM63,83H91M63,51H91M63,115H91" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" fill="url(#${id}a)" stroke="url(#${id}b)"/>${ch}</svg>`;
   };
   // v2.45 (16.12.2026): Option tendenz: pfeile – statt Thermometer nur 3 kleine animierte Winkel (rot steigend, weiss konstant, blau fallend; stark = schneller)
-  const tendPfeile = (dir, fast) => { const d = fast ? 1.4 : 2.4, c = dir === 'up' ? '#ff453a' : dir === 'down' ? '#0a84ff' : '#ffffff'; let s = '';
+  const tendPfeile = (dir, fast) => { if (FL) return `<svg viewBox="0 0 16 28" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:100%;overflow:visible">${flussCh(dir, 's')}</svg>`; const d = fast ? 1.4 : 2.4, c = dir === 'up' ? '#ff453a' : dir === 'down' ? '#0a84ff' : '#ffffff'; let s = '';
     for (let i = 0; i < 3; i++) { const b = (-i * d / 3).toFixed(2); let pts, mv;
       if (dir === 'up') { const y = 16 - i * 4.5; pts = `3 ${y + 5} 8 ${y} 13 ${y + 5}`; mv = '0 4;0 -4'; }
       else if (dir === 'down') { const y = 7 + i * 4.5; pts = `3 ${y} 8 ${y + 5} 13 ${y}`; mv = '0 -4;0 4'; }
@@ -865,7 +878,8 @@
       const PF = '#8c34fd', tw = isNaN(tval) ? null : tval >= 38 ? [C.purple, 'mdi:alert', 'Extreme Hitze', 1] : tval >= 35 ? [C.red, 'mdi:thermometer-chevron-up', 'Starke Hitze'] : tval >= 30 ? [C.orange, 'mdi:thermometer-chevron-up', 'Hitze']
         : tval <= -20 ? [C.purple, 'mdi:alert', 'Extremer Frost', 1] : tval <= -10 ? [C.purple, 'mdi:alert', 'Strenger Frost', 1] : tval <= -5 ? [C.blue, 'mdi:snowflake-thermometer', 'Kräftiger Frost'] : null;
       const tpath = (this._c.trend_icons_path || '').replace(/\/$/, '');
-            this._set('tmp', isNaN(tval) ? '' : `<div class="tg"><div class="tl">${this._c.temp_label ? `<div class="ck">${esc(this._c.temp_label)}</div>` : ''}<span class="tv0">${String(Math.round(tval * 10) / 10).replace('.', ',').replace('-', '−')} °C</span></div>${this._c.tendenz === 'pfeile' && THDIR[trs] ? `<span class="tpf">${tendPfeile(THDIR[trs], 0)}</span>` : THDIR[trs] ? `<span class="si th" data-ok="1">${thermoSvg(THDIR[trs], tc(tval), (tval + 10) / 45).replace('viewBox="0 0 512 512"', 'viewBox="190 105 250 300"')}</span>${this._c.tendenz === 'thermo_pfeile' ? `<span class="tpf tp2">${tendPfeile(THDIR[trs], 0)}</span>` : ''}` : tpath ? `<span class="si${/^(pfeile|thermo_pfeile)$/.test(this._c.tendenz || '') && TPF[trs] && TPF[trs][1] ? (TPF[trs][0] === 'up' ? ' spu' : ' spd') : ''}" data-src="${esc(tpath)}/${TRI[trs] || 'thermometer-glass.svg'}" data-f="mdi:thermometer"></span>` : ''}</div>${tw ? `<div class="th" style="color:${tw[0]};background:${tw[0]}26">${ico(tw[1])}${tw[2]}</div>` : ''}`);
+            FL = this._c.animation === 'fluss';
+            this._set('tmp', isNaN(tval) ? '' : `<div class="tg"><div class="tl">${this._c.temp_label ? `<div class="ck">${esc(this._c.temp_label)}</div>` : ''}<span class="tv0">${String(Math.round(tval * 10) / 10).replace('.', ',').replace('-', '−')} °C</span></div>${this._c.tendenz === 'pfeile' && THDIR[trs] ? `<span class="tpf">${tendPfeile(THDIR[trs], 0)}</span>` : THDIR[trs] ? `<span class="si th" data-ok="1">${thermoSvg(THDIR[trs], tc(tval), (tval + 10) / 45).replace('viewBox="0 0 512 512"', 'viewBox="190 105 250 300"')}</span>${this._c.tendenz === 'thermo_pfeile' ? `<span class="tpf tp2">${tendPfeile(THDIR[trs], 0)}</span>` : ''}` : FL && TPF[trs] && TPF[trs][1] ? `<span class="si ${TPF[trs][0] === 'up' ? 'spu' : 'spd'}" data-ok="1">${bigFluss(TPF[trs][0])}</span>` : tpath ? `<span class="si${/^(pfeile|thermo_pfeile)$/.test(this._c.tendenz || '') && TPF[trs] && TPF[trs][1] ? (TPF[trs][0] === 'up' ? ' spu' : ' spd') : ''}" data-src="${esc(tpath)}/${TRI[trs] || 'thermometer-glass.svg'}" data-f="mdi:thermometer"></span>` : ''}</div>${tw ? `<div class="th" style="color:${tw[0]};background:${tw[0]}26">${ico(tw[1])}${tw[2]}</div>` : ''}`);
       // v1.92: neuer Messwert der Wetterstation (last_updated aendert sich) -> einmal Glanz ueber 'GARTEN', Zahl leuchtet kurz auf
       { const lu = ts ? (ts.last_reported || ts.last_updated) : ''; if (lu && this._tLu && lu !== this._tLu && !this._ttest) requestAnimationFrame(() => { const r = this._root, k = r && r.querySelector('#tmp .ck'), v = r && r.querySelector('#tmp .tv0');
           [k, v].forEach((e) => { if (!e) return; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }); clearTimeout(this._tGo); this._tGo = setTimeout(() => { if (v) v.classList.remove('go'); }, 900); });
