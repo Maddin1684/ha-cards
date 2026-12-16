@@ -1,3 +1,4 @@
+// wetter-karte-card v2.62 (16.12.2026): nachts mehr Wolken im aktuellen Wetter (teils bewoelkt 6 statt 4, bewoelkt 8 statt 6).
 // wetter-karte-card v2.61 (16.12.2026): Nachtwolken im aktuellen Wetter in derselben Farbe wie ELMO (kuehles Blau-Violett statt Blaugrau).
 // wetter-karte-card v2.60 (16.12.2026): Heute-Symbol aus dem Tagesverlauf von Weather Fusion (bisherige Tagesstunden + restliche Tagesstunden) statt Fusion-Tageswert – der zaehlte abends nur noch die Nachtstunden (klar -> Sonne).
 // wetter-karte-card v2.59 (16.12.2026): Tendenz-Pfeile wieder exakt Thermometer-Kurven (Ein-/Ausblenden), nur Takt 2,4 s statt 3 s.
@@ -1230,7 +1231,7 @@
       };
       const sunSide = (sun || golden) && !(rain || snow) ? -1 : 0; // Sonnenlicht kommt in dieser Karte von links oben
       if (showClouds) {
-        const stormy = rain || snow, n = partly && !stormy ? 4 : stormy ? 8 : 6, dark = Math.floor(R() * n), stag = 31.5 / n;
+        const stormy = rain || snow, n = partly && !stormy ? (night ? 6 : 4) : stormy ? 8 : (night ? 8 : 6), /* v2.62: nachts mehr Wolken */ dark = Math.floor(R() * n), stag = 31.5 / n;
         // Gewitter: alle Wolken blitzen, versetzt nacheinander (je Wolke eigener Takt)
         const fP = 24, fOff = R() * fP;
         // v1.59: Regen-/Gewitter-/Schneewolken heller (auf der dunklen Glas-Karte wirkten die ELMO-Grautoene fast schwarz)
