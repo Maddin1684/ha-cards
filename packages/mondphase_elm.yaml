@@ -1,0 +1,53 @@
+# Mondphase Elm – Stand 16.12.2026
+# Eine Quelle fuer alle Mond-Anzeigen (Wetterstation-Liste, Windrose, Wetter-Vorhersage, Wettertext):
+# Phase aus der tatsaechlichen Beleuchtung (AstroWeather, %) und zu-/abnehmend (naechster Vollmond vor naechstem Neumond).
+# Die Mondphasen-Integration (sensor.moon_phase) zeigt 'erstes Viertel' nur an einem Tag und nennt alles davor Sichel –
+# deshalb passte sie nicht zur gezeichneten Mondscheibe (ELMO, Wetterkarte).
+# Baender: Neumond unter 2 %, Sichel bis 35 %, Halbmond 35–65 %, dann zu-/abnehmender Mond, Vollmond ab 98 %.
+# state = deutscher Name, Attribute: phase (wie sensor.moon_phase), index (0–7 wie sensor.moon_phase_index), beleuchtung (%).
+
+template:
+  - sensor:
+      - name: Mondphase Elm
+        unique_id: mondphase_elm
+        icon: mdi:moon-waxing-crescent
+        state: >-
+          {% set b = states('sensor.astroweather_moon_phase') | float(-1) %}{% set vf = as_timestamp(states('sensor.astroweather_moon_next_full_moon'), 0) %}{% set vn = as_timestamp(states('sensor.astroweather_moon_next_new_moon'), 0) %}{% set zu = vf < vn %}{% set k = states('sensor.moon_phase') if (b < 0 or vf == 0 or vn == 0) else ('new_moon' if b < 2 else ('full_moon' if b >= 98 else ((('waxing_crescent' if zu else 'waning_crescent') if b < 35 else (('first_quarter' if zu else 'last_quarter') if b <= 65 else ('waxing_gibbous' if zu else 'waning_gibbous')))))) %}
+          {{ {'new_moon': 'Neumond', 'waxing_crescent': 'Zunehmender Sichelmond', 'first_quarter': 'Zunehmender Halbmond',
+              'waxing_gibbous': 'Zunehmender Mond', 'full_moon': 'Vollmond', 'waning_gibbous': 'Abnehmender Mond',
+              'last_quarter': 'Abnehmender Halbmond', 'waning_crescent': 'Abnehmender Sichelmond'}.get(k, states('sensor.mondphasen')) }}
+        picture: >-
+          {% set b = states('sensor.astroweather_moon_phase') | float(-1) %}{% set vf = as_timestamp(states('sensor.astroweather_moon_next_full_moon'), 0) %}{% set vn = as_timestamp(states('sensor.astroweather_moon_next_new_moon'), 0) %}{% set zu = vf < vn %}{% set k = states('sensor.moon_phase') if (b < 0 or vf == 0 or vn == 0) else ('new_moon' if b < 2 else ('full_moon' if b >= 98 else ((('waxing_crescent' if zu else 'waning_crescent') if b < 35 else (('first_quarter' if zu else 'last_quarter') if b <= 65 else ('waxing_gibbous' if zu else 'waning_gibbous')))))) %}
+          /local/mond2/{{ k }}.png
+        attributes:
+          beleuchtung: "{{ states('sensor.astroweather_moon_phase') | float(0) | round(1) }}"
+          zunehmend: >-
+            {% set vf = as_timestamp(states('sensor.astroweather_moon_next_full_moon'), 0) %}
+            {% set vn = as_timestamp(states('sensor.astroweather_moon_next_new_moon'), 0) %}
+            {{ vf > 0 and vn > 0 and vf < vn }}
+          phase: >-
+            {% set b = states('sensor.astroweather_moon_phase') | float(-1) %}
+            {% set vf = as_timestamp(states('sensor.astroweather_moon_next_full_moon'), 0) %}
+            {% set vn = as_timestamp(states('sensor.astroweather_moon_next_new_moon'), 0) %}
+            {% if b < 0 or vf == 0 or vn == 0 %}{{ states('sensor.moon_phase') }}
+            {% else %}
+              {% set zu = vf < vn %}
+              {% if b < 2 %}new_moon
+              {% elif b >= 98 %}full_moon
+              {% elif b < 35 %}{{ 'waxing_crescent' if zu else 'waning_crescent' }}
+              {% elif b <= 65 %}{{ 'first_quarter' if zu else 'last_quarter' }}
+              {% else %}{{ 'waxing_gibbous' if zu else 'waning_gibbous' }}
+              {% endif %}
+            {% endif %}
+          index: >-
+            {% set b = states('sensor.astroweather_moon_phase') | float(-1) %}
+            {% set vf = as_timestamp(states('sensor.astroweather_moon_next_full_moon'), 0) %}
+            {% set vn = as_timestamp(states('sensor.astroweather_moon_next_new_moon'), 0) %}
+            {% if b < 0 or vf == 0 or vn == 0 %}{{ states('sensor.moon_phase_index') | int(4) }}
+            {% else %}
+              {% set zu = vf < vn %}
+              {% if b < 2 %}0{% elif b >= 98 %}4
+              {% elif b < 35 %}{{ 1 if zu else 7 }}
+              {% elif b <= 65 %}{{ 2 if zu else 6 }}
+              {% else %}{{ 3 if zu else 5 }}{% endif %}
+            {% endif %}

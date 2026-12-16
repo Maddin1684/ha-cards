@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.78 (16.12.2026): Mond aus sensor.mondphase_elm (Phase nach tatsaechlicher Beleuchtung, gleich wie ELMO/Windrose/Wetterkarte/Wettertext).
 // wetterstation-liste-card v2.77 (16.12.2026): Luftdruck-Pfeile kleiner (passend zu den anderen Listen-Icons).
 // wetterstation-liste-card v2.76 (16.12.2026): Luftdrucktendenz mit denselben Pfeilen wie neben den Temperaturen (3 Winkel mit Thermometer-Animation, stark = grosser Pfeil, Apple-Farben).
 // wetterstation-liste-card v2.75 (15.12.2026): Luftdruck 'Konstant' animiert wie die Luftdruck-Bilder (Winkel laufen nacheinander nach rechts und blenden aus).
@@ -68,7 +69,7 @@
     alles: ['Alles zusammen', { gust: 72, gust_max: 78, wind: 44, rain_hour: 18, lightning: 14, lightning_dist: 6, lightning_last: 'now', uv: 9, pegel: 55, pegel_trend: 1 }] };
   const DEF = {
     sun: 'sun.sun', uv: 'sensor.gw1100a_v2_2_5_uv_index', uv_text: 'sensor.uv_index_werte',
-    moon: 'sensor.moon_api', moon_phase_text: 'sensor.mondphasen', moon_phase: 'sensor.moon_phase',
+    moon: 'sensor.moon_api', moon_phase_text: 'sensor.mondphase_elm', moon_phase: 'sensor.mondphase_elm', /* v2.78: eine Mondphase fuer alle Karten */
     iss: 'sensor.iss_nachster_uberflug', iss_warning: 'binary_sensor.international_space_station_iss_10_minute_pass_warning',
     iss_pos: 'device_tracker.international_space_station_iss', iss_pass: 'sensor.international_space_station_iss_pass_0',
     aurora: 'sensor.polarlicht_wahrscheinlichkeit', aurora_camera: 'camera.aurora_mtwetter_de',
@@ -1302,7 +1303,7 @@
       const aCol = aS === 'Vorwarnung' ? C.yellow : aS === 'hoch' ? C.green : aI >= 5 ? C.purple : '';
       const aAnim = aS === 'Vorwarnung' ? 'a-f3' : aI >= 4 ? 'a-f2' : '';
       const mPic = this._a('moon_phase_text', 'entity_picture');
-      const full = this._v('moon_phase') === 'full_moon';
+      const full = (this._a('moon_phase', 'phase') || this._v('moon_phase')) === 'full_moon';
       const aOpen = this._aurOpen(), aMap = this._aurMap();
       const auroraMini = `<div class="st" style="color:${aCol || 'var(--primary-text-color)'}">${esc(aS)}</div>` + this._bar(
         STUFEN.map((x, i) => `<div class="${i <= aI ? 'on' : ''}" style="flex:1;background:${STUFEN_C[i]}"></div>`).join('') + `<i class="tri" style="left:${(aI + 0.5) / 7 * 100}%"></i>`,

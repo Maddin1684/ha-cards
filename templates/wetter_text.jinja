@@ -111,7 +111,7 @@
 	{% set hourly  = state_attr('sensor.weather_fusion_hourly', 'forecast') %}
 	{% set nowcast = state_attr('sensor.dwd_nowcast_minuten_forecast', 'forecast') or [] %}
 	
-	{% set moon          = states('sensor.moon_phase') %}
+	{% set moon          = state_attr('sensor.mondphase_elm', 'phase') or states('sensor.moon_phase') %}{# 16.12.2026: Phase nach tatsaechlicher Beleuchtung, gleich wie alle Karten #}
 	{% set temp_trend    = states('sensor.temperaturtendenz') %}
 	{% set measured_max  = states('input_number.aussentemperatur_max_heute')      | float(none) %}
 	{% set measured_min  = states('input_number.aussentemperatur_min_heute')      | float(none) %}

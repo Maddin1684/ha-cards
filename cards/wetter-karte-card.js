@@ -1,3 +1,4 @@
+// wetter-karte-card v2.65 (16.12.2026): Mondphase aus sensor.mondphase_elm (eine Quelle fuer alle Karten).
 // wetter-karte-card v2.64 (16.12.2026): keine Sterne mehr direkt an der Temperatur - kleiner sternfreier Abstand (10 px) um GARTEN, Zahl und Tendenz.
 // wetter-karte-card v2.63 (16.12.2026): Nachtwolken wieder im helleren Blaugrau von v1.67 (auf der Wetterkarte besser erkennbar), mehr Wolken (v2.62) bleiben.
 // wetter-karte-card v2.62 (16.12.2026): nachts mehr Wolken im aktuellen Wetter (teils bewoelkt 6 statt 4, bewoelkt 8 statt 6).
@@ -822,8 +823,8 @@
     /* ---------- Hilfen ---------- */
     _night() { const s = this._hass && this._hass.states[this._c.sun]; return s ? s.state === 'below_horizon' : false; }
     _cond(c, night) { if (night && c === 'sunny') return 'clear-night'; if (night && c === 'partlycloudy') return 'partlycloudy-night'; return c || 'exceptional'; }
-    _wo(klein) { const H = this._hass && this._hass.states, m = H && H[this._c.mond_entity || 'sensor.astroweather_moon_phase'], ph = H && H[this._c.mondphase_entity || 'sensor.moon_phase'];
-      return { klein, flach: this._c.icon_stil === 'flach', dreht: !!this._c.sonne_dreht, k: m ? parseFloat(m.state) / 100 : NaN, zu: ph ? /waxing|first|new/.test(ph.state) : true }; }
+    _wo(klein) { const H = this._hass && this._hass.states, m = H && H[this._c.mond_entity || 'sensor.astroweather_moon_phase'], ph = H && H[this._c.mondphase_entity || 'sensor.mondphase_elm'];
+      return { klein, flach: this._c.icon_stil === 'flach', dreht: !!this._c.sonne_dreht, k: m ? parseFloat(m.state) / 100 : NaN, zu: ph ? /waxing|first|new/.test((ph.attributes && ph.attributes.phase) || ph.state) : true }; }
     _img(cond) {
       if (this._c.icon_stil === 'optimiert') return `<span class="si" data-ok="1">${oIcon(cond, this._wo(true))}</span>`;
       if (/^(weich|flach)$/.test(this._c.icon_stil || '')) return `<span class="si" data-ok="1">${wIcon(cond, this._wo(true))}</span>`;

@@ -1,3 +1,4 @@
+// wind-kompass-card v1.32 (16.12.2026): Mondphase aus sensor.mondphase_elm (Attribut index) - gleich wie ELMO/Wetterstation/Wetterkarte/Wettertext.
 // wind-kompass-card v1.31 (10.12.2026): Wind-/Boeen-Segmente auf der Windrose transparenter (Deckkraft 0,6 statt 0,9).
 // wind-kompass-card v1.30 (04.12.2026): Zusammenfassung abwechslungsreicher – mehrere Formulierungen je Lage (wechselt stuendlich), Verlauf (frischte auf / flaute ab) und Wind im Moment.
 // wind-kompass-card v1.29 (04.12.2026): Zusammenfassung ohne doppeltes 'windstill' – 'überwiegend windstill (xx % der Zeit), zwischendurch Wind bis …'.
@@ -24,7 +25,7 @@
   const DEF = {
     title: 'Wind', direction_entity: 'sensor.gw1100a_v2_2_5_wind_direction', speed_entity: 'sensor.gw1100a_v2_2_5_wind_speed', gust_entity: 'sensor.gw1100a_v2_2_5_wind_gust',
     background_image: '/local/drohnenaufnahme.jpeg', background_opacity: 0.6, sun: 'sun.sun', sun_image: '/local/moonphases/sun.png',
-    moon_entity: 'sensor.moon_api', moon_phase_entity: 'sensor.moon_phase_index', moon_images_path: '/local/mond2', period: '3h', rose: true,
+    moon_entity: 'sensor.moon_api', moon_phase_entity: 'sensor.mondphase_elm', /* v1.32: eine Mondphase fuer alle Karten (Attribut index) */ moon_images_path: '/local/mond2', period: '3h', rose: true,
   };
   // Windfarben wie bisher (compass-card bands)
   const wcol = (v) => (v >= 140 ? C.purple : v >= 105 ? C.red : v >= 65 ? C.orange : v >= 50 ? C.yellow : C.green); // v1.27: genau DWD-Warnstufen (1 Windboeen 50, 2 Sturmboeen 65, 3 orkanartig 105, 4 extreme Orkanboeen 140)
@@ -241,7 +242,7 @@
       const pos = (az, half) => { const an = (az - 90) * Math.PI / 180, rr = R + 40, cl = (v) => Math.max(half, Math.min(100 - half, v)); return `left:${cl((cx + rr * Math.cos(an)) / 3).toFixed(2)}%;top:${cl((cy + rr * Math.sin(an)) / 3).toFixed(2)}%`; };
       if (sunUp) sky += `<div class="sky sun" style="${pos(sunAz, 13)}">${c.sun_image && c.sun_image !== 'css' ? `<img src="${esc(c.sun_image)}" alt="">` : '<b class="sd"></b>'}</div>`;
       if (moonUp) {
-        const ph = c.moon_phase_entity && H.states[c.moon_phase_entity] ? Math.max(0, Math.min(7, Math.round(num(H.states[c.moon_phase_entity].state, 4)))) : 4;
+        const phS = c.moon_phase_entity && H.states[c.moon_phase_entity], ph = phS ? Math.max(0, Math.min(7, Math.round(num(phS.attributes && phS.attributes.index != null ? phS.attributes.index : phS.state, 4)))) : 4;
         sky += `<div class="sky" style="${pos(moonAz, 5.5)}"><img src="${esc(c.moon_images_path.replace(/\/$/, ''))}/${MOON[ph]}.png" alt=""></div>`;
       }
       this._set('sky', sky);
