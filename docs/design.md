@@ -54,13 +54,14 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Zeilen-Hinweise (z. B. Badfenster) zweizeilig: fetter Titel, darunter Zusatzangaben, Texte bündig unter dem Zeilennamen, Hinweis-Icon (18 px) mittig in der Symbolspalte unter dem Zeilen-Icon; Zahl und Einheit nie trennen (`&nbsp;`). Auf schmalen Karten (iPad) werden Kopf-Pillen zum reinen Symbol, statt den Kartentitel abzuschneiden.
 - Dauern: unter 1 Std. „x Min.“, darüber „x Std. y Min.“ (z. B. Alarm ausgelöst „seit 1 Std. 5 Min.“); „seit“-Uhrzeiten immer mit „Uhr“, auch in der Alarm-Karte (dort ohne Dauer dahinter).
 
-## Akuthinweis-Kachel (Footer)
+## Akuthinweis-Banner (seit 17.12.2026, `akuthinweis-card`)
 
-- Mattglas wie die Daumen-Kapsel (seit 07.12.2026): Radius 16, `rgba(48,46,66,.58)`, Blur 18 + Sättigung 1.5 (seit 16.12.2026, vorher 34 – optisch gleich, schneller auf dem iPad), **kein Rand, keine Lichtkante, kein Schatten** (der Schatten wirkte unten eckig und scharf).
-- Zarter Farbschein von links in der Meldungsfarbe: `linear-gradient(90deg, <Farbe>42 0%, <Farbe>0f 45%, transparent 75%)` über dem Mattglas; bei Wind/Böen per Jinja nach Stufe.
-- Icon ohne Kreis; Titel 14 px + graue Zusatzzeile 12 px.
-- Immer nur eine Meldung (kein „+2“). Türen sofort, Balkon ausgenommen. Gewitter nur ca. 1 Minute nach Blitz.
-- Farben: Stromausfall, Person, Tür rot · Tier gelb · Blitz orange · Wind nach Wetterstation-Stufen.
+- Ersetzt die Footer-Kachel. Banner oben, wächst aus der Dynamic Island und leuchtet dabei kurz in der Meldungsfarbe nach außen auf (0,2 s nach Start, 0,6 s); nach 8 s Pille (Icon + Kurzwort) unter der Insel, Tippen klappt auf.
+- Aussehen wie bisher: Mattglas `rgba(48,46,66,.58)`, Blur 18 + Sättigung 1.5, Farbschein von links in der Meldungsfarbe, Icon ohne Kreis, Titel 14 px + graue Zeile 12 px; oben mit weichem Schatten.
+- Immer nur eine Meldung, nach Rang. Antippen: Bestätigen per Fenster von unten (grüner Hauptknopf), danach automatisch Sprung zur Karte; Infos springen direkt zur Karte; Person/Tier öffnet den Live-Stream (Kamerabild rechts im Banner, in der Pille rund). Einsatz nur „Gesehen“, kein Sprung.
+- Hochwischen = gesehen (kein ×). Gesehene Meldungen kommen beim gleichen Anlass nie wieder, bei neuem Anlass erst nach ihrer Ruhezeit.
+- Keine DWD-Warnungen im Banner (stehen im Ticker); UV aus dem eigenen Messwert.
+- Farben: Stromausfall, Person, Tür rot · Tier gelb · Wetter `#f56300` · Wind/Böen nach Wetterstation-Stufen · Enyaq Cyan · Polarlicht lila.
 
 ## Schnellwahl-Raster: aktive Bereiche
 
