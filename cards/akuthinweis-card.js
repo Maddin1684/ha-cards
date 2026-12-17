@@ -1,3 +1,4 @@
+// akuthinweis-card v1.4 (17.12.2026): Testmeldung ohne Ruhezeit (kommt bei jedem Einschalten neu).
 // akuthinweis-card v1.3 (17.12.2026): Testmeldung über input_boolean.akut_test (Paket), um das Banner live anzusehen.
 // akuthinweis-card v1.2 (17.12.2026): Breite Bildschirme (iPad/Desktop ab 700 px, Option breit: true/false): Banner mittig unter der Kopfleiste, nach 8 s gleitet es als Pille rechts neben die Personenbilder in der Kopfleiste (Personen bleiben frei).
 // akuthinweis-card v1.1 (17.12.2026): + Strom wieder da, Alarm 1–5 Uhr nicht scharf bei offener Tür (Trotzdem scharf / Warten bis zu → Paket-Automation), Wasser 45 Min. am Stück, Fenster offen bei Regen (Nowcast/Regenmesser) oder Böen ab 65 km/h, Gewitter zieht auf, Laden fertig/abgebrochen, Glätte, Zigbee-Geräte weg / Watchdog-Neustart, Alle weg + Licht/Fenster (Licht aus), Frost heute Nacht (erster seit 3 Tagen), Regenbogen. Hilfs-Sensoren in packages/akuthinweis.yaml. Meldungen mit Dauer gelten danach als gesehen.
@@ -23,10 +24,10 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.3';
+const V = '1.4';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
-const RUHE = { stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0.25, tier: 0.25, tuer: 1 };
+const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0.25, tier: 0.25, tuer: 1 };
 const RUHE_STD = 3;
 const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158', gelb: '#ffd60a', lila: '#bf5af2', info: '#aeaeb2', enyaq: 'rgb(64,200,224)' };
 
