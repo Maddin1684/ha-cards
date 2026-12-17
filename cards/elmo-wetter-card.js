@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.71 (17.12.2026): Vorschläge im Fragefeld werden nicht mehr oben abgeschnitten – es erscheinen nur so viele, wie ganz hineinpassen (etwas kompakter).
 // elmo-wetter-card v4.70 (17.12.2026): Leeres Fragefeld zeigt bis zu 3 Vorschläge – die 2 zuletzt beantworteten Fragen (↺, nur auf diesem Gerät) plus passende Fragen; Tipp füllt das Feld.
 // elmo-wetter-card v4.69 (17.12.2026): Passt die ELMO-Antwort nicht ins Feld, scrollt sie nach dem Erscheinen langsam von oben nach unten (oben/unten weich ausgeblendet); Ruhezeit verlängert sich entsprechend.
 // elmo-wetter-card v4.68 (17.12.2026): Fragefeld mit Autokorrektur, großem Satzanfang und Rechtschreibprüfung (ausdrücklich an).
@@ -5998,9 +5999,9 @@ let saunaHtml = '';
     .elmo-fr { position:absolute; z-index:6; box-sizing:border-box; display:flex; flex-direction:column; text-align:center; color:rgba(255,255,255,.85); font-size:clamp(11px, 1.2vw, 14px); line-height:1.3; cursor:default; padding-bottom:10px; }
     .elmo-fr .fr-txt { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden; padding-bottom:6px; }
     .elmo-fr .fr-ro { will-change:transform; }
-    .elmo-fr .fr-vor { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; margin-bottom:2px; }
+    .elmo-fr .fr-vor { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin-bottom:2px; }
     .elmo-fr .fr-vor:empty { display:none; }
-    .elmo-fr .fr-vor span { font-size:.82em; line-height:1.15; padding:5px 9px; border-radius:11px; background:rgba(255,255,255,.08); box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14); color:rgba(255,255,255,.72); cursor:pointer; max-width:100%; }
+    .elmo-fr .fr-vor span { font-size:.8em; line-height:1.15; padding:4px 9px; border-radius:11px; background:rgba(255,255,255,.08); box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14); color:rgba(255,255,255,.72); cursor:pointer; max-width:100%; }
     .elmo-fr .fr-vor span i { font-style:normal; margin-right:4px; color:rgba(255,255,255,.4); }
     .elmo-fr .fr-txt.lang { justify-content:flex-start; -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 8px,#000 calc(100% - 8px),transparent); mask-image:linear-gradient(180deg,transparent 0,#000 8px,#000 calc(100% - 8px),transparent); }
     .elmo-fr .fr-q { font-size:.85em; color:rgba(255,255,255,.55); margin-bottom:2px; }
@@ -6119,7 +6120,9 @@ let saunaHtml = '';
       inp.addEventListener('input', () => { inp.parentNode.classList.toggle('voll', !!inp.value.trim()); this._frRuhe(15); });
       inp.addEventListener('focus', () => this._frRuhe(20));
       { const V = this._frVorschlaege(), w = box.querySelector('.fr-vor');   // v4.70: leeres Feld mit zuletzt gestellten Fragen bzw. passenden Vorschlägen füllen
-        w.innerHTML = V.map((v) => `<span data-frvor="${v.q.replace(/"/g, '&quot;')}">${v.alt ? '<i>↺</i>' : ''}${v.q.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</span>`).join(''); }
+        w.innerHTML = V.map((v) => `<span data-frvor="${v.q.replace(/"/g, '&quot;')}">${v.alt ? '<i>↺</i>' : ''}${v.q.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</span>`).join('');
+        requestAnimationFrame(() => { const bx = box.querySelector('.fr-txt'), ro = box.querySelector('.fr-ro');   // v4.71: nur so viele Vorschläge, wie ganz hineinpassen
+          for (let k = 0; k < 3 && ro.scrollHeight > bx.clientHeight - 2 && w.children.length; k++) w.lastElementChild.remove(); }); }
       this._frSync(); this._frRuhe(15);
       setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 60);
     },
