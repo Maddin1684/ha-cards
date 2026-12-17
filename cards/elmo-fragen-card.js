@@ -1,3 +1,4 @@
+// elmo-fragen-card v3.4 (17.12.2026): Satz-Pool aus den Dashboard-Karten erweitert – Sauna (letzter Aufguss, Höchsttemperatur letzte Sauna, Saunatage im Jahr), Wäsche (Restzeit/Ende Waschmaschine und Trockner), Raumklima je Raum (aus raumklima-karte-card), Rollos (rollo-karte-card), Multimedia (multimedia-card), Warmwasser/Heizung, Müll je Tonne, Saugroboter (zuletzt geputzt, Pflege).
 // elmo-fragen-card v3.3 (17.12.2026): Türen/Fenster nur noch wie die Karte 'Türen und Fenster' im Dashboard (tueren-karte-card: Haustür, Garagentür, Kellertür, Kontakte); gemeinsamer Leser für Dashboard-Karten (lovelace/config, 1 h Cache) – Grundsatz: ELMO antwortet mit den Geräten der jeweiligen Dashboard-Karte.
 // elmo-fragen-card v3.2 (17.12.2026): Mondauf-/untergang mit Ort (Landmarken wie im Wettertext, z. B. 'hinter dem Ebertsberg'); Personen mit 'seit' und 'wann war … weg' aus dem Verlauf; 'Wann läuft die Zirkulation wieder?' (nächster Lauf aus Lernplan + Fixzeit); Alarm: Zustand und wann er scharf/aus geht (Automationen 'Alarm Nacht'/'Alarm aus Nacht').
 // elmo-fragen-card v3.1 (17.12.2026): Licht-Fragen nur noch mit den Lampen aus der Beleuchtungs-Karte im Dashboard (Räume und Namen von dort, wird aus dem Übersicht-Dashboard gelesen); Raum in der Frage ('Licht in der Küche an?') wird berücksichtigt.
@@ -232,6 +233,54 @@ FRAGE: ${frage}`;
   function spannen(arr, zeichen) { const r = []; let a = -1; for (let h = 0; h <= 24; h++) { const on = h < 24 && zeichen.includes(arr[h]); if (on && a < 0) a = h; if (!on && a >= 0) { r.push(`${a}–${h} Uhr`); a = -1; } } return r; }
 
   const INTENTS = [
+    { id: 'raumklima', re: /warm|kalt|temperatur|grad|feucht|raumklima|klima/, f: async (H, q) => {
+        const k = await dashKarte(H, 'custom:raumklima-karte-card'), R = (k && k.raeume) || []; if (!R.length) return null;
+        const syn = (n) => { const x = n.toLowerCase(); return [x, x.replace(/^wohnen$/, 'wohnzimmer'), x.replace(/^schlafen$/, 'schlafzimmer'), x.replace(/ og$| dg$| eg$/, '')]; };
+        const mein = R.filter((r) => syn(r.name).some((w) => w && q.includes(w))); if (!mein.length && !/raumklima|alle räume|in den räumen|im haus/.test(q)) return null;
+        const zeile = (r) => { const t = L.n(H, r.temperatur), f = L.n(H, r.feuchte); return `${r.name} ${t != null ? L.z(t, 1) + ' °C' : '–'}${f != null ? ', ' + L.z(f, 0) + ' %' : ''}`; };
+        return { a: (mein.length ? mein : R).map(zeile).join(' · ') + '.', q: ['Raumklima'] }; } },
+    { id: 'aufguss', re: /aufguss|aufgüss|duft/, f: async (H, q) => {
+        try { const start = new Date(Date.now() - 60 * 864e5).toISOString(); const r = await H.callWS({ type: 'history/history_during_period', start_time: start, entity_ids: ['input_select.sauna_aufguss_hintergrund'], minimal_response: true, no_attributes: true });
+          const z = (r['input_select.sauna_aufguss_hintergrund'] || []).map((x) => ({ s: x.s ?? x.state, t: new Date((x.lu ?? x.lc) ? (x.lu ?? x.lc) * 1000 : x.last_changed) })).filter((x) => x.s && !/^(kein aufguss|unknown|unavailable|)$/i.test(x.s));
+          const l = z[z.length - 1]; if (!l) return { a: 'In den letzten 60 Tagen war kein Aufguss eingestellt.', q: ['Aufguss-Verlauf'] };
+          return { a: `Der letzte Aufguss war ${l.s} (${l.t.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' })}).`, q: ['Aufguss-Verlauf'] }; } catch (e) { return null; } } },
+    { id: 'sauna_stat', re: /^(?=.*sauna)(?=.*(wie oft|wie viele|anzahl|jahr|20\d\d|höchst|max|heißest|heiss|heiß|gang))/, f: async (H, q) => {
+        const id = 'sensor.saunatemp_sauna', jahr = (q.match(/20\d\d/) || [String(new Date().getFullYear())])[0];
+        try { const r = await H.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(`${jahr}-01-01T00:00:00`).toISOString(), end_time: new Date(`${+jahr + 1}-01-01T00:00:00`).toISOString(), statistic_ids: [id], period: 'day', types: ['max'] });
+          const tage = (r[id] || []).filter((x) => x.max != null && x.max >= 60);
+          if (/höchst|max|heißest|heiss|heiß|gang/.test(q)) { const l = tage[tage.length - 1]; if (!l) return { a: 'Dazu finde ich keine Sauna in der Statistik.', q: ['Sauna-Statistik'] };
+            return { a: `Bei der letzten Sauna (${new Date(l.start).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' })}) waren es höchstens ${L.z(l.max, 0)} °C.`, q: ['Sauna-Statistik'] }; }
+          return { a: `${jahr} warst du an ${tage.length} Tag${tage.length === 1 ? '' : 'en'} in der Sauna.`, q: ['Sauna-Statistik (ab 60 °C)'] }; } catch (e) { return null; } } },
+    { id: 'waesche', re: /waschmaschine|wäsche|waesche|trockner|wasch(gang|programm)/, f: (H, q) => {
+        const geraete = /trockner/.test(q) ? [['Trockner', 'waschetrockner']] : /waschmaschine/.test(q) ? [['Waschmaschine', 'waschmaschine']] : [['Waschmaschine', 'waschmaschine'], ['Trockner', 'waschetrockner']];
+        const t = geraete.map(([n, k]) => { const ph = L.s(H, `sensor.${k}_programmphase`), rest = L.n(H, `sensor.${k}_verbleibende_zeit`), ende = L.s(H, `sensor.${k}_ende`), pr = L.s(H, `sensor.${k}_programm`);
+          if (!ph || ph === 'not_running' || !pr || pr === 'no_program') return `${n}: aus`;
+          const PR = { cotton: 'Baumwolle', cottons: 'Baumwolle', minimum_iron: 'Pflegeleicht', delicates: 'Feinwäsche', woollens: 'Wolle', mix: 'Mix', express_20: 'Express 20', shirts: 'Hemden', jeans: 'Jeans', outerwear: 'Outdoor', eco_40_60: 'ECO 40-60', automatic_plus: 'Automatic plus', dark_garments: 'Dunkle Wäsche', sportswear: 'Sportwäsche', quick_power_wash: 'QuickPowerWash', cottons_hygiene: 'Baumwolle Hygiene', rinse: 'Spülen', drain_spin: 'Abpumpen/Schleudern', pillows: 'Kopfkissen' };
+          return `${n} läuft${pr ? ' (' + (PR[pr] || pr.replace(/_/g, ' ')) + ')' : ''}` + (rest != null ? `, noch ${rest >= 60 ? Math.floor(rest / 60) + ' Std. ' : ''}${Math.round(rest % 60)} Min.` : '') + (ende && !isNaN(new Date(ende)) ? `, fertig ${L.uhr(ende)}` : ''); });
+        const st = L.s(H, 'input_select.waschmaschine_waschestatus');
+        return { a: t.join(' · ') + '.' + (st && st !== 'leer' && !/trockner/.test(q) ? ` Wäschestatus: ${st}.` : ''), q: ['Wäsche'] }; } },
+    { id: 'rollos', re: /rollo|rolladen|rollladen|jalousie/, f: async (H) => {
+        const k = await dashKarte(H, 'custom:rollo-karte-card'), E = (k && k.entities) || []; if (!E.length) return null;
+        const z = E.map((e) => { const s = H.states[e.entity]; if (!s) return null; const p = (s.attributes || {}).current_position; return `${e.name || L.name(H, e.entity)} ${p != null ? (p >= 95 ? 'offen' : p <= 5 ? 'zu' : p + ' %') : s.state === 'open' ? 'offen' : 'zu'}`; }).filter(Boolean);
+        return { a: z.join(' · ') + '.', q: ['Rollos'] }; } },
+    { id: 'medien', re: /fernseh|\btv\b|läuft (im|auf)|musik|radio|sonos|toniebox|tonie|soundbar|lautsprecher/, f: async (H) => {
+        const k = await dashKarte(H, 'custom:multimedia-card'), D = (k && k.devices) || []; if (!D.length) return null;
+        const an = D.filter((d) => ['on', 'playing', 'paused', 'idle', 'buffering'].includes((H.states[d.entity] || {}).state)).map((d) => { const a = (H.states[d.entity] || {}).attributes || {}, t = a.media_title || a.source || a.app_name;
+          return `${d.name || L.name(H, d.entity)}${(H.states[d.entity] || {}).state === 'playing' ? ' spielt' : ' ist an'}${t ? ' – ' + t : ''}`; });
+        return { a: an.length ? an.join(' · ') + '.' : 'Gerade ist nichts an – TV, Lautsprecher und Toniebox sind aus.', q: ['Multimedia'] }; } },
+    { id: 'heizung', re: /heizung|puffer|boiler|warmwasser.*(warm|temperatur|grad)|wie warm ist das wasser/, f: (H) => {
+        const t = L.n(H, 'sensor.solar_wassertemperatur_2'), hb = L.s(H, 'switch.heizungbot'), z = L.s(H, 'switch.zirkulation_outlet');
+        return t != null && { a: `Der Solar-Puffer hat ${L.z(t, 1)} °C.` + (hb ? ` Warmwasser-Heizung ${hb === 'on' ? 'an' : 'aus'}.` : '') + (z ? ` Zirkulationspumpe ${z === 'on' ? 'läuft' : 'aus'}.` : ''), q: ['Heizung'] }; } },
+    { id: 'tonne', re: /(bio|papier|rest|gelb|gelber sack|restmüll|papiertonne|biotonne)/, f: (H, q) => {
+        const T = [['Biotonne', 'sensor.abfallbiotonne', /bio/], ['Papiertonne', 'sensor.abfallpapiertonne', /papier/], ['Restmüll', 'sensor.abfallrestmuell', /rest/], ['Gelber Sack', 'sensor.abfallgelbersack', /gelb/]];
+        const m = T.filter(([, , re]) => re.test(q)); if (!m.length) return null;
+        return { a: m.map(([n, id]) => `${n}: ${L.s(H, id) || '–'}`).join(' · ') + '.', q: ['Abfall Elm'] }; } },
+    { id: 'sauger', re: /sauger|saugroboter|staubsauger|gesaugt|geputzt|wischen|gewischt|dreame/, f: (H, q) => {
+        const st = L.s(H, 'vacuum.p70_pro_ultra'), last = L.s(H, 'sensor.p70_pro_ultra_cleaning_history'), fl = L.n(H, 'sensor.p70_pro_ultra_cleaned_area');
+        if (/filter|bürste|pflege|wartung|räder/.test(q)) { const P = [['Räder', 'wheel_dirty'], ['Filter', 'filter'], ['Seitenbürste', 'side_brush'], ['Hauptbürste', 'main_brush'], ['Sensoren', 'sensor_dirty']].map(([n, k]) => [n, L.n(H, `sensor.p70_pro_ultra_${k}_left`), L.n(H, `sensor.p70_pro_ultra_${k}_time_left`)]).filter((x) => x[1] != null).sort((a, b) => a[2] - b[2]);
+          return P.length && { a: 'Pflege: ' + P.map(([n, p, h]) => `${n} ${L.z(p, 0)} % (${L.z(h, 0)} h)`).join(', ') + '.', q: ['Saugroboter'] }; }
+        const Z = { docked: 'in der Station', cleaning: 'putzt gerade', returning: 'fährt zurück', paused: 'pausiert', idle: 'bereit', error: 'hat einen Fehler' };
+        return st && { a: `Der Saugroboter ist ${Z[st] || st}.` + (last && !isNaN(new Date(last)) ? ` Zuletzt geputzt ${L.uhr(last).replace(/^am /, 'am ')}${fl ? ` (${L.z(fl, 0)} m²)` : ''}.` : ''), q: ['Saugroboter'] }; } },
     { id: 'hilfe', re: /was kannst du|hilfe|welche fragen/, f: () => ({ a: 'Frag mich zum Wetter (Temperatur, Höchstwert, Wind, Regen, Sonne, Mond, ISS, Polarlicht), zu Fenstern, Licht und wer zu Hause ist, zu Enyaq (Akku, Kosten, km), Sauna, Zirkulation, Müll, Wasser und Strom.', q: ['Hilfe'] }) },
     { id: 'wettertext', re: /wie (wird|ist) (das |denn das )?wetter|wetter (heute|gerade|jetzt)|was sagt elmo|wetterbericht/, f: (H) => { const t = L.s(H, 'sensor.wetter_dashboard_text'); return t && { a: t, q: ['Wettertext'] }; } },
     { id: 'hoechst', re: /höchst|max(imal|imum)?\b|wärmst|wie warm wird|wird es warm|tiefst|minimum|kältest|wie kalt wird|frost(ig)? (heute|morgen|nacht)/, f: async (H, q) => {
@@ -363,9 +412,9 @@ FRAGE: ${frage}`;
   // Dashboard-Karten lesen (Übersicht), 1 h Cache – ELMO nutzt die Geräte der jeweiligen Karte
   let cfgCache = null;
   async function dashKarte(H, typ) {
-    if (!cfgCache || Date.now() - cfgCache.t > 3600000) { let c = null; try { c = await H.callWS({ type: 'lovelace/config', url_path: null }); } catch (e) {} cfgCache = { t: Date.now(), c }; }
+    if (!cfgCache || !cfgCache.c || Date.now() - cfgCache.t > 3600000) { let c = null; try { c = await H.callWS({ type: 'lovelace/config', url_path: null }); } catch (e) {} if (c && c.views) cfgCache = { t: Date.now(), c }; else if (!cfgCache) return null; }
     const finde = (o) => { if (!o || typeof o !== 'object') return null; if (o.type === typ) return o; for (const k of Object.keys(o)) { const r = finde(o[k]); if (r) return r; } return null; };
-    return finde(cfgCache.c);
+    return cfgCache && cfgCache.c ? finde(cfgCache.c) : null;
   }
   const TUEREN_FEST = ['binary_sensor.haustur', 'binary_sensor.garagentur', 'binary_sensor.kellertur', 'binary_sensor.contact_sensor', 'binary_sensor.contact_sensor_2'];
   async function tuerenListe(H) { const k = await dashKarte(H, 'custom:tueren-karte-card'); const l = k && Array.isArray(k.entities) ? k.entities.map((e) => (typeof e === 'string' ? { entity: e } : e)).filter((e) => e.entity) : null;
@@ -375,7 +424,7 @@ FRAGE: ${frage}`;
     if (lampenCache && Date.now() - lampenCache.t < 3600000) return lampenCache.v;
     let v = null;
     try { const k = await dashKarte(H, 'custom:beleuchtung-card'); if (k && Array.isArray(k.rooms)) v = k.rooms.map((r) => ({ n: r.name, l: (r.cards || []).filter((c) => c.entity).map((c) => ({ e: c.entity, name: c.name })) })).filter((r) => r.l.length); } catch (e) {}
-    lampenCache = { t: Date.now(), v: v && v.length ? v : LAMPEN_FEST }; return lampenCache.v;
+    lampenCache = { t: v && v.length ? Date.now() : 0, v: v && v.length ? v : LAMPEN_FEST }; return lampenCache.v;
   }
   async function lokal(H, frage) {
     const q = String(frage).toLowerCase().replace(/[?!.,]/g, ' ').replace(/\s+/g, ' ').trim() + '?';
