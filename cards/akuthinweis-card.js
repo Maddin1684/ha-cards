@@ -1,3 +1,4 @@
+// akuthinweis-card v1.14 (17.12.2026): Antippen öffnet das echte HA-Kamerafenster (Vollbild mit „Sprechen beginnen“); Haustür-Regler sitzt darin unter dem Bild (Knopf → roter Schieberegler, größer, Text nicht mehr unter dem Knopf, Lauflicht wie „Slide to unlock“).
 // akuthinweis-card v1.13 (17.12.2026): Stream wie „Vollbild“ der Kamerakarte (HA-Kamerafenster more-info-camera auf fliessendes Objektiv bzw. Garten Standard, mit Gegensprechen); Haustür: erst „Haustür öffnen“ tippen, dann roter Schieberegler (nach 8 s ohne Wischen zurück).
 // akuthinweis-card v1.12 (17.12.2026): Live-Fenster mit HA-eigenem Stream (ha-camera-stream auf camera.kamera_hof_live/_garten_live) mit Ton (Lautsprecher-Knopf, falls iOS Ton blockiert); Haustür öffnen per Schieberegler wie Alarm beenden.
 // akuthinweis-card v1.11 (17.12.2026): Testmeldung (input_boolean.akut_test) ist jetzt „Person im Hof“ mit Live-Stream – jedes Einschalten = neuer Anlass.
@@ -33,7 +34,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.13';
+const V = '1.14';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0.25, tier: 0.25, tuer: 1 };
@@ -550,53 +551,31 @@ class AkuthinweisCard extends HTMLElement {
     this._dim.classList.add('on'); this._sh.classList.add('on');
     clearTimeout(this._tk);
   }
-  _stream(s) {   // Person/Tier: Antippen öffnet direkt den Live-Stream (gilt als gesehen)
+  _stream(s) {   // Person/Tier: Antippen öffnet das HA-Kamerafenster (wie „Vollbild“ der Kamerakarte, mit Gegensprechen) – gilt als gesehen
     if (this._c.demo) (this._seen = this._seen || {})[s.k] = Date.now(); else this._merke(s);
     const id = s.kam || this._kam(s.bild), hof = id === E.kamH;
-    // v1.13: derselbe Stream wie „Vollbild“ der kamera-live-card (HA-Kamerafenster, mit Gegensprechen/Ton)
-    const vid = (VOLL[id] && this._hass.states[VOLL[id]]) ? VOLL[id] : id, so = vid && this._hass.states[vid];
+    const vid = (VOLL[id] && this._hass.states[VOLL[id]]) ? VOLL[id] : id;
     this._weg();
-    if (!so) return;
-    const mic = customElements.get('more-info-camera'), cs = customElements.get('ha-camera-stream');
-    if (!mic && !cs) {   // Rückfall: HA-Kamera-Fenster
-      const ev = new Event('hass-more-info', { bubbles: true, composed: true }); ev.detail = { entityId: vid };
-      (document.querySelector('home-assistant') || document.body).dispatchEvent(ev); return;
-    }
-    this._sh.style.setProperty('--c', s.c);
-    const tuer = hof && this._hass.states[E.tuerAuf];
-    this._sh.innerHTML = `<div class="grab"></div><div class="kopf"><ha-icon icon="${s.i}"></ha-icon><div style="flex:1"><div class="t">${s.t}</div><div class="s">${s.s} · live</div></div></div><div class="vid"></div><div class="btns">${tuer ? '<div class="tw" id="tw"><button class="tb" data-tb="1"><ha-icon icon="phu:panel-glass-door-4-locked"></ha-icon><span>Haustür öffnen</span></button></div>' : ''}<button class="pri" data-z="1">Schließen</button></div>`;
-    let el;
-    if (mic) { el = document.createElement('more-info-camera'); el.hass = this._hass; el.stateObj = so; }
-    else { el = document.createElement('ha-camera-stream'); el.hass = this._hass; el.stateObj = so; el.muted = false; el.controls = true; el.allowExoPlayer = true; }
-    this._sh.querySelector('.vid').appendChild(el);
-    this._sh.querySelector('[data-z]').onclick = () => { this._zu(); setTimeout(() => this._pruefe(), 500); };
-    const tw = this._sh.querySelector('#tw');
-    if (tw) {   // erst „Haustür öffnen“ tippen, dann roter Schieberegler
-      const knopf = () => { tw.innerHTML = '<button class="tb" data-tb="1"><ha-icon icon="phu:panel-glass-door-4-locked"></ha-icon><span>Haustür öffnen</span></button>'; tw.querySelector('[data-tb]').onclick = regler; };
-      const regler = () => {
-        tw.innerHTML = '<div class="tsl" id="tsl"><i class="fl"></i><span class="kn"><ha-icon icon="mdi:chevron-double-right"></ha-icon></span><span class="tx">Zum Öffnen schieben</span></div>';
-        window.dispatchEvent(new CustomEvent('haptic', { detail: 'light' }));
-        const sl = tw.querySelector('#tsl'); this._tuerSlider(sl, knopf);
-        clearTimeout(this._tuT); this._tuT = setTimeout(() => { if (tw.isConnected && !sl.classList.contains('ok')) knopf(); }, 8000);
-      };
-      tw.querySelector('[data-tb]').onclick = regler;
-    }
-    this._dim.classList.add('on'); this._sh.classList.add('on');
+    if (!vid || !this._hass.states[vid]) return;
+    const ev = new Event('hass-more-info', { bubbles: true, composed: true }); ev.detail = { entityId: vid };
+    (document.querySelector('home-assistant') || document.body).dispatchEvent(ev);
+    if (hof && this._hass.states[E.tuerAuf]) this._tuerInsFenster(vid);
   }
-  // v1.12: Haustür öffnen per Schieberegler (wie Alarm beenden) – ganz nach rechts = öffnen
-  _tuerSlider(sl, fertig) {
-    const kn = sl.querySelector('.kn'), fl = sl.querySelector('.fl'), tx = sl.querySelector('.tx'); let x0 = null, dx = 0, max = 0;
-    const set = (v) => { kn.style.transform = `translateX(${v}px)`; fl.style.width = (46 + v) + 'px'; tx.style.opacity = String(Math.max(0, 1 - v / (max * 0.6 || 1))); };
-    kn.addEventListener('pointerdown', (e) => { if (sl.classList.contains('ok')) return; x0 = e.clientX; max = sl.clientWidth - 46; sl.classList.remove('zur'); kn.setPointerCapture(e.pointerId); e.stopPropagation(); });
-    kn.addEventListener('pointermove', (e) => { if (x0 == null) return; e.stopPropagation(); dx = Math.max(0, Math.min(max, e.clientX - x0)); set(dx); });
-    const end = (e) => { if (x0 == null) return; x0 = null; if (e) e.stopPropagation(); clearTimeout(this._tuT); if (dx < max * 0.9 && fertig) this._tuT = setTimeout(() => { if (sl.isConnected && !sl.classList.contains('ok')) fertig(); }, 8000);
-      if (dx >= max * 0.9) { set(max); sl.classList.add('ok'); tx.textContent = 'Haustür wird geöffnet …'; tx.style.opacity = '1';
-        this._hass.callService('script', 'turn_on', { entity_id: E.tuerAuf }); window.dispatchEvent(new CustomEvent('haptic', { detail: 'success' }));
-        setTimeout(() => { if (!sl.isConnected) return; tx.textContent = 'Haustür geöffnet'; }, 1200);
-        clearTimeout(this._tuT); this._tuT = setTimeout(() => { if (sl.isConnected && fertig) fertig(); }, 5000); }
-      else { sl.classList.add('zur'); set(0); } dx = 0; };
-    kn.addEventListener('pointerup', end); kn.addEventListener('pointercancel', end);
-    ['click', 'touchstart', 'touchmove'].forEach((t) => kn.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
+  // v1.14: Haustür-Regler direkt ins HA-Kamerafenster unter das Bild setzen (innerhalb des Dialogs, sonst wäre er nicht bedienbar)
+  _tuerInsFenster(vid) {
+    const ha = document.querySelector('home-assistant'); let n = 0;
+    clearInterval(this._tfT);
+    this._tfT = setInterval(() => {
+      if (++n > 50) { clearInterval(this._tfT); return; }
+      const d = ha && ha.shadowRoot && ha.shadowRoot.querySelector('ha-more-info-dialog'), sr = d && d.shadowRoot; if (!sr) return;
+      const info = sr.querySelector('ha-more-info-info');
+      const ziel = sr.querySelector('.content') || (info && info.parentElement); if (!ziel || !ziel.isConnected) return;
+      clearInterval(this._tfT);
+      sr.querySelectorAll('akut-tuer').forEach((x) => x.remove());
+      const w = document.createElement('akut-tuer'); w.hass = this._hass; w.skript = E.tuerAuf; w.dialog = d; w.entity = vid;
+      ziel.appendChild(w);
+      const weg = () => { w.remove(); window.removeEventListener('dialog-closed', weg); }; window.addEventListener('dialog-closed', weg);
+    }, 100);
   }
   _springe(s) {
     if (this._c.demo) (this._seen = this._seen || {})[s.k] = Date.now(); else if (!s.ok) this._merke(this._akt && this._akt.k === s.k ? this._akt : s);
@@ -640,6 +619,50 @@ class AkuthinweisCard extends HTMLElement {
     this._tt = setTimeout(() => { if (this._c.demo) this._zeig(SZ.find(s => s.k === 'wind'), true); else { this._sperre = false; this._weg(); this._pruefe(); } }, 1800);
   }
 }
+// v1.14: Haustür-Regler fürs HA-Kamerafenster – erst „Haustür öffnen“ tippen, dann roter Schieberegler (ganz nach rechts = öffnen)
+class AkutTuer extends HTMLElement {
+  connectedCallback() {
+    if (this._r) return; const r = this._r = this.attachShadow({ mode: 'open' });
+    r.innerHTML = `<style>
+:host{display:block;padding:12px 16px 16px}
+button{font:inherit;width:100%;height:52px;border:0;border-radius:26px;background:rgba(255,69,58,.18);color:#ff453a;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+button ha-icon{--mdc-icon-size:22px;display:flex}
+.sl{position:relative;height:56px;border-radius:28px;background:rgba(255,69,58,.2);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+.fl{position:absolute;left:0;top:0;bottom:0;width:56px;border-radius:28px;background:rgba(255,69,58,.32)}
+.tx{position:absolute;top:0;bottom:0;left:60px;right:16px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;white-space:nowrap;
+  background:linear-gradient(90deg,rgba(255,69,58,.55) 0%,rgba(255,69,58,.55) 40%,#ffc2bd 50%,rgba(255,69,58,.55) 60%,rgba(255,69,58,.55) 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#ff453a;animation:gl 2.4s linear infinite;transition:opacity .15s}
+@keyframes gl{from{background-position:100% 0}to{background-position:-50% 0}}
+.kn{position:absolute;left:4px;top:4px;width:48px;height:48px;border-radius:50%;background:#ff453a;color:#fff;display:flex;align-items:center;justify-content:center;cursor:grab;z-index:1;box-shadow:0 2px 8px rgba(0,0,0,.35);touch-action:none}
+.kn ha-icon{--mdc-icon-size:22px;display:flex}
+.zur .kn,.zur .fl{transition:transform .3s cubic-bezier(.3,1.4,.5,1),width .3s}
+.ok{background:rgba(48,209,88,.2)} .ok .kn{background:#30d158} .ok .fl{background:rgba(48,209,88,.3)} .ok .tx{animation:none;background:none;-webkit-text-fill-color:#30d158;color:#30d158}
+@media (prefers-reduced-motion:reduce){.tx{animation:none}}
+</style><div id="w"></div>`;
+    this._knopf();
+    this._chk = setInterval(() => { if (this.dialog && this.entity && this.dialog.entityId && this.dialog.entityId !== this.entity) this.remove(); }, 500);
+  }
+  disconnectedCallback() { clearInterval(this._chk); clearTimeout(this._t); }
+  _knopf() { const w = this._r.getElementById('w'); w.innerHTML = '<button><ha-icon icon="phu:panel-glass-door-4-locked"></ha-icon>Haustür öffnen</button>'; w.firstChild.onclick = () => this._regler(); }
+  _regler() {
+    const w = this._r.getElementById('w');
+    w.innerHTML = '<div class="sl"><i class="fl"></i><span class="kn"><ha-icon icon="mdi:chevron-double-right"></ha-icon></span><span class="tx">Zum Öffnen schieben</span></div>';
+    window.dispatchEvent(new CustomEvent('haptic', { detail: 'light' }));
+    const sl = w.firstChild, kn = sl.querySelector('.kn'), fl = sl.querySelector('.fl'), tx = sl.querySelector('.tx'); let x0 = null, dx = 0, max = 0;
+    const set = (v) => { kn.style.transform = `translateX(${v}px)`; fl.style.width = (56 + v) + 'px'; tx.style.opacity = String(Math.max(0, 1 - v / (max * 0.5 || 1))); };
+    const zurueck = (ms) => { clearTimeout(this._t); this._t = setTimeout(() => { if (this.isConnected && !sl.classList.contains('ok')) this._knopf(); }, ms); };
+    zurueck(8000);
+    kn.addEventListener('pointerdown', (e) => { if (sl.classList.contains('ok')) return; x0 = e.clientX; max = sl.clientWidth - 56; sl.classList.remove('zur'); kn.setPointerCapture(e.pointerId); clearTimeout(this._t); e.stopPropagation(); });
+    kn.addEventListener('pointermove', (e) => { if (x0 == null) return; e.stopPropagation(); dx = Math.max(0, Math.min(max, e.clientX - x0)); set(dx); });
+    const end = (e) => { if (x0 == null) return; x0 = null; if (e) e.stopPropagation();
+      if (dx >= max * 0.9) { set(max); sl.classList.add('ok'); kn.innerHTML = '<ha-icon icon="mdi:check"></ha-icon>'; tx.style.left = '16px'; tx.style.right = '60px'; tx.textContent = 'Haustür geöffnet'; tx.style.opacity = '1';
+        this.hass.callService('script', 'turn_on', { entity_id: this.skript }); window.dispatchEvent(new CustomEvent('haptic', { detail: 'success' }));
+        clearTimeout(this._t); this._t = setTimeout(() => { if (this.isConnected) this._knopf(); }, 5000); }
+      else { sl.classList.add('zur'); set(0); zurueck(8000); } dx = 0; };
+    kn.addEventListener('pointerup', end); kn.addEventListener('pointercancel', end);
+    ['click', 'touchstart', 'touchmove'].forEach((t) => kn.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
+  }
+}
+if (!customElements.get('akut-tuer')) customElements.define('akut-tuer', AkutTuer);
 if (!customElements.get('akuthinweis-card')) customElements.define('akuthinweis-card', AkuthinweisCard);
 window.customCards = window.customCards || [];
 window.customCards.push({ type: 'akuthinweis-card', name: 'Akuthinweis', description: 'Akuthinweis-Banner oben/unten mit Entscheidungs-Sheet' });
