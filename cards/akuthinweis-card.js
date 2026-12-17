@@ -1,3 +1,4 @@
+// akuthinweis-card v1.13 (17.12.2026): Stream wie „Vollbild“ der Kamerakarte (HA-Kamerafenster more-info-camera auf fliessendes Objektiv bzw. Garten Standard, mit Gegensprechen); Haustür: erst „Haustür öffnen“ tippen, dann roter Schieberegler (nach 8 s ohne Wischen zurück).
 // akuthinweis-card v1.12 (17.12.2026): Live-Fenster mit HA-eigenem Stream (ha-camera-stream auf camera.kamera_hof_live/_garten_live) mit Ton (Lautsprecher-Knopf, falls iOS Ton blockiert); Haustür öffnen per Schieberegler wie Alarm beenden.
 // akuthinweis-card v1.11 (17.12.2026): Testmeldung (input_boolean.akut_test) ist jetzt „Person im Hof“ mit Live-Stream – jedes Einschalten = neuer Anlass.
 // akuthinweis-card v1.10 (17.12.2026): Live-Stream im Fenster über WebRTC Camera (live_entity wie kamera-live-card) statt schwarzem ha-camera-stream; bei Hof Knopf „Haustür öffnen“ mit Bestätigung (zweiter Tipp innerhalb 4 s).
@@ -32,7 +33,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.12';
+const V = '1.13';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0.25, tier: 0.25, tuer: 1 };
@@ -121,6 +122,8 @@ const E = {
   tuerAuf: 'script.haustur_offnen_2',
   zbWatchdog: 'automation.zigbee_watchdog_slzb_06u_zigbee2mqtt', saunaT: 'sensor.saunatemp_sauna', saunaGaenge: 'counter.sauna_gange_heute',
 };
+// v1.13: Vollbild-Kameras (wie Option „Vollbild“ der kamera-live-card)
+const VOLL = { 'camera.reolink_trackmix_poe_klares_objektiv_0': 'camera.reolink_trackmix_poe_fliessendes_objektiv_0', 'camera.garten_hochauflosung': 'camera.garten_standardauflosung' };
 // v1.10: Live-Kameras (Generic-Kamera auf den go2rtc-Restream), wie live_entity in der kamera-live-card
 const LIVE = { 'camera.reolink_trackmix_poe_klares_objektiv_0': 'camera.kamera_hof_live', 'camera.garten_hochauflosung': 'camera.kamera_garten_live' };
 const ZB_ROUTER = ['light.hangelampe_emilian', 'light.beleuchtung_schrank_schlafen', 'select.0xa4c1380e1d4fffff_power_on_behavior', 'number.wandmodul_emilian_delayed_power_on_time'];
@@ -329,13 +332,14 @@ const CSS_BANNER = `
 .kopf .s{margin-top:8px;white-space:normal}
 .vid{margin-top:12px;border-radius:14px;overflow:hidden;aspect-ratio:16/9;background:#000}
 .vid ha-camera-stream{display:block;width:100%;height:100%}
-.vid{position:relative}
-.vid .ton{position:absolute;right:8px;top:8px;z-index:2;width:34px;height:34px;min-height:0;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.vid .ton ha-icon{--mdc-icon-size:18px;display:flex;color:#fff}
-.tsl{position:relative;height:46px;border-radius:23px;background:rgba(255,159,10,.2);display:flex;align-items:center;justify-content:center;color:#ff9f0a;font-size:15px;font-weight:600;user-select:none;-webkit-user-select:none;touch-action:none;overflow:hidden}
-.tsl .fl{position:absolute;left:0;top:0;bottom:0;border-radius:23px;background:rgba(255,159,10,.28);width:46px}
+.vid{position:relative;aspect-ratio:auto!important;min-height:180px;background:#000}
+.vid more-info-camera,.vid ha-camera-stream{display:block;width:100%}
+.tb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:rgba(255,69,58,.18);color:#ff453a;font-weight:600}
+.tb ha-icon{--mdc-icon-size:20px;display:flex}
+.tsl{position:relative;height:46px;border-radius:23px;background:rgba(255,69,58,.22);display:flex;align-items:center;justify-content:center;color:#ff453a;font-size:15px;font-weight:600;user-select:none;-webkit-user-select:none;touch-action:none;overflow:hidden}
+.tsl .fl{position:absolute;left:0;top:0;bottom:0;border-radius:23px;background:rgba(255,69,58,.28);width:46px}
 .tsl .tx{position:relative;padding-left:34px;transition:opacity .15s}
-.tsl .kn{position:absolute;left:4px;top:4px;width:38px;height:38px;border-radius:50%;background:#ff9f0a;color:#000;display:flex;align-items:center;justify-content:center;cursor:grab;z-index:1;touch-action:none}
+.tsl .kn{position:absolute;left:4px;top:4px;width:38px;height:38px;border-radius:50%;background:#ff453a;color:#fff;display:flex;align-items:center;justify-content:center;cursor:grab;z-index:1;touch-action:none}
 .tsl .kn ha-icon{--mdc-icon-size:20px;display:flex}
 .tsl.zur .kn,.tsl.zur .fl{transition:transform .25s,width .25s}
 .tsl.ok{background:rgba(48,209,88,.2);color:#30d158}.tsl.ok .kn{background:#30d158}.tsl.ok .fl{background:rgba(48,209,88,.28)}
@@ -549,41 +553,47 @@ class AkuthinweisCard extends HTMLElement {
   _stream(s) {   // Person/Tier: Antippen öffnet direkt den Live-Stream (gilt als gesehen)
     if (this._c.demo) (this._seen = this._seen || {})[s.k] = Date.now(); else this._merke(s);
     const id = s.kam || this._kam(s.bild), hof = id === E.kamH;
-    // v1.12: HA-eigener Stream (ha-camera-stream) auf die Live-Kamera (Generic-Kamera auf den go2rtc-Restream, H.264) – mit Ton
-    const lid = (LIVE[id] && this._hass.states[LIVE[id]]) ? LIVE[id] : id, so = lid && this._hass.states[lid];
+    // v1.13: derselbe Stream wie „Vollbild“ der kamera-live-card (HA-Kamerafenster, mit Gegensprechen/Ton)
+    const vid = (VOLL[id] && this._hass.states[VOLL[id]]) ? VOLL[id] : id, so = vid && this._hass.states[vid];
     this._weg();
     if (!so) return;
-    if (!customElements.get('ha-camera-stream')) {   // Rückfall: HA-Kamera-Fenster
-      const ev = new Event('hass-more-info', { bubbles: true, composed: true }); ev.detail = { entityId: lid };
+    const mic = customElements.get('more-info-camera'), cs = customElements.get('ha-camera-stream');
+    if (!mic && !cs) {   // Rückfall: HA-Kamera-Fenster
+      const ev = new Event('hass-more-info', { bubbles: true, composed: true }); ev.detail = { entityId: vid };
       (document.querySelector('home-assistant') || document.body).dispatchEvent(ev); return;
     }
     this._sh.style.setProperty('--c', s.c);
     const tuer = hof && this._hass.states[E.tuerAuf];
-    this._sh.innerHTML = `<div class="grab"></div><div class="kopf"><ha-icon icon="${s.i}"></ha-icon><div style="flex:1"><div class="t">${s.t}</div><div class="s">${s.s} · live</div></div></div><div class="vid"><button class="ton" aria-label="Ton"><ha-icon icon="mdi:volume-high"></ha-icon></button></div><div class="btns">${tuer ? '<div class="tsl" id="tsl"><i class="fl"></i><span class="kn"><ha-icon icon="phu:panel-glass-door-4-locked"></ha-icon></span><span class="tx">Zum Öffnen der Haustür schieben</span></div>' : ''}<button class="pri" data-z="1">Schließen</button></div>`;
-    const el = document.createElement('ha-camera-stream');
-    el.hass = this._hass; el.stateObj = so; el.muted = false; el.controls = false; el.allowExoPlayer = true;
-    const vid = this._sh.querySelector('.vid'); vid.insertBefore(el, vid.firstChild);
-    // Ton: startet mit Ton; blockiert iOS das (kein Bild nach 2,5 s / pausiert), stumm weiter und Lautsprecher-Knopf zum Einschalten
-    const tonBtn = vid.querySelector('.ton'), tonIc = tonBtn.querySelector('ha-icon');
-    const video = () => { const f = (n) => { if (!n) return null; const v = n.querySelector && n.querySelector('video'); if (v) return v; for (const c of (n.querySelectorAll ? n.querySelectorAll('*') : [])) { if (c.shadowRoot) { const x = f(c.shadowRoot); if (x) return x; } } return null; }; return f(el.shadowRoot) || f(el); };
-    const zeig = () => { const v = video(), stumm = v ? v.muted : el.muted; tonIc.setAttribute('icon', stumm ? 'mdi:volume-off' : 'mdi:volume-high'); };
-    tonBtn.onclick = (e) => { e.stopPropagation(); const v = video(), stumm = !(v ? v.muted : el.muted); el.muted = stumm; if (v) { v.muted = stumm; if (!stumm) v.play && v.play().catch(() => {}); } zeig(); };
-    setTimeout(() => { const v = video(); if (v && v.paused) { v.muted = true; el.muted = true; v.play && v.play().catch(() => {}); } zeig(); }, 2500);
+    this._sh.innerHTML = `<div class="grab"></div><div class="kopf"><ha-icon icon="${s.i}"></ha-icon><div style="flex:1"><div class="t">${s.t}</div><div class="s">${s.s} · live</div></div></div><div class="vid"></div><div class="btns">${tuer ? '<div class="tw" id="tw"><button class="tb" data-tb="1"><ha-icon icon="phu:panel-glass-door-4-locked"></ha-icon><span>Haustür öffnen</span></button></div>' : ''}<button class="pri" data-z="1">Schließen</button></div>`;
+    let el;
+    if (mic) { el = document.createElement('more-info-camera'); el.hass = this._hass; el.stateObj = so; }
+    else { el = document.createElement('ha-camera-stream'); el.hass = this._hass; el.stateObj = so; el.muted = false; el.controls = true; el.allowExoPlayer = true; }
+    this._sh.querySelector('.vid').appendChild(el);
     this._sh.querySelector('[data-z]').onclick = () => { this._zu(); setTimeout(() => this._pruefe(), 500); };
-    const sl = this._sh.querySelector('#tsl'); if (sl) this._tuerSlider(sl);
+    const tw = this._sh.querySelector('#tw');
+    if (tw) {   // erst „Haustür öffnen“ tippen, dann roter Schieberegler
+      const knopf = () => { tw.innerHTML = '<button class="tb" data-tb="1"><ha-icon icon="phu:panel-glass-door-4-locked"></ha-icon><span>Haustür öffnen</span></button>'; tw.querySelector('[data-tb]').onclick = regler; };
+      const regler = () => {
+        tw.innerHTML = '<div class="tsl" id="tsl"><i class="fl"></i><span class="kn"><ha-icon icon="mdi:chevron-double-right"></ha-icon></span><span class="tx">Zum Öffnen schieben</span></div>';
+        window.dispatchEvent(new CustomEvent('haptic', { detail: 'light' }));
+        const sl = tw.querySelector('#tsl'); this._tuerSlider(sl, knopf);
+        clearTimeout(this._tuT); this._tuT = setTimeout(() => { if (tw.isConnected && !sl.classList.contains('ok')) knopf(); }, 8000);
+      };
+      tw.querySelector('[data-tb]').onclick = regler;
+    }
     this._dim.classList.add('on'); this._sh.classList.add('on');
   }
   // v1.12: Haustür öffnen per Schieberegler (wie Alarm beenden) – ganz nach rechts = öffnen
-  _tuerSlider(sl) {
+  _tuerSlider(sl, fertig) {
     const kn = sl.querySelector('.kn'), fl = sl.querySelector('.fl'), tx = sl.querySelector('.tx'); let x0 = null, dx = 0, max = 0;
     const set = (v) => { kn.style.transform = `translateX(${v}px)`; fl.style.width = (46 + v) + 'px'; tx.style.opacity = String(Math.max(0, 1 - v / (max * 0.6 || 1))); };
     kn.addEventListener('pointerdown', (e) => { if (sl.classList.contains('ok')) return; x0 = e.clientX; max = sl.clientWidth - 46; sl.classList.remove('zur'); kn.setPointerCapture(e.pointerId); e.stopPropagation(); });
     kn.addEventListener('pointermove', (e) => { if (x0 == null) return; e.stopPropagation(); dx = Math.max(0, Math.min(max, e.clientX - x0)); set(dx); });
-    const end = (e) => { if (x0 == null) return; x0 = null; if (e) e.stopPropagation();
+    const end = (e) => { if (x0 == null) return; x0 = null; if (e) e.stopPropagation(); clearTimeout(this._tuT); if (dx < max * 0.9 && fertig) this._tuT = setTimeout(() => { if (sl.isConnected && !sl.classList.contains('ok')) fertig(); }, 8000);
       if (dx >= max * 0.9) { set(max); sl.classList.add('ok'); tx.textContent = 'Haustür wird geöffnet …'; tx.style.opacity = '1';
         this._hass.callService('script', 'turn_on', { entity_id: E.tuerAuf }); window.dispatchEvent(new CustomEvent('haptic', { detail: 'success' }));
         setTimeout(() => { if (!sl.isConnected) return; tx.textContent = 'Haustür geöffnet'; }, 1200);
-        setTimeout(() => { if (!sl.isConnected) return; sl.classList.remove('ok'); sl.classList.add('zur'); set(0); tx.textContent = 'Zum Öffnen der Haustür schieben'; }, 6000); }
+        clearTimeout(this._tuT); this._tuT = setTimeout(() => { if (sl.isConnected && fertig) fertig(); }, 5000); }
       else { sl.classList.add('zur'); set(0); } dx = 0; };
     kn.addEventListener('pointerup', end); kn.addEventListener('pointercancel', end);
     ['click', 'touchstart', 'touchmove'].forEach((t) => kn.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
