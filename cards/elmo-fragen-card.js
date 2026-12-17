@@ -1,3 +1,4 @@
+// elmo-fragen-card v2.3 (17.12.2026): Wetter-Fragen bekommen auch vergangene Außentemperaturen aus der HA-Statistik – 48 Stunden stündlich, 35 Tage (Min/Max/Mittel), 14 Monate (Min/Max/Mittel).
 // elmo-fragen-card v2.2 (17.12.2026): Wetter-Fragen bekommen die Vorhersage von Weather Fusion AI mit (weather.get_forecasts: 7 Tage mit Höchst-/Tiefstwert, 12 Stunden) – vorher fehlte z. B. die Höchsttemperatur.
 // elmo-fragen-card v2.1 (17.12.2026): Gemini meldet oft 503 (überlastet) – bis zu 3 Versuche mit Pause, dabei Wechsel auf ai_task.google_ai_task_2; Fehlertext nennt Überlastung.
 // elmo-fragen-card v2.0 (17.12.2026): Frage-Logik als gemeinsamer Baustein window.elmoFragen (auch fuer die ELMO-Karte, Option fragen: true). 'Frag dein Haus': Bereich wird an Stichworten erkannt (Wetter, Sauna, Enyaq, Energie/Wasser, Haus) – nur passende Werte gehen an Gemini, ohne Treffer eine kurze Haus-Uebersicht. Plan-Fragen ('wann laeuft …'): passende Geraete per Name, dazu Zeitplaene und – nur fuer Admins – die Ausloeser der Automationen, die das Geraet schalten.
@@ -16,7 +17,7 @@
 
   // ---------- Bereiche (Stichworte -> Entitaeten) ----------
   const BEREICHE = {
-    wetter: { w: /höchst|tiefst|vorhersage|morgen|wochenende|wie warm|wie kalt|wetter|elmo|hausbild|haus ?bild|radar|regen|schnee|eisregen|frost|reif|wolke|bewölk|sonne|sonnig|teilweise|nebel|wind|böe|gewitter|blitz|temperatur|grad|kalt|warm|mond|stern|polarlicht|wettertext|satz|kamera.?check|niederschlag|glätte|glatt|nowcast|fusion|kalibrier/i },
+    wetter: { w: /gestern|letzte woche|letzten|vorjahr|letztes jahr|november|oktober|kältest|wärmst|durchschnitt|höchst|tiefst|vorhersage|morgen|wochenende|wie warm|wie kalt|wetter|elmo|hausbild|haus ?bild|radar|regen|schnee|eisregen|frost|reif|wolke|bewölk|sonne|sonnig|teilweise|nebel|wind|böe|gewitter|blitz|temperatur|grad|kalt|warm|mond|stern|polarlicht|wettertext|satz|kamera.?check|niederschlag|glätte|glatt|nowcast|fusion|kalibrier/i },
     sauna: { w: /sauna|aufguss|aufgüss|gang|gänge|saunier/i, e: /sauna|aufguss/i },
     enyaq: { w: /enyaq|auto|laden|ladung|lade|akku|reichweite|km|kilometer|leasing|wallbox|vorheiz|vorklima|skoda|škoda/i, e: /enyaq|wallbox|skoda/i },
     energie: { w: /strom|solar|energie|bezug|netz|einspeis|verbrauch|kwh|watt|solarbank|balkon|wasser|liter|dusch|wasch|trockner|kosten|€|euro/i, e: /strom|solar|solarbank|balkonkraftwerk|bezug|einspeis|wasser|flowiq|wasch|trockner|energie|verbrauch/i },
@@ -110,6 +111,16 @@
         const std = fc(st).slice(0, 12).map((f) => `${new Date(f.datetime).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}: ${f.condition}, ${f.temperature} °C, ${f.precipitation ?? 0} mm (${f.precipitation_probability ?? '–'} %)`);
         if (tag.length) teile.push('VORHERSAGE WEATHER FUSION AI – TAGE (erster Eintrag = heute):\n' + tag.join('\n'));
         if (std.length) teile.push('VORHERSAGE – NÄCHSTE STUNDEN:\n' + std.join('\n'));
+      } catch (e) {}
+    }
+    if (wetter) {
+      try { const id = 'sensor.wohnen_wohnen_wohnen_aussen_temperature', jetztMs = Date.now(), r1 = (x) => (x == null ? '–' : (Math.round(x * 10) / 10).toString().replace('.', ','));
+        const stat = (period, ms, types) => H.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(jetztMs - ms).toISOString(), statistic_ids: [id], period, types }).then((r) => (r && r[id]) || []);
+        const [h, d, m] = await Promise.all([stat('hour', 48 * 3600e3, ['mean']), stat('day', 35 * 864e5, ['min', 'max', 'mean']), stat('month', 430 * 864e5, ['min', 'max', 'mean'])]);
+        const tz = (ms, o) => new Date(ms).toLocaleString('de-DE', o);
+        if (h.length) teile.push('AUSSENTEMPERATUR LETZTE 48 STUNDEN (Stundenmittel °C):\n' + h.map((x) => `${tz(x.start, { weekday: 'short', hour: '2-digit' })}h ${r1(x.mean)}`).join(' · '));
+        if (d.length) teile.push('AUSSENTEMPERATUR LETZTE 35 TAGE (Tief / Hoch / Mittel °C, letzter Tag = heute bis jetzt):\n' + d.map((x) => `${tz(x.start, { weekday: 'short', day: '2-digit', month: '2-digit' })}: ${r1(x.min)} / ${r1(x.max)} / ${r1(x.mean)}`).join('\n'));
+        if (m.length) teile.push('AUSSENTEMPERATUR LETZTE MONATE (Tief / Hoch / Mittel °C):\n' + m.map((x) => `${tz(x.start, { month: 'long', year: 'numeric' })}: ${r1(x.min)} / ${r1(x.max)} / ${r1(x.mean)}`).join('\n'));
       } catch (e) {}
     }
     ['sauna', 'enyaq', 'energie'].forEach((k) => { if (bereiche.includes(k)) passt(S, BEREICHE[k].e).slice(0, 60).forEach((x) => ids.add(x)); });
