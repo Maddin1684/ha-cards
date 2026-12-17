@@ -1,3 +1,4 @@
+// akuthinweis-card v1.9 (17.12.2026): Verschieben – seitlich wischen oder „Später“ im Fenster blendet die Meldung bis zum nächsten Öffnen der App aus (App mind. 20 s im Hintergrund oder neu geladen); hochwischen bleibt „gesehen“.
 // akuthinweis-card v1.8 (17.12.2026): Sprung setzt die Oberkante der Karte direkt unter die Kopfleiste (scroll-margin = Unterkante Header).
 // akuthinweis-card v1.7 (17.12.2026): iPhone ohne Pille – das Banner bleibt groß unter der Kopfleiste stehen, Personenbilder bleiben sichtbar (Pille nur auf iPad/Desktop ab 700 px).
 // akuthinweis-card v1.6 (17.12.2026): iPhone – Pille setzt sich an die Stelle der Personenbilder, die solange ausgeblendet werden (kommen zurück, sobald die Meldung weg ist oder das Banner wieder groß ist).
@@ -28,7 +29,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.8';
+const V = '1.9';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0.25, tier: 0.25, tuer: 1 };
@@ -346,7 +347,7 @@ class AkuthinweisCard extends HTMLElement {
   _speichereSeen() { const alt = Date.now() - 3 * 86400e3; for (const k of Object.keys(this._seen || {})) if ((this._seen[k].t || 0) < alt) delete this._seen[k];
     try { this._hass.connection.sendMessagePromise({ type: 'frontend/set_user_data', key: 'akuthinweis_gesehen', value: this._seen }); } catch (e) {} }
   _merke(m) { if (!m || !m.k) return; this._seen = this._seen || {}; this._seen[m.k] = { t: Date.now(), a: m.a }; if (!this._c.demo) this._speichereSeen(); }
-  _frei(m) { const g = this._seen && this._seen[m.k]; if (!g) return true; if (g.a === m.a) return false; return Date.now() - g.t > (RUHE[m.k] ?? RUHE_STD) * 3600e3; }
+  _frei(m) { if (this._spaeter && this._spaeter.has(m.k + '|' + m.a)) return false; const g = this._seen && this._seen[m.k]; if (!g) return true; if (g.a === m.a) return false; return Date.now() - g.t > (RUHE[m.k] ?? RUHE_STD) * 3600e3; }
   _pruefe() {
     if (!this._hass || !this._b || this._c.demo || this._sh.classList.contains('on') || this._sperre) return;
     let m = null; try { m = liveMeldungen(this._hass).find(x => this._frei(x)); } catch (e) { console.warn('akuthinweis', e); }
@@ -371,16 +372,22 @@ class AkuthinweisCard extends HTMLElement {
       this._b = r.querySelector('.b'); this._dim = r.querySelector('.dim'); this._sh = r.querySelector('.sh'); this._sp = r.querySelector('.sp');
       this._b.addEventListener('click', () => { if (this._wisch) { this._wisch = false; return; } this._tap(); });
       // Wegwischen (oben nach oben, unten nach unten) = gesehen
-      let y0 = null;
+      let y0 = null, x0 = null;
       this._b.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
-      this._b.addEventListener('pointerdown', e => { this._wisch = false; y0 = e.clientY; try { this._b.setPointerCapture(e.pointerId); } catch (_) {} this._b.style.transition = 'none'; });
-      this._b.addEventListener('pointermove', e => { if (y0 === null) return; const dy = e.clientY - y0; const r = this._pos === 'oben' ? Math.min(dy, 0) : Math.max(dy, 0); if (Math.abs(r) > 4) this._b.style.transform = `translateY(${r}px)`; });
-      const los = e => { if (y0 === null) return; const dy = e.clientY - y0; y0 = null; this._b.style.transition = ''; this._b.style.transform = '';
+      this._b.addEventListener('pointerdown', e => { this._wisch = false; y0 = e.clientY; x0 = e.clientX; try { this._b.setPointerCapture(e.pointerId); } catch (_) {} this._b.style.transition = 'none'; });
+      this._b.addEventListener('pointermove', e => { if (y0 === null) return; const dy = e.clientY - y0, dx = e.clientX - x0;
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 4) { this._b.style.transform = `translateX(${dx}px)`; this._b.style.opacity = String(Math.max(.3, 1 - Math.abs(dx) / 300)); return; }
+        const r = this._pos === 'oben' ? Math.min(dy, 0) : Math.max(dy, 0); if (Math.abs(r) > 4) this._b.style.transform = `translateY(${r}px)`; });
+      const los = e => { if (y0 === null) return; const dy = e.clientY - y0, dx = e.clientX - x0; y0 = null; this._b.style.transition = ''; this._b.style.transform = ''; this._b.style.opacity = '';
+        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) { this._wisch = true; this._verschiebe(dx > 0 ? 1 : -1); return; }   // seitlich = verschieben
         if ((this._pos === 'oben' && dy < -28) || (this._pos === 'unten' && dy > 28)) { this._wisch = true; this._gesehenWeg(); } };
       this._b.addEventListener('pointerup', los); this._b.addEventListener('pointercancel', los);
       this._dim.addEventListener('click', () => { this._zu(); setTimeout(() => this._pruefe(), 500); });
     }
     document.body.appendChild(this._host);
+    if (!this._sicht) { this._sicht = () => { if (document.visibilityState === 'hidden') this._wegSeit = Date.now();
+        else if (this._wegSeit && Date.now() - this._wegSeit > 20e3) { this._wegSeit = 0; if (this._spaeter) this._spaeter.clear(); this._akt = null; this._pruefe(); } };
+      document.addEventListener('visibilitychange', this._sicht); }
     try { if (this._host.showPopover && !this._host.matches(':popover-open')) this._host.showPopover(); } catch (e) {}
     this._b.classList.remove('oben', 'unten'); this._b.classList.add(this._pos);
     this._breit();
@@ -416,7 +423,7 @@ class AkuthinweisCard extends HTMLElement {
     el.style.transition = 'opacity .35s ease'; el.style.opacity = aus ? '0' : ''; el.style.pointerEvents = aus ? 'none' : '';
   }
   _breit() { if (this._b) this._b.classList.toggle('breit', this._c.breit ?? window.innerWidth >= 700); }
-  disconnectedCallback() { this._personenAus(false); if (this._resize) { window.removeEventListener('resize', this._resize); this._resize = null; }
+  disconnectedCallback() { if (this._sicht) { document.removeEventListener('visibilitychange', this._sicht); this._sicht = null; } this._personenAus(false); if (this._resize) { window.removeEventListener('resize', this._resize); this._resize = null; }
     this._uhren(); this._host && this._host.remove(); this._akt = null; this._sig = ''; if (this._b) this._b.classList.add('weg'); }
   _uhren() { clearTimeout(this._tt); clearTimeout(this._tk); clearTimeout(this._td); clearTimeout(this._ts); }
 
@@ -488,6 +495,12 @@ class AkuthinweisCard extends HTMLElement {
     this._lage(false);
     if (s.dauer) this._td = setTimeout(() => { if (!this._c.demo) this._merke(s); this._weg(); }, s.dauer * 1000);
   }
+  _verschiebe(rich) {   // ausblenden bis zum nächsten Öffnen der App (nicht „gesehen“)
+    const m = this._akt; if (!m || !m.k) { this._weg(); return; }
+    (this._spaeter = this._spaeter || new Set()).add(m.k + '|' + m.a);
+    const b = this._b; b.style.transition = 'transform .3s ease, opacity .3s ease'; b.style.transform = `translateX(${(rich || 1) * 120}%)`; b.style.opacity = '0';
+    setTimeout(() => { b.style.transition = ''; b.style.transform = ''; b.style.opacity = ''; this._weg(); this._hinweis('Verschoben – kommt beim nächsten Öffnen wieder'); setTimeout(() => this._pruefe(), 400); }, 300);
+  }
   _gesehenWeg() { if (this._c.demo) { if (this._akt) (this._seen = this._seen || {})[this._akt.k] = Date.now(); } else this._merke(this._akt); this._weg(); }
   _ruhe(s) { let t = this._seen && this._seen[s.k]; if (t && typeof t === 'object') t = t.t; if (!t) return 0; const h = RUHE[s.k] ?? RUHE_STD; const rest = t + h * 3600e3 - Date.now(); return rest > 0 ? rest : 0; }
   _hinweis(txt) { this._sp.innerHTML = `<ha-icon icon="mdi:bell-sleep-outline" style="color:#aeaeb2"></ha-icon>${txt}`; this._sp.classList.add('on'); clearTimeout(this._ts); this._ts = setTimeout(() => this._sp.classList.remove('on'), 2200); }
@@ -505,9 +518,9 @@ class AkuthinweisCard extends HTMLElement {
     const x = s.sheet;
     this._sh.style.setProperty('--c', s.c);
     this._sh.innerHTML = `<div class="grab"></div><div class="kopf"><ha-icon icon="${s.i}"></ha-icon><div style="flex:1"><div class="t">${x.t}</div><p>${x.p}</p><div class="s">${x.m}</div></div></div>
-      <div class="btns">${x.b.map((t, j) => `<button class="${j ? '' : 'pri'}" data-j="${j}">${Array.isArray(t) ? t[0] : t}</button>`).join('')}${x.later ? '<button class="lnk" data-l="1">Später</button>' : ''}</div>`;
+      <div class="btns">${x.b.map((t, j) => `<button class="${j ? '' : 'pri'}" data-j="${j}">${Array.isArray(t) ? t[0] : t}</button>`).join('')}<button class="lnk" data-l="1">Später</button></div>`;
     this._sh.querySelectorAll('button').forEach(btn => btn.onclick = () => {
-      if (btn.dataset.l) { this._zu(); this._klein(true); return; }
+      if (btn.dataset.l) { this._zu(); this._verschiebe(1); return; }
       if (this._c.demo) (this._seen = this._seen || {})[s.k] = Date.now(); else this._merke(s);
       const knopf = x.b[+btn.dataset.j]; if (Array.isArray(knopf) && typeof knopf[1] === 'function') { try { knopf[1](this._hass); } catch (e) { console.warn('akuthinweis', e); } }
       const txt = +btn.dataset.j === 0 ? x.ok : 'Erledigt';

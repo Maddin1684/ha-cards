@@ -60,7 +60,7 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Aussehen wie bisher: Mattglas `rgba(48,46,66,.58)`, Blur 18 + Sättigung 1.5, Farbschein von links in der Meldungsfarbe, Icon ohne Kreis, Titel 14 px + graue Zeile 12 px; oben mit weichem Schatten.
 - Lage richtet sich nach den Personenbildern (`personen-leiste-card`): Banner mittig unter der Kopfleiste; Pille auf iPad/Desktop (ab 700 px) rechts neben den Personen, auf dem iPhone gibt es keine Pille – das Banner bleibt groß unter der Kopfleiste stehen. Banner liegt in der obersten Ebene (Popover), nichts darüber.
 - Immer nur eine Meldung, nach Rang. Antippen: Bestätigen per Fenster von unten (grüner Hauptknopf), danach automatisch Sprung zur Karte; Infos springen direkt zur Karte; Person/Tier öffnet den Live-Stream (Kamerabild rechts im Banner, in der Pille rund). Einsatz nur „Gesehen“, kein Sprung.
-- Hochwischen = gesehen (kein ×). Gesehene Meldungen kommen beim gleichen Anlass nie wieder, bei neuem Anlass erst nach ihrer Ruhezeit.
+- Hochwischen = gesehen (kein ×). Seitlich wischen oder „Später“ im Fenster = verschieben: kommt beim nächsten Öffnen der App wieder. Gesehene Meldungen kommen beim gleichen Anlass nie wieder, bei neuem Anlass erst nach ihrer Ruhezeit.
 - Keine DWD-Warnungen im Banner (stehen im Ticker); UV aus dem eigenen Messwert.
 - Farben: Stromausfall, Person, Tür rot · Tier gelb · Wetter `#f56300` · Wind/Böen nach Wetterstation-Stufen · Enyaq Cyan · Polarlicht lila.
 
