@@ -1,3 +1,4 @@
+// elmo-fragen-card v1.2 (17.12.2026): 'Lücke merken' unter jeder Antwort – schreibt Frage + Antwort in todo.elmo_lucken (Doku gezielt ergänzen); bei 'nicht sicher' hervorgehoben.
 // elmo-fragen-card v1.1 (17.12.2026): ELMO bekommt zusaetzlich den Aenderungsverlauf (Kopfkommentare) von ELMO-Karte und Wetter-Kamera aus dem Repo – dort stehen Regeln, die nicht in der Doku sind (z. B. Frost-Hausbild); Doku hat Vorrang, im Verlauf gilt der neueste Eintrag.
 // elmo-fragen-card v1.0 (17.12.2026): Fragen an ELMO im Admin-Portal – Gemini (ai_task) bekommt die Wetter-Regeln aus docs/wetter-projekt.md und die Live-Werte der dort genannten Entitäten; Antwort mit Quellen-Chips, erscheint Wort für Wort aus Unschärfe.
 // Konfiguration: entity (ai_task, Standard ai_task.google_ai_task), doku (URL der Regeln), vorschlaege: [Fragen], extra_entities: [zusätzliche Entitäten für den Kontext].
@@ -44,11 +45,15 @@
     .dots i { width:6px; height:6px; border-radius:3px; background:var(--secondary-text-color); animation:pkt 1s infinite; }
     .dots i:nth-child(2) { animation-delay:.15s; } .dots i:nth-child(3) { animation-delay:.3s; }
     @keyframes pkt { 0%,100% { opacity:.25; } 50% { opacity:1; } }
+    .lk { display:flex; justify-content:flex-end; margin-top:6px; }
+    .lk span { font-size:11px; line-height:1; padding:6px 9px; border-radius:15px; background:rgba(118,118,128,.24); color:var(--secondary-text-color); cursor:pointer; }
+    .lk span.hv { background:rgba(255,214,10,.2); color:#ffd60a; }
+    .lk span.ok { background:rgba(48,209,88,.18); color:#30d158; cursor:default; }
     .neu { font-size:11px; color:var(--secondary-text-color); text-align:right; cursor:pointer; margin-top:6px; }
   `;
 
   class ElmoFragenCard extends HTMLElement {
-    setConfig(c) { this._c = Object.assign({ entity: 'ai_task.google_ai_task', doku: DOKU, verlauf: VERLAUF, vorschlaege: VORSCHLAEGE, extra_entities: [] }, c || {}); this._log = this._log || []; }
+    setConfig(c) { this._c = Object.assign({ entity: 'ai_task.google_ai_task', doku: DOKU, verlauf: VERLAUF, luecken: 'todo.elmo_lucken', vorschlaege: VORSCHLAEGE, extra_entities: [] }, c || {}); this._log = this._log || []; }
     set hass(h) {
       this._h = h;
       if (!this._root) this._build();
@@ -69,6 +74,7 @@
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this._frag(inp.value); } });
       r.addEventListener('click', (e) => {
         const c = e.target.closest('[data-v]'); if (c) { inp.value = c.dataset.v; this._frag(c.dataset.v); return; }
+        const lk = e.target.closest('[data-lk]'); if (lk && !lk.classList.contains('ok')) { this._merken(+lk.dataset.lk, lk); return; }
         if (e.target.closest('[data-neu]')) { this._log = []; r.getElementById('vl').innerHTML = ''; inp.focus(); }
       });
     }
@@ -151,14 +157,25 @@ FRAGE: ${frage}`;
       const dt = r.getElementById('dt'); if (dt) dt.remove();
       if (fehler) vl.insertAdjacentHTML('beforeend', `<div class="a fehl">${esc(fehler)}</div>`);
       else {
-        this._log.push({ q: frage, a: antwort }); if (this._log.length > 6) this._log.shift();
+        this._log.push({ q: frage, a: antwort, quellen }); if (this._log.length > 6) this._log.shift();
+        this._alle = this._alle || []; this._alle.push({ q: frage, a: antwort, quellen }); const nr = this._alle.length - 1;
+        const unsicher = /nicht sicher sagen|nicht ableiten|keine (genauen|konkreten)|fehl(t|en)/i.test(antwort);
         let i = 0; const woerter = antwort.split(/(\s+)/).map((w) => /^\s+$/.test(w) ? w : `<span class="w" style="animation-delay:${(i++ * 0.035).toFixed(3)}s">${esc(w)}</span>`).join('');
-        vl.insertAdjacentHTML('beforeend', `<div class="a">${woerter}${quellen.length ? `<div class="src">${quellen.map((q) => `<span>${esc(q)}</span>`).join('')}</div>` : ''}</div>`);
+        vl.insertAdjacentHTML('beforeend', `<div class="a">${woerter}${quellen.length ? `<div class="src">${quellen.map((q) => `<span>${esc(q)}</span>`).join('')}</div>` : ''}${this._c.luecken ? `<div class="lk"><span data-lk="${nr}" class="${unsicher ? 'hv' : ''}">Lücke merken</span></div>` : ''}</div>`);
         if (!r.querySelector('[data-neu]')) r.querySelector('ha-card').insertAdjacentHTML('beforeend', '<div class="neu" data-neu="1">Neues Gespräch</div>');
       }
       this._busy = false; go.disabled = false;
     }
   }
+
+  ElmoFragenCard.prototype._merken = async function (nr, el) {
+    const x = (this._alle || [])[nr]; if (!x || !this._h) return;
+    el.textContent = '…';
+    try {
+      await this._h.callService('todo', 'add_item', { item: x.q.slice(0, 250), description: `${new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · Antwort: ${x.a}${x.quellen && x.quellen.length ? ' · Quellen: ' + x.quellen.join('; ') : ''}` }, { entity_id: this._c.luecken });
+      el.textContent = '✓ gemerkt'; el.className = 'ok';
+    } catch (e) { el.textContent = 'Merken ging nicht'; }
+  };
 
   customElements.define(TAG, ElmoFragenCard);
   window.customCards = window.customCards || [];
