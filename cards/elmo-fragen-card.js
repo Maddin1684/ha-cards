@@ -1,3 +1,4 @@
+// elmo-fragen-card v3.10 (17.12.2026): 'Wann hat es zuletzt geregnet?' aus der Regenmesser-Statistik (letzte 30 Tage) mit Tagessumme und Trockenzeit; Regenmengen (letzte Nacht, gestern) aus der stündlichen Zunahme des Zählers – vorher lieferte die Statistik dafür nichts.
 // elmo-fragen-card v3.9.1 (17.12.2026): Fehldeutungen behoben – 'Wie warm ist die Sauna?' (kam Außentemperatur), 'Wie feucht ist es draußen?' (kam Temperatur), Rückblick 'Wie kalt war es heute Nacht?'/'Wie war die Nacht?' (kam Vorhersage), 'Wird es morgen regnen?'/'Wind morgen'/'Wetter am Wochenende' (Tag + Thema aus der Vorhersage), 'Wie lange noch bis Weihnachten?', 'Wann ist Vollmond?' (kam Mondaufgang), 'Welche Tonne kommt morgen?' (sagt jetzt, wenn morgen nichts kommt), 'Wann kam … nach Hause?' (kurze GPS-Ausreißer zählen nicht), letzte Ladung, Regenmenge heute auch bei 0 mm, Schirm/kommt Regen (nur Nowcast), Glätte, Schnee am Boden/geschneit, Sonne/Wolken jetzt, 'Wie war das Wetter gestern?'; neu: Flugzeuge/Hubschrauber (FlightRadar24 wie Radar-Karte) und Planeten (gleiche Rechnung wie der Sterne-Satz im Wettertext); Sauna '2 Gangänge' -> '2 Gänge'; goldene/blaue Stunde.
 // elmo-fragen-card v3.8 (17.12.2026): Rangfolge der Räume – welcher Raum am wärmsten/kältesten/feuchtesten/trockensten ist (Räume der Raumklima-Karte).
 // elmo-fragen-card v3.7 (17.12.2026): Kameras – was die Kameras heute/gestern gesehen haben (KI-Beschreibungen der Kamera-Karte, je Kamera, Paket); nur für Nutzer, die die Kamera-Karte sehen dürfen.
@@ -298,12 +299,10 @@ FRAGE: ${frage}`;
     // Rückblick auf die letzte Nacht ('Wie kalt war es heute Nacht?', 'Wie war die Nacht?') – vorher kam die Vorhersage für die kommende Nacht
     { id: 'nacht_rueck', re: /(war|wurde|gab es|hatte es|hat es|ging es).*\b(letzte|vergangene|heute) nacht\b|\b(letzte|vergangene) nacht\b|wie war die nacht|\bnachts? (war|wurde)\b/, f: async (H, q) => {
         if (/schnee|schneit|geschneit/.test(q)) return null;
-        const { a, b } = letzteNacht(); const T = await stat(H, [AUSSEN, 'sensor.gw1100a_v2_2_5_daily_rain_rate'], a, b, 'hour', ['min', 'max']);
+        const { a, b } = letzteNacht(); const T = { ...(await stat(H, [AUSSEN], a, b, 'hour', ['min'])), ...(await stat(H, ['sensor.gw1100a_v2_2_5_daily_rain_rate'], a, b, 'hour', ['change'])) };
         const t = (T[AUSSEN] || []).filter((x) => x.min != null); if (!t.length) return null;
         let tief = t[0]; t.forEach((x) => { if (x.min < tief.min) tief = x; });
-        const R = (T['sensor.gw1100a_v2_2_5_daily_rain_rate'] || []).filter((x) => x.max != null);
-        let regen = 0; if (R.length) { const vor = R.filter((x) => new Date(x.start).getDate() === a.getDate()), nach = R.filter((x) => new Date(x.start).getDate() !== a.getDate());
-          if (vor.length) regen += Math.max(0, Math.max(...vor.map((x) => x.max)) - (vor[0].min ?? vor[0].max)); if (nach.length) regen += Math.max(...nach.map((x) => x.max)); }
+        const regen = (T['sensor.gw1100a_v2_2_5_daily_rain_rate'] || []).reduce((x, y) => x + Math.max(0, y.change || 0), 0);   // Regenzähler: Summe der stündlichen Zunahme
         const um = new Date(tief.start).getHours();
         let s = `Letzte Nacht ging es runter auf ${L.z(tief.min, 1)} °C (gegen ${um} Uhr).`;
         s += regen >= 0.3 ? ` Es hat ${L.z(regen, 1)} mm geregnet.` : ' Es blieb trocken.';
@@ -408,6 +407,21 @@ FRAGE: ${frage}`;
         let s = `Zuletzt geladen ${d ? 'am ' + d.replace(/\.\d\d$/, '.') : ''}${du ? ' (' + du.replace('Std', 'Std.').replace('Min', 'Min.') + ')' : ''}${k != null ? ', das hat ' + L.z(k, 2) + ' € gekostet' : ''}.`;
         if (/eine ladung|pro ladung|so eine/.test(q) && m != null && n) s += ` Im Schnitt diesen Monat ${L.z(m / n, 2)} € pro Ladung.`;
         return { a: s, q: ['Enyaq Ladekosten'] }; } },
+    // Wann hat es zuletzt geregnet? – Regenmesser (Tagessumme, stündliche Statistik der letzten 30 Tage)
+    { id: 'regen_zuletzt', re: /(wann|wie lange).*(zuletzt|letzte[nms]? mal|nicht mehr) (geregnet|regen)|wann (war|gab es) (der )?letzte[nrs]? regen|letzter regen|seit wann (ist es )?trocken|wie lange (schon )?(nicht mehr geregnet|trocken)/, f: async (H) => {
+        const RG = 'sensor.gw1100a_v2_2_5_daily_rain_rate', art = L.s(H, 'sensor.niederschlagsart');
+        if (art && art !== 'trocken') return { a: `Gerade fällt ${art}.`, q: ['Wetterstation'] };
+        const b = new Date(), a = new Date(b.getTime() - 30 * 864e5), r = ((await stat(H, [RG], a, b, 'hour', ['change']))[RG] || []).filter((x) => x.change != null);   // Regenzähler: stündliche Zunahme
+        if (!r.length) return null; let letzte = null; const tagSumme = {};
+        r.forEach((x) => { const k = new Date(x.start).toDateString(); if (x.change > 0) tagSumme[k] = (tagSumme[k] || 0) + x.change; if (x.change >= 0.1) letzte = x; });
+        if (!letzte) return { a: 'In den letzten 30 Tagen hat es nicht geregnet.', q: ['Wetterstation', 'Statistik'] };
+        // ganzes Regenereignis: Regenstunden mit Lücken bis 3 Std. zusammenfassen
+        let k = r.indexOf(letzte), anf = letzte, summe = 0, luecke = 0; for (let m = k; m >= 0; m--) { if (r[m].change > 0) { summe += r[m].change; anf = r[m]; luecke = 0; } else if (++luecke > 3) break; }
+        const e = new Date(letzte.start + 3600000), A = new Date(anf.start), std = (b - e) / 3600000, uhr = (d) => `${d.getHours()} Uhr`;
+        const tagw = (d, z) => { const h = new Date(); h.setHours(0, 0, 0, 0); const n = Math.round((h - new Date(d).setHours(0, 0, 0, 0)) / 864e5); return n === 0 ? 'heute' : n === 1 ? 'gestern' : n === 2 ? 'vorgestern' : (z ? '' : 'am ') + d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' }); };
+        const zeit = A.toDateString() === e.toDateString() || (e.getHours() === 0 && e - A <= 864e5) ? `${tagw(A)} von ${uhr(A)} bis ${uhr(e)}` : `von ${tagw(A, 1)} ${uhr(A)} bis ${tagw(e, 1)} ${uhr(e)}`;
+        const tage = Math.floor(std / 24);
+        return { a: std < 1 ? `Gerade eben hat es noch geregnet (zusammen ${L.z(summe, 1)} mm).` : `Zuletzt geregnet hat es ${zeit} – zusammen ${L.z(summe, 1)} mm.` + (tage >= 1 ? ` Seitdem ist es ${std / 24 - tage > 0.5 ? 'fast ' + (tage + 1) + ' Tage' : tage === 1 ? 'einen Tag' : tage + ' Tage'} trocken.` : ''), q: ['Wetterstation', 'Statistik'] }; } },
     // Regenmenge heute (auch 0 mm) – vorher fehlte die Menge, wenn es trocken war
     { id: 'regen_menge', re: /wie viel (hat es )?(heute )?(geregnet|regen)|regenmenge|niederschlagsmenge|wie nass war/, f: (H, q) => {
         if (/gestern/.test(q)) return null; const t = L.n(H, 'sensor.gw1100a_v2_2_5_daily_rain_rate'), w = L.n(H, 'sensor.gw1100a_v2_2_5_weekly_rain_rate'), m = L.n(H, 'sensor.gw1100a_v2_2_5_monthly_rain_rate'); if (t == null) return null;
@@ -540,8 +554,8 @@ FRAGE: ${frage}`;
           : { a: L.pick([`${w} werden es höchstens ${L.z(f.temperature, 1)} °C, ${ZUSTAND[f.condition] || f.condition}.`, `${w} bis ${L.z(f.temperature, 1)} °C, dazu ${ZUSTAND[f.condition] || f.condition}.`]) + (f.templow != null ? ` Tiefstwert ${L.z(f.templow, 1)} °C.` : ''), q: ['Vorhersage Weather Fusion'] }; } },
     { id: 'gestern', re: /gestern.*(warm|kalt|temperatur|grad|wetter|regen|geregnet|sonne)|(warm|kalt|temperatur|wetter|regen|geregnet|sonne).*gestern/, f: async (H, q) => {   // v3.9: auch 'Wie war das Wetter gestern?' (mit Regen und Sonne)
         const v = new Date(); v.setDate(v.getDate() - 1); v.setHours(0, 0, 0, 0); const b = new Date(v); b.setDate(v.getDate() + 1); const RG = 'sensor.gw1100a_v2_2_5_daily_rain_rate';
-        const r = await stat(H, [AUSSEN, RG], v, b, 'day', ['min', 'max', 'mean']); const x = (r[AUSSEN] || [])[0], rg = (r[RG] || [])[0], so = L.n(H, 'sensor.sonnenstunden_vortag_eigene_station');
-        const regen = rg && rg.max != null ? rg.max : null, sonne = so != null ? (so * 60 < 1 ? 'keine Sonne' : so < 1 ? Math.round(so * 60) + ' Min. Sonne' : L.z(so, 1) + ' Std. Sonne') : '';
+        const r = { ...(await stat(H, [AUSSEN], v, b, 'day', ['min', 'max', 'mean'])), ...(await stat(H, [RG], v, b, 'day', ['change'])) }; const x = (r[AUSSEN] || [])[0], rg = (r[RG] || [])[0], so = L.n(H, 'sensor.sonnenstunden_vortag_eigene_station');
+        const regen = rg && rg.change != null ? Math.max(0, rg.change) : null, sonne = so != null ? (so * 60 < 1 ? 'keine Sonne' : so < 1 ? Math.round(so * 60) + ' Min. Sonne' : L.z(so, 1) + ' Std. Sonne') : '';
         if (/sonne/.test(q) && !/wetter/.test(q) && sonne) return { a: `Gestern gab es ${sonne}.`, q: ['Wetterstation'] };
         if (/regen|geregnet/.test(q) && !/wetter/.test(q) && regen != null) return { a: regen > 0 ? `Gestern sind ${L.z(regen, 1)} mm Regen gefallen.` : 'Gestern hat es nicht geregnet.', q: ['Wetterstation', 'Statistik'] };
         if (!x) return null;
