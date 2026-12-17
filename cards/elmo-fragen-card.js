@@ -1,3 +1,4 @@
+// elmo-fragen-card v3.7 (17.12.2026): Kameras – was die Kameras heute/gestern gesehen haben (KI-Beschreibungen der Kamera-Karte, je Kamera, Paket); nur für Nutzer, die die Kamera-Karte sehen dürfen.
 // elmo-fragen-card v3.6 (17.12.2026): Sonnenstunden heute/gestern (eigene Station + DWD Schlüchtern-Elm); Autokorrektur im Fragefeld ausdrücklich an.
 // elmo-fragen-card v3.5 (17.12.2026): Wetter für ein Datum ('am 24.12.', Heiligabend, Silvester, Wochentag) – außerhalb der Vorhersage sagt ELMO, bis wann sie reicht; 'Wie wird die Nacht?' aus der stündlichen Vorhersage (Tiefstwert mit Uhrzeit, Regen, Frost/Glätte).
 // elmo-fragen-card v3.4 (17.12.2026): Satz-Pool aus den Dashboard-Karten erweitert – Sauna (letzter Aufguss, Höchsttemperatur letzte Sauna, Saunatage im Jahr), Wäsche (Restzeit/Ende Waschmaschine und Trockner), Raumklima je Raum (aus raumklima-karte-card), Rollos (rollo-karte-card), Multimedia (multimedia-card), Warmwasser/Heizung, Müll je Tonne, Saugroboter (zuletzt geputzt, Pflege).
@@ -300,6 +301,28 @@ FRAGE: ${frage}`;
           return P.length && { a: 'Pflege: ' + P.map(([n, p, h]) => `${n} ${L.z(p, 0)} % (${L.z(h, 0)} h)`).join(', ') + '.', q: ['Saugroboter'] }; }
         const Z = { docked: 'in der Station', cleaning: 'putzt gerade', returning: 'fährt zurück', paused: 'pausiert', idle: 'bereit', error: 'hat einen Fehler' };
         return st && { a: `Der Saugroboter ist ${Z[st] || st}.` + (last && !isNaN(new Date(last)) ? ` Zuletzt geputzt ${L.uhr(last).replace(/^am /, 'am ')}${fl ? ` (${L.z(fl, 0)} m²)` : ''}.` : ''), q: ['Saugroboter'] }; } },
+    // v3.7: Kameras – KI-Beschreibungen der Kamera-Karte (kamera-live-card, todo 'ki_todo': Titel 'Kamera|Unix-Zeit', Beschreibung = was die KI gesehen hat).
+    // Nur wer die Kamera-Karte im Dashboard sehen darf, bekommt eine Antwort (gleiche Sichtbarkeitsregeln wie die Karte).
+    { id: 'kameras', re: /kamera|überwachung|wer war (heute |gestern )?(im|am|auf dem) (hof|garten)|was war (heute |gestern )?(im|am|auf dem) (hof|garten) los|\bpaket|päckchen|postbote|lieferung|geliefert/, f: async (H, q) => {
+        const k = await dashKarte(H, 'custom:kamera-live-card'); if (!k || !k.ki_todo) return null;
+        const darf = (c) => { if (!c) return true; if (c.condition === 'or') return (c.conditions || []).some(darf); if (c.condition === 'and') return (c.conditions || []).every(darf);
+          if (c.condition === 'user') return (c.users || []).includes(H.user && H.user.id); if (c.condition === 'state') { const v = L.s(H, c.entity); return Array.isArray(c.state) ? c.state.includes(v) : v === c.state; } return true; };
+        if (Array.isArray(k.visibility) && !k.visibility.every(darf)) return { a: 'Die Kameras darf ich dir leider nicht zeigen.', q: ['Kameras'] };
+        let r; try { r = await H.callWS({ type: 'todo/item/list', entity_id: k.ki_todo }); } catch (e) { return null; }
+        const tag = new Date(); tag.setHours(0, 0, 0, 0); if (/gestern/.test(q)) tag.setDate(tag.getDate() - 1); const bis = new Date(tag); bis.setDate(bis.getDate() + 1);
+        const namen = (k.cameras || []).map((c) => c.name).filter(Boolean), nur = namen.find((n) => q.includes(n.toLowerCase()));
+        const E = (r.items || []).map((i) => { const p = String(i.summary || '').split('|'); return { cam: p[0], t: new Date((Number(p[1]) || 0) * 1000), text: String(i.description || '').replace(/^✓\s*/, '').trim() }; })
+          .filter((e) => e.t >= tag && e.t < bis && e.text && !/^fehlalarm|nichts eindeutiges/i.test(e.text) && (!nur || e.cam === nur))
+          .filter((e) => !/paket|post|liefer/.test(q) || /paket|post|liefer/i.test(e.text)).sort((a, b) => b.t - a.t);
+        const wann = /gestern/.test(q) ? 'Gestern' : 'Heute', wo = nur ? ` (${nur})` : '';
+        if (/paket|post|liefer/.test(q)) return E.length ? { a: `${wann} kam ein Paket: um ${E[0].t.getHours()}:${String(E[0].t.getMinutes()).padStart(2, '0')} Uhr${nur ? '' : ' (' + E[0].cam + ')'} – ${E[0].text}.`, q: ['Kamera-KI'] } : { a: `${wann} habe ich keine Paketlieferung gesehen.`, q: ['Kamera-KI'] };
+        if (!E.length) return { a: `${wann} haben die Kameras${wo} nichts Besonderes gesehen.`, q: ['Kamera-KI'] };
+        const pers = E.filter((e) => /person|kind|mann|frau/i.test(e.text)).length, tier = E.filter((e) => /katze|hund|tier|fuchs|igel|vogel|marder|reh|hase/i.test(e.text)).length;
+        const zeit = (d) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')} Uhr`;
+        const proKam = nur ? '' : ' – ' + namen.map((n) => [n, E.filter((e) => e.cam === n).length]).filter((x) => x[1]).map((x) => `${x[0]} ${x[1]}`).join(', ');
+        let t = `${wann}${wo} ${E.length === 1 ? 'eine Meldung' : E.length + ' Meldungen'}${proKam}` + (pers || tier ? ` (${[pers ? pers + '× Person' : '', tier ? tier + '× Tier' : ''].filter(Boolean).join(', ')})` : '') + '.';
+        t += ` Zuletzt ${zeit(E[0].t)}${nur ? '' : ' ' + E[0].cam}: ${E[0].text}.`;
+        return { a: t, q: ['Kamera-KI'] }; } },
     { id: 'hilfe', re: /was kannst du|hilfe|welche fragen/, f: () => ({ a: 'Frag mich zum Wetter (Temperatur, Höchstwert, Wind, Regen, Sonne, Mond, ISS, Polarlicht), zu Fenstern, Licht und wer zu Hause ist, zu Enyaq (Akku, Kosten, km), Sauna, Zirkulation, Müll, Wasser und Strom.', q: ['Hilfe'] }) },
     { id: 'wettertext', re: /wie (wird|ist) (das |denn das )?wetter|wetter (heute|gerade|jetzt)|was sagt elmo|wetterbericht/, f: (H, q) => { if (datumZiel(q) || /nacht|abend/.test(q)) return null;   // v3.5: Tag/Datum/Nacht -> Vorhersage
         const t = L.s(H, 'sensor.wetter_dashboard_text'); return t && { a: t, q: ['Wettertext'] }; } },
