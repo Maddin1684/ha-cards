@@ -1,3 +1,4 @@
+// akuthinweis-card v1.11 (17.12.2026): Testmeldung (input_boolean.akut_test) ist jetzt „Person im Hof“ mit Live-Stream – jedes Einschalten = neuer Anlass.
 // akuthinweis-card v1.10 (17.12.2026): Live-Stream im Fenster über WebRTC Camera (live_entity wie kamera-live-card) statt schwarzem ha-camera-stream; bei Hof Knopf „Haustür öffnen“ mit Bestätigung (zweiter Tipp innerhalb 4 s).
 // akuthinweis-card v1.9 (17.12.2026): Verschieben – seitlich wischen oder „Später“ im Fenster blendet die Meldung bis zum nächsten Öffnen der App aus (App mind. 20 s im Hintergrund oder neu geladen); hochwischen bleibt „gesehen“.
 // akuthinweis-card v1.8 (17.12.2026): Sprung setzt die Oberkante der Karte direkt unter die Kopfleiste (scroll-margin = Unterkante Header).
@@ -30,7 +31,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.10';
+const V = '1.11';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0.25, tier: 0.25, tuer: 1 };
@@ -147,7 +148,7 @@ function liveMeldungen(h) {
   const L = [], add = (m) => L.push(m), std = new Date().getHours() + new Date().getMinutes() / 60;
   const feed = v(h, E.feed);
   // Testmeldung (input_boolean.akut_test)
-  if (an(h, 'input_boolean.akut_test')) add({ p: -1, k: 'test', a: lc(h, 'input_boolean.akut_test'), c: C.rot, i: 'phu:panel-glass-door3-open', kurz: 'Test', t: 'Testmeldung · Haustür offen', s: 'nur zum Ansehen · Hochwischen blendet aus', sprung: 'Türen und Fenster' });
+  if (an(h, 'input_boolean.akut_test')) add({ p: -1, k: 'test', a: lc(h, 'input_boolean.akut_test'), c: C.rot, i: 'phu:camera-person', kurz: 'Test', t: 'Test · Person im Hof', s: 'Kamera Hof · Antippen öffnet den Stream', kam: E.kamH });
   // 0 Einsatz
   if (an(h, E.einsatz)) add({ p: 0, k: 'einsatz', a: lc(h, E.einsatz), c: C.rot, i: 'mdi:fire-truck', kurz: 'Einsatz', t: 'Einsatz', s: `Alarm ${uhr(lc(h, E.einsatz))} Uhr`,
     sheet: { t: 'Einsatz', p: `Alarmierung um ${uhr(lc(h, E.einsatz))} Uhr. Details stehen im Ticker.`, m: 'apager', b: [['Gesehen']], ok: 'Gesehen' } });
