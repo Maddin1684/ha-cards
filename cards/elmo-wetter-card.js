@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.53 (17.12.2026): Nach beantworteter Frage führt ein Tipp auf die Antwort direkt zurück zur ELMO-Ansicht.
 // elmo-wetter-card v4.52 (17.12.2026): statt Verwandlung rollt hinter dem grünen Punkt 'Frag mich' mit kleinem, dezentem Tipp-Symbol aus und wieder ein (Variante A); ELMO und Punkt bleiben stehen.
 // elmo-wetter-card v4.51 (17.12.2026): Frag-mich-Verwandlung ruckelfrei als Ebene über ELMO (nichts verschiebt sich), grüner Punkt blendet dabei aus, schneller (Buchstaben 0,28 s, Frage 0,7 s), nur noch alle 20 s.
 // elmo-wetter-card v4.50 (17.12.2026): 'Frag mich' neben ELMO ersetzt – ELMO verwandelt sich kurz selbst in 'Frag mich' (Buchstaben weich überblenden, Variante C); Frage darunter blendet langsamer (1,6 s).
@@ -6072,6 +6073,7 @@ let saunaHtml = '';
     _frBox(t) {
       if (t.tagName === 'INPUT') { this._frRuhe(this._fr.antwort ? 25 : 15); return; }
       if (t.closest('[data-frgo]')) { this._frSend(this._fr.box.querySelector('input').value); return; }
+      if (this._fr.antwort && !this._fr.busy && !t.closest('.fr-in')) { this._frZu(); return; }   // v4.53: Tipp auf die Antwort -> zurück zu ELMO
       this._frRuhe(this._fr.antwort ? 25 : 15);
     },
     // Ebene ueber Gruss + Wettertext legen; beide nur unsichtbar (Platz bleibt) -> Karte aendert ihre Hoehe nicht
