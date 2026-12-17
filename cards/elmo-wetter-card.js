@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.28 (17.12.2026): Kamera-Reif (binary_sensor.reif_kamera) zeigt das Frost-Hausbild auch ueber 0 Grad; iPad-Variante v1.88.
 // elmo-wetter-card v4.27 (17.12.2026): Kamera-Glut "keine" bei goldener Stunde -> dezenter warmer Wolkenrand (35 %, keine Fuellung) statt ungefaerbter Wolken; iPad-Variante v1.87.
 // elmo-wetter-card v4.26 (16.12.2026): hintere Wolken mit eigener, je Wolke zufaelliger Form (flache Ballenreihe, Stratocumulus) statt verkleinerter Haufenwolke - sahen alle gleich aus; iPad-Variante v1.86.
 // elmo-wetter-card v4.25 (16.12.2026): hintere kleine Wolken wie in der Ferne - flacher (Hoehe x0,62-1) und zarter (Deckkraft x0,8-1, keine Unschaerfe wegen iPad-Leistung) statt runder Wattebausch; iPad-Variante v1.85.
@@ -160,6 +161,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.88 (17.12.2026): Frost-Hausbild auch, wenn die Kamera Reif sieht (binary_sensor.reif_kamera), unabhaengig von der Temperatur.
 // elmo-wetter-ipad v1.87 (17.12.2026): meldet die Kamera keine Glut, bekommen Wolken bei tiefer Sonne einen dezenten warmen Rand (35 %) statt gar keiner Faerbung.
 // elmo-wetter-ipad v1.86 (16.12.2026): hintere Wolken mit eigener Form je Wolke (flache Ballenreihe, mal kleiner Turm, mal zerfasert) statt verkleinerter Haufenwolke.
 // elmo-wetter-ipad v1.85 (16.12.2026): Wolken laufen wie am Desktop bis zum Trenner (Weg in % der Wolkenbreite statt fester Pixel).
@@ -442,7 +444,7 @@ window.__ELMO_IPAD = {
   const outdoorTemp = Number(states['sensor.wohnen_wohnen_wohnen_aussen_temperature']?.state ?? 15);
   const outdoorTempDach = Number(states['sensor.gw1100a_v2_2_5_outdoor_temperature']?.state ?? 15);
   // Frost-Hausbild (30.11.2026): erst ab <= 0 °C, zurueck erst ab >= +1 °C (Puffer gegen Hin- und Herspringen um den Nullpunkt)
-  const showFrost = (!TX && (window.__elmoFrost = outdoorTemp <= 0 ? true : outdoorTemp >= 1 ? false : !!window.__elmoFrost)) || TEST.frost;
+  const showFrost = (!TX && (window.__elmoFrost = outdoorTemp <= 0 ? true : outdoorTemp >= 1 ? false : !!window.__elmoFrost)) || TEST.frost || (!TX && states['binary_sensor.reif_kamera']?.state === 'on'); // 17.12.2026: Kamera sieht Reif -> Frost-Haus auch ueber 0 Grad
 
   const weatherEntityId = 'weather.weather_fusion_ai_elm';
 
@@ -2969,7 +2971,7 @@ window.__ELMO_IPAD = {
   const outdoorTemp = Number(states['sensor.wohnen_wohnen_wohnen_aussen_temperature']?.state ?? 15);
   const outdoorTempDach = Number(states['sensor.gw1100a_v2_2_5_outdoor_temperature']?.state ?? 15);
   // Frost-Hausbild (30.11.2026): erst ab <= 0 °C, zurueck erst ab >= +1 °C (Puffer gegen Hin- und Herspringen um den Nullpunkt)
-  const showFrost = (!TX && (window.__elmoFrost = outdoorTemp <= 0 ? true : outdoorTemp >= 1 ? false : !!window.__elmoFrost)) || TEST.frost;
+  const showFrost = (!TX && (window.__elmoFrost = outdoorTemp <= 0 ? true : outdoorTemp >= 1 ? false : !!window.__elmoFrost)) || TEST.frost || (!TX && states['binary_sensor.reif_kamera']?.state === 'on'); // 17.12.2026: Kamera sieht Reif -> Frost-Haus auch ueber 0 Grad
   // houseImage wird jetzt weiter unten gesetzt, NACHDEM condition/
   // showRainFromCondition final feststehen (inkl. Sonnen-Uebersteuerung).
 
