@@ -1,0 +1,140 @@
+# akuthinweis.yaml (17.12.2026): Hilfs-Sensoren für die akuthinweis-card (Banner oben).
+# Nur Zustände/Zeitpunkte, die die Karte im Browser nicht selbst sehen kann (Dauer, Übergänge, Vorhersage).
+
+input_boolean:
+  akut_alarm_warten:
+    name: Akuthinweis – Alarm scharf, sobald Türen zu
+    icon: mdi:shield-sync
+
+template:
+  # Wasser läuft 45 Min. am Stück (flowIQ)
+  - binary_sensor:
+      - name: Akut Wasser Dauerlauf
+        unique_id: akut_wasser_dauerlauf
+        icon: mdi:water-alert
+        state: "{{ states('sensor.flowiq_2200_flow') | float(0) > 0.3 }}"
+        delay_on: "00:45:00"
+        delay_off: "00:02:00"
+
+  # Ende eines Ladevorgangs: fertig oder abgebrochen
+  - trigger:
+      - trigger: state
+        entity_id: switch.enyaq_wird_geladen
+        from: "on"
+        to: "off"
+    sensor:
+      - name: Akut Laden Ende
+        unique_id: akut_laden_ende
+        icon: mdi:ev-station
+        state: >-
+          {% set soc = states('sensor.enyaq_batterieladezustand') | float(0) %}
+          {% set fehler = states('sensor.wallbox_modbus_alarm_1') not in ['0', 'unknown', 'unavailable'] %}
+          {{ 'abgebrochen' if fehler or (is_state('binary_sensor.enyaq_ladekabel', 'on') and soc < 78) else 'fertig' }}
+        attributes:
+          akku: "{{ states('sensor.enyaq_batterieladezustand') }}"
+          kwh: "{{ states('sensor.enyaq_netzladeenergie_ladung') }}"
+          zeit: "{{ now().isoformat() }}"
+
+  # Strom wieder da (USV wieder auf Netz)
+  - trigger:
+      - trigger: state
+        entity_id: sensor.ups_status
+        to: "Online"
+        not_from: ["unknown", "unavailable", "Online"]
+    sensor:
+      - name: Akut Strom zurück
+        unique_id: akut_strom_zurueck
+        icon: mdi:transmission-tower
+        state: "{{ now().isoformat() }}"
+        attributes:
+          dauer_min: "{{ ((now() - trigger.from_state.last_changed).total_seconds() / 60) | round(0) | int }}"
+
+  # Gewitter: kommt der letzte Blitz näher?
+  - trigger:
+      - trigger: state
+        entity_id: sensor.gw1100a_v2_2_5_lightning_strike_distance
+        not_from: ["unknown", "unavailable"]
+        not_to: ["unknown", "unavailable"]
+    sensor:
+      - name: Akut Gewitter Trend
+        unique_id: akut_gewitter_trend
+        icon: mdi:weather-lightning-rainy
+        state: "{{ 'naeher' if trigger.to_state.state | float(99) < trigger.from_state.state | float(99) else 'weiter' }}"
+        attributes:
+          km: "{{ trigger.to_state.state }}"
+
+  # Letzter gemessener Frost (für „erster Frost seit Tagen“)
+  - trigger:
+      - trigger: numeric_state
+        entity_id: sensor.wohnen_wohnen_wohnen_aussen_temperature
+        below: 0
+    sensor:
+      - name: Akut letzter Frost
+        unique_id: akut_letzter_frost
+        icon: mdi:snowflake-thermometer
+        device_class: timestamp
+        state: "{{ now().isoformat() }}"
+
+  # Tiefstwert der kommenden Nacht (Weather Fusion, stündlich bis 9 Uhr)
+  - trigger:
+      - trigger: time_pattern
+        minutes: 5
+      - trigger: homeassistant
+        event: start
+    action:
+      - action: weather.get_forecasts
+        target:
+          entity_id: weather.weather_fusion_ai_elm
+        data:
+          type: hourly
+        response_variable: vh
+    sensor:
+      - name: Akut Tiefstwert Nacht
+        unique_id: akut_tiefstwert_nacht
+        icon: mdi:thermometer-chevron-down
+        unit_of_measurement: "°C"
+        state: >-
+          {% set ende = (now() + timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0) if now().hour >= 9 else now().replace(hour=9, minute=0, second=0, microsecond=0) %}
+          {% set ws = vh['weather.weather_fusion_ai_elm'].forecast | default([]) %}
+          {% set ns = namespace(t=[]) %}
+          {% for f in ws %}{% if f.temperature is defined and f.datetime is defined and as_datetime(f.datetime) <= ende %}{% set ns.t = ns.t + [f.temperature | float] %}{% endif %}{% endfor %}
+          {% set t = ns.t %}
+          {{ (t | min) if t else 'unknown' }}
+
+automation:
+  - id: akut_alarm_wenn_tueren_zu
+    alias: Akuthinweis – Alarm scharf, sobald Türen zu
+    description: "Aus dem Akuthinweis „Warten, bis die Tür zu ist“: schaltet Alarmo Nacht, sobald alle Türen zu sind (nur 1–5 Uhr)."
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: [binary_sensor.haustur, binary_sensor.garagentur, binary_sensor.kellertur, binary_sensor.contact_sensor]
+        to: "off"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.akut_alarm_warten
+        state: "on"
+      - condition: state
+        entity_id: [binary_sensor.haustur, binary_sensor.garagentur, binary_sensor.kellertur, binary_sensor.contact_sensor]
+        state: "off"
+      - condition: state
+        entity_id: alarm_control_panel.alarmo
+        state: disarmed
+    actions:
+      - action: alarm_control_panel.alarm_arm_night
+        target:
+          entity_id: alarm_control_panel.alarmo
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.akut_alarm_warten
+
+  - id: akut_alarm_warten_aus
+    alias: Akuthinweis – Alarm-Warten morgens zurücksetzen
+    mode: single
+    triggers:
+      - trigger: time
+        at: "05:00:00"
+    actions:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.akut_alarm_warten
