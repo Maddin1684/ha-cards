@@ -1,3 +1,4 @@
+// akuthinweis-card v0.16 (17.12.2026): + Badfenster schließen (wie Automation „Badfenster 10 Minuten“, unter 8 °C), Laden fertig/abgebrochen, Wäsche liegt seit 1 Std., Zigbee-Geräte ohne Empfang, Strom wieder da.
 // akuthinweis-card v0.15 (17.12.2026): Aufleuchten mit minimaler Pause (0,2 s nach Start des Aufploppens).
 // akuthinweis-card v0.14 (17.12.2026): Aufleuchten startet direkt beim Aufploppen (keine Pause mehr).
 // akuthinweis-card v0.13 (17.12.2026): Erscheinen schneller (0,55 s), danach kurzes helles Aufleuchten nach außen (0,5 s).
@@ -14,7 +15,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '0.15';
+const V = '0.16';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158', gelb: '#ffd60a', lila: '#bf5af2', info: '#aeaeb2', enyaq: 'rgb(64,200,224)' };
 
@@ -47,6 +48,8 @@ const SZ = [
     sheet: { t: 'Niemand zu Hause', p: 'Im Wohnzimmer brennt noch Licht, das Badfenster ist gekippt.', m: 'Personen · Beleuchtung · Fenster', b: ['Licht aus', 'Passt so'], ok: 'Licht aus – Fenster bitte selbst prüfen' } },
   { g: 'Bestätigen', k: 'warmwasser', n: 'Warmwasser', kurz: '38°', c: C.gelb, i: 'mdi:water-boiler', t: 'Warmwasser unter 40 °C', s: 'Solar-Puffer 38 °C · Warmwasser aus',
     sheet: { t: 'Warmwasser unter 40 °C', p: 'Der Solar-Puffer hat nur noch 38 °C und das Warmwasser ist aus.', m: 'Solar-Puffer · Heizung', b: ['Warmwasser zuschalten', 'Nicht nötig'], ok: 'Warmwasser an' } },
+  { g: 'Bestätigen', k: 'badfenster', n: 'Badfenster', kurz: 'Bad', c: C.blau, i: 'mdi:window-open-variant', t: 'Badfenster schließen', s: 'seit 10 Min. offen · draußen 3 °C',
+    sheet: { t: 'Badfenster schließen', p: 'Das Badfenster ist seit 10 Min. offen, draußen sind es 3 °C.', m: 'Badfenster 10 Minuten · unter 8 °C', b: ['Ok, mache ich zu'], ok: 'Hinweis bleibt, bis das Fenster zu ist' } },
   // Antippen = gesehen + Sprung
   { g: 'Antippen = Sprung', k: 'tonne', n: 'Tonne', kurz: 'Gelb', c: C.gelb, i: 'mein:abfall-gelb', t: 'Morgen Gelbe Tonne', s: 'heute Abend rausstellen', sprung: 'Abfallkalender' },
   { g: 'Wetter', k: 'gewitterkommt', n: 'Gewitter zieht auf', kurz: '25 km', c: C.wetter, i: 'mdi:weather-lightning-rainy', t: 'Gewitter zieht auf', s: 'Blitze in 25 km · kommt näher', sprung: 'ELMO-Radar' },
@@ -63,6 +66,11 @@ const SZ = [
   { g: 'Antippen = Sprung', k: 'netz', n: 'Netzbezug', kurz: '6,4 kW', c: C.rot, i: 'mdi:transmission-tower-import', t: 'Hoher Netzbezug · 6,4 kW', s: 'seit 5 Min. · Sauna + Herd', sprung: 'Energie' },
   { g: 'Antippen = Sprung', k: 'pv', n: 'PV-Überschuss', kurz: '3,1 kW', c: C.gelb, i: 'mdi:solar-power-variant', t: 'PV-Überschuss 3,1 kW', s: 'Solar liefert mehr, als das Haus braucht', sprung: 'Energie' },
   { g: 'Antippen = Sprung', k: 'sauger', n: 'Sauger', kurz: 'Sauger', c: C.rot, i: 'mdi:robot-vacuum', t: 'Saugroboter steckt fest', s: 'Wohnzimmer · unter dem Sofa', sprung: 'Saugroboter' },
+  { g: 'Antippen = Sprung', k: 'ladenfertig', n: 'Laden fertig', kurz: '80 %', c: C.gruen, i: 'mdi:ev-station', t: 'Enyaq fertig geladen · 80 %', s: '24,6 kWh · 3 Std. 12 Min.', sprung: 'Enyaq', dauer: 30 },
+  { g: 'Antippen = Sprung', k: 'ladenab', n: 'Laden abgebrochen', kurz: 'Laden', c: C.rot, i: 'mdi:battery-alert-variant-outline', t: 'Laden abgebrochen · 46 %', s: 'Wallbox meldet Fehler · seit 21:12 Uhr', sprung: 'Enyaq' },
+  { g: 'Antippen = Sprung', k: 'waescheliegt', n: 'Wäsche liegt', kurz: '1 Std.', c: C.gelb, i: 'mdi:washing-machine', t: 'Wäsche liegt seit 1 Std. in der Maschine', s: 'Baumwolle 40° · fertig um 20:15 Uhr', sprung: 'Wäsche' },
+  { g: 'Antippen = Sprung', k: 'zigbeeweg', n: 'Zigbee weg', kurz: '5 weg', c: C.rot, i: 'mdi:access-point-network-off', t: '5 Zigbee-Geräte ohne Empfang', s: 'seit 4 Min. · Watchdog startet gleich neu', sprung: 'Zigbee' },
+  { g: 'Antippen = Sprung', k: 'stromda', n: 'Strom wieder da', kurz: 'Strom', c: C.gruen, i: 'mdi:transmission-tower', t: 'Strom wieder da', s: 'Ausfall 12 Min. · USV hat überbrückt', dauer: 30 },
   { g: 'Antippen = Sprung', k: 'zigbee', n: 'Info', kurz: 'Zigbee', c: C.info, i: 'mdi:zigbee', t: 'Zigbee2MQTT neu gestartet', s: 'Watchdog · 4 Geräte wieder da', dauer: 30 },
 ];
 
