@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.37 (17.12.2026): Fragen – Frage-Tipp unter dem Wettertext: kleine graue Zeile 'Frag mich: …' mit passender Beispielfrage zur Lage (Sauna heizt, Enyaq lädt, Fenster offen, Regen, Wind, Müll morgen, abends ISS/Mond …); erscheint 3 s nach dem Laden und dann alle 4 Min. für 7 s, Tipp darauf stellt die Frage direkt. Platz bleibt immer reserviert (kein Springen).
 // elmo-wetter-card v4.36 (17.12.2026): Fragen – Fragefeld Variante A: schlanke Glas-Pille (30 px, hell durchscheinend), Platzhalter 13 px, Pfeil erst beim Tippen im ELMO-Verlauf; Ruhe-Balken dünn im ELMO-Verlauf.
 // elmo-wetter-card v4.35 (17.12.2026): Fragen – Ebene ueber Gruss und Wettertext (Karte aendert ihre Hoehe nicht mehr), Fragefeld ganz unten, Ruhe-Balken am unteren Kartenrand; kein Wort-Blinken des Punkts und keine Unschaerfe-Animation mehr (beides liess die Karte ruckeln).
 // elmo-wetter-card v4.34 (17.12.2026): Fragen – Fragefeld weiter unten (Abstand 14 px), Ruhe-Balken ganz unten am Rand der Pille über die volle Breite.
@@ -5910,7 +5911,7 @@ let saunaHtml = '';
           .split('clamp(0.65rem, 1.2vw, 11px)').join('14px')   // v3.54: wie Titel in den Karten (docs/design.md)
           .split('clamp(6px, 1.2vw, 10px)').join('12px')     // v3.55: wie Zweittext in den Karten (14 px war zu gross)
           + `<style>.ki-weather-title{font-size:${Math.round(8 * f)}px !important}.elmo-clk,.ki-inline{zoom:${f}}</style>`; }   // v3.57: Kopfzeile groesser ohne Zoom der ganzen Zeile (Einrueckung bleibt)
-      if (html !== this._last) { this._last = html; const oldIm = this._grid.querySelector('.house-image img'); this._grid.innerHTML = html; this._wmSync(); if (this._fr) this._frSync(); this._hausFix(oldIm); this._slClip(); if (this._panelEl) { const hk = this._houseKey(); if (hk !== this._hkLast) { this._hkLast = hk; this._tpanel(); } } if (T2) this._tySync(true); { const im = this._grid.querySelector('.house-image img'); if (im) try { localStorage.setItem('elmo_haus_last', im.dataset.o || im.getAttribute('src')); } catch (e) {} } }
+      if (html !== this._last) { this._last = html; const oldIm = this._grid.querySelector('.house-image img'); this._grid.innerHTML = html; this._wmSync(); if (this._fr) this._frSync(); if (this._c.fragen) this._tipSync(); this._hausFix(oldIm); this._slClip(); if (this._panelEl) { const hk = this._houseKey(); if (hk !== this._hkLast) { this._hkLast = hk; this._tpanel(); } } if (T2) this._tySync(true); { const im = this._grid.querySelector('.house-image img'); if (im) try { localStorage.setItem('elmo_haus_last', im.dataset.o || im.getAttribute('src')); } catch (e) {} } }
       else if (T2) this._tySync(false);
     }
   }
@@ -5942,6 +5943,9 @@ let saunaHtml = '';
   // v4.29 (17.12.2026): ELMO fragen direkt in der Karte (Option fragen: true) – ersetzt waehrend der Frage den Wettertext, Haus bleibt stehen
   // v4.35: Ebene ueber Gruss + Wettertext bis zum Kartenrand (kein Umbau des Layouts -> kein Ruckeln), Fragefeld ganz unten, Ruhe-Balken am unteren Kartenrand
   const FR_CSS = `
+    .elmo-tipp { height:14px; margin-top:4px; font-size:10.5px; line-height:14px; color:rgba(255,255,255,.5); text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:0; transform:translateY(3px); transition:opacity .6s ease, transform .6s ease; cursor:pointer; }
+    .elmo-tipp.an { opacity:1; transform:none; }
+    .elmo-tipp b { font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; }
     .elmo-fr { position:absolute; z-index:6; box-sizing:border-box; display:flex; flex-direction:column; text-align:center; color:rgba(255,255,255,.85); font-size:clamp(11px, 1.2vw, 14px); line-height:1.3; cursor:default; padding-bottom:10px; }
     .elmo-fr .fr-txt { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden; padding-bottom:6px; }
     .elmo-fr .fr-q { font-size:.85em; color:rgba(255,255,255,.55); margin-bottom:2px; }
@@ -5963,7 +5967,33 @@ let saunaHtml = '';
     .elmo-fr-bar { position:absolute; z-index:6; left:24px; right:24px; bottom:0; height:1.5px; border-radius:1px; overflow:hidden; pointer-events:none; }
     .elmo-fr-bar i { display:block; height:100%; border-radius:1px; background:linear-gradient(90deg,#2f7dff,#30d158,#00e5ff); opacity:.7; transform-origin:left center; will-change:transform; }
   `;
+  const TIPP_STD = ['Wie warm wird es morgen?', 'Wann läuft heute die Zirkulation?', 'Was hat das Laden diesen Monat gekostet?', 'Wer ist zu Hause?', 'Ist ein Fenster offen?', 'Wann kommt der Müll?'];
   Object.assign(ElmoWetterCard.prototype, {
+    _tipFragen() {
+      const H = this._hass; if (!H) return TIPP_STD; const S = H.states, n = (id) => { const v = parseFloat((S[id] || {}).state); return isFinite(v) ? v : null; }, st = (id) => (S[id] || {}).state, L = [];
+      const h = new Date().getHours(), nacht = st('sun.sun') === 'below_horizon';
+      if ((n('sensor.saunatemp_sauna') || 0) >= 40) L.push('Wie warm ist die Sauna?');
+      if (/lädt/i.test(st('sensor.enyaq_ladeanzeige') || '') && !/nicht/i.test(st('sensor.enyaq_ladeanzeige'))) L.push('Lädt der Enyaq gerade?');
+      if (Object.keys(S).some((id) => id.startsWith('binary_sensor.') && ['door', 'window', 'opening'].includes((S[id].attributes || {}).device_class) && S[id].state === 'on')) L.push('Ist ein Fenster offen?');
+      const art = st('sensor.niederschlagsart'); if (art && art !== 'trocken') L.push(/schnee/i.test(art) ? 'Schneit es?' : 'Regnet es gerade?');
+      if ((n('sensor.gw1100a_v2_2_5_wind_gust') || 0) >= 40) L.push('Wie windig ist es?');
+      const ms = (S['calendar.abfall_elm'] || {}).attributes || {}; if (ms.start_time) { const d = new Date(ms.start_time), m = new Date(); m.setDate(m.getDate() + 1); if (d.toDateString() === m.toDateString()) L.push('Welche Tonne kommt morgen?'); }
+      if (nacht) L.push('Wann kommt die ISS?', 'Welche Mondphase haben wir?'); else if (h < 11) L.push('Wie warm wird es heute?'); else if (h >= 15) L.push('Wann geht die Sonne unter?');
+      return L.length ? L.concat(TIPP_STD.slice(0, 2)) : TIPP_STD;
+    },
+    _tipSync() {
+      if (!this._grid) return; const wt = this._grid.querySelector('.weather-text'); if (!wt) return;
+      if (!this._tip) { const el = document.createElement('div'); el.className = 'elmo-tipp'; this._tip = { el, i: 0 };
+        el.addEventListener('click', (e) => { e.stopPropagation(); const q = el.dataset.q; if (!q || !el.classList.contains('an')) { this._frAuf(); return; } this._frAuf(); if (this._fr) this._frSend(q); });
+        const r = this.shadowRoot; if (r && !r.getElementById('elmo-fr-css')) { const st = document.createElement('style'); st.id = 'elmo-fr-css'; st.textContent = FR_CSS; r.appendChild(st); }
+        setTimeout(() => this._tipZeig(), 3000); this._tip.iv = setInterval(() => this._tipZeig(), 240000); }
+      if (this._tip.el.previousElementSibling !== wt) wt.after(this._tip.el);
+    },
+    _tipZeig() {
+      const t = this._tip; if (!t || !t.el.isConnected || this._fr || document.hidden) return;
+      const L = this._tipFragen(), q = L[t.i++ % L.length]; t.el.dataset.q = q; t.el.innerHTML = `<b>Frag mich:</b> ${q.replace(/[<>&]/g, '')}`;
+      t.el.classList.add('an'); clearTimeout(t.tm); t.tm = setTimeout(() => t.el.classList.remove('an'), 7000);
+    },
     _frKlick(ev) {
       const t = ev.composedPath ? ev.composedPath()[0] : ev.target; if (this._fr && this._fr.box && this._fr.box.contains(t)) { this._frBox(t); return true; }
       if (this._fr) return false;
@@ -6003,7 +6033,7 @@ let saunaHtml = '';
       const cr = card.getBoundingClientRect(), w = wt.getBoundingClientRect(), g = gr ? gr.getBoundingClientRect() : w;
       const left = Math.min(w.left, g.left) - cr.left, right = Math.max(w.right, g.right) - cr.left, top = Math.min(w.top, g.top) - cr.top;
       Object.assign(f.box.style, { left: left + 'px', width: (right - left) + 'px', top: top + 'px', bottom: '0px' });
-      wt.style.visibility = 'hidden'; if (gr) gr.style.visibility = 'hidden';
+      wt.style.visibility = 'hidden'; if (gr) gr.style.visibility = 'hidden'; if (this._tip) { this._tip.el.style.visibility = 'hidden'; this._tip.el.classList.remove('an'); }
     },
     _frRuhe(s) {
       const f = this._fr; if (!f) return; clearTimeout(f.tm); if (f.an) f.an.cancel();
@@ -6013,7 +6043,7 @@ let saunaHtml = '';
     },
     _frZu() {
       const f = this._fr; if (!f) return; clearTimeout(f.tm); clearTimeout(f.tt); if (f.an) f.an.cancel(); this._fr = null;
-      f.box.remove(); f.bar.remove(); const { wt, gr } = this._frTeile(); if (wt) wt.style.visibility = ''; if (gr) gr.style.visibility = '';
+      f.box.remove(); f.bar.remove(); const { wt, gr } = this._frTeile(); if (wt) wt.style.visibility = ''; if (gr) gr.style.visibility = ''; if (this._tip) this._tip.el.style.visibility = '';
       if (f.talk) this._wmTalk(false);
       if (this._frPend) { this._frPend = false; this._render(true); }
     },
