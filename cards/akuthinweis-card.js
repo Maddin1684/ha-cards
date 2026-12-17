@@ -1,3 +1,4 @@
+// akuthinweis-card v0.11 (17.12.2026): „Mit Sonne laden“ raus, stattdessen reine Meldung PV-Überschuss (Sprung Energie); neu Warmwasser unter 40 °C bei Warmwasser aus (Solar-Puffer) mit „Warmwasser zuschalten“.
 // akuthinweis-card v0.10 (17.12.2026): Goldenes Licht, Pollen und Schnee raus.
 // akuthinweis-card v0.9 (17.12.2026): Wetter ohne „Regen kommt“ und ohne DWD-Meldungen (Hagel raus) – DWD bleibt im Ticker.
 // akuthinweis-card v0.8 (17.12.2026): Einsatz wieder mit „Gesehen“-Knopf statt Sprung (Details stehen ohnehin im Ticker).
@@ -9,7 +10,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '0.10';
+const V = '0.11';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158', gelb: '#ffd60a', lila: '#bf5af2', info: '#aeaeb2', enyaq: 'rgb(64,200,224)' };
 
@@ -40,8 +41,8 @@ const SZ = [
     sheet: { t: 'Enyaq nicht eingesteckt', p: 'Akku bei 24 %, das Ladekabel steckt nicht.', m: 'Škoda · Wallbox · ab 20 Uhr', b: ['Ok, stecke ich ein'], ok: 'Erinnerung bestätigt', later: true } },
   { g: 'Bestätigen', k: 'weg', n: 'Alle weg', kurz: 'Licht', c: C.gelb, i: 'mdi:home-export-outline', t: 'Alle weg – Licht im Wohnzimmer an', s: 'seit 10 Min. niemand zu Hause',
     sheet: { t: 'Niemand zu Hause', p: 'Im Wohnzimmer brennt noch Licht, das Badfenster ist gekippt.', m: 'Personen · Beleuchtung · Fenster', b: ['Licht aus', 'Passt so'], ok: 'Licht aus – Fenster bitte selbst prüfen' } },
-  { g: 'Bestätigen', k: 'pvladen', n: 'Mit Sonne laden', kurz: '3,1 kW', c: C.gelb, i: 'mdi:solar-power-variant', t: 'Überschuss 3,1 kW – mit Sonne laden?', s: 'Enyaq steckt · 58 %',
-    sheet: { t: 'Mit Sonne laden?', p: 'Die Anlage liefert gerade 3,1 kW mehr, als das Haus braucht. Der Enyaq steckt und hat 58 %.', m: 'Solarbank · Wallbox', b: ['Mit Sonne laden', 'Nein'], ok: 'Wallbox lädt mit Überschuss' } },
+  { g: 'Bestätigen', k: 'warmwasser', n: 'Warmwasser', kurz: '38°', c: C.gelb, i: 'mdi:water-boiler', t: 'Warmwasser unter 40 °C', s: 'Solar-Puffer 38 °C · Warmwasser aus',
+    sheet: { t: 'Warmwasser unter 40 °C', p: 'Der Solar-Puffer hat nur noch 38 °C und das Warmwasser ist aus.', m: 'Solar-Puffer · Heizung', b: ['Warmwasser zuschalten', 'Nicht nötig'], ok: 'Warmwasser an' } },
   // Antippen = gesehen + Sprung
   { g: 'Antippen = Sprung', k: 'tonne', n: 'Tonne', kurz: 'Gelb', c: C.gelb, i: 'mein:abfall-gelb', t: 'Morgen Gelbe Tonne', s: 'heute Abend rausstellen', sprung: 'Abfallkalender' },
   { g: 'Wetter', k: 'gewitterkommt', n: 'Gewitter zieht auf', kurz: '25 km', c: C.wetter, i: 'mdi:weather-lightning-rainy', t: 'Gewitter zieht auf', s: 'Blitze in 25 km · kommt näher', sprung: 'ELMO-Radar' },
@@ -56,6 +57,7 @@ const SZ = [
   { g: 'Antippen = Sprung', k: 'pegel', n: 'Pegel Elmbach', kurz: '52 cm', c: C.gelb, i: 'mdi:waves-arrow-up', t: 'Elmbach 52 cm', s: 'steigt · +8 cm in 1 Std.', sprung: 'Wetterstation · Pegel' },
   { g: 'Wetter', k: 'glaette', n: 'Glätte', kurz: 'Glatt', c: C.blau, i: 'mdi:car-traction-control', t: 'Glätte möglich', s: 'Boden 0 °C · nass · Treppe vorsichtig', sprung: 'Wetter' },
   { g: 'Antippen = Sprung', k: 'netz', n: 'Netzbezug', kurz: '6,4 kW', c: C.rot, i: 'mdi:transmission-tower-import', t: 'Hoher Netzbezug · 6,4 kW', s: 'seit 5 Min. · Sauna + Herd', sprung: 'Energie' },
+  { g: 'Antippen = Sprung', k: 'pv', n: 'PV-Überschuss', kurz: '3,1 kW', c: C.gelb, i: 'mdi:solar-power-variant', t: 'PV-Überschuss 3,1 kW', s: 'Solar liefert mehr, als das Haus braucht', sprung: 'Energie' },
   { g: 'Antippen = Sprung', k: 'sauger', n: 'Sauger', kurz: 'Sauger', c: C.rot, i: 'mdi:robot-vacuum', t: 'Saugroboter steckt fest', s: 'Wohnzimmer · unter dem Sofa', sprung: 'Saugroboter' },
   { g: 'Antippen = Sprung', k: 'zigbee', n: 'Info', kurz: 'Zigbee', c: C.info, i: 'mdi:zigbee', t: 'Zigbee2MQTT neu gestartet', s: 'Watchdog · 4 Geräte wieder da', dauer: 30 },
 ];
