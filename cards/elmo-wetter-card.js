@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.64 (17.12.2026): 'Frag mich' Variante B – 77 % von ELMO, Stärke 500, leicht zurückgenommen (85 %), normal geschrieben; Finger 10 px.
 // elmo-wetter-card v4.63 (17.12.2026): 'frag mich' kleiner und dezenter (70 % von ELMO, dünner, kleingeschrieben, leicht gesperrt; Finger 9 px) – Variante C.
 // elmo-wetter-card v4.62 (17.12.2026): 'Frag mich' als eigene Grafik-Ebene (wackelt nicht mehr, wenn der Wettertext sich aufbaut); beginnt ein neuer Wettertext, rollt der Hinweis sofort ein.
 // elmo-wetter-card v4.61 (17.12.2026): 'Frag mich' und Beispielfrage übernehmen die komplette Schrift (Familie, Breite, Glättung usw.) von ELMO bzw. der Unterzeile.
@@ -5984,7 +5985,7 @@ let saunaHtml = '';
     .elmo-fragmich .fm-t, .elmo-fragmich svg { transform:translate3d(-8px,0,0); backface-visibility:hidden; transition:transform 1.5s cubic-bezier(.45,.05,.25,1); will-change:transform; }
     .elmo-fragmich.an .fm-t, .elmo-fragmich.an svg { transform:translate3d(0,0,0); }
     .elmo-fragmich .fm-t { font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; }
-    .elmo-fragmich svg { width:9px; height:9px; margin-left:2px; flex:0 0 auto; position:relative; top:-1px; overflow:visible; }
+    .elmo-fragmich svg { width:10px; height:10px; margin-left:2px; flex:0 0 auto; position:relative; top:-1px; overflow:visible; }
     .elmo-fragmich .fm-ring { transform-box:view-box; transform-origin:11px 9px; animation:fmring .9s ease-in-out infinite; fill:#30d158; }
     @keyframes fmring { 0%,100% { opacity:.4; transform:scale(.85); fill:#30d158; filter:none; } 50% { opacity:1; transform:scale(1.15); fill:#d9ffe6; filter:drop-shadow(0 0 1.5px #30d158) drop-shadow(0 0 4px rgba(48,209,88,.95)) drop-shadow(0 0 7px rgba(48,209,88,.6)); } }
     @keyframes fmblitz { 0% { filter:brightness(1); } 18% { filter:brightness(2.4) drop-shadow(0 0 3px rgba(120,220,255,.9)); } 45% { filter:brightness(1.3); } 100% { filter:brightness(1); } }
@@ -6029,12 +6030,12 @@ let saunaHtml = '';
       const dot = this._grid && this._grid.querySelector('.ki-weather-title .elmo-live-dot');
       if (dot && !(dot.nextElementSibling && dot.nextElementSibling.classList.contains('elmo-fragmich'))) {
         const fm = document.createElement('span'); fm.className = 'elmo-fragmich';
-        fm.innerHTML = '<span class="fm-t">frag mich</span><svg viewBox="0 0 24 24"><defs><linearGradient id="elmo-fm-g" x1="0" x2="1"><stop offset="0" stop-color="#2f7dff"/><stop offset="1" stop-color="#30d158"/></linearGradient></defs><path fill="url(#elmo-fm-g)" d="M10,9A1,1 0 0,1 11,8A1,1 0 0,1 12,9V13.47L13.21,13.6L18.15,15.79C18.68,16.03 19,16.56 19,17.14V21.5C18.97,22.32 18.32,22.97 17.5,23H11C10.62,23 10.26,22.85 10,22.57L5.1,18.37L5.84,17.6C6.03,17.39 6.3,17.28 6.58,17.28H6.8L10,19V9"/><path class="fm-ring" d="M11,5A4,4 0 0,1 15,9C15,10.5 14.2,11.77 13,12.46V11.24C13.61,10.69 14,9.89 14,9A3,3 0 0,0 11,6A3,3 0 0,0 8,9C8,9.89 8.39,10.69 9,11.24V12.46C7.8,11.77 7,10.5 7,9A4,4 0 0,1 11,5Z"/></svg>';
+        fm.innerHTML = '<span class="fm-t">Frag mich</span><svg viewBox="0 0 24 24"><defs><linearGradient id="elmo-fm-g" x1="0" x2="1"><stop offset="0" stop-color="#2f7dff"/><stop offset="1" stop-color="#30d158"/></linearGradient></defs><path fill="url(#elmo-fm-g)" d="M10,9A1,1 0 0,1 11,8A1,1 0 0,1 12,9V13.47L13.21,13.6L18.15,15.79C18.68,16.03 19,16.56 19,17.14V21.5C18.97,22.32 18.32,22.97 17.5,23H11C10.62,23 10.26,22.85 10,22.57L5.1,18.37L5.84,17.6C6.03,17.39 6.3,17.28 6.58,17.28H6.8L10,19V9"/><path class="fm-ring" d="M11,5A4,4 0 0,1 15,9C15,10.5 14.2,11.77 13,12.46V11.24C13.61,10.69 14,9.89 14,9A3,3 0 0,0 11,6A3,3 0 0,0 8,9C8,9.89 8.39,10.69 9,11.24V12.46C7.8,11.77 7,10.5 7,9A4,4 0 0,1 11,5Z"/></svg>';
         fm.addEventListener('click', (e) => { e.stopPropagation(); this._tipWeg(); this._frAuf(); });
         dot.after(fm);
         { const gs = dot.previousElementSibling, ft = fm.querySelector('.fm-t');   // v4.60: Schrift + Buchstabenabstand wie ELMO
           this._fontVon(gs, ft);
-          if (ft) { const fs = parseFloat(getComputedStyle(gs).fontSize) || 9; Object.assign(ft.style, { fontSize: (fs * 0.7).toFixed(2) + 'px', fontWeight: '500', letterSpacing: '.3px' }); } }   // v4.63: klein und dezent (Variante C)
+          if (ft) { const fs = parseFloat(getComputedStyle(gs).fontSize) || 9; Object.assign(ft.style, { fontSize: (fs * 0.77).toFixed(2) + 'px', fontWeight: '500', opacity: '.85' }); } }   // v4.64: kleiner, dünner, leicht zurückgenommen (Variante B)
         // v4.55: Neuaufbau der Karte mitten im Hinweis -> Zustand ohne Animation übernehmen (sonst verschwindet er hart)
         const t = this._tip;
         if (t && t.el) {
