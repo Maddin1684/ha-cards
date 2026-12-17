@@ -1,3 +1,4 @@
+// elmo-fragen-card v3.12 (17.12.2026): gemessener Höchst-/Tiefstwert heute/gestern bei "war"; 'Wann war der höchste Wasserverbrauch?' (kam Temperatur) – Tag mit dem meisten Wasser aus der Statistik der Wasseruhr (Jahr/Monat/Woche, heute/gestern je Stunde); Höchstwert-Satz nur noch für Temperatur.
 // elmo-fragen-card v3.11 (17.12.2026): Flugzeuge nur noch, wenn sie auf dem ELMO-Radar zu sehen sind (Ausschnitt der Radar-Karte, Höhenfilter, eigener ADS-B-Empfänger wie im Radar); Entfernung ab Elm.
 // elmo-fragen-card v3.10 (17.12.2026): 'Wann hat es zuletzt geregnet?' aus der Regenmesser-Statistik (letzte 30 Tage) mit Tagessumme und Trockenzeit; Regenmengen (letzte Nacht, gestern) aus der stündlichen Zunahme des Zählers – vorher lieferte die Statistik dafür nichts.
 // elmo-fragen-card v3.9.1 (17.12.2026): Fehldeutungen behoben – 'Wie warm ist die Sauna?' (kam Außentemperatur), 'Wie feucht ist es draußen?' (kam Temperatur), Rückblick 'Wie kalt war es heute Nacht?'/'Wie war die Nacht?' (kam Vorhersage), 'Wird es morgen regnen?'/'Wind morgen'/'Wetter am Wochenende' (Tag + Thema aus der Vorhersage), 'Wie lange noch bis Weihnachten?', 'Wann ist Vollmond?' (kam Mondaufgang), 'Welche Tonne kommt morgen?' (sagt jetzt, wenn morgen nichts kommt), 'Wann kam … nach Hause?' (kurze GPS-Ausreißer zählen nicht), letzte Ladung, Regenmenge heute auch bei 0 mm, Schirm/kommt Regen (nur Nowcast), Glätte, Schnee am Boden/geschneit, Sonne/Wolken jetzt, 'Wie war das Wetter gestern?'; neu: Flugzeuge/Hubschrauber (FlightRadar24 wie Radar-Karte) und Planeten (gleiche Rechnung wie der Sterne-Satz im Wettertext); Sauna '2 Gangänge' -> '2 Gänge'; goldene/blaue Stunde.
@@ -299,6 +300,14 @@ FRAGE: ${frage}`;
 
   const INTENTS = [
     // ---------- v3.9 (17.12.2026): Korrekturen nach den ersten echten Fragen ----------
+    // Wasser-Rekord: Tag (bzw. heute die Stunde) mit dem höchsten Verbrauch – aus der Statistik der Wasseruhr (Ausreißer > 3000 L/Tag = Zählersprung, ignoriert)
+    { id: 'wasser_rekord', re: /^(?=.*wasser)(?=.*(höchst|meist|größt|rekord|am meisten|spitze|max))/, f: async (H, q) => {
+        const W = 'sensor.wasseruhr_liter', b = new Date(), a = new Date(b); a.setHours(0, 0, 0, 0); let wo = 'dieses Jahr', per = 'day';
+        if (/heute/.test(q)) { per = 'hour'; wo = 'heute'; } else if (/woche/.test(q)) { a.setDate(a.getDate() - 6); wo = 'in den letzten 7 Tagen'; } else if (/monat/.test(q)) { a.setDate(1); wo = 'diesen Monat'; } else if (/gestern/.test(q)) { a.setDate(a.getDate() - 1); b.setTime(new Date(a).setHours(24)); per = 'hour'; wo = 'gestern'; } else a.setMonth(0, 1);
+        const r = ((await stat(H, [W], a, b, per, ['change']))[W] || []).filter((x) => x.change != null && x.change >= 0 && x.change < (per === 'day' ? 3000 : 1000));
+        if (!r.length) return null; const m = r.reduce((x, y) => (y.change > x.change ? y : x)), d = new Date(m.start), sum = r.reduce((x, y) => x + y.change, 0);
+        if (per === 'hour') return { a: `Am meisten Wasser lief ${wo} von ${d.getHours()} bis ${d.getHours() + 1} Uhr: ${L.z(m.change, 0)} Liter (${wo} insgesamt ${L.z(sum, 0)} Liter).`, q: ['Wasseruhr', 'Statistik'] };
+        return { a: `Der höchste Wasserverbrauch ${wo} war am ${d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' })} mit ${L.z(m.change, 0)} Litern. Im Schnitt sind es ${L.z(sum / r.length, 0)} Liter am Tag.`, q: ['Wasseruhr', 'Statistik'] }; } },
     // Wie lange noch bis …? (Weihnachten/Heiligabend/Silvester/Datum) – vorher landete das in der Wettervorhersage
     { id: 'countdown', re: /wie (lange|viele tage) (noch )?bis|tage (noch )?bis|wann ist (heilig ?abend|weihnachten|silvester|neujahr)/, f: (H, q) => {
         const d = datumZiel(q.replace(/weihnachten/, 'heiligabend')); if (!d) return null; const h = new Date(); h.setHours(0, 0, 0, 0); const n = Math.round((d - h) / 864e5);
@@ -568,7 +577,11 @@ FRAGE: ${frage}`;
         t += summe >= 0.3 ? ` Mit Regen ist zu rechnen, etwa ${L.z(summe, 1)} mm (bis ${pmax} %).` : pmax >= 30 ? ` Regen ist möglich (bis ${pmax} %).` : ' Trocken.';
         if (tief.temperature <= 0) t += ' Es wird frostig – Glättegefahr.'; else if (tief.temperature <= 2) t += ' Bodenfrost ist möglich.';
         return { a: t, q: ['Vorhersage Weather Fusion', 'stündlich'] }; } },
-    { id: 'hoechst', re: /höchst|max(imal|imum)?\b|wärmst|wie warm wird|wird es warm|tiefst|minimum|kältest|wie kalt wird|frost(ig)? (heute|morgen|nacht)/, f: async (H, q) => {
+    { id: 'hoechst', re: /höchst|max(imal|imum)?\b|wärmst|wie warm wird|wird es warm|tiefst|minimum|kältest|wie kalt wird|frost(ig)? (heute|morgen|nacht)/, f: async (H, q) => { if (/wasser|strom|verbrauch|sauna|enyaq|auto|lade|solar|kosten|wind|böe|regen|luftdruck|feucht/.test(q)) return null;   // v3.12: nur Temperatur
+        if (/\bwar\b|bisher|gemessen/.test(q) && !/morgen/.test(q)) { const a = new Date(); if (/gestern/.test(q)) a.setDate(a.getDate() - 1); a.setHours(0, 0, 0, 0); const b = /gestern/.test(q) ? new Date(new Date(a).setHours(24)) : new Date();   // gemessen statt Vorhersage
+          const r = ((await stat(H, [AUSSEN], a, b, 'hour', ['min', 'max']))[AUSSEN] || []).filter((x) => x.max != null); if (!r.length) return null; const tief = /tiefst|minimum|kältest|kalt/.test(q);
+          const m = r.reduce((x, y) => (tief ? y.min < x.min : y.max > x.max) ? y : x), h = new Date(m.start).getHours(), w = /gestern/.test(q) ? 'Gestern' : 'Heute bisher';
+          return { a: `${w} ${tief ? 'am kältesten' : 'am wärmsten'}: ${L.z(tief ? m.min : m.max, 1)} °C gegen ${h} Uhr.`, q: ['Wetterstation', 'Statistik'] }; }
         const i = tagIndex(q), fc = await vorhersage(H, 'daily'), f = fc[i]; if (!f) return null; const tief = /tiefst|minimum|kältest|kalt wird|frost/.test(q), w = tagWort(i, f);
         return tief ? { a: L.pick([`${w} geht es runter auf ${L.z(f.templow, 1)} °C.`, `${w} wird es bis zu ${L.z(f.templow, 1)} °C kalt.`]), q: ['Vorhersage Weather Fusion'] }
           : { a: L.pick([`${w} werden es höchstens ${L.z(f.temperature, 1)} °C, ${ZUSTAND[f.condition] || f.condition}.`, `${w} bis ${L.z(f.temperature, 1)} °C, dazu ${ZUSTAND[f.condition] || f.condition}.`]) + (f.templow != null ? ` Tiefstwert ${L.z(f.templow, 1)} °C.` : ''), q: ['Vorhersage Weather Fusion'] }; } },
