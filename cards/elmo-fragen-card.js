@@ -1,3 +1,4 @@
+// elmo-fragen-card v2.6 (17.12.2026): Bereich 'Himmel' (ISS, Polarlicht, Mond, Sterne, Planeten, Flugzeuge); zusätzlich sucht ELMO bei jeder Frage passende Entitäten über Wörter ab 3 Buchstaben im Namen (z. B. 'ISS') – Lücke 'Wann kommt die ISS wieder'.
 // elmo-fragen-card v2.5 (17.12.2026): Wetter-Fragen ohne Regel-Bezug (z. B. 'Ist es windig?') ohne Doku/Verlauf, dafür die Wetterstation-Werte – schneller und kleiner; Zeitlimit 45 s je Versuch; jede unbeantwortete Frage (Fehler, leer, unsicher, Zeitlimit) landet automatisch in todo.elmo_lucken.
 // elmo-fragen-card v2.4 (17.12.2026): Bereichs-Entitäten sortiert (Sensoren zuerst), Zugriffs-Helfer/Automationen/Skripte/Buttons raus, bis 120 statt 60 – vorher fielen z. B. die Enyaq-Ladekosten hinten raus.
 // elmo-fragen-card v2.3 (17.12.2026): Wetter-Fragen bekommen auch vergangene Außentemperaturen aus der HA-Statistik – 48 Stunden stündlich, 35 Tage (Min/Max/Mittel), 14 Monate (Min/Max/Mittel).
@@ -23,6 +24,7 @@
     sauna: { w: /sauna|aufguss|aufgüss|gang|gänge|saunier/i, e: /sauna|aufguss/i },
     enyaq: { w: /enyaq|auto|laden|ladung|lade|akku|reichweite|km|kilometer|leasing|wallbox|vorheiz|vorklima|skoda|škoda/i, e: /enyaq|wallbox|skoda/i },
     energie: { w: /strom|solar|energie|bezug|netz|einspeis|verbrauch|kwh|watt|solarbank|balkon|wasser|liter|dusch|wasch|trockner|kosten|€|euro/i, e: /strom|solar|solarbank|balkonkraftwerk|bezug|einspeis|wasser|flowiq|wasch|trockner|energie|verbrauch/i },
+    himmel: { w: /\biss\b|raumstation|polarlicht|aurora|mond|stern|planet|sternschnuppe|flugzeug|satellit|himmel|sonnenauf|sonnenunter|dämmerung|goldene stunde/i, e: /\biss\b|_iss_|space_station|polarlicht|aurora|moon|mond|astro|planet|sun\.sun|flightradar|sonnen(auf|unter)/i },
     haus: { w: /fenster|tür|tuer|offen|licht|lampe|kerze|rollo|heim|zu hause|zuhause|unterwegs|person|ramona|sabine|martin|emilian|alarm|müll|tonne|heizung|zirkulation|warmwasser|sauger|robot/i },
   };
   const PLAN = /\bwann\b|plan|zeitplan|automati|schaltet|läuft|laeuft|startet|uhrzeit/i;
@@ -103,6 +105,8 @@
     opt = opt || {};
     const S = H.states, bereiche = Object.keys(BEREICHE).filter((k) => BEREICHE[k].w.test(frage)), plan = PLAN.test(frage);
     const wetter = bereiche.includes('wetter') || (!bereiche.length && !plan);
+    const WEG = /^(wann|wie|was|wer|wo|wieso|warum|weshalb|ist|sind|war|wird|werden|kommt|kommen|heute|morgen|gestern|noch|wieder|schon|der|die|das|den|dem|ein|eine|einen|und|oder|mit|bei|von|für|auf|aus|nach|vor|mal|gerade|jetzt|eigentlich|denn|mein|meine|unser|unsere|es|er|sie|ich|du|wir|hat|haben|gibt|geht|läuft|viel|viele|lange|letzte|letzten|diesen|dieser|monat|woche|tag|tage|uhr)$/i;
+    const tok3 = (frage.toLowerCase().match(/[a-zäöüß0-9]{3,}/g) || []).filter((t) => !WEG.test(t));
     const ids = new Set(), teile = [];
     let doku = '', vl = '';
     const regel = /warum|wieso|weshalb|regel|wann (zeigt|kommt|steht|wird)|hausbild|haus ?bild|wettertext|satz|elmo|radar|kamera|kalibrier|schwelle|grenze|erkennt|einstuf|melde/i.test(frage);
@@ -134,7 +138,10 @@
         if (m.length) teile.push('AUSSENTEMPERATUR LETZTE MONATE (Tief / Hoch / Mittel °C):\n' + m.map((x) => `${tz(x.start, { month: 'long', year: 'numeric' })}: ${r1(x.min)} / ${r1(x.max)} / ${r1(x.mean)}`).join('\n'));
       } catch (e) {}
     }
-    ['sauna', 'enyaq', 'energie'].forEach((k) => { if (bereiche.includes(k)) passt(S, BEREICHE[k].e).slice(0, 120).forEach((x) => ids.add(x)); });
+    ['sauna', 'enyaq', 'energie', 'himmel'].forEach((k) => { if (bereiche.includes(k)) passt(S, BEREICHE[k].e).slice(0, 120).forEach((x) => ids.add(x)); });
+    if (tok3.length) Object.keys(S).filter((id) => { const d = id.split('.')[0]; if (/^(automation|script|button|update|image|event|scene|input_button)$/.test(d) || /zugriff_/.test(id) || S[id].state === 'unavailable') return false;
+        const n = (id.replace(/[._]/g, ' ') + ' ' + ((S[id].attributes || {}).friendly_name || '')).toLowerCase(); return tok3.some((t) => new RegExp('(^|[^a-zäöüß])' + t.replace(/[^a-z0-9äöüß]/g, '')).test(n)); })
+      .slice(0, 30).forEach((x) => ids.add(x));
     if (bereiche.includes('haus')) hausIds(S).slice(0, 80).forEach((x) => ids.add(x));
     if (bereiche.includes('sauna')) {
       try { const r = await H.callWS({ type: 'todo/item/list', entity_id: 'todo.sauna_tagebuch' }); const it = (r.items || []).slice(-40).map((i) => `${i.summary}: ${i.description || ''}`.slice(0, 220));
