@@ -1,58 +1,84 @@
-// akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz (nur Gesehen), Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
-// akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen, „Erledigt“ grün → nächste Meldung. Nur Simulation (demo: true), schaltet nichts.
+// akuthinweis-card v0.3 (17.12.2026): Banner schrumpft nach 8 s zur Pille (Icon + Kurzwort) unter der Dynamic Island, Tippen klappt auf; neue Meldung kommt groß. Neu: Enyaq morgens vorklimatisieren (Knopf), Tonnen, ISS, Polarlicht, Sauna bereit/Abkühlpause, Wäsche fertig, Pegel Elmbach, Glätte, Admin „Anstehend“. Antippen = gesehen + Sprung zur Karte (statt „Gesehen“-Knopf), auch beim Einsatz. Info-Meldungen verschwinden nach 30 s.
+// akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
+// akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '0.2';
-const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158', gelb: '#ffd60a', info: '#aeaeb2', enyaq: 'rgb(64,200,224)' };
+const V = '0.3';
+const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
+const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158', gelb: '#ffd60a', lila: '#bf5af2', info: '#aeaeb2', enyaq: 'rgb(64,200,224)' };
 
-// Simulierte Meldungen (nur Test)
+// Simulierte Meldungen (nur Test). g = Gruppe im Test-Panel, kurz = Text in der Pille,
+// sheet = Entscheidung per Knopf, sprung = Antippen springt zur Karte (gilt als gesehen), dauer = s bis weg
 const SZ = [
-  // bisherige Akuthinweise (Zustand, nichts zu bestätigen)
-  { k: 'tuer', n: 'Tür offen', c: C.rot, i: 'mdi:door-open', t: 'Haustür offen', s: 'seit 22:01 Uhr' },
-  { k: 'person', n: 'Person', c: C.rot, i: 'mdi:walk', t: 'Person im Hof', s: 'Hof-Kamera · gerade eben' },
-  { k: 'wind', n: 'Wind', c: C.wetter, i: 'mdi:weather-windy', t: 'Böen 72 km/h', s: 'Wetterstation · Dachgiebel' },
-  { k: 'zigbee', n: 'Info', c: C.info, i: 'mdi:zigbee', t: 'Zigbee2MQTT neu gestartet', s: 'Watchdog · 4 Geräte wieder da' },
-  // neue Bestätigungen (Martins Auswahl 17.12.2026)
-  { k: 'einsatz', n: 'Einsatz', c: C.rot, i: 'mdi:fire-truck', t: 'Einsatz', s: 'Antippen · Alarm 22:04 Uhr',
-    sheet: { t: 'Einsatz', p: 'Alarmierung über apager um 22:04 Uhr.', m: 'apager', b: ['Gesehen'], ok: 'Gesehen – auf allen Geräten weg' } },
-  { k: 'alarm', n: 'Alarm + Tür', c: C.rot, i: 'mdi:shield-lock-open-outline', t: 'Alarm 1:00 Uhr – Haustür offen', s: 'Antippen · Alarmanlage wartet',
+  // bisherige Akuthinweise (Zustand)
+  { g: 'Bisher', k: 'tuer', n: 'Tür offen', kurz: 'Tür', c: C.rot, i: 'mdi:door-open', t: 'Haustür offen', s: 'seit 22:01 Uhr', sprung: 'Türen und Fenster' },
+  { g: 'Bisher', k: 'person', n: 'Person', kurz: 'Hof', c: C.rot, i: 'mdi:walk', t: 'Person im Hof', s: 'Hof-Kamera · gerade eben', sprung: 'Kamera Hof' },
+  { g: 'Bisher', k: 'wind', n: 'Wind', kurz: '72', c: C.wetter, i: 'mdi:weather-windy', t: 'Böen 72 km/h', s: 'Wetterstation · Dachgiebel', sprung: 'Wetterstation' },
+  // Bestätigen per Knopf
+  { g: 'Bestätigen', k: 'enyaqmorgen', n: 'Enyaq morgens', kurz: 'Klima?', c: C.enyaq, i: 'mdi:car-defrost-front', t: 'Enyaq vorklimatisieren?', s: '−2 °C · Scheiben vereist', frist: 70,
+    sheet: { t: 'Enyaq vorklimatisieren', p: 'Draußen −2 °C, die Scheiben sind vereist. Akku 64 %, Reichweite reicht.', m: 'Werktags ab 6:15 Uhr · nicht im Home Office', b: ['Klima an', 'Heute nicht'], ok: 'Klima läuft · Ziel 22 °C' } },
+  { g: 'Bestätigen', k: 'alarm', n: 'Alarm + Tür', kurz: 'Alarm', c: C.rot, i: 'mdi:shield-lock-open-outline', t: 'Alarm 1:00 Uhr – Haustür offen', s: 'Alarmanlage wartet',
     sheet: { t: 'Alarmanlage nicht scharf', p: 'Um 1:00 Uhr sollte die Alarmanlage scharf schalten, die Haustür ist aber noch offen.', m: 'Alarm Nacht · Tür-Sensor', b: ['Trotzdem scharf schalten', 'Warten, bis die Tür zu ist'], ok: 'Alarmanlage scharf' } },
-  { k: 'wasser', n: 'Wasser', c: C.blau, i: 'mdi:water-alert', t: 'Wasser läuft seit 45 Min.', s: 'Antippen · 6 L/min am Stück',
-    sheet: { t: 'Wasser läuft seit 45 Min.', p: 'Durchgehend etwa 6 L/min – länger als jede Dusche bisher.', m: 'flowIQ · Hinweis über 10 L/min bleibt wie gehabt', b: ['Ist gewollt', 'Prüfe ich'], ok: 'Vermerkt – kein Hinweis bis es stoppt', later: true } },
-  { k: 'regen', n: 'Fenster + Regen', c: C.blau, i: 'mdi:window-open-variant', t: 'Regen in 10 Min. – Badfenster offen', s: 'Antippen · Nowcast',
-    sheet: { t: 'Regen in 10 Min.', p: 'Das Badfenster ist noch gekippt.', m: 'Nowcast · Fenster-Sensor', b: ['Ok, mache ich zu'], ok: 'Erledigt – Hinweis bleibt, bis das Fenster zu ist' } },
-  { k: 'gewitterfenster', n: 'Fenster + Gewitter', c: C.wetter, i: 'mdi:weather-lightning', t: 'Gewitter – 2 Fenster offen', s: 'Antippen · Blitz vor 2 Min. · ca. 8 km',
-    sheet: { t: 'Gewitter in der Nähe', p: 'Badfenster und Schlafzimmerfenster sind offen.', m: 'Blitzsensor · Fenster-Sensoren', b: ['Ok, mache ich zu'], ok: 'Erledigt – Hinweis bleibt, bis die Fenster zu sind' } },
-  { k: 'sturmfenster', n: 'Fenster + Sturm', c: C.wetter, i: 'mdi:weather-windy-variant', t: 'Sturmböen ab 23 Uhr – Fenster offen', s: 'Antippen · DWD-Warnung',
-    sheet: { t: 'Sturmböen bis 85 km/h', p: 'DWD-Warnung ab 23 Uhr. Das Schlafzimmerfenster ist offen.', m: 'DWD · Fenster-Sensor', b: ['Ok, mache ich zu'], ok: 'Erledigt – Hinweis bleibt, bis das Fenster zu ist' } },
-  { k: 'enyaq', n: 'Enyaq', c: C.enyaq, i: 'mdi:car-electric', t: 'Enyaq 24 % – nicht eingesteckt', s: 'Antippen · Ladekabel',
-    sheet: { t: 'Enyaq nicht eingesteckt', p: 'Akku bei 24 %, das Ladekabel steckt nicht.', m: 'Škoda · Wallbox', b: ['Ok, stecke ich ein'], ok: 'Erinnerung bestätigt', later: true } },
-  { k: 'weg', n: 'Alle weg', c: C.gelb, i: 'mdi:home-export-outline', t: 'Alle weg – Licht im Wohnzimmer an', s: 'Antippen · seit 10 Min. niemand zu Hause',
+  { g: 'Bestätigen', k: 'wasser', n: 'Wasser', kurz: '45 Min.', c: C.blau, i: 'mdi:water-alert', t: 'Wasser läuft seit 45 Min.', s: '6 L/min am Stück',
+    sheet: { t: 'Wasser läuft seit 45 Min.', p: 'Durchgehend etwa 6 L/min – länger als jede Dusche bisher.', m: 'flowIQ · Hinweis über 10 L/min bleibt wie gehabt', b: ['Ist gewollt', 'Prüfe ich'], ok: 'Vermerkt – kein Hinweis, bis es stoppt', later: true } },
+  { g: 'Bestätigen', k: 'regen', n: 'Fenster + Regen', kurz: 'Fenster', c: C.blau, i: 'mdi:window-open-variant', t: 'Regen in 10 Min. – Badfenster offen', s: 'Nowcast',
+    sheet: { t: 'Regen in 10 Min.', p: 'Das Badfenster ist noch gekippt.', m: 'Nowcast · Fenster-Sensor', b: ['Ok, mache ich zu'], ok: 'Hinweis bleibt, bis das Fenster zu ist' } },
+  { g: 'Bestätigen', k: 'gewitterfenster', n: 'Fenster + Gewitter', kurz: 'Fenster', c: C.wetter, i: 'mdi:weather-lightning', t: 'Gewitter – 2 Fenster offen', s: 'Blitz vor 2 Min. · ca. 8 km',
+    sheet: { t: 'Gewitter in der Nähe', p: 'Badfenster und Schlafzimmerfenster sind offen.', m: 'Blitzsensor · Fenster-Sensoren', b: ['Ok, mache ich zu'], ok: 'Hinweis bleibt, bis die Fenster zu sind' } },
+  { g: 'Bestätigen', k: 'sturmfenster', n: 'Fenster + Sturm', kurz: 'Fenster', c: C.wetter, i: 'mdi:weather-windy-variant', t: 'Sturmböen ab 23 Uhr – Fenster offen', s: 'DWD-Warnung',
+    sheet: { t: 'Sturmböen bis 85 km/h', p: 'DWD-Warnung ab 23 Uhr. Das Schlafzimmerfenster ist offen.', m: 'DWD · Fenster-Sensor', b: ['Ok, mache ich zu'], ok: 'Hinweis bleibt, bis das Fenster zu ist' } },
+  { g: 'Bestätigen', k: 'enyaq', n: 'Enyaq abends', kurz: '24 %', c: C.enyaq, i: 'mdi:ev-plug-type2', t: 'Enyaq 24 % – nicht eingesteckt', s: 'Ladekabel',
+    sheet: { t: 'Enyaq nicht eingesteckt', p: 'Akku bei 24 %, das Ladekabel steckt nicht.', m: 'Škoda · Wallbox · ab 20 Uhr', b: ['Ok, stecke ich ein'], ok: 'Erinnerung bestätigt', later: true } },
+  { g: 'Bestätigen', k: 'weg', n: 'Alle weg', kurz: 'Licht', c: C.gelb, i: 'mdi:home-export-outline', t: 'Alle weg – Licht im Wohnzimmer an', s: 'seit 10 Min. niemand zu Hause',
     sheet: { t: 'Niemand zu Hause', p: 'Im Wohnzimmer brennt noch Licht, das Badfenster ist gekippt.', m: 'Personen · Beleuchtung · Fenster', b: ['Licht aus', 'Passt so'], ok: 'Licht aus – Fenster bitte selbst prüfen' } },
+  // Antippen = gesehen + Sprung
+  { g: 'Antippen = Sprung', k: 'einsatz', n: 'Einsatz', kurz: 'Einsatz', c: C.rot, i: 'mdi:fire-truck', t: 'Einsatz', s: 'Alarm 22:04 Uhr · Antippen für Details', sprung: 'Aktuell · Einsatz' },
+  { g: 'Antippen = Sprung', k: 'tonne', n: 'Tonne', kurz: 'Gelb', c: C.gelb, i: 'mdi:trash-can-outline', t: 'Morgen Gelbe Tonne', s: 'heute Abend rausstellen', sprung: 'Abfallkalender' },
+  { g: 'Antippen = Sprung', k: 'iss', n: 'ISS', kurz: '18:42', c: C.gelb, i: 'mdi:space-station', t: 'ISS um 18:42 Uhr sichtbar', s: '5 Min. · von West nach Ost · hell', sprung: 'Wetter · ISS', dauer: 30 },
+  { g: 'Antippen = Sprung', k: 'polar', n: 'Polarlicht', kurz: 'Kp 6', c: C.lila, i: 'mdi:star-shooting-outline', t: 'Polarlicht möglich', s: 'Kp 6 · klarer Himmel · Blick nach Norden', sprung: 'Wetter · Polarlicht' },
+  { g: 'Antippen = Sprung', k: 'saunabereit', n: 'Sauna bereit', kurz: '80°', c: C.rot, i: 'mdi:sauna', t: 'Sauna bereit · 80 °C', s: 'aufgeheizt in 38 Min. · Aufguss wählen?', sprung: 'Sauna' },
+  { g: 'Antippen = Sprung', k: 'saunapause', n: 'Abkühlpause', kurz: '15:00', c: C.blau, i: 'mdi:timer-sand-complete', t: 'Abkühlpause vorbei', s: '15 Min. · bereit für Gang 2', sprung: 'Sauna', dauer: 30 },
+  { g: 'Antippen = Sprung', k: 'waesche', n: 'Wäsche fertig', kurz: 'Wäsche', c: C.gruen, i: 'mdi:washing-machine', t: 'Waschmaschine fertig', s: 'Baumwolle 40° · seit 5 Min.', sprung: 'Wäsche' },
+  { g: 'Antippen = Sprung', k: 'pegel', n: 'Pegel Elmbach', kurz: '52 cm', c: C.gelb, i: 'mdi:waves-arrow-up', t: 'Elmbach 52 cm', s: 'steigt · +8 cm in 1 Std.', sprung: 'Wetterstation · Pegel' },
+  { g: 'Antippen = Sprung', k: 'glaette', n: 'Glätte', kurz: 'Glatt', c: C.blau, i: 'mdi:snowflake-alert', t: 'Glätte möglich', s: 'Boden 0 °C · nass · Treppe vorsichtig', sprung: 'Wetter' },
+  { g: 'Antippen = Sprung', k: 'admin', n: 'Admin', kurz: '3', c: C.info, i: 'mdi:clipboard-check-outline', t: '3 Dinge anstehend', s: 'Admin-Portal · nur für dich', sprung: 'Admin-Portal' },
+  { g: 'Antippen = Sprung', k: 'zigbee', n: 'Info', kurz: 'Zigbee', c: C.info, i: 'mdi:zigbee', t: 'Zigbee2MQTT neu gestartet', s: 'Watchdog · 4 Geräte wieder da', dauer: 30 },
 ];
 
 const CSS_BANNER = `
 :host{all:initial}
 *{box-sizing:border-box}
-.b{position:fixed;left:0;right:0;margin:0 auto;width:min(520px,calc(100vw - 20px));z-index:9000;
- display:flex;align-items:center;gap:11px;padding:11px 14px;border-radius:16px;cursor:pointer;overflow:hidden;
+.b{position:fixed;left:0;right:0;margin:0 auto;width:min(520px,calc(100vw - 20px));height:56px;z-index:9000;
+ display:flex;align-items:center;gap:11px;padding:0 14px;border-radius:16px;cursor:pointer;overflow:hidden;
  font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#fff;-webkit-tap-highlight-color:transparent;
  background:linear-gradient(90deg,color-mix(in srgb,var(--c) 26%,transparent) 0%,color-mix(in srgb,var(--c) 6%,transparent) 45%,transparent 75%),rgba(48,46,66,.58);
  -webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
- transition:transform .45s cubic-bezier(.2,.9,.25,1),opacity .3s}
+ transition:width .45s cubic-bezier(.2,.9,.25,1),height .45s cubic-bezier(.2,.9,.25,1),border-radius .45s,padding .45s,transform .45s cubic-bezier(.2,.9,.25,1),opacity .3s}
 .b.oben{top:calc(env(safe-area-inset-top,0px) + 8px);box-shadow:0 10px 28px rgba(0,0,0,.35)}
 .b.unten{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
-.b.weg.oben{transform:translateY(-150%) scale(.4,.5);opacity:0}
-.b.weg.unten{transform:translateY(150%);opacity:0}
+.b.weg.oben{transform:translateY(-150%) scale(.4,.5);opacity:0;pointer-events:none}
+.b.weg.unten{transform:translateY(150%);opacity:0;pointer-events:none}
 .b.neu.oben{animation:inselT 1.6s cubic-bezier(.2,.9,.25,1)}
 .b.neu.unten{animation:inselU 1.4s ease-out}
 @keyframes inselT{0%{transform:translateY(-46px) scale(.3,.42);opacity:0;border-radius:22px}35%{transform:none;opacity:1;box-shadow:0 0 0 0 var(--c)}100%{box-shadow:0 10px 28px rgba(0,0,0,.35),0 0 0 14px transparent}}
 @keyframes inselU{0%{transform:translateY(30px);opacity:0}30%{transform:none;opacity:1;box-shadow:0 0 0 0 var(--c)}100%{box-shadow:0 0 0 14px transparent}}
-.b ha-icon{--mdc-icon-size:22px;color:var(--c);flex:none}
-.tx{flex:1;min-width:0}
-.t{font-size:14px;font-weight:600;line-height:1.3}
-.s{font-size:12px;color:rgba(235,235,245,.6);line-height:1.3}
-.go{--mdc-icon-size:20px!important;color:rgba(235,235,245,.45)!important}
+.b ha-icon.ic{--mdc-icon-size:22px;color:var(--c);flex:none}
+.tx{flex:1;min-width:0;white-space:nowrap}
+.t{font-size:14px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis}
+.s{font-size:12px;color:rgba(235,235,245,.6);line-height:1.3;overflow:hidden;text-overflow:ellipsis}
+.go{--mdc-icon-size:20px;color:rgba(235,235,245,.45);flex:none}
+.k{display:none;font-size:13px;font-weight:600;white-space:nowrap}
 .f{position:absolute;left:0;bottom:0;height:2px;background:var(--c);opacity:.8}
+/* Pille */
+.b.klein{width:118px;height:34px;border-radius:17px;padding:0 12px;gap:7px;justify-content:center}
+.b.klein .tx,.b.klein .go,.b.klein .f{display:none}
+.b.klein .k{display:block}
+.b.klein ha-icon.ic{--mdc-icon-size:17px}
+.b.klein.oben{box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.sp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);z-index:9003;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;
+ font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-size:14px;color:#fff;background:rgba(30,30,40,.9);
+ -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-radius:14px;padding:12px 16px;display:flex;gap:8px;align-items:center}
+.sp.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.sp ha-icon{--mdc-icon-size:18px;color:#30d158}
 .dim{position:fixed;inset:0;z-index:9001;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .3s}
 .dim.on{opacity:1;pointer-events:auto}
 .sh{position:fixed;left:0;right:0;margin:0 auto;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);width:min(520px,calc(100vw - 16px));z-index:9002;
@@ -66,7 +92,7 @@ const CSS_BANNER = `
 .kopf ha-icon{--mdc-icon-size:26px;color:var(--c);flex:none;margin-top:2px}
 .kopf .t{font-size:17px}
 .kopf p{margin:4px 0 0;font-size:14px;color:rgba(235,235,245,.8);line-height:1.4}
-.kopf .s{margin-top:8px}
+.kopf .s{margin-top:8px;white-space:normal}
 .btns{display:grid;gap:8px;margin-top:14px}
 button{font:inherit;font-size:16px;border:0;border-radius:14px;min-height:46px;cursor:pointer;color:#fff;background:rgba(118,118,128,.3)}
 button.pri{background:#30d158;color:#000;font-weight:600}
@@ -76,84 +102,107 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 `;
 
 class AkuthinweisCard extends HTMLElement {
-  setConfig(c) { this._c = Object.assign({ position: 'oben', demo: true }, c || {}); this._pos = this._c.position; this._render(); }
+  setConfig(c) { this._c = Object.assign({ position: 'oben', demo: true }, c || {}); this._pos = this._pos || this._c.position; this._render(); }
   set hass(h) { this._hass = h; }
-  getCardSize() { return 3; }
+  getCardSize() { return 6; }
 
   connectedCallback() {
     if (!this._host) {
       this._host = document.createElement('div');
       this._host.setAttribute('data-akuthinweis', V);
       const r = this._host.attachShadow({ mode: 'open' });
-      r.innerHTML = `<style>${CSS_BANNER}</style><div class="b weg"></div><div class="dim"></div><div class="sh"></div>`;
-      this._b = r.querySelector('.b'); this._dim = r.querySelector('.dim'); this._sh = r.querySelector('.sh');
+      r.innerHTML = `<style>${CSS_BANNER}</style><div class="b weg"></div><div class="dim"></div><div class="sh"></div><div class="sp"></div>`;
+      this._b = r.querySelector('.b'); this._dim = r.querySelector('.dim'); this._sh = r.querySelector('.sh'); this._sp = r.querySelector('.sp');
       this._b.addEventListener('click', () => this._tap());
       this._dim.addEventListener('click', () => this._zu());
     }
     document.body.appendChild(this._host);
     this._b.classList.remove('oben', 'unten'); this._b.classList.add(this._pos);
   }
-  disconnectedCallback() { clearTimeout(this._tt); this._host && this._host.remove(); }
+  disconnectedCallback() { this._uhren(); this._host && this._host.remove(); }
+  _uhren() { clearTimeout(this._tt); clearTimeout(this._tk); clearTimeout(this._td); clearTimeout(this._ts); }
 
   _render() {
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     const seg = (v, l) => `<button data-p="${v}" class="${this._pos === v ? 'an' : ''}">${l}</button>`;
+    const gruppen = [...new Set(SZ.map(s => s.g))];
+    const pill = (s) => `<button data-k="${s.k}" style="--c:${s.c}"><ha-icon icon="${s.i}" style="color:${s.c}"></ha-icon>${s.n}</button>`;
     this.shadowRoot.innerHTML = `<style>
       ha-card{padding:14px 16px 16px}
       .h{font-size:14px;font-weight:600;color:var(--primary-text-color)}
       .u{font-size:12px;color:var(--secondary-text-color);margin:2px 0 12px}
-      .seg{display:flex;background:rgba(118,118,128,.24);border-radius:9px;padding:2px;margin-bottom:12px}
+      .seg{display:flex;background:rgba(118,118,128,.24);border-radius:9px;padding:2px;margin-bottom:6px}
       .seg button{flex:1;border:0;background:none;color:var(--primary-text-color);font:inherit;font-size:13px;height:28px;border-radius:7px;cursor:pointer}
       .seg button.an{background:#636366;color:#fff}
+      .l{font-size:11px;color:var(--secondary-text-color);margin:12px 0 6px}
       .p{display:flex;flex-wrap:wrap;gap:8px}
       .p button{display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:15px;border:0;cursor:pointer;font:inherit;font-size:13px;color:var(--primary-text-color);background:rgba(118,118,128,.3)}
       .p ha-icon{--mdc-icon-size:16px}
       .p button.an{outline:1.5px solid var(--c);outline-offset:-1.5px}
     </style><ha-card>
-      <div class="h">Akuthinweis · Simulation</div>
-      <div class="u">Schaltet nichts. Meldung wählen, dann aufs Banner tippen.</div>
+      <div class="h">Akuthinweis · Simulation v${V}</div>
+      <div class="u">Schaltet nichts. Nach 8 s wird das Banner zur Pille – antippen klappt es auf, nochmal antippen löst aus.</div>
       <div class="seg">${seg('oben', 'Oben')}${seg('unten', 'Unten')}</div>
-      <div class="p">${SZ.map((s, i) => `<button data-i="${i}" style="--c:${s.c}"><ha-icon icon="${s.i}" style="color:${s.c}"></ha-icon>${s.n}</button>`).join('')}
+      ${gruppen.map(g => `<div class="l">${g}</div><div class="p">${SZ.filter(s => s.g === g).map(pill).join('')}</div>`).join('')}
+      <div class="l">Steuern</div><div class="p">
         <button data-a="ok" style="--c:${C.gruen}"><ha-icon icon="mdi:check-circle" style="color:${C.gruen}"></ha-icon>Erledigt → nächste</button>
         <button data-a="aus" style="--c:#888"><ha-icon icon="mdi:close-circle-outline"></ha-icon>Keine Meldung</button>
       </div></ha-card>`;
     this.shadowRoot.querySelectorAll('.seg button').forEach(b => b.onclick = () => { this._pos = b.dataset.p; this._render(); this.connectedCallback(); if (this._akt) this._zeig(this._akt, true); });
     this.shadowRoot.querySelectorAll('.p button').forEach(b => b.onclick = () => {
-      if (b.dataset.i) this._zeig(SZ[+b.dataset.i], true);
+      if (b.dataset.k) this._zeig(SZ.find(s => s.k === b.dataset.k), true);
       else if (b.dataset.a === 'ok') this._erledigt(this._akt?.sheet?.ok || 'Erledigt');
       else this._weg();
-      this.shadowRoot.querySelectorAll('.p button').forEach(x => x.classList.toggle('an', x === b && !!b.dataset.i));
+      this.shadowRoot.querySelectorAll('.p button').forEach(x => x.classList.toggle('an', x === b && !!b.dataset.k));
     });
   }
 
   _zeig(s, neu) {
     if (!this._b) return;
-    this._akt = s;
+    this._uhren();
+    this._akt = s.k ? s : null;
     const b = this._b;
+    const pfeil = s.sheet || s.sprung;
     b.style.setProperty('--c', s.c);
-    b.innerHTML = `<ha-icon icon="${s.i}"></ha-icon><div class="tx"><div class="t">${s.t}</div><div class="s">${s.s}</div></div>${s.sheet ? '<ha-icon class="go" icon="mdi:chevron-right"></ha-icon>' : ''}${s.frist ? `<span class="f" style="width:${s.frist}%"></span>` : ''}`;
-    b.classList.remove('weg', 'neu'); void b.offsetWidth;
+    b.innerHTML = `<ha-icon class="ic" icon="${s.i}"></ha-icon><span class="k">${s.kurz || ''}</span><div class="tx"><div class="t">${s.t}</div><div class="s">${s.s}</div></div>${pfeil ? `<ha-icon class="go" icon="${s.sprung ? 'mdi:arrow-top-right' : 'mdi:chevron-right'}"></ha-icon>` : ''}${s.frist ? `<span class="f" style="width:${s.frist}%"></span>` : ''}`;
+    b.classList.remove('weg', 'neu', 'klein'); void b.offsetWidth;
     if (neu) b.classList.add('neu');
+    if (s.k) this._tk = setTimeout(() => b.classList.add('klein'), KLEIN_NACH);
+    if (s.dauer) this._td = setTimeout(() => this._weg(), s.dauer * 1000);
   }
-  _weg() { this._akt = null; this._b && this._b.classList.add('weg'); this._zu(); }
+  _weg() { this._uhren(); this._akt = null; this._b && this._b.classList.add('weg'); this._zu(); }
   _tap() {
-    const s = this._akt; if (!s || !s.sheet) return;
+    const s = this._akt; if (!s) return;
+    if (this._b.classList.contains('klein')) {   // Pille → wieder groß
+      this._b.classList.remove('klein'); clearTimeout(this._tk);
+      this._tk = setTimeout(() => this._b.classList.add('klein'), KLEIN_NACH);
+      return;
+    }
+    if (s.sprung) { this._springe(s); return; }
+    if (!s.sheet) return;
     const x = s.sheet;
     this._sh.style.setProperty('--c', s.c);
     this._sh.innerHTML = `<div class="grab"></div><div class="kopf"><ha-icon icon="${s.i}"></ha-icon><div><div class="t">${x.t}</div><p>${x.p}</p><div class="s">${x.m}</div></div></div>
       <div class="btns">${x.b.map((t, j) => `<button class="${j ? '' : 'pri'}" data-j="${j}">${t}</button>`).join('')}${x.later ? '<button class="lnk" data-l="1">Später</button>' : ''}</div>`;
     this._sh.querySelectorAll('button').forEach(btn => btn.onclick = () => {
-      if (btn.dataset.l) { this._zu(); return; }
+      if (btn.dataset.l) { this._zu(); this._b.classList.add('klein'); return; }
       this._erledigt(+btn.dataset.j === 0 ? x.ok : 'Erledigt');
     });
     this._dim.classList.add('on'); this._sh.classList.add('on');
+    clearTimeout(this._tk);
+  }
+  _springe(s) {
+    // Simulation: echte Version scrollt zur Karte bzw. öffnet das Fenster (z. B. Abfallkalender im Admin-Fenster)
+    this._weg();
+    this._sp.innerHTML = `<ha-icon icon="mdi:arrow-top-right"></ha-icon>Gesehen · Sprung zu „${s.sprung}“`;
+    this._sp.classList.add('on');
+    this._ts = setTimeout(() => this._sp.classList.remove('on'), 1600);
   }
   _zu() { this._dim && this._dim.classList.remove('on'); this._sh && this._sh.classList.remove('on'); }
   _erledigt(txt) {
     this._zu();
     this._zeig({ c: C.gruen, i: 'mdi:check-circle', t: 'Erledigt', s: txt }, false);
     this._akt = null;
-    clearTimeout(this._tt);
     this._tt = setTimeout(() => this._zeig(SZ.find(s => s.k === 'wind'), true), 1800);
   }
 }
