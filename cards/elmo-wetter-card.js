@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.70 (17.12.2026): Leeres Fragefeld zeigt bis zu 3 Vorschläge – die 2 zuletzt beantworteten Fragen (↺, nur auf diesem Gerät) plus passende Fragen; Tipp füllt das Feld.
 // elmo-wetter-card v4.69 (17.12.2026): Passt die ELMO-Antwort nicht ins Feld, scrollt sie nach dem Erscheinen langsam von oben nach unten (oben/unten weich ausgeblendet); Ruhezeit verlängert sich entsprechend.
 // elmo-wetter-card v4.68 (17.12.2026): Fragefeld mit Autokorrektur, großem Satzanfang und Rechtschreibprüfung (ausdrücklich an).
 // elmo-wetter-card v4.67 (17.12.2026): 'FRAG MICH' fuhr nach einem Neuaufbau der Karte doppelt ein – jetzt bleibt dasselbe Element über Neuaufbauten erhalten (kein zweites Einfahren, kein Sprung).
@@ -5997,6 +5998,10 @@ let saunaHtml = '';
     .elmo-fr { position:absolute; z-index:6; box-sizing:border-box; display:flex; flex-direction:column; text-align:center; color:rgba(255,255,255,.85); font-size:clamp(11px, 1.2vw, 14px); line-height:1.3; cursor:default; padding-bottom:10px; }
     .elmo-fr .fr-txt { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden; padding-bottom:6px; }
     .elmo-fr .fr-ro { will-change:transform; }
+    .elmo-fr .fr-vor { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; margin-bottom:2px; }
+    .elmo-fr .fr-vor:empty { display:none; }
+    .elmo-fr .fr-vor span { font-size:.82em; line-height:1.15; padding:5px 9px; border-radius:11px; background:rgba(255,255,255,.08); box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14); color:rgba(255,255,255,.72); cursor:pointer; max-width:100%; }
+    .elmo-fr .fr-vor span i { font-style:normal; margin-right:4px; color:rgba(255,255,255,.4); }
     .elmo-fr .fr-txt.lang { justify-content:flex-start; -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 8px,#000 calc(100% - 8px),transparent); mask-image:linear-gradient(180deg,transparent 0,#000 8px,#000 calc(100% - 8px),transparent); }
     .elmo-fr .fr-q { font-size:.85em; color:rgba(255,255,255,.55); margin-bottom:2px; }
     .elmo-fr .fr-q:empty { display:none; }
@@ -6104,7 +6109,7 @@ let saunaHtml = '';
       const r = this.shadowRoot, card = r && r.querySelector('ha-card'); if (!card) return;
       if (!r.getElementById('elmo-fr-css')) { const st = document.createElement('style'); st.id = 'elmo-fr-css'; st.textContent = FR_CSS; r.appendChild(st); }
       const box = document.createElement('div'); box.className = 'elmo-fr';
-      box.innerHTML = `<div class="fr-txt"><div class="fr-ro"><div class="fr-q"></div><div class="fr-a"></div><div class="fr-src"></div></div></div>
+      box.innerHTML = `<div class="fr-txt"><div class="fr-ro"><div class="fr-vor"></div><div class="fr-q"></div><div class="fr-a"></div><div class="fr-src"></div></div></div>
         <div class="fr-in"><input type="text" enterkeyhint="send" autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="Frag ELMO …"><b data-frgo="1">↑</b></div>`;
       const bar = document.createElement('div'); bar.className = 'elmo-fr-bar'; bar.innerHTML = '<i></i>';
       this._fr = { box, bar, log: [], busy: false };
@@ -6113,10 +6118,23 @@ let saunaHtml = '';
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this._frSend(inp.value); } });
       inp.addEventListener('input', () => { inp.parentNode.classList.toggle('voll', !!inp.value.trim()); this._frRuhe(15); });
       inp.addEventListener('focus', () => this._frRuhe(20));
+      { const V = this._frVorschlaege(), w = box.querySelector('.fr-vor');   // v4.70: leeres Feld mit zuletzt gestellten Fragen bzw. passenden Vorschlägen füllen
+        w.innerHTML = V.map((v) => `<span data-frvor="${v.q.replace(/"/g, '&quot;')}">${v.alt ? '<i>↺</i>' : ''}${v.q.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</span>`).join(''); }
       this._frSync(); this._frRuhe(15);
       setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 60);
     },
+    // v4.70: zuletzt beantwortete Fragen (nur auf diesem Gerät) + passende Vorschläge, zusammen 3
+    _frMerk(q) { try { const K = 'elmo_fragen_zuletzt', A = JSON.parse(localStorage.getItem(K) || '[]').filter((x) => x.toLowerCase() !== q.toLowerCase()); A.unshift(q); localStorage.setItem(K, JSON.stringify(A.slice(0, 6))); } catch (e) {} },
+    _frVorschlaege() {
+      let A = []; try { A = JSON.parse(localStorage.getItem('elmo_fragen_zuletzt') || '[]'); } catch (e) {}
+      const R = A.slice(0, 2).map((q) => ({ q, alt: true })), gibt = (q) => R.some((r) => r.q.toLowerCase() === q.toLowerCase());
+      let T = []; try { T = this._tipFragen() || []; } catch (e) {}
+      for (const q of T) { if (R.length >= 3) break; if (!gibt(q)) R.push({ q, alt: false }); }
+      return R;
+    },
     _frBox(t) {
+      { const v = t.closest('[data-frvor]'); if (v) { const inp = this._fr.box.querySelector('input'), q = v.getAttribute('data-frvor'); inp.value = q; inp.parentNode.classList.add('voll'); this._frRuhe(20);
+        try { inp.focus({ preventScroll: true }); inp.setSelectionRange(q.length, q.length); } catch (e) {} return; } }   // v4.70: Vorschlag füllt das Feld (nicht direkt senden)
       if (t.tagName === 'INPUT') { this._frRuhe(this._fr.antwort ? 25 : 15); return; }
       if (t.closest('[data-frgo]')) { this._frSend(this._fr.box.querySelector('input').value); return; }
       if (this._fr.antwort && !this._fr.busy && !t.closest('.fr-in')) { this._frZu(); return; }   // v4.53: Tipp auf die Antwort -> zurück zu ELMO
@@ -6157,6 +6175,7 @@ let saunaHtml = '';
       const E = window.elmoFragen, b = f.box, inp = b.querySelector('input');
       f.busy = true; clearTimeout(f.tm); if (f.an) f.an.cancel(); inp.value = ''; inp.parentNode.classList.remove('voll'); inp.blur();
       this._frScrollAus(f);
+      { const w = b.querySelector('.fr-vor'); if (w) w.remove(); }
       b.querySelector('.fr-src').innerHTML = '';
       b.querySelector('.fr-q').textContent = '„' + frage + '“';
       const a = b.querySelector('.fr-a'); a.className = 'fr-a leer'; a.innerHTML = '<span class="fr-pkt"><i></i><i></i><i></i></span>';
@@ -6167,6 +6186,7 @@ let saunaHtml = '';
       f.busy = false;
       if (fehler) { a.className = 'fr-a leer'; a.textContent = fehler; f.talk = false; this._wmTalk(false); this._frRuhe(15); return; }
       f.log.push({ q: frage, a: erg.antwort }); if (f.log.length > 4) f.log.shift(); f.antwort = true;
+      if (erg.quellen && erg.quellen.length) this._frMerk(frage);
       a.className = 'fr-a'; a.innerHTML = E.woerter(erg.antwort, 0.05);
       b.querySelector('.fr-src').innerHTML = erg.quellen.map((q) => `<span>${E.esc(q)}</span>`).join('');
       const n = erg.antwort.split(/\s+/).length; f.tt = setTimeout(() => { if (this._fr === f) { f.talk = false; this._wmTalk(false); } }, Math.min(6000, n * 50 + 900));
