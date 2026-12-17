@@ -1,3 +1,4 @@
+// wetter-karte-card v2.73 (17.12.2026): Datum unter dem Wochentag enger – proportionale statt gleich breite Ziffern, leicht engerer Zeichenabstand.
 // wetter-karte-card v2.72 (17.12.2026): Datum unter dem Wochentag kleiner (9,5 statt 11 px).
 // wetter-karte-card v2.71 (17.12.2026): Datum klein unter dem Wochentag in der Vorhersage (Variante A, z. B. 18.12.), Heute in Orange.
 // wetter-karte-card v2.70 (17.12.2026): Temperaturverlauf (letzte 24 h) duenner – heute 1,1 statt 1,5, gestern 1 statt 1,2.
@@ -407,7 +408,7 @@
     .cc { display:flex; flex-direction:column; align-items:center; min-width:0; }
     .cg .d { font-size:15px; color:var(--primary-text-color); }
     .cg .d.n { color:${C.orange}; }
-    .cg .dt { font-size:9.5px; line-height:1.2; margin-top:1px; color:var(--secondary-text-color); } .cg .dt.n { color:${C.orange}; opacity:.8; }
+    .cg .dt { font-size:9.5px; line-height:1.2; font-variant-numeric:proportional-nums; letter-spacing:-.15px; margin-top:1px; color:var(--secondary-text-color); } .cg .dt.n { color:${C.orange}; opacity:.8; }
     .cg .cc > img, .cg .cc > ha-icon, .cg .cc > .si, .cg .cc > .si svg { width:40px; height:40px; --mdc-icon-size:38px; margin-top:4px; display:flex; align-items:center; justify-content:center; color:#c7c7cc; }
     .ca { position:relative; margin:2px 0 0; }
     .ca .sp { position:absolute; top:4px; bottom:4px; border-left:1px dashed rgba(255,255,255,.14); }
