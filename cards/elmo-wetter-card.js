@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.48 (17.12.2026): Frage-Tipp zu Türen nur noch, wenn eine Tür/ein Fenster aus der Karte 'Türen und Fenster' offen ist.
 // elmo-wetter-card v4.47 (17.12.2026): Tipp-Finger im gleichen Verlauf wie 'Frag mich', Frage darunter grau wie die Unterzeile, 'Frag mich' blitzt beim Einblenden kurz auf.
 // elmo-wetter-card v4.46 (17.12.2026): 'Frag mich' auf gleicher Höhe wie ELMO (Symbol kleiner, Zeilenhöhe wie ELMO) und blendet nur noch zusammen mit den Fragen ein und aus.
 // elmo-wetter-card v4.45 (17.12.2026): 'Frag mich' mit dem Tipp-Symbol wie in der Windrose (mdi:gesture-tap, grau) statt eigenem Finger.
@@ -5983,14 +5984,14 @@ let saunaHtml = '';
     .elmo-fr-bar { position:absolute; z-index:6; left:24px; right:24px; bottom:0; height:1.5px; border-radius:1px; overflow:hidden; pointer-events:none; }
     .elmo-fr-bar i { display:block; height:100%; border-radius:1px; background:linear-gradient(90deg,#2f7dff,#30d158,#00e5ff); opacity:.7; transform-origin:left center; will-change:transform; }
   `;
-  const TIPP_STD = ['Wie warm wird es morgen?', 'Wann läuft heute die Zirkulation?', 'Was hat das Laden diesen Monat gekostet?', 'Wer ist zu Hause?', 'Ist ein Fenster offen?', 'Wann kommt der Müll?'];
+  const TIPP_STD = ['Wie warm wird es morgen?', 'Wann läuft heute die Zirkulation?', 'Was hat das Laden diesen Monat gekostet?', 'Wer ist zu Hause?', 'Welche Türen sind offen?', 'Wann kommt der Müll?'];
   Object.assign(ElmoWetterCard.prototype, {
     _tipFragen() {
       const H = this._hass; if (!H) return TIPP_STD; const S = H.states, n = (id) => { const v = parseFloat((S[id] || {}).state); return isFinite(v) ? v : null; }, st = (id) => (S[id] || {}).state, L = [];
       const h = new Date().getHours(), nacht = st('sun.sun') === 'below_horizon';
       if ((n('sensor.saunatemp_sauna') || 0) >= 40) L.push('Wie warm ist die Sauna?');
       if (/lädt/i.test(st('sensor.enyaq_ladeanzeige') || '') && !/nicht/i.test(st('sensor.enyaq_ladeanzeige'))) L.push('Lädt der Enyaq gerade?');
-      if (Object.keys(S).some((id) => id.startsWith('binary_sensor.') && ['door', 'window', 'opening'].includes((S[id].attributes || {}).device_class) && S[id].state === 'on')) L.push('Ist ein Fenster offen?');
+      if (['binary_sensor.haustur', 'binary_sensor.garagentur', 'binary_sensor.kellertur', 'binary_sensor.contact_sensor', 'binary_sensor.contact_sensor_2'].some((id) => (S[id] || {}).state === 'on')) L.push('Welche Türen sind offen?');
       const art = st('sensor.niederschlagsart'); if (art && art !== 'trocken') L.push(/schnee/i.test(art) ? 'Schneit es?' : 'Regnet es gerade?');
       if ((n('sensor.gw1100a_v2_2_5_wind_gust') || 0) >= 40) L.push('Wie windig ist es?');
       const ms = (S['calendar.abfall_elm'] || {}).attributes || {}; if (ms.start_time) { const d = new Date(ms.start_time), m = new Date(); m.setDate(m.getDate() + 1); if (d.toDateString() === m.toDateString()) L.push('Welche Tonne kommt morgen?'); }
