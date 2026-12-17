@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.40 (17.12.2026): Frage-Tipp endet vor Uhr und Sonnenbogen (keine Überschneidung, notfalls mit …); Tipp darauf öffnet das Fragefeld mit der Frage vorausgefüllt statt sie gleich zu stellen.
 // elmo-wetter-card v4.39 (17.12.2026): Frage-Tipp jede Minute statt alle 4 Minuten.
 // elmo-wetter-card v4.38 (17.12.2026): Frage-Tipp jetzt oben in der ELMO-Kopfzeile: 'Sky·Weather KI' blendet kurz (6 s) zu 'Frag mich: …' über – kein zusätzlicher Platz unter dem Wettertext mehr; Tipp darauf stellt die Frage.
 // elmo-wetter-card v4.37 (17.12.2026): Fragen – Frage-Tipp unter dem Wettertext: kleine graue Zeile 'Frag mich: …' mit passender Beispielfrage zur Lage (Sauna heizt, Enyaq lädt, Fenster offen, Regen, Wind, Müll morgen, abends ISS/Mond …); erscheint 3 s nach dem Laden und dann alle 4 Min. für 7 s, Tipp darauf stellt die Frage direkt. Platz bleibt immer reserviert (kein Springen).
@@ -5998,8 +5999,10 @@ let saunaHtml = '';
       const L = this._tipFragen(), q = L[t.i++ % L.length];
       const el = document.createElement('span'); el.className = 'elmo-tipp'; el.innerHTML = `<b>Frag mich:</b> ${q.replace(/[<>&]/g, '')}`;
       if (getComputedStyle(titel).position === 'static') titel.style.position = 'relative';
-      Object.assign(el.style, { left: ziel.offsetLeft + 'px', top: ziel.offsetTop + 'px', height: ziel.offsetHeight + 'px', lineHeight: ziel.offsetHeight + 'px', maxWidth: Math.max(ziel.offsetWidth, titel.clientWidth - ziel.offsetLeft) + 'px' });
-      el.addEventListener('click', (e) => { e.stopPropagation(); this._tipWeg(); this._frAuf(); if (this._fr) this._frSend(q); });
+      const clk = this._grid.querySelector('.elmo-clk'), zr = ziel.getBoundingClientRect(), rechts = clk ? clk.getBoundingClientRect().left - 6 : titel.getBoundingClientRect().right;
+      Object.assign(el.style, { left: ziel.offsetLeft + 'px', top: ziel.offsetTop + 'px', height: ziel.offsetHeight + 'px', lineHeight: ziel.offsetHeight + 'px', maxWidth: Math.max(40, rechts - zr.left) + 'px' });
+      el.addEventListener('click', (e) => { e.stopPropagation(); this._tipWeg(); this._frAuf(); const f = this._fr; if (!f) return; const inp = f.box.querySelector('input'); inp.value = q; inp.parentNode.classList.add('voll'); this._frRuhe(20);
+        setTimeout(() => { try { inp.focus({ preventScroll: true }); inp.setSelectionRange(q.length, q.length); } catch (er) {} }, 80); });
       titel.appendChild(el); t.el = el; t.ziel = ziel;
       requestAnimationFrame(() => { ziel.classList.add('elmo-tipp-weg'); el.classList.add('an'); });
       clearTimeout(t.tm); t.tm = setTimeout(() => this._tipWeg(), 6000);
