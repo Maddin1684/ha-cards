@@ -1,10 +1,11 @@
+// akuthinweis-card v0.6 (17.12.2026): + hoher Netzbezug, PV-Überschuss → mit Sonne laden (Knopf), Saugroboter steckt fest, Schnee beginnt.
 // akuthinweis-card v0.5 (17.12.2026): Person/Tier – Antippen öffnet direkt den Live-Stream der Kamera im Sheet (ha-camera-stream, Rückfall HA-Kamerafenster), gilt als gesehen.
 // akuthinweis-card v0.4 (17.12.2026): Person/Tier mit Kamera-Standbild (rechts im Banner, in der Pille rund statt Icon); Abkühlpause und Admin-Meldung raus; Icons wie in Martins Karten (mein:abfall-gelb, mein:sauna-huette, mdi:creation für Polarlicht, mdi:car-traction-control für Glätte); Tier ergänzt.
 // akuthinweis-card v0.3 (17.12.2026): Banner schrumpft nach 8 s zur Pille (Icon + Kurzwort) unter der Dynamic Island, Tippen klappt auf; neue Meldung kommt groß. Neu: Enyaq morgens vorklimatisieren (Knopf), Tonnen, ISS, Polarlicht, Sauna bereit/Abkühlpause, Wäsche fertig, Pegel Elmbach, Glätte, Admin „Anstehend“. Antippen = gesehen + Sprung zur Karte (statt „Gesehen“-Knopf), auch beim Einsatz. Info-Meldungen verschwinden nach 30 s.
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '0.5';
+const V = '0.6';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158', gelb: '#ffd60a', lila: '#bf5af2', info: '#aeaeb2', enyaq: 'rgb(64,200,224)' };
 
@@ -33,6 +34,8 @@ const SZ = [
     sheet: { t: 'Enyaq nicht eingesteckt', p: 'Akku bei 24 %, das Ladekabel steckt nicht.', m: 'Škoda · Wallbox · ab 20 Uhr', b: ['Ok, stecke ich ein'], ok: 'Erinnerung bestätigt', later: true } },
   { g: 'Bestätigen', k: 'weg', n: 'Alle weg', kurz: 'Licht', c: C.gelb, i: 'mdi:home-export-outline', t: 'Alle weg – Licht im Wohnzimmer an', s: 'seit 10 Min. niemand zu Hause',
     sheet: { t: 'Niemand zu Hause', p: 'Im Wohnzimmer brennt noch Licht, das Badfenster ist gekippt.', m: 'Personen · Beleuchtung · Fenster', b: ['Licht aus', 'Passt so'], ok: 'Licht aus – Fenster bitte selbst prüfen' } },
+  { g: 'Bestätigen', k: 'pvladen', n: 'Mit Sonne laden', kurz: '3,1 kW', c: C.gelb, i: 'mdi:solar-power-variant', t: 'Überschuss 3,1 kW – mit Sonne laden?', s: 'Enyaq steckt · 58 %',
+    sheet: { t: 'Mit Sonne laden?', p: 'Die Anlage liefert gerade 3,1 kW mehr, als das Haus braucht. Der Enyaq steckt und hat 58 %.', m: 'Solarbank · Wallbox', b: ['Mit Sonne laden', 'Nein'], ok: 'Wallbox lädt mit Überschuss' } },
   // Antippen = gesehen + Sprung
   { g: 'Antippen = Sprung', k: 'einsatz', n: 'Einsatz', kurz: 'Einsatz', c: C.rot, i: 'mdi:fire-truck', t: 'Einsatz', s: 'Alarm 22:04 Uhr · Antippen für Details', sprung: 'Aktuell · Einsatz' },
   { g: 'Antippen = Sprung', k: 'tonne', n: 'Tonne', kurz: 'Gelb', c: C.gelb, i: 'mein:abfall-gelb', t: 'Morgen Gelbe Tonne', s: 'heute Abend rausstellen', sprung: 'Abfallkalender' },
@@ -42,6 +45,9 @@ const SZ = [
   { g: 'Antippen = Sprung', k: 'waesche', n: 'Wäsche fertig', kurz: 'Wäsche', c: C.gruen, i: 'mdi:washing-machine', t: 'Waschmaschine fertig', s: 'Baumwolle 40° · seit 5 Min.', sprung: 'Wäsche' },
   { g: 'Antippen = Sprung', k: 'pegel', n: 'Pegel Elmbach', kurz: '52 cm', c: C.gelb, i: 'mdi:waves-arrow-up', t: 'Elmbach 52 cm', s: 'steigt · +8 cm in 1 Std.', sprung: 'Wetterstation · Pegel' },
   { g: 'Antippen = Sprung', k: 'glaette', n: 'Glätte', kurz: 'Glatt', c: C.blau, i: 'mdi:car-traction-control', t: 'Glätte möglich', s: 'Boden 0 °C · nass · Treppe vorsichtig', sprung: 'Wetter' },
+  { g: 'Antippen = Sprung', k: 'netz', n: 'Netzbezug', kurz: '6,4 kW', c: C.rot, i: 'mdi:transmission-tower-import', t: 'Hoher Netzbezug · 6,4 kW', s: 'seit 5 Min. · Sauna + Herd', sprung: 'Energie' },
+  { g: 'Antippen = Sprung', k: 'sauger', n: 'Sauger', kurz: 'Sauger', c: C.rot, i: 'mdi:robot-vacuum', t: 'Saugroboter steckt fest', s: 'Wohnzimmer · unter dem Sofa', sprung: 'Saugroboter' },
+  { g: 'Antippen = Sprung', k: 'schnee', n: 'Schnee', kurz: 'Schnee', c: C.lila, i: 'mdi:weather-snowy', t: 'Es fängt an zu schneien', s: '0,5 °C · Kamera und Radar', sprung: 'ELMO' },
   { g: 'Antippen = Sprung', k: 'zigbee', n: 'Info', kurz: 'Zigbee', c: C.info, i: 'mdi:zigbee', t: 'Zigbee2MQTT neu gestartet', s: 'Watchdog · 4 Geräte wieder da', dauer: 30 },
 ];
 
