@@ -1,3 +1,4 @@
+// elmo-fragen-card v3.2 (17.12.2026): Mondauf-/untergang mit Ort (Landmarken wie im Wettertext, z. B. 'hinter dem Ebertsberg'); Personen mit 'seit' und 'wann war … weg' aus dem Verlauf; 'Wann läuft die Zirkulation wieder?' (nächster Lauf aus Lernplan + Fixzeit); Alarm: Zustand und wann er scharf/aus geht (Automationen 'Alarm Nacht'/'Alarm aus Nacht').
 // elmo-fragen-card v3.1 (17.12.2026): Licht-Fragen nur noch mit den Lampen aus der Beleuchtungs-Karte im Dashboard (Räume und Namen von dort, wird aus dem Übersicht-Dashboard gelesen); Raum in der Frage ('Licht in der Küche an?') wird berücksichtigt.
 // elmo-fragen-card v3.0 (17.12.2026): Lokal statt Gemini – fester Satz-Pool (rund 30 Fragearten: Wetter, Vorhersage, Wind, Regen, Sonne, Mond, ISS, Polarlicht, Warnungen, Fenster, Licht, Personen, Enyaq, Sauna, Zirkulation, Müll, Wasser, Strom, Feiertag, Einkauf) direkt aus den HA-Werten, keine Daten nach außen; nicht verstandene Fragen landen mit Grund in todo.elmo_lucken. Gemini nur noch mit Option ki: true.
 // elmo-fragen-card v2.6 (17.12.2026): Bereich 'Himmel' (ISS, Polarlicht, Mond, Sterne, Planeten, Flugzeuge); zusätzlich sucht ELMO bei jeder Frage passende Entitäten über Wörter ab 3 Buchstaben im Namen (z. B. 'ISS') – Lücke 'Wann kommt die ISS wieder'.
@@ -208,6 +209,10 @@ FRAGE: ${frage}`;
     name: (H, id) => L.a(H, id, 'friendly_name') || id.split('.')[1].replace(/_/g, ' '),
     liste: (a) => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' und ' + a[a.length - 1],
   };
+  function mondOrt(grad) { const g = ((grad % 360) + 360) % 360;
+    return g >= 50 && g < 80 ? 'hinter dem Ebertsberg' : g >= 80 && g < 105 ? 'über der Burg Brandenstein' : g >= 105 && g < 130 ? 'mit Blick Richtung Vollmerz' : g >= 130 && g < 170 ? 'über dem Neuberg'
+      : g >= 170 && g < 190 ? 'mit Blick Richtung Herolz' : g >= 190 && g < 260 ? 'über dem Giebel' : g >= 260 && g < 280 ? 'mit Blick Richtung Schlüchtern' : g >= 280 && g < 330 ? 'über dem Weinberg'
+      : g >= 330 && g < 340 ? 'mit Blick Richtung Distelrasen' : g >= 340 || g < 5 ? 'über dem Berghof' : g >= 5 && g < 25 ? 'mit Blick Richtung Breites Feld' : g >= 25 && g < 40 ? 'mit Blick Richtung Zementwerk' : 'über den Windrädern'; }
   const AUSSEN = 'sensor.wohnen_wohnen_wohnen_aussen_temperature', WETTER = 'weather.weather_fusion_ai_elm';
   const ZUSTAND = { 'clear-night': 'klar', cloudy: 'bewölkt', fog: 'neblig', hail: 'Hagel', lightning: 'Gewitter', 'lightning-rainy': 'Gewitter mit Regen', partlycloudy: 'teils bewölkt', pouring: 'Starkregen', rainy: 'Regen', snowy: 'Schnee', 'snowy-rainy': 'Schneeregen', sunny: 'sonnig', windy: 'windig', 'windy-variant': 'windig und bewölkt', exceptional: 'ungewöhnlich' };
   async function vorhersage(H, typ) {
@@ -258,7 +263,20 @@ FRAGE: ${frage}`;
         return (auf || unt) && { a: (/untergang|unter|dunkel/.test(q) ? `Die Sonne geht ${L.uhr(unt)} unter.` : `Die Sonne geht ${L.uhr(auf)} auf.`) + (/untergang|unter|dunkel/.test(q) ? '' : ` Untergang ${L.uhr(unt)}.`), q: ['Sonnenstand'] }; } },
     { id: 'iss', re: /\biss\b|raumstation/, f: (H) => { const s = L.s(H, 'sensor.iss_nachster_uberflug'); return s && { a: L.pick([`Die ISS kommt ${s.charAt(0).toLowerCase() + s.slice(1)} vorbei.`, `Nächster ISS-Überflug: ${s}.`]), q: ['ISS'] }; } },
     { id: 'polar', re: /polarlicht|nordlicht|aurora/, f: (H) => { const s = L.s(H, 'sensor.polarlicht_wahrscheinlichkeit'); return s && { a: `Die Polarlicht-Wahrscheinlichkeit ist gerade ${s}.`, q: ['Polarlicht'] }; } },
+    { id: 'mond_zeit', re: /mond.*(auf|unter|geht|kommt|sehen|zu sehen)|(wann|wo).*mond/, f: (H, q) => {
+        const unter = /unter|weg|verschwind/.test(q), id = unter ? 'sensor.sol_moonset' : 'sensor.sol_moonrise', heute = L.a(H, id, 'today'), morgen = L.a(H, id, 'tomorrow');
+        const nimmHeute = heute && new Date(heute) > new Date(), nx = nimmHeute ? heute : (morgen || L.a(H, id, 'next')); if (!nx) return null;
+        const az = L.a(H, id, nimmHeute ? (unter ? 'set_azimuth' : 'rise_azimuth') : (unter ? 'tomorrow_set_azimuth' : 'tomorrow_rise_azimuth'));
+        let ort = az != null ? mondOrt(az) : ''; if (unter) ort = ort.replace(/^über /, 'hinter ');
+        return { a: `Der Mond geht ${L.uhr(nx)} ${unter ? 'unter' : 'auf'}${ort ? ', ' + ort : ''}.`, q: ['Mondlauf'] }; } },
     { id: 'mond', re: /mond/, f: (H) => { const s = L.s(H, 'sensor.mondphase_elm'), b = L.a(H, 'sensor.mondphase_elm', 'beleuchtung'); return s && { a: `${s}` + (b != null ? `, zu ${L.z(b, 0)} % beleuchtet.` : '.'), q: ['Mondphase'] }; } },
+    { id: 'alarm', re: /alarm|alarmanlage|scharf|alarmo/, f: async (H) => {
+        const st = L.s(H, 'alarm_control_panel.alarmo'); if (!st) return null; const Z = { disarmed: 'aus', armed_home: 'scharf (zu Hause)', armed_away: 'scharf (abwesend)', armed_night: 'scharf (Nacht)', armed_vacation: 'scharf (Urlaub)', arming: 'wird gerade scharf geschaltet', pending: 'kurz vor Alarm', triggered: 'AUSGELÖST' };
+        let an = '1:00', aus = '5:00';
+        if (H.user && H.user.is_admin) { for (const [id, k] of [['automation.alarm_nacht', 'an'], ['automation.alarm_aus_nacht', 'aus']]) { try { const c = await H.callWS({ type: 'automation/config', entity_id: id }); const cf = c.config || c; const t = ((cf.triggers || cf.trigger || [])[0] || {}).at;
+          if (t) { const v = String(t).slice(0, 5).replace(/^0/, ''); if (k === 'an') an = v; else aus = v; } } catch (e) {} } }
+        const aktivN = (H.states['automation.alarm_nacht'] || {}).state === 'on', aktivA = (H.states['automation.alarm_aus_nacht'] || {}).state === 'on';
+        return { a: `Der Alarm ist gerade ${Z[st] || st}.` + (aktivN ? ` Nachts geht er um ${an} Uhr scharf` + (aktivA ? ` und um ${aus} Uhr wieder aus.` : '.') : ' Die Nacht-Automation ist ausgeschaltet.'), q: ['Alarmo', 'Automation Alarm Nacht'] }; } },
     { id: 'warnung', re: /warnung|unwetter|dwd|nina/, f: (H) => { const n = L.n(H, 'sensor.warnungen_anzahl'); return n != null && { a: n ? `Es gibt gerade ${n} Warnung${n > 1 ? 'en' : ''} – Details im Laufband oben.` : 'Gerade gibt es keine Warnungen für Elm.', q: ['DWD/NINA'] }; } },
     { id: 'fenster', re: /fenster|tür|tuer|offen|auf\?|gekippt/, f: (H) => {
         const o = Object.keys(H.states).filter((id) => id.startsWith('binary_sensor.') && ['door', 'window', 'opening', 'garage_door'].includes(L.a(H, id, 'device_class')) && H.states[id].state === 'on').map((id) => L.name(H, id));
@@ -269,9 +287,21 @@ FRAGE: ${frage}`;
         const wo = mein.length === 1 ? ` in ${mein[0].n === 'Wohnen' ? 'Wohnen' : 'der/dem ' + mein[0].n}` : '';
         if (!an.length) return { a: mein.length ? `${mein.map((r) => r.n).join(' und ')}: alles aus.` : 'Alle Lampen sind aus.', q: ['Beleuchtung'] };
         return { a: mein.length === 1 ? `${mein[0].n}: an ${an[0].l.length === 1 ? 'ist' : 'sind'} ${L.liste(an[0].l)}.` : 'An: ' + an.map((r) => `${r.n} (${L.liste(r.l)})`).join(', ') + '.', q: ['Beleuchtung'] }; } },
+    { id: 'weg_wann', re: /wann war (\S+) (weg|unterwegs|abwesend|nicht da|außer haus)|wann (ist|kam) (\S+) (heim|nach hause|zurück)|wann (ist|ging) (\S+) (los|weg|gegangen|gefahren)/, f: async (H, q) => {
+        const P = PERSON(H), id = P.find((x) => q.includes(String(L.name(H, x)).toLowerCase().split(' ')[0])); if (!id) return null;
+        try { const start = new Date(Date.now() - 3 * 864e5).toISOString(); const r = await H.callWS({ type: 'history/history_during_period', start_time: start, entity_ids: [id], minimal_response: true, no_attributes: true });
+          const z = (r[id] || []).map((x) => ({ s: x.s ?? x.state, t: new Date(((x.lu ?? x.lc) ? (x.lu ?? x.lc) * 1000 : x.last_changed)) })).filter((x) => !isNaN(x.t));
+          const n = L.name(H, id), fmt = (d) => d.toDateString() === new Date().toDateString() ? 'heute ' + d.toLocaleTimeString('de-DE', { hour: 'numeric', minute: '2-digit' }) + ' Uhr' : d.toLocaleDateString('de-DE', { weekday: 'long' }) + ' ' + d.toLocaleTimeString('de-DE', { hour: 'numeric', minute: '2-digit' }) + ' Uhr';
+          const istWeg = (x) => x.s !== 'home' && x.s !== 'unknown' && x.s !== 'unavailable'; let weg = null, heim = null, i = z.length - 1;
+          if (i >= 0 && !istWeg(z[i])) { while (i >= 0 && !istWeg(z[i])) i--; if (i >= 0) heim = z[i + 1].t; }
+          if (i >= 0) { while (i > 0 && istWeg(z[i - 1])) i--; weg = z[i].t; }
+          if (!weg) return { a: `${n} war in den letzten 3 Tagen nicht weg.`, q: ['Personen-Verlauf'] };
+          const jetzt = (H.states[id] || {}).state;
+          return { a: jetzt !== 'home' ? `${n} ist seit ${fmt(weg)} weg (${ORT(jetzt)}).` : `${n} war zuletzt von ${fmt(weg)} bis ${heim ? fmt(heim) : '–'} weg.`, q: ['Personen-Verlauf'] }; } catch (e) { return null; } } },
     { id: 'personen', re: /wer ist (da|zu ?hause|daheim|weg)|ist (\S+) (da|zu ?hause|daheim|weg|unterwegs)|zu hause\?|daheim\?|anwesend/, f: (H, q) => {
         const P = PERSON(H), m = P.filter((id) => q.includes(String(L.name(H, id)).toLowerCase().split(' ')[0]));
-        if (m.length) return { a: m.map((id) => `${L.name(H, id)} ist ${ORT(H.states[id].state)}`).join(', ') + '.', q: ['Personen'] };
+        const seit = (id) => { const d = new Date(H.states[id].last_changed), h = new Date(); return d.toDateString() === h.toDateString() ? ` seit ${d.toLocaleTimeString('de-DE', { hour: 'numeric', minute: '2-digit' })} Uhr` : ` seit ${d.toLocaleDateString('de-DE', { weekday: 'long' })}`; };
+        if (m.length) return { a: m.map((id) => `${L.name(H, id)} ist ${ORT(H.states[id].state)}${seit(id)}`).join(', ') + '.', q: ['Personen'] };
         const da = P.filter((id) => H.states[id].state === 'home').map((id) => L.name(H, id));
         return { a: da.length ? `Zu Hause ${da.length === 1 ? 'ist' : 'sind'}: ${L.liste(da)}.` : 'Gerade ist niemand zu Hause.', q: ['Personen'] }; } },
     { id: 'ladekosten', re: /(lade|laden|ladung|strom).*(kost|€|euro|preis)|(kost|€|euro).*(lade|laden|ladung|enyaq|auto)/, f: (H, q) => {
@@ -294,6 +324,13 @@ FRAGE: ${frage}`;
         const an = t != null && t >= 40;
         return { a: an ? `Die Sauna hat ${L.z(t, 0)} °C${st && !/aus/i.test(st) ? ` (${st})` : ''}${g ? `, heute ${g} Gang${g > 1 ? 'änge' : ''}` : ''}.` + (au && au !== 'Kein Aufguss' ? ` Aufguss: ${au}.` : '')
             : `Die Sauna ist aus (${L.z(t, 0)} °C).` + (le ? ` Zuletzt am ${le}.` : ''), q: ['Sauna'] }; } },
+    { id: 'zirk_wieder', re: /(zirkulation|pumpe|warmwasser).*(wieder|nächst|naechst|als nächstes)|(wann|wieder).*(zirkulation|pumpe) (wieder|läuft|an)/, f: (H) => {
+        const lp = L.s(H, 'input_text.zirkulation_lernplan'); if (!lp || lp.length < 168) return null; const jetzt = new Date();
+        for (let k = 0; k < 24 * 8; k++) { const d = new Date(jetzt.getTime() + k * 3600e3); d.setMinutes(0, 0, 0); if (d <= jetzt && k > 0) continue; const md = (d.getDay() + 6) % 7, h = d.getHours();
+          const fixHier = md < 5 && h === 7, c = lp[md * 24 + h];
+          if (k === 0 && (c === 'a' || c === 't' || fixHier)) { if (jetzt.getMinutes() < 55) return { a: c === 'a' ? 'Die Zirkulation läuft laut Lernplan gerade.' : fixHier && jetzt.getMinutes() < 30 ? 'Gerade läuft die feste Morgenzeit (bis 7:30 Uhr).' : 'Gerade läuft sie ab und zu (alle 30 Min. kurz).', q: ['Zirkulation Lernplan'] }; continue; }
+          if (k > 0 && (c === 'a' || c === 't' || fixHier)) return { a: `Die Zirkulation läuft wieder ${L.uhr(d.toISOString())}` + (fixHier && c !== 'a' && c !== 't' ? ' (feste Morgenzeit).' : c === 'a' ? ' (laut Lernplan an).' : ' (ab und zu, alle 30 Min. kurz).'), q: ['Zirkulation Lernplan'] }; }
+        return null; } },
     { id: 'zirkulation', re: /zirkulation|warmwasser|warmes wasser|pumpe/, f: (H) => {
         const lp = L.s(H, 'input_text.zirkulation_lernplan'), d = new Date(), md = (d.getDay() + 6) % 7, teile = [];
         const fix = md < 5 && L.s(H, 'schedule.zirkulation_fixzeiten') != null ? 'fest 7–7:30 Uhr' : '';
