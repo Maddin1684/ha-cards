@@ -1,4 +1,4 @@
-// elmo-fragen-card v3.9 (17.12.2026): Fehldeutungen behoben – 'Wie warm ist die Sauna?' (kam Außentemperatur), 'Wie feucht ist es draußen?' (kam Temperatur), Rückblick 'Wie kalt war es heute Nacht?'/'Wie war die Nacht?' (kam Vorhersage), 'Wird es morgen regnen?'/'Wind morgen'/'Wetter am Wochenende' (Tag + Thema aus der Vorhersage), 'Wie lange noch bis Weihnachten?', 'Wann ist Vollmond?' (kam Mondaufgang), 'Welche Tonne kommt morgen?' (sagt jetzt, wenn morgen nichts kommt), 'Wann kam … nach Hause?' (kurze GPS-Ausreißer zählen nicht), letzte Ladung, Regenmenge heute auch bei 0 mm, Schirm/kommt Regen (nur Nowcast), Glätte, Schnee am Boden/geschneit, Sonne/Wolken jetzt, 'Wie war das Wetter gestern?'; neu: Flugzeuge/Hubschrauber (FlightRadar24 wie Radar-Karte) und Planeten (gleiche Rechnung wie der Sterne-Satz im Wettertext); Sauna '2 Gangänge' -> '2 Gänge'.
+// elmo-fragen-card v3.9.1 (17.12.2026): Fehldeutungen behoben – 'Wie warm ist die Sauna?' (kam Außentemperatur), 'Wie feucht ist es draußen?' (kam Temperatur), Rückblick 'Wie kalt war es heute Nacht?'/'Wie war die Nacht?' (kam Vorhersage), 'Wird es morgen regnen?'/'Wind morgen'/'Wetter am Wochenende' (Tag + Thema aus der Vorhersage), 'Wie lange noch bis Weihnachten?', 'Wann ist Vollmond?' (kam Mondaufgang), 'Welche Tonne kommt morgen?' (sagt jetzt, wenn morgen nichts kommt), 'Wann kam … nach Hause?' (kurze GPS-Ausreißer zählen nicht), letzte Ladung, Regenmenge heute auch bei 0 mm, Schirm/kommt Regen (nur Nowcast), Glätte, Schnee am Boden/geschneit, Sonne/Wolken jetzt, 'Wie war das Wetter gestern?'; neu: Flugzeuge/Hubschrauber (FlightRadar24 wie Radar-Karte) und Planeten (gleiche Rechnung wie der Sterne-Satz im Wettertext); Sauna '2 Gangänge' -> '2 Gänge'; goldene/blaue Stunde.
 // elmo-fragen-card v3.8 (17.12.2026): Rangfolge der Räume – welcher Raum am wärmsten/kältesten/feuchtesten/trockensten ist (Räume der Raumklima-Karte).
 // elmo-fragen-card v3.7 (17.12.2026): Kameras – was die Kameras heute/gestern gesehen haben (KI-Beschreibungen der Kamera-Karte, je Kamera, Paket); nur für Nutzer, die die Kamera-Karte sehen dürfen.
 // elmo-fragen-card v3.6 (17.12.2026): Sonnenstunden heute/gestern (eigene Station + DWD Schlüchtern-Elm); Autokorrektur im Fragefeld ausdrücklich an.
@@ -260,6 +260,11 @@ FRAGE: ${frage}`;
   }
   // letzte Nacht: 18 Uhr bis 7 Uhr (vor 7 Uhr morgens: die laufende Nacht bis jetzt)
   function letzteNacht() { const j = new Date(), b = new Date(j); if (j.getHours() < 7) b.setTime(j.getTime()); else b.setHours(7, 0, 0, 0); const a = new Date(b); a.setDate(a.getDate() - (j.getHours() < 7 && j.getHours() >= 0 ? 1 : 1)); a.setHours(18, 0, 0, 0); if (j.getHours() < 7) { a.setTime(new Date(j).setHours(0, 0, 0, 0)); a.setDate(a.getDate() - 1); a.setHours(18, 0, 0, 0); } return { a, b }; }
+  // Sonnenhöhe (Näherung, ca. 0,5°) – für die goldene Stunde
+  function sonnenHoehe(t, latG, lon) { const R = Math.PI / 180, d = t.getTime() / 864e5 + 2440587.5 - 2451545, g = (357.529 + 0.98560028 * d) * R, q = 280.459 + 0.98564736 * d;
+    const l = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * R, e = (23.439 - 0.00000036 * d) * R, ra = Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l)) / R, dec = Math.asin(Math.sin(e) * Math.sin(l));
+    const lst = ((280.46061837 + 360.98564736629 * d + lon) % 360 + 360) % 360, ha = (lst - ra) * R, lat = latG * R;
+    return Math.asin(Math.sin(dec) * Math.sin(lat) + Math.cos(dec) * Math.cos(lat) * Math.cos(ha)) / R; }
   // wie im Wettertext (wetter_text_3_extras.jinja): JPL-Näherungsbahnelemente, Kepler, Genauigkeit ca. 1°
   const BAHN = { Erde: [1.00000261, 0.00000562, 0.01671123, -0.00004392, -0.00001531, -0.01294668, 100.46457166, 35999.37244981, 102.93768193, 0.32327364, 0, 0],
     Venus: [0.72333566, 0.0000039, 0.00677672, -0.00004107, 3.39467605, -0.0007889, 181.9790995, 58517.81538729, 131.60246718, 0.00268329, 76.67984255, -0.27769418],
@@ -342,6 +347,18 @@ FRAGE: ${frage}`;
           : (w <= 30 ? 'Ja, die Sonne scheint' : w < 85 ? 'Teilweise bewölkt – die Sonne kommt ab und zu durch' : 'Es ist bewölkt, die Sonne ist gerade nicht zu sehen'));
         s += ` (${L.z(w, 0)} % Bewölkung).`; if (nass) s += ` Dazu fällt ${art}.`;
         return { a: s, q: ['ELMO Bewölkungsgrad'] }; } },
+    // Goldene Stunde: Sonne zwischen etwa -4° und +6° – golden wird es aber nur bei freier Sicht auf die Sonne
+    { id: 'goldene_stunde', re: /goldene stunde|goldenes licht|blaue stunde/, f: async (H, q) => {
+        const lat = L.a(H, WETTER, 'latitude') ?? 50.358, lon = L.a(H, WETTER, 'longitude') ?? 9.558, blau = /blaue/.test(q), lo = blau ? -6 : -4, hi = blau ? -4 : 6;
+        const F = []; let a = null; const j = new Date(); for (let t = new Date(j.getTime() - 3600000); t < j.getTime() + 2 * 864e5; t = new Date(t.getTime() + 120000)) {
+          const h = sonnenHoehe(t, lat, lon), drin = h >= lo && h <= hi; if (drin && !a) a = t; if (!drin && a) { F.push({ a, b: t }); a = null; } }
+        const n = F.filter((f) => f.b > j).slice(0, 2); if (!n.length) return null;
+        const uhr = (d) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`, tag = (d) => L.tag(d.toISOString());
+        const z = n.map((f) => `${f.a <= j ? 'gerade, noch bis ' + uhr(f.b) : tag(f.a) + ' ' + (f.a.getHours() < 12 ? 'früh' : 'abends') + ' von ' + uhr(f.a) + ' bis ' + uhr(f.b)} Uhr`);
+        let s = `Die ${blau ? 'blaue' : 'goldene'} Stunde ist ${z.join(', danach ')}.`;
+        if (!blau) { const w = L.n(H, 'sensor.elmo_bewoelkungsgrad'), heute = n[0].a.toDateString() === j.toDateString();
+          if (heute && w != null && w >= 85 && L.s(H, 'sun.sun') === 'above_horizon') s += ' Bei der dichten Wolkendecke wird es aber kaum golden.'; }
+        return { a: s, q: ['Sonnenstand'] }; } },
     // Flugzeuge über Elm (FlightRadar24 wie in der Radar-Karte)
     { id: 'flugzeuge', re: /flugzeug|flieger|flüge|überflieg|hubschrauber|helikopter|helicopter|luftrettung/, f: (H, q) => {
         const F = L.a(H, 'sensor.flightradar24_current_in_area', 'flights'); if (!Array.isArray(F)) return null;
