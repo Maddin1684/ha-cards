@@ -1,3 +1,4 @@
+// akuthinweis-card v0.13 (17.12.2026): Erscheinen schneller (0,55 s), danach kurzes helles Aufleuchten nach außen (0,5 s).
 // akuthinweis-card v0.12 (17.12.2026): Beim Erscheinen kein harter Ring mehr, sondern kurzes weiches Glimmen nach außen in der Meldungsfarbe.
 // akuthinweis-card v0.11 (17.12.2026): „Mit Sonne laden“ raus, stattdessen reine Meldung PV-Überschuss (Sprung Energie); neu Warmwasser unter 40 °C bei Warmwasser aus (Solar-Puffer) mit „Warmwasser zuschalten“.
 // akuthinweis-card v0.10 (17.12.2026): Goldenes Licht, Pollen und Schnee raus.
@@ -11,7 +12,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '0.12';
+const V = '0.13';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158', gelb: '#ffd60a', lila: '#bf5af2', info: '#aeaeb2', enyaq: 'rgb(64,200,224)' };
 
@@ -76,10 +77,12 @@ const CSS_BANNER = `
 .b.unten{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
 .b.weg.oben{transform:translateY(-150%) scale(.4,.5);opacity:0;pointer-events:none}
 .b.weg.unten{transform:translateY(150%);opacity:0;pointer-events:none}
-.b.neu.oben{animation:inselT 2s cubic-bezier(.2,.9,.25,1)}
-.b.neu.unten{animation:inselU 1.8s ease-out}
-@keyframes inselT{0%{transform:translateY(-46px) scale(.3,.42);opacity:0;border-radius:22px}35%{transform:none;opacity:1;box-shadow:0 10px 28px rgba(0,0,0,.35),0 0 0 0 transparent}55%{box-shadow:0 10px 28px rgba(0,0,0,.35),0 0 18px 3px color-mix(in srgb,var(--c) 45%,transparent)}100%{box-shadow:0 10px 28px rgba(0,0,0,.35),0 0 30px 8px transparent}}
-@keyframes inselU{0%{transform:translateY(30px);opacity:0}30%{transform:none;opacity:1;box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 18px 3px color-mix(in srgb,var(--c) 45%,transparent)}100%{box-shadow:0 0 30px 8px transparent}}
+.b.neu.oben{animation:inselT .55s cubic-bezier(.2,.9,.25,1),glimmT .5s ease-out .4s}
+.b.neu.unten{animation:inselU .45s ease-out,glimmU .5s ease-out .3s}
+@keyframes inselT{0%{transform:translateY(-46px) scale(.3,.42);opacity:0;border-radius:22px}100%{transform:none;opacity:1}}
+@keyframes glimmT{0%{box-shadow:0 10px 28px rgba(0,0,0,.35),0 0 0 0 transparent}25%{box-shadow:0 10px 28px rgba(0,0,0,.35),0 0 22px 5px color-mix(in srgb,var(--c) 75%,transparent)}100%{box-shadow:0 10px 28px rgba(0,0,0,.35),0 0 36px 12px transparent}}
+@keyframes inselU{0%{transform:translateY(30px);opacity:0}100%{transform:none;opacity:1}}
+@keyframes glimmU{0%{box-shadow:0 0 0 0 transparent}25%{box-shadow:0 0 22px 5px color-mix(in srgb,var(--c) 75%,transparent)}100%{box-shadow:0 0 36px 12px transparent}}
 .b ha-icon.ic{--mdc-icon-size:22px;color:var(--c);flex:none}
 .tx{flex:1;min-width:0;white-space:nowrap}
 .t{font-size:14px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis}
