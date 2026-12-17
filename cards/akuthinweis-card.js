@@ -1,3 +1,4 @@
+// akuthinweis-card v1.2 (17.12.2026): Breite Bildschirme (iPad/Desktop ab 700 px, Option breit: true/false): Banner mittig unter der Kopfleiste, nach 8 s gleitet es als Pille rechts neben die Personenbilder in der Kopfleiste (Personen bleiben frei).
 // akuthinweis-card v1.1 (17.12.2026): + Strom wieder da, Alarm 1–5 Uhr nicht scharf bei offener Tür (Trotzdem scharf / Warten bis zu → Paket-Automation), Wasser 45 Min. am Stück, Fenster offen bei Regen (Nowcast/Regenmesser) oder Böen ab 65 km/h, Gewitter zieht auf, Laden fertig/abgebrochen, Glätte, Zigbee-Geräte weg / Watchdog-Neustart, Alle weg + Licht/Fenster (Licht aus), Frost heute Nacht (erster seit 3 Tagen), Regenbogen. Hilfs-Sensoren in packages/akuthinweis.yaml. Meldungen mit Dauer gelten danach als gesehen.
 // akuthinweis-card v1.0 (17.12.2026): LIVE-Modus (Standard, demo: false) – ersetzt die alte Akuthinweis-Kachel (state-switch im Footer). Bisherige Meldungen über sensor.smart_feed_state (Stromausfall, Person/Tier mit Kamerabild + Stream, Tür, Blitz, Böen, Wind); neu: Einsatz (Gesehen), Badfenster 10 Min. unter 8 °C, Fenster offen bei Gewitter, Warmwasser unter 40 °C (zuschalten), Enyaq morgens vorklimatisieren (Arbeitstag 6:15–7:15), Enyaq abends < 30 % nicht eingesteckt, Sauger-Fehler, Pegel ab 50 cm, Netzbezug > 3 kW, Wäsche fertig / liegt 1 Std., Tonne (morgen ab 15 Uhr, heute bis 9 Uhr), Sauna bereit, ISS, Polarlicht (Kp ≥ 6, nachts), UV ≥ 6, Nebel (Sicht < 200 m), PV-Überschuss > 1,5 kW. Gesehen pro Benutzer in den HA-Benutzerdaten (akuthinweis_gesehen): gleicher Anlass nie wieder, neuer Anlass erst nach Ruhezeit. Sprung scrollt zur Karte bzw. öffnet den Abfallkalender.
 // akuthinweis-card v0.20 (17.12.2026): Wischen am Banner scrollt das Dashboard nicht mehr mit (touch-action: none, touchmove abgefangen, Pointer-Capture).
@@ -21,7 +22,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.1';
+const V = '1.2';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0.25, tier: 0.25, tuer: 1 };
@@ -281,6 +282,13 @@ const CSS_BANNER = `
 .b.klein .pic{width:24px;height:24px;border-radius:50%;order:-1}
 .b.klein.mitbild ha-icon.ic{display:none}
 .b.klein.oben{box-shadow:0 6px 16px rgba(0,0,0,.3)}
+/* Breite Bildschirme (iPad, Desktop, ab 700 px): keine Dynamic Island, Personenbilder oben mittig –
+   Banner mittig unter der Kopfleiste, Pille rechts neben den Personenbildern in der Kopfleiste */
+.b.breit.oben{left:calc(50% - 260px);right:auto;margin:0;width:520px;top:calc(env(safe-area-inset-top,0px) + var(--header-height,56px) + 8px);
+ transition:left .5s cubic-bezier(.2,.9,.25,1),top .5s cubic-bezier(.2,.9,.25,1),width .5s cubic-bezier(.2,.9,.25,1),height .5s cubic-bezier(.2,.9,.25,1),border-radius .45s,padding .45s,transform .45s cubic-bezier(.2,.9,.25,1),opacity .3s}
+.b.breit.oben.klein{left:calc(50% + 78px);width:118px;top:calc(env(safe-area-inset-top,0px) + (var(--header-height,56px) - 34px) / 2)}
+.b.breit.neu.oben{animation:breitRein .5s cubic-bezier(.2,.9,.25,1),glimmT .6s ease-out .2s}
+@keyframes breitRein{0%{transform:translateY(-24px);opacity:0}100%{transform:none;opacity:1}}
 .sp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);z-index:9003;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;
  font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-size:14px;color:#fff;background:rgba(30,30,40,.9);
  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-radius:14px;padding:12px 16px;display:flex;gap:8px;align-items:center}
@@ -359,9 +367,13 @@ class AkuthinweisCard extends HTMLElement {
     }
     document.body.appendChild(this._host);
     this._b.classList.remove('oben', 'unten'); this._b.classList.add(this._pos);
+    this._breit();
+    if (!this._resize) { this._resize = () => this._breit(); window.addEventListener('resize', this._resize); }
     if (!this._c.demo && this._hass) setTimeout(() => this._pruefe(), 300);
   }
-  disconnectedCallback() { this._uhren(); this._host && this._host.remove(); this._akt = null; this._sig = ''; if (this._b) this._b.classList.add('weg'); }
+  _breit() { if (this._b) this._b.classList.toggle('breit', this._c.breit ?? window.innerWidth >= 700); }
+  disconnectedCallback() { if (this._resize) { window.removeEventListener('resize', this._resize); this._resize = null; }
+    this._uhren(); this._host && this._host.remove(); this._akt = null; this._sig = ''; if (this._b) this._b.classList.add('weg'); }
   _uhren() { clearTimeout(this._tt); clearTimeout(this._tk); clearTimeout(this._td); clearTimeout(this._ts); }
 
   _render() {
