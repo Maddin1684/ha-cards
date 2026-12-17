@@ -1,3 +1,4 @@
+// elmo-fragen-card v3.8 (17.12.2026): Rangfolge der Räume – welcher Raum am wärmsten/kältesten/feuchtesten/trockensten ist (Räume der Raumklima-Karte).
 // elmo-fragen-card v3.7 (17.12.2026): Kameras – was die Kameras heute/gestern gesehen haben (KI-Beschreibungen der Kamera-Karte, je Kamera, Paket); nur für Nutzer, die die Kamera-Karte sehen dürfen.
 // elmo-fragen-card v3.6 (17.12.2026): Sonnenstunden heute/gestern (eigene Station + DWD Schlüchtern-Elm); Autokorrektur im Fragefeld ausdrücklich an.
 // elmo-fragen-card v3.5 (17.12.2026): Wetter für ein Datum ('am 24.12.', Heiligabend, Silvester, Wochentag) – außerhalb der Vorhersage sagt ELMO, bis wann sie reicht; 'Wie wird die Nacht?' aus der stündlichen Vorhersage (Tiefstwert mit Uhrzeit, Regen, Frost/Glätte).
@@ -253,8 +254,16 @@ FRAGE: ${frage}`;
   function spannen(arr, zeichen) { const r = []; let a = -1; for (let h = 0; h <= 24; h++) { const on = h < 24 && zeichen.includes(arr[h]); if (on && a < 0) a = h; if (!on && a >= 0) { r.push(`${a}–${h} Uhr`); a = -1; } } return r; }
 
   const INTENTS = [
-    { id: 'raumklima', re: /warm|kalt|temperatur|grad|feucht|raumklima|klima/, f: async (H, q) => {
+    { id: 'raumklima', re: /warm|kalt|temperatur|grad|feucht|raumklima|klima|wärmst|kältest|kühlst|trockenst/, f: async (H, q) => {
         const k = await dashKarte(H, 'custom:raumklima-karte-card'), R = (k && k.raeume) || []; if (!R.length) return null;
+        // v3.8: Rangfolge – 'Welcher Raum ist am wärmsten/kältesten/feuchtesten/trockensten?' (nur mit Raum-Bezug, sonst Wetter)
+        const rang = q.match(/wärmst|kältest|kühlst|feuchtest|trockenst/);
+        if (rang && /raum|räum|zimmer|im haus|wo (im haus |drinnen )?ist es/.test(q)) {
+          const feucht = /feucht|trocken/.test(rang[0]), hoch = /wärmst|feuchtest/.test(rang[0]);
+          const W = R.map((r) => ({ n: r.name, v: L.n(H, feucht ? r.feuchte : r.temperatur) })).filter((x) => x.v != null).sort((a, b) => hoch ? b.v - a.v : a.v - b.v); if (!W.length) return null;
+          const fmt = (x) => `${x.n} mit ${feucht ? L.z(x.v, 0) + ' %' : L.z(x.v, 1) + ' °C'}`, wort = { wärmst: 'Am wärmsten', kältest: 'Am kältesten', kühlst: 'Am kühlsten', feuchtest: 'Am feuchtesten', trockenst: 'Am trockensten' }[rang[0]];
+          const gegen = W.length > 2 ? ` ${hoch ? (feucht ? 'Am trockensten' : 'Am kältesten') : (feucht ? 'Am feuchtesten' : 'Am wärmsten')}: ${fmt(W[W.length - 1])}.` : '';
+          return { a: `${wort}: ${fmt(W[0])}` + (W[1] ? `, danach ${fmt(W[1])}.` : '.') + gegen, q: ['Raumklima'] }; }
         const syn = (n) => { const x = n.toLowerCase(); return [x, x.replace(/^wohnen$/, 'wohnzimmer'), x.replace(/^schlafen$/, 'schlafzimmer'), x.replace(/ og$| dg$| eg$/, '')]; };
         const mein = R.filter((r) => syn(r.name).some((w) => w && q.includes(w))); if (!mein.length && !/raumklima|alle räume|in den räumen|im haus/.test(q)) return null;
         const zeile = (r) => { const t = L.n(H, r.temperatur), f = L.n(H, r.feuchte); return `${r.name} ${t != null ? L.z(t, 1) + ' °C' : '–'}${f != null ? ', ' + L.z(f, 0) + ' %' : ''}`; };
