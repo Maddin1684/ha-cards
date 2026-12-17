@@ -1,3 +1,4 @@
+// akuthinweis-card v0.20 (17.12.2026): Wischen am Banner scrollt das Dashboard nicht mehr mit (touch-action: none, touchmove abgefangen, Pointer-Capture).
 // akuthinweis-card v0.19 (17.12.2026): „Zur Karte“ raus – nach Bestätigen/Schalten springt es automatisch zur Karte; × bei Person/Tier raus, Ausblenden per Hochwischen.
 // akuthinweis-card v0.18 (17.12.2026): Gesehen = weg mit Ruhezeit je Meldung (z. B. Gewitter 1 Std., UV 24 Std., Standard 3 Std.) – kommt erst danach und nur bei neuem Anlass wieder; Banner wegwischen = gesehen; Person/Tier mit ×, damit nicht zwangsläufig der Stream aufgeht; Bestätigungs-Fenster mit „Zur Karte ↗“ (außer Einsatz).
 // akuthinweis-card v0.17 (17.12.2026): UV aus dem aktuellen Messwert der Wetterstation (sensor.gw1100a_uv_index_mittel_15min) statt Vorhersage – ab 6 orange, ab 8 rot.
@@ -18,7 +19,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '0.19';
+const V = '0.20';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0.25, tier: 0.25, tuer: 1 };
@@ -84,7 +85,7 @@ const CSS_BANNER = `
 :host{all:initial}
 *{box-sizing:border-box}
 .b{position:fixed;left:0;right:0;margin:0 auto;width:min(520px,calc(100vw - 20px));height:56px;z-index:9000;
- display:flex;align-items:center;gap:11px;padding:0 14px;border-radius:16px;cursor:pointer;overflow:hidden;
+ display:flex;align-items:center;gap:11px;padding:0 14px;border-radius:16px;cursor:pointer;overflow:hidden;touch-action:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none;
  font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#fff;-webkit-tap-highlight-color:transparent;
  background:linear-gradient(90deg,color-mix(in srgb,var(--c) 26%,transparent) 0%,color-mix(in srgb,var(--c) 6%,transparent) 45%,transparent 75%),rgba(48,46,66,.58);
  -webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
@@ -164,7 +165,8 @@ class AkuthinweisCard extends HTMLElement {
       this._b.addEventListener('click', () => { if (this._wisch) { this._wisch = false; return; } this._tap(); });
       // Wegwischen (oben nach oben, unten nach unten) = gesehen
       let y0 = null;
-      this._b.addEventListener('pointerdown', e => { this._wisch = false; y0 = e.clientY; this._b.style.transition = 'none'; });
+      this._b.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+      this._b.addEventListener('pointerdown', e => { this._wisch = false; y0 = e.clientY; try { this._b.setPointerCapture(e.pointerId); } catch (_) {} this._b.style.transition = 'none'; });
       this._b.addEventListener('pointermove', e => { if (y0 === null) return; const dy = e.clientY - y0; const r = this._pos === 'oben' ? Math.min(dy, 0) : Math.max(dy, 0); if (Math.abs(r) > 4) this._b.style.transform = `translateY(${r}px)`; });
       const los = e => { if (y0 === null) return; const dy = e.clientY - y0; y0 = null; this._b.style.transition = ''; this._b.style.transform = '';
         if ((this._pos === 'oben' && dy < -28) || (this._pos === 'unten' && dy > 28)) { this._wisch = true; this._gesehenWeg(); } };
