@@ -1,3 +1,4 @@
+// elmo-fragen-card v2.1 (17.12.2026): Gemini meldet oft 503 (überlastet) – bis zu 3 Versuche mit Pause, dabei Wechsel auf ai_task.google_ai_task_2; Fehlertext nennt Überlastung.
 // elmo-fragen-card v2.0 (17.12.2026): Frage-Logik als gemeinsamer Baustein window.elmoFragen (auch fuer die ELMO-Karte, Option fragen: true). 'Frag dein Haus': Bereich wird an Stichworten erkannt (Wetter, Sauna, Enyaq, Energie/Wasser, Haus) – nur passende Werte gehen an Gemini, ohne Treffer eine kurze Haus-Uebersicht. Plan-Fragen ('wann laeuft …'): passende Geraete per Name, dazu Zeitplaene und – nur fuer Admins – die Ausloeser der Automationen, die das Geraet schalten.
 // elmo-fragen-card v1.2 (17.12.2026): 'Lücke merken' unter jeder Antwort – schreibt Frage + Antwort in todo.elmo_lucken (Doku gezielt ergänzen); bei 'nicht sicher' hervorgehoben.
 // elmo-fragen-card v1.1 (17.12.2026): ELMO bekommt zusaetzlich den Aenderungsverlauf (Kopfkommentare) von ELMO-Karte und Wetter-Kamera aus dem Repo – dort stehen Regeln, die nicht in der Doku sind (z. B. Frost-Hausbild); Doku hat Vorrang, im Verlauf gilt der neueste Eintrag.
@@ -127,15 +128,22 @@ ${doku ? '\nDOKU (Wetter-Regeln):\n' + doku + '\n' : ''}${vl ? '\nÄNDERUNGSVERL
 ${werte ? 'LIVE-WERTE (Entität („Name“) = Zustand | Attribute | seit):\n' + werte : 'HAUS-ÜBERSICHT:\n' + uebersicht(S)}
 ${vorher ? `\nBISHERIGES GESPRÄCH:\n${vorher}\n` : ''}
 FRAGE: ${frage}`;
-    const res = await H.callWS({ type: 'call_service', domain: 'ai_task', service: 'generate_data', return_response: true,
-      service_data: { task_name: 'ELMO fragen', entity_id: opt.entity || AI, instructions: prompt } });
+    const ents = [opt.entity || AI, AI + '_2'].filter((x, i, a) => a.indexOf(x) === i && H.states[x]);
+    let res = null, fehler = null;
+    for (let v = 0; v < 3 && !res; v++) {
+      if (v) await new Promise((r) => setTimeout(r, v * 2500));
+      try { res = await H.callWS({ type: 'call_service', domain: 'ai_task', service: 'generate_data', return_response: true,
+        service_data: { task_name: 'ELMO fragen', entity_id: ents[v % ents.length] || AI, instructions: prompt } }); }
+      catch (e) { fehler = e; if (!/503|UNAVAILABLE|high demand|overload|problem getting a response|429|quota/i.test(String((e && (e.message || e.code)) || e))) throw e; }
+    }
+    if (!res) throw fehler;
     const d = res && res.response && res.response.data; let antwort = String(typeof d === 'string' ? d : JSON.stringify(d || '')).trim(), quellen = [];
     const m = antwort.match(/\n?\s*QUELLEN:\s*(.+)\s*$/i);
     if (m) { quellen = m[1].split(';').map((x) => x.trim()).filter(Boolean).slice(0, 3); antwort = antwort.slice(0, m.index).trim(); }
     antwort = antwort.replace(/\*\*/g, '').replace(/^#+\s*/gm, '');
     return { antwort, quellen, unsicher: /nicht sicher sagen|nicht ableiten/i.test(antwort) };
   }
-  const fehlerText = (e) => { const msg = String((e && (e.message || e.code)) || e || ''); return /quota|429|rate|resource/i.test(msg) ? 'Gemini-Limit erreicht – gleich noch einmal versuchen.' : 'ELMO ist gerade nicht erreichbar.'; };
+  const fehlerText = (e) => { const msg = String((e && (e.message || e.code)) || e || ''); return /503|UNAVAILABLE|high demand|problem getting a response/i.test(msg) ? 'Gemini ist gerade überlastet – bitte gleich noch einmal fragen.' : /quota|429|rate|resource/i.test(msg) ? 'Gemini-Limit erreicht – gleich noch einmal versuchen.' : 'ELMO ist gerade nicht erreichbar.'; };
   const woerter = (t, dly) => { let i = 0; return String(t).split(/(\s+)/).map((w) => /^\s+$/.test(w) ? w : `<span class="w" style="animation-delay:${(i++ * (dly || 0.035)).toFixed(3)}s">${esc(w)}</span>`).join(''); };
   async function merken(H, liste, x) {
     await H.callService('todo', 'add_item', { item: x.q.slice(0, 250), description: `${new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · Antwort: ${x.a}${x.quellen && x.quellen.length ? ' · Quellen: ' + x.quellen.join('; ') : ''}` }, { entity_id: liste });

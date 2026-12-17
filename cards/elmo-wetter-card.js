@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.31 (17.12.2026): Fragen – Karte baut sich waehrend der Frage nicht neu auf (Tastatur ging staendig zu), holt das nach dem Schliessen nach; Antippen des Eingabefelds haelt den Fokus.
 // elmo-wetter-card v4.30 (17.12.2026): Fragen – Tipp wird ueber die Position erkannt (Effekt-Ebenen lagen ueber dem Wettertext und fingen den Tipp ab); fehlt der Frage-Baustein, laedt die Karte elmo-fragen-card.js selbst nach.
 // elmo-wetter-card v4.29 (17.12.2026): Option fragen: true – Tipp auf den Wettertext oeffnet an seiner Stelle 'ELMO fragen' (Frag dein Haus, Gemini ueber window.elmoFragen aus elmo-fragen-card.js); Antwort im Wettertext-Effekt, ELMO spricht; nach 15 s (mit Antwort 25 s) ohne Eingabe zurueck zum Wettertext. Gilt auch fuer die iPad-Variante.
 // elmo-wetter-card v4.28 (17.12.2026): Kamera-Reif (binary_sensor.reif_kamera) zeigt das Frost-Hausbild auch ueber 0 Grad; iPad-Variante v1.88.
@@ -5884,6 +5885,7 @@ let saunaHtml = '';
       // v1.8: lokale Aenderungen erst verwerfen, wenn der gespeicherte Wert im input_text angekommen ist (kein Zurueckspringen)
       if (this._saved != null) { const ps = H.states[this._posId()]; if (ps && ps.state === this._saved) { this._saved = null; this._pe = {}; this._dirty = false; if (this._panelEl) this._tpanel(); } }
       if (!force && sig === this._sig) return;
+      if (this._fr) { this._frPend = true; return; } // v4.31: waehrend 'ELMO fragen' nicht neu aufbauen (Tastatur bliebe sonst nicht offen)
       // v2.7: waehrend getippt wird, Karte nicht neu aufbauen (grosser Umbau = Ruckler); danach einmal nachholen
       if (this._c.tippen_v2 && this._ty && !this._ty.wait && !this._ty.end) { this._tyPend = true; return; }
       this._sig = sig;
@@ -5980,6 +5982,7 @@ let saunaHtml = '';
       setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 60);
     },
     _frBox(t) {
+      if (t.tagName === 'INPUT') { this._frRuhe(this._fr.antwort ? 25 : 15); return; }
       const v = t.closest('[data-frv]'); if (v) { this._frSend(v.dataset.frv); return; }
       if (t.closest('[data-frgo]')) { this._frSend(this._fr.box.querySelector('input').value); return; }
       this._frRuhe(this._fr.antwort ? 25 : 15);
@@ -5998,6 +6001,7 @@ let saunaHtml = '';
       const f = this._fr; if (!f) return; clearTimeout(f.tm); if (f.an) f.an.cancel(); this._fr = null;
       clearInterval(f.iv); f.box.remove(); const wt = this._grid && this._grid.querySelector('.weather-text'); if (wt) wt.style.display = '';
       if (f.talk) this._wmTalk(false);
+      if (this._frPend) { this._frPend = false; this._render(true); }
     },
     async _frSend(text) {
       const f = this._fr, frage = String(text || '').trim(); if (!f || !frage || f.busy) return;
