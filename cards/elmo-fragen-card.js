@@ -1,3 +1,4 @@
+// elmo-fragen-card v2.5 (17.12.2026): Wetter-Fragen ohne Regel-Bezug (z. B. 'Ist es windig?') ohne Doku/Verlauf, dafür die Wetterstation-Werte – schneller und kleiner; Zeitlimit 45 s je Versuch; jede unbeantwortete Frage (Fehler, leer, unsicher, Zeitlimit) landet automatisch in todo.elmo_lucken.
 // elmo-fragen-card v2.4 (17.12.2026): Bereichs-Entitäten sortiert (Sensoren zuerst), Zugriffs-Helfer/Automationen/Skripte/Buttons raus, bis 120 statt 60 – vorher fielen z. B. die Enyaq-Ladekosten hinten raus.
 // elmo-fragen-card v2.3 (17.12.2026): Wetter-Fragen bekommen auch vergangene Außentemperaturen aus der HA-Statistik – 48 Stunden stündlich, 35 Tage (Min/Max/Mittel), 14 Monate (Min/Max/Mittel).
 // elmo-fragen-card v2.2 (17.12.2026): Wetter-Fragen bekommen die Vorhersage von Weather Fusion AI mit (weather.get_forecasts: 7 Tage mit Höchst-/Tiefstwert, 12 Stunden) – vorher fehlte z. B. die Höchsttemperatur.
@@ -104,9 +105,13 @@
     const wetter = bereiche.includes('wetter') || (!bereiche.length && !plan);
     const ids = new Set(), teile = [];
     let doku = '', vl = '';
-    if (wetter) {
+    const regel = /warum|wieso|weshalb|regel|wann (zeigt|kommt|steht|wird)|hausbild|haus ?bild|wettertext|satz|elmo|radar|kamera|kalibrier|schwelle|grenze|erkennt|einstuf|melde/i.test(frage);
+    if (wetter) passt(S, /gw1100a|wetterstation|aussen|wind|böe|boe|regen|niederschlag|luftdruck|uv_|feucht|taupunkt|blitz|nowcast|sonnenklass|schneedecke|warnung|dwd/i).slice(0, 70).forEach((x) => ids.add(x));
+    if (wetter && regel) {
       [doku, vl] = await Promise.all([holen(RAW + 'docs/wetter-projekt.md'), verlauf()]);
       ((doku + '\n' + vl).match(/\b(?:sensor|binary_sensor|input_[a-z]+|weather|sun|counter|switch)\.[a-z0-9_]+/g) || []).forEach((x) => ids.add(x));
+    }
+    if (wetter) {
       ['sensor.wetter_dashboard_text', 'sensor.niederschlagsart', 'sensor.sonnenklassifikation_heute', 'sensor.elmo_bewoelkungsgrad', 'weather.weather_fusion_ai_elm', 'sun.sun', 'sensor.wohnen_wohnen_wohnen_aussen_temperature', 'sensor.schneedecke'].forEach((x) => ids.add(x));
     }
     if (wetter) {
@@ -160,9 +165,9 @@ FRAGE: ${frage}`;
     let res = null, fehler = null;
     for (let v = 0; v < 3 && !res; v++) {
       if (v) await new Promise((r) => setTimeout(r, v * 2500));
-      try { res = await H.callWS({ type: 'call_service', domain: 'ai_task', service: 'generate_data', return_response: true,
-        service_data: { task_name: 'ELMO fragen', entity_id: ents[v % ents.length] || AI, instructions: prompt } }); }
-      catch (e) { fehler = e; if (!/503|UNAVAILABLE|high demand|overload|problem getting a response|429|quota/i.test(String((e && (e.message || e.code)) || e))) throw e; }
+      try { res = await Promise.race([H.callWS({ type: 'call_service', domain: 'ai_task', service: 'generate_data', return_response: true,
+        service_data: { task_name: 'ELMO fragen', entity_id: ents[v % ents.length] || AI, instructions: prompt } }), new Promise((_, rej) => setTimeout(() => rej(new Error('Zeitlimit 45 s')), 45000))]); }
+      catch (e) { fehler = e; if (!/Zeitlimit|503|UNAVAILABLE|high demand|overload|problem getting a response|429|quota/i.test(String((e && (e.message || e.code)) || e))) throw e; }
     }
     if (!res) throw fehler;
     const d = res && res.response && res.response.data; let antwort = String(typeof d === 'string' ? d : JSON.stringify(d || '')).trim(), quellen = [];
@@ -171,12 +176,21 @@ FRAGE: ${frage}`;
     antwort = antwort.replace(/\*\*/g, '').replace(/^#+\s*/gm, '');
     return { antwort, quellen, unsicher: /nicht sicher sagen|nicht ableiten/i.test(antwort) };
   }
-  const fehlerText = (e) => { const msg = String((e && (e.message || e.code)) || e || ''); return /503|UNAVAILABLE|high demand|problem getting a response/i.test(msg) ? 'Gemini ist gerade überlastet – bitte gleich noch einmal fragen.' : /quota|429|rate|resource/i.test(msg) ? 'Gemini-Limit erreicht – gleich noch einmal versuchen.' : 'ELMO ist gerade nicht erreichbar.'; };
+  const fehlerText = (e) => { const msg = String((e && (e.message || e.code)) || e || ''); return /Zeitlimit/.test(msg) ? 'ELMO braucht gerade zu lange – bitte gleich noch einmal fragen.' : /503|UNAVAILABLE|high demand|problem getting a response/i.test(msg) ? 'Gemini ist gerade überlastet – bitte gleich noch einmal fragen.' : /quota|429|rate|resource/i.test(msg) ? 'Gemini-Limit erreicht – gleich noch einmal versuchen.' : 'ELMO ist gerade nicht erreichbar.'; };
   const woerter = (t, dly) => { let i = 0; return String(t).split(/(\s+)/).map((w) => /^\s+$/.test(w) ? w : `<span class="w" style="animation-delay:${(i++ * (dly || 0.035)).toFixed(3)}s">${esc(w)}</span>`).join(''); };
   async function merken(H, liste, x) {
     await H.callService('todo', 'add_item', { item: x.q.slice(0, 250), description: `${new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · Antwort: ${x.a}${x.quellen && x.quellen.length ? ' · Quellen: ' + x.quellen.join('; ') : ''}` }, { entity_id: liste });
   }
-  window.elmoFragen = { frag, fehlerText, woerter, merken, esc, VORSCHLAEGE };
+  // v2.5: unbeantwortete Fragen automatisch sammeln (Fehler, leer, unsicher)
+  async function fragMitLog(H, frage, log, opt) {
+    let erg = null, grund = '';
+    try { erg = await frag(H, frage, log, opt); if (!erg.antwort) grund = 'keine Antwort'; else if (erg.unsicher) grund = 'unsicher'; }
+    catch (e) { grund = 'Fehler: ' + String((e && (e.message || e.code)) || e || '').slice(0, 160); erg = { fehler: e }; }
+    if (grund) { try { await H.callService('todo', 'add_item', { item: frage.slice(0, 250), description: `${new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · ${H.user && H.user.name ? H.user.name + ' · ' : ''}${opt && opt.kurz ? 'ELMO-Karte' : 'Admin-Portal'} · ${grund}${erg && erg.antwort ? ' · Antwort: ' + erg.antwort : ''}` }, { entity_id: 'todo.elmo_lucken' }); erg.gemerkt = true; } catch (e) {} }
+    if (erg && erg.fehler) throw erg.fehler;
+    return erg;
+  }
+  window.elmoFragen = { frag: fragMitLog, fehlerText, woerter, merken, esc, VORSCHLAEGE };
 
   // ---------- Admin-Portal-Karte ----------
   if (customElements.get(TAG)) return;
@@ -249,13 +263,13 @@ FRAGE: ${frage}`;
       if (this._log.length === 0) vl.innerHTML = '';
       vl.insertAdjacentHTML('beforeend', `<div class="q">${esc(frage)}</div><div class="dots" id="dt"><i></i><i></i><i></i></div>`);
       let erg = null, fehler = '';
-      try { erg = await frag(this._h, frage, this._log, { entity: this._c.entity }); if (!erg.antwort) fehler = 'ELMO hat nichts geantwortet. Versuch es gleich noch einmal.'; }
+      try { erg = await fragMitLog(this._h, frage, this._log, { entity: this._c.entity }); if (!erg.antwort) fehler = 'ELMO hat nichts geantwortet. Versuch es gleich noch einmal.'; }
       catch (e) { fehler = fehlerText(e); }
       const dt = r.getElementById('dt'); if (dt) dt.remove();
       if (fehler) vl.insertAdjacentHTML('beforeend', `<div class="a fehl">${esc(fehler)}</div>`);
       else {
         const x = { q: frage, a: erg.antwort, quellen: erg.quellen }; this._log.push(x); if (this._log.length > 6) this._log.shift(); this._alle.push(x); const nr = this._alle.length - 1;
-        vl.insertAdjacentHTML('beforeend', `<div class="a">${woerter(erg.antwort)}${erg.quellen.length ? `<div class="src">${erg.quellen.map((q) => `<span>${esc(q)}</span>`).join('')}</div>` : ''}${this._c.luecken ? `<div class="lk"><span data-lk="${nr}" class="${erg.unsicher ? 'hv' : ''}">Lücke merken</span></div>` : ''}</div>`);
+        vl.insertAdjacentHTML('beforeend', `<div class="a">${woerter(erg.antwort)}${erg.quellen.length ? `<div class="src">${erg.quellen.map((q) => `<span>${esc(q)}</span>`).join('')}</div>` : ''}${this._c.luecken ? `<div class="lk"><span data-lk="${nr}" class="${erg.gemerkt ? 'ok' : erg.unsicher ? 'hv' : ''}">${erg.gemerkt ? '✓ automatisch gemerkt' : 'Lücke merken'}</span></div>` : ''}</div>`);
         if (!r.querySelector('[data-neu]')) r.querySelector('ha-card').insertAdjacentHTML('beforeend', '<div class="neu" data-neu="1">Neues Gespräch</div>');
       }
       this._busy = false; go.disabled = false;
