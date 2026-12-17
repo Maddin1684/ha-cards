@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.29 (17.12.2026): Option fragen: true – Tipp auf den Wettertext oeffnet an seiner Stelle 'ELMO fragen' (Frag dein Haus, Gemini ueber window.elmoFragen aus elmo-fragen-card.js); Antwort im Wettertext-Effekt, ELMO spricht; nach 15 s (mit Antwort 25 s) ohne Eingabe zurueck zum Wettertext. Gilt auch fuer die iPad-Variante.
 // elmo-wetter-card v4.28 (17.12.2026): Kamera-Reif (binary_sensor.reif_kamera) zeigt das Frost-Hausbild auch ueber 0 Grad; iPad-Variante v1.88.
 // elmo-wetter-card v4.27 (17.12.2026): Kamera-Glut "keine" bei goldener Stunde -> dezenter warmer Wolkenrand (35 %, keine Fuellung) statt ungefaerbter Wolken; iPad-Variante v1.87.
 // elmo-wetter-card v4.26 (16.12.2026): hintere Wolken mit eigener, je Wolke zufaelliger Form (flache Ballenreihe, Stratocumulus) statt verkleinerter Haufenwolke - sahen alle gleich aus; iPad-Variante v1.86.
@@ -5571,7 +5572,7 @@ let saunaHtml = '';
       const card = r.querySelector('ha-card');
       // Doppeltipp -> Wetter-Doku (wie double_tap_action der button-card)
       let lt = 0;
-      card.addEventListener('click', (ev) => { if (this._pm) { this._posClick(ev); return; } const n = Date.now(); if (n - lt < 320) { lt = 0; this._nav(); } else lt = n; });
+      card.addEventListener('click', (ev) => { if (this._pm) { this._posClick(ev); return; } if (this._c.fragen && this._frKlick(ev)) { lt = 0; return; } const n = Date.now(); if (n - lt < 320) { lt = 0; this._nav(); } else lt = n; });
       if (internal || studio) this._attachPanel(r.getElementById('tst'));
       if (studio) { this._dragInit(card); this._pinInit(card); }
       else if (this._panelEl) this._tpanel();
@@ -5901,7 +5902,7 @@ let saunaHtml = '';
           .split('clamp(0.65rem, 1.2vw, 11px)').join('14px')   // v3.54: wie Titel in den Karten (docs/design.md)
           .split('clamp(6px, 1.2vw, 10px)').join('12px')     // v3.55: wie Zweittext in den Karten (14 px war zu gross)
           + `<style>.ki-weather-title{font-size:${Math.round(8 * f)}px !important}.elmo-clk,.ki-inline{zoom:${f}}</style>`; }   // v3.57: Kopfzeile groesser ohne Zoom der ganzen Zeile (Einrueckung bleibt)
-      if (html !== this._last) { this._last = html; const oldIm = this._grid.querySelector('.house-image img'); this._grid.innerHTML = html; this._wmSync(); this._hausFix(oldIm); this._slClip(); if (this._panelEl) { const hk = this._houseKey(); if (hk !== this._hkLast) { this._hkLast = hk; this._tpanel(); } } if (T2) this._tySync(true); { const im = this._grid.querySelector('.house-image img'); if (im) try { localStorage.setItem('elmo_haus_last', im.dataset.o || im.getAttribute('src')); } catch (e) {} } }
+      if (html !== this._last) { this._last = html; const oldIm = this._grid.querySelector('.house-image img'); this._grid.innerHTML = html; this._wmSync(); if (this._fr) this._frSync(); this._hausFix(oldIm); this._slClip(); if (this._panelEl) { const hk = this._houseKey(); if (hk !== this._hkLast) { this._hkLast = hk; this._tpanel(); } } if (T2) this._tySync(true); { const im = this._grid.querySelector('.house-image img'); if (im) try { localStorage.setItem('elmo_haus_last', im.dataset.o || im.getAttribute('src')); } catch (e) {} } }
       else if (T2) this._tySync(false);
     }
   }
@@ -5930,6 +5931,90 @@ let saunaHtml = '';
       if (card) { this._slRO = new ResizeObserver(() => run()); this._slRO.observe(card); }
     }
   };
+  // v4.29 (17.12.2026): ELMO fragen direkt in der Karte (Option fragen: true) – ersetzt waehrend der Frage den Wettertext, Haus bleibt stehen
+  const FR_CSS = `
+    .elmo-fr { text-align:center; color:rgba(255,255,255,.85); font-size:clamp(11px, 1.2vw, 14px); line-height:1.3; margin-top:-3px; cursor:default; }
+    .elmo-fr .fr-q { font-size:.85em; color:rgba(255,255,255,.55); margin-bottom:2px; }
+    .elmo-fr .fr-a { min-height:1.3em; }
+    .elmo-fr .fr-a.leer { color:rgba(255,255,255,.55); }
+    .elmo-fr .w { opacity:0; animation:frw 1.7s ease forwards; }
+    @keyframes frw { 0% { opacity:0; filter:blur(.12em); color:#2f7dff; } 22% { opacity:1; filter:blur(0); color:#2f7dff; } 50% { color:#00c8f0; } 80% { color:#30d158; } 100% { opacity:1; filter:none; color:rgba(255,255,255,.85); } }
+    .elmo-fr .fr-pkt { display:inline-flex; gap:3px; } .elmo-fr .fr-pkt i { width:4px; height:4px; border-radius:2px; background:rgba(255,255,255,.6); animation:frp 1s infinite; }
+    .elmo-fr .fr-pkt i:nth-child(2) { animation-delay:.15s; } .elmo-fr .fr-pkt i:nth-child(3) { animation-delay:.3s; }
+    @keyframes frp { 0%,100% { opacity:.25; } 50% { opacity:1; } }
+    .elmo-fr .fr-vs { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin:4px 0 2px; }
+    .elmo-fr .fr-vs span, .elmo-fr .fr-src span { font-size:.78em; line-height:1; padding:4px 7px; border-radius:9px; background:rgba(118,118,128,.24); color:rgba(255,255,255,.8); cursor:pointer; white-space:nowrap; }
+    .elmo-fr .fr-src { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin-top:4px; } .elmo-fr .fr-src span { cursor:default; color:rgba(255,255,255,.55); }
+    .elmo-fr .fr-in { display:flex; align-items:center; gap:6px; border-bottom:1px solid rgba(255,255,255,.2); margin-top:5px; padding:2px 0 3px; }
+    .elmo-fr .fr-in input { flex:1; min-width:0; border:0; outline:none; background:none; color:#fff; font:inherit; font-size:max(16px, 1em); text-align:left; }
+    .elmo-fr .fr-in input::placeholder { color:rgba(255,255,255,.45); }
+    .elmo-fr .fr-in b { font-weight:600; color:rgba(255,255,255,.6); cursor:pointer; padding:0 2px; }
+    .elmo-fr .fr-bar { height:2px; border-radius:1px; background:rgba(255,255,255,.08); overflow:hidden; margin-top:4px; }
+    .elmo-fr .fr-bar i { display:block; height:100%; background:rgba(255,255,255,.3); transform-origin:left center; }
+  `;
+  Object.assign(ElmoWetterCard.prototype, {
+    _frKlick(ev) {
+      const t = ev.target; if (this._fr && this._fr.box && this._fr.box.contains(t)) { this._frBox(t); return true; }
+      if (!t.closest || !t.closest('.weather-text')) return false;
+      if (!window.elmoFragen) return false;
+      this._frAuf(); return true;
+    },
+    _frAuf() {
+      if (this._fr) return;
+      const r = this.shadowRoot; if (r && !r.getElementById('elmo-fr-css')) { const st = document.createElement('style'); st.id = 'elmo-fr-css'; st.textContent = FR_CSS; r.appendChild(st); }
+      const box = document.createElement('div'); box.className = 'elmo-fr';
+      const vs = (window.elmoFragen.VORSCHLAEGE || []).slice(1, 4);
+      box.innerHTML = `<div class="fr-q"></div><div class="fr-a"></div><div class="fr-src"></div><div class="fr-vs">${vs.map((v) => `<span data-frv="${window.elmoFragen.esc(v)}">${window.elmoFragen.esc(v)}</span>`).join('')}</div>
+        <div class="fr-in"><input type="text" enterkeyhint="send" autocomplete="off" placeholder="Frag ELMO …"><b data-frgo="1">↑</b></div><div class="fr-bar"><i></i></div>`;
+      this._fr = { box, log: [], busy: false };
+      const inp = box.querySelector('input');
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this._frSend(inp.value); } });
+      inp.addEventListener('input', () => this._frRuhe(15));
+      inp.addEventListener('focus', () => this._frRuhe(20));
+      this._frSync(); this._frRuhe(15);
+      setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 60);
+    },
+    _frBox(t) {
+      const v = t.closest('[data-frv]'); if (v) { this._frSend(v.dataset.frv); return; }
+      if (t.closest('[data-frgo]')) { this._frSend(this._fr.box.querySelector('input').value); return; }
+      this._frRuhe(this._fr.antwort ? 25 : 15);
+    },
+    _frSync() {
+      const f = this._fr; if (!f || !this._grid) return; const wt = this._grid.querySelector('.weather-text'); if (!wt) return;
+      wt.style.display = 'none'; if (f.box.previousElementSibling !== wt) wt.after(f.box);
+    },
+    _frRuhe(s) {
+      const f = this._fr; if (!f) return; clearTimeout(f.tm); if (f.an) f.an.cancel();
+      if (f.busy) return;
+      const bar = f.box.querySelector('.fr-bar i'); if (bar && bar.animate) f.an = bar.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: s * 1000, fill: 'forwards' });
+      f.tm = setTimeout(() => this._frZu(), s * 1000);
+    },
+    _frZu() {
+      const f = this._fr; if (!f) return; clearTimeout(f.tm); if (f.an) f.an.cancel(); this._fr = null;
+      clearInterval(f.iv); f.box.remove(); const wt = this._grid && this._grid.querySelector('.weather-text'); if (wt) wt.style.display = '';
+      if (f.talk) this._wmTalk(false);
+    },
+    async _frSend(text) {
+      const f = this._fr, frage = String(text || '').trim(); if (!f || !frage || f.busy) return;
+      const E = window.elmoFragen, b = f.box, inp = b.querySelector('input');
+      f.busy = true; clearTimeout(f.tm); if (f.an) f.an.cancel(); inp.value = ''; inp.blur();
+      b.querySelector('.fr-vs').style.display = 'none'; b.querySelector('.fr-src').innerHTML = '';
+      b.querySelector('.fr-q').textContent = '„' + frage + '“';
+      const a = b.querySelector('.fr-a'); a.className = 'fr-a leer'; a.innerHTML = '<span class="fr-pkt"><i></i><i></i><i></i></span>';
+      f.talk = true; this._wmTalk(true); clearInterval(f.iv); f.iv = setInterval(() => this._wmWort(), 450);
+      let erg = null, fehler = '';
+      try { erg = await E.frag(this._hass, frage, f.log, { kurz: true }); if (!erg.antwort) fehler = 'ELMO hat nichts geantwortet.'; } catch (e) { fehler = E.fehlerText(e); }
+      clearInterval(f.iv); if (this._fr !== f) return;
+      f.busy = false;
+      if (fehler) { a.className = 'fr-a leer'; a.textContent = fehler; f.talk = false; this._wmTalk(false); this._frRuhe(15); return; }
+      f.log.push({ q: frage, a: erg.antwort }); if (f.log.length > 4) f.log.shift(); f.antwort = true;
+      a.className = 'fr-a'; a.innerHTML = E.woerter(erg.antwort, 0.05);
+      const n = erg.antwort.split(/\s+/).length;
+      b.querySelector('.fr-src').innerHTML = erg.quellen.map((q) => `<span>${E.esc(q)}</span>`).join('');
+      const dauer = Math.min(6000, n * 50 + 900); f.iv = setInterval(() => this._wmWort(), 160); setTimeout(() => { clearInterval(f.iv); if (this._fr === f) { f.talk = false; this._wmTalk(false); } }, dauer);
+      this._frRuhe(25);
+    },
+  });
   customElements.define(TAG, ElmoWetterCard);
 
   // ===== Test-Einstellungen als eigene Karte (fuer das iPad-Layout neben der ELMO-Karte) =====
