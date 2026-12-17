@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.35 (17.12.2026): Fragen – Ebene ueber Gruss und Wettertext (Karte aendert ihre Hoehe nicht mehr), Fragefeld ganz unten, Ruhe-Balken am unteren Kartenrand; kein Wort-Blinken des Punkts und keine Unschaerfe-Animation mehr (beides liess die Karte ruckeln).
 // elmo-wetter-card v4.34 (17.12.2026): Fragen – Fragefeld weiter unten (Abstand 14 px), Ruhe-Balken ganz unten am Rand der Pille über die volle Breite.
 // elmo-wetter-card v4.33 (17.12.2026): Fragen – Fragefeld ragte über die Karte: Box so breit wie der Wettertext (gemessen), Eingabe ohne Eigenbreite.
 // elmo-wetter-card v4.32 (17.12.2026): Fragen – Fragefeld als runde Glas-Pille (grau getönt, Pfeil im Kreis rechts), Vorschläge ausgeblendet, Ruhe-Balken als feine Linie unten in der Pille.
@@ -5938,25 +5939,27 @@ let saunaHtml = '';
     }
   };
   // v4.29 (17.12.2026): ELMO fragen direkt in der Karte (Option fragen: true) – ersetzt waehrend der Frage den Wettertext, Haus bleibt stehen
+  // v4.35: Ebene ueber Gruss + Wettertext bis zum Kartenrand (kein Umbau des Layouts -> kein Ruckeln), Fragefeld ganz unten, Ruhe-Balken am unteren Kartenrand
   const FR_CSS = `
-    .elmo-fr { box-sizing:border-box; width:100%; min-width:0; text-align:center; color:rgba(255,255,255,.85); font-size:clamp(11px, 1.2vw, 14px); line-height:1.3; margin-top:-3px; cursor:default; }
+    .elmo-fr { position:absolute; z-index:6; box-sizing:border-box; display:flex; flex-direction:column; text-align:center; color:rgba(255,255,255,.85); font-size:clamp(11px, 1.2vw, 14px); line-height:1.3; cursor:default; padding-bottom:10px; }
+    .elmo-fr .fr-txt { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden; padding-bottom:6px; }
     .elmo-fr .fr-q { font-size:.85em; color:rgba(255,255,255,.55); margin-bottom:2px; }
-    .elmo-fr .fr-a { min-height:1.3em; }
+    .elmo-fr .fr-q:empty { display:none; }
     .elmo-fr .fr-a.leer { color:rgba(255,255,255,.55); }
-    .elmo-fr .w { opacity:0; animation:frw 1.7s ease forwards; }
-    @keyframes frw { 0% { opacity:0; filter:blur(.12em); color:#2f7dff; } 22% { opacity:1; filter:blur(0); color:#2f7dff; } 50% { color:#00c8f0; } 80% { color:#30d158; } 100% { opacity:1; filter:none; color:rgba(255,255,255,.85); } }
+    .elmo-fr .w { opacity:0; animation:frw 1.5s ease forwards; }
+    @keyframes frw { 0% { opacity:0; color:#2f7dff; } 20% { opacity:1; color:#2f7dff; } 50% { color:#00c8f0; } 80% { color:#30d158; } 100% { opacity:1; color:rgba(255,255,255,.85); } }
     .elmo-fr .fr-pkt { display:inline-flex; gap:3px; } .elmo-fr .fr-pkt i { width:4px; height:4px; border-radius:2px; background:rgba(255,255,255,.6); animation:frp 1s infinite; }
     .elmo-fr .fr-pkt i:nth-child(2) { animation-delay:.15s; } .elmo-fr .fr-pkt i:nth-child(3) { animation-delay:.3s; }
     @keyframes frp { 0%,100% { opacity:.25; } 50% { opacity:1; } }
-    .elmo-fr .fr-vs { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin:4px 0 2px; }
-    .elmo-fr .fr-vs span, .elmo-fr .fr-src span { font-size:.78em; line-height:1; padding:4px 7px; border-radius:9px; background:rgba(118,118,128,.24); color:rgba(255,255,255,.8); cursor:pointer; white-space:nowrap; }
-    .elmo-fr .fr-src { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin-top:4px; } .elmo-fr .fr-src span { cursor:default; color:rgba(255,255,255,.55); }
-    .elmo-fr .fr-in { position:relative; display:flex; align-items:center; gap:6px; height:34px; margin:14px auto 0; padding:0 3px 0 14px; border-radius:17px; background:rgba(118,118,128,.24); box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08); overflow:hidden; max-width:100%; box-sizing:border-box; }
+    .elmo-fr .fr-src { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin-top:4px; }
+    .elmo-fr .fr-src:empty { display:none; }
+    .elmo-fr .fr-src span { font-size:.78em; line-height:1; padding:4px 7px; border-radius:9px; background:rgba(118,118,128,.24); color:rgba(255,255,255,.55); white-space:nowrap; }
+    .elmo-fr .fr-in { flex:0 0 auto; display:flex; align-items:center; gap:6px; height:32px; padding:0 3px 0 13px; border-radius:16px; background:rgba(118,118,128,.24); box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08); box-sizing:border-box; }
     .elmo-fr .fr-in input { flex:1 1 0; width:0; min-width:0; height:100%; border:0; outline:none; background:none; color:#fff; font:inherit; font-size:16px; text-align:left; -webkit-appearance:none; }
     .elmo-fr .fr-in input::placeholder { color:rgba(255,255,255,.45); }
-    .elmo-fr .fr-in b { flex:0 0 auto; width:28px; height:28px; border-radius:14px; display:grid; place-items:center; background:rgba(255,255,255,.14); color:rgba(255,255,255,.85); font-size:15px; font-weight:600; cursor:pointer; line-height:1; }
-    .elmo-fr .fr-bar { position:absolute; left:0; right:0; bottom:0; height:2px; overflow:hidden; }
-    .elmo-fr .fr-bar i { display:block; height:100%; background:rgba(255,255,255,.28); transform-origin:left center; }
+    .elmo-fr .fr-in b { flex:0 0 auto; width:26px; height:26px; border-radius:13px; display:grid; place-items:center; background:rgba(255,255,255,.14); color:rgba(255,255,255,.85); font-size:14px; font-weight:600; cursor:pointer; line-height:1; }
+    .elmo-fr-bar { position:absolute; z-index:6; left:20px; right:20px; bottom:0; height:2px; border-radius:1px; overflow:hidden; pointer-events:none; }
+    .elmo-fr-bar i { display:block; height:100%; background:rgba(255,255,255,.3); transform-origin:left center; will-change:transform; }
   `;
   Object.assign(ElmoWetterCard.prototype, {
     _frKlick(ev) {
@@ -5969,13 +5972,17 @@ let saunaHtml = '';
       import('/local/cards/elmo-fragen-card.js?v=' + Date.now()).then(() => { if (window.elmoFragen) this._frAuf(); }, (e) => console.warn('ELMO fragen nicht ladbar', e));
       return true;
     },
+    _frTeile() { const wt = this._grid && this._grid.querySelector('.weather-text'); return { wt, gr: wt && wt.previousElementSibling }; },
     _frAuf() {
       if (this._fr) return;
-      const r = this.shadowRoot; if (r && !r.getElementById('elmo-fr-css')) { const st = document.createElement('style'); st.id = 'elmo-fr-css'; st.textContent = FR_CSS; r.appendChild(st); }
+      const r = this.shadowRoot, card = r && r.querySelector('ha-card'); if (!card) return;
+      if (!r.getElementById('elmo-fr-css')) { const st = document.createElement('style'); st.id = 'elmo-fr-css'; st.textContent = FR_CSS; r.appendChild(st); }
       const box = document.createElement('div'); box.className = 'elmo-fr';
-      box.innerHTML = `<div class="fr-q"></div><div class="fr-a"></div><div class="fr-src"></div>
-        <div class="fr-in"><input type="text" enterkeyhint="send" autocomplete="off" placeholder="Frag ELMO …"><b data-frgo="1">↑</b><div class="fr-bar"><i></i></div></div>`;
-      this._fr = { box, log: [], busy: false };
+      box.innerHTML = `<div class="fr-txt"><div class="fr-q"></div><div class="fr-a"></div><div class="fr-src"></div></div>
+        <div class="fr-in"><input type="text" enterkeyhint="send" autocomplete="off" placeholder="Frag ELMO …"><b data-frgo="1">↑</b></div>`;
+      const bar = document.createElement('div'); bar.className = 'elmo-fr-bar'; bar.innerHTML = '<i></i>';
+      this._fr = { box, bar, log: [], busy: false };
+      card.appendChild(box); card.appendChild(bar);
       const inp = box.querySelector('input');
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this._frSend(inp.value); } });
       inp.addEventListener('input', () => this._frRuhe(15));
@@ -5985,25 +5992,26 @@ let saunaHtml = '';
     },
     _frBox(t) {
       if (t.tagName === 'INPUT') { this._frRuhe(this._fr.antwort ? 25 : 15); return; }
-      const v = t.closest('[data-frv]'); if (v) { this._frSend(v.dataset.frv); return; }
       if (t.closest('[data-frgo]')) { this._frSend(this._fr.box.querySelector('input').value); return; }
       this._frRuhe(this._fr.antwort ? 25 : 15);
     },
+    // Ebene ueber Gruss + Wettertext legen; beide nur unsichtbar (Platz bleibt) -> Karte aendert ihre Hoehe nicht
     _frSync() {
-      const f = this._fr; if (!f || !this._grid) return; const wt = this._grid.querySelector('.weather-text'); if (!wt) return;
-      if (wt.style.display !== 'none') { const w = wt.getBoundingClientRect().width; if (w > 40) f.w = w; }
-      wt.style.display = 'none'; if (f.box.previousElementSibling !== wt) wt.after(f.box);
-      if (f.w) { f.box.style.width = f.w + 'px'; f.box.style.maxWidth = '100%'; f.box.style.marginLeft = 'auto'; f.box.style.marginRight = 'auto'; }
+      const f = this._fr; if (!f) return; const { wt, gr } = this._frTeile(); const card = this.shadowRoot && this.shadowRoot.querySelector('ha-card'); if (!wt || !card) return;
+      const cr = card.getBoundingClientRect(), w = wt.getBoundingClientRect(), g = gr ? gr.getBoundingClientRect() : w;
+      const left = Math.min(w.left, g.left) - cr.left, right = Math.max(w.right, g.right) - cr.left, top = Math.min(w.top, g.top) - cr.top;
+      Object.assign(f.box.style, { left: left + 'px', width: (right - left) + 'px', top: top + 'px', bottom: '0px' });
+      wt.style.visibility = 'hidden'; if (gr) gr.style.visibility = 'hidden';
     },
     _frRuhe(s) {
       const f = this._fr; if (!f) return; clearTimeout(f.tm); if (f.an) f.an.cancel();
       if (f.busy) return;
-      const bar = f.box.querySelector('.fr-bar i'); if (bar && bar.animate) f.an = bar.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: s * 1000, fill: 'forwards' });
+      const bar = f.bar.firstChild; if (bar && bar.animate) f.an = bar.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: s * 1000, fill: 'forwards' });
       f.tm = setTimeout(() => this._frZu(), s * 1000);
     },
     _frZu() {
-      const f = this._fr; if (!f) return; clearTimeout(f.tm); if (f.an) f.an.cancel(); this._fr = null;
-      clearInterval(f.iv); f.box.remove(); const wt = this._grid && this._grid.querySelector('.weather-text'); if (wt) wt.style.display = '';
+      const f = this._fr; if (!f) return; clearTimeout(f.tm); clearTimeout(f.tt); if (f.an) f.an.cancel(); this._fr = null;
+      f.box.remove(); f.bar.remove(); const { wt, gr } = this._frTeile(); if (wt) wt.style.visibility = ''; if (gr) gr.style.visibility = '';
       if (f.talk) this._wmTalk(false);
       if (this._frPend) { this._frPend = false; this._render(true); }
     },
@@ -6014,17 +6022,16 @@ let saunaHtml = '';
       b.querySelector('.fr-src').innerHTML = '';
       b.querySelector('.fr-q').textContent = '„' + frage + '“';
       const a = b.querySelector('.fr-a'); a.className = 'fr-a leer'; a.innerHTML = '<span class="fr-pkt"><i></i><i></i><i></i></span>';
-      f.talk = true; this._wmTalk(true); clearInterval(f.iv); f.iv = setInterval(() => this._wmWort(), 450);
+      f.talk = true; this._wmTalk(true);
       let erg = null, fehler = '';
       try { erg = await E.frag(this._hass, frage, f.log, { kurz: true }); if (!erg.antwort) fehler = 'ELMO hat nichts geantwortet.'; } catch (e) { fehler = E.fehlerText(e); }
-      clearInterval(f.iv); if (this._fr !== f) return;
+      if (this._fr !== f) return;
       f.busy = false;
       if (fehler) { a.className = 'fr-a leer'; a.textContent = fehler; f.talk = false; this._wmTalk(false); this._frRuhe(15); return; }
       f.log.push({ q: frage, a: erg.antwort }); if (f.log.length > 4) f.log.shift(); f.antwort = true;
       a.className = 'fr-a'; a.innerHTML = E.woerter(erg.antwort, 0.05);
-      const n = erg.antwort.split(/\s+/).length;
       b.querySelector('.fr-src').innerHTML = erg.quellen.map((q) => `<span>${E.esc(q)}</span>`).join('');
-      const dauer = Math.min(6000, n * 50 + 900); f.iv = setInterval(() => this._wmWort(), 160); setTimeout(() => { clearInterval(f.iv); if (this._fr === f) { f.talk = false; this._wmTalk(false); } }, dauer);
+      const n = erg.antwort.split(/\s+/).length; f.tt = setTimeout(() => { if (this._fr === f) { f.talk = false; this._wmTalk(false); } }, Math.min(6000, n * 50 + 900));
       this._frRuhe(25);
     },
   });
