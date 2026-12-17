@@ -1,3 +1,4 @@
+// alarm-kompakt-card v1.15 (17.12.2026): 'seit …' wieder mit 'Uhr' wie die anderen Karten; Ausgeloest-Dauer ab 60 Min. als 'x Std. y Min.'.
 // alarm-kompakt-card v1.14 (15.12.2026): Trennlinie noch naeher an der seit-Zeile (Abstand unten 0, seit-Zeile 14 px hoch).
 // alarm-kompakt-card v1.13 (15.12.2026): Trennlinie unter dem Kopf naeher an der seit-Zeile (Abstand unten 9 -> 3 px).
 // alarm-kompakt-card v1.12 (15.12.2026): Status (z. B. 'Aktiviert · Nacht') auf gleicher Hoehe wie der Titel, 'seit' darunter.
@@ -73,7 +74,8 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
   ];
   const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const n = new Date(), dd = Math.round((new Date(n.toDateString()) - new Date(d.toDateString())) / 864e5);
     const tag = dd <= 0 ? '' : dd === 1 ? 'gestern ' : dd < 7 ? ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()] + ' ' : d.getDate() + '.' + (d.getMonth() + 1) + '. ';
-    return 'seit ' + tag + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    return 'seit ' + tag + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' Uhr'; };
+  const DAUER = (m) => m < 60 ? m + ' Min.' : Math.floor(m / 60) + ' Std.' + (m % 60 ? ' ' + (m % 60) + ' Min.' : '');
   const ICON = { disarmed: 'mdi:shield-check', armed_away: 'mdi:shield-lock', armed_night: 'mdi:shield-moon', triggered: 'mdi:shield-alert-outline', arming: 'mdi:shield-sync', pending: 'mdi:shield-alert' };
 
   class AlarmKompaktCard extends HTMLElement {
@@ -148,7 +150,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       clearInterval(this._iv); if (trig) { this._iv = setInterval(() => { this._sig = ''; this._render(); }, 30000);
         const H = this._hass, ids = os && typeof os === 'object' ? Object.keys(os) : [], min = Math.max(0, Math.round((Date.now() - Date.parse(s.last_changed)) / 60000));
         const esc = (t) => String(t).replace(/[<>&"]/g, '');
-        r.getElementById('pl').innerHTML = ids.map((e) => `<span>${esc((H.states[e] && H.states[e].attributes.friendly_name) || e)}</span>`).join('') + `<span class="n">${min < 1 ? 'gerade eben' : 'seit ' + min + ' Min.'}</span>`; }
+        r.getElementById('pl').innerHTML = ids.map((e) => `<span>${esc((H.states[e] && H.states[e].attributes.friendly_name) || e)}</span>`).join('') + `<span class="n">${min < 1 ? 'gerade eben' : 'seit ' + DAUER(min)}</span>`; }
       if (war !== st) this._resetSlide();
       const st$ = r.getElementById('st'); st$.textContent = txt; st$.style.color = col;
       // v1.8: 'seit …' grau darunter (nur deaktiviert / scharf); Zeit aus dem Verlauf, damit ein HA-Neustart sie nicht zuruecksetzt
