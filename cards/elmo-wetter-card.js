@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.39 (17.12.2026): Frage-Tipp jede Minute statt alle 4 Minuten.
 // elmo-wetter-card v4.38 (17.12.2026): Frage-Tipp jetzt oben in der ELMO-Kopfzeile: 'Sky·Weather KI' blendet kurz (6 s) zu 'Frag mich: …' über – kein zusätzlicher Platz unter dem Wettertext mehr; Tipp darauf stellt die Frage.
 // elmo-wetter-card v4.37 (17.12.2026): Fragen – Frage-Tipp unter dem Wettertext: kleine graue Zeile 'Frag mich: …' mit passender Beispielfrage zur Lage (Sauna heizt, Enyaq lädt, Fenster offen, Regen, Wind, Müll morgen, abends ISS/Mond …); erscheint 3 s nach dem Laden und dann alle 4 Min. für 7 s, Tipp darauf stellt die Frage direkt. Platz bleibt immer reserviert (kein Springen).
 // elmo-wetter-card v4.36 (17.12.2026): Fragen – Fragefeld Variante A: schlanke Glas-Pille (30 px, hell durchscheinend), Platzhalter 13 px, Pfeil erst beim Tippen im ELMO-Verlauf; Ruhe-Balken dünn im ELMO-Verlauf.
@@ -5986,7 +5987,7 @@ let saunaHtml = '';
     _tipSync() {
       if (this._tip) return;
       const r = this.shadowRoot; if (r && !r.getElementById('elmo-fr-css')) { const st = document.createElement('style'); st.id = 'elmo-fr-css'; st.textContent = FR_CSS; r.appendChild(st); }
-      this._tip = { i: 0 }; setTimeout(() => this._tipZeig(), 3000); this._tip.iv = setInterval(() => this._tipZeig(), 240000);
+      this._tip = { i: 0 }; setTimeout(() => this._tipZeig(), 3000); this._tip.iv = setInterval(() => this._tipZeig(), 60000);
     },
     // Unterzeile 'Sky·Weather KI' in der Kopfzeile suchen
     _tipZiel() { const t = this._grid && this._grid.querySelector('.ki-weather-title'); if (!t) return null;
