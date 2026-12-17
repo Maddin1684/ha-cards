@@ -178,11 +178,11 @@ class AkuthinweisCard extends HTMLElement {
     this._uhren();
     this._akt = s.k ? s : null;
     const b = this._b;
-    const pfeil = s.sheet || s.sprung;
+    const pfeil = s.sheet || s.sprung || s.bild;
     const bild = s.bild ? this._bild(s.bild) : '';
     b.style.setProperty('--c', s.c);
     b.classList.toggle('mitbild', !!bild);
-    b.innerHTML = `<ha-icon class="ic" icon="${s.i}"></ha-icon><span class="k">${s.kurz || ''}</span><div class="tx"><div class="t">${s.t}</div><div class="s">${s.s}</div></div>${bild ? `<img class="pic" src="${bild}" alt="">` : ''}${pfeil ? `<ha-icon class="go" icon="${s.sprung ? 'mdi:arrow-top-right' : 'mdi:chevron-right'}"></ha-icon>` : ''}${s.frist ? `<span class="f" style="width:${s.frist}%"></span>` : ''}`;
+    b.innerHTML = `<ha-icon class="ic" icon="${s.i}"></ha-icon><span class="k">${s.kurz || ''}</span><div class="tx"><div class="t">${s.t}</div><div class="s">${s.s}</div></div>${bild ? `<img class="pic" src="${bild}" alt="">` : ''}${pfeil ? `<ha-icon class="go" icon="${s.bild ? 'mdi:play-circle-outline' : s.sprung ? 'mdi:arrow-top-right' : 'mdi:chevron-right'}"></ha-icon>` : ''}${s.frist ? `<span class="f" style="width:${s.frist}%"></span>` : ''}`;
     b.classList.remove('weg', 'neu', 'klein'); void b.offsetWidth;
     if (neu) b.classList.add('neu');
     if (s.k) this._tk = setTimeout(() => b.classList.add('klein'), KLEIN_NACH);
