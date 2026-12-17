@@ -1,3 +1,4 @@
+// elmo-fragen-card v2.4 (17.12.2026): Bereichs-Entitäten sortiert (Sensoren zuerst), Zugriffs-Helfer/Automationen/Skripte/Buttons raus, bis 120 statt 60 – vorher fielen z. B. die Enyaq-Ladekosten hinten raus.
 // elmo-fragen-card v2.3 (17.12.2026): Wetter-Fragen bekommen auch vergangene Außentemperaturen aus der HA-Statistik – 48 Stunden stündlich, 35 Tage (Min/Max/Mittel), 14 Monate (Min/Max/Mittel).
 // elmo-fragen-card v2.2 (17.12.2026): Wetter-Fragen bekommen die Vorhersage von Weather Fusion AI mit (weather.get_forecasts: 7 Tage mit Höchst-/Tiefstwert, 12 Stunden) – vorher fehlte z. B. die Höchsttemperatur.
 // elmo-fragen-card v2.1 (17.12.2026): Gemini meldet oft 503 (überlastet) – bis zu 3 Versuche mit Pause, dabei Wechsel auf ai_task.google_ai_task_2; Fehlertext nennt Überlastung.
@@ -47,7 +48,12 @@
     const n = (s.attributes || {}).friendly_name, u = (s.attributes || {}).unit_of_measurement;
     return `${id}${n ? ' („' + n + '“)' : ''} = ${String(s.state).slice(0, 250)}${u ? ' ' + u : ''}${at ? ' | ' + at : ''} | seit ${zeit(s.last_changed)}`;
   }
-  const passt = (S, re) => Object.keys(S).filter((id) => re.test(id) || re.test(String((S[id].attributes || {}).friendly_name || '')));
+  const RANG = { sensor: 0, binary_sensor: 1, climate: 2, device_tracker: 2, counter: 3, input_number: 4, input_datetime: 4, input_select: 5, input_boolean: 5, switch: 6, select: 7, number: 8 };
+  const passt = (S, re) => Object.keys(S).filter((id) => { const d = id.split('.')[0];
+    if (/^(automation|script|button|update|image|event|scene|input_button|input_text)$/.test(d) || /zugriff_|_offset$|_restzeit_start/.test(id)) return false;
+    if (S[id].state === 'unavailable') return false;
+    return re.test(id) || re.test(String((S[id].attributes || {}).friendly_name || '')); })
+    .sort((a, b) => (RANG[a.split('.')[0]] ?? 9) - (RANG[b.split('.')[0]] ?? 9));
 
   function hausIds(S) {
     const ids = [];
@@ -123,7 +129,7 @@
         if (m.length) teile.push('AUSSENTEMPERATUR LETZTE MONATE (Tief / Hoch / Mittel °C):\n' + m.map((x) => `${tz(x.start, { month: 'long', year: 'numeric' })}: ${r1(x.min)} / ${r1(x.max)} / ${r1(x.mean)}`).join('\n'));
       } catch (e) {}
     }
-    ['sauna', 'enyaq', 'energie'].forEach((k) => { if (bereiche.includes(k)) passt(S, BEREICHE[k].e).slice(0, 60).forEach((x) => ids.add(x)); });
+    ['sauna', 'enyaq', 'energie'].forEach((k) => { if (bereiche.includes(k)) passt(S, BEREICHE[k].e).slice(0, 120).forEach((x) => ids.add(x)); });
     if (bereiche.includes('haus')) hausIds(S).slice(0, 80).forEach((x) => ids.add(x));
     if (bereiche.includes('sauna')) {
       try { const r = await H.callWS({ type: 'todo/item/list', entity_id: 'todo.sauna_tagebuch' }); const it = (r.items || []).slice(-40).map((i) => `${i.summary}: ${i.description || ''}`.slice(0, 220));
