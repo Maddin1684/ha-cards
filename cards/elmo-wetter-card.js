@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.46 (17.12.2026): 'Frag mich' auf gleicher Höhe wie ELMO (Symbol kleiner, Zeilenhöhe wie ELMO) und blendet nur noch zusammen mit den Fragen ein und aus.
 // elmo-wetter-card v4.45 (17.12.2026): 'Frag mich' mit dem Tipp-Symbol wie in der Windrose (mdi:gesture-tap, grau) statt eigenem Finger.
 // elmo-wetter-card v4.44 (17.12.2026): 'Frag mich' (mit Finger) steht jetzt fest neben ELMO in der Kopfzeile (Tipp öffnet das Fragefeld); in der Zeile darunter blenden statt 'Sky·Weather KI' immer mal kurz mögliche Fragen ein (Tipp darauf füllt sie vor).
 // elmo-wetter-card v4.43 (17.12.2026): Frage-Tipp erst 12 s nach dem Laden (vorher kam er, bevor die Karte fertig war); kleines Finger-Symbol vor dem Tipp; jeder zweite Tipp lautet nur 'Stell mir eine Frage'.
@@ -5955,8 +5956,9 @@ let saunaHtml = '';
     .elmo-tipp.an { opacity:1; pointer-events:auto; }
     .elmo-tipp b { font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; }
     .elmo-tipp-weg { transition:opacity .6s ease; opacity:0 !important; }
-    .elmo-fragmich { margin-left:7px; white-space:nowrap; cursor:pointer; font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; opacity:.9; }
-    .elmo-fragmich ha-icon { --mdc-icon-size:12px; width:12px; height:12px; display:inline-flex; vertical-align:-2px; margin-right:2px; color:var(--secondary-text-color, rgba(255,255,255,.6)); -webkit-text-fill-color:currentColor; }
+    .elmo-fragmich { display:inline-flex; align-items:center; line-height:1; margin-left:7px; white-space:nowrap; cursor:pointer; font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; opacity:0; transition:opacity .6s ease; pointer-events:none; }
+    .elmo-fragmich.an { opacity:.9; pointer-events:auto; }
+    .elmo-fragmich ha-icon { --mdc-icon-size:10px; width:10px; height:10px; display:inline-flex; margin-right:2px; color:var(--secondary-text-color, rgba(255,255,255,.6)); -webkit-text-fill-color:currentColor; }
     .elmo-fr { position:absolute; z-index:6; box-sizing:border-box; display:flex; flex-direction:column; text-align:center; color:rgba(255,255,255,.85); font-size:clamp(11px, 1.2vw, 14px); line-height:1.3; cursor:default; padding-bottom:10px; }
     .elmo-fr .fr-txt { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden; padding-bottom:6px; }
     .elmo-fr .fr-q { font-size:.85em; color:rgba(255,255,255,.55); margin-bottom:2px; }
@@ -6020,11 +6022,12 @@ let saunaHtml = '';
       el.addEventListener('click', (e) => { e.stopPropagation(); this._tipWeg(); this._frAuf(); const f = this._fr; if (!f) return; const inp = f.box.querySelector('input'); inp.value = q; inp.parentNode.classList.add('voll'); this._frRuhe(20);
         setTimeout(() => { try { inp.focus({ preventScroll: true }); inp.setSelectionRange(q.length, q.length); } catch (er) {} }, 80); });
       titel.appendChild(el); t.el = el; t.ziel = ziel;
-      requestAnimationFrame(() => { ziel.classList.add('elmo-tipp-weg'); el.classList.add('an'); });
+      const fm = this._grid.querySelector('.elmo-fragmich'); t.fm = fm;
+      requestAnimationFrame(() => { ziel.classList.add('elmo-tipp-weg'); el.classList.add('an'); if (fm) fm.classList.add('an'); });
       clearTimeout(t.tm); t.tm = setTimeout(() => this._tipWeg(), 5000);
     },
     _tipWeg() { const t = this._tip; if (!t || !t.el) return; const el = t.el, z = t.ziel; t.el = null; clearTimeout(t.tm);
-      el.classList.remove('an'); if (z) z.classList.remove('elmo-tipp-weg'); setTimeout(() => el.remove(), 700); },
+      el.classList.remove('an'); if (z) z.classList.remove('elmo-tipp-weg'); if (t.fm) t.fm.classList.remove('an'); setTimeout(() => el.remove(), 700); },
     _frKlick(ev) {
       const t = ev.composedPath ? ev.composedPath()[0] : ev.target; if (this._fr && this._fr.box && this._fr.box.contains(t)) { this._frBox(t); return true; }
       if (this._fr) return false;
