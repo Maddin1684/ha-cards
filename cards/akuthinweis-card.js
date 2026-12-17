@@ -1,3 +1,4 @@
+// akuthinweis-card v0.19 (17.12.2026): „Zur Karte“ raus – nach Bestätigen/Schalten springt es automatisch zur Karte; × bei Person/Tier raus, Ausblenden per Hochwischen.
 // akuthinweis-card v0.18 (17.12.2026): Gesehen = weg mit Ruhezeit je Meldung (z. B. Gewitter 1 Std., UV 24 Std., Standard 3 Std.) – kommt erst danach und nur bei neuem Anlass wieder; Banner wegwischen = gesehen; Person/Tier mit ×, damit nicht zwangsläufig der Stream aufgeht; Bestätigungs-Fenster mit „Zur Karte ↗“ (außer Einsatz).
 // akuthinweis-card v0.17 (17.12.2026): UV aus dem aktuellen Messwert der Wetterstation (sensor.gw1100a_uv_index_mittel_15min) statt Vorhersage – ab 6 orange, ab 8 rot.
 // akuthinweis-card v0.16 (17.12.2026): + Badfenster schließen (wie Automation „Badfenster 10 Minuten“, unter 8 °C), Laden fertig/abgebrochen, Wäsche liegt seit 1 Std., Zigbee-Geräte ohne Empfang, Strom wieder da.
@@ -17,7 +18,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '0.18';
+const V = '0.19';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0.25, tier: 0.25, tuer: 1 };
@@ -234,7 +235,7 @@ class AkuthinweisCard extends HTMLElement {
     const bild = s.bild ? this._bild(s.bild) : '';
     b.style.setProperty('--c', s.c);
     b.classList.toggle('mitbild', !!bild);
-    b.innerHTML = `<ha-icon class="ic" icon="${s.i}"></ha-icon><span class="k">${s.kurz || ''}</span><div class="tx"><div class="t">${s.t}</div><div class="s">${s.s}</div></div>${bild ? `<img class="pic" src="${bild}" alt="">` : ''}${s.bild ? '<button class="x" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button>' : ''}${pfeil ? `<ha-icon class="go" icon="${s.bild ? 'mdi:play-circle-outline' : s.sprung ? 'mdi:arrow-top-right' : 'mdi:chevron-right'}"></ha-icon>` : ''}${s.frist ? `<span class="f" style="width:${s.frist}%"></span>` : ''}`;
+    b.innerHTML = `<ha-icon class="ic" icon="${s.i}"></ha-icon><span class="k">${s.kurz || ''}</span><div class="tx"><div class="t">${s.t}</div><div class="s">${s.s}</div></div>${bild ? `<img class="pic" src="${bild}" alt="">` : ''}${pfeil ? `<ha-icon class="go" icon="${s.bild ? 'mdi:play-circle-outline' : s.sprung ? 'mdi:arrow-top-right' : 'mdi:chevron-right'}"></ha-icon>` : ''}${s.frist ? `<span class="f" style="width:${s.frist}%"></span>` : ''}`;
     const x = b.querySelector('.x'); if (x) x.addEventListener('click', ev => { ev.stopPropagation(); this._gesehenWeg(); });
     b.classList.remove('weg', 'neu', 'klein'); void b.offsetWidth;
     if (neu) b.classList.add('neu');
@@ -257,13 +258,14 @@ class AkuthinweisCard extends HTMLElement {
     if (!s.sheet) return;
     const x = s.sheet;
     this._sh.style.setProperty('--c', s.c);
-    this._sh.innerHTML = `<div class="grab"></div><div class="kopf"><ha-icon icon="${s.i}"></ha-icon><div style="flex:1"><div class="t">${x.t}</div><p>${x.p}</p><div class="s">${x.m}</div></div>${s.karte ? `<button class="zk" data-zk="1">Zur Karte<ha-icon icon="mdi:arrow-top-right"></ha-icon></button>` : ''}</div>
+    this._sh.innerHTML = `<div class="grab"></div><div class="kopf"><ha-icon icon="${s.i}"></ha-icon><div style="flex:1"><div class="t">${x.t}</div><p>${x.p}</p><div class="s">${x.m}</div></div></div>
       <div class="btns">${x.b.map((t, j) => `<button class="${j ? '' : 'pri'}" data-j="${j}">${t}</button>`).join('')}${x.later ? '<button class="lnk" data-l="1">Später</button>' : ''}</div>`;
     this._sh.querySelectorAll('button').forEach(btn => btn.onclick = () => {
       if (btn.dataset.l) { this._zu(); this._b.classList.add('klein'); return; }
-      if (btn.dataset.zk) { this._zu(); this._springe({ k: s.k, sprung: s.karte }); return; }
       (this._seen = this._seen || {})[s.k] = Date.now();
-      this._erledigt(+btn.dataset.j === 0 ? x.ok : 'Erledigt');
+      const txt = +btn.dataset.j === 0 ? x.ok : 'Erledigt';
+      if (s.karte) { this._zu(); this._springe({ k: s.k, sprung: s.karte, ok: txt }); return; }   // nach Bestätigen/Schalten automatisch zur Karte
+      this._erledigt(txt);
     });
     this._dim.classList.add('on'); this._sh.classList.add('on');
     clearTimeout(this._tk);
@@ -289,9 +291,9 @@ class AkuthinweisCard extends HTMLElement {
     (this._seen = this._seen || {})[s.k] = Date.now();
     // Simulation: echte Version scrollt zur Karte bzw. öffnet das Fenster (z. B. Abfallkalender im Admin-Fenster)
     this._weg();
-    this._sp.innerHTML = `<ha-icon icon="mdi:arrow-top-right"></ha-icon>Gesehen · Sprung zu „${s.sprung}“`;
+    this._sp.innerHTML = `<ha-icon icon="${s.ok ? 'mdi:check-circle' : 'mdi:arrow-top-right'}"></ha-icon>${s.ok ? s.ok + ' · ' : 'Gesehen · '}Sprung zu „${s.sprung}“`;
     this._sp.classList.add('on');
-    this._ts = setTimeout(() => this._sp.classList.remove('on'), 1600);
+    this._ts = setTimeout(() => this._sp.classList.remove('on'), 2000);
   }
   _zu() { this._dim && this._dim.classList.remove('on'); if (this._sh) { this._sh.classList.remove('on'); const v = this._sh.querySelector('.vid'); if (v) setTimeout(() => { if (!this._sh.classList.contains('on')) v.remove(); }, 400); } }
   _erledigt(txt) {
