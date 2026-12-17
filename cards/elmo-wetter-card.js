@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.59 (17.12.2026): Ring um die Fingerspitze wieder grün, pulsiert hell (fast weiß) mit kräftigem grünem Schein, damit es auffällt.
 // elmo-wetter-card v4.58 (17.12.2026): Ring um die Fingerspitze pulsiert schneller (0,9 s) und leuchtet im ELMO-Blau als Kontrast.
 // elmo-wetter-card v4.57 (17.12.2026): Tipp-Finger 2 px höher, Ring um die Fingerspitze pulsiert mit leichtem Schein; Frage-Tipp startet erst nach dem Tippen des Wettertexts und pausiert, solange getippt wird (Ruckeln).
 // elmo-wetter-card v4.56 (17.12.2026): Tipp-Symbol hinter 'Frag mich' 11 px und voll deckend im ELMO-Verlauf (Variante A).
@@ -5969,7 +5970,7 @@ let saunaHtml = '';
     .elmo-tipp b { font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; }
     .elmo-tipp-weg { transition:opacity .7s ease-in-out; opacity:0 !important; }
     /* v4.55: feste Breite, nur Maske + Verschieben animiert (kein Neuberechnen des Layouts -> kein Ruckeln) */
-    .elmo-fragmich { display:inline-flex; align-items:center; line-height:1; white-space:nowrap; cursor:pointer; margin-left:7px; pointer-events:none;
+    .elmo-fragmich { display:inline-flex; align-items:center; line-height:1; white-space:nowrap; cursor:pointer; margin-left:7px; padding:6px 0; margin-top:-6px; margin-bottom:-6px; pointer-events:none;   /* Polster: Platz für den Schein, ohne Layout zu ändern */
       -webkit-mask-image:linear-gradient(90deg,#000 42%,transparent 52%); mask-image:linear-gradient(90deg,#000 42%,transparent 52%);
       -webkit-mask-size:240% 100%; mask-size:240% 100%; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat;
       -webkit-mask-position:100% 0; mask-position:100% 0;
@@ -5979,8 +5980,8 @@ let saunaHtml = '';
     .elmo-fragmich.an .fm-t, .elmo-fragmich.an svg { transform:translateX(0); }
     .elmo-fragmich .fm-t { font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; }
     .elmo-fragmich svg { width:11px; height:11px; margin-left:2px; flex:0 0 auto; position:relative; top:-2px; overflow:visible; }
-    .elmo-fragmich .fm-ring { transform-box:view-box; transform-origin:11px 9px; animation:fmring .9s ease-in-out infinite; fill:#2f7dff; }
-    @keyframes fmring { 0%,100% { opacity:.35; transform:scale(.85); filter:none; } 50% { opacity:1; transform:scale(1.1); filter:drop-shadow(0 0 1.8px rgba(47,125,255,1)) drop-shadow(0 0 3px rgba(47,125,255,.6)); } }
+    .elmo-fragmich .fm-ring { transform-box:view-box; transform-origin:11px 9px; animation:fmring .9s ease-in-out infinite; fill:#30d158; }
+    @keyframes fmring { 0%,100% { opacity:.4; transform:scale(.85); fill:#30d158; filter:none; } 50% { opacity:1; transform:scale(1.15); fill:#d9ffe6; filter:drop-shadow(0 0 1.5px #30d158) drop-shadow(0 0 4px rgba(48,209,88,.95)) drop-shadow(0 0 7px rgba(48,209,88,.6)); } }
     @keyframes fmblitz { 0% { filter:brightness(1); } 18% { filter:brightness(2.4) drop-shadow(0 0 3px rgba(120,220,255,.9)); } 45% { filter:brightness(1.3); } 100% { filter:brightness(1); } }
     .elmo-fr { position:absolute; z-index:6; box-sizing:border-box; display:flex; flex-direction:column; text-align:center; color:rgba(255,255,255,.85); font-size:clamp(11px, 1.2vw, 14px); line-height:1.3; cursor:default; padding-bottom:10px; }
     .elmo-fr .fr-txt { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden; padding-bottom:6px; }
