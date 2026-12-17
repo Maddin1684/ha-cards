@@ -1,3 +1,4 @@
+// schnellwahl-card v4.38 (17.12.2026): iPad-Kopf-Pille springt nach dem Neuladen nicht mehr – bleibt unsichtbar, bis ihre Lage 3 Bilder lang steht, und merkt sich die Lage fuers naechste Laden.
 // schnellwahl-card v4.37 (16.12.2026): Performance – Mattglas der Daumen-Kapsel blur 18 statt 34 px (optisch gleich, weniger GPU-Last auf dem iPad).
 // schnellwahl-card v4.36 (14.12.2026): Option sprung_effekt: aus – kein Unterstrich/Faerben nach dem Sprung (iPhone-Dashboard).
 // schnellwahl-card v4.35 (13.12.2026): Kopf-Pille sitzt fest wie die Personen-Badges – Position wird einmal gemessen und gemerkt (nur bei Groessen-/Drehwechsel neu), springt beim Scrollen nicht mehr.
@@ -136,6 +137,7 @@
     .pa.kopf:active { transform:scale(.96) !important; }
     .pa.kopf { border:0 !important; background:rgba(30,30,46,.9) !important; -webkit-backdrop-filter:blur(18px) saturate(1.3) !important; backdrop-filter:blur(18px) saturate(1.3) !important; box-shadow:0 4px 16px rgba(0,0,0,.35) !important; }
     .pa.kopf .pi { background:transparent; }
+    .pa.kopf.warte { opacity:0 !important; pointer-events:none !important; transition:none !important; } /* v4.38: erst zeigen, wenn die Lage steht */
     .raster.breit { grid-template-columns:repeat(7, minmax(0,1fr)); width:min(780px, calc(100vw - 24px)); }
     .raster.breit button { height:68px; font-size:10.5px; }
     .raster button.akt.on::after { bottom:3px; height:2px; } /* v4.27: Strich unter der Statuszeile */
@@ -281,7 +283,7 @@
       const r = this._P.shadowRoot;
       r.innerHTML = `<style>${CSS}</style><div class="bar" id="bar"><button class="home on" id="home" aria-label="Nach oben"><ha-icon icon="mdi:home"></ha-icon></button><div class="row" id="row"><span class="lens" id="lens"></span></div></div>` + (this._neu() ? `<div class="dim" id="dim"></div><div class="raster glas${this._schiene() ? ' schiene' : ''}${this._kopf() ? ' breit' : ''}" id="raster"></div>` : '')
         + (this._knopf() ? `<button class="knopf fx${this._schiene() ? ' sch' : ''}" id="knopf" lang="de" aria-label="Bereich waehlen"><ha-icon id="kicon" icon="mdi:view-grid-outline"></ha-icon><span class="kt" id="kt">Start</span></button>` : '')
-        + (this._pille() ? `<button class="pa glas fx${this._kopf() ? ' kopf' : ''}" id="pa" aria-label="Bereich waehlen"><span class="pi"><ha-icon id="pico" icon="mdi:home"></ha-icon></span><span id="ptxt">Start</span><span class="pv"><ha-icon icon="mdi:chevron-down"></ha-icon></span></button>` : '');
+        + (this._pille() ? `<button class="pa glas fx${this._kopf() ? ' kopf warte' : ''}" id="pa" aria-label="Bereich waehlen"><span class="pi"><ha-icon id="pico" icon="mdi:home"></ha-icon></span><span id="ptxt">Start</span><span class="pv"><ha-icon icon="mdi:chevron-down"></ha-icon></span></button>` : '');
       // v2.0: Home -> Leiste sofort weg und bis oben (Szenen-Chips sichtbar) nicht wieder einblenden
       const homeGo = () => { this._homeAus = true; this._hov = false; r.getElementById('bar').classList.add('idle', 'weg'); this._go(-1); };
       r.getElementById('home').addEventListener('click', homeGo);
@@ -365,9 +367,24 @@
     // v4.35: Kopf-Pille fest – Lage einmal bestimmen (wenn Kopfzeile + Tabs messbar) und merken; nur bei Groessen-/Drehwechsel neu
     _kopfPos(hb) {
       const w = window.innerWidth + 'x' + window.innerHeight;
-      if (this._kp && this._kp.w === w) return this._kp.s;
-      const l = this._kopfLinks(); if (!(hb > 20) || !(l > 0)) return this._kp ? this._kp.s : `top:6px;left:${l || 180}px;`;
-      this._kp = { w, s: `top:${Math.round(hb / 2 - 17)}px;left:${l}px;` }; return this._kp.s;
+      if (this._kp && this._kp.w === w) { this._kpFrei(); return this._kp.s; }
+      // v4.38: Lage erst festschreiben, wenn sie 3 Bilder lang gleich bleibt (Tabs bauen sich nach dem Laden noch auf); bis dahin unsichtbar oder gemerkte Lage vom letzten Mal
+      const key = 'schnellwahl_kp_' + w; let mem = null; try { mem = localStorage.getItem(key); } catch (e) { /* egal */ }
+      const l = this._kopfLinks();
+      if (hb > 20 && l > 0) {
+        const s = `top:${Math.round(hb / 2 - 17)}px;left:${l}px;`;
+        if (this._kpV === s) this._kpN = (this._kpN || 0) + 1; else { this._kpV = s; this._kpN = 1; }
+        if (this._kpN >= 3) { this._kp = { w, s }; try { localStorage.setItem(key, s); } catch (e) { /* egal */ } this._kpFrei(); return s; }
+      }
+      this._kpNochmal();
+      if (mem) { this._kpFrei(); return mem; }
+      return this._kp ? this._kp.s : (this._kpV || `top:6px;left:${l || 180}px;`);
+    }
+    _kpFrei() { const pa = this._P && this._P.shadowRoot && this._P.shadowRoot.getElementById('pa'); if (pa && pa.classList.contains('warte')) pa.classList.remove('warte'); }
+    _kpNochmal() {
+      if (this._kpRaf) return; this._kpT = this._kpT || Date.now();
+      if (Date.now() - this._kpT > 3000) { this._kpFrei(); return; } // Notbremse: spaetestens nach 3 s zeigen
+      this._kpRaf = requestAnimationFrame(() => { this._kpRaf = 0; if (this.isConnected) this._update(); });
     }
     _kopfLinks() {
       if (this._c.pille_left != null) return Number(this._c.pille_left) || 0;
