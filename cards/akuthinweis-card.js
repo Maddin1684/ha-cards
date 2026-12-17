@@ -1,9 +1,10 @@
+// akuthinweis-card v0.5 (17.12.2026): Person/Tier – Antippen öffnet direkt den Live-Stream der Kamera im Sheet (ha-camera-stream, Rückfall HA-Kamerafenster), gilt als gesehen.
 // akuthinweis-card v0.4 (17.12.2026): Person/Tier mit Kamera-Standbild (rechts im Banner, in der Pille rund statt Icon); Abkühlpause und Admin-Meldung raus; Icons wie in Martins Karten (mein:abfall-gelb, mein:sauna-huette, mdi:creation für Polarlicht, mdi:car-traction-control für Glätte); Tier ergänzt.
 // akuthinweis-card v0.3 (17.12.2026): Banner schrumpft nach 8 s zur Pille (Icon + Kurzwort) unter der Dynamic Island, Tippen klappt auf; neue Meldung kommt groß. Neu: Enyaq morgens vorklimatisieren (Knopf), Tonnen, ISS, Polarlicht, Sauna bereit/Abkühlpause, Wäsche fertig, Pegel Elmbach, Glätte, Admin „Anstehend“. Antippen = gesehen + Sprung zur Karte (statt „Gesehen“-Knopf), auch beim Einsatz. Info-Meldungen verschwinden nach 30 s.
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '0.4';
+const V = '0.5';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158', gelb: '#ffd60a', lila: '#bf5af2', info: '#aeaeb2', enyaq: 'rgb(64,200,224)' };
 
@@ -12,8 +13,8 @@ const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158'
 const SZ = [
   // bisherige Akuthinweise (Zustand)
   { g: 'Bisher', k: 'tuer', n: 'Tür offen', kurz: 'Tür', c: C.rot, i: 'mdi:door-open', t: 'Haustür offen', s: 'seit 22:01 Uhr', sprung: 'Türen und Fenster' },
-  { g: 'Bisher', k: 'person', n: 'Person', kurz: 'Hof', c: C.rot, i: 'mdi:walk', t: 'Person im Hof', s: 'Hof-Kamera · gerade eben', sprung: 'Kamera Hof', bild: 'hof' },
-  { g: 'Bisher', k: 'tier', n: 'Tier', kurz: 'Garten', c: C.gelb, i: 'mdi:paw', t: 'Tier im Garten', s: 'Garten-Kamera · Katze', sprung: 'Kamera Garten', bild: 'garten' },
+  { g: 'Bisher', k: 'person', n: 'Person', kurz: 'Hof', c: C.rot, i: 'mdi:walk', t: 'Person im Hof', s: 'Hof-Kamera · gerade eben', bild: 'hof' },
+  { g: 'Bisher', k: 'tier', n: 'Tier', kurz: 'Garten', c: C.gelb, i: 'mdi:paw', t: 'Tier im Garten', s: 'Garten-Kamera · Katze', bild: 'garten' },
   { g: 'Bisher', k: 'wind', n: 'Wind', kurz: '72', c: C.wetter, i: 'mdi:weather-windy', t: 'Böen 72 km/h', s: 'Wetterstation · Dachgiebel', sprung: 'Wetterstation' },
   // Bestätigen per Knopf
   { g: 'Bestätigen', k: 'enyaqmorgen', n: 'Enyaq morgens', kurz: 'Klima?', c: C.enyaq, i: 'mdi:car-defrost-front', t: 'Enyaq vorklimatisieren?', s: '−2 °C · Scheiben vereist', frist: 70,
@@ -96,6 +97,8 @@ const CSS_BANNER = `
 .kopf .t{font-size:17px}
 .kopf p{margin:4px 0 0;font-size:14px;color:rgba(235,235,245,.8);line-height:1.4}
 .kopf .s{margin-top:8px;white-space:normal}
+.vid{margin-top:12px;border-radius:14px;overflow:hidden;aspect-ratio:16/9;background:#000}
+.vid ha-camera-stream{display:block;width:100%;height:100%}
 .btns{display:grid;gap:8px;margin-top:14px}
 button{font:inherit;font-size:16px;border:0;border-radius:14px;min-height:46px;cursor:pointer;color:#fff;background:rgba(118,118,128,.3)}
 button.pri{background:#30d158;color:#000;font-weight:600}
@@ -160,9 +163,13 @@ class AkuthinweisCard extends HTMLElement {
     });
   }
 
+  _kam(wo) {
+    const st = this._hass && this._hass.states; if (!st) return '';
+    return (this._c.kameras && this._c.kameras[wo]) || Object.keys(st).find(e => e.startsWith('camera.') && e.includes(wo) && st[e].attributes.entity_picture) || '';
+  }
   _bild(wo) {   // Live-Standbild der Kamera (entity_picture mit Token), Kamera per Name gesucht
     const st = this._hass && this._hass.states; if (!st) return '';
-    const id = (this._c.kameras && this._c.kameras[wo]) || Object.keys(st).find(e => e.startsWith('camera.') && e.includes(wo) && st[e].attributes.entity_picture);
+    const id = this._kam(wo);
     const u = id && st[id].attributes.entity_picture;
     return u ? u + (u.includes('?') ? '&' : '?') + 't=' + Date.now() : '';
   }
@@ -189,6 +196,7 @@ class AkuthinweisCard extends HTMLElement {
       this._tk = setTimeout(() => this._b.classList.add('klein'), KLEIN_NACH);
       return;
     }
+    if (s.bild) { this._stream(s); return; }
     if (s.sprung) { this._springe(s); return; }
     if (!s.sheet) return;
     const x = s.sheet;
@@ -202,6 +210,22 @@ class AkuthinweisCard extends HTMLElement {
     this._dim.classList.add('on'); this._sh.classList.add('on');
     clearTimeout(this._tk);
   }
+  _stream(s) {   // Person/Tier: Antippen öffnet direkt den Live-Stream (gilt als gesehen)
+    const id = this._kam(s.bild), so = id && this._hass.states[id];
+    this._weg();
+    if (!so) return;
+    if (!customElements.get('ha-camera-stream')) {   // Rückfall: HA-Kamera-Fenster
+      const ev = new Event('hass-more-info', { bubbles: true, composed: true }); ev.detail = { entityId: id };
+      (document.querySelector('home-assistant') || document.body).dispatchEvent(ev); return;
+    }
+    this._sh.style.setProperty('--c', s.c);
+    this._sh.innerHTML = `<div class="grab"></div><div class="kopf"><ha-icon icon="${s.i}"></ha-icon><div style="flex:1"><div class="t">${s.t}</div><div class="s">${s.s} · live</div></div></div><div class="vid"></div><div class="btns"><button class="pri" data-z="1">Schließen</button></div>`;
+    const cs = document.createElement('ha-camera-stream');
+    cs.hass = this._hass; cs.stateObj = so; cs.muted = true; cs.controls = false; cs.allowExoPlayer = true;
+    this._sh.querySelector('.vid').appendChild(cs);
+    this._sh.querySelector('[data-z]').onclick = () => this._zu();
+    this._dim.classList.add('on'); this._sh.classList.add('on');
+  }
   _springe(s) {
     // Simulation: echte Version scrollt zur Karte bzw. öffnet das Fenster (z. B. Abfallkalender im Admin-Fenster)
     this._weg();
@@ -209,7 +233,7 @@ class AkuthinweisCard extends HTMLElement {
     this._sp.classList.add('on');
     this._ts = setTimeout(() => this._sp.classList.remove('on'), 1600);
   }
-  _zu() { this._dim && this._dim.classList.remove('on'); this._sh && this._sh.classList.remove('on'); }
+  _zu() { this._dim && this._dim.classList.remove('on'); if (this._sh) { this._sh.classList.remove('on'); const v = this._sh.querySelector('.vid'); if (v) setTimeout(() => { if (!this._sh.classList.contains('on')) v.remove(); }, 400); } }
   _erledigt(txt) {
     this._zu();
     this._zeig({ c: C.gruen, i: 'mdi:check-circle', t: 'Erledigt', s: txt }, false);
