@@ -1,3 +1,4 @@
+// akuthinweis-card v0.9 (17.12.2026): Wetter ohne „Regen kommt“ und ohne DWD-Meldungen (Hagel raus) – DWD bleibt im Ticker.
 // akuthinweis-card v0.8 (17.12.2026): Einsatz wieder mit „Gesehen“-Knopf statt Sprung (Details stehen ohnehin im Ticker).
 // akuthinweis-card v0.7 (17.12.2026): eigene Gruppe Wetter – Regen kommt (Nowcast), Gewitter zieht auf, Hagel, Frost heute Nacht, goldenes Licht, Regenbogen, Nebel, UV, Pollen; ISS, Polarlicht, Glätte, Schnee dorthin verschoben.
 // akuthinweis-card v0.6 (17.12.2026): + hoher Netzbezug, PV-Überschuss → mit Sonne laden (Knopf), Saugroboter steckt fest, Schnee beginnt.
@@ -7,7 +8,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '0.8';
+const V = '0.9';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158', gelb: '#ffd60a', lila: '#bf5af2', info: '#aeaeb2', enyaq: 'rgb(64,200,224)' };
 
@@ -42,9 +43,7 @@ const SZ = [
     sheet: { t: 'Mit Sonne laden?', p: 'Die Anlage liefert gerade 3,1 kW mehr, als das Haus braucht. Der Enyaq steckt und hat 58 %.', m: 'Solarbank · Wallbox', b: ['Mit Sonne laden', 'Nein'], ok: 'Wallbox lädt mit Überschuss' } },
   // Antippen = gesehen + Sprung
   { g: 'Antippen = Sprung', k: 'tonne', n: 'Tonne', kurz: 'Gelb', c: C.gelb, i: 'mein:abfall-gelb', t: 'Morgen Gelbe Tonne', s: 'heute Abend rausstellen', sprung: 'Abfallkalender' },
-  { g: 'Wetter', k: 'regenbald', n: 'Regen kommt', kurz: '15 Min.', c: C.blau, i: 'mdi:weather-pouring', t: 'Regen in 15 Min.', s: 'Nowcast · ca. 1 Std. · 3 mm', sprung: 'ELMO-Radar' },
   { g: 'Wetter', k: 'gewitterkommt', n: 'Gewitter zieht auf', kurz: '25 km', c: C.wetter, i: 'mdi:weather-lightning-rainy', t: 'Gewitter zieht auf', s: 'Blitze in 25 km · kommt näher', sprung: 'ELMO-Radar' },
-  { g: 'Wetter', k: 'hagel', n: 'Hagel', kurz: 'Hagel', c: C.rot, i: 'mdi:weather-hail', t: 'Hagel möglich', s: 'DWD Stufe 3 · ab 17 Uhr · Enyaq in die Garage?', sprung: 'Aktuell · Warnung' },
   { g: 'Wetter', k: 'frostnacht', n: 'Frost heute Nacht', kurz: '−4°', c: C.blau, i: 'mdi:snowflake-thermometer', t: 'Frost heute Nacht · bis −4 °C', s: 'erster Frost seit 9 Tagen', sprung: 'Wetter' },
   { g: 'Wetter', k: 'golden', n: 'Goldene Stunde', kurz: 'Golden', c: C.wetter, i: 'mdi:weather-sunset-down', t: 'Goldenes Licht – jetzt rausschauen', s: 'Wetter-Kamera · noch ca. 10 Min.', sprung: 'Wetter-Kamera', dauer: 600 },
   { g: 'Wetter', k: 'regenbogen', n: 'Regenbogen', kurz: 'Bogen', c: C.wetter, i: 'mdi:weather-partly-rainy', t: 'Regenbogen möglich', s: 'Sonne im Westen, Regen im Osten · Blick nach Osten', sprung: 'Wetter-Kamera', dauer: 600 },
