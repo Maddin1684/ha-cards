@@ -51,6 +51,7 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 
 - Kleine Kästen, eingerückt unter der zugehörigen Zeile (wie Wetterstation / Hindernisse beim Sauger), Farbe nach Bedeutung (s. o.).
 - Zeitangaben mit Tag, wenn nicht heute: „seit gestern 22:30“, „seit Montag 22:30“.
+- Zeilen-Hinweise (z. B. Badfenster) zweizeilig: fetter Titel, darunter Zusatzangaben; Zahl und Einheit nie trennen (`&nbsp;`). Auf schmalen Karten (iPad) werden Kopf-Pillen zum reinen Symbol, statt den Kartentitel abzuschneiden.
 - Dauern: unter 1 Std. „x Min.“, darüber „x Std. y Min.“ (z. B. Alarm ausgelöst „seit 1 Std. 5 Min.“); „seit“-Uhrzeiten immer mit „Uhr“, auch in der Alarm-Karte (dort ohne Dauer dahinter).
 
 ## Akuthinweis-Kachel (Footer)
