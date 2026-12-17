@@ -1,3 +1,4 @@
+// akuthinweis-card v1.5 (17.12.2026): Banner liegt in der obersten Ebene (Popover/Top Layer) – nichts mehr darüber; Lage richtet sich nach den Personenbildern (personen-leiste-card): Banner unter der Kopfleiste, Pille auf dem iPad rechts neben den Personen, auf dem iPhone als rundes Icon links daneben.
 // akuthinweis-card v1.4 (17.12.2026): Testmeldung ohne Ruhezeit (kommt bei jedem Einschalten neu).
 // akuthinweis-card v1.3 (17.12.2026): Testmeldung über input_boolean.akut_test (Paket), um das Banner live anzusehen.
 // akuthinweis-card v1.2 (17.12.2026): Breite Bildschirme (iPad/Desktop ab 700 px, Option breit: true/false): Banner mittig unter der Kopfleiste, nach 8 s gleitet es als Pille rechts neben die Personenbilder in der Kopfleiste (Personen bleiben frei).
@@ -24,7 +25,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.4';
+const V = '1.5';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0.25, tier: 0.25, tuer: 1 };
@@ -248,13 +249,15 @@ function liveMeldungen(h) {
 
 const CSS_BANNER = `
 :host{all:initial}
+.b,.sh,.sp{pointer-events:auto}
+.b.weg,.sp{pointer-events:none}
 *{box-sizing:border-box}
 .b{position:fixed;left:0;right:0;margin:0 auto;width:min(520px,calc(100vw - 20px));height:56px;z-index:9000;
  display:flex;align-items:center;gap:11px;padding:0 14px;border-radius:16px;cursor:pointer;overflow:hidden;touch-action:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none;
  font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#fff;-webkit-tap-highlight-color:transparent;
  background:linear-gradient(90deg,color-mix(in srgb,var(--c) 26%,transparent) 0%,color-mix(in srgb,var(--c) 6%,transparent) 45%,transparent 75%),rgba(48,46,66,.58);
  -webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
- transition:width .45s cubic-bezier(.2,.9,.25,1),height .45s cubic-bezier(.2,.9,.25,1),border-radius .45s,padding .45s,transform .45s cubic-bezier(.2,.9,.25,1),opacity .3s}
+ transition:left .5s cubic-bezier(.2,.9,.25,1),top .5s cubic-bezier(.2,.9,.25,1),width .45s cubic-bezier(.2,.9,.25,1),height .45s cubic-bezier(.2,.9,.25,1),border-radius .45s,padding .45s,transform .45s cubic-bezier(.2,.9,.25,1),opacity .3s}
 .b.oben{top:calc(env(safe-area-inset-top,0px) + 8px);box-shadow:0 10px 28px rgba(0,0,0,.35)}
 .b.unten{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
 .b.weg.oben{transform:translateY(-150%) scale(.4,.5);opacity:0;pointer-events:none}
@@ -285,6 +288,8 @@ const CSS_BANNER = `
 .pic{width:44px;height:33px;border-radius:7px;object-fit:cover;flex:none;background:#222}
 .b.klein .pic{width:24px;height:24px;border-radius:50%;order:-1}
 .b.klein.mitbild ha-icon.ic{display:none}
+.b.klein.rund{padding:0;gap:0}
+.b.klein.rund .k{display:none}
 .b.klein.oben{box-shadow:0 6px 16px rgba(0,0,0,.3)}
 /* Breite Bildschirme (iPad, Desktop, ab 700 px): keine Dynamic Island, Personenbilder oben mittig –
    Banner mittig unter der Kopfleiste, Pille rechts neben den Personenbildern in der Kopfleiste */
@@ -355,6 +360,9 @@ class AkuthinweisCard extends HTMLElement {
     if (!this._host) {
       this._host = document.createElement('div');
       this._host.setAttribute('data-akuthinweis', V);
+      // oberste Ebene (Top Layer), damit nichts (z. B. Personen-Leiste) darüber liegt
+      this._host.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none;z-index:2147483000';
+      if ('popover' in HTMLElement.prototype) this._host.setAttribute('popover', 'manual');
       const r = this._host.attachShadow({ mode: 'open' });
       r.innerHTML = `<style>${CSS_BANNER}</style><div class="b weg"></div><div class="dim"></div><div class="sh"></div><div class="sp"></div>`;
       this._b = r.querySelector('.b'); this._dim = r.querySelector('.dim'); this._sh = r.querySelector('.sh'); this._sp = r.querySelector('.sp');
@@ -370,10 +378,35 @@ class AkuthinweisCard extends HTMLElement {
       this._dim.addEventListener('click', () => { this._zu(); setTimeout(() => this._pruefe(), 500); });
     }
     document.body.appendChild(this._host);
+    try { if (this._host.showPopover && !this._host.matches(':popover-open')) this._host.showPopover(); } catch (e) {}
     this._b.classList.remove('oben', 'unten'); this._b.classList.add(this._pos);
     this._breit();
-    if (!this._resize) { this._resize = () => this._breit(); window.addEventListener('resize', this._resize); }
+    if (!this._resize) { this._resize = () => { this._breit(); this._pr = null; this._lage(this._b.classList.contains('klein')); }; window.addEventListener('resize', this._resize); }
     if (!this._c.demo && this._hass) setTimeout(() => this._pruefe(), 300);
+  }
+  _klein(on) { if (!this._b) return; this._b.classList.toggle('klein', on); this._lage(on); }
+  // Lage oben: an den Personenbildern ausrichten (Banner unter der Kopfleiste; Pille iPad rechts, iPhone links daneben als rundes Icon)
+  _personen() {
+    const now = Date.now(); if (this._pr && now - this._prT < 2000) return this._pr;
+    let el = this._prEl; if (!el || !el.isConnected) el = this._prEl = this._finde('personen-leiste-card');
+    let r = null;
+    if (el && el.shadowRoot) { const av = [...el.shadowRoot.querySelectorAll('.av')].map(a => a.getBoundingClientRect()).filter(q => q.width);
+      if (av.length) r = { left: Math.min(...av.map(q => q.left)), right: Math.max(...av.map(q => q.right)), top: Math.min(...av.map(q => q.top)), bottom: Math.max(...av.map(q => q.bottom)) }; }
+    if (r && (r.bottom < 0 || r.top > 200)) r = null;   // Leiste nicht oben sichtbar
+    this._pr = r; this._prT = now; return r;
+  }
+  _lage(klein) {
+    const b = this._b; if (!b) return;
+    const clear = () => { for (const k of ['left', 'right', 'top', 'width', 'height', 'margin']) b.style[k] = ''; b.classList.remove('rund'); };
+    if (this._pos !== 'oben') { clear(); return; }
+    const r = this._personen(); if (!r) { clear(); return; }
+    const vw = window.innerWidth, mitte = (r.top + r.bottom) / 2, breit = vw >= 700;
+    let L, T, W, H;
+    if (!klein) { W = Math.min(520, vw - 20); H = 56; L = (vw - W) / 2; T = r.bottom + 14; }
+    else if (breit) { W = 118; H = 34; L = r.right + 10; T = mitte - 17; }
+    else { W = 34; H = 34; L = Math.max(6, r.left - 42); T = mitte - 17; }
+    b.classList.toggle('rund', !!klein && !breit);
+    Object.assign(b.style, { left: L + 'px', right: 'auto', margin: '0', top: T + 'px', width: W + 'px', height: H + 'px' });
   }
   _breit() { if (this._b) this._b.classList.toggle('breit', this._c.breit ?? window.innerWidth >= 700); }
   disconnectedCallback() { if (this._resize) { window.removeEventListener('resize', this._resize); this._resize = null; }
@@ -444,7 +477,8 @@ class AkuthinweisCard extends HTMLElement {
     const x = b.querySelector('.x'); if (x) x.addEventListener('click', ev => { ev.stopPropagation(); this._gesehenWeg(); });
     b.classList.remove('weg', 'neu', 'klein'); void b.offsetWidth;
     if (neu) b.classList.add('neu');
-    if (s.k) this._tk = setTimeout(() => b.classList.add('klein'), KLEIN_NACH);
+    if (s.k) this._tk = setTimeout(() => this._klein(true), KLEIN_NACH);
+    this._lage(false);
     if (s.dauer) this._td = setTimeout(() => { if (!this._c.demo) this._merke(s); this._weg(); }, s.dauer * 1000);
   }
   _gesehenWeg() { if (this._c.demo) { if (this._akt) (this._seen = this._seen || {})[this._akt.k] = Date.now(); } else this._merke(this._akt); this._weg(); }
@@ -454,8 +488,8 @@ class AkuthinweisCard extends HTMLElement {
   _tap() {
     const s = this._akt; if (!s) return;
     if (this._b.classList.contains('klein')) {   // Pille → wieder groß
-      this._b.classList.remove('klein'); clearTimeout(this._tk);
-      this._tk = setTimeout(() => this._b.classList.add('klein'), KLEIN_NACH);
+      this._klein(false); clearTimeout(this._tk);
+      this._tk = setTimeout(() => this._klein(true), KLEIN_NACH);
       return;
     }
     if (s.bild || s.kam) { this._stream(s); return; }
@@ -466,7 +500,7 @@ class AkuthinweisCard extends HTMLElement {
     this._sh.innerHTML = `<div class="grab"></div><div class="kopf"><ha-icon icon="${s.i}"></ha-icon><div style="flex:1"><div class="t">${x.t}</div><p>${x.p}</p><div class="s">${x.m}</div></div></div>
       <div class="btns">${x.b.map((t, j) => `<button class="${j ? '' : 'pri'}" data-j="${j}">${Array.isArray(t) ? t[0] : t}</button>`).join('')}${x.later ? '<button class="lnk" data-l="1">Später</button>' : ''}</div>`;
     this._sh.querySelectorAll('button').forEach(btn => btn.onclick = () => {
-      if (btn.dataset.l) { this._zu(); this._b.classList.add('klein'); return; }
+      if (btn.dataset.l) { this._zu(); this._klein(true); return; }
       if (this._c.demo) (this._seen = this._seen || {})[s.k] = Date.now(); else this._merke(s);
       const knopf = x.b[+btn.dataset.j]; if (Array.isArray(knopf) && typeof knopf[1] === 'function') { try { knopf[1](this._hass); } catch (e) { console.warn('akuthinweis', e); } }
       const txt = +btn.dataset.j === 0 ? x.ok : 'Erledigt';
