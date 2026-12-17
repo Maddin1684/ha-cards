@@ -1,3 +1,4 @@
+// elmo-fragen-card v3.6 (17.12.2026): Sonnenstunden heute/gestern (eigene Station + DWD Schlüchtern-Elm); Autokorrektur im Fragefeld ausdrücklich an.
 // elmo-fragen-card v3.5 (17.12.2026): Wetter für ein Datum ('am 24.12.', Heiligabend, Silvester, Wochentag) – außerhalb der Vorhersage sagt ELMO, bis wann sie reicht; 'Wie wird die Nacht?' aus der stündlichen Vorhersage (Tiefstwert mit Uhrzeit, Regen, Frost/Glätte).
 // elmo-fragen-card v3.4 (17.12.2026): Satz-Pool aus den Dashboard-Karten erweitert – Sauna (letzter Aufguss, Höchsttemperatur letzte Sauna, Saunatage im Jahr), Wäsche (Restzeit/Ende Waschmaschine und Trockner), Raumklima je Raum (aus raumklima-karte-card), Rollos (rollo-karte-card), Multimedia (multimedia-card), Warmwasser/Heizung, Müll je Tonne, Saugroboter (zuletzt geputzt, Pflege).
 // elmo-fragen-card v3.3 (17.12.2026): Türen/Fenster nur noch wie die Karte 'Türen und Fenster' im Dashboard (tueren-karte-card: Haustür, Garagentür, Kellertür, Kontakte); gemeinsamer Leser für Dashboard-Karten (lovelace/config, 1 h Cache) – Grundsatz: ELMO antwortet mit den Geräten der jeweiligen Dashboard-Karte.
@@ -350,6 +351,14 @@ FRAGE: ${frage}`;
         return { a: L.pick([`Draußen sind es ${L.z(t, 1)} °C.`, `Gerade ${L.z(t, 1)} °C draußen.`]) + (g != null && Math.abs(g - t) >= 1.5 ? ` Gefühlt ${L.z(g, 1)} °C.` : ''), q: ['Wetterstation'] }; } },
     { id: 'feuchte', re: /luftfeucht|feuchtigkeit/, f: (H) => { const v = L.n(H, 'sensor.gw1100a_v2_2_5_humidity'); return v != null && { a: `Die Luftfeuchte draußen liegt bei ${L.z(v, 0)} %.`, q: ['Wetterstation'] }; } },
     { id: 'druck', re: /luftdruck|druck/, f: (H) => { const v = L.n(H, 'sensor.gw1100a_v2_2_5_relative_pressure'), d = L.n(H, 'sensor.gw1100a_luftdruck_anderung_12h'); return v != null && { a: `Luftdruck ${L.z(v, 0)} hPa` + (d != null ? `, in 12 Stunden ${d > 0 ? 'gestiegen' : d < 0 ? 'gefallen' : 'gleich'} (${L.z(d, 1)} hPa).` : '.'), q: ['Wetterstation'] }; } },
+    // v3.6: Sonnenstunden heute/gestern – eigene Station, dazu DWD Schlüchtern-Elm zum Vergleich
+    { id: 'sonnenstunden', re: /sonnenstunden|sonnenschein|sonne (geschienen|gescheint)|wie (viel|lange) (hat die )?sonne|sonnendauer/, f: (H, q) => {
+        const dauer = (h) => { if (h == null) return null; const m = Math.round(h * 60); return m < 1 ? 'keine Minute' : m < 60 ? `${m} Min.` : `${Math.floor(m / 60)} Std.${m % 60 ? ' ' + (m % 60) + ' Min.' : ''}`; };
+        if (/gestern|vortag/.test(q)) { const e = L.n(H, 'sensor.sonnenstunden_vortag_eigene_station'), d = L.n(H, 'sensor.dwd_sonnenscheindauer_vortag'); if (e == null && d == null) return null;
+          return { a: `Gestern schien die Sonne ${dauer(e ?? d)}` + (e != null && d != null ? `, laut DWD Schlüchtern-Elm ${dauer(d)}.` : '.'), q: ['Wetterstation', 'DWD'] }; }
+        const e = L.n(H, 'sensor.sonnenstunden_heute'), ds = L.n(H, 'sensor.aussen_schluchtern_elm_sonnenscheindauer_heute'), d = ds != null ? ds / 3600 : null; if (e == null && d == null) return null;
+        const h = e ?? d; if (h * 60 < 1) return { a: 'Heute hat sich die Sonne noch nicht gezeigt.', q: ['Wetterstation'] };
+        return { a: `Heute ${new Date().getHours() >= 17 ? 'schien' : 'scheint bisher'} die Sonne ${dauer(h)}` + (e != null && d != null ? `, laut DWD Schlüchtern-Elm ${dauer(d)}.` : '.'), q: ['Wetterstation', 'DWD'] }; } },
     { id: 'sonne', re: /sonnenaufgang|sonnenuntergang|sonne (auf|unter)|hell|dunkel/, f: (H, q) => { const auf = L.a(H, 'sun.sun', 'next_rising'), unt = L.a(H, 'sun.sun', 'next_setting');
         return (auf || unt) && { a: (/untergang|unter|dunkel/.test(q) ? `Die Sonne geht ${L.uhr(unt)} unter.` : `Die Sonne geht ${L.uhr(auf)} auf.`) + (/untergang|unter|dunkel/.test(q) ? '' : ` Untergang ${L.uhr(unt)}.`), q: ['Sonnenstand'] }; } },
     { id: 'iss', re: /\biss\b|raumstation/, f: (H) => { const s = L.s(H, 'sensor.iss_nachster_uberflug'); return s && { a: L.pick([`Die ISS kommt ${s.charAt(0).toLowerCase() + s.slice(1)} vorbei.`, `Nächster ISS-Überflug: ${s}.`]), q: ['ISS'] }; } },
@@ -535,7 +544,7 @@ FRAGE: ${frage}`;
       const r = this.attachShadow({ mode: 'open' }); this._root = r;
       r.innerHTML = `<style>${CSS}</style><ha-card>
         <div class="hd"><ha-icon icon="mdi:chat-question-outline"></ha-icon><span><span class="elmo">ELMO</span> fragen</span><small>lokal · ohne KI</small></div>
-        <div class="ask"><input id="in" type="text" enterkeyhint="send" placeholder="Frag ELMO zu Wetter, Hausbild, Sauna, Enyaq …" autocomplete="off"><button class="go" id="go" aria-label="Fragen"><ha-icon icon="mdi:arrow-up"></ha-icon></button></div>
+        <div class="ask"><input id="in" type="text" enterkeyhint="send" placeholder="Frag ELMO zu Wetter, Hausbild, Sauna, Enyaq …" autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true"><button class="go" id="go" aria-label="Fragen"><ha-icon icon="mdi:arrow-up"></ha-icon></button></div>
         <div class="chips" id="ch">${this._c.vorschlaege.map((v) => `<span class="chip" data-v="${esc(v)}">${esc(v)}</span>`).join('')}</div>
         <div class="verlauf" id="vl"></div>
       </ha-card>`;

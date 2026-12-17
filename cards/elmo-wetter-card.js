@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.68 (17.12.2026): Fragefeld mit Autokorrektur, großem Satzanfang und Rechtschreibprüfung (ausdrücklich an).
 // elmo-wetter-card v4.67 (17.12.2026): 'FRAG MICH' fuhr nach einem Neuaufbau der Karte doppelt ein – jetzt bleibt dasselbe Element über Neuaufbauten erhalten (kein zweites Einfahren, kein Sprung).
 // elmo-wetter-card v4.66 (17.12.2026): 'FRAG MICH' gleitet jetzt nur per Verschieben aus dem Punkt (Grafikkarte, kein Haken beim Einrollen), etwas größer (85 % von ELMO) und näher am Punkt; Neuaufbau während des Einrollens rollt weiter ein.
 // elmo-wetter-card v4.65 (17.12.2026): 'FRAG MICH' in Großbuchstaben wie ELMO.
@@ -6101,7 +6102,7 @@ let saunaHtml = '';
       if (!r.getElementById('elmo-fr-css')) { const st = document.createElement('style'); st.id = 'elmo-fr-css'; st.textContent = FR_CSS; r.appendChild(st); }
       const box = document.createElement('div'); box.className = 'elmo-fr';
       box.innerHTML = `<div class="fr-txt"><div class="fr-q"></div><div class="fr-a"></div><div class="fr-src"></div></div>
-        <div class="fr-in"><input type="text" enterkeyhint="send" autocomplete="off" placeholder="Frag ELMO …"><b data-frgo="1">↑</b></div>`;
+        <div class="fr-in"><input type="text" enterkeyhint="send" autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="Frag ELMO …"><b data-frgo="1">↑</b></div>`;
       const bar = document.createElement('div'); bar.className = 'elmo-fr-bar'; bar.innerHTML = '<i></i>';
       this._fr = { box, bar, log: [], busy: false };
       card.appendChild(box); card.appendChild(bar);
