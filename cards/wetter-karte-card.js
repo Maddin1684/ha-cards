@@ -1,3 +1,4 @@
+// wetter-karte-card v2.70 (17.12.2026): Temperaturverlauf (letzte 24 h) duenner – heute 1,1 statt 1,5, gestern 1 statt 1,2.
 // wetter-karte-card v2.69 (16.12.2026): weniger Sterne im Kopf (44 statt 60).
 // wetter-karte-card v2.68 (16.12.2026): Sterne (effekte: neu) funkeln wie auf ELMO – Helligkeit .25–.6 mit sanftem Atmen (Groesse .88–1,08), 3–5,5 s, ohne Sonder-Funkeln der hellen Sterne; Animation nur ueber Deckkraft/Transform (GPU).
 // wetter-karte-card v2.67 (16.12.2026): Sterne-Funkeln wieder ruhiger – Helligkeit .2–.8 weich ohne Aufblitzen, 1,6x langsamer, Schein etwas zarter.
@@ -726,9 +727,9 @@
       const svg = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="${g}l" x1="0" y1="${Y(hi)}" x2="0" y2="${Y(lo)}" gradientUnits="userSpaceOnUse">${stops}</linearGradient>
         <linearGradient id="${g}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient>
         <mask id="${g}m"><rect width="100" height="100" fill="url(#${g}a)"/></mask></defs>${grid}
-        ${H.yest.length > 1 ? `<mask id="${g}y" maskUnits="userSpaceOnUse" x="-5" y="-5" width="110" height="110"><path d="${line(H.yest)}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.2" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/></mask><rect x="0" y="0" width="100" height="100" fill="url(#${g}l)" mask="url(#${g}y)"/>` : ''}
+        ${H.yest.length > 1 ? `<mask id="${g}y" maskUnits="userSpaceOnUse" x="-5" y="-5" width="110" height="110"><path d="${line(H.yest)}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/></mask><rect x="0" y="0" width="100" height="100" fill="url(#${g}l)" mask="url(#${g}y)"/>` : ''}
         <path d="${line(t)}L${X(lst.t).toFixed(2)},87L${X(t[0].t).toFixed(2)},87Z" fill="url(#${g}l)" mask="url(#${g}m)"/>
-        <mask id="${g}t" maskUnits="userSpaceOnUse" x="-5" y="-5" width="110" height="110"><path d="${line(t)}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></mask><rect x="0" y="0" width="100" height="100" fill="url(#${g}l)" mask="url(#${g}t)"/></svg>`; // v2.01: Linie als Maske ueber Farbflaeche – Safari/iOS zeichnet Farbverlauf auf Linien mit non-scaling-stroke sonst einfarbig
+        <mask id="${g}t" maskUnits="userSpaceOnUse" x="-5" y="-5" width="110" height="110"><path d="${line(t)}" fill="none" stroke="#fff" stroke-width="1.1" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></mask><rect x="0" y="0" width="100" height="100" fill="url(#${g}l)" mask="url(#${g}t)"/></svg>`; // v2.01: Linie als Maske ueber Farbflaeche – Safari/iOS zeichnet Farbverlauf auf Linien mit non-scaling-stroke sonst einfarbig
       // Max/Min (letzte 24 h) mit Uhrzeit
       let mx = t[0], mn = t[0]; t.forEach((p) => { if (p.v > mx.v) mx = p; if (p.v < mn.v) mn = p; });
       const lab = (p, top) => { const x = X(p.t), tr = x < 18 ? '0' : x > 82 ? '-100%' : '-50%';
