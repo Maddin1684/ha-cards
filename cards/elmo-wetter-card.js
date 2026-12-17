@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.56 (17.12.2026): Tipp-Symbol hinter 'Frag mich' 11 px und voll deckend im ELMO-Verlauf (Variante A).
 // elmo-wetter-card v4.55 (17.12.2026): 'Frag mich' ruckelfrei (feste Breite, nur Maske/Verschieben animiert), bleibt bei Neuaufbau der Karte stehen statt hart zu verschwinden; Finger kleiner (7 px) und näher am Text.
 // elmo-wetter-card v4.54 (17.12.2026): 'Frag mich' rollt langsamer und weicher aus dem Punkt (1,5 s, weiche Kante, Text gleitet mit) und genauso langsam von rechts nach links zurück.
 // elmo-wetter-card v4.53 (17.12.2026): Nach beantworteter Frage führt ein Tipp auf die Antwort direkt zurück zur ELMO-Ansicht.
@@ -5976,7 +5977,7 @@ let saunaHtml = '';
     .elmo-fragmich .fm-t, .elmo-fragmich svg { transform:translateX(-8px); transition:transform 1.5s cubic-bezier(.45,.05,.25,1); will-change:transform; }
     .elmo-fragmich.an .fm-t, .elmo-fragmich.an svg { transform:translateX(0); }
     .elmo-fragmich .fm-t { font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; }
-    .elmo-fragmich svg { width:7px; height:7px; margin-left:1px; flex:0 0 auto; opacity:.55; }
+    .elmo-fragmich svg { width:11px; height:11px; margin-left:2px; flex:0 0 auto; }
     @keyframes fmblitz { 0% { filter:brightness(1); } 18% { filter:brightness(2.4) drop-shadow(0 0 3px rgba(120,220,255,.9)); } 45% { filter:brightness(1.3); } 100% { filter:brightness(1); } }
     .elmo-fr { position:absolute; z-index:6; box-sizing:border-box; display:flex; flex-direction:column; text-align:center; color:rgba(255,255,255,.85); font-size:clamp(11px, 1.2vw, 14px); line-height:1.3; cursor:default; padding-bottom:10px; }
     .elmo-fr .fr-txt { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden; padding-bottom:6px; }
