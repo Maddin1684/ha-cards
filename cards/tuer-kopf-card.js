@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.02 (17.12.2026): Bad-Hinweis – Icon links in der Symbolspalte (mittig unter dem Fenster-Symbol), Texte buendig unter dem Namen.
 // tuer-kopf-card v4.01 (17.12.2026): Bad-Hinweis zweizeilig (Titel + Zusatzzeile, kein Umbruch mitten in '5,3 °C'); Kopf-Pille 'Haustür öffnen' auf schmaler Karte (iPad) nur als Symbol, damit der Titel nicht abgeschnitten wird.
 // tuer-kopf-card v4.00 (16.12.2026): Tendenz-Pfeile wieder exakt Thermometer-Kurven (Ein-/Ausblenden), nur Takt 2,4 s statt 3 s.
 // tuer-kopf-card v3.99 (16.12.2026): Tendenz-Pfeile kuerzere Pause zwischen Aus- und Einblenden (2,6 s, schneller sichtbar, laenger sichtbar).
@@ -239,8 +240,8 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       div.style.background = rgb ? `rgba(${rgb},.18)` : '';
       let ln = div.querySelector('.bl');
       if (!t) { if (ln) ln.remove(); return; }
-      if (!ln) { ln = document.createElement('div'); ln.className = 'bl'; ln.style.cssText = 'display:flex;align-items:center;gap:8px;padding:0 4px 8px 56px;margin-top:-4px;font-size:12px;line-height:1.35'; div.appendChild(ln); }
-      const hh = `<ha-icon icon="${icon}" style="--mdc-icon-size:18px;display:flex;flex:none"></ha-icon><span style="flex:1;min-width:0">${t}</span>`;
+      if (!ln) { ln = document.createElement('div'); ln.className = 'bl'; ln.style.cssText = 'display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:16px;align-items:center;padding:0 4px 8px 0;margin-top:-2px;font-size:12px;line-height:1.35'; div.appendChild(ln); }
+      const hh = `<ha-icon icon="${icon}" style="--mdc-icon-size:18px;display:flex;justify-self:center"></ha-icon><span style="min-width:0">${t}</span>`;
       ln.style.color = col; if (ln.dataset.h !== hh) { ln.innerHTML = hh; ln.dataset.h = hh; } // kein Flackern
     }
     async _build() {
