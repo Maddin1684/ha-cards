@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.62 (17.12.2026): 'Frag mich' als eigene Grafik-Ebene (wackelt nicht mehr, wenn der Wettertext sich aufbaut); beginnt ein neuer Wettertext, rollt der Hinweis sofort ein.
 // elmo-wetter-card v4.61 (17.12.2026): 'Frag mich' und Beispielfrage übernehmen die komplette Schrift (Familie, Breite, Glättung usw.) von ELMO bzw. der Unterzeile.
 // elmo-wetter-card v4.60 (17.12.2026): 'Frag mich' übernimmt Schrift und Buchstabenabstand von ELMO, die Beispielfrage die der Unterzeile 'Sky·Weather KI'.
 // elmo-wetter-card v4.59 (17.12.2026): Ring um die Fingerspitze wieder grün, pulsiert hell (fast weiß) mit kräftigem grünem Schein, damit es auffällt.
@@ -5731,6 +5732,7 @@ let saunaHtml = '';
       return T; }
     _tyRun() {
       const ty = this._ty; ty.T = this._tyPlan(ty.text); ty.t0 = performance.now(); ty.n = 1; this._tyPaint();
+      if (this._tip && this._tip.el) this._tipWeg();   // v4.62: Hinweis einrollen, sobald ein neuer Wettertext getippt wird
       this._wmTalk(true);
       // v3.30: Punkt blitzt synchron bei jedem Wort-Schub auf; Sprechen endet kurz nach dem letzten Wort (dann Fertig-Signal)
       const last = ty.T[ty.T.length - 1] || 0;
@@ -5972,14 +5974,14 @@ let saunaHtml = '';
     .elmo-tipp b { font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; }
     .elmo-tipp-weg { transition:opacity .7s ease-in-out; opacity:0 !important; }
     /* v4.55: feste Breite, nur Maske + Verschieben animiert (kein Neuberechnen des Layouts -> kein Ruckeln) */
-    .elmo-fragmich { display:inline-flex; align-items:center; line-height:1; white-space:nowrap; cursor:pointer; margin-left:7px; padding:6px 0; margin-top:-6px; margin-bottom:-6px; pointer-events:none;   /* Polster: Platz für den Schein, ohne Layout zu ändern */
+    .elmo-fragmich { display:inline-flex; align-items:center; line-height:1; white-space:nowrap; cursor:pointer; margin-left:7px; padding:6px 0; margin-top:-6px; margin-bottom:-6px; pointer-events:none; transform:translateZ(0); will-change:transform; backface-visibility:hidden; contain:layout style;   /* Polster: Platz für den Schein, ohne Layout zu ändern */
       -webkit-mask-image:linear-gradient(90deg,#000 42%,transparent 52%); mask-image:linear-gradient(90deg,#000 42%,transparent 52%);
       -webkit-mask-size:240% 100%; mask-size:240% 100%; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat;
       -webkit-mask-position:100% 0; mask-position:100% 0;
       transition:-webkit-mask-position 1.5s cubic-bezier(.45,.05,.25,1), mask-position 1.5s cubic-bezier(.45,.05,.25,1); }
     .elmo-fragmich.an { -webkit-mask-position:0 0; mask-position:0 0; pointer-events:auto; }
-    .elmo-fragmich .fm-t, .elmo-fragmich svg { transform:translateX(-8px); transition:transform 1.5s cubic-bezier(.45,.05,.25,1); will-change:transform; }
-    .elmo-fragmich.an .fm-t, .elmo-fragmich.an svg { transform:translateX(0); }
+    .elmo-fragmich .fm-t, .elmo-fragmich svg { transform:translate3d(-8px,0,0); backface-visibility:hidden; transition:transform 1.5s cubic-bezier(.45,.05,.25,1); will-change:transform; }
+    .elmo-fragmich.an .fm-t, .elmo-fragmich.an svg { transform:translate3d(0,0,0); }
     .elmo-fragmich .fm-t { font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; }
     .elmo-fragmich svg { width:11px; height:11px; margin-left:2px; flex:0 0 auto; position:relative; top:-2px; overflow:visible; }
     .elmo-fragmich .fm-ring { transform-box:view-box; transform-origin:11px 9px; animation:fmring .9s ease-in-out infinite; fill:#30d158; }
