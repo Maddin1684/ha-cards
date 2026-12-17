@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.42 (17.12.2026): Frage-Tipp öfter: zufällig alle 20–40 s.
 // elmo-wetter-card v4.41 (17.12.2026): Frage-Tipp 'immer mal kurz': zufällig alle 40–90 s für 5 s statt fest jede Minute für 6 s.
 // elmo-wetter-card v4.40 (17.12.2026): Frage-Tipp endet vor Uhr und Sonnenbogen (keine Überschneidung, notfalls mit …); Tipp darauf öffnet das Fragefeld mit der Frage vorausgefüllt statt sie gleich zu stellen.
 // elmo-wetter-card v4.39 (17.12.2026): Frage-Tipp jede Minute statt alle 4 Minuten.
@@ -5989,7 +5990,7 @@ let saunaHtml = '';
     _tipSync() {
       if (this._tip) return;
       const r = this.shadowRoot; if (r && !r.getElementById('elmo-fr-css')) { const st = document.createElement('style'); st.id = 'elmo-fr-css'; st.textContent = FR_CSS; r.appendChild(st); }
-      this._tip = { i: 0 }; const weiter = () => { this._tip.nx = setTimeout(() => { this._tipZeig(); weiter(); }, 40000 + Math.random() * 50000); };
+      this._tip = { i: 0 }; const weiter = () => { this._tip.nx = setTimeout(() => { this._tipZeig(); weiter(); }, 20000 + Math.random() * 20000); };
       setTimeout(() => this._tipZeig(), 3000); weiter();
     },
     // Unterzeile 'Sky·Weather KI' in der Kopfzeile suchen
