@@ -1,10 +1,13 @@
+// elmo-fragen-card v1.1 (17.12.2026): ELMO bekommt zusaetzlich den Aenderungsverlauf (Kopfkommentare) von ELMO-Karte und Wetter-Kamera aus dem Repo – dort stehen Regeln, die nicht in der Doku sind (z. B. Frost-Hausbild); Doku hat Vorrang, im Verlauf gilt der neueste Eintrag.
 // elmo-fragen-card v1.0 (17.12.2026): Fragen an ELMO im Admin-Portal – Gemini (ai_task) bekommt die Wetter-Regeln aus docs/wetter-projekt.md und die Live-Werte der dort genannten Entitäten; Antwort mit Quellen-Chips, erscheint Wort für Wort aus Unschärfe.
 // Konfiguration: entity (ai_task, Standard ai_task.google_ai_task), doku (URL der Regeln), vorschlaege: [Fragen], extra_entities: [zusätzliche Entitäten für den Kontext].
 (() => {
   const TAG = 'elmo-fragen-card';
   if (customElements.get(TAG)) return;
 
-  const DOKU = 'https://raw.githubusercontent.com/Maddin1684/ha-cards/main/docs/wetter-projekt.md';
+  const RAW = 'https://raw.githubusercontent.com/Maddin1684/ha-cards/main/';
+  const DOKU = RAW + 'docs/wetter-projekt.md';
+  const VERLAUF = [['ELMO-Karte', RAW + 'cards/elmo-wetter-card.js'], ['Wetter-Kamera', RAW + 'cards/elmo-sonnen-cam-card.js']];
   const VORSCHLAEGE = ['Warum zeigt ELMO gerade dieses Hausbild?', 'Ab wann ist es „Teilweise“?', 'Wann kommt der Sauna-Satz?', 'Warum Schneeregen statt Schnee?'];
   const IMMER = ['sensor.wetter_dashboard_text', 'sensor.niederschlagsart', 'sensor.sonnenklassifikation_heute', 'sensor.elmo_bewoelkungsgrad', 'weather.weather_fusion_ai_elm',
     'sun.sun', 'sensor.wohnen_wohnen_wohnen_aussen_temperature', 'sensor.schneedecke', 'input_boolean.schnee_hausbild', 'binary_sensor.kamera_nacht', 'input_text.sonnen_cam_letzte_runde',
@@ -45,7 +48,7 @@
   `;
 
   class ElmoFragenCard extends HTMLElement {
-    setConfig(c) { this._c = Object.assign({ entity: 'ai_task.google_ai_task', doku: DOKU, vorschlaege: VORSCHLAEGE, extra_entities: [] }, c || {}); this._log = this._log || []; }
+    setConfig(c) { this._c = Object.assign({ entity: 'ai_task.google_ai_task', doku: DOKU, verlauf: VERLAUF, vorschlaege: VORSCHLAEGE, extra_entities: [] }, c || {}); this._log = this._log || []; }
     set hass(h) {
       this._h = h;
       if (!this._root) this._build();
@@ -76,6 +79,16 @@
       return this._dokuText || '';
     }
 
+    async _verlauf() {
+      if (this._vlText && Date.now() - this._vlZeit < 30 * 60000) return this._vlText;
+      const t = Math.floor(Date.now() / 300000), teile = await Promise.all((this._c.verlauf || []).map(async ([name, url]) => {
+        try { const res = await fetch(url + '?t=' + t, { cache: 'no-store' }); if (!res.ok) return '';
+          const z = []; for (const l of (await res.text()).split('\n')) { if (!l.startsWith('//')) break; if (/elmo-wetter-ipad/.test(l)) continue; z.push(l.replace(/^\/\/\s*/, '')); }
+          return z.length ? `### ${name} (neueste oben)\n${z.join('\n')}` : ''; } catch (e) { return ''; } }));
+      const txt = teile.filter(Boolean).join('\n\n'); if (txt) { this._vlText = txt; this._vlZeit = Date.now(); }
+      return this._vlText || '';
+    }
+
     _werte(doku) {
       const S = this._h.states, ids = new Set([...IMMER, ...(this._c.extra_entities || [])]);
       (doku.match(/\b(?:sensor|binary_sensor|input_[a-z]+|weather|sun|counter|switch)\.[a-z0-9_]+/g) || []).forEach((x) => ids.add(x));
@@ -89,14 +102,14 @@
       return zeilen.join('\n');
     }
 
-    _prompt(frage, doku, werte) {
+    _prompt(frage, doku, werte, verlauf) {
       const jetzt = new Date().toLocaleString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
       const vorher = this._log.slice(-3).map((x) => `Frage: ${x.q}\nAntwort: ${x.a}`).join('\n\n');
       return `Du bist ELMO, die Wetter-KI von Martins Home Assistant in Elm. Martin fragt dich zu den Regeln seines Wetter-Projekts (Wettertext, ELMO-Karte, Hausbild, Radar, Kamera-Checks, Kalibrierung).
 
 REGELN FÜR DEINE ANTWORT:
 - Antworte auf Deutsch, per du, kurz und direkt: höchstens 4 Sätze, keine Aufzählungen, kein Markdown.
-- Stütze dich NUR auf die Doku und die Live-Werte unten. Erfinde nichts. Wenn es sich daraus nicht sicher ableiten lässt, sag ehrlich: „Das kann ich aus meinen Regeln nicht sicher sagen.“ und nenne, was fehlt.
+- Stütze dich NUR auf die Doku, den Änderungsverlauf und die Live-Werte unten. Die Doku hat Vorrang; im Änderungsverlauf gilt bei Widersprüchen der neueste Eintrag (oben), ältere sind überholt. Erfinde nichts. Wenn es sich daraus nicht sicher ableiten lässt, sag ehrlich: „Das kann ich aus meinen Regeln nicht sicher sagen.“ und nenne, was fehlt.
 - Bei Fragen zum aktuellen Zustand („warum gerade …“): nenne die Regel und die konkreten Werte, die gerade greifen (mit Zahl und Einheit).
 - Nenne keine Entitäts-IDs im Fließtext, sondern sprechende Namen (z. B. „die Wetter-Kamera“, „die Außentemperatur“).
 - Schreibe als allerletzte Zeile genau: QUELLEN: <2–4 kurze Stichworte, mit ; getrennt> (z. B. Regel Schnee-Hausbild; Wetter-Kamera 13:10; Außentemperatur).
@@ -105,6 +118,9 @@ JETZT: ${jetzt}
 
 DOKU (Regeln):
 ${doku || '(Doku gerade nicht ladbar)'}
+
+ÄNDERUNGSVERLAUF DER KARTEN (Versionsnotizen mit Regeln):
+${verlauf || '(nicht ladbar)'}
 
 LIVE-WERTE (Entität = Zustand | Attribute | seit):
 ${werte}
@@ -120,9 +136,9 @@ FRAGE: ${frage}`;
       vl.insertAdjacentHTML('beforeend', `<div class="q">${esc(frage)}</div><div class="dots" id="dt"><i></i><i></i><i></i></div>`);
       let antwort = '', quellen = [], fehler = '';
       try {
-        const doku = await this._doku();
+        const [doku, verlauf] = await Promise.all([this._doku(), this._verlauf()]);
         const res = await this._h.callWS({ type: 'call_service', domain: 'ai_task', service: 'generate_data', return_response: true,
-          service_data: { task_name: 'ELMO fragen', entity_id: this._c.entity, instructions: this._prompt(frage, doku, this._werte(doku)) } });
+          service_data: { task_name: 'ELMO fragen', entity_id: this._c.entity, instructions: this._prompt(frage, doku, this._werte(doku + '\n' + verlauf), verlauf) } });
         const d = res && res.response && res.response.data; antwort = String(typeof d === 'string' ? d : JSON.stringify(d || '')).trim();
         const m = antwort.match(/\n?\s*QUELLEN:\s*(.+)\s*$/i);
         if (m) { quellen = m[1].split(';').map((x) => x.trim()).filter(Boolean).slice(0, 4); antwort = antwort.slice(0, m.index).trim(); }
