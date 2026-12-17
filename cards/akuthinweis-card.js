@@ -1,3 +1,4 @@
+// akuthinweis-card v1.1 (17.12.2026): + Strom wieder da, Alarm 1–5 Uhr nicht scharf bei offener Tür (Trotzdem scharf / Warten bis zu → Paket-Automation), Wasser 45 Min. am Stück, Fenster offen bei Regen (Nowcast/Regenmesser) oder Böen ab 65 km/h, Gewitter zieht auf, Laden fertig/abgebrochen, Glätte, Zigbee-Geräte weg / Watchdog-Neustart, Alle weg + Licht/Fenster (Licht aus), Frost heute Nacht (erster seit 3 Tagen), Regenbogen. Hilfs-Sensoren in packages/akuthinweis.yaml. Meldungen mit Dauer gelten danach als gesehen.
 // akuthinweis-card v1.0 (17.12.2026): LIVE-Modus (Standard, demo: false) – ersetzt die alte Akuthinweis-Kachel (state-switch im Footer). Bisherige Meldungen über sensor.smart_feed_state (Stromausfall, Person/Tier mit Kamerabild + Stream, Tür, Blitz, Böen, Wind); neu: Einsatz (Gesehen), Badfenster 10 Min. unter 8 °C, Fenster offen bei Gewitter, Warmwasser unter 40 °C (zuschalten), Enyaq morgens vorklimatisieren (Arbeitstag 6:15–7:15), Enyaq abends < 30 % nicht eingesteckt, Sauger-Fehler, Pegel ab 50 cm, Netzbezug > 3 kW, Wäsche fertig / liegt 1 Std., Tonne (morgen ab 15 Uhr, heute bis 9 Uhr), Sauna bereit, ISS, Polarlicht (Kp ≥ 6, nachts), UV ≥ 6, Nebel (Sicht < 200 m), PV-Überschuss > 1,5 kW. Gesehen pro Benutzer in den HA-Benutzerdaten (akuthinweis_gesehen): gleicher Anlass nie wieder, neuer Anlass erst nach Ruhezeit. Sprung scrollt zur Karte bzw. öffnet den Abfallkalender.
 // akuthinweis-card v0.20 (17.12.2026): Wischen am Banner scrollt das Dashboard nicht mehr mit (touch-action: none, touchmove abgefangen, Pointer-Capture).
 // akuthinweis-card v0.19 (17.12.2026): „Zur Karte“ raus – nach Bestätigen/Schalten springt es automatisch zur Karte; × bei Person/Tier raus, Ausblenden per Hochwischen.
@@ -20,10 +21,10 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.0';
+const V = '1.1';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
-const RUHE = { strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0.25, tier: 0.25, tuer: 1 };
+const RUHE = { stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0.25, tier: 0.25, tuer: 1 };
 const RUHE_STD = 3;
 const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158', gelb: '#ffd60a', lila: '#bf5af2', info: '#aeaeb2', enyaq: 'rgb(64,200,224)' };
 
@@ -102,15 +103,21 @@ const E = {
   wasch: 'sensor.waschmaschine', waschProg: 'sensor.waschmaschine_programm',
   iss: 'binary_sensor.international_space_station_iss_10_minute_pass_warning', issTxt: 'sensor.iss_nachster_uberflug',
   kp: 'sensor.polarlicht_kp_aktuell', sonne: 'sun.sun', uv: 'sensor.gw1100a_uv_index_mittel_15min',
-  sicht: 'sensor.schluchtern_elm_sichtweite', saunaT: 'sensor.saunatemp_sauna', saunaGaenge: 'counter.sauna_gange_heute',
+  sicht: 'sensor.schluchtern_elm_sichtweite', alarm: 'alarm_control_panel.alarmo', alarmWarten: 'input_boolean.akut_alarm_warten',
+  wasser: 'binary_sensor.akut_wasser_dauerlauf', flow: 'sensor.flowiq_2200_flow', regenRate: 'sensor.gw1100a_v2_2_5_rain_rate', nowcast: 'sensor.dwd_nowcast_minuten_forecast',
+  ladenEnde: 'sensor.akut_laden_ende', laedt: 'switch.enyaq_wird_geladen', stromZurueck: 'sensor.akut_strom_zuruck', gewTrend: 'sensor.akut_gewitter_trend',
+  letzterFrost: 'sensor.akut_letzter_frost', tiefNacht: 'sensor.akut_tiefstwert_nacht', nArt: 'sensor.niederschlagsart', strahlung: 'sensor.gw1100a_v2_2_5_solar_radiation',
+  zbWatchdog: 'automation.zigbee_watchdog_slzb_06u_zigbee2mqtt', saunaT: 'sensor.saunatemp_sauna', saunaGaenge: 'counter.sauna_gange_heute',
 };
+const ZB_ROUTER = ['light.hangelampe_emilian', 'light.beleuchtung_schrank_schlafen', 'select.0xa4c1380e1d4fffff_power_on_behavior', 'number.wandmodul_emilian_delayed_power_on_time'];
+const PERSONEN = ['person.martin_alt', 'person.ramona', 'person.sabine'];
 const TONNEN = [
   ['sensor.abfallrestmuell', 'Restmüll', 'mein:abfall-rest', '#aeaeb2'], ['sensor.abfallbiotonne', 'Biotonne', 'mein:abfall-bio', '#a2845e'],
   ['sensor.abfallpapiertonne', 'Papiertonne', 'mein:abfall-papier', '#0a84ff'], ['sensor.abfallgelbersack', 'Gelber Sack', 'mein:abfall-gelb', '#ffd60a'],
 ];
 // Karte je Sprungziel (Tag-Name im Dashboard); 'abfall' öffnet das Admin-Fenster
 const KARTEN = { Energie: 'energie-karte-card', Enyaq: 'enyaq-card', Heizung: 'warmwasser-row', 'Wäsche': 'waschmaschine-plan-card', Saugroboter: 'sauger-karte-card',
-  Sauna: 'sauna-card', Wetterstation: 'wetterstation-liste-card', Wetter: 'wetter-karte-card', ELMO: 'elmo-wetter-card', 'Türen und Fenster': 'tueren-karte-card' };
+  Sauna: 'sauna-card', Wetterstation: 'wetterstation-liste-card', Wetter: 'wetter-karte-card', ELMO: 'elmo-wetter-card', 'Türen und Fenster': 'tueren-karte-card', Alarmanlage: 'alarm-kompakt-card', Licht: 'beleuchtung-card', Wasser: 'energie-karte-card' };
 
 const st = (h, e) => h.states[e];
 const v = (h, e) => (h.states[e] || {}).state;
@@ -179,6 +186,58 @@ function liveMeldungen(h) {
   const si = n(h, E.sicht); if (si < 0.2) add({ p: 12, k: 'nebel', a: heute() + (std < 12 ? 'v' : 'n'), c: C.info, i: 'mdi:weather-fog', kurz: 'Nebel', t: 'Dichter Nebel', s: `Sicht ca. ${f0(si * 1000)} m`, sprung: 'Wetter' });
   // 13 PV-Überschuss
   const es = n(h, E.einsp); if (es > 1500) add({ p: 13, k: 'pv', a: heute(), c: C.gelb, i: 'mdi:solar-power-variant', kurz: `${kw(es)} kW`, t: `PV-Überschuss ${kw(es)} kW`, s: 'Solar liefert mehr, als das Haus braucht', sprung: 'Energie' });
+
+  // ---- v1.1 ----
+  const tueren = [[E.haus, 'Haustür'], [E.garage, 'Garage'], [E.keller, 'Keller'], [E.balkon, 'Balkontür']].filter(x => an(h, x[0]));
+  // 1 Strom wieder da (30 Min.)
+  const sz = st(h, E.stromZurueck); if (sz && Date.now() - new Date(sz.state).getTime() < 30 * 60e3) add({ p: 1, k: 'stromda', a: sz.state, c: C.gruen, i: 'mdi:transmission-tower', kurz: 'Strom', t: 'Strom wieder da', s: `Ausfall ${(sz.attributes || {}).dauer_min ?? '–'} Min. · USV hat überbrückt`, dauer: 60 });
+  // 1 Alarm 1–5 Uhr nicht scharf, Tür offen
+  if (std >= 1 && std < 5 && v(h, E.alarm) === 'disarmed' && tueren.length && !an(h, E.alarmWarten)) add({ p: 1, k: 'alarm', a: heute(), c: C.rot, i: 'mdi:shield-lock-open-outline', kurz: 'Alarm', t: `Alarm nicht scharf – ${tueren.map(x => x[1]).join(', ')} offen`, s: 'Alarmanlage wartet',
+    sheet: { t: 'Alarmanlage nicht scharf', p: `Um 1:00 Uhr sollte die Alarmanlage scharf schalten, aber ${tueren.map(x => x[1]).join(', ')} ${tueren.length > 1 ? 'sind' : 'ist'} offen.`, m: 'Alarm Nacht · Tür-Sensoren',
+      b: [['Trotzdem scharf schalten', hh => hh.callService('alarmo', 'arm', { entity_id: E.alarm, mode: 'night', force: true }).catch(() => hh.callService('alarm_control_panel', 'alarm_arm_night', { entity_id: E.alarm }))],
+          ['Warten, bis die Tür zu ist', hh => hh.callService('input_boolean', 'turn_on', { entity_id: E.alarmWarten })]], ok: 'Alarmanlage scharf' }, karte: 'Alarmanlage' });
+  // 5 Wasser 45 Min. am Stück
+  if (an(h, E.wasser)) add({ p: 5, k: 'wasser', a: lc(h, E.wasser), c: C.blau, i: 'mdi:water-alert', kurz: 'Wasser', t: `Wasser läuft ${dauer(seit(h, E.wasser) + 45 * 60e3).replace('seit ', 'seit ')}`, s: `${n(h, E.flow).toLocaleString('de-DE', { maximumFractionDigits: 1 })} L/min am Stück`,
+    sheet: { t: 'Wasser läuft am Stück', p: `Seit über 45 Min. läuft durchgehend Wasser (gerade ${n(h, E.flow).toLocaleString('de-DE', { maximumFractionDigits: 1 })} L/min).`, m: 'flowIQ · Hinweis über 10 L/min bleibt wie gehabt', b: [['Ist gewollt'], ['Prüfe ich']], ok: 'Vermerkt', later: true }, karte: 'Wasser' });
+  // 5 Fenster offen bei Regen (Nowcast/Regenmesser) oder Sturmböen (eigene Messung ab 65 km/h)
+  if (offen.length) {
+    const fc = (st(h, E.nowcast) || { attributes: {} }).attributes.forecast || []; const jetztMs = Date.now();
+    const reg = fc.find(f => f.precipitation > 0.05 && new Date(f.datetime).getTime() >= jetztMs - 60e3 && new Date(f.datetime).getTime() <= jetztMs + 15 * 60e3);
+    const regnet = n(h, E.regenRate) > 0;
+    const wer = offen.map(x => x[1]).join(' und '), sind = offen.length > 1 ? 'sind' : 'ist';
+    if (regnet || reg) { const min = reg ? Math.max(0, Math.round((new Date(reg.datetime).getTime() - jetztMs) / 60e3)) : 0;
+      add({ p: 5, k: 'regen', a: heute() + Math.floor(std), c: C.blau, i: 'mdi:window-open-variant', kurz: 'Fenster', t: `${regnet || min < 2 ? 'Es regnet' : `Regen in ${min} Min.`} – ${wer} offen`, s: regnet ? 'Regenmesser' : 'Nowcast',
+        sheet: { t: regnet || min < 2 ? 'Es regnet' : `Regen in ${min} Min.`, p: `${wer} ${sind} offen.`, m: 'Nowcast · Fenster', b: [['Ok, mache ich zu']], ok: 'Ok' }, karte: 'Türen und Fenster' }); }
+    const bo = n(h, E.boe); if (bo >= 65) add({ p: 5, k: 'sturmfenster', a: heute() + Math.floor(std / 3), c: bo >= 105 ? C.rot : C.wetter, i: 'mdi:weather-windy', kurz: 'Fenster', t: `Böen ${f0(bo)} km/h – ${wer} offen`, s: 'Wetterstation',
+      sheet: { t: `Böen ${f0(bo)} km/h`, p: `${wer} ${sind} offen.`, m: 'Wetterstation · Fenster', b: [['Ok, mache ich zu']], ok: 'Ok' }, karte: 'Türen und Fenster' });
+  }
+  // 6 Gewitter zieht auf (Blitz kommt näher, bis 30 km)
+  const gt = st(h, E.gewTrend); if (gt && gt.state === 'naeher' && seit(h, E.gewTrend) < 15 * 60e3 && parseFloat(gt.attributes.km) <= 30 && feed !== 'lightning') add({ p: 6, k: 'gewitterkommt', a: heute() + Math.floor(std), c: C.wetter, i: 'mdi:weather-lightning-rainy', kurz: `${f0(parseFloat(gt.attributes.km))} km`, t: 'Gewitter zieht auf', s: `Blitz in ${f0(parseFloat(gt.attributes.km))} km · kommt näher`, sprung: 'ELMO' });
+  // 6 Laden abgebrochen / 12 Laden fertig
+  const le = st(h, E.ladenEnde);
+  if (le && le.state === 'abgebrochen' && seit(h, E.ladenEnde) < 6 * 3600e3 && an(h, E.enyaqKabel) && !an(h, E.laedt)) add({ p: 6, k: 'ladenab', a: le.last_changed, c: C.rot, i: 'mdi:battery-alert-variant-outline', kurz: 'Laden', t: `Laden abgebrochen · ${le.attributes.akku} %`, s: `seit ${uhr(le.last_changed)} Uhr`, sprung: 'Enyaq' });
+  if (le && le.state === 'fertig' && seit(h, E.ladenEnde) < 60 * 60e3) add({ p: 12, k: 'ladenfertig', a: le.last_changed, c: C.gruen, i: 'mdi:ev-station', kurz: `${le.attributes.akku} %`, t: `Enyaq fertig geladen · ${le.attributes.akku} %`, s: `${parseFloat(le.attributes.kwh || 0).toLocaleString('de-DE', { maximumFractionDigits: 1 })} kWh · ${uhr(le.last_changed)} Uhr`, sprung: 'Enyaq', dauer: 60 });
+  // 7 Glätte (bis 1 °C und Niederschlag)
+  const na = String(v(h, E.nArt) || '').toLowerCase();
+  if (tA <= 1 && (/regen|eis/.test(na) || n(h, E.regenRate) > 0)) add({ p: 7, k: 'glaette', a: heute() + (std < 12 ? 'v' : 'n'), c: C.blau, i: 'mdi:car-traction-control', kurz: 'Glatt', t: 'Glätte möglich', s: `${tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C · ${na && na !== 'trocken' ? na : 'nass'} · Treppe vorsichtig`, sprung: 'Wetter' });
+  // 9 Zigbee: mindestens 2 Router ohne Empfang / 13 Watchdog hat neu gestartet
+  const zbWeg = ZB_ROUTER.filter(e => v(h, e) === 'unavailable').length;
+  if (zbWeg >= 2) add({ p: 9, k: 'zigbeeweg', a: heute() + Math.floor(std), c: C.rot, i: 'mdi:access-point-network-off', kurz: `${zbWeg} weg`, t: `${zbWeg} Zigbee-Geräte ohne Empfang`, s: 'Watchdog startet nach 5 Min. neu' });
+  const zw = st(h, E.zbWatchdog), zwT = zw && zw.attributes.last_triggered; if (zwT && Date.now() - new Date(zwT).getTime() < 30 * 60e3 && zbWeg < 2) add({ p: 13, k: 'zigbee', a: zwT, c: C.info, i: 'mdi:zigbee', kurz: 'Zigbee', t: 'Zigbee2MQTT neu gestartet', s: `Watchdog · ${uhr(zwT)} Uhr`, dauer: 60 });
+  // 9 Alle weg, aber Licht an / Fenster offen
+  const pers = PERSONEN.map(e => st(h, e)).filter(Boolean);
+  if (pers.length && pers.every(p => p.state !== 'home') && Math.min(...pers.map(p => Date.now() - new Date(p.last_changed).getTime())) >= 10 * 60e3) {
+    const lichter = Object.entries(h.states).filter(([id, x]) => id.startsWith('light.') && x.state === 'on' && !(x.attributes || {}).entity_id).map(([id, x]) => Object.assign({ entity_id: id }, x));
+    if (lichter.length || offen.length) { const was = [lichter.length ? `${lichter.length === 1 ? (lichter[0].attributes.friendly_name || 'Licht') + ' an' : lichter.length + ' Lichter an'}` : '', offen.length ? `${offen.map(x => x[1]).join(', ')} offen` : ''].filter(Boolean).join(' · ');
+      add({ p: 9, k: 'weg', a: heute() + Math.min(...pers.map(p => p.last_changed)).toString(), c: C.gelb, i: 'mdi:home-export-outline', kurz: lichter.length ? 'Licht' : 'Fenster', t: `Alle weg – ${was}`, s: 'niemand zu Hause',
+        sheet: { t: 'Niemand zu Hause', p: `${was}.`, m: 'Personen · Beleuchtung · Fenster', b: lichter.length ? [['Licht aus', hh => hh.callService('light', 'turn_off', { entity_id: lichter.map(x => x.entity_id) })], ['Passt so']] : [['Ok']], ok: lichter.length ? 'Licht aus' : 'Ok' }, karte: lichter.length ? 'Licht' : 'Türen und Fenster' }); }
+  }
+  // 12 Frost heute Nacht (16–22 Uhr, erster Frost seit 3 Tagen)
+  const tn = n(h, E.tiefNacht), lf = st(h, E.letzterFrost), lfAlt = !lf || isNaN(new Date(lf.state).getTime()) || Date.now() - new Date(lf.state).getTime() > 3 * 86400e3;
+  if (std >= 16 && std < 22 && tn < 0 && lfAlt) add({ p: 12, k: 'frostnacht', a: heute(), c: C.blau, i: 'mdi:snowflake-thermometer', kurz: `${f0(tn)}°`, t: `Frost heute Nacht · bis ${tn.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C`, s: 'erster Frost seit Tagen', sprung: 'Wetter' });
+  // 12 Regenbogen (Sonne tief im Westen + Regen)
+  const sun = st(h, E.sonne) || { attributes: {} }, el = sun.attributes.elevation, az = sun.attributes.azimuth;
+  if (el > 3 && el < 40 && az > 180 && az < 300 && n(h, E.strahlung) > 250 && n(h, E.regenRate) > 0) add({ p: 12, k: 'regenbogen', a: heute() + Math.floor(std), c: C.wetter, i: 'mdi:weather-partly-rainy', kurz: 'Bogen', t: 'Regenbogen möglich', s: 'Sonne im Westen und Regen · Blick nach Osten', sprung: 'Wetter', dauer: 600 });
   return L.sort((a, b) => a.p - b.p);
 }
 
@@ -370,7 +429,7 @@ class AkuthinweisCard extends HTMLElement {
     b.classList.remove('weg', 'neu', 'klein'); void b.offsetWidth;
     if (neu) b.classList.add('neu');
     if (s.k) this._tk = setTimeout(() => b.classList.add('klein'), KLEIN_NACH);
-    if (s.dauer) this._td = setTimeout(() => this._weg(), s.dauer * 1000);
+    if (s.dauer) this._td = setTimeout(() => { if (!this._c.demo) this._merke(s); this._weg(); }, s.dauer * 1000);
   }
   _gesehenWeg() { if (this._c.demo) { if (this._akt) (this._seen = this._seen || {})[this._akt.k] = Date.now(); } else this._merke(this._akt); this._weg(); }
   _ruhe(s) { let t = this._seen && this._seen[s.k]; if (t && typeof t === 'object') t = t.t; if (!t) return 0; const h = RUHE[s.k] ?? RUHE_STD; const rest = t + h * 3600e3 - Date.now(); return rest > 0 ? rest : 0; }
