@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.30 (17.12.2026): Fragen – Tipp wird ueber die Position erkannt (Effekt-Ebenen lagen ueber dem Wettertext und fingen den Tipp ab); fehlt der Frage-Baustein, laedt die Karte elmo-fragen-card.js selbst nach.
 // elmo-wetter-card v4.29 (17.12.2026): Option fragen: true – Tipp auf den Wettertext oeffnet an seiner Stelle 'ELMO fragen' (Frag dein Haus, Gemini ueber window.elmoFragen aus elmo-fragen-card.js); Antwort im Wettertext-Effekt, ELMO spricht; nach 15 s (mit Antwort 25 s) ohne Eingabe zurueck zum Wettertext. Gilt auch fuer die iPad-Variante.
 // elmo-wetter-card v4.28 (17.12.2026): Kamera-Reif (binary_sensor.reif_kamera) zeigt das Frost-Hausbild auch ueber 0 Grad; iPad-Variante v1.88.
 // elmo-wetter-card v4.27 (17.12.2026): Kamera-Glut "keine" bei goldener Stunde -> dezenter warmer Wolkenrand (35 %, keine Fuellung) statt ungefaerbter Wolken; iPad-Variante v1.87.
@@ -5954,10 +5955,14 @@ let saunaHtml = '';
   `;
   Object.assign(ElmoWetterCard.prototype, {
     _frKlick(ev) {
-      const t = ev.target; if (this._fr && this._fr.box && this._fr.box.contains(t)) { this._frBox(t); return true; }
-      if (!t.closest || !t.closest('.weather-text')) return false;
-      if (!window.elmoFragen) return false;
-      this._frAuf(); return true;
+      const t = ev.composedPath ? ev.composedPath()[0] : ev.target; if (this._fr && this._fr.box && this._fr.box.contains(t)) { this._frBox(t); return true; }
+      if (this._fr) return false;
+      const wt = this._grid && this._grid.querySelector('.weather-text'); if (!wt) return false;
+      const r = wt.getBoundingClientRect(), x = ev.clientX, y = ev.clientY, rand = 10;
+      if (!(r.width && x >= r.left - rand && x <= r.right + rand && y >= r.top - rand && y <= r.bottom + rand)) return false;
+      if (window.elmoFragen) { this._frAuf(); return true; }
+      import('/local/cards/elmo-fragen-card.js?v=' + Date.now()).then(() => { if (window.elmoFragen) this._frAuf(); }, (e) => console.warn('ELMO fragen nicht ladbar', e));
+      return true;
     },
     _frAuf() {
       if (this._fr) return;
