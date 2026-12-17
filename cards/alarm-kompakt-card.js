@@ -1,3 +1,4 @@
+// alarm-kompakt-card v1.16 (17.12.2026): 'seit 11:58 Uhr · 1 Std. 25 Min.' – Dauer hinter der Uhrzeit, jede Minute aktualisiert (ab 1 Tag 'x Tage').
 // alarm-kompakt-card v1.15 (17.12.2026): 'seit …' wieder mit 'Uhr' wie die anderen Karten; Ausgeloest-Dauer ab 60 Min. als 'x Std. y Min.'.
 // alarm-kompakt-card v1.14 (15.12.2026): Trennlinie noch naeher an der seit-Zeile (Abstand unten 0, seit-Zeile 14 px hoch).
 // alarm-kompakt-card v1.13 (15.12.2026): Trennlinie unter dem Kopf naeher an der seit-Zeile (Abstand unten 9 -> 3 px).
@@ -75,6 +76,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
   const SEIT_TXT = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const n = new Date(), dd = Math.round((new Date(n.toDateString()) - new Date(d.toDateString())) / 864e5);
     const tag = dd <= 0 ? '' : dd === 1 ? 'gestern ' : dd < 7 ? ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()] + ' ' : d.getDate() + '.' + (d.getMonth() + 1) + '. ';
     return 'seit ' + tag + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' Uhr'; };
+  const SEIT_LANG = (t) => { const a = SEIT_TXT(t); if (!a) return ''; const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return a + ' · ' + (m < 1 ? 'gerade eben' : m < 1440 ? DAUER(m) : Math.floor(m / 1440) + (m < 2880 ? ' Tag' : ' Tage')); };
   const DAUER = (m) => m < 60 ? m + ' Min.' : Math.floor(m / 60) + ' Std.' + (m % 60 ? ' ' + (m % 60) + ' Min.' : '');
   const ICON = { disarmed: 'mdi:shield-check', armed_away: 'mdi:shield-lock', armed_night: 'mdi:shield-moon', triggered: 'mdi:shield-alert-outline', arming: 'mdi:shield-sync', pending: 'mdi:shield-alert' };
 
@@ -134,7 +136,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     _render() {
       if (!this._root || !this._hass) return;
       const s = this._hass.states[this._c.entity], st = s ? s.state : 'unavailable', am = s && s.attributes.arm_mode;
-      const os = s && s.attributes.open_sensors, sig = st + '|' + am + '|' + JSON.stringify(os || '') + '|' + (st === 'triggered' ? Math.floor(Date.now() / 60000) : new Date().toDateString()) + '|' + (s ? s.last_changed : ''); if (sig === this._sig) return; const war = (this._sig || '').split('|')[0]; this._sig = sig;
+      const os = s && s.attributes.open_sensors, sig = st + '|' + am + '|' + JSON.stringify(os || '') + '|' + Math.floor(Date.now() / 60000) + '|' + (s ? s.last_changed : ''); if (sig === this._sig) return; const war = (this._sig || '').split('|')[0]; this._sig = sig;
       const AN = this._c.farbe_an, AUS = this._c.farbe_aus, OR = '#f56300';
       const nm = (k) => (k === 'armed_night' ? 'Nacht' : 'Abwesend');
       let txt, col;
@@ -144,18 +146,17 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       else if (st === 'arming') { txt = `Aktivierung · ${nm(am)}`; col = OR; }
       else if (st === 'pending') { txt = 'Alarm gleich'; col = OR; }
       else { txt = st === 'unavailable' ? 'Nicht erreichbar' : st; col = 'var(--secondary-text-color)'; }
-      const r = this._root, trig = st === 'triggered';
+      const r = this._root, trig = st === 'triggered', ruhig = st === 'disarmed' || st === 'armed_away' || st === 'armed_night';
       r.getElementById('card').classList.toggle('alarm', trig);
       // Ausloeser (Alarmo: open_sensors) als Pillen + Dauer; Minute laufend aktualisieren
-      clearInterval(this._iv); if (trig) { this._iv = setInterval(() => { this._sig = ''; this._render(); }, 30000);
+      clearInterval(this._iv); if (trig || ruhig) this._iv = setInterval(() => { this._sig = ''; this._render(); }, 30000); if (trig) {
         const H = this._hass, ids = os && typeof os === 'object' ? Object.keys(os) : [], min = Math.max(0, Math.round((Date.now() - Date.parse(s.last_changed)) / 60000));
         const esc = (t) => String(t).replace(/[<>&"]/g, '');
         r.getElementById('pl').innerHTML = ids.map((e) => `<span>${esc((H.states[e] && H.states[e].attributes.friendly_name) || e)}</span>`).join('') + `<span class="n">${min < 1 ? 'gerade eben' : 'seit ' + DAUER(min)}</span>`; }
       if (war !== st) this._resetSlide();
       const st$ = r.getElementById('st'); st$.textContent = txt; st$.style.color = col;
       // v1.8: 'seit …' grau darunter (nur deaktiviert / scharf); Zeit aus dem Verlauf, damit ein HA-Neustart sie nicht zuruecksetzt
-      const ruhig = st === 'disarmed' || st === 'armed_away' || st === 'armed_night';
-      r.getElementById('se').textContent = ruhig ? SEIT_TXT(window.__echtSeit(this._hass, this._c.entity, () => { this._sig = ''; this._render(); })) : '';
+      r.getElementById('se').textContent = ruhig ? SEIT_LANG(window.__echtSeit(this._hass, this._c.entity, () => { this._sig = ''; this._render(); })) : '';
       const ic = r.getElementById('ic'); ic.setAttribute('icon', ICON[st] || 'mdi:shield-off'); ic.style.color = col;
       const mode = this._mode();
       r.querySelectorAll('.sg').forEach((b) => { const k = b.dataset.k;
