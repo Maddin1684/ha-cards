@@ -1,3 +1,4 @@
+// akuthinweis-card v0.15 (17.12.2026): Aufleuchten mit minimaler Pause (0,2 s nach Start des Aufploppens).
 // akuthinweis-card v0.14 (17.12.2026): Aufleuchten startet direkt beim Aufploppen (keine Pause mehr).
 // akuthinweis-card v0.13 (17.12.2026): Erscheinen schneller (0,55 s), danach kurzes helles Aufleuchten nach außen (0,5 s).
 // akuthinweis-card v0.12 (17.12.2026): Beim Erscheinen kein harter Ring mehr, sondern kurzes weiches Glimmen nach außen in der Meldungsfarbe.
@@ -13,7 +14,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '0.14';
+const V = '0.15';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158', gelb: '#ffd60a', lila: '#bf5af2', info: '#aeaeb2', enyaq: 'rgb(64,200,224)' };
 
@@ -78,8 +79,8 @@ const CSS_BANNER = `
 .b.unten{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
 .b.weg.oben{transform:translateY(-150%) scale(.4,.5);opacity:0;pointer-events:none}
 .b.weg.unten{transform:translateY(150%);opacity:0;pointer-events:none}
-.b.neu.oben{animation:inselT .55s cubic-bezier(.2,.9,.25,1),glimmT .6s ease-out .05s}
-.b.neu.unten{animation:inselU .45s ease-out,glimmU .6s ease-out .05s}
+.b.neu.oben{animation:inselT .55s cubic-bezier(.2,.9,.25,1),glimmT .6s ease-out .2s}
+.b.neu.unten{animation:inselU .45s ease-out,glimmU .6s ease-out .15s}
 @keyframes inselT{0%{transform:translateY(-46px) scale(.3,.42);opacity:0;border-radius:22px}100%{transform:none;opacity:1}}
 @keyframes glimmT{0%{box-shadow:0 10px 28px rgba(0,0,0,.35),0 0 0 0 transparent}25%{box-shadow:0 10px 28px rgba(0,0,0,.35),0 0 22px 5px color-mix(in srgb,var(--c) 75%,transparent)}100%{box-shadow:0 10px 28px rgba(0,0,0,.35),0 0 36px 12px transparent}}
 @keyframes inselU{0%{transform:translateY(30px);opacity:0}100%{transform:none;opacity:1}}
