@@ -1,3 +1,4 @@
+// elmo-fragen-card v3.0 (17.12.2026): Lokal statt Gemini – fester Satz-Pool (rund 30 Fragearten: Wetter, Vorhersage, Wind, Regen, Sonne, Mond, ISS, Polarlicht, Warnungen, Fenster, Licht, Personen, Enyaq, Sauna, Zirkulation, Müll, Wasser, Strom, Feiertag, Einkauf) direkt aus den HA-Werten, keine Daten nach außen; nicht verstandene Fragen landen mit Grund in todo.elmo_lucken. Gemini nur noch mit Option ki: true.
 // elmo-fragen-card v2.6 (17.12.2026): Bereich 'Himmel' (ISS, Polarlicht, Mond, Sterne, Planeten, Flugzeuge); zusätzlich sucht ELMO bei jeder Frage passende Entitäten über Wörter ab 3 Buchstaben im Namen (z. B. 'ISS') – Lücke 'Wann kommt die ISS wieder'.
 // elmo-fragen-card v2.5 (17.12.2026): Wetter-Fragen ohne Regel-Bezug (z. B. 'Ist es windig?') ohne Doku/Verlauf, dafür die Wetterstation-Werte – schneller und kleiner; Zeitlimit 45 s je Versuch; jede unbeantwortete Frage (Fehler, leer, unsicher, Zeitlimit) landet automatisch in todo.elmo_lucken.
 // elmo-fragen-card v2.4 (17.12.2026): Bereichs-Entitäten sortiert (Sensoren zuerst), Zugriffs-Helfer/Automationen/Skripte/Buttons raus, bis 120 statt 60 – vorher fielen z. B. die Enyaq-Ladekosten hinten raus.
@@ -189,9 +190,137 @@ FRAGE: ${frage}`;
     await H.callService('todo', 'add_item', { item: x.q.slice(0, 250), description: `${new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · Antwort: ${x.a}${x.quellen && x.quellen.length ? ' · Quellen: ' + x.quellen.join('; ') : ''}` }, { entity_id: liste });
   }
   // v2.5: unbeantwortete Fragen automatisch sammeln (Fehler, leer, unsicher)
+  // ---------- v3.0: lokaler Satz-Pool (ohne KI) ----------
+  const L = {
+    pick: (a) => a[Math.floor(Math.random() * a.length)],
+    n: (H, id) => { const s = H.states[id]; const v = s ? parseFloat(s.state) : NaN; return isFinite(v) ? v : null; },
+    s: (H, id) => { const s = H.states[id]; return s && !['unknown', 'unavailable'].includes(s.state) ? s.state : null; },
+    a: (H, id, k) => ((H.states[id] || {}).attributes || {})[k],
+    z: (v, d) => (v == null ? '–' : (Math.round(v * Math.pow(10, d || 0)) / Math.pow(10, d || 0)).toLocaleString('de-DE')),
+    uhr: (iso) => { const d = new Date(iso); if (isNaN(d)) return ''; const h = new Date(), m = new Date(h); m.setDate(h.getDate() + 1);
+      const t = d.toLocaleTimeString('de-DE', { hour: 'numeric', minute: '2-digit' }) + ' Uhr';
+      if (d.toDateString() === h.toDateString()) return 'heute um ' + t; if (d.toDateString() === m.toDateString()) return 'morgen um ' + t;
+      return 'am ' + d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' }) + ' um ' + t; },
+    tag: (iso) => { const d = new Date(iso), h = new Date(), m = new Date(h); m.setDate(h.getDate() + 1); if (isNaN(d)) return '';
+      if (d.toDateString() === h.toDateString()) return 'heute'; if (d.toDateString() === m.toDateString()) return 'morgen';
+      return 'am ' + d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' }); },
+    name: (H, id) => L.a(H, id, 'friendly_name') || id.split('.')[1].replace(/_/g, ' '),
+    liste: (a) => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' und ' + a[a.length - 1],
+  };
+  const AUSSEN = 'sensor.wohnen_wohnen_wohnen_aussen_temperature', WETTER = 'weather.weather_fusion_ai_elm';
+  const ZUSTAND = { 'clear-night': 'klar', cloudy: 'bewölkt', fog: 'neblig', hail: 'Hagel', lightning: 'Gewitter', 'lightning-rainy': 'Gewitter mit Regen', partlycloudy: 'teils bewölkt', pouring: 'Starkregen', rainy: 'Regen', snowy: 'Schnee', 'snowy-rainy': 'Schneeregen', sunny: 'sonnig', windy: 'windig', 'windy-variant': 'windig und bewölkt', exceptional: 'ungewöhnlich' };
+  async function vorhersage(H, typ) {
+    try { const r = await H.callWS({ type: 'call_service', domain: 'weather', service: 'get_forecasts', return_response: true, service_data: { type: typ }, target: { entity_id: WETTER } });
+      return ((r && r.response && r.response[WETTER]) || {}).forecast || []; } catch (e) { return []; }
+  }
+  function tagIndex(q) {
+    if (/übermorgen/.test(q)) return 2; if (/morgen/.test(q)) return 1;
+    const wd = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag']; for (let i = 0; i < 7; i++) if (q.includes(wd[i])) { const d = (i - new Date().getDay() + 7) % 7; return d; }
+    return 0;
+  }
+  const tagWort = (i, f) => i === 0 ? 'Heute' : i === 1 ? 'Morgen' : i === 2 ? 'Übermorgen' : 'Am ' + new Date(f.datetime).toLocaleDateString('de-DE', { weekday: 'long' });
+  const PERSON = (H) => Object.keys(H.states).filter((id) => id.startsWith('person.'));
+  const ORT = (s) => s === 'home' ? 'zu Hause' : s === 'not_home' ? 'unterwegs' : s;
+  const LP_TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+  function spannen(arr, zeichen) { const r = []; let a = -1; for (let h = 0; h <= 24; h++) { const on = h < 24 && zeichen.includes(arr[h]); if (on && a < 0) a = h; if (!on && a >= 0) { r.push(`${a}–${h} Uhr`); a = -1; } } return r; }
+
+  const INTENTS = [
+    { id: 'hilfe', re: /was kannst du|hilfe|welche fragen/, f: () => ({ a: 'Frag mich zum Wetter (Temperatur, Höchstwert, Wind, Regen, Sonne, Mond, ISS, Polarlicht), zu Fenstern, Licht und wer zu Hause ist, zu Enyaq (Akku, Kosten, km), Sauna, Zirkulation, Müll, Wasser und Strom.', q: ['Hilfe'] }) },
+    { id: 'wettertext', re: /wie (wird|ist) (das |denn das )?wetter|wetter (heute|gerade|jetzt)|was sagt elmo|wetterbericht/, f: (H) => { const t = L.s(H, 'sensor.wetter_dashboard_text'); return t && { a: t, q: ['Wettertext'] }; } },
+    { id: 'hoechst', re: /höchst|max(imal|imum)?\b|wärmst|wie warm wird|wird es warm|tiefst|minimum|kältest|wie kalt wird|frost(ig)? (heute|morgen|nacht)/, f: async (H, q) => {
+        const i = tagIndex(q), fc = await vorhersage(H, 'daily'), f = fc[i]; if (!f) return null; const tief = /tiefst|minimum|kältest|kalt wird|frost/.test(q), w = tagWort(i, f);
+        return tief ? { a: L.pick([`${w} geht es runter auf ${L.z(f.templow, 1)} °C.`, `${w} wird es bis zu ${L.z(f.templow, 1)} °C kalt.`]), q: ['Vorhersage Weather Fusion'] }
+          : { a: L.pick([`${w} werden es höchstens ${L.z(f.temperature, 1)} °C, ${ZUSTAND[f.condition] || f.condition}.`, `${w} bis ${L.z(f.temperature, 1)} °C, dazu ${ZUSTAND[f.condition] || f.condition}.`]) + (f.templow != null ? ` Tiefstwert ${L.z(f.templow, 1)} °C.` : ''), q: ['Vorhersage Weather Fusion'] }; } },
+    { id: 'gestern', re: /gestern.*(warm|kalt|temperatur|grad)|(warm|kalt|temperatur).*gestern/, f: async (H) => {
+        try { const v = new Date(); v.setDate(v.getDate() - 1); v.setHours(0, 0, 0, 0); const b = new Date(v); b.setDate(v.getDate() + 1);
+          const r = await H.callWS({ type: 'recorder/statistics_during_period', start_time: v.toISOString(), end_time: b.toISOString(), statistic_ids: [AUSSEN], period: 'day', types: ['min', 'max', 'mean'] });
+          const x = (r[AUSSEN] || [])[0]; if (!x) return null;
+          return { a: `Gestern lag die Temperatur zwischen ${L.z(x.min, 1)} und ${L.z(x.max, 1)} °C, im Mittel ${L.z(x.mean, 1)} °C.`, q: ['Wetterstation', 'Statistik'] }; } catch (e) { return null; } } },
+    { id: 'vorhersage', re: /regnet es (heute|morgen)|regen (heute|morgen)|wird es regnen|schnee (heute|morgen)|wird es schneien|vorhersage|wie wird es morgen|wetter morgen/, f: async (H, q) => {
+        const i = tagIndex(q) || (/morgen/.test(q) ? 1 : 0), fc = await vorhersage(H, 'daily'), f = fc[i]; if (!f) return null; const w = tagWort(i, f);
+        return { a: `${w}: ${ZUSTAND[f.condition] || f.condition}, ${L.z(f.templow, 0)} bis ${L.z(f.temperature, 0)} °C, Regen ${L.z(f.precipitation || 0, 1)} mm (${f.precipitation_probability ?? '–'} %).`, q: ['Vorhersage Weather Fusion'] }; } },
+    { id: 'wind', re: /wind|böe|boe|stürm|sturm/, f: (H) => {
+        const v = L.n(H, 'sensor.gw1100a_windgeschwindigkeit_10min') ?? L.n(H, 'sensor.gw1100a_v2_2_5_wind_speed'), g = L.n(H, 'sensor.gw1100a_v2_2_5_wind_gust'), mx = L.n(H, 'sensor.gw1100a_v2_2_5_max_daily_gust'); if (v == null) return null;
+        const art = v < 6 ? 'Es ist fast windstill' : v < 20 ? 'Es weht ein leichter Wind' : v < 39 ? 'Es ist windig' : v < 62 ? 'Es ist stürmisch' : 'Es stürmt kräftig';
+        return { a: `${art}: ${L.z(v, 0)} km/h im Mittel, Böen bis ${L.z(g, 0)} km/h.` + (mx != null ? ` Stärkste Böe heute ${L.z(mx, 0)} km/h.` : ''), q: ['Wetterstation'] }; } },
+    { id: 'regen', re: /regnet|regen|niederschlag|nass|schirm|schneit|schnee/, f: (H) => {
+        const art = L.s(H, 'sensor.niederschlagsart'), r = L.n(H, 'sensor.gw1100a_v2_2_5_rain_rate'), tag = L.n(H, 'sensor.gw1100a_v2_2_5_daily_rain_rate'), beg = L.s(H, 'sensor.niederschlag_beginn'), sd = L.s(H, 'sensor.schneedecke');
+        let a = art && art !== 'trocken' ? `Gerade fällt ${art}${r ? ` (${L.z(r, 1)} mm/h)` : ''}.` : 'Gerade ist es trocken.';
+        if (beg && !/^kein/i.test(beg) && !/es (regnet|schneit|fällt)/i.test(beg)) a += ` ${beg.charAt(0).toUpperCase() + beg.slice(1)}.`;
+        if (tag) a += ` Heute bisher ${L.z(tag, 1)} mm.`; if (sd && sd !== 'keine') a += ` Schneedecke: ${sd}.`;
+        return { a, q: ['Wetterstation', 'Nowcast'] }; } },
+    { id: 'temp', re: /wie (warm|kalt)|temperatur|grad|draußen|aussen|außen/, f: (H) => { const t = L.n(H, AUSSEN), g = L.n(H, 'sensor.gw1100a_v2_2_5_feels_like_temperature'); if (t == null) return null;
+        return { a: L.pick([`Draußen sind es ${L.z(t, 1)} °C.`, `Gerade ${L.z(t, 1)} °C draußen.`]) + (g != null && Math.abs(g - t) >= 1.5 ? ` Gefühlt ${L.z(g, 1)} °C.` : ''), q: ['Wetterstation'] }; } },
+    { id: 'feuchte', re: /luftfeucht|feuchtigkeit/, f: (H) => { const v = L.n(H, 'sensor.gw1100a_v2_2_5_humidity'); return v != null && { a: `Die Luftfeuchte draußen liegt bei ${L.z(v, 0)} %.`, q: ['Wetterstation'] }; } },
+    { id: 'druck', re: /luftdruck|druck/, f: (H) => { const v = L.n(H, 'sensor.gw1100a_v2_2_5_relative_pressure'), d = L.n(H, 'sensor.gw1100a_luftdruck_anderung_12h'); return v != null && { a: `Luftdruck ${L.z(v, 0)} hPa` + (d != null ? `, in 12 Stunden ${d > 0 ? 'gestiegen' : d < 0 ? 'gefallen' : 'gleich'} (${L.z(d, 1)} hPa).` : '.'), q: ['Wetterstation'] }; } },
+    { id: 'sonne', re: /sonnenaufgang|sonnenuntergang|sonne (auf|unter)|hell|dunkel/, f: (H, q) => { const auf = L.a(H, 'sun.sun', 'next_rising'), unt = L.a(H, 'sun.sun', 'next_setting');
+        return (auf || unt) && { a: (/untergang|unter|dunkel/.test(q) ? `Die Sonne geht ${L.uhr(unt)} unter.` : `Die Sonne geht ${L.uhr(auf)} auf.`) + (/untergang|unter|dunkel/.test(q) ? '' : ` Untergang ${L.uhr(unt)}.`), q: ['Sonnenstand'] }; } },
+    { id: 'iss', re: /\biss\b|raumstation/, f: (H) => { const s = L.s(H, 'sensor.iss_nachster_uberflug'); return s && { a: L.pick([`Die ISS kommt ${s.charAt(0).toLowerCase() + s.slice(1)} vorbei.`, `Nächster ISS-Überflug: ${s}.`]), q: ['ISS'] }; } },
+    { id: 'polar', re: /polarlicht|nordlicht|aurora/, f: (H) => { const s = L.s(H, 'sensor.polarlicht_wahrscheinlichkeit'); return s && { a: `Die Polarlicht-Wahrscheinlichkeit ist gerade ${s}.`, q: ['Polarlicht'] }; } },
+    { id: 'mond', re: /mond/, f: (H) => { const s = L.s(H, 'sensor.mondphase_elm'), b = L.a(H, 'sensor.mondphase_elm', 'beleuchtung'); return s && { a: `${s}` + (b != null ? `, zu ${L.z(b, 0)} % beleuchtet.` : '.'), q: ['Mondphase'] }; } },
+    { id: 'warnung', re: /warnung|unwetter|dwd|nina/, f: (H) => { const n = L.n(H, 'sensor.warnungen_anzahl'); return n != null && { a: n ? `Es gibt gerade ${n} Warnung${n > 1 ? 'en' : ''} – Details im Laufband oben.` : 'Gerade gibt es keine Warnungen für Elm.', q: ['DWD/NINA'] }; } },
+    { id: 'fenster', re: /fenster|tür|tuer|offen|auf\?|gekippt/, f: (H) => {
+        const o = Object.keys(H.states).filter((id) => id.startsWith('binary_sensor.') && ['door', 'window', 'opening', 'garage_door'].includes(L.a(H, id, 'device_class')) && H.states[id].state === 'on').map((id) => L.name(H, id));
+        return { a: o.length ? `Offen ${o.length === 1 ? 'ist' : 'sind'}: ${L.liste(o)}.` : L.pick(['Alle Fenster und Türen sind zu.', 'Alles zu – kein Fenster und keine Tür offen.']), q: ['Türen & Fenster'] }; } },
+    { id: 'licht', re: /licht|lampe|leuchte|kerze/, f: (H) => {
+        const o = Object.keys(H.states).filter((id) => id.startsWith('light.') && H.states[id].state === 'on' && !L.a(H, id, 'entity_id') && !/screen|ipad/.test(id)).map((id) => L.name(H, id));
+        return { a: o.length ? `An ${o.length === 1 ? 'ist' : 'sind'}: ${L.liste(o)}.` : 'Alle Lichter sind aus.', q: ['Licht'] }; } },
+    { id: 'personen', re: /wer ist (da|zu ?hause|daheim|weg)|ist (\S+) (da|zu ?hause|daheim|weg|unterwegs)|zu hause\?|daheim\?|anwesend/, f: (H, q) => {
+        const P = PERSON(H), m = P.filter((id) => q.includes(String(L.name(H, id)).toLowerCase().split(' ')[0]));
+        if (m.length) return { a: m.map((id) => `${L.name(H, id)} ist ${ORT(H.states[id].state)}`).join(', ') + '.', q: ['Personen'] };
+        const da = P.filter((id) => H.states[id].state === 'home').map((id) => L.name(H, id));
+        return { a: da.length ? `Zu Hause ${da.length === 1 ? 'ist' : 'sind'}: ${L.liste(da)}.` : 'Gerade ist niemand zu Hause.', q: ['Personen'] }; } },
+    { id: 'ladekosten', re: /(lade|laden|ladung|strom).*(kost|€|euro|preis)|(kost|€|euro).*(lade|laden|ladung|enyaq|auto)/, f: (H, q) => {
+        if (/jahr/.test(q)) { const v = L.n(H, 'sensor.enyaq_ladekosten_gesamt'); return v != null && { a: `Laden hat dieses Jahr bisher ${L.z(v, 2)} € gekostet.`, q: ['Enyaq Ladekosten'] }; }
+        if (/letzt/.test(q)) { const v = L.n(H, 'sensor.enyaq_ladekosten_letzte_ladung'), d = L.s(H, 'sensor.enyaq_datum_letzte_ladung'); return v != null && { a: `Die letzte Ladung${d ? ' (' + d + ')' : ''} hat ${L.z(v, 2)} € gekostet.`, q: ['Enyaq Ladekosten'] }; }
+        const v = L.n(H, 'sensor.enyaq_ladekosten_monat'), n = L.n(H, 'sensor.enyaq_ladevorgange_monat'), s = L.n(H, 'sensor.enyaq_ladekosten_monatsdurchschnitt');
+        return v != null && { a: `Diesen Monat bisher ${L.z(v, 2)} €${n != null ? ` für ${n} Ladung${n === 1 ? '' : 'en'}` : ''}.` + (s != null ? ` Monatsschnitt ${L.z(s, 2)} €.` : ''), q: ['Enyaq Ladekosten'] }; } },
+    { id: 'enyaq_wo', re: /wo ist (der |das )?(enyaq|auto|wagen|skoda)/, f: (H) => { const s = L.s(H, 'device_tracker.enyaq'); return s && { a: `Der Enyaq ist ${s === 'home' ? 'zu Hause' : s === 'not_home' ? 'unterwegs' : 'bei „' + s + '“'}.`, q: ['Enyaq Standort'] }; } },
+    { id: 'enyaq_laedt', re: /lädt|laedt|wallbox|lade(vorgang|status)|am kabel/, f: (H) => { const s = L.s(H, 'sensor.enyaq_ladeanzeige'), p = L.n(H, 'sensor.enyaq_batterieladezustand'), v = L.s(H, 'sensor.enyaq_voraussichtliche_ladung');
+        return s && { a: `${s}${p != null ? `, Akku ${L.z(p, 0)} %` : ''}.` + (v && /nicht/.test(s) ? ` Nächste Ladung voraussichtlich ${v}.` : ''), q: ['Enyaq Laden'] }; } },
+    { id: 'km', re: /kilometer|\bkm\b|gefahren|fahrleistung|leasing/, f: (H, q) => {
+        if (/leasing/.test(q)) { const v = L.n(H, 'sensor.enyaq_leasing_abweichung_plan'); return v != null && { a: v <= 0 ? `Du liegst ${L.z(-v, 0)} km unter dem Leasing-Plan.` : `Du liegst ${L.z(v, 0)} km über dem Leasing-Plan.`, q: ['Leasing'] }; }
+        const h = L.n(H, 'sensor.skoda_enyaq_enyaq_kilometer_heute'), w = L.n(H, 'sensor.skoda_enyaq_enyaq_kilometer_woche'), g = L.n(H, 'sensor.enyaq_kilometerstand');
+        return (h != null || w != null) && { a: `Heute ${L.z(h, 0)} km, diese Woche ${L.z(w, 0)} km.` + (g != null ? ` Kilometerstand ${L.z(g, 0)}.` : ''), q: ['Enyaq Kilometer'] }; } },
+    { id: 'enyaq_akku', re: /akku|reichweite|ladestand|batterie|enyaq|auto/, f: (H) => { const p = L.n(H, 'sensor.enyaq_batterieladezustand'), r = L.n(H, 'sensor.enyaq_elektrische_reichweite');
+        return p != null && { a: L.pick([`Der Enyaq hat ${L.z(p, 0)} % Akku, das reicht für etwa ${L.z(r, 0)} km.`, `Akku ${L.z(p, 0)} %, Reichweite rund ${L.z(r, 0)} km.`]), q: ['Enyaq'] }; } },
+    { id: 'sauna', re: /sauna|aufguss|aufgüss|sauniert/, f: (H, q) => {
+        const t = L.n(H, 'sensor.saunatemp_sauna'), st = L.s(H, 'sensor.sauna_aufheizzeit'), g = L.n(H, 'counter.sauna_gange_heute'), le = L.s(H, 'sensor.letzte_sauna'), au = L.s(H, 'input_select.sauna_aufguss_hintergrund');
+        if (/letzt|wann war/.test(q) && le) return { a: `Die letzte Sauna war am ${le}.`, q: ['Sauna'] };
+        const an = t != null && t >= 40;
+        return { a: an ? `Die Sauna hat ${L.z(t, 0)} °C${st && !/aus/i.test(st) ? ` (${st})` : ''}${g ? `, heute ${g} Gang${g > 1 ? 'änge' : ''}` : ''}.` + (au && au !== 'Kein Aufguss' ? ` Aufguss: ${au}.` : '')
+            : `Die Sauna ist aus (${L.z(t, 0)} °C).` + (le ? ` Zuletzt am ${le}.` : ''), q: ['Sauna'] }; } },
+    { id: 'zirkulation', re: /zirkulation|warmwasser|warmes wasser|pumpe/, f: (H) => {
+        const lp = L.s(H, 'input_text.zirkulation_lernplan'), d = new Date(), md = (d.getDay() + 6) % 7, teile = [];
+        const fix = md < 5 && L.s(H, 'schedule.zirkulation_fixzeiten') != null ? 'fest 7–7:30 Uhr' : '';
+        if (fix) teile.push(fix);
+        if (lp && lp.length >= 168) { const arr = lp.slice(md * 24, md * 24 + 24).split(''); const an = spannen(arr, 'a'), ab = spannen(arr, 't');
+          if (an.length) teile.push('laut Lernplan an ' + L.liste(an)); if (ab.length) teile.push('ab und zu ' + L.liste(ab)); }
+        const u = L.s(H, 'input_select.zirkulation_urlaub'), uv = L.s(H, 'input_datetime.zirkulation_urlaub_von'), ub = L.s(H, 'input_datetime.zirkulation_urlaub_bis'), heute = d.toISOString().slice(0, 10);
+        const url = u && uv && ub && uv <= heute && heute <= ub ? ` Heute gilt Urlaub (${u}).` : '';
+        return teile.length && { a: `Zirkulation heute (${LP_TAGE[md]}): ${teile.join(', ')}.${url}`, q: ['Zirkulation Lernplan'] }; } },
+    { id: 'muell', re: /müll|muell|tonne|abfall|abholung|gelber sack/, f: (H) => { const m = L.a(H, 'calendar.abfall_elm', 'message'), t = L.a(H, 'calendar.abfall_elm', 'start_time');
+        return m && { a: L.pick([`Als Nächstes kommt ${m}, ${L.tag(t)}.`, `${L.tag(t).charAt(0).toUpperCase() + L.tag(t).slice(1)}: ${m}.`]), q: ['Abfall Elm'] }; } },
+    { id: 'wasser', re: /wasser/, f: (H, q) => { const h = L.n(H, 'sensor.wasser_tagesverbrauch'), g = L.n(H, 'sensor.wasserzahler_gestern');
+        return (h != null || g != null) && { a: /gestern/.test(q) && g != null ? `Gestern waren es ${L.z(g, 0)} Liter Wasser.` : `Heute bisher ${L.z(h, 0)} Liter Wasser` + (g != null ? `, gestern ${L.z(g, 0)} Liter.` : '.'), q: ['flowIQ'] }; } },
+    { id: 'solar', re: /solar|sonnenstrom|\bpv\b|balkonkraftwerk/, f: (H) => { const v = L.n(H, 'sensor.balkonkraftwerk_summe'); return v != null && { a: `Die Solarmodule liefern gerade ${L.z(v, 0)} W.`, q: ['Balkonkraftwerk'] }; } },
+    { id: 'strom', re: /strom|verbrauch|watt/, f: (H) => { const v = L.n(H, 'sensor.stromverbrauch'); return v != null && { a: `Das Haus braucht gerade ${L.z(v, 0)} W.`, q: ['Stromverbrauch'] }; } },
+    { id: 'feiertag', re: /feiertag/, f: (H) => { const m = L.a(H, 'calendar.deutschland_he', 'message'), t = L.a(H, 'calendar.deutschland_he', 'start_time'); return m && { a: `Nächster Feiertag: ${m}, ${L.tag(t)}.`, q: ['Feiertage HE'] }; } },
+    { id: 'einkauf', re: /einkauf/, f: async (H) => { const id = Object.keys(H.states).find((x) => /shopping_list/.test(x)); if (!id) return null;
+        try { const r = await H.callWS({ type: 'todo/item/list', entity_id: id }); const o = (r.items || []).filter((i) => i.status === 'needs_action').map((i) => i.summary);
+          return { a: o.length ? `Auf der Einkaufsliste: ${L.liste(o.slice(0, 10))}${o.length > 10 ? ' …' : ''}.` : 'Die Einkaufsliste ist leer.', q: ['Einkaufsliste'] }; } catch (e) { return null; } } },
+  ];
+  async function lokal(H, frage) {
+    const q = String(frage).toLowerCase().replace(/[?!.,]/g, ' ').replace(/\s+/g, ' ').trim() + '?';
+    for (const it of INTENTS) { if (!it.re.test(q)) continue;
+      try { const r = await it.f(H, q); if (r && r.a) return { antwort: r.a.replace(/\.\.(?=\s|$)/g, '.'), quellen: r.q || [], unsicher: false, lokal: it.id }; } catch (e) { console.warn('ELMO lokal', it.id, e); } }
+    return null;
+  }
   async function fragMitLog(H, frage, log, opt) {
     let erg = null, grund = '';
-    try { erg = await frag(H, frage, log, opt); if (!erg.antwort) grund = 'keine Antwort'; else if (erg.unsicher) grund = 'unsicher'; }
+    try { erg = await lokal(H, frage); if (!erg && opt && opt.ki) erg = await frag(H, frage, log, opt);
+      if (!erg) { erg = { antwort: L.pick(['Das kann ich noch nicht beantworten – ich hab mir die Frage gemerkt.', 'Dazu habe ich noch keinen Satz. Ist notiert!']), quellen: [], unsicher: true }; grund = 'nicht verstanden'; }
+      else if (!erg.antwort) grund = 'keine Antwort'; else if (erg.unsicher) grund = 'unsicher'; }
     catch (e) { grund = 'Fehler: ' + String((e && (e.message || e.code)) || e || '').slice(0, 160); erg = { fehler: e }; }
     if (grund) { try { await H.callService('todo', 'add_item', { item: frage.slice(0, 250), description: `${new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · ${H.user && H.user.name ? H.user.name + ' · ' : ''}${opt && opt.kurz ? 'ELMO-Karte' : 'Admin-Portal'} · ${grund}${erg && erg.antwort ? ' · Antwort: ' + erg.antwort : ''}` }, { entity_id: 'todo.elmo_lucken' }); erg.gemerkt = true; } catch (e) {} }
     if (erg && erg.fehler) throw erg.fehler;
@@ -238,7 +367,7 @@ FRAGE: ${frage}`;
   `;
 
   class ElmoFragenCard extends HTMLElement {
-    setConfig(c) { this._c = Object.assign({ entity: AI, vorschlaege: VORSCHLAEGE, luecken: 'todo.elmo_lucken' }, c || {}); this._log = this._log || []; this._alle = this._alle || []; }
+    setConfig(c) { this._c = Object.assign({ entity: AI, vorschlaege: VORSCHLAEGE, luecken: 'todo.elmo_lucken', ki: false }, c || {}); this._log = this._log || []; this._alle = this._alle || []; }
     set hass(h) {
       this._h = h;
       if (!this._root) this._build();
@@ -248,7 +377,7 @@ FRAGE: ${frage}`;
     _build() {
       const r = this.attachShadow({ mode: 'open' }); this._root = r;
       r.innerHTML = `<style>${CSS}</style><ha-card>
-        <div class="hd"><ha-icon icon="mdi:chat-question-outline"></ha-icon><span><span class="elmo">ELMO</span> fragen</span><small>Wetter-Regeln & Haus</small></div>
+        <div class="hd"><ha-icon icon="mdi:chat-question-outline"></ha-icon><span><span class="elmo">ELMO</span> fragen</span><small>lokal · ohne KI</small></div>
         <div class="ask"><input id="in" type="text" enterkeyhint="send" placeholder="Frag ELMO zu Wetter, Hausbild, Sauna, Enyaq …" autocomplete="off"><button class="go" id="go" aria-label="Fragen"><ha-icon icon="mdi:arrow-up"></ha-icon></button></div>
         <div class="chips" id="ch">${this._c.vorschlaege.map((v) => `<span class="chip" data-v="${esc(v)}">${esc(v)}</span>`).join('')}</div>
         <div class="verlauf" id="vl"></div>
@@ -270,7 +399,7 @@ FRAGE: ${frage}`;
       if (this._log.length === 0) vl.innerHTML = '';
       vl.insertAdjacentHTML('beforeend', `<div class="q">${esc(frage)}</div><div class="dots" id="dt"><i></i><i></i><i></i></div>`);
       let erg = null, fehler = '';
-      try { erg = await fragMitLog(this._h, frage, this._log, { entity: this._c.entity }); if (!erg.antwort) fehler = 'ELMO hat nichts geantwortet. Versuch es gleich noch einmal.'; }
+      try { erg = await fragMitLog(this._h, frage, this._log, { entity: this._c.entity, ki: !!this._c.ki }); if (!erg.antwort) fehler = 'ELMO hat nichts geantwortet. Versuch es gleich noch einmal.'; }
       catch (e) { fehler = fehlerText(e); }
       const dt = r.getElementById('dt'); if (dt) dt.remove();
       if (fehler) vl.insertAdjacentHTML('beforeend', `<div class="a fehl">${esc(fehler)}</div>`);
