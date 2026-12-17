@@ -1,3 +1,4 @@
+// wetter-karte-card v2.71 (17.12.2026): Datum klein unter dem Wochentag in der Vorhersage (Variante A, z. B. 18.12.), Heute in Orange.
 // wetter-karte-card v2.70 (17.12.2026): Temperaturverlauf (letzte 24 h) duenner – heute 1,1 statt 1,5, gestern 1 statt 1,2.
 // wetter-karte-card v2.69 (16.12.2026): weniger Sterne im Kopf (44 statt 60).
 // wetter-karte-card v2.68 (16.12.2026): Sterne (effekte: neu) funkeln wie auf ELMO – Helligkeit .25–.6 mit sanftem Atmen (Groesse .88–1,08), 3–5,5 s, ohne Sonder-Funkeln der hellen Sterne; Animation nur ueber Deckkraft/Transform (GPU).
@@ -405,6 +406,7 @@
     .cc { display:flex; flex-direction:column; align-items:center; min-width:0; }
     .cg .d { font-size:15px; color:var(--primary-text-color); }
     .cg .d.n { color:${C.orange}; }
+    .cg .dt { font-size:11px; line-height:1.2; margin-top:1px; color:var(--secondary-text-color); } .cg .dt.n { color:${C.orange}; opacity:.8; }
     .cg .cc > img, .cg .cc > ha-icon, .cg .cc > .si, .cg .cc > .si svg { width:40px; height:40px; --mdc-icon-size:38px; margin-top:4px; display:flex; align-items:center; justify-content:center; color:#c7c7cc; }
     .ca { position:relative; margin:2px 0 0; }
     .ca .sp { position:absolute; top:4px; bottom:4px; border-left:1px dashed rgba(255,255,255,.14); }
@@ -1140,7 +1142,7 @@
       const wPfeil = (col, b) => { const id = 'wp' + (++wpN); return `<svg viewBox="-2 -2 26 30" style="transform:rotate(${b}deg)"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}"/><stop offset="1" stop-color="${col}" stop-opacity=".25"/></linearGradient></defs><path d="M11,28 L0,0 L11,8 L22,0 Z" fill="url(#${id})" stroke="${col}" stroke-width="1.4" stroke-linejoin="round"/></svg>`; };
       const wc = (v) => (v < 39 ? C.green : v < 62 ? C.yellow : v < 89 ? C.orange : v < 118 ? C.red : C.purple); // v1.54: Mittelwind der Vorhersage nach Beaufort/Kuestenwarnung (wie Windstaerke in der Wetterstation)
       // Kopf: Tag + Icon
-      let s = `<div class="cg" style="${col}">${D.map((x) => `<div class="cc dc${this._dsel === x.i ? ' sel' : ''}" data-day="${x.i}"><div class="d${this._dayName(x) === 'Heute' ? ' n' : ''}">${this._dayName(x)}</div>${this._img(x.cond)}</div>`).join('')}</div>`;
+      let s = `<div class="cg" style="${col}">${D.map((x) => `<div class="cc dc${this._dsel === x.i ? ' sel' : ''}" data-day="${x.i}"><div class="d${this._dayName(x) === 'Heute' ? ' n' : ''}">${this._dayName(x)}</div><div class="dt${this._dayName(x) === 'Heute' ? ' n' : ''}">${x.d.getDate()}.${x.d.getMonth() + 1}.</div>${this._img(x.cond)}</div>`).join('')}</div>`;
       // Diagramm
       s += `<div class="ca" style="height:${CH}px">`;
       for (let i = 1; i < n; i++) s += `<i class="sp" style="left:${(i / n * 100).toFixed(2)}%"></i>`;
