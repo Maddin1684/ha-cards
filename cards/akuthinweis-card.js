@@ -1,3 +1,4 @@
+// akuthinweis-card v0.18 (17.12.2026): Gesehen = weg mit Ruhezeit je Meldung (z. B. Gewitter 1 Std., UV 24 Std., Standard 3 Std.) – kommt erst danach und nur bei neuem Anlass wieder; Banner wegwischen = gesehen; Person/Tier mit ×, damit nicht zwangsläufig der Stream aufgeht; Bestätigungs-Fenster mit „Zur Karte ↗“ (außer Einsatz).
 // akuthinweis-card v0.17 (17.12.2026): UV aus dem aktuellen Messwert der Wetterstation (sensor.gw1100a_uv_index_mittel_15min) statt Vorhersage – ab 6 orange, ab 8 rot.
 // akuthinweis-card v0.16 (17.12.2026): + Badfenster schließen (wie Automation „Badfenster 10 Minuten“, unter 8 °C), Laden fertig/abgebrochen, Wäsche liegt seit 1 Std., Zigbee-Geräte ohne Empfang, Strom wieder da.
 // akuthinweis-card v0.15 (17.12.2026): Aufleuchten mit minimaler Pause (0,2 s nach Start des Aufploppens).
@@ -16,8 +17,11 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '0.17';
+const V = '0.18';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
+// Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
+const RUHE = { gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0.25, tier: 0.25, tuer: 1 };
+const RUHE_STD = 3;
 const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158', gelb: '#ffd60a', lila: '#bf5af2', info: '#aeaeb2', enyaq: 'rgb(64,200,224)' };
 
 // Simulierte Meldungen (nur Test). g = Gruppe im Test-Panel, kurz = Text in der Pille,
@@ -31,25 +35,25 @@ const SZ = [
   // Bestätigen per Knopf
   { g: 'Bestätigen', k: 'einsatz', n: 'Einsatz', kurz: 'Einsatz', c: C.rot, i: 'mdi:fire-truck', t: 'Einsatz', s: 'Alarm 22:04 Uhr',
     sheet: { t: 'Einsatz', p: 'Alarmierung über apager um 22:04 Uhr. Details stehen im Ticker.', m: 'apager', b: ['Gesehen'], ok: 'Gesehen – auf allen Geräten weg' } },
-  { g: 'Bestätigen', k: 'enyaqmorgen', n: 'Enyaq morgens', kurz: 'Klima?', c: C.enyaq, i: 'mdi:car-defrost-front', t: 'Enyaq vorklimatisieren?', s: '−2 °C · Scheiben vereist', frist: 70,
+  { g: 'Bestätigen', k: 'enyaqmorgen', karte: 'Enyaq', n: 'Enyaq morgens', kurz: 'Klima?', c: C.enyaq, i: 'mdi:car-defrost-front', t: 'Enyaq vorklimatisieren?', s: '−2 °C · Scheiben vereist', frist: 70,
     sheet: { t: 'Enyaq vorklimatisieren', p: 'Draußen −2 °C, die Scheiben sind vereist. Akku 64 %, Reichweite reicht.', m: 'Werktags ab 6:15 Uhr · nicht im Home Office', b: ['Klima an', 'Heute nicht'], ok: 'Klima läuft · Ziel 22 °C' } },
-  { g: 'Bestätigen', k: 'alarm', n: 'Alarm + Tür', kurz: 'Alarm', c: C.rot, i: 'mdi:shield-lock-open-outline', t: 'Alarm 1:00 Uhr – Haustür offen', s: 'Alarmanlage wartet',
+  { g: 'Bestätigen', k: 'alarm', karte: 'Alarmanlage', n: 'Alarm + Tür', kurz: 'Alarm', c: C.rot, i: 'mdi:shield-lock-open-outline', t: 'Alarm 1:00 Uhr – Haustür offen', s: 'Alarmanlage wartet',
     sheet: { t: 'Alarmanlage nicht scharf', p: 'Um 1:00 Uhr sollte die Alarmanlage scharf schalten, die Haustür ist aber noch offen.', m: 'Alarm Nacht · Tür-Sensor', b: ['Trotzdem scharf schalten', 'Warten, bis die Tür zu ist'], ok: 'Alarmanlage scharf' } },
-  { g: 'Bestätigen', k: 'wasser', n: 'Wasser', kurz: '45 Min.', c: C.blau, i: 'mdi:water-alert', t: 'Wasser läuft seit 45 Min.', s: '6 L/min am Stück',
+  { g: 'Bestätigen', k: 'wasser', karte: 'Wasser', n: 'Wasser', kurz: '45 Min.', c: C.blau, i: 'mdi:water-alert', t: 'Wasser läuft seit 45 Min.', s: '6 L/min am Stück',
     sheet: { t: 'Wasser läuft seit 45 Min.', p: 'Durchgehend etwa 6 L/min – länger als jede Dusche bisher.', m: 'flowIQ · Hinweis über 10 L/min bleibt wie gehabt', b: ['Ist gewollt', 'Prüfe ich'], ok: 'Vermerkt – kein Hinweis, bis es stoppt', later: true } },
-  { g: 'Bestätigen', k: 'regen', n: 'Fenster + Regen', kurz: 'Fenster', c: C.blau, i: 'mdi:window-open-variant', t: 'Regen in 10 Min. – Badfenster offen', s: 'Nowcast',
+  { g: 'Bestätigen', k: 'regen', karte: 'Türen und Fenster', n: 'Fenster + Regen', kurz: 'Fenster', c: C.blau, i: 'mdi:window-open-variant', t: 'Regen in 10 Min. – Badfenster offen', s: 'Nowcast',
     sheet: { t: 'Regen in 10 Min.', p: 'Das Badfenster ist noch gekippt.', m: 'Nowcast · Fenster-Sensor', b: ['Ok, mache ich zu'], ok: 'Hinweis bleibt, bis das Fenster zu ist' } },
-  { g: 'Bestätigen', k: 'gewitterfenster', n: 'Fenster + Gewitter', kurz: 'Fenster', c: C.wetter, i: 'mdi:weather-lightning', t: 'Gewitter – 2 Fenster offen', s: 'Blitz vor 2 Min. · ca. 8 km',
+  { g: 'Bestätigen', k: 'gewitterfenster', karte: 'Türen und Fenster', n: 'Fenster + Gewitter', kurz: 'Fenster', c: C.wetter, i: 'mdi:weather-lightning', t: 'Gewitter – 2 Fenster offen', s: 'Blitz vor 2 Min. · ca. 8 km',
     sheet: { t: 'Gewitter in der Nähe', p: 'Badfenster und Schlafzimmerfenster sind offen.', m: 'Blitzsensor · Fenster-Sensoren', b: ['Ok, mache ich zu'], ok: 'Hinweis bleibt, bis die Fenster zu sind' } },
-  { g: 'Bestätigen', k: 'sturmfenster', n: 'Fenster + Sturm', kurz: 'Fenster', c: C.wetter, i: 'mdi:weather-windy', t: 'Sturmböen ab 23 Uhr – Fenster offen', s: 'DWD-Warnung',
+  { g: 'Bestätigen', k: 'sturmfenster', karte: 'Türen und Fenster', n: 'Fenster + Sturm', kurz: 'Fenster', c: C.wetter, i: 'mdi:weather-windy', t: 'Sturmböen ab 23 Uhr – Fenster offen', s: 'DWD-Warnung',
     sheet: { t: 'Sturmböen bis 85 km/h', p: 'DWD-Warnung ab 23 Uhr. Das Schlafzimmerfenster ist offen.', m: 'DWD · Fenster-Sensor', b: ['Ok, mache ich zu'], ok: 'Hinweis bleibt, bis das Fenster zu ist' } },
-  { g: 'Bestätigen', k: 'enyaq', n: 'Enyaq abends', kurz: '24 %', c: C.enyaq, i: 'mdi:ev-plug-type2', t: 'Enyaq 24 % – nicht eingesteckt', s: 'Ladekabel',
+  { g: 'Bestätigen', k: 'enyaq', karte: 'Enyaq', n: 'Enyaq abends', kurz: '24 %', c: C.enyaq, i: 'mdi:ev-plug-type2', t: 'Enyaq 24 % – nicht eingesteckt', s: 'Ladekabel',
     sheet: { t: 'Enyaq nicht eingesteckt', p: 'Akku bei 24 %, das Ladekabel steckt nicht.', m: 'Škoda · Wallbox · ab 20 Uhr', b: ['Ok, stecke ich ein'], ok: 'Erinnerung bestätigt', later: true } },
-  { g: 'Bestätigen', k: 'weg', n: 'Alle weg', kurz: 'Licht', c: C.gelb, i: 'mdi:home-export-outline', t: 'Alle weg – Licht im Wohnzimmer an', s: 'seit 10 Min. niemand zu Hause',
+  { g: 'Bestätigen', k: 'weg', karte: 'Licht', n: 'Alle weg', kurz: 'Licht', c: C.gelb, i: 'mdi:home-export-outline', t: 'Alle weg – Licht im Wohnzimmer an', s: 'seit 10 Min. niemand zu Hause',
     sheet: { t: 'Niemand zu Hause', p: 'Im Wohnzimmer brennt noch Licht, das Badfenster ist gekippt.', m: 'Personen · Beleuchtung · Fenster', b: ['Licht aus', 'Passt so'], ok: 'Licht aus – Fenster bitte selbst prüfen' } },
-  { g: 'Bestätigen', k: 'warmwasser', n: 'Warmwasser', kurz: '38°', c: C.gelb, i: 'mdi:water-boiler', t: 'Warmwasser unter 40 °C', s: 'Solar-Puffer 38 °C · Warmwasser aus',
+  { g: 'Bestätigen', k: 'warmwasser', karte: 'Heizung', n: 'Warmwasser', kurz: '38°', c: C.gelb, i: 'mdi:water-boiler', t: 'Warmwasser unter 40 °C', s: 'Solar-Puffer 38 °C · Warmwasser aus',
     sheet: { t: 'Warmwasser unter 40 °C', p: 'Der Solar-Puffer hat nur noch 38 °C und das Warmwasser ist aus.', m: 'Solar-Puffer · Heizung', b: ['Warmwasser zuschalten', 'Nicht nötig'], ok: 'Warmwasser an' } },
-  { g: 'Bestätigen', k: 'badfenster', n: 'Badfenster', kurz: 'Bad', c: C.blau, i: 'mdi:window-open-variant', t: 'Badfenster schließen', s: 'seit 10 Min. offen · draußen 3 °C',
+  { g: 'Bestätigen', k: 'badfenster', karte: 'Türen und Fenster', n: 'Badfenster', kurz: 'Bad', c: C.blau, i: 'mdi:window-open-variant', t: 'Badfenster schließen', s: 'seit 10 Min. offen · draußen 3 °C',
     sheet: { t: 'Badfenster schließen', p: 'Das Badfenster ist seit 10 Min. offen, draußen sind es 3 °C.', m: 'Badfenster 10 Minuten · unter 8 °C', b: ['Ok, mache ich zu'], ok: 'Hinweis bleibt, bis das Fenster zu ist' } },
   // Antippen = gesehen + Sprung
   { g: 'Antippen = Sprung', k: 'tonne', n: 'Tonne', kurz: 'Gelb', c: C.gelb, i: 'mein:abfall-gelb', t: 'Morgen Gelbe Tonne', s: 'heute Abend rausstellen', sprung: 'Abfallkalender' },
@@ -99,6 +103,11 @@ const CSS_BANNER = `
 .t{font-size:14px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis}
 .s{font-size:12px;color:rgba(235,235,245,.6);line-height:1.3;overflow:hidden;text-overflow:ellipsis}
 .go{--mdc-icon-size:20px;color:rgba(235,235,245,.45);flex:none}
+.x{flex:none;width:30px;height:30px;margin-right:-6px;border:0;border-radius:15px;background:rgba(118,118,128,.3);color:rgba(235,235,245,.7);display:grid;place-items:center;cursor:pointer;min-height:0;padding:0}
+.x ha-icon{--mdc-icon-size:16px}
+.b.klein .x{display:none}
+.zk{margin-left:auto;flex:none;height:30px;min-height:0;padding:0 12px;border-radius:15px;font-size:13px;display:flex;gap:4px;align-items:center;background:rgba(118,118,128,.3);color:#fff}
+.zk ha-icon{--mdc-icon-size:15px}
 .k{display:none;font-size:13px;font-weight:600;white-space:nowrap}
 .f{position:absolute;left:0;bottom:0;height:2px;background:var(--c);opacity:.8}
 /* Pille */
@@ -151,7 +160,14 @@ class AkuthinweisCard extends HTMLElement {
       const r = this._host.attachShadow({ mode: 'open' });
       r.innerHTML = `<style>${CSS_BANNER}</style><div class="b weg"></div><div class="dim"></div><div class="sh"></div><div class="sp"></div>`;
       this._b = r.querySelector('.b'); this._dim = r.querySelector('.dim'); this._sh = r.querySelector('.sh'); this._sp = r.querySelector('.sp');
-      this._b.addEventListener('click', () => this._tap());
+      this._b.addEventListener('click', () => { if (this._wisch) { this._wisch = false; return; } this._tap(); });
+      // Wegwischen (oben nach oben, unten nach unten) = gesehen
+      let y0 = null;
+      this._b.addEventListener('pointerdown', e => { y0 = e.clientY; this._b.style.transition = 'none'; });
+      this._b.addEventListener('pointermove', e => { if (y0 === null) return; const dy = e.clientY - y0; const r = this._pos === 'oben' ? Math.min(dy, 0) : Math.max(dy, 0); if (Math.abs(r) > 4) this._b.style.transform = `translateY(${r}px)`; });
+      const los = e => { if (y0 === null) return; const dy = e.clientY - y0; y0 = null; this._b.style.transition = ''; this._b.style.transform = '';
+        if ((this._pos === 'oben' && dy < -28) || (this._pos === 'unten' && dy > 28)) { this._wisch = true; this._gesehenWeg(); } };
+      this._b.addEventListener('pointerup', los); this._b.addEventListener('pointercancel', los);
       this._dim.addEventListener('click', () => this._zu());
     }
     document.body.appendChild(this._host);
@@ -179,16 +195,20 @@ class AkuthinweisCard extends HTMLElement {
       .p button.an{outline:1.5px solid var(--c);outline-offset:-1.5px}
     </style><ha-card>
       <div class="h">Akuthinweis · Simulation v${V}</div>
-      <div class="u">Schaltet nichts. Nach 8 s wird das Banner zur Pille – antippen klappt es auf, nochmal antippen löst aus.</div>
+      <div class="u">Schaltet nichts. Nach 8 s wird das Banner zur Pille – antippen klappt es auf, nochmal antippen löst aus. Wegwischen oder Antippen = gesehen: dieselbe Meldung kommt erst nach ihrer Ruhezeit wieder.</div>
       <div class="seg">${seg('oben', 'Oben')}${seg('unten', 'Unten')}</div>
       ${gruppen.map(g => `<div class="l">${g}</div><div class="p">${SZ.filter(s => s.g === g).map(pill).join('')}</div>`).join('')}
       <div class="l">Steuern</div><div class="p">
         <button data-a="ok" style="--c:${C.gruen}"><ha-icon icon="mdi:check-circle" style="color:${C.gruen}"></ha-icon>Erledigt → nächste</button>
         <button data-a="aus" style="--c:#888"><ha-icon icon="mdi:close-circle-outline"></ha-icon>Keine Meldung</button>
+        <button data-a="reset" style="--c:#888"><ha-icon icon="mdi:bell-ring-outline"></ha-icon>Gesehen zurücksetzen</button>
       </div></ha-card>`;
     this.shadowRoot.querySelectorAll('.seg button').forEach(b => b.onclick = () => { this._pos = b.dataset.p; this._render(); this.connectedCallback(); if (this._akt) this._zeig(this._akt, true); });
     this.shadowRoot.querySelectorAll('.p button').forEach(b => b.onclick = () => {
-      if (b.dataset.k) this._zeig(SZ.find(s => s.k === b.dataset.k), true);
+      if (b.dataset.k) { const m = SZ.find(s => s.k === b.dataset.k), r = this._ruhe(m);
+        if (r) { const h = RUHE[m.k] ?? RUHE_STD; this._hinweis(`Schon gesehen – kommt frühestens in ${r > 3600e3 ? Math.ceil(r / 3600e3) + ' Std.' : Math.ceil(r / 60e3) + ' Min.'} wieder (Ruhe ${h < 1 ? h * 60 + ' Min.' : h + ' Std.'})`); }
+        else this._zeig(m, true); }
+      else if (b.dataset.a === 'reset') { this._seen = {}; this._hinweis('Gesehen-Liste geleert'); }
       else if (b.dataset.a === 'ok') this._erledigt(this._akt?.sheet?.ok || 'Erledigt');
       else this._weg();
       this.shadowRoot.querySelectorAll('.p button').forEach(x => x.classList.toggle('an', x === b && !!b.dataset.k));
@@ -214,12 +234,16 @@ class AkuthinweisCard extends HTMLElement {
     const bild = s.bild ? this._bild(s.bild) : '';
     b.style.setProperty('--c', s.c);
     b.classList.toggle('mitbild', !!bild);
-    b.innerHTML = `<ha-icon class="ic" icon="${s.i}"></ha-icon><span class="k">${s.kurz || ''}</span><div class="tx"><div class="t">${s.t}</div><div class="s">${s.s}</div></div>${bild ? `<img class="pic" src="${bild}" alt="">` : ''}${pfeil ? `<ha-icon class="go" icon="${s.bild ? 'mdi:play-circle-outline' : s.sprung ? 'mdi:arrow-top-right' : 'mdi:chevron-right'}"></ha-icon>` : ''}${s.frist ? `<span class="f" style="width:${s.frist}%"></span>` : ''}`;
+    b.innerHTML = `<ha-icon class="ic" icon="${s.i}"></ha-icon><span class="k">${s.kurz || ''}</span><div class="tx"><div class="t">${s.t}</div><div class="s">${s.s}</div></div>${bild ? `<img class="pic" src="${bild}" alt="">` : ''}${s.bild ? '<button class="x" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button>' : ''}${pfeil ? `<ha-icon class="go" icon="${s.bild ? 'mdi:play-circle-outline' : s.sprung ? 'mdi:arrow-top-right' : 'mdi:chevron-right'}"></ha-icon>` : ''}${s.frist ? `<span class="f" style="width:${s.frist}%"></span>` : ''}`;
+    const x = b.querySelector('.x'); if (x) x.addEventListener('click', ev => { ev.stopPropagation(); this._gesehenWeg(); });
     b.classList.remove('weg', 'neu', 'klein'); void b.offsetWidth;
     if (neu) b.classList.add('neu');
     if (s.k) this._tk = setTimeout(() => b.classList.add('klein'), KLEIN_NACH);
     if (s.dauer) this._td = setTimeout(() => this._weg(), s.dauer * 1000);
   }
+  _gesehenWeg() { if (this._akt) (this._seen = this._seen || {})[this._akt.k] = Date.now(); this._weg(); }
+  _ruhe(s) { const t = this._seen && this._seen[s.k]; if (!t) return 0; const h = RUHE[s.k] ?? RUHE_STD; const rest = t + h * 3600e3 - Date.now(); return rest > 0 ? rest : 0; }
+  _hinweis(txt) { this._sp.innerHTML = `<ha-icon icon="mdi:bell-sleep-outline" style="color:#aeaeb2"></ha-icon>${txt}`; this._sp.classList.add('on'); clearTimeout(this._ts); this._ts = setTimeout(() => this._sp.classList.remove('on'), 2200); }
   _weg() { this._uhren(); this._akt = null; this._b && this._b.classList.add('weg'); this._zu(); }
   _tap() {
     const s = this._akt; if (!s) return;
@@ -233,16 +257,19 @@ class AkuthinweisCard extends HTMLElement {
     if (!s.sheet) return;
     const x = s.sheet;
     this._sh.style.setProperty('--c', s.c);
-    this._sh.innerHTML = `<div class="grab"></div><div class="kopf"><ha-icon icon="${s.i}"></ha-icon><div><div class="t">${x.t}</div><p>${x.p}</p><div class="s">${x.m}</div></div></div>
+    this._sh.innerHTML = `<div class="grab"></div><div class="kopf"><ha-icon icon="${s.i}"></ha-icon><div style="flex:1"><div class="t">${x.t}</div><p>${x.p}</p><div class="s">${x.m}</div></div>${s.karte ? `<button class="zk" data-zk="1">Zur Karte<ha-icon icon="mdi:arrow-top-right"></ha-icon></button>` : ''}</div>
       <div class="btns">${x.b.map((t, j) => `<button class="${j ? '' : 'pri'}" data-j="${j}">${t}</button>`).join('')}${x.later ? '<button class="lnk" data-l="1">Später</button>' : ''}</div>`;
     this._sh.querySelectorAll('button').forEach(btn => btn.onclick = () => {
       if (btn.dataset.l) { this._zu(); this._b.classList.add('klein'); return; }
+      if (btn.dataset.zk) { this._zu(); this._springe({ k: s.k, sprung: s.karte }); return; }
+      (this._seen = this._seen || {})[s.k] = Date.now();
       this._erledigt(+btn.dataset.j === 0 ? x.ok : 'Erledigt');
     });
     this._dim.classList.add('on'); this._sh.classList.add('on');
     clearTimeout(this._tk);
   }
   _stream(s) {   // Person/Tier: Antippen öffnet direkt den Live-Stream (gilt als gesehen)
+    (this._seen = this._seen || {})[s.k] = Date.now();
     const id = this._kam(s.bild), so = id && this._hass.states[id];
     this._weg();
     if (!so) return;
@@ -259,6 +286,7 @@ class AkuthinweisCard extends HTMLElement {
     this._dim.classList.add('on'); this._sh.classList.add('on');
   }
   _springe(s) {
+    (this._seen = this._seen || {})[s.k] = Date.now();
     // Simulation: echte Version scrollt zur Karte bzw. öffnet das Fenster (z. B. Abfallkalender im Admin-Fenster)
     this._weg();
     this._sp.innerHTML = `<ha-icon icon="mdi:arrow-top-right"></ha-icon>Gesehen · Sprung zu „${s.sprung}“`;
