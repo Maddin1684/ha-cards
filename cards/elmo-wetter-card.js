@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.61 (17.12.2026): 'Frag mich' und Beispielfrage übernehmen die komplette Schrift (Familie, Breite, Glättung usw.) von ELMO bzw. der Unterzeile.
 // elmo-wetter-card v4.60 (17.12.2026): 'Frag mich' übernimmt Schrift und Buchstabenabstand von ELMO, die Beispielfrage die der Unterzeile 'Sky·Weather KI'.
 // elmo-wetter-card v4.59 (17.12.2026): Ring um die Fingerspitze wieder grün, pulsiert hell (fast weiß) mit kräftigem grünem Schein, damit es auffällt.
 // elmo-wetter-card v4.58 (17.12.2026): Ring um die Fingerspitze pulsiert schneller (0,9 s) und leuchtet im ELMO-Blau als Kontrast.
@@ -6029,7 +6030,7 @@ let saunaHtml = '';
         fm.addEventListener('click', (e) => { e.stopPropagation(); this._tipWeg(); this._frAuf(); });
         dot.after(fm);
         { const gs = dot.previousElementSibling, ft = fm.querySelector('.fm-t');   // v4.60: Schrift + Buchstabenabstand wie ELMO
-          if (gs && ft) { const c = getComputedStyle(gs); Object.assign(ft.style, { fontFamily: c.fontFamily, fontSize: c.fontSize, fontWeight: c.fontWeight, letterSpacing: c.letterSpacing }); } }
+          this._fontVon(gs, ft); }
         // v4.55: Neuaufbau der Karte mitten im Hinweis -> Zustand ohne Animation übernehmen (sonst verschwindet er hart)
         const t = this._tip;
         if (t && t.el) {
@@ -6043,6 +6044,10 @@ let saunaHtml = '';
       if (this._tip) return;
       this._tip = { i: 0 }; if (!this._c.tippen_v2) setTimeout(() => this._tipStart(), 3000);   // ohne Tipp-Effekt: kurz nach dem Laden
     },
+    // v4.61: alle Schrift-Eigenschaften (Familie, Größe, Stärke, Breite, Abstand, Glättung) von einem Element übernehmen
+    _fontVon(von, nach) { if (!von || !nach) return; const c = getComputedStyle(von);
+      ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontStretch', 'fontVariant', 'fontFeatureSettings', 'fontVariationSettings', 'letterSpacing', 'wordSpacing', 'textRendering', 'webkitFontSmoothing', 'textTransform']
+        .forEach((k) => { if (c[k] != null && c[k] !== '') nach.style[k] = c[k]; }); },
     _tipStart() {
       const t = this._tip; if (!t || t.lauf) return; t.lauf = true; this._tipZeig(); t.iv = setInterval(() => this._tipZeig(), 20000);   // v4.51: alle 20 s
     },
@@ -6055,7 +6060,7 @@ let saunaHtml = '';
       const ziel = this._tipZiel(), titel = ziel && ziel.parentElement; if (!ziel || !titel) return;
       const L = this._tipFragen(), q = L[t.i++ % L.length];
       const el = document.createElement('span'); el.className = 'elmo-tipp'; el.textContent = q;
-      { const c = getComputedStyle(ziel); Object.assign(el.style, { fontFamily: c.fontFamily, fontSize: c.fontSize, fontWeight: c.fontWeight, letterSpacing: c.letterSpacing }); }   // v4.60: wie 'Sky·Weather KI'
+      this._fontVon(ziel, el);   // v4.60/61: Schrift wie 'Sky·Weather KI'
       if (getComputedStyle(titel).position === 'static') titel.style.position = 'relative';
       const clk = this._grid.querySelector('.elmo-clk'), zr = ziel.getBoundingClientRect(), rechts = clk ? clk.getBoundingClientRect().left - 6 : titel.getBoundingClientRect().right;
       Object.assign(el.style, { left: ziel.offsetLeft + 'px', top: ziel.offsetTop + 'px', height: ziel.offsetHeight + 'px', lineHeight: ziel.offsetHeight + 'px', maxWidth: Math.max(40, rechts - zr.left) + 'px' });
