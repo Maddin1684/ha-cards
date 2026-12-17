@@ -1,3 +1,4 @@
+// akuthinweis-card v0.8 (17.12.2026): Einsatz wieder mit „Gesehen“-Knopf statt Sprung (Details stehen ohnehin im Ticker).
 // akuthinweis-card v0.7 (17.12.2026): eigene Gruppe Wetter – Regen kommt (Nowcast), Gewitter zieht auf, Hagel, Frost heute Nacht, goldenes Licht, Regenbogen, Nebel, UV, Pollen; ISS, Polarlicht, Glätte, Schnee dorthin verschoben.
 // akuthinweis-card v0.6 (17.12.2026): + hoher Netzbezug, PV-Überschuss → mit Sonne laden (Knopf), Saugroboter steckt fest, Schnee beginnt.
 // akuthinweis-card v0.5 (17.12.2026): Person/Tier – Antippen öffnet direkt den Live-Stream der Kamera im Sheet (ha-camera-stream, Rückfall HA-Kamerafenster), gilt als gesehen.
@@ -6,7 +7,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '0.7';
+const V = '0.8';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158', gelb: '#ffd60a', lila: '#bf5af2', info: '#aeaeb2', enyaq: 'rgb(64,200,224)' };
 
@@ -19,6 +20,8 @@ const SZ = [
   { g: 'Bisher', k: 'tier', n: 'Tier', kurz: 'Garten', c: C.gelb, i: 'mdi:paw', t: 'Tier im Garten', s: 'Garten-Kamera · Katze', bild: 'garten' },
   { g: 'Bisher', k: 'wind', n: 'Wind', kurz: '72', c: C.wetter, i: 'mdi:weather-windy', t: 'Böen 72 km/h', s: 'Wetterstation · Dachgiebel', sprung: 'Wetterstation' },
   // Bestätigen per Knopf
+  { g: 'Bestätigen', k: 'einsatz', n: 'Einsatz', kurz: 'Einsatz', c: C.rot, i: 'mdi:fire-truck', t: 'Einsatz', s: 'Alarm 22:04 Uhr',
+    sheet: { t: 'Einsatz', p: 'Alarmierung über apager um 22:04 Uhr. Details stehen im Ticker.', m: 'apager', b: ['Gesehen'], ok: 'Gesehen – auf allen Geräten weg' } },
   { g: 'Bestätigen', k: 'enyaqmorgen', n: 'Enyaq morgens', kurz: 'Klima?', c: C.enyaq, i: 'mdi:car-defrost-front', t: 'Enyaq vorklimatisieren?', s: '−2 °C · Scheiben vereist', frist: 70,
     sheet: { t: 'Enyaq vorklimatisieren', p: 'Draußen −2 °C, die Scheiben sind vereist. Akku 64 %, Reichweite reicht.', m: 'Werktags ab 6:15 Uhr · nicht im Home Office', b: ['Klima an', 'Heute nicht'], ok: 'Klima läuft · Ziel 22 °C' } },
   { g: 'Bestätigen', k: 'alarm', n: 'Alarm + Tür', kurz: 'Alarm', c: C.rot, i: 'mdi:shield-lock-open-outline', t: 'Alarm 1:00 Uhr – Haustür offen', s: 'Alarmanlage wartet',
@@ -38,7 +41,6 @@ const SZ = [
   { g: 'Bestätigen', k: 'pvladen', n: 'Mit Sonne laden', kurz: '3,1 kW', c: C.gelb, i: 'mdi:solar-power-variant', t: 'Überschuss 3,1 kW – mit Sonne laden?', s: 'Enyaq steckt · 58 %',
     sheet: { t: 'Mit Sonne laden?', p: 'Die Anlage liefert gerade 3,1 kW mehr, als das Haus braucht. Der Enyaq steckt und hat 58 %.', m: 'Solarbank · Wallbox', b: ['Mit Sonne laden', 'Nein'], ok: 'Wallbox lädt mit Überschuss' } },
   // Antippen = gesehen + Sprung
-  { g: 'Antippen = Sprung', k: 'einsatz', n: 'Einsatz', kurz: 'Einsatz', c: C.rot, i: 'mdi:fire-truck', t: 'Einsatz', s: 'Alarm 22:04 Uhr · Antippen für Details', sprung: 'Aktuell · Einsatz' },
   { g: 'Antippen = Sprung', k: 'tonne', n: 'Tonne', kurz: 'Gelb', c: C.gelb, i: 'mein:abfall-gelb', t: 'Morgen Gelbe Tonne', s: 'heute Abend rausstellen', sprung: 'Abfallkalender' },
   { g: 'Wetter', k: 'regenbald', n: 'Regen kommt', kurz: '15 Min.', c: C.blau, i: 'mdi:weather-pouring', t: 'Regen in 15 Min.', s: 'Nowcast · ca. 1 Std. · 3 mm', sprung: 'ELMO-Radar' },
   { g: 'Wetter', k: 'gewitterkommt', n: 'Gewitter zieht auf', kurz: '25 km', c: C.wetter, i: 'mdi:weather-lightning-rainy', t: 'Gewitter zieht auf', s: 'Blitze in 25 km · kommt näher', sprung: 'ELMO-Radar' },
