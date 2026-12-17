@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.58 (17.12.2026): Ring um die Fingerspitze pulsiert schneller (0,9 s) und leuchtet im ELMO-Blau als Kontrast.
 // elmo-wetter-card v4.57 (17.12.2026): Tipp-Finger 2 px höher, Ring um die Fingerspitze pulsiert mit leichtem Schein; Frage-Tipp startet erst nach dem Tippen des Wettertexts und pausiert, solange getippt wird (Ruckeln).
 // elmo-wetter-card v4.56 (17.12.2026): Tipp-Symbol hinter 'Frag mich' 11 px und voll deckend im ELMO-Verlauf (Variante A).
 // elmo-wetter-card v4.55 (17.12.2026): 'Frag mich' ruckelfrei (feste Breite, nur Maske/Verschieben animiert), bleibt bei Neuaufbau der Karte stehen statt hart zu verschwinden; Finger kleiner (7 px) und näher am Text.
@@ -5978,8 +5979,8 @@ let saunaHtml = '';
     .elmo-fragmich.an .fm-t, .elmo-fragmich.an svg { transform:translateX(0); }
     .elmo-fragmich .fm-t { font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; }
     .elmo-fragmich svg { width:11px; height:11px; margin-left:2px; flex:0 0 auto; position:relative; top:-2px; overflow:visible; }
-    .elmo-fragmich .fm-ring { transform-box:view-box; transform-origin:11px 9px; animation:fmring 1.6s ease-in-out infinite; }
-    @keyframes fmring { 0%,100% { opacity:.35; transform:scale(.85); filter:none; } 50% { opacity:1; transform:scale(1.08); filter:drop-shadow(0 0 1.5px rgba(48,209,88,.95)); } }
+    .elmo-fragmich .fm-ring { transform-box:view-box; transform-origin:11px 9px; animation:fmring .9s ease-in-out infinite; fill:#2f7dff; }
+    @keyframes fmring { 0%,100% { opacity:.35; transform:scale(.85); filter:none; } 50% { opacity:1; transform:scale(1.1); filter:drop-shadow(0 0 1.8px rgba(47,125,255,1)) drop-shadow(0 0 3px rgba(47,125,255,.6)); } }
     @keyframes fmblitz { 0% { filter:brightness(1); } 18% { filter:brightness(2.4) drop-shadow(0 0 3px rgba(120,220,255,.9)); } 45% { filter:brightness(1.3); } 100% { filter:brightness(1); } }
     .elmo-fr { position:absolute; z-index:6; box-sizing:border-box; display:flex; flex-direction:column; text-align:center; color:rgba(255,255,255,.85); font-size:clamp(11px, 1.2vw, 14px); line-height:1.3; cursor:default; padding-bottom:10px; }
     .elmo-fr .fr-txt { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden; padding-bottom:6px; }
@@ -6022,7 +6023,7 @@ let saunaHtml = '';
       const dot = this._grid && this._grid.querySelector('.ki-weather-title .elmo-live-dot');
       if (dot && !(dot.nextElementSibling && dot.nextElementSibling.classList.contains('elmo-fragmich'))) {
         const fm = document.createElement('span'); fm.className = 'elmo-fragmich';
-        fm.innerHTML = '<span class="fm-t">Frag mich</span><svg viewBox="0 0 24 24"><defs><linearGradient id="elmo-fm-g" x1="0" x2="1"><stop offset="0" stop-color="#2f7dff"/><stop offset="1" stop-color="#30d158"/></linearGradient></defs><path fill="url(#elmo-fm-g)" d="M10,9A1,1 0 0,1 11,8A1,1 0 0,1 12,9V13.47L13.21,13.6L18.15,15.79C18.68,16.03 19,16.56 19,17.14V21.5C18.97,22.32 18.32,22.97 17.5,23H11C10.62,23 10.26,22.85 10,22.57L5.1,18.37L5.84,17.6C6.03,17.39 6.3,17.28 6.58,17.28H6.8L10,19V9"/><path class="fm-ring" fill="url(#elmo-fm-g)" d="M11,5A4,4 0 0,1 15,9C15,10.5 14.2,11.77 13,12.46V11.24C13.61,10.69 14,9.89 14,9A3,3 0 0,0 11,6A3,3 0 0,0 8,9C8,9.89 8.39,10.69 9,11.24V12.46C7.8,11.77 7,10.5 7,9A4,4 0 0,1 11,5Z"/></svg>';
+        fm.innerHTML = '<span class="fm-t">Frag mich</span><svg viewBox="0 0 24 24"><defs><linearGradient id="elmo-fm-g" x1="0" x2="1"><stop offset="0" stop-color="#2f7dff"/><stop offset="1" stop-color="#30d158"/></linearGradient></defs><path fill="url(#elmo-fm-g)" d="M10,9A1,1 0 0,1 11,8A1,1 0 0,1 12,9V13.47L13.21,13.6L18.15,15.79C18.68,16.03 19,16.56 19,17.14V21.5C18.97,22.32 18.32,22.97 17.5,23H11C10.62,23 10.26,22.85 10,22.57L5.1,18.37L5.84,17.6C6.03,17.39 6.3,17.28 6.58,17.28H6.8L10,19V9"/><path class="fm-ring" d="M11,5A4,4 0 0,1 15,9C15,10.5 14.2,11.77 13,12.46V11.24C13.61,10.69 14,9.89 14,9A3,3 0 0,0 11,6A3,3 0 0,0 8,9C8,9.89 8.39,10.69 9,11.24V12.46C7.8,11.77 7,10.5 7,9A4,4 0 0,1 11,5Z"/></svg>';
         fm.addEventListener('click', (e) => { e.stopPropagation(); this._tipWeg(); this._frAuf(); });
         dot.after(fm);
         // v4.55: Neuaufbau der Karte mitten im Hinweis -> Zustand ohne Animation übernehmen (sonst verschwindet er hart)
