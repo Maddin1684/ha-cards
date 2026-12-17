@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.32 (17.12.2026): Fragen – Fragefeld als runde Glas-Pille (grau getönt, Pfeil im Kreis rechts), Vorschläge ausgeblendet, Ruhe-Balken als feine Linie unten in der Pille.
 // elmo-wetter-card v4.31 (17.12.2026): Fragen – Karte baut sich waehrend der Frage nicht neu auf (Tastatur ging staendig zu), holt das nach dem Schliessen nach; Antippen des Eingabefelds haelt den Fokus.
 // elmo-wetter-card v4.30 (17.12.2026): Fragen – Tipp wird ueber die Position erkannt (Effekt-Ebenen lagen ueber dem Wettertext und fingen den Tipp ab); fehlt der Frage-Baustein, laedt die Karte elmo-fragen-card.js selbst nach.
 // elmo-wetter-card v4.29 (17.12.2026): Option fragen: true – Tipp auf den Wettertext oeffnet an seiner Stelle 'ELMO fragen' (Frag dein Haus, Gemini ueber window.elmoFragen aus elmo-fragen-card.js); Antwort im Wettertext-Effekt, ELMO spricht; nach 15 s (mit Antwort 25 s) ohne Eingabe zurueck zum Wettertext. Gilt auch fuer die iPad-Variante.
@@ -5948,12 +5949,12 @@ let saunaHtml = '';
     .elmo-fr .fr-vs { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin:4px 0 2px; }
     .elmo-fr .fr-vs span, .elmo-fr .fr-src span { font-size:.78em; line-height:1; padding:4px 7px; border-radius:9px; background:rgba(118,118,128,.24); color:rgba(255,255,255,.8); cursor:pointer; white-space:nowrap; }
     .elmo-fr .fr-src { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin-top:4px; } .elmo-fr .fr-src span { cursor:default; color:rgba(255,255,255,.55); }
-    .elmo-fr .fr-in { display:flex; align-items:center; gap:6px; border-bottom:1px solid rgba(255,255,255,.2); margin-top:5px; padding:2px 0 3px; }
-    .elmo-fr .fr-in input { flex:1; min-width:0; border:0; outline:none; background:none; color:#fff; font:inherit; font-size:max(16px, 1em); text-align:left; }
+    .elmo-fr .fr-in { position:relative; display:flex; align-items:center; gap:6px; height:34px; margin:6px auto 0; padding:0 3px 0 14px; border-radius:17px; background:rgba(118,118,128,.24); box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08); overflow:hidden; max-width:100%; }
+    .elmo-fr .fr-in input { flex:1; min-width:0; height:100%; border:0; outline:none; background:none; color:#fff; font:inherit; font-size:16px; text-align:left; -webkit-appearance:none; }
     .elmo-fr .fr-in input::placeholder { color:rgba(255,255,255,.45); }
-    .elmo-fr .fr-in b { font-weight:600; color:rgba(255,255,255,.6); cursor:pointer; padding:0 2px; }
-    .elmo-fr .fr-bar { height:2px; border-radius:1px; background:rgba(255,255,255,.08); overflow:hidden; margin-top:4px; }
-    .elmo-fr .fr-bar i { display:block; height:100%; background:rgba(255,255,255,.3); transform-origin:left center; }
+    .elmo-fr .fr-in b { flex:0 0 auto; width:28px; height:28px; border-radius:14px; display:grid; place-items:center; background:rgba(255,255,255,.14); color:rgba(255,255,255,.85); font-size:15px; font-weight:600; cursor:pointer; line-height:1; }
+    .elmo-fr .fr-bar { position:absolute; left:14px; right:14px; bottom:0; height:1.5px; border-radius:1px; overflow:hidden; }
+    .elmo-fr .fr-bar i { display:block; height:100%; background:rgba(255,255,255,.28); transform-origin:left center; }
   `;
   Object.assign(ElmoWetterCard.prototype, {
     _frKlick(ev) {
@@ -5970,9 +5971,8 @@ let saunaHtml = '';
       if (this._fr) return;
       const r = this.shadowRoot; if (r && !r.getElementById('elmo-fr-css')) { const st = document.createElement('style'); st.id = 'elmo-fr-css'; st.textContent = FR_CSS; r.appendChild(st); }
       const box = document.createElement('div'); box.className = 'elmo-fr';
-      const vs = (window.elmoFragen.VORSCHLAEGE || []).slice(1, 4);
-      box.innerHTML = `<div class="fr-q"></div><div class="fr-a"></div><div class="fr-src"></div><div class="fr-vs">${vs.map((v) => `<span data-frv="${window.elmoFragen.esc(v)}">${window.elmoFragen.esc(v)}</span>`).join('')}</div>
-        <div class="fr-in"><input type="text" enterkeyhint="send" autocomplete="off" placeholder="Frag ELMO …"><b data-frgo="1">↑</b></div><div class="fr-bar"><i></i></div>`;
+      box.innerHTML = `<div class="fr-q"></div><div class="fr-a"></div><div class="fr-src"></div>
+        <div class="fr-in"><input type="text" enterkeyhint="send" autocomplete="off" placeholder="Frag ELMO …"><b data-frgo="1">↑</b><div class="fr-bar"><i></i></div></div>`;
       this._fr = { box, log: [], busy: false };
       const inp = box.querySelector('input');
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this._frSend(inp.value); } });
@@ -6007,7 +6007,7 @@ let saunaHtml = '';
       const f = this._fr, frage = String(text || '').trim(); if (!f || !frage || f.busy) return;
       const E = window.elmoFragen, b = f.box, inp = b.querySelector('input');
       f.busy = true; clearTimeout(f.tm); if (f.an) f.an.cancel(); inp.value = ''; inp.blur();
-      b.querySelector('.fr-vs').style.display = 'none'; b.querySelector('.fr-src').innerHTML = '';
+      b.querySelector('.fr-src').innerHTML = '';
       b.querySelector('.fr-q').textContent = '„' + frage + '“';
       const a = b.querySelector('.fr-a'); a.className = 'fr-a leer'; a.innerHTML = '<span class="fr-pkt"><i></i><i></i><i></i></span>';
       f.talk = true; this._wmTalk(true); clearInterval(f.iv); f.iv = setInterval(() => this._wmWort(), 450);
