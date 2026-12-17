@@ -58,7 +58,7 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 
 - Ersetzt die Footer-Kachel. Banner oben, wächst aus der Dynamic Island und leuchtet dabei kurz in der Meldungsfarbe nach außen auf (0,2 s nach Start, 0,6 s); nach 8 s Pille (Icon + Kurzwort) unter der Insel, Tippen klappt auf.
 - Aussehen wie bisher: Mattglas `rgba(48,46,66,.58)`, Blur 18 + Sättigung 1.5, Farbschein von links in der Meldungsfarbe, Icon ohne Kreis, Titel 14 px + graue Zeile 12 px; oben mit weichem Schatten.
-- Lage richtet sich nach den Personenbildern (`personen-leiste-card`): Banner mittig unter der Kopfleiste; Pille auf iPad/Desktop (ab 700 px) rechts neben den Personen, auf dem iPhone als rundes Icon links daneben – Personen bleiben frei. Banner liegt in der obersten Ebene (Popover), nichts darüber.
+- Lage richtet sich nach den Personenbildern (`personen-leiste-card`): Banner mittig unter der Kopfleiste; Pille auf iPad/Desktop (ab 700 px) rechts neben den Personen, auf dem iPhone an Stelle der Personenbilder (die solange ausgeblendet sind). Banner liegt in der obersten Ebene (Popover), nichts darüber.
 - Immer nur eine Meldung, nach Rang. Antippen: Bestätigen per Fenster von unten (grüner Hauptknopf), danach automatisch Sprung zur Karte; Infos springen direkt zur Karte; Person/Tier öffnet den Live-Stream (Kamerabild rechts im Banner, in der Pille rund). Einsatz nur „Gesehen“, kein Sprung.
 - Hochwischen = gesehen (kein ×). Gesehene Meldungen kommen beim gleichen Anlass nie wieder, bei neuem Anlass erst nach ihrer Ruhezeit.
 - Keine DWD-Warnungen im Banner (stehen im Ticker); UV aus dem eigenen Messwert.

@@ -1,3 +1,4 @@
+// akuthinweis-card v1.6 (17.12.2026): iPhone – Pille setzt sich an die Stelle der Personenbilder, die solange ausgeblendet werden (kommen zurück, sobald die Meldung weg ist oder das Banner wieder groß ist).
 // akuthinweis-card v1.5 (17.12.2026): Banner liegt in der obersten Ebene (Popover/Top Layer) – nichts mehr darüber; Lage richtet sich nach den Personenbildern (personen-leiste-card): Banner unter der Kopfleiste, Pille auf dem iPad rechts neben den Personen, auf dem iPhone als rundes Icon links daneben.
 // akuthinweis-card v1.4 (17.12.2026): Testmeldung ohne Ruhezeit (kommt bei jedem Einschalten neu).
 // akuthinweis-card v1.3 (17.12.2026): Testmeldung über input_boolean.akut_test (Paket), um das Banner live anzusehen.
@@ -25,7 +26,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.5';
+const V = '1.6';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0.25, tier: 0.25, tuer: 1 };
@@ -397,19 +398,23 @@ class AkuthinweisCard extends HTMLElement {
   }
   _lage(klein) {
     const b = this._b; if (!b) return;
-    const clear = () => { for (const k of ['left', 'right', 'top', 'width', 'height', 'margin']) b.style[k] = ''; b.classList.remove('rund'); };
+    const clear = () => { for (const k of ['left', 'right', 'top', 'width', 'height', 'margin']) b.style[k] = ''; this._personenAus(false); };
     if (this._pos !== 'oben') { clear(); return; }
     const r = this._personen(); if (!r) { clear(); return; }
     const vw = window.innerWidth, mitte = (r.top + r.bottom) / 2, breit = vw >= 700;
     let L, T, W, H;
     if (!klein) { W = Math.min(520, vw - 20); H = 56; L = (vw - W) / 2; T = r.bottom + 14; }
     else if (breit) { W = 118; H = 34; L = r.right + 10; T = mitte - 17; }
-    else { W = 34; H = 34; L = Math.max(6, r.left - 42); T = mitte - 17; }
-    b.classList.toggle('rund', !!klein && !breit);
+    else { W = 118; H = 34; L = (r.left + r.right) / 2 - 59; T = mitte - 17; }   // iPhone: Pille an Stelle der Personenbilder
+    this._personenAus(!!klein && !breit);
     Object.assign(b.style, { left: L + 'px', right: 'auto', margin: '0', top: T + 'px', width: W + 'px', height: H + 'px' });
   }
+  _personenAus(aus) {   // iPhone: Personenbilder ausblenden, solange die Pille an ihrer Stelle steht
+    const el = this._prEl; if (!el) return;
+    el.style.transition = 'opacity .35s ease'; el.style.opacity = aus ? '0' : ''; el.style.pointerEvents = aus ? 'none' : '';
+  }
   _breit() { if (this._b) this._b.classList.toggle('breit', this._c.breit ?? window.innerWidth >= 700); }
-  disconnectedCallback() { if (this._resize) { window.removeEventListener('resize', this._resize); this._resize = null; }
+  disconnectedCallback() { this._personenAus(false); if (this._resize) { window.removeEventListener('resize', this._resize); this._resize = null; }
     this._uhren(); this._host && this._host.remove(); this._akt = null; this._sig = ''; if (this._b) this._b.classList.add('weg'); }
   _uhren() { clearTimeout(this._tt); clearTimeout(this._tk); clearTimeout(this._td); clearTimeout(this._ts); }
 
@@ -484,7 +489,7 @@ class AkuthinweisCard extends HTMLElement {
   _gesehenWeg() { if (this._c.demo) { if (this._akt) (this._seen = this._seen || {})[this._akt.k] = Date.now(); } else this._merke(this._akt); this._weg(); }
   _ruhe(s) { let t = this._seen && this._seen[s.k]; if (t && typeof t === 'object') t = t.t; if (!t) return 0; const h = RUHE[s.k] ?? RUHE_STD; const rest = t + h * 3600e3 - Date.now(); return rest > 0 ? rest : 0; }
   _hinweis(txt) { this._sp.innerHTML = `<ha-icon icon="mdi:bell-sleep-outline" style="color:#aeaeb2"></ha-icon>${txt}`; this._sp.classList.add('on'); clearTimeout(this._ts); this._ts = setTimeout(() => this._sp.classList.remove('on'), 2200); }
-  _weg() { this._uhren(); this._akt = null; this._b && this._b.classList.add('weg'); this._zu(); }
+  _weg() { this._personenAus(false); this._uhren(); this._akt = null; this._b && this._b.classList.add('weg'); this._zu(); }
   _tap() {
     const s = this._akt; if (!s) return;
     if (this._b.classList.contains('klein')) {   // Pille → wieder groß
