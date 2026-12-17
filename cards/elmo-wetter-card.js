@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.33 (17.12.2026): Fragen – Fragefeld ragte über die Karte: Box so breit wie der Wettertext (gemessen), Eingabe ohne Eigenbreite.
 // elmo-wetter-card v4.32 (17.12.2026): Fragen – Fragefeld als runde Glas-Pille (grau getönt, Pfeil im Kreis rechts), Vorschläge ausgeblendet, Ruhe-Balken als feine Linie unten in der Pille.
 // elmo-wetter-card v4.31 (17.12.2026): Fragen – Karte baut sich waehrend der Frage nicht neu auf (Tastatur ging staendig zu), holt das nach dem Schliessen nach; Antippen des Eingabefelds haelt den Fokus.
 // elmo-wetter-card v4.30 (17.12.2026): Fragen – Tipp wird ueber die Position erkannt (Effekt-Ebenen lagen ueber dem Wettertext und fingen den Tipp ab); fehlt der Frage-Baustein, laedt die Karte elmo-fragen-card.js selbst nach.
@@ -5937,7 +5938,7 @@ let saunaHtml = '';
   };
   // v4.29 (17.12.2026): ELMO fragen direkt in der Karte (Option fragen: true) – ersetzt waehrend der Frage den Wettertext, Haus bleibt stehen
   const FR_CSS = `
-    .elmo-fr { text-align:center; color:rgba(255,255,255,.85); font-size:clamp(11px, 1.2vw, 14px); line-height:1.3; margin-top:-3px; cursor:default; }
+    .elmo-fr { box-sizing:border-box; width:100%; min-width:0; text-align:center; color:rgba(255,255,255,.85); font-size:clamp(11px, 1.2vw, 14px); line-height:1.3; margin-top:-3px; cursor:default; }
     .elmo-fr .fr-q { font-size:.85em; color:rgba(255,255,255,.55); margin-bottom:2px; }
     .elmo-fr .fr-a { min-height:1.3em; }
     .elmo-fr .fr-a.leer { color:rgba(255,255,255,.55); }
@@ -5949,8 +5950,8 @@ let saunaHtml = '';
     .elmo-fr .fr-vs { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin:4px 0 2px; }
     .elmo-fr .fr-vs span, .elmo-fr .fr-src span { font-size:.78em; line-height:1; padding:4px 7px; border-radius:9px; background:rgba(118,118,128,.24); color:rgba(255,255,255,.8); cursor:pointer; white-space:nowrap; }
     .elmo-fr .fr-src { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin-top:4px; } .elmo-fr .fr-src span { cursor:default; color:rgba(255,255,255,.55); }
-    .elmo-fr .fr-in { position:relative; display:flex; align-items:center; gap:6px; height:34px; margin:6px auto 0; padding:0 3px 0 14px; border-radius:17px; background:rgba(118,118,128,.24); box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08); overflow:hidden; max-width:100%; }
-    .elmo-fr .fr-in input { flex:1; min-width:0; height:100%; border:0; outline:none; background:none; color:#fff; font:inherit; font-size:16px; text-align:left; -webkit-appearance:none; }
+    .elmo-fr .fr-in { position:relative; display:flex; align-items:center; gap:6px; height:34px; margin:6px auto 0; padding:0 3px 0 14px; border-radius:17px; background:rgba(118,118,128,.24); box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08); overflow:hidden; max-width:100%; box-sizing:border-box; }
+    .elmo-fr .fr-in input { flex:1 1 0; width:0; min-width:0; height:100%; border:0; outline:none; background:none; color:#fff; font:inherit; font-size:16px; text-align:left; -webkit-appearance:none; }
     .elmo-fr .fr-in input::placeholder { color:rgba(255,255,255,.45); }
     .elmo-fr .fr-in b { flex:0 0 auto; width:28px; height:28px; border-radius:14px; display:grid; place-items:center; background:rgba(255,255,255,.14); color:rgba(255,255,255,.85); font-size:15px; font-weight:600; cursor:pointer; line-height:1; }
     .elmo-fr .fr-bar { position:absolute; left:14px; right:14px; bottom:0; height:1.5px; border-radius:1px; overflow:hidden; }
@@ -5989,7 +5990,9 @@ let saunaHtml = '';
     },
     _frSync() {
       const f = this._fr; if (!f || !this._grid) return; const wt = this._grid.querySelector('.weather-text'); if (!wt) return;
+      if (wt.style.display !== 'none') { const w = wt.getBoundingClientRect().width; if (w > 40) f.w = w; }
       wt.style.display = 'none'; if (f.box.previousElementSibling !== wt) wt.after(f.box);
+      if (f.w) { f.box.style.width = f.w + 'px'; f.box.style.maxWidth = '100%'; f.box.style.marginLeft = 'auto'; f.box.style.marginRight = 'auto'; }
     },
     _frRuhe(s) {
       const f = this._fr; if (!f) return; clearTimeout(f.tm); if (f.an) f.an.cancel();
