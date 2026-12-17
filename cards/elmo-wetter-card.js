@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.69 (17.12.2026): Passt die ELMO-Antwort nicht ins Feld, scrollt sie nach dem Erscheinen langsam von oben nach unten (oben/unten weich ausgeblendet); Ruhezeit verlängert sich entsprechend.
 // elmo-wetter-card v4.68 (17.12.2026): Fragefeld mit Autokorrektur, großem Satzanfang und Rechtschreibprüfung (ausdrücklich an).
 // elmo-wetter-card v4.67 (17.12.2026): 'FRAG MICH' fuhr nach einem Neuaufbau der Karte doppelt ein – jetzt bleibt dasselbe Element über Neuaufbauten erhalten (kein zweites Einfahren, kein Sprung).
 // elmo-wetter-card v4.66 (17.12.2026): 'FRAG MICH' gleitet jetzt nur per Verschieben aus dem Punkt (Grafikkarte, kein Haken beim Einrollen), etwas größer (85 % von ELMO) und näher am Punkt; Neuaufbau während des Einrollens rollt weiter ein.
@@ -5995,6 +5996,8 @@ let saunaHtml = '';
     @keyframes fmblitz { 0% { filter:brightness(1); } 18% { filter:brightness(2.4) drop-shadow(0 0 3px rgba(120,220,255,.9)); } 45% { filter:brightness(1.3); } 100% { filter:brightness(1); } }
     .elmo-fr { position:absolute; z-index:6; box-sizing:border-box; display:flex; flex-direction:column; text-align:center; color:rgba(255,255,255,.85); font-size:clamp(11px, 1.2vw, 14px); line-height:1.3; cursor:default; padding-bottom:10px; }
     .elmo-fr .fr-txt { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden; padding-bottom:6px; }
+    .elmo-fr .fr-ro { will-change:transform; }
+    .elmo-fr .fr-txt.lang { justify-content:flex-start; -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 8px,#000 calc(100% - 8px),transparent); mask-image:linear-gradient(180deg,transparent 0,#000 8px,#000 calc(100% - 8px),transparent); }
     .elmo-fr .fr-q { font-size:.85em; color:rgba(255,255,255,.55); margin-bottom:2px; }
     .elmo-fr .fr-q:empty { display:none; }
     .elmo-fr .fr-a.leer { color:rgba(255,255,255,.55); }
@@ -6101,7 +6104,7 @@ let saunaHtml = '';
       const r = this.shadowRoot, card = r && r.querySelector('ha-card'); if (!card) return;
       if (!r.getElementById('elmo-fr-css')) { const st = document.createElement('style'); st.id = 'elmo-fr-css'; st.textContent = FR_CSS; r.appendChild(st); }
       const box = document.createElement('div'); box.className = 'elmo-fr';
-      box.innerHTML = `<div class="fr-txt"><div class="fr-q"></div><div class="fr-a"></div><div class="fr-src"></div></div>
+      box.innerHTML = `<div class="fr-txt"><div class="fr-ro"><div class="fr-q"></div><div class="fr-a"></div><div class="fr-src"></div></div></div>
         <div class="fr-in"><input type="text" enterkeyhint="send" autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true" placeholder="Frag ELMO …"><b data-frgo="1">↑</b></div>`;
       const bar = document.createElement('div'); bar.className = 'elmo-fr-bar'; bar.innerHTML = '<i></i>';
       this._fr = { box, bar, log: [], busy: false };
@@ -6127,6 +6130,16 @@ let saunaHtml = '';
       Object.assign(f.box.style, { left: left + 'px', width: (right - left) + 'px', top: top + 'px', bottom: '0px' });
       wt.style.visibility = 'hidden'; if (gr) gr.style.visibility = 'hidden'; if (this._tip) this._tipWeg();
     },
+    // v4.69: passt die Antwort nicht ins Feld, läuft sie nach dem Erscheinen langsam von oben nach unten durch (ca. 18 px/s), oben/unten weich ausgeblendet
+    _frScroll(f, warte) {
+      if (this._fr !== f) return; const box = f.box.querySelector('.fr-txt'), ro = f.box.querySelector('.fr-ro'); if (!box || !ro) return;
+      box.classList.add('lang'); const weg = ro.scrollHeight - box.clientHeight + 10; if (weg <= 12) { box.classList.remove('lang'); return; }
+      const dauer = Math.max(2500, weg / 18 * 1000);
+      if (f.sc) f.sc.cancel();
+      f.sc = ro.animate([{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(0,${-weg}px,0)` }], { duration: dauer, delay: warte, easing: 'ease-in-out', fill: 'forwards' });
+      this._frRuhe(Math.ceil((warte + dauer) / 1000) + 20);   // genug Zeit zum Mitlesen
+    },
+    _frScrollAus(f) { if (f && f.sc) { f.sc.cancel(); f.sc = null; } const box = f && f.box.querySelector('.fr-txt'); if (box) box.classList.remove('lang'); },
     _frRuhe(s) {
       const f = this._fr; if (!f) return; clearTimeout(f.tm); if (f.an) f.an.cancel();
       if (f.busy) return;
@@ -6143,6 +6156,7 @@ let saunaHtml = '';
       const f = this._fr, frage = String(text || '').trim(); if (!f || !frage || f.busy) return;
       const E = window.elmoFragen, b = f.box, inp = b.querySelector('input');
       f.busy = true; clearTimeout(f.tm); if (f.an) f.an.cancel(); inp.value = ''; inp.parentNode.classList.remove('voll'); inp.blur();
+      this._frScrollAus(f);
       b.querySelector('.fr-src').innerHTML = '';
       b.querySelector('.fr-q').textContent = '„' + frage + '“';
       const a = b.querySelector('.fr-a'); a.className = 'fr-a leer'; a.innerHTML = '<span class="fr-pkt"><i></i><i></i><i></i></span>';
@@ -6157,6 +6171,7 @@ let saunaHtml = '';
       b.querySelector('.fr-src').innerHTML = erg.quellen.map((q) => `<span>${E.esc(q)}</span>`).join('');
       const n = erg.antwort.split(/\s+/).length; f.tt = setTimeout(() => { if (this._fr === f) { f.talk = false; this._wmTalk(false); } }, Math.min(6000, n * 50 + 900));
       this._frRuhe(25);
+      requestAnimationFrame(() => this._frScroll(f, n * 50 + 1500));
     },
   });
   customElements.define(TAG, ElmoWetterCard);
