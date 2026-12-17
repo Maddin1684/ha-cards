@@ -1,3 +1,4 @@
+// akuthinweis-card v0.17 (17.12.2026): UV aus dem aktuellen Messwert der Wetterstation (sensor.gw1100a_uv_index_mittel_15min) statt Vorhersage – ab 6 orange, ab 8 rot.
 // akuthinweis-card v0.16 (17.12.2026): + Badfenster schließen (wie Automation „Badfenster 10 Minuten“, unter 8 °C), Laden fertig/abgebrochen, Wäsche liegt seit 1 Std., Zigbee-Geräte ohne Empfang, Strom wieder da.
 // akuthinweis-card v0.15 (17.12.2026): Aufleuchten mit minimaler Pause (0,2 s nach Start des Aufploppens).
 // akuthinweis-card v0.14 (17.12.2026): Aufleuchten startet direkt beim Aufploppen (keine Pause mehr).
@@ -15,7 +16,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '0.16';
+const V = '0.17';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158', gelb: '#ffd60a', lila: '#bf5af2', info: '#aeaeb2', enyaq: 'rgb(64,200,224)' };
 
@@ -56,7 +57,7 @@ const SZ = [
   { g: 'Wetter', k: 'frostnacht', n: 'Frost heute Nacht', kurz: '−4°', c: C.blau, i: 'mdi:snowflake-thermometer', t: 'Frost heute Nacht · bis −4 °C', s: 'erster Frost seit 9 Tagen', sprung: 'Wetter' },
   { g: 'Wetter', k: 'regenbogen', n: 'Regenbogen', kurz: 'Bogen', c: C.wetter, i: 'mdi:weather-partly-rainy', t: 'Regenbogen möglich', s: 'Sonne im Westen, Regen im Osten · Blick nach Osten', sprung: 'Wetter-Kamera', dauer: 600 },
   { g: 'Wetter', k: 'nebel', n: 'Nebel', kurz: 'Nebel', c: C.info, i: 'mdi:weather-fog', t: 'Dichter Nebel', s: 'Sicht unter 150 m · Arbeitsweg langsamer', sprung: 'Wetter' },
-  { g: 'Wetter', k: 'uv', n: 'UV hoch', kurz: 'UV 7', c: C.wetter, i: 'mdi:weather-sunny-alert', t: 'UV-Index 7 heute Mittag', s: '12–15 Uhr · Sonnenschutz', sprung: 'Wetterstation' },
+  { g: 'Wetter', k: 'uv', n: 'UV hoch', kurz: 'UV 7', c: C.wetter, i: 'mdi:weather-sunny-alert', t: 'UV-Index 7 · jetzt hoch', s: 'Wetterstation · Mittel 15 Min. · Sonnenschutz', sprung: 'Wetterstation' },
   { g: 'Wetter', k: 'iss', n: 'ISS', kurz: '18:42', c: C.gelb, i: 'mdi:space-station', t: 'ISS um 18:42 Uhr sichtbar', s: '5 Min. · von West nach Ost · hell', sprung: 'Wetter · ISS', dauer: 30 },
   { g: 'Wetter', k: 'polar', n: 'Polarlicht', kurz: 'Kp 6', c: C.lila, i: 'mdi:creation', t: 'Polarlicht möglich', s: 'Kp 6 · klarer Himmel · Blick nach Norden', sprung: 'Wetter · Polarlicht' },
   { g: 'Antippen = Sprung', k: 'saunabereit', n: 'Sauna bereit', kurz: '80°', c: C.rot, i: 'mein:sauna-huette', t: 'Sauna bereit · 80 °C', s: 'aufgeheizt in 38 Min. · Aufguss wählen?', sprung: 'Sauna' },
