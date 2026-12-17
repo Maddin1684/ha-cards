@@ -1,3 +1,4 @@
+// elmo-fragen-card v3.1 (17.12.2026): Licht-Fragen nur noch mit den Lampen aus der Beleuchtungs-Karte im Dashboard (Räume und Namen von dort, wird aus dem Übersicht-Dashboard gelesen); Raum in der Frage ('Licht in der Küche an?') wird berücksichtigt.
 // elmo-fragen-card v3.0 (17.12.2026): Lokal statt Gemini – fester Satz-Pool (rund 30 Fragearten: Wetter, Vorhersage, Wind, Regen, Sonne, Mond, ISS, Polarlicht, Warnungen, Fenster, Licht, Personen, Enyaq, Sauna, Zirkulation, Müll, Wasser, Strom, Feiertag, Einkauf) direkt aus den HA-Werten, keine Daten nach außen; nicht verstandene Fragen landen mit Grund in todo.elmo_lucken. Gemini nur noch mit Option ki: true.
 // elmo-fragen-card v2.6 (17.12.2026): Bereich 'Himmel' (ISS, Polarlicht, Mond, Sterne, Planeten, Flugzeuge); zusätzlich sucht ELMO bei jeder Frage passende Entitäten über Wörter ab 3 Buchstaben im Namen (z. B. 'ISS') – Lücke 'Wann kommt die ISS wieder'.
 // elmo-fragen-card v2.5 (17.12.2026): Wetter-Fragen ohne Regel-Bezug (z. B. 'Ist es windig?') ohne Doku/Verlauf, dafür die Wetterstation-Werte – schneller und kleiner; Zeitlimit 45 s je Versuch; jede unbeantwortete Frage (Fehler, leer, unsicher, Zeitlimit) landet automatisch in todo.elmo_lucken.
@@ -262,9 +263,12 @@ FRAGE: ${frage}`;
     { id: 'fenster', re: /fenster|tür|tuer|offen|auf\?|gekippt/, f: (H) => {
         const o = Object.keys(H.states).filter((id) => id.startsWith('binary_sensor.') && ['door', 'window', 'opening', 'garage_door'].includes(L.a(H, id, 'device_class')) && H.states[id].state === 'on').map((id) => L.name(H, id));
         return { a: o.length ? `Offen ${o.length === 1 ? 'ist' : 'sind'}: ${L.liste(o)}.` : L.pick(['Alle Fenster und Türen sind zu.', 'Alles zu – kein Fenster und keine Tür offen.']), q: ['Türen & Fenster'] }; } },
-    { id: 'licht', re: /licht|lampe|leuchte|kerze/, f: (H) => {
-        const o = Object.keys(H.states).filter((id) => id.startsWith('light.') && H.states[id].state === 'on' && !L.a(H, id, 'entity_id') && !/screen|ipad/.test(id)).map((id) => L.name(H, id));
-        return { a: o.length ? `An ${o.length === 1 ? 'ist' : 'sind'}: ${L.liste(o)}.` : 'Alle Lichter sind aus.', q: ['Licht'] }; } },
+    { id: 'licht', re: /licht|lampe|leuchte|kerze|beleuchtung/, f: async (H, q) => {
+        const R = await lampenRaeume(H), mein = R.filter((r) => q.includes(r.n.toLowerCase())), pool = mein.length ? mein : R;
+        const an = pool.map((r) => ({ n: r.n, l: r.l.filter((x) => (H.states[x.e] || {}).state === 'on').map((x) => x.name || L.name(H, x.e)) })).filter((r) => r.l.length);
+        const wo = mein.length === 1 ? ` in ${mein[0].n === 'Wohnen' ? 'Wohnen' : 'der/dem ' + mein[0].n}` : '';
+        if (!an.length) return { a: mein.length ? `${mein.map((r) => r.n).join(' und ')}: alles aus.` : 'Alle Lampen sind aus.', q: ['Beleuchtung'] };
+        return { a: mein.length === 1 ? `${mein[0].n}: an ${an[0].l.length === 1 ? 'ist' : 'sind'} ${L.liste(an[0].l)}.` : 'An: ' + an.map((r) => `${r.n} (${L.liste(r.l)})`).join(', ') + '.', q: ['Beleuchtung'] }; } },
     { id: 'personen', re: /wer ist (da|zu ?hause|daheim|weg)|ist (\S+) (da|zu ?hause|daheim|weg|unterwegs)|zu hause\?|daheim\?|anwesend/, f: (H, q) => {
         const P = PERSON(H), m = P.filter((id) => q.includes(String(L.name(H, id)).toLowerCase().split(' ')[0]));
         if (m.length) return { a: m.map((id) => `${L.name(H, id)} ist ${ORT(H.states[id].state)}`).join(', ') + '.', q: ['Personen'] };
@@ -310,6 +314,20 @@ FRAGE: ${frage}`;
         try { const r = await H.callWS({ type: 'todo/item/list', entity_id: id }); const o = (r.items || []).filter((i) => i.status === 'needs_action').map((i) => i.summary);
           return { a: o.length ? `Auf der Einkaufsliste: ${L.liste(o.slice(0, 10))}${o.length > 10 ? ' …' : ''}.` : 'Die Einkaufsliste ist leer.', q: ['Einkaufsliste'] }; } catch (e) { return null; } } },
   ];
+  // Lampen nur aus der Beleuchtungs-Karte (Übersicht-Dashboard); Rückfall: feste Liste vom 17.12.2026
+  const LAMPEN_FEST = [['Flur', ['light.led_kerzen_flur:LED Kerzen']], ['Spielzimmer', ['light.hue_go:Hue Go']], ['Esszimmer', ['light.esstisch', 'light.h619a_113e', 'light.go_table_lamp_1', 'light.cob_strip_saunaalt', 'light.led_kerzen_essen:LED Kerzen']],
+    ['Küche', ['light.kuche', 'light.holzbalken', 'light.signe_gradient']], ['Wohnen', ['light.stehlampe_wohnbereich', 'light.wohnwand', 'light.rgb_lampen', 'light.led_kerzen']], ['Emilian', ['light.hangelampe_emilian']],
+    ['Sauna', ['light.sauna', 'light.cob_strip_sauna']], ['Weihnachten', ['light.koogeek_p1_b4e2a0_outlet:Weihnachtsstern', 'light.mss210_9791_outlet1:Pyramide', 'light.ledvance_matter_outdoor_plug_eu:Gartenhaus']]]
+    .map(([n, l]) => ({ n, l: l.map((x) => { const [e, name] = x.split(':'); return { e, name }; }) }));
+  let lampenCache = null;
+  async function lampenRaeume(H) {
+    if (lampenCache && Date.now() - lampenCache.t < 3600000) return lampenCache.v;
+    let v = null;
+    try { const cfg = await H.callWS({ type: 'lovelace/config', url_path: null }); const finde = (o) => { if (!o || typeof o !== 'object') return null; if (o.type === 'custom:beleuchtung-card' && Array.isArray(o.rooms)) return o;
+        for (const k of Object.keys(o)) { const r = finde(o[k]); if (r) return r; } return null; };
+      const k = finde(cfg); if (k) v = k.rooms.map((r) => ({ n: r.name, l: (r.cards || []).filter((c) => c.entity).map((c) => ({ e: c.entity, name: c.name })) })).filter((r) => r.l.length); } catch (e) {}
+    lampenCache = { t: Date.now(), v: v && v.length ? v : LAMPEN_FEST }; return lampenCache.v;
+  }
   async function lokal(H, frage) {
     const q = String(frage).toLowerCase().replace(/[?!.,]/g, ' ').replace(/\s+/g, ' ').trim() + '?';
     for (const it of INTENTS) { if (!it.re.test(q)) continue;

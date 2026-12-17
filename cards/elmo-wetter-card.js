@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.38 (17.12.2026): Frage-Tipp jetzt oben in der ELMO-Kopfzeile: 'Sky·Weather KI' blendet kurz (6 s) zu 'Frag mich: …' über – kein zusätzlicher Platz unter dem Wettertext mehr; Tipp darauf stellt die Frage.
 // elmo-wetter-card v4.37 (17.12.2026): Fragen – Frage-Tipp unter dem Wettertext: kleine graue Zeile 'Frag mich: …' mit passender Beispielfrage zur Lage (Sauna heizt, Enyaq lädt, Fenster offen, Regen, Wind, Müll morgen, abends ISS/Mond …); erscheint 3 s nach dem Laden und dann alle 4 Min. für 7 s, Tipp darauf stellt die Frage direkt. Platz bleibt immer reserviert (kein Springen).
 // elmo-wetter-card v4.36 (17.12.2026): Fragen – Fragefeld Variante A: schlanke Glas-Pille (30 px, hell durchscheinend), Platzhalter 13 px, Pfeil erst beim Tippen im ELMO-Verlauf; Ruhe-Balken dünn im ELMO-Verlauf.
 // elmo-wetter-card v4.35 (17.12.2026): Fragen – Ebene ueber Gruss und Wettertext (Karte aendert ihre Hoehe nicht mehr), Fragefeld ganz unten, Ruhe-Balken am unteren Kartenrand; kein Wort-Blinken des Punkts und keine Unschaerfe-Animation mehr (beides liess die Karte ruckeln).
@@ -5943,9 +5944,10 @@ let saunaHtml = '';
   // v4.29 (17.12.2026): ELMO fragen direkt in der Karte (Option fragen: true) – ersetzt waehrend der Frage den Wettertext, Haus bleibt stehen
   // v4.35: Ebene ueber Gruss + Wettertext bis zum Kartenrand (kein Umbau des Layouts -> kein Ruckeln), Fragefeld ganz unten, Ruhe-Balken am unteren Kartenrand
   const FR_CSS = `
-    .elmo-tipp { height:14px; margin-top:4px; font-size:10.5px; line-height:14px; color:rgba(255,255,255,.5); text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:0; transform:translateY(3px); transition:opacity .6s ease, transform .6s ease; cursor:pointer; }
-    .elmo-tipp.an { opacity:1; transform:none; }
+    .elmo-tipp { position:absolute; z-index:5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:0; transition:opacity .6s ease; cursor:pointer; pointer-events:none; color:rgba(255,255,255,.75); }
+    .elmo-tipp.an { opacity:1; pointer-events:auto; }
     .elmo-tipp b { font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; }
+    .elmo-tipp-weg { transition:opacity .6s ease; opacity:0 !important; }
     .elmo-fr { position:absolute; z-index:6; box-sizing:border-box; display:flex; flex-direction:column; text-align:center; color:rgba(255,255,255,.85); font-size:clamp(11px, 1.2vw, 14px); line-height:1.3; cursor:default; padding-bottom:10px; }
     .elmo-fr .fr-txt { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden; padding-bottom:6px; }
     .elmo-fr .fr-q { font-size:.85em; color:rgba(255,255,255,.55); margin-bottom:2px; }
@@ -5982,18 +5984,27 @@ let saunaHtml = '';
       return L.length ? L.concat(TIPP_STD.slice(0, 2)) : TIPP_STD;
     },
     _tipSync() {
-      if (!this._grid) return; const wt = this._grid.querySelector('.weather-text'); if (!wt) return;
-      if (!this._tip) { const el = document.createElement('div'); el.className = 'elmo-tipp'; this._tip = { el, i: 0 };
-        el.addEventListener('click', (e) => { e.stopPropagation(); const q = el.dataset.q; if (!q || !el.classList.contains('an')) { this._frAuf(); return; } this._frAuf(); if (this._fr) this._frSend(q); });
-        const r = this.shadowRoot; if (r && !r.getElementById('elmo-fr-css')) { const st = document.createElement('style'); st.id = 'elmo-fr-css'; st.textContent = FR_CSS; r.appendChild(st); }
-        setTimeout(() => this._tipZeig(), 3000); this._tip.iv = setInterval(() => this._tipZeig(), 240000); }
-      if (this._tip.el.previousElementSibling !== wt) wt.after(this._tip.el);
+      if (this._tip) return;
+      const r = this.shadowRoot; if (r && !r.getElementById('elmo-fr-css')) { const st = document.createElement('style'); st.id = 'elmo-fr-css'; st.textContent = FR_CSS; r.appendChild(st); }
+      this._tip = { i: 0 }; setTimeout(() => this._tipZeig(), 3000); this._tip.iv = setInterval(() => this._tipZeig(), 240000);
     },
+    // Unterzeile 'Sky·Weather KI' in der Kopfzeile suchen
+    _tipZiel() { const t = this._grid && this._grid.querySelector('.ki-weather-title'); if (!t) return null;
+      return [...t.querySelectorAll('span')].find((x) => /^Sky·Weather KI/.test((x.textContent || '').trim())) || null; },
     _tipZeig() {
-      const t = this._tip; if (!t || !t.el.isConnected || this._fr || document.hidden) return;
-      const L = this._tipFragen(), q = L[t.i++ % L.length]; t.el.dataset.q = q; t.el.innerHTML = `<b>Frag mich:</b> ${q.replace(/[<>&]/g, '')}`;
-      t.el.classList.add('an'); clearTimeout(t.tm); t.tm = setTimeout(() => t.el.classList.remove('an'), 7000);
+      const t = this._tip; if (!t || !this.isConnected || this._fr || document.hidden) return;
+      const ziel = this._tipZiel(), titel = ziel && ziel.parentElement; if (!ziel || !titel) return;
+      const L = this._tipFragen(), q = L[t.i++ % L.length];
+      const el = document.createElement('span'); el.className = 'elmo-tipp'; el.innerHTML = `<b>Frag mich:</b> ${q.replace(/[<>&]/g, '')}`;
+      if (getComputedStyle(titel).position === 'static') titel.style.position = 'relative';
+      Object.assign(el.style, { left: ziel.offsetLeft + 'px', top: ziel.offsetTop + 'px', height: ziel.offsetHeight + 'px', lineHeight: ziel.offsetHeight + 'px', maxWidth: Math.max(ziel.offsetWidth, titel.clientWidth - ziel.offsetLeft) + 'px' });
+      el.addEventListener('click', (e) => { e.stopPropagation(); this._tipWeg(); this._frAuf(); if (this._fr) this._frSend(q); });
+      titel.appendChild(el); t.el = el; t.ziel = ziel;
+      requestAnimationFrame(() => { ziel.classList.add('elmo-tipp-weg'); el.classList.add('an'); });
+      clearTimeout(t.tm); t.tm = setTimeout(() => this._tipWeg(), 6000);
     },
+    _tipWeg() { const t = this._tip; if (!t || !t.el) return; const el = t.el, z = t.ziel; t.el = null; clearTimeout(t.tm);
+      el.classList.remove('an'); if (z) z.classList.remove('elmo-tipp-weg'); setTimeout(() => el.remove(), 700); },
     _frKlick(ev) {
       const t = ev.composedPath ? ev.composedPath()[0] : ev.target; if (this._fr && this._fr.box && this._fr.box.contains(t)) { this._frBox(t); return true; }
       if (this._fr) return false;
@@ -6033,7 +6044,7 @@ let saunaHtml = '';
       const cr = card.getBoundingClientRect(), w = wt.getBoundingClientRect(), g = gr ? gr.getBoundingClientRect() : w;
       const left = Math.min(w.left, g.left) - cr.left, right = Math.max(w.right, g.right) - cr.left, top = Math.min(w.top, g.top) - cr.top;
       Object.assign(f.box.style, { left: left + 'px', width: (right - left) + 'px', top: top + 'px', bottom: '0px' });
-      wt.style.visibility = 'hidden'; if (gr) gr.style.visibility = 'hidden'; if (this._tip) { this._tip.el.style.visibility = 'hidden'; this._tip.el.classList.remove('an'); }
+      wt.style.visibility = 'hidden'; if (gr) gr.style.visibility = 'hidden'; if (this._tip) this._tipWeg();
     },
     _frRuhe(s) {
       const f = this._fr; if (!f) return; clearTimeout(f.tm); if (f.an) f.an.cancel();
@@ -6043,7 +6054,7 @@ let saunaHtml = '';
     },
     _frZu() {
       const f = this._fr; if (!f) return; clearTimeout(f.tm); clearTimeout(f.tt); if (f.an) f.an.cancel(); this._fr = null;
-      f.box.remove(); f.bar.remove(); const { wt, gr } = this._frTeile(); if (wt) wt.style.visibility = ''; if (gr) gr.style.visibility = ''; if (this._tip) this._tip.el.style.visibility = '';
+      f.box.remove(); f.bar.remove(); const { wt, gr } = this._frTeile(); if (wt) wt.style.visibility = ''; if (gr) gr.style.visibility = '';
       if (f.talk) this._wmTalk(false);
       if (this._frPend) { this._frPend = false; this._render(true); }
     },
