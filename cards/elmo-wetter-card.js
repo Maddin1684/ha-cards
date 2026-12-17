@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.72 (17.12.2026): Mit ELMO fragen wechselt jeder Tipp auf Haus oder Karte zwischen Wettertext und Fragefeld (vorher nur Tipp auf den Text öffnete, Schließen nur per Tipp auf die Antwort oder Ruhezeit); Doppeltipp führt weiter zur Wetter-Doku. Während ELMO antwortet, schließt ein Tipp nicht.
 // elmo-wetter-card v4.71 (17.12.2026): Vorschläge im Fragefeld werden nicht mehr oben abgeschnitten – es erscheinen nur so viele, wie ganz hineinpassen (etwas kompakter).
 // elmo-wetter-card v4.70 (17.12.2026): Leeres Fragefeld zeigt bis zu 3 Vorschläge – die 2 zuletzt beantworteten Fragen (↺, nur auf diesem Gerät) plus passende Fragen; Tipp füllt das Feld.
 // elmo-wetter-card v4.69 (17.12.2026): Passt die ELMO-Antwort nicht ins Feld, scrollt sie nach dem Erscheinen langsam von oben nach unten (oben/unten weich ausgeblendet); Ruhezeit verlängert sich entsprechend.
@@ -5614,7 +5615,10 @@ let saunaHtml = '';
       const card = r.querySelector('ha-card');
       // Doppeltipp -> Wetter-Doku (wie double_tap_action der button-card)
       let lt = 0;
-      card.addEventListener('click', (ev) => { if (this._pm) { this._posClick(ev); return; } if (this._c.fragen && this._frKlick(ev)) { lt = 0; return; } const n = Date.now(); if (n - lt < 320) { lt = 0; this._nav(); } else lt = n; });
+      card.addEventListener('click', (ev) => { if (this._pm) { this._posClick(ev); return; }
+        // v4.72: mit fragen: jeder Tipp auf Haus/Karte wechselt zwischen Wettertext und Fragefeld; Doppeltipp führt weiter zur Wetter-Doku
+        if (this._c.fragen) { if (this._frKlick(ev)) { lt = 0; return; } const n = Date.now(); if (n - lt < 320) { lt = 0; if (this._fr) this._frZu(); this._nav(); return; } lt = n; this._frWechsel(ev); return; }
+        const n = Date.now(); if (n - lt < 320) { lt = 0; this._nav(); } else lt = n; });
       if (internal || studio) this._attachPanel(r.getElementById('tst'));
       if (studio) { this._dragInit(card); this._pinInit(card); }
       else if (this._panelEl) this._tpanel();
@@ -6097,12 +6101,14 @@ let saunaHtml = '';
     _frKlick(ev) {
       const t = ev.composedPath ? ev.composedPath()[0] : ev.target; if (this._fr && this._fr.box && this._fr.box.contains(t)) { this._frBox(t); return true; }
       if (this._fr) return false;
-      const wt = this._grid && this._grid.querySelector('.weather-text'); if (!wt) return false;
-      const r = wt.getBoundingClientRect(), x = ev.clientX, y = ev.clientY, rand = 10;
-      if (!(r.width && x >= r.left - rand && x <= r.right + rand && y >= r.top - rand && y <= r.bottom + rand)) return false;
-      if (window.elmoFragen) { this._frAuf(); return true; }
+      return false;
+    },
+    _frWechsel(ev) {   // v4.72: Tipp auf Haus/Karte (nicht auf Bedienelemente) – Fragefeld zu bzw. auf
+      const P = ev.composedPath ? ev.composedPath() : [ev.target];
+      if (P.some((n) => n && n.nodeType === 1 && (n === this._panelEl || /^(INPUT|BUTTON|SELECT|TEXTAREA|A|LABEL)$/.test(n.tagName) || (n.hasAttribute && n.hasAttribute('data-k1'))))) return;
+      if (this._fr) { if (!this._fr.busy) this._frZu(); return; }
+      if (window.elmoFragen) { this._frAuf(); return; }
       import('/local/cards/elmo-fragen-card.js?v=' + Date.now()).then(() => { if (window.elmoFragen) this._frAuf(); }, (e) => console.warn('ELMO fragen nicht ladbar', e));
-      return true;
     },
     _frTeile() { const wt = this._grid && this._grid.querySelector('.weather-text'); return { wt, gr: wt && wt.previousElementSibling }; },
     _frAuf() {
