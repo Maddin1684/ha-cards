@@ -1,21 +1,33 @@
+// akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz (nur Gesehen), Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen, „Erledigt“ grün → nächste Meldung. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '0.1';
-const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158', gelb: '#ffd60a', info: '#aeaeb2' };
+const V = '0.2';
+const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158', gelb: '#ffd60a', info: '#aeaeb2', enyaq: 'rgb(64,200,224)' };
 
 // Simulierte Meldungen (nur Test)
 const SZ = [
-  { k: 'tuer', n: 'Tür offen', c: C.rot, i: 'mdi:door-open', t: 'Haustür offen', s: 'seit 22:01 Uhr',
-    sheet: { t: 'Haustür offen', p: 'Seit 22:01 Uhr. Auf der Hof-Kamera ist niemand zu sehen.', m: 'Tür-Sensor · Hof-Kamera', b: ['Hof-Kamera zeigen', 'Ist gewollt'], ok: 'Vermerkt – Hinweis bleibt, bis die Tür zu ist' } },
-  { k: 'person', n: 'Person', c: C.rot, i: 'mdi:walk', t: 'Person im Hof', s: 'Hof-Kamera · gerade eben',
-    sheet: { t: 'Person im Hof', p: 'Die KI sieht eine Person an der Treppe.', m: 'Hof-Kamera · KI', b: ['Kamera zeigen', 'Bekannt, passt'], ok: 'Erledigt' } },
-  { k: 'gewitter', n: 'Gewitter', c: C.wetter, i: 'mdi:weather-lightning', t: 'Gewitter in der Nähe', s: 'Blitz vor 1 Min. · ca. 6 km' },
+  // bisherige Akuthinweise (Zustand, nichts zu bestätigen)
+  { k: 'tuer', n: 'Tür offen', c: C.rot, i: 'mdi:door-open', t: 'Haustür offen', s: 'seit 22:01 Uhr' },
+  { k: 'person', n: 'Person', c: C.rot, i: 'mdi:walk', t: 'Person im Hof', s: 'Hof-Kamera · gerade eben' },
   { k: 'wind', n: 'Wind', c: C.wetter, i: 'mdi:weather-windy', t: 'Böen 72 km/h', s: 'Wetterstation · Dachgiebel' },
-  { k: 'frost', n: 'Entscheidung', c: C.blau, i: 'mdi:snowflake-alert', t: 'Enyaq vorklimatisieren?', s: 'Antippen · entscheiden bis 6:30 Uhr', frist: 62,
-    sheet: { t: 'Morgen −4 °C, Scheiben vereist', p: 'Arbeitstag erkannt. Enyaq um 6:40 Uhr vorklimatisieren?', m: 'Frage läuft um 6:30 Uhr ab', b: ['Ja, um 6:40 Uhr', 'Nein'], ok: 'Klima-Timer 6:40 Uhr gesetzt', later: true } },
-  { k: 'sturm', n: 'Sturm', c: C.wetter, i: 'mdi:window-shutter-alert', t: 'Sturmböen ab 23 Uhr', s: 'Antippen · Rollläden schützen?', frist: 80,
-    sheet: { t: 'Sturmböen bis 85 km/h', p: 'DWD-Warnung ab 23 Uhr. Rollläden in Sturmposition fahren?', m: 'Gilt bis 06:00 Uhr · DWD', b: ['Sturmposition anfahren', 'Nicht nötig'], ok: 'Rollläden fahren hoch', later: true } },
   { k: 'zigbee', n: 'Info', c: C.info, i: 'mdi:zigbee', t: 'Zigbee2MQTT neu gestartet', s: 'Watchdog · 4 Geräte wieder da' },
+  // neue Bestätigungen (Martins Auswahl 17.12.2026)
+  { k: 'einsatz', n: 'Einsatz', c: C.rot, i: 'mdi:fire-truck', t: 'Einsatz', s: 'Antippen · Alarm 22:04 Uhr',
+    sheet: { t: 'Einsatz', p: 'Alarmierung über apager um 22:04 Uhr.', m: 'apager', b: ['Gesehen'], ok: 'Gesehen – auf allen Geräten weg' } },
+  { k: 'alarm', n: 'Alarm + Tür', c: C.rot, i: 'mdi:shield-lock-open-outline', t: 'Alarm 1:00 Uhr – Haustür offen', s: 'Antippen · Alarmanlage wartet',
+    sheet: { t: 'Alarmanlage nicht scharf', p: 'Um 1:00 Uhr sollte die Alarmanlage scharf schalten, die Haustür ist aber noch offen.', m: 'Alarm Nacht · Tür-Sensor', b: ['Trotzdem scharf schalten', 'Warten, bis die Tür zu ist'], ok: 'Alarmanlage scharf' } },
+  { k: 'wasser', n: 'Wasser', c: C.blau, i: 'mdi:water-alert', t: 'Wasser läuft seit 45 Min.', s: 'Antippen · 6 L/min am Stück',
+    sheet: { t: 'Wasser läuft seit 45 Min.', p: 'Durchgehend etwa 6 L/min – länger als jede Dusche bisher.', m: 'flowIQ · Hinweis über 10 L/min bleibt wie gehabt', b: ['Ist gewollt', 'Prüfe ich'], ok: 'Vermerkt – kein Hinweis bis es stoppt', later: true } },
+  { k: 'regen', n: 'Fenster + Regen', c: C.blau, i: 'mdi:window-open-variant', t: 'Regen in 10 Min. – Badfenster offen', s: 'Antippen · Nowcast',
+    sheet: { t: 'Regen in 10 Min.', p: 'Das Badfenster ist noch gekippt.', m: 'Nowcast · Fenster-Sensor', b: ['Ok, mache ich zu'], ok: 'Erledigt – Hinweis bleibt, bis das Fenster zu ist' } },
+  { k: 'gewitterfenster', n: 'Fenster + Gewitter', c: C.wetter, i: 'mdi:weather-lightning', t: 'Gewitter – 2 Fenster offen', s: 'Antippen · Blitz vor 2 Min. · ca. 8 km',
+    sheet: { t: 'Gewitter in der Nähe', p: 'Badfenster und Schlafzimmerfenster sind offen.', m: 'Blitzsensor · Fenster-Sensoren', b: ['Ok, mache ich zu'], ok: 'Erledigt – Hinweis bleibt, bis die Fenster zu sind' } },
+  { k: 'sturmfenster', n: 'Fenster + Sturm', c: C.wetter, i: 'mdi:weather-windy-variant', t: 'Sturmböen ab 23 Uhr – Fenster offen', s: 'Antippen · DWD-Warnung',
+    sheet: { t: 'Sturmböen bis 85 km/h', p: 'DWD-Warnung ab 23 Uhr. Das Schlafzimmerfenster ist offen.', m: 'DWD · Fenster-Sensor', b: ['Ok, mache ich zu'], ok: 'Erledigt – Hinweis bleibt, bis das Fenster zu ist' } },
+  { k: 'enyaq', n: 'Enyaq', c: C.enyaq, i: 'mdi:car-electric', t: 'Enyaq 24 % – nicht eingesteckt', s: 'Antippen · Ladekabel',
+    sheet: { t: 'Enyaq nicht eingesteckt', p: 'Akku bei 24 %, das Ladekabel steckt nicht.', m: 'Škoda · Wallbox', b: ['Ok, stecke ich ein'], ok: 'Erinnerung bestätigt', later: true } },
+  { k: 'weg', n: 'Alle weg', c: C.gelb, i: 'mdi:home-export-outline', t: 'Alle weg – Licht im Wohnzimmer an', s: 'Antippen · seit 10 Min. niemand zu Hause',
+    sheet: { t: 'Niemand zu Hause', p: 'Im Wohnzimmer brennt noch Licht, das Badfenster ist gekippt.', m: 'Personen · Beleuchtung · Fenster', b: ['Licht aus', 'Passt so'], ok: 'Licht aus – Fenster bitte selbst prüfen' } },
 ];
 
 const CSS_BANNER = `
