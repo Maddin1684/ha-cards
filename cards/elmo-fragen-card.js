@@ -1,3 +1,4 @@
+// elmo-fragen-card v3.9 (17.12.2026): Fehldeutungen behoben – 'Wie warm ist die Sauna?' (kam Außentemperatur), 'Wie feucht ist es draußen?' (kam Temperatur), Rückblick 'Wie kalt war es heute Nacht?'/'Wie war die Nacht?' (kam Vorhersage), 'Wird es morgen regnen?'/'Wind morgen'/'Wetter am Wochenende' (Tag + Thema aus der Vorhersage), 'Wie lange noch bis Weihnachten?', 'Wann ist Vollmond?' (kam Mondaufgang), 'Welche Tonne kommt morgen?' (sagt jetzt, wenn morgen nichts kommt), 'Wann kam … nach Hause?' (kurze GPS-Ausreißer zählen nicht), letzte Ladung, Regenmenge heute auch bei 0 mm, Schirm/kommt Regen (nur Nowcast), Glätte, Schnee am Boden/geschneit, Sonne/Wolken jetzt, 'Wie war das Wetter gestern?'; neu: Flugzeuge/Hubschrauber (FlightRadar24 wie Radar-Karte) und Planeten (gleiche Rechnung wie der Sterne-Satz im Wettertext); Sauna '2 Gangänge' -> '2 Gänge'.
 // elmo-fragen-card v3.8 (17.12.2026): Rangfolge der Räume – welcher Raum am wärmsten/kältesten/feuchtesten/trockensten ist (Räume der Raumklima-Karte).
 // elmo-fragen-card v3.7 (17.12.2026): Kameras – was die Kameras heute/gestern gesehen haben (KI-Beschreibungen der Kamera-Karte, je Kamera, Paket); nur für Nutzer, die die Kamera-Karte sehen dürfen.
 // elmo-fragen-card v3.6 (17.12.2026): Sonnenstunden heute/gestern (eigene Station + DWD Schlüchtern-Elm); Autokorrektur im Fragefeld ausdrücklich an.
@@ -253,8 +254,167 @@ FRAGE: ${frage}`;
   const LP_TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
   function spannen(arr, zeichen) { const r = []; let a = -1; for (let h = 0; h <= 24; h++) { const on = h < 24 && zeichen.includes(arr[h]); if (on && a < 0) a = h; if (!on && a >= 0) { r.push(`${a}–${h} Uhr`); a = -1; } } return r; }
 
+  // v3.9: Statistik-Helfer und Planetenrechnung
+  async function stat(H, ids, a, b, period, types) {
+    try { return await H.callWS({ type: 'recorder/statistics_during_period', start_time: a.toISOString(), end_time: b.toISOString(), statistic_ids: ids, period, types }) || {}; } catch (e) { return {}; }
+  }
+  // letzte Nacht: 18 Uhr bis 7 Uhr (vor 7 Uhr morgens: die laufende Nacht bis jetzt)
+  function letzteNacht() { const j = new Date(), b = new Date(j); if (j.getHours() < 7) b.setTime(j.getTime()); else b.setHours(7, 0, 0, 0); const a = new Date(b); a.setDate(a.getDate() - (j.getHours() < 7 && j.getHours() >= 0 ? 1 : 1)); a.setHours(18, 0, 0, 0); if (j.getHours() < 7) { a.setTime(new Date(j).setHours(0, 0, 0, 0)); a.setDate(a.getDate() - 1); a.setHours(18, 0, 0, 0); } return { a, b }; }
+  // wie im Wettertext (wetter_text_3_extras.jinja): JPL-Näherungsbahnelemente, Kepler, Genauigkeit ca. 1°
+  const BAHN = { Erde: [1.00000261, 0.00000562, 0.01671123, -0.00004392, -0.00001531, -0.01294668, 100.46457166, 35999.37244981, 102.93768193, 0.32327364, 0, 0],
+    Venus: [0.72333566, 0.0000039, 0.00677672, -0.00004107, 3.39467605, -0.0007889, 181.9790995, 58517.81538729, 131.60246718, 0.00268329, 76.67984255, -0.27769418],
+    Jupiter: [5.202887, -0.00011607, 0.04838624, -0.00013253, 1.30439695, -0.00183714, 34.39644051, 3034.74612775, 14.72847983, 0.21252668, 100.47390909, 0.20469106],
+    Saturn: [9.53667594, -0.0012506, 0.05386179, -0.00050991, 2.48599187, 0.00193609, 49.95424423, 1222.49362201, 92.59887831, -0.41897216, 113.66242448, -0.28867794],
+    Mars: [1.52371034, 0.00001847, 0.0933941, 0.00007882, 1.84969142, -0.00813131, -4.55343205, 19140.30268499, -23.94362959, 0.44441088, 49.55953891, -0.29257343] };
+  function planetenPos(t, latG, lon) {
+    const R = Math.PI / 180, d = t.getTime() / 864e5 + 2440587.5 - 2451545, T = d / 36525, lst = ((280.46061837 + 360.98564736629 * d + lon) % 360 + 360) % 360, eps = 23.43928 * R, lat = latG * R;
+    const pos = {}; for (const [n, e] of Object.entries(BAHN)) { const a = e[0] + e[1] * T, ex = e[2] + e[3] * T, inc = (e[4] + e[5] * T) * R, lm = e[6] + e[7] * T, peri = e[8] + e[9] * T, kn = (e[10] + e[11] * T) * R;
+      const ma = (((lm - peri) % 360 + 360) % 360) * R; let E = ma; for (let i = 0; i < 8; i++) E -= (E - ex * Math.sin(E) - ma) / (1 - ex * Math.cos(E));
+      const xp = a * (Math.cos(E) - ex), yp = a * Math.sqrt(1 - ex * ex) * Math.sin(E), om = peri * R - kn;
+      pos[n] = [(Math.cos(om) * Math.cos(kn) - Math.sin(om) * Math.sin(kn) * Math.cos(inc)) * xp + (-Math.sin(om) * Math.cos(kn) - Math.cos(om) * Math.sin(kn) * Math.cos(inc)) * yp,
+        (Math.cos(om) * Math.sin(kn) + Math.sin(om) * Math.cos(kn) * Math.cos(inc)) * xp + (-Math.sin(om) * Math.sin(kn) + Math.cos(om) * Math.cos(kn) * Math.cos(inc)) * yp,
+        Math.sin(om) * Math.sin(inc) * xp + Math.cos(om) * Math.sin(inc) * yp]; }
+    return ['Venus', 'Jupiter', 'Saturn', 'Mars'].map((n) => { const gx = pos[n][0] - pos.Erde[0], gy = pos[n][1] - pos.Erde[1], gz = pos[n][2] - pos.Erde[2];
+      const qy = gy * Math.cos(eps) - gz * Math.sin(eps), qz = gy * Math.sin(eps) + gz * Math.cos(eps);
+      const ra = ((Math.atan2(qy, gx) / R) % 360 + 360) % 360, dec = Math.atan2(qz, Math.sqrt(gx * gx + qy * qy)) / R, ha = (((lst - ra) % 360 + 360) % 360) * R, de = dec * R;
+      const alt = Math.asin(Math.sin(de) * Math.sin(lat) + Math.cos(de) * Math.cos(lat) * Math.cos(ha)) / R;
+      const az = ((Math.atan2(-Math.sin(ha) * Math.cos(de), Math.cos(lat) * Math.sin(de) - Math.sin(lat) * Math.cos(de) * Math.cos(ha)) / R) % 360 + 360) % 360;
+      return { n, alt, az }; }); }
+
   const INTENTS = [
-    { id: 'raumklima', re: /warm|kalt|temperatur|grad|feucht|raumklima|klima|wärmst|kältest|kühlst|trockenst/, f: async (H, q) => {
+    // ---------- v3.9 (17.12.2026): Korrekturen nach den ersten echten Fragen ----------
+    // Wie lange noch bis …? (Weihnachten/Heiligabend/Silvester/Datum) – vorher landete das in der Wettervorhersage
+    { id: 'countdown', re: /wie (lange|viele tage) (noch )?bis|tage (noch )?bis|wann ist (heilig ?abend|weihnachten|silvester|neujahr)/, f: (H, q) => {
+        const d = datumZiel(q.replace(/weihnachten/, 'heiligabend')); if (!d) return null; const h = new Date(); h.setHours(0, 0, 0, 0); const n = Math.round((d - h) / 864e5);
+        const wort = /heilig|weihnacht/.test(q) ? 'Heiligabend' : /silvester/.test(q) ? 'Silvester' : /neujahr/.test(q) ? 'Neujahr' : 'zum ' + d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
+        const wt = d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' });
+        if (n < 0) return null; const ziel = wort.replace(/^zum /, 'zum ');
+        return { a: n === 0 ? `${wort.startsWith('zum ') ? 'Das ist heute' : 'Heute ist ' + wort}!` : n === 1 ? `Morgen ist ${wort.startsWith('zum ') ? 'es so weit' : wort} (${wt}).` : `Bis ${ziel} sind es noch ${n} Tage – ${wt}.`, q: ['Kalender'] }; } },
+    // Rückblick auf die letzte Nacht ('Wie kalt war es heute Nacht?', 'Wie war die Nacht?') – vorher kam die Vorhersage für die kommende Nacht
+    { id: 'nacht_rueck', re: /(war|wurde|gab es|hatte es|hat es|ging es).*\b(letzte|vergangene|heute) nacht\b|\b(letzte|vergangene) nacht\b|wie war die nacht|\bnachts? (war|wurde)\b/, f: async (H, q) => {
+        if (/schnee|schneit|geschneit/.test(q)) return null;
+        const { a, b } = letzteNacht(); const T = await stat(H, [AUSSEN, 'sensor.gw1100a_v2_2_5_daily_rain_rate'], a, b, 'hour', ['min', 'max']);
+        const t = (T[AUSSEN] || []).filter((x) => x.min != null); if (!t.length) return null;
+        let tief = t[0]; t.forEach((x) => { if (x.min < tief.min) tief = x; });
+        const R = (T['sensor.gw1100a_v2_2_5_daily_rain_rate'] || []).filter((x) => x.max != null);
+        let regen = 0; if (R.length) { const vor = R.filter((x) => new Date(x.start).getDate() === a.getDate()), nach = R.filter((x) => new Date(x.start).getDate() !== a.getDate());
+          if (vor.length) regen += Math.max(0, Math.max(...vor.map((x) => x.max)) - (vor[0].min ?? vor[0].max)); if (nach.length) regen += Math.max(...nach.map((x) => x.max)); }
+        const um = new Date(tief.start).getHours();
+        let s = `Letzte Nacht ging es runter auf ${L.z(tief.min, 1)} °C (gegen ${um} Uhr).`;
+        s += regen >= 0.3 ? ` Es hat ${L.z(regen, 1)} mm geregnet.` : ' Es blieb trocken.';
+        if (tief.min <= 0) s += ' Es gab Frost.';
+        return { a: s, q: ['Wetterstation', 'Statistik'] }; } },
+    // Schnee am Boden / hat es geschneit – vorher antwortete der Regen-Satz 'Gerade ist es trocken'
+    { id: 'schnee_liegt', re: /liegt (noch |da |draußen |bei uns )?schnee|schneedecke|wie (viel|hoch) (liegt )?(der )?schnee|geschneit|schnee liegt/, f: (H, q) => {
+        const sd = L.s(H, 'sensor.schneedecke'), be = L.s(H, 'input_datetime.schneefall_beginn'), en = L.s(H, 'input_datetime.schneefall_ende'), art = L.s(H, 'sensor.niederschlagsart');
+        const jetzt = art && /schnee/i.test(art); const liegt = sd && sd !== 'keine';
+        const B = be ? new Date(be.replace(' ', 'T')) : null, E = en ? new Date(en.replace(' ', 'T')) : null;
+        const zuletzt = B && E && !isNaN(E) ? (B.toDateString() === E.toDateString() ? `am ${B.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' })} von ${B.getHours()}:${String(B.getMinutes()).padStart(2, '0')} bis ${E.getHours()}:${String(E.getMinutes()).padStart(2, '0')} Uhr` : `vom ${B.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })} bis ${E.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' })}`) : '';
+        if (/geschneit/.test(q)) { const { a, b } = /nacht/.test(q) ? letzteNacht() : { a: new Date(new Date().setHours(0, 0, 0, 0)), b: new Date() };
+          const ja = jetzt || (B && E && E >= a && B <= b);
+          return { a: ja ? `Ja, ${jetzt ? 'es schneit gerade' : 'es hat ' + zuletzt + ' geschneit'}.` + (liegt ? ` Schneedecke: ${sd}.` : '') : `Nein, ${/nacht/.test(q) ? 'letzte Nacht' : 'heute'} hat es nicht geschneit.` + (zuletzt ? ` Zuletzt geschneit hat es ${zuletzt}.` : ''), q: ['Schneefall', 'Schneedecke'] }; }
+        return { a: liegt ? `Ja, draußen liegt Schnee: ${sd}.` + (jetzt ? ' Und es schneit gerade.' : '') : `Nein, gerade liegt kein Schnee.` + (jetzt ? ' Es schneit aber gerade.' : zuletzt ? ` Zuletzt geschneit hat es ${zuletzt}.` : ''), q: ['Schneedecke'] }; } },
+    // Wetter an einem bestimmten Tag/Wochenende mit Thema (Regen, Wind, Sonne, Temperatur) – vorher z. B. 'Wird es morgen regnen?' nicht verstanden, 'Wind morgen' = Wind jetzt
+    { id: 'tag_frage', re: /wetter|regen|regnen|regnet|schnee|schneien|schneit|wind|windig|sturm|stürm|sonne|sonnig|bewölkt|warm|kalt|temperatur|grad|frost|nass|schirm/, f: async (H, q) => {
+        if (/nacht|abend|gestern|vortag|war es|war das/.test(q)) return null;
+        const we = /wochenende/.test(q), d = we ? null : datumZiel(q); if (!we && !d) return null;
+        const fc = await vorhersage(H, 'daily'); if (!fc.length) return null;
+        let tage = [];
+        if (we) { const h = new Date(); h.setHours(0, 0, 0, 0); for (let i = 0; i < 8 && tage.length < 2; i++) { const x = new Date(h); x.setDate(h.getDate() + i); if (x.getDay() === 6 || (x.getDay() === 0)) tage.push(x); } }
+        else tage = [d];
+        const teile = []; for (const t of tage) { const f = fc.find((x) => tagGleich(x, t));
+          if (!f) { const h = new Date(); h.setHours(0, 0, 0, 0); if (t < h) return null; const last = new Date(fc[fc.length - 1].datetime);
+            teile.push(`${datumWort(t)}: so weit reicht meine Vorhersage noch nicht (sie geht bis ${last.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' })})`); continue; }
+          const w = we ? t.toLocaleDateString('de-DE', { weekday: 'long' }) : datumWort(t), zu = ZUSTAND[f.condition] || f.condition, p = f.precipitation || 0, pp = f.precipitation_probability ?? 0;
+          if (/regen|regnen|regnet|nass|schirm/.test(q)) teile.push(p >= 0.5 || pp >= 50 ? `${w} wird es regnen – etwa ${L.z(p, 1)} mm (${pp} %)` : p > 0 || pp >= 20 ? `${w} ist etwas Regen möglich (${L.z(p, 1)} mm, ${pp} %)` : `${w} bleibt es trocken`);
+          else if (/schnee|schneien|schneit/.test(q)) teile.push(/snow/.test(f.condition) ? `${w} soll es schneien (${L.z(f.templow, 0)} bis ${L.z(f.temperature, 0)} °C)` : `${w} ist kein Schnee vorhergesagt (${L.z(f.templow, 0)} bis ${L.z(f.temperature, 0)} °C, ${zu})`);
+          else if (/wind|sturm|stürm/.test(q)) { const v = f.wind_speed; teile.push(v == null ? `${w}: keine Windangabe` : `${w} ${v < 6 ? 'kaum Wind' : v < 20 ? 'leichter Wind' : v < 39 ? 'windig' : 'stürmisch'}, im Mittel ${L.z(v, 0)} km/h`); }
+          else if (/sonne|sonnig|bewölkt/.test(q)) teile.push(`${w}: ${zu}`);
+          else if (/warm|kalt|temperatur|grad|frost/.test(q)) teile.push(`${w} ${L.z(f.templow, 0)} bis ${L.z(f.temperature, 0)} °C, ${zu}` + (f.templow <= 0 ? ', nachts Frost' : ''));
+          else teile.push(`${w}: ${zu}, ${L.z(f.templow, 0)} bis ${L.z(f.temperature, 0)} °C, Regen ${L.z(p, 1)} mm (${pp} %)`); }
+        return teile.length && { a: teile.join('. ') + '.', q: ['Vorhersage Weather Fusion'] }; } },
+    // Himmel jetzt: Sonne/Wolken/Sterne – gleiche Skala wie ELMO (sonnig bis 30 %, teilweise bis 84 %, bewölkt ab 85 %)
+    { id: 'himmel_jetzt', re: /scheint (gerade |jetzt |denn )?(die )?sonne|ist es (gerade |jetzt |denn )?(sonnig|bewölkt|bedeckt|klar|trüb|grau)|wie ist der himmel|wie hell|bewölkung|wolkendecke|wolken|sternenhimmel|sterne (zu )?sehen|klarer himmel|himmel klar/, f: (H, q) => { if (datumZiel(q) || /wochenende|gestern/.test(q)) return null;
+        const w = L.n(H, 'sensor.elmo_bewoelkungsgrad') ?? L.a(H, WETTER, 'cloud_coverage'); if (w == null) return null;
+        const nacht = L.s(H, 'sun.sun') === 'below_horizon', art = L.s(H, 'sensor.niederschlagsart'), nass = art && art !== 'trocken';
+        const sonneFrage = /sonne|sonnig|hell/.test(q), auf = L.a(H, 'sun.sun', 'next_rising');
+        let s = (nacht && sonneFrage ? `Die Sonne ist schon untergegangen${auf ? ' – sie geht ' + L.uhr(auf) + ' wieder auf' : ''}. ` : '') + (nacht ? (w <= 30 ? 'Der Himmel ist klar – die Sterne sind zu sehen' : w < 85 ? 'Teilweise bewölkt – zwischen den Wolken sind ein paar Sterne zu sehen' : 'Es ist bewölkt, Sterne sind nicht zu sehen')
+          : (w <= 30 ? 'Ja, die Sonne scheint' : w < 85 ? 'Teilweise bewölkt – die Sonne kommt ab und zu durch' : 'Es ist bewölkt, die Sonne ist gerade nicht zu sehen'));
+        s += ` (${L.z(w, 0)} % Bewölkung).`; if (nass) s += ` Dazu fällt ${art}.`;
+        return { a: s, q: ['ELMO Bewölkungsgrad'] }; } },
+    // Flugzeuge über Elm (FlightRadar24 wie in der Radar-Karte)
+    { id: 'flugzeuge', re: /flugzeug|flieger|flüge|überflieg|hubschrauber|helikopter|helicopter|luftrettung/, f: (H, q) => {
+        const F = L.a(H, 'sensor.flightradar24_current_in_area', 'flights'); if (!Array.isArray(F)) return null;
+        if (!F.length) return { a: 'Gerade ist kein Flugzeug in der Gegend unterwegs.', q: ['FlightRadar24'] };
+        const STADT = { Copenhagen: 'Kopenhagen', Gothenburg: 'Göteborg', Nice: 'Nizza', Warsaw: 'Warschau', Prague: 'Prag', Naples: 'Neapel', Milan: 'Mailand', Munich: 'München', Vienna: 'Wien', Rome: 'Rom', Brussels: 'Brüssel', Zurich: 'Zürich', Lisbon: 'Lissabon', Athens: 'Athen', Venice: 'Venedig', Cologne: 'Köln', Nuremberg: 'Nürnberg', Moscow: 'Moskau', Bucharest: 'Bukarest', Belgrade: 'Belgrad', Florence: 'Florenz', Seville: 'Sevilla', Cairo: 'Kairo', Antalya: 'Antalya', Istanbul: 'Istanbul', Frankfurt: 'Frankfurt' };
+        const st = (c) => c ? (STADT[c] || c) : '';
+        const N = F.slice().sort((x, y) => (x.distance ?? 999) - (y.distance ?? 999));
+        if (/hubschrauber|helikopter|helicopter|luftrettung/.test(q)) { const Hs = N.filter((f) => /heli/i.test(f.aircraft_category || ''));
+          return { a: Hs.length ? `Ja, ${Hs.map((f) => `${f.flight_number || f.callsign || 'ein Hubschrauber'}${f.airline ? ' (' + f.airline + ')' : ''} in ${L.z(f.distance, 0)} km Entfernung`).join(' und ')}.` : `Gerade ist kein Hubschrauber in der Gegend – nur ${F.length === 1 ? 'ein Flugzeug' : F.length + ' Flugzeuge'}.`, q: ['FlightRadar24'] }; }
+        const heli = F.filter((f) => /heli/i.test(f.aircraft_category || '')).length;
+        const satz = (f) => { const wer = f.flight_number || f.callsign || 'ein Flug', firma = f.airline_short || f.airline || '', von = st(f.airport_origin_city), nach = st(f.airport_destination_city);
+          return `${wer}${firma ? ' (' + firma + ')' : ''}${von || nach ? ' ' + (von || '?') + ' → ' + (nach || '?') : ''}, ${L.z(f.distance, 0)} km entfernt in ${L.z((f.altitude || 0) * 0.3048, -2)} m Höhe`; };
+        let s = `Gerade ${F.length === 1 ? 'ist 1 Flugzeug' : 'sind ' + F.length + ' Flugzeuge'} in der Gegend${heli ? ' (davon ' + (heli === 1 ? 'ein Hubschrauber' : heli + ' Hubschrauber') + ')' : ''}. Am nächsten: ${satz(N[0])}.`;
+        if (N[1]) s += ` Danach ${satz(N[1])}.`;
+        return { a: s, q: ['FlightRadar24'] }; } },
+    // Planeten – gleiche Rechnung wie der Sterne-Satz im Wettertext (JPL-Bahnelemente, sichtbar ab 8° Höhe, nur bei Dunkelheit)
+    { id: 'planeten', re: /planet|venus|jupiter|saturn|\bmars\b|abendstern|morgenstern/, f: (H, q) => {
+        const lat = L.a(H, 'zone.home', 'latitude') ?? L.a(H, WETTER, 'latitude') ?? 50.358, lon = L.a(H, 'zone.home', 'longitude') ?? L.a(H, WETTER, 'longitude') ?? 9.558;
+        const jetzt = new Date(); let a, b; const dusk = L.a(H, 'sun.sun', 'next_dusk'), dawn = L.a(H, 'sun.sun', 'next_dawn');
+        if (!dusk || !dawn) return null; const D1 = new Date(dusk), D2 = new Date(dawn);
+        if (D2 < D1) { a = jetzt; b = D2; } else { a = D1; b = D2; }   // dunkel: jetzt bis Morgendämmerung, sonst die kommende Nacht
+        const P = {}; for (let t = new Date(a); t <= b; t = new Date(t.getTime() + 15 * 60000)) { for (const p of planetenPos(t, lat, lon)) { if (p.alt < 8) continue;
+          const x = P[p.n] || (P[p.n] = { n: p.n, von: t, bis: t, alt: 0, az: 0, jetzt: null }); x.bis = t; if (p.alt > x.alt) { x.alt = p.alt; x.az = p.az; } if (!x.jetzt) x.jetzt = p; } }
+        const nacht = D2 < D1, wolken = L.n(H, 'sensor.elmo_bewoelkungsgrad'), nur = ['venus', 'jupiter', 'saturn', 'mars'].find((n) => new RegExp('\\b' + n + '\\b').test(q));
+        const sicht = Object.values(P).filter((x) => !nur || x.n.toLowerCase() === nur).sort((x, y) => x.von - y.von);
+        const uhr = (d) => { const m = Math.round((d.getHours() * 60 + d.getMinutes()) / 15) * 15; return `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, '0')}`; };
+        const NAME = (x) => x.n === 'Venus' ? (x.von.getHours() < 12 ? 'die Venus als Morgenstern' : 'die Venus als Abendstern') : x.n;
+        const wann = nacht ? 'Heute Nacht' : 'In der kommenden Nacht';
+        if (!sicht.length) return { a: nur ? `${nur.charAt(0).toUpperCase() + nur.slice(1)} steht ${wann.toLowerCase()} nicht hoch genug über Elm.` : `${wann} steht keiner der hellen Planeten (Venus, Mars, Jupiter, Saturn) hoch genug über Elm.`, q: ['Planetenrechnung'] };
+        const z = sicht.map((x) => { const jetztDa = nacht && x.von <= new Date(jetzt.getTime() + 15 * 60000), az = jetztDa && x.jetzt ? x.jetzt.az : x.az;
+          const ort = mondOrt(az).replace('hinter dem', 'über dem');
+          return `${NAME(x)} ${jetztDa ? 'jetzt bis ca. ' + uhr(x.bis) : 'ca. ' + uhr(x.von) + '–' + uhr(x.bis)} Uhr, ${jetztDa ? '' : 'am höchsten '}${ort}`; });
+        let s = `${wann} ${sicht.length === 1 ? 'zu sehen' : 'zu sehen'}: ${z.join('; ')}.`.replace(/^(.)/, (c) => c.toUpperCase());
+        if (wolken != null && wolken >= 85) s += ' Gerade verdecken allerdings Wolken den Himmel.'; else if (wolken != null && wolken > 30) s += ' Zwischen den Wolken mit etwas Glück.';
+        return { a: s, q: ['Planetenrechnung', 'ELMO Bewölkungsgrad'] }; } },
+    // Vollmond/Neumond – vorher kam die Mondaufgang-Zeit
+    { id: 'mond_termine', re: /vollmond|neumond|halbmond/, f: (H, q) => {
+        const voll = L.s(H, 'sensor.astroweather_moon_next_full_moon'), neu = L.s(H, 'sensor.astroweather_moon_next_new_moon'), ph = L.s(H, 'sensor.mondphase_elm'), bl = L.a(H, 'sensor.mondphase_elm', 'beleuchtung');
+        const fmt = (iso) => { const d = new Date(iso); const h = new Date(); h.setHours(0, 0, 0, 0); const n = Math.round((new Date(d).setHours(0, 0, 0, 0) - h) / 864e5);
+          return `${n === 0 ? 'heute' : n === 1 ? 'morgen' : 'am ' + d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' })} um ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')} Uhr` + (n > 1 ? ` (in ${n} Tagen)` : ''); };
+        const t = /neumond/.test(q) ? (neu && `Der nächste Neumond ist ${fmt(neu)}.`) : (voll && `Der nächste Vollmond ist ${fmt(voll)}.`); if (!t) return null;
+        return { a: t + (ph ? ` Gerade: ${ph}${bl != null ? ', zu ' + L.z(bl, 0) + ' % beleuchtet' : ''}.` : ''), q: ['Mondphase'] }; } },
+    // Letzte Ladung / Kosten pro Ladung – vorher kamen die Monatskosten bzw. keine Antwort
+    { id: 'ladung_letzte', re: /letzte (ladung|laden|ladevorgang)|zuletzt (geladen|laden|an der wallbox)|wann (wurde|habe ich|hab ich|hat|haben wir)\b.*geladen|wann war .*ladung|(kostet|kostete) (eine|die|so eine) ladung|pro ladung/, f: (H, q) => {
+        const k = L.n(H, 'sensor.enyaq_ladekosten_letzte_ladung'), d = L.s(H, 'sensor.enyaq_datum_letzte_ladung'), du = L.s(H, 'sensor.enyaq_dauer_letzte_ladung');
+        const m = L.n(H, 'sensor.enyaq_ladekosten_monat'), n = L.n(H, 'sensor.enyaq_ladevorgange_monat'); if (k == null && !d) return null;
+        let s = `Zuletzt geladen ${d ? 'am ' + d.replace(/\.\d\d$/, '.') : ''}${du ? ' (' + du.replace('Std', 'Std.').replace('Min', 'Min.') + ')' : ''}${k != null ? ', das hat ' + L.z(k, 2) + ' € gekostet' : ''}.`;
+        if (/eine ladung|pro ladung|so eine/.test(q) && m != null && n) s += ` Im Schnitt diesen Monat ${L.z(m / n, 2)} € pro Ladung.`;
+        return { a: s, q: ['Enyaq Ladekosten'] }; } },
+    // Regenmenge heute (auch 0 mm) – vorher fehlte die Menge, wenn es trocken war
+    { id: 'regen_menge', re: /wie viel (hat es )?(heute )?(geregnet|regen)|regenmenge|niederschlagsmenge|wie nass war/, f: (H, q) => {
+        if (/gestern/.test(q)) return null; const t = L.n(H, 'sensor.gw1100a_v2_2_5_daily_rain_rate'), w = L.n(H, 'sensor.gw1100a_v2_2_5_weekly_rain_rate'), m = L.n(H, 'sensor.gw1100a_v2_2_5_monthly_rain_rate'); if (t == null) return null;
+        return { a: (t > 0 ? `Heute sind bisher ${L.z(t, 1)} mm Regen gefallen.` : 'Heute hat es noch nicht geregnet.') + (w != null ? ` Diese Woche ${L.z(w, 1)} mm` + (m != null ? `, im Dezember ${L.z(m, 1)} mm.`.replace('Dezember', new Date().toLocaleDateString('de-DE', { month: 'long' })) : '.') : ''), q: ['Wetterstation'] }; } },
+    // Kommt Regen / brauche ich einen Schirm – Uhrzeiten nur aus dem Nowcast (der Stundenvorhersage traut ELMO dafür nicht)
+    { id: 'regen_bald', re: /schirm|regnet es (gleich|bald|nachher|später|heute noch|noch)|wird es (heute |gleich |bald |noch |nachher )*regnen|kommt (noch |heute )?regen|gibt es (heute |noch |gleich )*regen|wann (fängt|kommt) (es|der regen)|wann hört (der regen|es) auf|hört (der regen|es) (bald )?auf/, f: async (H, q) => {
+        if (/morgen|übermorgen|wochenende|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag/.test(q)) return null;
+        const art = L.s(H, 'sensor.niederschlagsart'), beg = L.s(H, 'sensor.niederschlag_beginn'), nass = art && art !== 'trocken', r = L.n(H, 'sensor.gw1100a_v2_2_5_rain_rate');
+        const nc = beg && !/^kein/i.test(beg) ? beg.charAt(0).toUpperCase() + beg.slice(1) : '';
+        if (nass) return { a: `Gerade fällt ${art}${r ? ` (${L.z(r, 1)} mm/h)` : ''}.` + (nc ? ` ${nc}.` : ' Wie lange noch, zeigt der Nowcast gerade nicht.') + (/schirm/.test(q) ? ' Also: Schirm mitnehmen!' : ''), q: ['Wetterstation', 'Nowcast'] };
+        if (nc) return { a: `${nc}.` + (/schirm/.test(q) ? ' Ein Schirm ist eine gute Idee.' : ''), q: ['Nowcast'] };
+        const fc = await vorhersage(H, 'daily'), f = fc.find((x) => tagGleich(x, new Date())), pp = f ? f.precipitation_probability ?? 0 : null;
+        return { a: 'Gerade ist es trocken und laut Nowcast ist in nächster Zeit kein Regen in Sicht.' + (pp != null && pp >= 30 && new Date().getHours() < 18 ? ` Für heute insgesamt liegt die Regenwahrscheinlichkeit aber bei ${pp} %.` : '') + (/schirm/.test(q) ? (pp != null && pp >= 50 ? ' Ein Schirm schadet nicht.' : ' Den Schirm brauchst du nicht.') : ''), q: ['Nowcast', 'Vorhersage Weather Fusion'] }; } },
+    // Glätte – Temperatur jetzt, Niederschlag, Schnee und der Tiefstwert der kommenden Nacht
+    { id: 'glaette', re: /glatt|glätte|glatteis|rutschig|gefriert|überfr/, f: async (H) => {
+        const t = L.n(H, AUSSEN), art = L.s(H, 'sensor.niederschlagsart'), sd = L.s(H, 'sensor.schneedecke'), nass = art && art !== 'trocken', schnee = sd && sd !== 'keine'; if (t == null) return null;
+        const fc = await vorhersage(H, 'hourly'), bis = new Date(); bis.setHours(bis.getHours() < 7 ? 7 : 31, 0, 0, 0); const S = fc.filter((f) => new Date(f.datetime) <= bis); const tief = S.length ? Math.min(...S.map((f) => f.temperature)) : null;
+        let s; if (/eisregen/i.test(art || '')) s = `Achtung: Es fällt Eisregen bei ${L.z(t, 1)} °C – es ist glatt!`;
+        else if (t <= 1 && (nass || schnee)) s = `Ja, Glättegefahr: ${L.z(t, 1)} °C ${nass ? 'und es fällt ' + art : 'und Schnee am Boden'}.`;
+        else if (t <= 1) s = `Bei ${L.z(t, 1)} °C kann es stellenweise glatt sein, vor allem auf Brücken und im Schatten.`;
+        else s = `Gerade nicht: ${L.z(t, 1)} °C${nass ? ' und ' + art : ' und trocken'}.`;
+        if (tief != null && t > 1) s += tief <= 0 ? ` In der Nacht geht es aber auf ${L.z(tief, 1)} °C runter – dann wird es glatt, wo es nass ist.` : tief <= 2 ? ` Nachts bis ${L.z(tief, 1)} °C – Bodenfrost ist möglich.` : ` Auch nachts bleibt es mit ${L.z(tief, 1)} °C frostfrei.`;
+        return { a: s, q: ['Wetterstation', 'Vorhersage Weather Fusion'] }; } },
+    { id: 'raumklima', re: /warm|kalt|temperatur|grad|feucht|raumklima|klima|wärmst|kältest|kühlst|trockenst|luft (im|in der|in)\b|raumluft/, f: async (H, q) => {
         const k = await dashKarte(H, 'custom:raumklima-karte-card'), R = (k && k.raeume) || []; if (!R.length) return null;
         // v3.8: Rangfolge – 'Welcher Raum ist am wärmsten/kältesten/feuchtesten/trockensten?' (nur mit Raum-Bezug, sonst Wetter)
         const rang = q.match(/wärmst|kältest|kühlst|feuchtest|trockenst/);
@@ -280,6 +440,12 @@ FRAGE: ${frage}`;
           if (/höchst|max|heißest|heiss|heiß|gang/.test(q)) { const l = tage[tage.length - 1]; if (!l) return { a: 'Dazu finde ich keine Sauna in der Statistik.', q: ['Sauna-Statistik'] };
             return { a: `Bei der letzten Sauna (${new Date(l.start).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' })}) waren es höchstens ${L.z(l.max, 0)} °C.`, q: ['Sauna-Statistik'] }; }
           return { a: `${jahr} warst du an ${tage.length} Tag${tage.length === 1 ? '' : 'en'} in der Sauna.`, q: ['Sauna-Statistik (ab 60 °C)'] }; } catch (e) { return null; } } },
+    { id: 'sauna', re: /sauna|aufguss|aufgüss|sauniert/, f: (H, q) => {
+        const t = L.n(H, 'sensor.saunatemp_sauna'), st = L.s(H, 'sensor.sauna_aufheizzeit'), g = L.n(H, 'counter.sauna_gange_heute'), le = L.s(H, 'sensor.letzte_sauna'), au = L.s(H, 'input_select.sauna_aufguss_hintergrund');
+        if (/letzt|wann war/.test(q) && le) return { a: `Die letzte Sauna war am ${le}.`, q: ['Sauna'] };
+        const an = t != null && t >= 40;
+        return { a: an ? `Die Sauna hat ${L.z(t, 0)} °C${st && !/aus/i.test(st) ? ` (${st})` : ''}${g ? `, heute ${g} ${g > 1 ? 'Gänge' : 'Gang'}` : ''}.` + (au && au !== 'Kein Aufguss' ? ` Aufguss: ${au}.` : '')
+            : `Die Sauna ist aus (${L.z(t, 0)} °C).` + (le ? ` Zuletzt am ${le}.` : ''), q: ['Sauna'] }; } },
     { id: 'waesche', re: /waschmaschine|wäsche|waesche|trockner|wasch(gang|programm)/, f: (H, q) => {
         const geraete = /trockner/.test(q) ? [['Trockner', 'waschetrockner']] : /waschmaschine/.test(q) ? [['Waschmaschine', 'waschmaschine']] : [['Waschmaschine', 'waschmaschine'], ['Trockner', 'waschetrockner']];
         const t = geraete.map(([n, k]) => { const ph = L.s(H, `sensor.${k}_programmphase`), rest = L.n(H, `sensor.${k}_verbleibende_zeit`), ende = L.s(H, `sensor.${k}_ende`), pr = L.s(H, `sensor.${k}_programm`);
@@ -333,10 +499,11 @@ FRAGE: ${frage}`;
         t += ` Zuletzt ${zeit(E[0].t)}${nur ? '' : ' ' + E[0].cam}: ${E[0].text}.`;
         return { a: t, q: ['Kamera-KI'] }; } },
     { id: 'hilfe', re: /was kannst du|hilfe|welche fragen/, f: () => ({ a: 'Frag mich zum Wetter (Temperatur, Höchstwert, Wind, Regen, Sonne, Mond, ISS, Polarlicht), zu Fenstern, Licht und wer zu Hause ist, zu Enyaq (Akku, Kosten, km), Sauna, Zirkulation, Müll, Wasser und Strom.', q: ['Hilfe'] }) },
-    { id: 'wettertext', re: /wie (wird|ist) (das |denn das )?wetter|wetter (heute|gerade|jetzt)|was sagt elmo|wetterbericht/, f: (H, q) => { if (datumZiel(q) || /nacht|abend/.test(q)) return null;   // v3.5: Tag/Datum/Nacht -> Vorhersage
+    { id: 'wettertext', re: /wie (wird|ist) (das |denn das )?wetter|wetter (heute|gerade|jetzt)|was sagt elmo|wetterbericht/, f: (H, q) => { if (datumZiel(q) || /nacht|abend|wochenende/.test(q)) return null;   // v3.5: Tag/Datum/Nacht -> Vorhersage
         const t = L.s(H, 'sensor.wetter_dashboard_text'); return t && { a: t, q: ['Wettertext'] }; } },
     // v3.5: 'Wie wird die Nacht?' – stündliche Vorhersage von heute Abend bis morgen früh (bzw. morgen Nacht)
     { id: 'nacht', re: /(wie wird|wie ist|wetter|kalt|warm|frost|glatt|regnet|regen|schnee|temperatur|grad|klar|bewölkt).*\b(nacht|nachts|heute abend)\b|\b(nacht|nachts|heute abend)\b.*(wie wird|wetter|kalt|warm|frost|glatt|regnet|regen|schnee|temperatur|grad|klar|bewölkt)/, f: async (H, q) => {
+        if (/\b(war|wurde|gewesen)\b|letzte nacht|vergangene nacht/.test(q)) return null;   // v3.9: Rückblick nicht als Vorhersage
         const fc = await vorhersage(H, 'hourly'); if (!fc.length) return null;
         const jetzt = new Date(), a = new Date(jetzt), b = new Date(jetzt), morgen = /morgen nacht|morgen abend/.test(q) ? 1 : 0;
         if (jetzt.getHours() < 6 && !morgen) { b.setHours(7, 0, 0, 0); } else { a.setDate(a.getDate() + morgen); a.setHours(Math.max(morgen ? 18 : jetzt.getHours(), 18), 0, 0, 0); if (!morgen && jetzt.getHours() >= 18) a.setTime(jetzt.getTime()); b.setTime(a.getTime()); b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); }
@@ -354,11 +521,14 @@ FRAGE: ${frage}`;
         const i = tagIndex(q), fc = await vorhersage(H, 'daily'), f = fc[i]; if (!f) return null; const tief = /tiefst|minimum|kältest|kalt wird|frost/.test(q), w = tagWort(i, f);
         return tief ? { a: L.pick([`${w} geht es runter auf ${L.z(f.templow, 1)} °C.`, `${w} wird es bis zu ${L.z(f.templow, 1)} °C kalt.`]), q: ['Vorhersage Weather Fusion'] }
           : { a: L.pick([`${w} werden es höchstens ${L.z(f.temperature, 1)} °C, ${ZUSTAND[f.condition] || f.condition}.`, `${w} bis ${L.z(f.temperature, 1)} °C, dazu ${ZUSTAND[f.condition] || f.condition}.`]) + (f.templow != null ? ` Tiefstwert ${L.z(f.templow, 1)} °C.` : ''), q: ['Vorhersage Weather Fusion'] }; } },
-    { id: 'gestern', re: /gestern.*(warm|kalt|temperatur|grad)|(warm|kalt|temperatur).*gestern/, f: async (H) => {
-        try { const v = new Date(); v.setDate(v.getDate() - 1); v.setHours(0, 0, 0, 0); const b = new Date(v); b.setDate(v.getDate() + 1);
-          const r = await H.callWS({ type: 'recorder/statistics_during_period', start_time: v.toISOString(), end_time: b.toISOString(), statistic_ids: [AUSSEN], period: 'day', types: ['min', 'max', 'mean'] });
-          const x = (r[AUSSEN] || [])[0]; if (!x) return null;
-          return { a: `Gestern lag die Temperatur zwischen ${L.z(x.min, 1)} und ${L.z(x.max, 1)} °C, im Mittel ${L.z(x.mean, 1)} °C.`, q: ['Wetterstation', 'Statistik'] }; } catch (e) { return null; } } },
+    { id: 'gestern', re: /gestern.*(warm|kalt|temperatur|grad|wetter|regen|geregnet|sonne)|(warm|kalt|temperatur|wetter|regen|geregnet|sonne).*gestern/, f: async (H, q) => {   // v3.9: auch 'Wie war das Wetter gestern?' (mit Regen und Sonne)
+        const v = new Date(); v.setDate(v.getDate() - 1); v.setHours(0, 0, 0, 0); const b = new Date(v); b.setDate(v.getDate() + 1); const RG = 'sensor.gw1100a_v2_2_5_daily_rain_rate';
+        const r = await stat(H, [AUSSEN, RG], v, b, 'day', ['min', 'max', 'mean']); const x = (r[AUSSEN] || [])[0], rg = (r[RG] || [])[0], so = L.n(H, 'sensor.sonnenstunden_vortag_eigene_station');
+        const regen = rg && rg.max != null ? rg.max : null, sonne = so != null ? (so * 60 < 1 ? 'keine Sonne' : so < 1 ? Math.round(so * 60) + ' Min. Sonne' : L.z(so, 1) + ' Std. Sonne') : '';
+        if (/sonne/.test(q) && !/wetter/.test(q) && sonne) return { a: `Gestern gab es ${sonne}.`, q: ['Wetterstation'] };
+        if (/regen|geregnet/.test(q) && !/wetter/.test(q) && regen != null) return { a: regen > 0 ? `Gestern sind ${L.z(regen, 1)} mm Regen gefallen.` : 'Gestern hat es nicht geregnet.', q: ['Wetterstation', 'Statistik'] };
+        if (!x) return null;
+        return { a: `Gestern lag die Temperatur zwischen ${L.z(x.min, 1)} und ${L.z(x.max, 1)} °C, im Mittel ${L.z(x.mean, 1)} °C.` + (/wetter/.test(q) ? (regen != null ? (regen > 0 ? ` Es fielen ${L.z(regen, 1)} mm Regen` : ' Es blieb trocken') : '') + (sonne ? `, dazu ${sonne}.` : '.') : ''), q: ['Wetterstation', 'Statistik'] }; } },
     { id: 'vorhersage', re: /regnet es (heute|morgen)|regen (heute|morgen)|wird es regnen|schnee (heute|morgen)|wird es schneien|vorhersage|wie wird es morgen|wetter morgen|wetter (am|an|für|zu)\b|\d{1,2}\.\s?\d{1,2}\.?|heilig ?abend|weihnacht|silvester|neujahr|wetter.*(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|übermorgen)/, f: async (H, q) => {
         const fc = await vorhersage(H, 'daily'); if (!fc.length) return null;
         const d = datumZiel(q);   // v3.5: nach Datum suchen; außerhalb der Vorhersage ehrlich sagen, bis wann sie reicht
@@ -369,19 +539,19 @@ FRAGE: ${frage}`;
           return { a: `${datumWort(d)}: ${ZUSTAND[f.condition] || f.condition}, ${L.z(f.templow, 0)} bis ${L.z(f.temperature, 0)} °C, Regen ${L.z(f.precipitation || 0, 1)} mm (${f.precipitation_probability ?? '–'} %).`, q: ['Vorhersage Weather Fusion'] }; }
         const i = tagIndex(q) || (/morgen/.test(q) ? 1 : 0), f = fc[i]; if (!f) return null; const w = tagWort(i, f);
         return { a: `${w}: ${ZUSTAND[f.condition] || f.condition}, ${L.z(f.templow, 0)} bis ${L.z(f.temperature, 0)} °C, Regen ${L.z(f.precipitation || 0, 1)} mm (${f.precipitation_probability ?? '–'} %).`, q: ['Vorhersage Weather Fusion'] }; } },
-    { id: 'wind', re: /wind|böe|boe|stürm|sturm/, f: (H) => {
+    { id: 'wind', re: /wind|böe|boe|stürm|sturm/, f: (H, q) => { if (/morgen|übermorgen|wochenende|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag/.test(q)) return null;
         const v = L.n(H, 'sensor.gw1100a_windgeschwindigkeit_10min') ?? L.n(H, 'sensor.gw1100a_v2_2_5_wind_speed'), g = L.n(H, 'sensor.gw1100a_v2_2_5_wind_gust'), mx = L.n(H, 'sensor.gw1100a_v2_2_5_max_daily_gust'); if (v == null) return null;
         const art = v < 6 ? 'Es ist fast windstill' : v < 20 ? 'Es weht ein leichter Wind' : v < 39 ? 'Es ist windig' : v < 62 ? 'Es ist stürmisch' : 'Es stürmt kräftig';
-        return { a: `${art}: ${L.z(v, 0)} km/h im Mittel, Böen bis ${L.z(g, 0)} km/h.` + (mx != null ? ` Stärkste Böe heute ${L.z(mx, 0)} km/h.` : ''), q: ['Wetterstation'] }; } },
-    { id: 'regen', re: /regnet|regen|niederschlag|nass|schirm|schneit|schnee/, f: (H) => {
+        return { a: `${art}${v >= 1 ? ': ' + L.z(v, 0) + ' km/h im Mittel' : ''}${g >= 1 ? ', Böen bis ' + L.z(g, 0) + ' km/h' : ''}.` + (mx != null ? ` Stärkste Böe heute ${L.z(mx, 0)} km/h.` : ''), q: ['Wetterstation'] }; } },
+    { id: 'regen', re: /regnet|regen|niederschlag|nass|schirm|schneit|schnee/, f: (H, q) => { if (/gestern|vortag|letzte nacht|geregnet|geschneit/.test(q)) return null;
         const art = L.s(H, 'sensor.niederschlagsart'), r = L.n(H, 'sensor.gw1100a_v2_2_5_rain_rate'), tag = L.n(H, 'sensor.gw1100a_v2_2_5_daily_rain_rate'), beg = L.s(H, 'sensor.niederschlag_beginn'), sd = L.s(H, 'sensor.schneedecke');
         let a = art && art !== 'trocken' ? `Gerade fällt ${art}${r ? ` (${L.z(r, 1)} mm/h)` : ''}.` : 'Gerade ist es trocken.';
         if (beg && !/^kein/i.test(beg) && !/es (regnet|schneit|fällt)/i.test(beg)) a += ` ${beg.charAt(0).toUpperCase() + beg.slice(1)}.`;
         if (tag) a += ` Heute bisher ${L.z(tag, 1)} mm.`; if (sd && sd !== 'keine') a += ` Schneedecke: ${sd}.`;
         return { a, q: ['Wetterstation', 'Nowcast'] }; } },
-    { id: 'temp', re: /wie (warm|kalt)|temperatur|grad|draußen|aussen|außen/, f: (H) => { const t = L.n(H, AUSSEN), g = L.n(H, 'sensor.gw1100a_v2_2_5_feels_like_temperature'); if (t == null) return null;
+    { id: 'feuchte', re: /luftfeucht|feuchtigkeit|wie feucht|feucht (ist es )?(draußen|außen)|(draußen|außen).*feucht/, f: (H) => { const v = L.n(H, 'sensor.gw1100a_v2_2_5_humidity'); return v != null && { a: `Die Luftfeuchte draußen liegt bei ${L.z(v, 0)} %.`, q: ['Wetterstation'] }; } },
+    { id: 'temp', re: /wie (warm|kalt)|temperatur|grad|draußen|aussen|außen/, f: (H, q) => { if (/gestern|vortag|letzte nacht|war es|wird es|morgen/.test(q)) return null; const t = L.n(H, AUSSEN), g = L.n(H, 'sensor.gw1100a_v2_2_5_feels_like_temperature'); if (t == null) return null;
         return { a: L.pick([`Draußen sind es ${L.z(t, 1)} °C.`, `Gerade ${L.z(t, 1)} °C draußen.`]) + (g != null && Math.abs(g - t) >= 1.5 ? ` Gefühlt ${L.z(g, 1)} °C.` : ''), q: ['Wetterstation'] }; } },
-    { id: 'feuchte', re: /luftfeucht|feuchtigkeit/, f: (H) => { const v = L.n(H, 'sensor.gw1100a_v2_2_5_humidity'); return v != null && { a: `Die Luftfeuchte draußen liegt bei ${L.z(v, 0)} %.`, q: ['Wetterstation'] }; } },
     { id: 'druck', re: /luftdruck|druck/, f: (H) => { const v = L.n(H, 'sensor.gw1100a_v2_2_5_relative_pressure'), d = L.n(H, 'sensor.gw1100a_luftdruck_anderung_12h'); return v != null && { a: `Luftdruck ${L.z(v, 0)} hPa` + (d != null ? `, in 12 Stunden ${d > 0 ? 'gestiegen' : d < 0 ? 'gefallen' : 'gleich'} (${L.z(d, 1)} hPa).` : '.'), q: ['Wetterstation'] }; } },
     // v3.6: Sonnenstunden heute/gestern – eigene Station, dazu DWD Schlüchtern-Elm zum Vergleich
     { id: 'sonnenstunden', re: /sonnenstunden|sonnenschein|sonne (geschienen|gescheint)|wie (viel|lange) (hat die )?sonne|sonnendauer/, f: (H, q) => {
@@ -422,17 +592,20 @@ FRAGE: ${frage}`;
         const wo = mein.length === 1 ? ` in ${mein[0].n === 'Wohnen' ? 'Wohnen' : 'der/dem ' + mein[0].n}` : '';
         if (!an.length) return { a: mein.length ? `${mein.map((r) => r.n).join(' und ')}: alles aus.` : 'Alle Lampen sind aus.', q: ['Beleuchtung'] };
         return { a: mein.length === 1 ? `${mein[0].n}: an ${an[0].l.length === 1 ? 'ist' : 'sind'} ${L.liste(an[0].l)}.` : 'An: ' + an.map((r) => `${r.n} (${L.liste(r.l)})`).join(', ') + '.', q: ['Beleuchtung'] }; } },
-    { id: 'weg_wann', re: /wann war (\S+) (weg|unterwegs|abwesend|nicht da|außer haus)|wann (ist|kam) (\S+) (heim|nach hause|zurück)|wann (ist|ging) (\S+) (los|weg|gegangen|gefahren)/, f: async (H, q) => {
+    { id: 'weg_wann', re: /wann war (\S+) (weg|unterwegs|abwesend|nicht da|außer haus)|wann (ist|kam) (\S+) (heim|nach hause|zurück)|wann ist (\S+) (heim|nach hause|zurück)gekommen|wann (ist|ging) (\S+) (los|weg|gegangen|gefahren)/, f: async (H, q) => {
         const P = PERSON(H), id = P.find((x) => q.includes(String(L.name(H, x)).toLowerCase().split(' ')[0])); if (!id) return null;
         try { const start = new Date(Date.now() - 3 * 864e5).toISOString(); const r = await H.callWS({ type: 'history/history_during_period', start_time: start, entity_ids: [id], minimal_response: true, no_attributes: true });
           const z = (r[id] || []).map((x) => ({ s: x.s ?? x.state, t: new Date(((x.lu ?? x.lc) ? (x.lu ?? x.lc) * 1000 : x.last_changed)) })).filter((x) => !isNaN(x.t));
-          const n = L.name(H, id), fmt = (d) => d.toDateString() === new Date().toDateString() ? 'heute ' + d.toLocaleTimeString('de-DE', { hour: 'numeric', minute: '2-digit' }) + ' Uhr' : d.toLocaleDateString('de-DE', { weekday: 'long' }) + ' ' + d.toLocaleTimeString('de-DE', { hour: 'numeric', minute: '2-digit' }) + ' Uhr';
-          const istWeg = (x) => x.s !== 'home' && x.s !== 'unknown' && x.s !== 'unavailable'; let weg = null, heim = null, i = z.length - 1;
-          if (i >= 0 && !istWeg(z[i])) { while (i >= 0 && !istWeg(z[i])) i--; if (i >= 0) heim = z[i + 1].t; }
-          if (i >= 0) { while (i > 0 && istWeg(z[i - 1])) i--; weg = z[i].t; }
-          if (!weg) return { a: `${n} war in den letzten 3 Tagen nicht weg.`, q: ['Personen-Verlauf'] };
-          const jetzt = (H.states[id] || {}).state;
-          return { a: jetzt !== 'home' ? `${n} ist seit ${fmt(weg)} weg (${ORT(jetzt)}).` : `${n} war zuletzt von ${fmt(weg)} bis ${heim ? fmt(heim) : '–'} weg.`, q: ['Personen-Verlauf'] }; } catch (e) { return null; } } },
+          const n = L.name(H, id), fmt = (d) => d.toDateString() === new Date().toDateString() ? 'heute um ' + d.toLocaleTimeString('de-DE', { hour: 'numeric', minute: '2-digit' }) + ' Uhr' : d.toLocaleDateString('de-DE', { weekday: 'long' }) + ' um ' + d.toLocaleTimeString('de-DE', { hour: 'numeric', minute: '2-digit' }) + ' Uhr';
+          // v3.9: Abschnitte bilden, kurze Abwesenheiten (< 15 Min., z. B. GPS-Sprung oder kurz am Auto) zählen nicht als weg
+          const istWeg = (x) => x.s !== 'home' && x.s !== 'unknown' && x.s !== 'unavailable'; let A = [];
+          z.forEach((x) => { const w = istWeg(x); if (!A.length || A[A.length - 1].w !== w) A.push({ w, t: x.t }); });
+          for (let k = 1; k < A.length - 1; k++) { if (A[k].w && A[k + 1].t - A[k].t < 15 * 60000) { A.splice(k, 1); A = A.filter((x, m) => m === 0 || x.w !== A[m - 1].w); k = 0; } }
+          const jetzt = (H.states[id] || {}).state, wegs = A.map((x, k) => x.w ? { von: x.t, bis: A[k + 1] ? A[k + 1].t : null } : null).filter(Boolean), l = wegs[wegs.length - 1];
+          if (!l) return { a: `${n} war in den letzten 3 Tagen nicht weg.`, q: ['Personen-Verlauf'] };
+          if (!l.bis) return { a: `${n} ist seit ${fmt(l.von)} weg (${ORT(jetzt)}).`, q: ['Personen-Verlauf'] };
+          if (/heim|nach hause|zurück|gekommen|kam/.test(q)) return { a: `${n} ist ${fmt(l.bis)} nach Hause gekommen (weg seit ${fmt(l.von)}).`, q: ['Personen-Verlauf'] };
+          return { a: `${n} war zuletzt von ${fmt(l.von)} bis ${fmt(l.bis)} weg.`, q: ['Personen-Verlauf'] }; } catch (e) { return null; } } },
     { id: 'personen', re: /wer ist (da|zu ?hause|daheim|weg)|ist (\S+) (da|zu ?hause|daheim|weg|unterwegs)|zu hause\?|daheim\?|anwesend/, f: (H, q) => {
         const P = PERSON(H), m = P.filter((id) => q.includes(String(L.name(H, id)).toLowerCase().split(' ')[0]));
         const seit = (id) => { const d = new Date(H.states[id].last_changed), h = new Date(); return d.toDateString() === h.toDateString() ? ` seit ${d.toLocaleTimeString('de-DE', { hour: 'numeric', minute: '2-digit' })} Uhr` : ` seit ${d.toLocaleDateString('de-DE', { weekday: 'long' })}`; };
@@ -453,12 +626,6 @@ FRAGE: ${frage}`;
         return (h != null || w != null) && { a: `Heute ${L.z(h, 0)} km, diese Woche ${L.z(w, 0)} km.` + (g != null ? ` Kilometerstand ${L.z(g, 0)}.` : ''), q: ['Enyaq Kilometer'] }; } },
     { id: 'enyaq_akku', re: /akku|reichweite|ladestand|batterie|enyaq|auto/, f: (H) => { const p = L.n(H, 'sensor.enyaq_batterieladezustand'), r = L.n(H, 'sensor.enyaq_elektrische_reichweite');
         return p != null && { a: L.pick([`Der Enyaq hat ${L.z(p, 0)} % Akku, das reicht für etwa ${L.z(r, 0)} km.`, `Akku ${L.z(p, 0)} %, Reichweite rund ${L.z(r, 0)} km.`]), q: ['Enyaq'] }; } },
-    { id: 'sauna', re: /sauna|aufguss|aufgüss|sauniert/, f: (H, q) => {
-        const t = L.n(H, 'sensor.saunatemp_sauna'), st = L.s(H, 'sensor.sauna_aufheizzeit'), g = L.n(H, 'counter.sauna_gange_heute'), le = L.s(H, 'sensor.letzte_sauna'), au = L.s(H, 'input_select.sauna_aufguss_hintergrund');
-        if (/letzt|wann war/.test(q) && le) return { a: `Die letzte Sauna war am ${le}.`, q: ['Sauna'] };
-        const an = t != null && t >= 40;
-        return { a: an ? `Die Sauna hat ${L.z(t, 0)} °C${st && !/aus/i.test(st) ? ` (${st})` : ''}${g ? `, heute ${g} Gang${g > 1 ? 'änge' : ''}` : ''}.` + (au && au !== 'Kein Aufguss' ? ` Aufguss: ${au}.` : '')
-            : `Die Sauna ist aus (${L.z(t, 0)} °C).` + (le ? ` Zuletzt am ${le}.` : ''), q: ['Sauna'] }; } },
     { id: 'zirk_wieder', re: /(zirkulation|pumpe|warmwasser).*(wieder|nächst|naechst|als nächstes)|(wann|wieder).*(zirkulation|pumpe) (wieder|läuft|an)/, f: (H) => {
         const lp = L.s(H, 'input_text.zirkulation_lernplan'); if (!lp || lp.length < 168) return null; const jetzt = new Date();
         for (let k = 0; k < 24 * 8; k++) { const d = new Date(jetzt.getTime() + k * 3600e3); d.setMinutes(0, 0, 0); if (d <= jetzt && k > 0) continue; const md = (d.getDay() + 6) % 7, h = d.getHours();
@@ -475,7 +642,9 @@ FRAGE: ${frage}`;
         const u = L.s(H, 'input_select.zirkulation_urlaub'), uv = L.s(H, 'input_datetime.zirkulation_urlaub_von'), ub = L.s(H, 'input_datetime.zirkulation_urlaub_bis'), heute = d.toISOString().slice(0, 10);
         const url = u && uv && ub && uv <= heute && heute <= ub ? ` Heute gilt Urlaub (${u}).` : '';
         return teile.length && { a: `Zirkulation heute (${LP_TAGE[md]}): ${teile.join(', ')}.${url}`, q: ['Zirkulation Lernplan'] }; } },
-    { id: 'muell', re: /müll|muell|tonne|abfall|abholung|gelber sack/, f: (H) => { const m = L.a(H, 'calendar.abfall_elm', 'message'), t = L.a(H, 'calendar.abfall_elm', 'start_time');
+    { id: 'muell', re: /müll|muell|tonne|abfall|abholung|gelber sack/, f: (H, q) => { const m = L.a(H, 'calendar.abfall_elm', 'message'), t = L.a(H, 'calendar.abfall_elm', 'start_time');
+        { const w = /übermorgen/.test(q) ? 2 : /morgen/.test(q) ? 1 : /heute/.test(q) ? 0 : null;   // v3.9: 'Welche Tonne kommt morgen?' – ehrlich sagen, wenn morgen nichts kommt
+          if (m && w != null && L.tag(t) !== ['heute', 'morgen', ''][w] && !(w === 2 && Math.round((new Date(t).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5) === 2)) return { a: `${['Heute', 'Morgen', 'Übermorgen'][w]} wird nichts abgeholt. Als Nächstes kommt ${m}, ${L.tag(t)}.`, q: ['Abfall Elm'] }; }
         return m && { a: L.pick([`Als Nächstes kommt ${m}, ${L.tag(t)}.`, `${L.tag(t).charAt(0).toUpperCase() + L.tag(t).slice(1)}: ${m}.`]), q: ['Abfall Elm'] }; } },
     { id: 'wasser', re: /wasser/, f: (H, q) => { const h = L.n(H, 'sensor.wasser_tagesverbrauch'), g = L.n(H, 'sensor.wasserzahler_gestern');
         return (h != null || g != null) && { a: /gestern/.test(q) && g != null ? `Gestern waren es ${L.z(g, 0)} Liter Wasser.` : `Heute bisher ${L.z(h, 0)} Liter Wasser` + (g != null ? `, gestern ${L.z(g, 0)} Liter.` : '.'), q: ['flowIQ'] }; } },
