@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.34 (17.12.2026): Fragen – Fragefeld weiter unten (Abstand 14 px), Ruhe-Balken ganz unten am Rand der Pille über die volle Breite.
 // elmo-wetter-card v4.33 (17.12.2026): Fragen – Fragefeld ragte über die Karte: Box so breit wie der Wettertext (gemessen), Eingabe ohne Eigenbreite.
 // elmo-wetter-card v4.32 (17.12.2026): Fragen – Fragefeld als runde Glas-Pille (grau getönt, Pfeil im Kreis rechts), Vorschläge ausgeblendet, Ruhe-Balken als feine Linie unten in der Pille.
 // elmo-wetter-card v4.31 (17.12.2026): Fragen – Karte baut sich waehrend der Frage nicht neu auf (Tastatur ging staendig zu), holt das nach dem Schliessen nach; Antippen des Eingabefelds haelt den Fokus.
@@ -5950,11 +5951,11 @@ let saunaHtml = '';
     .elmo-fr .fr-vs { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin:4px 0 2px; }
     .elmo-fr .fr-vs span, .elmo-fr .fr-src span { font-size:.78em; line-height:1; padding:4px 7px; border-radius:9px; background:rgba(118,118,128,.24); color:rgba(255,255,255,.8); cursor:pointer; white-space:nowrap; }
     .elmo-fr .fr-src { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin-top:4px; } .elmo-fr .fr-src span { cursor:default; color:rgba(255,255,255,.55); }
-    .elmo-fr .fr-in { position:relative; display:flex; align-items:center; gap:6px; height:34px; margin:6px auto 0; padding:0 3px 0 14px; border-radius:17px; background:rgba(118,118,128,.24); box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08); overflow:hidden; max-width:100%; box-sizing:border-box; }
+    .elmo-fr .fr-in { position:relative; display:flex; align-items:center; gap:6px; height:34px; margin:14px auto 0; padding:0 3px 0 14px; border-radius:17px; background:rgba(118,118,128,.24); box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08); overflow:hidden; max-width:100%; box-sizing:border-box; }
     .elmo-fr .fr-in input { flex:1 1 0; width:0; min-width:0; height:100%; border:0; outline:none; background:none; color:#fff; font:inherit; font-size:16px; text-align:left; -webkit-appearance:none; }
     .elmo-fr .fr-in input::placeholder { color:rgba(255,255,255,.45); }
     .elmo-fr .fr-in b { flex:0 0 auto; width:28px; height:28px; border-radius:14px; display:grid; place-items:center; background:rgba(255,255,255,.14); color:rgba(255,255,255,.85); font-size:15px; font-weight:600; cursor:pointer; line-height:1; }
-    .elmo-fr .fr-bar { position:absolute; left:14px; right:14px; bottom:0; height:1.5px; border-radius:1px; overflow:hidden; }
+    .elmo-fr .fr-bar { position:absolute; left:0; right:0; bottom:0; height:2px; overflow:hidden; }
     .elmo-fr .fr-bar i { display:block; height:100%; background:rgba(255,255,255,.28); transform-origin:left center; }
   `;
   Object.assign(ElmoWetterCard.prototype, {
