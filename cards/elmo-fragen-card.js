@@ -1,3 +1,4 @@
+// elmo-fragen-card v3.5 (17.12.2026): Wetter für ein Datum ('am 24.12.', Heiligabend, Silvester, Wochentag) – außerhalb der Vorhersage sagt ELMO, bis wann sie reicht; 'Wie wird die Nacht?' aus der stündlichen Vorhersage (Tiefstwert mit Uhrzeit, Regen, Frost/Glätte).
 // elmo-fragen-card v3.4 (17.12.2026): Satz-Pool aus den Dashboard-Karten erweitert – Sauna (letzter Aufguss, Höchsttemperatur letzte Sauna, Saunatage im Jahr), Wäsche (Restzeit/Ende Waschmaschine und Trockner), Raumklima je Raum (aus raumklima-karte-card), Rollos (rollo-karte-card), Multimedia (multimedia-card), Warmwasser/Heizung, Müll je Tonne, Saugroboter (zuletzt geputzt, Pflege).
 // elmo-fragen-card v3.3 (17.12.2026): Türen/Fenster nur noch wie die Karte 'Türen und Fenster' im Dashboard (tueren-karte-card: Haustür, Garagentür, Kellertür, Kontakte); gemeinsamer Leser für Dashboard-Karten (lovelace/config, 1 h Cache) – Grundsatz: ELMO antwortet mit den Geräten der jeweiligen Dashboard-Karte.
 // elmo-fragen-card v3.2 (17.12.2026): Mondauf-/untergang mit Ort (Landmarken wie im Wettertext, z. B. 'hinter dem Ebertsberg'); Personen mit 'seit' und 'wann war … weg' aus dem Verlauf; 'Wann läuft die Zirkulation wieder?' (nächster Lauf aus Lernplan + Fixzeit); Alarm: Zustand und wann er scharf/aus geht (Automationen 'Alarm Nacht'/'Alarm aus Nacht').
@@ -226,6 +227,23 @@ FRAGE: ${frage}`;
     const wd = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag']; for (let i = 0; i < 7; i++) if (q.includes(wd[i])) { const d = (i - new Date().getDay() + 7) % 7; return d; }
     return 0;
   }
+  // v3.5: Datum aus der Frage ('am 24.12.', 'Heiligabend', 'Silvester', Wochentag, morgen …) -> Mitternacht des Tages, sonst null
+  function datumZiel(q) {
+    const heute = new Date(); heute.setHours(0, 0, 0, 0); let d = null;
+    const m = q.match(/(\d{1,2})\.\s?(\d{1,2})\.?/);
+    if (m) d = new Date(heute.getFullYear(), +m[2] - 1, +m[1]);
+    else if (/heiligabend|heilig abend/.test(q)) d = new Date(heute.getFullYear(), 11, 24);
+    else if (/1\.? ?weihnachtstag|erste[nr]? weihnachtstag|weihnachten/.test(q)) d = new Date(heute.getFullYear(), 11, 25);
+    else if (/2\.? ?weihnachtstag|zweite[nr]? weihnachtstag/.test(q)) d = new Date(heute.getFullYear(), 11, 26);
+    else if (/silvester/.test(q)) d = new Date(heute.getFullYear(), 11, 31);
+    else if (/neujahr/.test(q)) d = new Date(heute.getFullYear() + (heute.getMonth() === 0 && heute.getDate() === 1 ? 0 : 1), 0, 1);
+    else if (/morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag/.test(q)) { d = new Date(heute); d.setDate(d.getDate() + tagIndex(q)); }
+    if (d && d < heute && (heute - d) > 60 * 86400000) d.setFullYear(d.getFullYear() + 1);   // z. B. im Dezember nach '3.1.' gefragt
+    return d;
+  }
+  const tagGleich = (f, d) => { const x = new Date(f.datetime); return x.getFullYear() === d.getFullYear() && x.getMonth() === d.getMonth() && x.getDate() === d.getDate(); };
+  const datumWort = (d) => { const h = new Date(); h.setHours(0, 0, 0, 0); const n = Math.round((d - h) / 86400000);
+    return n === 0 ? 'Heute' : n === 1 ? 'Morgen' : n === 2 ? 'Übermorgen' : 'Am ' + d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' }); };
   const tagWort = (i, f) => i === 0 ? 'Heute' : i === 1 ? 'Morgen' : i === 2 ? 'Übermorgen' : 'Am ' + new Date(f.datetime).toLocaleDateString('de-DE', { weekday: 'long' });
   const PERSON = (H) => Object.keys(H.states).filter((id) => id.startsWith('person.'));
   const ORT = (s) => s === 'home' ? 'zu Hause' : s === 'not_home' ? 'unterwegs' : s;
@@ -282,7 +300,23 @@ FRAGE: ${frage}`;
         const Z = { docked: 'in der Station', cleaning: 'putzt gerade', returning: 'fährt zurück', paused: 'pausiert', idle: 'bereit', error: 'hat einen Fehler' };
         return st && { a: `Der Saugroboter ist ${Z[st] || st}.` + (last && !isNaN(new Date(last)) ? ` Zuletzt geputzt ${L.uhr(last).replace(/^am /, 'am ')}${fl ? ` (${L.z(fl, 0)} m²)` : ''}.` : ''), q: ['Saugroboter'] }; } },
     { id: 'hilfe', re: /was kannst du|hilfe|welche fragen/, f: () => ({ a: 'Frag mich zum Wetter (Temperatur, Höchstwert, Wind, Regen, Sonne, Mond, ISS, Polarlicht), zu Fenstern, Licht und wer zu Hause ist, zu Enyaq (Akku, Kosten, km), Sauna, Zirkulation, Müll, Wasser und Strom.', q: ['Hilfe'] }) },
-    { id: 'wettertext', re: /wie (wird|ist) (das |denn das )?wetter|wetter (heute|gerade|jetzt)|was sagt elmo|wetterbericht/, f: (H) => { const t = L.s(H, 'sensor.wetter_dashboard_text'); return t && { a: t, q: ['Wettertext'] }; } },
+    { id: 'wettertext', re: /wie (wird|ist) (das |denn das )?wetter|wetter (heute|gerade|jetzt)|was sagt elmo|wetterbericht/, f: (H, q) => { if (datumZiel(q) || /nacht|abend/.test(q)) return null;   // v3.5: Tag/Datum/Nacht -> Vorhersage
+        const t = L.s(H, 'sensor.wetter_dashboard_text'); return t && { a: t, q: ['Wettertext'] }; } },
+    // v3.5: 'Wie wird die Nacht?' – stündliche Vorhersage von heute Abend bis morgen früh (bzw. morgen Nacht)
+    { id: 'nacht', re: /(wie wird|wie ist|wetter|kalt|warm|frost|glatt|regnet|regen|schnee|temperatur|grad|klar|bewölkt).*\b(nacht|nachts|heute abend)\b|\b(nacht|nachts|heute abend)\b.*(wie wird|wetter|kalt|warm|frost|glatt|regnet|regen|schnee|temperatur|grad|klar|bewölkt)/, f: async (H, q) => {
+        const fc = await vorhersage(H, 'hourly'); if (!fc.length) return null;
+        const jetzt = new Date(), a = new Date(jetzt), b = new Date(jetzt), morgen = /morgen nacht|morgen abend/.test(q) ? 1 : 0;
+        if (jetzt.getHours() < 6 && !morgen) { b.setHours(7, 0, 0, 0); } else { a.setDate(a.getDate() + morgen); a.setHours(Math.max(morgen ? 18 : jetzt.getHours(), 18), 0, 0, 0); if (!morgen && jetzt.getHours() >= 18) a.setTime(jetzt.getTime()); b.setTime(a.getTime()); b.setDate(b.getDate() + 1); b.setHours(7, 0, 0, 0); }
+        const S = fc.filter((f) => { const t = new Date(f.datetime); return t >= new Date(a.getTime() - 3600000) && t <= b; }); if (!S.length) return null;
+        let tief = S[0]; S.forEach((f) => { if (f.temperature < tief.temperature) tief = f; });
+        const cnt = {}; S.forEach((f) => { cnt[f.condition] = (cnt[f.condition] || 0) + 1; }); const haupt = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x])[0];
+        const pmax = Math.max(...S.map((f) => f.precipitation_probability || 0)), summe = S.reduce((x, f) => x + (f.precipitation || 0), 0);
+        const art = haupt === 'clear-night' || haupt === 'sunny' ? 'klar' : haupt === 'partlycloudy' ? 'teils bewölkt' : (ZUSTAND[haupt] || haupt).toLowerCase();
+        const wer = morgen ? 'Morgen Nacht' : 'Die Nacht';
+        let t = `${wer} wird ${art}, Tiefstwert ${L.z(tief.temperature, 1)} °C gegen ${new Date(tief.datetime).getHours()} Uhr.`;
+        t += summe >= 0.3 ? ` Mit Regen ist zu rechnen, etwa ${L.z(summe, 1)} mm (bis ${pmax} %).` : pmax >= 30 ? ` Regen ist möglich (bis ${pmax} %).` : ' Trocken.';
+        if (tief.temperature <= 0) t += ' Es wird frostig – Glättegefahr.'; else if (tief.temperature <= 2) t += ' Bodenfrost ist möglich.';
+        return { a: t, q: ['Vorhersage Weather Fusion', 'stündlich'] }; } },
     { id: 'hoechst', re: /höchst|max(imal|imum)?\b|wärmst|wie warm wird|wird es warm|tiefst|minimum|kältest|wie kalt wird|frost(ig)? (heute|morgen|nacht)/, f: async (H, q) => {
         const i = tagIndex(q), fc = await vorhersage(H, 'daily'), f = fc[i]; if (!f) return null; const tief = /tiefst|minimum|kältest|kalt wird|frost/.test(q), w = tagWort(i, f);
         return tief ? { a: L.pick([`${w} geht es runter auf ${L.z(f.templow, 1)} °C.`, `${w} wird es bis zu ${L.z(f.templow, 1)} °C kalt.`]), q: ['Vorhersage Weather Fusion'] }
@@ -292,8 +326,15 @@ FRAGE: ${frage}`;
           const r = await H.callWS({ type: 'recorder/statistics_during_period', start_time: v.toISOString(), end_time: b.toISOString(), statistic_ids: [AUSSEN], period: 'day', types: ['min', 'max', 'mean'] });
           const x = (r[AUSSEN] || [])[0]; if (!x) return null;
           return { a: `Gestern lag die Temperatur zwischen ${L.z(x.min, 1)} und ${L.z(x.max, 1)} °C, im Mittel ${L.z(x.mean, 1)} °C.`, q: ['Wetterstation', 'Statistik'] }; } catch (e) { return null; } } },
-    { id: 'vorhersage', re: /regnet es (heute|morgen)|regen (heute|morgen)|wird es regnen|schnee (heute|morgen)|wird es schneien|vorhersage|wie wird es morgen|wetter morgen/, f: async (H, q) => {
-        const i = tagIndex(q) || (/morgen/.test(q) ? 1 : 0), fc = await vorhersage(H, 'daily'), f = fc[i]; if (!f) return null; const w = tagWort(i, f);
+    { id: 'vorhersage', re: /regnet es (heute|morgen)|regen (heute|morgen)|wird es regnen|schnee (heute|morgen)|wird es schneien|vorhersage|wie wird es morgen|wetter morgen|wetter (am|an|für|zu)\b|\d{1,2}\.\s?\d{1,2}\.?|heilig ?abend|weihnacht|silvester|neujahr|wetter.*(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|übermorgen)/, f: async (H, q) => {
+        const fc = await vorhersage(H, 'daily'); if (!fc.length) return null;
+        const d = datumZiel(q);   // v3.5: nach Datum suchen; außerhalb der Vorhersage ehrlich sagen, bis wann sie reicht
+        if (d) { const f = fc.find((x) => tagGleich(x, d)), h = new Date(); h.setHours(0, 0, 0, 0);
+          if (!f) { if (d < h) return { a: `Der ${d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })} liegt schon hinter uns – vorhersagen kann ich nur die nächsten Tage.`, q: ['Vorhersage Weather Fusion'] };
+            const last = new Date(fc[fc.length - 1].datetime), w = Math.round((d - last) / 86400000);
+            return { a: `So weit reicht meine Vorhersage noch nicht – sie geht bis ${last.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' })}. Frag mich in ${w === 1 ? 'einem Tag' : w + ' Tagen'} noch mal.`, q: ['Vorhersage Weather Fusion'] }; }
+          return { a: `${datumWort(d)}: ${ZUSTAND[f.condition] || f.condition}, ${L.z(f.templow, 0)} bis ${L.z(f.temperature, 0)} °C, Regen ${L.z(f.precipitation || 0, 1)} mm (${f.precipitation_probability ?? '–'} %).`, q: ['Vorhersage Weather Fusion'] }; }
+        const i = tagIndex(q) || (/morgen/.test(q) ? 1 : 0), f = fc[i]; if (!f) return null; const w = tagWort(i, f);
         return { a: `${w}: ${ZUSTAND[f.condition] || f.condition}, ${L.z(f.templow, 0)} bis ${L.z(f.temperature, 0)} °C, Regen ${L.z(f.precipitation || 0, 1)} mm (${f.precipitation_probability ?? '–'} %).`, q: ['Vorhersage Weather Fusion'] }; } },
     { id: 'wind', re: /wind|böe|boe|stürm|sturm/, f: (H) => {
         const v = L.n(H, 'sensor.gw1100a_windgeschwindigkeit_10min') ?? L.n(H, 'sensor.gw1100a_v2_2_5_wind_speed'), g = L.n(H, 'sensor.gw1100a_v2_2_5_wind_gust'), mx = L.n(H, 'sensor.gw1100a_v2_2_5_max_daily_gust'); if (v == null) return null;
@@ -427,7 +468,7 @@ FRAGE: ${frage}`;
     lampenCache = { t: v && v.length ? Date.now() : 0, v: v && v.length ? v : LAMPEN_FEST }; return lampenCache.v;
   }
   async function lokal(H, frage) {
-    const q = String(frage).toLowerCase().replace(/[?!.,]/g, ' ').replace(/\s+/g, ' ').trim() + '?';
+    const q = String(frage).toLowerCase().replace(/[?!,]|\.(?!\d)/g, ' ')   /* v3.5: Punkt in Daten wie 24.12 behalten */.replace(/\s+/g, ' ').trim() + '?';
     for (const it of INTENTS) { if (!it.re.test(q)) continue;
       try { const r = await it.f(H, q); if (r && r.a) return { antwort: r.a.replace(/\.\.(?=\s|$)/g, '.'), quellen: r.q || [], unsicher: false, lokal: it.id }; } catch (e) { console.warn('ELMO lokal', it.id, e); } }
     return null;
