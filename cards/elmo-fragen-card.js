@@ -1,3 +1,4 @@
+// elmo-fragen-card v3.11 (17.12.2026): Flugzeuge nur noch, wenn sie auf dem ELMO-Radar zu sehen sind (Ausschnitt der Radar-Karte, Höhenfilter, eigener ADS-B-Empfänger wie im Radar); Entfernung ab Elm.
 // elmo-fragen-card v3.10 (17.12.2026): 'Wann hat es zuletzt geregnet?' aus der Regenmesser-Statistik (letzte 30 Tage) mit Tagessumme und Trockenzeit; Regenmengen (letzte Nacht, gestern) aus der stündlichen Zunahme des Zählers – vorher lieferte die Statistik dafür nichts.
 // elmo-fragen-card v3.9.1 (17.12.2026): Fehldeutungen behoben – 'Wie warm ist die Sauna?' (kam Außentemperatur), 'Wie feucht ist es draußen?' (kam Temperatur), Rückblick 'Wie kalt war es heute Nacht?'/'Wie war die Nacht?' (kam Vorhersage), 'Wird es morgen regnen?'/'Wind morgen'/'Wetter am Wochenende' (Tag + Thema aus der Vorhersage), 'Wie lange noch bis Weihnachten?', 'Wann ist Vollmond?' (kam Mondaufgang), 'Welche Tonne kommt morgen?' (sagt jetzt, wenn morgen nichts kommt), 'Wann kam … nach Hause?' (kurze GPS-Ausreißer zählen nicht), letzte Ladung, Regenmenge heute auch bei 0 mm, Schirm/kommt Regen (nur Nowcast), Glätte, Schnee am Boden/geschneit, Sonne/Wolken jetzt, 'Wie war das Wetter gestern?'; neu: Flugzeuge/Hubschrauber (FlightRadar24 wie Radar-Karte) und Planeten (gleiche Rechnung wie der Sterne-Satz im Wettertext); Sauna '2 Gangänge' -> '2 Gänge'; goldene/blaue Stunde.
 // elmo-fragen-card v3.8 (17.12.2026): Rangfolge der Räume – welcher Raum am wärmsten/kältesten/feuchtesten/trockensten ist (Räume der Raumklima-Karte).
@@ -261,6 +262,15 @@ FRAGE: ${frage}`;
   }
   // letzte Nacht: 18 Uhr bis 7 Uhr (vor 7 Uhr morgens: die laufende Nacht bis jetzt)
   function letzteNacht() { const j = new Date(), b = new Date(j); if (j.getHours() < 7) b.setTime(j.getTime()); else b.setHours(7, 0, 0, 0); const a = new Date(b); a.setDate(a.getDate() - (j.getHours() < 7 && j.getHours() >= 0 ? 1 : 1)); a.setHours(18, 0, 0, 0); if (j.getHours() < 7) { a.setTime(new Date(j).setHours(0, 0, 0, 0)); a.setDate(a.getDate() - 1); a.setHours(18, 0, 0, 0); } return { a, b }; }
+  // sichtbarer Ausschnitt des ELMO-Radars: von der Radar-Karte gemerkt (localStorage er_sicht), sonst aus Zoom/Höhe der Karte im Dashboard gerechnet
+  async function radarSicht(H) {
+    try { const v = JSON.parse(localStorage.getItem('er_sicht') || 'null'); if (v && v.n != null) return v; } catch (e) {}
+    const k = await dashKarte(H, 'custom:elmo-radar-card'); if (!k || k.show_flights === false) return null;
+    const lat = L.a(H, 'zone.home', 'latitude') ?? L.a(H, WETTER, 'latitude') ?? 50.358, lon = L.a(H, 'zone.home', 'longitude') ?? L.a(H, WETTER, 'longitude') ?? 9.558;
+    const z = +k.zoom || 9.75, hPx = (+k.height || 420) / 2 + 40, wPx = Math.min(window.innerWidth || 400, 600) / 2 + 40, mpp = 156543.03 * Math.cos(lat * Math.PI / 180) / Math.pow(2, z);
+    const dLat = hPx * mpp / 111320, dLng = wPx * mpp / (111320 * Math.cos(lat * Math.PI / 180));
+    return { n: lat + dLat, s: lat - dLat, w: lon - dLng, e: lon + dLng, maxAlt: +k.flight_max_alt_m || 0, adsb: k.adsb_entity || '', pref: k.adsb_filter || '' };
+  }
   // Sonnenhöhe (Näherung, ca. 0,5°) – für die goldene Stunde
   function sonnenHoehe(t, latG, lon) { const R = Math.PI / 180, d = t.getTime() / 864e5 + 2440587.5 - 2451545, g = (357.529 + 0.98560028 * d) * R, q = 280.459 + 0.98564736 * d;
     const l = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * R, e = (23.439 - 0.00000036 * d) * R, ra = Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l)) / R, dec = Math.asin(Math.sin(e) * Math.sin(l));
@@ -359,18 +369,28 @@ FRAGE: ${frage}`;
           if (heute && w != null && w >= 85 && L.s(H, 'sun.sun') === 'above_horizon') s += ' Bei der dichten Wolkendecke wird es aber kaum golden.'; }
         return { a: s, q: ['Sonnenstand'] }; } },
     // Flugzeuge über Elm (FlightRadar24 wie in der Radar-Karte)
-    { id: 'flugzeuge', re: /flugzeug|flieger|flüge|überflieg|hubschrauber|helikopter|helicopter|luftrettung/, f: (H, q) => {
-        const F = L.a(H, 'sensor.flightradar24_current_in_area', 'flights'); if (!Array.isArray(F)) return null;
-        if (!F.length) return { a: 'Gerade ist kein Flugzeug in der Gegend unterwegs.', q: ['FlightRadar24'] };
+    // Flugzeuge über Elm – nur die, die auch auf dem ELMO-Radar zu sehen sind (Ausschnitt + Höhenfilter + eigener ADS-B-Empfänger wie im Radar)
+    { id: 'flugzeuge', re: /flugzeug|flieger|flüge|überflieg|hubschrauber|helikopter|helicopter|luftrettung/, f: async (H, q) => {
+        const box = await radarSicht(H); if (!box) return null; const drin = (lat, lng, altFt) => lat != null && lng != null && lat <= box.n && lat >= box.s && lng >= box.w && lng <= box.e && !(box.maxAlt > 0 && altFt != null && altFt * 0.3048 > box.maxAlt);
+        const home = [L.a(H, WETTER, 'latitude') ?? 50.358, L.a(H, WETTER, 'longitude') ?? 9.558], km = (lat, lng) => Math.hypot((lat - home[0]) * 111.32, (lng - home[1]) * 111.32 * Math.cos(home[0] * Math.PI / 180));
+        const FR = (L.a(H, 'sensor.flightradar24_current_in_area', 'flights') || []).filter((f) => drin(f.latitude, f.longitude, f.altitude)).map((f) => Object.assign({}, f, { distance: km(f.latitude, f.longitude) }));
+        const calls = new Set(), hexes = new Set(); FR.forEach((f) => { [f.callsign, f.flight_number].forEach((k) => k && calls.add(String(k).trim().toUpperCase())); if (f.aircraft_icao_24bit) hexes.add(String(f.aircraft_icao_24bit).toLowerCase()); });
+        const pref = String(box.pref || '').split(',').map((x) => x.trim().toUpperCase()).filter(Boolean);
+        const AD = (box.adsb ? L.a(H, box.adsb, 'aircraft') || [] : []).filter((a) => { const cs = String(a.flight || '').trim().toUpperCase(), hex = String(a.hex || '').toLowerCase(), alt = a.alt_baro === 'ground' ? 0 : (a.alt_baro ?? a.alt_geom);
+          if (pref.length && (!cs || !pref.some((p) => cs.startsWith(p)))) return false; if ((cs && calls.has(cs)) || hexes.has(hex)) return false; if (a.seen_pos != null && a.seen_pos > 60) return false;
+          if (FR.some((f) => Math.hypot((f.latitude - a.lat) * 111.32, (f.longitude - a.lon) * 111.32 * 0.64) < 3 && Math.abs((f.altitude || 0) - (alt || 0)) < 1200)) return false; return drin(a.lat, a.lon, alt); })
+          .map((a) => ({ flight_number: String(a.flight || '').trim() || (a.r || String(a.hex || '').toUpperCase()), airline: a.desc || '', distance: km(a.lat, a.lon), altitude: a.alt_baro === 'ground' ? 0 : (a.alt_baro ?? a.alt_geom), aircraft_category: a.category === 'A7' || /^(CHX|CHRISTOPH|IBIS)/.test(String(a.flight || '').trim()) ? 'Helicopter' : '' }));
+        const F = FR.concat(AD);
+        if (!F.length) return { a: 'Auf dem Radar ist gerade kein Flugzeug zu sehen.', q: ['ELMO-Radar', 'FlightRadar24'] };
         const STADT = { Copenhagen: 'Kopenhagen', Gothenburg: 'Göteborg', Nice: 'Nizza', Warsaw: 'Warschau', Prague: 'Prag', Naples: 'Neapel', Milan: 'Mailand', Munich: 'München', Vienna: 'Wien', Rome: 'Rom', Brussels: 'Brüssel', Zurich: 'Zürich', Lisbon: 'Lissabon', Athens: 'Athen', Venice: 'Venedig', Cologne: 'Köln', Nuremberg: 'Nürnberg', Moscow: 'Moskau', Bucharest: 'Bukarest', Belgrade: 'Belgrad', Florence: 'Florenz', Seville: 'Sevilla', Cairo: 'Kairo', Antalya: 'Antalya', Istanbul: 'Istanbul', Frankfurt: 'Frankfurt' };
         const st = (c) => c ? (STADT[c] || c) : '';
         const N = F.slice().sort((x, y) => (x.distance ?? 999) - (y.distance ?? 999));
         if (/hubschrauber|helikopter|helicopter|luftrettung/.test(q)) { const Hs = N.filter((f) => /heli/i.test(f.aircraft_category || ''));
-          return { a: Hs.length ? `Ja, ${Hs.map((f) => `${f.flight_number || f.callsign || 'ein Hubschrauber'}${f.airline ? ' (' + f.airline + ')' : ''} in ${L.z(f.distance, 0)} km Entfernung`).join(' und ')}.` : `Gerade ist kein Hubschrauber in der Gegend – nur ${F.length === 1 ? 'ein Flugzeug' : F.length + ' Flugzeuge'}.`, q: ['FlightRadar24'] }; }
+          return { a: Hs.length ? `Ja, ${Hs.map((f) => `${f.flight_number || f.callsign || 'ein Hubschrauber'}${f.airline ? ' (' + f.airline + ')' : ''} in ${L.z(f.distance, 0)} km Entfernung`).join(' und ')}.` : `Auf dem Radar ist gerade kein Hubschrauber – nur ${F.length === 1 ? 'ein Flugzeug' : F.length + ' Flugzeuge'}.`, q: ['FlightRadar24'] }; }
         const heli = F.filter((f) => /heli/i.test(f.aircraft_category || '')).length;
         const satz = (f) => { const wer = f.flight_number || f.callsign || 'ein Flug', firma = f.airline_short || f.airline || '', von = st(f.airport_origin_city), nach = st(f.airport_destination_city);
           return `${wer}${firma ? ' (' + firma + ')' : ''}${von || nach ? ' ' + (von || '?') + ' → ' + (nach || '?') : ''}, ${L.z(f.distance, 0)} km entfernt in ${L.z((f.altitude || 0) * 0.3048, -2)} m Höhe`; };
-        let s = `Gerade ${F.length === 1 ? 'ist 1 Flugzeug' : 'sind ' + F.length + ' Flugzeuge'} in der Gegend${heli ? ' (davon ' + (heli === 1 ? 'ein Hubschrauber' : heli + ' Hubschrauber') + ')' : ''}. Am nächsten: ${satz(N[0])}.`;
+        let s = `Auf dem Radar ${F.length === 1 ? 'ist gerade 1 Flugzeug' : 'sind gerade ' + F.length + ' Flugzeuge'}${heli ? ' (davon ' + (heli === 1 ? 'ein Hubschrauber' : heli + ' Hubschrauber') + ')' : ''}. Am nächsten: ${satz(N[0])}.`;
         if (N[1]) s += ` Danach ${satz(N[1])}.`;
         return { a: s, q: ['FlightRadar24'] }; } },
     // Planeten – gleiche Rechnung wie der Sterne-Satz im Wettertext (JPL-Bahnelemente, sichtbar ab 8° Höhe, nur bei Dunkelheit)
