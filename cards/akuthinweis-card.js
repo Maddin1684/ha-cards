@@ -1,3 +1,4 @@
+// akuthinweis-card v1.8 (17.12.2026): Sprung setzt die Oberkante der Karte direkt unter die Kopfleiste (scroll-margin = Unterkante Header).
 // akuthinweis-card v1.7 (17.12.2026): iPhone ohne Pille – das Banner bleibt groß unter der Kopfleiste stehen, Personenbilder bleiben sichtbar (Pille nur auf iPad/Desktop ab 700 px).
 // akuthinweis-card v1.6 (17.12.2026): iPhone – Pille setzt sich an die Stelle der Personenbilder, die solange ausgeblendet werden (kommen zurück, sobald die Meldung weg ist oder das Banner wieder groß ist).
 // akuthinweis-card v1.5 (17.12.2026): Banner liegt in der obersten Ebene (Popover/Top Layer) – nichts mehr darüber; Lage richtet sich nach den Personenbildern (personen-leiste-card): Banner unter der Kopfleiste, Pille auf dem iPad rechts neben den Personen, auf dem iPhone als rundes Icon links daneben.
@@ -27,7 +28,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.7';
+const V = '1.8';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0.25, tier: 0.25, tuer: 1 };
@@ -543,9 +544,21 @@ class AkuthinweisCard extends HTMLElement {
   }
   _springeLive(s) {
     if (s.sprung === 'abfall') { if (window.adminFenster && window.adminFenster.oeffnen) window.adminFenster.oeffnen(this._hass, 'abfall'); }
-    else { const el = this._finde(KARTEN[s.sprung]); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    else { const el = this._finde(KARTEN[s.sprung]); if (el) { const ziel = el.closest ? (this._karteVon(el) || el) : el;
+      ziel.style.scrollMarginTop = (this._kopfUnten() + 8) + 'px';   // Oberkante der Karte direkt unter der Kopfleiste
+      ziel.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
     if (s.ok) { this._sp.innerHTML = `<ha-icon icon="mdi:check-circle"></ha-icon>${s.ok}`; this._sp.classList.add('on'); clearTimeout(this._ts); this._ts = setTimeout(() => this._sp.classList.remove('on'), 1500); }
     setTimeout(() => this._pruefe(), 800);
+  }
+  _kopfUnten() {   // Unterkante der Kopfleiste (HA-Header), sonst über die Personenbilder geschätzt
+    const root = this._finde('hui-root'); const sr = root && root.shadowRoot;
+    const kopf = sr && (sr.querySelector('.header') || sr.querySelector('app-header') || sr.querySelector('ha-top-app-bar-fixed') || sr.querySelector('.toolbar'));
+    const r = kopf && kopf.getBoundingClientRect(); if (r && r.height > 20 && r.bottom < 260) return Math.round(r.bottom);
+    const p = this._personen(); return p ? Math.round(p.bottom + 12) : 64;
+  }
+  _karteVon(el) {   // äußerer Karten-Rahmen (hui-card), damit auch der obere Rand sichtbar ist
+    let x = el; for (let i = 0; i < 6 && x; i++) { if (x.localName === 'hui-card' || x.localName === 'hui-section') return x; x = x.parentNode && x.parentNode.host ? x.parentNode.host : x.parentElement || (x.getRootNode && x.getRootNode().host); }
+    return null;
   }
   _finde(tag) {   // Karte im Dashboard suchen (auch in Shadow-DOMs)
     if (!tag) return null; const start = document.querySelector('home-assistant'); if (!start) return null;
