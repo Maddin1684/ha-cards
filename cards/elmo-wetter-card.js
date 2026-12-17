@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.52 (17.12.2026): statt Verwandlung rollt hinter dem grünen Punkt 'Frag mich' mit kleinem, dezentem Tipp-Symbol aus und wieder ein (Variante A); ELMO und Punkt bleiben stehen.
 // elmo-wetter-card v4.51 (17.12.2026): Frag-mich-Verwandlung ruckelfrei als Ebene über ELMO (nichts verschiebt sich), grüner Punkt blendet dabei aus, schneller (Buchstaben 0,28 s, Frage 0,7 s), nur noch alle 20 s.
 // elmo-wetter-card v4.50 (17.12.2026): 'Frag mich' neben ELMO ersetzt – ELMO verwandelt sich kurz selbst in 'Frag mich' (Buchstaben weich überblenden, Variante C); Frage darunter blendet langsamer (1,6 s).
 // elmo-wetter-card v4.49 (17.12.2026): Frage-Tipp startet mit dem ersten Tippen des Wettertexts, danach alle 8 s für 3 s; 'Frag mich' und Frage blenden weich (1 s) aus statt hart.
@@ -5962,15 +5963,11 @@ let saunaHtml = '';
     .elmo-tipp.an { opacity:1; pointer-events:auto; }
     .elmo-tipp b { font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; }
     .elmo-tipp-weg { transition:opacity .7s ease-in-out; opacity:0 !important; }
-    .elmo-morph { display:none; position:absolute; z-index:3; align-items:center; line-height:1; white-space:pre; cursor:pointer; }
-    .elmo-morph i { font-style:normal; display:inline-block; will-change:opacity,filter,transform; transition:opacity .28s ease-out, filter .28s ease-out, transform .28s ease-out; }
-    .elmo-morph i.weg, .elmo-morph svg.weg { opacity:0; filter:blur(3px); transform:translateY(-2px); }
-    .elmo-morph svg { width:11px; height:11px; margin-right:2px; flex:0 0 auto; transition:opacity .35s ease-out, filter .35s ease-out, transform .35s ease-out; }
-    .elmo-morph.blitz { animation:fmblitz 1.1s ease-out; }
-    .elmo-fragmich { display:inline-flex; align-items:center; line-height:1; margin-left:7px; white-space:nowrap; cursor:pointer; font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; opacity:0; transition:opacity 1s ease-in-out; pointer-events:none; }
-    .elmo-fragmich.an { opacity:.9; pointer-events:auto; }
-    .elmo-fragmich svg { width:11px; height:11px; margin-right:2px; flex:0 0 auto; }
-    .elmo-fragmich.an { animation:fmblitz 1.1s ease-out; }
+    .elmo-fragmich { display:inline-flex; align-items:center; line-height:1; overflow:hidden; white-space:nowrap; cursor:pointer; max-width:0; margin-left:0; opacity:0; pointer-events:none;
+      transition:max-width .6s cubic-bezier(.3,.7,.2,1), margin-left .6s ease, opacity .45s ease; }
+    .elmo-fragmich.an { max-width:120px; margin-left:7px; opacity:1; pointer-events:auto; }
+    .elmo-fragmich .fm-t { font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; }
+    .elmo-fragmich svg { width:9px; height:9px; margin-left:3px; flex:0 0 auto; opacity:.55; }
     @keyframes fmblitz { 0% { filter:brightness(1); } 18% { filter:brightness(2.4) drop-shadow(0 0 3px rgba(120,220,255,.9)); } 45% { filter:brightness(1.3); } 100% { filter:brightness(1); } }
     .elmo-fr { position:absolute; z-index:6; box-sizing:border-box; display:flex; flex-direction:column; text-align:center; color:rgba(255,255,255,.85); font-size:clamp(11px, 1.2vw, 14px); line-height:1.3; cursor:default; padding-bottom:10px; }
     .elmo-fr .fr-txt { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden; padding-bottom:6px; }
@@ -6009,13 +6006,13 @@ let saunaHtml = '';
     },
     _tipSync() {
       const r = this.shadowRoot; if (r && !r.getElementById('elmo-fr-css')) { const st = document.createElement('style'); st.id = 'elmo-fr-css'; st.textContent = FR_CSS; r.appendChild(st); }
-      // v4.50: ELMO verwandelt sich kurz in 'Frag mich' (Buchstaben weich überblenden) – Ebene vor ELMO einsetzen
-      const gs = this._grid && this._grid.querySelector('.ki-weather-title .elmo-glow-sweep');
-      if (gs && !(gs.previousElementSibling && gs.previousElementSibling.classList.contains('elmo-morph'))) {
-        const m = document.createElement('span'); m.className = 'elmo-morph';
-        m.addEventListener('click', (e) => { e.stopPropagation(); this._tipWeg(); this._frAuf(); });
-        gs.before(m);
-        if (this._tip && this._tip.el) { this._tip.el = null; }   // Neuaufbau während Tipp: Zustand verwerfen
+      // v4.52: hinter dem grünen Punkt rollt 'Frag mich' (+ kleines Tipp-Symbol) aus und wieder ein – ELMO und Punkt bleiben stehen
+      const dot = this._grid && this._grid.querySelector('.ki-weather-title .elmo-live-dot');
+      if (dot && !(dot.nextElementSibling && dot.nextElementSibling.classList.contains('elmo-fragmich'))) {
+        const fm = document.createElement('span'); fm.className = 'elmo-fragmich';
+        fm.innerHTML = '<span class="fm-t">Frag mich</span><svg viewBox="0 0 24 24"><defs><linearGradient id="elmo-fm-g" x1="0" x2="1"><stop offset="0" stop-color="#2f7dff"/><stop offset="1" stop-color="#30d158"/></linearGradient></defs><path fill="url(#elmo-fm-g)" d="M10,9A1,1 0 0,1 11,8A1,1 0 0,1 12,9V13.47L13.21,13.6L18.15,15.79C18.68,16.03 19,16.56 19,17.14V21.5C18.97,22.32 18.32,22.97 17.5,23H11C10.62,23 10.26,22.85 10,22.57L5.1,18.37L5.84,17.6C6.03,17.39 6.3,17.28 6.58,17.28H6.8L10,19V9M11,5A4,4 0 0,1 15,9C15,10.5 14.2,11.77 13,12.46V11.24C13.61,10.69 14,9.89 14,9A3,3 0 0,0 11,6A3,3 0 0,0 8,9C8,9.89 8.39,10.69 9,11.24V12.46C7.8,11.77 7,10.5 7,9A4,4 0 0,1 11,5Z"/></svg>';
+        fm.addEventListener('click', (e) => { e.stopPropagation(); this._tipWeg(); this._frAuf(); });
+        dot.after(fm);
       }
       if (this._tip) return;
       this._tip = { i: 0 }; if (!this._c.tippen_v2) setTimeout(() => this._tipStart(), 3000);   // ohne Tipp-Effekt: kurz nach dem Laden
@@ -6039,38 +6036,11 @@ let saunaHtml = '';
       titel.appendChild(el); t.el = el; t.ziel = ziel;
       ziel.style.transition = 'opacity .7s ease-in-out';
       requestAnimationFrame(() => { ziel.classList.add('elmo-tipp-weg'); el.classList.add('an'); });
-      this._morph(true);
-      clearTimeout(t.tm); t.tm = setTimeout(() => this._tipWeg(), 3700);   // ~0,7 s Verwandeln + 3 s stehen
+      { const fm = this._grid.querySelector('.elmo-fragmich'); if (fm) { fm.classList.remove('an'); void fm.offsetWidth; fm.classList.add('an'); } }
+      clearTimeout(t.tm); t.tm = setTimeout(() => this._tipWeg(), 3600);   // ~0,6 s ausrollen + 3 s stehen
     },
     _tipWeg() { const t = this._tip; if (!t || !t.el) return; const el = t.el, z = t.ziel; t.el = null; clearTimeout(t.tm);
-      el.classList.remove('an'); if (z) z.classList.remove('elmo-tipp-weg'); this._morph(false); setTimeout(() => el.remove(), 800); },
-    // Buchstaben von ELMO verschwimmen nacheinander, 'Frag mich' taucht Buchstabe für Buchstabe auf (und zurück)
-    _morph(an) {
-      const g = this._grid; if (!g) return; const m = g.querySelector('.elmo-morph'), gs = g.querySelector('.ki-weather-title .elmo-glow-sweep'); if (!m || !gs) return;
-      const tok = (this._mTok = (this._mTok || 0) + 1), ok = () => tok === this._mTok && m.isConnected, warte = (ms) => new Promise((r) => setTimeout(r, ms));
-      const FARB = ['#2f7dff', '#2c8ef0', '#2a9fe0', '#2ab0c8', '#2cbfa8', '#2ec98a', '#2fcf70', '#30d158', '#30d158'];
-      const setz = (txt, fing, grau) => { m.innerHTML = (fing ? '<svg class="weg" viewBox="0 0 24 24"><defs><linearGradient id="elmo-mo-g" x1="0" x2="1"><stop offset="0" stop-color="#2f7dff"/><stop offset="1" stop-color="#30d158"/></linearGradient></defs><path fill="url(#elmo-mo-g)" d="M10,9A1,1 0 0,1 11,8A1,1 0 0,1 12,9V13.47L13.21,13.6L18.15,15.79C18.68,16.03 19,16.56 19,17.14V21.5C18.97,22.32 18.32,22.97 17.5,23H11C10.62,23 10.26,22.85 10,22.57L5.1,18.37L5.84,17.6C6.03,17.39 6.3,17.28 6.58,17.28H6.8L10,19V9M11,5A4,4 0 0,1 15,9C15,10.5 14.2,11.77 13,12.46V11.24C13.61,10.69 14,9.89 14,9A3,3 0 0,0 11,6A3,3 0 0,0 8,9C8,9.89 8.39,10.69 9,11.24V12.46C7.8,11.77 7,10.5 7,9A4,4 0 0,1 11,5Z"/></svg>' : '')
-          + [...txt].map((c, i) => `<i style="color:${grau ? 'rgba(255,255,255,.45)' : FARB[Math.min(i, FARB.length - 1)]}">${c === ' ' ? '&nbsp;' : c}</i>`).join(''); };
-      const raus = async () => { for (const c of m.querySelectorAll('i,svg')) { if (!ok()) return; c.classList.add('weg'); await warte(35); } await warte(260); };
-      const rein = async () => { const L = [...m.querySelectorAll('i')]; L.forEach((c) => c.classList.add('weg')); await warte(30); const sv = m.querySelector('svg'); if (sv) sv.classList.remove('weg');
-        for (const c of L) { if (!ok()) return; c.classList.remove('weg'); await warte(40); } };
-      const dot = gs.nextElementSibling && gs.nextElementSibling.classList.contains('elmo-live-dot') ? gs.nextElementSibling : null;
-      (async () => {
-        if (an) {
-          // v4.51: als Ebene über ELMO (absolut) – kein Verschieben von Punkt/Uhr; grüner Punkt blendet aus
-          const cs = getComputedStyle(gs), par = gs.parentElement; if (getComputedStyle(par).position === 'static') par.style.position = 'relative';
-          Object.assign(m.style, { fontSize: cs.fontSize, fontWeight: cs.fontWeight, fontFamily: cs.fontFamily, letterSpacing: cs.letterSpacing,
-            left: gs.offsetLeft + 'px', top: gs.offsetTop + 'px', height: gs.offsetHeight + 'px' });
-          m.classList.remove('blitz'); setz('ELMO', false, true); m.style.display = 'inline-flex'; gs.style.opacity = '0';
-          if (dot) { dot.style.setProperty('animation', 'none', 'important'); dot.style.transition = 'opacity .3s ease'; dot.style.setProperty('opacity', '0', 'important'); }   // Puls-Animation würde opacity sonst überschreiben
-          await raus(); if (!ok()) return; setz('Frag mich', true, false); await rein(); if (!ok()) return; m.classList.add('blitz');
-        } else {
-          if (m.style.display !== 'inline-flex') return;
-          await raus(); if (!ok()) return; setz('ELMO', false, true); await rein(); await warte(300); if (!ok()) return;
-          m.style.display = 'none'; gs.style.opacity = ''; if (dot) { dot.style.removeProperty('opacity'); dot.style.removeProperty('animation'); }
-        }
-      })();
-    },
+      el.classList.remove('an'); if (z) z.classList.remove('elmo-tipp-weg'); { const fm = this._grid && this._grid.querySelector('.elmo-fragmich'); if (fm) fm.classList.remove('an'); } setTimeout(() => el.remove(), 800); },
     _frKlick(ev) {
       const t = ev.composedPath ? ev.composedPath()[0] : ev.target; if (this._fr && this._fr.box && this._fr.box.contains(t)) { this._frBox(t); return true; }
       if (this._fr) return false;
