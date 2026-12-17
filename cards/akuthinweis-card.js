@@ -1,8 +1,9 @@
+// akuthinweis-card v0.4 (17.12.2026): Person/Tier mit Kamera-Standbild (rechts im Banner, in der Pille rund statt Icon); Abkühlpause und Admin-Meldung raus; Icons wie in Martins Karten (mein:abfall-gelb, mein:sauna-huette, mdi:creation für Polarlicht, mdi:car-traction-control für Glätte); Tier ergänzt.
 // akuthinweis-card v0.3 (17.12.2026): Banner schrumpft nach 8 s zur Pille (Icon + Kurzwort) unter der Dynamic Island, Tippen klappt auf; neue Meldung kommt groß. Neu: Enyaq morgens vorklimatisieren (Knopf), Tonnen, ISS, Polarlicht, Sauna bereit/Abkühlpause, Wäsche fertig, Pegel Elmbach, Glätte, Admin „Anstehend“. Antippen = gesehen + Sprung zur Karte (statt „Gesehen“-Knopf), auch beim Einsatz. Info-Meldungen verschwinden nach 30 s.
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '0.3';
+const V = '0.4';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158', gelb: '#ffd60a', lila: '#bf5af2', info: '#aeaeb2', enyaq: 'rgb(64,200,224)' };
 
@@ -11,7 +12,8 @@ const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158'
 const SZ = [
   // bisherige Akuthinweise (Zustand)
   { g: 'Bisher', k: 'tuer', n: 'Tür offen', kurz: 'Tür', c: C.rot, i: 'mdi:door-open', t: 'Haustür offen', s: 'seit 22:01 Uhr', sprung: 'Türen und Fenster' },
-  { g: 'Bisher', k: 'person', n: 'Person', kurz: 'Hof', c: C.rot, i: 'mdi:walk', t: 'Person im Hof', s: 'Hof-Kamera · gerade eben', sprung: 'Kamera Hof' },
+  { g: 'Bisher', k: 'person', n: 'Person', kurz: 'Hof', c: C.rot, i: 'mdi:walk', t: 'Person im Hof', s: 'Hof-Kamera · gerade eben', sprung: 'Kamera Hof', bild: 'hof' },
+  { g: 'Bisher', k: 'tier', n: 'Tier', kurz: 'Garten', c: C.gelb, i: 'mdi:paw', t: 'Tier im Garten', s: 'Garten-Kamera · Katze', sprung: 'Kamera Garten', bild: 'garten' },
   { g: 'Bisher', k: 'wind', n: 'Wind', kurz: '72', c: C.wetter, i: 'mdi:weather-windy', t: 'Böen 72 km/h', s: 'Wetterstation · Dachgiebel', sprung: 'Wetterstation' },
   // Bestätigen per Knopf
   { g: 'Bestätigen', k: 'enyaqmorgen', n: 'Enyaq morgens', kurz: 'Klima?', c: C.enyaq, i: 'mdi:car-defrost-front', t: 'Enyaq vorklimatisieren?', s: '−2 °C · Scheiben vereist', frist: 70,
@@ -24,7 +26,7 @@ const SZ = [
     sheet: { t: 'Regen in 10 Min.', p: 'Das Badfenster ist noch gekippt.', m: 'Nowcast · Fenster-Sensor', b: ['Ok, mache ich zu'], ok: 'Hinweis bleibt, bis das Fenster zu ist' } },
   { g: 'Bestätigen', k: 'gewitterfenster', n: 'Fenster + Gewitter', kurz: 'Fenster', c: C.wetter, i: 'mdi:weather-lightning', t: 'Gewitter – 2 Fenster offen', s: 'Blitz vor 2 Min. · ca. 8 km',
     sheet: { t: 'Gewitter in der Nähe', p: 'Badfenster und Schlafzimmerfenster sind offen.', m: 'Blitzsensor · Fenster-Sensoren', b: ['Ok, mache ich zu'], ok: 'Hinweis bleibt, bis die Fenster zu sind' } },
-  { g: 'Bestätigen', k: 'sturmfenster', n: 'Fenster + Sturm', kurz: 'Fenster', c: C.wetter, i: 'mdi:weather-windy-variant', t: 'Sturmböen ab 23 Uhr – Fenster offen', s: 'DWD-Warnung',
+  { g: 'Bestätigen', k: 'sturmfenster', n: 'Fenster + Sturm', kurz: 'Fenster', c: C.wetter, i: 'mdi:weather-windy', t: 'Sturmböen ab 23 Uhr – Fenster offen', s: 'DWD-Warnung',
     sheet: { t: 'Sturmböen bis 85 km/h', p: 'DWD-Warnung ab 23 Uhr. Das Schlafzimmerfenster ist offen.', m: 'DWD · Fenster-Sensor', b: ['Ok, mache ich zu'], ok: 'Hinweis bleibt, bis das Fenster zu ist' } },
   { g: 'Bestätigen', k: 'enyaq', n: 'Enyaq abends', kurz: '24 %', c: C.enyaq, i: 'mdi:ev-plug-type2', t: 'Enyaq 24 % – nicht eingesteckt', s: 'Ladekabel',
     sheet: { t: 'Enyaq nicht eingesteckt', p: 'Akku bei 24 %, das Ladekabel steckt nicht.', m: 'Škoda · Wallbox · ab 20 Uhr', b: ['Ok, stecke ich ein'], ok: 'Erinnerung bestätigt', later: true } },
@@ -32,15 +34,13 @@ const SZ = [
     sheet: { t: 'Niemand zu Hause', p: 'Im Wohnzimmer brennt noch Licht, das Badfenster ist gekippt.', m: 'Personen · Beleuchtung · Fenster', b: ['Licht aus', 'Passt so'], ok: 'Licht aus – Fenster bitte selbst prüfen' } },
   // Antippen = gesehen + Sprung
   { g: 'Antippen = Sprung', k: 'einsatz', n: 'Einsatz', kurz: 'Einsatz', c: C.rot, i: 'mdi:fire-truck', t: 'Einsatz', s: 'Alarm 22:04 Uhr · Antippen für Details', sprung: 'Aktuell · Einsatz' },
-  { g: 'Antippen = Sprung', k: 'tonne', n: 'Tonne', kurz: 'Gelb', c: C.gelb, i: 'mdi:trash-can-outline', t: 'Morgen Gelbe Tonne', s: 'heute Abend rausstellen', sprung: 'Abfallkalender' },
+  { g: 'Antippen = Sprung', k: 'tonne', n: 'Tonne', kurz: 'Gelb', c: C.gelb, i: 'mein:abfall-gelb', t: 'Morgen Gelbe Tonne', s: 'heute Abend rausstellen', sprung: 'Abfallkalender' },
   { g: 'Antippen = Sprung', k: 'iss', n: 'ISS', kurz: '18:42', c: C.gelb, i: 'mdi:space-station', t: 'ISS um 18:42 Uhr sichtbar', s: '5 Min. · von West nach Ost · hell', sprung: 'Wetter · ISS', dauer: 30 },
-  { g: 'Antippen = Sprung', k: 'polar', n: 'Polarlicht', kurz: 'Kp 6', c: C.lila, i: 'mdi:star-shooting-outline', t: 'Polarlicht möglich', s: 'Kp 6 · klarer Himmel · Blick nach Norden', sprung: 'Wetter · Polarlicht' },
-  { g: 'Antippen = Sprung', k: 'saunabereit', n: 'Sauna bereit', kurz: '80°', c: C.rot, i: 'mdi:sauna', t: 'Sauna bereit · 80 °C', s: 'aufgeheizt in 38 Min. · Aufguss wählen?', sprung: 'Sauna' },
-  { g: 'Antippen = Sprung', k: 'saunapause', n: 'Abkühlpause', kurz: '15:00', c: C.blau, i: 'mdi:timer-sand-complete', t: 'Abkühlpause vorbei', s: '15 Min. · bereit für Gang 2', sprung: 'Sauna', dauer: 30 },
+  { g: 'Antippen = Sprung', k: 'polar', n: 'Polarlicht', kurz: 'Kp 6', c: C.lila, i: 'mdi:creation', t: 'Polarlicht möglich', s: 'Kp 6 · klarer Himmel · Blick nach Norden', sprung: 'Wetter · Polarlicht' },
+  { g: 'Antippen = Sprung', k: 'saunabereit', n: 'Sauna bereit', kurz: '80°', c: C.rot, i: 'mein:sauna-huette', t: 'Sauna bereit · 80 °C', s: 'aufgeheizt in 38 Min. · Aufguss wählen?', sprung: 'Sauna' },
   { g: 'Antippen = Sprung', k: 'waesche', n: 'Wäsche fertig', kurz: 'Wäsche', c: C.gruen, i: 'mdi:washing-machine', t: 'Waschmaschine fertig', s: 'Baumwolle 40° · seit 5 Min.', sprung: 'Wäsche' },
   { g: 'Antippen = Sprung', k: 'pegel', n: 'Pegel Elmbach', kurz: '52 cm', c: C.gelb, i: 'mdi:waves-arrow-up', t: 'Elmbach 52 cm', s: 'steigt · +8 cm in 1 Std.', sprung: 'Wetterstation · Pegel' },
-  { g: 'Antippen = Sprung', k: 'glaette', n: 'Glätte', kurz: 'Glatt', c: C.blau, i: 'mdi:snowflake-alert', t: 'Glätte möglich', s: 'Boden 0 °C · nass · Treppe vorsichtig', sprung: 'Wetter' },
-  { g: 'Antippen = Sprung', k: 'admin', n: 'Admin', kurz: '3', c: C.info, i: 'mdi:clipboard-check-outline', t: '3 Dinge anstehend', s: 'Admin-Portal · nur für dich', sprung: 'Admin-Portal' },
+  { g: 'Antippen = Sprung', k: 'glaette', n: 'Glätte', kurz: 'Glatt', c: C.blau, i: 'mdi:car-traction-control', t: 'Glätte möglich', s: 'Boden 0 °C · nass · Treppe vorsichtig', sprung: 'Wetter' },
   { g: 'Antippen = Sprung', k: 'zigbee', n: 'Info', kurz: 'Zigbee', c: C.info, i: 'mdi:zigbee', t: 'Zigbee2MQTT neu gestartet', s: 'Watchdog · 4 Geräte wieder da', dauer: 30 },
 ];
 
@@ -73,6 +73,9 @@ const CSS_BANNER = `
 .b.klein .tx,.b.klein .go,.b.klein .f{display:none}
 .b.klein .k{display:block}
 .b.klein ha-icon.ic{--mdc-icon-size:17px}
+.pic{width:44px;height:33px;border-radius:7px;object-fit:cover;flex:none;background:#222}
+.b.klein .pic{width:24px;height:24px;border-radius:50%;order:-1}
+.b.klein.mitbild ha-icon.ic{display:none}
 .b.klein.oben{box-shadow:0 6px 16px rgba(0,0,0,.3)}
 .sp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);z-index:9003;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;
  font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-size:14px;color:#fff;background:rgba(30,30,40,.9);
@@ -157,14 +160,22 @@ class AkuthinweisCard extends HTMLElement {
     });
   }
 
+  _bild(wo) {   // Live-Standbild der Kamera (entity_picture mit Token), Kamera per Name gesucht
+    const st = this._hass && this._hass.states; if (!st) return '';
+    const id = (this._c.kameras && this._c.kameras[wo]) || Object.keys(st).find(e => e.startsWith('camera.') && e.includes(wo) && st[e].attributes.entity_picture);
+    const u = id && st[id].attributes.entity_picture;
+    return u ? u + (u.includes('?') ? '&' : '?') + 't=' + Date.now() : '';
+  }
   _zeig(s, neu) {
     if (!this._b) return;
     this._uhren();
     this._akt = s.k ? s : null;
     const b = this._b;
     const pfeil = s.sheet || s.sprung;
+    const bild = s.bild ? this._bild(s.bild) : '';
     b.style.setProperty('--c', s.c);
-    b.innerHTML = `<ha-icon class="ic" icon="${s.i}"></ha-icon><span class="k">${s.kurz || ''}</span><div class="tx"><div class="t">${s.t}</div><div class="s">${s.s}</div></div>${pfeil ? `<ha-icon class="go" icon="${s.sprung ? 'mdi:arrow-top-right' : 'mdi:chevron-right'}"></ha-icon>` : ''}${s.frist ? `<span class="f" style="width:${s.frist}%"></span>` : ''}`;
+    b.classList.toggle('mitbild', !!bild);
+    b.innerHTML = `<ha-icon class="ic" icon="${s.i}"></ha-icon><span class="k">${s.kurz || ''}</span><div class="tx"><div class="t">${s.t}</div><div class="s">${s.s}</div></div>${bild ? `<img class="pic" src="${bild}" alt="">` : ''}${pfeil ? `<ha-icon class="go" icon="${s.sprung ? 'mdi:arrow-top-right' : 'mdi:chevron-right'}"></ha-icon>` : ''}${s.frist ? `<span class="f" style="width:${s.frist}%"></span>` : ''}`;
     b.classList.remove('weg', 'neu', 'klein'); void b.offsetWidth;
     if (neu) b.classList.add('neu');
     if (s.k) this._tk = setTimeout(() => b.classList.add('klein'), KLEIN_NACH);
