@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.54 (17.12.2026): 'Frag mich' rollt langsamer und weicher aus dem Punkt (1,5 s, weiche Kante, Text gleitet mit) und genauso langsam von rechts nach links zurück.
 // elmo-wetter-card v4.53 (17.12.2026): Nach beantworteter Frage führt ein Tipp auf die Antwort direkt zurück zur ELMO-Ansicht.
 // elmo-wetter-card v4.52 (17.12.2026): statt Verwandlung rollt hinter dem grünen Punkt 'Frag mich' mit kleinem, dezentem Tipp-Symbol aus und wieder ein (Variante A); ELMO und Punkt bleiben stehen.
 // elmo-wetter-card v4.51 (17.12.2026): Frag-mich-Verwandlung ruckelfrei als Ebene über ELMO (nichts verschiebt sich), grüner Punkt blendet dabei aus, schneller (Buchstaben 0,28 s, Frage 0,7 s), nur noch alle 20 s.
@@ -5965,8 +5966,11 @@ let saunaHtml = '';
     .elmo-tipp b { font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; }
     .elmo-tipp-weg { transition:opacity .7s ease-in-out; opacity:0 !important; }
     .elmo-fragmich { display:inline-flex; align-items:center; line-height:1; overflow:hidden; white-space:nowrap; cursor:pointer; max-width:0; margin-left:0; opacity:0; pointer-events:none;
-      transition:max-width .6s cubic-bezier(.3,.7,.2,1), margin-left .6s ease, opacity .45s ease; }
-    .elmo-fragmich.an { max-width:120px; margin-left:7px; opacity:1; pointer-events:auto; }
+      -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent);
+      transition:max-width 1.5s cubic-bezier(.45,.05,.25,1), margin-left 1.5s cubic-bezier(.45,.05,.25,1), opacity 1.1s ease; }
+    .elmo-fragmich.an { max-width:136px; margin-left:7px; padding-right:16px; margin-right:-16px; opacity:1; pointer-events:auto; }   /* Platz für die weiche Kante, damit das Symbol ganz sichtbar ist */
+    .elmo-fragmich .fm-t, .elmo-fragmich svg { transform:translateX(-10px); transition:transform 1.5s cubic-bezier(.45,.05,.25,1); }
+    .elmo-fragmich.an .fm-t, .elmo-fragmich.an svg { transform:translateX(0); }
     .elmo-fragmich .fm-t { font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; }
     .elmo-fragmich svg { width:9px; height:9px; margin-left:3px; flex:0 0 auto; opacity:.55; }
     @keyframes fmblitz { 0% { filter:brightness(1); } 18% { filter:brightness(2.4) drop-shadow(0 0 3px rgba(120,220,255,.9)); } 45% { filter:brightness(1.3); } 100% { filter:brightness(1); } }
@@ -6038,10 +6042,10 @@ let saunaHtml = '';
       ziel.style.transition = 'opacity .7s ease-in-out';
       requestAnimationFrame(() => { ziel.classList.add('elmo-tipp-weg'); el.classList.add('an'); });
       { const fm = this._grid.querySelector('.elmo-fragmich'); if (fm) { fm.classList.remove('an'); void fm.offsetWidth; fm.classList.add('an'); } }
-      clearTimeout(t.tm); t.tm = setTimeout(() => this._tipWeg(), 3600);   // ~0,6 s ausrollen + 3 s stehen
+      clearTimeout(t.tm); t.tm = setTimeout(() => this._tipWeg(), 4500);   // ~1,5 s ausrollen + 3 s stehen
     },
     _tipWeg() { const t = this._tip; if (!t || !t.el) return; const el = t.el, z = t.ziel; t.el = null; clearTimeout(t.tm);
-      el.classList.remove('an'); if (z) z.classList.remove('elmo-tipp-weg'); { const fm = this._grid && this._grid.querySelector('.elmo-fragmich'); if (fm) fm.classList.remove('an'); } setTimeout(() => el.remove(), 800); },
+      el.classList.remove('an'); if (z) z.classList.remove('elmo-tipp-weg'); { const fm = this._grid && this._grid.querySelector('.elmo-fragmich'); if (fm) fm.classList.remove('an'); } setTimeout(() => el.remove(), 1600); },
     _frKlick(ev) {
       const t = ev.composedPath ? ev.composedPath()[0] : ev.target; if (this._fr && this._fr.box && this._fr.box.contains(t)) { this._frBox(t); return true; }
       if (this._fr) return false;
