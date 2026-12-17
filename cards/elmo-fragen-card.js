@@ -1,3 +1,4 @@
+// elmo-fragen-card v2.2 (17.12.2026): Wetter-Fragen bekommen die Vorhersage von Weather Fusion AI mit (weather.get_forecasts: 7 Tage mit Höchst-/Tiefstwert, 12 Stunden) – vorher fehlte z. B. die Höchsttemperatur.
 // elmo-fragen-card v2.1 (17.12.2026): Gemini meldet oft 503 (überlastet) – bis zu 3 Versuche mit Pause, dabei Wechsel auf ai_task.google_ai_task_2; Fehlertext nennt Überlastung.
 // elmo-fragen-card v2.0 (17.12.2026): Frage-Logik als gemeinsamer Baustein window.elmoFragen (auch fuer die ELMO-Karte, Option fragen: true). 'Frag dein Haus': Bereich wird an Stichworten erkannt (Wetter, Sauna, Enyaq, Energie/Wasser, Haus) – nur passende Werte gehen an Gemini, ohne Treffer eine kurze Haus-Uebersicht. Plan-Fragen ('wann laeuft …'): passende Geraete per Name, dazu Zeitplaene und – nur fuer Admins – die Ausloeser der Automationen, die das Geraet schalten.
 // elmo-fragen-card v1.2 (17.12.2026): 'Lücke merken' unter jeder Antwort – schreibt Frage + Antwort in todo.elmo_lucken (Doku gezielt ergänzen); bei 'nicht sicher' hervorgehoben.
@@ -15,7 +16,7 @@
 
   // ---------- Bereiche (Stichworte -> Entitaeten) ----------
   const BEREICHE = {
-    wetter: { w: /wetter|elmo|hausbild|haus ?bild|radar|regen|schnee|eisregen|frost|reif|wolke|bewölk|sonne|sonnig|teilweise|nebel|wind|böe|gewitter|blitz|temperatur|grad|kalt|warm|mond|stern|polarlicht|wettertext|satz|kamera.?check|niederschlag|glätte|glatt|nowcast|fusion|kalibrier/i },
+    wetter: { w: /höchst|tiefst|vorhersage|morgen|wochenende|wie warm|wie kalt|wetter|elmo|hausbild|haus ?bild|radar|regen|schnee|eisregen|frost|reif|wolke|bewölk|sonne|sonnig|teilweise|nebel|wind|böe|gewitter|blitz|temperatur|grad|kalt|warm|mond|stern|polarlicht|wettertext|satz|kamera.?check|niederschlag|glätte|glatt|nowcast|fusion|kalibrier/i },
     sauna: { w: /sauna|aufguss|aufgüss|gang|gänge|saunier/i, e: /sauna|aufguss/i },
     enyaq: { w: /enyaq|auto|laden|ladung|lade|akku|reichweite|km|kilometer|leasing|wallbox|vorheiz|vorklima|skoda|škoda/i, e: /enyaq|wallbox|skoda/i },
     energie: { w: /strom|solar|energie|bezug|netz|einspeis|verbrauch|kwh|watt|solarbank|balkon|wasser|liter|dusch|wasch|trockner|kosten|€|euro/i, e: /strom|solar|solarbank|balkonkraftwerk|bezug|einspeis|wasser|flowiq|wasch|trockner|energie|verbrauch/i },
@@ -100,6 +101,16 @@
       [doku, vl] = await Promise.all([holen(RAW + 'docs/wetter-projekt.md'), verlauf()]);
       ((doku + '\n' + vl).match(/\b(?:sensor|binary_sensor|input_[a-z]+|weather|sun|counter|switch)\.[a-z0-9_]+/g) || []).forEach((x) => ids.add(x));
       ['sensor.wetter_dashboard_text', 'sensor.niederschlagsart', 'sensor.sonnenklassifikation_heute', 'sensor.elmo_bewoelkungsgrad', 'weather.weather_fusion_ai_elm', 'sun.sun', 'sensor.wohnen_wohnen_wohnen_aussen_temperature', 'sensor.schneedecke'].forEach((x) => ids.add(x));
+    }
+    if (wetter) {
+      try { const w = 'weather.weather_fusion_ai_elm';
+        const [tg, st] = await Promise.all(['daily', 'hourly'].map((typ) => H.callWS({ type: 'call_service', domain: 'weather', service: 'get_forecasts', return_response: true, service_data: { type: typ }, target: { entity_id: w } })));
+        const fc = (r) => ((r && r.response && r.response[w]) || {}).forecast || [];
+        const tag = fc(tg).slice(0, 7).map((f) => `${new Date(f.datetime).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })}: ${f.condition}, Höchst ${f.temperature} °C, Tiefst ${f.templow != null ? f.templow + ' °C' : '–'}, Niederschlag ${f.precipitation ?? 0} mm (${f.precipitation_probability ?? '–'} %), Wind ${f.wind_speed ?? '–'} km/h`);
+        const std = fc(st).slice(0, 12).map((f) => `${new Date(f.datetime).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}: ${f.condition}, ${f.temperature} °C, ${f.precipitation ?? 0} mm (${f.precipitation_probability ?? '–'} %)`);
+        if (tag.length) teile.push('VORHERSAGE WEATHER FUSION AI – TAGE (erster Eintrag = heute):\n' + tag.join('\n'));
+        if (std.length) teile.push('VORHERSAGE – NÄCHSTE STUNDEN:\n' + std.join('\n'));
+      } catch (e) {}
     }
     ['sauna', 'enyaq', 'energie'].forEach((k) => { if (bereiche.includes(k)) passt(S, BEREICHE[k].e).slice(0, 60).forEach((x) => ids.add(x)); });
     if (bereiche.includes('haus')) hausIds(S).slice(0, 80).forEach((x) => ids.add(x));
