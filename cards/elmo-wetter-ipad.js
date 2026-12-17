@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.87 (17.12.2026): meldet die Kamera keine Glut, bekommen Wolken bei tiefer Sonne einen dezenten warmen Rand (35 %) statt gar keiner Faerbung.
 // elmo-wetter-ipad v1.86 (16.12.2026): hintere Wolken mit eigener Form je Wolke (flache Ballenreihe, mal kleiner Turm, mal zerfasert) statt verkleinerter Haufenwolke.
 // elmo-wetter-ipad v1.85 (16.12.2026): Wolken laufen wie am Desktop bis zum Trenner (Weg in % der Wolkenbreite statt fester Pixel).
 // elmo-wetter-ipad v1.85 (16.12.2026): hintere kleine Wolken flacher und weicher (Ferne).
@@ -1803,7 +1804,7 @@ window.__ELMO_IPAD = {
       const isNightClouds = sun === 'below_horizon';
       const nightShades = ['95,99,120', '78,82,102', '110,114,132', '68,72,90'];
       let cloudRgb;
-      let cloudGlowCss = ''; let cloudHi = null; let nachtHell = ''; let goldRand = null; let gFill = 0, gWarm = null;
+      let cloudGlowCss = ''; let cloudHi = null; let nachtHell = ''; let goldRand = null; let gFill = 0, gWarm = null, rimF = 1;
       if (showRain || showSnow) {
         cloudRgb = isNightClouds
           ? ['128,132,158', '112,116,142', '142,146,168', '104,108,132'][Math.floor(seededRandom(seed + 77) * 4)]
@@ -1815,10 +1816,11 @@ window.__ELMO_IPAD = {
         const tClouds = Math.max(0, Math.min(1, (12 - sunElevationNow) / 12));
         const mixC = (a, b) => Math.round(a + (b - a) * tClouds);
         const camGl = (camAlterMin >= 0 && camAlterMin <= 30) ? camRunde[4] : '';
-        goldRand = (camGl === 'keine' && !TEST.goldenestunde) ? null : glutMitKamera(`255,${mixC(198,150)},${mixC(112,60)}`); // v4.14: satteres Gold
+        goldRand = glutMitKamera(`255,${mixC(198,150)},${mixC(112,60)}`); // v4.14: satteres Gold
+        if (camGl === 'keine' && !TEST.goldenestunde) rimF = 0.35; // v4.27: Kamera sieht keine Glut -> nur dezenter warmer Rand (passend zur goldenen tiefen Sonne), Wolke leuchtet nicht
         // v4.11: unter 8 Grad leuchten die Wolken zunehmend ganz (von unten angestrahlt), bei 1 Grad fast komplett; kraeftige Glut = voll
         const eG = Math.max(0, Math.min(12, sunElevationNow));
-        gFill = goldRand ? Math.max(0, Math.min(1, (14 - sunElevationNow) / 10)) * ((camGl === 'kräftig' || TEST.glut_kraeftig) ? 1 : 0.85) : 0; // v4.14: ab 12 Grad, kraeftiger
+        gFill = (goldRand && rimF === 1) ? Math.max(0, Math.min(1, (14 - sunElevationNow) / 10)) * ((camGl === 'kräftig' || TEST.glut_kraeftig) ? 1 : 0.85) : 0; // v4.14: ab 12 Grad, kraeftiger
         gWarm = glutMitKamera(`255,${Math.round(220 - (12 - eG) * 3.5)},${Math.round(156 - (12 - eG) * 4.5)}`); // hell genug, dass es auf dem dunklen Grund golden statt braun wirkt
         // v4.18: Tiefe - nicht jede Wolke gleich stark angestrahlt; hintere/hoehere Wolken fangen das tiefe Licht staerker, vordere bleiben teils dunkler
         if (gFill > 0) gFill *= Math.max(0.3, Math.min(1, 0.4 + 0.4 * (1 - depth) + 0.4 * seededRandom(seed + 733)));
@@ -1881,7 +1883,7 @@ window.__ELMO_IPAD = {
         const kf = (n, o0, o1) => `@keyframes ${n}{0%{transform:translateX(0);opacity:0}16%{opacity:${o0.toFixed(3)}}33%{transform:translateX(${(travelPx * (0.33 + jt)).toFixed(1)}%)}66%{transform:translateX(${(travelPx * (0.66 - jt * 0.6)).toFixed(1)}%)}93%{opacity:${o1.toFixed(3)}}100%{transform:translateX(${travelPx}%);opacity:0}}`;
         const nA = kfN + 'ga', nB = kfN + 'gb', op = Number(opacity);
         const bgW = (r) => wolkeBgD(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi, 1.5, r, (r ? 1 : 0.4) * (1 - gFill * 0.7), r ? gFill * 0.45 : gFill, gWarm); // v4.08: Gegenlicht, Ebene ohne Rand schwaecher; v4.11: Ebene vor der Sonne bleibt dunkler mit Rand, sonst leuchtet die Wolke von unten
-        return `<style>${kf(nA, op * (1 - w0), op * (1 - w1))}${kf(nB, op * w0, op * w1)}</style>` + wDiv(bgW(null), nA) + wDiv(bgW(goldRand), nB);
+        return `<style>${kf(nA, op * (1 - w0 * rimF), op * (1 - w1 * rimF))}${kf(nB, op * w0 * rimF, op * w1 * rimF)}</style>` + wDiv(bgW(null), nA) + wDiv(bgW(goldRand), nB);
       }
       return `<style>${kfCss}</style>` + wDiv(wolkeBgD(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi), animName);
     }).join('');
