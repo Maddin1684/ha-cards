@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.41 (17.12.2026): Frage-Tipp 'immer mal kurz': zufällig alle 40–90 s für 5 s statt fest jede Minute für 6 s.
 // elmo-wetter-card v4.40 (17.12.2026): Frage-Tipp endet vor Uhr und Sonnenbogen (keine Überschneidung, notfalls mit …); Tipp darauf öffnet das Fragefeld mit der Frage vorausgefüllt statt sie gleich zu stellen.
 // elmo-wetter-card v4.39 (17.12.2026): Frage-Tipp jede Minute statt alle 4 Minuten.
 // elmo-wetter-card v4.38 (17.12.2026): Frage-Tipp jetzt oben in der ELMO-Kopfzeile: 'Sky·Weather KI' blendet kurz (6 s) zu 'Frag mich: …' über – kein zusätzlicher Platz unter dem Wettertext mehr; Tipp darauf stellt die Frage.
@@ -5988,7 +5989,8 @@ let saunaHtml = '';
     _tipSync() {
       if (this._tip) return;
       const r = this.shadowRoot; if (r && !r.getElementById('elmo-fr-css')) { const st = document.createElement('style'); st.id = 'elmo-fr-css'; st.textContent = FR_CSS; r.appendChild(st); }
-      this._tip = { i: 0 }; setTimeout(() => this._tipZeig(), 3000); this._tip.iv = setInterval(() => this._tipZeig(), 60000);
+      this._tip = { i: 0 }; const weiter = () => { this._tip.nx = setTimeout(() => { this._tipZeig(); weiter(); }, 40000 + Math.random() * 50000); };
+      setTimeout(() => this._tipZeig(), 3000); weiter();
     },
     // Unterzeile 'Sky·Weather KI' in der Kopfzeile suchen
     _tipZiel() { const t = this._grid && this._grid.querySelector('.ki-weather-title'); if (!t) return null;
@@ -6005,7 +6007,7 @@ let saunaHtml = '';
         setTimeout(() => { try { inp.focus({ preventScroll: true }); inp.setSelectionRange(q.length, q.length); } catch (er) {} }, 80); });
       titel.appendChild(el); t.el = el; t.ziel = ziel;
       requestAnimationFrame(() => { ziel.classList.add('elmo-tipp-weg'); el.classList.add('an'); });
-      clearTimeout(t.tm); t.tm = setTimeout(() => this._tipWeg(), 6000);
+      clearTimeout(t.tm); t.tm = setTimeout(() => this._tipWeg(), 5000);
     },
     _tipWeg() { const t = this._tip; if (!t || !t.el) return; const el = t.el, z = t.ziel; t.el = null; clearTimeout(t.tm);
       el.classList.remove('an'); if (z) z.classList.remove('elmo-tipp-weg'); setTimeout(() => el.remove(), 700); },
