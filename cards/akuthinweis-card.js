@@ -1,3 +1,4 @@
+// akuthinweis-card v1.10 (17.12.2026): Live-Stream im Fenster über WebRTC Camera (live_entity wie kamera-live-card) statt schwarzem ha-camera-stream; bei Hof Knopf „Haustür öffnen“ mit Bestätigung (zweiter Tipp innerhalb 4 s).
 // akuthinweis-card v1.9 (17.12.2026): Verschieben – seitlich wischen oder „Später“ im Fenster blendet die Meldung bis zum nächsten Öffnen der App aus (App mind. 20 s im Hintergrund oder neu geladen); hochwischen bleibt „gesehen“.
 // akuthinweis-card v1.8 (17.12.2026): Sprung setzt die Oberkante der Karte direkt unter die Kopfleiste (scroll-margin = Unterkante Header).
 // akuthinweis-card v1.7 (17.12.2026): iPhone ohne Pille – das Banner bleibt groß unter der Kopfleiste stehen, Personenbilder bleiben sichtbar (Pille nur auf iPad/Desktop ab 700 px).
@@ -29,7 +30,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.9';
+const V = '1.10';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0.25, tier: 0.25, tuer: 1 };
@@ -115,8 +116,11 @@ const E = {
   wasser: 'binary_sensor.akut_wasser_dauerlauf', flow: 'sensor.flowiq_2200_flow', regenRate: 'sensor.gw1100a_v2_2_5_rain_rate', nowcast: 'sensor.dwd_nowcast_minuten_forecast',
   ladenEnde: 'sensor.akut_laden_ende', laedt: 'switch.enyaq_wird_geladen', stromZurueck: 'sensor.akut_strom_zuruck', gewTrend: 'sensor.akut_gewitter_trend',
   letzterFrost: 'sensor.akut_letzter_frost', tiefNacht: 'sensor.akut_tiefstwert_nacht', nArt: 'sensor.niederschlagsart', strahlung: 'sensor.gw1100a_v2_2_5_solar_radiation',
+  tuerAuf: 'script.haustur_offnen_2',
   zbWatchdog: 'automation.zigbee_watchdog_slzb_06u_zigbee2mqtt', saunaT: 'sensor.saunatemp_sauna', saunaGaenge: 'counter.sauna_gange_heute',
 };
+// v1.10: Live-Kameras (Generic-Kamera auf den go2rtc-Restream), wie live_entity in der kamera-live-card
+const LIVE = { 'camera.reolink_trackmix_poe_klares_objektiv_0': 'camera.kamera_hof_live', 'camera.garten_hochauflosung': 'camera.kamera_garten_live' };
 const ZB_ROUTER = ['light.hangelampe_emilian', 'light.beleuchtung_schrank_schlafen', 'select.0xa4c1380e1d4fffff_power_on_behavior', 'number.wandmodul_emilian_delayed_power_on_time'];
 const PERSONEN = ['person.martin_alt', 'person.ramona', 'person.sabine'];
 const TONNEN = [
@@ -322,7 +326,11 @@ const CSS_BANNER = `
 .kopf p{margin:4px 0 0;font-size:14px;color:rgba(235,235,245,.8);line-height:1.4}
 .kopf .s{margin-top:8px;white-space:normal}
 .vid{margin-top:12px;border-radius:14px;overflow:hidden;aspect-ratio:16/9;background:#000}
-.vid ha-camera-stream{display:block;width:100%;height:100%}
+.vid ha-camera-stream,.vid webrtc-camera{display:block;width:100%;height:100%}
+button.tuer{display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(118,118,128,.24);color:#fff;font-weight:600;transition:background .2s,color .2s}
+button.tuer ha-icon{--mdc-icon-size:20px;display:flex}
+button.tuer.frag{background:#ff9f0a;color:#000}
+button.tuer.ok{background:rgba(48,209,88,.25);color:#30d158}
 .btns{display:grid;gap:8px;margin-top:14px}
 button{font:inherit;font-size:16px;border:0;border-radius:14px;min-height:46px;cursor:pointer;color:#fff;background:rgba(118,118,128,.3)}
 button.pri{background:#30d158;color:#000;font-weight:600}
@@ -535,16 +543,42 @@ class AkuthinweisCard extends HTMLElement {
     const id = s.kam || this._kam(s.bild), so = id && this._hass.states[id];
     this._weg();
     if (!so) return;
-    if (!customElements.get('ha-camera-stream')) {   // Rückfall: HA-Kamera-Fenster
+    // v1.10: Live-Bild wie in der kamera-live-card über WebRTC Camera (live_entity = Generic-Kamera auf den go2rtc-Restream); ha-camera-stream blieb schwarz
+    const live = LIVE[id], hof = id === E.kamH;
+    const webrtc = !!(live && customElements.get('webrtc-camera'));
+    if (!webrtc && !customElements.get('ha-camera-stream')) {   // Rückfall: HA-Kamera-Fenster
       const ev = new Event('hass-more-info', { bubbles: true, composed: true }); ev.detail = { entityId: id };
       (document.querySelector('home-assistant') || document.body).dispatchEvent(ev); return;
     }
     this._sh.style.setProperty('--c', s.c);
-    this._sh.innerHTML = `<div class="grab"></div><div class="kopf"><ha-icon icon="${s.i}"></ha-icon><div style="flex:1"><div class="t">${s.t}</div><div class="s">${s.s} · live</div></div></div><div class="vid"></div><div class="btns"><button class="pri" data-z="1">Schließen</button></div>`;
-    const cs = document.createElement('ha-camera-stream');
-    cs.hass = this._hass; cs.stateObj = so; cs.muted = true; cs.controls = false; cs.allowExoPlayer = true;
-    this._sh.querySelector('.vid').appendChild(cs);
+    const tuer = hof && this._hass.states[E.tuerAuf];
+    this._sh.innerHTML = `<div class="grab"></div><div class="kopf"><ha-icon icon="${s.i}"></ha-icon><div style="flex:1"><div class="t">${s.t}</div><div class="s">${s.s} · live</div></div></div><div class="vid"></div><div class="btns">${tuer ? '<button class="tuer" data-t="1"><ha-icon icon="phu:panel-glass-door-4-locked"></ha-icon><span>Haustür öffnen</span></button>' : ''}<button class="pri" data-z="1">Schließen</button></div>`;
+    let el;
+    if (webrtc) {
+      el = document.createElement('webrtc-camera');
+      el.setConfig({ entity: live, media: 'video', muted: true, ui: false, background: false, intersection: 0, digital_ptz: false,
+        style: ':host,ha-card,video-rtc{display:block;height:100%;background:#000} ha-card{border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#000!important} ha-card::before,ha-card::after{display:none!important} video{width:100%!important;height:100%!important;object-fit:cover!important} .header,.mode,.screenshot,.fullscreen,.pictureinpicture,.ptz,.shortcuts,.controls{display:none!important}' });
+      el.hass = this._hass;
+    } else {
+      el = document.createElement('ha-camera-stream');
+      el.hass = this._hass; el.stateObj = so; el.muted = true; el.controls = false; el.allowExoPlayer = true;
+    }
+    this._sh.querySelector('.vid').appendChild(el);
     this._sh.querySelector('[data-z]').onclick = () => { this._zu(); setTimeout(() => this._pruefe(), 500); };
+    const tb = this._sh.querySelector('[data-t]');
+    if (tb) tb.onclick = () => {   // v1.10: Haustür öffnen – erst zweiter Tipp innerhalb 4 s öffnet
+      if (tb.classList.contains('frag')) {
+        clearTimeout(this._tuT); tb.classList.remove('frag'); tb.classList.add('ok'); tb.disabled = true;
+        tb.querySelector('span').textContent = 'Haustür geöffnet';
+        this._hass.callService('script', 'turn_on', { entity_id: E.tuerAuf });
+        window.dispatchEvent(new CustomEvent('haptic', { detail: 'success' }));
+        this._tuT = setTimeout(() => { if (!tb.isConnected) return; tb.classList.remove('ok'); tb.disabled = false; tb.querySelector('span').textContent = 'Haustür öffnen'; }, 5000);
+        return;
+      }
+      tb.classList.add('frag'); tb.querySelector('span').textContent = 'Wirklich öffnen? Nochmal tippen';
+      window.dispatchEvent(new CustomEvent('haptic', { detail: 'warning' }));
+      clearTimeout(this._tuT); this._tuT = setTimeout(() => { if (!tb.isConnected) return; tb.classList.remove('frag'); tb.querySelector('span').textContent = 'Haustür öffnen'; }, 4000);
+    };
     this._dim.classList.add('on'); this._sh.classList.add('on');
   }
   _springe(s) {
