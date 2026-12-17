@@ -51,7 +51,7 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 
 - Kleine Kästen, eingerückt unter der zugehörigen Zeile (wie Wetterstation / Hindernisse beim Sauger), Farbe nach Bedeutung (s. o.).
 - Zeitangaben mit Tag, wenn nicht heute: „seit gestern 22:30“, „seit Montag 22:30“.
-- Dauern: unter 1 Std. „x Min.“, darüber „x Std. y Min.“ (z. B. Alarm ausgelöst „seit 1 Std. 5 Min.“); „seit“-Uhrzeiten immer mit „Uhr“, auch in der Alarm-Karte.
+- Dauern: unter 1 Std. „x Min.“, darüber „x Std. y Min.“ (z. B. Alarm ausgelöst „seit 1 Std. 5 Min.“); „seit“-Uhrzeiten immer mit „Uhr“. Alarm-Karte: „seit 11:58 Uhr · 1 Std. 25 Min.“ (Dauer läuft minütlich mit, ab 1 Tag „x Tage“).
 
 ## Akuthinweis-Kachel (Footer)
 
