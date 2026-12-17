@@ -1,4 +1,4 @@
-# akuthinweis.yaml (17.12.2026): Hilfs-Sensoren für die akuthinweis-card (Banner oben).
+# akuthinweis.yaml (17.12.2026, Ladeziel 100 %): Hilfs-Sensoren für die akuthinweis-card (Banner oben).
 # Nur Zustände/Zeitpunkte, die die Karte im Browser nicht selbst sehen kann (Dauer, Übergänge, Vorhersage).
 
 input_boolean:
@@ -29,7 +29,7 @@ template:
         state: >-
           {% set soc = states('sensor.enyaq_batterieladezustand') | float(0) %}
           {% set fehler = states('sensor.wallbox_modbus_alarm_1') not in ['0', 'unknown', 'unavailable'] %}
-          {{ 'abgebrochen' if fehler or (is_state('binary_sensor.enyaq_ladekabel', 'on') and soc < 78) else 'fertig' }}
+          {{ 'abgebrochen' if fehler or (is_state('binary_sensor.enyaq_ladekabel', 'on') and soc < 98) else 'fertig' }}
         attributes:
           akku: "{{ states('sensor.enyaq_batterieladezustand') }}"
           kwh: "{{ states('sensor.enyaq_netzladeenergie_ladung') }}"
