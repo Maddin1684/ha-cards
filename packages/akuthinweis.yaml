@@ -2,6 +2,9 @@
 # Nur Zustände/Zeitpunkte, die die Karte im Browser nicht selbst sehen kann (Dauer, Übergänge, Vorhersage).
 
 input_boolean:
+  akut_test:
+    name: Akuthinweis – Testmeldung
+    icon: mdi:bell-ring-outline
   akut_alarm_warten:
     name: Akuthinweis – Alarm scharf, sobald Türen zu
     icon: mdi:shield-sync
