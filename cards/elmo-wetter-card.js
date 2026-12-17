@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.55 (17.12.2026): 'Frag mich' ruckelfrei (feste Breite, nur Maske/Verschieben animiert), bleibt bei Neuaufbau der Karte stehen statt hart zu verschwinden; Finger kleiner (7 px) und näher am Text.
 // elmo-wetter-card v4.54 (17.12.2026): 'Frag mich' rollt langsamer und weicher aus dem Punkt (1,5 s, weiche Kante, Text gleitet mit) und genauso langsam von rechts nach links zurück.
 // elmo-wetter-card v4.53 (17.12.2026): Nach beantworteter Frage führt ein Tipp auf die Antwort direkt zurück zur ELMO-Ansicht.
 // elmo-wetter-card v4.52 (17.12.2026): statt Verwandlung rollt hinter dem grünen Punkt 'Frag mich' mit kleinem, dezentem Tipp-Symbol aus und wieder ein (Variante A); ELMO und Punkt bleiben stehen.
@@ -5965,14 +5966,17 @@ let saunaHtml = '';
     .elmo-tipp.an { opacity:1; pointer-events:auto; }
     .elmo-tipp b { font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; }
     .elmo-tipp-weg { transition:opacity .7s ease-in-out; opacity:0 !important; }
-    .elmo-fragmich { display:inline-flex; align-items:center; line-height:1; overflow:hidden; white-space:nowrap; cursor:pointer; max-width:0; margin-left:0; opacity:0; pointer-events:none;
-      -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent);
-      transition:max-width 1.5s cubic-bezier(.45,.05,.25,1), margin-left 1.5s cubic-bezier(.45,.05,.25,1), opacity 1.1s ease; }
-    .elmo-fragmich.an { max-width:136px; margin-left:7px; padding-right:16px; margin-right:-16px; opacity:1; pointer-events:auto; }   /* Platz für die weiche Kante, damit das Symbol ganz sichtbar ist */
-    .elmo-fragmich .fm-t, .elmo-fragmich svg { transform:translateX(-10px); transition:transform 1.5s cubic-bezier(.45,.05,.25,1); }
+    /* v4.55: feste Breite, nur Maske + Verschieben animiert (kein Neuberechnen des Layouts -> kein Ruckeln) */
+    .elmo-fragmich { display:inline-flex; align-items:center; line-height:1; white-space:nowrap; cursor:pointer; margin-left:7px; pointer-events:none;
+      -webkit-mask-image:linear-gradient(90deg,#000 42%,transparent 52%); mask-image:linear-gradient(90deg,#000 42%,transparent 52%);
+      -webkit-mask-size:240% 100%; mask-size:240% 100%; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat;
+      -webkit-mask-position:100% 0; mask-position:100% 0;
+      transition:-webkit-mask-position 1.5s cubic-bezier(.45,.05,.25,1), mask-position 1.5s cubic-bezier(.45,.05,.25,1); }
+    .elmo-fragmich.an { -webkit-mask-position:0 0; mask-position:0 0; pointer-events:auto; }
+    .elmo-fragmich .fm-t, .elmo-fragmich svg { transform:translateX(-8px); transition:transform 1.5s cubic-bezier(.45,.05,.25,1); will-change:transform; }
     .elmo-fragmich.an .fm-t, .elmo-fragmich.an svg { transform:translateX(0); }
     .elmo-fragmich .fm-t { font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; }
-    .elmo-fragmich svg { width:9px; height:9px; margin-left:3px; flex:0 0 auto; opacity:.55; }
+    .elmo-fragmich svg { width:7px; height:7px; margin-left:1px; flex:0 0 auto; opacity:.55; }
     @keyframes fmblitz { 0% { filter:brightness(1); } 18% { filter:brightness(2.4) drop-shadow(0 0 3px rgba(120,220,255,.9)); } 45% { filter:brightness(1.3); } 100% { filter:brightness(1); } }
     .elmo-fr { position:absolute; z-index:6; box-sizing:border-box; display:flex; flex-direction:column; text-align:center; color:rgba(255,255,255,.85); font-size:clamp(11px, 1.2vw, 14px); line-height:1.3; cursor:default; padding-bottom:10px; }
     .elmo-fr .fr-txt { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden; padding-bottom:6px; }
@@ -6018,6 +6022,15 @@ let saunaHtml = '';
         fm.innerHTML = '<span class="fm-t">Frag mich</span><svg viewBox="0 0 24 24"><defs><linearGradient id="elmo-fm-g" x1="0" x2="1"><stop offset="0" stop-color="#2f7dff"/><stop offset="1" stop-color="#30d158"/></linearGradient></defs><path fill="url(#elmo-fm-g)" d="M10,9A1,1 0 0,1 11,8A1,1 0 0,1 12,9V13.47L13.21,13.6L18.15,15.79C18.68,16.03 19,16.56 19,17.14V21.5C18.97,22.32 18.32,22.97 17.5,23H11C10.62,23 10.26,22.85 10,22.57L5.1,18.37L5.84,17.6C6.03,17.39 6.3,17.28 6.58,17.28H6.8L10,19V9M11,5A4,4 0 0,1 15,9C15,10.5 14.2,11.77 13,12.46V11.24C13.61,10.69 14,9.89 14,9A3,3 0 0,0 11,6A3,3 0 0,0 8,9C8,9.89 8.39,10.69 9,11.24V12.46C7.8,11.77 7,10.5 7,9A4,4 0 0,1 11,5Z"/></svg>';
         fm.addEventListener('click', (e) => { e.stopPropagation(); this._tipWeg(); this._frAuf(); });
         dot.after(fm);
+        // v4.55: Neuaufbau der Karte mitten im Hinweis -> Zustand ohne Animation übernehmen (sonst verschwindet er hart)
+        const t = this._tip;
+        if (t && t.el) {
+          fm.style.transition = 'none'; fm.classList.add('an');
+          const ziel = this._tipZiel();
+          if (ziel) { ziel.style.transition = 'none'; ziel.classList.add('elmo-tipp-weg'); const titel = ziel.parentElement;
+            if (getComputedStyle(titel).position === 'static') titel.style.position = 'relative'; titel.appendChild(t.el); t.ziel = ziel; }
+          requestAnimationFrame(() => requestAnimationFrame(() => { fm.style.transition = ''; if (ziel) ziel.style.transition = 'opacity .7s ease-in-out'; }));
+        }
       }
       if (this._tip) return;
       this._tip = { i: 0 }; if (!this._c.tippen_v2) setTimeout(() => this._tipStart(), 3000);   // ohne Tipp-Effekt: kurz nach dem Laden
