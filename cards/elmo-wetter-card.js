@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.67 (17.12.2026): 'FRAG MICH' fuhr nach einem Neuaufbau der Karte doppelt ein – jetzt bleibt dasselbe Element über Neuaufbauten erhalten (kein zweites Einfahren, kein Sprung).
 // elmo-wetter-card v4.66 (17.12.2026): 'FRAG MICH' gleitet jetzt nur per Verschieben aus dem Punkt (Grafikkarte, kein Haken beim Einrollen), etwas größer (85 % von ELMO) und näher am Punkt; Neuaufbau während des Einrollens rollt weiter ein.
 // elmo-wetter-card v4.65 (17.12.2026): 'FRAG MICH' in Großbuchstaben wie ELMO.
 // elmo-wetter-card v4.64 (17.12.2026): 'Frag mich' Variante B – 77 % von ELMO, Stärke 500, leicht zurückgenommen (85 %), normal geschrieben; Finger 10 px.
@@ -6031,18 +6032,18 @@ let saunaHtml = '';
       // v4.52: hinter dem grünen Punkt rollt 'Frag mich' (+ kleines Tipp-Symbol) aus und wieder ein – ELMO und Punkt bleiben stehen
       const dot = this._grid && this._grid.querySelector('.ki-weather-title .elmo-live-dot');
       if (dot && !(dot.nextElementSibling && dot.nextElementSibling.classList.contains('elmo-fragmich'))) {
-        const fm = document.createElement('span'); fm.className = 'elmo-fragmich';
+        const neu = !this._fmEl;   // v4.67: dasselbe Element über Neuaufbauten weiterverwenden (kein doppeltes Einfahren, kein Sprung)
+        const fm = this._fmEl || document.createElement('span'); this._fmEl = fm;
+        if (neu) { fm.className = 'elmo-fragmich';
         fm.innerHTML = '<span class="fm-in"><span class="fm-t">FRAG MICH</span><svg viewBox="0 0 24 24"><defs><linearGradient id="elmo-fm-g" x1="0" x2="1"><stop offset="0" stop-color="#2f7dff"/><stop offset="1" stop-color="#30d158"/></linearGradient></defs><path fill="url(#elmo-fm-g)" d="M10,9A1,1 0 0,1 11,8A1,1 0 0,1 12,9V13.47L13.21,13.6L18.15,15.79C18.68,16.03 19,16.56 19,17.14V21.5C18.97,22.32 18.32,22.97 17.5,23H11C10.62,23 10.26,22.85 10,22.57L5.1,18.37L5.84,17.6C6.03,17.39 6.3,17.28 6.58,17.28H6.8L10,19V9"/><path class="fm-ring" d="M11,5A4,4 0 0,1 15,9C15,10.5 14.2,11.77 13,12.46V11.24C13.61,10.69 14,9.89 14,9A3,3 0 0,0 11,6A3,3 0 0,0 8,9C8,9.89 8.39,10.69 9,11.24V12.46C7.8,11.77 7,10.5 7,9A4,4 0 0,1 11,5Z"/></svg></span>';
-        fm.addEventListener('click', (e) => { e.stopPropagation(); this._tipWeg(); this._frAuf(); });
+        fm.addEventListener('click', (e) => { e.stopPropagation(); this._tipWeg(); this._frAuf(); }); }
         dot.after(fm);
-        { const gs = dot.previousElementSibling, ft = fm.querySelector('.fm-t');   // v4.60: Schrift + Buchstabenabstand wie ELMO
+        if (neu) { const gs = dot.previousElementSibling, ft = fm.querySelector('.fm-t');   // v4.60: Schrift + Buchstabenabstand wie ELMO
           this._fontVon(gs, ft);
           if (ft) { const fs = parseFloat(getComputedStyle(gs).fontSize) || 9; Object.assign(ft.style, { fontSize: (fs * 0.85).toFixed(2) + 'px', fontWeight: '500', opacity: '.85' }); } }   // v4.64: kleiner, dünner, leicht zurückgenommen (Variante B)
-        if (this._tip && !this._tip.el && Date.now() - (this._tip.wegT || 0) < 1500) {   // v4.66: Neuaufbau während des Einrollens -> weiter einrollen statt hart weg
-          fm.classList.add('still', 'an'); requestAnimationFrame(() => requestAnimationFrame(() => { fm.classList.remove('still'); fm.classList.remove('an'); })); }
         // v4.55: Neuaufbau der Karte mitten im Hinweis -> Zustand ohne Animation übernehmen (sonst verschwindet er hart)
         const t = this._tip;
-        if (t && t.el) {
+        if (t && t.el && !t.el.isConnected) {
           fm.classList.add('still', 'an');
           const ziel = this._tipZiel();
           if (ziel) { ziel.style.transition = 'none'; ziel.classList.add('elmo-tipp-weg'); const titel = ziel.parentElement;
