@@ -1,3 +1,4 @@
+// akuthinweis-card v1.0 (17.12.2026): LIVE-Modus (Standard, demo: false) – ersetzt die alte Akuthinweis-Kachel (state-switch im Footer). Bisherige Meldungen über sensor.smart_feed_state (Stromausfall, Person/Tier mit Kamerabild + Stream, Tür, Blitz, Böen, Wind); neu: Einsatz (Gesehen), Badfenster 10 Min. unter 8 °C, Fenster offen bei Gewitter, Warmwasser unter 40 °C (zuschalten), Enyaq morgens vorklimatisieren (Arbeitstag 6:15–7:15), Enyaq abends < 30 % nicht eingesteckt, Sauger-Fehler, Pegel ab 50 cm, Netzbezug > 3 kW, Wäsche fertig / liegt 1 Std., Tonne (morgen ab 15 Uhr, heute bis 9 Uhr), Sauna bereit, ISS, Polarlicht (Kp ≥ 6, nachts), UV ≥ 6, Nebel (Sicht < 200 m), PV-Überschuss > 1,5 kW. Gesehen pro Benutzer in den HA-Benutzerdaten (akuthinweis_gesehen): gleicher Anlass nie wieder, neuer Anlass erst nach Ruhezeit. Sprung scrollt zur Karte bzw. öffnet den Abfallkalender.
 // akuthinweis-card v0.20 (17.12.2026): Wischen am Banner scrollt das Dashboard nicht mehr mit (touch-action: none, touchmove abgefangen, Pointer-Capture).
 // akuthinweis-card v0.19 (17.12.2026): „Zur Karte“ raus – nach Bestätigen/Schalten springt es automatisch zur Karte; × bei Person/Tier raus, Ausblenden per Hochwischen.
 // akuthinweis-card v0.18 (17.12.2026): Gesehen = weg mit Ruhezeit je Meldung (z. B. Gewitter 1 Std., UV 24 Std., Standard 3 Std.) – kommt erst danach und nur bei neuem Anlass wieder; Banner wegwischen = gesehen; Person/Tier mit ×, damit nicht zwangsläufig der Stream aufgeht; Bestätigungs-Fenster mit „Zur Karte ↗“ (außer Einsatz).
@@ -19,10 +20,10 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '0.20';
+const V = '1.0';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
-const RUHE = { gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0.25, tier: 0.25, tuer: 1 };
+const RUHE = { strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0.25, tier: 0.25, tuer: 1 };
 const RUHE_STD = 3;
 const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158', gelb: '#ffd60a', lila: '#bf5af2', info: '#aeaeb2', enyaq: 'rgb(64,200,224)' };
 
@@ -80,6 +81,106 @@ const SZ = [
   { g: 'Antippen = Sprung', k: 'stromda', n: 'Strom wieder da', kurz: 'Strom', c: C.gruen, i: 'mdi:transmission-tower', t: 'Strom wieder da', s: 'Ausfall 12 Min. · USV hat überbrückt', dauer: 30 },
   { g: 'Antippen = Sprung', k: 'zigbee', n: 'Info', kurz: 'Zigbee', c: C.info, i: 'mdi:zigbee', t: 'Zigbee2MQTT neu gestartet', s: 'Watchdog · 4 Geräte wieder da', dauer: 30 },
 ];
+
+
+// ---------- Live-Regeln (demo: false) ----------
+const E = {
+  feed: 'sensor.smart_feed_state', einsatz: 'input_boolean.einsatz_feuerwehr',
+  ups: 'sensor.ups_status', upsAkku: 'sensor.ups_batterie_ladung',
+  persG: 'binary_sensor.garten_person_2', persH: 'binary_sensor.reolink_trackmix_poe_person',
+  tierG: 'binary_sensor.garten_tier_2', tierH: 'binary_sensor.reolink_trackmix_poe_haustier',
+  kamG: 'camera.garten_hochauflosung', kamH: 'camera.reolink_trackmix_poe_klares_objektiv_0',
+  haus: 'binary_sensor.haustur', garage: 'binary_sensor.garagentur', keller: 'binary_sensor.kellertur',
+  bad: 'binary_sensor.contact_sensor_2', balkon: 'binary_sensor.contact_sensor',
+  aussen: 'sensor.wohnen_wohnen_wohnen_aussen_temperature',
+  blitzKm: 'sensor.gw1100a_v2_2_5_lightning_strike_distance', boe: 'sensor.gw1100a_v2_2_5_wind_gust', wind: 'sensor.gw1100a_v2_2_5_wind_speed',
+  ww: 'switch.heizungbot', puffer: 'sensor.solar_wassertemperatur_2',
+  enyaqKlima: 'climate.enyaq_klimatisierung', enyaqAkku: 'sensor.enyaq_batterieladezustand', enyaqKabel: 'binary_sensor.enyaq_ladekabel', enyaqOrt: 'device_tracker.enyaq',
+  arbeitstag: 'binary_sensor.workday_sensor_de_he',
+  sauger: 'sensor.p70_pro_ultra_error', pegel: 'sensor.elm_elmbach_pegelstand',
+  bezug: 'sensor.smart_meter_netzbezug', einsp: 'sensor.smart_meter_netzeinspeisung',
+  wasch: 'sensor.waschmaschine', waschProg: 'sensor.waschmaschine_programm',
+  iss: 'binary_sensor.international_space_station_iss_10_minute_pass_warning', issTxt: 'sensor.iss_nachster_uberflug',
+  kp: 'sensor.polarlicht_kp_aktuell', sonne: 'sun.sun', uv: 'sensor.gw1100a_uv_index_mittel_15min',
+  sicht: 'sensor.schluchtern_elm_sichtweite', saunaT: 'sensor.saunatemp_sauna', saunaGaenge: 'counter.sauna_gange_heute',
+};
+const TONNEN = [
+  ['sensor.abfallrestmuell', 'Restmüll', 'mein:abfall-rest', '#aeaeb2'], ['sensor.abfallbiotonne', 'Biotonne', 'mein:abfall-bio', '#a2845e'],
+  ['sensor.abfallpapiertonne', 'Papiertonne', 'mein:abfall-papier', '#0a84ff'], ['sensor.abfallgelbersack', 'Gelber Sack', 'mein:abfall-gelb', '#ffd60a'],
+];
+// Karte je Sprungziel (Tag-Name im Dashboard); 'abfall' öffnet das Admin-Fenster
+const KARTEN = { Energie: 'energie-karte-card', Enyaq: 'enyaq-card', Heizung: 'warmwasser-row', 'Wäsche': 'waschmaschine-plan-card', Saugroboter: 'sauger-karte-card',
+  Sauna: 'sauna-card', Wetterstation: 'wetterstation-liste-card', Wetter: 'wetter-karte-card', ELMO: 'elmo-wetter-card', 'Türen und Fenster': 'tueren-karte-card' };
+
+const st = (h, e) => h.states[e];
+const v = (h, e) => (h.states[e] || {}).state;
+const n = (h, e) => { const x = parseFloat(v(h, e)); return isNaN(x) ? NaN : x; };
+const an = (h, e) => v(h, e) === 'on';
+const seit = (h, e) => { const s = st(h, e); return s ? Date.now() - new Date(s.last_changed).getTime() : 0; };
+const lc = (h, e) => (st(h, e) || {}).last_changed || '';
+const uhr = (d) => new Date(d).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+const dauer = (ms) => { const m = Math.floor(ms / 60e3); return m < 1 ? 'gerade eben' : m < 60 ? `seit ${m} Min.` : `seit ${Math.floor(m / 60)} Std. ${m % 60} Min.`; };
+const heute = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const f0 = (x) => Math.round(x).toLocaleString('de-DE');
+const kw = (w) => (w / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 });
+
+function liveMeldungen(h) {
+  const L = [], add = (m) => L.push(m), std = new Date().getHours() + new Date().getMinutes() / 60;
+  const feed = v(h, E.feed);
+  // 0 Einsatz
+  if (an(h, E.einsatz)) add({ p: 0, k: 'einsatz', a: lc(h, E.einsatz), c: C.rot, i: 'mdi:fire-truck', kurz: 'Einsatz', t: 'Einsatz', s: `Alarm ${uhr(lc(h, E.einsatz))} Uhr`,
+    sheet: { t: 'Einsatz', p: `Alarmierung um ${uhr(lc(h, E.einsatz))} Uhr. Details stehen im Ticker.`, m: 'apager', b: [['Gesehen']], ok: 'Gesehen' } });
+  // 1 Stromausfall (bisherige Logik: sensor.smart_feed_state)
+  if (feed === 'stromausfall') add({ p: 1, k: 'strom', a: lc(h, E.ups), c: C.rot, i: 'mdi:flash-off', kurz: 'Strom', t: 'Stromausfall', s: `USV-Akku ${f0(n(h, E.upsAkku))} % · seit ${uhr(lc(h, E.ups))} Uhr` });
+  // 2/3 Person, Tier
+  const kam = { person_garten: [E.persG, 'Person im Garten', 'phu:camera-person', C.rot, E.kamG, 'Garten'], person_hof: [E.persH, 'Person im Hof', 'phu:camera-person', C.rot, E.kamH, 'Hof'],
+    animal_garten: [E.tierG, 'Tier im Garten', 'phu:camera-pet', C.gelb, E.kamG, 'Garten'], animal_hof: [E.tierH, 'Tier im Hof', 'phu:camera-pet', C.gelb, E.kamH, 'Hof'] }[feed];
+  if (kam) add({ p: feed.startsWith('person') ? 2 : 3, k: feed, a: lc(h, kam[0]), c: kam[3], i: kam[2], kurz: kam[5], t: kam[1], s: `Kamera ${kam[5]} · ${dauer(seit(h, kam[0]))}`, kam: kam[4] });
+  // 4 Tür offen
+  if (feed === 'door') { const d = an(h, E.haus) ? [E.haus, 'Haustür offen', 'phu:panel-glass-door3-open', 'Tür'] : an(h, E.garage) ? [E.garage, 'Garage offen', 'mdi:garage-open-variant', 'Garage'] : [E.keller, 'Keller offen', 'phu:panel-door-open', 'Keller'];
+    add({ p: 4, k: 'tuer', a: lc(h, d[0]), c: C.rot, i: d[2], kurz: d[3], t: d[1], s: seit(h, d[0]) < 60e3 ? 'gerade geöffnet' : dauer(seit(h, d[0])), sprung: 'Türen und Fenster' }); }
+  // 5 Fenster: Badfenster 10 Min. bei unter 8 °C (wie Automation) / Fenster offen bei Gewitter
+  const tA = n(h, E.aussen);
+  if (an(h, E.bad) && seit(h, E.bad) >= 10 * 60e3 && tA < 8) add({ p: 5, k: 'badfenster', a: lc(h, E.bad), c: C.blau, i: 'mdi:window-open-variant', kurz: 'Bad', t: 'Badfenster schließen', s: `${dauer(seit(h, E.bad))} offen · draußen ${tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C`,
+    sheet: { t: 'Badfenster schließen', p: `Das Badfenster ist ${dauer(seit(h, E.bad))} offen, draußen sind es ${tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C.`, m: 'Badfenster · unter 8 °C', b: [['Ok, mache ich zu']], ok: 'Ok' }, karte: 'Türen und Fenster' });
+  const offen = [[E.bad, 'Badfenster'], [E.balkon, 'Balkontür']].filter(x => an(h, x[0]));
+  if (feed === 'lightning' && offen.length) add({ p: 5, k: 'gewitterfenster', a: heute() + Math.floor(std), c: C.wetter, i: 'mdi:weather-lightning', kurz: 'Fenster', t: `Gewitter – ${offen.map(x => x[1]).join(' und ')} offen`, s: `Blitz${isNaN(n(h, E.blitzKm)) ? '' : ' · ca. ' + f0(n(h, E.blitzKm)) + ' km'}`,
+    sheet: { t: 'Gewitter in der Nähe', p: `${offen.map(x => x[1]).join(' und ')} ${offen.length > 1 ? 'sind' : 'ist'} offen.`, m: 'Blitzsensor · Fenster', b: [['Ok, mache ich zu']], ok: 'Ok' }, karte: 'Türen und Fenster' });
+  // 6/7 Blitz, Böen, Wind (bisherige Logik)
+  if (feed === 'lightning' && !offen.length) add({ p: 6, k: 'blitz', a: heute() + Math.floor(std), c: C.wetter, i: 'mdi:weather-lightning', kurz: 'Blitz', t: 'Blitze erkannt', s: `gerade eben${isNaN(n(h, E.blitzKm)) ? '' : ' · ' + f0(n(h, E.blitzKm)) + ' km entfernt'}`, sprung: 'ELMO' });
+  if (feed === 'gust') { const g = n(h, E.boe); add({ p: 7, k: 'boe', a: heute() + Math.floor(std / 3), c: g >= 140 ? C.lila : g >= 105 ? C.rot : C.wetter, i: 'mdi:weather-dust', kurz: f0(g), t: `${g >= 140 ? 'Extreme Orkanböen' : g >= 120 ? 'Orkanböen' : g >= 105 ? 'Orkanartige Böen' : g >= 90 ? 'Schwere Sturmböen' : 'Sturmböen'} ${f0(g)} km/h`, s: 'Wetterstation', sprung: 'Wetterstation' }); }
+  if (feed === 'wind') { const w = n(h, E.wind); add({ p: 7, k: 'wind', a: heute() + Math.floor(std / 3), c: w >= 118 ? C.lila : w >= 89 ? C.rot : C.wetter, i: 'mdi:windsock', kurz: f0(w), t: `${w >= 118 ? 'Orkan' : w >= 103 ? 'Orkanartiger Sturm' : w >= 89 ? 'Schwerer Sturm' : 'Sturm'} ${f0(w)} km/h`, s: 'Wetterstation', sprung: 'Wetterstation' }); }
+  // 8 Warmwasser unter 40 °C bei Warmwasser aus
+  const pu = n(h, E.puffer);
+  if (v(h, E.ww) === 'off' && pu < 40) add({ p: 8, k: 'warmwasser', a: heute(), c: C.gelb, i: 'mdi:water-boiler', kurz: `${f0(pu)}°`, t: 'Warmwasser unter 40 °C', s: `Solar-Puffer ${f0(pu)} °C · Warmwasser aus`,
+    sheet: { t: 'Warmwasser unter 40 °C', p: `Der Solar-Puffer hat nur noch ${f0(pu)} °C und das Warmwasser ist aus.`, m: 'Solar-Puffer · Heizung', b: [['Warmwasser zuschalten', hh => hh.callService('switch', 'turn_on', { entity_id: E.ww })], ['Nicht nötig']], ok: 'Warmwasser an' }, karte: 'Heizung' });
+  // 8 Enyaq morgens vorklimatisieren (Arbeitstag 6:15–7:15, Enyaq zu Hause, Klima aus)
+  if (an(h, E.arbeitstag) && std >= 6.25 && std < 7.25 && v(h, E.enyaqOrt) === 'home' && v(h, E.enyaqKlima) === 'off') add({ p: 8, k: 'enyaqmorgen', a: heute(), c: C.enyaq, i: 'mdi:car-defrost-front', kurz: 'Klima?', t: 'Enyaq vorklimatisieren?', s: `draußen ${isNaN(tA) ? '–' : tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C · Akku ${f0(n(h, E.enyaqAkku))} %`,
+    sheet: { t: 'Enyaq vorklimatisieren', p: `Draußen ${isNaN(tA) ? '–' : tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C, Akku ${f0(n(h, E.enyaqAkku))} %.`, m: 'Arbeitstag · Enyaq zu Hause', b: [['Klima an', hh => hh.callService('climate', 'turn_on', { entity_id: E.enyaqKlima })], ['Heute nicht']], ok: 'Klima läuft' }, karte: 'Enyaq' });
+  // 8 Enyaq abends unter 30 % nicht eingesteckt
+  if (std >= 20 && v(h, E.enyaqOrt) === 'home' && n(h, E.enyaqAkku) < 30 && v(h, E.enyaqKabel) === 'off') add({ p: 8, k: 'enyaq', a: heute(), c: C.enyaq, i: 'mdi:ev-plug-type2', kurz: `${f0(n(h, E.enyaqAkku))} %`, t: `Enyaq ${f0(n(h, E.enyaqAkku))} % – nicht eingesteckt`, s: 'Ladekabel',
+    sheet: { t: 'Enyaq nicht eingesteckt', p: `Akku bei ${f0(n(h, E.enyaqAkku))} %, das Ladekabel steckt nicht.`, m: 'Škoda', b: [['Ok, stecke ich ein']], ok: 'Ok', later: true }, karte: 'Enyaq' });
+  // 9 Sauger, Pegel
+  const se = v(h, E.sauger); if (se && !['no_error', 'unknown', 'unavailable', 'none', ''].includes(se)) add({ p: 9, k: 'sauger', a: lc(h, E.sauger), c: C.rot, i: 'mdi:robot-vacuum', kurz: 'Sauger', t: 'Saugroboter braucht Hilfe', s: se.replace(/_/g, ' '), sprung: 'Saugroboter' });
+  const pg = n(h, E.pegel); if (pg >= 50) add({ p: 9, k: 'pegel', a: heute(), c: pg >= 70 ? C.rot : C.gelb, i: 'mdi:waves-arrow-up', kurz: `${f0(pg)} cm`, t: `Elmbach ${f0(pg)} cm`, s: pg >= 70 ? 'Hoher Pegel' : 'Erhöhter Pegel', sprung: 'Wetterstation' });
+  // 10 Netzbezug, Wäsche
+  const bz = n(h, E.bezug); if (bz > 3000) add({ p: 10, k: 'netz', a: heute() + Math.floor(std / 3), c: C.rot, i: 'mdi:transmission-tower-import', kurz: `${kw(bz)} kW`, t: `Hoher Netzbezug · ${kw(bz)} kW`, s: 'Smart Meter', sprung: 'Energie' });
+  const ws = String(v(h, E.wasch) || ''); if (/end|ende|finish|fertig/i.test(ws)) { const m = seit(h, E.wasch);
+    add(m >= 60 * 60e3 ? { p: 10, k: 'waescheliegt', a: lc(h, E.wasch), c: C.gelb, i: 'mdi:washing-machine', kurz: 'Wäsche', t: `Wäsche liegt ${dauer(m).replace('seit', 'seit')} in der Maschine`, s: 'Waschmaschine fertig', sprung: 'Wäsche' }
+      : { p: 10, k: 'waesche', a: lc(h, E.wasch), c: C.gruen, i: 'mdi:washing-machine', kurz: 'Wäsche', t: 'Waschmaschine fertig', s: dauer(m), sprung: 'Wäsche' }); }
+  // 11 Tonne (morgen ab 15 Uhr, heute bis 9 Uhr), Sauna bereit
+  for (const [e, name, ic, col] of TONNEN) { const t = String(v(h, e) || '').toLowerCase();
+    if ((t === 'morgen' && std >= 15) || (t === 'heute' && std < 9)) add({ p: 11, k: 'tonne', a: heute() + e, c: col, i: ic, kurz: name.split(' ')[0], t: `${t === 'morgen' ? 'Morgen' : 'Heute'} ${name}`, s: t === 'morgen' ? 'heute Abend rausstellen' : 'noch rausstellen?', sprung: 'abfall' }); }
+  const sT = n(h, E.saunaT); if (sT >= 78 && !(n(h, E.saunaGaenge) > 0)) add({ p: 11, k: 'saunabereit', a: heute(), c: C.rot, i: 'mein:sauna-huette', kurz: `${f0(sT)}°`, t: `Sauna bereit · ${f0(sT)} °C`, s: 'Aufguss wählen?', sprung: 'Sauna' });
+  // 12 Himmel & Wetter
+  if (an(h, E.iss)) add({ p: 12, k: 'iss', a: v(h, E.issTxt) + heute(), c: C.gelb, i: 'mdi:space-station', kurz: 'ISS', t: 'ISS gleich sichtbar', s: String(v(h, E.issTxt) || ''), sprung: 'Wetterstation' });
+  const kp = n(h, E.kp); if (kp >= 6 && v(h, E.sonne) === 'below_horizon') add({ p: 12, k: 'polar', a: heute(), c: C.lila, i: 'mdi:creation', kurz: `Kp ${f0(kp)}`, t: 'Polarlicht möglich', s: `Kp ${kp.toLocaleString('de-DE', { maximumFractionDigits: 1 })} · Blick nach Norden`, sprung: 'Wetterstation' });
+  const uv = n(h, E.uv); if (uv >= 6) add({ p: 12, k: 'uv', a: heute(), c: uv >= 8 ? C.rot : C.wetter, i: 'mdi:weather-sunny-alert', kurz: `UV ${f0(uv)}`, t: `UV-Index ${f0(uv)} · jetzt ${uv >= 8 ? 'sehr hoch' : 'hoch'}`, s: 'Wetterstation · Mittel 15 Min.', sprung: 'Wetterstation' });
+  const si = n(h, E.sicht); if (si < 0.2) add({ p: 12, k: 'nebel', a: heute() + (std < 12 ? 'v' : 'n'), c: C.info, i: 'mdi:weather-fog', kurz: 'Nebel', t: 'Dichter Nebel', s: `Sicht ca. ${f0(si * 1000)} m`, sprung: 'Wetter' });
+  // 13 PV-Überschuss
+  const es = n(h, E.einsp); if (es > 1500) add({ p: 13, k: 'pv', a: heute(), c: C.gelb, i: 'mdi:solar-power-variant', kurz: `${kw(es)} kW`, t: `PV-Überschuss ${kw(es)} kW`, s: 'Solar liefert mehr, als das Haus braucht', sprung: 'Energie' });
+  return L.sort((a, b) => a.p - b.p);
+}
 
 const CSS_BANNER = `
 :host{all:initial}
@@ -151,8 +252,32 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 `;
 
 class AkuthinweisCard extends HTMLElement {
-  setConfig(c) { this._c = Object.assign({ position: 'oben', demo: true }, c || {}); this._pos = this._pos || this._c.position; this._render(); }
-  set hass(h) { this._hass = h; }
+  setConfig(c) { this._c = Object.assign({ position: 'oben', demo: false }, c || {}); this._pos = this._pos || this._c.position; this._render(); }
+  set hass(h) {
+    this._hass = h;
+    if (this._c.demo) return;
+    if (!this._seenGeladen) this._ladeSeen();
+    const jetzt = Date.now(); if (jetzt - (this._lp || 0) < 1500) { clearTimeout(this._tp); this._tp = setTimeout(() => this._pruefe(), 1600); return; }
+    this._lp = jetzt; this._pruefe();
+  }
+  // gesehen je Benutzer in den HA-Benutzerdaten (gilt auf allen Geräten dieses Benutzers)
+  async _ladeSeen() { this._seenGeladen = true;
+    try { const r = await this._hass.connection.sendMessagePromise({ type: 'frontend/get_user_data', key: 'akuthinweis_gesehen' }); this._seen = (r && r.value) || {}; } catch (e) { this._seen = this._seen || {}; }
+    this._pruefe(); }
+  _speichereSeen() { const alt = Date.now() - 3 * 86400e3; for (const k of Object.keys(this._seen || {})) if ((this._seen[k].t || 0) < alt) delete this._seen[k];
+    try { this._hass.connection.sendMessagePromise({ type: 'frontend/set_user_data', key: 'akuthinweis_gesehen', value: this._seen }); } catch (e) {} }
+  _merke(m) { if (!m || !m.k) return; this._seen = this._seen || {}; this._seen[m.k] = { t: Date.now(), a: m.a }; if (!this._c.demo) this._speichereSeen(); }
+  _frei(m) { const g = this._seen && this._seen[m.k]; if (!g) return true; if (g.a === m.a) return false; return Date.now() - g.t > (RUHE[m.k] ?? RUHE_STD) * 3600e3; }
+  _pruefe() {
+    if (!this._hass || !this._b || this._c.demo || this._sh.classList.contains('on') || this._sperre) return;
+    let m = null; try { m = liveMeldungen(this._hass).find(x => this._frei(x)); } catch (e) { console.warn('akuthinweis', e); }
+    if (!m) { if (this._akt) this._weg(); return; }
+    const sig = m.k + '|' + m.t + '|' + m.s;
+    if (this._akt && this._akt.k === m.k) { if (sig !== this._sig) { this._sig = sig; this._aktualisiere(m); } return; }
+    this._sig = sig; this._zeig(m, true);
+  }
+  _aktualisiere(m) { this._akt = m; const b = this._b, t = b.querySelector('.t'), s = b.querySelector('.s'), k = b.querySelector('.k');
+    b.style.setProperty('--c', m.c); if (t) t.textContent = m.t; if (s) s.textContent = m.s; if (k) k.textContent = m.kurz || ''; }
   getCardSize() { return 6; }
 
   connectedCallback() {
@@ -171,16 +296,18 @@ class AkuthinweisCard extends HTMLElement {
       const los = e => { if (y0 === null) return; const dy = e.clientY - y0; y0 = null; this._b.style.transition = ''; this._b.style.transform = '';
         if ((this._pos === 'oben' && dy < -28) || (this._pos === 'unten' && dy > 28)) { this._wisch = true; this._gesehenWeg(); } };
       this._b.addEventListener('pointerup', los); this._b.addEventListener('pointercancel', los);
-      this._dim.addEventListener('click', () => this._zu());
+      this._dim.addEventListener('click', () => { this._zu(); setTimeout(() => this._pruefe(), 500); });
     }
     document.body.appendChild(this._host);
     this._b.classList.remove('oben', 'unten'); this._b.classList.add(this._pos);
+    if (!this._c.demo && this._hass) setTimeout(() => this._pruefe(), 300);
   }
-  disconnectedCallback() { this._uhren(); this._host && this._host.remove(); }
+  disconnectedCallback() { this._uhren(); this._host && this._host.remove(); this._akt = null; this._sig = ''; if (this._b) this._b.classList.add('weg'); }
   _uhren() { clearTimeout(this._tt); clearTimeout(this._tk); clearTimeout(this._td); clearTimeout(this._ts); }
 
   _render() {
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
+    if (!this._c.demo) { this.shadowRoot.innerHTML = '<style>:host{display:block;height:0;overflow:hidden}</style>'; return; }
     const seg = (v, l) => `<button data-p="${v}" class="${this._pos === v ? 'an' : ''}">${l}</button>`;
     const gruppen = [...new Set(SZ.map(s => s.g))];
     const pill = (s) => `<button data-k="${s.k}" style="--c:${s.c}"><ha-icon icon="${s.i}" style="color:${s.c}"></ha-icon>${s.n}</button>`;
@@ -222,6 +349,7 @@ class AkuthinweisCard extends HTMLElement {
     const st = this._hass && this._hass.states; if (!st) return '';
     return (this._c.kameras && this._c.kameras[wo]) || Object.keys(st).find(e => e.startsWith('camera.') && e.includes(wo) && st[e].attributes.entity_picture) || '';
   }
+  _bildId(id) { const so = this._hass && this._hass.states[id]; const u = so && so.attributes.entity_picture; return u ? u + (u.includes('?') ? '&' : '?') + 't=' + Date.now() : ''; }
   _bild(wo) {   // Live-Standbild der Kamera (entity_picture mit Token), Kamera per Name gesucht
     const st = this._hass && this._hass.states; if (!st) return '';
     const id = this._kam(wo);
@@ -233,19 +361,19 @@ class AkuthinweisCard extends HTMLElement {
     this._uhren();
     this._akt = s.k ? s : null;
     const b = this._b;
-    const pfeil = s.sheet || s.sprung || s.bild;
-    const bild = s.bild ? this._bild(s.bild) : '';
+    const pfeil = s.sheet || s.sprung || s.bild || s.kam;
+    const bild = s.kam ? this._bildId(s.kam) : s.bild ? this._bild(s.bild) : '';
     b.style.setProperty('--c', s.c);
     b.classList.toggle('mitbild', !!bild);
-    b.innerHTML = `<ha-icon class="ic" icon="${s.i}"></ha-icon><span class="k">${s.kurz || ''}</span><div class="tx"><div class="t">${s.t}</div><div class="s">${s.s}</div></div>${bild ? `<img class="pic" src="${bild}" alt="">` : ''}${pfeil ? `<ha-icon class="go" icon="${s.bild ? 'mdi:play-circle-outline' : s.sprung ? 'mdi:arrow-top-right' : 'mdi:chevron-right'}"></ha-icon>` : ''}${s.frist ? `<span class="f" style="width:${s.frist}%"></span>` : ''}`;
+    b.innerHTML = `<ha-icon class="ic" icon="${s.i}"></ha-icon><span class="k">${s.kurz || ''}</span><div class="tx"><div class="t">${s.t}</div><div class="s">${s.s}</div></div>${bild ? `<img class="pic" src="${bild}" alt="">` : ''}${pfeil ? `<ha-icon class="go" icon="${s.bild || s.kam ? 'mdi:play-circle-outline' : s.sprung ? 'mdi:arrow-top-right' : 'mdi:chevron-right'}"></ha-icon>` : ''}${s.frist ? `<span class="f" style="width:${s.frist}%"></span>` : ''}`;
     const x = b.querySelector('.x'); if (x) x.addEventListener('click', ev => { ev.stopPropagation(); this._gesehenWeg(); });
     b.classList.remove('weg', 'neu', 'klein'); void b.offsetWidth;
     if (neu) b.classList.add('neu');
     if (s.k) this._tk = setTimeout(() => b.classList.add('klein'), KLEIN_NACH);
     if (s.dauer) this._td = setTimeout(() => this._weg(), s.dauer * 1000);
   }
-  _gesehenWeg() { if (this._akt) (this._seen = this._seen || {})[this._akt.k] = Date.now(); this._weg(); }
-  _ruhe(s) { const t = this._seen && this._seen[s.k]; if (!t) return 0; const h = RUHE[s.k] ?? RUHE_STD; const rest = t + h * 3600e3 - Date.now(); return rest > 0 ? rest : 0; }
+  _gesehenWeg() { if (this._c.demo) { if (this._akt) (this._seen = this._seen || {})[this._akt.k] = Date.now(); } else this._merke(this._akt); this._weg(); }
+  _ruhe(s) { let t = this._seen && this._seen[s.k]; if (t && typeof t === 'object') t = t.t; if (!t) return 0; const h = RUHE[s.k] ?? RUHE_STD; const rest = t + h * 3600e3 - Date.now(); return rest > 0 ? rest : 0; }
   _hinweis(txt) { this._sp.innerHTML = `<ha-icon icon="mdi:bell-sleep-outline" style="color:#aeaeb2"></ha-icon>${txt}`; this._sp.classList.add('on'); clearTimeout(this._ts); this._ts = setTimeout(() => this._sp.classList.remove('on'), 2200); }
   _weg() { this._uhren(); this._akt = null; this._b && this._b.classList.add('weg'); this._zu(); }
   _tap() {
@@ -255,16 +383,17 @@ class AkuthinweisCard extends HTMLElement {
       this._tk = setTimeout(() => this._b.classList.add('klein'), KLEIN_NACH);
       return;
     }
-    if (s.bild) { this._stream(s); return; }
+    if (s.bild || s.kam) { this._stream(s); return; }
     if (s.sprung) { this._springe(s); return; }
     if (!s.sheet) return;
     const x = s.sheet;
     this._sh.style.setProperty('--c', s.c);
     this._sh.innerHTML = `<div class="grab"></div><div class="kopf"><ha-icon icon="${s.i}"></ha-icon><div style="flex:1"><div class="t">${x.t}</div><p>${x.p}</p><div class="s">${x.m}</div></div></div>
-      <div class="btns">${x.b.map((t, j) => `<button class="${j ? '' : 'pri'}" data-j="${j}">${t}</button>`).join('')}${x.later ? '<button class="lnk" data-l="1">Später</button>' : ''}</div>`;
+      <div class="btns">${x.b.map((t, j) => `<button class="${j ? '' : 'pri'}" data-j="${j}">${Array.isArray(t) ? t[0] : t}</button>`).join('')}${x.later ? '<button class="lnk" data-l="1">Später</button>' : ''}</div>`;
     this._sh.querySelectorAll('button').forEach(btn => btn.onclick = () => {
       if (btn.dataset.l) { this._zu(); this._b.classList.add('klein'); return; }
-      (this._seen = this._seen || {})[s.k] = Date.now();
+      if (this._c.demo) (this._seen = this._seen || {})[s.k] = Date.now(); else this._merke(s);
+      const knopf = x.b[+btn.dataset.j]; if (Array.isArray(knopf) && typeof knopf[1] === 'function') { try { knopf[1](this._hass); } catch (e) { console.warn('akuthinweis', e); } }
       const txt = +btn.dataset.j === 0 ? x.ok : 'Erledigt';
       if (s.karte) { this._zu(); this._springe({ k: s.k, sprung: s.karte, ok: txt }); return; }   // nach Bestätigen/Schalten automatisch zur Karte
       this._erledigt(txt);
@@ -273,8 +402,8 @@ class AkuthinweisCard extends HTMLElement {
     clearTimeout(this._tk);
   }
   _stream(s) {   // Person/Tier: Antippen öffnet direkt den Live-Stream (gilt als gesehen)
-    (this._seen = this._seen || {})[s.k] = Date.now();
-    const id = this._kam(s.bild), so = id && this._hass.states[id];
+    if (this._c.demo) (this._seen = this._seen || {})[s.k] = Date.now(); else this._merke(s);
+    const id = s.kam || this._kam(s.bild), so = id && this._hass.states[id];
     this._weg();
     if (!so) return;
     if (!customElements.get('ha-camera-stream')) {   // Rückfall: HA-Kamera-Fenster
@@ -286,26 +415,40 @@ class AkuthinweisCard extends HTMLElement {
     const cs = document.createElement('ha-camera-stream');
     cs.hass = this._hass; cs.stateObj = so; cs.muted = true; cs.controls = false; cs.allowExoPlayer = true;
     this._sh.querySelector('.vid').appendChild(cs);
-    this._sh.querySelector('[data-z]').onclick = () => this._zu();
+    this._sh.querySelector('[data-z]').onclick = () => { this._zu(); setTimeout(() => this._pruefe(), 500); };
     this._dim.classList.add('on'); this._sh.classList.add('on');
   }
   _springe(s) {
-    (this._seen = this._seen || {})[s.k] = Date.now();
-    // Simulation: echte Version scrollt zur Karte bzw. öffnet das Fenster (z. B. Abfallkalender im Admin-Fenster)
+    if (this._c.demo) (this._seen = this._seen || {})[s.k] = Date.now(); else if (!s.ok) this._merke(this._akt && this._akt.k === s.k ? this._akt : s);
     this._weg();
+    if (!this._c.demo) { this._springeLive(s); return; }
     this._sp.innerHTML = `<ha-icon icon="${s.ok ? 'mdi:check-circle' : 'mdi:arrow-top-right'}"></ha-icon>${s.ok ? s.ok + ' · ' : 'Gesehen · '}Sprung zu „${s.sprung}“`;
     this._sp.classList.add('on');
     this._ts = setTimeout(() => this._sp.classList.remove('on'), 2000);
+  }
+  _springeLive(s) {
+    if (s.sprung === 'abfall') { if (window.adminFenster && window.adminFenster.oeffnen) window.adminFenster.oeffnen(this._hass, 'abfall'); }
+    else { const el = this._finde(KARTEN[s.sprung]); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    if (s.ok) { this._sp.innerHTML = `<ha-icon icon="mdi:check-circle"></ha-icon>${s.ok}`; this._sp.classList.add('on'); clearTimeout(this._ts); this._ts = setTimeout(() => this._sp.classList.remove('on'), 1500); }
+    setTimeout(() => this._pruefe(), 800);
+  }
+  _finde(tag) {   // Karte im Dashboard suchen (auch in Shadow-DOMs)
+    if (!tag) return null; const start = document.querySelector('home-assistant'); if (!start) return null;
+    const q = [start]; let i = 0;
+    while (q.length && i++ < 6000) { const el = q.shift(); if (el.localName === tag) return el;
+      if (el.shadowRoot) q.push(...el.shadowRoot.children); q.push(...el.children); }
+    return null;
   }
   _zu() { this._dim && this._dim.classList.remove('on'); if (this._sh) { this._sh.classList.remove('on'); const v = this._sh.querySelector('.vid'); if (v) setTimeout(() => { if (!this._sh.classList.contains('on')) v.remove(); }, 400); } }
   _erledigt(txt) {
     this._zu();
     this._zeig({ c: C.gruen, i: 'mdi:check-circle', t: 'Erledigt', s: txt }, false);
     this._akt = null;
-    this._tt = setTimeout(() => this._zeig(SZ.find(s => s.k === 'wind'), true), 1800);
+    this._sperre = !this._c.demo;
+    this._tt = setTimeout(() => { if (this._c.demo) this._zeig(SZ.find(s => s.k === 'wind'), true); else { this._sperre = false; this._weg(); this._pruefe(); } }, 1800);
   }
 }
 if (!customElements.get('akuthinweis-card')) customElements.define('akuthinweis-card', AkuthinweisCard);
 window.customCards = window.customCards || [];
-window.customCards.push({ type: 'akuthinweis-card', name: 'Akuthinweis (Test)', description: 'Akuthinweis-Banner oben/unten mit Entscheidungs-Sheet' });
+window.customCards.push({ type: 'akuthinweis-card', name: 'Akuthinweis', description: 'Akuthinweis-Banner oben/unten mit Entscheidungs-Sheet' });
 })();
