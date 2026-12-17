@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.01 (17.12.2026): Bad-Hinweis zweizeilig (Titel + Zusatzzeile, kein Umbruch mitten in '5,3 °C'); Kopf-Pille 'Haustür öffnen' auf schmaler Karte (iPad) nur als Symbol, damit der Titel nicht abgeschnitten wird.
 // tuer-kopf-card v4.00 (16.12.2026): Tendenz-Pfeile wieder exakt Thermometer-Kurven (Ein-/Ausblenden), nur Takt 2,4 s statt 3 s.
 // tuer-kopf-card v3.99 (16.12.2026): Tendenz-Pfeile kuerzere Pause zwischen Aus- und Einblenden (2,6 s, schneller sichtbar, laenger sichtbar).
 // tuer-kopf-card v3.98 (16.12.2026): Solar-Puffer Tendenz-Pfeile mit Thermometer-Animation (Strich 2,1, Abstand 5,5) wie Wetterkarte/Sauna.
@@ -150,6 +151,13 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .off ha-icon { --mdc-icon-size:16px; display:flex; }
     .off:active { opacity:.6; }
     .off.ask { background:rgba(48,209,88,.28); }
+    ha-card { container-type:inline-size; }
+    .ks { display:none; }
+    @container (max-width: 400px) {
+      .off[data-a="ask"], .off[data-a="no"] { padding:0; width:30px; justify-content:center; }
+      .off[data-a="ask"] .tx, .off[data-a="no"] .tx, .off.ask .tl { display:none; }
+      .off.ask .ks { display:inline; }
+    }
   `;
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   class TuerKopfCard extends HTMLElement {
@@ -166,9 +174,9 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       }
       const C = this._c, ic = (i, col) => `<ha-icon icon="${i}" style="color:${col}"></ha-icon>`;
       let bt;
-      if (this._mode === 'ask') bt = `<button class="off ask" data-a="yes" aria-label="Wirklich öffnen">${ic(C.icon, C.color)}Wirklich öffnen?</button><button class="off" data-a="no" aria-label="Abbrechen">${ic('mdi:close', '#ff453a')}Abbrechen</button>`; // Abbrechen rechts = wo die Pille war (Doppeltipp bricht ab)
+      if (this._mode === 'ask') bt = `<button class="off ask" data-a="yes" aria-label="Wirklich öffnen">${ic(C.icon, C.color)}<span class="tl">Wirklich öffnen?</span><span class="ks">Öffnen?</span></button><button class="off" data-a="no" aria-label="Abbrechen">${ic('mdi:close', '#ff453a')}<span class="tx">Abbrechen</span></button>`; // Abbrechen rechts = wo die Pille war (Doppeltipp bricht ab)
       else if (this._mode === 'done') bt = `<button class="off" data-a="" aria-label="Geöffnet">${ic('mdi:check', C.color)}Geöffnet</button>`;
-      else bt = `<button class="off" data-a="ask" aria-label="${esc(C.name)}">${ic(C.icon, C.color)}${esc(C.name)}</button>`;
+      else bt = `<button class="off" data-a="ask" aria-label="${esc(C.name)}">${ic(C.icon, C.color)}<span class="tx">${esc(C.name)}</span></button>`;
       const html = `<div class="hd"><span>${esc(C.title)}</span><div class="bt">${bt}</div></div>`;
       if (html !== this._last) { root.querySelector('ha-card').innerHTML = html; this._last = html; }
     }
@@ -222,8 +230,8 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       const zu = st(B.schliessen_flag) === 'on' && auf, ta = num(B.aussen);
       // v1.3: Hinweis direkt in der Badfenster-Zeile (unter Name/Zeit, im selben Kaestchen), Kaestchen rot (offen / schliessen) bzw. gelb (feucht, Fenster zu)
       let col = '', rgb = '', icon = '', t = '';
-      if (zu) { col = '#ff453a'; rgb = '255,69,58'; icon = 'mdi:snowflake-alert'; t = `<b style="font-weight:500">Badfenster schließen</b> · draußen ${isNaN(ta) ? '–' : f1(ta) + ' °C'}${feucht && !isNaN(rf) ? ' · ' + f1(rf) + ' %' : ''}`; }
-      else if (feucht) { col = '#ffd60a'; rgb = auf ? '255,69,58' : '255,214,10'; icon = 'mdi:water-percent-alert'; t = `<b style="font-weight:500">Hohe Luftfeuchte ${isNaN(rf) ? '' : f1(rf) + ' %'}</b> · ${auf ? 'wird gelüftet' : 'bitte lüften'}`; }
+      if (zu) { col = '#ff453a'; rgb = '255,69,58'; icon = 'mdi:snowflake-alert'; t = `<b style="font-weight:500;display:block">Badfenster schließen</b><small style="display:block;opacity:.85">draußen ${isNaN(ta) ? '–' : f1(ta) + '&nbsp;°C'}${feucht && !isNaN(rf) ? ' · Feuchte ' + f1(rf) + '&nbsp;%' : ''}</small>`; }
+      else if (feucht) { col = '#ffd60a'; rgb = auf ? '255,69,58' : '255,214,10'; icon = 'mdi:water-percent-alert'; t = `<b style="font-weight:500;display:block">Hohe Luftfeuchte${isNaN(rf) ? '' : ' ' + f1(rf) + '&nbsp;%'}</b><small style="display:block;opacity:.85">${auf ? 'wird gelüftet' : 'bitte lüften'}</small>`; }
       else if (auf) { rgb = '255,69,58'; }
       const idx = (this._c.entities || []).findIndex((x) => (typeof x === 'string' ? x : x && x.entity) === B.fenster);
       const sr = this._e && this._e.shadowRoot, divs = sr ? [...sr.querySelectorAll('#states > div')] : [], div = divs[idx];
@@ -231,8 +239,8 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       div.style.background = rgb ? `rgba(${rgb},.18)` : '';
       let ln = div.querySelector('.bl');
       if (!t) { if (ln) ln.remove(); return; }
-      if (!ln) { ln = document.createElement('div'); ln.className = 'bl'; ln.style.cssText = 'display:flex;align-items:center;gap:6px;padding:0 0 7px 56px;margin-top:-4px;font-size:12px;line-height:1.3'; div.appendChild(ln); }
-      const hh = `<ha-icon icon="${icon}" style="--mdc-icon-size:15px;display:flex;flex:none"></ha-icon><span>${t}</span>`;
+      if (!ln) { ln = document.createElement('div'); ln.className = 'bl'; ln.style.cssText = 'display:flex;align-items:center;gap:8px;padding:0 4px 8px 56px;margin-top:-4px;font-size:12px;line-height:1.35'; div.appendChild(ln); }
+      const hh = `<ha-icon icon="${icon}" style="--mdc-icon-size:18px;display:flex;flex:none"></ha-icon><span style="flex:1;min-width:0">${t}</span>`;
       ln.style.color = col; if (ln.dataset.h !== hh) { ln.innerHTML = hh; ln.dataset.h = hh; } // kein Flackern
     }
     async _build() {

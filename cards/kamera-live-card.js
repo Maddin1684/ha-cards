@@ -1,3 +1,4 @@
+// kamera-live-card v3.58 (17.12.2026): Kachel-Zeitangabe auf schmalen Kacheln (iPad) ohne 'vor' (z. B. '42 Min') statt abgeschnitten 'vor 42 ...'.
 // kamera-live-card v3.57 (09.12.2026): Option admin_restream: false – auch Admins nehmen den Live-Stream ueber live_entity (zum Testen).
 // kamera-live-card v3.56 (09.12.2026): Fuer WebRTC Camera 3.7 – Nicht-Admins bekommen den Live-Stream ueber live_entity (Generic-Kamera auf den Restream), Admins weiter direkt ueber restream.
 // kamera-live-card v3.55 (07.12.2026): Live-Bilder pausieren, solange eine Aufnahme abgespielt wird, und starten beim Schliessen neu (Option clip_pause_live: false schaltet ab) – Ticker ruckelt auf dem iPad sonst.
@@ -56,6 +57,8 @@
     .n { grid-area:n; font-size:var(--kl-fn); line-height:1; color:#fff; white-space:nowrap; align-self:end; }
     .st { grid-area:st; display:inline-flex; align-items:center; gap:4px; font-size:var(--kl-fs); line-height:1; white-space:nowrap; overflow:hidden; min-width:0; }
     .l { grid-area:l; font-size:var(--kl-fs); line-height:1; color:rgba(255,255,255,.6); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; align-self:start; }
+    .tile { container-type:inline-size; }
+    @container (max-width: 190px) { .l .vr { display:none; } }
     .l ha-icon { --mdc-icon-size:calc(var(--kl-fs) + 3px); color:rgba(255,255,255,.6); margin-right:4px; vertical-align:-1px; }
     .st ha-icon { display:inline-flex; }
     .main { position:relative; margin-top:6px; border-radius:var(--kl-main-radius, var(--ha-card-border-radius, 12px)); -webkit-mask-image:-webkit-radial-gradient(white, black); overflow:hidden; background:#1c1c1e center/cover no-repeat; }
@@ -1027,11 +1030,11 @@
     _rel(t) {
       const m = Math.round((Date.now() - t) / 60000);
       if (m < 1) return 'gerade';
-      if (m < 60) return 'vor ' + m + ' Min';
+      if (m < 60) return '<span class="vr">vor </span>' + m + ' Min';
       const h = Math.round(m / 60);
-      if (h < 24) return 'vor ' + h + ' Std';
+      if (h < 24) return '<span class="vr">vor </span>' + h + ' Std';
       const d = Math.round(h / 24);
-      return 'vor ' + d + (d === 1 ? ' Tag' : ' Tagen');
+      return '<span class="vr">vor </span>' + d + (d === 1 ? ' Tag' : ' Tagen');
     }
 
     _update() {
