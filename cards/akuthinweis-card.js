@@ -163,7 +163,7 @@ class AkuthinweisCard extends HTMLElement {
       this._b.addEventListener('click', () => { if (this._wisch) { this._wisch = false; return; } this._tap(); });
       // Wegwischen (oben nach oben, unten nach unten) = gesehen
       let y0 = null;
-      this._b.addEventListener('pointerdown', e => { y0 = e.clientY; this._b.style.transition = 'none'; });
+      this._b.addEventListener('pointerdown', e => { this._wisch = false; y0 = e.clientY; this._b.style.transition = 'none'; });
       this._b.addEventListener('pointermove', e => { if (y0 === null) return; const dy = e.clientY - y0; const r = this._pos === 'oben' ? Math.min(dy, 0) : Math.max(dy, 0); if (Math.abs(r) > 4) this._b.style.transform = `translateY(${r}px)`; });
       const los = e => { if (y0 === null) return; const dy = e.clientY - y0; y0 = null; this._b.style.transition = ''; this._b.style.transform = '';
         if ((this._pos === 'oben' && dy < -28) || (this._pos === 'unten' && dy > 28)) { this._wisch = true; this._gesehenWeg(); } };
