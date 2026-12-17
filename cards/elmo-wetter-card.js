@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.47 (17.12.2026): Tipp-Finger im gleichen Verlauf wie 'Frag mich', Frage darunter grau wie die Unterzeile, 'Frag mich' blitzt beim Einblenden kurz auf.
 // elmo-wetter-card v4.46 (17.12.2026): 'Frag mich' auf gleicher Höhe wie ELMO (Symbol kleiner, Zeilenhöhe wie ELMO) und blendet nur noch zusammen mit den Fragen ein und aus.
 // elmo-wetter-card v4.45 (17.12.2026): 'Frag mich' mit dem Tipp-Symbol wie in der Windrose (mdi:gesture-tap, grau) statt eigenem Finger.
 // elmo-wetter-card v4.44 (17.12.2026): 'Frag mich' (mit Finger) steht jetzt fest neben ELMO in der Kopfzeile (Tipp öffnet das Fragefeld); in der Zeile darunter blenden statt 'Sky·Weather KI' immer mal kurz mögliche Fragen ein (Tipp darauf füllt sie vor).
@@ -5952,13 +5953,15 @@ let saunaHtml = '';
   // v4.29 (17.12.2026): ELMO fragen direkt in der Karte (Option fragen: true) – ersetzt waehrend der Frage den Wettertext, Haus bleibt stehen
   // v4.35: Ebene ueber Gruss + Wettertext bis zum Kartenrand (kein Umbau des Layouts -> kein Ruckeln), Fragefeld ganz unten, Ruhe-Balken am unteren Kartenrand
   const FR_CSS = `
-    .elmo-tipp { position:absolute; z-index:5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:0; transition:opacity .6s ease; cursor:pointer; pointer-events:none; color:rgba(255,255,255,.75); }
+    .elmo-tipp { position:absolute; z-index:5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:0; transition:opacity .6s ease; cursor:pointer; pointer-events:none; color:rgba(255,255,255,.4); }
     .elmo-tipp.an { opacity:1; pointer-events:auto; }
     .elmo-tipp b { font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; }
     .elmo-tipp-weg { transition:opacity .6s ease; opacity:0 !important; }
     .elmo-fragmich { display:inline-flex; align-items:center; line-height:1; margin-left:7px; white-space:nowrap; cursor:pointer; font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; opacity:0; transition:opacity .6s ease; pointer-events:none; }
     .elmo-fragmich.an { opacity:.9; pointer-events:auto; }
-    .elmo-fragmich ha-icon { --mdc-icon-size:10px; width:10px; height:10px; display:inline-flex; margin-right:2px; color:var(--secondary-text-color, rgba(255,255,255,.6)); -webkit-text-fill-color:currentColor; }
+    .elmo-fragmich svg { width:11px; height:11px; margin-right:2px; flex:0 0 auto; }
+    .elmo-fragmich.an { animation:fmblitz 1.1s ease-out; }
+    @keyframes fmblitz { 0% { filter:brightness(1); } 18% { filter:brightness(2.4) drop-shadow(0 0 3px rgba(120,220,255,.9)); } 45% { filter:brightness(1.3); } 100% { filter:brightness(1); } }
     .elmo-fr { position:absolute; z-index:6; box-sizing:border-box; display:flex; flex-direction:column; text-align:center; color:rgba(255,255,255,.85); font-size:clamp(11px, 1.2vw, 14px); line-height:1.3; cursor:default; padding-bottom:10px; }
     .elmo-fr .fr-txt { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden; padding-bottom:6px; }
     .elmo-fr .fr-q { font-size:.85em; color:rgba(255,255,255,.55); margin-bottom:2px; }
@@ -6000,7 +6003,7 @@ let saunaHtml = '';
       const dot = this._grid && this._grid.querySelector('.ki-weather-title .elmo-live-dot');
       if (dot && !(dot.nextElementSibling && dot.nextElementSibling.classList.contains('elmo-fragmich'))) {
         const fm = document.createElement('span'); fm.className = 'elmo-fragmich';
-        fm.innerHTML = '<ha-icon icon="mdi:gesture-tap"></ha-icon>Frag mich';
+        fm.innerHTML = '<svg viewBox="0 0 24 24"><defs><linearGradient id="elmo-fm-g" x1="0" x2="1"><stop offset="0" stop-color="#2f7dff"/><stop offset="1" stop-color="#30d158"/></linearGradient></defs><path fill="url(#elmo-fm-g)" d="M10,9A1,1 0 0,1 11,8A1,1 0 0,1 12,9V13.47L13.21,13.6L18.15,15.79C18.68,16.03 19,16.56 19,17.14V21.5C18.97,22.32 18.32,22.97 17.5,23H11C10.62,23 10.26,22.85 10,22.57L5.1,18.37L5.84,17.6C6.03,17.39 6.3,17.28 6.58,17.28H6.8L10,19V9M11,5A4,4 0 0,1 15,9C15,10.5 14.2,11.77 13,12.46V11.24C13.61,10.69 14,9.89 14,9A3,3 0 0,0 11,6A3,3 0 0,0 8,9C8,9.89 8.39,10.69 9,11.24V12.46C7.8,11.77 7,10.5 7,9A4,4 0 0,1 11,5Z"/></svg>Frag mich';
         fm.addEventListener('click', (e) => { e.stopPropagation(); this._tipWeg(); this._frAuf(); });
         dot.after(fm);
       }
