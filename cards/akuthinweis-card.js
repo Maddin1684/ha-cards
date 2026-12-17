@@ -1,3 +1,4 @@
+// akuthinweis-card v0.10 (17.12.2026): Goldenes Licht, Pollen und Schnee raus.
 // akuthinweis-card v0.9 (17.12.2026): Wetter ohne „Regen kommt“ und ohne DWD-Meldungen (Hagel raus) – DWD bleibt im Ticker.
 // akuthinweis-card v0.8 (17.12.2026): Einsatz wieder mit „Gesehen“-Knopf statt Sprung (Details stehen ohnehin im Ticker).
 // akuthinweis-card v0.7 (17.12.2026): eigene Gruppe Wetter – Regen kommt (Nowcast), Gewitter zieht auf, Hagel, Frost heute Nacht, goldenes Licht, Regenbogen, Nebel, UV, Pollen; ISS, Polarlicht, Glätte, Schnee dorthin verschoben.
@@ -8,7 +9,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '0.9';
+const V = '0.10';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158', gelb: '#ffd60a', lila: '#bf5af2', info: '#aeaeb2', enyaq: 'rgb(64,200,224)' };
 
@@ -45,11 +46,9 @@ const SZ = [
   { g: 'Antippen = Sprung', k: 'tonne', n: 'Tonne', kurz: 'Gelb', c: C.gelb, i: 'mein:abfall-gelb', t: 'Morgen Gelbe Tonne', s: 'heute Abend rausstellen', sprung: 'Abfallkalender' },
   { g: 'Wetter', k: 'gewitterkommt', n: 'Gewitter zieht auf', kurz: '25 km', c: C.wetter, i: 'mdi:weather-lightning-rainy', t: 'Gewitter zieht auf', s: 'Blitze in 25 km · kommt näher', sprung: 'ELMO-Radar' },
   { g: 'Wetter', k: 'frostnacht', n: 'Frost heute Nacht', kurz: '−4°', c: C.blau, i: 'mdi:snowflake-thermometer', t: 'Frost heute Nacht · bis −4 °C', s: 'erster Frost seit 9 Tagen', sprung: 'Wetter' },
-  { g: 'Wetter', k: 'golden', n: 'Goldene Stunde', kurz: 'Golden', c: C.wetter, i: 'mdi:weather-sunset-down', t: 'Goldenes Licht – jetzt rausschauen', s: 'Wetter-Kamera · noch ca. 10 Min.', sprung: 'Wetter-Kamera', dauer: 600 },
   { g: 'Wetter', k: 'regenbogen', n: 'Regenbogen', kurz: 'Bogen', c: C.wetter, i: 'mdi:weather-partly-rainy', t: 'Regenbogen möglich', s: 'Sonne im Westen, Regen im Osten · Blick nach Osten', sprung: 'Wetter-Kamera', dauer: 600 },
   { g: 'Wetter', k: 'nebel', n: 'Nebel', kurz: 'Nebel', c: C.info, i: 'mdi:weather-fog', t: 'Dichter Nebel', s: 'Sicht unter 150 m · Arbeitsweg langsamer', sprung: 'Wetter' },
   { g: 'Wetter', k: 'uv', n: 'UV hoch', kurz: 'UV 7', c: C.wetter, i: 'mdi:weather-sunny-alert', t: 'UV-Index 7 heute Mittag', s: '12–15 Uhr · Sonnenschutz', sprung: 'Wetterstation' },
-  { g: 'Wetter', k: 'pollen', n: 'Pollen', kurz: 'Birke', c: C.gelb, i: 'mdi:flower-pollen', t: 'Birkenpollen stark', s: 'heute und morgen · Fenster lieber zu', sprung: 'Raumluft' },
   { g: 'Wetter', k: 'iss', n: 'ISS', kurz: '18:42', c: C.gelb, i: 'mdi:space-station', t: 'ISS um 18:42 Uhr sichtbar', s: '5 Min. · von West nach Ost · hell', sprung: 'Wetter · ISS', dauer: 30 },
   { g: 'Wetter', k: 'polar', n: 'Polarlicht', kurz: 'Kp 6', c: C.lila, i: 'mdi:creation', t: 'Polarlicht möglich', s: 'Kp 6 · klarer Himmel · Blick nach Norden', sprung: 'Wetter · Polarlicht' },
   { g: 'Antippen = Sprung', k: 'saunabereit', n: 'Sauna bereit', kurz: '80°', c: C.rot, i: 'mein:sauna-huette', t: 'Sauna bereit · 80 °C', s: 'aufgeheizt in 38 Min. · Aufguss wählen?', sprung: 'Sauna' },
@@ -58,7 +57,6 @@ const SZ = [
   { g: 'Wetter', k: 'glaette', n: 'Glätte', kurz: 'Glatt', c: C.blau, i: 'mdi:car-traction-control', t: 'Glätte möglich', s: 'Boden 0 °C · nass · Treppe vorsichtig', sprung: 'Wetter' },
   { g: 'Antippen = Sprung', k: 'netz', n: 'Netzbezug', kurz: '6,4 kW', c: C.rot, i: 'mdi:transmission-tower-import', t: 'Hoher Netzbezug · 6,4 kW', s: 'seit 5 Min. · Sauna + Herd', sprung: 'Energie' },
   { g: 'Antippen = Sprung', k: 'sauger', n: 'Sauger', kurz: 'Sauger', c: C.rot, i: 'mdi:robot-vacuum', t: 'Saugroboter steckt fest', s: 'Wohnzimmer · unter dem Sofa', sprung: 'Saugroboter' },
-  { g: 'Wetter', k: 'schnee', n: 'Schnee', kurz: 'Schnee', c: C.lila, i: 'mdi:weather-snowy', t: 'Es fängt an zu schneien', s: '0,5 °C · Kamera und Radar', sprung: 'ELMO' },
   { g: 'Antippen = Sprung', k: 'zigbee', n: 'Info', kurz: 'Zigbee', c: C.info, i: 'mdi:zigbee', t: 'Zigbee2MQTT neu gestartet', s: 'Watchdog · 4 Geräte wieder da', dauer: 30 },
 ];
 
