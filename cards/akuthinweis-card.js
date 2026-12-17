@@ -1,3 +1,4 @@
+// akuthinweis-card v1.7 (17.12.2026): iPhone ohne Pille – das Banner bleibt groß unter der Kopfleiste stehen, Personenbilder bleiben sichtbar (Pille nur auf iPad/Desktop ab 700 px).
 // akuthinweis-card v1.6 (17.12.2026): iPhone – Pille setzt sich an die Stelle der Personenbilder, die solange ausgeblendet werden (kommen zurück, sobald die Meldung weg ist oder das Banner wieder groß ist).
 // akuthinweis-card v1.5 (17.12.2026): Banner liegt in der obersten Ebene (Popover/Top Layer) – nichts mehr darüber; Lage richtet sich nach den Personenbildern (personen-leiste-card): Banner unter der Kopfleiste, Pille auf dem iPad rechts neben den Personen, auf dem iPhone als rundes Icon links daneben.
 // akuthinweis-card v1.4 (17.12.2026): Testmeldung ohne Ruhezeit (kommt bei jedem Einschalten neu).
@@ -26,7 +27,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.6';
+const V = '1.7';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0.25, tier: 0.25, tuer: 1 };
@@ -385,7 +386,8 @@ class AkuthinweisCard extends HTMLElement {
     if (!this._resize) { this._resize = () => { this._breit(); this._pr = null; this._lage(this._b.classList.contains('klein')); }; window.addEventListener('resize', this._resize); }
     if (!this._c.demo && this._hass) setTimeout(() => this._pruefe(), 300);
   }
-  _klein(on) { if (!this._b) return; this._b.classList.toggle('klein', on); this._lage(on); }
+  _klein(on) { if (!this._b) return; if (on && this._pos === 'oben' && window.innerWidth < 700) on = false;   // iPhone: keine Pille, Banner bleibt groß
+    this._b.classList.toggle('klein', on); this._lage(on); }
   // Lage oben: an den Personenbildern ausrichten (Banner unter der Kopfleiste; Pille iPad rechts, iPhone links daneben als rundes Icon)
   _personen() {
     const now = Date.now(); if (this._pr && now - this._prT < 2000) return this._pr;
@@ -405,8 +407,7 @@ class AkuthinweisCard extends HTMLElement {
     let L, T, W, H;
     if (!klein) { W = Math.min(520, vw - 20); H = 56; L = (vw - W) / 2; T = r.bottom + 14; }
     else if (breit) { W = 118; H = 34; L = r.right + 10; T = mitte - 17; }
-    else { W = 118; H = 34; L = (r.left + r.right) / 2 - 59; T = mitte - 17; }   // iPhone: Pille an Stelle der Personenbilder
-    this._personenAus(!!klein && !breit);
+    else { W = Math.min(520, vw - 20); H = 56; L = (vw - W) / 2; T = r.bottom + 14; }   // iPhone: bleibt Banner
     Object.assign(b.style, { left: L + 'px', right: 'auto', margin: '0', top: T + 'px', width: W + 'px', height: H + 'px' });
   }
   _personenAus(aus) {   // iPhone: Personenbilder ausblenden, solange die Pille an ihrer Stelle steht
