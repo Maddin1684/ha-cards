@@ -1,3 +1,4 @@
+// akuthinweis-card v1.20 (18.12.2026): Haustür-Knopf im Kamerafenster direkt unter dem Bild (statt unten angehängt).
 // akuthinweis-card v1.19 (18.12.2026): Person/Tier – jede neue Erkennung sofort (keine Ruhezeit, keine 2 s Wartezeit).
 // akuthinweis-card v1.18 (18.12.2026): Haustür-Regler im Kamerafenster klebt unten (sticky) – auf dem iPhone sofort sichtbar, ohne Scrollen.
 // akuthinweis-card v1.17 (18.12.2026): kein kurzes Ein-/Ausblenden beim Öffnen der App – wartet auf die Gesehen-Liste, 3 s Ruhe nach Start/Zurückkehren, neue Meldung erst nach 2 s Anstehen.
@@ -39,7 +40,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.19';
+const V = '1.20';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0, tier: 0, tuer: 1 };
@@ -584,12 +585,17 @@ class AkuthinweisCard extends HTMLElement {
     this._tfT = setInterval(() => {
       if (++n > 50) { clearInterval(this._tfT); return; }
       const d = ha && ha.shadowRoot && ha.shadowRoot.querySelector('ha-more-info-dialog'), sr = d && d.shadowRoot; if (!sr) return;
+      // v1.20: direkt unter das Kamerabild (ha-camera-stream, tief in den Shadow-Roots des Fensters)
+      const such = (r, tief) => { if (!r || tief > 8) return null; const f = r.querySelector && r.querySelector('ha-camera-stream'); if (f) return f; for (const e of r.querySelectorAll('*')) if (e.shadowRoot) { const x = such(e.shadowRoot, tief + 1); if (x) return x; } return null; };
+      const alle = (r, tief, out) => { if (!r || tief > 8) return out; r.querySelectorAll('akut-tuer').forEach((x) => out.push(x)); for (const e of r.querySelectorAll('*')) if (e.shadowRoot) alle(e.shadowRoot, tief + 1, out); return out; };
+      const cam = such(sr, 0);
+      if (!cam) { if (n < 30) return; }   // bis 3 s auf das Bild warten, dann unten anhängen
       const info = sr.querySelector('ha-more-info-info');
-      const ziel = sr.querySelector('.content') || (info && info.parentElement); if (!ziel || !ziel.isConnected) return;
+      const ziel = cam ? cam.parentNode : (sr.querySelector('.content') || (info && info.parentElement)); if (!ziel || !ziel.isConnected) return;
       clearInterval(this._tfT);
-      sr.querySelectorAll('akut-tuer').forEach((x) => x.remove());
+      alle(sr, 0, []).forEach((x) => x.remove());
       const w = document.createElement('akut-tuer'); w.hass = this._hass; w.skript = E.tuerAuf; w.dialog = d; w.entity = vid;
-      ziel.appendChild(w);
+      if (cam) cam.after(w); else ziel.appendChild(w);
       const weg = () => { w.remove(); window.removeEventListener('dialog-closed', weg); }; window.addEventListener('dialog-closed', weg);
     }, 100);
   }
@@ -640,7 +646,7 @@ class AkutTuer extends HTMLElement {
   connectedCallback() {
     if (this._r) return; const r = this._r = this.attachShadow({ mode: 'open' });
     r.innerHTML = `<style>
-:host{display:block;position:sticky;bottom:0;z-index:5;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));background:rgba(20,20,28,.72);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);border-top:1px solid rgba(255,255,255,.08)}
+:host{display:block;padding:12px 16px}
 button{font:inherit;width:100%;height:52px;border:0;border-radius:26px;background:rgba(255,69,58,.18);color:#ff453a;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
 button ha-icon{--mdc-icon-size:22px;display:flex}
 .sl{position:relative;height:56px;border-radius:28px;background:rgba(255,69,58,.2);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
