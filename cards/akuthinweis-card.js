@@ -1,3 +1,4 @@
+// akuthinweis-card v1.17 (18.12.2026): kein kurzes Ein-/Ausblenden beim Öffnen der App – wartet auf die Gesehen-Liste, 3 s Ruhe nach Start/Zurückkehren, neue Meldung erst nach 2 s Anstehen.
 // akuthinweis-card v1.16 (18.12.2026): Sauger-Fehler auf Deutsch wie in den Kacheln (HA-Übersetzung statt Rohwert, z. B. „forward suffocate“).
 // akuthinweis-card v1.15 (18.12.2026): Fix – geschlossenes Fenster lugte unten als roter Streifen heraus (war es niedrig, reichten 115 % Verschiebung nicht); jetzt ganz raus und unsichtbar.
 // akuthinweis-card v1.14 (17.12.2026): Antippen öffnet das echte HA-Kamerafenster (Vollbild mit „Sprechen beginnen“); Haustür-Regler sitzt darin unter dem Bild (Knopf → roter Schieberegler, größer, Text nicht mehr unter dem Knopf, Lauflicht wie „Slide to unlock“).
@@ -36,7 +37,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.16';
+const V = '1.17';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0.25, tier: 0.25, tuer: 1 };
@@ -367,18 +368,25 @@ class AkuthinweisCard extends HTMLElement {
   }
   // gesehen je Benutzer in den HA-Benutzerdaten (gilt auf allen Geräten dieses Benutzers)
   async _ladeSeen() { this._seenGeladen = true;
-    try { const r = await this._hass.connection.sendMessagePromise({ type: 'frontend/get_user_data', key: 'akuthinweis_gesehen' }); this._seen = (r && r.value) || {}; } catch (e) { this._seen = this._seen || {}; }
-    this._pruefe(); }
+    try { const r = await this._hass.connection.sendMessagePromise({ type: 'frontend/get_user_data', key: 'akuthinweis_gesehen' }); this._seen = Object.assign((r && r.value) || {}, this._seen || {}); } catch (e) { this._seen = this._seen || {}; }
+    this._seenOk = true; this._pruefe(); }
   _speichereSeen() { const alt = Date.now() - 3 * 86400e3; for (const k of Object.keys(this._seen || {})) if ((this._seen[k].t || 0) < alt) delete this._seen[k];
     try { this._hass.connection.sendMessagePromise({ type: 'frontend/set_user_data', key: 'akuthinweis_gesehen', value: this._seen }); } catch (e) {} }
   _merke(m) { if (!m || !m.k) return; this._seen = this._seen || {}; this._seen[m.k] = { t: Date.now(), a: m.a }; if (!this._c.demo) this._speichereSeen(); }
   _frei(m) { if (this._spaeter && this._spaeter.has(m.k + '|' + m.a)) return false; const g = this._seen && this._seen[m.k]; if (!g) return true; if (g.a === m.a) return false; return Date.now() - g.t > (RUHE[m.k] ?? RUHE_STD) * 3600e3; }
   _pruefe() {
     if (!this._hass || !this._b || this._c.demo || this._sh.classList.contains('on') || this._sperre) return;
+    // v1.17: erst wenn die Gesehen-Liste geladen ist und die App ein paar Sekunden steht – sonst blitzten beim Öffnen schon gesehene/kurzzeitige Meldungen auf
+    if (!this._seenOk) return;
+    const ruhe = (this._t0 || 0) + 3000 - Date.now(); if (ruhe > 0) { clearTimeout(this._tw); this._tw = setTimeout(() => this._pruefe(), ruhe + 50); return; }
     let m = null; try { m = liveMeldungen(this._hass).find(x => this._frei(x)); } catch (e) { console.warn('akuthinweis', e); }
-    if (!m) { if (this._akt) this._weg(); return; }
+    if (!m) { this._kand = null; if (this._akt) this._weg(); return; }
     const sig = m.k + '|' + m.t + '|' + m.s;
     if (this._akt && this._akt.k === m.k) { if (sig !== this._sig) { this._sig = sig; this._aktualisiere(m); } return; }
+    // neue Meldung erst zeigen, wenn sie 2 s lang ansteht (kurze Ausreißer beim Verbinden blenden sonst ein und gleich wieder aus)
+    const kk = m.k + '|' + m.a;
+    if (!this._kand || this._kand.k !== kk) { this._kand = { k: kk, t: Date.now() }; clearTimeout(this._tw); this._tw = setTimeout(() => this._pruefe(), 2100); return; }
+    if (Date.now() - this._kand.t < 2000) { clearTimeout(this._tw); this._tw = setTimeout(() => this._pruefe(), 2100 - (Date.now() - this._kand.t)); return; }
     this._sig = sig; this._zeig(m, true);
   }
   _aktualisiere(m) { this._akt = m; const b = this._b, t = b.querySelector('.t'), s = b.querySelector('.s'), k = b.querySelector('.k');
@@ -386,6 +394,8 @@ class AkuthinweisCard extends HTMLElement {
   getCardSize() { return 6; }
 
   connectedCallback() {
+    this._t0 = Date.now();
+    if (!this._sicht) { this._sicht = () => { if (document.visibilityState === 'visible') { this._t0 = Date.now(); this._kand = null; } }; document.addEventListener('visibilitychange', this._sicht); }
     if (!this._host) {
       this._host = document.createElement('div');
       this._host.setAttribute('data-akuthinweis', V);
