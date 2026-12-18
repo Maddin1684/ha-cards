@@ -1,3 +1,4 @@
+// akuthinweis-card v1.16 (18.12.2026): Sauger-Fehler auf Deutsch wie in den Kacheln (HA-Übersetzung statt Rohwert, z. B. „forward suffocate“).
 // akuthinweis-card v1.15 (18.12.2026): Fix – geschlossenes Fenster lugte unten als roter Streifen heraus (war es niedrig, reichten 115 % Verschiebung nicht); jetzt ganz raus und unsichtbar.
 // akuthinweis-card v1.14 (17.12.2026): Antippen öffnet das echte HA-Kamerafenster (Vollbild mit „Sprechen beginnen“); Haustür-Regler sitzt darin unter dem Bild (Knopf → roter Schieberegler, größer, Text nicht mehr unter dem Knopf, Lauflicht wie „Slide to unlock“).
 // akuthinweis-card v1.13 (17.12.2026): Stream wie „Vollbild“ der Kamerakarte (HA-Kamerafenster more-info-camera auf fliessendes Objektiv bzw. Garten Standard, mit Gegensprechen); Haustür: erst „Haustür öffnen“ tippen, dann roter Schieberegler (nach 8 s ohne Wischen zurück).
@@ -35,7 +36,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.15';
+const V = '1.16';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0.25, tier: 0.25, tuer: 1 };
@@ -135,6 +136,8 @@ const TONNEN = [
   ['sensor.abfallpapiertonne', 'Papiertonne', 'mein:abfall-papier', '#0a84ff'], ['sensor.abfallgelbersack', 'Gelber Sack', 'mein:abfall-gelb', '#ffd60a'],
 ];
 // Karte je Sprungziel (Tag-Name im Dashboard); 'abfall' öffnet das Admin-Fenster
+// v1.16: Zustandstext wie in den HA-Kacheln (übersetzt), sonst Rohwert lesbar gemacht
+const deutsch = (h, id, roh) => { try { const so = h.states[id]; if (so && h.formatEntityState) { const t = h.formatEntityState(so); if (t && t !== roh) return t; } } catch (e) { /* egal */ } return String(roh).replace(/_/g, ' '); };
 const KARTEN = { Energie: 'energie-karte-card', Enyaq: 'enyaq-card', Heizung: 'warmwasser-row', 'Wäsche': 'waschmaschine-plan-card', Saugroboter: 'sauger-karte-card',
   Sauna: 'sauna-card', Wetterstation: 'wetterstation-liste-card', Wetter: 'wetter-karte-card', ELMO: 'elmo-wetter-card', 'Türen und Fenster': 'tueren-karte-card', Alarmanlage: 'alarm-kompakt-card', Licht: 'beleuchtung-card', Wasser: 'energie-karte-card' };
 
@@ -189,7 +192,7 @@ function liveMeldungen(h) {
   if (std >= 20 && v(h, E.enyaqOrt) === 'home' && n(h, E.enyaqAkku) < 30 && v(h, E.enyaqKabel) === 'off') add({ p: 8, k: 'enyaq', a: heute(), c: C.enyaq, i: 'mdi:ev-plug-type2', kurz: `${f0(n(h, E.enyaqAkku))} %`, t: `Enyaq ${f0(n(h, E.enyaqAkku))} % – nicht eingesteckt`, s: 'Ladekabel',
     sheet: { t: 'Enyaq nicht eingesteckt', p: `Akku bei ${f0(n(h, E.enyaqAkku))} %, das Ladekabel steckt nicht.`, m: 'Škoda', b: [['Ok, stecke ich ein']], ok: 'Ok', later: true }, karte: 'Enyaq' });
   // 9 Sauger, Pegel
-  const se = v(h, E.sauger); if (se && !['no_error', 'unknown', 'unavailable', 'none', ''].includes(se)) add({ p: 9, k: 'sauger', a: lc(h, E.sauger), c: C.rot, i: 'mdi:robot-vacuum', kurz: 'Sauger', t: 'Saugroboter braucht Hilfe', s: se.replace(/_/g, ' '), sprung: 'Saugroboter' });
+  const se = v(h, E.sauger); if (se && !['no_error', 'unknown', 'unavailable', 'none', ''].includes(se)) add({ p: 9, k: 'sauger', a: lc(h, E.sauger), c: C.rot, i: 'mdi:robot-vacuum', kurz: 'Sauger', t: 'Saugroboter braucht Hilfe', s: deutsch(h, E.sauger, se), sprung: 'Saugroboter' });
   const pg = n(h, E.pegel); if (pg >= 50) add({ p: 9, k: 'pegel', a: heute(), c: pg >= 70 ? C.rot : C.gelb, i: 'mdi:waves-arrow-up', kurz: `${f0(pg)} cm`, t: `Elmbach ${f0(pg)} cm`, s: pg >= 70 ? 'Hoher Pegel' : 'Erhöhter Pegel', sprung: 'Wetterstation' });
   // 10 Netzbezug, Wäsche
   const bz = n(h, E.bezug); if (bz > 3000) add({ p: 10, k: 'netz', a: heute() + Math.floor(std / 3), c: C.rot, i: 'mdi:transmission-tower-import', kurz: `${kw(bz)} kW`, t: `Hoher Netzbezug · ${kw(bz)} kW`, s: 'Smart Meter', sprung: 'Energie' });
