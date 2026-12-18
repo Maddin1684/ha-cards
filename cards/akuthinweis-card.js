@@ -675,6 +675,8 @@ button ha-icon{--mdc-icon-size:22px;display:flex}
     const el = (v && v.videoWidth) ? v : cam; const r = el.getBoundingClientRect(); if (!r.height) return;
     let unten = r.bottom, links = r.left, breit = r.width;
     if (v && v.videoWidth) { const sk = Math.min(r.width / v.videoWidth, r.height / v.videoHeight), h = v.videoHeight * sk, b = v.videoWidth * sk; unten = r.top + (r.height - h) / 2 + h; links = r.left + (r.width - b) / 2; breit = b; }
+    // nur wenn unter dem Bild schwarzer Rand ist (iPhone); sonst (iPad) normal unter dem Bild im Fluss lassen
+    if (r.bottom - unten < 60) { if (this.style.position) { this.style.position = ''; this.style.top = ''; this.style.left = ''; this.style.width = ''; this._sig = ''; } return; }
     if (this.style.position !== 'absolute') { this.style.position = 'absolute'; this.style.zIndex = '5'; }
     const op = this.offsetParent || document.body, o = op.getBoundingClientRect();
     const top = Math.round(unten - o.top + (op.scrollTop || 0)), left = Math.round(links - o.left), wid = Math.round(breit);
