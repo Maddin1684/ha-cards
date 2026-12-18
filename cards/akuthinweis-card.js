@@ -1,3 +1,4 @@
+// akuthinweis-card v1.25 (18.12.2026): Haustür-Knopf im Kamerafenster auf iPad/Desktop sichtbar – liegt dort (Bild ohne schwarzen Rand) unten im Bild auf dunklem Glas; baut HA das Kamerabild neu auf, hängt er sich an das neue Bild statt zu verschwinden.
 // akuthinweis-card v1.24 (18.12.2026): Kamerafenster geht wieder auf – Haustür-Knopf wird beim Schließen sauber aus dem HA-Fenster entfernt (blieb hängen und blockierte das nächste Öffnen), Fenster wird nach 1 s notfalls erneut geöffnet; Antippen der Pille öffnet bei Person/Tier direkt den Stream.
 // akuthinweis-card v1.23 (18.12.2026): Haustür-Knopf per Verschiebung an die Bild-Unterkante (absolute Lage griff auf dem iPhone nicht).
 // akuthinweis-card v1.22 (18.12.2026): Haustür-Knopf sitzt genau an der Unterkante des sichtbaren Kamerabilds (iPhone: Bild mittig mit schwarzen Rändern).
@@ -668,16 +669,22 @@ button ha-icon{--mdc-icon-size:22px;display:flex}
 .kn ha-icon{--mdc-icon-size:22px;display:flex}
 .zur .kn,.zur .fl{transition:transform .3s cubic-bezier(.3,1.4,.5,1),width .3s}
 .ok{background:rgba(48,209,88,.2)} .ok .kn{background:#30d158} .ok .fl{background:rgba(48,209,88,.3)} .ok .tx{animation:none;background:none;-webkit-text-fill-color:#30d158;color:#30d158}
+/* v1.25: über dem Bild – dunkles Glas, damit es auf hellem Kamerabild lesbar bleibt */
+:host(.ueber) button,:host(.ueber) .sl{background:rgba(28,28,30,.62);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+:host(.ueber) .sl.ok{background:rgba(28,48,34,.7)}
 @media (prefers-reduced-motion:reduce){.tx{animation:none}}
 </style><div id="w"></div>`;
     this._knopf();
     AkutTuer.alle.add(this);
     // v1.24: weg, sobald das Fenster zu ist (entityId leer) oder eine andere Entität zeigt – nicht im HA-Fenster hängen bleiben
     this._chk = setInterval(() => { const d = this.dialog, id = d && (d.entityId ?? d._entityId);
+      // v1.25: HA baut das Kamerabild manchmal neu auf (z. B. Wechsel auf Live-Stream) – dann an das neue Bild hängen statt zu verschwinden
+      if (d && d.isConnected && this.cam && !this.cam.isConnected && (!id || id === this.entity)) { const nc = AkutTuer.findeCam(d.shadowRoot, 0); if (nc && nc !== this.cam) { this.cam = nc; this._sig = null; this._dx = 0; this._dy = 0; this.style.transform = ''; nc.after(this); return; } }
       if (!d || !d.isConnected || (this.cam && !this.cam.isConnected) || id === null || id === '' || (id && this.entity && id !== this.entity)) { this.remove(); return; } this._lage(); }, 300);
     this._lage();
   }
   disconnectedCallback() { clearInterval(this._chk); clearTimeout(this._t); AkutTuer.alle.delete(this); }
+  static findeCam(r, t) { if (!r || t > 8) return null; const f = r.querySelector && r.querySelector('ha-camera-stream'); if (f) return f; for (const e of r.querySelectorAll('*')) if (e.shadowRoot) { const x = AkutTuer.findeCam(e.shadowRoot, t + 1); if (x) return x; } return null; }
   static aufraeumen() { AkutTuer.alle.forEach((x) => { try { x.remove(); } catch (e) {} }); AkutTuer.alle.clear(); }
   // v1.22: Das HA-Kamerabild füllt auf dem iPhone die ganze Höhe (Video mittig mit schwarzen Rändern) – Knopf genau an die Unterkante des sichtbaren Bildes setzen
   _lage() {
@@ -688,12 +695,15 @@ button ha-icon{--mdc-icon-size:22px;display:flex}
     const r = (v && vw ? v : cam).getBoundingClientRect(); if (!r.height) return;
     const ar = vw && vh ? vw / vh : 16 / 9;   // ohne Videogröße: 16:9 annehmen
     const sk = Math.min(r.width / ar, r.height), h = sk, b = sk * ar;
-    const unten = r.top + (r.height - h) / 2 + h, links = r.left + (r.width - b) / 2;
+    // v1.25: Kein schwarzer Rand unter dem Bild (iPad/Desktop: Fenster so hoch wie das Bild) → Knopf liegt unten IM Bild (sonst war er abgeschnitten bzw. unsichtbar)
+    const rand = (r.height - h) / 2, ueber = rand < 80;
+    const unten = r.top + rand + h - (ueber ? (this.getBoundingClientRect().height || 80) : 0), links = r.left + (r.width - b) / 2;
+    this.classList.toggle('ueber', ueber);
     // v1.23: per Verschiebung (transform) statt absolut – unabhängig davon, wie HA das Fenster aufbaut
     const me = this.getBoundingClientRect(), dy0 = this._dy || 0, basis = me.top - dy0, basisL = me.left - (this._dx || 0);
     let dy = Math.round(unten - basis), dx = Math.round(links - basisL), wid = Math.round(b);
     if (Math.abs(dy) < 4 && Math.abs(dx) < 4) { dy = 0; dx = 0; }
-    const sig = dy + '|' + dx + '|' + wid; if (sig === this._sig) return; this._sig = sig; this._dy = dy; this._dx = dx;
+    const sig = dy + '|' + dx + '|' + wid + '|' + ueber; if (sig === this._sig) return; this._sig = sig; this._dy = dy; this._dx = dx;
     this.style.transform = dy || dx ? `translate(${dx}px,${dy}px)` : ''; this.style.position = 'relative'; this.style.zIndex = '5';
     this.style.width = (dy || dx) ? wid + 'px' : ''; this.style.boxSizing = 'border-box';
   }
