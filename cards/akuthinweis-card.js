@@ -1,3 +1,4 @@
+// akuthinweis-card v1.24 (18.12.2026): Kamerafenster geht wieder auf – Haustür-Knopf wird beim Schließen sauber aus dem HA-Fenster entfernt (blieb hängen und blockierte das nächste Öffnen), Fenster wird nach 1 s notfalls erneut geöffnet; Antippen der Pille öffnet bei Person/Tier direkt den Stream.
 // akuthinweis-card v1.23 (18.12.2026): Haustür-Knopf per Verschiebung an die Bild-Unterkante (absolute Lage griff auf dem iPhone nicht).
 // akuthinweis-card v1.22 (18.12.2026): Haustür-Knopf sitzt genau an der Unterkante des sichtbaren Kamerabilds (iPhone: Bild mittig mit schwarzen Rändern).
 // akuthinweis-card v1.21 (18.12.2026): Fix Absturz bei Person/Tier/Test (Klammerfehler in v1.19).
@@ -43,7 +44,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.23';
+const V = '1.24';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0, tier: 0, tuer: 1 };
@@ -548,7 +549,7 @@ class AkuthinweisCard extends HTMLElement {
   _weg() { this._personenAus(false); this._uhren(); this._akt = null; this._b && this._b.classList.add('weg'); this._zu(); }
   _tap() {
     const s = this._akt; if (!s) return;
-    if (this._b.classList.contains('klein')) {   // Pille → wieder groß
+    if (this._b.classList.contains('klein') && !(s.bild || s.kam)) {   // Pille → wieder groß (v1.24: bei Person/Tier öffnet auch die Pille direkt den Stream)
       this._klein(false); clearTimeout(this._tk);
       this._tk = setTimeout(() => this._klein(true), KLEIN_NACH);
       return;
@@ -577,8 +578,13 @@ class AkuthinweisCard extends HTMLElement {
     const vid = (VOLL[id] && this._hass.states[VOLL[id]]) ? VOLL[id] : id;
     this._weg();
     if (!vid || !this._hass.states[vid]) return;
-    const ev = new Event('hass-more-info', { bubbles: true, composed: true }); ev.detail = { entityId: vid };
-    (document.querySelector('home-assistant') || document.body).dispatchEvent(ev);
+    const ha = document.querySelector('home-assistant');
+    // v1.24: Reste des Haustür-Knopfs aus einem früheren Fenster entfernen – sie blieben im HA-Kamerafenster hängen und das Fenster ging danach nicht mehr auf
+    AkutTuer.aufraeumen();
+    const auf = () => { const ev = new Event('hass-more-info', { bubbles: true, composed: true }); ev.detail = { entityId: vid }; (ha || document.body).dispatchEvent(ev); };
+    auf();
+    // v1.24: Fenster nach 1 s nicht offen → noch einmal öffnen
+    clearTimeout(this._aufT); this._aufT = setTimeout(() => { const d = ha && ha.shadowRoot && ha.shadowRoot.querySelector('ha-more-info-dialog'); const id = d && (d.entityId ?? d._entityId); if (!d || (id !== undefined && id !== vid)) auf(); }, 1000);
     if (hof && this._hass.states[E.tuerAuf]) this._tuerInsFenster(vid);
   }
   // v1.14: Haustür-Regler direkt ins HA-Kamerafenster unter das Bild setzen (innerhalb des Dialogs, sonst wäre er nicht bedienbar)
@@ -646,6 +652,7 @@ class AkuthinweisCard extends HTMLElement {
 }
 // v1.14: Haustür-Regler fürs HA-Kamerafenster – erst „Haustür öffnen“ tippen, dann roter Schieberegler (ganz nach rechts = öffnen)
 class AkutTuer extends HTMLElement {
+  static alle = new Set();
   connectedCallback() {
     if (this._r) return; const r = this._r = this.attachShadow({ mode: 'open' });
     r.innerHTML = `<style>
@@ -664,10 +671,14 @@ button ha-icon{--mdc-icon-size:22px;display:flex}
 @media (prefers-reduced-motion:reduce){.tx{animation:none}}
 </style><div id="w"></div>`;
     this._knopf();
-    this._chk = setInterval(() => { if (this.dialog && this.entity && this.dialog.entityId && this.dialog.entityId !== this.entity) { this.remove(); return; } this._lage(); }, 300);
+    AkutTuer.alle.add(this);
+    // v1.24: weg, sobald das Fenster zu ist (entityId leer) oder eine andere Entität zeigt – nicht im HA-Fenster hängen bleiben
+    this._chk = setInterval(() => { const d = this.dialog, id = d && (d.entityId ?? d._entityId);
+      if (!d || !d.isConnected || (this.cam && !this.cam.isConnected) || id === null || id === '' || (id && this.entity && id !== this.entity)) { this.remove(); return; } this._lage(); }, 300);
     this._lage();
   }
-  disconnectedCallback() { clearInterval(this._chk); clearTimeout(this._t); }
+  disconnectedCallback() { clearInterval(this._chk); clearTimeout(this._t); AkutTuer.alle.delete(this); }
+  static aufraeumen() { AkutTuer.alle.forEach((x) => { try { x.remove(); } catch (e) {} }); AkutTuer.alle.clear(); }
   // v1.22: Das HA-Kamerabild füllt auf dem iPhone die ganze Höhe (Video mittig mit schwarzen Rändern) – Knopf genau an die Unterkante des sichtbaren Bildes setzen
   _lage() {
     const cam = this.cam; if (!cam || !cam.isConnected) return;
