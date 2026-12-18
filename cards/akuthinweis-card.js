@@ -1,3 +1,4 @@
+// akuthinweis-card v1.22 (18.12.2026): Haustür-Knopf sitzt genau an der Unterkante des sichtbaren Kamerabilds (iPhone: Bild mittig mit schwarzen Rändern).
 // akuthinweis-card v1.21 (18.12.2026): Fix Absturz bei Person/Tier/Test (Klammerfehler in v1.19).
 // akuthinweis-card v1.20 (18.12.2026): Haustür-Knopf im Kamerafenster direkt unter dem Bild (statt unten angehängt).
 // akuthinweis-card v1.19 (18.12.2026): Person/Tier – jede neue Erkennung sofort (keine Ruhezeit, keine 2 s Wartezeit).
@@ -41,7 +42,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.21';
+const V = '1.22';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0, tier: 0, tuer: 1 };
@@ -596,7 +597,7 @@ class AkuthinweisCard extends HTMLElement {
       clearInterval(this._tfT);
       alle(sr, 0, []).forEach((x) => x.remove());
       const w = document.createElement('akut-tuer'); w.hass = this._hass; w.skript = E.tuerAuf; w.dialog = d; w.entity = vid;
-      if (cam) cam.after(w); else ziel.appendChild(w);
+      w.cam = cam; if (cam) cam.after(w); else ziel.appendChild(w);
       const weg = () => { w.remove(); window.removeEventListener('dialog-closed', weg); }; window.addEventListener('dialog-closed', weg);
     }, 100);
   }
@@ -662,9 +663,24 @@ button ha-icon{--mdc-icon-size:22px;display:flex}
 @media (prefers-reduced-motion:reduce){.tx{animation:none}}
 </style><div id="w"></div>`;
     this._knopf();
-    this._chk = setInterval(() => { if (this.dialog && this.entity && this.dialog.entityId && this.dialog.entityId !== this.entity) this.remove(); }, 500);
+    this._chk = setInterval(() => { if (this.dialog && this.entity && this.dialog.entityId && this.dialog.entityId !== this.entity) { this.remove(); return; } this._lage(); }, 300);
+    this._lage();
   }
   disconnectedCallback() { clearInterval(this._chk); clearTimeout(this._t); }
+  // v1.22: Das HA-Kamerabild füllt auf dem iPhone die ganze Höhe (Video mittig mit schwarzen Rändern) – Knopf genau an die Unterkante des sichtbaren Bildes setzen
+  _lage() {
+    const cam = this.cam; if (!cam || !cam.isConnected) return;
+    const such = (r, t) => { if (!r || t > 6) return null; const v = r.querySelector && r.querySelector('video'); if (v) return v; for (const e of r.querySelectorAll('*')) if (e.shadowRoot) { const x = such(e.shadowRoot, t + 1); if (x) return x; } return null; };
+    const v = such(cam.shadowRoot, 0) || such(cam, 0);
+    const el = (v && v.videoWidth) ? v : cam; const r = el.getBoundingClientRect(); if (!r.height) return;
+    let unten = r.bottom, links = r.left, breit = r.width;
+    if (v && v.videoWidth) { const sk = Math.min(r.width / v.videoWidth, r.height / v.videoHeight), h = v.videoHeight * sk, b = v.videoWidth * sk; unten = r.top + (r.height - h) / 2 + h; links = r.left + (r.width - b) / 2; breit = b; }
+    if (this.style.position !== 'absolute') { this.style.position = 'absolute'; this.style.zIndex = '5'; }
+    const op = this.offsetParent || document.body, o = op.getBoundingClientRect();
+    const top = Math.round(unten - o.top + (op.scrollTop || 0)), left = Math.round(links - o.left), wid = Math.round(breit);
+    const sig = top + '|' + left + '|' + wid; if (sig === this._sig) return; this._sig = sig;
+    this.style.top = top + 'px'; this.style.left = left + 'px'; this.style.width = wid + 'px'; this.style.boxSizing = 'border-box';
+  }
   _knopf() { const w = this._r.getElementById('w'); w.innerHTML = '<button><ha-icon icon="phu:panel-glass-door-4-locked"></ha-icon>Haustür öffnen</button>'; w.firstChild.onclick = () => this._regler(); }
   _regler() {
     const w = this._r.getElementById('w');
