@@ -1,3 +1,4 @@
+// akuthinweis-card v1.18 (18.12.2026): Haustür-Regler im Kamerafenster klebt unten (sticky) – auf dem iPhone sofort sichtbar, ohne Scrollen.
 // akuthinweis-card v1.17 (18.12.2026): kein kurzes Ein-/Ausblenden beim Öffnen der App – wartet auf die Gesehen-Liste, 3 s Ruhe nach Start/Zurückkehren, neue Meldung erst nach 2 s Anstehen.
 // akuthinweis-card v1.16 (18.12.2026): Sauger-Fehler auf Deutsch wie in den Kacheln (HA-Übersetzung statt Rohwert, z. B. „forward suffocate“).
 // akuthinweis-card v1.15 (18.12.2026): Fix – geschlossenes Fenster lugte unten als roter Streifen heraus (war es niedrig, reichten 115 % Verschiebung nicht); jetzt ganz raus und unsichtbar.
@@ -37,7 +38,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.17';
+const V = '1.18';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0.25, tier: 0.25, tuer: 1 };
@@ -638,7 +639,7 @@ class AkutTuer extends HTMLElement {
   connectedCallback() {
     if (this._r) return; const r = this._r = this.attachShadow({ mode: 'open' });
     r.innerHTML = `<style>
-:host{display:block;padding:12px 16px 16px}
+:host{display:block;position:sticky;bottom:0;z-index:5;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));background:rgba(20,20,28,.72);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);border-top:1px solid rgba(255,255,255,.08)}
 button{font:inherit;width:100%;height:52px;border:0;border-radius:26px;background:rgba(255,69,58,.18);color:#ff453a;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
 button ha-icon{--mdc-icon-size:22px;display:flex}
 .sl{position:relative;height:56px;border-radius:28px;background:rgba(255,69,58,.2);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
