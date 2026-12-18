@@ -1,10 +1,25 @@
-# Sauger-Hindernisse – Stand 14.12.2026
+# Sauger-Hindernisse – Stand 18.12.2026
 # Kommt per shell_command.paket_holen (name: sauger_hindernisse) nach /config/packages/.
 # Die Automation "Sauger Karte – Reinigung sichern" feuert das Event
 # "sauger_hindernisse" (etage, datum, liste). Die Sensoren halten die komplette
 # Liste als Attribut – keine 255-Zeichen-Grenze wie bei input_text – und bleiben
 # ueber einen Neustart erhalten (Trigger-Template-Sensoren stellen sich wieder her).
 # Zustand = Anzahl Hindernisse. Die sauger-karte-card liest sie ab v3.68.
+#
+# Seit 18.12.2026: shell_command.sauger_fotos_holen sichert die Hindernisfotos
+# nach /config/www/sauger/hindernisse/<etage>_<id>.jpg (nur fehlende werden geholt).
+# Die Dreame-Karte verwirft die Fotos nach einem Fehler/Abbruch – die Karte
+# (ab v3.70) zeigt dann die gesicherten. data: etage, paare ("id url id url ..."),
+# neu: 1 = vorher alle Fotos dieser Etage loeschen (Start einer Reinigung).
+
+shell_command:
+  sauger_fotos_holen: >-
+    sh -c 'd=/config/www/sauger/hindernisse; mkdir -p "$d"; e="$1"; n="$2"; shift 2;
+    [ -n "$e" ] || exit 0; [ "$n" = 1 ] && rm -f "$d/$e"_*.jpg;
+    while [ $# -ge 2 ]; do f="$d/${e}_$1.jpg";
+    [ -s "$f" ] || curl -sSf -m 20 -o "$f" "http://127.0.0.1:8123$2" || rm -f "$f"; shift 2; done; exit 0'
+    _ {{ etage | regex_replace('[^a-z0-9_]', '') }} {{ neu | default(0) | int(0) }}
+    {{ paare | default('') | regex_replace('[^A-Za-z0-9_/?&=. %-]', '') }}
 
 template:
   - triggers:

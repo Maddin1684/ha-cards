@@ -1,3 +1,4 @@
+// sauger-karte-card v3.70 (18.12.2026): Hindernisfotos auch nach dem Ende der Reinigung – gesicherte Fotos aus /local/sauger/hindernisse/<etage>_<id>.jpg, wenn die Dreame-Karte sie nicht mehr liefert (z. B. nach Fehler/Abbruch).
 // sauger-karte-card v3.69 (14.12.2026): echtes 'seit' (__echtSeit v2) fragt nach einem HA-Neustart erneut nach, statt die Neustart-Zeit zu merken.
 // sauger-karte-card v3.68 (14.12.2026): gesicherte Hindernisse zuerst aus sensor.sauger_hindernisse_liste_<etage> (Paket, unbegrenzt), Textfelder als Rueckfall.
 // sauger-karte-card v3.67 (14.12.2026): gesicherte Hindernisse aus 4 Textfeldern je Etage (_2, _3, _4) – vorher nach 7 Hindernissen abgeschnitten.
@@ -606,14 +607,16 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       // v3.17: gesicherte Hindernisse dieser Etage aus input_text.sauger_hindernisse_<etage> (ohne Fotos)
       // v3.67: verteilt auf input_text.sauger_hindernisse_<etage>, _2, _3, _4 (je 255 Zeichen) – vorher war nach 7 Hindernissen Schluss
       { const hb = 'input_text.sauger_hindernisse_' + slug(v && v.attributes.selected_map), d0 = new Date(), ds = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0') + '-' + String(d0.getDate()).padStart(2, '0');
+        // v3.70: gesicherte Hindernisfotos (Automation 'Sauger Karte – Reinigung sichern' -> /local/sauger/hindernisse/<etage>_<id>.jpg)
+        const et = slug(v && v.attributes.selected_map), fb = (o) => { o.big = '/local/sauger/hindernisse/' + et + '_' + String(o.id).replace(/[^0-9a-z]/gi, '') + '.jpg?d=' + ds; o.pic = TH.get(OK(o)) || ''; this._thumb(o); return o; };
         // v3.68: vollstaendige Liste aus sensor.sauger_hindernisse_liste_<etage> (Paket sauger_hindernisse, ohne 255-Zeichen-Grenze) – Textfelder nur noch Rueckfall
         { const ls = this._hass.states['sensor.sauger_hindernisse_liste_' + slug(v && v.attributes.selected_map)], la = ls && ls.attributes;
           if (la && la.datum === ds && Array.isArray(la.liste)) return la.liste.map((o) => { const type = String(o.type || '');
-            return { id: String(o.id), x: +o.x, y: +o.y, p: +o.p, type: type || 'Hindernis', room: o.room || '', pic: '', icon: OBST.find(([re]) => re.test(type))[1], gelb: /partikel|particle|dust|krümel/i.test(type) }; }); }
+            return fb({ id: String(o.id), x: +o.x, y: +o.y, p: +o.p, type: type || 'Hindernis', room: o.room || '', pic: '', icon: OBST.find(([re]) => re.test(type))[1], gelb: /partikel|particle|dust|krümel/i.test(type) }); }); }
         const tx = this._hass.states[hb], raw = tx ? tx.state : '';
         const all = ['', '_2', '_3', '_4'].map((sf) => { const s0 = this._hass.states[hb + sf]; return s0 && String(s0.state).startsWith(ds + '#') ? String(s0.state).slice(ds.length + 1) : ''; }).join('');
         if (raw.startsWith(ds + '#')) return all.split(';').filter(Boolean).map((e) => { const [id, x, y, p, type, room] = e.split('|');
-          return { id, x: +x, y: +y, p: +p, type: type || 'Hindernis', room: room || '', pic: '', icon: OBST.find(([re]) => re.test(type || ''))[1], gelb: /partikel|particle|dust|krümel/i.test(type || '') }; }); }
+          return fb({ id, x: +x, y: +y, p: +p, type: type || 'Hindernis', room: room || '', pic: '', icon: OBST.find(([re]) => re.test(type || ''))[1], gelb: /partikel|particle|dust|krümel/i.test(type || '') }); }); }
       return [];
     }
     async _cacheObs(ck, live, prev) {
@@ -628,7 +631,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     // v3.65: Vorschaubild eines Hindernisses holen (max. 4 gleichzeitig), danach Karte einmal neu zeichnen
     _thumb(o) { const k = OK(o); if (TH.has(k) || !o.big) return Promise.resolve(); if (TP.has(k)) return TP.get(k); if (Date.now() - (TF.get(k) || 0) < 30000) return Promise.resolve();
       const p = LIM(async () => { try { const rs = await fetch(o.big); if (!rs.ok) throw 0; const bm = await createImageBitmap(await rs.blob()), q = Math.min(1, 480 / bm.width), c = document.createElement('canvas');
-          c.width = Math.round(bm.width * q); c.height = Math.round(bm.height * q); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); TH.set(k, c.toDataURL('image/jpeg', 0.72)); this._kick(); } catch (e) { TF.set(k, Date.now()); } finally { TP.delete(k); } });
+          c.width = Math.round(bm.width * q); c.height = Math.round(bm.height * q); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); TH.set(k, c.toDataURL('image/jpeg', 0.72)); this._kick(); } catch (e) { TF.set(k, Date.now() + (/^\/local\//.test(o.big) ? 570000 : 0)); } finally { TP.delete(k); } });
       TP.set(k, p); return p; }
     _kick() { if (!this._rq) this._rq = requestAnimationFrame(() => { this._rq = 0; this._render(); }); }
     // Saugerkoordinaten (mm) -> Kartenbild-Pixel ueber die drei Kalibrierpunkte
