@@ -1,3 +1,4 @@
+// akuthinweis-card v1.23 (18.12.2026): Haustür-Knopf per Verschiebung an die Bild-Unterkante (absolute Lage griff auf dem iPhone nicht).
 // akuthinweis-card v1.22 (18.12.2026): Haustür-Knopf sitzt genau an der Unterkante des sichtbaren Kamerabilds (iPhone: Bild mittig mit schwarzen Rändern).
 // akuthinweis-card v1.21 (18.12.2026): Fix Absturz bei Person/Tier/Test (Klammerfehler in v1.19).
 // akuthinweis-card v1.20 (18.12.2026): Haustür-Knopf im Kamerafenster direkt unter dem Bild (statt unten angehängt).
@@ -42,7 +43,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.22';
+const V = '1.23';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0, tier: 0, tuer: 1 };
@@ -670,18 +671,20 @@ button ha-icon{--mdc-icon-size:22px;display:flex}
   // v1.22: Das HA-Kamerabild füllt auf dem iPhone die ganze Höhe (Video mittig mit schwarzen Rändern) – Knopf genau an die Unterkante des sichtbaren Bildes setzen
   _lage() {
     const cam = this.cam; if (!cam || !cam.isConnected) return;
-    const such = (r, t) => { if (!r || t > 6) return null; const v = r.querySelector && r.querySelector('video'); if (v) return v; for (const e of r.querySelectorAll('*')) if (e.shadowRoot) { const x = such(e.shadowRoot, t + 1); if (x) return x; } return null; };
+    const such = (r, t) => { if (!r || t > 6) return null; const v = r.querySelector && r.querySelector('video, img'); if (v) return v; for (const e of r.querySelectorAll('*')) if (e.shadowRoot) { const x = such(e.shadowRoot, t + 1); if (x) return x; } return null; };
     const v = such(cam.shadowRoot, 0) || such(cam, 0);
-    const el = (v && v.videoWidth) ? v : cam; const r = el.getBoundingClientRect(); if (!r.height) return;
-    let unten = r.bottom, links = r.left, breit = r.width;
-    if (v && v.videoWidth) { const sk = Math.min(r.width / v.videoWidth, r.height / v.videoHeight), h = v.videoHeight * sk, b = v.videoWidth * sk; unten = r.top + (r.height - h) / 2 + h; links = r.left + (r.width - b) / 2; breit = b; }
-    // nur wenn unter dem Bild schwarzer Rand ist (iPhone); sonst (iPad) normal unter dem Bild im Fluss lassen
-    if (r.bottom - unten < 60) { if (this.style.position) { this.style.position = ''; this.style.top = ''; this.style.left = ''; this.style.width = ''; this._sig = ''; } return; }
-    if (this.style.position !== 'absolute') { this.style.position = 'absolute'; this.style.zIndex = '5'; }
-    const op = this.offsetParent || document.body, o = op.getBoundingClientRect();
-    const top = Math.round(unten - o.top + (op.scrollTop || 0)), left = Math.round(links - o.left), wid = Math.round(breit);
-    const sig = top + '|' + left + '|' + wid; if (sig === this._sig) return; this._sig = sig;
-    this.style.top = top + 'px'; this.style.left = left + 'px'; this.style.width = wid + 'px'; this.style.boxSizing = 'border-box';
+    const vw = v && (v.videoWidth || v.naturalWidth), vh = v && (v.videoHeight || v.naturalHeight);
+    const r = (v && vw ? v : cam).getBoundingClientRect(); if (!r.height) return;
+    const ar = vw && vh ? vw / vh : 16 / 9;   // ohne Videogröße: 16:9 annehmen
+    const sk = Math.min(r.width / ar, r.height), h = sk, b = sk * ar;
+    const unten = r.top + (r.height - h) / 2 + h, links = r.left + (r.width - b) / 2;
+    // v1.23: per Verschiebung (transform) statt absolut – unabhängig davon, wie HA das Fenster aufbaut
+    const me = this.getBoundingClientRect(), dy0 = this._dy || 0, basis = me.top - dy0, basisL = me.left - (this._dx || 0);
+    let dy = Math.round(unten - basis), dx = Math.round(links - basisL), wid = Math.round(b);
+    if (Math.abs(dy) < 4 && Math.abs(dx) < 4) { dy = 0; dx = 0; }
+    const sig = dy + '|' + dx + '|' + wid; if (sig === this._sig) return; this._sig = sig; this._dy = dy; this._dx = dx;
+    this.style.transform = dy || dx ? `translate(${dx}px,${dy}px)` : ''; this.style.position = 'relative'; this.style.zIndex = '5';
+    this.style.width = (dy || dx) ? wid + 'px' : ''; this.style.boxSizing = 'border-box';
   }
   _knopf() { const w = this._r.getElementById('w'); w.innerHTML = '<button><ha-icon icon="phu:panel-glass-door-4-locked"></ha-icon>Haustür öffnen</button>'; w.firstChild.onclick = () => this._regler(); }
   _regler() {
