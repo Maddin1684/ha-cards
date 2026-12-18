@@ -1,3 +1,4 @@
+// akuthinweis-card v1.21 (18.12.2026): Fix Absturz bei Person/Tier/Test (Klammerfehler in v1.19).
 // akuthinweis-card v1.20 (18.12.2026): Haustür-Knopf im Kamerafenster direkt unter dem Bild (statt unten angehängt).
 // akuthinweis-card v1.19 (18.12.2026): Person/Tier – jede neue Erkennung sofort (keine Ruhezeit, keine 2 s Wartezeit).
 // akuthinweis-card v1.18 (18.12.2026): Haustür-Regler im Kamerafenster klebt unten (sticky) – auf dem iPhone sofort sichtbar, ohne Scrollen.
@@ -40,7 +41,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.20';
+const V = '1.21';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0, tier: 0, tuer: 1 };
@@ -388,8 +389,8 @@ class AkuthinweisCard extends HTMLElement {
     if (this._akt && this._akt.k === m.k) { if (sig !== this._sig) { this._sig = sig; this._aktualisiere(m); } return; }
     // neue Meldung erst zeigen, wenn sie 2 s lang ansteht (kurze Ausreißer beim Verbinden blenden sonst ein und gleich wieder aus)
     const kk = m.k + '|' + m.a, sofort = m.k === 'person' || m.k === 'tier' || m.k === 'test';   // v1.19: Personen/Tiere ohne Wartezeit
-    if (!sofort && !this._kand || this._kand.k !== kk) { this._kand = { k: kk, t: Date.now() }; clearTimeout(this._tw); this._tw = setTimeout(() => this._pruefe(), 2100); return; }
-    if (!sofort && Date.now() - this._kand.t < 2000) { clearTimeout(this._tw); this._tw = setTimeout(() => this._pruefe(), 2100 - (Date.now() - this._kand.t)); return; }
+    if (!sofort && (!this._kand || this._kand.k !== kk)) { this._kand = { k: kk, t: Date.now() }; clearTimeout(this._tw); this._tw = setTimeout(() => this._pruefe(), 2100); return; }
+    if (!sofort && this._kand && Date.now() - this._kand.t < 2000) { clearTimeout(this._tw); this._tw = setTimeout(() => this._pruefe(), 2100 - (Date.now() - this._kand.t)); return; }
     this._sig = sig; this._zeig(m, true);
   }
   _aktualisiere(m) { this._akt = m; const b = this._b, t = b.querySelector('.t'), s = b.querySelector('.s'), k = b.querySelector('.k');
