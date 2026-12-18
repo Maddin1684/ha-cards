@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.03 (18.12.2026): Pille 'Haustür öffnen' nur noch als Symbol, wenn der Titel sonst abgeschnitten würde (gemessen statt fester 400-px-Grenze) – am Desktop wieder mit Text.
 // tuer-kopf-card v4.02 (17.12.2026): Bad-Hinweis – Icon links in der Symbolspalte (mittig unter dem Fenster-Symbol), Texte buendig unter dem Namen.
 // tuer-kopf-card v4.01 (17.12.2026): Bad-Hinweis zweizeilig (Titel + Zusatzzeile, kein Umbruch mitten in '5,3 °C'); Kopf-Pille 'Haustür öffnen' auf schmaler Karte (iPad) nur als Symbol, damit der Titel nicht abgeschnitten wird.
 // tuer-kopf-card v4.00 (16.12.2026): Tendenz-Pfeile wieder exakt Thermometer-Kurven (Ein-/Ausblenden), nur Takt 2,4 s statt 3 s.
@@ -152,13 +153,11 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .off ha-icon { --mdc-icon-size:16px; display:flex; }
     .off:active { opacity:.6; }
     .off.ask { background:rgba(48,209,88,.28); }
-    ha-card { container-type:inline-size; }
     .ks { display:none; }
-    @container (max-width: 400px) {
-      .off[data-a="ask"], .off[data-a="no"] { padding:0; width:30px; justify-content:center; }
-      .off[data-a="ask"] .tx, .off[data-a="no"] .tx, .off.ask .tl { display:none; }
-      .off.ask .ks { display:inline; }
-    }
+    /* v4.03: nur Symbol erst, wenn der Titel sonst wirklich abgeschnitten wuerde (gemessen, nicht nach fester Breite) */
+    .eng .off[data-a="ask"], .eng .off[data-a="no"] { padding:0; width:30px; justify-content:center; }
+    .eng .off[data-a="ask"] .tx, .eng .off[data-a="no"] .tx, .eng .off.ask .tl { display:none; }
+    .eng .off.ask .ks { display:inline; }
   `;
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   class TuerKopfCard extends HTMLElement {
@@ -179,7 +178,12 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       else if (this._mode === 'done') bt = `<button class="off" data-a="" aria-label="Geöffnet">${ic('mdi:check', C.color)}Geöffnet</button>`;
       else bt = `<button class="off" data-a="ask" aria-label="${esc(C.name)}">${ic(C.icon, C.color)}<span class="tx">${esc(C.name)}</span></button>`;
       const html = `<div class="hd"><span>${esc(C.title)}</span><div class="bt">${bt}</div></div>`;
-      if (html !== this._last) { root.querySelector('ha-card').innerHTML = html; this._last = html; }
+      if (html !== this._last) { root.querySelector('ha-card').innerHTML = html; this._last = html; this._fit(); }
+      if (!this._ro && window.ResizeObserver) { this._ro = new ResizeObserver(() => this._fit()); this._ro.observe(root.querySelector('ha-card')); }
+    }
+    _fit() { // Titel passt mit voller Pille? sonst Pille nur als Symbol
+      const hc = this.shadowRoot && this.shadowRoot.querySelector('ha-card'), t = hc && hc.querySelector('.hd > span'); if (!t) return;
+      hc.classList.remove('eng'); if (t.scrollWidth > t.clientWidth + 1) hc.classList.add('eng');
     }
     _set(m, ms) { clearTimeout(this._t); this._mode = m; this._render(); if (ms) this._t = setTimeout(() => { this._mode = ''; this._render(); }, ms); }
     _click(ev) {
