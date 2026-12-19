@@ -1,3 +1,4 @@
+// nachtbericht-card v0.23 (19.12.2026): Banner – Lavendel-Glanz (statt weiß) und Mond mit aufsteigenden „z“ wie im Nachtbericht, dazu funkeln rechts leise Sterne (gewählt B + C).
 // nachtbericht-card v0.22 (19.12.2026): status() liefert zusätzlich letzte (Video der letzten Nacht vorhanden) für den ELMO-Hinweis.
 // nachtbericht-card v0.21 (19.12.2026): Abschnitte laden immer aufgeklappt (Zuklappen gilt nur, solange das Fenster offen ist).
 // nachtbericht-card v0.20 (19.12.2026): wie Kamera-Karte v3.65 – Tier-Clip mit KI-Text „Person“ wird als Person gezeigt statt zu verschwinden.
@@ -425,7 +426,7 @@
 
   // ---------- Banner für „Aktuell“ (stil: a = Zeile wie Wetterstation, b = Mattglas wie Akuthinweis) ----------
   // Sichtbar 5–11 Uhr, sobald das Video der letzten Nacht da ist, bis es auf diesem Gerät angetippt wurde (immer: true = Test).
-  const BCSS = `
+  const BCSS = `${MOND_CSS}
     :host { display:block; } * { box-sizing:border-box; }
     :host([hidden]) { display:none; }
     .ban { position:relative; overflow:hidden; display:flex; align-items:center; width:100%; border:0; font:inherit; color:var(--primary-text-color); text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
@@ -438,11 +439,20 @@
     .b::before { content:""; position:absolute; inset:0; background:linear-gradient(90deg,rgba(94,92,230,.45),rgba(94,92,230,0) 55%); pointer-events:none; }
     .b > * { position:relative; }
     .ban::after { content:""; position:absolute; top:0; bottom:0; left:0; width:45%; pointer-events:none; transform:translateX(-120%) skewX(-18deg);
-      background:linear-gradient(100deg,rgba(255,255,255,0) 20%,rgba(255,255,255,.26) 50%,rgba(255,255,255,0) 80%);
+      background:linear-gradient(100deg,rgba(150,140,255,0) 15%,rgba(170,150,255,.35) 45%,rgba(220,200,255,.45) 52%,rgba(150,140,255,0) 85%);
       animation:nbg1 2.4s .6s 2 both, nbg2 20s 6s infinite; }
     @keyframes nbg1 { 0% { transform:translateX(-120%) skewX(-18deg); } 60%, 100% { transform:translateX(330%) skewX(-18deg); } }
     @keyframes nbg2 { 0% { transform:translateX(-120%) skewX(-18deg); } 6%, 100% { transform:translateX(330%) skewX(-18deg); } }
-    @media (prefers-reduced-motion:reduce) { .ban::after { animation:none; } }
+    .ban { isolation:isolate; } .ban .ic, .ban .tx, .ban .ch { position:relative; z-index:2; }
+    .bm { width:24px; height:24px; margin:0; vertical-align:0; }
+    .st { position:absolute; width:2px; height:2px; border-radius:50%; background:#fff; box-shadow:0 0 4px #fff; opacity:0; z-index:1; pointer-events:none; }
+    .st:nth-of-type(1) { right:44px; top:9px; width:3px; height:3px; animation:nbTw 2.8s ease-in-out infinite; }
+    .st:nth-of-type(2) { right:78px; top:30px; animation:nbTw 3.4s ease-in-out .9s infinite; }
+    .st:nth-of-type(3) { right:118px; top:12px; animation:nbTw 3s ease-in-out 1.7s infinite; }
+    .st:nth-of-type(4) { right:30px; top:34px; animation:nbTw 2.6s ease-in-out 2.2s infinite; }
+    .st:nth-of-type(5) { right:150px; top:36px; animation:nbTw 3.6s ease-in-out .4s infinite; }
+    @keyframes nbTw { 0%, 100% { opacity:0; transform:scale(.4); } 50% { opacity:.95; transform:scale(1); } }
+    @media (prefers-reduced-motion:reduce) { .ban::after, .st, .bm * { animation:none; } }
   `;
   class NachtberichtBanner extends NachtberichtCard {
     setConfig(c) { super.setConfig(c); this._stil = (c && c.stil) === 'b' ? 'b' : 'a'; }
@@ -451,7 +461,7 @@
     _zeig(an) { const weg = !an; if (this.hidden === weg) return; this.hidden = weg; this.dispatchEvent(new Event('card-visibility-changed', { bubbles: true, composed: true })); }
     _build() {
       const r = this.attachShadow({ mode: 'open' });
-      r.innerHTML = `<style>${BCSS}</style><button class="ban ${this._stil}" id="b"><span class="ic"><ha-icon icon="mdi:weather-night" style="color:#fff"></ha-icon></span>
+      r.innerHTML = `<style>${BCSS}</style><button class="ban ${this._stil}" id="b"><i class="st"></i><i class="st"></i><i class="st"></i><i class="st"></i><i class="st"></i><span class="ic">${MOND.replace('class="mond"', 'class="mond bm"')}</span>
         <span class="tx"><span id="t"></span><small id="s"></small></span><ha-icon class="ch" icon="mdi:chevron-right"></ha-icon></button>`;
       this.$ = (i) => r.getElementById(i); this.hidden = true;
       this.$('b').addEventListener('click', () => this._tipp());
