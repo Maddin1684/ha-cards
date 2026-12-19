@@ -1,3 +1,4 @@
+// nachtbericht-card v0.9 (19.12.2026): Gewitter (Blitze der Wetterstation je Stunde, nächster Einschlag; Farbe nach Entfernung wie Wetter-Überschrift) und Polarlicht (Kp ab 6 nachts, ab 7 stark) im Zeitstrahl, unter Besonderes und im Banner.
 // nachtbericht-card v0.8 (19.12.2026): Nachtbericht als Fenster von unten (wie Sauna-Aufgüsse) statt fester Karte – window.nachtbericht.oeffnen(hass) bzw. tap_action { action: fire-dom-event, nachtbericht: true }; das Banner öffnet das Fenster. ± wie Wetterstation (13 px, gleiche Regeln); Banner-Symbol weiß.
 // nachtbericht-card v0.7 (19.12.2026): „gesehen“ pro HA-Benutzer (frontend user data `nachtbericht_gesehen`, gilt auf allen Geräten) – Banner verschwindet nach Antippen oder sobald die Nachtbericht-Karte 3 s im Bild war; Ereignis `nachtbericht-gesehen` blendet offene Banner sofort aus.
 // nachtbericht-card v0.6 (19.12.2026): Überschriften wie Wetterstation-Liste – Kartentitel aus dem Theme, Abschnitte als aufklappbare Kopfzeilen (Symbol im grauen Kästchen, Großbuchstaben, ±, Trennlinie; Zustand pro Gerät gemerkt); Schalter „Bei Ereignissen langsamer“ entfernt (immer an).
@@ -14,6 +15,7 @@
   const FPS = 15;
   const D = { ki_todo: 'todo.kamera_ki', aussen: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', regen: 'sensor.gw1100a_v2_2_5_daily_rain_rate',
     boe: 'sensor.gw1100a_v2_2_5_wind_gust', wasser: 'sensor.wasseruhr_liter', strom: 'sensor.stromverbrauch', einsatz: 'input_boolean.einsatz_feuerwehr', alarm: 'alarm_control_panel.alarmo', rauch: 'binary_sensor.rauchmelder',
+    blitze: 'sensor.gw1100a_v2_2_5_lightning_strikes', blitz_km: 'sensor.gw1100a_v2_2_5_lightning_strike_distance', kp: 'sensor.polarlicht_kp_aktuell',
     wasser_lauf: 'binary_sensor.akut_wasser_dauerlauf', ups: 'sensor.ups_status', zigbee: 'automation.zigbee_watchdog_slzb_06u_zigbee2mqtt', schnee_beginn: 'input_datetime.schneefall_beginn', schnee_ende: 'input_datetime.schneefall_ende', titel: 'Nachtbericht' };
   const KAM = [['garten', 'Garten'], ['hof', 'Hof']];
   // Türen/Fenster: immer = auch ohne „ungewöhnlich“ zeigen, wenn zwischen 23 und 5 Uhr
@@ -192,11 +194,22 @@
       if (SB && !isNaN(SB) && SB >= a && SB < bis) ev.push({ t: SB, art: 'schnee', text: 'Schneefall beginnt' });
       if (SE && !isNaN(SE) && SE >= a && SE < bis && (!SB || SE > SB)) ev.push({ t: SE, art: 'schnee', text: 'Schneefall endet' });
       // 4. Kennzahlen
-      const S = { ...(await this._stat([this._c.aussen, this._c.boe], a, bis, ['min', 'max'])), ...(await this._stat([this._c.regen, this._c.wasser], a, bis, ['change'])) };
+      const S = { ...(await this._stat([this._c.aussen, this._c.boe, this._c.blitz_km, this._c.kp], a, bis, ['min', 'max'])), ...(await this._stat([this._c.regen, this._c.wasser, this._c.blitze], a, bis, ['change'])) };
       const T = (S[this._c.aussen] || []).filter((x) => x.min != null); let tief = null; T.forEach((x) => { if (!tief || x.min < tief.min) tief = x; });
       const B = (S[this._c.boe] || []).filter((x) => x.max != null); let boe = null; B.forEach((x) => { if (!boe || x.max > boe.max) boe = x; });
       const regen = (S[this._c.regen] || []).reduce((s, x) => s + Math.max(0, x.change || 0), 0);
       const wasser = (S[this._c.wasser] || []).reduce((s, x) => s + (x.change > 0 && x.change < 1000 ? x.change : 0), 0);
+      // Gewitter: Stunden mit neuen Blitzen, nächster Einschlag aus diesen Stunden
+      const BZ = (S[this._c.blitze] || []).filter((x) => x.change > 0), KM = {}; (S[this._c.blitz_km] || []).forEach((x) => { KM[x.start] = x.min; });
+      let gewitter = null;
+      if (BZ.length) { const n = BZ.reduce((x, y) => x + y.change, 0), km = Math.min(...BZ.map((x) => KM[x.start] != null ? KM[x.start] : 99)), t0 = new Date(BZ[0].start), t1 = new Date(BZ[BZ.length - 1].start + 3600e3);
+        const f = km < 10 ? '#ff453a' : km < 20 ? '#f56300' : '#ffd60a';
+        gewitter = { n, km, t0, t1, f };
+        ev.push({ t: t0, art: 'boe', ic: 'mdi:weather-lightning', f, text: `Gewitter${km < 99 ? ` · nächster Blitz ${z(km, 0)} km` : ''}`, ca: true }); }
+      // Polarlicht: Kp ab 6 (sichtbar), ab 7 stark
+      const KPx = (S[this._c.kp] || []).filter((x) => x.max != null); let kp = null; KPx.forEach((x) => { if (!kp || x.max > kp.max) kp = x; });
+      const polar = kp && kp.max >= 6 ? { kp: kp.max, t: new Date(kp.start), f: kp.max >= 7 ? '#bf5af2' : '#30d158' } : null;
+      if (polar) ev.push({ t: polar.t, art: 'boe', ic: 'mdi:aurora', f: polar.f, text: `Polarlicht möglich · Kp ${z(polar.kp, 1)}`, ca: true });
       if (boe && boe.max >= 50) ev.push({ t: new Date(boe.start), art: 'boe', text: `Stärkste Böe ${z(boe.max, 0)} km/h`, ca: true });
       if (tief && tief.min <= 0) ev.push({ t: new Date(tief.start), art: 'frost', text: `Tiefstwert ${z(tief.min)} °C`, ca: true });
       // 5. Besonderes: Verlauf der letzten 15 Nächte
@@ -235,8 +248,10 @@
         bes.push({ ic: 'mdi:home-lightning-bolt-outline', satz: 'Mehr Strom verbraucht als sonst', rang: 7, f: '#ffd60a', text: 'Grundlast höher als sonst', kurz: 'Grundlast hoch', tag: 'ungewöhnlich', tagF: '#ffd60a', sub: `${z(grund, 0)} W statt sonst ~${z(grundSonst, 0)} W`, wt: `+${z((grund / grundSonst - 1) * 100, 0)} %` });
       if (wasSonst != null && wasser > Math.max(20, wasSonst * 3))
         bes.push({ ic: 'mdi:water', satz: 'Mehr Wasser verbraucht als sonst', rang: 7, f: '#0a84ff', text: 'Mehr Wasser als sonst', kurz: 'Viel Wasser', sub: `${z(wasser, 0)} L statt sonst ~${z(wasSonst, 0)} L`, wt: `${z(wasser, 0)} L` });
+      if (gewitter) bes.push({ ic: 'mdi:weather-lightning', f: gewitter.f, satz: 'Nachts gab es ein Gewitter', rang: 4, text: 'Gewitter', sub: `${gewitter.t0.getHours()}–${gewitter.t1.getHours()} Uhr · ${gewitter.n} Blitze${gewitter.km < 99 ? ` · nächster ${z(gewitter.km, 0)} km` : ''}`, wt: `${gewitter.n} ↯`, t: gewitter.t0 });
+      if (polar) bes.push({ ic: 'mdi:aurora', f: polar.f, satz: 'Nachts war Polarlicht möglich', rang: 4, text: polar.kp >= 7 ? 'Starkes Polarlicht möglich' : 'Polarlicht möglich', sub: `gegen ${polar.t.getHours()} Uhr · Kp ${z(polar.kp, 1)}`, wt: `Kp ${z(polar.kp, 1)}` });
       ev.sort((x, y) => x.t - y.t);
-      return { bes, grund, grundSonst, wasSonst, N, nacht, a, bis, vid, ev, tief, boe, regen, wasser, schnee: ev.some((e) => e.art === 'schnee') || (SB && SE && SB < bis && SE > a) };
+      return { gewitter, polar, bes, grund, grundSonst, wasSonst, N, nacht, a, bis, vid, ev, tief, boe, regen, wasser, schnee: ev.some((e) => e.art === 'schnee') || (SB && SE && SB < bis && SE > a) };
     }
 
     _render() {
@@ -375,7 +390,8 @@
       else if (ereig >= 4) was = 'Es war einiges los';
       else if (tiere) was = 'Tierischer Besuch';
       let wetter = '';
-      if (d.schnee) wetter = 'Schneefall';
+      if (d.gewitter && !/Gewitter/.test(was)) wetter = 'Gewitter';
+      else if (d.schnee) wetter = 'Schneefall';
       else if (d.boe && d.boe.max >= 65) wetter = 'Sturm';
       else if (d.regen >= 1) wetter = 'Regen';
       else if (d.tief && d.tief.min <= 0) wetter = 'Frost';
