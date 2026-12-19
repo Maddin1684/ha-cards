@@ -1,3 +1,4 @@
+// kamera-live-card v3.65 (19.12.2026): Clip, den Reolink nur als Tier markiert und die KI als Person beschreibt, verschwand komplett (Tier entfernt, keine Person übrig) – jetzt wird er als Person gezeigt (KI hat Vorrang) und lässt sich im KI-Training korrigieren.
 // kamera-live-card v3.64 (19.12.2026): Knopf „Nachtbericht“ ohne Lila – grau wie Alle/Hof/Garten, nur der Mond hell.
 // kamera-live-card v3.63 (19.12.2026): Chip „Nacht“ in der Kopfzeile wieder entfernt – stattdessen in der aufgeklappten Aufnahmen-Liste hinter Alle/Hof/Garten der lila Knopf „Nachtbericht“ mit Mond (drei z steigen auf); bricht auf dem iPhone in eine eigene Zeile um. Roter Punkt, solange ungesehen. Immer sichtbar.
 // kamera-live-card v3.62 (19.12.2026): Mit Chip „Nacht“ wird das Wort „Aufnahmen“ ausgeblendet, sobald die Hof/Garten-Chips sonst abgeschnitten würden (Symbol bleibt) – gemessen, auch bei Größenänderung.
@@ -821,7 +822,7 @@
               // v3.34: KI-Text hat Vorrang vor der Reolink-Markierung. Nennt die KI eine Person, aber kein Tier,
               // war 'Animal' eine Fehlerkennung (z. B. kleines Kind) -> Tier-Symbol und -Zaehler ausblenden.
               if (best && c.types.includes('Animal') && /Person|Kind/i.test(c.ki || '') && !/Katze|Hund|Tier|Fuchs|Igel|Vogel|V\u00f6gel|Marder|Waschb\u00e4r|Reh|Hase|Maus|Eichh\u00f6rnchen/i.test(c.ki || '')) {
-                c.types = c.types.filter((t) => t !== 'Animal');
+                c.types = c.types.filter((t) => t !== 'Animal'); if (!c.types.includes('Person')) c.types.push('Person');   // v3.65: sonst verschwand der Clip ganz
               }
             });
           } catch (e) { /* keine KI-Liste */ }

@@ -1,3 +1,4 @@
+// nachtbericht-card v0.20 (19.12.2026): wie Kamera-Karte v3.65 – Tier-Clip mit KI-Text „Person“ wird als Person gezeigt statt zu verschwinden.
 // nachtbericht-card v0.19 (19.12.2026): Banner-Untertext allgemein und täglich wechselnd (10 Sätze, z. B. „Schau, was heute Nacht los war“); nur bei Einsatz, Alarm, Rauchmelder oder Stromausfall der konkrete Satz.
 // nachtbericht-card v0.18 (19.12.2026): Kamera-Ereignisse genau wie in der Kamera-Karte – echte Aufnahmen (Reolink-Clips mit Person/Tier) mit passender KI-Beschreibung, Fehlalarme raus (vorher alle KI-Einträge, auch ohne sichtbare Aufnahme). Fenster-Kopf ohne grauen Streifen.
 // nachtbericht-card v0.17 (19.12.2026): Licht die ganze Nacht an (Lampen der Beleuchtungs-Karte, ≥ 3 Std. zwischen 0 und 5 Uhr, zugriff_lampen), Türen/Fenster lange offen (≥ 2 Std. nachts, zugriff_sicherheit_turen), Himmel (Std. sternklar aus astroweather_cloud_cover, Mondphase, ISS-Überflug im Zeitstrahl).
@@ -243,7 +244,7 @@
             let best = null, bd = 1e9; ki.forEach((k) => { if (k.cam !== m.name) return; const dd = k.ts - c.t0; if ((dd < -20 || dd > c.dur + 60) && (dd < -75 || dd > 20)) return; const ad = Math.abs(dd); if (ad < bd) { bd = ad; best = k; } });
             const text = best ? best.text.replace(/^✓\s*/, '').trim() : ''; if (/^fehlalarm/i.test(text)) return;
             // wie Kamera-Karte v3.34: nennt die KI eine Person, aber kein Tier, war 'Animal' eine Fehlerkennung
-            if (best && c.types.includes('Animal') && /Person|Kind/i.test(text) && !/Katze|Hund|Tier|Fuchs|Igel|Vogel|Vögel|Marder|Waschbär|Reh|Hase|Maus|Eichhörnchen/i.test(text)) c.types = c.types.filter((x) => x !== 'Animal');
+            if (best && c.types.includes('Animal') && /Person|Kind/i.test(text) && !/Katze|Hund|Tier|Fuchs|Igel|Vogel|Vögel|Marder|Waschbär|Reh|Hase|Maus|Eichhörnchen/i.test(text)) { c.types = c.types.filter((x) => x !== 'Animal'); if (!c.types.includes('Person')) c.types.push('Person'); }
             if (!c.types.some((x) => x === 'Person' || x === 'Animal')) return;
             const typ = c.types.includes('Person') && !(best && c.types.includes('Animal') && !/person|kind/i.test(text) && /katze|hund|tier|fuchs|igel|vogel|marder|reh|hase|maus/i.test(text)) ? 'person' : 'tier';
             ev.push({ t, kam: m.name.toLowerCase(), art: text ? art(text) === 'sonst' ? typ : art(text) : typ, text: text || (typ === 'person' ? 'Person erkannt' : 'Tier erkannt'), wo: m.name }); }); }
