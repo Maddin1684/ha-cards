@@ -199,7 +199,7 @@
       const N = naechte[naechte.length - 1] || null;
       const jetzt = new Date();
       // ohne Video: letzte vollständige Nacht (vor 22 Uhr die von gestern auf heute)
-      const ohne = new Date(jetzt.getTime() - 32 * 3600e3);   // v0.14: immer die letzte abgeschlossene Nacht (vorher ab 22 Uhr die gerade begonnene, leere)
+      const ohne = new Date(jetzt.getTime() - (jetzt.getHours() < 8 ? 12 : 32) * 3600e3);   // v0.14: immer die letzte abgeschlossene Nacht (vorher ab 22 Uhr die gerade begonnene, leere)
       const nacht = N ? tagVon(N) : new Date(ohne.getFullYear(), ohne.getMonth(), ohne.getDate());
       const a = new Date(nacht); a.setHours(22, 0, 0, 0); const b = new Date(nacht); b.setDate(b.getDate() + 1); b.setHours(8, 0, 0, 0); const bis = b < jetzt ? b : jetzt;
       // 2. Videos + Bildlisten je Kamera
