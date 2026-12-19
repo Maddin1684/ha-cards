@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.76 (19.12.2026): Morgens (5–12 Uhr), solange der Nachtbericht der letzten Nacht nicht gesehen ist, rollt abwechselnd mit 'FRAG MICH' 'NACHTBERICHT' mit Mond aus dem Punkt; Unterzeile 'Wie war die Nacht? Antippen'; Tipp auf beides öffnet das Nachtbericht-Fenster.
 // elmo-wetter-card v4.75 (19.12.2026): ELMO fragen – Antworten mit knopf 'nachtbericht' zeigen unter den Quellen den Knopf 'Nachtbericht öffnen ›' (öffnet das Nachtbericht-Fenster).
 // elmo-wetter-card v4.74 (18.12.2026): Wettertext – weniger Unschaerfe beim Erscheinen (Schein-Kopie 0,16/0,3 em statt 0,28/0,5 em, schwaecher, blendet in 0,5 s statt 0,7 s aus).
 // elmo-wetter-card v4.73 (18.12.2026): Wettertext-Erscheinen ruckelfrei (Variante C 'Apple ruhig'): statt echter Unschaerfe und Farb-Animation blendet je Wort eine leuchtende Schein-Kopie aus, Blau/Cyan/Gruen sind fertige Ebenen (nur Deckkraft) – laeuft auf der Grafikkarte; gleichmaessiger Takt 85 ms je Wort; Punkt pulsiert beim Sprechen per CSS statt Neustart je Schub. Gilt auch fuers iPad.
@@ -6050,7 +6051,8 @@ let saunaHtml = '';
         const fm = this._fmEl || document.createElement('span'); this._fmEl = fm;
         if (neu) { fm.className = 'elmo-fragmich';
         fm.innerHTML = '<span class="fm-in"><span class="fm-t">FRAG MICH</span><svg viewBox="0 0 24 24"><defs><linearGradient id="elmo-fm-g" x1="0" x2="1"><stop offset="0" stop-color="#2f7dff"/><stop offset="1" stop-color="#30d158"/></linearGradient></defs><path fill="url(#elmo-fm-g)" d="M10,9A1,1 0 0,1 11,8A1,1 0 0,1 12,9V13.47L13.21,13.6L18.15,15.79C18.68,16.03 19,16.56 19,17.14V21.5C18.97,22.32 18.32,22.97 17.5,23H11C10.62,23 10.26,22.85 10,22.57L5.1,18.37L5.84,17.6C6.03,17.39 6.3,17.28 6.58,17.28H6.8L10,19V9"/><path class="fm-ring" d="M11,5A4,4 0 0,1 15,9C15,10.5 14.2,11.77 13,12.46V11.24C13.61,10.69 14,9.89 14,9A3,3 0 0,0 11,6A3,3 0 0,0 8,9C8,9.89 8.39,10.69 9,11.24V12.46C7.8,11.77 7,10.5 7,9A4,4 0 0,1 11,5Z"/></svg></span>';
-        fm.addEventListener('click', (e) => { e.stopPropagation(); this._tipWeg(); this._frAuf(); }); }
+        fm.addEventListener('click', (e) => { e.stopPropagation(); if (fm.dataset.nb === '1' && window.nachtbericht) { this._tipWeg(); window.nachtbericht.oeffnen(this._hass); return; } this._tipWeg(); this._frAuf(); });
+        fm._svg = (fm.querySelector('svg') || {}).innerHTML || ''; }
         dot.after(fm);
         if (neu) { const gs = dot.previousElementSibling, ft = fm.querySelector('.fm-t');   // v4.60: Schrift + Buchstabenabstand wie ELMO
           this._fontVon(gs, ft);
@@ -6082,13 +6084,20 @@ let saunaHtml = '';
       const t = this._tip; if (!t || !this.isConnected || this._fr || document.hidden) return;
       if (this._ty && this._ty.t0 && !this._ty.done) return;   // v4.57: nicht während der Wettertext getippt wird
       const ziel = this._tipZiel(), titel = ziel && ziel.parentElement; if (!ziel || !titel) return;
-      const L = this._tipFragen(), q = L[t.i++ % L.length];
+      // v4.76: morgens (5–12 Uhr) bis der Nachtbericht gesehen ist, abwechselnd 'NACHTBERICHT' statt 'FRAG MICH'
+      if (window.nachtbericht && window.nachtbericht.status && this._hass) window.nachtbericht.status(this._hass).then((st) => { const h = new Date().getHours(); this._nbNeu = !!(st && st.neu) && h >= 5 && h < 12; }).catch(() => {});
+      if (!this._nbHoer) { this._nbHoer = () => { this._nbNeu = false; }; window.addEventListener('nachtbericht-gesehen', this._nbHoer); }
+      const nb = !!this._nbNeu && t.i % 2 === 0;
+      const L = this._tipFragen(), q = nb ? 'Wie war die Nacht? Antippen' : L[t.i % L.length]; t.i++;
+      { const fm = this._grid.querySelector('.elmo-fragmich'); if (fm) { const ft = fm.querySelector('.fm-t'), sv = fm.querySelector('svg'); fm.dataset.nb = nb ? '1' : '';
+        if (ft) ft.textContent = nb ? 'NACHTBERICHT' : 'FRAG MICH';
+        if (sv && fm._svg) sv.innerHTML = nb ? '<path fill="url(#elmo-fm-n)" d="M12 2a10 10 0 1 0 10 10c0-.46-.04-.92-.1-1.36a5.4 5.4 0 0 1-4.4 2.26 5.5 5.5 0 0 1-3.14-10A10 10 0 0 0 12 2"/><defs><linearGradient id="elmo-fm-n" x1="0" x2="1"><stop offset="0" stop-color="#2f7dff"/><stop offset="1" stop-color="#30d158"/></linearGradient></defs>' : fm._svg; } }
       const el = document.createElement('span'); el.className = 'elmo-tipp'; el.textContent = q;
       this._fontVon(ziel, el);   // v4.60/61: Schrift wie 'Sky·Weather KI'
       if (getComputedStyle(titel).position === 'static') titel.style.position = 'relative';
       const clk = this._grid.querySelector('.elmo-clk'), zr = ziel.getBoundingClientRect(), rechts = clk ? clk.getBoundingClientRect().left - 6 : titel.getBoundingClientRect().right;
       Object.assign(el.style, { left: ziel.offsetLeft + 'px', top: ziel.offsetTop + 'px', height: ziel.offsetHeight + 'px', lineHeight: ziel.offsetHeight + 'px', maxWidth: Math.max(40, rechts - zr.left) + 'px' });
-      el.addEventListener('click', (e) => { e.stopPropagation(); this._tipWeg(); this._frAuf(); const f = this._fr; if (!f) return; const inp = f.box.querySelector('input'); inp.value = q; inp.parentNode.classList.add('voll'); this._frRuhe(20);
+      el.addEventListener('click', (e) => { e.stopPropagation(); this._tipWeg(); if (nb && window.nachtbericht) { window.nachtbericht.oeffnen(this._hass); return; } this._frAuf(); const f = this._fr; if (!f) return; const inp = f.box.querySelector('input'); inp.value = q; inp.parentNode.classList.add('voll'); this._frRuhe(20);
         setTimeout(() => { try { inp.focus({ preventScroll: true }); inp.setSelectionRange(q.length, q.length); } catch (er) {} }, 80); });
       titel.appendChild(el); t.el = el; t.ziel = ziel;
       ziel.style.transition = 'opacity .7s ease-in-out';
