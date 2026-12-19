@@ -3,7 +3,7 @@
 #   (aufgenommen per Automation "Zeitraffer – Bild aufnehmen", alle 2 Min, 22–8 Uhr;
 #    Garten nur in der Startposition "Wiese unten")
 # Videos: /media/zeitraffer/videos/<nacht>_<kamera>.mp4 – 14 Tage aufbewahrt
-# Einzelbilder werden nach dem Bau des Videos gelöscht.
+# Einzelbilder werden nach dem Bau des Videos gelöscht (Sicherheitsnetz: Bilder-Ordner älter als 2 Tage weg).
 
 shell_command:
   # baut aus jedem fertigen Nacht-Ordner ein MP4 (15 Bilder/s), löscht danach die Einzelbilder
@@ -16,7 +16,8 @@ shell_command:
     -vf "scale=640:-2,format=yuv420p" -c:v libx264 -crf 26 -preset veryfast
     -movflags +faststart "$d/videos/${n}_${k}.mp4" && rm -rf "$f"; done;
     rmdir $d/bilder/* 2>/dev/null;
-    find $d/videos -name '*.mp4' -mtime +14 -delete; true
+    find $d/videos -name '*.mp4' -mtime +14 -delete;
+    find $d/bilder -mindepth 1 -maxdepth 1 -mtime +2 -exec rm -rf {} +; true
 
   # nur für den Test: zeigt Anzahl Bilder je Ordner und die Videos
   zeitraffer_status: >-
