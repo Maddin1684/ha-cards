@@ -1,3 +1,4 @@
+// nachtbericht-card v0.14 (19.12.2026): Ohne Video die letzte abgeschlossene Nacht (ab 22 Uhr zeigte er die gerade begonnene, leere Nacht).
 // nachtbericht-card v0.13 (19.12.2026): Animiertes goldenes Mond-Symbol neben „Nachtbericht“ (Fenster-Kopf und Kartentitel; wiegt leicht, Stern funkelt, nur transform/opacity); im Fenster ohne ha-card (Theme-Rundung/Glas schnitt den Textanfang ab).
 // nachtbericht-card v0.12 (19.12.2026): Fenster bleibt unter der Dynamic Island (safe-area oben); Text vorne nicht mehr von der runden Kartenecke abgeschnitten (im Fenster ohne Rundung/Clipping).
 // nachtbericht-card v0.11 (19.12.2026): Fenster: Kopfzeile fest über einem eigenen Scrollbereich (Text kann nicht mehr darunter rutschen). Zugriffe wie im Dashboard (input_select.zugriff_*, Buchstabe = erster Buchstabe des HA-Benutzernamens): Strom/Wasser nur mit zugriff_energie, Türen mit zugriff_sicherheit_turen, Alarm mit zugriff_sicherheit_alarm, Kamera-Ereignisse mit zugriff_sicherheit_kamera.
@@ -198,7 +199,7 @@
       const N = naechte[naechte.length - 1] || null;
       const jetzt = new Date();
       // ohne Video: letzte vollständige Nacht (vor 22 Uhr die von gestern auf heute)
-      const ohne = new Date(jetzt.getTime() - 22 * 3600e3);
+      const ohne = new Date(jetzt.getTime() - 32 * 3600e3);   // v0.14: immer die letzte abgeschlossene Nacht (vorher ab 22 Uhr die gerade begonnene, leere)
       const nacht = N ? tagVon(N) : new Date(ohne.getFullYear(), ohne.getMonth(), ohne.getDate());
       const a = new Date(nacht); a.setHours(22, 0, 0, 0); const b = new Date(nacht); b.setDate(b.getDate() + 1); b.setHours(8, 0, 0, 0); const bis = b < jetzt ? b : jetzt;
       // 2. Videos + Bildlisten je Kamera
