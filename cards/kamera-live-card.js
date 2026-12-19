@@ -1,3 +1,4 @@
+// kamera-live-card v3.62 (19.12.2026): Mit Chip „Nacht“ wird das Wort „Aufnahmen“ ausgeblendet, sobald die Hof/Garten-Chips sonst abgeschnitten würden (Symbol bleibt) – gemessen, auch bei Größenänderung.
 // kamera-live-card v3.61 (19.12.2026): Chip „Nacht“ immer sichtbar (auch ohne Zeitraffer zeigt das Fenster die letzte Nacht).
 // kamera-live-card v3.60 (19.12.2026): Chip „Nacht“ nur noch als Text (ohne Symbol, schmaler, Hof/Garten werden nicht mehr abgeschnitten) und wirklich ausgeblendet, solange kein Zeitraffer da ist ([hidden] wurde vom Chip-Stil überschrieben).
 // kamera-live-card v3.59 (19.12.2026): Chip „Nacht“ in der Aufnahmen-Zeile öffnet das Nachtbericht-Fenster (nachtbericht-card.js, window.nachtbericht); roter Punkt, solange der Bericht der letzten Nacht nicht gesehen ist; erscheint nur, wenn ein Zeitraffer da ist. Option nachtbericht: false blendet ihn aus.
@@ -150,6 +151,7 @@
     .tlt .cap ha-icon.z { opacity:.35; }
     .tlt .nbc { flex:none; position:relative; cursor:pointer; color:#fff; }
     .tlt .nbc[hidden] { display:none; }
+    .tlt.nbeng .lbl { display:none; }
     .tlt .nbc { padding:4px 10px; color:rgba(255,255,255,.85); }
     .tlt .nbc i { position:absolute; top:-1px; right:-1px; width:7px; height:7px; border-radius:50%; background:#ff453a; box-shadow:0 0 0 1.5px rgba(0,0,0,.35); }
     ha-card.compact .tlt { gap:6px; padding:8px 6px; }
@@ -724,10 +726,16 @@
       }
     }
 
+    // v3.62: passt die Zeile nicht, 'Aufnahmen' ausblenden
+    _nbPlatz() {
+      const nb = this._nbEl, tlt = nb && nb.parentElement, cnt = tlt && tlt.querySelector('.cnt'); if (!cnt || nb.hidden) return;
+      tlt.classList.remove('nbeng'); if (cnt.scrollWidth > cnt.clientWidth + 1) tlt.classList.add('nbeng');
+      if (!this._nbRo && window.ResizeObserver) { this._nbRo = new ResizeObserver(() => requestAnimationFrame(() => this._nbPlatz())); this._nbRo.observe(tlt); }
+    }
     async _nbChip() {
       const nb = this._nbEl; if (!nb || !this._hass || !window.nachtbericht || !window.nachtbericht.status) return;
       if (this._nbAt && Date.now() - this._nbAt < 60e3) return; this._nbAt = Date.now();
-      try { const st = await window.nachtbericht.status(this._hass); nb.hidden = false; nb.querySelector('i').hidden = !st.neu; } catch (e) {}
+      try { const st = await window.nachtbericht.status(this._hass); nb.hidden = false; nb.querySelector('i').hidden = !st.neu; this._nbPlatz(); } catch (e) {}
     }
 
     _tlInit(el) {
@@ -853,6 +861,7 @@
           const own = det.filter((c) => c.ci === ci);
           return `<span class="cap">${m.cam.name} ${ic('phu:camera-person', '#ff453a', own.filter((c) => c.types.includes('Person')).length)}${ic('phu:camera-pet', '#ffd60a', own.filter((c) => c.types.includes('Animal')).length)}</span>`;
         }).join('') : '';
+      if (this._nbEl) this._nbPlatz();
       const b = T.el.querySelector('.tlb');
       if (!T.open) return;
       const d = this._tlDate();

@@ -1,3 +1,4 @@
+// nachtbericht-card v0.13 (19.12.2026): Animiertes goldenes Mond-Symbol neben „Nachtbericht“ (Fenster-Kopf und Kartentitel; wiegt leicht, Stern funkelt, nur transform/opacity); im Fenster ohne ha-card (Theme-Rundung/Glas schnitt den Textanfang ab).
 // nachtbericht-card v0.12 (19.12.2026): Fenster bleibt unter der Dynamic Island (safe-area oben); Text vorne nicht mehr von der runden Kartenecke abgeschnitten (im Fenster ohne Rundung/Clipping).
 // nachtbericht-card v0.11 (19.12.2026): Fenster: Kopfzeile fest über einem eigenen Scrollbereich (Text kann nicht mehr darunter rutschen). Zugriffe wie im Dashboard (input_select.zugriff_*, Buchstabe = erster Buchstabe des HA-Benutzernamens): Strom/Wasser nur mit zugriff_energie, Türen mit zugriff_sicherheit_turen, Alarm mit zugriff_sicherheit_alarm, Kamera-Ereignisse mit zugriff_sicherheit_kamera.
 // nachtbericht-card v0.10 (19.12.2026): window.nachtbericht.status(hass) für den Chip „Nacht“ der Kamera-Karte (neueste Nacht mit Video, ungesehen?); Fenster: Text oben nicht mehr unter der Kopfzeile (Abstand, Fenster startet ganz oben).
@@ -31,6 +32,23 @@
   // Zugriffe wie im Dashboard: input_select.zugriff_<bereich> enthält die Anfangsbuchstaben der erlaubten Benutzer (z. B. 'M+R')
   const darf = (H, bereich) => { const st = H && H.states['input_select.zugriff_' + bereich]; if (!st) return true; const b = String((H.user && H.user.name) || '').trim().charAt(0).toUpperCase();
     return !b || String(st.state).split('+').includes(b); };
+  // animierter Mond (gold) für Titel – nur transform/opacity, feste Keyframes
+  const MOND_CSS = `
+    .mond { display:inline-block; width:1.05em; height:1.05em; vertical-align:-0.12em; margin-left:.35em; overflow:visible; }
+    .mond .m { transform-origin:12px 12px; animation:nbMondW 6s ease-in-out infinite; }
+    .mond .s1 { transform-origin:19px 5px; animation:nbFunk 2.6s ease-in-out infinite; }
+    .mond .s2 { transform-origin:21px 11px; animation:nbFunk 2.6s ease-in-out 1.3s infinite; }
+    .mond .g { animation:nbGlow 4s ease-in-out infinite; }
+    @keyframes nbMondW { 0%, 100% { transform:rotate(-8deg); } 50% { transform:rotate(8deg); } }
+    @keyframes nbFunk { 0%, 100% { transform:scale(.4); opacity:.2; } 50% { transform:scale(1); opacity:1; } }
+    @keyframes nbGlow { 0%, 100% { opacity:.35; } 50% { opacity:.75; } }
+    @media (prefers-reduced-motion:reduce) { .mond * { animation:none !important; } }
+  `;
+  const MOND = `<svg class="mond" viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="nbmg" cx="40%" cy="40%" r="70%"><stop offset="0" stop-color="#ffe38a"/><stop offset="1" stop-color="#f5a623"/></radialGradient></defs>
+    <circle class="g" cx="10.5" cy="12.5" r="9" fill="#ffd60a" opacity=".35" style="filter:blur(2.5px)"/>
+    <path class="m" fill="url(#nbmg)" d="M12.6 3.2a8.6 8.6 0 1 0 8.2 11.4 6.9 6.9 0 0 1-8.2-11.4z"/>
+    <path class="s1" fill="#fff6c8" d="M19 2.6l.55 1.85 1.85.55-1.85.55L19 7.4l-.55-1.85-1.85-.55 1.85-.55z"/>
+    <path class="s2" fill="#fff6c8" d="M21 9.6l.35 1.05 1.05.35-1.05.35L21 12.4l-.35-1.05-1.05-.35 1.05-.35z"/></svg>`;
   const median = (a) => { const b = a.filter((x) => x != null).sort((x, y) => x - y); return b.length ? b[b.length >> 1] : null; };
 
   const z = (v, d = 1) => Number(v).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
@@ -42,8 +60,9 @@
   const ART = { person: ['phu:camera-person', '#ff453a'], tier: ['phu:camera-pet', '#ffd60a'], sonst: ['mdi:cctv', 'var(--secondary-text-color)'], schnee: ['mdi:weather-snowy', '#bf5af2'], boe: ['mdi:weather-windy', '#f56300'], frost: ['mdi:snowflake-thermometer', '#0a84ff'], tuer: ['phu:panel-glass-door3-open', '#ff453a'] };
 
   const CSS = `
+    ${MOND_CSS}
     :host { display:block; scroll-margin-top:calc(var(--header-height, 56px) + 8px); } * { box-sizing:border-box; }
-    ha-card { padding:0 0 10px; overflow:hidden; }
+    ha-card, .karte { display:block; padding:0 0 10px; overflow:hidden; }
     .hd { display:flex; align-items:baseline; gap:10px; font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 0; color:var(--ha-card-header-color, var(--primary-text-color)); }
     .nt { font-size:12px; letter-spacing:0; color:var(--secondary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .sum { font-size:14px; line-height:20px; margin:0; padding:0 16px 4px; color:var(--primary-text-color); }
@@ -58,7 +77,7 @@
     .fh .fx .fp, .fold.closed .fh .fx .fm { display:none; }
     .fold.closed .fh .fx .fp { display:flex; }
     :host([fenster]) ha-card { background:none; box-shadow:none; border:0; -webkit-backdrop-filter:none; backdrop-filter:none; }
-    :host([fenster]) ha-card { padding-top:0; border-radius:0; overflow:visible; }
+    :host([fenster]) .karte { padding-top:0; border-radius:0; overflow:visible; background:none; }
     :host([fenster]) .hd { display:none; } :host([fenster]) .fold, :host([fenster]) .sum { padding-left:0; padding-right:0; }
     .fb { display:grid; grid-template-rows:1fr; transition:grid-template-rows .3s ease; }
     .fold.closed .fb { grid-template-rows:0fr; }
@@ -125,8 +144,9 @@
 
     _build() {
       const r = this.attachShadow({ mode: 'open' });
-      r.innerHTML = `<style>${CSS}</style><ha-card>
-        <div class="hd">${esc(this._c.titel)}<span class="nt" id="nt"></span></div>
+      const T = this._c.fenster ? 'div' : 'ha-card';
+      r.innerHTML = `<style>${CSS}</style><${T} class="karte">
+        <div class="hd">${esc(this._c.titel)}${MOND}<span class="nt" id="nt"></span></div>
         <p class="sum" id="sum">Lade die Nacht …</p>
         ${this._fold('zr', 'mdi:motion-play-outline', 'Zeitraffer', `<div class="seg" id="seg">${KAM.map(([k, n]) => `<button data-k="${k}">${n}</button>`).join('')}</div>
         <div class="vid"><video id="v" muted playsinline preload="auto"></video><div class="osd" id="osd"></div><div class="pop" id="pop"></div><div class="leer" id="leer" hidden></div>
@@ -135,7 +155,7 @@
         <div id="besW" hidden>${this._fold('bes', 'mdi:alert-circle-outline', 'Besonderes', '<div class="rows" id="bes"></div>')}</div>
         ${this._fold('zl', 'mdi:calendar-clock', 'Zeitstrahl', '<div class="zl" id="ev"></div>')}
         ${this._fold('kp', 'mdi:chart-bar', 'Die Nacht in Zahlen', '<div class="kp" id="kp"></div>')}
-      </ha-card>`;
+      </${T}>`;
       const $ = (i) => r.getElementById(i); this.$ = $; this._v = $('v');
       $('seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) this._setKam(b.dataset.k); });
       $('pl').addEventListener('click', () => { const v = this._v; if (!v.src) return; if (v.paused) { if (v.ended) v.currentTime = 0; v.play().catch(() => {}); } else v.pause(); });
@@ -418,7 +438,7 @@
   window.customCards.push({ type: 'nachtbericht-banner-card', name: 'Nachtbericht-Banner', description: 'Glänzender Hinweis „Wie war die Nacht?“ – springt zur Nachtbericht-Karte' });
 
   // ---------- Fenster (wie Sauna-Aufgüsse): window.nachtbericht.oeffnen(hass) / tap_action fire-dom-event nachtbericht: true ----------
-  const WCSS = `
+  const WCSS = `${MOND_CSS}
     :host { position:fixed; inset:0; z-index:999; font-family:var(--paper-font-body1_-_font-family, -apple-system, system-ui, sans-serif); color:#fff; -webkit-font-smoothing:antialiased; }
     .w { position:absolute; inset:0; }
     .dim { position:absolute; inset:0; background:rgba(0,0,0,.35); opacity:0; transition:opacity .3s; }
@@ -441,7 +461,7 @@
     const ha = document.querySelector('home-assistant'); h = (ha && ha.hass) || h; if (!h) return;
     const host = document.createElement('div'), r = host.attachShadow({ mode: 'open' });
     r.innerHTML = `<style>${WCSS}</style><div class="w"><div class="dim"></div><div class="sh" role="dialog" aria-label="Nachtbericht"><div class="gr"></div>
-      <div class="top"><h2>Nachtbericht<small id="nt"></small></h2><button class="x" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="bd"></div></div></div>`;
+      <div class="top"><h2>Nachtbericht${MOND}<small id="nt"></small></h2><button class="x" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="bd"></div></div></div>`;
     const wrap = r.querySelector('.w'), sh = r.querySelector('.bd');
     const k = document.createElement(TAG); k.setConfig({ fenster: true }); sh.appendChild(k); k.hass = h;
     const datum = () => { const d = k._d; if (!d) return setTimeout(datum, 300); const m = new Date(d.nacht); m.setDate(m.getDate() + 1); r.getElementById('nt').textContent = 'Nacht auf ' + m.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' }); }; datum();
