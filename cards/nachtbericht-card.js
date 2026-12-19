@@ -1,3 +1,4 @@
+// nachtbericht-card v0.5 (19.12.2026): Symbole aus Martins Karten (Türen/Fenster wie Türen-Karte, Person/Tier wie Kamera-Karte, Wetter wie Wetterstation, Grundlast/Wasser wie Energie-Karte); Zeitstrahl als senkrechte Zeitlinie (Uhrzeit links, Linie mit Symbol, Text rechts); Banner nennt konkret, was war („Die Haustür ging nachts auf“, „Mehr Strom verbraucht als sonst“) statt „Etwas war anders als sonst“.
 // nachtbericht-card v0.4 (19.12.2026): Player-Leiste wie in der Kamera-Karte (graues Glas unten im Bild, Pause/Play, Uhrzeit links, Schieberegler mit Orange, End-Uhrzeit, Vollbild), bleibt stehen; Ereignis-Punkte über dem Regler. Banner-Untertext ohne Zahlen, allgemeine Sätze („Heute Nacht war es ruhig“, „Tierischer Besuch · Frost“, „Ruhige Nacht mit Schneefall“ …).
 // nachtbericht-card v0.3 (19.12.2026): Play-Knopf Variante 2 – Leiste unten im Bild wie in Fotos (Symbol ohne Kreis, Uhrzeit rechts, Verlauf nach unten), blendet beim Abspielen nach 3 s aus, Tippen aufs Bild holt sie zurück bzw. pausiert; Ereignis-Hinweis oben rechts im Bild. Neu: nachtbericht-banner-card (stil a = Zeile, b = Mattglas) für „Aktuell“ – glänzt, springt zur Nachtbericht-Karte; Daten werden zwischen Karte und Banner geteilt (5 Min.).
 // nachtbericht-card v0.2 (19.12.2026): Abschnitt „Besonderes“ (Türen/Fenster nachts mit Vergleich zu den letzten 14 Nächten – „ungewöhnlich“, Feuerwehr-Einsatz, Alarm, Rauchmelder, Wasser-Dauerlauf, Stromausfall, Zigbee-Neustart, Grundlast/Wasser deutlich über sonst); Kennzahl Grundlast (niedrigster Stromverbrauch der Nacht, sonst = Median der 14 Nächte davor); ohne Video wird die letzte vollständige Nacht gezeigt statt der kommenden.
@@ -13,8 +14,9 @@
     wasser_lauf: 'binary_sensor.akut_wasser_dauerlauf', ups: 'sensor.ups_status', zigbee: 'automation.zigbee_watchdog_slzb_06u_zigbee2mqtt', schnee_beginn: 'input_datetime.schneefall_beginn', schnee_ende: 'input_datetime.schneefall_ende', titel: 'Nachtbericht' };
   const KAM = [['garten', 'Garten'], ['hof', 'Hof']];
   // Türen/Fenster: immer = auch ohne „ungewöhnlich“ zeigen, wenn zwischen 23 und 5 Uhr
-  const OEFFNUNG = [['binary_sensor.haustur', 'Haustür', 'mdi:door-open', true], ['binary_sensor.garagentur', 'Garagentür', 'mdi:garage-open-variant', true], ['binary_sensor.kellertur', 'Kellertür', 'mdi:door-open', true],
-    ['binary_sensor.contact_sensor', 'Balkontür', 'mdi:door-sliding-open', false], ['binary_sensor.contact_sensor_2', 'Badfenster', 'mdi:window-open-variant', false]];
+  const OEFFNUNG = [['binary_sensor.haustur', 'Haustür', 'phu:panel-glass-door3-open', true, 'Die Haustür ging nachts auf'], ['binary_sensor.garagentur', 'Garagentür', 'mdi:garage-open-variant', true, 'Das Garagentor ging nachts auf'],
+    ['binary_sensor.kellertur', 'Kellertür', 'phu:panel-door-open', true, 'Die Kellertür ging nachts auf'], ['binary_sensor.contact_sensor', 'Balkontür', 'phu:panel-glass-door-open', false, 'Die Balkontür ging nachts auf'],
+    ['binary_sensor.contact_sensor_2', 'Badfenster', 'phu:doube-window-r-open', false, 'Das Badfenster ging nachts auf']];
   const median = (a) => { const b = a.filter((x) => x != null).sort((x, y) => x - y); return b.length ? b[b.length >> 1] : null; };
 
   const z = (v, d = 1) => Number(v).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
@@ -23,7 +25,7 @@
   const tagVon = (s) => new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8));
   const bildZeit = (s) => new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), +s.slice(9, 11), +s.slice(11, 13));
   const art = (t) => /person|mann|frau|kind|leute|jemand|mensch/i.test(t) ? 'person' : /katze|fuchs|hund|reh|igel|tier|vogel|marder|hase|dachs|wildschwein|maus|eichhörnchen/i.test(t) ? 'tier' : 'sonst';
-  const ART = { person: ['mdi:walk', '#ff453a'], tier: ['mdi:paw', '#ffd60a'], sonst: ['mdi:cctv', 'var(--secondary-text-color)'], schnee: ['mdi:snowflake', '#bf5af2'], boe: ['mdi:weather-windy', '#f56300'], frost: ['mdi:thermometer-low', '#0a84ff'], tuer: ['mdi:door-open', '#ff453a'] };
+  const ART = { person: ['phu:camera-person', '#ff453a'], tier: ['phu:camera-pet', '#ffd60a'], sonst: ['mdi:cctv', 'var(--secondary-text-color)'], schnee: ['mdi:weather-snowy', '#bf5af2'], boe: ['mdi:weather-windy', '#f56300'], frost: ['mdi:snowflake-thermometer', '#0a84ff'], tuer: ['phu:panel-glass-door3-open', '#ff453a'] };
 
   const CSS = `
     :host { display:block; scroll-margin-top:calc(var(--header-height, 56px) + 8px); } * { box-sizing:border-box; }
@@ -57,6 +59,20 @@
     .tg.on .sw { background:#30d158; } .tg.on .sw::after { left:16px; }
     .ab { font-size:12px; color:var(--secondary-text-color); margin:14px 0 6px; }
     .rows { display:flex; flex-direction:column; gap:6px; }
+    .zl { display:flex; flex-direction:column; }
+    .tl { display:grid; grid-template-columns:42px 32px minmax(0,1fr); align-items:start; width:100%; border:0; background:none; padding:0; font:inherit; color:inherit; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .tl.still { cursor:default; }
+    .tz { font-size:12px; line-height:18px; padding-top:8px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; text-align:right; padding-right:6px; }
+    .tn { position:relative; align-self:stretch; display:flex; justify-content:center; padding-top:7px; min-height:44px; }
+    .tn::before, .tn::after { content:""; position:absolute; left:50%; width:2px; margin-left:-1px; background:rgba(255,255,255,.16); border-radius:1px; }
+    .tn::before { top:0; height:4px; } .tn::after { top:30px; bottom:0; }
+    .tl:first-child .tn::before, .tl:last-child .tn::after { display:none; }
+    .tn ha-icon { --mdc-icon-size:20px; position:relative; }
+    .tl.rand .tn ha-icon { --mdc-icon-size:16px; color:var(--secondary-text-color); margin-top:1px; }
+    .tt { font-size:14px; line-height:18px; padding:8px 0 10px 4px; }
+    .tl.rand .tt { font-size:12px; color:var(--secondary-text-color); }
+    .tt small { display:block; font-size:12px; line-height:15px; color:var(--secondary-text-color); }
+    .tl:not(.still):active .tt { opacity:.6; }
     .row { display:flex; align-items:center; min-height:44px; border-radius:10px; background:rgba(118,118,128,.12); padding:4px 10px 4px 0; cursor:pointer; border:0; font:inherit; color:inherit; text-align:left; width:100%; }
     .row.still { cursor:default; }
     .row .ic { flex:none; width:40px; display:grid; place-items:center; } .row .ic ha-icon { --mdc-icon-size:20px; }
@@ -87,7 +103,7 @@
           <div class="skw"><input class="sk" id="sk" type="range" min="0" max="1000" value="0" aria-label="Position"><div id="mks"></div></div><span class="tm" id="t2"></span><button id="fs" aria-label="Vollbild"><ha-icon icon="mdi:fullscreen"></ha-icon></button></div></div>
         <div class="tg" id="tg"><span class="sw"></span>Bei Ereignissen langsamer</div>
         <div id="besW" hidden><div class="ab">Besonderes</div><div class="rows" id="bes"></div></div>
-        <div class="ab">Zeitstrahl</div><div class="rows" id="ev"></div>
+        <div class="ab">Zeitstrahl</div><div class="zl" id="ev"></div>
         <div class="ab">Die Nacht in Zahlen</div><div class="kp" id="kp"></div>
       </ha-card>`;
       const $ = (i) => r.getElementById(i); this.$ = $; this._v = $('v');
@@ -165,21 +181,21 @@
       const an = (id, test) => (hi[id] || []).map((x) => ({ s: String(x.s), t: new Date(((x.lu || x.lc) || 0) * 1000) })).filter((x) => test(x.s));
       const inNacht = (t) => t >= a && t < bis;
       const uhr = (t) => t.getHours() * 60 + t.getMinutes();
-      for (const [id, name, ic, immer] of OEFFNUNG) {
+      for (const [id, name, ic, immer, satz] of OEFFNUNG) {
         const auf = an(id, (s) => s === 'on'); const heute = auf.filter((x) => inNacht(x.t)); if (!heute.length) continue;
         const frueher = auf.filter((x) => x.t < a && ((x.t.getHours() + 2) % 24) < 10);   // nur Nachtzeiten 22–8 Uhr
         const t = heute[0].t, n = new Set(frueher.filter((x) => Math.min(Math.abs(uhr(x.t) - uhr(t)), 1440 - Math.abs(uhr(x.t) - uhr(t))) <= 60).map((x) => x.t.toDateString())).size;
         const selten = n <= 1, spaet = t.getHours() >= 23 || t.getHours() < 5;
         if (!selten && !(immer && spaet)) continue;
-        bes.push({ ic, f: selten ? '#ff453a' : 'var(--secondary-text-color)', text: `${name} geöffnet`, tag: selten ? 'ungewöhnlich' : '', sub: `${hm(t)} Uhr${heute.length > 1 ? ` · ${heute.length}× in der Nacht` : ''} · ${n ? `sonst ${n}× in 14 Nächten um diese Zeit` : 'sonst nachts nie um diese Zeit'}`, wt: hm(t), t });
+        bes.push({ ic, satz, rang: 5, f: selten ? '#ff453a' : 'var(--secondary-text-color)', text: `${name} geöffnet`, tag: selten ? 'ungewöhnlich' : '', sub: `${hm(t)} Uhr${heute.length > 1 ? ` · ${heute.length}× in der Nacht` : ''} · ${n ? `sonst ${n}× in 14 Nächten um diese Zeit` : 'sonst nachts nie um diese Zeit'}`, wt: hm(t), t });
         ev.push({ t, art: 'tuer', text: `${name} geöffnet`, ic });
       }
-      const einmal = (id, test, ic, f, text) => { const x = an(id, test).find((y) => inNacht(y.t)); if (x) { bes.push({ ic, f, text, sub: `${hm(x.t)} Uhr`, wt: hm(x.t), t: x.t }); ev.push({ t: x.t, art: 'tuer', text, ic, f }); } };
-      einmal(this._c.einsatz, (s) => s === 'on', 'mdi:fire-truck', '#ff453a', 'Feuerwehr-Einsatz');
-      einmal(this._c.alarm, (s) => s === 'triggered', 'mdi:shield-alert', '#ff453a', 'Alarm ausgelöst');
-      einmal(this._c.rauch, (s) => s === 'on', 'mdi:smoke-detector-alert', '#ff453a', 'Rauchmelder');
-      einmal(this._c.wasser_lauf, (s) => s === 'on', 'mdi:water-alert', '#0a84ff', 'Wasser lief lange am Stück');
-      einmal(this._c.ups, (s) => s && !/^(online|ol|unknown|unavailable)/i.test(s), 'mdi:power-plug-off', '#ff453a', 'Stromausfall (USV)');
+      const einmal = (id, test, ic, f, text, satz, rang) => { const x = an(id, test).find((y) => inNacht(y.t)); if (x) { bes.push({ ic, f, text, satz, rang, sub: `${hm(x.t)} Uhr`, wt: hm(x.t), t: x.t }); ev.push({ t: x.t, art: 'tuer', text, ic, f }); } };
+      einmal(this._c.einsatz, (s) => s === 'on', 'mdi:fire-truck', '#ff453a', 'Feuerwehr-Einsatz', 'Es gab einen Einsatz', 1);
+      einmal(this._c.alarm, (s) => s === 'triggered', 'mdi:shield-alert', '#ff453a', 'Alarm ausgelöst', 'Der Alarm hat ausgelöst', 2);
+      einmal(this._c.rauch, (s) => s === 'on', 'phu:smoke-detector', '#ff453a', 'Rauchmelder', 'Ein Rauchmelder hat angeschlagen', 2);
+      einmal(this._c.wasser_lauf, (s) => s === 'on', 'mdi:water-alert', '#0a84ff', 'Wasser lief lange am Stück', 'Wasser lief lange am Stück', 6);
+      einmal(this._c.ups, (s) => s && !/^(online|ol|unknown|unavailable)/i.test(s), 'mdi:transmission-tower', '#ff453a', 'Stromausfall (USV)', 'Der Strom war kurz weg', 3);
       const zb = H.states[this._c.zigbee], zt = zb && zb.attributes.last_triggered ? new Date(zb.attributes.last_triggered) : null;
       if (zt && inNacht(zt)) bes.push({ ic: 'mdi:zigbee', f: '#ffd60a', text: 'Zigbee neu gestartet', sub: `Watchdog um ${hm(zt)} Uhr`, wt: hm(zt), t: zt });
       // Grundlast + Wasser gegen die 14 Nächte davor
@@ -191,9 +207,9 @@
       const grund = gl[kHeute] != null ? gl[kHeute] : null, grundSonst = median(Object.keys(gl).filter((k) => k !== kHeute).map((k) => gl[k]));
       const wasSonst = median(Object.keys(wa).filter((k) => k !== kHeute).map((k) => wa[k]));
       if (grund != null && grundSonst != null && grund > grundSonst * 1.3 && grund - grundSonst > 40)
-        bes.push({ ic: 'mdi:flash', f: '#ffd60a', text: 'Grundlast höher als sonst', kurz: 'Grundlast hoch', tag: 'ungewöhnlich', tagF: '#ffd60a', sub: `${z(grund, 0)} W statt sonst ~${z(grundSonst, 0)} W`, wt: `+${z((grund / grundSonst - 1) * 100, 0)} %` });
+        bes.push({ ic: 'mdi:home-lightning-bolt-outline', satz: 'Mehr Strom verbraucht als sonst', rang: 7, f: '#ffd60a', text: 'Grundlast höher als sonst', kurz: 'Grundlast hoch', tag: 'ungewöhnlich', tagF: '#ffd60a', sub: `${z(grund, 0)} W statt sonst ~${z(grundSonst, 0)} W`, wt: `+${z((grund / grundSonst - 1) * 100, 0)} %` });
       if (wasSonst != null && wasser > Math.max(20, wasSonst * 3))
-        bes.push({ ic: 'mdi:water', f: '#0a84ff', text: 'Mehr Wasser als sonst', kurz: 'Viel Wasser', sub: `${z(wasser, 0)} L statt sonst ~${z(wasSonst, 0)} L`, wt: `${z(wasser, 0)} L` });
+        bes.push({ ic: 'mdi:water', satz: 'Mehr Wasser verbraucht als sonst', rang: 7, f: '#0a84ff', text: 'Mehr Wasser als sonst', kurz: 'Viel Wasser', sub: `${z(wasser, 0)} L statt sonst ~${z(wasSonst, 0)} L`, wt: `${z(wasser, 0)} L` });
       ev.sort((x, y) => x.t - y.t);
       return { bes, grund, grundSonst, wasSonst, N, nacht, a, bis, vid, ev, tief, boe, regen, wasser, schnee: ev.some((e) => e.art === 'schnee') || (SB && SE && SB < bis && SE > a) };
     }
@@ -214,15 +230,18 @@
       $('besW').hidden = !d.bes.length;
       $('bes').innerHTML = d.bes.map((x) => `<div class="row still"><span class="ic"><ha-icon icon="${x.ic}" style="color:${x.f}"></ha-icon></span><span class="tx">${esc(x.text)}${x.tag ? `<span class="tag" style="background:${x.tagF || '#ff453a'}33;color:${x.tagF || '#ff453a'}">${x.tag}</span>` : ''}<small>${esc(x.sub)}</small></span><span class="wt">${esc(x.wt)}</span></div>`).join('');
       // Zeitstrahl
-      $('ev').innerHTML = d.ev.length ? d.ev.map((e, i) => { const ic = e.ic || ART[e.art][0], f = e.f || ART[e.art][1]; return `<button class="row" data-i="${i}"><span class="ic"><ha-icon icon="${ic}" style="color:${f}"></ha-icon></span><span class="tx">${esc(e.text)}${e.wo ? `<small>${esc(e.wo)}</small>` : ''}</span><span class="zt">${e.ca ? 'gegen ' + e.t.getHours() : hm(e.t)} Uhr</span></button>`; }).join('')
-        : `<div class="row still"><span class="ic"><ha-icon icon="mdi:weather-night" style="color:var(--secondary-text-color)"></ha-icon></span><span class="tx">Keine Ereignisse</span></div>`;
+      const ende = (t, ic, text) => `<div class="tl still rand"><span class="tz">${t}</span><span class="tn"><ha-icon icon="${ic}"></ha-icon></span><span class="tt">${text}</span></div>`;
+      $('ev').innerHTML = ende('22:00', 'mdi:weather-night', 'Nacht beginnt') + d.ev.map((e, i) => { const ic = e.ic || ART[e.art][0], f = e.f || ART[e.art][1];
+          return `<button class="tl" data-i="${i}"><span class="tz">${e.ca ? '~' + e.t.getHours() + ':00' : hm(e.t)}</span><span class="tn"><ha-icon icon="${ic}" style="color:${f}"></ha-icon></span><span class="tt">${esc(e.text)}${e.wo ? `<small>${esc(e.wo)}</small>` : ''}</span></button>`; }).join('')
+        + (d.ev.length ? '' : `<div class="tl still"><span class="tz"></span><span class="tn"></span><span class="tt"><small>Keine Ereignisse</small></span></div>`)
+        + ende(d.bis < new Date(d.a.getTime() + 10 * 3600e3) ? hm(d.bis) : '8:00', 'mdi:weather-sunset-up', d.bis < new Date(d.a.getTime() + 10 * 3600e3) ? 'bis jetzt' : 'Morgen');
       // Kennzahlen
       const K = [
-        ['mdi:thermometer-low', d.tief && d.tief.min <= 0 ? '#0a84ff' : 'var(--secondary-text-color)', 'Tiefstwert', d.tief ? `${z(d.tief.min)} °C` : '–', d.tief ? `gegen ${new Date(d.tief.start).getHours()} Uhr` : ''],
-        [d.schnee ? 'mdi:snowflake' : 'mdi:weather-rainy', d.schnee ? '#bf5af2' : d.regen >= 0.3 ? '#0a84ff' : 'var(--secondary-text-color)', 'Niederschlag', d.schnee ? 'Schnee' : d.regen >= 0.3 ? `${z(d.regen)} mm` : 'trocken', d.schnee && d.regen >= 0.3 ? `${z(d.regen)} mm` : ''],
+        ['mdi:thermometer', d.tief && d.tief.min <= 0 ? '#0a84ff' : 'var(--secondary-text-color)', 'Tiefstwert', d.tief ? `${z(d.tief.min)} °C` : '–', d.tief ? `gegen ${new Date(d.tief.start).getHours()} Uhr` : ''],
+        [d.schnee ? 'mdi:weather-snowy' : 'mdi:weather-pouring', d.schnee ? '#bf5af2' : d.regen >= 0.3 ? '#0a84ff' : 'var(--secondary-text-color)', 'Niederschlag', d.schnee ? 'Schnee' : d.regen >= 0.3 ? `${z(d.regen)} mm` : 'trocken', d.schnee && d.regen >= 0.3 ? `${z(d.regen)} mm` : ''],
         ['mdi:weather-windy', d.boe && d.boe.max >= 105 ? '#ff453a' : d.boe && d.boe.max >= 65 ? '#f56300' : 'var(--secondary-text-color)', 'Stärkste Böe', d.boe ? `${z(d.boe.max, 0)} km/h` : '–', d.boe ? `gegen ${new Date(d.boe.start).getHours()} Uhr` : ''],
         ['mdi:water', 'var(--secondary-text-color)', 'Wasser', `${z(d.wasser, 0)} L`, `22–8 Uhr${d.wasSonst != null ? ` · sonst ~${z(d.wasSonst, 0)} L` : ''}`],
-        ['mdi:flash', 'var(--secondary-text-color)', 'Grundlast', d.grund != null ? `${z(d.grund, 0)} W` : '–', `niedrigster Verbrauch nachts${d.grundSonst != null ? ` · sonst ~${z(d.grundSonst, 0)} W` : ''}`]];
+        ['mdi:home-lightning-bolt-outline', 'var(--secondary-text-color)', 'Grundlast', d.grund != null ? `${z(d.grund, 0)} W` : '–', `niedrigster Verbrauch nachts${d.grundSonst != null ? ` · sonst ~${z(d.grundSonst, 0)} W` : ''}`]];
       $('kp').innerHTML = K.map(([ic, f, n, w, u]) => `<div class="row"><span class="ic"><ha-icon icon="${ic}" style="color:${f}"></ha-icon></span><span class="tx">${n}${u ? `<small>${u}</small>` : ''}</span><span class="wt">${w}</span></div>`).join('');
       this._ladeVideo(false);
     }
@@ -324,10 +343,9 @@
       const nachts = (e) => { const h = e.t.getHours(); return h >= 23 || h < 5; };
       const tiere = d.ev.filter((e) => e.art === 'tier').length, leute = d.ev.filter((e) => e.art === 'person' && nachts(e)).length;
       const ereig = d.ev.filter((e) => e.art === 'person' || e.art === 'tier' || e.art === 'tuer').length;
-      let was = '';
-      if (d.bes.some((x) => /Einsatz/.test(x.text))) was = 'Es gab einen Einsatz';
-      else if (d.bes.some((x) => /Alarm|Rauchmelder|Stromausfall/.test(x.text))) was = 'Etwas ist passiert';
-      else if (d.bes.some((x) => x.tag)) was = 'Etwas war anders als sonst';
+      const top = d.bes.filter((x) => x.satz).sort((x, y) => (x.rang || 9) - (y.rang || 9))[0];
+      let was = top ? top.satz : '';
+      if (was) {}
       else if (leute) was = 'Nachts war jemand am Haus';
       else if (ereig >= 4) was = 'Es war einiges los';
       else if (tiere) was = 'Tierischer Besuch';
