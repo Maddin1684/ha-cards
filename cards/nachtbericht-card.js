@@ -1,3 +1,4 @@
+// nachtbericht-card v0.4 (19.12.2026): Player-Leiste wie in der Kamera-Karte (graues Glas unten im Bild, Pause/Play, Uhrzeit links, Schieberegler mit Orange, End-Uhrzeit, Vollbild), bleibt stehen; Ereignis-Punkte über dem Regler. Banner-Untertext ohne Zahlen, allgemeine Sätze („Heute Nacht war es ruhig“, „Tierischer Besuch · Frost“, „Ruhige Nacht mit Schneefall“ …).
 // nachtbericht-card v0.3 (19.12.2026): Play-Knopf Variante 2 – Leiste unten im Bild wie in Fotos (Symbol ohne Kreis, Uhrzeit rechts, Verlauf nach unten), blendet beim Abspielen nach 3 s aus, Tippen aufs Bild holt sie zurück bzw. pausiert; Ereignis-Hinweis oben rechts im Bild. Neu: nachtbericht-banner-card (stil a = Zeile, b = Mattglas) für „Aktuell“ – glänzt, springt zur Nachtbericht-Karte; Daten werden zwischen Karte und Banner geteilt (5 Min.).
 // nachtbericht-card v0.2 (19.12.2026): Abschnitt „Besonderes“ (Türen/Fenster nachts mit Vergleich zu den letzten 14 Nächten – „ungewöhnlich“, Feuerwehr-Einsatz, Alarm, Rauchmelder, Wasser-Dauerlauf, Stromausfall, Zigbee-Neustart, Grundlast/Wasser deutlich über sonst); Kennzahl Grundlast (niedrigster Stromverbrauch der Nacht, sonst = Median der 14 Nächte davor); ohne Video wird die letzte vollständige Nacht gezeigt statt der kommenden.
 // nachtbericht-card v0.1 (19.12.2026): erster Test – Rückblick auf die letzte Nacht: Zeitraffer Garten/Hof (Videos aus /media/zeitraffer/videos, Paket nacht_zeitraffer), Ereignismarken aus den KI-Kamera-Beschreibungen (todo.kamera_ki), bei Ereignissen langsamer, Zeitstrahl zum Antippen, Kennzahlen (Tiefstwert, Niederschlag, Böe, Wasser) aus der Recorder-Statistik.
@@ -41,16 +42,15 @@
       border-radius:14px; padding:5px 10px; font-size:12px; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:0; transition:opacity .25s; pointer-events:none; display:flex; align-items:center; gap:6px; }
     .pop.on { opacity:1; } .pop ha-icon { --mdc-icon-size:15px; flex:none; }
     .leer { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:16px; font-size:13px; color:rgba(255,255,255,.7); }
-    .ctl { position:absolute; left:0; right:0; bottom:0; padding:26px 8px 4px; display:flex; align-items:center; gap:8px; background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.65)); transition:opacity .35s; }
-    .ctl.weg { opacity:0; pointer-events:none; }
-    .pl { flex:none; width:32px; height:32px; border:0; padding:0; background:none; color:#fff; display:grid; place-items:center; cursor:pointer; }
-    .pl ha-icon { --mdc-icon-size:22px; }
-    .trk { position:relative; flex:1; height:32px; touch-action:none; cursor:pointer; }
-    .rail, .fill { position:absolute; left:0; top:20px; height:4px; border-radius:2px; }
-    .rail { right:0; background:rgba(255,255,255,.3); } .fill { background:#fff; }
-    .knob { position:absolute; top:15px; width:14px; height:14px; margin-left:-7px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.5); }
-    .mk { position:absolute; top:3px; width:9px; height:9px; margin-left:-4.5px; border-radius:50%; border:0; padding:0; cursor:pointer; box-shadow:0 0 0 1.5px rgba(0,0,0,.35); }
-    .tm { flex:none; min-width:36px; text-align:right; font-size:12px; color:#fff; font-variant-numeric:tabular-nums; }
+    .pc { position:absolute; left:0; right:0; bottom:0; height:13%; min-height:38px; display:flex; align-items:center; gap:6px; padding:0 8px;
+      background:rgba(60,60,60,.45); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); }
+    .pc button { all:unset; cursor:pointer; padding:6px; display:inline-flex; -webkit-tap-highlight-color:transparent; }
+    .pc ha-icon { --mdc-icon-size:20px; color:#fff; }
+    .pc .tm { font-size:11px; color:rgba(255,255,255,.85); font-variant-numeric:tabular-nums; min-width:28px; text-align:center; }
+    .skw { position:relative; flex:1; min-width:0; margin:0 4px; display:flex; align-items:center; }
+    .sk { width:100%; margin:0; accent-color:#f56300; height:4px; }
+    #mks { position:absolute; left:8px; right:8px; top:-9px; height:6px; pointer-events:none; }
+    .mk { position:absolute; top:0; width:6px; height:6px; margin-left:-3px; border-radius:50%; }
     .tg { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:12px; color:var(--secondary-text-color); cursor:pointer; user-select:none; -webkit-user-select:none; }
     .sw { width:34px; height:20px; border-radius:10px; background:rgba(118,118,128,.4); position:relative; transition:background .2s; flex:none; }
     .sw::after { content:""; position:absolute; left:2px; top:2px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left .2s; }
@@ -83,8 +83,8 @@
         <p class="sum" id="sum">Lade die Nacht …</p>
         <div class="seg" id="seg">${KAM.map(([k, n]) => `<button data-k="${k}">${n}</button>`).join('')}</div>
         <div class="vid"><video id="v" muted playsinline preload="auto"></video><div class="osd" id="osd"></div><div class="pop" id="pop"></div><div class="leer" id="leer" hidden></div>
-          <div class="ctl" id="ctl"><button class="pl" id="pl" aria-label="Abspielen"><ha-icon icon="mdi:play"></ha-icon></button>
-          <div class="trk" id="trk"><div class="rail"></div><div class="fill" id="fill"></div><div id="mks"></div><div class="knob" id="knob"></div></div><span class="tm" id="tm"></span></div></div>
+          <div class="pc" id="ctl"><button id="pl" aria-label="Wiedergabe/Pause"><ha-icon icon="mdi:play"></ha-icon></button><span class="tm" id="t1"></span>
+          <div class="skw"><input class="sk" id="sk" type="range" min="0" max="1000" value="0" aria-label="Position"><div id="mks"></div></div><span class="tm" id="t2"></span><button id="fs" aria-label="Vollbild"><ha-icon icon="mdi:fullscreen"></ha-icon></button></div></div>
         <div class="tg" id="tg"><span class="sw"></span>Bei Ereignissen langsamer</div>
         <div id="besW" hidden><div class="ab">Besonderes</div><div class="rows" id="bes"></div></div>
         <div class="ab">Zeitstrahl</div><div class="rows" id="ev"></div>
@@ -94,24 +94,21 @@
       $('seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) this._setKam(b.dataset.k); });
       $('pl').addEventListener('click', () => { const v = this._v; if (!v.src) return; if (v.paused) { if (v.ended) v.currentTime = 0; v.play().catch(() => {}); } else v.pause(); });
       $('tg').addEventListener('click', () => { this._langsam = !this._langsam; this._tg(); });
-      this._v.addEventListener('play', () => { this._pl(); this._loop(); this._weg(); });
-      this._v.addEventListener('pause', () => { this._pl(); this._zeig(); });
-      $('v').addEventListener('click', () => { const c = $('ctl'); if (c.classList.contains('weg')) { this._zeig(); this._weg(); } else $('pl').click(); });
-      $('ctl').addEventListener('pointerdown', () => { this._zeig(); this._weg(); });
+      this._v.addEventListener('play', () => { this._pl(); this._loop(); });
+      this._v.addEventListener('pause', () => this._pl());
+      $('v').addEventListener('click', () => $('pl').click());
+      $('sk').addEventListener('input', () => { const v = this._v; this._zieht = true; if (v.duration) { v.currentTime = $('sk').value / 1000 * v.duration; this._zeichne(); } });
+      $('sk').addEventListener('change', () => { this._zieht = false; });
+      $('fs').addEventListener('click', () => { const v = this._v; try { if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); else if (v.requestFullscreen) v.requestFullscreen(); } catch (e) {} });
       this._v.addEventListener('loadedmetadata', () => { if (this._seekNach != null) { this._v.currentTime = this._seekNach; this._seekNach = null; if (this._autoPlay) this._v.play().catch(() => {}); } this._zeichne(); });
       this._v.addEventListener('seeked', () => this._zeichne());
-      const trk = $('trk'), seek = (e) => { const v = this._v; if (!v.duration) return; const b = trk.getBoundingClientRect(); v.currentTime = Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)) * v.duration; this._zeichne(); };
-      trk.addEventListener('pointerdown', (e) => { if (e.target.classList.contains('mk')) return; trk.setPointerCapture(e.pointerId); seek(e); trk.onpointermove = seek; });
-      trk.addEventListener('pointerup', () => { trk.onpointermove = null; });
       r.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b || !this._d) return; this._spring(this._d.ev[+b.dataset.i]); });
       this._tg(); this._segOn();
     }
 
-    _zeig() { clearTimeout(this._wt); this.$('ctl').classList.remove('weg'); }
-    _weg() { clearTimeout(this._wt); this._wt = setTimeout(() => { if (this._v && !this._v.paused) this.$('ctl').classList.add('weg'); }, 3000); }
     _tg() { this.$('tg').classList.toggle('on', this._langsam); if (this._v && !this._langsam) this._v.playbackRate = 1; }
     _segOn() { this.shadowRoot.querySelectorAll('#seg button').forEach((b) => b.classList.toggle('on', b.dataset.k === this._kam)); }
-    _pl() { const p = this._v.paused; this.$('pl').innerHTML = `<ha-icon icon="mdi:${p ? 'play' : 'pause'}"></ha-icon>`; this.$('pl').setAttribute('aria-label', p ? 'Abspielen' : 'Pause'); }
+    _pl() { const p = this._v.paused; this.$('pl').innerHTML = `<ha-icon icon="mdi:${p ? 'play' : 'pause'}"></ha-icon>`; }
 
     async _ws(m) { try { return await this._hass.callWS(m); } catch (e) { return null; } }
     async _stat(ids, a, b, types) { return (await this._ws({ type: 'recorder/statistics_during_period', start_time: a.toISOString(), end_time: b.toISOString(), statistic_ids: ids, period: 'hour', types })) || {}; }
@@ -248,7 +245,7 @@
 
     _mk() {
       const d = this._d, x = d && d.vid[this._kam], L = (x && x.bilder) || [], $ = this.$;
-      $('mks').innerHTML = L.length ? this._evHier().map((e) => { const i = this._idx(e.t); return `<button class="mk" data-i="${d.ev.indexOf(e)}" style="left:${(i + .5) / L.length * 100}%;background:${e.f || ART[e.art][1]}" aria-label="${esc(hm(e.t) + ' ' + e.text)}"></button>`; }).join('') : '';
+      $('mks').innerHTML = L.length ? this._evHier().map((e) => { const i = this._idx(e.t); return `<span class="mk" data-i="${d.ev.indexOf(e)}" style="left:${(i + .5) / L.length * 100}%;background:${e.f || ART[e.art][1]}" ></span>`; }).join('') : '';
     }
 
     _spring(e) {
@@ -264,9 +261,9 @@
     _zeichne() {
       const d = this._d, v = this._v, $ = this.$; if (!d) return;
       const x = d.vid[this._kam], L = (x && x.bilder) || [], dur = v.duration || 0, p = dur ? v.currentTime / dur : 0;
-      $('fill').style.width = (p * 100) + '%'; $('knob').style.left = (p * 100) + '%';
+      if (!this._zieht) $('sk').value = Math.round(p * 1000);
       const i = Math.min(L.length - 1, Math.floor(v.currentTime * FPS)), t = L[i];
-      $('tm').textContent = t ? hm(t) : '';
+      $('t1').textContent = t ? hm(t) : ''; $('t2').textContent = L.length ? hm(L[L.length - 1]) : '';
       $('osd').textContent = x ? `${this._kam === 'hof' ? 'HOF' : 'GARTEN'}${t ? ' · ' + hm(t) : ''}` : '';
       // Ereignis in der Nähe? -> Hinweis + langsamer
       let nah = null; if (t) for (const e of this._evHier()) { const j = this._idx(e.t); if (Math.abs(j - i) <= 6) { nah = e; break; } }
@@ -319,15 +316,30 @@
     }
     _render() {
       const d = this._d; if (!d) return; this.hidden = !this._sichtbar(); if (this.hidden) return;
-      const teile = [];
-      d.bes.forEach((x) => teile.push(x.kurz ? x.kurz : x.t ? `${x.text.replace(/ geöffnet$/, '')} ${hm(x.t)}` : x.text));
-      const tiere = [...new Set(d.ev.filter((e) => e.art === 'tier').map((e) => ((e.text.match(/katze|fuchs|hund|reh|igel|vogel|marder|hase|dachs|wildschwein|maus|eichhörnchen/i) || ['Tier'])[0])))];
-      tiere.forEach((n) => teile.push(`${n[0].toUpperCase() + n.slice(1).toLowerCase()} im ${d.ev.find((e) => e.art === 'tier' && e.text.toLowerCase().includes(n.toLowerCase()))?.wo || 'Garten'}`));
-      const p = d.ev.filter((e) => e.art === 'person').length; if (p) teile.push(p === 1 ? 'Person gesehen' : `${p} Personen gesehen`);
-      if (d.schnee) teile.push('Schnee'); if (d.tief) teile.push(`${z(d.tief.min)} °C`);
-      const kurz = teile.slice(0, 3).join(' · ') || 'Ruhige Nacht';
-      this.$('t').textContent = this._stil === 'a' ? 'Wie war die Nacht?' : 'Nachtbericht ist da';
-      this.$('s').textContent = this._stil === 'a' ? kurz : (d.bes.length || d.ev.some((e) => e.art === 'person' || e.art === 'tier') ? 'Unruhige Nacht – ' : 'Ruhige Nacht – ') + kurz;
+      this.$('t').textContent = 'Wie war die Nacht?';
+      this.$('s').textContent = this._kurz(d);
+    }
+    // allgemeiner Satz ohne Zahlen
+    _kurz(d) {
+      const nachts = (e) => { const h = e.t.getHours(); return h >= 23 || h < 5; };
+      const tiere = d.ev.filter((e) => e.art === 'tier').length, leute = d.ev.filter((e) => e.art === 'person' && nachts(e)).length;
+      const ereig = d.ev.filter((e) => e.art === 'person' || e.art === 'tier' || e.art === 'tuer').length;
+      let was = '';
+      if (d.bes.some((x) => /Einsatz/.test(x.text))) was = 'Es gab einen Einsatz';
+      else if (d.bes.some((x) => /Alarm|Rauchmelder|Stromausfall/.test(x.text))) was = 'Etwas ist passiert';
+      else if (d.bes.some((x) => x.tag)) was = 'Etwas war anders als sonst';
+      else if (leute) was = 'Nachts war jemand am Haus';
+      else if (ereig >= 4) was = 'Es war einiges los';
+      else if (tiere) was = 'Tierischer Besuch';
+      let wetter = '';
+      if (d.schnee) wetter = 'Schneefall';
+      else if (d.boe && d.boe.max >= 65) wetter = 'Sturm';
+      else if (d.regen >= 1) wetter = 'Regen';
+      else if (d.tief && d.tief.min <= 0) wetter = 'Frost';
+      if (was && wetter) return `${was} · ${wetter}`;
+      if (was) return was;
+      if (wetter) return `Ruhige Nacht mit ${wetter}`;
+      return 'Heute Nacht war es ruhig';
     }
     _tipp() {
       if (this._d && !this._c.immer) { try { localStorage.setItem('nb_gesehen', this._d.N || ''); } catch (e) {} this.hidden = true; }
