@@ -1,3 +1,4 @@
+// nachtbericht-card v0.7 (19.12.2026): „gesehen“ pro HA-Benutzer (frontend user data `nachtbericht_gesehen`, gilt auf allen Geräten) – Banner verschwindet nach Antippen oder sobald die Nachtbericht-Karte 3 s im Bild war; Ereignis `nachtbericht-gesehen` blendet offene Banner sofort aus.
 // nachtbericht-card v0.6 (19.12.2026): Überschriften wie Wetterstation-Liste – Kartentitel aus dem Theme, Abschnitte als aufklappbare Kopfzeilen (Symbol im grauen Kästchen, Großbuchstaben, ±, Trennlinie; Zustand pro Gerät gemerkt); Schalter „Bei Ereignissen langsamer“ entfernt (immer an).
 // nachtbericht-card v0.5 (19.12.2026): Symbole aus Martins Karten (Türen/Fenster wie Türen-Karte, Person/Tier wie Kamera-Karte, Wetter wie Wetterstation, Grundlast/Wasser wie Energie-Karte); Zeitstrahl als senkrechte Zeitlinie (Uhrzeit links, Linie mit Symbol, Text rechts); Banner nennt konkret, was war („Die Haustür ging nachts auf“, „Mehr Strom verbraucht als sonst“) statt „Etwas war anders als sonst“.
 // nachtbericht-card v0.4 (19.12.2026): Player-Leiste wie in der Kamera-Karte (graues Glas unten im Bild, Pause/Play, Uhrzeit links, Schieberegler mit Orange, End-Uhrzeit, Vollbild), bleibt stehen; Ereignis-Punkte über dem Regler. Banner-Untertext ohne Zahlen, allgemeine Sätze („Heute Nacht war es ruhig“, „Tierischer Besuch · Frost“, „Ruhige Nacht mit Schneefall“ …).
@@ -18,6 +19,9 @@
   const OEFFNUNG = [['binary_sensor.haustur', 'Haustür', 'phu:panel-glass-door3-open', true, 'Die Haustür ging nachts auf'], ['binary_sensor.garagentur', 'Garagentür', 'mdi:garage-open-variant', true, 'Das Garagentor ging nachts auf'],
     ['binary_sensor.kellertur', 'Kellertür', 'phu:panel-door-open', true, 'Die Kellertür ging nachts auf'], ['binary_sensor.contact_sensor', 'Balkontür', 'phu:panel-glass-door-open', false, 'Die Balkontür ging nachts auf'],
     ['binary_sensor.contact_sensor_2', 'Badfenster', 'phu:doube-window-r-open', false, 'Das Badfenster ging nachts auf']];
+  // „gesehen“ je HA-Benutzer (alle Geräte)
+  const gesehenLesen = async (H) => { try { const r = await H.connection.sendMessagePromise({ type: 'frontend/get_user_data', key: 'nachtbericht_gesehen' }); return (r && r.value) || ''; } catch (e) { return ''; } };
+  const gesehenSetzen = (H, N) => { if (!N || window.__nbGesehen === N) return; window.__nbGesehen = N; try { H.connection.sendMessagePromise({ type: 'frontend/set_user_data', key: 'nachtbericht_gesehen', value: N }); } catch (e) {} window.dispatchEvent(new CustomEvent('nachtbericht-gesehen', { detail: N })); };
   const median = (a) => { const b = a.filter((x) => x != null).sort((x, y) => x - y); return b.length ? b[b.length >> 1] : null; };
 
   const z = (v, d = 1) => Number(v).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
@@ -97,7 +101,14 @@
     getCardSize() { return 8; }
     set hass(h) { this._hass = h; if (!this.shadowRoot) this._build(); if (Date.now() - this._last > 5 * 60e3) { this._last = Date.now(); this._laden(); } }
     connectedCallback() { if (this._hass && Date.now() - this._last > 5 * 60e3) { this._last = Date.now(); this._laden(); } }
-    disconnectedCallback() { cancelAnimationFrame(this._raf); this._raf = 0; const v = this._v; if (v) v.pause(); }
+    disconnectedCallback() { cancelAnimationFrame(this._raf); this._raf = 0; const v = this._v; if (v) v.pause(); if (this._io) { this._io.disconnect(); this._io = null; } clearTimeout(this._sicht); }
+    // 3 s im Bild = gesehen (nur die echte Karte, nicht das Banner)
+    _beobachten() {
+      if (this._io || this.localName !== TAG || !('IntersectionObserver' in window)) return;
+      this._io = new IntersectionObserver((es) => { const an = es.some((e) => e.isIntersecting && e.intersectionRatio >= .3); clearTimeout(this._sicht);
+        if (an) this._sicht = setTimeout(() => { if (this._d && this._d.N && this._hass) gesehenSetzen(this._hass, this._d.N); }, 3000); }, { threshold: [0, .3] });
+      this._io.observe(this);
+    }
 
     _build() {
       const r = this.attachShadow({ mode: 'open' });
@@ -142,7 +153,7 @@
     async _laden() {
       const k = '__nachtbericht', c = window[k];
       if (!c || Date.now() - c.zeit > 4.5 * 60e3) window[k] = { zeit: Date.now(), p: this._ladeDaten().catch(() => null) };
-      const d = await window[k].p; if (!d) return; this._d = d; this._render();
+      const d = await window[k].p; if (!d) return; this._d = d; if (this.localName !== TAG) this._gesehen = await gesehenLesen(this._hass); this._render(); this._beobachten();
     }
 
     async _ladeDaten() {
@@ -336,11 +347,12 @@
         <span class="tx"><span id="t"></span><small id="s"></small></span><ha-icon class="ch" icon="mdi:chevron-right"></ha-icon></button>`;
       this.$ = (i) => r.getElementById(i); this.hidden = true;
       this.$('b').addEventListener('click', () => this._tipp());
+      this._ev = (e) => { if (!this._c.immer && this._d && e.detail === this._d.N) this.hidden = true; }; window.addEventListener('nachtbericht-gesehen', this._ev);
     }
     _sichtbar() {
       const d = this._d; if (!d) return false; if (this._c.immer) return true;
       const j = new Date(), gestern = new Date(j); gestern.setDate(j.getDate() - 1);
-      let g = ''; try { g = localStorage.getItem('nb_gesehen') || ''; } catch (e) {}
+      const g = window.__nbGesehen || this._gesehen || '';
       return !!d.N && tagVon(d.N).toDateString() === gestern.toDateString() && j.getHours() >= 5 && j.getHours() < 11 && g !== d.N;
     }
     _render() {
@@ -370,7 +382,7 @@
       return 'Heute Nacht war es ruhig';
     }
     _tipp() {
-      if (this._d && !this._c.immer) { try { localStorage.setItem('nb_gesehen', this._d.N || ''); } catch (e) {} this.hidden = true; }
+      if (this._d && !this._c.immer) { gesehenSetzen(this._hass, this._d.N); this.hidden = true; }
       const k = tiefSuche(document.body, 'nachtbericht-card');
       if (k) k.scrollIntoView({ behavior: 'smooth', block: 'start' });
       else if (this._c.ziel) { history.pushState(null, '', this._c.ziel); window.dispatchEvent(new CustomEvent('location-changed')); }
