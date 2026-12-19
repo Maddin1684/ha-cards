@@ -1,3 +1,4 @@
+// nachtbericht-card v0.10 (19.12.2026): window.nachtbericht.status(hass) für den Chip „Nacht“ der Kamera-Karte (neueste Nacht mit Video, ungesehen?); Fenster: Text oben nicht mehr unter der Kopfzeile (Abstand, Fenster startet ganz oben).
 // nachtbericht-card v0.9 (19.12.2026): Gewitter (Blitze der Wetterstation je Stunde, nächster Einschlag; Farbe nach Entfernung wie Wetter-Überschrift) und Polarlicht (Kp ab 6 nachts, ab 7 stark) im Zeitstrahl, unter Besonderes und im Banner.
 // nachtbericht-card v0.8 (19.12.2026): Nachtbericht als Fenster von unten (wie Sauna-Aufgüsse) statt fester Karte – window.nachtbericht.oeffnen(hass) bzw. tap_action { action: fire-dom-event, nachtbericht: true }; das Banner öffnet das Fenster. ± wie Wetterstation (13 px, gleiche Regeln); Banner-Symbol weiß.
 // nachtbericht-card v0.7 (19.12.2026): „gesehen“ pro HA-Benutzer (frontend user data `nachtbericht_gesehen`, gilt auf allen Geräten) – Banner verschwindet nach Antippen oder sobald die Nachtbericht-Karte 3 s im Bild war; Ereignis `nachtbericht-gesehen` blendet offene Banner sofort aus.
@@ -24,7 +25,7 @@
     ['binary_sensor.contact_sensor_2', 'Badfenster', 'phu:doube-window-r-open', false, 'Das Badfenster ging nachts auf']];
   // „gesehen“ je HA-Benutzer (alle Geräte)
   const gesehenLesen = async (H) => { try { const r = await H.connection.sendMessagePromise({ type: 'frontend/get_user_data', key: 'nachtbericht_gesehen' }); return (r && r.value) || ''; } catch (e) { return ''; } };
-  const gesehenSetzen = (H, N) => { if (!N || window.__nbGesehen === N) return; window.__nbGesehen = N; try { H.connection.sendMessagePromise({ type: 'frontend/set_user_data', key: 'nachtbericht_gesehen', value: N }); } catch (e) {} window.dispatchEvent(new CustomEvent('nachtbericht-gesehen', { detail: N })); };
+  const gesehenSetzen = (H, N) => { if (!N || window.__nbGesehen === N) return; window.__nbGesehen = N; window.__nbStatus = null; try { H.connection.sendMessagePromise({ type: 'frontend/set_user_data', key: 'nachtbericht_gesehen', value: N }); } catch (e) {} window.dispatchEvent(new CustomEvent('nachtbericht-gesehen', { detail: N })); };
   const median = (a) => { const b = a.filter((x) => x != null).sort((x, y) => x - y); return b.length ? b[b.length >> 1] : null; };
 
   const z = (v, d = 1) => Number(v).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
@@ -52,6 +53,7 @@
     .fh .fx .fp, .fold.closed .fh .fx .fm { display:none; }
     .fold.closed .fh .fx .fp { display:flex; }
     :host([fenster]) ha-card { background:none; box-shadow:none; border:0; -webkit-backdrop-filter:none; backdrop-filter:none; }
+    :host([fenster]) ha-card { padding-top:10px; }
     :host([fenster]) .hd { display:none; } :host([fenster]) .fold, :host([fenster]) .sum { padding-left:0; padding-right:0; }
     .fb { display:grid; grid-template-rows:1fr; transition:grid-template-rows .3s ease; }
     .fold.closed .fb { grid-template-rows:0fr; }
@@ -441,8 +443,15 @@
     window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: true } }));
     host.style.cssText = 'position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:visible;z-index:2147483000;color:#fff';
     document.body.appendChild(host); if (host.showPopover) { try { host.setAttribute('popover', 'manual'); host.showPopover(); } catch (e) {} }
-    requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('on')));
+    requestAnimationFrame(() => requestAnimationFrame(() => { sh.scrollTop = 0; wrap.classList.add('on'); }));
+    setTimeout(() => { sh.scrollTop = 0; }, 600);
   }
-  window.nachtbericht = { oeffnen };
+  const status = (h) => { const c = window.__nbStatus; if (c && Date.now() - c.z < 5 * 60e3) return c.p;
+    const p = (async () => { let br = null; try { br = await h.callWS({ type: 'media_source/browse_media', media_content_id: ORDNER }); } catch (e) {}
+      const N = ((br && br.children) || []).map((x) => x.title || '').filter((n) => /^\d{8}_(garten|hof)\.mp4$/.test(n)).map((n) => n.slice(0, 8)).sort().pop() || null;
+      const g = window.__nbGesehen || await gesehenLesen(h), j = new Date(), gestern = new Date(j); gestern.setDate(j.getDate() - 1);
+      return { N, neu: !!N && tagVon(N).toDateString() === gestern.toDateString() && g !== N }; })();
+    window.__nbStatus = { z: Date.now(), p }; return p; };
+  window.nachtbericht = { oeffnen, status };
   window.addEventListener('ll-custom', (e) => { const d = e.detail || {}; if (!d.nachtbericht) return; const ha = document.querySelector('home-assistant'); if (ha && ha.hass) oeffnen(ha.hass); });
 })();

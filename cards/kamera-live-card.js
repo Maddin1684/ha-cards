@@ -1,3 +1,4 @@
+// kamera-live-card v3.59 (19.12.2026): Chip „Nacht“ in der Aufnahmen-Zeile öffnet das Nachtbericht-Fenster (nachtbericht-card.js, window.nachtbericht); roter Punkt, solange der Bericht der letzten Nacht nicht gesehen ist; erscheint nur, wenn ein Zeitraffer da ist. Option nachtbericht: false blendet ihn aus.
 // kamera-live-card v3.58 (17.12.2026): Kachel-Zeitangabe auf schmalen Kacheln (iPad) ohne 'vor' (z. B. '42 Min') statt abgeschnitten 'vor 42 ...'.
 // kamera-live-card v3.57 (09.12.2026): Option admin_restream: false – auch Admins nehmen den Live-Stream ueber live_entity (zum Testen).
 // kamera-live-card v3.56 (09.12.2026): Fuer WebRTC Camera 3.7 – Nicht-Admins bekommen den Live-Stream ueber live_entity (Generic-Kamera auf den Restream), Admins weiter direkt ueber restream.
@@ -145,6 +146,9 @@
     .tlt .cap b.z { color:rgba(255,255,255,.35); }
     .tlt .cap ha-icon { --mdc-icon-size:13px; }
     .tlt .cap ha-icon.z { opacity:.35; }
+    .tlt .nbc { flex:none; position:relative; cursor:pointer; color:#fff; }
+    .tlt .nbc ha-icon { --mdc-icon-size:13px; color:#fff; }
+    .tlt .nbc i { position:absolute; top:-1px; right:-1px; width:7px; height:7px; border-radius:50%; background:#ff453a; box-shadow:0 0 0 1.5px rgba(0,0,0,.35); }
     ha-card.compact .tlt { gap:6px; padding:8px 6px; }
     ha-card.compact .tlt .lbl, ha-card.compact .tlt > ha-icon { display:none; }
     ha-card.compact .tlt .cnt { gap:5px; }
@@ -310,6 +314,7 @@
     set hass(h) {
       this._hass = h;
       if (!this._c) return;
+      if (this._nbEl) this._nbChip();
       try {
         if (!this._built) this._build();
         (this._cams || []).forEach((m) => { if (m.card) m.card.hass = h; if (m.warmCard) m.warmCard.hass = h; });
@@ -716,6 +721,12 @@
       }
     }
 
+    async _nbChip() {
+      const nb = this._nbEl; if (!nb || !this._hass || !window.nachtbericht || !window.nachtbericht.status) return;
+      if (this._nbAt && Date.now() - this._nbAt < 60e3) return; this._nbAt = Date.now();
+      try { const st = await window.nachtbericht.status(this._hass); nb.hidden = !st.N; nb.querySelector('i').hidden = !st.neu; } catch (e) {}
+    }
+
     _tlInit(el) {
       this._tl = { el, open: false, day: 0, cam: 'alle', all: false, clips: [], cache: {} };
       el.innerHTML = `<button class="tlt"><ha-icon icon="mdi:motion-play-outline"></ha-icon><span class="lbl">Aufnahmen</span><span class="cnt"></span></button><div class="tlb"></div>`;
@@ -725,6 +736,13 @@
         if (this._tl.open) this._tlLoad();
       });
       el.querySelector('.tlb').addEventListener('click', (ev) => this._tlClick(ev));
+      // v3.59: Chip „Nacht“ → Nachtbericht-Fenster
+      if (this._c.nachtbericht !== false) {
+        const nb = document.createElement('span'); nb.className = 'cap nbc'; nb.hidden = true; nb.innerHTML = '<ha-icon icon="mdi:weather-night"></ha-icon>Nacht<i hidden></i>';
+        el.querySelector('.tlt').appendChild(nb); this._nbEl = nb;
+        nb.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (window.nachtbericht) window.nachtbericht.oeffnen(this._hass); });
+        window.addEventListener('nachtbericht-gesehen', () => { const p = nb.querySelector('i'); if (p) p.hidden = true; });
+      }
       try {
         const sv = JSON.parse(localStorage.getItem('klc:tl:' + (this._c.title || 'k')) || 'null');
         const k = this._tlDate().toDateString();
