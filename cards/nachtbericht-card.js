@@ -1,3 +1,4 @@
+// nachtbericht-card v0.2 (19.12.2026): Abschnitt „Besonderes“ (Türen/Fenster nachts mit Vergleich zu den letzten 14 Nächten – „ungewöhnlich“, Feuerwehr-Einsatz, Alarm, Rauchmelder, Wasser-Dauerlauf, Stromausfall, Zigbee-Neustart, Grundlast/Wasser deutlich über sonst); Kennzahl Grundlast (niedrigster Stromverbrauch der Nacht, sonst = Median der 14 Nächte davor); ohne Video wird die letzte vollständige Nacht gezeigt statt der kommenden.
 // nachtbericht-card v0.1 (19.12.2026): erster Test – Rückblick auf die letzte Nacht: Zeitraffer Garten/Hof (Videos aus /media/zeitraffer/videos, Paket nacht_zeitraffer), Ereignismarken aus den KI-Kamera-Beschreibungen (todo.kamera_ki), bei Ereignissen langsamer, Zeitstrahl zum Antippen, Kennzahlen (Tiefstwert, Niederschlag, Böe, Wasser) aus der Recorder-Statistik.
 (() => {
   const TAG = 'nachtbericht-card';
@@ -6,8 +7,13 @@
   const ORDNER = 'media-source://media_source/local/zeitraffer/videos';
   const FPS = 15;
   const D = { ki_todo: 'todo.kamera_ki', aussen: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', regen: 'sensor.gw1100a_v2_2_5_daily_rain_rate',
-    boe: 'sensor.gw1100a_v2_2_5_wind_gust', wasser: 'sensor.wasseruhr_liter', schnee_beginn: 'input_datetime.schneefall_beginn', schnee_ende: 'input_datetime.schneefall_ende', titel: 'Nachtbericht' };
+    boe: 'sensor.gw1100a_v2_2_5_wind_gust', wasser: 'sensor.wasseruhr_liter', strom: 'sensor.stromverbrauch', einsatz: 'input_boolean.einsatz_feuerwehr', alarm: 'alarm_control_panel.alarmo', rauch: 'binary_sensor.rauchmelder',
+    wasser_lauf: 'binary_sensor.akut_wasser_dauerlauf', ups: 'sensor.ups_status', zigbee: 'automation.zigbee_watchdog_slzb_06u_zigbee2mqtt', schnee_beginn: 'input_datetime.schneefall_beginn', schnee_ende: 'input_datetime.schneefall_ende', titel: 'Nachtbericht' };
   const KAM = [['garten', 'Garten'], ['hof', 'Hof']];
+  // Türen/Fenster: immer = auch ohne „ungewöhnlich“ zeigen, wenn zwischen 23 und 5 Uhr
+  const OEFFNUNG = [['binary_sensor.haustur', 'Haustür', 'mdi:door-open', true], ['binary_sensor.garagentur', 'Garagentür', 'mdi:garage-open-variant', true], ['binary_sensor.kellertur', 'Kellertür', 'mdi:door-open', true],
+    ['binary_sensor.contact_sensor', 'Balkontür', 'mdi:door-sliding-open', false], ['binary_sensor.contact_sensor_2', 'Badfenster', 'mdi:window-open-variant', false]];
+  const median = (a) => { const b = a.filter((x) => x != null).sort((x, y) => x - y); return b.length ? b[b.length >> 1] : null; };
 
   const z = (v, d = 1) => Number(v).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
   const hm = (t) => `${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`;
@@ -15,7 +21,7 @@
   const tagVon = (s) => new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8));
   const bildZeit = (s) => new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), +s.slice(9, 11), +s.slice(11, 13));
   const art = (t) => /person|mann|frau|kind|leute|jemand|mensch/i.test(t) ? 'person' : /katze|fuchs|hund|reh|igel|tier|vogel|marder|hase|dachs|wildschwein|maus|eichhörnchen/i.test(t) ? 'tier' : 'sonst';
-  const ART = { person: ['mdi:walk', '#ff453a'], tier: ['mdi:paw', '#ffd60a'], sonst: ['mdi:cctv', 'var(--secondary-text-color)'], schnee: ['mdi:snowflake', '#bf5af2'], boe: ['mdi:weather-windy', '#f56300'], frost: ['mdi:thermometer-low', '#0a84ff'] };
+  const ART = { person: ['mdi:walk', '#ff453a'], tier: ['mdi:paw', '#ffd60a'], sonst: ['mdi:cctv', 'var(--secondary-text-color)'], schnee: ['mdi:snowflake', '#bf5af2'], boe: ['mdi:weather-windy', '#f56300'], frost: ['mdi:thermometer-low', '#0a84ff'], tuer: ['mdi:door-open', '#ff453a'] };
 
   const CSS = `
     :host { display:block; } * { box-sizing:border-box; }
@@ -58,6 +64,7 @@
     .row .zt { flex:none; font-size:12px; color:var(--secondary-text-color); margin-left:8px; font-variant-numeric:tabular-nums; }
     .kp { display:flex; flex-direction:column; gap:6px; }
     .kp .row { cursor:default; }
+    .tag { display:inline-block; font-size:11px; line-height:1; padding:3px 6px; border-radius:7px; margin-left:6px; vertical-align:1px; }
     .row .wt { flex:none; font-size:14px; margin-left:8px; font-variant-numeric:tabular-nums; }
   `;
 
@@ -79,6 +86,7 @@
           <div class="trk" id="trk"><div class="rail"></div><div class="fill" id="fill"></div><div id="mks"></div><div class="knob" id="knob"></div></div></div>
         <div class="std" id="std"></div>
         <div class="tg" id="tg"><span class="sw"></span>Bei Ereignissen langsamer</div>
+        <div id="besW" hidden><div class="ab">Besonderes</div><div class="rows" id="bes"></div></div>
         <div class="ab">Zeitstrahl</div><div class="rows" id="ev"></div>
         <div class="ab">Die Nacht in Zahlen</div><div class="kp" id="kp"></div>
       </ha-card>`;
@@ -111,8 +119,10 @@
       const namen = ((br && br.children) || []).map((c) => c.title || '').filter((n) => /^\d{8}_(garten|hof)\.(mp4|json)$/.test(n));
       const naechte = [...new Set(namen.map((n) => n.slice(0, 8)))].sort();
       const N = naechte[naechte.length - 1] || null;
-      const jetzt = new Date(), heuteN = new Date(jetzt.getTime() - 12 * 3600e3);
-      const nacht = N ? tagVon(N) : new Date(heuteN.getFullYear(), heuteN.getMonth(), heuteN.getDate() - (jetzt.getHours() >= 12 ? 0 : 1));
+      const jetzt = new Date();
+      // ohne Video: letzte vollständige Nacht (vor 22 Uhr die von gestern auf heute)
+      const ohne = new Date(jetzt.getTime() - 22 * 3600e3);
+      const nacht = N ? tagVon(N) : new Date(ohne.getFullYear(), ohne.getMonth(), ohne.getDate());
       const a = new Date(nacht); a.setHours(22, 0, 0, 0); const b = new Date(nacht); b.setDate(b.getDate() + 1); b.setHours(8, 0, 0, 0); const bis = b < jetzt ? b : jetzt;
       // 2. Videos + Bildlisten je Kamera
       const vid = {};
@@ -141,8 +151,44 @@
       const wasser = (S[this._c.wasser] || []).reduce((s, x) => s + (x.change > 0 && x.change < 1000 ? x.change : 0), 0);
       if (boe && boe.max >= 50) ev.push({ t: new Date(boe.start), art: 'boe', text: `Stärkste Böe ${z(boe.max, 0)} km/h`, ca: true });
       if (tief && tief.min <= 0) ev.push({ t: new Date(tief.start), art: 'frost', text: `Tiefstwert ${z(tief.min)} °C`, ca: true });
+      // 5. Besonderes: Verlauf der letzten 15 Nächte
+      const bes = [], v0 = new Date(a.getTime() - 14 * 864e5);
+      const hi = (await this._ws({ type: 'history/history_during_period', start_time: v0.toISOString(), end_time: bis.toISOString(), minimal_response: true, no_attributes: true, significant_changes_only: false,
+        entity_ids: [...OEFFNUNG.map((o) => o[0]), this._c.einsatz, this._c.alarm, this._c.rauch, this._c.wasser_lauf, this._c.ups] })) || {};
+      const an = (id, test) => (hi[id] || []).map((x) => ({ s: String(x.s), t: new Date(((x.lu || x.lc) || 0) * 1000) })).filter((x) => test(x.s));
+      const inNacht = (t) => t >= a && t < bis;
+      const uhr = (t) => t.getHours() * 60 + t.getMinutes();
+      for (const [id, name, ic, immer] of OEFFNUNG) {
+        const auf = an(id, (s) => s === 'on'); const heute = auf.filter((x) => inNacht(x.t)); if (!heute.length) continue;
+        const frueher = auf.filter((x) => x.t < a && ((x.t.getHours() + 2) % 24) < 10);   // nur Nachtzeiten 22–8 Uhr
+        const t = heute[0].t, n = new Set(frueher.filter((x) => Math.min(Math.abs(uhr(x.t) - uhr(t)), 1440 - Math.abs(uhr(x.t) - uhr(t))) <= 60).map((x) => x.t.toDateString())).size;
+        const selten = n <= 1, spaet = t.getHours() >= 23 || t.getHours() < 5;
+        if (!selten && !(immer && spaet)) continue;
+        bes.push({ ic, f: selten ? '#ff453a' : 'var(--secondary-text-color)', text: `${name} geöffnet`, tag: selten ? 'ungewöhnlich' : '', sub: `${hm(t)} Uhr${heute.length > 1 ? ` · ${heute.length}× in der Nacht` : ''} · ${n ? `sonst ${n}× in 14 Nächten um diese Zeit` : 'sonst nachts nie um diese Zeit'}`, wt: hm(t), t });
+        ev.push({ t, art: 'tuer', text: `${name} geöffnet`, ic });
+      }
+      const einmal = (id, test, ic, f, text) => { const x = an(id, test).find((y) => inNacht(y.t)); if (x) { bes.push({ ic, f, text, sub: `${hm(x.t)} Uhr`, wt: hm(x.t), t: x.t }); ev.push({ t: x.t, art: 'tuer', text, ic, f }); } };
+      einmal(this._c.einsatz, (s) => s === 'on', 'mdi:fire-truck', '#ff453a', 'Feuerwehr-Einsatz');
+      einmal(this._c.alarm, (s) => s === 'triggered', 'mdi:shield-alert', '#ff453a', 'Alarm ausgelöst');
+      einmal(this._c.rauch, (s) => s === 'on', 'mdi:smoke-detector-alert', '#ff453a', 'Rauchmelder');
+      einmal(this._c.wasser_lauf, (s) => s === 'on', 'mdi:water-alert', '#0a84ff', 'Wasser lief lange am Stück');
+      einmal(this._c.ups, (s) => s && !/^(online|ol|unknown|unavailable)/i.test(s), 'mdi:power-plug-off', '#ff453a', 'Stromausfall (USV)');
+      const zb = H.states[this._c.zigbee], zt = zb && zb.attributes.last_triggered ? new Date(zb.attributes.last_triggered) : null;
+      if (zt && inNacht(zt)) bes.push({ ic: 'mdi:zigbee', f: '#ffd60a', text: 'Zigbee neu gestartet', sub: `Watchdog um ${hm(zt)} Uhr`, wt: hm(zt), t: zt });
+      // Grundlast + Wasser gegen die 14 Nächte davor
+      const S2 = await this._stat([this._c.strom, this._c.wasser], v0, bis, ['min', 'change']);
+      const proNacht = (rows, f) => { const m = {}; (rows || []).forEach((x) => { const t = new Date(x.start); if (((t.getHours() + 2) % 24) >= 10) return; const k = new Date(t.getTime() - 12 * 3600e3).toDateString(); m[k] = f(m[k], x); }); return m; };
+      const kHeute = new Date(a.getTime() + 3600e3 - 12 * 3600e3).toDateString();
+      const gl = proNacht(S2[this._c.strom], (o, x) => x.min == null ? o : o == null ? x.min : Math.min(o, x.min));
+      const wa = proNacht(S2[this._c.wasser], (o, x) => (o || 0) + (x.change > 0 && x.change < 1000 ? x.change : 0));
+      const grund = gl[kHeute] != null ? gl[kHeute] : null, grundSonst = median(Object.keys(gl).filter((k) => k !== kHeute).map((k) => gl[k]));
+      const wasSonst = median(Object.keys(wa).filter((k) => k !== kHeute).map((k) => wa[k]));
+      if (grund != null && grundSonst != null && grund > grundSonst * 1.3 && grund - grundSonst > 40)
+        bes.push({ ic: 'mdi:flash', f: '#ffd60a', text: 'Grundlast höher als sonst', tag: 'ungewöhnlich', tagF: '#ffd60a', sub: `${z(grund, 0)} W statt sonst ~${z(grundSonst, 0)} W`, wt: `+${z((grund / grundSonst - 1) * 100, 0)} %` });
+      if (wasSonst != null && wasser > Math.max(20, wasSonst * 3))
+        bes.push({ ic: 'mdi:water', f: '#0a84ff', text: 'Mehr Wasser als sonst', sub: `${z(wasser, 0)} L statt sonst ~${z(wasSonst, 0)} L`, wt: `${z(wasser, 0)} L` });
       ev.sort((x, y) => x.t - y.t);
-      this._d = { N, nacht, a, bis, vid, ev, tief, boe, regen, wasser, schnee: ev.some((e) => e.art === 'schnee') || (SB && SE && SB < bis && SE > a) };
+      this._d = { bes, grund, grundSonst, wasSonst, N, nacht, a, bis, vid, ev, tief, boe, regen, wasser, schnee: ev.some((e) => e.art === 'schnee') || (SB && SE && SB < bis && SE > a) };
       this._render();
     }
 
@@ -158,15 +204,19 @@
         if (p) teile.push(p === 1 ? 'eine Person' : `${p} Personen`); s.push(`Die Kameras haben ${teile.join(' und ')} gesehen.`); }
       if (d.tief) s.push(`Tiefstwert ${z(d.tief.min)} °C gegen ${new Date(d.tief.start).getHours()} Uhr${d.schnee ? ', dazu Schneefall' : d.regen >= 0.3 ? `, ${z(d.regen)} mm Regen` : ', trocken'}${d.boe && d.boe.max >= 50 ? `, Böen bis ${z(d.boe.max, 0)} km/h` : ''}.`);
       $('sum').textContent = s.join(' ');
+      // Besonderes
+      $('besW').hidden = !d.bes.length;
+      $('bes').innerHTML = d.bes.map((x) => `<div class="row still"><span class="ic"><ha-icon icon="${x.ic}" style="color:${x.f}"></ha-icon></span><span class="tx">${esc(x.text)}${x.tag ? `<span class="tag" style="background:${x.tagF || '#ff453a'}33;color:${x.tagF || '#ff453a'}">${x.tag}</span>` : ''}<small>${esc(x.sub)}</small></span><span class="wt">${esc(x.wt)}</span></div>`).join('');
       // Zeitstrahl
-      $('ev').innerHTML = d.ev.length ? d.ev.map((e, i) => { const [ic, f] = ART[e.art]; return `<button class="row" data-i="${i}"><span class="ic"><ha-icon icon="${ic}" style="color:${f}"></ha-icon></span><span class="tx">${esc(e.text)}${e.wo ? `<small>${esc(e.wo)}</small>` : ''}</span><span class="zt">${e.ca ? 'gegen ' + e.t.getHours() : hm(e.t)} Uhr</span></button>`; }).join('')
+      $('ev').innerHTML = d.ev.length ? d.ev.map((e, i) => { const ic = e.ic || ART[e.art][0], f = e.f || ART[e.art][1]; return `<button class="row" data-i="${i}"><span class="ic"><ha-icon icon="${ic}" style="color:${f}"></ha-icon></span><span class="tx">${esc(e.text)}${e.wo ? `<small>${esc(e.wo)}</small>` : ''}</span><span class="zt">${e.ca ? 'gegen ' + e.t.getHours() : hm(e.t)} Uhr</span></button>`; }).join('')
         : `<div class="row still"><span class="ic"><ha-icon icon="mdi:weather-night" style="color:var(--secondary-text-color)"></ha-icon></span><span class="tx">Keine Ereignisse</span></div>`;
       // Kennzahlen
       const K = [
         ['mdi:thermometer-low', d.tief && d.tief.min <= 0 ? '#0a84ff' : 'var(--secondary-text-color)', 'Tiefstwert', d.tief ? `${z(d.tief.min)} °C` : '–', d.tief ? `gegen ${new Date(d.tief.start).getHours()} Uhr` : ''],
         [d.schnee ? 'mdi:snowflake' : 'mdi:weather-rainy', d.schnee ? '#bf5af2' : d.regen >= 0.3 ? '#0a84ff' : 'var(--secondary-text-color)', 'Niederschlag', d.schnee ? 'Schnee' : d.regen >= 0.3 ? `${z(d.regen)} mm` : 'trocken', d.schnee && d.regen >= 0.3 ? `${z(d.regen)} mm` : ''],
         ['mdi:weather-windy', d.boe && d.boe.max >= 105 ? '#ff453a' : d.boe && d.boe.max >= 65 ? '#f56300' : 'var(--secondary-text-color)', 'Stärkste Böe', d.boe ? `${z(d.boe.max, 0)} km/h` : '–', d.boe ? `gegen ${new Date(d.boe.start).getHours()} Uhr` : ''],
-        ['mdi:water', 'var(--secondary-text-color)', 'Wasser', `${z(d.wasser, 0)} L`, '22–8 Uhr']];
+        ['mdi:water', 'var(--secondary-text-color)', 'Wasser', `${z(d.wasser, 0)} L`, `22–8 Uhr${d.wasSonst != null ? ` · sonst ~${z(d.wasSonst, 0)} L` : ''}`],
+        ['mdi:flash', 'var(--secondary-text-color)', 'Grundlast', d.grund != null ? `${z(d.grund, 0)} W` : '–', `niedrigster Verbrauch nachts${d.grundSonst != null ? ` · sonst ~${z(d.grundSonst, 0)} W` : ''}`]];
       $('kp').innerHTML = K.map(([ic, f, n, w, u]) => `<div class="row"><span class="ic"><ha-icon icon="${ic}" style="color:${f}"></ha-icon></span><span class="tx">${n}${u ? `<small>${u}</small>` : ''}</span><span class="wt">${w}</span></div>`).join('');
       this._ladeVideo(false);
     }
@@ -189,7 +239,7 @@
 
     _mk() {
       const d = this._d, x = d && d.vid[this._kam], L = (x && x.bilder) || [], $ = this.$;
-      $('mks').innerHTML = L.length ? this._evHier().map((e) => { const i = this._idx(e.t); return `<button class="mk" data-i="${d.ev.indexOf(e)}" style="left:${(i + .5) / L.length * 100}%;background:${ART[e.art][1]}" aria-label="${esc(hm(e.t) + ' ' + e.text)}"></button>`; }).join('') : '';
+      $('mks').innerHTML = L.length ? this._evHier().map((e) => { const i = this._idx(e.t); return `<button class="mk" data-i="${d.ev.indexOf(e)}" style="left:${(i + .5) / L.length * 100}%;background:${e.f || ART[e.art][1]}" aria-label="${esc(hm(e.t) + ' ' + e.text)}"></button>`; }).join('') : '';
       // Stunden-Skala aus der Bildliste
       if (L.length > 1) { const st = []; for (let h = 0; h < 11; h += 2) { const t = new Date(d.a.getTime() + h * 3600e3); if (t >= L[0] && t <= L[L.length - 1]) st.push(`<span style="left:${(this._idxIn(L, t) + .5) / L.length * 100}%">${t.getHours()}</span>`); } $('std').innerHTML = st.join(''); } else $('std').innerHTML = '';
     }
@@ -212,7 +262,7 @@
       $('osd').textContent = x ? `${this._kam === 'hof' ? 'HOF' : 'GARTEN'}${t ? ' · ' + hm(t) : ''}` : '';
       // Ereignis in der Nähe? -> Hinweis + langsamer
       let nah = null; if (t) for (const e of this._evHier()) { const j = this._idx(e.t); if (Math.abs(j - i) <= 6) { nah = e; break; } }
-      const pop = $('pop'); if (nah) { pop.innerHTML = `<ha-icon icon="${ART[nah.art][0]}" style="color:${ART[nah.art][1]}"></ha-icon>${esc((nah.ca ? 'gegen ' + nah.t.getHours() + ' Uhr' : hm(nah.t)) + ' · ' + nah.text)}`; pop.classList.add('on'); } else pop.classList.remove('on');
+      const pop = $('pop'); if (nah) { pop.innerHTML = `<ha-icon icon="${nah.ic || ART[nah.art][0]}" style="color:${nah.f || ART[nah.art][1]}"></ha-icon>${esc((nah.ca ? 'gegen ' + nah.t.getHours() + ' Uhr' : hm(nah.t)) + ' · ' + nah.text)}`; pop.classList.add('on'); } else pop.classList.remove('on');
       const rate = nah && this._langsam ? 0.3 : 1; if (v.playbackRate !== rate) v.playbackRate = rate;
     }
   }
