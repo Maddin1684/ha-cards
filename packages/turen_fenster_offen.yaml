@@ -1,0 +1,32 @@
+# Türen und Fenster offen – Stand 19.12.2026
+# Klartext für Sicherheits-Überschrift und Schnellwahl: unterscheidet Türen und Fenster
+# (Fenster = Name enthält „fenster“), statt nur „1 offen“.
+# Einzeln: „Badfenster offen“; mehrere: „2 Türen · 1 Fenster offen“; nichts offen: „alle geschlossen“.
+
+template:
+  - sensor:
+      - name: "Türen und Fenster offen"
+        unique_id: turen_fenster_offen_text
+        default_entity_id: sensor.turen_fenster_offen
+        state: >-
+          {% set o = expand('binary_sensor.turengruppe') | selectattr('state', 'eq', 'on') | list %}
+          {% set fe = o | selectattr('name', 'search', '(?i)fenster') | list | count %}
+          {% set tu = o | count - fe %}
+          {% if o | count == 0 %}alle geschlossen
+          {% elif o | count == 1 %}{{ o[0].name }} offen
+          {% else %}{{ (([tu ~ (' Türen' if tu > 1 else ' Tür')] if tu else []) + ([fe ~ ' Fenster'] if fe else [])) | join(' · ') }} offen
+          {% endif %}
+        icon: >-
+          {% set o = expand('binary_sensor.turengruppe') | selectattr('state', 'eq', 'on') | list %}
+          {% set fe = o | selectattr('name', 'search', '(?i)fenster') | list | count %}
+          {% if o | count == 0 %}phu:panel-glass-door3-close
+          {% elif fe == o | count %}mdi:window-open-variant
+          {% else %}phu:panel-glass-door3-open
+          {% endif %}
+        attributes:
+          tueren: >-
+            {% set o = expand('binary_sensor.turengruppe') | selectattr('state', 'eq', 'on') | list %}
+            {{ o | rejectattr('name', 'search', '(?i)fenster') | list | count }}
+          fenster: >-
+            {% set o = expand('binary_sensor.turengruppe') | selectattr('state', 'eq', 'on') | list %}
+            {{ o | selectattr('name', 'search', '(?i)fenster') | list | count }}

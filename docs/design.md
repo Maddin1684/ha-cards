@@ -75,6 +75,7 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Nach dem Sprung (nur iPad; Übersicht hat `sprung_effekt: aus`): Unterstrich in „meinem Orange“ #f56300 direkt unter Symbol und Überschrift (zieht sich nach rechts auf und fährt nach links wieder ein) plus Überschrift kurz orange und Symbol springt kurz groß auf (orange); alles gleich lang, ca. 3 s (Option glow_farbe). Raster/Schiene ohne sichtbare Scrollleiste; Seiten-Scrollleiste aus (Option scrollleiste: aus, beide Dashboards).
 - Aktueller Bereich im Raster: nur ein kleiner weißer Strich unten in der Kachel (nicht unterlegt), damit er nicht wie „leuchtet“ aussieht.
 - Gesteuert per `aktiv:`-Template je Bereich in der `schnellwahl-card`; das Template kann die Farbe mitliefern (`rot|Text`).
+- Sprung bei aktivem Bereich (seit 19.12.2026): direkt zur passenden Karte (Option `ziel` je Bereich bzw. Template-Ende `|@karten-tag`), Oberkante direkt unter der Kopfzeile, ohne Sprung-Effekt; nicht aktiv = zur Überschrift. Türen/Fenster-Klartext aus `sensor.turen_fenster_offen` (`packages/turen_fenster_offen.yaml`, Fenster = Name enthält „fenster“), auch in der Sicherheits-Überschrift.
 
 ## Kamera-Alarm-Chip (Dynamic Island)
 

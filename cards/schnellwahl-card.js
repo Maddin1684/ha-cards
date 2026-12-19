@@ -1,3 +1,4 @@
+// schnellwahl-card v4.39 (19.12.2026): Sprung zur Karte, wenn ein Bereich aktiv ist – je Bereich Option ziel: '<karten-tag>' (z. B. sauger-karte-card), Template kann sie mit '|@<karten-tag>' am Ende ueberschreiben; Karte landet direkt unter der Kopfzeile. Nicht aktiv oder Karte nicht da = wie bisher zur Ueberschrift.
 // schnellwahl-card v4.38 (17.12.2026): iPad-Kopf-Pille springt nach dem Neuladen nicht mehr – bleibt unsichtbar, bis ihre Lage 3 Bilder lang steht, und merkt sich die Lage fuers naechste Laden.
 // schnellwahl-card v4.37 (16.12.2026): Performance – Mattglas der Daumen-Kapsel blur 18 statt 34 px (optisch gleich, weniger GPU-Last auf dem iPad).
 // schnellwahl-card v4.36 (14.12.2026): Option sprung_effekt: aus – kein Unterstrich/Faerben nach dem Sprung (iPhone-Dashboard).
@@ -73,6 +74,7 @@
 //             ohne Angabe: alle Ueberschriften der Ansicht mit Text
 //   kopf_abstand: Abstand unter den Szenen-Chips in px (z. B. -28 holt die erste Ueberschrift naeher heran)
 //   je Bereich optional: aktiv: '{{ Template }}' (Ergebnis = Statuszeile, leer/false/off = nicht aktiv; 'rot|Text' setzt die Farbe), farbe: orange|blau|lila|gruen|rot|gelb|tuerkis|braun|weiss|cyan|mint|grau|eis|violett
+//   je Bereich optional: ziel: 'sauger-karte-card' (Karten-Tag ohne custom:) – bei aktivem Bereich Sprung direkt zu dieser Karte; Template-Ende '|@tag' ueberschreibt
 //   abstand:  zusaetzlicher Abstand in px unter der Leiste beim Springen (Standard 8)
 (() => {
   const TAG = 'schnellwahl-card';
@@ -229,10 +231,11 @@
       const r = this._P && this._P.shadowRoot, ra = r && r.getElementById('raster'); if (!ra) return;
       const I = this._items() || [], F = { orange: '255,149,0', blau: '10,132,255', lila: '191,90,242', gruen: '48,209,88', rot: '255,69,58', gelb: '255,214,10', tuerkis: '100,210,255', braun: '172,142,104', weiss: '235,235,245', cyan: '50,215,235', mint: '0,199,190', grau: '152,152,160', eis: '170,220,255', violett: '175,82,222' };
       I.forEach((x, i) => { const b = ra.querySelector(`button[data-i="${i}"]`); if (!b) return;
-        let v = (this._st && this._st[i]) || '', fa = x.farbe; const m = /^([a-z]+|\d+,\d+,\d+)\|(.*)$/i.exec(v); if (m) { fa = m[1].toLowerCase(); v = m[2].trim() || 'on'; }
+        let v = (this._st && this._st[i]) || '', fa = x.farbe; let zt = ''; const mz = /^(.*)\|@([\w-]+)$/.exec(v); if (mz) { v = mz[1].trim(); zt = mz[2]; } const m = /^([a-z]+|\d+,\d+,\d+)\|(.*)$/i.exec(v); if (m) { fa = m[1].toLowerCase(); v = m[2].trim() || 'on'; }
         let sy = ''; const m2 = /^(.*)\|((?:svg|mdi|phu|mein):[\w-]+)$/.exec(v); if (m2) { v = m2[1].trim() || 'on'; sy = m2[2]; }
         const an = !!v && !['false', 'off', 'none', '0'].includes(v.toLowerCase());
         const txt = an && !['true', 'on'].includes(v.toLowerCase()) ? v : '';
+        this._zk = this._zk || {}; this._zk[i] = an ? String(zt || x.ziel || '').replace(/^custom:/, '').toLowerCase() : ''; // v4.39
         b.classList.toggle('akt', an); const hi = b.querySelector('ha-icon'); if (hi && hi.dataset.base) setIco(hi, an && sy ? sy : hi.dataset.base);
         if (an) b.style.setProperty('--c', F[fa] || (/^\d+,\d+,\d+$/.test(String(fa)) ? fa : F.orange));
         let st = b.querySelector('.st'); if (!st) { st = document.createElement('span'); st.className = 'st'; b.appendChild(st); }
@@ -272,7 +275,7 @@
     }
     _items() {
       const B = this._c.bereiche;
-      if (Array.isArray(B) && B.length) return B.map((b) => ({ name: b.name || b.heading || '', heading: b.heading, icon: b.icon, aktiv: b.aktiv, farbe: b.farbe }));
+      if (Array.isArray(B) && B.length) return B.map((b) => ({ name: b.name || b.heading || '', heading: b.heading, icon: b.icon, aktiv: b.aktiv, farbe: b.farbe, ziel: b.ziel }));
       return null; // automatisch aus den Ueberschriften
     }
     _build() {
@@ -458,11 +461,22 @@
       const T = this._targets(), t = T[i];
       const sc = this._scroller(t && t.el ? t.el : this);
       let y = 0;
-      if (i >= 0) { if (!t || !t.el) return; const top = t.el.getBoundingClientRect().top; y = (sc ? sc.scrollTop - sc.getBoundingClientRect().top : window.scrollY) + top - this._off(); }
+      const kz = i >= 0 && t && t.el ? this._karte(i, t.el) : null; // v4.39: aktiver Bereich -> direkt zur Karte
+      if (i >= 0) { if (!t || !t.el) return; const top = (kz || t.el).getBoundingClientRect().top; y = (sc ? sc.scrollTop - sc.getBoundingClientRect().top : window.scrollY) + top - this._off(); }
       y = Math.max(0, Math.round(y));
       this._sprung = Date.now(); const bh = sofort ? 'auto' : 'smooth'; if (sc) sc.scrollTo({ top: y, behavior: bh }); else window.scrollTo({ top: y, behavior: bh });
       this._mark(i, true);
-      if (i >= 0 && !sofort && String(this._c.sprung_effekt || '').toLowerCase() !== 'aus') this._leuchten(t.el, sc); // v4.36: per Option abschaltbar
+      if (i >= 0 && !sofort && !kz && String(this._c.sprung_effekt || '').toLowerCase() !== 'aus') this._leuchten(t.el, sc); // v4.36: per Option abschaltbar
+    }
+    // v4.39: Zielkarte des aktiven Bereichs suchen – sichtbare Karte mit dem Tag, bevorzugt unterhalb der Ueberschrift in derselben Spalte
+    _karte(i, hEl) {
+      const tag = this._zk && this._zk[i]; if (!tag) return null;
+      const view = ancestor(this, ['HUI-SECTIONS-VIEW', 'HUI-MASONRY-VIEW', 'HUI-VIEW']) || ancestor(this, ['HUI-ROOT']); if (!view) return null;
+      const h = hEl.getBoundingClientRect();
+      const L = deepAll(view, tag.toUpperCase()).filter((e) => e.isConnected && e.getClientRects().length).map((e) => ({ e, q: e.getBoundingClientRect() })).filter((o) => o.q.height > 0);
+      if (!L.length) return null;
+      const wert = (o) => { const dy = o.q.top - h.top, sp = o.q.right > h.left && o.q.left < h.right; return (dy >= -4 ? dy : 1e6 - dy) + (sp ? 0 : 5e5); };
+      L.sort((a, b) => wert(a) - wert(b)); return L[0].e;
     }
     // v4.17: wartet, bis das Scrollen steht, dann leuchten Ueberschrift + Symbol kurz hell auf
     _leuchten(el, sc) {
