@@ -1,3 +1,4 @@
+// akuthinweis-card v1.27 (19.12.2026): „Alle weg – Licht an“ zählt nur noch die Lampen der Beleuchtungs-Karte (aus der Konfiguration von „Übersicht“ gelesen, alle 10 Min. aufgefrischt); ohne geladene Liste kein Licht-Hinweis.
 // akuthinweis-card v1.26 (19.12.2026): Person/Tier kommen sofort – „sofort“ und Ruhezeit 0 griffen nie (Meldung heißt person_hof/person_garten/animal_…), dadurch ~2–3,5 s Wartezeit und nach „gesehen“ 3 Std. Sperre; neuer Kamera-Status umgeht die Update-Drossel.
 // akuthinweis-card v1.25 (18.12.2026): Haustür-Knopf im Kamerafenster auf iPad/Desktop sichtbar – liegt dort (Bild ohne schwarzen Rand) unten im Bild auf dunklem Glas; baut HA das Kamerabild neu auf, hängt er sich an das neue Bild statt zu verschwinden.
 // akuthinweis-card v1.24 (18.12.2026): Kamerafenster geht wieder auf – Haustür-Knopf wird beim Schließen sauber aus dem HA-Fenster entfernt (blieb hängen und blockierte das nächste Öffnen), Fenster wird nach 1 s notfalls erneut geöffnet; Antippen der Pille öffnet bei Person/Tier direkt den Stream.
@@ -140,6 +141,10 @@ const VOLL = { 'camera.reolink_trackmix_poe_klares_objektiv_0': 'camera.reolink_
 // v1.10: Live-Kameras (Generic-Kamera auf den go2rtc-Restream), wie live_entity in der kamera-live-card
 const LIVE = { 'camera.reolink_trackmix_poe_klares_objektiv_0': 'camera.kamera_hof_live', 'camera.garten_hochauflosung': 'camera.kamera_garten_live' };
 const ZB_ROUTER = ['light.hangelampe_emilian', 'light.beleuchtung_schrank_schlafen', 'select.0xa4c1380e1d4fffff_power_on_behavior', 'number.wandmodul_emilian_delayed_power_on_time'];
+let BEL_LICHTER = null;   // v1.27: Lampen der Beleuchtungs-Karte (rooms[].cards[].entity / rooms[].lights)
+function belSammeln(o, set) { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) { o.forEach(x => belSammeln(x, set)); return; }
+  if (o.type === 'custom:beleuchtung-card') { for (const r of o.rooms || []) { (r.lights || []).forEach(e => e && set.add(e)); (r.cards || []).forEach(k => k && k.entity && set.add(k.entity)); } return; }
+  for (const k of Object.keys(o)) if (o[k] && typeof o[k] === 'object') belSammeln(o[k], set); }
 const PERSONEN = ['person.martin_alt', 'person.ramona', 'person.sabine'];
 const TONNEN = [
   ['sensor.abfallrestmuell', 'Restmüll', 'mein:abfall-rest', '#aeaeb2'], ['sensor.abfallbiotonne', 'Biotonne', 'mein:abfall-bio', '#a2845e'],
@@ -261,7 +266,7 @@ function liveMeldungen(h) {
   // 9 Alle weg, aber Licht an / Fenster offen
   const pers = PERSONEN.map(e => st(h, e)).filter(Boolean);
   if (pers.length && pers.every(p => p.state !== 'home') && Math.min(...pers.map(p => Date.now() - new Date(p.last_changed).getTime())) >= 10 * 60e3) {
-    const lichter = Object.entries(h.states).filter(([id, x]) => id.startsWith('light.') && x.state === 'on' && !(x.attributes || {}).entity_id).map(([id, x]) => Object.assign({ entity_id: id }, x));
+    const lichter = Object.entries(h.states).filter(([id, x]) => BEL_LICHTER && BEL_LICHTER.has(id) && x.state === 'on').map(([id, x]) => Object.assign({ entity_id: id }, x));
     if (lichter.length || offen.length) { const was = [lichter.length ? `${lichter.length === 1 ? (lichter[0].attributes.friendly_name || 'Licht') + ' an' : lichter.length + ' Lichter an'}` : '', offen.length ? `${offen.map(x => x[1]).join(', ')} offen` : ''].filter(Boolean).join(' · ');
       add({ p: 9, k: 'weg', a: heute() + Math.min(...pers.map(p => p.last_changed)).toString(), c: C.gelb, i: 'mdi:home-export-outline', kurz: lichter.length ? 'Licht' : 'Fenster', t: `Alle weg – ${was}`, s: 'niemand zu Hause',
         sheet: { t: 'Niemand zu Hause', p: `${was}.`, m: 'Personen · Beleuchtung · Fenster', b: lichter.length ? [['Licht aus', hh => hh.callService('light', 'turn_off', { entity_id: lichter.map(x => x.entity_id) })], ['Passt so']] : [['Ok']], ok: lichter.length ? 'Licht aus' : 'Ok' }, karte: lichter.length ? 'Licht' : 'Türen und Fenster' }); }
@@ -372,10 +377,13 @@ class AkuthinweisCard extends HTMLElement {
     this._hass = h;
     if (this._c.demo) return;
     if (!this._seenGeladen) this._ladeSeen();
+    if (Date.now() - (this._belT || 0) > 600e3) this._ladeLichter();
     const fd = h.states[E.feed] && h.states[E.feed].state, neu = fd !== this._fd; this._fd = fd;   // v1.26: neuer Kamera-Status sofort prüfen
     const jetzt = Date.now(); if (!neu && jetzt - (this._lp || 0) < 1500) { clearTimeout(this._tp); this._tp = setTimeout(() => this._pruefe(), 1600); return; }
     this._lp = jetzt; this._pruefe();
   }
+  async _ladeLichter() { this._belT = Date.now();
+    try { const cfg = await this._hass.connection.sendMessagePromise({ type: 'lovelace/config', url_path: 'lovelace' }); const set = new Set(); belSammeln(cfg, set); if (set.size) BEL_LICHTER = set; } catch (e) { this._belT = Date.now() - 540e3; } }
   // gesehen je Benutzer in den HA-Benutzerdaten (gilt auf allen Geräten dieses Benutzers)
   async _ladeSeen() { this._seenGeladen = true;
     try { const r = await this._hass.connection.sendMessagePromise({ type: 'frontend/get_user_data', key: 'akuthinweis_gesehen' }); this._seen = Object.assign((r && r.value) || {}, this._seen || {}); } catch (e) { this._seen = this._seen || {}; }
