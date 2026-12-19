@@ -1,4 +1,4 @@
-// kamera-live-card v3.63 (19.12.2026): Chip „Nacht“ in der Kopfzeile wieder entfernt – stattdessen in der aufgeklappten Aufnahmen-Liste hinter Alle/Hof/Garten der lila Knopf „Nachtbericht“ mit Mond (drei z steigen auf); bricht auf dem iPhone in eine eigene Zeile um. Roter Punkt, solange ungesehen. Nur wenn ein Zeitraffer da ist.
+// kamera-live-card v3.63 (19.12.2026): Chip „Nacht“ in der Kopfzeile wieder entfernt – stattdessen in der aufgeklappten Aufnahmen-Liste hinter Alle/Hof/Garten der lila Knopf „Nachtbericht“ mit Mond (drei z steigen auf); bricht auf dem iPhone in eine eigene Zeile um. Roter Punkt, solange ungesehen. Immer sichtbar.
 // kamera-live-card v3.62 (19.12.2026): Mit Chip „Nacht“ wird das Wort „Aufnahmen“ ausgeblendet, sobald die Hof/Garten-Chips sonst abgeschnitten würden (Symbol bleibt) – gemessen, auch bei Größenänderung.
 // kamera-live-card v3.61 (19.12.2026): Chip „Nacht“ immer sichtbar (auch ohne Zeitraffer zeigt das Fenster die letzte Nacht).
 // kamera-live-card v3.60 (19.12.2026): Chip „Nacht“ nur noch als Text (ohne Symbol, schmaler, Hof/Garten werden nicht mehr abgeschnitten) und wirklich ausgeblendet, solange kein Zeitraffer da ist ([hidden] wurde vom Chip-Stil überschrieben).
@@ -730,7 +730,7 @@
     async _nbChip() {
       if (!this._hass || !window.nachtbericht || !window.nachtbericht.status) return;
       if (this._nbAt && Date.now() - this._nbAt < 60e3) return; this._nbAt = Date.now();
-      try { const st = await window.nachtbericht.status(this._hass); const ok = !!st.N, neu = !!st.neu;
+      try { const st = await window.nachtbericht.status(this._hass); const ok = true, neu = !!st.neu;   // immer zeigen – das Fenster zeigt auch ohne Video die letzte Nacht
         if (ok !== this._nbOk || neu !== this._nbNeu) { this._nbOk = ok; this._nbNeu = neu; if (this._tl && this._tl.open) this._tlRender(); } } catch (e) {}
     }
 
