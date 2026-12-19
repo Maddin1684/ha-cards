@@ -1,3 +1,4 @@
+// nachtbericht-card v0.8 (19.12.2026): Nachtbericht als Fenster von unten (wie Sauna-Aufgüsse) statt fester Karte – window.nachtbericht.oeffnen(hass) bzw. tap_action { action: fire-dom-event, nachtbericht: true }; das Banner öffnet das Fenster. ± wie Wetterstation (13 px, gleiche Regeln); Banner-Symbol weiß.
 // nachtbericht-card v0.7 (19.12.2026): „gesehen“ pro HA-Benutzer (frontend user data `nachtbericht_gesehen`, gilt auf allen Geräten) – Banner verschwindet nach Antippen oder sobald die Nachtbericht-Karte 3 s im Bild war; Ereignis `nachtbericht-gesehen` blendet offene Banner sofort aus.
 // nachtbericht-card v0.6 (19.12.2026): Überschriften wie Wetterstation-Liste – Kartentitel aus dem Theme, Abschnitte als aufklappbare Kopfzeilen (Symbol im grauen Kästchen, Großbuchstaben, ±, Trennlinie; Zustand pro Gerät gemerkt); Schalter „Bei Ereignissen langsamer“ entfernt (immer an).
 // nachtbericht-card v0.5 (19.12.2026): Symbole aus Martins Karten (Türen/Fenster wie Türen-Karte, Person/Tier wie Kamera-Karte, Wetter wie Wetterstation, Grundlast/Wasser wie Energie-Karte); Zeitstrahl als senkrechte Zeitlinie (Uhrzeit links, Linie mit Symbol, Text rechts); Banner nennt konkret, was war („Die Haustür ging nachts auf“, „Mehr Strom verbraucht als sonst“) statt „Etwas war anders als sonst“.
@@ -44,9 +45,12 @@
     .ft { flex:0 0 28px; width:28px; height:28px; border-radius:7px; background:rgba(118,118,128,.28); display:flex; align-items:center; justify-content:center; }
     .ft ha-icon { --mdc-icon-size:20px; color:#fff; display:flex; }
     .lbl { flex:1; font-weight:500; font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--primary-text-color); }
-    .fx { display:flex; color:var(--secondary-text-color); opacity:.7; }
-    .fp, .fold.closed .fx .fm { display:none; }
-    .fold.closed .fx .fp { display:flex; }
+    .fh .fx { display:flex; color:var(--secondary-text-color); opacity:.7; }
+    .fh .fx ha-icon { --mdc-icon-size:13px; display:flex; }
+    .fh .fx .fp, .fold.closed .fh .fx .fm { display:none; }
+    .fold.closed .fh .fx .fp { display:flex; }
+    :host([fenster]) ha-card { background:none; box-shadow:none; border:0; -webkit-backdrop-filter:none; backdrop-filter:none; }
+    :host([fenster]) .hd { display:none; } :host([fenster]) .fold, :host([fenster]) .sum { padding-left:0; padding-right:0; }
     .fb { display:grid; grid-template-rows:1fr; transition:grid-template-rows .3s ease; }
     .fold.closed .fb { grid-template-rows:0fr; }
     .fi { overflow:hidden; min-height:0; padding-bottom:4px; }
@@ -97,7 +101,7 @@
   `;
 
   class NachtberichtCard extends HTMLElement {
-    setConfig(c) { this._c = Object.assign({}, D, c || {}); this._kam = this._c.kamera || 'garten'; this._langsam = this._c.langsam !== false; this._d = null; this._last = 0; }
+    setConfig(c) { this._c = Object.assign({}, D, c || {}); if (this._c.fenster) this.setAttribute('fenster', ''); this._kam = this._c.kamera || 'garten'; this._langsam = this._c.langsam !== false; this._d = null; this._last = 0; }
     getCardSize() { return 8; }
     set hass(h) { this._hass = h; if (!this.shadowRoot) this._build(); if (Date.now() - this._last > 5 * 60e3) { this._last = Date.now(); this._laden(); } }
     connectedCallback() { if (this._hass && Date.now() - this._last > 5 * 60e3) { this._last = Date.now(); this._laden(); } }
@@ -318,7 +322,6 @@
 
   // ---------- Banner für „Aktuell“ (stil: a = Zeile wie Wetterstation, b = Mattglas wie Akuthinweis) ----------
   // Sichtbar 5–11 Uhr, sobald das Video der letzten Nacht da ist, bis es auf diesem Gerät angetippt wurde (immer: true = Test).
-  const tiefSuche = (wurzel, tag) => { const st = [wurzel]; while (st.length) { const n = st.pop(); if (!n) continue; if (n.localName === tag) return n; if (n.shadowRoot) st.push(n.shadowRoot); for (const c of n.children || []) st.push(c); } return null; };
   const BCSS = `
     :host { display:block; } * { box-sizing:border-box; }
     :host([hidden]) { display:none; }
@@ -343,7 +346,7 @@
     getCardSize() { return 1; }
     _build() {
       const r = this.attachShadow({ mode: 'open' });
-      r.innerHTML = `<style>${BCSS}</style><button class="ban ${this._stil}" id="b"><span class="ic"><ha-icon icon="mdi:weather-night" style="color:${this._stil === 'a' ? '#bf9bff' : '#fff'}"></ha-icon></span>
+      r.innerHTML = `<style>${BCSS}</style><button class="ban ${this._stil}" id="b"><span class="ic"><ha-icon icon="mdi:weather-night" style="color:#fff"></ha-icon></span>
         <span class="tx"><span id="t"></span><small id="s"></small></span><ha-icon class="ch" icon="mdi:chevron-right"></ha-icon></button>`;
       this.$ = (i) => r.getElementById(i); this.hidden = true;
       this.$('b').addEventListener('click', () => this._tipp());
@@ -383,11 +386,47 @@
     }
     _tipp() {
       if (this._d && !this._c.immer) { gesehenSetzen(this._hass, this._d.N); this.hidden = true; }
-      const k = tiefSuche(document.body, 'nachtbericht-card');
-      if (k) k.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      else if (this._c.ziel) { history.pushState(null, '', this._c.ziel); window.dispatchEvent(new CustomEvent('location-changed')); }
+      window.nachtbericht.oeffnen(this._hass);
     }
   }
   customElements.define(TAG.replace('-card', '-banner-card'), NachtberichtBanner);
   window.customCards.push({ type: 'nachtbericht-banner-card', name: 'Nachtbericht-Banner', description: 'Glänzender Hinweis „Wie war die Nacht?“ – springt zur Nachtbericht-Karte' });
+
+  // ---------- Fenster (wie Sauna-Aufgüsse): window.nachtbericht.oeffnen(hass) / tap_action fire-dom-event nachtbericht: true ----------
+  const WCSS = `
+    :host { position:fixed; inset:0; z-index:999; font-family:var(--paper-font-body1_-_font-family, -apple-system, system-ui, sans-serif); color:#fff; -webkit-font-smoothing:antialiased; }
+    .w { position:absolute; inset:0; }
+    .dim { position:absolute; inset:0; background:rgba(0,0,0,.35); opacity:0; transition:opacity .3s; }
+    .sh { position:absolute; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); max-height:calc(100% - 64px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none;
+      border-radius:34px; padding:0 16px 24px; box-sizing:border-box; background:rgba(30,30,34,.72); -webkit-backdrop-filter:blur(40px) saturate(1.6); backdrop-filter:blur(40px) saturate(1.6);
+      box-shadow:inset 0 .5px 0 rgba(255,255,255,.28), inset 0 0 0 .5px rgba(255,255,255,.1), 0 20px 60px rgba(0,0,0,.5); transform:translateY(calc(100% + 20px)); transition:transform .45s cubic-bezier(.2,.9,.25,1); }
+    .sh::-webkit-scrollbar { display:none; }
+    .on .dim { opacity:1; } .on .sh { transform:none; }
+    @media (min-width:700px) { .sh { left:50%; right:auto; width:520px; bottom:auto; top:50%; max-height:calc(100% - 80px); transform:translate(-50%,-46%); opacity:0; transition:transform .35s cubic-bezier(.2,.9,.25,1), opacity .25s; }
+      .on .sh { transform:translate(-50%,-50%); opacity:1; } .gr { visibility:hidden; } }
+    .gr { width:36px; height:5px; border-radius:3px; background:rgba(235,235,245,.28); margin:7px auto 0; }
+    .top { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px; margin:0 -16px; padding:10px 16px 8px; background:rgba(30,30,34,.82); -webkit-backdrop-filter:blur(24px); backdrop-filter:blur(24px); }
+    .top h2 { flex:1; margin:0; font-size:22px; font-weight:700; letter-spacing:-.02em; line-height:1.2; }
+    .top h2 small { display:block; font-size:12px; font-weight:400; letter-spacing:0; color:rgba(235,235,245,.6); }
+    .x { flex:none; width:32px; height:32px; border-radius:50%; border:0; padding:0; background:rgba(120,120,128,.32); color:rgba(235,235,245,.75); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:inset 0 .5px 0 rgba(255,255,255,.25); }
+    .x ha-icon { --mdc-icon-size:18px; display:flex; }
+  `;
+  function oeffnen(h) {
+    const ha = document.querySelector('home-assistant'); h = (ha && ha.hass) || h; if (!h) return;
+    const host = document.createElement('div'), r = host.attachShadow({ mode: 'open' });
+    r.innerHTML = `<style>${WCSS}</style><div class="w"><div class="dim"></div><div class="sh" role="dialog" aria-label="Nachtbericht"><div class="gr"></div>
+      <div class="top"><h2>Nachtbericht<small id="nt"></small></h2><button class="x" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div></div></div>`;
+    const wrap = r.querySelector('.w'), sh = r.querySelector('.sh');
+    const k = document.createElement(TAG); k.setConfig({ fenster: true }); sh.appendChild(k); k.hass = h;
+    const datum = () => { const d = k._d; if (!d) return setTimeout(datum, 300); const m = new Date(d.nacht); m.setDate(m.getDate() + 1); r.getElementById('nt').textContent = 'Nacht auf ' + m.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' }); }; datum();
+    const zu = () => { wrap.classList.remove('on'); document.removeEventListener('keydown', taste); window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: false } })); setTimeout(() => { try { if (host.hidePopover) host.hidePopover(); } catch (e) {} host.remove(); }, 450); };
+    const taste = (e) => { if (e.key === 'Escape') zu(); };
+    r.querySelector('.x').addEventListener('click', zu); r.querySelector('.dim').addEventListener('click', zu); document.addEventListener('keydown', taste);
+    window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: true } }));
+    host.style.cssText = 'position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:visible;z-index:2147483000;color:#fff';
+    document.body.appendChild(host); if (host.showPopover) { try { host.setAttribute('popover', 'manual'); host.showPopover(); } catch (e) {} }
+    requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('on')));
+  }
+  window.nachtbericht = { oeffnen };
+  window.addEventListener('ll-custom', (e) => { const d = e.detail || {}; if (!d.nachtbericht) return; const ha = document.querySelector('home-assistant'); if (ha && ha.hass) oeffnen(ha.hass); });
 })();
