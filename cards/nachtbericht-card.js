@@ -1,3 +1,4 @@
+// nachtbericht-card v0.12 (19.12.2026): Fenster bleibt unter der Dynamic Island (safe-area oben); Text vorne nicht mehr von der runden Kartenecke abgeschnitten (im Fenster ohne Rundung/Clipping).
 // nachtbericht-card v0.11 (19.12.2026): Fenster: Kopfzeile fest über einem eigenen Scrollbereich (Text kann nicht mehr darunter rutschen). Zugriffe wie im Dashboard (input_select.zugriff_*, Buchstabe = erster Buchstabe des HA-Benutzernamens): Strom/Wasser nur mit zugriff_energie, Türen mit zugriff_sicherheit_turen, Alarm mit zugriff_sicherheit_alarm, Kamera-Ereignisse mit zugriff_sicherheit_kamera.
 // nachtbericht-card v0.10 (19.12.2026): window.nachtbericht.status(hass) für den Chip „Nacht“ der Kamera-Karte (neueste Nacht mit Video, ungesehen?); Fenster: Text oben nicht mehr unter der Kopfzeile (Abstand, Fenster startet ganz oben).
 // nachtbericht-card v0.9 (19.12.2026): Gewitter (Blitze der Wetterstation je Stunde, nächster Einschlag; Farbe nach Entfernung wie Wetter-Überschrift) und Polarlicht (Kp ab 6 nachts, ab 7 stark) im Zeitstrahl, unter Besonderes und im Banner.
@@ -57,7 +58,7 @@
     .fh .fx .fp, .fold.closed .fh .fx .fm { display:none; }
     .fold.closed .fh .fx .fp { display:flex; }
     :host([fenster]) ha-card { background:none; box-shadow:none; border:0; -webkit-backdrop-filter:none; backdrop-filter:none; }
-    :host([fenster]) ha-card { padding-top:0; }
+    :host([fenster]) ha-card { padding-top:0; border-radius:0; overflow:visible; }
     :host([fenster]) .hd { display:none; } :host([fenster]) .fold, :host([fenster]) .sum { padding-left:0; padding-right:0; }
     .fb { display:grid; grid-template-rows:1fr; transition:grid-template-rows .3s ease; }
     .fold.closed .fb { grid-template-rows:0fr; }
@@ -421,7 +422,7 @@
     :host { position:fixed; inset:0; z-index:999; font-family:var(--paper-font-body1_-_font-family, -apple-system, system-ui, sans-serif); color:#fff; -webkit-font-smoothing:antialiased; }
     .w { position:absolute; inset:0; }
     .dim { position:absolute; inset:0; background:rgba(0,0,0,.35); opacity:0; transition:opacity .3s; }
-    .sh { position:absolute; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); max-height:calc(100% - 64px); display:flex; flex-direction:column; overflow:hidden;
+    .sh { position:absolute; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); max-height:calc(100% - 64px - env(safe-area-inset-top)); display:flex; flex-direction:column; overflow:hidden;
       border-radius:34px; padding:0; box-sizing:border-box; background:rgba(30,30,34,.72); -webkit-backdrop-filter:blur(40px) saturate(1.6); backdrop-filter:blur(40px) saturate(1.6);
       box-shadow:inset 0 .5px 0 rgba(255,255,255,.28), inset 0 0 0 .5px rgba(255,255,255,.1), 0 20px 60px rgba(0,0,0,.5); transform:translateY(calc(100% + 20px)); transition:transform .45s cubic-bezier(.2,.9,.25,1); }
     .bd { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; padding:4px 16px 24px; -webkit-overflow-scrolling:touch; }

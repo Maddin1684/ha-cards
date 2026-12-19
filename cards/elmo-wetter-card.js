@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.75 (19.12.2026): ELMO fragen – Antworten mit knopf 'nachtbericht' zeigen unter den Quellen den Knopf 'Nachtbericht öffnen ›' (öffnet das Nachtbericht-Fenster).
 // elmo-wetter-card v4.74 (18.12.2026): Wettertext – weniger Unschaerfe beim Erscheinen (Schein-Kopie 0,16/0,3 em statt 0,28/0,5 em, schwaecher, blendet in 0,5 s statt 0,7 s aus).
 // elmo-wetter-card v4.73 (18.12.2026): Wettertext-Erscheinen ruckelfrei (Variante C 'Apple ruhig'): statt echter Unschaerfe und Farb-Animation blendet je Wort eine leuchtende Schein-Kopie aus, Blau/Cyan/Gruen sind fertige Ebenen (nur Deckkraft) – laeuft auf der Grafikkarte; gleichmaessiger Takt 85 ms je Wort; Punkt pulsiert beim Sprechen per CSS statt Neustart je Schub. Gilt auch fuers iPad.
 // elmo-wetter-card v4.72 (17.12.2026): Mit ELMO fragen wechselt jeder Tipp auf Haus oder Karte zwischen Wettertext und Fragefeld (vorher nur Tipp auf den Text öffnete, Schließen nur per Tipp auf die Antwort oder Ruhezeit); Doppeltipp führt weiter zur Wetter-Doku. Während ELMO antwortet, schließt ein Tipp nicht.
@@ -6016,6 +6017,7 @@ let saunaHtml = '';
     @keyframes frp { 0%,100% { opacity:.25; } 50% { opacity:1; } }
     .elmo-fr .fr-src { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin-top:4px; }
     .elmo-fr .fr-src:empty { display:none; }
+    .elmo-fr .fr-kn { font:inherit; font-size:.78em; line-height:1; padding:5px 10px; border-radius:11px; border:0; background:rgba(255,255,255,.9); color:#111; font-weight:600; white-space:nowrap; cursor:pointer; pointer-events:auto; -webkit-tap-highlight-color:transparent; }
     .elmo-fr .fr-src span { font-size:.78em; line-height:1; padding:4px 7px; border-radius:9px; background:rgba(118,118,128,.24); color:rgba(255,255,255,.55); white-space:nowrap; }
     .elmo-fr .fr-in { flex:0 0 auto; display:flex; align-items:center; gap:6px; height:30px; padding:0 3px 0 12px; border-radius:15px; background:rgba(255,255,255,.07); box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14); box-sizing:border-box; }
     .elmo-fr .fr-in input { flex:1 1 0; width:0; min-width:0; height:100%; border:0; outline:none; background:none; color:#fff; font:inherit; font-size:16px; text-align:left; -webkit-appearance:none; }
@@ -6196,6 +6198,10 @@ let saunaHtml = '';
       if (erg.quellen && erg.quellen.length) this._frMerk(frage);
       a.className = 'fr-a'; a.innerHTML = E.woerter(erg.antwort, 0.05);
       b.querySelector('.fr-src').innerHTML = erg.quellen.map((q) => `<span>${E.esc(q)}</span>`).join('');
+      if (erg.knopf === 'nachtbericht' && window.nachtbericht) { const kn = document.createElement('button'); kn.className = 'fr-kn'; kn.textContent = 'Nachtbericht öffnen ›';
+        ['pointerdown', 'touchstart', 'mousedown'].forEach((t) => kn.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
+        kn.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); window.nachtbericht.oeffnen(this._hass); });
+        b.querySelector('.fr-src').appendChild(kn); }
       const n = erg.antwort.split(/\s+/).length; f.tt = setTimeout(() => { if (this._fr === f) { f.talk = false; this._wmTalk(false); } }, Math.min(6000, n * 50 + 900));
       this._frRuhe(25);
       requestAnimationFrame(() => this._frScroll(f, n * 50 + 1500));

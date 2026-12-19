@@ -1,3 +1,4 @@
+// elmo-fragen-card v3.13 (19.12.2026): 'Wie war die Nacht?' liefert zusätzlich den Knopf 'Nachtbericht öffnen' (Feld knopf, wenn nachtbericht-card.js geladen ist).
 // elmo-fragen-card v3.12 (17.12.2026): gemessener Höchst-/Tiefstwert heute/gestern bei "war"; 'Wann war der höchste Wasserverbrauch?' (kam Temperatur) – Tag mit dem meisten Wasser aus der Statistik der Wasseruhr (Jahr/Monat/Woche, heute/gestern je Stunde); Höchstwert-Satz nur noch für Temperatur.
 // elmo-fragen-card v3.11 (17.12.2026): Flugzeuge nur noch, wenn sie auf dem ELMO-Radar zu sehen sind (Ausschnitt der Radar-Karte, Höhenfilter, eigener ADS-B-Empfänger wie im Radar); Entfernung ab Elm.
 // elmo-fragen-card v3.10 (17.12.2026): 'Wann hat es zuletzt geregnet?' aus der Regenmesser-Statistik (letzte 30 Tage) mit Tagessumme und Trockenzeit; Regenmengen (letzte Nacht, gestern) aus der stündlichen Zunahme des Zählers – vorher lieferte die Statistik dafür nichts.
@@ -326,7 +327,7 @@ FRAGE: ${frage}`;
         let s = `Letzte Nacht ging es runter auf ${L.z(tief.min, 1)} °C (gegen ${um} Uhr).`;
         s += regen >= 0.3 ? ` Es hat ${L.z(regen, 1)} mm geregnet.` : ' Es blieb trocken.';
         if (tief.min <= 0) s += ' Es gab Frost.';
-        return { a: s, q: ['Wetterstation', 'Statistik'] }; } },
+        return { a: s, q: ['Wetterstation', 'Statistik'], k: window.nachtbericht ? 'nachtbericht' : '' }; } },
     // Schnee am Boden / hat es geschneit – vorher antwortete der Regen-Satz 'Gerade ist es trocken'
     { id: 'schnee_liegt', re: /liegt (noch |da |draußen |bei uns )?schnee|schneedecke|wie (viel|hoch) (liegt )?(der )?schnee|geschneit|schnee liegt/, f: (H, q) => {
         const sd = L.s(H, 'sensor.schneedecke'), be = L.s(H, 'input_datetime.schneefall_beginn'), en = L.s(H, 'input_datetime.schneefall_ende'), art = L.s(H, 'sensor.niederschlagsart');
@@ -744,7 +745,7 @@ FRAGE: ${frage}`;
   async function lokal(H, frage) {
     const q = String(frage).toLowerCase().replace(/[?!,]|\.(?!\d)/g, ' ')   /* v3.5: Punkt in Daten wie 24.12 behalten */.replace(/\s+/g, ' ').trim() + '?';
     for (const it of INTENTS) { if (!it.re.test(q)) continue;
-      try { const r = await it.f(H, q); if (r && r.a) return { antwort: r.a.replace(/\.\.(?=\s|$)/g, '.'), quellen: r.q || [], unsicher: false, lokal: it.id }; } catch (e) { console.warn('ELMO lokal', it.id, e); } }
+      try { const r = await it.f(H, q); if (r && r.a) return { antwort: r.a.replace(/\.\.(?=\s|$)/g, '.'), quellen: r.q || [], unsicher: false, lokal: it.id, knopf: r.k || '' }; } catch (e) { console.warn('ELMO lokal', it.id, e); } }
     return null;
   }
   async function fragMitLog(H, frage, log, opt) {

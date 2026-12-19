@@ -1,3 +1,4 @@
+// kamera-live-card v3.61 (19.12.2026): Chip „Nacht“ immer sichtbar (auch ohne Zeitraffer zeigt das Fenster die letzte Nacht).
 // kamera-live-card v3.60 (19.12.2026): Chip „Nacht“ nur noch als Text (ohne Symbol, schmaler, Hof/Garten werden nicht mehr abgeschnitten) und wirklich ausgeblendet, solange kein Zeitraffer da ist ([hidden] wurde vom Chip-Stil überschrieben).
 // kamera-live-card v3.59 (19.12.2026): Chip „Nacht“ in der Aufnahmen-Zeile öffnet das Nachtbericht-Fenster (nachtbericht-card.js, window.nachtbericht); roter Punkt, solange der Bericht der letzten Nacht nicht gesehen ist; erscheint nur, wenn ein Zeitraffer da ist. Option nachtbericht: false blendet ihn aus.
 // kamera-live-card v3.58 (17.12.2026): Kachel-Zeitangabe auf schmalen Kacheln (iPad) ohne 'vor' (z. B. '42 Min') statt abgeschnitten 'vor 42 ...'.
@@ -726,7 +727,7 @@
     async _nbChip() {
       const nb = this._nbEl; if (!nb || !this._hass || !window.nachtbericht || !window.nachtbericht.status) return;
       if (this._nbAt && Date.now() - this._nbAt < 60e3) return; this._nbAt = Date.now();
-      try { const st = await window.nachtbericht.status(this._hass); nb.hidden = !st.N; nb.querySelector('i').hidden = !st.neu; } catch (e) {}
+      try { const st = await window.nachtbericht.status(this._hass); nb.hidden = false; nb.querySelector('i').hidden = !st.neu; } catch (e) {}
     }
 
     _tlInit(el) {
