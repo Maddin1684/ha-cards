@@ -1,3 +1,4 @@
+// kamera-live-card v3.60 (19.12.2026): Chip „Nacht“ nur noch als Text (ohne Symbol, schmaler, Hof/Garten werden nicht mehr abgeschnitten) und wirklich ausgeblendet, solange kein Zeitraffer da ist ([hidden] wurde vom Chip-Stil überschrieben).
 // kamera-live-card v3.59 (19.12.2026): Chip „Nacht“ in der Aufnahmen-Zeile öffnet das Nachtbericht-Fenster (nachtbericht-card.js, window.nachtbericht); roter Punkt, solange der Bericht der letzten Nacht nicht gesehen ist; erscheint nur, wenn ein Zeitraffer da ist. Option nachtbericht: false blendet ihn aus.
 // kamera-live-card v3.58 (17.12.2026): Kachel-Zeitangabe auf schmalen Kacheln (iPad) ohne 'vor' (z. B. '42 Min') statt abgeschnitten 'vor 42 ...'.
 // kamera-live-card v3.57 (09.12.2026): Option admin_restream: false – auch Admins nehmen den Live-Stream ueber live_entity (zum Testen).
@@ -147,7 +148,8 @@
     .tlt .cap ha-icon { --mdc-icon-size:13px; }
     .tlt .cap ha-icon.z { opacity:.35; }
     .tlt .nbc { flex:none; position:relative; cursor:pointer; color:#fff; }
-    .tlt .nbc ha-icon { --mdc-icon-size:13px; color:#fff; }
+    .tlt .nbc[hidden] { display:none; }
+    .tlt .nbc { padding:4px 10px; color:rgba(255,255,255,.85); }
     .tlt .nbc i { position:absolute; top:-1px; right:-1px; width:7px; height:7px; border-radius:50%; background:#ff453a; box-shadow:0 0 0 1.5px rgba(0,0,0,.35); }
     ha-card.compact .tlt { gap:6px; padding:8px 6px; }
     ha-card.compact .tlt .lbl, ha-card.compact .tlt > ha-icon { display:none; }
@@ -738,7 +740,7 @@
       el.querySelector('.tlb').addEventListener('click', (ev) => this._tlClick(ev));
       // v3.59: Chip „Nacht“ → Nachtbericht-Fenster
       if (this._c.nachtbericht !== false) {
-        const nb = document.createElement('span'); nb.className = 'cap nbc'; nb.hidden = true; nb.innerHTML = '<ha-icon icon="mdi:weather-night"></ha-icon>Nacht<i hidden></i>';
+        const nb = document.createElement('span'); nb.className = 'cap nbc'; nb.hidden = true; nb.innerHTML = 'Nacht<i hidden></i>';
         el.querySelector('.tlt').appendChild(nb); this._nbEl = nb;
         nb.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (window.nachtbericht) window.nachtbericht.oeffnen(this._hass); });
         window.addEventListener('nachtbericht-gesehen', () => { const p = nb.querySelector('i'); if (p) p.hidden = true; });

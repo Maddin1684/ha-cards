@@ -1,3 +1,4 @@
+// nachtbericht-card v0.11 (19.12.2026): Fenster: Kopfzeile fest über einem eigenen Scrollbereich (Text kann nicht mehr darunter rutschen). Zugriffe wie im Dashboard (input_select.zugriff_*, Buchstabe = erster Buchstabe des HA-Benutzernamens): Strom/Wasser nur mit zugriff_energie, Türen mit zugriff_sicherheit_turen, Alarm mit zugriff_sicherheit_alarm, Kamera-Ereignisse mit zugriff_sicherheit_kamera.
 // nachtbericht-card v0.10 (19.12.2026): window.nachtbericht.status(hass) für den Chip „Nacht“ der Kamera-Karte (neueste Nacht mit Video, ungesehen?); Fenster: Text oben nicht mehr unter der Kopfzeile (Abstand, Fenster startet ganz oben).
 // nachtbericht-card v0.9 (19.12.2026): Gewitter (Blitze der Wetterstation je Stunde, nächster Einschlag; Farbe nach Entfernung wie Wetter-Überschrift) und Polarlicht (Kp ab 6 nachts, ab 7 stark) im Zeitstrahl, unter Besonderes und im Banner.
 // nachtbericht-card v0.8 (19.12.2026): Nachtbericht als Fenster von unten (wie Sauna-Aufgüsse) statt fester Karte – window.nachtbericht.oeffnen(hass) bzw. tap_action { action: fire-dom-event, nachtbericht: true }; das Banner öffnet das Fenster. ± wie Wetterstation (13 px, gleiche Regeln); Banner-Symbol weiß.
@@ -26,6 +27,9 @@
   // „gesehen“ je HA-Benutzer (alle Geräte)
   const gesehenLesen = async (H) => { try { const r = await H.connection.sendMessagePromise({ type: 'frontend/get_user_data', key: 'nachtbericht_gesehen' }); return (r && r.value) || ''; } catch (e) { return ''; } };
   const gesehenSetzen = (H, N) => { if (!N || window.__nbGesehen === N) return; window.__nbGesehen = N; window.__nbStatus = null; try { H.connection.sendMessagePromise({ type: 'frontend/set_user_data', key: 'nachtbericht_gesehen', value: N }); } catch (e) {} window.dispatchEvent(new CustomEvent('nachtbericht-gesehen', { detail: N })); };
+  // Zugriffe wie im Dashboard: input_select.zugriff_<bereich> enthält die Anfangsbuchstaben der erlaubten Benutzer (z. B. 'M+R')
+  const darf = (H, bereich) => { const st = H && H.states['input_select.zugriff_' + bereich]; if (!st) return true; const b = String((H.user && H.user.name) || '').trim().charAt(0).toUpperCase();
+    return !b || String(st.state).split('+').includes(b); };
   const median = (a) => { const b = a.filter((x) => x != null).sort((x, y) => x - y); return b.length ? b[b.length >> 1] : null; };
 
   const z = (v, d = 1) => Number(v).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
@@ -53,7 +57,7 @@
     .fh .fx .fp, .fold.closed .fh .fx .fm { display:none; }
     .fold.closed .fh .fx .fp { display:flex; }
     :host([fenster]) ha-card { background:none; box-shadow:none; border:0; -webkit-backdrop-filter:none; backdrop-filter:none; }
-    :host([fenster]) ha-card { padding-top:10px; }
+    :host([fenster]) ha-card { padding-top:0; }
     :host([fenster]) .hd { display:none; } :host([fenster]) .fold, :host([fenster]) .sum { padding-left:0; padding-right:0; }
     .fb { display:grid; grid-template-rows:1fr; transition:grid-template-rows .3s ease; }
     .fold.closed .fb { grid-template-rows:0fr; }
@@ -190,7 +194,7 @@
       const ev = [];
       const li = await this._ws({ type: 'todo/item/list', entity_id: this._c.ki_todo });
       ((li && li.items) || []).forEach((i) => { const p = String(i.summary || '').split('|'), t = new Date((Number(p[1]) || 0) * 1000), text = String(i.description || '').replace(/^✓\s*/, '').trim();
-        if (t >= a && t < bis && text && !/^fehlalarm|nichts eindeutiges/i.test(text)) ev.push({ t, kam: (p[0] || '').toLowerCase(), art: art(text), text, wo: p[0] }); });
+        if (darf(H, 'sicherheit_kamera') && t >= a && t < bis && text && !/^fehlalarm|nichts eindeutiges/i.test(text)) ev.push({ t, kam: (p[0] || '').toLowerCase(), art: art(text), text, wo: p[0] }); });
       const sb = H.states[this._c.schnee_beginn], se = H.states[this._c.schnee_ende];
       const SB = sb ? new Date(String(sb.state).replace(' ', 'T')) : null, SE = se ? new Date(String(se.state).replace(' ', 'T')) : null;
       if (SB && !isNaN(SB) && SB >= a && SB < bis) ev.push({ t: SB, art: 'schnee', text: 'Schneefall beginnt' });
@@ -222,6 +226,7 @@
       const inNacht = (t) => t >= a && t < bis;
       const uhr = (t) => t.getHours() * 60 + t.getMinutes();
       for (const [id, name, ic, immer, satz] of OEFFNUNG) {
+        if (!darf(H, 'sicherheit_turen')) break;
         const auf = an(id, (s) => s === 'on'); const heute = auf.filter((x) => inNacht(x.t)); if (!heute.length) continue;
         const frueher = auf.filter((x) => x.t < a && ((x.t.getHours() + 2) % 24) < 10);   // nur Nachtzeiten 22–8 Uhr
         const t = heute[0].t, n = new Set(frueher.filter((x) => Math.min(Math.abs(uhr(x.t) - uhr(t)), 1440 - Math.abs(uhr(x.t) - uhr(t))) <= 60).map((x) => x.t.toDateString())).size;
@@ -232,10 +237,10 @@
       }
       const einmal = (id, test, ic, f, text, satz, rang) => { const x = an(id, test).find((y) => inNacht(y.t)); if (x) { bes.push({ ic, f, text, satz, rang, sub: `${hm(x.t)} Uhr`, wt: hm(x.t), t: x.t }); ev.push({ t: x.t, art: 'tuer', text, ic, f }); } };
       einmal(this._c.einsatz, (s) => s === 'on', 'mdi:fire-truck', '#ff453a', 'Feuerwehr-Einsatz', 'Es gab einen Einsatz', 1);
-      einmal(this._c.alarm, (s) => s === 'triggered', 'mdi:shield-alert', '#ff453a', 'Alarm ausgelöst', 'Der Alarm hat ausgelöst', 2);
+      if (darf(H, 'sicherheit_alarm')) einmal(this._c.alarm, (s) => s === 'triggered', 'mdi:shield-alert', '#ff453a', 'Alarm ausgelöst', 'Der Alarm hat ausgelöst', 2);
       einmal(this._c.rauch, (s) => s === 'on', 'phu:smoke-detector', '#ff453a', 'Rauchmelder', 'Ein Rauchmelder hat angeschlagen', 2);
-      einmal(this._c.wasser_lauf, (s) => s === 'on', 'mdi:water-alert', '#0a84ff', 'Wasser lief lange am Stück', 'Wasser lief lange am Stück', 6);
-      einmal(this._c.ups, (s) => s && !/^(online|ol|unknown|unavailable)/i.test(s), 'mdi:transmission-tower', '#ff453a', 'Stromausfall (USV)', 'Der Strom war kurz weg', 3);
+      if (darf(H, 'energie')) einmal(this._c.wasser_lauf, (s) => s === 'on', 'mdi:water-alert', '#0a84ff', 'Wasser lief lange am Stück', 'Wasser lief lange am Stück', 6);
+      if (darf(H, 'energie')) einmal(this._c.ups, (s) => s && !/^(online|ol|unknown|unavailable)/i.test(s), 'mdi:transmission-tower', '#ff453a', 'Stromausfall (USV)', 'Der Strom war kurz weg', 3);
       const zb = H.states[this._c.zigbee], zt = zb && zb.attributes.last_triggered ? new Date(zb.attributes.last_triggered) : null;
       if (zt && inNacht(zt)) bes.push({ ic: 'mdi:zigbee', f: '#ffd60a', text: 'Zigbee neu gestartet', sub: `Watchdog um ${hm(zt)} Uhr`, wt: hm(zt), t: zt });
       // Grundlast + Wasser gegen die 14 Nächte davor
@@ -246,14 +251,15 @@
       const wa = proNacht(S2[this._c.wasser], (o, x) => (o || 0) + (x.change > 0 && x.change < 1000 ? x.change : 0));
       const grund = gl[kHeute] != null ? gl[kHeute] : null, grundSonst = median(Object.keys(gl).filter((k) => k !== kHeute).map((k) => gl[k]));
       const wasSonst = median(Object.keys(wa).filter((k) => k !== kHeute).map((k) => wa[k]));
-      if (grund != null && grundSonst != null && grund > grundSonst * 1.3 && grund - grundSonst > 40)
+      const strom = darf(H, 'energie');
+      if (strom && grund != null && grundSonst != null && grund > grundSonst * 1.3 && grund - grundSonst > 40)
         bes.push({ ic: 'mdi:home-lightning-bolt-outline', satz: 'Mehr Strom verbraucht als sonst', rang: 7, f: '#ffd60a', text: 'Grundlast höher als sonst', kurz: 'Grundlast hoch', tag: 'ungewöhnlich', tagF: '#ffd60a', sub: `${z(grund, 0)} W statt sonst ~${z(grundSonst, 0)} W`, wt: `+${z((grund / grundSonst - 1) * 100, 0)} %` });
-      if (wasSonst != null && wasser > Math.max(20, wasSonst * 3))
+      if (strom && wasSonst != null && wasser > Math.max(20, wasSonst * 3))
         bes.push({ ic: 'mdi:water', satz: 'Mehr Wasser verbraucht als sonst', rang: 7, f: '#0a84ff', text: 'Mehr Wasser als sonst', kurz: 'Viel Wasser', sub: `${z(wasser, 0)} L statt sonst ~${z(wasSonst, 0)} L`, wt: `${z(wasser, 0)} L` });
       if (gewitter) bes.push({ ic: 'mdi:weather-lightning', f: gewitter.f, satz: 'Nachts gab es ein Gewitter', rang: 4, text: 'Gewitter', sub: `${gewitter.t0.getHours()}–${gewitter.t1.getHours()} Uhr · ${gewitter.n} Blitze${gewitter.km < 99 ? ` · nächster ${z(gewitter.km, 0)} km` : ''}`, wt: `${gewitter.n} ↯`, t: gewitter.t0 });
       if (polar) bes.push({ ic: 'mdi:aurora', f: polar.f, satz: 'Nachts war Polarlicht möglich', rang: 4, text: polar.kp >= 7 ? 'Starkes Polarlicht möglich' : 'Polarlicht möglich', sub: `gegen ${polar.t.getHours()} Uhr · Kp ${z(polar.kp, 1)}`, wt: `Kp ${z(polar.kp, 1)}` });
       ev.sort((x, y) => x.t - y.t);
-      return { gewitter, polar, bes, grund, grundSonst, wasSonst, N, nacht, a, bis, vid, ev, tief, boe, regen, wasser, schnee: ev.some((e) => e.art === 'schnee') || (SB && SE && SB < bis && SE > a) };
+      return { strom, gewitter, polar, bes, grund, grundSonst, wasSonst, N, nacht, a, bis, vid, ev, tief, boe, regen, wasser, schnee: ev.some((e) => e.art === 'schnee') || (SB && SE && SB < bis && SE > a) };
     }
 
     _render() {
@@ -283,7 +289,7 @@
         [d.schnee ? 'mdi:weather-snowy' : 'mdi:weather-pouring', d.schnee ? '#bf5af2' : d.regen >= 0.3 ? '#0a84ff' : 'var(--secondary-text-color)', 'Niederschlag', d.schnee ? 'Schnee' : d.regen >= 0.3 ? `${z(d.regen)} mm` : 'trocken', d.schnee && d.regen >= 0.3 ? `${z(d.regen)} mm` : ''],
         ['mdi:weather-windy', d.boe && d.boe.max >= 105 ? '#ff453a' : d.boe && d.boe.max >= 65 ? '#f56300' : 'var(--secondary-text-color)', 'Stärkste Böe', d.boe ? `${z(d.boe.max, 0)} km/h` : '–', d.boe ? `gegen ${new Date(d.boe.start).getHours()} Uhr` : ''],
         ['mdi:water', 'var(--secondary-text-color)', 'Wasser', `${z(d.wasser, 0)} L`, `22–8 Uhr${d.wasSonst != null ? ` · sonst ~${z(d.wasSonst, 0)} L` : ''}`],
-        ['mdi:home-lightning-bolt-outline', 'var(--secondary-text-color)', 'Grundlast', d.grund != null ? `${z(d.grund, 0)} W` : '–', `niedrigster Verbrauch nachts${d.grundSonst != null ? ` · sonst ~${z(d.grundSonst, 0)} W` : ''}`]];
+        ['mdi:home-lightning-bolt-outline', 'var(--secondary-text-color)', 'Grundlast', d.grund != null ? `${z(d.grund, 0)} W` : '–', `niedrigster Verbrauch nachts${d.grundSonst != null ? ` · sonst ~${z(d.grundSonst, 0)} W` : ''}`]].filter((k, i) => d.strom !== false || i < 3);
       $('kp').innerHTML = K.map(([ic, f, n, w, u]) => `<div class="row"><span class="ic"><ha-icon icon="${ic}" style="color:${f}"></ha-icon></span><span class="tx">${n}${u ? `<small>${u}</small>` : ''}</span><span class="wt">${w}</span></div>`).join('');
       this._ladeVideo(false);
     }
@@ -415,15 +421,16 @@
     :host { position:fixed; inset:0; z-index:999; font-family:var(--paper-font-body1_-_font-family, -apple-system, system-ui, sans-serif); color:#fff; -webkit-font-smoothing:antialiased; }
     .w { position:absolute; inset:0; }
     .dim { position:absolute; inset:0; background:rgba(0,0,0,.35); opacity:0; transition:opacity .3s; }
-    .sh { position:absolute; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); max-height:calc(100% - 64px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none;
-      border-radius:34px; padding:0 16px 24px; box-sizing:border-box; background:rgba(30,30,34,.72); -webkit-backdrop-filter:blur(40px) saturate(1.6); backdrop-filter:blur(40px) saturate(1.6);
+    .sh { position:absolute; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); max-height:calc(100% - 64px); display:flex; flex-direction:column; overflow:hidden;
+      border-radius:34px; padding:0; box-sizing:border-box; background:rgba(30,30,34,.72); -webkit-backdrop-filter:blur(40px) saturate(1.6); backdrop-filter:blur(40px) saturate(1.6);
       box-shadow:inset 0 .5px 0 rgba(255,255,255,.28), inset 0 0 0 .5px rgba(255,255,255,.1), 0 20px 60px rgba(0,0,0,.5); transform:translateY(calc(100% + 20px)); transition:transform .45s cubic-bezier(.2,.9,.25,1); }
-    .sh::-webkit-scrollbar { display:none; }
+    .bd { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; padding:4px 16px 24px; -webkit-overflow-scrolling:touch; }
+    .bd::-webkit-scrollbar { display:none; }
     .on .dim { opacity:1; } .on .sh { transform:none; }
     @media (min-width:700px) { .sh { left:50%; right:auto; width:520px; bottom:auto; top:50%; max-height:calc(100% - 80px); transform:translate(-50%,-46%); opacity:0; transition:transform .35s cubic-bezier(.2,.9,.25,1), opacity .25s; }
       .on .sh { transform:translate(-50%,-50%); opacity:1; } .gr { visibility:hidden; } }
     .gr { width:36px; height:5px; border-radius:3px; background:rgba(235,235,245,.28); margin:7px auto 0; }
-    .top { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px; margin:0 -16px; padding:10px 16px 8px; background:rgba(30,30,34,.82); -webkit-backdrop-filter:blur(24px); backdrop-filter:blur(24px); }
+    .top { flex:none; display:flex; align-items:center; gap:10px; padding:10px 16px 8px; background:rgba(30,30,34,.82); -webkit-backdrop-filter:blur(24px); backdrop-filter:blur(24px); }
     .top h2 { flex:1; margin:0; font-size:22px; font-weight:700; letter-spacing:-.02em; line-height:1.2; }
     .top h2 small { display:block; font-size:12px; font-weight:400; letter-spacing:0; color:rgba(235,235,245,.6); }
     .x { flex:none; width:32px; height:32px; border-radius:50%; border:0; padding:0; background:rgba(120,120,128,.32); color:rgba(235,235,245,.75); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:inset 0 .5px 0 rgba(255,255,255,.25); }
@@ -433,8 +440,8 @@
     const ha = document.querySelector('home-assistant'); h = (ha && ha.hass) || h; if (!h) return;
     const host = document.createElement('div'), r = host.attachShadow({ mode: 'open' });
     r.innerHTML = `<style>${WCSS}</style><div class="w"><div class="dim"></div><div class="sh" role="dialog" aria-label="Nachtbericht"><div class="gr"></div>
-      <div class="top"><h2>Nachtbericht<small id="nt"></small></h2><button class="x" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div></div></div>`;
-    const wrap = r.querySelector('.w'), sh = r.querySelector('.sh');
+      <div class="top"><h2>Nachtbericht<small id="nt"></small></h2><button class="x" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="bd"></div></div></div>`;
+    const wrap = r.querySelector('.w'), sh = r.querySelector('.bd');
     const k = document.createElement(TAG); k.setConfig({ fenster: true }); sh.appendChild(k); k.hass = h;
     const datum = () => { const d = k._d; if (!d) return setTimeout(datum, 300); const m = new Date(d.nacht); m.setDate(m.getDate() + 1); r.getElementById('nt').textContent = 'Nacht auf ' + m.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' }); }; datum();
     const zu = () => { wrap.classList.remove('on'); document.removeEventListener('keydown', taste); window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: false } })); setTimeout(() => { try { if (host.hidePopover) host.hidePopover(); } catch (e) {} host.remove(); }, 450); };
