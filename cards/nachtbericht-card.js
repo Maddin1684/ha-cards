@@ -1,3 +1,4 @@
+// nachtbericht-card v0.6 (19.12.2026): Überschriften wie Wetterstation-Liste – Kartentitel aus dem Theme, Abschnitte als aufklappbare Kopfzeilen (Symbol im grauen Kästchen, Großbuchstaben, ±, Trennlinie; Zustand pro Gerät gemerkt); Schalter „Bei Ereignissen langsamer“ entfernt (immer an).
 // nachtbericht-card v0.5 (19.12.2026): Symbole aus Martins Karten (Türen/Fenster wie Türen-Karte, Person/Tier wie Kamera-Karte, Wetter wie Wetterstation, Grundlast/Wasser wie Energie-Karte); Zeitstrahl als senkrechte Zeitlinie (Uhrzeit links, Linie mit Symbol, Text rechts); Banner nennt konkret, was war („Die Haustür ging nachts auf“, „Mehr Strom verbraucht als sonst“) statt „Etwas war anders als sonst“.
 // nachtbericht-card v0.4 (19.12.2026): Player-Leiste wie in der Kamera-Karte (graues Glas unten im Bild, Pause/Play, Uhrzeit links, Schieberegler mit Orange, End-Uhrzeit, Vollbild), bleibt stehen; Ereignis-Punkte über dem Regler. Banner-Untertext ohne Zahlen, allgemeine Sätze („Heute Nacht war es ruhig“, „Tierischer Besuch · Frost“, „Ruhige Nacht mit Schneefall“ …).
 // nachtbericht-card v0.3 (19.12.2026): Play-Knopf Variante 2 – Leiste unten im Bild wie in Fotos (Symbol ohne Kreis, Uhrzeit rechts, Verlauf nach unten), blendet beim Abspielen nach 3 s aus, Tippen aufs Bild holt sie zurück bzw. pausiert; Ereignis-Hinweis oben rechts im Bild. Neu: nachtbericht-banner-card (stil a = Zeile, b = Mattglas) für „Aktuell“ – glänzt, springt zur Nachtbericht-Karte; Daten werden zwischen Karte und Banner geteilt (5 Min.).
@@ -29,11 +30,22 @@
 
   const CSS = `
     :host { display:block; scroll-margin-top:calc(var(--header-height, 56px) + 8px); } * { box-sizing:border-box; }
-    ha-card { padding:14px 14px 12px; overflow:hidden; }
-    .hd { display:flex; align-items:baseline; gap:8px; margin-bottom:10px; }
-    .lbl { font-weight:500; font-size:14px; line-height:17px; text-transform:uppercase; letter-spacing:.04em; color:var(--primary-text-color); }
-    .nt { font-size:12px; color:var(--secondary-text-color); }
-    .sum { font-size:14px; line-height:20px; margin:0 0 12px; color:var(--primary-text-color); }
+    ha-card { padding:0 0 10px; overflow:hidden; }
+    .hd { display:flex; align-items:baseline; gap:10px; font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 0; color:var(--ha-card-header-color, var(--primary-text-color)); }
+    .nt { font-size:12px; letter-spacing:0; color:var(--secondary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .sum { font-size:14px; line-height:20px; margin:0; padding:0 16px 4px; color:var(--primary-text-color); }
+    .fold { padding:0 16px; }
+    .fh { display:flex; align-items:center; gap:16px; height:44px; margin-top:8px; cursor:pointer; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; border-bottom:0.5px solid var(--divider-color, rgba(128,128,128,.3)); margin-bottom:8px; }
+    .fold.closed .fh { border-bottom-color:transparent; margin-bottom:0; }
+    .ft { flex:0 0 28px; width:28px; height:28px; border-radius:7px; background:rgba(118,118,128,.28); display:flex; align-items:center; justify-content:center; }
+    .ft ha-icon { --mdc-icon-size:20px; color:#fff; display:flex; }
+    .lbl { flex:1; font-weight:500; font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--primary-text-color); }
+    .fx { display:flex; color:var(--secondary-text-color); opacity:.7; }
+    .fp, .fold.closed .fx .fm { display:none; }
+    .fold.closed .fx .fp { display:flex; }
+    .fb { display:grid; grid-template-rows:1fr; transition:grid-template-rows .3s ease; }
+    .fold.closed .fb { grid-template-rows:0fr; }
+    .fi { overflow:hidden; min-height:0; padding-bottom:4px; }
     .seg { display:flex; background:rgba(118,118,128,.24); border-radius:9px; padding:2px; margin-bottom:8px; }
     .seg button { flex:1; border:0; background:transparent; color:var(--primary-text-color); font:inherit; font-size:13px; height:28px; border-radius:7px; cursor:pointer; }
     .seg button.on { background:#636366; color:#fff; }
@@ -53,11 +65,6 @@
     .sk { width:100%; margin:0; accent-color:#f56300; height:4px; }
     #mks { position:absolute; left:8px; right:8px; top:-9px; height:6px; pointer-events:none; }
     .mk { position:absolute; top:0; width:6px; height:6px; margin-left:-3px; border-radius:50%; }
-    .tg { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:12px; color:var(--secondary-text-color); cursor:pointer; user-select:none; -webkit-user-select:none; }
-    .sw { width:34px; height:20px; border-radius:10px; background:rgba(118,118,128,.4); position:relative; transition:background .2s; flex:none; }
-    .sw::after { content:""; position:absolute; left:2px; top:2px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left .2s; }
-    .tg.on .sw { background:#30d158; } .tg.on .sw::after { left:16px; }
-    .ab { font-size:12px; color:var(--secondary-text-color); margin:14px 0 6px; }
     .rows { display:flex; flex-direction:column; gap:6px; }
     .zl { display:flex; flex-direction:column; }
     .tl { display:grid; grid-template-columns:42px 32px minmax(0,1fr); align-items:start; width:100%; border:0; background:none; padding:0; font:inherit; color:inherit; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
@@ -95,21 +102,21 @@
     _build() {
       const r = this.attachShadow({ mode: 'open' });
       r.innerHTML = `<style>${CSS}</style><ha-card>
-        <div class="hd"><span class="lbl">${esc(this._c.titel)}</span><span class="nt" id="nt"></span></div>
+        <div class="hd">${esc(this._c.titel)}<span class="nt" id="nt"></span></div>
         <p class="sum" id="sum">Lade die Nacht …</p>
-        <div class="seg" id="seg">${KAM.map(([k, n]) => `<button data-k="${k}">${n}</button>`).join('')}</div>
+        ${this._fold('zr', 'mdi:motion-play-outline', 'Zeitraffer', `<div class="seg" id="seg">${KAM.map(([k, n]) => `<button data-k="${k}">${n}</button>`).join('')}</div>
         <div class="vid"><video id="v" muted playsinline preload="auto"></video><div class="osd" id="osd"></div><div class="pop" id="pop"></div><div class="leer" id="leer" hidden></div>
           <div class="pc" id="ctl"><button id="pl" aria-label="Wiedergabe/Pause"><ha-icon icon="mdi:play"></ha-icon></button><span class="tm" id="t1"></span>
-          <div class="skw"><input class="sk" id="sk" type="range" min="0" max="1000" value="0" aria-label="Position"><div id="mks"></div></div><span class="tm" id="t2"></span><button id="fs" aria-label="Vollbild"><ha-icon icon="mdi:fullscreen"></ha-icon></button></div></div>
-        <div class="tg" id="tg"><span class="sw"></span>Bei Ereignissen langsamer</div>
-        <div id="besW" hidden><div class="ab">Besonderes</div><div class="rows" id="bes"></div></div>
-        <div class="ab">Zeitstrahl</div><div class="zl" id="ev"></div>
-        <div class="ab">Die Nacht in Zahlen</div><div class="kp" id="kp"></div>
+          <div class="skw"><input class="sk" id="sk" type="range" min="0" max="1000" value="0" aria-label="Position"><div id="mks"></div></div><span class="tm" id="t2"></span><button id="fs" aria-label="Vollbild"><ha-icon icon="mdi:fullscreen"></ha-icon></button></div></div>`)}
+        <div id="besW" hidden>${this._fold('bes', 'mdi:alert-circle-outline', 'Besonderes', '<div class="rows" id="bes"></div>')}</div>
+        ${this._fold('zl', 'mdi:calendar-clock', 'Zeitstrahl', '<div class="zl" id="ev"></div>')}
+        ${this._fold('kp', 'mdi:chart-bar', 'Die Nacht in Zahlen', '<div class="kp" id="kp"></div>')}
       </ha-card>`;
       const $ = (i) => r.getElementById(i); this.$ = $; this._v = $('v');
       $('seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) this._setKam(b.dataset.k); });
       $('pl').addEventListener('click', () => { const v = this._v; if (!v.src) return; if (v.paused) { if (v.ended) v.currentTime = 0; v.play().catch(() => {}); } else v.pause(); });
-      $('tg').addEventListener('click', () => { this._langsam = !this._langsam; this._tg(); });
+      r.addEventListener('click', (e) => { const fh = e.target.closest('.fh'); if (!fh) return; const f = fh.parentElement; f.classList.toggle('closed');
+        this._zu[f.dataset.id] = f.classList.contains('closed'); try { localStorage.setItem('nb_zu', JSON.stringify(this._zu)); } catch (x) {} });
       this._v.addEventListener('play', () => { this._pl(); this._loop(); });
       this._v.addEventListener('pause', () => this._pl());
       $('v').addEventListener('click', () => $('pl').click());
@@ -119,10 +126,13 @@
       this._v.addEventListener('loadedmetadata', () => { if (this._seekNach != null) { this._v.currentTime = this._seekNach; this._seekNach = null; if (this._autoPlay) this._v.play().catch(() => {}); } this._zeichne(); });
       this._v.addEventListener('seeked', () => this._zeichne());
       r.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b || !this._d) return; this._spring(this._d.ev[+b.dataset.i]); });
-      this._tg(); this._segOn();
+      this._segOn();
     }
 
-    _tg() { this.$('tg').classList.toggle('on', this._langsam); if (this._v && !this._langsam) this._v.playbackRate = 1; }
+    _fold(id, ic, name, inhalt) {
+      if (!this._zu) { try { this._zu = JSON.parse(localStorage.getItem('nb_zu') || '{}'); } catch (e) { this._zu = {}; } }
+      return `<div class="fold${this._zu[id] ? ' closed' : ''}" data-id="${id}"><div class="fh"><span class="ft"><ha-icon icon="${ic}"></ha-icon></span><span class="lbl">${name}</span><span class="fx"><ha-icon class="fp" icon="mdi:plus-circle-outline"></ha-icon><ha-icon class="fm" icon="mdi:minus-circle-outline"></ha-icon></span></div><div class="fb"><div class="fi">${inhalt}</div></div></div>`;
+    }
     _segOn() { this.shadowRoot.querySelectorAll('#seg button').forEach((b) => b.classList.toggle('on', b.dataset.k === this._kam)); }
     _pl() { const p = this._v.paused; this.$('pl').innerHTML = `<ha-icon icon="mdi:${p ? 'play' : 'pause'}"></ha-icon>`; }
 
