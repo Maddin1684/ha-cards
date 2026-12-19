@@ -1,3 +1,4 @@
+// kamera-live-card v3.63 (19.12.2026): Chip „Nacht“ in der Kopfzeile wieder entfernt – stattdessen in der aufgeklappten Aufnahmen-Liste hinter Alle/Hof/Garten der lila Knopf „Nachtbericht“ mit Mond (drei z steigen auf); bricht auf dem iPhone in eine eigene Zeile um. Roter Punkt, solange ungesehen. Nur wenn ein Zeitraffer da ist.
 // kamera-live-card v3.62 (19.12.2026): Mit Chip „Nacht“ wird das Wort „Aufnahmen“ ausgeblendet, sobald die Hof/Garten-Chips sonst abgeschnitten würden (Symbol bleibt) – gemessen, auch bei Größenänderung.
 // kamera-live-card v3.61 (19.12.2026): Chip „Nacht“ immer sichtbar (auch ohne Zeitraffer zeigt das Fenster die letzte Nacht).
 // kamera-live-card v3.60 (19.12.2026): Chip „Nacht“ nur noch als Text (ohne Symbol, schmaler, Hof/Garten werden nicht mehr abgeschnitten) und wirklich ausgeblendet, solange kein Zeitraffer da ist ([hidden] wurde vom Chip-Stil überschrieben).
@@ -149,11 +150,11 @@
     .tlt .cap b.z { color:rgba(255,255,255,.35); }
     .tlt .cap ha-icon { --mdc-icon-size:13px; }
     .tlt .cap ha-icon.z { opacity:.35; }
-    .tlt .nbc { flex:none; position:relative; cursor:pointer; color:#fff; }
-    .tlt .nbc[hidden] { display:none; }
-    .tlt.nbeng .lbl { display:none; }
-    .tlt .nbc { padding:4px 10px; color:rgba(255,255,255,.85); }
-    .tlt .nbc i { position:absolute; top:-1px; right:-1px; width:7px; height:7px; border-radius:50%; background:#ff453a; box-shadow:0 0 0 1.5px rgba(0,0,0,.35); }
+    .chip.nbk { position:relative; gap:5px; color:#ecd9ff; background:rgba(191,90,242,.22); box-shadow:inset 0 0 0 1px rgba(191,90,242,.5); }
+    .chip.nbk svg { width:15px; height:15px; overflow:visible; }
+    .chip.nbk i { position:absolute; top:-2px; right:-2px; width:8px; height:8px; border-radius:50%; background:#ff453a; box-shadow:0 0 0 1.5px rgba(0,0,0,.35); }
+    .chip.nbk .z1 { animation:klcZ 3.5s ease-in-out infinite; } .chip.nbk .z2 { animation:klcZ 3.5s ease-in-out 1.2s infinite; } .chip.nbk .z3 { animation:klcZ 3.5s ease-in-out 2.4s infinite; }
+    @keyframes klcZ { 0%, 100% { opacity:0; transform:translateY(2px); } 40%, 60% { opacity:1; transform:translateY(0); } }
     ha-card.compact .tlt { gap:6px; padding:8px 6px; }
     ha-card.compact .tlt .lbl, ha-card.compact .tlt > ha-icon { display:none; }
     ha-card.compact .tlt .cnt { gap:5px; }
@@ -319,7 +320,7 @@
     set hass(h) {
       this._hass = h;
       if (!this._c) return;
-      if (this._nbEl) this._nbChip();
+      if (this._nbWant) this._nbChip();
       try {
         if (!this._built) this._build();
         (this._cams || []).forEach((m) => { if (m.card) m.card.hass = h; if (m.warmCard) m.warmCard.hass = h; });
@@ -726,16 +727,11 @@
       }
     }
 
-    // v3.62: passt die Zeile nicht, 'Aufnahmen' ausblenden
-    _nbPlatz() {
-      const nb = this._nbEl, tlt = nb && nb.parentElement, cnt = tlt && tlt.querySelector('.cnt'); if (!cnt || nb.hidden) return;
-      tlt.classList.remove('nbeng'); if (cnt.scrollWidth > cnt.clientWidth + 1) tlt.classList.add('nbeng');
-      if (!this._nbRo && window.ResizeObserver) { this._nbRo = new ResizeObserver(() => requestAnimationFrame(() => this._nbPlatz())); this._nbRo.observe(tlt); }
-    }
     async _nbChip() {
-      const nb = this._nbEl; if (!nb || !this._hass || !window.nachtbericht || !window.nachtbericht.status) return;
+      if (!this._hass || !window.nachtbericht || !window.nachtbericht.status) return;
       if (this._nbAt && Date.now() - this._nbAt < 60e3) return; this._nbAt = Date.now();
-      try { const st = await window.nachtbericht.status(this._hass); nb.hidden = false; nb.querySelector('i').hidden = !st.neu; this._nbPlatz(); } catch (e) {}
+      try { const st = await window.nachtbericht.status(this._hass); const ok = !!st.N, neu = !!st.neu;
+        if (ok !== this._nbOk || neu !== this._nbNeu) { this._nbOk = ok; this._nbNeu = neu; if (this._tl && this._tl.open) this._tlRender(); } } catch (e) {}
     }
 
     _tlInit(el) {
@@ -747,13 +743,9 @@
         if (this._tl.open) this._tlLoad();
       });
       el.querySelector('.tlb').addEventListener('click', (ev) => this._tlClick(ev));
-      // v3.59: Chip „Nacht“ → Nachtbericht-Fenster
-      if (this._c.nachtbericht !== false) {
-        const nb = document.createElement('span'); nb.className = 'cap nbc'; nb.hidden = true; nb.innerHTML = 'Nacht<i hidden></i>';
-        el.querySelector('.tlt').appendChild(nb); this._nbEl = nb;
-        nb.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (window.nachtbericht) window.nachtbericht.oeffnen(this._hass); });
-        window.addEventListener('nachtbericht-gesehen', () => { const p = nb.querySelector('i'); if (p) p.hidden = true; });
-      }
+      // v3.63: Knopf „Nachtbericht“ in der Aufnahmen-Liste (Status von window.nachtbericht)
+      if (this._c.nachtbericht !== false) { this._nbWant = true;
+        window.addEventListener('nachtbericht-gesehen', () => { this._nbNeu = false; if (this._tl && this._tl.open) this._tlRender(); }); }
       try {
         const sv = JSON.parse(localStorage.getItem('klc:tl:' + (this._c.title || 'k')) || 'null');
         const k = this._tlDate().toDateString();
@@ -861,14 +853,14 @@
           const own = det.filter((c) => c.ci === ci);
           return `<span class="cap">${m.cam.name} ${ic('phu:camera-person', '#ff453a', own.filter((c) => c.types.includes('Person')).length)}${ic('phu:camera-pet', '#ffd60a', own.filter((c) => c.types.includes('Animal')).length)}</span>`;
         }).join('') : '';
-      if (this._nbEl) this._nbPlatz();
       const b = T.el.querySelector('.tlb');
       if (!T.open) return;
       const d = this._tlDate();
       const dayLbl = T.day === 0 ? 'Heute' : T.day === 1 ? 'Gestern' : d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
       const tyIcon = { Person: ['phu:camera-person', '#ff6961'], Animal: ['phu:camera-pet', '#ffd60a'], Vehicle: ['mdi:car', '#64d2ff'], Motion: ['mdi:motion-sensor', 'rgba(255,255,255,.55)'] };
       const camChips = ['alle'].concat(this._cams.map((m) => m.cam.name))
-        .map((n) => `<button class="chip${T.cam === n ? ' on' : ''}" data-cam="${n}">${n === 'alle' ? 'Alle' : n}</button>`).join('');
+        .map((n) => `<button class="chip${T.cam === n ? ' on' : ''}" data-cam="${n}">${n === 'alle' ? 'Alle' : n}</button>`).join('')
+        + (this._nbOk ? `<button class="chip nbk" data-nb="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4A8.5 8.5 0 1 0 20 16 6.6 6.6 0 0 1 14 4z" fill="#e6d2ff"/><text class="z1" x="16" y="8" font-size="6" fill="#fff" font-weight="700">z</text><text class="z2" x="19" y="5" font-size="5" fill="#fff" font-weight="700">z</text><text class="z3" x="21.5" y="2.5" font-size="4" fill="#fff" font-weight="700">z</text></svg>Nachtbericht${this._nbNeu ? '<i></i>' : ''}</button>` : '');
       const ticks = [0, 6, 12, 18, 24].map((h) => `<div class="tick${h === 0 ? ' first' : h === 24 ? ' last' : ''}" style="left:${h / 24 * 100}%"><span>${String(h).padStart(2, '0')}:00</span></div>`).join('');
       const nd = new Date();
       const nowPos = T.day === 0 ? (nd.getHours() * 3600 + nd.getMinutes() * 60) / 864 : null;
@@ -898,6 +890,7 @@
       const T = this._tl;
       const t = ev.target.closest('button'); if (!t) return;
       if (t.dataset.nav) { const n = T.day + Number(t.dataset.nav); if (n < 0) return; T.day = n; this._tlLoad(); return; }
+      if (t.dataset.nb) { if (window.nachtbericht) window.nachtbericht.oeffnen(this._hass); return; }
       if (t.dataset.cam) { T.cam = t.dataset.cam; this._tlRender(); return; }
       if (t.dataset.all) { T.all = !T.all; this._tlRender(); return; }
       if (t.dataset.id) {

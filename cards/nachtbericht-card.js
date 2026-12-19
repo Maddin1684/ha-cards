@@ -1,3 +1,4 @@
+// nachtbericht-card v0.15 (19.12.2026): Mond neben „Nachtbericht“ jetzt Variante C – helle Sichel, drei „z“ steigen auf.
 // nachtbericht-card v0.14 (19.12.2026): Ohne Video die letzte abgeschlossene Nacht (ab 22 Uhr zeigte er die gerade begonnene, leere Nacht).
 // nachtbericht-card v0.13 (19.12.2026): Animiertes goldenes Mond-Symbol neben „Nachtbericht“ (Fenster-Kopf und Kartentitel; wiegt leicht, Stern funkelt, nur transform/opacity); im Fenster ohne ha-card (Theme-Rundung/Glas schnitt den Textanfang ab).
 // nachtbericht-card v0.12 (19.12.2026): Fenster bleibt unter der Dynamic Island (safe-area oben); Text vorne nicht mehr von der runden Kartenecke abgeschnitten (im Fenster ohne Rundung/Clipping).
@@ -33,23 +34,14 @@
   // Zugriffe wie im Dashboard: input_select.zugriff_<bereich> enthält die Anfangsbuchstaben der erlaubten Benutzer (z. B. 'M+R')
   const darf = (H, bereich) => { const st = H && H.states['input_select.zugriff_' + bereich]; if (!st) return true; const b = String((H.user && H.user.name) || '').trim().charAt(0).toUpperCase();
     return !b || String(st.state).split('+').includes(b); };
-  // animierter Mond (gold) für Titel – nur transform/opacity, feste Keyframes
+  // Mond-Symbol für Titel (gewählt Variante C): helle Sichel, drei „z“ steigen nacheinander auf – nur transform/opacity
   const MOND_CSS = `
-    .mond { display:inline-block; width:1.05em; height:1.05em; vertical-align:-0.12em; margin-left:.35em; overflow:visible; }
-    .mond .m { transform-origin:12px 12px; animation:nbMondW 6s ease-in-out infinite; }
-    .mond .s1 { transform-origin:19px 5px; animation:nbFunk 2.6s ease-in-out infinite; }
-    .mond .s2 { transform-origin:21px 11px; animation:nbFunk 2.6s ease-in-out 1.3s infinite; }
-    .mond .g { animation:nbGlow 4s ease-in-out infinite; }
-    @keyframes nbMondW { 0%, 100% { transform:rotate(-8deg); } 50% { transform:rotate(8deg); } }
-    @keyframes nbFunk { 0%, 100% { transform:scale(.4); opacity:.2; } 50% { transform:scale(1); opacity:1; } }
-    @keyframes nbGlow { 0%, 100% { opacity:.35; } 50% { opacity:.75; } }
+    .mond { display:inline-block; width:1em; height:1em; vertical-align:-0.1em; margin-left:.35em; overflow:visible; }
+    .mond .z1 { animation:nbZ 3.5s ease-in-out infinite; } .mond .z2 { animation:nbZ 3.5s ease-in-out 1.2s infinite; } .mond .z3 { animation:nbZ 3.5s ease-in-out 2.4s infinite; }
+    @keyframes nbZ { 0%, 100% { opacity:0; transform:translateY(2px); } 40%, 60% { opacity:1; transform:translateY(0); } }
     @media (prefers-reduced-motion:reduce) { .mond * { animation:none !important; } }
   `;
-  const MOND = `<svg class="mond" viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="nbmg" cx="40%" cy="40%" r="70%"><stop offset="0" stop-color="#ffe38a"/><stop offset="1" stop-color="#f5a623"/></radialGradient></defs>
-    <circle class="g" cx="10.5" cy="12.5" r="9" fill="#ffd60a" opacity=".35" style="filter:blur(2.5px)"/>
-    <path class="m" fill="url(#nbmg)" d="M12.6 3.2a8.6 8.6 0 1 0 8.2 11.4 6.9 6.9 0 0 1-8.2-11.4z"/>
-    <path class="s1" fill="#fff6c8" d="M19 2.6l.55 1.85 1.85.55-1.85.55L19 7.4l-.55-1.85-1.85-.55 1.85-.55z"/>
-    <path class="s2" fill="#fff6c8" d="M21 9.6l.35 1.05 1.05.35-1.05.35L21 12.4l-.35-1.05-1.05-.35 1.05-.35z"/></svg>`;
+  const MOND = `<svg class="mond" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4A8.5 8.5 0 1 0 20 16 6.6 6.6 0 0 1 14 4z" fill="#c9d2ff"/><text class="z1" x="16" y="8" font-size="6" fill="#fff" font-weight="700">z</text><text class="z2" x="19" y="5" font-size="5" fill="#fff" font-weight="700">z</text><text class="z3" x="21.5" y="2.5" font-size="4" fill="#fff" font-weight="700">z</text></svg>`;
   const median = (a) => { const b = a.filter((x) => x != null).sort((x, y) => x - y); return b.length ? b[b.length >> 1] : null; };
 
   const z = (v, d = 1) => Number(v).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
