@@ -1,0 +1,25 @@
+# Nacht-Zeitraffer – Stand 19.12.2026 (Test)
+# Bilder: /media/zeitraffer/bilder/<nacht>/<garten|hof>/<JJJJMMTT_HHMM>.jpg
+#   (aufgenommen per Automation "Zeitraffer – Bild aufnehmen", alle 2 Min, 22–8 Uhr;
+#    Garten nur in der Startposition "Wiese unten")
+# Videos: /media/zeitraffer/videos/<nacht>_<kamera>.mp4 – 14 Tage aufbewahrt
+# Einzelbilder werden nach dem Bau des Videos gelöscht.
+
+shell_command:
+  # baut aus jedem fertigen Nacht-Ordner ein MP4 (15 Bilder/s), löscht danach die Einzelbilder
+  # und räumt Videos älter als 14 Tage weg
+  zeitraffer_video: >-
+    d=/media/zeitraffer; mkdir -p $d/videos;
+    for f in $d/bilder/*/*/; do [ -d "$f" ] || continue;
+    n=$(basename "$(dirname "$f")"); k=$(basename "$f");
+    ffmpeg -y -loglevel error -framerate 15 -pattern_type glob -i "${f}*.jpg"
+    -vf "scale=640:-2,format=yuv420p" -c:v libx264 -crf 26 -preset veryfast
+    -movflags +faststart "$d/videos/${n}_${k}.mp4" && rm -rf "$f"; done;
+    rmdir $d/bilder/* 2>/dev/null;
+    find $d/videos -name '*.mp4' -mtime +14 -delete; true
+
+  # nur für den Test: zeigt Anzahl Bilder je Ordner und die Videos
+  zeitraffer_status: >-
+    d=/media/zeitraffer;
+    for f in $d/bilder/*/*/; do [ -d "$f" ] && echo "$f $(ls "$f" | wc -l) Bilder"; done;
+    ls -la $d/videos 2>/dev/null; du -sh $d 2>/dev/null; true
