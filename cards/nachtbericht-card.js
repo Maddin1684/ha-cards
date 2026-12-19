@@ -1,3 +1,4 @@
+// nachtbericht-card v0.22 (19.12.2026): status() liefert zusätzlich letzte (Video der letzten Nacht vorhanden) für den ELMO-Hinweis.
 // nachtbericht-card v0.21 (19.12.2026): Abschnitte laden immer aufgeklappt (Zuklappen gilt nur, solange das Fenster offen ist).
 // nachtbericht-card v0.20 (19.12.2026): wie Kamera-Karte v3.65 – Tier-Clip mit KI-Text „Person“ wird als Person gezeigt statt zu verschwinden.
 // nachtbericht-card v0.19 (19.12.2026): Banner-Untertext allgemein und täglich wechselnd (10 Sätze, z. B. „Schau, was heute Nacht los war“); nur bei Einsatz, Alarm, Rauchmelder oder Stromausfall der konkrete Satz.
@@ -544,7 +545,7 @@
     const p = (async () => { let br = null; try { br = await h.callWS({ type: 'media_source/browse_media', media_content_id: ORDNER }); } catch (e) {}
       const N = ((br && br.children) || []).map((x) => x.title || '').filter((n) => /^\d{8}_(garten|hof)\.mp4$/.test(n)).map((n) => n.slice(0, 8)).sort().pop() || null;
       const g = window.__nbGesehen || await gesehenLesen(h), j = new Date(), gestern = new Date(j); gestern.setDate(j.getDate() - 1);
-      return { N, neu: !!N && tagVon(N).toDateString() === gestern.toDateString() && g !== N }; })();
+      const letzte = !!N && tagVon(N).toDateString() === gestern.toDateString(); return { N, letzte, neu: letzte && g !== N }; })();
     window.__nbStatus = { z: Date.now(), p }; return p; };
   window.nachtbericht = { oeffnen, status };
   window.addEventListener('ll-custom', (e) => { const d = e.detail || {}; if (!d.nachtbericht) return; const ha = document.querySelector('home-assistant'); if (ha && ha.hass) oeffnen(ha.hass); });

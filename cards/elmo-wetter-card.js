@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.77 (19.12.2026): 'NACHTBERICHT' kommt morgens (5–12 Uhr, Video der letzten Nacht da) auch nach dem Ansehen – dann jedes 3. Mal statt jedes 2. Mal; solange der Hinweis zu sehen ist, öffnet ein Tipp irgendwo auf ELMO den Nachtbericht.
 // elmo-wetter-card v4.76 (19.12.2026): Morgens (5–12 Uhr), solange der Nachtbericht der letzten Nacht nicht gesehen ist, rollt abwechselnd mit 'FRAG MICH' 'NACHTBERICHT' mit Mond aus dem Punkt; Unterzeile 'Wie war die Nacht? Antippen'; Tipp auf beides öffnet das Nachtbericht-Fenster.
 // elmo-wetter-card v4.75 (19.12.2026): ELMO fragen – Antworten mit knopf 'nachtbericht' zeigen unter den Quellen den Knopf 'Nachtbericht öffnen ›' (öffnet das Nachtbericht-Fenster).
 // elmo-wetter-card v4.74 (18.12.2026): Wettertext – weniger Unschaerfe beim Erscheinen (Schein-Kopie 0,16/0,3 em statt 0,28/0,5 em, schwaecher, blendet in 0,5 s statt 0,7 s aus).
@@ -5621,7 +5622,7 @@ let saunaHtml = '';
       let lt = 0;
       card.addEventListener('click', (ev) => { if (this._pm) { this._posClick(ev); return; }
         // v4.72: mit fragen: jeder Tipp auf Haus/Karte wechselt zwischen Wettertext und Fragefeld; Doppeltipp führt weiter zur Wetter-Doku
-        if (this._c.fragen) { if (this._frKlick(ev)) { lt = 0; return; } const n = Date.now(); if (n - lt < 320) { lt = 0; if (this._fr) this._frZu(); this._nav(); return; } lt = n; this._frWechsel(ev); return; }
+        if (this._c.fragen) { if (this._frKlick(ev)) { lt = 0; return; } const n = Date.now(); if (n - lt < 320) { lt = 0; if (this._fr) this._frZu(); this._nav(); return; } lt = n; if (!this._fr && this._tip && this._tip.el && this._tip.nb && window.nachtbericht) { this._tipWeg(); window.nachtbericht.oeffnen(this._hass); return; } this._frWechsel(ev); return; }
         const n = Date.now(); if (n - lt < 320) { lt = 0; this._nav(); } else lt = n; });
       if (internal || studio) this._attachPanel(r.getElementById('tst'));
       if (studio) { this._dragInit(card); this._pinInit(card); }
@@ -6085,13 +6086,14 @@ let saunaHtml = '';
       if (this._ty && this._ty.t0 && !this._ty.done) return;   // v4.57: nicht während der Wettertext getippt wird
       const ziel = this._tipZiel(), titel = ziel && ziel.parentElement; if (!ziel || !titel) return;
       // v4.76: morgens (5–12 Uhr) bis der Nachtbericht gesehen ist, abwechselnd 'NACHTBERICHT' statt 'FRAG MICH'
-      if (window.nachtbericht && window.nachtbericht.status && this._hass) window.nachtbericht.status(this._hass).then((st) => { const h = new Date().getHours(); this._nbNeu = !!(st && st.neu) && h >= 5 && h < 12; }).catch(() => {});
+      if (window.nachtbericht && window.nachtbericht.status && this._hass) window.nachtbericht.status(this._hass).then((st) => { const h = new Date().getHours(); this._nbMorgen = !!(st && (st.letzte || st.neu)) && h >= 5 && h < 12; this._nbNeu = !!(st && st.neu); }).catch(() => {});
       if (!this._nbHoer) { this._nbHoer = () => { this._nbNeu = false; }; window.addEventListener('nachtbericht-gesehen', this._nbHoer); }
-      const nb = !!this._nbNeu && t.i % 2 === 0;
+      const nb = !!this._nbMorgen && (this._nbNeu ? t.i % 2 === 0 : t.i % 3 === 0);   // v4.77: auch nach dem Ansehen morgens jedes 3. Mal
       const L = this._tipFragen(), q = nb ? 'Wie war die Nacht? Antippen' : L[t.i % L.length]; t.i++;
       { const fm = this._grid.querySelector('.elmo-fragmich'); if (fm) { const ft = fm.querySelector('.fm-t'), sv = fm.querySelector('svg'); fm.dataset.nb = nb ? '1' : '';
         if (ft) ft.textContent = nb ? 'NACHTBERICHT' : 'FRAG MICH';
         if (sv && fm._svg) sv.innerHTML = nb ? '<path fill="url(#elmo-fm-n)" d="M12 2a10 10 0 1 0 10 10c0-.46-.04-.92-.1-1.36a5.4 5.4 0 0 1-4.4 2.26 5.5 5.5 0 0 1-3.14-10A10 10 0 0 0 12 2"/><defs><linearGradient id="elmo-fm-n" x1="0" x2="1"><stop offset="0" stop-color="#2f7dff"/><stop offset="1" stop-color="#30d158"/></linearGradient></defs>' : fm._svg; } }
+      t.nb = nb;
       const el = document.createElement('span'); el.className = 'elmo-tipp'; el.textContent = q;
       this._fontVon(ziel, el);   // v4.60/61: Schrift wie 'Sky·Weather KI'
       if (getComputedStyle(titel).position === 'static') titel.style.position = 'relative';
