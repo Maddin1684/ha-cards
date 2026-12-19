@@ -1,3 +1,4 @@
+// nachtbericht-card v0.21 (19.12.2026): Abschnitte laden immer aufgeklappt (Zuklappen gilt nur, solange das Fenster offen ist).
 // nachtbericht-card v0.20 (19.12.2026): wie Kamera-Karte v3.65 – Tier-Clip mit KI-Text „Person“ wird als Person gezeigt statt zu verschwinden.
 // nachtbericht-card v0.19 (19.12.2026): Banner-Untertext allgemein und täglich wechselnd (10 Sätze, z. B. „Schau, was heute Nacht los war“); nur bei Einsatz, Alarm, Rauchmelder oder Stromausfall der konkrete Satz.
 // nachtbericht-card v0.18 (19.12.2026): Kamera-Ereignisse genau wie in der Kamera-Karte – echte Aufnahmen (Reolink-Clips mit Person/Tier) mit passender KI-Beschreibung, Fehlalarme raus (vorher alle KI-Einträge, auch ohne sichtbare Aufnahme). Fenster-Kopf ohne grauen Streifen.
@@ -173,7 +174,7 @@
       $('seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) this._setKam(b.dataset.k); });
       $('pl').addEventListener('click', () => { const v = this._v; if (!v.src) return; if (v.paused) { if (v.ended) v.currentTime = 0; v.play().catch(() => {}); } else v.pause(); });
       r.addEventListener('click', (e) => { const fh = e.target.closest('.fh'); if (!fh) return; const f = fh.parentElement; f.classList.toggle('closed');
-        this._zu[f.dataset.id] = f.classList.contains('closed'); try { localStorage.setItem('nb_zu', JSON.stringify(this._zu)); } catch (x) {} });
+        this._zu[f.dataset.id] = f.classList.contains('closed'); });
       this._v.addEventListener('play', () => { this._pl(); this._loop(); });
       this._v.addEventListener('pause', () => this._pl());
       $('v').addEventListener('click', () => $('pl').click());
@@ -187,7 +188,7 @@
     }
 
     _fold(id, ic, name, inhalt) {
-      if (!this._zu) { try { this._zu = JSON.parse(localStorage.getItem('nb_zu') || '{}'); } catch (e) { this._zu = {}; } }
+      if (!this._zu) this._zu = {};   // v0.21: immer aufgeklappt laden
       return `<div class="fold${this._zu[id] ? ' closed' : ''}" data-id="${id}"><div class="fh"><span class="ft"><ha-icon icon="${ic}"></ha-icon></span><span class="lbl">${name}</span><span class="fx"><ha-icon class="fp" icon="mdi:plus-circle-outline"></ha-icon><ha-icon class="fm" icon="mdi:minus-circle-outline"></ha-icon></span></div><div class="fb"><div class="fi">${inhalt}</div></div></div>`;
     }
     _segOn() { this.shadowRoot.querySelectorAll('#seg button').forEach((b) => b.classList.toggle('on', b.dataset.k === this._kam)); }
