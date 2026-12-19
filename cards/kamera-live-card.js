@@ -1,3 +1,4 @@
+// kamera-live-card v3.64 (19.12.2026): Knopf „Nachtbericht“ ohne Lila – grau wie Alle/Hof/Garten, nur der Mond hell.
 // kamera-live-card v3.63 (19.12.2026): Chip „Nacht“ in der Kopfzeile wieder entfernt – stattdessen in der aufgeklappten Aufnahmen-Liste hinter Alle/Hof/Garten der lila Knopf „Nachtbericht“ mit Mond (drei z steigen auf); bricht auf dem iPhone in eine eigene Zeile um. Roter Punkt, solange ungesehen. Immer sichtbar.
 // kamera-live-card v3.62 (19.12.2026): Mit Chip „Nacht“ wird das Wort „Aufnahmen“ ausgeblendet, sobald die Hof/Garten-Chips sonst abgeschnitten würden (Symbol bleibt) – gemessen, auch bei Größenänderung.
 // kamera-live-card v3.61 (19.12.2026): Chip „Nacht“ immer sichtbar (auch ohne Zeitraffer zeigt das Fenster die letzte Nacht).
@@ -150,7 +151,7 @@
     .tlt .cap b.z { color:rgba(255,255,255,.35); }
     .tlt .cap ha-icon { --mdc-icon-size:13px; }
     .tlt .cap ha-icon.z { opacity:.35; }
-    .chip.nbk { position:relative; gap:5px; color:#ecd9ff; background:rgba(191,90,242,.22); box-shadow:inset 0 0 0 1px rgba(191,90,242,.5); }
+    .chip.nbk { position:relative; gap:5px; }
     .chip.nbk svg { width:15px; height:15px; overflow:visible; }
     .chip.nbk i { position:absolute; top:-2px; right:-2px; width:8px; height:8px; border-radius:50%; background:#ff453a; box-shadow:0 0 0 1.5px rgba(0,0,0,.35); }
     .chip.nbk .z1 { animation:klcZ 3.5s ease-in-out infinite; } .chip.nbk .z2 { animation:klcZ 3.5s ease-in-out 1.2s infinite; } .chip.nbk .z3 { animation:klcZ 3.5s ease-in-out 2.4s infinite; }
@@ -860,7 +861,7 @@
       const tyIcon = { Person: ['phu:camera-person', '#ff6961'], Animal: ['phu:camera-pet', '#ffd60a'], Vehicle: ['mdi:car', '#64d2ff'], Motion: ['mdi:motion-sensor', 'rgba(255,255,255,.55)'] };
       const camChips = ['alle'].concat(this._cams.map((m) => m.cam.name))
         .map((n) => `<button class="chip${T.cam === n ? ' on' : ''}" data-cam="${n}">${n === 'alle' ? 'Alle' : n}</button>`).join('')
-        + (this._nbOk ? `<button class="chip nbk" data-nb="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4A8.5 8.5 0 1 0 20 16 6.6 6.6 0 0 1 14 4z" fill="#e6d2ff"/><text class="z1" x="16" y="8" font-size="6" fill="#fff" font-weight="700">z</text><text class="z2" x="19" y="5" font-size="5" fill="#fff" font-weight="700">z</text><text class="z3" x="21.5" y="2.5" font-size="4" fill="#fff" font-weight="700">z</text></svg>Nachtbericht${this._nbNeu ? '<i></i>' : ''}</button>` : '');
+        + (this._nbOk ? `<button class="chip nbk" data-nb="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4A8.5 8.5 0 1 0 20 16 6.6 6.6 0 0 1 14 4z" fill="#c9d2ff"/><text class="z1" x="16" y="8" font-size="6" fill="#fff" font-weight="700">z</text><text class="z2" x="19" y="5" font-size="5" fill="#fff" font-weight="700">z</text><text class="z3" x="21.5" y="2.5" font-size="4" fill="#fff" font-weight="700">z</text></svg>Nachtbericht${this._nbNeu ? '<i></i>' : ''}</button>` : '');
       const ticks = [0, 6, 12, 18, 24].map((h) => `<div class="tick${h === 0 ? ' first' : h === 24 ? ' last' : ''}" style="left:${h / 24 * 100}%"><span>${String(h).padStart(2, '0')}:00</span></div>`).join('');
       const nd = new Date();
       const nowPos = T.day === 0 ? (nd.getHours() * 3600 + nd.getMinutes() * 60) / 864 : null;
