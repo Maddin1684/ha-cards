@@ -1,3 +1,4 @@
+// akuthinweis-card v1.26 (19.12.2026): Person/Tier kommen sofort – „sofort“ und Ruhezeit 0 griffen nie (Meldung heißt person_hof/person_garten/animal_…), dadurch ~2–3,5 s Wartezeit und nach „gesehen“ 3 Std. Sperre; neuer Kamera-Status umgeht die Update-Drossel.
 // akuthinweis-card v1.25 (18.12.2026): Haustür-Knopf im Kamerafenster auf iPad/Desktop sichtbar – liegt dort (Bild ohne schwarzen Rand) unten im Bild auf dunklem Glas; baut HA das Kamerabild neu auf, hängt er sich an das neue Bild statt zu verschwinden.
 // akuthinweis-card v1.24 (18.12.2026): Kamerafenster geht wieder auf – Haustür-Knopf wird beim Schließen sauber aus dem HA-Fenster entfernt (blieb hängen und blockierte das nächste Öffnen), Fenster wird nach 1 s notfalls erneut geöffnet; Antippen der Pille öffnet bei Person/Tier direkt den Stream.
 // akuthinweis-card v1.23 (18.12.2026): Haustür-Knopf per Verschiebung an die Bild-Unterkante (absolute Lage griff auf dem iPhone nicht).
@@ -48,7 +49,7 @@
 const V = '1.24';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
-const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0, tier: 0, tuer: 1 };
+const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0, tier: 0, person_hof: 0, person_garten: 0, animal_hof: 0, animal_garten: 0, tuer: 1 };
 const RUHE_STD = 3;
 const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158', gelb: '#ffd60a', lila: '#bf5af2', info: '#aeaeb2', enyaq: 'rgb(64,200,224)' };
 
@@ -371,7 +372,8 @@ class AkuthinweisCard extends HTMLElement {
     this._hass = h;
     if (this._c.demo) return;
     if (!this._seenGeladen) this._ladeSeen();
-    const jetzt = Date.now(); if (jetzt - (this._lp || 0) < 1500) { clearTimeout(this._tp); this._tp = setTimeout(() => this._pruefe(), 1600); return; }
+    const fd = h.states[E.feed] && h.states[E.feed].state, neu = fd !== this._fd; this._fd = fd;   // v1.26: neuer Kamera-Status sofort prüfen
+    const jetzt = Date.now(); if (!neu && jetzt - (this._lp || 0) < 1500) { clearTimeout(this._tp); this._tp = setTimeout(() => this._pruefe(), 1600); return; }
     this._lp = jetzt; this._pruefe();
   }
   // gesehen je Benutzer in den HA-Benutzerdaten (gilt auf allen Geräten dieses Benutzers)
@@ -392,7 +394,7 @@ class AkuthinweisCard extends HTMLElement {
     const sig = m.k + '|' + m.t + '|' + m.s;
     if (this._akt && this._akt.k === m.k) { if (sig !== this._sig) { this._sig = sig; this._aktualisiere(m); } return; }
     // neue Meldung erst zeigen, wenn sie 2 s lang ansteht (kurze Ausreißer beim Verbinden blenden sonst ein und gleich wieder aus)
-    const kk = m.k + '|' + m.a, sofort = m.k === 'person' || m.k === 'tier' || m.k === 'test';   // v1.19: Personen/Tiere ohne Wartezeit
+    const kk = m.k + '|' + m.a, sofort = /^(person|animal|tier|test)/.test(m.k);   // v1.19: Personen/Tiere ohne Wartezeit
     if (!sofort && (!this._kand || this._kand.k !== kk)) { this._kand = { k: kk, t: Date.now() }; clearTimeout(this._tw); this._tw = setTimeout(() => this._pruefe(), 2100); return; }
     if (!sofort && this._kand && Date.now() - this._kand.t < 2000) { clearTimeout(this._tw); this._tw = setTimeout(() => this._pruefe(), 2100 - (Date.now() - this._kand.t)); return; }
     this._sig = sig; this._zeig(m, true);
