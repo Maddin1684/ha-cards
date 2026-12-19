@@ -1,3 +1,4 @@
+// nachtbericht-card v0.19 (19.12.2026): Banner-Untertext allgemein und täglich wechselnd (10 Sätze, z. B. „Schau, was heute Nacht los war“); nur bei Einsatz, Alarm, Rauchmelder oder Stromausfall der konkrete Satz.
 // nachtbericht-card v0.18 (19.12.2026): Kamera-Ereignisse genau wie in der Kamera-Karte – echte Aufnahmen (Reolink-Clips mit Person/Tier) mit passender KI-Beschreibung, Fehlalarme raus (vorher alle KI-Einträge, auch ohne sichtbare Aufnahme). Fenster-Kopf ohne grauen Streifen.
 // nachtbericht-card v0.17 (19.12.2026): Licht die ganze Nacht an (Lampen der Beleuchtungs-Karte, ≥ 3 Std. zwischen 0 und 5 Uhr, zugriff_lampen), Türen/Fenster lange offen (≥ 2 Std. nachts, zugriff_sicherheit_turen), Himmel (Std. sternklar aus astroweather_cloud_cover, Mondphase, ISS-Überflug im Zeitstrahl).
 // nachtbericht-card v0.16 (19.12.2026): An- und Abwesenheiten der Personen nachts im Zeitstrahl (kam nach Hause / ging los, nur mit zugriff_personen); Banner meldet Ein-/Ausblenden an HA (card-visibility-changed), damit im Abschnitt keine leere Lücke bleibt.
@@ -462,7 +463,12 @@
     _render() {
       const d = this._d; if (!d) return; this._zeig(this._sichtbar()); if (this.hidden) return;
       this.$('t').textContent = 'Wie war die Nacht?';
-      this.$('s').textContent = this._kurz(d);
+      // v0.19: allgemeine Sätze, täglich wechselnd; nur bei Wichtigem (Einsatz, Alarm, Rauchmelder, Strom weg) der konkrete Satz
+      const wichtig = d.bes.filter((x) => x.satz && (x.rang || 9) <= 3).sort((x, y) => x.rang - y.rang)[0];
+      const POOL = ['Schau, was heute Nacht los war', 'Hier ist dein Rückblick auf die Nacht', 'Was ist passiert, während du geschlafen hast?', 'Der Zeitraffer der Nacht ist fertig',
+        'Kurz reinschauen – die Nacht im Überblick', 'Die Nacht in 20 Sekunden', 'Dein Nachtbericht ist bereit', 'Was hat sich nachts rund ums Haus getan?', 'Einmal kurz zurückspulen?', 'Alles, was nachts los war, auf einen Blick'];
+      const tag = Math.floor((tagVon(d.N || '20000101').getTime() - new Date(2026, 0, 1).getTime()) / 864e5);
+      this.$('s').textContent = wichtig ? wichtig.satz : POOL[((tag % POOL.length) + POOL.length) % POOL.length];
     }
     // allgemeiner Satz ohne Zahlen
     _kurz(d) {
