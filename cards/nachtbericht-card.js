@@ -1,3 +1,4 @@
+// nachtbericht-card v0.16 (19.12.2026): An- und Abwesenheiten der Personen nachts im Zeitstrahl (kam nach Hause / ging los, nur mit zugriff_personen); Banner meldet Ein-/Ausblenden an HA (card-visibility-changed), damit im Abschnitt keine leere Lücke bleibt.
 // nachtbericht-card v0.15 (19.12.2026): Mond neben „Nachtbericht“ jetzt Variante C – helle Sichel, drei „z“ steigen auf.
 // nachtbericht-card v0.14 (19.12.2026): Ohne Video die letzte abgeschlossene Nacht (ab 22 Uhr zeigte er die gerade begonnene, leere Nacht).
 // nachtbericht-card v0.13 (19.12.2026): Animiertes goldenes Mond-Symbol neben „Nachtbericht“ (Fenster-Kopf und Kartentitel; wiegt leicht, Stern funkelt, nur transform/opacity); im Fenster ohne ha-card (Theme-Rundung/Glas schnitt den Textanfang ab).
@@ -50,7 +51,7 @@
   const tagVon = (s) => new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8));
   const bildZeit = (s) => new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), +s.slice(9, 11), +s.slice(11, 13));
   const art = (t) => /person|mann|frau|kind|leute|jemand|mensch/i.test(t) ? 'person' : /katze|fuchs|hund|reh|igel|tier|vogel|marder|hase|dachs|wildschwein|maus|eichhörnchen/i.test(t) ? 'tier' : 'sonst';
-  const ART = { person: ['phu:camera-person', '#ff453a'], tier: ['phu:camera-pet', '#ffd60a'], sonst: ['mdi:cctv', 'var(--secondary-text-color)'], schnee: ['mdi:weather-snowy', '#bf5af2'], boe: ['mdi:weather-windy', '#f56300'], frost: ['mdi:snowflake-thermometer', '#0a84ff'], tuer: ['phu:panel-glass-door3-open', '#ff453a'] };
+  const ART = { person: ['phu:camera-person', '#ff453a'], tier: ['phu:camera-pet', '#ffd60a'], sonst: ['mdi:cctv', 'var(--secondary-text-color)'], schnee: ['mdi:weather-snowy', '#bf5af2'], boe: ['mdi:weather-windy', '#f56300'], frost: ['mdi:snowflake-thermometer', '#0a84ff'], tuer: ['phu:panel-glass-door3-open', '#ff453a'], da: ['mdi:home-import-outline', '#30d158'] };
 
   const CSS = `
     ${MOND_CSS}
@@ -235,7 +236,7 @@
       // 5. Besonderes: Verlauf der letzten 15 Nächte
       const bes = [], v0 = new Date(a.getTime() - 14 * 864e5);
       const hi = (await this._ws({ type: 'history/history_during_period', start_time: v0.toISOString(), end_time: bis.toISOString(), minimal_response: true, no_attributes: true, significant_changes_only: false,
-        entity_ids: [...OEFFNUNG.map((o) => o[0]), this._c.einsatz, this._c.alarm, this._c.rauch, this._c.wasser_lauf, this._c.ups] })) || {};
+        entity_ids: [...OEFFNUNG.map((o) => o[0]), ...Object.keys(H.states).filter((x) => x.startsWith('person.')), this._c.einsatz, this._c.alarm, this._c.rauch, this._c.wasser_lauf, this._c.ups] })) || {};
       const an = (id, test) => (hi[id] || []).map((x) => ({ s: String(x.s), t: new Date(((x.lu || x.lc) || 0) * 1000) })).filter((x) => test(x.s));
       const inNacht = (t) => t >= a && t < bis;
       const uhr = (t) => t.getHours() * 60 + t.getMinutes();
@@ -249,6 +250,13 @@
         bes.push({ ic, satz, rang: 5, f: selten ? '#ff453a' : 'var(--secondary-text-color)', text: `${name} geöffnet`, tag: selten ? 'ungewöhnlich' : '', sub: `${hm(t)} Uhr${heute.length > 1 ? ` · ${heute.length}× in der Nacht` : ''} · ${n ? `sonst ${n}× in 14 Nächten um diese Zeit` : 'sonst nachts nie um diese Zeit'}`, wt: hm(t), t });
         ev.push({ t, art: 'tuer', text: `${name} geöffnet`, ic });
       }
+      // An-/Abwesenheit: Wechsel von/zu home in der Nacht
+      if (darf(H, 'personen')) Object.keys(hi).filter((id) => id.startsWith('person.')).forEach((id) => {
+        const st = H.states[id], name = (st && st.attributes.friendly_name) || id.slice(7); let vor = null;
+        (hi[id] || []).forEach((x) => { const s1 = String(x.s), t = new Date(((x.lu || x.lc) || 0) * 1000);
+          if (vor != null && s1 !== vor && inNacht(t) && (s1 === 'home' || vor === 'home') && !/unknown|unavailable/.test(s1 + vor))
+            ev.push({ t, art: 'da', ic: s1 === 'home' ? 'mdi:home-import-outline' : 'mdi:home-export-outline', f: s1 === 'home' ? '#30d158' : 'var(--secondary-text-color)', text: s1 === 'home' ? `${name} kam nach Hause` : `${name} ist losgefahren` });
+          vor = s1; }); });
       const einmal = (id, test, ic, f, text, satz, rang) => { const x = an(id, test).find((y) => inNacht(y.t)); if (x) { bes.push({ ic, f, text, satz, rang, sub: `${hm(x.t)} Uhr`, wt: hm(x.t), t: x.t }); ev.push({ t: x.t, art: 'tuer', text, ic, f }); } };
       einmal(this._c.einsatz, (s) => s === 'on', 'mdi:fire-truck', '#ff453a', 'Feuerwehr-Einsatz', 'Es gab einen Einsatz', 1);
       if (darf(H, 'sicherheit_alarm')) einmal(this._c.alarm, (s) => s === 'triggered', 'mdi:shield-alert', '#ff453a', 'Alarm ausgelöst', 'Der Alarm hat ausgelöst', 2);
@@ -381,13 +389,15 @@
   class NachtberichtBanner extends NachtberichtCard {
     setConfig(c) { super.setConfig(c); this._stil = (c && c.stil) === 'b' ? 'b' : 'a'; }
     getCardSize() { return 1; }
+    getGridOptions() { return { columns: 'full', rows: 'auto' }; }
+    _zeig(an) { const weg = !an; if (this.hidden === weg) return; this.hidden = weg; this.dispatchEvent(new Event('card-visibility-changed', { bubbles: true, composed: true })); }
     _build() {
       const r = this.attachShadow({ mode: 'open' });
       r.innerHTML = `<style>${BCSS}</style><button class="ban ${this._stil}" id="b"><span class="ic"><ha-icon icon="mdi:weather-night" style="color:#fff"></ha-icon></span>
         <span class="tx"><span id="t"></span><small id="s"></small></span><ha-icon class="ch" icon="mdi:chevron-right"></ha-icon></button>`;
       this.$ = (i) => r.getElementById(i); this.hidden = true;
       this.$('b').addEventListener('click', () => this._tipp());
-      this._ev = (e) => { if (!this._c.immer && this._d && e.detail === this._d.N) this.hidden = true; }; window.addEventListener('nachtbericht-gesehen', this._ev);
+      this._ev = (e) => { if (!this._c.immer && this._d && e.detail === this._d.N) this._zeig(false); }; window.addEventListener('nachtbericht-gesehen', this._ev);
     }
     _sichtbar() {
       const d = this._d; if (!d) return false; if (this._c.immer) return true;
@@ -396,7 +406,7 @@
       return !!d.N && tagVon(d.N).toDateString() === gestern.toDateString() && j.getHours() >= 5 && j.getHours() < 11 && g !== d.N;
     }
     _render() {
-      const d = this._d; if (!d) return; this.hidden = !this._sichtbar(); if (this.hidden) return;
+      const d = this._d; if (!d) return; this._zeig(this._sichtbar()); if (this.hidden) return;
       this.$('t').textContent = 'Wie war die Nacht?';
       this.$('s').textContent = this._kurz(d);
     }
@@ -423,7 +433,7 @@
       return 'Heute Nacht war es ruhig';
     }
     _tipp() {
-      if (this._d && !this._c.immer) { gesehenSetzen(this._hass, this._d.N); this.hidden = true; }
+      if (this._d && !this._c.immer) { gesehenSetzen(this._hass, this._d.N); this._zeig(false); }
       window.nachtbericht.oeffnen(this._hass);
     }
   }
