@@ -1,3 +1,4 @@
+// nachtbericht-card v0.18 (19.12.2026): Kamera-Ereignisse genau wie in der Kamera-Karte – echte Aufnahmen (Reolink-Clips mit Person/Tier) mit passender KI-Beschreibung, Fehlalarme raus (vorher alle KI-Einträge, auch ohne sichtbare Aufnahme). Fenster-Kopf ohne grauen Streifen.
 // nachtbericht-card v0.17 (19.12.2026): Licht die ganze Nacht an (Lampen der Beleuchtungs-Karte, ≥ 3 Std. zwischen 0 und 5 Uhr, zugriff_lampen), Türen/Fenster lange offen (≥ 2 Std. nachts, zugriff_sicherheit_turen), Himmel (Std. sternklar aus astroweather_cloud_cover, Mondphase, ISS-Überflug im Zeitstrahl).
 // nachtbericht-card v0.16 (19.12.2026): An- und Abwesenheiten der Personen nachts im Zeitstrahl (kam nach Hause / ging los, nur mit zugriff_personen); Banner meldet Ein-/Ausblenden an HA (card-visibility-changed), damit im Abschnitt keine leere Lücke bleibt.
 // nachtbericht-card v0.15 (19.12.2026): Mond neben „Nachtbericht“ jetzt Variante C – helle Sichel, drei „z“ steigen auf.
@@ -46,12 +47,15 @@
   `;
   const MOND = `<svg class="mond" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4A8.5 8.5 0 1 0 20 16 6.6 6.6 0 0 1 14 4z" fill="#c9d2ff"/><text class="z1" x="16" y="8" font-size="6" fill="#fff" font-weight="700">z</text><text class="z2" x="19" y="5" font-size="5" fill="#fff" font-weight="700">z</text><text class="z3" x="21.5" y="2.5" font-size="4" fill="#fff" font-weight="700">z</text></svg>`;
   // Lampen der Beleuchtungs-Karte aus dem Übersicht-Dashboard (wie akuthinweis-card), 1 Std. gemerkt
-  const lampen = async (H) => { const c = window.__nbLampen; if (c && Date.now() - c.z < 3600e3) return c.l;
-    const set = new Set(), sam = (o) => { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(sam);
+  const lampen = async (H) => (await dash(H)).l;
+  const kameras = async (H) => (await dash(H)).k;
+  const dash = async (H) => { const c = window.__nbLampen; if (c && Date.now() - c.z < 3600e3) return c;
+    const set = new Set(), kam = []; const sam = (o) => { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(sam);
+      if (o.type === 'custom:kamera-live-card' && !kam.length) { (o.cameras || []).forEach((m) => m && m.media && kam.push({ name: m.name, media: m.media, gap: o.merge_gap_s, gapT: o.merge_gap_tier_s, res: o.clip_resolution || 'sub', todo: o.ki_todo })); }
       if (o.type === 'custom:beleuchtung-card') { (o.rooms || []).forEach((r) => { (r.lights || []).forEach((e) => e && set.add(e)); (r.cards || []).forEach((k) => k && k.entity && set.add(k.entity)); }); return; }
       Object.keys(o).forEach((k) => sam(o[k])); };
     try { sam(await H.callWS({ type: 'lovelace/config', url_path: null })); } catch (e) {}
-    const l = [...set].filter((e) => e.startsWith('light.') || e.startsWith('switch.')); window.__nbLampen = { z: Date.now(), l }; return l; };
+    const l = [...set].filter((e) => e.startsWith('light.') || e.startsWith('switch.')); window.__nbLampen = { z: Date.now(), l, k: kam }; return window.__nbLampen; };
   // An-Zeiten (Intervalle) eines Verlaufs innerhalb [A, B]
   const anZeiten = (rows, A, B, istAn) => { const out = []; let an = null;
     (rows || []).forEach((x) => { const t = new Date(((x.lu || x.lc) || 0) * 1000), on = istAn(String(x.s)); if (on && !an) an = t; else if (!on && an) { out.push([an, t]); an = null; } });
@@ -220,9 +224,29 @@
       }
       // 3. Ereignisse: KI-Kamera + Wetter
       const ev = [];
-      const li = await this._ws({ type: 'todo/item/list', entity_id: this._c.ki_todo });
-      ((li && li.items) || []).forEach((i) => { const p = String(i.summary || '').split('|'), t = new Date((Number(p[1]) || 0) * 1000), text = String(i.description || '').replace(/^✓\s*/, '').trim();
-        if (darf(H, 'sicherheit_kamera') && t >= a && t < bis && text && !/^fehlalarm|nichts eindeutiges/i.test(text)) ev.push({ t, kam: (p[0] || '').toLowerCase(), art: art(text), text, wo: p[0] }); });
+      // Kamera wie in der Kamera-Karte: Reolink-Aufnahmen mit Person/Tier, KI-Text zugeordnet, Fehlalarme raus
+      if (darf(H, 'sicherheit_kamera')) {
+        const KAMS = await kameras(H), li = await this._ws({ type: 'todo/item/list', entity_id: (KAMS[0] && KAMS[0].todo) || this._c.ki_todo });
+        const ki = ((li && li.items) || []).map((i) => { const p = String(i.summary || '').split('|'); return { cam: p[0], ts: Number(p[1]) || 0, text: String(i.description || '') }; }).filter((k) => k.ts && k.text);
+        const tage = [new Date(a.getFullYear(), a.getMonth(), a.getDate()), new Date(bis.getFullYear(), bis.getMonth(), bis.getDate())].filter((d, n, A) => n === 0 || +d !== +A[0]);
+        for (const m of KAMS) { const clips = [];
+          for (const d of tage) { const r = await this._ws({ type: 'media_source/browse_media', media_content_id: `media-source://reolink/DAY|${m.media.entry}|${m.media.channel || 0}|${m.res}|${d.getFullYear()}|${d.getMonth() + 1}|${d.getDate()}` });
+            ((r && r.children) || []).forEach((ch) => { const mt = /^(\d\d):(\d\d):(\d\d)\s+(\d+):(\d\d):(\d\d)\s*(.*)$/.exec(ch.title || ''); if (!mt) return;
+              clips.push({ t0: d.getTime() / 1000 + (+mt[1]) * 3600 + (+mt[2]) * 60 + (+mt[3]), dur: (+mt[4]) * 3600 + (+mt[5]) * 60 + (+mt[6]), types: (mt[7] || '').split(/\s+/).filter(Boolean) }); }); }
+          clips.sort((x, y) => x.t0 - y.t0);
+          const tierNur = (x) => x.types.includes('Animal') && !x.types.includes('Person') && !x.types.includes('Vehicle'), M = [];
+          clips.forEach((c) => { const p = M[M.length - 1], gap = p ? c.t0 - (p.t0 + p.dur) : 0;
+            if (p && (gap <= (m.gap != null ? +m.gap : 30) || (tierNur(p) && tierNur(c) && gap <= (m.gapT != null ? +m.gapT : 300)))) { p.dur = Math.max(p.dur, c.t0 + c.dur - p.t0); c.types.forEach((x) => { if (!p.types.includes(x)) p.types.push(x); }); }
+            else M.push({ ...c, types: c.types.slice() }); });
+          M.forEach((c) => { const t = new Date(c.t0 * 1000); if (t < a || t >= bis) return;
+            let best = null, bd = 1e9; ki.forEach((k) => { if (k.cam !== m.name) return; const dd = k.ts - c.t0; if ((dd < -20 || dd > c.dur + 60) && (dd < -75 || dd > 20)) return; const ad = Math.abs(dd); if (ad < bd) { bd = ad; best = k; } });
+            const text = best ? best.text.replace(/^✓\s*/, '').trim() : ''; if (/^fehlalarm/i.test(text)) return;
+            // wie Kamera-Karte v3.34: nennt die KI eine Person, aber kein Tier, war 'Animal' eine Fehlerkennung
+            if (best && c.types.includes('Animal') && /Person|Kind/i.test(text) && !/Katze|Hund|Tier|Fuchs|Igel|Vogel|Vögel|Marder|Waschbär|Reh|Hase|Maus|Eichhörnchen/i.test(text)) c.types = c.types.filter((x) => x !== 'Animal');
+            if (!c.types.some((x) => x === 'Person' || x === 'Animal')) return;
+            const typ = c.types.includes('Person') && !(best && c.types.includes('Animal') && !/person|kind/i.test(text) && /katze|hund|tier|fuchs|igel|vogel|marder|reh|hase|maus/i.test(text)) ? 'person' : 'tier';
+            ev.push({ t, kam: m.name.toLowerCase(), art: text ? art(text) === 'sonst' ? typ : art(text) : typ, text: text || (typ === 'person' ? 'Person erkannt' : 'Tier erkannt'), wo: m.name }); }); }
+      }
       const sb = H.states[this._c.schnee_beginn], se = H.states[this._c.schnee_ende];
       const SB = sb ? new Date(String(sb.state).replace(' ', 'T')) : null, SE = se ? new Date(String(se.state).replace(' ', 'T')) : null;
       if (SB && !isNaN(SB) && SB >= a && SB < bis) ev.push({ t: SB, art: 'schnee', text: 'Schneefall beginnt' });
@@ -485,7 +509,7 @@
     @media (min-width:700px) { .sh { left:50%; right:auto; width:520px; bottom:auto; top:50%; max-height:calc(100% - 80px); transform:translate(-50%,-46%); opacity:0; transition:transform .35s cubic-bezier(.2,.9,.25,1), opacity .25s; }
       .on .sh { transform:translate(-50%,-50%); opacity:1; } .gr { visibility:hidden; } }
     .gr { width:36px; height:5px; border-radius:3px; background:rgba(235,235,245,.28); margin:7px auto 0; }
-    .top { flex:none; display:flex; align-items:center; gap:10px; padding:10px 16px 8px; background:rgba(30,30,34,.82); -webkit-backdrop-filter:blur(24px); backdrop-filter:blur(24px); }
+    .top { flex:none; display:flex; align-items:center; gap:10px; padding:10px 16px 8px; }
     .top h2 { flex:1; margin:0; font-size:22px; font-weight:700; letter-spacing:-.02em; line-height:1.2; }
     .top h2 small { display:block; font-size:12px; font-weight:400; letter-spacing:0; color:rgba(235,235,245,.6); }
     .x { flex:none; width:32px; height:32px; border-radius:50%; border:0; padding:0; background:rgba(120,120,128,.32); color:rgba(235,235,245,.75); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:inset 0 .5px 0 rgba(255,255,255,.25); }
