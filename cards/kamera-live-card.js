@@ -1,3 +1,4 @@
+// kamera-live-card v3.71 (21.12.2026): Vollbild – Mikro-Knopf oeffnet das HA-Fenster (Gegensprechen ueber go2rtc ging mit den Reolinks nicht, Bild blieb stehen); Hinweis beim Ton: mit Ton leicht verzoegert, ohne Ton Echtzeit.
 // kamera-live-card v3.70 (21.12.2026): Vollbild-Ton – mit Ton an laeuft der Stream ueber MSE (WebRTC kann den AAC-Ton der Reolinks nicht), sonst weiter WebRTC; blockt iOS den Ton, Hinweis 'Fuer Ton aufs Bild tippen'.
 // kamera-live-card v3.69 (21.12.2026): Vollbild startet sofort (Autoplay, stumm bis Ton an), iOS-Play-Knopf ausgeblendet.
 // kamera-live-card v3.68 (21.12.2026): Vollbild in HD – je Kamera hd_entity (Reolink-Hauptstream, RTSP) ueber reines WebRTC; Standbild (snapshot_hd) steht sofort, bis der Stream laeuft; liefert WebRTC nach 8 s kein Bild, einmal Automatik.
@@ -830,8 +831,9 @@
         F.btns.push({ ctl, b });
       });
       bar.insertAdjacentHTML('beforeend', '<span class="sep"></span><button class="snd" aria-label="Ton"><ha-icon icon="mdi:volume-off"></ha-icon></button><button class="mic" aria-label="Gegensprechen"><ha-icon icon="mdi:microphone"></ha-icon></button>');
-      q('.snd').addEventListener('click', (ev) => { ev.stopPropagation(); this._haptic(); F.sound = !F.sound; this._fsUnlock(); this._fsStream(); this._fsTip(F.sound ? 'Ton an' : 'Ton aus'); this._fsShow(); });
-      q('.mic').addEventListener('click', (ev) => { ev.stopPropagation(); this._haptic(); this._fsTalk(!F.talking); });
+      q('.snd').addEventListener('click', (ev) => { ev.stopPropagation(); this._haptic(); F.sound = !F.sound; this._fsUnlock(); this._fsStream(); this._fsTip(F.sound ? 'Ton an · Bild leicht verzögert' : 'Ton aus · Echtzeit'); this._fsShow(); });
+      // v3.71: Gegensprechen ueber go2rtc klappt mit den Reolinks nicht (Bild stand) – Mikro oeffnet das HA-Fenster, dort geht es
+      q('.mic').addEventListener('click', (ev) => { ev.stopPropagation(); q('.ha').click(); });
       q('.x').addEventListener('click', (ev) => { ev.stopPropagation(); this._haptic(); this._fsClose(true); });
       q('.ha').addEventListener('click', (ev) => {
         ev.stopPropagation(); this._haptic();
@@ -877,7 +879,6 @@
       cw.innerHTML = '';
       const useW = this._c.live_source === 'webrtc_camera' && customElements.get('webrtc-camera');
       F.w = !!useW;
-      F.q('.mic').style.display = useW ? '' : 'none';
       if (useW) {
         const isAdm = this._c.admin_restream !== false && !!(this._hass && this._hass.user && this._hass.user.is_admin);
         // v3.67: Echtzeit – standardmaessig derselbe go2rtc-Restream wie die Karte (laeuft schon, kein Kaltstart, kein Puffer), nur WebRTC
