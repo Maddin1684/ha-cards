@@ -1,3 +1,4 @@
+// kamera-live-card v3.67 (21.12.2026): Vollbild in Echtzeit – nimmt jetzt denselben go2rtc-Restream wie die Karte (live_entity bzw. restream) nur ueber WebRTC statt der HA-Kamera-Entitaet (die baute jedes Mal neu auf und puffert mehrere Sekunden); HD nur noch per hd_restream/hd_entity.
 // kamera-live-card v3.66 (21.12.2026): Option vollbild: true – der Vollbild-Knopf oeffnet ein eigenes Vollbild statt des HA-Fensters: HD-Live (WebRTC), rundes PTZ-Steuerkreuz wie in der Reolink-App (halten = fahren, loslassen = Stopp; je Kamera ptz: auf/ab/links/rechts/stopp/zoom), Zoom +/- halten, Leiste mit Positionen/Scheinwerfer, Ton und Gegensprechen (Mikrofon ueber WebRTC Camera); Knopf oben rechts oeffnet weiter das HA-Fenster. Optional je Kamera hd_restream (go2rtc-Stream mit Gegensprech-Rueckkanal) bzw. hd_entity.
 // kamera-live-card v3.65 (19.12.2026): Clip, den Reolink nur als Tier markiert und die KI als Person beschreibt, verschwand komplett (Tier entfernt, keine Person übrig) – jetzt wird er als Person gezeigt (KI hat Vorrang) und lässt sich im KI-Training korrigieren.
 // kamera-live-card v3.64 (19.12.2026): Knopf „Nachtbericht“ ohne Lila – grau wie Alle/Hof/Garten, nur der Mond hell.
@@ -796,7 +797,7 @@
       host.style.cssText = 'position:fixed;inset:0;z-index:2147483000;';
       const sr = host.attachShadow({ mode: 'open' });
       sr.innerHTML = `<style>${FS_CSS}</style><div class="fs"><div class="vid"><div class="cw"></div><div class="det"></div></div>
-        <div class="top"><div class="name gl"><span class="dot"></span><span class="nm"></span><small>Live · HD</small></div><span class="sp"></span>
+        <div class="top"><div class="name gl"><span class="dot"></span><span class="nm"></span><small>Live</small></div><span class="sp"></span>
         <button class="rb gl ha" aria-label="HA-Ansicht"><ha-icon icon="mdi:open-in-app"></ha-icon></button>
         <button class="rb gl x" aria-label="Schliessen"><ha-icon icon="mdi:close"></ha-icon></button></div>
         <div class="talk gl"><ha-icon icon="mdi:microphone"></ha-icon><span>Du sprichst</span><span class="lv"><i></i><i></i><i></i><i></i></span><span class="tt">0:00</span></div>
@@ -873,7 +874,10 @@
       F.q('.mic').style.display = useW ? '' : 'none';
       if (useW) {
         const isAdm = this._c.admin_restream !== false && !!(this._hass && this._hass.user && this._hass.user.is_admin);
-        const src = cam.hd_restream && isAdm ? { url: 'rtsp://127.0.0.1:18554/' + cam.hd_restream } : { entity: cam.hd_entity || cam.camera };
+        // v3.67: Echtzeit – standardmaessig derselbe go2rtc-Restream wie die Karte (laeuft schon, kein Kaltstart, kein Puffer), nur WebRTC
+        const src = cam.hd_restream && isAdm ? { url: 'rtsp://127.0.0.1:18554/' + cam.hd_restream } : cam.hd_entity ? { entity: cam.hd_entity }
+          : cam.restream && isAdm ? { url: 'rtsp://127.0.0.1:18554/' + cam.restream } : { entity: cam.live_entity || cam.camera };
+        if (this._c.webrtc_only !== false && !F.wFail) src.mode = 'webrtc';
         F.card = document.createElement('webrtc-camera');
         F.card.setConfig({ ...src, media: F.talking ? 'video,audio,microphone' : 'video,audio', muted: !F.sound, ui: false, background: true, intersection: 0, digital_ptz: false,
           style: ':host,ha-card,video-rtc{display:block;height:100%;background:#000} ha-card{border:0!important;box-shadow:none!important;background:#000!important;border-radius:0!important} ha-card::before,ha-card::after{display:none!important} video{width:100%!important;height:100%!important;object-fit:contain!important}' +
