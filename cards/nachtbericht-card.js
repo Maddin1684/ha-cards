@@ -1,3 +1,4 @@
+// nachtbericht-card v0.26 (20.12.2026): Ereignis-Pille im Zeitraffer mit „Uhr“ hinter der Uhrzeit.
 // nachtbericht-card v0.25 (20.12.2026): Mondbild = echtes Mondfoto aus sensor.mondphase_elm (entity_picture /local/mond2/<phase>.png, wie Wetterstation und Entitäten); gezeichnete Phase nur noch als Ersatz.
 // nachtbericht-card v0.24 (20.12.2026): Mond – Auf- und Untergang mit Ort („geht hinter dem Ebertsberg auf“, Landmarken wie im Wettertext mond_richtung) im Zeitstrahl und als Zeile „Mond“ mit Bild in aktueller Phase (Beleuchtung astroweather_moon_phase, zu-/abnehmend aus mondphase_elm).
 // nachtbericht-card v0.36 (20.12.2026): Doppel-Video in Dauerschleife; im Nachtbericht-Fenster bleibt der Zeitraffer oben stehen, nur der Bereich darunter scrollt.
@@ -511,7 +512,7 @@
       let nah = null; if (t) for (const e of this._evHier()) { const j = this._idx(e.t); if (Math.abs(j - i) <= 6) { nah = e; break; } }
       const pop = this._beide ? $('pop_' + (nah && nah.kam && d.vid[nah.kam] ? nah.kam : this._kam)) : $('pop');
       if (this._beide) KAM.forEach(([k]) => { const q = $('pop_' + k); if (q !== pop) q.classList.remove('on'); });
-      if (nah) { pop.innerHTML = `<ha-icon icon="${nah.ic || ART[nah.art][0]}" style="color:${nah.f || ART[nah.art][1]}"></ha-icon>${esc((nah.ca ? 'gegen ' + nah.t.getHours() + ' Uhr' : hm(nah.t)) + ' · ' + nah.text)}`; pop.classList.add('on'); } else pop.classList.remove('on');
+      if (nah) { pop.innerHTML = `<ha-icon icon="${nah.ic || ART[nah.art][0]}" style="color:${nah.f || ART[nah.art][1]}"></ha-icon>${esc((nah.ca ? 'gegen ' + nah.t.getHours() + ' Uhr' : hm(nah.t) + ' Uhr') + ' · ' + nah.text)}`; pop.classList.add('on'); } else pop.classList.remove('on');
       const rate = nah && this._langsam ? 0.3 : 1; if (v.playbackRate !== rate) v.playbackRate = rate;
     }
 
