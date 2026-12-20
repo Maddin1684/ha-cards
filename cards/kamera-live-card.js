@@ -1,3 +1,4 @@
+// kamera-live-card v3.78 (21.12.2026): Im HA-Kamerafenster Steuerkreuz direkt unter dem Bild, Haustuer-Knopf direkt ueber dem Bild.
 // kamera-live-card v3.77 (21.12.2026): Fix v3.76 – Kreuz/Haustuer verschwanden (wurden umgehaengt und verloren die Steuerung); Platz jetzt bis zur Unterkante des HA-Fensters gemessen, ohne Platz unten im Bild.
 // kamera-live-card v3.76 (21.12.2026): Kreuz/Haustuer im HA-Fenster – Platz unter dem Bild bis zur Unterkante des Kamerabereichs gemessen (lag auf dem iPhone noch oben), etwas kompakter; ohne Platz hinter die Bild-Huelle gesetzt.
 // kamera-live-card v3.75 (21.12.2026): PTZ-Kreuz/Haustuer im HA-Fenster wieder sicher unter dem Bild (groesstes sichtbares Video als Bezug – auf dem iPhone lag es oben, weil ein verstecktes Element gemessen wurde).
@@ -1786,21 +1787,13 @@
       const r = (v || cam).getBoundingClientRect(); if (!r.height) return;
       const ar = vw && vh ? vw / vh : r.width / r.height, h = Math.min(r.width / ar, r.height);
       const bottom = r.top + (r.height - h) / 2 + h;
-      // v3.77: Platz unter dem Bild bis zur Unterkante des Fensters (Dialog) messen, abzueglich HA-Knopfzeile + „Sprechen beginnen“;
-      // nie umhaengen (sonst verlor es seine Steuerung). Reicht der Platz nicht (iPad-Fenster), unten ins Bild legen.
-      // Grenze = erster umgebender Behaelter, der abschneidet oder scrollt (Fensterinhalt), sonst der Bildschirm
-      let unten = window.innerHeight;
-      for (let el = cam, k = 0; el && k < 30; k++) {
-        el = el.parentElement || (el.parentNode && el.parentNode.host) || null; if (!el || el === document.body) break;
-        const cs = getComputedStyle(el), q = el.getBoundingClientRect();
-        if (q.height > 0 && /(hidden|auto|scroll|clip)/.test(cs.overflowY + cs.overflow)) { unten = Math.min(unten, q.bottom); break; }
-      }
-      const hatPad = !!this._r.querySelector('.pad'), ps = hatPad ? 108 : 0, zb = 44, tuH = this._tu ? 78 : 0, need = (hatPad ? ps + (this.ptz.zoom ? 34 : 8) : 0) + tuH;
-      const imRand = unten - bottom - 150 >= need;
+      // v3.78: Kreuz direkt UNTER dem Bild, Haustuer-Knopf direkt UEBER dem Bild (im schwarzen Rand)
+      const hatPad = !!this._r.querySelector('.pad'), ps = hatPad ? 108 : 0, zb = 44, tuH = this._tu ? 78 : 0, need = hatPad ? ps + (this.ptz.zoom ? 34 : 8) : 0;
+      const imRand = true, oben = bottom - h;
       this.style.height = '0px';
       const me = this.getBoundingClientRect();
-      const top = Math.round((imRand ? bottom + 10 : bottom - need - 10) - me.top);
-      const sig = [top, Math.round(r.width), Math.round(r.left - me.left), imRand].join('|'); if (sig === this._sig) return; this._sig = sig;
+      const top = Math.round(bottom + 10 - me.top), tuTop = Math.round(oben - tuH - 6 - (bottom + 10));
+      const sig = [top, tuTop, Math.round(r.width), Math.round(r.left - me.left)].join('|'); if (sig === this._sig) return; this._sig = sig;
       const ly = this._r.querySelector('.ly'), pad = this._r.querySelector('.pad'), zm = this._r.querySelector('.zm');
       Object.assign(ly.style, { top: top + 'px', left: Math.round(r.left - me.left) + 'px', width: Math.round(r.width) + 'px', height: need + 'px' });
       ly.style.setProperty('--ps', ps + 'px'); ly.style.setProperty('--zb', zb + 'px');
@@ -1808,7 +1801,7 @@
       if (pad) Object.assign(pad.style, { left: (cx - ps / 2) + 'px', top: '0px' });
       if (zm) Object.assign(zm.style, { left: (cx - ps / 2 - zb - 28) + 'px', top: (ps / 2 - zb / 2 - 4) + 'px', width: (ps + 2 * zb + 56) + 'px' });
       const tu = this._r.querySelector('.tu');
-      if (tu) { const tw = Math.min(440, Math.round(r.width)); Object.assign(tu.style, { left: Math.round(cx - tw / 2) + 'px', width: tw + 'px', top: (hatPad ? ps + (this.ptz.zoom ? 26 : 0) : 0) + 'px' }); }
+      if (tu) { const tw = Math.min(440, Math.round(r.width)); Object.assign(tu.style, { left: Math.round(cx - tw / 2) + 'px', width: tw + 'px', top: tuTop + 'px' }); }
     }
   }
   if (!customElements.get('klc-ptz')) customElements.define('klc-ptz', KlcPtz);
