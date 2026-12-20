@@ -395,7 +395,7 @@
       if (this._hBusy || Date.now() - (this._hTry || 0) < 120000) return;
       this._hBusy = true; this._hTry = Date.now();
       try {
-        const id = this._e.temp, r = await this._hass.callWS({ type: 'history/history_during_period', start_time: new Date(Math.min(Date.now() - 8 * 3600000, new Date().setHours(0, 0, 0, 0))).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false });
+        const id = this._e.temp, r = await this._hass.callWS({ type: 'history/history_during_period', start_time: new Date(Date.now() - 8 * 3600000).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false });
         this._pts = ((r && r[id]) || []).map((x) => [(x.lu || x.lc) * 1000, parseFloat(x.s)]).filter((x) => !isNaN(x[1]));
         this._histAt = Date.now(); this._sig = ''; this._render();
       } catch (e) { /* kein Verlauf */ }
