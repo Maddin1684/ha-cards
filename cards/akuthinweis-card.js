@@ -1,3 +1,4 @@
+// akuthinweis-card v1.29 (21.12.2026): Person/Tier öffnet das HA-Kamerafenster in HD; darin sitzt wie im Vollbild der Kamerakarte das PTZ-Steuerkreuz und bei Hof die Haustür (über window.kameraPtz der kamera-live-card).
 // akuthinweis-card v1.28 (20.12.2026): Person/Tier im Hof/Garten bleiben 3 Min. nach der letzten Erkennung stehen (vorher nur, solange sensor.smart_feed_state auf person_… stand – nach Sekunden „door“/„ok“, Banner weg); mehrere Erkennungen kurz hintereinander = ein Anlass, Untertext „vor x Min.“.
 // akuthinweis-card v1.27 (19.12.2026): „Alle weg – Licht an“ zählt nur noch die Lampen der Beleuchtungs-Karte (aus der Konfiguration von „Übersicht“ gelesen, alle 10 Min. aufgefrischt); ohne geladene Liste kein Licht-Hinweis.
 // akuthinweis-card v1.26 (19.12.2026): Person/Tier kommen sofort – „sofort“ und Ruhezeit 0 griffen nie (Meldung heißt person_hof/person_garten/animal_…), dadurch ~2–3,5 s Wartezeit und nach „gesehen“ 3 Std. Sperre; neuer Kamera-Status umgeht die Update-Drossel.
@@ -138,7 +139,8 @@ const E = {
   zbWatchdog: 'automation.zigbee_watchdog_slzb_06u_zigbee2mqtt', saunaT: 'sensor.saunatemp_sauna', saunaGaenge: 'counter.sauna_gange_heute',
 };
 // v1.13: Vollbild-Kameras (wie Option „Vollbild“ der kamera-live-card)
-const VOLL = { 'camera.reolink_trackmix_poe_klares_objektiv_0': 'camera.reolink_trackmix_poe_fliessendes_objektiv_0', 'camera.garten_hochauflosung': 'camera.garten_standardauflosung' };
+// v1.29: Kamerafenster jetzt in HD (wie Vollbild der Kamerakarte) – keine Umleitung mehr auf die Standardauflösung
+const VOLL = {};
 // v1.10: Live-Kameras (Generic-Kamera auf den go2rtc-Restream), wie live_entity in der kamera-live-card
 const LIVE = { 'camera.reolink_trackmix_poe_klares_objektiv_0': 'camera.kamera_hof_live', 'camera.garten_hochauflosung': 'camera.kamera_garten_live' };
 const ZB_ROUTER = ['light.hangelampe_emilian', 'light.beleuchtung_schrank_schlafen', 'select.0xa4c1380e1d4fffff_power_on_behavior', 'number.wandmodul_emilian_delayed_power_on_time'];
@@ -612,6 +614,8 @@ class AkuthinweisCard extends HTMLElement {
     auf();
     // v1.24: Fenster nach 1 s nicht offen → noch einmal öffnen
     clearTimeout(this._aufT); this._aufT = setTimeout(() => { const d = ha && ha.shadowRoot && ha.shadowRoot.querySelector('ha-more-info-dialog'); const id = d && (d.entityId ?? d._entityId); if (!d || (id !== undefined && id !== vid)) auf(); }, 1000);
+    // v1.29: PTZ-Steuerkreuz (+ bei Hof Haustür) wie im Vollbild der Kamerakarte (window.kameraPtz); ohne Kamerakarte wie bisher nur die Haustür
+    if (window.kameraPtz && window.kameraPtz.ins(this._hass, vid)) return;
     if (hof && this._hass.states[E.tuerAuf]) this._tuerInsFenster(vid);
   }
   // v1.14: Haustür-Regler direkt ins HA-Kamerafenster unter das Bild setzen (innerhalb des Dialogs, sonst wäre er nicht bedienbar)

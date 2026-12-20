@@ -1,3 +1,4 @@
+// kamera-live-card v3.74 (21.12.2026): PTZ langsamer (reolink.ptz_move, Geschwindigkeit ptz.speed, Standard 8); je Kamera tuer: script.* setzt den Haustuer-Regler (akut-tuer) unter das Kreuz; window.kameraPtz.ins(hass, entity) auch fuer die akuthinweis-card.
 // kamera-live-card v3.73 (21.12.2026): PTZ-Steuerkreuz im HA-Kamerafenster immer unter dem Bild (Kreuz mittig, Zoom − links / + rechts, Prozent darunter) – auf dem iPhone im schwarzen Rand, auf iPad/Desktop wird das Fenster dafuer laenger.
 // kamera-live-card v3.72 (21.12.2026): Vollbild-Knopf oeffnet wieder das HA-Kamerafenster (mit Gegensprechen, Ton, Echtzeit) – mit vollbild: true sitzt darin das runde PTZ-Steuerkreuz (rechts mittig im Bild, Zoom links; iPhone hochkant mit schwarzem Rand: unter dem Bild), gesetzt wie der Haustuer-Regler der akuthinweis-card. Das eigene Vollbild gibt es nur noch mit vollbild: 'eigen'.
 // kamera-live-card v3.71 (21.12.2026): Vollbild – Mikro-Knopf oeffnet das HA-Fenster (Gegensprechen ueber go2rtc ging mit den Reolinks nicht, Bild blieb stehen); Hinweis beim Ton: mit Ton leicht verzoegert, ohne Ton Echtzeit.
@@ -326,6 +327,9 @@
       if (!c.select_entity) throw new Error('select_entity fehlt');
       this._c = c;
       this._built = false;
+      // v3.74: PTZ-/Tuer-Einstellungen je Kamera-Entitaet merken (fuer das HA-Kamerafenster, auch aus der akuthinweis-card)
+      if (c.vollbild && window.kameraPtz) c.cameras.forEach((cam) => { if (!cam.ptz && !cam.tuer) return; const v = { ptz: cam.ptz, tuer: cam.tuer };
+        [cam.camera, cam.hd_entity, ...(cam.controls || []).filter((x) => x.more_info).map((x) => x.more_info)].forEach((e) => { if (e) window.kameraPtz.cfg[e] = v; }); });
       // v3.37: alte Player beenden, bevor die Karte neu aufgebaut wird
       (this._cams || []).forEach((m) => { this._kill(m.card); m.card = null; });
       if (this.shadowRoot) this.shadowRoot.innerHTML = '';
@@ -406,7 +410,7 @@
         (this._cams || []).forEach((m) => { if (m.card) m.card.hass = h; if (m.warmCard) m.warmCard.hass = h; });
         this._update();
         if (this._fs) this._fsUpd();
-        if (this._ptzEl) { if (this._ptzEl.isConnected) this._ptzEl.hass = h; else this._ptzEl = null; }
+        const kp = window.kameraPtz; if (kp && kp.el) { if (kp.el.isConnected) kp.el.hass = h; else kp.el = null; }
       } catch (e) {
         console.error('kamera-live-card', e);
         const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
@@ -1094,22 +1098,8 @@
       if (resume && this._resumeNow) this._resumeNow();
     }
 
-    // v3.72: Steuerkreuz ins HA-Kamerafenster setzen (wartet bis 5 s auf das Bild)
-    _ptzIns(ptz, ent) {
-      const ha = document.querySelector('home-assistant'); let n = 0;
-      clearInterval(this._ptzT);
-      this._ptzT = setInterval(() => {
-        if (++n > 50) { clearInterval(this._ptzT); return; }
-        const d = ha && ha.shadowRoot && ha.shadowRoot.querySelector('ha-more-info-dialog'), sr = d && d.shadowRoot; if (!sr) return;
-        const cam = KlcPtz.findeCam(sr, 0); if (!cam || !cam.isConnected) return;
-        clearInterval(this._ptzT);
-        KlcPtz.alle(sr, 0, []).forEach((x) => x.remove());
-        const w = document.createElement('klc-ptz');
-        w.hass = this._hass; w.ptz = ptz; w.dialog = d; w.entity = ent; w.cam = cam;
-        this._ptzEl = w;
-        cam.after(w);
-      }, 100);
-    }
+    // v3.74: Steuerkreuz (und bei Hof die Haustuer) ins HA-Kamerafenster – ueber window.kameraPtz, das nutzt auch die akuthinweis-card
+    _ptzIns(cam, ent) { if (window.kameraPtz) window.kameraPtz.ins(this._hass, ent, { ptz: cam.ptz, tuer: cam.tuer }); }
 
     _run(ctl) {
       if (ctl.url) { window.open(ctl.url, '_blank'); return; }
@@ -1118,7 +1108,7 @@
       if (ctl.more_info) {
         this._suspend();
         this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: ctl.more_info }, bubbles: true, composed: true }));
-        if (this._c.vollbild && fm && fm.cam.ptz) this._ptzIns(fm.cam.ptz, ctl.more_info);
+        if (this._c.vollbild && fm && (fm.cam.ptz || fm.cam.tuer)) this._ptzIns(fm.cam, ctl.more_info);
         return;
       }
       if (ctl.service) {
@@ -1712,11 +1702,18 @@
 .zm{position:absolute;display:flex;align-items:center;justify-content:space-between;padding:4px;pointer-events:none;background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .zm button{all:unset;pointer-events:auto;background:rgba(28,28,40,.38);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.14);opacity:.85;cursor:pointer;width:var(--zb,40px);height:var(--zb,40px);border-radius:50%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:calc(var(--zb,40px) * .55);color:#fff;touch-action:none}
 .zm button:active{background:rgba(255,255,255,.2)}
+.tu{position:absolute;pointer-events:auto}
 .zv{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--ps,120px) / 2 + var(--zb,44px) / 2 + 14px);font:11px -apple-system,BlinkMacSystemFont,sans-serif;color:rgba(255,255,255,.8);font-variant-numeric:tabular-nums;white-space:nowrap}
 </style><div class="ly"><div class="pad gl"><div class="ring"></div>${['u', 'd', 'l', 'r'].map((d) => `<div class="w" data-d="${d}"><ha-icon icon="mdi:chevron-${{ u: 'up', d: 'down', l: 'left', r: 'right' }[d]}"></ha-icon></div>`).join('')}<div class="c">PTZ</div></div>
 <div class="zm"><button data-z="-1" aria-label="Zoom -"><ha-icon icon="mdi:minus"></ha-icon></button><span class="zv"></span><button data-z="1" aria-label="Zoom +"><ha-icon icon="mdi:plus"></ha-icon></button></div></div>`;
       const ptz = this.ptz || {};
       if (!ptz.zoom) r.querySelector('.zm').remove();
+      if (!(ptz.auf || ptz.ab || ptz.links || ptz.rechts)) r.querySelector('.pad').remove();
+      // v3.74: Haustuer-Regler der akuthinweis-card (akut-tuer) unter dem Kreuz
+      if (this.tuer && customElements.get('akut-tuer')) {
+        const t = document.createElement('akut-tuer'); t.hass = this.hass; t.skript = this.tuer; t.dialog = this.dialog; t.entity = this.entity;
+        const box = document.createElement('div'); box.className = 'tu'; box.appendChild(t); r.querySelector('.ly').appendChild(box); this._tu = t;
+      }
       // Richtung aus der Lage des Fingers zur Mitte (ganze Viertel statt kleiner Kreise – trifft immer)
       r.querySelector('.pad').addEventListener('pointerdown', (ev) => {
         ev.preventDefault(); ev.stopPropagation();
@@ -1724,7 +1721,10 @@
         if (Math.hypot(x, y) < pr.width * 0.14) return; // Mitte
         const d = Math.abs(x) > Math.abs(y) ? (x > 0 ? 'r' : 'l') : (y > 0 ? 'd' : 'u');
         const e = ptz[{ u: 'auf', d: 'ab', l: 'links', r: 'rechts' }[d]]; if (!e) return;
-        this._start({ d, w: r.querySelector(`.w[data-d=${d}]`) }); this.hass.callService('button', 'press', { entity_id: e });
+        this._start({ d, w: r.querySelector(`.w[data-d=${d}]`) });
+        // v3.74: langsamer schwenken – reolink.ptz_move mit Geschwindigkeit (ptz.speed, Standard 8 von 64), sonst normaler Knopf
+        if (this.hass.services && this.hass.services.reolink && this.hass.services.reolink.ptz_move) this.hass.callService('reolink', 'ptz_move', { entity_id: e, speed: Number(this.ptz.speed) || 8 });
+        else this.hass.callService('button', 'press', { entity_id: e });
       });
       r.querySelectorAll('.zm button').forEach((b) => b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); this._start({ z: Number(b.dataset.z) }); }));
       r.querySelectorAll('.pad,.zm').forEach((el) => { el.addEventListener('click', (ev) => ev.stopPropagation()); el.addEventListener('contextmenu', (ev) => ev.preventDefault()); });
@@ -1781,7 +1781,7 @@
       const r = (v && vw ? v : cam).getBoundingClientRect(); if (!r.height) return;
       const ar = vw && vh ? vw / vh : 16 / 9, h = Math.min(r.width / ar, r.height);
       const bottom = r.top + (r.height - h) / 2 + h, rand = r.bottom - bottom;
-      const ps = 120, zb = 44, need = ps + 44;
+      const hatPad = !!this._r.querySelector('.pad'), ps = hatPad ? 120 : 0, zb = 44, tuH = this._tu ? 80 : 0, need = (hatPad ? ps + 44 : 0) + tuH;
       const imRand = rand >= need + 10;
       this.style.height = imRand ? '0px' : need + 'px';
       const me = this.getBoundingClientRect();
@@ -1791,11 +1791,32 @@
       Object.assign(ly.style, { top: top + 'px', left: Math.round(r.left - me.left) + 'px', width: Math.round(r.width) + 'px', height: need + 'px' });
       ly.style.setProperty('--ps', ps + 'px'); ly.style.setProperty('--zb', zb + 'px');
       const cx = Math.round(r.width / 2);
-      Object.assign(pad.style, { left: (cx - ps / 2) + 'px', top: '0px' });
+      if (pad) Object.assign(pad.style, { left: (cx - ps / 2) + 'px', top: '0px' });
       if (zm) Object.assign(zm.style, { left: (cx - ps / 2 - zb - 28) + 'px', top: (ps / 2 - zb / 2 - 4) + 'px', width: (ps + 2 * zb + 56) + 'px' });
+      const tu = this._r.querySelector('.tu');
+      if (tu) { const tw = Math.min(440, Math.round(r.width)); Object.assign(tu.style, { left: Math.round(cx - tw / 2) + 'px', width: tw + 'px', top: (hatPad ? ps + 30 : 0) + 'px' }); }
     }
   }
   if (!customElements.get('klc-ptz')) customElements.define('klc-ptz', KlcPtz);
+  // v3.74: gemeinsamer Einstieg – ins(hass, entity[, cfg]) setzt Kreuz/Tuer ins gerade geoeffnete HA-Kamerafenster; true = erledigt
+  window.kameraPtz = window.kameraPtz || { cfg: {}, el: null, t: null };
+  window.kameraPtz.ins = function (hass, ent, cfg) {
+    const c = cfg || this.cfg[ent]; if (!c || !(c.ptz || c.tuer)) return false;
+    const ha = document.querySelector('home-assistant'); let n = 0;
+    clearInterval(this.t);
+    this.t = setInterval(() => {
+      if (++n > 50) { clearInterval(this.t); return; }
+      const d = ha && ha.shadowRoot && ha.shadowRoot.querySelector('ha-more-info-dialog'), sr = d && d.shadowRoot; if (!sr) return;
+      const id = d.entityId ?? d._entityId; if (id && id !== ent) return;
+      const cam = KlcPtz.findeCam(sr, 0); if (!cam || !cam.isConnected) return;
+      clearInterval(this.t);
+      KlcPtz.alle(sr, 0, []).forEach((x) => x.remove());
+      const w = document.createElement('klc-ptz');
+      w.hass = hass; w.ptz = c.ptz || {}; w.tuer = c.tuer; w.dialog = d; w.entity = ent; w.cam = cam;
+      this.el = w; cam.after(w);
+    }, 100);
+    return true;
+  };
 
   customElements.define(TAG, KameraLiveCard);
   window.customCards = window.customCards || [];
