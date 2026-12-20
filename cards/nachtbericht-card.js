@@ -1,3 +1,4 @@
+// nachtbericht-card v0.31 (20.12.2026): zusammen – Gleichlauf neu: zweites Video im gleichen Tempo, nur bei > 0,4 s Abstand nachgesetzt (das ständige Tempo-Nachregeln ließ iOS das Video anhalten); in Lücken (kein Bild ±4 Min.) wartet es auf dem letzten Bild. Ereignis-Punkte kleiner (4 px), Text im Kamerabild kleiner.
 // nachtbericht-card v0.30 (20.12.2026): Ereignisse fehlten – die Bildzeiten (.json) liefert der Medien-Server nicht aus, jetzt aus /local/zeitraffer/ (Paket nacht_zeitraffer kopiert sie dorthin); Standbild (.jpg neben dem Video) als Vorschaubild, bis das Video lädt (statt schwarz).
 // nachtbericht-card v0.29 (20.12.2026): zusammen – Hof gibt die Uhrzeit vor (Garten hat Lücken während der Patrouille und bleibt dann auf dem letzten Bild stehen).
 // nachtbericht-card v0.28 (20.12.2026): zusammen – Uhrzeit als Pille neben der Überschrift „Zeitraffer“, Leiste ohne Uhrzeiten (8:00 rechts weg).
@@ -126,11 +127,12 @@
     .sk { width:100%; margin:0; accent-color:#f56300; height:4px; }
     #mks { position:absolute; left:8px; right:8px; top:-9px; height:6px; pointer-events:none; }
     .mk { position:absolute; top:0; width:6px; height:6px; margin-left:-3px; border-radius:50%; }
+    .pcu .mk { width:4px; height:4px; margin-left:-2px; top:1px; }
     .duo { position:relative; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px; }
     .duo .vid { aspect-ratio:4/3; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .duo.g { grid-template-columns:minmax(0,1fr); } .duo.g .vid { aspect-ratio:16/9; } .duo.g .vid:not(.sel) { display:none; }
-    .duo .osd { font-size:11px; left:7px; top:5px; } .duo .pop { right:6px; top:auto; bottom:6px; max-width:calc(100% - 12px); font-size:11px; padding:3px 8px; }
-    .duo .pop ha-icon { --mdc-icon-size:13px; }
+    .duo .osd { font-size:9px; left:6px; top:4px; opacity:.85; } .duo .pop { right:5px; top:auto; bottom:5px; max-width:calc(100% - 10px); font-size:9.5px; padding:2px 6px; border-radius:9px; gap:4px; }
+    .duo .pop ha-icon { --mdc-icon-size:11px; }
     .duo .uhr { position:absolute; left:50%; top:6px; transform:translateX(-50%); z-index:2; pointer-events:none; padding:3px 10px; border-radius:11px; background:rgba(0,0,0,.55); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
       font:600 13px/1.2 ui-monospace,Menlo,monospace; color:#fff; font-variant-numeric:tabular-nums; } .duo .uhr:empty { display:none; }
     .duo .leer { font-size:12px; padding:10px; }
@@ -471,13 +473,14 @@
       const s = this._v2, k2 = this._k2; if (!s || !k2) return;
       const L2 = d.vid[k2].bilder || [];
       if (!s.duration || !v.duration) { $('osd_' + k2).textContent = nm(k2); if (!v.paused && s.paused) s.play().catch(() => {}); return; }
-      let ziel;
-      if (t && L2.length) { const j = this._idxIn(L2, t); ziel = (j + 0.5) / FPS; $('osd_' + k2).textContent = nm(k2); }
+      let ziel, luecke = false;
+      if (t && L2.length) { const j = this._idxIn(L2, t); luecke = t - L2[j] > 4 * 60e3 || t < L2[0]; ziel = (j + 0.5) / FPS; $('osd_' + k2).textContent = nm(k2); }
       else { ziel = v.currentTime / v.duration * s.duration; $('osd_' + k2).textContent = nm(k2); }   // ohne Bildzeiten: anteilig
       ziel = Math.min(s.duration - 0.05, ziel); const ab = ziel - s.currentTime;
       if (v.paused || v.ended) { if (!s.paused) s.pause(); if (Math.abs(ab) > 0.04 && !s.seeking) s.currentTime = ziel; return; }
-      if (Math.abs(ab) > 1 && !s.seeking) { s.currentTime = ziel; }
-      const r = Math.max(0.1, Math.min(4, v.playbackRate * (1 + ab * 0.8))); if (Math.abs(s.playbackRate - r) > 0.02) s.playbackRate = r;
+      if (s.playbackRate !== v.playbackRate) s.playbackRate = v.playbackRate;
+      if (luecke) { if (!s.paused) s.pause(); if (Math.abs(ab) > 0.1 && !s.seeking) s.currentTime = ziel; return; }   // Garten-Lücke: auf dem letzten Bild warten
+      if (Math.abs(ab) > 0.4 && !s.seeking) s.currentTime = ziel;
       if (s.paused && !s.ended) s.play().catch(() => {});
     }
   }
