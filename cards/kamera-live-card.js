@@ -1,3 +1,4 @@
+// kamera-live-card v3.70 (21.12.2026): Vollbild-Ton – mit Ton an laeuft der Stream ueber MSE (WebRTC kann den AAC-Ton der Reolinks nicht), sonst weiter WebRTC; blockt iOS den Ton, Hinweis 'Fuer Ton aufs Bild tippen'.
 // kamera-live-card v3.69 (21.12.2026): Vollbild startet sofort (Autoplay, stumm bis Ton an), iOS-Play-Knopf ausgeblendet.
 // kamera-live-card v3.68 (21.12.2026): Vollbild in HD – je Kamera hd_entity (Reolink-Hauptstream, RTSP) ueber reines WebRTC; Standbild (snapshot_hd) steht sofort, bis der Stream laeuft; liefert WebRTC nach 8 s kein Bild, einmal Automatik.
 // kamera-live-card v3.67 (21.12.2026): Vollbild in Echtzeit – nimmt jetzt denselben go2rtc-Restream wie die Karte (live_entity bzw. restream) nur ueber WebRTC statt der HA-Kamera-Entitaet (die baute jedes Mal neu auf und puffert mehrere Sekunden); HD nur noch per hd_restream/hd_entity.
@@ -829,7 +830,7 @@
         F.btns.push({ ctl, b });
       });
       bar.insertAdjacentHTML('beforeend', '<span class="sep"></span><button class="snd" aria-label="Ton"><ha-icon icon="mdi:volume-off"></ha-icon></button><button class="mic" aria-label="Gegensprechen"><ha-icon icon="mdi:microphone"></ha-icon></button>');
-      q('.snd').addEventListener('click', (ev) => { ev.stopPropagation(); this._haptic(); F.sound = !F.sound; this._fsAudio(); this._fsTip(F.sound ? 'Ton an' : 'Ton aus'); this._fsShow(); });
+      q('.snd').addEventListener('click', (ev) => { ev.stopPropagation(); this._haptic(); F.sound = !F.sound; this._fsUnlock(); this._fsStream(); this._fsTip(F.sound ? 'Ton an' : 'Ton aus'); this._fsShow(); });
       q('.mic').addEventListener('click', (ev) => { ev.stopPropagation(); this._haptic(); this._fsTalk(!F.talking); });
       q('.x').addEventListener('click', (ev) => { ev.stopPropagation(); this._haptic(); this._fsClose(true); });
       q('.ha').addEventListener('click', (ev) => {
@@ -838,7 +839,7 @@
         this._fsClose(false); // Live-Bilder bleiben pausiert, bis das HA-Fenster zu ist
         this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: (mi && mi.more_info) || cam.camera }, bubbles: true, composed: true }));
       });
-      q('.vid').addEventListener('click', () => { if (q('.bar').classList.contains('open') && !F.talking) this._fsHide(); else this._fsShow(); });
+      q('.vid').addEventListener('click', () => { if (F.needTap) { F.needTap = false; this._fsUnlock(true); this._fsTip('Ton an'); return; } if (q('.bar').classList.contains('open') && !F.talking) this._fsHide(); else this._fsShow(); });
       // Steuerkreuz: gedrueckt halten = fahren, loslassen = Stopp
       sr.querySelectorAll('.pad .w').forEach((w) => w.addEventListener('pointerdown', (ev) => {
         ev.preventDefault(); ev.stopPropagation();
@@ -882,7 +883,9 @@
         // v3.67: Echtzeit – standardmaessig derselbe go2rtc-Restream wie die Karte (laeuft schon, kein Kaltstart, kein Puffer), nur WebRTC
         const src = cam.hd_restream && isAdm ? { url: 'rtsp://127.0.0.1:18554/' + cam.hd_restream } : cam.hd_entity ? { entity: cam.hd_entity }
           : cam.restream && isAdm ? { url: 'rtsp://127.0.0.1:18554/' + cam.restream } : { entity: cam.live_entity || cam.camera };
-        if (this._c.webrtc_only !== false && !F.wFail) src.mode = 'webrtc';
+        // v3.70: WebRTC kann den AAC-Ton der Reolinks nicht – mit Ton ueber MSE (kann AAC), Gegensprechen braucht WebRTC
+        if (F.sound && !F.talking) src.mode = 'mse';
+        else if (this._c.webrtc_only !== false && !F.wFail) src.mode = 'webrtc';
         F.card = document.createElement('webrtc-camera');
         F.card.setConfig({ ...src, media: F.talking ? 'video,audio,microphone' : 'video,audio', muted: !F.sound, ui: false, background: true, intersection: 0, digital_ptz: false,
           style: ':host,ha-card,video-rtc{display:block;height:100%;background:transparent} ha-card{border:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important} ha-card::before,ha-card::after{display:none!important} video{width:100%!important;height:100%!important;object-fit:contain!important}' +
@@ -921,9 +924,18 @@
         if (!v) return;
         v.playsInline = true; v.setAttribute('playsinline', ''); v.autoplay = true; v.controls = false; v.removeAttribute('controls');
         if (!F.sound) v.muted = true;
-        if (v.paused) { try { const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; v.play().catch(() => {}); }); } catch (e) {} }
+        else if (v.muted && !F.needTap) v.muted = false;
+        if (v.paused) { try { const p = v.play(); if (p && p.catch) p.catch(() => { if (F.sound) { F.needTap = true; this._fsTip('Für Ton aufs Bild tippen'); } v.muted = true; v.play().catch(() => {}); }); } catch (e) {} }
         else if (v.currentTime > 0) { clearInterval(F.playT); this._fsAudio(); }
       }, 250);
+    }
+
+    // v3.70: iOS spielt Ton nur nach einem Tippen – beim Tippen sofort entsperren
+    _fsUnlock(now) {
+      const F = this._fs; if (!F) return;
+      try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { F.ac = F.ac || new AC(); F.ac.resume(); } } catch (e) {}
+      if (now && F.card) { const v = deepFind(F.card, 'video'); if (v) { v.muted = false; v.volume = 1; const p = v.play(); if (p && p.catch) p.catch(() => {}); } }
+      this._fsAudio();
     }
 
     _fsAudio() {
@@ -1068,6 +1080,7 @@
       const F = this._fs; if (!F) return;
       this._fsStop(true);
       clearTimeout(F.hideT); clearTimeout(F.tipT); clearInterval(F.talkT); clearTimeout(F.chkT); clearInterval(F.playT);
+      try { if (F.ac) F.ac.close(); } catch (e) {}
       ['pointerup', 'pointercancel', 'blur'].forEach((t) => window.removeEventListener(t, F.up));
       window.removeEventListener('keydown', F.esc);
       try { F.ro.disconnect(); } catch (e) {}
