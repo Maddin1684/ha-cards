@@ -1,3 +1,4 @@
+// nachtbericht-card v0.27 (20.12.2026): zusammen – Uhrzeit in der Leiste (links vom Regler, Ende rechts) statt als Pille im Bild (verdeckte HOF und die Kamera-Zeit); spielt beim Öffnen automatisch ab (autoplay: false schaltet ab).
 // nachtbericht-card v0.26 (20.12.2026): zusammen – Uhrzeit einmal zentral oben über beiden Bildern statt in jedem Bild; in den Bildern nur noch GARTEN/HOF.
 // nachtbericht-card v0.25 (20.12.2026): zusammen – Hof lief nicht mit: Bildzeiten-.json wird immer geholt (der Medien-Browser listet .json nicht), ohne Bildzeiten läuft das zweite Video anteilig mit; Play startet beide direkt (iOS lädt das zweite Video sonst nicht).
 // nachtbericht-card v0.24 (20.12.2026): Option zusammen: true (Test) – Garten und Hof nebeneinander, laufen synchron nach Uhrzeit mit einer gemeinsamen Leiste darunter; Antippen eines Bildes zeigt es groß, nochmal antippen = wieder beide (gewählt Variante B).
@@ -116,6 +117,7 @@
     .pc button { all:unset; cursor:pointer; padding:6px; display:inline-flex; -webkit-tap-highlight-color:transparent; }
     .pc ha-icon { --mdc-icon-size:20px; color:#fff; }
     .pc .tm { font-size:11px; color:rgba(255,255,255,.85); font-variant-numeric:tabular-nums; min-width:28px; text-align:center; }
+    .pc.pcu .tm { font-size:13px; font-weight:600; min-width:40px; color:#fff; }
     .skw { position:relative; flex:1; min-width:0; margin:0 4px; display:flex; align-items:center; }
     .sk { width:100%; margin:0; accent-color:#f56300; height:4px; }
     #mks { position:absolute; left:8px; right:8px; top:-9px; height:6px; pointer-events:none; }
@@ -207,7 +209,7 @@
     _einzelHtml() { return `<div class="seg" id="seg">${KAM.map(([k, n]) => `<button data-k="${k}">${n}</button>`).join('')}</div>
         <div class="vid"><video id="v" muted playsinline preload="auto"></video><div class="osd" id="osd"></div><div class="pop" id="pop"></div><div class="leer" id="leer" hidden></div>${this._leiste()}</div>`; }
     // v0.24: beide Kameras nebeneinander, Leiste darunter
-    _duoHtml() { return `<div class="duo" id="duo"><div class="uhr" id="uhr"></div>${KAM.map(([k]) => `<div class="vid" data-k="${k}"><video id="v_${k}" muted playsinline preload="auto"></video><div class="osd" id="osd_${k}"></div><div class="pop" id="pop_${k}"></div><div class="leer" id="leer_${k}" hidden></div></div>`).join('')}</div>${this._leiste(' pcu')}`; }
+    _duoHtml() { return `<div class="duo" id="duo">${KAM.map(([k]) => `<div class="vid" data-k="${k}"><video id="v_${k}" muted playsinline preload="auto"></video><div class="osd" id="osd_${k}"></div><div class="pop" id="pop_${k}"></div><div class="leer" id="leer_${k}" hidden></div></div>`).join('')}</div>${this._leiste(' pcu')}`; }
 
     _fold(id, ic, name, inhalt) {
       if (!this._zu) this._zu = {};   // v0.21: immer aufgeklappt laden
@@ -392,7 +394,7 @@
         ['mdi:home-lightning-bolt-outline', 'var(--secondary-text-color)', 'Grundlast', d.grund != null ? `${z(d.grund, 0)} W` : '–', `niedrigster Verbrauch nachts${d.grundSonst != null ? ` · sonst ~${z(d.grundSonst, 0)} W` : ''}`]].filter((k, i) => d.strom !== false || i < 3);
       K.splice(3, 0, ['mdi:weather-night', d.klar >= 2 ? '#c9d2ff' : 'var(--secondary-text-color)', 'Himmel', d.klar ? `${d.klar} Std. sternklar` : 'bewölkt', d.mond || '']);
       $('kp').innerHTML = K.map(([ic, f, n, w, u]) => `<div class="row"><span class="ic"><ha-icon icon="${ic}" style="color:${f}"></ha-icon></span><span class="tx">${n}${u ? `<small>${u}</small>` : ''}</span><span class="wt">${w}</span></div>`).join('');
-      this._ladeVideo(false);
+      const auto = this._beide && this._c.autoplay !== false && !this._autoDa; if (auto) this._autoDa = true; this._ladeVideo(auto, auto ? 0 : undefined);
     }
 
     _setKam(k) { if (k === this._kam) return; this._kam = k; this._segOn(); this._ladeVideo(!this._v.paused); }
@@ -460,7 +462,7 @@
     // v0.24: zweites Video an die Uhrzeit des Hauptvideos koppeln (Tempo nachregeln, bei großem Abstand springen)
     _sync(t, x, v) {
       const d = this._d, $ = this.$, nm = (k) => (k === 'hof' ? 'HOF' : 'GARTEN');
-      $('osd_' + this._kam).textContent = x ? nm(this._kam) : ''; const tu = t || (x && v.duration ? new Date(d.a.getTime() + v.currentTime / v.duration * (d.bis - d.a)) : null); $('uhr').textContent = tu ? hm(tu) : '';   // ohne Bildzeiten: ungefähr aus der Position
+      $('osd_' + this._kam).textContent = x ? nm(this._kam) : ''; const tu = t || (x && v.duration ? new Date(d.a.getTime() + v.currentTime / v.duration * (d.bis - d.a)) : null); $('t1').textContent = tu ? hm(tu) : ''; if (!t && x) $('t2').textContent = hm(d.bis);   // ohne Bildzeiten: ungefähr aus der Position
       KAM.forEach(([k]) => { if (k !== this._kam && k !== this._k2) $('osd_' + k).textContent = ''; });
       const s = this._v2, k2 = this._k2; if (!s || !k2) return;
       const L2 = d.vid[k2].bilder || [];
