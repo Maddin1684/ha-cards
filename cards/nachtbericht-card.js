@@ -460,7 +460,7 @@
     // v0.24: zweites Video an die Uhrzeit des Hauptvideos koppeln (Tempo nachregeln, bei großem Abstand springen)
     _sync(t, x, v) {
       const d = this._d, $ = this.$, nm = (k) => (k === 'hof' ? 'HOF' : 'GARTEN');
-      $('osd_' + this._kam).textContent = x ? nm(this._kam) : ''; $('uhr').textContent = x && t ? hm(t) : '';
+      $('osd_' + this._kam).textContent = x ? nm(this._kam) : ''; const tu = t || (x && v.duration ? new Date(d.a.getTime() + v.currentTime / v.duration * (d.bis - d.a)) : null); $('uhr').textContent = tu ? hm(tu) : '';   // ohne Bildzeiten: ungefähr aus der Position
       KAM.forEach(([k]) => { if (k !== this._kam && k !== this._k2) $('osd_' + k).textContent = ''; });
       const s = this._v2, k2 = this._k2; if (!s || !k2) return;
       const L2 = d.vid[k2].bilder || [];
