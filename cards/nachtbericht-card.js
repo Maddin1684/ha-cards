@@ -1,3 +1,4 @@
+// nachtbericht-card v0.36 (20.12.2026): Doppel-Video in Dauerschleife; im Nachtbericht-Fenster bleibt der Zeitraffer oben stehen, nur der Bereich darunter scrollt.
 // nachtbericht-card v0.35 (20.12.2026): Doppel-Video (Garten + Hof nebeneinander) ist jetzt Standard, auch im Nachtbericht-Fenster.
 // nachtbericht-card v0.34 (20.12.2026): Nacht wird schon beim Laden der Ressource im Hintergrund ausgewertet (und alle 10 Min. aufgefrischt, Standbilder vorgeladen) – die Karte zeigt sofort den letzten Stand und frischt danach still auf (kein „Lade die Nacht …“ mehr).
 // nachtbericht-card v0.33 (20.12.2026): zusammen – keine Ereignisse mehr im Video (Punkte/Hinweise/Langsamer raus, Zeitstrahl bleibt); Videos + Standbilder werden zuerst geladen und sofort gezeigt, der Rest (Ereignisse, Statistik) danach – vorher blieben die Bilder schwarz, bis alles geladen war.
@@ -132,6 +133,7 @@
     #mks { position:absolute; left:8px; right:8px; top:-9px; height:6px; pointer-events:none; }
     .mk { position:absolute; top:0; width:6px; height:6px; margin-left:-3px; border-radius:50%; }
     .pcu .mk { width:4px; height:4px; margin-left:-2px; top:1px; }
+    :host([fenster]) .fold[data-id="zr"] { position:sticky; top:0; z-index:3; margin:0 -16px; padding:0 16px 6px; background:rgba(30,30,34,.94); -webkit-backdrop-filter:blur(30px); backdrop-filter:blur(30px); box-shadow:0 8px 12px -10px rgba(0,0,0,.6); }
     .duo { position:relative; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px; }
     .duo .vid { background:#1c1c1e; aspect-ratio:4/3; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .duo.g { grid-template-columns:minmax(0,1fr); } .duo.g .vid { aspect-ratio:16/9; } .duo.g .vid:not(.sel) { display:none; }
@@ -240,7 +242,7 @@
     _einzelHtml() { return `<div class="seg" id="seg">${KAM.map(([k, n]) => `<button data-k="${k}">${n}</button>`).join('')}</div>
         <div class="vid"><video id="v" muted playsinline preload="auto"></video><div class="osd" id="osd"></div><div class="pop" id="pop"></div><div class="leer" id="leer" hidden></div>${this._leiste()}</div>`; }
     // v0.24: beide Kameras nebeneinander, Leiste darunter
-    _duoHtml() { return `<div class="duo" id="duo">${KAM.map(([k]) => `<div class="vid" data-k="${k}"><video id="v_${k}" muted playsinline preload="auto"></video><div class="osd" id="osd_${k}"></div><div class="pop" id="pop_${k}"></div><div class="leer" id="leer_${k}" hidden></div></div>`).join('')}</div>${this._leiste(' pcu')}`; }
+    _duoHtml() { return `<div class="duo" id="duo">${KAM.map(([k]) => `<div class="vid" data-k="${k}"><video id="v_${k}" muted playsinline loop preload="auto"></video><div class="osd" id="osd_${k}"></div><div class="pop" id="pop_${k}"></div><div class="leer" id="leer_${k}" hidden></div></div>`).join('')}</div>${this._leiste(' pcu')}`; }
 
     _fold(id, ic, name, inhalt) {
       if (!this._zu) this._zu = {};   // v0.21: immer aufgeklappt laden
