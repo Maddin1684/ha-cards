@@ -1,3 +1,4 @@
+// nachtbericht-card v0.26 (20.12.2026): zusammen – Uhrzeit einmal zentral oben über beiden Bildern statt in jedem Bild; in den Bildern nur noch GARTEN/HOF.
 // nachtbericht-card v0.25 (20.12.2026): zusammen – Hof lief nicht mit: Bildzeiten-.json wird immer geholt (der Medien-Browser listet .json nicht), ohne Bildzeiten läuft das zweite Video anteilig mit; Play startet beide direkt (iOS lädt das zweite Video sonst nicht).
 // nachtbericht-card v0.24 (20.12.2026): Option zusammen: true (Test) – Garten und Hof nebeneinander, laufen synchron nach Uhrzeit mit einer gemeinsamen Leiste darunter; Antippen eines Bildes zeigt es groß, nochmal antippen = wieder beide (gewählt Variante B).
 // nachtbericht-card v0.23 (19.12.2026): Banner – Lavendel-Glanz (statt weiß) und Mond mit aufsteigenden „z“ wie im Nachtbericht, dazu funkeln rechts leise Sterne (gewählt B + C).
@@ -119,11 +120,13 @@
     .sk { width:100%; margin:0; accent-color:#f56300; height:4px; }
     #mks { position:absolute; left:8px; right:8px; top:-9px; height:6px; pointer-events:none; }
     .mk { position:absolute; top:0; width:6px; height:6px; margin-left:-3px; border-radius:50%; }
-    .duo { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px; }
+    .duo { position:relative; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px; }
     .duo .vid { aspect-ratio:4/3; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .duo.g { grid-template-columns:minmax(0,1fr); } .duo.g .vid { aspect-ratio:16/9; } .duo.g .vid:not(.sel) { display:none; }
     .duo .osd { font-size:11px; left:7px; top:5px; } .duo .pop { right:6px; top:auto; bottom:6px; max-width:calc(100% - 12px); font-size:11px; padding:3px 8px; }
     .duo .pop ha-icon { --mdc-icon-size:13px; }
+    .duo .uhr { position:absolute; left:50%; top:6px; transform:translateX(-50%); z-index:2; pointer-events:none; padding:3px 10px; border-radius:11px; background:rgba(0,0,0,.55); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+      font:600 13px/1.2 ui-monospace,Menlo,monospace; color:#fff; font-variant-numeric:tabular-nums; } .duo .uhr:empty { display:none; }
     .duo .leer { font-size:12px; padding:10px; }
     .pcu { position:static; height:auto; min-height:40px; margin-top:6px; padding:0 2px; border-radius:10px; background:rgba(118,118,128,.16); -webkit-backdrop-filter:none; backdrop-filter:none; }
     .rows { display:flex; flex-direction:column; gap:6px; }
@@ -204,7 +207,7 @@
     _einzelHtml() { return `<div class="seg" id="seg">${KAM.map(([k, n]) => `<button data-k="${k}">${n}</button>`).join('')}</div>
         <div class="vid"><video id="v" muted playsinline preload="auto"></video><div class="osd" id="osd"></div><div class="pop" id="pop"></div><div class="leer" id="leer" hidden></div>${this._leiste()}</div>`; }
     // v0.24: beide Kameras nebeneinander, Leiste darunter
-    _duoHtml() { return `<div class="duo" id="duo">${KAM.map(([k]) => `<div class="vid" data-k="${k}"><video id="v_${k}" muted playsinline preload="auto"></video><div class="osd" id="osd_${k}"></div><div class="pop" id="pop_${k}"></div><div class="leer" id="leer_${k}" hidden></div></div>`).join('')}</div>${this._leiste(' pcu')}`; }
+    _duoHtml() { return `<div class="duo" id="duo"><div class="uhr" id="uhr"></div>${KAM.map(([k]) => `<div class="vid" data-k="${k}"><video id="v_${k}" muted playsinline preload="auto"></video><div class="osd" id="osd_${k}"></div><div class="pop" id="pop_${k}"></div><div class="leer" id="leer_${k}" hidden></div></div>`).join('')}</div>${this._leiste(' pcu')}`; }
 
     _fold(id, ic, name, inhalt) {
       if (!this._zu) this._zu = {};   // v0.21: immer aufgeklappt laden
@@ -457,13 +460,13 @@
     // v0.24: zweites Video an die Uhrzeit des Hauptvideos koppeln (Tempo nachregeln, bei großem Abstand springen)
     _sync(t, x, v) {
       const d = this._d, $ = this.$, nm = (k) => (k === 'hof' ? 'HOF' : 'GARTEN');
-      $('osd_' + this._kam).textContent = x ? `${nm(this._kam)}${t ? ' · ' + hm(t) : ''}` : '';
+      $('osd_' + this._kam).textContent = x ? nm(this._kam) : ''; $('uhr').textContent = x && t ? hm(t) : '';
       KAM.forEach(([k]) => { if (k !== this._kam && k !== this._k2) $('osd_' + k).textContent = ''; });
       const s = this._v2, k2 = this._k2; if (!s || !k2) return;
       const L2 = d.vid[k2].bilder || [];
       if (!s.duration || !v.duration) { $('osd_' + k2).textContent = nm(k2); if (!v.paused && s.paused) s.play().catch(() => {}); return; }
       let ziel;
-      if (t && L2.length) { const j = this._idxIn(L2, t); ziel = (j + 0.5) / FPS; $('osd_' + k2).textContent = `${nm(k2)} · ${hm(L2[Math.min(L2.length - 1, Math.floor(s.currentTime * FPS))] || L2[j])}`; }
+      if (t && L2.length) { const j = this._idxIn(L2, t); ziel = (j + 0.5) / FPS; $('osd_' + k2).textContent = nm(k2); }
       else { ziel = v.currentTime / v.duration * s.duration; $('osd_' + k2).textContent = nm(k2); }   // ohne Bildzeiten: anteilig
       ziel = Math.min(s.duration - 0.05, ziel); const ab = ziel - s.currentTime;
       if (v.paused || v.ended) { if (!s.paused) s.pause(); if (Math.abs(ab) > 0.04 && !s.seeking) s.currentTime = ziel; return; }
