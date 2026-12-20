@@ -1,4 +1,5 @@
-# Nacht-Zeitraffer – Stand 19.12.2026 (Test)
+# Nacht-Zeitraffer – Stand 20.12.2026 (Test)
+# Garten-Startposition eng geprüft (Schwenk 1562 ±3, Neigung 197 ±4) – der Patrouillen-Halt 1558/187 lieferte sonst ein anderes Bild.
 # Bilder: /media/zeitraffer/bilder/<nacht>/<garten|hof>/<JJJJMMTT_HHMM>.jpg
 #   (Automation "Zeitraffer – Bild aufnehmen", alle 2 Min, 22–8 Uhr; Garten nur in der Startposition)
 # Videos: /media/zeitraffer/videos/<nacht>_<kamera>.mp4 + .json (Liste der Bildzeiten für die Karte)

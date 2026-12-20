@@ -1,3 +1,4 @@
+// nachtbericht-card v0.29 (20.12.2026): zusammen – Hof gibt die Uhrzeit vor (Garten hat Lücken während der Patrouille und bleibt dann auf dem letzten Bild stehen).
 // nachtbericht-card v0.28 (20.12.2026): zusammen – Uhrzeit als Pille neben der Überschrift „Zeitraffer“, Leiste ohne Uhrzeiten (8:00 rechts weg).
 // nachtbericht-card v0.27 (20.12.2026): zusammen – Uhrzeit in der Leiste (links vom Regler, Ende rechts) statt als Pille im Bild (verdeckte HOF und die Kamera-Zeit); spielt beim Öffnen automatisch ab (autoplay: false schaltet ab).
 // nachtbericht-card v0.26 (20.12.2026): zusammen – Uhrzeit einmal zentral oben über beiden Bildern statt in jedem Bild; in den Bildern nur noch GARTEN/HOF.
@@ -413,7 +414,7 @@
 
     // v0.24: beide laden; Hauptvideo = Garten (sonst Hof), das andere läuft nach Uhrzeit mit
     _ladeDuo(spielen, nach) {
-      const d = this._d, $ = this.$, ks = KAM.map(([k]) => k), m = ks.find((k) => d && d.vid[k]) || ks[0];
+      const d = this._d, $ = this.$, ks = KAM.map(([k]) => k), m = (d && d.vid.hof ? 'hof' : ks.find((k) => d && d.vid[k])) || ks[0];   // v0.29: Hof gibt die Zeit vor (durchgehend; Garten hat Lücken, solange er Patrouille fährt)
       ks.forEach((k, i) => { const el = this._vs[i], x = d && d.vid[k], l = $('leer_' + k);
         l.hidden = !!x; l.textContent = x ? '' : (d && d.N ? `${k === 'hof' ? 'Hof' : 'Garten'}: diese Nacht kein Zeitraffer` : 'Noch kein Zeitraffer – Vorschau ab 5 Uhr');
         if (!x) { if (el.getAttribute('src')) { el.removeAttribute('src'); el.load(); } delete el.dataset.u; } else if (el.dataset.u !== x.url) { el.dataset.u = x.url; el.src = x.url; el.load(); } });
