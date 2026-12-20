@@ -1,3 +1,4 @@
+// nachtbericht-card v0.28 (20.12.2026): zusammen – Uhrzeit als Pille neben der Überschrift „Zeitraffer“, Leiste ohne Uhrzeiten (8:00 rechts weg).
 // nachtbericht-card v0.27 (20.12.2026): zusammen – Uhrzeit in der Leiste (links vom Regler, Ende rechts) statt als Pille im Bild (verdeckte HOF und die Kamera-Zeit); spielt beim Öffnen automatisch ab (autoplay: false schaltet ab).
 // nachtbericht-card v0.26 (20.12.2026): zusammen – Uhrzeit einmal zentral oben über beiden Bildern statt in jedem Bild; in den Bildern nur noch GARTEN/HOF.
 // nachtbericht-card v0.25 (20.12.2026): zusammen – Hof lief nicht mit: Bildzeiten-.json wird immer geholt (der Medien-Browser listet .json nicht), ohne Bildzeiten läuft das zweite Video anteilig mit; Play startet beide direkt (iOS lädt das zweite Video sonst nicht).
@@ -117,7 +118,8 @@
     .pc button { all:unset; cursor:pointer; padding:6px; display:inline-flex; -webkit-tap-highlight-color:transparent; }
     .pc ha-icon { --mdc-icon-size:20px; color:#fff; }
     .pc .tm { font-size:11px; color:rgba(255,255,255,.85); font-variant-numeric:tabular-nums; min-width:28px; text-align:center; }
-    .pc.pcu .tm { font-size:13px; font-weight:600; min-width:40px; color:#fff; }
+    .pc.pcu .tm { display:none; }
+    .uhr { display:inline-block; margin-left:10px; padding:2px 9px; border-radius:10px; background:rgba(118,118,128,.28); font-size:13px; line-height:18px; font-weight:600; letter-spacing:0; text-transform:none; font-variant-numeric:tabular-nums; color:#fff; vertical-align:1px; } .uhr:empty { display:none; }
     .skw { position:relative; flex:1; min-width:0; margin:0 4px; display:flex; align-items:center; }
     .sk { width:100%; margin:0; accent-color:#f56300; height:4px; }
     #mks { position:absolute; left:8px; right:8px; top:-9px; height:6px; pointer-events:none; }
@@ -201,7 +203,7 @@
       $('sk').addEventListener('change', () => { this._zieht = false; });
       $('fs').addEventListener('click', () => { const sel = this._beide && this.shadowRoot.querySelector('.duo.g .sel video'), v = sel || this._v; try { if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); else if (v.requestFullscreen) v.requestFullscreen(); } catch (e) {} });
       r.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b || !this._d) return; this._spring(this._d.ev[+b.dataset.i]); });
-      if (!this._beide) this._segOn();
+      if (!this._beide) this._segOn(); else r.querySelector('.fold[data-id="zr"] .lbl').insertAdjacentHTML('beforeend', '<span class="uhr" id="uhr"></span>');
     }
 
     _leiste(extra) { return `<div class="pc${extra || ''}" id="ctl"><button id="pl" aria-label="Wiedergabe/Pause"><ha-icon icon="mdi:play"></ha-icon></button><span class="tm" id="t1"></span>
@@ -462,7 +464,7 @@
     // v0.24: zweites Video an die Uhrzeit des Hauptvideos koppeln (Tempo nachregeln, bei großem Abstand springen)
     _sync(t, x, v) {
       const d = this._d, $ = this.$, nm = (k) => (k === 'hof' ? 'HOF' : 'GARTEN');
-      $('osd_' + this._kam).textContent = x ? nm(this._kam) : ''; const tu = t || (x && v.duration ? new Date(d.a.getTime() + v.currentTime / v.duration * (d.bis - d.a)) : null); $('t1').textContent = tu ? hm(tu) : ''; if (!t && x) $('t2').textContent = hm(d.bis);   // ohne Bildzeiten: ungefähr aus der Position
+      $('osd_' + this._kam).textContent = x ? nm(this._kam) : ''; const tu = t || (x && v.duration ? new Date(d.a.getTime() + v.currentTime / v.duration * (d.bis - d.a)) : null); $('uhr').textContent = tu ? hm(tu) : '';   // ohne Bildzeiten: ungefähr aus der Position
       KAM.forEach(([k]) => { if (k !== this._kam && k !== this._k2) $('osd_' + k).textContent = ''; });
       const s = this._v2, k2 = this._k2; if (!s || !k2) return;
       const L2 = d.vid[k2].bilder || [];
