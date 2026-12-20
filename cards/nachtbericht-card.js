@@ -1,3 +1,4 @@
+// nachtbericht-card v0.32 (20.12.2026): Punkte, Hinweise und Langsamer im Video nur noch für Kamera-Ereignisse (Person/Tier); Zeitstrahl unverändert.
 // nachtbericht-card v0.31 (20.12.2026): zusammen – Gleichlauf neu: zweites Video im gleichen Tempo, nur bei > 0,4 s Abstand nachgesetzt (das ständige Tempo-Nachregeln ließ iOS das Video anhalten); in Lücken (kein Bild ±4 Min.) wartet es auf dem letzten Bild. Ereignis-Punkte kleiner (4 px), Text im Kamerabild kleiner.
 // nachtbericht-card v0.30 (20.12.2026): Ereignisse fehlten – die Bildzeiten (.json) liefert der Medien-Server nicht aus, jetzt aus /local/zeitraffer/ (Paket nacht_zeitraffer kopiert sie dorthin); Standbild (.jpg neben dem Video) als Vorschaubild, bis das Video lädt (statt schwarz).
 // nachtbericht-card v0.29 (20.12.2026): zusammen – Hof gibt die Uhrzeit vor (Garten hat Lücken während der Patrouille und bleibt dann auf dem letzten Bild stehen).
@@ -433,7 +434,8 @@
     // Bild-Index zu einer Uhrzeit (letztes Bild davor)
     _idx(t) { const L = (this._d.vid[this._kam] || {}).bilder || []; if (!L.length) return -1; let lo = 0, hi = L.length - 1; if (t < L[0]) return 0; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (L[m] <= t) lo = m; else hi = m - 1; } return lo; }
     _idxIn(L, t) { let lo = 0, hi = L.length - 1; if (t < L[0]) return 0; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (L[m] <= t) lo = m; else hi = m - 1; } return lo; }
-    _evHier() { return this._beide ? this._d.ev : this._d.ev.filter((e) => !e.kam || e.kam === this._kam); }
+    _evHier() { const kam = this._d.ev.filter((e) => e.kam && (e.art === 'person' || e.art === 'tier'));   // v0.32: im Video nur Kamera-Ereignisse
+      return this._beide ? kam : kam.filter((e) => e.kam === this._kam); }
 
     _mk() {
       const d = this._d, x = d && d.vid[this._kam], L = (x && x.bilder) || [], $ = this.$;
