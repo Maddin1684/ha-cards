@@ -1,3 +1,4 @@
+// sauna-card v2.77 (20.12.2026): Verlauf mindestens ab Mitternacht laden – abends fehlten im Rueckblick (heute) Aufheizen und erste Gaenge (nur 8 h geladen).
 // sauna-card v2.76 (20.12.2026): Aufheizzeit oben (Kurve) und unten (Ablauf) gleich – beide ab dem echten Anstieg statt 'Tiefstwert + 5 °C' bzw. pauschal 10 min frueher.
 // sauna-card v2.75 (20.12.2026): Rueckblick-Kurve vom Aufheizbeginn bis 10 min nach dem letzten Gang (vorher 20 min davor bis 30 min unter 40 °C).
 // sauna-card v2.74 (20.12.2026): Rueckblick-Kacheln einzeilig und gleich hoch – 'max.' raus (steht schon unter der Kurve), Saunazeit kurz als 'x h y min'.
@@ -393,7 +394,7 @@
       if (this._hBusy || Date.now() - (this._hTry || 0) < 120000) return;
       this._hBusy = true; this._hTry = Date.now();
       try {
-        const id = this._e.temp, r = await this._hass.callWS({ type: 'history/history_during_period', start_time: new Date(Date.now() - 8 * 3600000).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false });
+        const id = this._e.temp, r = await this._hass.callWS({ type: 'history/history_during_period', start_time: new Date(Math.min(Date.now() - 8 * 3600000, new Date().setHours(0, 0, 0, 0))).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false });
         this._pts = ((r && r[id]) || []).map((x) => [(x.lu || x.lc) * 1000, parseFloat(x.s)]).filter((x) => !isNaN(x[1]));
         this._histAt = Date.now(); this._sig = ''; this._render();
       } catch (e) { /* kein Verlauf */ }
