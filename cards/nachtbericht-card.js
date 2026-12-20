@@ -1,4 +1,4 @@
-// nachtbericht-card v0.25 (20.12.2026): zusammen – Hof lief nicht mit: Bildzeiten-.json wird immer geholt (der Medien-Browser listet .json nicht), ohne Bildzeiten läuft das zweite Video anteilig mit.
+// nachtbericht-card v0.25 (20.12.2026): zusammen – Hof lief nicht mit: Bildzeiten-.json wird immer geholt (der Medien-Browser listet .json nicht), ohne Bildzeiten läuft das zweite Video anteilig mit; Play startet beide direkt (iOS lädt das zweite Video sonst nicht).
 // nachtbericht-card v0.24 (20.12.2026): Option zusammen: true (Test) – Garten und Hof nebeneinander, laufen synchron nach Uhrzeit mit einer gemeinsamen Leiste darunter; Antippen eines Bildes zeigt es groß, nochmal antippen = wieder beide (gewählt Variante B).
 // nachtbericht-card v0.23 (19.12.2026): Banner – Lavendel-Glanz (statt weiß) und Mond mit aufsteigenden „z“ wie im Nachtbericht, dazu funkeln rechts leise Sterne (gewählt B + C).
 // nachtbericht-card v0.22 (19.12.2026): status() liefert zusätzlich letzte (Video der letzten Nacht vorhanden) für den ELMO-Hinweis.
@@ -181,7 +181,7 @@
       const $ = (i) => r.getElementById(i); this.$ = $;
       this._vs = this._beide ? KAM.map(([k]) => $('v_' + k)) : [$('v')]; this._v = this._vs[0];
       if (!this._beide) $('seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) this._setKam(b.dataset.k); });
-      $('pl').addEventListener('click', () => { const v = this._v; if (!v.src) return; if (v.paused) { if (v.ended) v.currentTime = 0; v.play().catch(() => {}); } else v.pause(); });
+      $('pl').addEventListener('click', () => { const v = this._v; if (!v.src) return; if (v.paused) { if (v.ended) v.currentTime = 0; v.play().catch(() => {}); if (this._v2 && this._v2.paused) this._v2.play().catch(() => {}); } else v.pause(); });
       r.addEventListener('click', (e) => { const fh = e.target.closest('.fh'); if (!fh) return; const f = fh.parentElement; f.classList.toggle('closed');
         this._zu[f.dataset.id] = f.classList.contains('closed'); });
       const mv = (f) => (e) => { if (e.target === this._v) f(e); };
@@ -461,7 +461,7 @@
       KAM.forEach(([k]) => { if (k !== this._kam && k !== this._k2) $('osd_' + k).textContent = ''; });
       const s = this._v2, k2 = this._k2; if (!s || !k2) return;
       const L2 = d.vid[k2].bilder || [];
-      if (!s.duration || !v.duration) { $('osd_' + k2).textContent = nm(k2); if (!v.paused && s.paused && s.readyState < 2) s.load(); return; }
+      if (!s.duration || !v.duration) { $('osd_' + k2).textContent = nm(k2); if (!v.paused && s.paused) s.play().catch(() => {}); return; }
       let ziel;
       if (t && L2.length) { const j = this._idxIn(L2, t); ziel = (j + 0.5) / FPS; $('osd_' + k2).textContent = `${nm(k2)} · ${hm(L2[Math.min(L2.length - 1, Math.floor(s.currentTime * FPS))] || L2[j])}`; }
       else { ziel = v.currentTime / v.duration * s.duration; $('osd_' + k2).textContent = nm(k2); }   // ohne Bildzeiten: anteilig
