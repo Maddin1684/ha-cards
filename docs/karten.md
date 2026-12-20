@@ -48,7 +48,7 @@ Ressource in HA jeweils `/local/cards/<datei>?v=<version>` (Radar: `/local/leafl
 | `energie-karte-card.js` | Energie-Karte (Solar, Batterie, Netz, Wallbox, Enyaq) |
 | `enyaq-card.js` | Enyaq: Akku, Laden, Klimatisierung, Hinweise |
 | `arbeitsweg-route-card.js` | Arbeitsweg-Route (TomTom; Schlüssel nur in der Kartenkonfiguration) |
-| `kamera-live-card.js` | Kamera-Livebilder, Aufnahmen, Dynamic Island. Live-Quelle: Admins `restream` (go2rtc-Name), alle anderen `live_entity` (Generic-Kamera auf denselben Restream) – WebRTC Camera ab 3.7 erlaubt Stream-Namen nur Admins; `admin_restream: false` schickt auch Admins über `live_entity` |
+| `kamera-live-card.js` | Kamera-Livebilder, Aufnahmen, Dynamic Island. Live-Quelle: Admins `restream` (go2rtc-Name), alle anderen `live_entity` (Generic-Kamera auf denselben Restream) – WebRTC Camera ab 3.7 erlaubt Stream-Namen nur Admins; `admin_restream: false` schickt auch Admins über `live_entity`. **Test seit 21.12.2026 (nur `test-bereich`):** `vollbild: true` – Vollbild-Knopf öffnet eigenes Vollbild (HD über WebRTC Camera, Entität `camera`, optional `hd_restream`/`hd_entity`) mit rundem PTZ-Steuerkreuz (halten = fahren, loslassen = Stopp, nach 20 s automatisch Stopp), Zoom +/- halten, Leiste (Positionen, Schalter, Ton, Mikro), Gegensprechen per `media: microphone` (braucht HTTPS), Knopf oben rechts = altes HA-Fenster; je Kamera `ptz: {auf, ab, links, rechts, stopp, zoom}` (Reolink-Knöpfe/Zoom-Zahl). |
 | `kamera-ki-training-card.js` | KI-Kamera-Auswertung trainieren, KI-Stellplatz-Karte (Admin „KI · Zustände“; „Heute“ immer vorausgewählt; Nachkontrolle beim Heimkommen schaltet sich über Bewertungen selbst ein/aus) |
 
 ## Weitere Ordner
