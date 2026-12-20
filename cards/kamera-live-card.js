@@ -1,3 +1,4 @@
+// kamera-live-card v3.77 (21.12.2026): Fix v3.76 – Kreuz/Haustuer verschwanden (wurden umgehaengt und verloren die Steuerung); Platz jetzt bis zur Unterkante des HA-Fensters gemessen, ohne Platz unten im Bild.
 // kamera-live-card v3.76 (21.12.2026): Kreuz/Haustuer im HA-Fenster – Platz unter dem Bild bis zur Unterkante des Kamerabereichs gemessen (lag auf dem iPhone noch oben), etwas kompakter; ohne Platz hinter die Bild-Huelle gesetzt.
 // kamera-live-card v3.75 (21.12.2026): PTZ-Kreuz/Haustuer im HA-Fenster wieder sicher unter dem Bild (groesstes sichtbares Video als Bezug – auf dem iPhone lag es oben, weil ein verstecktes Element gemessen wurde).
 // kamera-live-card v3.74 (21.12.2026): PTZ langsamer (reolink.ptz_move, Geschwindigkeit ptz.speed, Standard 8); je Kamera tuer: script.* setzt den Haustuer-Regler (akut-tuer) unter das Kreuz; window.kameraPtz.ins(hass, entity) auch fuer die akuthinweis-card.
@@ -1785,17 +1786,20 @@
       const r = (v || cam).getBoundingClientRect(); if (!r.height) return;
       const ar = vw && vh ? vw / vh : r.width / r.height, h = Math.min(r.width / ar, r.height);
       const bottom = r.top + (r.height - h) / 2 + h;
-      // v3.76: Platz unter dem Bild = bis zur Unterkante des Kamerabereichs (Kamera + umgebende Huellen), abzueglich der HA-Knopfzeile
-      let unten = r.bottom, el = cam;
-      for (let k = 0; k < 4 && el; k++) { const q = el.getBoundingClientRect(); if (q.bottom > unten) unten = q.bottom; el = el.parentElement || (el.getRootNode && el.getRootNode().host); if (el && /^(ha-more-info|ha-dialog|ha-adaptive)/i.test(el.localName || '')) break; }
-      unten = Math.min(unten, window.innerHeight);
+      // v3.77: Platz unter dem Bild bis zur Unterkante des Fensters (Dialog) messen, abzueglich HA-Knopfzeile + „Sprechen beginnen“;
+      // nie umhaengen (sonst verlor es seine Steuerung). Reicht der Platz nicht (iPad-Fenster), unten ins Bild legen.
+      // Grenze = erster umgebender Behaelter, der abschneidet oder scrollt (Fensterinhalt), sonst der Bildschirm
+      let unten = window.innerHeight;
+      for (let el = cam, k = 0; el && k < 30; k++) {
+        el = el.parentElement || (el.parentNode && el.parentNode.host) || null; if (!el || el === document.body) break;
+        const cs = getComputedStyle(el), q = el.getBoundingClientRect();
+        if (q.height > 0 && /(hidden|auto|scroll|clip)/.test(cs.overflowY + cs.overflow)) { unten = Math.min(unten, q.bottom); break; }
+      }
       const hatPad = !!this._r.querySelector('.pad'), ps = hatPad ? 108 : 0, zb = 44, tuH = this._tu ? 78 : 0, need = (hatPad ? ps + (this.ptz.zoom ? 34 : 8) : 0) + tuH;
-      const imRand = unten - bottom - 64 >= need;
-      // kein Platz: hinter die Huelle des Kamerabilds setzen (nicht im selben Stapel-Feld) und das Fenster verlaengern
-      if (!imRand && !this._raus && cam.parentElement && cam.parentElement !== this.dialog) { this._raus = true; cam.parentElement.after(this); }
-      this.style.height = imRand ? '0px' : need + 'px';
+      const imRand = unten - bottom - 150 >= need;
+      this.style.height = '0px';
       const me = this.getBoundingClientRect();
-      const top = imRand ? Math.round(bottom - me.top + 10) : 8;
+      const top = Math.round((imRand ? bottom + 10 : bottom - need - 10) - me.top);
       const sig = [top, Math.round(r.width), Math.round(r.left - me.left), imRand].join('|'); if (sig === this._sig) return; this._sig = sig;
       const ly = this._r.querySelector('.ly'), pad = this._r.querySelector('.pad'), zm = this._r.querySelector('.zm');
       Object.assign(ly.style, { top: top + 'px', left: Math.round(r.left - me.left) + 'px', width: Math.round(r.width) + 'px', height: need + 'px' });
