@@ -1,3 +1,4 @@
+// nachtbericht-card v0.25 (20.12.2026): zusammen – Hof lief nicht mit: Bildzeiten-.json wird immer geholt (der Medien-Browser listet .json nicht), ohne Bildzeiten läuft das zweite Video anteilig mit.
 // nachtbericht-card v0.24 (20.12.2026): Option zusammen: true (Test) – Garten und Hof nebeneinander, laufen synchron nach Uhrzeit mit einer gemeinsamen Leiste darunter; Antippen eines Bildes zeigt es groß, nochmal antippen = wieder beide (gewählt Variante B).
 // nachtbericht-card v0.23 (19.12.2026): Banner – Lavendel-Glanz (statt weiß) und Mond mit aufsteigenden „z“ wie im Nachtbericht, dazu funkeln rechts leise Sterne (gewählt B + C).
 // nachtbericht-card v0.22 (19.12.2026): status() liefert zusätzlich letzte (Video der letzten Nacht vorhanden) für den ELMO-Hinweis.
@@ -239,7 +240,7 @@
         if (!N || !namen.includes(`${N}_${k}.mp4`)) continue;
         const u = await this._ws({ type: 'media_source/resolve_media', media_content_id: `${ORDNER}/${N}_${k}.mp4` });
         let bilder = [];
-        if (namen.includes(`${N}_${k}.json`)) { const j = await this._ws({ type: 'media_source/resolve_media', media_content_id: `${ORDNER}/${N}_${k}.json` });
+        { const j = await this._ws({ type: 'media_source/resolve_media', media_content_id: `${ORDNER}/${N}_${k}.json` });
           if (j && j.url) try { bilder = (await (await fetch(this._hass.hassUrl ? this._hass.hassUrl(j.url) : j.url, { cache: 'no-store' })).json()).map(bildZeit); } catch (e) {} }
         if (u && u.url) vid[k] = { url: this._hass.hassUrl ? this._hass.hassUrl(u.url) : u.url, bilder };
       }
@@ -460,9 +461,11 @@
       KAM.forEach(([k]) => { if (k !== this._kam && k !== this._k2) $('osd_' + k).textContent = ''; });
       const s = this._v2, k2 = this._k2; if (!s || !k2) return;
       const L2 = d.vid[k2].bilder || [];
-      if (!t || !L2.length || !s.duration) { $('osd_' + k2).textContent = nm(k2); return; }
-      const j = this._idxIn(L2, t), ziel = Math.min(s.duration - 0.05, (j + 0.5) / FPS), ab = ziel - s.currentTime;
-      $('osd_' + k2).textContent = `${nm(k2)} · ${hm(L2[Math.min(L2.length - 1, Math.floor(s.currentTime * FPS))] || L2[j])}`;
+      if (!s.duration || !v.duration) { $('osd_' + k2).textContent = nm(k2); if (!v.paused && s.paused && s.readyState < 2) s.load(); return; }
+      let ziel;
+      if (t && L2.length) { const j = this._idxIn(L2, t); ziel = (j + 0.5) / FPS; $('osd_' + k2).textContent = `${nm(k2)} · ${hm(L2[Math.min(L2.length - 1, Math.floor(s.currentTime * FPS))] || L2[j])}`; }
+      else { ziel = v.currentTime / v.duration * s.duration; $('osd_' + k2).textContent = nm(k2); }   // ohne Bildzeiten: anteilig
+      ziel = Math.min(s.duration - 0.05, ziel); const ab = ziel - s.currentTime;
       if (v.paused || v.ended) { if (!s.paused) s.pause(); if (Math.abs(ab) > 0.04 && !s.seeking) s.currentTime = ziel; return; }
       if (Math.abs(ab) > 1 && !s.seeking) { s.currentTime = ziel; }
       const r = Math.max(0.1, Math.min(4, v.playbackRate * (1 + ab * 0.8))); if (Math.abs(s.playbackRate - r) > 0.02) s.playbackRate = r;
