@@ -1,3 +1,4 @@
+// nachtbericht-card v0.35 (20.12.2026): Doppel-Video (Garten + Hof nebeneinander) ist jetzt Standard, auch im Nachtbericht-Fenster.
 // nachtbericht-card v0.34 (20.12.2026): Nacht wird schon beim Laden der Ressource im Hintergrund ausgewertet (und alle 10 Min. aufgefrischt, Standbilder vorgeladen) – die Karte zeigt sofort den letzten Stand und frischt danach still auf (kein „Lade die Nacht …“ mehr).
 // nachtbericht-card v0.33 (20.12.2026): zusammen – keine Ereignisse mehr im Video (Punkte/Hinweise/Langsamer raus, Zeitstrahl bleibt); Videos + Standbilder werden zuerst geladen und sofort gezeigt, der Rest (Ereignisse, Statistik) danach – vorher blieben die Bilder schwarz, bis alles geladen war.
 // nachtbericht-card v0.32 (20.12.2026): Punkte, Hinweise und Langsamer im Video nur noch für Kamera-Ereignisse (Person/Tier); Zeitstrahl unverändert.
@@ -189,7 +190,7 @@
     p.then((d) => { if (d) e.d = d; }); return p; };
 
   class NachtberichtCard extends HTMLElement {
-    setConfig(c) { this._c = Object.assign({}, D, c || {}); if (this._c.fenster) this.setAttribute('fenster', ''); this._kam = this._c.kamera || 'garten'; this._langsam = this._c.langsam !== false; this._beide = !!this._c.zusammen; this._d = null; this._last = 0; }
+    setConfig(c) { this._c = Object.assign({}, D, c || {}); if (this._c.fenster) this.setAttribute('fenster', ''); this._kam = this._c.kamera || 'garten'; this._langsam = this._c.langsam !== false; this._beide = this._c.zusammen !== false; /* v0.35: Standard (zusammen: false = alte Einzelansicht) */ this._d = null; this._last = 0; }
     getCardSize() { return 8; }
     set hass(h) { this._hass = h; if (!this.shadowRoot) this._build(); if (Date.now() - this._last > 5 * 60e3) { this._last = Date.now(); this._laden(); } }
     connectedCallback() { if (this._hass && Date.now() - this._last > 5 * 60e3) { this._last = Date.now(); this._laden(); } }
