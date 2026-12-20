@@ -1,3 +1,4 @@
+// nachtbericht-card v0.25 (20.12.2026): Mondbild = echtes Mondfoto aus sensor.mondphase_elm (entity_picture /local/mond2/<phase>.png, wie Wetterstation und Entitäten); gezeichnete Phase nur noch als Ersatz.
 // nachtbericht-card v0.24 (20.12.2026): Mond – Auf- und Untergang mit Ort („geht hinter dem Ebertsberg auf“, Landmarken wie im Wettertext mond_richtung) im Zeitstrahl und als Zeile „Mond“ mit Bild in aktueller Phase (Beleuchtung astroweather_moon_phase, zu-/abnehmend aus mondphase_elm).
 // nachtbericht-card v0.36 (20.12.2026): Doppel-Video in Dauerschleife; im Nachtbericht-Fenster bleibt der Zeitraffer oben stehen, nur der Bereich darunter scrollt.
 // nachtbericht-card v0.35 (20.12.2026): Doppel-Video (Garten + Hof nebeneinander) ist jetzt Standard, auch im Nachtbericht-Fenster.
@@ -400,7 +401,9 @@
         .map((m) => { const az = azBei(m.t); return { ...m, wo: az != null ? richtung(az) : '' }; });
       const lichtSt = H.states[this._c.mond_licht], licht = lichtSt ? Math.max(0, Math.min(1, parseFloat(lichtSt.state) / 100)) : null;
       const mondZu = !/abnehmend/i.test((H.states[this._c.mond] || {}).state || '');
-      mondEv.filter((m) => inNacht(m.t)).forEach((m) => ev.push({ t: m.t, art: 'mond', bild: licht != null ? mondBild(licht, mondZu, 20) : '', ic: 'mdi:moon-waxing-crescent', f: '#f3e9c9', text: `Der Mond geht${m.wo ? ' ' + m.wo : ''} ${m.auf ? 'auf' : 'unter'}` }));
+      const pic = ((H.states[this._c.mond] || {}).attributes || {}).entity_picture;
+      const foto = (px) => pic ? `<img src="${esc(this._hass.hassUrl ? this._hass.hassUrl(pic) : pic)}" width="${px}" height="${px}" alt="" style="display:block;width:${px}px;height:${px}px;border-radius:50%;object-fit:cover">` : (licht != null ? mondBild(licht, mondZu, px) : '');
+      mondEv.filter((m) => inNacht(m.t)).forEach((m) => ev.push({ t: m.t, art: 'mond', bild: foto(20), ic: 'mdi:moon-waxing-crescent', f: '#f3e9c9', text: `Der Mond geht${m.wo ? ' ' + m.wo : ''} ${m.auf ? 'auf' : 'unter'}` }));
       // Himmel: Stunden mit < 30 % Bewölkung, ISS-Überflüge
       const WK = await this._stat([this._c.wolken], a, bis, ['mean']); const klar = ((WK[this._c.wolken]) || []).filter((x) => x.mean != null && x.mean < 30).length;
       const mondSt = H.states[this._c.mond]; const mond = mondSt ? mondSt.state : '';
@@ -408,7 +411,7 @@
       if (gewitter) bes.push({ ic: 'mdi:weather-lightning', f: gewitter.f, satz: 'Nachts gab es ein Gewitter', rang: 4, text: 'Gewitter', sub: `${gewitter.t0.getHours()}–${gewitter.t1.getHours()} Uhr · ${gewitter.n} Blitze${gewitter.km < 99 ? ` · nächster ${z(gewitter.km, 0)} km` : ''}`, wt: `${gewitter.n} ↯`, t: gewitter.t0 });
       if (polar) bes.push({ ic: 'mdi:aurora', f: polar.f, satz: 'Nachts war Polarlicht möglich', rang: 4, text: polar.kp >= 7 ? 'Starkes Polarlicht möglich' : 'Polarlicht möglich', sub: `gegen ${polar.t.getHours()} Uhr · Kp ${z(polar.kp, 1)}`, wt: `Kp ${z(polar.kp, 1)}` });
       ev.sort((x, y) => x.t - y.t);
-      return { mondEv, licht, mondZu, klar, mond, strom, gewitter, polar, bes, grund, grundSonst, wasSonst, N, nacht, a, bis, vid, ev, tief, boe, regen, wasser, schnee: ev.some((e) => e.art === 'schnee') || (SB && SE && SB < bis && SE > a) };
+      return { mondFoto: foto(24), mondEv, licht, mondZu, klar, mond, strom, gewitter, polar, bes, grund, grundSonst, wasSonst, N, nacht, a, bis, vid, ev, tief, boe, regen, wasser, schnee: ev.some((e) => e.art === 'schnee') || (SB && SE && SB < bis && SE > a) };
     }
 
     _render() {
@@ -441,7 +444,7 @@
         ['mdi:home-lightning-bolt-outline', 'var(--secondary-text-color)', 'Grundlast', d.grund != null ? `${z(d.grund, 0)} W` : '–', `niedrigster Verbrauch nachts${d.grundSonst != null ? ` · sonst ~${z(d.grundSonst, 0)} W` : ''}`]].filter((k, i) => d.strom !== false || i < 3);
       K.splice(3, 0, ['mdi:weather-night', d.klar >= 2 ? '#c9d2ff' : 'var(--secondary-text-color)', 'Himmel', d.klar ? `${d.klar} Std. sternklar` : 'bewölkt', '']);
       if (d.licht != null || (d.mondEv && d.mondEv.length)) { const teile = (d.mondEv || []).map((m) => `${m.auf ? 'Aufgang' : 'Untergang'} ${hm(m.t)}${m.wo ? ' ' + m.wo : ''}`);
-        K.splice(4, 0, [{ bild: d.licht != null ? mondBild(d.licht, d.mondZu, 22) : '' }, '', 'Mond', d.licht != null ? `${z(d.licht * 100, 0)} %` : '', [d.mond, ...teile].filter(Boolean).join(' · ')]); }
+        K.splice(4, 0, [{ bild: d.mondFoto }, '', 'Mond', d.licht != null ? `${z(d.licht * 100, 0)} %` : '', [d.mond, ...teile].filter(Boolean).join(' · ')]); }
       $('kp').innerHTML = K.map(([ic, f, n, w, u]) => `<div class="row"><span class="ic">${typeof ic === 'object' ? ic.bild : `<ha-icon icon="${ic}" style="color:${f}"></ha-icon>`}</span><span class="tx">${n}${u ? `<small>${esc(u)}</small>` : ''}</span><span class="wt">${w}</span></div>`).join('');
       const auto = this._beide && this._c.autoplay !== false && !this._autoDa; if (auto) this._autoDa = true; this._ladeVideo(auto, auto ? 0 : undefined);
     }
