@@ -1,3 +1,4 @@
+// nachtbericht-card v0.33 (20.12.2026): zusammen – keine Ereignisse mehr im Video (Punkte/Hinweise/Langsamer raus, Zeitstrahl bleibt); Videos + Standbilder werden zuerst geladen und sofort gezeigt, der Rest (Ereignisse, Statistik) danach – vorher blieben die Bilder schwarz, bis alles geladen war.
 // nachtbericht-card v0.32 (20.12.2026): Punkte, Hinweise und Langsamer im Video nur noch für Kamera-Ereignisse (Person/Tier); Zeitstrahl unverändert.
 // nachtbericht-card v0.31 (20.12.2026): zusammen – Gleichlauf neu: zweites Video im gleichen Tempo, nur bei > 0,4 s Abstand nachgesetzt (das ständige Tempo-Nachregeln ließ iOS das Video anhalten); in Lücken (kein Bild ±4 Min.) wartet es auf dem letzten Bild. Ereignis-Punkte kleiner (4 px), Text im Kamerabild kleiner.
 // nachtbericht-card v0.30 (20.12.2026): Ereignisse fehlten – die Bildzeiten (.json) liefert der Medien-Server nicht aus, jetzt aus /local/zeitraffer/ (Paket nacht_zeitraffer kopiert sie dorthin); Standbild (.jpg neben dem Video) als Vorschaubild, bis das Video lädt (statt schwarz).
@@ -130,7 +131,7 @@
     .mk { position:absolute; top:0; width:6px; height:6px; margin-left:-3px; border-radius:50%; }
     .pcu .mk { width:4px; height:4px; margin-left:-2px; top:1px; }
     .duo { position:relative; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px; }
-    .duo .vid { aspect-ratio:4/3; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .duo .vid { background:#1c1c1e; aspect-ratio:4/3; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .duo.g { grid-template-columns:minmax(0,1fr); } .duo.g .vid { aspect-ratio:16/9; } .duo.g .vid:not(.sel) { display:none; }
     .duo .osd { font-size:9px; left:6px; top:4px; opacity:.85; } .duo .pop { right:5px; top:auto; bottom:5px; max-width:calc(100% - 10px); font-size:9.5px; padding:2px 6px; border-radius:9px; gap:4px; }
     .duo .pop ha-icon { --mdc-icon-size:11px; }
@@ -164,6 +165,22 @@
     .tag { display:inline-block; font-size:11px; line-height:1; padding:3px 6px; border-radius:7px; margin-left:6px; vertical-align:1px; }
     .row .wt { flex:none; font-size:14px; margin-left:8px; font-variant-numeric:tabular-nums; }
   `;
+
+  // v0.33: Videos/Standbilder/Bildzeiten zuerst und getrennt (für sofortige Anzeige), 4,5 Min. gemerkt
+  const vidHolen = (H) => { const c = window.__nbVid; if (c && Date.now() - c.z < 4.5 * 60e3) return c.p;
+    const ws = async (m) => { try { return await H.callWS(m); } catch (e) { return null; } }, url = (u) => (H.hassUrl ? H.hassUrl(u) : u);
+    const p = (async () => {
+      const br = await ws({ type: 'media_source/browse_media', media_content_id: ORDNER });
+      const namen = ((br && br.children) || []).map((c) => c.title || '').filter((n) => /^\d{8}_(garten|hof)\.(mp4|json|jpg)$/.test(n));
+      const naechte = [...new Set(namen.filter((n) => n.endsWith('.mp4')).map((n) => n.slice(0, 8)))].sort();
+      const N = naechte[naechte.length - 1] || null, vid = {};
+      await Promise.all(KAM.map(async ([k]) => { if (!N || !namen.includes(`${N}_${k}.mp4`)) return;
+        const [u, pj, bilder] = await Promise.all([ws({ type: 'media_source/resolve_media', media_content_id: `${ORDNER}/${N}_${k}.mp4` }),
+          namen.includes(`${N}_${k}.jpg`) ? ws({ type: 'media_source/resolve_media', media_content_id: `${ORDNER}/${N}_${k}.jpg` }) : null,
+          fetch(`/local/zeitraffer/${N}_${k}.json?t=${Date.now()}`, { cache: 'no-store' }).then((rr) => (rr.ok ? rr.json() : [])).then((a) => a.map(bildZeit)).catch(() => [])]);
+        if (u && u.url) vid[k] = { url: url(u.url), poster: pj && pj.url ? url(pj.url) : '', bilder }; }));
+      return { namen, N, vid }; })();
+    window.__nbVid = { z: Date.now(), p }; return p; };
 
   class NachtberichtCard extends HTMLElement {
     setConfig(c) { this._c = Object.assign({}, D, c || {}); if (this._c.fenster) this.setAttribute('fenster', ''); this._kam = this._c.kamera || 'garten'; this._langsam = this._c.langsam !== false; this._beide = !!this._c.zusammen; this._d = null; this._last = 0; }
@@ -229,6 +246,7 @@
     async _stat(ids, a, b, types) { return (await this._ws({ type: 'recorder/statistics_during_period', start_time: a.toISOString(), end_time: b.toISOString(), statistic_ids: ids, period: 'hour', types })) || {}; }
 
     async _laden() {
+      if (this._beide) vidHolen(this._hass).then((v) => this._vorab(v));   // v0.33: Videos sofort zeigen
       const k = '__nachtbericht', c = window[k];
       if (!c || Date.now() - c.zeit > 4.5 * 60e3) window[k] = { zeit: Date.now(), p: this._ladeDaten().catch(() => null) };
       const d = await window[k].p; if (!d) return; this._d = d; if (this.localName !== TAG) this._gesehen = await gesehenLesen(this._hass); this._render(); this._beobachten();
@@ -237,25 +255,12 @@
     async _ladeDaten() {
       const H = this._hass; if (!H) return null;
       // 1. neueste Nacht mit Video
-      const br = await this._ws({ type: 'media_source/browse_media', media_content_id: ORDNER });
-      const namen = ((br && br.children) || []).map((c) => c.title || '').filter((n) => /^\d{8}_(garten|hof)\.(mp4|json)$/.test(n));
-      const naechte = [...new Set(namen.map((n) => n.slice(0, 8)))].sort();
-      const N = naechte[naechte.length - 1] || null;
+      const { N, vid } = await vidHolen(H);
       const jetzt = new Date();
       // ohne Video: letzte vollständige Nacht (vor 22 Uhr die von gestern auf heute)
       const ohne = new Date(jetzt.getTime() - (jetzt.getHours() < 8 ? 12 : 32) * 3600e3);   // v0.14: immer die letzte abgeschlossene Nacht (vorher ab 22 Uhr die gerade begonnene, leere)
       const nacht = N ? tagVon(N) : new Date(ohne.getFullYear(), ohne.getMonth(), ohne.getDate());
       const a = new Date(nacht); a.setHours(22, 0, 0, 0); const b = new Date(nacht); b.setDate(b.getDate() + 1); b.setHours(8, 0, 0, 0); const bis = b < jetzt ? b : jetzt;
-      // 2. Videos + Bildlisten je Kamera
-      const vid = {};
-      for (const [k] of KAM) {
-        if (!N || !namen.includes(`${N}_${k}.mp4`)) continue;
-        const u = await this._ws({ type: 'media_source/resolve_media', media_content_id: `${ORDNER}/${N}_${k}.mp4` });
-        let bilder = [];
-        try { const rr = await fetch(`/local/zeitraffer/${N}_${k}.json?t=${Date.now()}`, { cache: 'no-store' }); if (rr.ok) bilder = (await rr.json()).map(bildZeit); } catch (e) {}   // v0.30
-        let poster = ''; { const pj = await this._ws({ type: 'media_source/resolve_media', media_content_id: `${ORDNER}/${N}_${k}.jpg` }); if (pj && pj.url) poster = this._hass.hassUrl ? this._hass.hassUrl(pj.url) : pj.url; }
-        if (u && u.url) vid[k] = { url: this._hass.hassUrl ? this._hass.hassUrl(u.url) : u.url, bilder, poster };
-      }
       // 3. Ereignisse: KI-Kamera + Wetter
       const ev = [];
       // Kamera wie in der Kamera-Karte: Reolink-Aufnahmen mit Person/Tier, KI-Text zugeordnet, Fehlalarme raus
@@ -404,6 +409,8 @@
       const auto = this._beide && this._c.autoplay !== false && !this._autoDa; if (auto) this._autoDa = true; this._ladeVideo(auto, auto ? 0 : undefined);
     }
 
+    _vorab(v) { if (this._d || !v || !this.$) return; KAM.forEach(([k], i) => { const el = this._vs[i], x = v.vid[k]; if (!x || el.dataset.u === x.url) return;
+      el.dataset.u = x.url; if (x.poster) el.poster = x.poster; el.src = x.url; el.load(); }); }
     _setKam(k) { if (k === this._kam) return; this._kam = k; this._segOn(); this._ladeVideo(!this._v.paused); }
 
     _ladeVideo(spielen, nach) {
@@ -434,7 +441,8 @@
     // Bild-Index zu einer Uhrzeit (letztes Bild davor)
     _idx(t) { const L = (this._d.vid[this._kam] || {}).bilder || []; if (!L.length) return -1; let lo = 0, hi = L.length - 1; if (t < L[0]) return 0; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (L[m] <= t) lo = m; else hi = m - 1; } return lo; }
     _idxIn(L, t) { let lo = 0, hi = L.length - 1; if (t < L[0]) return 0; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (L[m] <= t) lo = m; else hi = m - 1; } return lo; }
-    _evHier() { const kam = this._d.ev.filter((e) => e.kam && (e.art === 'person' || e.art === 'tier'));   // v0.32: im Video nur Kamera-Ereignisse
+    _evHier() { if (this._beide) return [];   // v0.33: im Doppel-Video keine Ereignisse
+      const kam = this._d.ev.filter((e) => e.kam && (e.art === 'person' || e.art === 'tier'));   // v0.32: im Video nur Kamera-Ereignisse
       return this._beide ? kam : kam.filter((e) => e.kam === this._kam); }
 
     _mk() {
