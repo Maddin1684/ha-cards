@@ -1,3 +1,4 @@
+// kamera-live-card v3.72 (21.12.2026): Vollbild-Knopf oeffnet wieder das HA-Kamerafenster (mit Gegensprechen, Ton, Echtzeit) – mit vollbild: true sitzt darin das runde PTZ-Steuerkreuz (rechts mittig im Bild, Zoom links; iPhone hochkant mit schwarzem Rand: unter dem Bild), gesetzt wie der Haustuer-Regler der akuthinweis-card. Das eigene Vollbild gibt es nur noch mit vollbild: 'eigen'.
 // kamera-live-card v3.71 (21.12.2026): Vollbild – Mikro-Knopf oeffnet das HA-Fenster (Gegensprechen ueber go2rtc ging mit den Reolinks nicht, Bild blieb stehen); Hinweis beim Ton: mit Ton leicht verzoegert, ohne Ton Echtzeit.
 // kamera-live-card v3.70 (21.12.2026): Vollbild-Ton – mit Ton an laeuft der Stream ueber MSE (WebRTC kann den AAC-Ton der Reolinks nicht), sonst weiter WebRTC; blockt iOS den Ton, Hinweis 'Fuer Ton aufs Bild tippen'.
 // kamera-live-card v3.69 (21.12.2026): Vollbild startet sofort (Autoplay, stumm bis Ton an), iOS-Play-Knopf ausgeblendet.
@@ -404,6 +405,7 @@
         (this._cams || []).forEach((m) => { if (m.card) m.card.hass = h; if (m.warmCard) m.warmCard.hass = h; });
         this._update();
         if (this._fs) this._fsUpd();
+        if (this._ptzEl) { if (this._ptzEl.isConnected) this._ptzEl.hass = h; else this._ptzEl = null; }
       } catch (e) {
         console.error('kamera-live-card', e);
         const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
@@ -1091,15 +1093,31 @@
       if (resume && this._resumeNow) this._resumeNow();
     }
 
+    // v3.72: Steuerkreuz ins HA-Kamerafenster setzen (wartet bis 5 s auf das Bild)
+    _ptzIns(ptz, ent) {
+      const ha = document.querySelector('home-assistant'); let n = 0;
+      clearInterval(this._ptzT);
+      this._ptzT = setInterval(() => {
+        if (++n > 50) { clearInterval(this._ptzT); return; }
+        const d = ha && ha.shadowRoot && ha.shadowRoot.querySelector('ha-more-info-dialog'), sr = d && d.shadowRoot; if (!sr) return;
+        const cam = KlcPtz.findeCam(sr, 0); if (!cam || !cam.isConnected) return;
+        clearInterval(this._ptzT);
+        KlcPtz.alle(sr, 0, []).forEach((x) => x.remove());
+        const w = document.createElement('klc-ptz');
+        w.hass = this._hass; w.ptz = ptz; w.dialog = d; w.entity = ent; w.cam = cam;
+        this._ptzEl = w;
+        cam.after(w);
+      }, 100);
+    }
+
     _run(ctl) {
       if (ctl.url) { window.open(ctl.url, '_blank'); return; }
-      if (ctl.more_info && this._c.vollbild) {
-        const fm = (this._cams || []).find((x) => (x.cam.controls || []).includes(ctl));
-        if (fm) { this._fsOpen(fm); return; }
-      }
+      const fm = ctl.more_info && (this._cams || []).find((x) => (x.cam.controls || []).includes(ctl));
+      if (fm && this._c.vollbild === 'eigen') { this._fsOpen(fm); return; }
       if (ctl.more_info) {
         this._suspend();
         this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: ctl.more_info }, bubbles: true, composed: true }));
+        if (this._c.vollbild && fm && fm.cam.ptz) this._ptzIns(fm.cam.ptz, ctl.more_info);
         return;
       }
       if (ctl.service) {
@@ -1670,6 +1688,118 @@
       }
     }
   }
+
+  // ---------- v3.72: PTZ-Steuerkreuz im HA-Kamerafenster (Option vollbild: true; eigenes Vollbild nur noch mit vollbild: 'eigen') ----------
+  // Wird wie der Haustuer-Regler der akuthinweis-card direkt hinter das Kamerabild (ha-camera-stream) im more-info-Fenster gesetzt.
+  class KlcPtz extends HTMLElement {
+    static findeCam(r, t) { if (!r || t > 8) return null; const f = r.querySelector && r.querySelector('ha-camera-stream'); if (f) return f; for (const e of r.querySelectorAll('*')) if (e.shadowRoot) { const x = KlcPtz.findeCam(e.shadowRoot, t + 1); if (x) return x; } return null; }
+    static alle(r, t, out) { if (!r || t > 8) return out; r.querySelectorAll('klc-ptz').forEach((x) => out.push(x)); for (const e of r.querySelectorAll('*')) if (e.shadowRoot) KlcPtz.alle(e.shadowRoot, t + 1, out); return out; }
+    connectedCallback() {
+      if (this._r) return;
+      const r = this._r = this.attachShadow({ mode: 'open' });
+      r.innerHTML = `<style>
+:host{display:block;position:relative;height:0;z-index:5}
+.ly{position:absolute;left:0;top:0;pointer-events:none}
+.gl{background:rgba(28,28,40,.38);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 18px rgba(0,0,0,.3)}
+.pad{position:absolute;width:var(--ps,120px);height:var(--ps,120px);border-radius:50%;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;opacity:.72;transition:opacity .25s}
+.pad:active,.pad.moving{opacity:1}
+.w{position:absolute;width:42%;height:42%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:calc(var(--ps,120px) * .2);color:rgba(255,255,255,.9);border-radius:50%;transition:background-color .15s;pointer-events:none}
+.w[data-d=u]{left:29%;top:2%}.w[data-d=d]{left:29%;bottom:2%}.w[data-d=l]{left:2%;top:29%}.w[data-d=r]{right:2%;top:29%}
+.w.act{background:rgba(255,255,255,.22);color:#fff}
+.c{position:absolute;left:33%;top:33%;width:34%;height:34%;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);box-sizing:border-box;display:flex;align-items:center;justify-content:center;font:600 11px -apple-system,BlinkMacSystemFont,sans-serif;color:rgba(255,255,255,.75);transition:transform .15s;pointer-events:none}
+.ring{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:conic-gradient(from var(--a,0deg),transparent 0 315deg,rgba(255,255,255,.38) 335deg,transparent 355deg);opacity:0;transition:opacity .2s}
+.pad.moving .ring{opacity:1}
+.zm{position:absolute;display:flex;flex-direction:column;align-items:center;border-radius:999px;padding:4px;pointer-events:auto;touch-action:none;opacity:.72;transition:opacity .25s}
+.zm:active{opacity:1}
+.zm.row{flex-direction:row}
+.zm button{all:unset;cursor:pointer;width:var(--zb,40px);height:var(--zb,40px);border-radius:50%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:calc(var(--zb,40px) * .55);color:#fff;touch-action:none}
+.zm button:active{background:rgba(255,255,255,.2)}
+.zv{font:11px -apple-system,BlinkMacSystemFont,sans-serif;color:rgba(255,255,255,.8);padding:3px 4px;font-variant-numeric:tabular-nums;min-width:30px;text-align:center}
+</style><div class="ly"><div class="pad gl"><div class="ring"></div>${['u', 'd', 'l', 'r'].map((d) => `<div class="w" data-d="${d}"><ha-icon icon="mdi:chevron-${{ u: 'up', d: 'down', l: 'left', r: 'right' }[d]}"></ha-icon></div>`).join('')}<div class="c">PTZ</div></div>
+<div class="zm gl"><button data-z="1" aria-label="Zoom +"><ha-icon icon="mdi:plus"></ha-icon></button><span class="zv"></span><button data-z="-1" aria-label="Zoom -"><ha-icon icon="mdi:minus"></ha-icon></button></div></div>`;
+      const ptz = this.ptz || {};
+      if (!ptz.zoom) r.querySelector('.zm').remove();
+      // Richtung aus der Lage des Fingers zur Mitte (ganze Viertel statt kleiner Kreise – trifft immer)
+      r.querySelector('.pad').addEventListener('pointerdown', (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        const pr = ev.currentTarget.getBoundingClientRect(), x = ev.clientX - pr.left - pr.width / 2, y = ev.clientY - pr.top - pr.height / 2;
+        if (Math.hypot(x, y) < pr.width * 0.14) return; // Mitte
+        const d = Math.abs(x) > Math.abs(y) ? (x > 0 ? 'r' : 'l') : (y > 0 ? 'd' : 'u');
+        const e = ptz[{ u: 'auf', d: 'ab', l: 'links', r: 'rechts' }[d]]; if (!e) return;
+        this._start({ d, w: r.querySelector(`.w[data-d=${d}]`) }); this.hass.callService('button', 'press', { entity_id: e });
+      });
+      r.querySelectorAll('.zm button').forEach((b) => b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); this._start({ z: Number(b.dataset.z) }); }));
+      r.querySelectorAll('.pad,.zm').forEach((el) => { el.addEventListener('click', (ev) => ev.stopPropagation()); el.addEventListener('contextmenu', (ev) => ev.preventDefault()); });
+      this._up = () => this._stop();
+      ['pointerup', 'pointercancel', 'blur'].forEach((t) => window.addEventListener(t, this._up));
+      // weg, sobald das Fenster zu ist oder eine andere Entitaet zeigt; baut HA das Bild neu, an das neue haengen
+      this._chk = setInterval(() => {
+        const d = this.dialog, id = d && (d.entityId ?? d._entityId);
+        if (d && d.isConnected && this.cam && !this.cam.isConnected && (!id || id === this.entity)) { const nc = KlcPtz.findeCam(d.shadowRoot, 0); if (nc) { this.cam = nc; nc.after(this); return; } }
+        if (!d || !d.isConnected || (this.cam && !this.cam.isConnected) || id === null || id === '' || (id && this.entity && id !== this.entity)) { this.remove(); return; }
+        this._lage(); this._zTxt();
+      }, 300);
+      this._lage(); this._zTxt();
+    }
+    disconnectedCallback() { this._stop(true); clearInterval(this._chk); ['pointerup', 'pointercancel', 'blur'].forEach((t) => window.removeEventListener(t, this._up)); }
+    _haptic() { try { window.dispatchEvent(new CustomEvent('haptic', { detail: 'light' })); } catch (e) {} try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} }
+    _start(o) {
+      this._stop(true); this._mv = o; this._haptic();
+      const pad = this._r.querySelector('.pad');
+      if (o.d) {
+        pad.classList.add('moving'); pad.style.setProperty('--a', ({ u: 0, r: 90, d: 180, l: 270 }[o.d] - 25) + 'deg'); o.w.classList.add('act');
+        this._r.querySelector('.c').style.transform = { u: 'translateY(-5px)', d: 'translateY(5px)', l: 'translateX(-5px)', r: 'translateX(5px)' }[o.d];
+        this._mvT = setTimeout(() => this._stop(), 20000); // nie endlos fahren
+      } else {
+        const e = this.ptz.zoom, s = this.hass.states[e]; if (!s) return;
+        const a = s.attributes || {}, mn = Number(a.min) || 0, mx = Number(a.max) || 100;
+        let v = Number(s.state); if (isNaN(v)) v = mn;
+        const step = Math.max(Number(a.step) || 1, Math.round((mx - mn) / 25));
+        const tick = () => { v = Math.min(mx, Math.max(mn, v + o.z * step)); this._zv = v; this.hass.callService('number', 'set_value', { entity_id: e, value: v }); this._zTxt(); };
+        tick(); this._zT = setInterval(tick, 350);
+      }
+    }
+    _stop(silent) {
+      const o = this._mv; if (!o) return; this._mv = null;
+      clearTimeout(this._mvT); clearInterval(this._zT);
+      if (o.d) {
+        if (this.ptz.stopp) this.hass.callService('button', 'press', { entity_id: this.ptz.stopp });
+        this._r.querySelector('.pad').classList.remove('moving'); o.w.classList.remove('act'); this._r.querySelector('.c').style.transform = '';
+      } else setTimeout(() => { this._zv = null; }, 3000);
+    }
+    _zTxt() {
+      const el = this._r && this._r.querySelector('.zv'); const e = this.ptz && this.ptz.zoom, s = e && this.hass && this.hass.states[e]; if (!el || !s) return;
+      const mn = Number(s.attributes.min) || 0, mx = Number(s.attributes.max) || 100, v = this._zv != null ? this._zv : Number(s.state);
+      el.textContent = Math.round((v - mn) / ((mx - mn) || 1) * 100) + ' %';
+    }
+    // Lage am sichtbaren Videobild: rechts mittig das Kreuz, links der Zoom; ist unter dem Bild genug schwarzer Rand (iPhone hochkant), dort mittig
+    _lage() {
+      const cam = this.cam; if (!cam || !cam.isConnected) return;
+      const such = (r, t) => { if (!r || t > 6) return null; const v = r.querySelector && r.querySelector('video, img'); if (v) return v; for (const e of r.querySelectorAll('*')) if (e.shadowRoot) { const x = such(e.shadowRoot, t + 1); if (x) return x; } return null; };
+      const v = such(cam.shadowRoot, 0) || such(cam, 0);
+      const vw = v && (v.videoWidth || v.naturalWidth), vh = v && (v.videoHeight || v.naturalHeight);
+      const r = (v && vw ? v : cam).getBoundingClientRect(); if (!r.height) return;
+      const ar = vw && vh ? vw / vh : 16 / 9, h = Math.min(r.width / ar, r.height), b = h * ar;
+      const top = r.top + (r.height - h) / 2, left = r.left + (r.width - b) / 2, rand = r.bottom - (top + h);
+      const me = this.getBoundingClientRect();
+      const ly = this._r.querySelector('.ly'), pad = this._r.querySelector('.pad'), zm = this._r.querySelector('.zm');
+      const unten = rand >= 190; // Platz unter dem Bild
+      const ps = Math.round(unten ? Math.min(150, rand - 40) : Math.min(132, Math.max(84, h * 0.4)));
+      const zb = unten ? 44 : Math.max(32, Math.min(40, Math.round(ps * 0.33)));
+      const sig = [Math.round(top - me.top), Math.round(left - me.left), Math.round(b), Math.round(h), ps, unten].join('|'); if (sig === this._sig) return; this._sig = sig;
+      Object.assign(ly.style, { top: Math.round(top - me.top) + 'px', left: Math.round(left - me.left) + 'px', width: Math.round(b) + 'px', height: Math.round(unten ? h + rand : h) + 'px' });
+      ly.style.setProperty('--ps', ps + 'px'); ly.style.setProperty('--zb', zb + 'px');
+      if (unten) {
+        Object.assign(pad.style, { left: Math.round(b / 2 - ps / 2) + 'px', top: Math.round(h + 20) + 'px', right: '', bottom: '' });
+        if (zm) { zm.classList.add('row'); Object.assign(zm.style, { left: Math.round(b / 2 - (zb * 2 + 50) / 2) + 'px', top: Math.round(h + 20 + ps + 12) + 'px' }); }
+      } else {
+        const m = Math.max(10, Math.round(b * 0.03));
+        Object.assign(pad.style, { left: Math.round(b - ps - m) + 'px', top: Math.round(h / 2 - ps / 2) + 'px' });
+        if (zm) { zm.classList.remove('row'); Object.assign(zm.style, { left: m + 'px', top: Math.round(h / 2 - (zb * 2 + 30) / 2) + 'px' }); }
+      }
+    }
+  }
+  if (!customElements.get('klc-ptz')) customElements.define('klc-ptz', KlcPtz);
 
   customElements.define(TAG, KameraLiveCard);
   window.customCards = window.customCards || [];
