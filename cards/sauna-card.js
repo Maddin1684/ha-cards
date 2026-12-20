@@ -1,3 +1,4 @@
+// sauna-card v2.78 (21.12.2026): v2.77 zurueckgenommen – Verlauf wieder nur 8 h (auf Wunsch).
 // sauna-card v2.77 (20.12.2026): Verlauf mindestens ab Mitternacht laden – abends fehlten im Rueckblick (heute) Aufheizen und erste Gaenge (nur 8 h geladen).
 // sauna-card v2.76 (20.12.2026): Aufheizzeit oben (Kurve) und unten (Ablauf) gleich – beide ab dem echten Anstieg statt 'Tiefstwert + 5 °C' bzw. pauschal 10 min frueher.
 // sauna-card v2.75 (20.12.2026): Rueckblick-Kurve vom Aufheizbeginn bis 10 min nach dem letzten Gang (vorher 20 min davor bis 30 min unter 40 °C).
