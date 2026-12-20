@@ -1,3 +1,4 @@
+// kamera-live-card v3.75 (21.12.2026): PTZ-Kreuz/Haustuer im HA-Fenster wieder sicher unter dem Bild (groesstes sichtbares Video als Bezug – auf dem iPhone lag es oben, weil ein verstecktes Element gemessen wurde).
 // kamera-live-card v3.74 (21.12.2026): PTZ langsamer (reolink.ptz_move, Geschwindigkeit ptz.speed, Standard 8); je Kamera tuer: script.* setzt den Haustuer-Regler (akut-tuer) unter das Kreuz; window.kameraPtz.ins(hass, entity) auch fuer die akuthinweis-card.
 // kamera-live-card v3.73 (21.12.2026): PTZ-Steuerkreuz im HA-Kamerafenster immer unter dem Bild (Kreuz mittig, Zoom − links / + rechts, Prozent darunter) – auf dem iPhone im schwarzen Rand, auf iPad/Desktop wird das Fenster dafuer laenger.
 // kamera-live-card v3.72 (21.12.2026): Vollbild-Knopf oeffnet wieder das HA-Kamerafenster (mit Gegensprechen, Ton, Echtzeit) – mit vollbild: true sitzt darin das runde PTZ-Steuerkreuz (rechts mittig im Bild, Zoom links; iPhone hochkant mit schwarzem Rand: unter dem Bild), gesetzt wie der Haustuer-Regler der akuthinweis-card. Das eigene Vollbild gibt es nur noch mit vollbild: 'eigen'.
@@ -1775,11 +1776,13 @@
     // sonst (iPad/Desktop) verlaengert es das Fenster um seine Hoehe.
     _lage() {
       const cam = this.cam; if (!cam || !cam.isConnected) return;
-      const such = (r, t) => { if (!r || t > 6) return null; const v = r.querySelector && r.querySelector('video, img'); if (v) return v; for (const e of r.querySelectorAll('*')) if (e.shadowRoot) { const x = such(e.shadowRoot, t + 1); if (x) return x; } return null; };
-      const v = such(cam.shadowRoot, 0) || such(cam, 0);
+      // v3.75: alle Videos/Bilder im Kamerabild sammeln und das groesste sichtbare nehmen (HA hat mehrere Player, teils versteckt)
+      const alle = (r, t, out) => { if (!r || t > 6) return out; if (r.querySelectorAll) r.querySelectorAll('video, img').forEach((x) => out.push(x)); for (const e of r.querySelectorAll('*')) if (e.shadowRoot) alle(e.shadowRoot, t + 1, out); return out; };
+      let v = null, best = 0;
+      alle(cam.shadowRoot, 0, alle(cam, 0, [])).forEach((x) => { const q = x.getBoundingClientRect(); if (q.width * q.height > best) { best = q.width * q.height; v = x; } });
       const vw = v && (v.videoWidth || v.naturalWidth), vh = v && (v.videoHeight || v.naturalHeight);
-      const r = (v && vw ? v : cam).getBoundingClientRect(); if (!r.height) return;
-      const ar = vw && vh ? vw / vh : 16 / 9, h = Math.min(r.width / ar, r.height);
+      const r = (v || cam).getBoundingClientRect(); if (!r.height) return;
+      const ar = vw && vh ? vw / vh : r.width / r.height, h = Math.min(r.width / ar, r.height);
       const bottom = r.top + (r.height - h) / 2 + h, rand = r.bottom - bottom;
       const hatPad = !!this._r.querySelector('.pad'), ps = hatPad ? 120 : 0, zb = 44, tuH = this._tu ? 80 : 0, need = (hatPad ? ps + 44 : 0) + tuH;
       const imRand = rand >= need + 10;
