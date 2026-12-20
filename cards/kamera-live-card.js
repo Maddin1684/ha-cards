@@ -884,7 +884,7 @@
         if (this._c.webrtc_only !== false && !F.wFail) src.mode = 'webrtc';
         F.card = document.createElement('webrtc-camera');
         F.card.setConfig({ ...src, media: F.talking ? 'video,audio,microphone' : 'video,audio', muted: !F.sound, ui: false, background: true, intersection: 0, digital_ptz: false,
-          style: ':host,ha-card,video-rtc{display:block;height:100%;background:#000} ha-card{border:0!important;box-shadow:none!important;background:#000!important;border-radius:0!important} ha-card::before,ha-card::after{display:none!important} video{width:100%!important;height:100%!important;object-fit:contain!important}' +
+          style: ':host,ha-card,video-rtc{display:block;height:100%;background:transparent} ha-card{border:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important} ha-card::before,ha-card::after{display:none!important} video{width:100%!important;height:100%!important;object-fit:contain!important}' +
             ' .header,.mode,.screenshot,.fullscreen,.pictureinpicture,.ptz,.shortcuts,.controls{display:none!important}' +
             ' video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none;opacity:0!important}' });
       } else {
