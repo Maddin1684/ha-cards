@@ -1,4 +1,4 @@
-// nachtbericht-card v0.26 (20.12.2026): Uhrzeit oben links im Zeitraffer-Bild mit „Uhr“ (z. B. GARTEN · 3:42 Uhr); Ereignis-Pille wieder ohne.
+// nachtbericht-card v0.26 (20.12.2026): Gemeinsame Uhrzeit beider Videos bei der Überschrift „Zeitraffer“ und Uhrzeit im Einzelbild mit „Uhr“ (z. B. 3:42 Uhr); Ereignis-Pille wieder ohne.
 // nachtbericht-card v0.25 (20.12.2026): Mondbild = echtes Mondfoto aus sensor.mondphase_elm (entity_picture /local/mond2/<phase>.png, wie Wetterstation und Entitäten); gezeichnete Phase nur noch als Ersatz.
 // nachtbericht-card v0.24 (20.12.2026): Mond – Auf- und Untergang mit Ort („geht hinter dem Ebertsberg auf“, Landmarken wie im Wettertext mond_richtung) im Zeitstrahl und als Zeile „Mond“ mit Bild in aktueller Phase (Beleuchtung astroweather_moon_phase, zu-/abnehmend aus mondphase_elm).
 // nachtbericht-card v0.36 (20.12.2026): Doppel-Video in Dauerschleife; im Nachtbericht-Fenster bleibt der Zeitraffer oben stehen, nur der Bereich darunter scrollt.
@@ -519,7 +519,7 @@
     // v0.24: zweites Video an die Uhrzeit des Hauptvideos koppeln (Tempo nachregeln, bei großem Abstand springen)
     _sync(t, x, v) {
       const d = this._d, $ = this.$, nm = (k) => (k === 'hof' ? 'HOF' : 'GARTEN');
-      $('osd_' + this._kam).textContent = x ? nm(this._kam) : ''; const tu = t || (x && v.duration ? new Date(d.a.getTime() + v.currentTime / v.duration * (d.bis - d.a)) : null); $('uhr').textContent = tu ? hm(tu) : '';   // ohne Bildzeiten: ungefähr aus der Position
+      $('osd_' + this._kam).textContent = x ? nm(this._kam) : ''; const tu = t || (x && v.duration ? new Date(d.a.getTime() + v.currentTime / v.duration * (d.bis - d.a)) : null); $('uhr').textContent = tu ? hm(tu) + ' Uhr' : '';   // ohne Bildzeiten: ungefähr aus der Position
       KAM.forEach(([k]) => { if (k !== this._kam && k !== this._k2) $('osd_' + k).textContent = ''; });
       const s = this._v2, k2 = this._k2; if (!s || !k2) return;
       const L2 = d.vid[k2].bilder || [];
