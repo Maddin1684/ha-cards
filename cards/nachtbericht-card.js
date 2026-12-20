@@ -1,3 +1,4 @@
+// nachtbericht-card v0.30 (20.12.2026): Ereignisse fehlten – die Bildzeiten (.json) liefert der Medien-Server nicht aus, jetzt aus /local/zeitraffer/ (Paket nacht_zeitraffer kopiert sie dorthin); Standbild (.jpg neben dem Video) als Vorschaubild, bis das Video lädt (statt schwarz).
 // nachtbericht-card v0.29 (20.12.2026): zusammen – Hof gibt die Uhrzeit vor (Garten hat Lücken während der Patrouille und bleibt dann auf dem letzten Bild stehen).
 // nachtbericht-card v0.28 (20.12.2026): zusammen – Uhrzeit als Pille neben der Überschrift „Zeitraffer“, Leiste ohne Uhrzeiten (8:00 rechts weg).
 // nachtbericht-card v0.27 (20.12.2026): zusammen – Uhrzeit in der Leiste (links vom Regler, Ende rechts) statt als Pille im Bild (verdeckte HOF und die Kamera-Zeit); spielt beim Öffnen automatisch ab (autoplay: false schaltet ab).
@@ -248,9 +249,9 @@
         if (!N || !namen.includes(`${N}_${k}.mp4`)) continue;
         const u = await this._ws({ type: 'media_source/resolve_media', media_content_id: `${ORDNER}/${N}_${k}.mp4` });
         let bilder = [];
-        { const j = await this._ws({ type: 'media_source/resolve_media', media_content_id: `${ORDNER}/${N}_${k}.json` });
-          if (j && j.url) try { bilder = (await (await fetch(this._hass.hassUrl ? this._hass.hassUrl(j.url) : j.url, { cache: 'no-store' })).json()).map(bildZeit); } catch (e) {} }
-        if (u && u.url) vid[k] = { url: this._hass.hassUrl ? this._hass.hassUrl(u.url) : u.url, bilder };
+        try { const rr = await fetch(`/local/zeitraffer/${N}_${k}.json?t=${Date.now()}`, { cache: 'no-store' }); if (rr.ok) bilder = (await rr.json()).map(bildZeit); } catch (e) {}   // v0.30
+        let poster = ''; { const pj = await this._ws({ type: 'media_source/resolve_media', media_content_id: `${ORDNER}/${N}_${k}.jpg` }); if (pj && pj.url) poster = this._hass.hassUrl ? this._hass.hassUrl(pj.url) : pj.url; }
+        if (u && u.url) vid[k] = { url: this._hass.hassUrl ? this._hass.hassUrl(u.url) : u.url, bilder, poster };
       }
       // 3. Ereignisse: KI-Kamera + Wetter
       const ev = [];
@@ -408,7 +409,7 @@
       $('leer').hidden = !!x; $('leer').textContent = x ? '' : (d && d.N ? `Für ${this._kam === 'hof' ? 'den Hof' : 'den Garten'} gibt es diese Nacht keinen Zeitraffer.` : 'Noch kein Zeitraffer – der erste entsteht heute Nacht (Vorschau ab 5 Uhr).');
       if (!x) { v.removeAttribute('src'); v.load(); this._mk(); this._zeichne(); return; }
       this._seekNach = nach != null ? nach : null; this._autoPlay = spielen;
-      if (v.dataset.u !== x.url) { v.dataset.u = x.url; v.src = x.url; v.load(); } else if (nach != null) { v.currentTime = nach; if (spielen) v.play().catch(() => {}); }
+      if (v.dataset.u !== x.url) { v.dataset.u = x.url; if (x.poster) v.poster = x.poster; else v.removeAttribute('poster'); v.src = x.url; v.load(); } else if (nach != null) { v.currentTime = nach; if (spielen) v.play().catch(() => {}); }
       this._mk(); this._zeichne();
     }
 
@@ -417,7 +418,7 @@
       const d = this._d, $ = this.$, ks = KAM.map(([k]) => k), m = (d && d.vid.hof ? 'hof' : ks.find((k) => d && d.vid[k])) || ks[0];   // v0.29: Hof gibt die Zeit vor (durchgehend; Garten hat Lücken, solange er Patrouille fährt)
       ks.forEach((k, i) => { const el = this._vs[i], x = d && d.vid[k], l = $('leer_' + k);
         l.hidden = !!x; l.textContent = x ? '' : (d && d.N ? `${k === 'hof' ? 'Hof' : 'Garten'}: diese Nacht kein Zeitraffer` : 'Noch kein Zeitraffer – Vorschau ab 5 Uhr');
-        if (!x) { if (el.getAttribute('src')) { el.removeAttribute('src'); el.load(); } delete el.dataset.u; } else if (el.dataset.u !== x.url) { el.dataset.u = x.url; el.src = x.url; el.load(); } });
+        if (!x) { if (el.getAttribute('src')) { el.removeAttribute('src'); el.load(); } delete el.dataset.u; } else if (el.dataset.u !== x.url) { el.dataset.u = x.url; if (x.poster) el.poster = x.poster; el.src = x.url; el.load(); } });
       const alt = this._v; this._kam = m; this._v = this._vs[ks.indexOf(m)];
       const o = ks.find((k) => k !== m && d && d.vid[k]); this._k2 = o || null; this._v2 = o ? this._vs[ks.indexOf(o)] : null;
       if (alt && alt !== this._v) alt.pause();

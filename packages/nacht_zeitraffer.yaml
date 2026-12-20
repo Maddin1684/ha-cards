@@ -2,7 +2,8 @@
 # Garten-Startposition eng geprüft (Schwenk 1562 ±3, Neigung 197 ±4) – der Patrouillen-Halt 1558/187 lieferte sonst ein anderes Bild.
 # Bilder: /media/zeitraffer/bilder/<nacht>/<garten|hof>/<JJJJMMTT_HHMM>.jpg
 #   (Automation "Zeitraffer – Bild aufnehmen", alle 2 Min, 22–8 Uhr; Garten nur in der Startposition)
-# Videos: /media/zeitraffer/videos/<nacht>_<kamera>.mp4 + .json (Liste der Bildzeiten für die Karte)
+# Videos: /media/zeitraffer/videos/<nacht>_<kamera>.mp4 + .json (Liste der Bildzeiten) + .jpg (Standbild zum Überbrücken)
+#   Die .json zusätzlich nach /config/www/zeitraffer/ (= /local/zeitraffer/), weil /media/local/ nur Bild/Ton/Video ausliefert.
 #   ab 5 Uhr alle 10 Min als Vorschau neu gebaut (Bilder bleiben), um 8:05 endgültig (Bilder weg).
 #   Videos bleiben 3 Tage. Sicherheitsnetz: Bilder-Ordner älter als 2 Tage werden gelöscht.
 
@@ -17,7 +18,12 @@ shell_command:
     -vf "scale=640:-2,format=yuv420p" -c:v libx264 -crf 26 -preset veryfast
     -movflags +faststart -f mp4 "$z.tmp" && mv "$z.tmp" "$z.mp4";
     { printf '['; ls "$f" | grep jpg | sed 's/\.jpg$//;s/^/"/;s/$/"/' | paste -sd, -; printf ']'; } > "$z.json";
-    done; true
+    done;
+    w=/config/www/zeitraffer; mkdir -p $w;
+    for j in $d/videos/*.json; do [ -f "$j" ] && cp "$j" $w/; done;
+    for v in $d/videos/2*.mp4; do [ -f "$v" ] || continue; b="${v%.mp4}.jpg";
+    [ "$b" -nt "$v" ] || ffmpeg -y -loglevel error -i "$v" -frames:v 1 -q:v 5 "$b"; done;
+    find $w -name '*.json' -mtime +2 -delete; true
 
   # endgültig (8:05): wie Vorschau, danach Einzelbilder löschen und aufräumen
   zeitraffer_video: >-
@@ -32,7 +38,21 @@ shell_command:
     rm -rf "$f"; done;
     rmdir $d/bilder/* 2>/dev/null;
     find $d/videos -type f -mtime +2 -delete;
-    find $d/bilder -mindepth 1 -maxdepth 1 -mtime +2 -exec rm -rf {} +; true
+    find $d/bilder -mindepth 1 -maxdepth 1 -mtime +2 -exec rm -rf {} +;
+    w=/config/www/zeitraffer; mkdir -p $w;
+    for j in $d/videos/*.json; do [ -f "$j" ] && cp "$j" $w/; done;
+    for v in $d/videos/2*.mp4; do [ -f "$v" ] || continue; b="${v%.mp4}.jpg";
+    [ "$b" -nt "$v" ] || ffmpeg -y -loglevel error -i "$v" -frames:v 1 -q:v 5 "$b"; done;
+    find $w -name '*.json' -mtime +2 -delete; true
+
+  # Bildzeiten (.json) nach /config/www/zeitraffer (der Medien-Server liefert .json nicht aus) + Standbild (erstes Bild) je Video als .jpg neben das Video
+  zeitraffer_www: >-
+    d=/media/zeitraffer;
+    w=/config/www/zeitraffer; mkdir -p $w;
+    for j in $d/videos/*.json; do [ -f "$j" ] && cp "$j" $w/; done;
+    for v in $d/videos/2*.mp4; do [ -f "$v" ] || continue; b="${v%.mp4}.jpg";
+    [ "$b" -nt "$v" ] || ffmpeg -y -loglevel error -i "$v" -frames:v 1 -q:v 5 "$b"; done;
+    find $w -name '*.json' -mtime +2 -delete; true
 
   # nur für den Test: Anzahl Bilder je Ordner und die Videos
   zeitraffer_status: >-
