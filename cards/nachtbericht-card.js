@@ -1,3 +1,4 @@
+// nachtbericht-card v0.34 (20.12.2026): Nacht wird schon beim Laden der Ressource im Hintergrund ausgewertet (und alle 10 Min. aufgefrischt, Standbilder vorgeladen) – die Karte zeigt sofort den letzten Stand und frischt danach still auf (kein „Lade die Nacht …“ mehr).
 // nachtbericht-card v0.33 (20.12.2026): zusammen – keine Ereignisse mehr im Video (Punkte/Hinweise/Langsamer raus, Zeitstrahl bleibt); Videos + Standbilder werden zuerst geladen und sofort gezeigt, der Rest (Ereignisse, Statistik) danach – vorher blieben die Bilder schwarz, bis alles geladen war.
 // nachtbericht-card v0.32 (20.12.2026): Punkte, Hinweise und Langsamer im Video nur noch für Kamera-Ereignisse (Person/Tier); Zeitstrahl unverändert.
 // nachtbericht-card v0.31 (20.12.2026): zusammen – Gleichlauf neu: zweites Video im gleichen Tempo, nur bei > 0,4 s Abstand nachgesetzt (das ständige Tempo-Nachregeln ließ iOS das Video anhalten); in Lücken (kein Bild ±4 Min.) wartet es auf dem letzten Bild. Ereignis-Punkte kleiner (4 px), Text im Kamerabild kleiner.
@@ -182,6 +183,11 @@
       return { namen, N, vid }; })();
     window.__nbVid = { z: Date.now(), p }; return p; };
 
+  // v0.34: Daten der Nacht im Hintergrund (Stand bleibt in window.__nachtbericht.d, bis der neue fertig ist)
+  const nbLaden = (H, k) => { const alt = window.__nachtbericht; if (!k) { k = document.createElement(TAG); k.setConfig({}); k._hass = H; }
+    const p = k._ladeDaten().catch(() => null); const e = { zeit: Date.now(), p, d: alt && alt.d }; window.__nachtbericht = e;
+    p.then((d) => { if (d) e.d = d; }); return p; };
+
   class NachtberichtCard extends HTMLElement {
     setConfig(c) { this._c = Object.assign({}, D, c || {}); if (this._c.fenster) this.setAttribute('fenster', ''); this._kam = this._c.kamera || 'garten'; this._langsam = this._c.langsam !== false; this._beide = !!this._c.zusammen; this._d = null; this._last = 0; }
     getCardSize() { return 8; }
@@ -248,8 +254,11 @@
     async _laden() {
       if (this._beide) vidHolen(this._hass).then((v) => this._vorab(v));   // v0.33: Videos sofort zeigen
       const k = '__nachtbericht', c = window[k];
-      if (!c || Date.now() - c.zeit > 4.5 * 60e3) window[k] = { zeit: Date.now(), p: this._ladeDaten().catch(() => null) };
-      const d = await window[k].p; if (!d) return; this._d = d; if (this.localName !== TAG) this._gesehen = await gesehenLesen(this._hass); this._render(); this._beobachten();
+      if (c && c.d && c.d !== this._d) await this._zeigen(c.d);   // v0.34: sofort mit dem vorgeladenen Stand
+      if (!c || Date.now() - c.zeit > 4.5 * 60e3) nbLaden(this._hass, this);
+      const d = await window[k].p; if (d && d !== this._d) await this._zeigen(d);
+    }
+    async _zeigen(d) { this._d = d; if (this.localName !== TAG) this._gesehen = await gesehenLesen(this._hass); this._render(); this._beobachten();
     }
 
     async _ladeDaten() {
@@ -496,6 +505,14 @@
   }
 
   customElements.define(TAG, NachtberichtCard);
+  // v0.34: gleich nach dem Laden der Ressource vorladen, dann alle 10 Min. (nur wenn die App sichtbar ist)
+  const vorladen = (n) => { const ha = document.querySelector('home-assistant'), H = ha && ha.hass;
+    if (!H || !H.connection) { if ((n || 0) < 40) setTimeout(() => vorladen((n || 0) + 1), 1500); return; }
+    const c = window.__nachtbericht; if (!c || Date.now() - c.zeit > 4.5 * 60e3) nbLaden(H);
+    vidHolen(H).then((v) => Object.values(v.vid).forEach((x) => { if (x.poster) { const i = new Image(); i.src = x.poster; } })).catch(() => {}); };
+  setTimeout(vorladen, 1500);
+  setInterval(() => { if (!document.hidden) vorladen(); }, 10 * 60e3);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { const c = window.__nachtbericht; if (!c || Date.now() - c.zeit > 10 * 60e3) vorladen(); } });
   window.customCards = window.customCards || [];
   window.customCards.push({ type: TAG, name: 'Nachtbericht', description: 'Rückblick auf die letzte Nacht mit Zeitraffer der Kameras' });
 
