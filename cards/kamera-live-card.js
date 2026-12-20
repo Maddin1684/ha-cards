@@ -1,3 +1,4 @@
+// kamera-live-card v3.80 (21.12.2026): iPad – liegt der Haustuer-Knopf im Bild, wird HAs Ton-Knopf (lautlos) dort ausgeblendet.
 // kamera-live-card v3.79 (21.12.2026): iPad – Kreuz/Haustuer waren unsichtbar (lagen ausserhalb des HA-Fensters); Platz jetzt am echten Fensterrand gemessen (auch ueber Slots), ohne Platz unten ins Bild: Kreuz rechts, Haustuer links.
 // kamera-live-card v3.78 (21.12.2026): Zoom +/- gedrueckt halten im HA-Fenster klappt (iOS brach das lange Druecken ab: Textauswahl/Callout aus, pointercancel beim Zoom ignoriert).
 // kamera-live-card v3.78 (21.12.2026): Im HA-Kamerafenster Steuerkreuz direkt unter dem Bild, Haustuer-Knopf direkt ueber dem Bild.
@@ -1742,11 +1743,20 @@
         const d = this.dialog, id = d && (d.entityId ?? d._entityId);
         if (d && d.isConnected && this.cam && !this.cam.isConnected && (!id || id === this.entity)) { const nc = KlcPtz.findeCam(d.shadowRoot, 0); if (nc) { this.cam = nc; nc.after(this); return; } }
         if (!d || !d.isConnected || (this.cam && !this.cam.isConnected) || id === null || id === '' || (id && this.entity && id !== this.entity)) { this.remove(); return; }
-        this._lage(); this._zTxt();
+        this._lage(); this._zTxt(); if (this._stumm) this._tonWeg();
       }, 300);
       this._lage(); this._zTxt();
     }
     disconnectedCallback() { this._stop(true); clearInterval(this._chk); ['pointerup', 'pointercancel', 'blur', 'touchend'].forEach((t) => window.removeEventListener(t, this._up)); }
+    // v3.80: HA-Knopf Ton an/aus im Kamerabild verstecken (Beschriftung enthaelt Ton/Stumm/mute/volume)
+    _tonWeg() {
+      const re = /(mute|unmute|stumm|ton\b|ton |volume|lautst|lautsprecher|sound|audio)/i;
+      const geh = (r, t) => { if (!r || t > 8) return; r.querySelectorAll('ha-icon-button, button, ha-button, mwc-icon-button').forEach((b) => {
+        const l = [b.getAttribute('label'), b.getAttribute('aria-label'), b.getAttribute('title'), b.label].filter(Boolean).join(' ');
+        if (re.test(l) && b.style.display !== 'none') b.style.display = 'none'; });
+        r.querySelectorAll('*').forEach((e) => { if (e.shadowRoot) geh(e.shadowRoot, t + 1); }); };
+      if (this.cam) { geh(this.cam.shadowRoot, 0); geh(this.cam, 0); const p = this.cam.parentElement; if (p) geh(p, 0); }
+    }
     _haptic() { try { window.dispatchEvent(new CustomEvent('haptic', { detail: 'light' })); } catch (e) {} try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} }
     _start(o) {
       this._stop(true); this._mv = o; this._haptic();
@@ -1817,6 +1827,7 @@
       if (tu) {
         const tw = tuOben ? Math.min(440, W) : Math.min(380, Math.round(W * 0.45));
         this._tu.classList.toggle('ueber', !tuOben); // dunkles Glas, wenn er im Bild liegt
+        this._stumm = !tuOben; // v3.80: dann den Ton-Knopf von HA im Bild ausblenden (lag unter dem Haustuer-Knopf)
         Object.assign(tu.style, { left: (tuOben ? Math.round(W / 2 - tw / 2) : 4) + 'px', width: tw + 'px', top: (tuOben ? -tuH - 6 : Math.round(h - tuH - 6)) + 'px' });
       }
     }
