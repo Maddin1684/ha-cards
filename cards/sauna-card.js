@@ -1,3 +1,4 @@
+// sauna-card v2.75 (20.12.2026): Rueckblick-Kurve vom Aufheizbeginn bis 10 min nach dem letzten Gang (vorher 20 min davor bis 30 min unter 40 °C).
 // sauna-card v2.74 (20.12.2026): Rueckblick-Kacheln einzeilig und gleich hoch – 'max.' raus (steht schon unter der Kurve), Saunazeit kurz als 'x h y min'.
 // sauna-card v2.73 (20.12.2026): Hoechstwert-Punkte der Gaenge auf der Kurve kleiner (r 1,6 statt 2,6).
 // sauna-card v2.72 (20.12.2026): Temperatur-Text (steigt/faellt/haelt) nutzt dieselbe Aufheizrate wie der Tendenz-Pfeil – vorher 20-min-Vergleich, dadurch 'steigt' bei fallendem Pfeil.
@@ -413,12 +414,12 @@
     _chart(opt) {
       const R = !!opt, allG = R ? opt.G : this._gangs(), pts = R ? opt.P.slice() : (this._pts || []).slice(), ziel = num(this._c.ziel, 80);
       if (!R) pts.push([Date.now(), num(this._v('temp'))]);
-      if (R && pts.length) { let e = pts.length - 1; while (e > 0 && pts[e][1] < 40) e--; const tE = Math.min(pts[pts.length - 1][0], pts[e][0] + 30 * 60000); while (pts.length > 2 && pts[pts.length - 1][0] > tE) pts.pop(); }
+      if (R && pts.length) { let e = pts.length - 1; while (e > 0 && pts[e][1] < 40) e--; const gE = allG && allG.length ? Math.max(...allG.map((g) => g[1])) : 0; const tE = Math.min(pts[pts.length - 1][0], gE ? gE + 10 * 60000 : pts[e][0] + 30 * 60000); /* v2.75: Rueckblick bis 10 min nach dem letzten Gang */ while (pts.length > 2 && pts[pts.length - 1][0] > tE) pts.pop(); }
       const now = pts.length ? pts[pts.length - 1][0] : Date.now(), cur = pts.length ? pts[pts.length - 1][1] : 0;
       if (pts.length < 3) return `<div class="ci"><span>${R ? 'kein Verlauf gespeichert' : 'Verlauf wird geladen …'}</span></div>`;
       // Zeitfenster: ab etwa 20 min vor dem Aufheizen (erster Wert deutlich ueber dem Tiefststand), mindestens 90 min, hoechstens 8 h
       const lo = Math.min(...pts.map((p) => p[1])), rise = pts.find((p) => p[1] > lo + 5);
-      let t0 = rise ? rise[0] - 20 * 60000 : now - 3 * 3600000; t0 = R ? Math.max(pts[0][0], t0) : Math.max(now - 8 * 3600000, Math.min(t0, now - 90 * 60000));
+      let t0 = rise ? rise[0] - 20 * 60000 : now - 3 * 3600000; t0 = R ? Math.max(pts[0][0], rise ? rise[0] - 2 * 60000 : t0) : Math.max(now - 8 * 3600000, Math.min(t0, now - 90 * 60000));
       const P = pts.filter((p) => p[0] >= t0); const pre = pts.filter((p) => p[0] < t0).pop(); if (pre) P.unshift([t0, pre[1]]);
       const vmin = Math.min(...P.map((p) => p[1])), vmax = Math.max(...P.map((p) => p[1])), kalt = vmax < 40;
       // kalt (Sauna aus): Achse eng um die Werte; sonst 10 bis 100 (bzw. Hoechstwert)
