@@ -1,3 +1,4 @@
+// nachtbericht-card v0.24 (20.12.2026): Option zusammen: true (Test) – Garten und Hof nebeneinander, laufen synchron nach Uhrzeit mit einer gemeinsamen Leiste darunter; Antippen eines Bildes zeigt es groß, nochmal antippen = wieder beide (gewählt Variante B).
 // nachtbericht-card v0.23 (19.12.2026): Banner – Lavendel-Glanz (statt weiß) und Mond mit aufsteigenden „z“ wie im Nachtbericht, dazu funkeln rechts leise Sterne (gewählt B + C).
 // nachtbericht-card v0.22 (19.12.2026): status() liefert zusätzlich letzte (Video der letzten Nacht vorhanden) für den ELMO-Hinweis.
 // nachtbericht-card v0.21 (19.12.2026): Abschnitte laden immer aufgeklappt (Zuklappen gilt nur, solange das Fenster offen ist).
@@ -117,6 +118,13 @@
     .sk { width:100%; margin:0; accent-color:#f56300; height:4px; }
     #mks { position:absolute; left:8px; right:8px; top:-9px; height:6px; pointer-events:none; }
     .mk { position:absolute; top:0; width:6px; height:6px; margin-left:-3px; border-radius:50%; }
+    .duo { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px; }
+    .duo .vid { aspect-ratio:4/3; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .duo.g { grid-template-columns:minmax(0,1fr); } .duo.g .vid { aspect-ratio:16/9; } .duo.g .vid:not(.sel) { display:none; }
+    .duo .osd { font-size:11px; left:7px; top:5px; } .duo .pop { right:6px; top:auto; bottom:6px; max-width:calc(100% - 12px); font-size:11px; padding:3px 8px; }
+    .duo .pop ha-icon { --mdc-icon-size:13px; }
+    .duo .leer { font-size:12px; padding:10px; }
+    .pcu { position:static; height:auto; min-height:40px; margin-top:6px; padding:0 2px; border-radius:10px; background:rgba(118,118,128,.16); -webkit-backdrop-filter:none; backdrop-filter:none; }
     .rows { display:flex; flex-direction:column; gap:6px; }
     .zl { display:flex; flex-direction:column; }
     .tl { display:grid; grid-template-columns:42px 32px minmax(0,1fr); align-items:start; width:100%; border:0; background:none; padding:0; font:inherit; color:inherit; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
@@ -145,11 +153,11 @@
   `;
 
   class NachtberichtCard extends HTMLElement {
-    setConfig(c) { this._c = Object.assign({}, D, c || {}); if (this._c.fenster) this.setAttribute('fenster', ''); this._kam = this._c.kamera || 'garten'; this._langsam = this._c.langsam !== false; this._d = null; this._last = 0; }
+    setConfig(c) { this._c = Object.assign({}, D, c || {}); if (this._c.fenster) this.setAttribute('fenster', ''); this._kam = this._c.kamera || 'garten'; this._langsam = this._c.langsam !== false; this._beide = !!this._c.zusammen; this._d = null; this._last = 0; }
     getCardSize() { return 8; }
     set hass(h) { this._hass = h; if (!this.shadowRoot) this._build(); if (Date.now() - this._last > 5 * 60e3) { this._last = Date.now(); this._laden(); } }
     connectedCallback() { if (this._hass && Date.now() - this._last > 5 * 60e3) { this._last = Date.now(); this._laden(); } }
-    disconnectedCallback() { cancelAnimationFrame(this._raf); this._raf = 0; const v = this._v; if (v) v.pause(); if (this._io) { this._io.disconnect(); this._io = null; } clearTimeout(this._sicht); }
+    disconnectedCallback() { cancelAnimationFrame(this._raf); this._raf = 0; (this._vs || []).forEach((v) => v.pause()); if (this._io) { this._io.disconnect(); this._io = null; } clearTimeout(this._sicht); }
     // 3 s im Bild = gesehen (nur die echte Karte, nicht das Banner)
     _beobachten() {
       if (this._io || this.localName !== TAG || !('IntersectionObserver' in window)) return;
@@ -164,30 +172,38 @@
       r.innerHTML = `<style>${CSS}</style><${T} class="karte">
         <div class="hd">${esc(this._c.titel)}${MOND}<span class="nt" id="nt"></span></div>
         <p class="sum" id="sum">Lade die Nacht …</p>
-        ${this._fold('zr', 'mdi:motion-play-outline', 'Zeitraffer', `<div class="seg" id="seg">${KAM.map(([k, n]) => `<button data-k="${k}">${n}</button>`).join('')}</div>
-        <div class="vid"><video id="v" muted playsinline preload="auto"></video><div class="osd" id="osd"></div><div class="pop" id="pop"></div><div class="leer" id="leer" hidden></div>
-          <div class="pc" id="ctl"><button id="pl" aria-label="Wiedergabe/Pause"><ha-icon icon="mdi:play"></ha-icon></button><span class="tm" id="t1"></span>
-          <div class="skw"><input class="sk" id="sk" type="range" min="0" max="1000" value="0" aria-label="Position"><div id="mks"></div></div><span class="tm" id="t2"></span><button id="fs" aria-label="Vollbild"><ha-icon icon="mdi:fullscreen"></ha-icon></button></div></div>`)}
+        ${this._fold('zr', 'mdi:motion-play-outline', 'Zeitraffer', this._beide ? this._duoHtml() : this._einzelHtml())}
         <div id="besW" hidden>${this._fold('bes', 'mdi:alert-circle-outline', 'Besonderes', '<div class="rows" id="bes"></div>')}</div>
         ${this._fold('zl', 'mdi:calendar-clock', 'Zeitstrahl', '<div class="zl" id="ev"></div>')}
         ${this._fold('kp', 'mdi:chart-bar', 'Die Nacht in Zahlen', '<div class="kp" id="kp"></div>')}
       </${T}>`;
-      const $ = (i) => r.getElementById(i); this.$ = $; this._v = $('v');
-      $('seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) this._setKam(b.dataset.k); });
+      const $ = (i) => r.getElementById(i); this.$ = $;
+      this._vs = this._beide ? KAM.map(([k]) => $('v_' + k)) : [$('v')]; this._v = this._vs[0];
+      if (!this._beide) $('seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) this._setKam(b.dataset.k); });
       $('pl').addEventListener('click', () => { const v = this._v; if (!v.src) return; if (v.paused) { if (v.ended) v.currentTime = 0; v.play().catch(() => {}); } else v.pause(); });
       r.addEventListener('click', (e) => { const fh = e.target.closest('.fh'); if (!fh) return; const f = fh.parentElement; f.classList.toggle('closed');
         this._zu[f.dataset.id] = f.classList.contains('closed'); });
-      this._v.addEventListener('play', () => { this._pl(); this._loop(); });
-      this._v.addEventListener('pause', () => this._pl());
-      $('v').addEventListener('click', () => $('pl').click());
+      const mv = (f) => (e) => { if (e.target === this._v) f(e); };
+      this._vs.forEach((el) => { el.addEventListener('play', mv(() => { this._pl(); this._loop(); }));
+        el.addEventListener('pause', mv(() => { this._pl(); if (this._v2 && !this._v2.paused) this._v2.pause(); }));
+        el.addEventListener('loadedmetadata', mv(() => { if (this._seekNach != null) { this._v.currentTime = this._seekNach; this._seekNach = null; if (this._autoPlay) this._v.play().catch(() => {}); } this._zeichne(); }));
+        el.addEventListener('seeked', mv(() => this._zeichne())); });
+      if (this._beide) $('duo').addEventListener('click', (e) => { const t = e.target.closest('.vid'); if (!t) return; const duo = $('duo'), an = !duo.classList.contains('g');
+        duo.classList.toggle('g', an); duo.querySelectorAll('.vid').forEach((x) => x.classList.toggle('sel', an && x === t)); });
+      else $('v').addEventListener('click', () => $('pl').click());
       $('sk').addEventListener('input', () => { const v = this._v; this._zieht = true; if (v.duration) { v.currentTime = $('sk').value / 1000 * v.duration; this._zeichne(); } });
       $('sk').addEventListener('change', () => { this._zieht = false; });
-      $('fs').addEventListener('click', () => { const v = this._v; try { if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); else if (v.requestFullscreen) v.requestFullscreen(); } catch (e) {} });
-      this._v.addEventListener('loadedmetadata', () => { if (this._seekNach != null) { this._v.currentTime = this._seekNach; this._seekNach = null; if (this._autoPlay) this._v.play().catch(() => {}); } this._zeichne(); });
-      this._v.addEventListener('seeked', () => this._zeichne());
+      $('fs').addEventListener('click', () => { const sel = this._beide && this.shadowRoot.querySelector('.duo.g .sel video'), v = sel || this._v; try { if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); else if (v.requestFullscreen) v.requestFullscreen(); } catch (e) {} });
       r.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b || !this._d) return; this._spring(this._d.ev[+b.dataset.i]); });
-      this._segOn();
+      if (!this._beide) this._segOn();
     }
+
+    _leiste(extra) { return `<div class="pc${extra || ''}" id="ctl"><button id="pl" aria-label="Wiedergabe/Pause"><ha-icon icon="mdi:play"></ha-icon></button><span class="tm" id="t1"></span>
+          <div class="skw"><input class="sk" id="sk" type="range" min="0" max="1000" value="0" aria-label="Position"><div id="mks"></div></div><span class="tm" id="t2"></span><button id="fs" aria-label="Vollbild"><ha-icon icon="mdi:fullscreen"></ha-icon></button></div>`; }
+    _einzelHtml() { return `<div class="seg" id="seg">${KAM.map(([k, n]) => `<button data-k="${k}">${n}</button>`).join('')}</div>
+        <div class="vid"><video id="v" muted playsinline preload="auto"></video><div class="osd" id="osd"></div><div class="pop" id="pop"></div><div class="leer" id="leer" hidden></div>${this._leiste()}</div>`; }
+    // v0.24: beide Kameras nebeneinander, Leiste darunter
+    _duoHtml() { return `<div class="duo" id="duo">${KAM.map(([k]) => `<div class="vid" data-k="${k}"><video id="v_${k}" muted playsinline preload="auto"></video><div class="osd" id="osd_${k}"></div><div class="pop" id="pop_${k}"></div><div class="leer" id="leer_${k}" hidden></div></div>`).join('')}</div>${this._leiste(' pcu')}`; }
 
     _fold(id, ic, name, inhalt) {
       if (!this._zu) this._zu = {};   // v0.21: immer aufgeklappt laden
@@ -378,6 +394,7 @@
     _setKam(k) { if (k === this._kam) return; this._kam = k; this._segOn(); this._ladeVideo(!this._v.paused); }
 
     _ladeVideo(spielen, nach) {
+      if (this._beide) return this._ladeDuo(spielen, nach);
       const d = this._d, v = this._v, x = d && d.vid[this._kam]; const $ = this.$;
       $('leer').hidden = !!x; $('leer').textContent = x ? '' : (d && d.N ? `Für ${this._kam === 'hof' ? 'den Hof' : 'den Garten'} gibt es diese Nacht keinen Zeitraffer.` : 'Noch kein Zeitraffer – der erste entsteht heute Nacht (Vorschau ab 5 Uhr).');
       if (!x) { v.removeAttribute('src'); v.load(); this._mk(); this._zeichne(); return; }
@@ -386,10 +403,25 @@
       this._mk(); this._zeichne();
     }
 
+    // v0.24: beide laden; Hauptvideo = Garten (sonst Hof), das andere läuft nach Uhrzeit mit
+    _ladeDuo(spielen, nach) {
+      const d = this._d, $ = this.$, ks = KAM.map(([k]) => k), m = ks.find((k) => d && d.vid[k]) || ks[0];
+      ks.forEach((k, i) => { const el = this._vs[i], x = d && d.vid[k], l = $('leer_' + k);
+        l.hidden = !!x; l.textContent = x ? '' : (d && d.N ? `${k === 'hof' ? 'Hof' : 'Garten'}: diese Nacht kein Zeitraffer` : 'Noch kein Zeitraffer – Vorschau ab 5 Uhr');
+        if (!x) { if (el.getAttribute('src')) { el.removeAttribute('src'); el.load(); } delete el.dataset.u; } else if (el.dataset.u !== x.url) { el.dataset.u = x.url; el.src = x.url; el.load(); } });
+      const alt = this._v; this._kam = m; this._v = this._vs[ks.indexOf(m)];
+      const o = ks.find((k) => k !== m && d && d.vid[k]); this._k2 = o || null; this._v2 = o ? this._vs[ks.indexOf(o)] : null;
+      if (alt && alt !== this._v) alt.pause();
+      if (!d || !d.vid[m]) { this._mk(); this._zeichne(); return; }
+      this._seekNach = nach != null ? nach : null; this._autoPlay = spielen;
+      if (nach != null && this._v.readyState >= 1) { this._v.currentTime = nach; this._seekNach = null; if (spielen) this._v.play().catch(() => {}); }
+      this._mk(); this._zeichne();
+    }
+
     // Bild-Index zu einer Uhrzeit (letztes Bild davor)
     _idx(t) { const L = (this._d.vid[this._kam] || {}).bilder || []; if (!L.length) return -1; let lo = 0, hi = L.length - 1; if (t < L[0]) return 0; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (L[m] <= t) lo = m; else hi = m - 1; } return lo; }
     _idxIn(L, t) { let lo = 0, hi = L.length - 1; if (t < L[0]) return 0; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (L[m] <= t) lo = m; else hi = m - 1; } return lo; }
-    _evHier() { return this._d.ev.filter((e) => !e.kam || e.kam === this._kam); }
+    _evHier() { return this._beide ? this._d.ev : this._d.ev.filter((e) => !e.kam || e.kam === this._kam); }
 
     _mk() {
       const d = this._d, x = d && d.vid[this._kam], L = (x && x.bilder) || [], $ = this.$;
@@ -398,10 +430,10 @@
 
     _spring(e) {
       if (!e) return; const d = this._d;
-      if (e.kam && e.kam !== this._kam && d.vid[e.kam]) { this._kam = e.kam; this._segOn(); }
+      if (!this._beide && e.kam && e.kam !== this._kam && d.vid[e.kam]) { this._kam = e.kam; this._segOn(); }
       const i = this._idx(e.t); if (i < 0) return;
       this._ladeVideo(true, Math.max(0, i - 8) / FPS);
-      this.$('v').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      (this._beide ? this.$('duo') : this.$('v')).scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     _loop() { cancelAnimationFrame(this._raf); const f = () => { this._zeichne(); if (!this._v.paused) this._raf = requestAnimationFrame(f); }; this._raf = requestAnimationFrame(f); }
@@ -412,11 +444,29 @@
       if (!this._zieht) $('sk').value = Math.round(p * 1000);
       const i = Math.min(L.length - 1, Math.floor(v.currentTime * FPS)), t = L[i];
       $('t1').textContent = t ? hm(t) : ''; $('t2').textContent = L.length ? hm(L[L.length - 1]) : '';
-      $('osd').textContent = x ? `${this._kam === 'hof' ? 'HOF' : 'GARTEN'}${t ? ' · ' + hm(t) : ''}` : '';
+      if (this._beide) this._sync(t, x, v); else $('osd').textContent = x ? `${this._kam === 'hof' ? 'HOF' : 'GARTEN'}${t ? ' · ' + hm(t) : ''}` : '';
       // Ereignis in der Nähe? -> Hinweis + langsamer
       let nah = null; if (t) for (const e of this._evHier()) { const j = this._idx(e.t); if (Math.abs(j - i) <= 6) { nah = e; break; } }
-      const pop = $('pop'); if (nah) { pop.innerHTML = `<ha-icon icon="${nah.ic || ART[nah.art][0]}" style="color:${nah.f || ART[nah.art][1]}"></ha-icon>${esc((nah.ca ? 'gegen ' + nah.t.getHours() + ' Uhr' : hm(nah.t)) + ' · ' + nah.text)}`; pop.classList.add('on'); } else pop.classList.remove('on');
+      const pop = this._beide ? $('pop_' + (nah && nah.kam && d.vid[nah.kam] ? nah.kam : this._kam)) : $('pop');
+      if (this._beide) KAM.forEach(([k]) => { const q = $('pop_' + k); if (q !== pop) q.classList.remove('on'); });
+      if (nah) { pop.innerHTML = `<ha-icon icon="${nah.ic || ART[nah.art][0]}" style="color:${nah.f || ART[nah.art][1]}"></ha-icon>${esc((nah.ca ? 'gegen ' + nah.t.getHours() + ' Uhr' : hm(nah.t)) + ' · ' + nah.text)}`; pop.classList.add('on'); } else pop.classList.remove('on');
       const rate = nah && this._langsam ? 0.3 : 1; if (v.playbackRate !== rate) v.playbackRate = rate;
+    }
+
+    // v0.24: zweites Video an die Uhrzeit des Hauptvideos koppeln (Tempo nachregeln, bei großem Abstand springen)
+    _sync(t, x, v) {
+      const d = this._d, $ = this.$, nm = (k) => (k === 'hof' ? 'HOF' : 'GARTEN');
+      $('osd_' + this._kam).textContent = x ? `${nm(this._kam)}${t ? ' · ' + hm(t) : ''}` : '';
+      KAM.forEach(([k]) => { if (k !== this._kam && k !== this._k2) $('osd_' + k).textContent = ''; });
+      const s = this._v2, k2 = this._k2; if (!s || !k2) return;
+      const L2 = d.vid[k2].bilder || [];
+      if (!t || !L2.length || !s.duration) { $('osd_' + k2).textContent = nm(k2); return; }
+      const j = this._idxIn(L2, t), ziel = Math.min(s.duration - 0.05, (j + 0.5) / FPS), ab = ziel - s.currentTime;
+      $('osd_' + k2).textContent = `${nm(k2)} · ${hm(L2[Math.min(L2.length - 1, Math.floor(s.currentTime * FPS))] || L2[j])}`;
+      if (v.paused || v.ended) { if (!s.paused) s.pause(); if (Math.abs(ab) > 0.04 && !s.seeking) s.currentTime = ziel; return; }
+      if (Math.abs(ab) > 1 && !s.seeking) { s.currentTime = ziel; }
+      const r = Math.max(0.1, Math.min(4, v.playbackRate * (1 + ab * 0.8))); if (Math.abs(s.playbackRate - r) > 0.02) s.playbackRate = r;
+      if (s.paused && !s.ended) s.play().catch(() => {});
     }
   }
 
