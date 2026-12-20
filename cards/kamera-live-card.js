@@ -1,3 +1,4 @@
+// kamera-live-card v3.76 (21.12.2026): Kreuz/Haustuer im HA-Fenster – Platz unter dem Bild bis zur Unterkante des Kamerabereichs gemessen (lag auf dem iPhone noch oben), etwas kompakter; ohne Platz hinter die Bild-Huelle gesetzt.
 // kamera-live-card v3.75 (21.12.2026): PTZ-Kreuz/Haustuer im HA-Fenster wieder sicher unter dem Bild (groesstes sichtbares Video als Bezug – auf dem iPhone lag es oben, weil ein verstecktes Element gemessen wurde).
 // kamera-live-card v3.74 (21.12.2026): PTZ langsamer (reolink.ptz_move, Geschwindigkeit ptz.speed, Standard 8); je Kamera tuer: script.* setzt den Haustuer-Regler (akut-tuer) unter das Kreuz; window.kameraPtz.ins(hass, entity) auch fuer die akuthinweis-card.
 // kamera-live-card v3.73 (21.12.2026): PTZ-Steuerkreuz im HA-Kamerafenster immer unter dem Bild (Kreuz mittig, Zoom − links / + rechts, Prozent darunter) – auf dem iPhone im schwarzen Rand, auf iPad/Desktop wird das Fenster dafuer laenger.
@@ -1783,12 +1784,18 @@
       const vw = v && (v.videoWidth || v.naturalWidth), vh = v && (v.videoHeight || v.naturalHeight);
       const r = (v || cam).getBoundingClientRect(); if (!r.height) return;
       const ar = vw && vh ? vw / vh : r.width / r.height, h = Math.min(r.width / ar, r.height);
-      const bottom = r.top + (r.height - h) / 2 + h, rand = r.bottom - bottom;
-      const hatPad = !!this._r.querySelector('.pad'), ps = hatPad ? 120 : 0, zb = 44, tuH = this._tu ? 80 : 0, need = (hatPad ? ps + 44 : 0) + tuH;
-      const imRand = rand >= need + 10;
+      const bottom = r.top + (r.height - h) / 2 + h;
+      // v3.76: Platz unter dem Bild = bis zur Unterkante des Kamerabereichs (Kamera + umgebende Huellen), abzueglich der HA-Knopfzeile
+      let unten = r.bottom, el = cam;
+      for (let k = 0; k < 4 && el; k++) { const q = el.getBoundingClientRect(); if (q.bottom > unten) unten = q.bottom; el = el.parentElement || (el.getRootNode && el.getRootNode().host); if (el && /^(ha-more-info|ha-dialog|ha-adaptive)/i.test(el.localName || '')) break; }
+      unten = Math.min(unten, window.innerHeight);
+      const hatPad = !!this._r.querySelector('.pad'), ps = hatPad ? 108 : 0, zb = 44, tuH = this._tu ? 78 : 0, need = (hatPad ? ps + (this.ptz.zoom ? 34 : 8) : 0) + tuH;
+      const imRand = unten - bottom - 64 >= need;
+      // kein Platz: hinter die Huelle des Kamerabilds setzen (nicht im selben Stapel-Feld) und das Fenster verlaengern
+      if (!imRand && !this._raus && cam.parentElement && cam.parentElement !== this.dialog) { this._raus = true; cam.parentElement.after(this); }
       this.style.height = imRand ? '0px' : need + 'px';
       const me = this.getBoundingClientRect();
-      const top = imRand ? Math.round(bottom - me.top + 12) : 12;
+      const top = imRand ? Math.round(bottom - me.top + 10) : 8;
       const sig = [top, Math.round(r.width), Math.round(r.left - me.left), imRand].join('|'); if (sig === this._sig) return; this._sig = sig;
       const ly = this._r.querySelector('.ly'), pad = this._r.querySelector('.pad'), zm = this._r.querySelector('.zm');
       Object.assign(ly.style, { top: top + 'px', left: Math.round(r.left - me.left) + 'px', width: Math.round(r.width) + 'px', height: need + 'px' });
@@ -1797,7 +1804,7 @@
       if (pad) Object.assign(pad.style, { left: (cx - ps / 2) + 'px', top: '0px' });
       if (zm) Object.assign(zm.style, { left: (cx - ps / 2 - zb - 28) + 'px', top: (ps / 2 - zb / 2 - 4) + 'px', width: (ps + 2 * zb + 56) + 'px' });
       const tu = this._r.querySelector('.tu');
-      if (tu) { const tw = Math.min(440, Math.round(r.width)); Object.assign(tu.style, { left: Math.round(cx - tw / 2) + 'px', width: tw + 'px', top: (hatPad ? ps + 30 : 0) + 'px' }); }
+      if (tu) { const tw = Math.min(440, Math.round(r.width)); Object.assign(tu.style, { left: Math.round(cx - tw / 2) + 'px', width: tw + 'px', top: (hatPad ? ps + (this.ptz.zoom ? 26 : 0) : 0) + 'px' }); }
     }
   }
   if (!customElements.get('klc-ptz')) customElements.define('klc-ptz', KlcPtz);
