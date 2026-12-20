@@ -1,3 +1,4 @@
+// kamera-live-card v3.68 (21.12.2026): Vollbild in HD – je Kamera hd_entity (Reolink-Hauptstream, RTSP) ueber reines WebRTC; Standbild (snapshot_hd) steht sofort, bis der Stream laeuft; liefert WebRTC nach 8 s kein Bild, einmal Automatik.
 // kamera-live-card v3.67 (21.12.2026): Vollbild in Echtzeit – nimmt jetzt denselben go2rtc-Restream wie die Karte (live_entity bzw. restream) nur ueber WebRTC statt der HA-Kamera-Entitaet (die baute jedes Mal neu auf und puffert mehrere Sekunden); HD nur noch per hd_restream/hd_entity.
 // kamera-live-card v3.66 (21.12.2026): Option vollbild: true – der Vollbild-Knopf oeffnet ein eigenes Vollbild statt des HA-Fensters: HD-Live (WebRTC), rundes PTZ-Steuerkreuz wie in der Reolink-App (halten = fahren, loslassen = Stopp; je Kamera ptz: auf/ab/links/rechts/stopp/zoom), Zoom +/- halten, Leiste mit Positionen/Scheinwerfer, Ton und Gegensprechen (Mikrofon ueber WebRTC Camera); Knopf oben rechts oeffnet weiter das HA-Fenster. Optional je Kamera hd_restream (go2rtc-Stream mit Gegensprech-Rueckkanal) bzw. hd_entity.
 // kamera-live-card v3.65 (19.12.2026): Clip, den Reolink nur als Tier markiert und die KI als Person beschreibt, verschwand komplett (Tier entfernt, keine Person übrig) – jetzt wird er als Person gezeigt (KI hat Vorrang) und lässt sich im KI-Training korrigieren.
@@ -867,6 +868,9 @@
     _fsStream() {
       const F = this._fs; if (!F) return;
       const cam = F.m.cam, cw = F.q('.cw');
+      const bg = cam.snapshot_hd || cam.snapshot; // Standbild sofort, bis der Stream laeuft
+      if (bg) F.q('.vid').style.background = `#000 url(${bg}) center/contain no-repeat`;
+      F.q('.name small').textContent = cam.hd_entity || cam.hd_restream ? 'Live · HD' : 'Live';
       if (F.card) { this._kill(F.card); F.card = null; }
       cw.innerHTML = '';
       const useW = this._c.live_source === 'webrtc_camera' && customElements.get('webrtc-camera');
@@ -897,6 +901,13 @@
       if (this._hass) F.card.hass = this._hass;
       cw.appendChild(F.card);
       setTimeout(() => this._fsAudio(), 1500);
+      // v3.68: liefert reines WebRTC nach 8 s kein Bild, einmal mit Automatik neu verbinden
+      clearTimeout(F.chkT);
+      if (useW && !F.wFail) F.chkT = setTimeout(() => {
+        if (this._fs !== F) return;
+        const v = deepFind(F.card, 'video');
+        if (!v || !(v.currentTime > 0)) { F.wFail = true; this._fsStream(); }
+      }, 8000);
     }
 
     _fsAudio() {
@@ -1040,7 +1051,7 @@
     _fsClose(resume) {
       const F = this._fs; if (!F) return;
       this._fsStop(true);
-      clearTimeout(F.hideT); clearTimeout(F.tipT); clearInterval(F.talkT);
+      clearTimeout(F.hideT); clearTimeout(F.tipT); clearInterval(F.talkT); clearTimeout(F.chkT);
       ['pointerup', 'pointercancel', 'blur'].forEach((t) => window.removeEventListener(t, F.up));
       window.removeEventListener('keydown', F.esc);
       try { F.ro.disconnect(); } catch (e) {}
