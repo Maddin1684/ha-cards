@@ -1,3 +1,4 @@
+// sauna-card v2.72 (20.12.2026): Temperatur-Text (steigt/faellt/haelt) nutzt dieselbe Aufheizrate wie der Tendenz-Pfeil – vorher 20-min-Vergleich, dadurch 'steigt' bei fallendem Pfeil.
 // sauna-card v2.71 (16.12.2026): Tendenz-Pfeile wieder exakt Thermometer-Kurven (Ein-/Ausblenden), nur Takt 2,4 s statt 3 s.
 // sauna-card v2.70 (16.12.2026): Tendenz-Pfeile kuerzere Pause zwischen Aus- und Einblenden (2,6 s, schneller sichtbar, laenger sichtbar).
 // sauna-card v2.69 (16.12.2026): animation thermo – Winkel duenner (2,1) und mehr Abstand (5,5).
@@ -623,7 +624,8 @@
         if (!Gs.length && !this._on('gang_aktiv')) { subC = C.green; return hit ? `bereit seit ${hhmm(new Date(hit[0]))}` : 'bereit'; }
         if (!this._on('session') && !this._on('gang_aktiv') && !heizt) return 'kühlt ab'; // Sauna vorbei
         const alt = P.filter((p) => p[0] <= Date.now() - 20 * 60000).pop(); if (!alt) { subC = C.green; return 'hält die Temperatur'; }
-        const sl = (t - alt[1]) / Math.max(1, (Date.now() - alt[0]) / 60000);
+        // v2.72: gleiche Quelle wie der Tendenz-Pfeil (aktuelle Aufheizrate), 20-min-Verlauf nur als Rueckfall
+        const sl = ok(this._v('rate')) ? num(this._v('rate')) : (t - alt[1]) / Math.max(1, (Date.now() - alt[0]) / 60000);
         if (sl >= 0.15) return 'steigt';
         const tuer = this._on('gang_aktiv') || (Gs.length && !Gs[Gs.length - 1][2] && Date.now() - Gs[Gs.length - 1][1] < 8 * 60000); // v2.28: Tuer war offen
         if (sl <= -0.15) { if (t < ziel + 3 && !tuer) { subC = C.orange; return 'fällt – bald nachlegen'; } return 'fällt leicht'; }
