@@ -1,3 +1,4 @@
+// sauna-card v2.73 (20.12.2026): Hoechstwert-Punkte der Gaenge auf der Kurve kleiner (r 1,6 statt 2,6).
 // sauna-card v2.72 (20.12.2026): Temperatur-Text (steigt/faellt/haelt) nutzt dieselbe Aufheizrate wie der Tendenz-Pfeil – vorher 20-min-Vergleich, dadurch 'steigt' bei fallendem Pfeil.
 // sauna-card v2.71 (16.12.2026): Tendenz-Pfeile wieder exakt Thermometer-Kurven (Ein-/Ausblenden), nur Takt 2,4 s statt 3 s.
 // sauna-card v2.70 (16.12.2026): Tendenz-Pfeile kuerzere Pause zwischen Aus- und Einblenden (2,6 s, schneller sichtbar, laenger sichtbar).
@@ -440,7 +441,7 @@
         const pk = seg.reduce((q, p) => (p[1] > q[1] ? p : q), seg[0]); if (!gmax || pk[1] > gmax[1]) gmax = pk;
         if (live) return;
         const px = Math.max(15, Math.min(W - 15, X(pk[0]))), up = px - lastX < 32 && !lastUp, py = Y(pk[1]) + (up ? 24 : 0); lastX = px; lastUp = up;
-        s += `<circle cx="${f(X(pk[0]))}" cy="${f(Y(pk[1]))}" r="2.6" fill="#fff" stroke="${C.gang}" stroke-width="1.2"/><rect x="${f(px - 15)}" y="${f(py - 19)}" width="30" height="14" rx="7" fill="${C.gang}"/><text x="${f(px)}" y="${f(py - 8.5)}" text-anchor="middle" font-size="10" font-weight="600" fill="#fff">${Math.round(pk[1])}°</text>`; });
+        s += `<circle cx="${f(X(pk[0]))}" cy="${f(Y(pk[1]))}" r="1.6" fill="#fff" stroke="${C.gang}" stroke-width="0.9"/><rect x="${f(px - 15)}" y="${f(py - 19)}" width="30" height="14" rx="7" fill="${C.gang}"/><text x="${f(px)}" y="${f(py - 8.5)}" text-anchor="middle" font-size="10" font-weight="600" fill="#fff">${Math.round(pk[1])}°</text>`; });
       if (!R) s += `<circle cx="${f(X(now))}" cy="${f(Y(cur))}" r="2.6" fill="rgb(${tCol(cur).join(',')})"/>`;
       const span = now - t0, step = span > 4 * 3600000 ? 7200000 : span > 2 * 3600000 ? 3600000 : 1800000;
       for (let t = Math.ceil(t0 / step) * step; t < now - span * 0.12; t += step) if (X(t) > 14) s += `<text x="${f(X(t))}" y="${H + 12}" text-anchor="middle" font-size="9" fill="rgba(235,235,245,.5)">${hhmm(new Date(t))}</text>`;
