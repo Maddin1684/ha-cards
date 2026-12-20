@@ -1,3 +1,4 @@
+// kamera-live-card v3.66 (21.12.2026): Option vollbild: true – der Vollbild-Knopf oeffnet ein eigenes Vollbild statt des HA-Fensters: HD-Live (WebRTC), rundes PTZ-Steuerkreuz wie in der Reolink-App (halten = fahren, loslassen = Stopp; je Kamera ptz: auf/ab/links/rechts/stopp/zoom), Zoom +/- halten, Leiste mit Positionen/Scheinwerfer, Ton und Gegensprechen (Mikrofon ueber WebRTC Camera); Knopf oben rechts oeffnet weiter das HA-Fenster. Optional je Kamera hd_restream (go2rtc-Stream mit Gegensprech-Rueckkanal) bzw. hd_entity.
 // kamera-live-card v3.65 (19.12.2026): Clip, den Reolink nur als Tier markiert und die KI als Person beschreibt, verschwand komplett (Tier entfernt, keine Person übrig) – jetzt wird er als Person gezeigt (KI hat Vorrang) und lässt sich im KI-Training korrigieren.
 // kamera-live-card v3.64 (19.12.2026): Knopf „Nachtbericht“ ohne Lila – grau wie Alle/Hof/Garten, nur der Mond hell.
 // kamera-live-card v3.63 (19.12.2026): Chip „Nacht“ in der Kopfzeile wieder entfernt – stattdessen in der aufgeklappten Aufnahmen-Liste hinter Alle/Hof/Garten der lila Knopf „Nachtbericht“ mit Mond (drei z steigen auf); bricht auf dem iPhone in eine eigene Zeile um. Roter Punkt, solange ungesehen. Immer sichtbar.
@@ -42,6 +43,75 @@
   const TAG = 'kamera-live-card';
   if (customElements.get(TAG)) return;
 
+  // v3.66: Stil fuer das eigene Vollbild (liegt in eigenem Shadow-Root direkt unter <body>)
+  const FS_CSS = `
+    :host{all:initial}
+    .fs{position:absolute;inset:0;background:#000;color:#fff;font:13px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+    .vid{position:absolute;left:0;right:0;background:#000}
+    .land .vid{top:0;bottom:0}
+    .port .vid{top:calc(env(safe-area-inset-top,0px) + 64px);aspect-ratio:16/9}
+    .cw,.cw>*{position:absolute;inset:0;display:block;width:100%;height:100%}
+    .gl{background:rgba(28,28,40,.35);-webkit-backdrop-filter:blur(20px) saturate(1.3);backdrop-filter:blur(20px) saturate(1.3);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 18px rgba(0,0,0,.3)}
+    .top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-right,0px) + 14px) 12px calc(env(safe-area-inset-left,0px) + 14px);pointer-events:none}
+    .name{height:30px;border-radius:15px;padding:0 12px;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
+    .name .dot{width:7px;height:7px;border-radius:50%;background:#ff453a}
+    .name small{font-weight:400;color:rgba(255,255,255,.65);font-size:12px}
+    .sp{flex:1}
+    button{all:unset;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    .rb{pointer-events:auto;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;--mdc-icon-size:20px}
+    .rb:active{background:rgba(255,255,255,.2)}
+    .det{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translate(-50%,-30px);opacity:0;height:28px;border-radius:14px;padding:0 12px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;transition:transform .35s,opacity .35s;pointer-events:none;--mdc-icon-size:16px;z-index:2}
+    .port .det{top:-50px}
+    .det.on{transform:translate(-50%,0);opacity:1}
+    .det.p{background:#ff453a;color:#fff} .det.t{background:#ffd60a;color:#1c1c1e}
+    .port .det.on{top:12px}
+    .talk{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 52px);transform:translate(-50%,-8px);opacity:0;height:30px;border-radius:15px;padding:0 12px;display:flex;align-items:center;gap:8px;transition:opacity .3s,transform .3s;pointer-events:none;--mdc-icon-size:16px}
+    .talk ha-icon{color:#ff453a}
+    .talk.on{opacity:1;transform:translate(-50%,0)}
+    .lv{display:flex;gap:2px;align-items:center;height:14px}
+    .lv i{width:3px;border-radius:2px;background:#ff453a;height:14px;transform:scaleY(.3);animation:fslv .5s ease-in-out infinite alternate}
+    .lv i:nth-child(2){animation-delay:.15s}.lv i:nth-child(3){animation-delay:.3s}.lv i:nth-child(4){animation-delay:.05s}
+    @keyframes fslv{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
+    .tt{font-variant-numeric:tabular-nums;color:rgba(255,255,255,.75)}
+    .bar{position:absolute;left:50%;transform:translate(-50%,8px);max-width:calc(100% - 20px);box-sizing:border-box;display:flex;align-items:center;gap:2px;padding:5px 8px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
+    .land .bar{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
+    .port .bar{top:var(--bt)}
+    .bar.open{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+    .bar button{flex:0 0 auto;width:var(--kb,40px);height:var(--kb,40px);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;--mdc-icon-size:calc(var(--kb,40px) * .55);transition:background-color .2s}
+    .bar button:active{background-color:rgba(255,255,255,.18)!important}
+    .bar .mic.on{background:#ff453a!important}
+    .bar .sep{flex:0 0 1px;height:22px;background:rgba(255,255,255,.22);margin:0 4px}
+    .pad{position:absolute;width:var(--ps,124px);height:var(--ps,124px);border-radius:50%;opacity:0;pointer-events:none;transition:opacity .3s;touch-action:none}
+    .land .pad{right:calc(env(safe-area-inset-right,0px) + 18px);top:50%;margin-top:calc(var(--ps,124px) / -2)}
+    .port .pad{left:50%;margin-left:calc(var(--ps,124px) / -2);top:calc(var(--bt) + var(--kb,40px) + 34px)}
+    .pad.open,.zm.open{opacity:1;pointer-events:auto}
+    .port .zm.open{pointer-events:none}
+    .port .zm.open button{pointer-events:auto}
+    .pad .w{position:absolute;width:42%;height:42%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:26px;color:rgba(255,255,255,.85);cursor:pointer;border-radius:50%;transition:background-color .15s;touch-action:none}
+    .pad .w[data-d=u]{left:29%;top:2%}.pad .w[data-d=d]{left:29%;bottom:2%}.pad .w[data-d=l]{left:2%;top:29%}.pad .w[data-d=r]{right:2%;top:29%}
+    .pad .w.act{background:rgba(255,255,255,.2);color:#fff}
+    .pad .c{position:absolute;left:33%;top:33%;width:34%;height:34%;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:11px;color:rgba(255,255,255,.7);transition:transform .15s;pointer-events:none}
+    .pad .ring{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:conic-gradient(from var(--a,0deg),transparent 0 315deg,rgba(255,255,255,.35) 335deg,transparent 355deg);opacity:0;transition:opacity .2s}
+    .pad.moving .ring{opacity:1}
+    .zm{position:absolute;display:flex;align-items:center;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .3s;padding:4px;touch-action:none}
+    .land .zm{left:calc(env(safe-area-inset-left,0px) + 18px);top:50%;transform:translateY(-50%);flex-direction:column}
+    .port .zm{left:50%;transform:translateX(-50%);top:calc(var(--bt) + var(--kb,40px) + 34px + var(--ps,124px) / 2 - 26px);width:calc(var(--ps,124px) + 150px);justify-content:space-between;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+    .zm button{width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;--mdc-icon-size:24px;touch-action:none}
+    .port .zm button{background:rgba(28,28,40,.35);border:1px solid rgba(255,255,255,.12);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+    .zm button:active{background:rgba(255,255,255,.18)}
+    .zv{font-size:11px;color:rgba(255,255,255,.75);padding:4px 0;font-variant-numeric:tabular-nums}
+    .port .zv{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--ps,124px) / 2 + 34px)}
+    .port .zi{order:3}.port .zo{order:1}
+    .tip{position:absolute;left:50%;transform:translateX(-50%);font-size:12px;background:rgba(0,0,0,.55);padding:3px 9px;border-radius:9px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+    .land .tip{bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}
+    .port .tip{top:calc(var(--bt) - 46px)}
+    .tip.on{opacity:1}
+    .hint{position:absolute;left:50%;transform:translateX(-50%);font-size:12px;color:rgba(255,255,255,.55);pointer-events:none;transition:opacity .3s}
+    .land .hint{bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
+    .port .hint{top:calc(var(--bt) + 12px)}
+    .hint.off{opacity:0}
+    @media (prefers-reduced-motion:reduce){.lv i{animation:none}}
+  `;
   const CSS = `
     :host { display:block; }
     ha-card { padding:4px; overflow:hidden; }
@@ -295,6 +365,7 @@
 
     _park() {
       if (this._parked || !this._cams) return;
+      if (this._fs) this._fsClose(false);
       this._parked = true;
       this._cams.forEach((m) => {
         if (m.warm) { this._kill(m.warmCard); m.warm.remove(); m.warm = null; m.warmCard = null; }
@@ -327,6 +398,7 @@
         if (!this._built) this._build();
         (this._cams || []).forEach((m) => { if (m.card) m.card.hass = h; if (m.warmCard) m.warmCard.hass = h; });
         this._update();
+        if (this._fs) this._fsUpd();
       } catch (e) {
         console.error('kamera-live-card', e);
         const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
@@ -716,8 +788,270 @@
       });
     }
 
+    // ---------- v3.66: eigenes Vollbild mit PTZ-Steuerkreuz, Zoom und Gegensprechen (Option vollbild: true) ----------
+    _fsOpen(m) {
+      if (this._fs) this._fsClose(true);
+      const cam = m.cam, ptz = cam.ptz || {};
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;inset:0;z-index:2147483000;';
+      const sr = host.attachShadow({ mode: 'open' });
+      sr.innerHTML = `<style>${FS_CSS}</style><div class="fs"><div class="vid"><div class="cw"></div><div class="det"></div></div>
+        <div class="top"><div class="name gl"><span class="dot"></span><span class="nm"></span><small>Live · HD</small></div><span class="sp"></span>
+        <button class="rb gl ha" aria-label="HA-Ansicht"><ha-icon icon="mdi:open-in-app"></ha-icon></button>
+        <button class="rb gl x" aria-label="Schliessen"><ha-icon icon="mdi:close"></ha-icon></button></div>
+        <div class="talk gl"><ha-icon icon="mdi:microphone"></ha-icon><span>Du sprichst</span><span class="lv"><i></i><i></i><i></i><i></i></span><span class="tt">0:00</span></div>
+        <div class="bar gl"></div>
+        <div class="pad gl"><div class="ring"></div>${['u', 'd', 'l', 'r'].map((d) => `<div class="w" data-d="${d}"><ha-icon icon="mdi:chevron-${{ u: 'up', d: 'down', l: 'left', r: 'right' }[d]}"></ha-icon></div>`).join('')}<div class="c">PTZ</div></div>
+        <div class="zm gl"><button class="zi" data-z="1" aria-label="Zoom +"><ha-icon icon="mdi:plus"></ha-icon></button><span class="zv"></span><button class="zo" data-z="-1" aria-label="Zoom -"><ha-icon icon="mdi:minus"></ha-icon></button></div>
+        <div class="tip"></div><div class="hint">Tippen fürs Steuern</div></div>`;
+      const q = (s) => sr.querySelector(s);
+      const F = { m, host, sr, q, talking: false, sound: false, mv: null, btns: [] };
+      this._fs = F;
+      q('.nm').textContent = cam.name;
+      if (!(ptz.auf || ptz.ab || ptz.links || ptz.rechts)) q('.pad').remove();
+      if (!ptz.zoom) q('.zm').remove();
+      // Leiste: feste Positionen, Schalter, dann Ton + Mikro (ohne Link-, Vollbild- und Zeitplan-Knoepfe)
+      const bar = q('.bar');
+      const ctls = (cam.controls || []).filter((c) => !c.url && !c.more_info && !c.zeitplan);
+      let lastG = null;
+      ctls.forEach((ctl) => {
+        const g = ctl.state_entity ? 2 : 1;
+        if (lastG !== null && g !== lastG) bar.insertAdjacentHTML('beforeend', '<span class="sep"></span>');
+        lastG = g;
+        const b = document.createElement('button');
+        b.setAttribute('aria-label', ctl.name || ctl.icon);
+        b.innerHTML = '<ha-icon></ha-icon>';
+        b.addEventListener('click', (ev) => { ev.stopPropagation(); this._haptic(); this._fsShow(); this._fsTip(ctl.name || ''); this._run(ctl); });
+        bar.appendChild(b);
+        F.btns.push({ ctl, b });
+      });
+      bar.insertAdjacentHTML('beforeend', '<span class="sep"></span><button class="snd" aria-label="Ton"><ha-icon icon="mdi:volume-off"></ha-icon></button><button class="mic" aria-label="Gegensprechen"><ha-icon icon="mdi:microphone"></ha-icon></button>');
+      q('.snd').addEventListener('click', (ev) => { ev.stopPropagation(); this._haptic(); F.sound = !F.sound; this._fsAudio(); this._fsTip(F.sound ? 'Ton an' : 'Ton aus'); this._fsShow(); });
+      q('.mic').addEventListener('click', (ev) => { ev.stopPropagation(); this._haptic(); this._fsTalk(!F.talking); });
+      q('.x').addEventListener('click', (ev) => { ev.stopPropagation(); this._haptic(); this._fsClose(true); });
+      q('.ha').addEventListener('click', (ev) => {
+        ev.stopPropagation(); this._haptic();
+        const mi = (cam.controls || []).find((c) => c.more_info);
+        this._fsClose(false); // Live-Bilder bleiben pausiert, bis das HA-Fenster zu ist
+        this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: (mi && mi.more_info) || cam.camera }, bubbles: true, composed: true }));
+      });
+      q('.vid').addEventListener('click', () => { if (q('.bar').classList.contains('open') && !F.talking) this._fsHide(); else this._fsShow(); });
+      // Steuerkreuz: gedrueckt halten = fahren, loslassen = Stopp
+      sr.querySelectorAll('.pad .w').forEach((w) => w.addEventListener('pointerdown', (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        const d = w.dataset.d, e = ptz[{ u: 'auf', d: 'ab', l: 'links', r: 'rechts' }[d]];
+        if (!e) return;
+        this._fsStart({ d, w });
+        this._hass.callService('button', 'press', { entity_id: e });
+      }));
+      sr.querySelectorAll('.zm button').forEach((b) => b.addEventListener('pointerdown', (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        this._fsStart({ z: Number(b.dataset.z) });
+      }));
+      F.up = () => this._fsStop();
+      ['pointerup', 'pointercancel', 'blur'].forEach((t) => window.addEventListener(t, F.up));
+      sr.querySelectorAll('.pad, .zm').forEach((el) => { el.addEventListener('click', (ev) => ev.stopPropagation()); el.addEventListener('contextmenu', (ev) => ev.preventDefault()); });
+      F.ro = new ResizeObserver(() => this._fsLayout());
+      F.ro.observe(host);
+      F.esc = (ev) => { if (ev.key === 'Escape') this._fsClose(true); };
+      window.addEventListener('keydown', F.esc);
+      document.body.appendChild(host);
+      this._suspend(); // Karten-Streams pausieren, solange das Vollbild offen ist
+      this._fsStream();
+      this._fsUpd();
+      this._fsLayout();
+      this._fsShow();
+    }
+
+    _fsStream() {
+      const F = this._fs; if (!F) return;
+      const cam = F.m.cam, cw = F.q('.cw');
+      if (F.card) { this._kill(F.card); F.card = null; }
+      cw.innerHTML = '';
+      const useW = this._c.live_source === 'webrtc_camera' && customElements.get('webrtc-camera');
+      F.w = !!useW;
+      F.q('.mic').style.display = useW ? '' : 'none';
+      if (useW) {
+        const isAdm = this._c.admin_restream !== false && !!(this._hass && this._hass.user && this._hass.user.is_admin);
+        const src = cam.hd_restream && isAdm ? { url: 'rtsp://127.0.0.1:18554/' + cam.hd_restream } : { entity: cam.hd_entity || cam.camera };
+        F.card = document.createElement('webrtc-camera');
+        F.card.setConfig({ ...src, media: F.talking ? 'video,audio,microphone' : 'video,audio', muted: !F.sound, ui: false, background: true, intersection: 0, digital_ptz: false,
+          style: ':host,ha-card,video-rtc{display:block;height:100%;background:#000} ha-card{border:0!important;box-shadow:none!important;background:#000!important;border-radius:0!important} ha-card::before,ha-card::after{display:none!important} video{width:100%!important;height:100%!important;object-fit:contain!important}' +
+            ' .header,.mode,.screenshot,.fullscreen,.pictureinpicture,.ptz,.shortcuts,.controls{display:none!important}' +
+            ' video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none;opacity:0!important}' });
+      } else {
+        const cfg = { type: 'picture-entity', entity: cam.camera, camera_image: cam.camera, camera_view: 'live', show_name: false, show_state: false, fit_mode: 'contain',
+          tap_action: { action: 'none' }, hold_action: { action: 'none' }, double_tap_action: { action: 'none' } };
+        (window.loadCardHelpers ? window.loadCardHelpers() : Promise.reject()).then((h) => {
+          if (this._fs !== F || F.card) return;
+          F.card = h.createCardElement(cfg);
+          if (this._hass) F.card.hass = this._hass;
+          cw.appendChild(F.card);
+        }).catch(() => {});
+        return;
+      }
+      if (this._hass) F.card.hass = this._hass;
+      cw.appendChild(F.card);
+      setTimeout(() => this._fsAudio(), 1500);
+    }
+
+    _fsAudio() {
+      const F = this._fs; if (!F) return;
+      F.q('.snd ha-icon').setAttribute('icon', F.sound ? 'mdi:volume-high' : 'mdi:volume-off');
+      F.q('.snd').classList.toggle('on', F.sound);
+      if (!F.card) return;
+      const v = deepFind(F.card, 'video');
+      if (v) { v.muted = !F.sound; if (F.sound) { try { v.volume = 1; const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } }
+      ['ha-camera-stream', 'ha-web-rtc-player', 'ha-hls-player'].forEach((t) => { const el = deepFind(F.card, t); if (el) el.muted = !F.sound; });
+    }
+
+    _fsTalk(on) {
+      const F = this._fs; if (!F || !F.w) return;
+      F.talking = on;
+      if (on) F.sound = true;
+      F.q('.mic').classList.toggle('on', on);
+      F.q('.talk').classList.toggle('on', on);
+      clearInterval(F.talkT);
+      if (on) {
+        const t0 = Date.now(), tt = F.q('.tt');
+        tt.textContent = '0:00';
+        F.talkT = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); tt.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, 1000);
+        clearTimeout(F.hideT);
+      } else this._fsShow();
+      this._fsTip(on ? 'Gegensprechen an' : 'Gegensprechen aus');
+      this._fsStream(); // Player mit bzw. ohne Mikrofon neu verbinden
+      this._fsAudio();
+    }
+
+    _fsStart(o) {
+      const F = this._fs; if (!F) return;
+      this._fsStop(true);
+      F.mv = o;
+      clearTimeout(F.hideT);
+      this._haptic();
+      const pad = F.q('.pad');
+      if (o.d) {
+        pad.classList.add('moving');
+        pad.style.setProperty('--a', ({ u: 0, r: 90, d: 180, l: 270 }[o.d] - 25) + 'deg');
+        o.w.classList.add('act');
+        F.q('.pad .c').style.transform = { u: 'translateY(-6px)', d: 'translateY(6px)', l: 'translateX(-6px)', r: 'translateX(6px)' }[o.d];
+        this._fsTip({ u: 'aufwärts', d: 'abwärts', l: 'links', r: 'rechts' }[o.d]);
+        F.mvT = setTimeout(() => this._fsStop(), 20000); // Sicherheit: nie endlos fahren
+      } else {
+        const e = F.m.cam.ptz.zoom, s = this._hass.states[e];
+        if (!s) return;
+        const a = s.attributes || {}, mn = Number(a.min) || 0, mx = Number(a.max) || 100;
+        F.zval = Number(s.state); if (isNaN(F.zval)) F.zval = mn;
+        const step = Math.max(Number(a.step) || 1, Math.round((mx - mn) / 25));
+        const tick = () => {
+          F.zval = Math.min(mx, Math.max(mn, F.zval + o.z * step));
+          this._hass.callService('number', 'set_value', { entity_id: e, value: F.zval });
+          this._fsZoomTxt(F.zval, mn, mx);
+        };
+        tick();
+        F.zT = setInterval(tick, 350);
+        this._fsTip(o.z > 0 ? 'Zoom +' : 'Zoom −');
+      }
+    }
+
+    _fsStop(silent) {
+      const F = this._fs; if (!F || !F.mv) return;
+      const o = F.mv; F.mv = null;
+      clearTimeout(F.mvT); clearInterval(F.zT);
+      if (o.d) {
+        const st = F.m.cam.ptz.stopp;
+        if (st) this._hass.callService('button', 'press', { entity_id: st });
+        F.q('.pad').classList.remove('moving');
+        o.w.classList.remove('act');
+        F.q('.pad .c').style.transform = '';
+        if (!silent) this._fsTip('Stopp');
+      }
+      this._fsShow();
+    }
+
+    _fsZoomTxt(v, mn, mx) {
+      const F = this._fs; if (!F) return;
+      const el = F.q('.zv'); if (!el) return;
+      el.textContent = Math.round((v - mn) / ((mx - mn) || 1) * 100) + ' %';
+    }
+
+    _fsShow() {
+      const F = this._fs; if (!F) return;
+      F.sr.querySelectorAll('.bar, .pad, .zm').forEach((el) => el.classList.add('open'));
+      F.q('.hint').classList.add('off');
+      clearTimeout(F.hideT);
+      if (!F.talking && !F.mv) F.hideT = setTimeout(() => this._fsHide(), (Number(this._c.bar_hide_s) || 4) * 1000);
+    }
+
+    _fsHide() {
+      const F = this._fs; if (!F || F.mv) return;
+      F.sr.querySelectorAll('.bar, .pad, .zm').forEach((el) => el.classList.remove('open'));
+      F.q('.hint').classList.remove('off');
+    }
+
+    _fsTip(t) {
+      const F = this._fs; if (!F || !t) return;
+      const el = F.q('.tip'); el.textContent = t; el.classList.add('on');
+      clearTimeout(F.tipT); F.tipT = setTimeout(() => el.classList.remove('on'), 1400);
+    }
+
+    _fsLayout() {
+      const F = this._fs; if (!F) return;
+      const W = F.host.clientWidth, H = F.host.clientHeight, land = W > H;
+      const fs = F.q('.fs');
+      fs.classList.toggle('land', land); fs.classList.toggle('port', !land);
+      const vid = F.q('.vid');
+      const n = F.q('.bar').querySelectorAll('button').length;
+      const kb = Math.max(30, Math.min(44, Math.floor((Math.min(W, 640) - 40 - n * 2) / Math.max(1, n))));
+      fs.style.setProperty('--kb', kb + 'px');
+      const bt = vid.offsetTop + vid.offsetHeight + 16;
+      fs.style.setProperty('--bt', bt + 'px');
+      const ps = land ? Math.min(132, Math.max(96, vid.offsetHeight * 0.38)) : Math.min(150, Math.max(104, H - (bt + kb + 30) - 60));
+      fs.style.setProperty('--ps', ps + 'px');
+    }
+
+    _fsUpd() {
+      const F = this._fs; if (!F || !this._hass) return;
+      if (F.card) F.card.hass = this._hass;
+      F.btns.forEach(({ ctl, b }) => {
+        const on = ctl.state_entity ? this._on(ctl.state_entity) : false;
+        const el = b.querySelector('ha-icon');
+        const icon = on || !ctl.icon_off ? ctl.icon : ctl.icon_off;
+        if (el.getAttribute('icon') !== icon) el.setAttribute('icon', icon);
+        el.style.color = on && ctl.color_on ? ctl.color_on : '#fff';
+        b.style.backgroundColor = on && ctl.color_on ? this._tint(ctl.color_on, 0.24) : '';
+      });
+      const act = (F.m.cam.detections || []).filter((d) => this._on(d.entity));
+      const per = act.find((d) => /person/i.test(d.label || d.entity)), d = per || act[0];
+      const det = F.q('.det');
+      if (d) {
+        det.className = 'det on ' + (per ? 'p' : 't');
+        det.innerHTML = `<ha-icon icon="${d.icon || 'mdi:motion-sensor'}"></ha-icon><span></span>`;
+        det.querySelector('span').textContent = (d.label || '') + ' · ' + F.m.cam.name;
+      } else det.className = 'det';
+      const z = F.m.cam.ptz && F.m.cam.ptz.zoom, zs = z && this._hass.states[z];
+      if (zs && !F.mv) this._fsZoomTxt(Number(zs.state), Number(zs.attributes.min) || 0, Number(zs.attributes.max) || 100);
+    }
+
+    _fsClose(resume) {
+      const F = this._fs; if (!F) return;
+      this._fsStop(true);
+      clearTimeout(F.hideT); clearTimeout(F.tipT); clearInterval(F.talkT);
+      ['pointerup', 'pointercancel', 'blur'].forEach((t) => window.removeEventListener(t, F.up));
+      window.removeEventListener('keydown', F.esc);
+      try { F.ro.disconnect(); } catch (e) {}
+      this._kill(F.card);
+      F.host.remove();
+      this._fs = null;
+      if (resume && this._resumeNow) this._resumeNow();
+    }
+
     _run(ctl) {
       if (ctl.url) { window.open(ctl.url, '_blank'); return; }
+      if (ctl.more_info && this._c.vollbild) {
+        const fm = (this._cams || []).find((x) => (x.cam.controls || []).includes(ctl));
+        if (fm) { this._fsOpen(fm); return; }
+      }
       if (ctl.more_info) {
         this._suspend();
         this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: ctl.more_info }, bubbles: true, composed: true }));
