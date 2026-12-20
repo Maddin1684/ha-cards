@@ -1,3 +1,4 @@
+// sauna-card v2.76 (20.12.2026): Aufheizzeit oben (Kurve) und unten (Ablauf) gleich – beide ab dem echten Anstieg statt 'Tiefstwert + 5 °C' bzw. pauschal 10 min frueher.
 // sauna-card v2.75 (20.12.2026): Rueckblick-Kurve vom Aufheizbeginn bis 10 min nach dem letzten Gang (vorher 20 min davor bis 30 min unter 40 °C).
 // sauna-card v2.74 (20.12.2026): Rueckblick-Kacheln einzeilig und gleich hoch – 'max.' raus (steht schon unter der Kurve), Saunazeit kurz als 'x h y min'.
 // sauna-card v2.73 (20.12.2026): Hoechstwert-Punkte der Gaenge auf der Kurve kleiner (r 1,6 statt 2,6).
@@ -266,6 +267,8 @@
   const kurve = (id, A, X, Y, H, vTop, vBot) => { const d = glatt(A, X, Y); if (!d) return ''; const x0 = X(A[0][0]).toFixed(1), x1 = X(A[A.length - 1][0]).toFixed(1);
     return `<defs>${tGrad(id + 'g', Y, vTop, vBot)}<linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset=".8" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="${id}m"><rect x="-10" y="${(Y(vTop) - 2).toFixed(1)}" width="400" height="${(H - Y(vTop) + 4).toFixed(1)}" fill="url(#${id}a)"/></mask></defs>`
       + `<path d="${d}L${x1},${H}L${x0},${H}Z" fill="url(#${id}g)" mask="url(#${id}m)"/><path d="${d}" fill="none" stroke="url(#${id}g)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>`; };
+  // v2.76: echter Aufheizbeginn = letzter Messwert vor dem Anstieg (noch hoechstens 1 °C ueber dem Tiefstwert); gleich fuer Kurve und Ablauf
+  const heizStart = (P) => { if (!P || P.length < 3) return null; const lo = Math.min(...P.map((p) => p[1])); const r = P.findIndex((p) => p[1] > lo + 5); if (r < 0) return null; let i = r; while (i > 0 && P[i - 1][1] > lo + 1) i--; return i > 0 ? P[i - 1][0] : P[r][0]; };
   const hhmm = (dt) => String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
   const ok = (v) => v != null && !['', 'unknown', 'unavailable'].includes(v);
   // v2.9: svg:NAME = eigenes Symbol aus /local/icons/NAME.svg (als Maske, folgt der Textfarbe) – ohne hass-fontawesome
@@ -419,7 +422,7 @@
       if (pts.length < 3) return `<div class="ci"><span>${R ? 'kein Verlauf gespeichert' : 'Verlauf wird geladen …'}</span></div>`;
       // Zeitfenster: ab etwa 20 min vor dem Aufheizen (erster Wert deutlich ueber dem Tiefststand), mindestens 90 min, hoechstens 8 h
       const lo = Math.min(...pts.map((p) => p[1])), rise = pts.find((p) => p[1] > lo + 5);
-      let t0 = rise ? rise[0] - 20 * 60000 : now - 3 * 3600000; t0 = R ? Math.max(pts[0][0], rise ? rise[0] - 2 * 60000 : t0) : Math.max(now - 8 * 3600000, Math.min(t0, now - 90 * 60000));
+      let t0 = rise ? rise[0] - 20 * 60000 : now - 3 * 3600000; t0 = R ? Math.max(pts[0][0], rise ? (heizStart(pts) || rise[0]) - 2 * 60000 : t0) : Math.max(now - 8 * 3600000, Math.min(t0, now - 90 * 60000));
       const P = pts.filter((p) => p[0] >= t0); const pre = pts.filter((p) => p[0] < t0).pop(); if (pre) P.unshift([t0, pre[1]]);
       const vmin = Math.min(...P.map((p) => p[1])), vmax = Math.max(...P.map((p) => p[1])), kalt = vmax < 40;
       // kalt (Sauna aus): Achse eng um die Werte; sonst 10 bis 100 (bzw. Hoechstwert)
@@ -449,7 +452,7 @@
       for (let t = Math.ceil(t0 / step) * step; t < now - span * 0.12; t += step) if (X(t) > 14) s += `<text x="${f(X(t))}" y="${H + 12}" text-anchor="middle" font-size="9" fill="rgba(235,235,245,.5)">${hhmm(new Date(t))}</text>`;
       s += `<text x="${W}" y="${H + 12}" text-anchor="end" font-size="9" fill="rgba(235,235,245,.5)">${R ? hhmm(new Date(now)) : 'jetzt'}</text></svg>`;
       const mx = P.reduce((m, p) => (p[1] > m[1] ? p : m), P[0]), n = allG.length;
-      const info = `<div class="ci"><span>${hit ? `aufgeheizt in ${Math.round((hit[0] - rise[0]) / 60000)} min` : kalt ? 'Sauna aus' : `max. um ${hhmm(new Date(mx[0]))}`}</span><span>${n ? `${n} ${n === 1 ? 'Gang' : 'Gänge'} · ` : ''}max. ${Math.round(gmax ? gmax[1] : mx[1])}°</span></div>`;
+      const info = `<div class="ci"><span>${hit ? `aufgeheizt in ${Math.round((hit[0] - (heizStart(pts.filter((p) => p[0] <= hit[0])) || rise[0])) / 60000)} min` : kalt ? 'Sauna aus' : `max. um ${hhmm(new Date(mx[0]))}`}</span><span>${n ? `${n} ${n === 1 ? 'Gang' : 'Gänge'} · ` : ''}max. ${Math.round(gmax ? gmax[1] : mx[1])}°</span></div>`;
       return `<div class="ch">${s}</div>${info}`;
     }
 
@@ -667,7 +670,7 @@
           // Aufheizphase aus dem Temperaturverlauf: ab Anstieg bis zum ersten Erreichen der Zieltemperatur, danach ggf. Wartezeit bis zum ersten Gang
           { const ziel = num(this._c.ziel, 80), d0 = new Date(); d0.setHours(0, 0, 0, 0); const P = (this._pts || []).filter((p) => p[0] >= +d0 && p[0] <= G[0][0]);
             if (P.length > 2) { const lo = Math.min(...P.map((p) => p[1])), rs = P.find((p) => p[1] > lo + 5), rc = rs && P.find((p) => p[0] >= rs[0] && p[1] >= ziel);
-              if (rs && rc) { const a = Math.max(+d0, rs[0] - 10 * 60000); blocks.push(['h', a, rc[0], false]); if (G[0][0] - rc[0] > 60000) blocks.push(['w', rc[0], G[0][0], false]); } } }
+              if (rs && rc) { const a = Math.max(+d0, heizStart(P.filter((p) => p[0] <= rc[0])) || rs[0]); blocks.push(['h', a, rc[0], false]); if (G[0][0] - rc[0] > 60000) blocks.push(['w', rc[0], G[0][0], false]); } } }
           G.forEach((g, i) => { if (i > 0 && g[0] > G[i - 1][1]) blocks.push(['p', G[i - 1][1], g[0], false]); blocks.push(['g', g[0], g[1], g[2]]); });
           const last = G[G.length - 1]; if (!last[2] && this._on('session')) blocks.push(['p', last[1], Date.now(), true]);
           let gs = 0, ps = 0, hs = 0; const tot = blocks.reduce((a, b) => a + Math.max(b[2] - b[1], 60000), 0), KC = { g: C.gang, p: C.blue, h: C.orange, w: 'rgba(118,118,128,.45)' };
