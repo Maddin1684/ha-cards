@@ -1,3 +1,4 @@
+// kamera-live-card v3.69 (21.12.2026): Vollbild startet sofort (Autoplay, stumm bis Ton an), iOS-Play-Knopf ausgeblendet.
 // kamera-live-card v3.68 (21.12.2026): Vollbild in HD – je Kamera hd_entity (Reolink-Hauptstream, RTSP) ueber reines WebRTC; Standbild (snapshot_hd) steht sofort, bis der Stream laeuft; liefert WebRTC nach 8 s kein Bild, einmal Automatik.
 // kamera-live-card v3.67 (21.12.2026): Vollbild in Echtzeit – nimmt jetzt denselben go2rtc-Restream wie die Karte (live_entity bzw. restream) nur ueber WebRTC statt der HA-Kamera-Entitaet (die baute jedes Mal neu auf und puffert mehrere Sekunden); HD nur noch per hd_restream/hd_entity.
 // kamera-live-card v3.66 (21.12.2026): Option vollbild: true – der Vollbild-Knopf oeffnet ein eigenes Vollbild statt des HA-Fensters: HD-Live (WebRTC), rundes PTZ-Steuerkreuz wie in der Reolink-App (halten = fahren, loslassen = Stopp; je Kamera ptz: auf/ab/links/rechts/stopp/zoom), Zoom +/- halten, Leiste mit Positionen/Scheinwerfer, Ton und Gegensprechen (Mikrofon ueber WebRTC Camera); Knopf oben rechts oeffnet weiter das HA-Fenster. Optional je Kamera hd_restream (go2rtc-Stream mit Gegensprech-Rueckkanal) bzw. hd_entity.
@@ -886,7 +887,7 @@
         F.card.setConfig({ ...src, media: F.talking ? 'video,audio,microphone' : 'video,audio', muted: !F.sound, ui: false, background: true, intersection: 0, digital_ptz: false,
           style: ':host,ha-card,video-rtc{display:block;height:100%;background:transparent} ha-card{border:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important} ha-card::before,ha-card::after{display:none!important} video{width:100%!important;height:100%!important;object-fit:contain!important}' +
             ' .header,.mode,.screenshot,.fullscreen,.pictureinpicture,.ptz,.shortcuts,.controls{display:none!important}' +
-            ' video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none;opacity:0!important}' });
+            ' video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit-media-controls-start-playback-button,video::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none;opacity:0!important}' });
       } else {
         const cfg = { type: 'picture-entity', entity: cam.camera, camera_image: cam.camera, camera_view: 'live', show_name: false, show_state: false, fit_mode: 'contain',
           tap_action: { action: 'none' }, hold_action: { action: 'none' }, double_tap_action: { action: 'none' } };
@@ -900,7 +901,7 @@
       }
       if (this._hass) F.card.hass = this._hass;
       cw.appendChild(F.card);
-      setTimeout(() => this._fsAudio(), 1500);
+      this._fsPlay(F);
       // v3.68: liefert reines WebRTC nach 8 s kein Bild, einmal mit Automatik neu verbinden
       clearTimeout(F.chkT);
       if (useW && !F.wFail) F.chkT = setTimeout(() => {
@@ -908,6 +909,21 @@
         const v = deepFind(F.card, 'video');
         if (!v || !(v.currentTime > 0)) { F.wFail = true; this._fsStream(); }
       }, 8000);
+    }
+
+    // v3.69: Autoplay – Video sobald da stumm/inline starten (Ton erst auf Wunsch), kein Play-Knopf von iOS
+    _fsPlay(F) {
+      clearInterval(F.playT);
+      let n = 0;
+      F.playT = setInterval(() => {
+        if (this._fs !== F || ++n > 40) { clearInterval(F.playT); return; }
+        const v = F.card && deepFind(F.card, 'video');
+        if (!v) return;
+        v.playsInline = true; v.setAttribute('playsinline', ''); v.autoplay = true; v.controls = false; v.removeAttribute('controls');
+        if (!F.sound) v.muted = true;
+        if (v.paused) { try { const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; v.play().catch(() => {}); }); } catch (e) {} }
+        else if (v.currentTime > 0) { clearInterval(F.playT); this._fsAudio(); }
+      }, 250);
     }
 
     _fsAudio() {
@@ -1051,7 +1067,7 @@
     _fsClose(resume) {
       const F = this._fs; if (!F) return;
       this._fsStop(true);
-      clearTimeout(F.hideT); clearTimeout(F.tipT); clearInterval(F.talkT); clearTimeout(F.chkT);
+      clearTimeout(F.hideT); clearTimeout(F.tipT); clearInterval(F.talkT); clearTimeout(F.chkT); clearInterval(F.playT);
       ['pointerup', 'pointercancel', 'blur'].forEach((t) => window.removeEventListener(t, F.up));
       window.removeEventListener('keydown', F.esc);
       try { F.ro.disconnect(); } catch (e) {}
