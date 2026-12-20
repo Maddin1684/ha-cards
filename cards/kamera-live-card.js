@@ -1735,7 +1735,7 @@
       r.querySelectorAll('.zm button').forEach((b) => b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); this._start({ z: Number(b.dataset.z) }); }));
       r.querySelectorAll('.pad,.zm').forEach((el) => { el.addEventListener('click', (ev) => ev.stopPropagation()); el.addEventListener('contextmenu', (ev) => ev.preventDefault()); });
       this._up = (ev) => { if (ev && ev.type === 'pointercancel' && this._mv && this._mv.z) return; this._stop(); }; // iOS bricht langes Druecken auf Knoepfen gern ab – beim Zoom nur Loslassen zaehlt
-      ['pointerup', 'pointercancel', 'blur'].forEach((t) => window.addEventListener(t, this._up));
+      ['pointerup', 'pointercancel', 'blur', 'touchend'].forEach((t) => window.addEventListener(t, this._up));
       // weg, sobald das Fenster zu ist oder eine andere Entitaet zeigt; baut HA das Bild neu, an das neue haengen
       this._chk = setInterval(() => {
         const d = this.dialog, id = d && (d.entityId ?? d._entityId);
@@ -1745,7 +1745,7 @@
       }, 300);
       this._lage(); this._zTxt();
     }
-    disconnectedCallback() { this._stop(true); clearInterval(this._chk); ['pointerup', 'pointercancel', 'blur'].forEach((t) => window.removeEventListener(t, this._up)); }
+    disconnectedCallback() { this._stop(true); clearInterval(this._chk); ['pointerup', 'pointercancel', 'blur', 'touchend'].forEach((t) => window.removeEventListener(t, this._up)); }
     _haptic() { try { window.dispatchEvent(new CustomEvent('haptic', { detail: 'light' })); } catch (e) {} try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} }
     _start(o) {
       this._stop(true); this._mv = o; this._haptic();
@@ -1760,7 +1760,7 @@
         let v = Number(s.state); if (isNaN(v)) v = mn;
         const step = Math.max(Number(a.step) || 1, Math.round((mx - mn) / 25));
         const tick = () => { v = Math.min(mx, Math.max(mn, v + o.z * step)); this._zv = v; this.hass.callService('number', 'set_value', { entity_id: e, value: v }); this._zTxt(); };
-        tick(); this._zT = setInterval(tick, 350);
+        tick(); this._zT = setInterval(tick, 350); this._mvT = setTimeout(() => this._stop(), 8000); // Sicherheit
       }
     }
     _stop(silent) {
