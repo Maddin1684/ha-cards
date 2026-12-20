@@ -1,3 +1,4 @@
+// akuthinweis-card v1.28 (20.12.2026): Person/Tier im Hof/Garten bleiben 3 Min. nach der letzten Erkennung stehen (vorher nur, solange sensor.smart_feed_state auf person_… stand – nach Sekunden „door“/„ok“, Banner weg); mehrere Erkennungen kurz hintereinander = ein Anlass, Untertext „vor x Min.“.
 // akuthinweis-card v1.27 (19.12.2026): „Alle weg – Licht an“ zählt nur noch die Lampen der Beleuchtungs-Karte (aus der Konfiguration von „Übersicht“ gelesen, alle 10 Min. aufgefrischt); ohne geladene Liste kein Licht-Hinweis.
 // akuthinweis-card v1.26 (19.12.2026): Person/Tier kommen sofort – „sofort“ und Ruhezeit 0 griffen nie (Meldung heißt person_hof/person_garten/animal_…), dadurch ~2–3,5 s Wartezeit und nach „gesehen“ 3 Std. Sperre; neuer Kamera-Status umgeht die Update-Drossel.
 // akuthinweis-card v1.25 (18.12.2026): Haustür-Knopf im Kamerafenster auf iPad/Desktop sichtbar – liegt dort (Bild ohne schwarzen Rand) unten im Bild auf dunklem Glas; baut HA das Kamerabild neu auf, hängt er sich an das neue Bild statt zu verschwinden.
@@ -47,7 +48,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.24';
+const V = '1.28';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0, tier: 0, person_hof: 0, person_garten: 0, animal_hof: 0, animal_garten: 0, tuer: 1 };
@@ -168,6 +169,16 @@ const heute = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMo
 const f0 = (x) => Math.round(x).toLocaleString('de-DE');
 const kw = (w) => (w / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 });
 
+// v1.28: Kamera-Besuch – mehrere Erkennungen kurz hintereinander = ein Anlass; steht bis HALTE nach der letzten Erkennung
+const HALTE = 3 * 60e3, BESUCH = {};
+function besuch(h, e, feedAn) {
+  const s = st(h, e); if (!s) return null; const on = s.state === 'on' || feedAn, t = new Date(s.last_changed).getTime(), jetzt = Date.now();
+  let b = BESUCH[e];
+  if (on) { if (!b || jetzt - b.last > HALTE) b = BESUCH[e] = { start: s.last_changed, last: jetzt }; b.last = jetzt; b.on = true; return b; }
+  if (s.state !== 'off') return null;
+  if (!b) { if (jetzt - t > HALTE) return null; b = BESUCH[e] = { start: s.last_changed, last: t }; }
+  b.on = false; b.last = Math.max(b.last, t); return jetzt - b.last <= HALTE ? b : null;
+}
 function liveMeldungen(h) {
   const L = [], add = (m) => L.push(m), std = new Date().getHours() + new Date().getMinutes() / 60;
   const feed = v(h, E.feed);
@@ -179,9 +190,14 @@ function liveMeldungen(h) {
   // 1 Stromausfall (bisherige Logik: sensor.smart_feed_state)
   if (feed === 'stromausfall') add({ p: 1, k: 'strom', a: lc(h, E.ups), c: C.rot, i: 'mdi:flash-off', kurz: 'Strom', t: 'Stromausfall', s: `USV-Akku ${f0(n(h, E.upsAkku))} % · seit ${uhr(lc(h, E.ups))} Uhr` });
   // 2/3 Person, Tier
-  const kam = { person_garten: [E.persG, 'Person im Garten', 'phu:camera-person', C.rot, E.kamG, 'Garten'], person_hof: [E.persH, 'Person im Hof', 'phu:camera-person', C.rot, E.kamH, 'Hof'],
-    animal_garten: [E.tierG, 'Tier im Garten', 'phu:camera-pet', C.gelb, E.kamG, 'Garten'], animal_hof: [E.tierH, 'Tier im Hof', 'phu:camera-pet', C.gelb, E.kamH, 'Hof'] }[feed];
-  if (kam) add({ p: feed.startsWith('person') ? 2 : 3, k: feed, a: lc(h, kam[0]), c: kam[3], i: kam[2], kurz: kam[5], t: kam[1], s: `Kamera ${kam[5]} · ${dauer(seit(h, kam[0]))}`, kam: kam[4] });
+  // v1.28: Person/Tier bleiben nach der Erkennung HALTE Min. stehen – unabhängig vom Feed (der sprang nach Sekunden auf „door“/„ok“, das Banner war sofort wieder weg)
+  const kams = [['person_hof', E.persH, 'Person im Hof', 'phu:camera-person', C.rot, E.kamH, 'Hof', 2], ['person_garten', E.persG, 'Person im Garten', 'phu:camera-person', C.rot, E.kamG, 'Garten', 2],
+    ['animal_hof', E.tierH, 'Tier im Hof', 'phu:camera-pet', C.gelb, E.kamH, 'Hof', 3], ['animal_garten', E.tierG, 'Tier im Garten', 'phu:camera-pet', C.gelb, E.kamG, 'Garten', 3]];
+  for (const [k, e, t, i, c, cam, kurz, p] of kams) {
+    const ep = besuch(h, e, k === feed); if (!ep) continue;
+    const vor = Date.now() - ep.last, txt = ep.on ? 'gerade eben' : vor < 60e3 ? 'vor weniger als 1 Min.' : `vor ${Math.floor(vor / 60e3)} Min.`;
+    add({ p: p + (ep.on ? 0 : 0.5), k, a: ep.start, c, i, kurz, t, s: `Kamera ${kurz} · ${txt}`, kam: cam });
+  }
   // 4 Tür offen
   if (feed === 'door') { const d = an(h, E.haus) ? [E.haus, 'Haustür offen', 'phu:panel-glass-door3-open', 'Tür'] : an(h, E.garage) ? [E.garage, 'Garage offen', 'mdi:garage-open-variant', 'Garage'] : [E.keller, 'Keller offen', 'phu:panel-door-open', 'Keller'];
     add({ p: 4, k: 'tuer', a: lc(h, d[0]), c: C.rot, i: d[2], kurz: d[3], t: d[1], s: seit(h, d[0]) < 60e3 ? 'gerade geöffnet' : dauer(seit(h, d[0])), sprung: 'Türen und Fenster' }); }
