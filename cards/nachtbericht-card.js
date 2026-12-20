@@ -1,3 +1,4 @@
+// nachtbericht-card v0.24 (20.12.2026): Mond – Auf- und Untergang mit Ort („geht hinter dem Ebertsberg auf“, Landmarken wie im Wettertext mond_richtung) im Zeitstrahl und als Zeile „Mond“ mit Bild in aktueller Phase (Beleuchtung astroweather_moon_phase, zu-/abnehmend aus mondphase_elm).
 // nachtbericht-card v0.36 (20.12.2026): Doppel-Video in Dauerschleife; im Nachtbericht-Fenster bleibt der Zeitraffer oben stehen, nur der Bereich darunter scrollt.
 // nachtbericht-card v0.35 (20.12.2026): Doppel-Video (Garten + Hof nebeneinander) ist jetzt Standard, auch im Nachtbericht-Fenster.
 // nachtbericht-card v0.34 (20.12.2026): Nacht wird schon beim Laden der Ressource im Hintergrund ausgewertet (und alle 10 Min. aufgefrischt, Standbilder vorgeladen) – die Karte zeigt sofort den letzten Stand und frischt danach still auf (kein „Lade die Nacht …“ mehr).
@@ -42,6 +43,7 @@
   const FPS = 15;
   const D = { ki_todo: 'todo.kamera_ki', aussen: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', regen: 'sensor.gw1100a_v2_2_5_daily_rain_rate',
     boe: 'sensor.gw1100a_v2_2_5_wind_gust', wasser: 'sensor.wasseruhr_liter', strom: 'sensor.stromverbrauch', einsatz: 'input_boolean.einsatz_feuerwehr', alarm: 'alarm_control_panel.alarmo', rauch: 'binary_sensor.rauchmelder',
+    mond_auf: 'sensor.sol_moonrise', mond_unter: 'sensor.sol_moonset', mond_az: 'sensor.sol_moon_azimuth', mond_licht: 'sensor.astroweather_moon_phase',
     wolken: 'sensor.astroweather_cloud_cover', mond: 'sensor.mondphase_elm', iss: 'binary_sensor.international_space_station_iss_10_minute_pass_warning',
     blitze: 'sensor.gw1100a_v2_2_5_lightning_strikes', blitz_km: 'sensor.gw1100a_v2_2_5_lightning_strike_distance', kp: 'sensor.polarlicht_kp_aktuell',
     wasser_lauf: 'binary_sensor.akut_wasser_dauerlauf', ups: 'sensor.ups_status', zigbee: 'automation.zigbee_watchdog_slzb_06u_zigbee2mqtt', schnee_beginn: 'input_datetime.schneefall_beginn', schnee_ende: 'input_datetime.schneefall_ende', titel: 'Nachtbericht' };
@@ -78,6 +80,15 @@
   const anZeiten = (rows, A, B, istAn) => { const out = []; let an = null;
     (rows || []).forEach((x) => { const t = new Date(((x.lu || x.lc) || 0) * 1000), on = istAn(String(x.s)); if (on && !an) an = t; else if (!on && an) { out.push([an, t]); an = null; } });
     if (an) out.push([an, B]); return out.map(([x, y]) => [x < A ? A : x, y > B ? B : y]).filter(([x, y]) => y > x); };
+  // Landmarken nach Azimut – wie mond_richtung() im Wettertext (templates/wetter_text.jinja)
+  const richtung = (g) => { g = ((g % 360) + 360) % 360;
+    return g >= 50 && g < 80 ? 'hinter dem Ebertsberg' : g < 105 && g >= 80 ? 'über der Burg Brandenstein' : g >= 105 && g < 130 ? 'mit Blick Richtung Vollmerz' : g >= 130 && g < 170 ? 'über dem Neuberg'
+      : g >= 170 && g < 190 ? 'mit Blick Richtung Herolz' : g >= 190 && g < 260 ? 'über dem Giebel' : g >= 260 && g < 280 ? 'mit Blick Richtung Schlüchtern' : g >= 280 && g < 330 ? 'über dem Weinberg'
+      : g >= 330 && g < 340 ? 'mit Blick Richtung Distelrasen' : g >= 340 || g < 5 ? 'über dem Berghof' : g >= 5 && g < 25 ? 'mit Blick Richtung Breites Feld' : g >= 25 && g < 40 ? 'mit Blick Richtung Zementwerk' : 'über den Windrädern'; };
+  // Mondbild in Phase: p = beleuchteter Anteil 0..1, zu = zunehmend (rechts hell)
+  const mondBild = (p, zu, px) => { const r = 10, rx = Math.abs(1 - 2 * p) * r, aussen = p > .5 ? 1 : 0;
+    const d = `M12 2 A10 10 0 0 1 12 22 A${rx.toFixed(2)} 10 0 0 ${aussen} 12 2 Z`;
+    return `<svg viewBox="0 0 24 24" width="${px || 22}" height="${px || 22}" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="10" fill="rgba(255,255,255,.14)"/>${p > .02 ? `<path d="${d}" fill="#f3e9c9"${zu ? '' : ' transform="matrix(-1 0 0 1 24 0)"'}/>` : ''}<circle cx="12" cy="12" r="10" fill="none" stroke="rgba(255,255,255,.25)" stroke-width=".6"/></svg>`; };
   const median = (a) => { const b = a.filter((x) => x != null).sort((x, y) => x - y); return b.length ? b[b.length >> 1] : null; };
 
   const z = (v, d = 1) => Number(v).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
@@ -86,7 +97,7 @@
   const tagVon = (s) => new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8));
   const bildZeit = (s) => new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), +s.slice(9, 11), +s.slice(11, 13));
   const art = (t) => /person|mann|frau|kind|leute|jemand|mensch/i.test(t) ? 'person' : /katze|fuchs|hund|reh|igel|tier|vogel|marder|hase|dachs|wildschwein|maus|eichhörnchen/i.test(t) ? 'tier' : 'sonst';
-  const ART = { person: ['phu:camera-person', '#ff453a'], tier: ['phu:camera-pet', '#ffd60a'], sonst: ['mdi:cctv', 'var(--secondary-text-color)'], schnee: ['mdi:weather-snowy', '#bf5af2'], boe: ['mdi:weather-windy', '#f56300'], frost: ['mdi:snowflake-thermometer', '#0a84ff'], tuer: ['phu:panel-glass-door3-open', '#ff453a'], da: ['mdi:home-import-outline', '#30d158'] };
+  const ART = { person: ['phu:camera-person', '#ff453a'], tier: ['phu:camera-pet', '#ffd60a'], sonst: ['mdi:cctv', 'var(--secondary-text-color)'], schnee: ['mdi:weather-snowy', '#bf5af2'], boe: ['mdi:weather-windy', '#f56300'], frost: ['mdi:snowflake-thermometer', '#0a84ff'], tuer: ['phu:panel-glass-door3-open', '#ff453a'], da: ['mdi:home-import-outline', '#30d158'], mond: ['mdi:moon-waxing-crescent', '#f3e9c9'] };
 
   const CSS = `
     ${MOND_CSS}
@@ -153,6 +164,7 @@
     .tn::before { top:0; height:4px; } .tn::after { top:30px; bottom:0; }
     .tl:first-child .tn::before, .tl:last-child .tn::after { display:none; }
     .tn ha-icon { --mdc-icon-size:20px; position:relative; }
+    .tn .mb { position:relative; display:block; width:20px; height:20px; }
     .tl.rand .tn ha-icon { --mdc-icon-size:16px; color:var(--secondary-text-color); margin-top:1px; }
     .tt { font-size:14px; line-height:18px; padding:8px 0 10px 4px; }
     .tl.rand .tt { font-size:12px; color:var(--secondary-text-color); }
@@ -378,6 +390,17 @@
       if (darf(H, 'sicherheit_turen')) OEFFNUNG.forEach(([id, name, ic]) => { const iv = anZeiten(hi[id], a, bis, (v) => v === 'on'), h = dauer(iv) / 3600e3; if (h < 2) return;
         const kalt = tief && tief.min <= 3 ? ` · draußen bis ${z(tief.min)} °C` : '';
         bes.push({ ic, f: '#0a84ff', satz: `${/fenster/i.test(name) ? 'Das' : 'Die'} ${name} war nachts lange offen`, rang: 5, text: `${name} war lange offen`, sub: `${Math.floor(h)} Std. ${Math.round((h % 1) * 60)} Min.${kalt}`, wt: `${Math.round(h)} Std.` }); });
+      // Mond: Auf-/Untergang (aus den Verläufen von sol_moonrise/-set), Ort aus dem Azimut zu dem Zeitpunkt
+      const mv = new Date(a.getTime() - 12 * 3600e3);
+      const MH = (await this._ws({ type: 'history/history_during_period', start_time: mv.toISOString(), end_time: bis.toISOString(), minimal_response: true, no_attributes: true, significant_changes_only: false,
+        entity_ids: [this._c.mond_auf, this._c.mond_unter, this._c.mond_az] })) || {};
+      const zeiten = (id) => [...new Set((MH[id] || []).map((x) => String(x.s)))].map((v) => new Date(v)).filter((t) => !isNaN(t) && t >= mv && t < bis);
+      const azBei = (t) => { let best = null, bd = 30 * 60e3; (MH[this._c.mond_az] || []).forEach((x) => { const tt = ((x.lu || x.lc) || 0) * 1000, dd = Math.abs(tt - t); if (dd < bd && !isNaN(Number(x.s))) { bd = dd; best = Number(x.s); } }); return best; };
+      const mondEv = [...zeiten(this._c.mond_auf).map((t) => ({ t, auf: true })), ...zeiten(this._c.mond_unter).map((t) => ({ t, auf: false }))].sort((x, y) => x.t - y.t)
+        .map((m) => { const az = azBei(m.t); return { ...m, wo: az != null ? richtung(az) : '' }; });
+      const lichtSt = H.states[this._c.mond_licht], licht = lichtSt ? Math.max(0, Math.min(1, parseFloat(lichtSt.state) / 100)) : null;
+      const mondZu = !/abnehmend/i.test((H.states[this._c.mond] || {}).state || '');
+      mondEv.filter((m) => inNacht(m.t)).forEach((m) => ev.push({ t: m.t, art: 'mond', bild: licht != null ? mondBild(licht, mondZu, 20) : '', ic: 'mdi:moon-waxing-crescent', f: '#f3e9c9', text: `Der Mond geht${m.wo ? ' ' + m.wo : ''} ${m.auf ? 'auf' : 'unter'}` }));
       // Himmel: Stunden mit < 30 % Bewölkung, ISS-Überflüge
       const WK = await this._stat([this._c.wolken], a, bis, ['mean']); const klar = ((WK[this._c.wolken]) || []).filter((x) => x.mean != null && x.mean < 30).length;
       const mondSt = H.states[this._c.mond]; const mond = mondSt ? mondSt.state : '';
@@ -385,7 +408,7 @@
       if (gewitter) bes.push({ ic: 'mdi:weather-lightning', f: gewitter.f, satz: 'Nachts gab es ein Gewitter', rang: 4, text: 'Gewitter', sub: `${gewitter.t0.getHours()}–${gewitter.t1.getHours()} Uhr · ${gewitter.n} Blitze${gewitter.km < 99 ? ` · nächster ${z(gewitter.km, 0)} km` : ''}`, wt: `${gewitter.n} ↯`, t: gewitter.t0 });
       if (polar) bes.push({ ic: 'mdi:aurora', f: polar.f, satz: 'Nachts war Polarlicht möglich', rang: 4, text: polar.kp >= 7 ? 'Starkes Polarlicht möglich' : 'Polarlicht möglich', sub: `gegen ${polar.t.getHours()} Uhr · Kp ${z(polar.kp, 1)}`, wt: `Kp ${z(polar.kp, 1)}` });
       ev.sort((x, y) => x.t - y.t);
-      return { klar, mond, strom, gewitter, polar, bes, grund, grundSonst, wasSonst, N, nacht, a, bis, vid, ev, tief, boe, regen, wasser, schnee: ev.some((e) => e.art === 'schnee') || (SB && SE && SB < bis && SE > a) };
+      return { mondEv, licht, mondZu, klar, mond, strom, gewitter, polar, bes, grund, grundSonst, wasSonst, N, nacht, a, bis, vid, ev, tief, boe, regen, wasser, schnee: ev.some((e) => e.art === 'schnee') || (SB && SE && SB < bis && SE > a) };
     }
 
     _render() {
@@ -406,7 +429,7 @@
       // Zeitstrahl
       const ende = (t, ic, text) => `<div class="tl still rand"><span class="tz">${t}</span><span class="tn"><ha-icon icon="${ic}"></ha-icon></span><span class="tt">${text}</span></div>`;
       $('ev').innerHTML = ende('22:00', 'mdi:weather-night', 'Nacht beginnt') + d.ev.map((e, i) => { const ic = e.ic || ART[e.art][0], f = e.f || ART[e.art][1];
-          return `<button class="tl" data-i="${i}"><span class="tz">${e.ca ? '~' + e.t.getHours() + ':00' : hm(e.t)}</span><span class="tn"><ha-icon icon="${ic}" style="color:${f}"></ha-icon></span><span class="tt">${esc(e.text)}${e.wo ? `<small>${esc(e.wo)}</small>` : ''}</span></button>`; }).join('')
+          return `<button class="tl" data-i="${i}"><span class="tz">${e.ca ? '~' + e.t.getHours() + ':00' : hm(e.t)}</span><span class="tn">${e.bild ? `<span class="mb">${e.bild}</span>` : `<ha-icon icon="${ic}" style="color:${f}"></ha-icon>`}</span><span class="tt">${esc(e.text)}${e.wo ? `<small>${esc(e.wo)}</small>` : ''}</span></button>`; }).join('')
         + (d.ev.length ? '' : `<div class="tl still"><span class="tz"></span><span class="tn"></span><span class="tt"><small>Keine Ereignisse</small></span></div>`)
         + ende(d.bis < new Date(d.a.getTime() + 10 * 3600e3) ? hm(d.bis) : '8:00', 'mdi:weather-sunset-up', d.bis < new Date(d.a.getTime() + 10 * 3600e3) ? 'bis jetzt' : 'Morgen');
       // Kennzahlen
@@ -416,8 +439,10 @@
         ['mdi:weather-windy', d.boe && d.boe.max >= 105 ? '#ff453a' : d.boe && d.boe.max >= 65 ? '#f56300' : 'var(--secondary-text-color)', 'Stärkste Böe', d.boe ? `${z(d.boe.max, 0)} km/h` : '–', d.boe ? `gegen ${new Date(d.boe.start).getHours()} Uhr` : ''],
         ['mdi:water', 'var(--secondary-text-color)', 'Wasser', `${z(d.wasser, 0)} L`, `22–8 Uhr${d.wasSonst != null ? ` · sonst ~${z(d.wasSonst, 0)} L` : ''}`],
         ['mdi:home-lightning-bolt-outline', 'var(--secondary-text-color)', 'Grundlast', d.grund != null ? `${z(d.grund, 0)} W` : '–', `niedrigster Verbrauch nachts${d.grundSonst != null ? ` · sonst ~${z(d.grundSonst, 0)} W` : ''}`]].filter((k, i) => d.strom !== false || i < 3);
-      K.splice(3, 0, ['mdi:weather-night', d.klar >= 2 ? '#c9d2ff' : 'var(--secondary-text-color)', 'Himmel', d.klar ? `${d.klar} Std. sternklar` : 'bewölkt', d.mond || '']);
-      $('kp').innerHTML = K.map(([ic, f, n, w, u]) => `<div class="row"><span class="ic"><ha-icon icon="${ic}" style="color:${f}"></ha-icon></span><span class="tx">${n}${u ? `<small>${u}</small>` : ''}</span><span class="wt">${w}</span></div>`).join('');
+      K.splice(3, 0, ['mdi:weather-night', d.klar >= 2 ? '#c9d2ff' : 'var(--secondary-text-color)', 'Himmel', d.klar ? `${d.klar} Std. sternklar` : 'bewölkt', '']);
+      if (d.licht != null || (d.mondEv && d.mondEv.length)) { const teile = (d.mondEv || []).map((m) => `${m.auf ? 'Aufgang' : 'Untergang'} ${hm(m.t)}${m.wo ? ' ' + m.wo : ''}`);
+        K.splice(4, 0, [{ bild: d.licht != null ? mondBild(d.licht, d.mondZu, 22) : '' }, '', 'Mond', d.licht != null ? `${z(d.licht * 100, 0)} %` : '', [d.mond, ...teile].filter(Boolean).join(' · ')]); }
+      $('kp').innerHTML = K.map(([ic, f, n, w, u]) => `<div class="row"><span class="ic">${typeof ic === 'object' ? ic.bild : `<ha-icon icon="${ic}" style="color:${f}"></ha-icon>`}</span><span class="tx">${n}${u ? `<small>${esc(u)}</small>` : ''}</span><span class="wt">${w}</span></div>`).join('');
       const auto = this._beide && this._c.autoplay !== false && !this._autoDa; if (auto) this._autoDa = true; this._ladeVideo(auto, auto ? 0 : undefined);
     }
 
