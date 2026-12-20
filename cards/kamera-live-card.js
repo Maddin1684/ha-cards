@@ -1,3 +1,4 @@
+// kamera-live-card v3.79 (21.12.2026): iPad – Kreuz/Haustuer waren unsichtbar (lagen ausserhalb des HA-Fensters); Platz jetzt am echten Fensterrand gemessen (auch ueber Slots), ohne Platz unten ins Bild: Kreuz rechts, Haustuer links.
 // kamera-live-card v3.78 (21.12.2026): Zoom +/- gedrueckt halten im HA-Fenster klappt (iOS brach das lange Druecken ab: Textauswahl/Callout aus, pointercancel beim Zoom ignoriert).
 // kamera-live-card v3.78 (21.12.2026): Im HA-Kamerafenster Steuerkreuz direkt unter dem Bild, Haustuer-Knopf direkt ueber dem Bild.
 // kamera-live-card v3.77 (21.12.2026): Fix v3.76 – Kreuz/Haustuer verschwanden (wurden umgehaengt und verloren die Steuerung); Platz jetzt bis zur Unterkante des HA-Fensters gemessen, ohne Platz unten im Bild.
@@ -1789,21 +1790,35 @@
       const r = (v || cam).getBoundingClientRect(); if (!r.height) return;
       const ar = vw && vh ? vw / vh : r.width / r.height, h = Math.min(r.width / ar, r.height);
       const bottom = r.top + (r.height - h) / 2 + h;
-      // v3.78: Kreuz direkt UNTER dem Bild, Haustuer-Knopf direkt UEBER dem Bild (im schwarzen Rand)
+      // v3.79: Kreuz UNTER dem Bild, Haustuer UEBER dem Bild – nur wenn dort im Fenster Platz ist (iPhone, schwarzer Rand).
+      // Sonst (iPad-Fenster, Bild fuellt alles) unten ins Bild: Kreuz rechts, Haustuer links. Grenze = abschneidender Behaelter
+      // im zusammengesetzten Baum (auch ueber Slots – die Dialog-Flaeche liegt im Shadow von ha-dialog).
+      let ct = 0, cb = window.innerHeight;
+      for (let el = cam, k = 0; el && k < 40; k++) {
+        el = el.assignedSlot || el.parentElement || (el.parentNode && el.parentNode.host) || null; if (!el || el === document.body || el === document.documentElement) break;
+        const cs = getComputedStyle(el), q = el.getBoundingClientRect();
+        if (q.height > 0 && /(hidden|auto|scroll|clip)/.test(cs.overflowY + ' ' + cs.overflow)) { ct = Math.max(ct, q.top); cb = Math.min(cb, q.bottom); }
+      }
       const hatPad = !!this._r.querySelector('.pad'), ps = hatPad ? 108 : 0, zb = 44, tuH = this._tu ? 78 : 0, need = hatPad ? ps + (this.ptz.zoom ? 34 : 8) : 0;
-      const imRand = true, oben = bottom - h;
+      const oben = bottom - h, W = Math.round(r.width);
+      const padUnten = !hatPad || cb - bottom - 60 >= need, tuOben = !this._tu || oben - ct - 70 >= tuH;
       this.style.height = '0px';
       const me = this.getBoundingClientRect();
-      const top = Math.round(bottom + 10 - me.top), tuTop = Math.round(oben - tuH - 6 - (bottom + 10));
-      const sig = [top, tuTop, Math.round(r.width), Math.round(r.left - me.left)].join('|'); if (sig === this._sig) return; this._sig = sig;
+      const top = Math.round(oben - me.top);
+      const sig = [top, Math.round(h), W, Math.round(r.left - me.left), padUnten, tuOben].join('|'); if (sig === this._sig) return; this._sig = sig;
       const ly = this._r.querySelector('.ly'), pad = this._r.querySelector('.pad'), zm = this._r.querySelector('.zm');
-      Object.assign(ly.style, { top: top + 'px', left: Math.round(r.left - me.left) + 'px', width: Math.round(r.width) + 'px', height: need + 'px' });
+      Object.assign(ly.style, { top: top + 'px', left: Math.round(r.left - me.left) + 'px', width: W + 'px', height: Math.round(h) + 'px' });
       ly.style.setProperty('--ps', ps + 'px'); ly.style.setProperty('--zb', zb + 'px');
-      const cx = Math.round(r.width / 2);
-      if (pad) Object.assign(pad.style, { left: (cx - ps / 2) + 'px', top: '0px' });
-      if (zm) Object.assign(zm.style, { left: (cx - ps / 2 - zb - 28) + 'px', top: (ps / 2 - zb / 2 - 4) + 'px', width: (ps + 2 * zb + 56) + 'px' });
+      const pcx = padUnten ? Math.round(W / 2) : Math.round(W - ps / 2 - (zm ? zb + 40 : 14));
+      const pTop = padUnten ? Math.round(h + 10) : Math.round(h - ps - (zm ? 30 : 14));
+      if (pad) Object.assign(pad.style, { left: (pcx - ps / 2) + 'px', top: pTop + 'px' });
+      if (zm) Object.assign(zm.style, { left: (pcx - ps / 2 - zb - 28) + 'px', top: (pTop + ps / 2 - zb / 2 - 4) + 'px', width: (ps + 2 * zb + 56) + 'px' });
       const tu = this._r.querySelector('.tu');
-      if (tu) { const tw = Math.min(440, Math.round(r.width)); Object.assign(tu.style, { left: Math.round(cx - tw / 2) + 'px', width: tw + 'px', top: tuTop + 'px' }); }
+      if (tu) {
+        const tw = tuOben ? Math.min(440, W) : Math.min(380, Math.round(W * 0.45));
+        this._tu.classList.toggle('ueber', !tuOben); // dunkles Glas, wenn er im Bild liegt
+        Object.assign(tu.style, { left: (tuOben ? Math.round(W / 2 - tw / 2) : 4) + 'px', width: tw + 'px', top: (tuOben ? -tuH - 6 : Math.round(h - tuH - 6)) + 'px' });
+      }
     }
   }
   if (!customElements.get('klc-ptz')) customElements.define('klc-ptz', KlcPtz);
