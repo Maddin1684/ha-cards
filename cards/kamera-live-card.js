@@ -1,3 +1,4 @@
+// kamera-live-card v3.73 (21.12.2026): PTZ-Steuerkreuz im HA-Kamerafenster immer unter dem Bild (Kreuz mittig, Zoom − links / + rechts, Prozent darunter) – auf dem iPhone im schwarzen Rand, auf iPad/Desktop wird das Fenster dafuer laenger.
 // kamera-live-card v3.72 (21.12.2026): Vollbild-Knopf oeffnet wieder das HA-Kamerafenster (mit Gegensprechen, Ton, Echtzeit) – mit vollbild: true sitzt darin das runde PTZ-Steuerkreuz (rechts mittig im Bild, Zoom links; iPhone hochkant mit schwarzem Rand: unter dem Bild), gesetzt wie der Haustuer-Regler der akuthinweis-card. Das eigene Vollbild gibt es nur noch mit vollbild: 'eigen'.
 // kamera-live-card v3.71 (21.12.2026): Vollbild – Mikro-Knopf oeffnet das HA-Fenster (Gegensprechen ueber go2rtc ging mit den Reolinks nicht, Bild blieb stehen); Hinweis beim Ton: mit Ton leicht verzoegert, ohne Ton Echtzeit.
 // kamera-live-card v3.70 (21.12.2026): Vollbild-Ton – mit Ton an laeuft der Stream ueber MSE (WebRTC kann den AAC-Ton der Reolinks nicht), sonst weiter WebRTC; blockt iOS den Ton, Hinweis 'Fuer Ton aufs Bild tippen'.
@@ -1698,25 +1699,22 @@
       if (this._r) return;
       const r = this._r = this.attachShadow({ mode: 'open' });
       r.innerHTML = `<style>
-:host{display:block;position:relative;height:0;z-index:5}
+:host{display:block;position:relative;height:0;z-index:5;flex:none}
 .ly{position:absolute;left:0;top:0;pointer-events:none}
 .gl{background:rgba(28,28,40,.38);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 18px rgba(0,0,0,.3)}
-.pad{position:absolute;width:var(--ps,120px);height:var(--ps,120px);border-radius:50%;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;opacity:.72;transition:opacity .25s}
-.pad:active,.pad.moving{opacity:1}
+.pad{position:absolute;width:var(--ps,120px);height:var(--ps,120px);border-radius:50%;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none}
 .w{position:absolute;width:42%;height:42%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:calc(var(--ps,120px) * .2);color:rgba(255,255,255,.9);border-radius:50%;transition:background-color .15s;pointer-events:none}
 .w[data-d=u]{left:29%;top:2%}.w[data-d=d]{left:29%;bottom:2%}.w[data-d=l]{left:2%;top:29%}.w[data-d=r]{right:2%;top:29%}
 .w.act{background:rgba(255,255,255,.22);color:#fff}
 .c{position:absolute;left:33%;top:33%;width:34%;height:34%;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);box-sizing:border-box;display:flex;align-items:center;justify-content:center;font:600 11px -apple-system,BlinkMacSystemFont,sans-serif;color:rgba(255,255,255,.75);transition:transform .15s;pointer-events:none}
 .ring{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:conic-gradient(from var(--a,0deg),transparent 0 315deg,rgba(255,255,255,.38) 335deg,transparent 355deg);opacity:0;transition:opacity .2s}
 .pad.moving .ring{opacity:1}
-.zm{position:absolute;display:flex;flex-direction:column;align-items:center;border-radius:999px;padding:4px;pointer-events:auto;touch-action:none;opacity:.72;transition:opacity .25s}
-.zm:active{opacity:1}
-.zm.row{flex-direction:row}
-.zm button{all:unset;cursor:pointer;width:var(--zb,40px);height:var(--zb,40px);border-radius:50%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:calc(var(--zb,40px) * .55);color:#fff;touch-action:none}
+.zm{position:absolute;display:flex;align-items:center;justify-content:space-between;padding:4px;pointer-events:none;background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.zm button{all:unset;pointer-events:auto;background:rgba(28,28,40,.38);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.14);opacity:.85;cursor:pointer;width:var(--zb,40px);height:var(--zb,40px);border-radius:50%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:calc(var(--zb,40px) * .55);color:#fff;touch-action:none}
 .zm button:active{background:rgba(255,255,255,.2)}
-.zv{font:11px -apple-system,BlinkMacSystemFont,sans-serif;color:rgba(255,255,255,.8);padding:3px 4px;font-variant-numeric:tabular-nums;min-width:30px;text-align:center}
+.zv{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--ps,120px) / 2 + var(--zb,44px) / 2 + 14px);font:11px -apple-system,BlinkMacSystemFont,sans-serif;color:rgba(255,255,255,.8);font-variant-numeric:tabular-nums;white-space:nowrap}
 </style><div class="ly"><div class="pad gl"><div class="ring"></div>${['u', 'd', 'l', 'r'].map((d) => `<div class="w" data-d="${d}"><ha-icon icon="mdi:chevron-${{ u: 'up', d: 'down', l: 'left', r: 'right' }[d]}"></ha-icon></div>`).join('')}<div class="c">PTZ</div></div>
-<div class="zm gl"><button data-z="1" aria-label="Zoom +"><ha-icon icon="mdi:plus"></ha-icon></button><span class="zv"></span><button data-z="-1" aria-label="Zoom -"><ha-icon icon="mdi:minus"></ha-icon></button></div></div>`;
+<div class="zm"><button data-z="-1" aria-label="Zoom -"><ha-icon icon="mdi:minus"></ha-icon></button><span class="zv"></span><button data-z="1" aria-label="Zoom +"><ha-icon icon="mdi:plus"></ha-icon></button></div></div>`;
       const ptz = this.ptz || {};
       if (!ptz.zoom) r.querySelector('.zm').remove();
       // Richtung aus der Lage des Fingers zur Mitte (ganze Viertel statt kleiner Kreise – trifft immer)
@@ -1772,31 +1770,29 @@
       const mn = Number(s.attributes.min) || 0, mx = Number(s.attributes.max) || 100, v = this._zv != null ? this._zv : Number(s.state);
       el.textContent = Math.round((v - mn) / ((mx - mn) || 1) * 100) + ' %';
     }
-    // Lage am sichtbaren Videobild: rechts mittig das Kreuz, links der Zoom; ist unter dem Bild genug schwarzer Rand (iPhone hochkant), dort mittig
+    // v3.73: immer UNTER dem Bild – Kreuz mittig, Zoom − links / + rechts daneben, Prozent darunter.
+    // Fuellt das Kamerabild die ganze Fensterhoehe (iPhone: Video mittig mit schwarzem Rand), liegt es im Rand unter dem Bild,
+    // sonst (iPad/Desktop) verlaengert es das Fenster um seine Hoehe.
     _lage() {
       const cam = this.cam; if (!cam || !cam.isConnected) return;
       const such = (r, t) => { if (!r || t > 6) return null; const v = r.querySelector && r.querySelector('video, img'); if (v) return v; for (const e of r.querySelectorAll('*')) if (e.shadowRoot) { const x = such(e.shadowRoot, t + 1); if (x) return x; } return null; };
       const v = such(cam.shadowRoot, 0) || such(cam, 0);
       const vw = v && (v.videoWidth || v.naturalWidth), vh = v && (v.videoHeight || v.naturalHeight);
       const r = (v && vw ? v : cam).getBoundingClientRect(); if (!r.height) return;
-      const ar = vw && vh ? vw / vh : 16 / 9, h = Math.min(r.width / ar, r.height), b = h * ar;
-      const top = r.top + (r.height - h) / 2, left = r.left + (r.width - b) / 2, rand = r.bottom - (top + h);
+      const ar = vw && vh ? vw / vh : 16 / 9, h = Math.min(r.width / ar, r.height);
+      const bottom = r.top + (r.height - h) / 2 + h, rand = r.bottom - bottom;
+      const ps = 120, zb = 44, need = ps + 44;
+      const imRand = rand >= need + 10;
+      this.style.height = imRand ? '0px' : need + 'px';
       const me = this.getBoundingClientRect();
+      const top = imRand ? Math.round(bottom - me.top + 12) : 12;
+      const sig = [top, Math.round(r.width), Math.round(r.left - me.left), imRand].join('|'); if (sig === this._sig) return; this._sig = sig;
       const ly = this._r.querySelector('.ly'), pad = this._r.querySelector('.pad'), zm = this._r.querySelector('.zm');
-      const unten = rand >= 190; // Platz unter dem Bild
-      const ps = Math.round(unten ? Math.min(150, rand - 40) : Math.min(132, Math.max(84, h * 0.4)));
-      const zb = unten ? 44 : Math.max(32, Math.min(40, Math.round(ps * 0.33)));
-      const sig = [Math.round(top - me.top), Math.round(left - me.left), Math.round(b), Math.round(h), ps, unten].join('|'); if (sig === this._sig) return; this._sig = sig;
-      Object.assign(ly.style, { top: Math.round(top - me.top) + 'px', left: Math.round(left - me.left) + 'px', width: Math.round(b) + 'px', height: Math.round(unten ? h + rand : h) + 'px' });
+      Object.assign(ly.style, { top: top + 'px', left: Math.round(r.left - me.left) + 'px', width: Math.round(r.width) + 'px', height: need + 'px' });
       ly.style.setProperty('--ps', ps + 'px'); ly.style.setProperty('--zb', zb + 'px');
-      if (unten) {
-        Object.assign(pad.style, { left: Math.round(b / 2 - ps / 2) + 'px', top: Math.round(h + 20) + 'px', right: '', bottom: '' });
-        if (zm) { zm.classList.add('row'); Object.assign(zm.style, { left: Math.round(b / 2 - (zb * 2 + 50) / 2) + 'px', top: Math.round(h + 20 + ps + 12) + 'px' }); }
-      } else {
-        const m = Math.max(10, Math.round(b * 0.03));
-        Object.assign(pad.style, { left: Math.round(b - ps - m) + 'px', top: Math.round(h / 2 - ps / 2) + 'px' });
-        if (zm) { zm.classList.remove('row'); Object.assign(zm.style, { left: m + 'px', top: Math.round(h / 2 - (zb * 2 + 30) / 2) + 'px' }); }
-      }
+      const cx = Math.round(r.width / 2);
+      Object.assign(pad.style, { left: (cx - ps / 2) + 'px', top: '0px' });
+      if (zm) Object.assign(zm.style, { left: (cx - ps / 2 - zb - 28) + 'px', top: (ps / 2 - zb / 2 - 4) + 'px', width: (ps + 2 * zb + 56) + 'px' });
     }
   }
   if (!customElements.get('klc-ptz')) customElements.define('klc-ptz', KlcPtz);
