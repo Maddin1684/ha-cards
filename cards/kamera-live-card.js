@@ -1,3 +1,4 @@
+// kamera-live-card v3.78 (21.12.2026): Zoom +/- gedrueckt halten im HA-Fenster klappt (iOS brach das lange Druecken ab: Textauswahl/Callout aus, pointercancel beim Zoom ignoriert).
 // kamera-live-card v3.78 (21.12.2026): Im HA-Kamerafenster Steuerkreuz direkt unter dem Bild, Haustuer-Knopf direkt ueber dem Bild.
 // kamera-live-card v3.77 (21.12.2026): Fix v3.76 – Kreuz/Haustuer verschwanden (wurden umgehaengt und verloren die Steuerung); Platz jetzt bis zur Unterkante des HA-Fensters gemessen, ohne Platz unten im Bild.
 // kamera-live-card v3.76 (21.12.2026): Kreuz/Haustuer im HA-Fenster – Platz unter dem Bild bis zur Unterkante des Kamerabereichs gemessen (lag auf dem iPhone noch oben), etwas kompakter; ohne Platz hinter die Bild-Huelle gesetzt.
@@ -1696,7 +1697,8 @@
 :host{display:block;position:relative;height:0;z-index:5;flex:none}
 .ly{position:absolute;left:0;top:0;pointer-events:none}
 .gl{background:rgba(28,28,40,.38);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 18px rgba(0,0,0,.3)}
-.pad{position:absolute;width:var(--ps,120px);height:var(--ps,120px);border-radius:50%;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none}
+.pad{position:absolute;width:var(--ps,120px);height:var(--ps,120px);border-radius:50%;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.zm button ha-icon,.zv{pointer-events:none}
 .w{position:absolute;width:42%;height:42%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:calc(var(--ps,120px) * .2);color:rgba(255,255,255,.9);border-radius:50%;transition:background-color .15s;pointer-events:none}
 .w[data-d=u]{left:29%;top:2%}.w[data-d=d]{left:29%;bottom:2%}.w[data-d=l]{left:2%;top:29%}.w[data-d=r]{right:2%;top:29%}
 .w.act{background:rgba(255,255,255,.22);color:#fff}
@@ -1704,7 +1706,7 @@
 .ring{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:conic-gradient(from var(--a,0deg),transparent 0 315deg,rgba(255,255,255,.38) 335deg,transparent 355deg);opacity:0;transition:opacity .2s}
 .pad.moving .ring{opacity:1}
 .zm{position:absolute;display:flex;align-items:center;justify-content:space-between;padding:4px;pointer-events:none;background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-.zm button{all:unset;pointer-events:auto;background:rgba(28,28,40,.38);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.14);opacity:.85;cursor:pointer;width:var(--zb,40px);height:var(--zb,40px);border-radius:50%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:calc(var(--zb,40px) * .55);color:#fff;touch-action:none}
+.zm button{all:unset;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;pointer-events:auto;background:rgba(28,28,40,.38);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.14);opacity:.85;cursor:pointer;width:var(--zb,40px);height:var(--zb,40px);border-radius:50%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:calc(var(--zb,40px) * .55);color:#fff;touch-action:none}
 .zm button:active{background:rgba(255,255,255,.2)}
 .tu{position:absolute;pointer-events:auto}
 .zv{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--ps,120px) / 2 + var(--zb,44px) / 2 + 14px);font:11px -apple-system,BlinkMacSystemFont,sans-serif;color:rgba(255,255,255,.8);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1732,7 +1734,7 @@
       });
       r.querySelectorAll('.zm button').forEach((b) => b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); this._start({ z: Number(b.dataset.z) }); }));
       r.querySelectorAll('.pad,.zm').forEach((el) => { el.addEventListener('click', (ev) => ev.stopPropagation()); el.addEventListener('contextmenu', (ev) => ev.preventDefault()); });
-      this._up = () => this._stop();
+      this._up = (ev) => { if (ev && ev.type === 'pointercancel' && this._mv && this._mv.z) return; this._stop(); }; // iOS bricht langes Druecken auf Knoepfen gern ab – beim Zoom nur Loslassen zaehlt
       ['pointerup', 'pointercancel', 'blur'].forEach((t) => window.addEventListener(t, this._up));
       // weg, sobald das Fenster zu ist oder eine andere Entitaet zeigt; baut HA das Bild neu, an das neue haengen
       this._chk = setInterval(() => {
