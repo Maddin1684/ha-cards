@@ -1,3 +1,4 @@
+// sauna-card v2.80 (22.12.2026): Temperaturkurve (Jetzt und Rueckblick) mit dem Finger abfahren wie die Aussentemperatur – Uhrzeit, Temperatur, Abschnitt mit Minute (Aufheizen/Gang/Pause) und Anstieg pro Minute.
 // sauna-card v2.79 (22.12.2026): Rueckblick-Kurve beginnt erst 5 min vor dem echten Aufheizen – langsames Erwaermen ueber den Tag zaehlt nicht mehr als Beginn (auch 'aufgeheizt in' und Ablauf).
 // sauna-card v2.78 (21.12.2026): v2.77 zurueckgenommen – Verlauf wieder nur 8 h (auf Wunsch).
 // sauna-card v2.77 (20.12.2026): Verlauf mindestens ab Mitternacht laden – abends fehlten im Rueckblick (heute) Aufheizen und erste Gaenge (nur 8 h geladen).
@@ -168,6 +169,11 @@
     .ex > div { overflow:hidden; min-height:0; }
     .ch { position:relative; margin:2px 0 4px; border-radius:8px; overflow:hidden; }
     .ch .bg { position:absolute; inset:0; background:25% 18%/cover no-repeat; opacity:.42; }
+    .ch { touch-action:pan-y; cursor:pointer; -webkit-user-select:none; user-select:none; }
+    .ch .scl { position:absolute; top:0; bottom:17%; width:1px; margin-left:-.5px; background:rgba(255,255,255,.65); opacity:0; pointer-events:none; transition:opacity .15s; }
+    .ch .scd { position:absolute; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%; border:2px solid #fff; box-sizing:border-box; opacity:0; pointer-events:none; transition:opacity .15s; }
+    .ch .sct { position:absolute; top:0; background:rgba(28,28,40,.95); border:.5px solid rgba(255,255,255,.15); border-radius:8px; padding:3px 7px; font-size:11px; line-height:14px; color:#fff; white-space:nowrap; pointer-events:none; opacity:0; transition:opacity .15s; z-index:3; font-variant-numeric:tabular-nums; }
+    .ch .sct b { font-weight:500; } .ch .sct .tr { display:flex; justify-content:space-between; gap:12px; } .ch .sct .td { color:var(--secondary-text-color); font-size:10px; }
     .ch svg { position:relative; display:block; width:100%; height:auto; }
     .rg { flex:0 0 100%; display:flex; align-items:center; gap:14px; padding:8px 0 10px; }
     .rg .rc { position:relative; flex:none; width:64px; height:64px; } .rg svg { display:block; width:64px; height:64px; } .rg .rk { transition:stroke-dashoffset .9s linear; } .rg .rk.rp { animation:sacring 3.2s ease-in-out infinite; } @keyframes sacring { 0%,100% { opacity:.45; } 50% { opacity:1; } }
@@ -346,7 +352,7 @@
     getCardSize() { return 10; }
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
     connectedCallback() { this._iv = setInterval(() => { this._sig = ''; if (this._c && this._c.demo && this._hassReal) this.hass = this._hassReal; else this._render(); }, 60000); }
-    disconnectedCallback() { clearInterval(this._iv); clearInterval(this._tk); this._tk = null; }
+    disconnectedCallback() { clearInterval(this._iv); clearInterval(this._tk); this._tk = null; clearTimeout(this._scrT); this._scrOn = null; this._scrAkt = false; }
     // v2.17: Demo (Option demo: true) – spielt Aufheizen, Gang, Pause, Fertig und Rueckblick mit erfundenen Werten durch; schaltet nichts (Dienste werden nicht ausgefuehrt)
     _demoHass(h) {
       const sz = this._dz || (this._dz = { s: 'gang', at: Date.now() }), now = Date.now(), mn = 60000, E = this._e;
@@ -376,7 +382,7 @@
     _on(k) { return this._v(k) === 'on'; }
 
     _render() {
-      const H = this._hass; if (!H || !this._c) return;
+      const H = this._hass; if (!H || !this._c || this._scrAkt) return; // v2.80: beim Abfahren der Kurve nicht neu zeichnen
       const sig = Object.values(this._e).map((id) => { const s = H.states[id]; return s ? s.state + '|' + (s.last_changed || '') + '|' + ((s.attributes || {}).brightness || '') : '-'; }).join(';') + '|' + new Date().getMinutes() + '|' + (this._histAt || 0) + '|' + (window.__aufg ? window.__aufg.list.map((a) => a.n + ':' + JSON.stringify(a.z || {})).join(',') : '');
       if (sig === this._sig) return; this._sig = sig;
       try {
@@ -384,6 +390,13 @@
         if (!root.querySelector('ha-card')) { root.innerHTML = `<style>${CSS}</style><ha-card></ha-card>`; root.querySelector('ha-card').addEventListener('click', (ev) => this._click(ev));
           const card = root.querySelector('ha-card');
           card.addEventListener('pointerdown', (ev) => { const i = ev.target.closest && ev.target.closest('[data-lbr]'); if (i) i._drag = true; });
+          // v2.80: Temperaturkurve abfahren (Finger/Maus)
+          card.addEventListener('pointerdown', (ev) => { const c = ev.target.closest('.ch[data-sc]'); if (!c) return; if (this._scrOn && this._scrOn !== c) this._scrOn.querySelectorAll('.scl,.scd,.sct').forEach((e) => { e.style.opacity = 0; }); this._scrOn = c; this._scrX0 = ev.clientX; this._scrub(ev); });
+          card.addEventListener('pointermove', (ev) => { const c = ev.target.closest('.ch[data-sc]');
+            if (this._scrOn && (ev.buttons || ev.pointerType !== 'mouse')) { if (Math.abs(ev.clientX - this._scrX0) > 6) { try { this._scrOn.setPointerCapture(ev.pointerId); } catch (e) {} } this._scrub(ev); }
+            else if (ev.pointerType === 'mouse') { if (this._scrOn && this._scrOn !== c) this._scrEnd(true); if (c) { this._scrOn = c; this._scrX0 = ev.clientX; this._scrub(ev); } } });
+          ['pointerup', 'pointercancel'].forEach((n) => card.addEventListener(n, () => this._scrEnd()));
+          card.addEventListener('pointerleave', (ev) => { if (ev.pointerType === 'mouse') this._scrEnd(true); });
           card.addEventListener('input', (ev) => { const i = ev.target; if (!i.dataset || !i.dataset.lbr) return; i.style.setProperty('--p', i.value + '%'); const sp = i.nextElementSibling; if (sp) sp.textContent = i.value + ' %'; });
           card.addEventListener('change', (ev) => { const i = ev.target; if (!i.dataset || !i.dataset.lbr) return; i._drag = false; this._hass.callService('light', 'turn_on', { entity_id: this._e[i.dataset.lbr], brightness_pct: +i.value }); }); }
         if (this._chartOpen() || ok(this._v('ablauf')) || this._on('session')) this._hist();
@@ -459,7 +472,36 @@
       s += `<text x="${W}" y="${H + 12}" text-anchor="end" font-size="9" fill="rgba(235,235,245,.5)">${R ? hhmm(new Date(now)) : 'jetzt'}</text></svg>`;
       const mx = P.reduce((m, p) => (p[1] > m[1] ? p : m), P[0]), n = allG.length;
       const info = `<div class="ci"><span>${hit ? `aufgeheizt in ${Math.round((hit[0] - (heizStart(pts.filter((p) => p[0] <= hit[0])) || rise[0])) / 60000)} min` : kalt ? 'Sauna aus' : `max. um ${hhmm(new Date(mx[0]))}`}</span><span>${n ? `${n} ${n === 1 ? 'Gang' : 'Gänge'} · ` : ''}max. ${Math.round(gmax ? gmax[1] : mx[1])}°</span></div>`;
-      return `<div class="ch">${s}</div>${info}`;
+      // v2.80: Daten fuer die ziehbare Linie (wie Aussentemperatur in der Wetterkarte)
+      const sid = R ? opt.id || 'sar' : 'sak'; (this._sk = this._sk || {})[sid] = { t0, now, P, G: allG, hit: hit ? hit[0] : null, hs: kalt ? null : heizStart(hit ? pts.filter((p) => p[0] <= hit[0]) : pts) };
+      return `<div class="ch" data-sc="${sid}">${s}<i class="scl"></i><i class="scd"></i><span class="sct"></span></div>${info}`;
+    }
+    // v2.80: Kurve mit dem Finger abfahren -> Uhrzeit, Temperatur, Abschnitt (Aufheizen/Gang/Pause mit Minute) und Tendenz
+    _scrub(ev) {
+      const el = this._scrOn, K = el && (this._sk || {})[el.dataset.sc]; if (!K || K.P.length < 2) return; clearTimeout(this._scrT); this._scrAkt = true;
+      const r = el.getBoundingClientRect(), x = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), tm = K.t0 + x * (K.now - K.t0), P = K.P;
+      const at = (t) => { if (t <= P[0][0]) return P[0][1]; const i = P.findIndex((p) => p[0] >= t); if (i < 0) return P[P.length - 1][1]; const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (t - a[0]) / Math.max(1, b[0] - a[0]); };
+      const v = at(tm), col = `rgb(${tCol(v).join(',')})`, path = el.querySelector('path[stroke-width="1.8"]');
+      if (path) { let a = 0, b = path.getTotalLength(), q = null; for (let i = 0; i < 14; i++) { const m = (a + b) / 2; q = path.getPointAtLength(m); if (q.x < x * 300) a = m; else b = m; } el.querySelector('.scd').style.top = (q.y + 20) / 84 * 100 + '%'; }
+      const mi = (a, b) => Math.max(0, Math.round((b - a) / 60000)), G = K.G || [], gi = G.findIndex(([a, b]) => tm >= a && tm <= b); let ph = '', pc = '';
+      if (gi >= 0) { const [a, b, live] = G[gi]; ph = `${gi + 1}. Gang · Minute ${Math.max(1, Math.ceil((tm - a) / 60000))}${live ? '' : ` von ${mi(a, b)}`}`; pc = C.gang; }
+      else { const vor = G.filter((g) => g[1] < tm).pop(), nach = G.find((g) => g[0] > tm);
+        if (vor && nach) { ph = `Abkühlpause · Minute ${Math.max(1, Math.ceil((tm - vor[1]) / 60000))} von ${mi(vor[1], nach[0])}`; pc = C.blue; }
+        else if (vor) ph = `${mi(vor[1], tm)} min nach dem ${G.length}. Gang`;
+        else if (K.hs && tm < K.hs) ph = 'vor dem Aufheizen';
+        else if (K.hs && (!K.hit || tm <= K.hit)) { ph = `Aufheizen · seit ${mi(K.hs, tm)} min`; pc = C.orange; }
+        else if (K.hit && nach) ph = `noch ${mi(tm, nach[0])} min bis zum 1. Gang`; }
+      const t1 = Math.max(P[0][0], tm - 150000), t2 = Math.min(P[P.length - 1][0], tm + 150000), rt = t2 > t1 ? (at(t2) - at(t1)) / ((t2 - t1) / 60000) : 0;
+      const td = Math.abs(rt) < 0.15 ? 'hält die Temperatur' : `${rt > 0 ? 'steigt' : 'fällt'} ${Math.abs(rt).toFixed(1).replace('.', ',')}° pro min`;
+      const L = el.querySelector('.scl'), D = el.querySelector('.scd'), T = el.querySelector('.sct');
+      L.style.left = D.style.left = x * 100 + '%'; D.style.background = col; L.style.opacity = D.style.opacity = T.style.opacity = 1;
+      T.innerHTML = `<div class="tr"><b>${hhmm(new Date(tm))}</b><b style="color:${col}">${Math.round(v)} °C</b></div>${ph ? `<div${pc ? ` style="color:${pc}"` : ''}>${ph}</div>` : ''}<div class="td">${td}</div>`;
+      // Kaestchen neben der Linie (nicht unter dem Finger), auf der Seite mit mehr Platz
+      const w = T.offsetWidth, px = x * r.width; T.style.left = Math.max(0, Math.min(r.width - w, x < 0.5 ? px + 12 : px - w - 12)) + 'px';
+    }
+    _scrEnd(sofort) {
+      const el = this._scrOn; this._scrOn = null; if (!el) return; clearTimeout(this._scrT);
+      this._scrT = setTimeout(() => { el.querySelectorAll('.scl,.scd,.sct').forEach((e) => { e.style.opacity = 0; }); this._scrAkt = false; this._sig = ''; this._render(); }, sofort ? 0 : 1800);
     }
 
     // v2.16: Ring fuer aktuellen Gang / Abkuehlpause (Ziel immer 15 min)
