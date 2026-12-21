@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.10 (22.12.2026): zeitplan-row Lernplan – Urlaub zu Hause / Home Office: jeder Tag gleich = Wochenend-Muster (Sa + So zusammen), nicht mehr zusaetzlich zum Wochentag (Automation gleich angepasst).
 // tuer-kopf-card v4.09 (22.12.2026): zeitplan-row Lernplan – Wochenbalken zeigen, was wirklich laeuft: Urlaubs-/Home-Office-Tage mit Urlaubsplan (Datum im Hinweis, Tag mit Punkt), danach wieder normal mit Fixzeit.
 // tuer-kopf-card v4.08 (22.12.2026): zeitplan-row Lernplan kompakt – ganze Woche als 7 Balken, Antippen erklaert den Abschnitt in einem Satz (statt langer Liste je Tag); 'Zuletzt gelernt' und 'So funktioniert's' eingeklappt, Ersparnis nur noch einmal.
 // tuer-kopf-card v4.07 (22.12.2026): zeitplan-row Lernplan – echte Wochenzahl erscheint wieder: Tage, die der Verlauf nicht mehr hat (Recorder haelt nur ca. 5 Tage), kommen aus der Langzeitstatistik der Pumpenleistung.
@@ -1933,7 +1934,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     _tagArr(L, day, roh) { const md = (day + 6) % 7, A = new Array(1440).fill('0');
       let u = ''; if (!roh) { const d = new Date(); d.setDate(d.getDate() + ((day - d.getDay() + 7) % 7)); u = this._uAm(d); }
       const lv = (h) => { let c = lvl(L, md, h);
-        if (u === 'zu Hause' && md < 5) { const w = [c, lvl(L, 5, h), lvl(L, 6, h)]; c = w.includes('a') ? 'a' : w.includes('t') ? 't' : '0'; }
+        if (u === 'zu Hause') { const w = [lvl(L, 5, h), lvl(L, 6, h)]; c = w.includes('a') ? 'a' : w.includes('t') ? 't' : '0'; }
         else if (u === 'weg' && c === 'a') c = 't';
         return c; };
       for (let h = 0; h < 24; h++) { const l = lv(h); if (l !== '0') A.fill(l, h * 60, h * 60 + 60); }
@@ -1954,7 +1955,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
           <div class="uh">${fl}Urlaub ${U ? 'ändern' : 'eintragen'}</div>
           <div class="sg"><span data-ua="weg" class="${E.art === 'weg' ? 'a' : ''}">weg</span><span data-ua="zu Hause" class="${E.art === 'zu Hause' ? 'a' : ''}">zu Hause</span></div>
           <div class="ud"><label>von<input type="date" data-uv="von" value="${E.von}"></label><label>bis (einschließlich)<input type="date" data-uv="bis" value="${E.bis}"></label></div>
-          <div class="un">${E.art === 'weg' ? 'Die Pumpe läuft sparsamer: statt „an“ nur ab und zu – auch wenn von euch niemand zu Hause ist (anderer Haushalt).' : 'Ihr seid zu Hause: werktags läuft die Pumpe zusätzlich wie am Wochenende.'} Die Fixzeit fällt weg, die Tage zählen nicht zum Lernen.</div>
+          <div class="un">${E.art === 'weg' ? 'Die Pumpe läuft sparsamer: statt „an“ nur ab und zu – auch wenn von euch niemand zu Hause ist (anderer Haushalt).' : 'Ihr seid zu Hause: jeder Tag läuft gleich, nach den Zeiten vom Wochenende.'} Die Fixzeit fällt weg, die Tage zählen nicht zum Lernen.</div>
           ${E.err ? `<div class="un" style="color:#ff453a">${E.err}</div>` : ''}
           <div class="ub">${U ? '<span class="pl r" data-uk="del">Löschen</span>' : ''}<span class="pl" data-uk="cancel">Abbrechen</span><span class="pl f" data-uk="save">Speichern</span></div>
         </div>`;
@@ -2071,7 +2072,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       const woche = LK.map((x, m) => `<div class="wr${m === heute ? ' h' : ''}" data-w="${m}"><span>${x}${url(m) ? '<s></s>' : ''}</span><div class="bar">${this._segL(L, (m + 1) % 7).map(([a, b, l]) => `<i class="${l === 't' ? 'tz' : ''}" style="left:${pc(a)}%;width:${pc(b - a)}%"></i>`).join('')}${m === md ? `<u style="left:calc(${pc(sel.a * 60)}% - 2px);width:calc(${pc((sel.b - sel.a) * 60)}% + 4px)"></u>` : ''}${m === heute ? `<b style="left:${pc(nh * 60 + d.getMinutes())}%"></b>` : ''}</div></div>`).join('');
       const fx = u ? [] : this._fxSeg((md + 1) % 7).filter(([x, y]) => x < sel.b * 60 && y > sel.a * 60);
       const zu = fx.length ? ` Fixzeit ${fx.map(([x, y]) => hm(x) + '–' + (y >= 1440 ? '24:00' : hm(y))).join(', ')} Uhr läuft immer.` : '';
-      const wo = U && U.ho ? 'Home Office' : 'Urlaub', gr = !sel.anders ? grund(sel, md) : u === 'weg' ? 'Urlaub: sparsamer – läuft nur alle 30 Min. für 5 Min.' : `${wo}: wie am Wochenende – ${sel.l === 'a' ? 'läuft durch.' : 'läuft alle 30 Min. für 5 Min.'}`;
+      const wo = U && U.ho ? 'Home Office' : 'Urlaub', gr = u === 'zu Hause' ? `${wo}: jeder Tag wie am Wochenende – ${sel.l === 'a' ? 'läuft durch.' : sel.l === 't' ? 'läuft alle 30 Min. für 5 Min.' : 'Pumpe bleibt aus.'}` : u === 'weg' && sel.anders ? 'Urlaub: sparsamer – läuft nur alle 30 Min. für 5 Min.' : grund(sel, md);
       const Z = this._zuletzt(L, zl), mo = (k, t, sm, c) => `<div class="mo${this._mo[k] ? ' o' : ''}" data-o="${k}"><span>${t}${sm ? `<small>${sm}</small>` : ''}</span><ha-icon icon="mdi:chevron-right"></ha-icon></div>${this._mo[k] ? `<div class="mi">${c}</div>` : ''}`;
       return `<div class="lp">
         ${this._echt(ow, nw)}
@@ -2080,7 +2081,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
         <div class="ex"><b>${U ? LK[md] + ' ' + dm(ymd(dat(md))) : LD[md]} · ${sel.a}–${sel.b} Uhr · ${nm[sel.l]}</b>${gr}${zu}</div>
         <div class="lg"><span><i></i>an</span><span><i class="tz"></i>ab und zu</span><span><i class="o"></i>aus</span>${LK.some((x, m) => url(m)) ? `<span><s></s>${wo}</span>` : ''}</div>
         ${mo('g', 'Zuletzt gelernt', Z.sm, Z.html)}
-        ${mo('s', 'So funktioniert’s', '', '<p>Jede Nacht um 3 Uhr schaut der Plan, wann ihr an den letzten 4 gleichen Wochentagen Wasser gebraucht habt, und stellt die Pumpe danach ein. Ist niemand zu Hause, bleibt sie aus.</p><p>Die Fixzeit (Helfer „Zirkulation Fixzeiten“) läuft immer, außer im Urlaub und im Home Office.</p><p>Urlaub zu Hause: werktags zusätzlich wie am Wochenende. Urlaub weg: statt „an“ nur ab und zu. Diese Tage zählen nicht zum Lernen.</p>')}
+        ${mo('s', 'So funktioniert’s', '', '<p>Jede Nacht um 3 Uhr schaut der Plan, wann ihr an den letzten 4 gleichen Wochentagen Wasser gebraucht habt, und stellt die Pumpe danach ein. Ist niemand zu Hause, bleibt sie aus.</p><p>Die Fixzeit (Helfer „Zirkulation Fixzeiten“) läuft immer, außer im Urlaub und im Home Office.</p><p>Urlaub zu Hause und Home Office: jeder Tag gleich, nach den Zeiten von Samstag und Sonntag zusammen. Urlaub weg: statt „an“ nur ab und zu. Diese Tage zählen nicht zum Lernen.</p>')}
       </div>`;
     }
     _r() {
