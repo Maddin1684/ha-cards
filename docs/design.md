@@ -43,6 +43,7 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 ## Schaltflächen in Aufklappern / Formularen (iOS-Stil)
 
 - Pillen 30 px, Rundung 15, Text ohne Icon: Bearbeiten/eintragen **gelb getönt** (`rgba(255,214,10,.2)`, Schrift `#ffd60a`), Speichern **grün gefüllt** (`#30d158`, schwarze Schrift, halbfett), Löschen **rot getönt** (`rgba(255,69,58,.2)`, Schrift `#ff453a`), Abbrechen grau (`rgba(118,118,128,.3)`). Kein Blau.
+- Aufklapper kompakt halten: Übersicht als Balken/Raster, Antippen erklärt einen Punkt in einem Satz statt langer Listen; Erklärungen und Änderungen als eingeklappte Zeilen darunter (Vorbild: Zirkulations-Lernplan).
 - Auswahl zwischen zwei, drei Möglichkeiten als iOS-Segment: graue Spur, gewählter Teil `#636366` mit weißer Schrift.
 - Tags (NEU/MEHR/SPART …): getönt mit Alpha .22 in der Bedeutungsfarbe (Orange `#ff9f0a` = mehr, Grün = weniger/spart).
 - Auswahl in Logo-Reihen (Radio-Favoriten): Logo füllt das Kästchen ganz (cover), gewählter Eintrag mit drei kleinen Spielt-Balken in Textfarbe darunter (bewegt nur bei Wiedergabe) – kein farbiger Ring.
