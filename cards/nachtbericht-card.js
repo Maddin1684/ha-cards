@@ -1,4 +1,4 @@
-// nachtbericht-card v0.38 (21.12.2026): Zeitstrahl – Temperatursturz/schneller Anstieg (ab 2,5 °C in 2 Std.), Nebel möglich (Luftfeuchte ≥ 98,5 % im Stundenmittel bei Böen < 10 km/h, ab 2 Std.), Waschmaschine/Trockner fertig (mit Laufzeit, zugriff_wasche_*), Auto fertig geladen (Wallbox-Leistung, kWh, zugriff_energie), letzte Zeile Sonnenaufgang mit Tageslänge statt „Morgen“.
+// nachtbericht-card v0.38 (21.12.2026): Zeitstrahl – Temperatursturz/schneller Anstieg (ab 2,5 °C in 2 Std.), Nebel möglich (DWD-Nebelwahrscheinlichkeit ≥ 40 % im Stundenmittel, Luftfeuchte ≥ 96 %, Böen < 10 km/h, ab 2 Std.), Waschmaschine/Trockner fertig (mit Laufzeit, zugriff_wasche_*), Auto fertig geladen (Wallbox-Leistung, kWh, zugriff_energie), letzte Zeile Sonnenaufgang mit Tageslänge statt „Morgen“.
 // nachtbericht-card v0.37 (21.12.2026): Niederschlag aus Gesamt-Regen (kein Mitternachts-Reset, gerundet – 0,3 mm wurden als „trocken“ verworfen); Regen im Zeitstrahl („Regen bis ~4 Uhr · 0,3 mm“); ruhige Phasen ab 2 Std. ohne Eintrag als graue Zeile „Ruhige Phase · 0:49 bis 5:12 Uhr nichts los“ (ab 4 Std. „Lange ruhig“), ganz ohne Ereignisse „Ruhige Nacht“.
 // nachtbericht-card v0.26 (20.12.2026): Gemeinsame Uhrzeit beider Videos bei der Überschrift „Zeitraffer“ und Uhrzeit im Einzelbild mit „Uhr“ (z. B. 3:42 Uhr); Ereignis-Pille wieder ohne.
 // nachtbericht-card v0.25 (20.12.2026): Mondbild = echtes Mondfoto aus sensor.mondphase_elm (entity_picture /local/mond2/<phase>.png, wie Wetterstation und Entitäten); gezeichnete Phase nur noch als Ersatz.
@@ -50,7 +50,7 @@
     mond_auf: 'sensor.sol_moonrise', mond_unter: 'sensor.sol_moonset', mond_az: 'sensor.sol_moon_azimuth', mond_licht: 'sensor.astroweather_moon_phase',
     wolken: 'sensor.astroweather_cloud_cover', mond: 'sensor.mondphase_elm', iss: 'binary_sensor.international_space_station_iss_10_minute_pass_warning',
     blitze: 'sensor.gw1100a_v2_2_5_lightning_strikes', blitz_km: 'sensor.gw1100a_v2_2_5_lightning_strike_distance', kp: 'sensor.polarlicht_kp_aktuell',
-    wasser_lauf: 'binary_sensor.akut_wasser_dauerlauf', ups: 'sensor.ups_status', zigbee: 'automation.zigbee_watchdog_slzb_06u_zigbee2mqtt', schnee_beginn: 'input_datetime.schneefall_beginn', feuchte: 'sensor.wohnen_aussen_luftfeuchtigkeit', waschmaschine: 'sensor.waschmaschine', trockner: 'sensor.waschetrockner', wallbox: 'sensor.wallbox_aufladeleistung', schnee_ende: 'input_datetime.schneefall_ende', titel: 'Nachtbericht' };
+    wasser_lauf: 'binary_sensor.akut_wasser_dauerlauf', ups: 'sensor.ups_status', zigbee: 'automation.zigbee_watchdog_slzb_06u_zigbee2mqtt', schnee_beginn: 'input_datetime.schneefall_beginn', feuchte: 'sensor.wohnen_aussen_luftfeuchtigkeit', nebel: 'sensor.schluchtern_elm_nebelwahrscheinlichkeit', waschmaschine: 'sensor.waschmaschine', trockner: 'sensor.waschetrockner', wallbox: 'sensor.wallbox_aufladeleistung', schnee_ende: 'input_datetime.schneefall_ende', titel: 'Nachtbericht' };
   const KAM = [['garten', 'Garten'], ['hof', 'Hof']];
   // Türen/Fenster: immer = auch ohne „ungewöhnlich“ zeigen, wenn zwischen 23 und 5 Uhr
   const OEFFNUNG = [['binary_sensor.haustur', 'Haustür', 'phu:panel-glass-door3-open', true, 'Die Haustür ging nachts auf'], ['binary_sensor.garagentur', 'Garagentür', 'mdi:garage-open-variant', true, 'Das Garagentor ging nachts auf'],
@@ -320,7 +320,7 @@
       if (SB && !isNaN(SB) && SB >= a && SB < bis) ev.push({ t: SB, art: 'schnee', text: 'Schneefall beginnt' });
       if (SE && !isNaN(SE) && SE >= a && SE < bis && (!SB || SE > SB)) ev.push({ t: SE, art: 'schnee', text: 'Schneefall endet' });
       // 4. Kennzahlen
-      const S = { ...(await this._stat([this._c.aussen, this._c.boe, this._c.blitz_km, this._c.kp, this._c.feuchte], a, bis, ['min', 'max', 'mean'])), ...(await this._stat([this._c.regen, this._c.wasser, this._c.blitze], a, bis, ['change'])) };
+      const S = { ...(await this._stat([this._c.aussen, this._c.boe, this._c.blitz_km, this._c.kp, this._c.feuchte, this._c.nebel], a, bis, ['min', 'max', 'mean'])), ...(await this._stat([this._c.regen, this._c.wasser, this._c.blitze], a, bis, ['change'])) };
       const T = (S[this._c.aussen] || []).filter((x) => x.min != null); let tief = null; T.forEach((x) => { if (!tief || x.min < tief.min) tief = x; });
       const B = (S[this._c.boe] || []).filter((x) => x.max != null); let boe = null; B.forEach((x) => { if (!boe || x.max > boe.max) boe = x; });
       const RG = (S[this._c.regen] || []).map((x) => ({ t: new Date(x.start), mm: Math.max(0, x.change || 0) }));
@@ -347,9 +347,10 @@
       for (let i = 0; i + 2 < TM.length; i++) { const dT = TM[i + 2].mean - TM[i].mean; if (dT <= -2.5 && (!ab || dT < ab.d)) ab = { d: dT, i }; if (dT >= 2.5 && (!auf || dT > auf.d)) auf = { d: dT, i }; }
       if (ab) ev.push({ t: new Date(TM[ab.i].start), art: 'frost', ic: 'mdi:thermometer-chevron-down', f: '#0a84ff', ca: true, text: `Es kühlt schnell ab · ${z(ab.d)} °C in 2 Std. (${z(TM[ab.i].mean)} → ${z(TM[ab.i + 2].mean)} °C)` });
       if (auf) ev.push({ t: new Date(TM[auf.i].start), art: 'boe', ic: 'mdi:thermometer-chevron-up', f: '#f56300', ca: true, text: `Es wird schnell wärmer · +${z(auf.d)} °C in 2 Std.` });
-      // Nebel möglich: Luftfeuchte im Stundenmittel ab 98,5 % bei schwachem Wind (Böen unter 10 km/h), zusammenhängend
-      { const BX = {}; (S[this._c.boe] || []).forEach((x) => { BX[x.start] = x.max; }); let nb = null; const zu = () => { if (nb && nb.n >= 2) ev.push({ t: nb.t, art: 'boe', ic: 'mdi:weather-fog', f: '#aeaeb2', ca: true, text: `Nebel möglich · Luftfeuchte ${z(nb.f, 0)} % bis ~${new Date(nb.t.getTime() + nb.n * 3600e3).getHours()} Uhr` }); nb = null; };
-        (S[this._c.feuchte] || []).forEach((x) => { if (x.mean != null && x.mean >= 98.5 && (BX[x.start] == null || BX[x.start] < 10)) { if (nb) { nb.n++; nb.f = Math.max(nb.f, x.max || x.mean); } else nb = { t: new Date(x.start), n: 1, f: x.max || x.mean }; } else zu(); }); zu(); }
+      // Nebel möglich: Nebelwahrscheinlichkeit (DWD) im Stundenmittel ab 40 %, Luftfeuchte ab 96 % (Netatmo misst max. 97 %) und Böen unter 10 km/h, mind. 2 Std. am Stück
+      { const BX = {}, FX = {}; (S[this._c.boe] || []).forEach((x) => { BX[x.start] = x.max; }); (S[this._c.feuchte] || []).forEach((x) => { FX[x.start] = x.mean; }); let nb = null;
+        const zu = () => { if (nb && nb.n >= 2) ev.push({ t: nb.t, art: 'boe', ic: 'mdi:weather-fog', f: '#aeaeb2', ca: true, text: `Nebel möglich bis ~${new Date(nb.t.getTime() + nb.n * 3600e3).getHours()} Uhr`, wo: `Nebelwahrscheinlichkeit bis ${z(nb.p, 0)} %` }); nb = null; };
+        (S[this._c.nebel] || []).forEach((x) => { if (x.mean != null && x.mean >= 40 && (FX[x.start] == null || FX[x.start] >= 96) && (BX[x.start] == null || BX[x.start] < 10)) { if (nb) { nb.n++; nb.p = Math.max(nb.p, x.max || x.mean); } else nb = { t: new Date(x.start), n: 1, p: x.max || x.mean }; } else zu(); }); zu(); }
       // Geräte in der Nacht: Waschmaschine/Trockner fertig, Auto geladen
       { const GE = [[this._c.waschmaschine, 'wasche_waschmaschine', 'mdi:washing-machine', 'Waschmaschine fertig'], [this._c.trockner, 'wasche_trockner', 'mdi:tumble-dryer', 'Trockner fertig']].filter((g) => darf(H, g[1]));
         const wb = darf(H, 'energie') ? this._c.wallbox : null;
