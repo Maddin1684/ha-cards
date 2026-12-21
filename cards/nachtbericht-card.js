@@ -1,3 +1,4 @@
+// nachtbericht-card v0.43 (21.12.2026): Banner-Stile d und e als echte ha-card (Glas, Kante, Radius, Schatten vom Theme wie alle Karten), eigener Hintergrund entfällt; Schrift 15/13 px wie die Karten-Zeilen. d = feiner Sternenhimmel + flackernde Punktsterne, e = stärker funkelnde Sterne.
 // nachtbericht-card v0.42 (21.12.2026): Banner-Stil d Glas neutral grau (ohne Blauton); neuer Stil e = Stil a deckender (Grau .72 + Blur), ohne Glanz, Sterne funkeln stärker – beides Test.
 // nachtbericht-card v0.41 (21.12.2026): Banner-Stil d als eigene Mattglas-Karte (dunkelblaues Glas, Blur 24, feine Kante, Schatten) statt Theme-Hintergrund; Sterne realistisch: feiner fester Sternenhimmel + sechs Punktsterne, die unregelmäßig flackern (Szintillation) statt Kreuz-Strahlen.
 // nachtbericht-card v0.40 (21.12.2026): Banner-Stil d – Funkelsterne etwas gedämpfter (max. 80 % Deckkraft, schwächerer Schein), weiterhin ohne Glanz.
@@ -609,11 +610,13 @@
     @keyframes nbTw { 0%, 100% { opacity:0; transform:scale(.4); } 50% { opacity:.95; transform:scale(1); } }
     /* v0.41: c = deckend wie Entitätszeilen mit Glanz; d = eigene Karte aus Mattglas, ohne Glanz, Sternenhimmel */
     .c { min-height:56px; border-radius:var(--ha-card-border-radius, 12px); background:var(--ha-card-background, var(--card-background-color, #1c1c1e)); padding:6px 10px 6px 4px; }
-    .d { min-height:60px; border-radius:16px; padding:8px 10px 8px 4px; background:rgba(28,28,30,.8);
-      -webkit-backdrop-filter:blur(24px) saturate(1.6); backdrop-filter:blur(24px) saturate(1.6); border:1px solid rgba(255,255,255,.09); box-shadow:0 8px 24px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06); }
+    /* v0.43: d und e liegen in einer echten ha-card – Glas, Kante, Radius und Schatten kommen vom Theme wie bei allen Karten */
+    ha-card.hk { display:block; overflow:hidden; }
+    .d, .e { min-height:64px; background:none; padding:10px 12px 10px 6px; border-radius:inherit; }
+    .d .ic, .e .ic { width:44px; } .d .bm, .e .bm { width:26px; height:26px; }
+    .d .tx, .e .tx { font-size:15px; line-height:20px; } .d .tx small, .e .tx small { font-size:13px; line-height:17px; }
     .d::after, .e::after { content:none; animation:none; }
     /* v0.42: e = wie a (graue Zeile), aber deckender, ohne Glanz, Sterne funkelnder */
-    .e { min-height:52px; border-radius:10px; background:rgba(58,58,62,.72); -webkit-backdrop-filter:blur(20px) saturate(1.4); backdrop-filter:blur(20px) saturate(1.4); padding:6px 8px 6px 0; }
     .e .st { box-shadow:0 0 5px 1px rgba(220,228,255,.8); animation-name:nbTwE; animation-duration:2.2s; }
     .e .st:nth-of-type(1) { animation-duration:1.9s; } .e .st:nth-of-type(3) { animation-duration:2.5s; } .e .st:nth-of-type(5) { animation-duration:2.1s; }
     @keyframes nbTwE { 0%, 100% { opacity:.15; transform:scale(.5); } 35% { opacity:1; transform:scale(1.25); } 45% { opacity:.55; transform:scale(.9); } 55% { opacity:.95; transform:scale(1.1); } 75% { opacity:.3; transform:scale(.7); } }
@@ -637,8 +640,9 @@
     _zeig(an) { const weg = !an; if (this.hidden === weg) return; this.hidden = weg; this.dispatchEvent(new Event('card-visibility-changed', { bubbles: true, composed: true })); }
     _build() {
       const r = this.attachShadow({ mode: 'open' });
-      r.innerHTML = `<style>${BCSS}</style><button class="ban ${this._stil}" id="b"><i class="st"></i><i class="st"></i><i class="st"></i><i class="st"></i><i class="st"></i>${this._stil === 'd' ? '<span class="him"></span><b class="sh g"></b><b class="sh"></b><b class="sh g"></b><b class="sh"></b><b class="sh"></b><b class="sh"></b>' : ''}<span class="ic">${MOND.replace('class="mond"', 'class="mond bm"')}</span>
-        <span class="tx"><span id="t"></span><small id="s"></small></span><ha-icon class="ch" icon="mdi:chevron-right"></ha-icon></button>`;
+      const hk = ['d', 'e'].includes(this._stil);
+      r.innerHTML = `<style>${BCSS}</style>${hk ? '<ha-card class="hk">' : ''}<button class="ban ${this._stil}" id="b"><i class="st"></i><i class="st"></i><i class="st"></i><i class="st"></i><i class="st"></i>${this._stil === 'd' ? '<span class="him"></span><b class="sh g"></b><b class="sh"></b><b class="sh g"></b><b class="sh"></b><b class="sh"></b><b class="sh"></b>' : ''}<span class="ic">${MOND.replace('class="mond"', 'class="mond bm"')}</span>
+        <span class="tx"><span id="t"></span><small id="s"></small></span><ha-icon class="ch" icon="mdi:chevron-right"></ha-icon></button>${hk ? '</ha-card>' : ''}`;
       this.$ = (i) => r.getElementById(i); this.hidden = true;
       this.$('b').addEventListener('click', () => this._tipp());
       this._ev = (e) => { if (!this._c.immer && this._d && e.detail === this._d.N) this._zeig(false); }; window.addEventListener('nachtbericht-gesehen', this._ev);
