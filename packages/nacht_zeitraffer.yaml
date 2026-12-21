@@ -1,5 +1,5 @@
 # Nacht-Zeitraffer – Stand 20.12.2026 (Test)
-# Garten: Startposition = Position „Wiese“ (1558/199, Zoom 0, seit 21.12.2026) – soll auch Halt der Patrouille sein (statt „Wiese unten“ 1558/187).
+# Garten: Startposition und Patrouillen-Halt = Position „Wiese“ (1558/199, Zoom 0, seit 21.12.2026; vorher „Wiese unten“).
 # Bilder: /media/zeitraffer/bilder/<nacht>/<garten|hof>/<JJJJMMTT_HHMM>.jpg
 #   (Automation "Zeitraffer – Bild aufnehmen", alle 2 Min, 22–8 Uhr; Garten nur in der Startposition)
 # Videos: /media/zeitraffer/videos/<nacht>_<kamera>.mp4 + .json (Liste der Bildzeiten) + .jpg (Standbild zum Überbrücken)
