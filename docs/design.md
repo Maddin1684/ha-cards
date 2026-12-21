@@ -83,6 +83,8 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 
 ## Kamera-Alarm-Chip (Dynamic Island)
 
+- Zähl-Pillen unter dem Kamerabild (Aufnahmen heute je Kamera) bleiben neutral grau, ohne Tönung/Rahmen und ohne Pfeil (Tippen öffnet die Liste) – laufende Erkennungen zeigen schon Bildrahmen, Alarm-Chip und Akuthinweis (geprüft 21.12.2026: Kacheln und getönte Pillen verworfen).
+
 - Erscheint direkt in seiner Farbe (Tier gelb mit dunkler Schrift, rot sobald Person dabei), keine dunkle Start-Pille.
 - Blitz-Meldung: 3× aufblinken beim Erscheinen, danach nur Symbol ruhig pulsieren.
 - Animationen nur über `transform`/`opacity` und **ohne `var()` in `@keyframes`** – Safari (iPad) spielt solche sonst nicht auf der Grafikkarte ab, und Nachbarkarten (z. B. Ticker) ruckeln. Werte je Element als feste Zahlen in eigene Keyframes schreiben.
