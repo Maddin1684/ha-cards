@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.07 (22.12.2026): zeitplan-row Lernplan – echte Wochenzahl erscheint wieder: Tage, die der Verlauf nicht mehr hat (Recorder haelt nur ca. 5 Tage), kommen aus der Langzeitstatistik der Pumpenleistung.
 // tuer-kopf-card v4.06 (21.12.2026): Wisch-Pille – Schluessel-Knopf stupst minimal nach rechts an (4 px, alle 2,6 s), bis man ihn anfasst.
 // tuer-kopf-card v4.05 (21.12.2026): Wisch-Pille erscheint gleich in der passenden Breite (kein kurzes 'Wischen zum Öffnen' mit anschliessendem Verkleinern), nur weich eingeblendet.
 // tuer-kopf-card v4.04 (21.12.2026): 'Haustür öffnen' bestaetigt per Wischen – Antippen macht aus der Pille eine kleine Wisch-Pille (roter Knopf mit Schluessel, Glanz-Text), bis zum Ende wischen oeffnet, nach 6 s zurueck; schmale Karte: 'Öffnen'.
@@ -1887,7 +1888,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     return 'Hier braucht ihr kaum Wasser – die Pumpe bleibt aus.';
   };
   class Z extends HTMLElement {
-    setConfig(c) { if (!c || !c.entity || !c.zeitplan) throw new Error('entity und zeitplan noetig'); this._c = Object.assign({ anwesenheit: 'zone.home', icon_an: 'mdi:pipe', icon_aus: 'mdi:pipe-disconnected', lern_treffer: 'input_text.zirkulation_lern_treffer', lern_tage: 'input_text.zirkulation_lern_tage', festplan: 'input_text.zirkulation_festplan', lernmodus: 'input_boolean.zirkulation_lernmodus', gelernt: 'input_datetime.zirkulation_zuletzt_gelernt', fixzeiten: 'schedule.zirkulation_fixzeiten', urlaub: 'input_select.zirkulation_urlaub', urlaub_von: 'input_datetime.zirkulation_urlaub_von', urlaub_bis: 'input_datetime.zirkulation_urlaub_bis', urlaubstage: 'input_text.zirkulation_urlaubstage' }, c); this._k = ''; this._auf = false; this._tag = null; }
+    setConfig(c) { if (!c || !c.entity || !c.zeitplan) throw new Error('entity und zeitplan noetig'); this._c = Object.assign({ anwesenheit: 'zone.home', icon_an: 'mdi:pipe', icon_aus: 'mdi:pipe-disconnected', lern_treffer: 'input_text.zirkulation_lern_treffer', lern_tage: 'input_text.zirkulation_lern_tage', festplan: 'input_text.zirkulation_festplan', lernmodus: 'input_boolean.zirkulation_lernmodus', gelernt: 'input_datetime.zirkulation_zuletzt_gelernt', fixzeiten: 'schedule.zirkulation_fixzeiten', leistung: 'sensor.zirkulation_power', urlaub: 'input_select.zirkulation_urlaub', urlaub_von: 'input_datetime.zirkulation_urlaub_von', urlaub_bis: 'input_datetime.zirkulation_urlaub_bis', urlaubstage: 'input_text.zirkulation_urlaubstage' }, c); this._k = ''; this._auf = false; this._tag = null; }
     set hass(h) { this._h = h; this._load(); this._loadFx(); this._hist(); this._r(); const t = this.shadowRoot && this.shadowRoot.querySelector('ha-entity-toggle'); if (t) { t.hass = h; t.stateObj = h.states[this._c.entity]; } }
     connectedCallback() { clearInterval(this._iv); this._iv = setInterval(() => { if (this._ed) return; this._k = ''; this._r(); }, 60000); }
     disconnectedCallback() { clearInterval(this._iv); }
@@ -2001,11 +2002,20 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       try {
         const r = await H.callWS({ type: 'history/history_during_period', start_time: new Date(t0).toISOString(), end_time: new Date(t1).toISOString(), entity_ids: [C.entity, C.lernmodus], minimal_response: true, no_attributes: true, include_start_time_state: true });
         const ts = (x) => (x.lu !== undefined ? x.lu * 1000 : new Date(x.last_updated || x.last_changed).getTime()), st = (x) => (x.s !== undefined ? x.s : x.state);
-        // Start des Lernmodus: Beginn der letzten durchgehenden 'an'-Phase (unavailable/unknown zaehlen nicht als Unterbrechung)
-        let von = null; (r[C.lernmodus] || []).forEach((x) => { const v = st(x); if (v === 'on') { if (von === null) von = Math.max(t0, ts(x)); } else if (v === 'off') von = null; });
-        if (von === null) von = t1;
-        let ms = 0; const L = r[C.entity] || [];
-        L.forEach((x, i) => { if (st(x) !== 'on') return; const a = Math.max(von, ts(x)), e = L[i + 1] ? ts(L[i + 1]) : t1; if (e > a) ms += e - a; });
+        // v4.07: Start des Lernmodus = Ende der letzten 'aus'-Phase im Verlauf; ohne 'aus' laeuft er laenger, als der Verlauf reicht
+        let von = t0, aus = false; (r[C.lernmodus] || []).forEach((x) => { const v = st(x); if (v === 'off') aus = true; else if (v === 'on' && aus) { von = Math.max(t0, ts(x)); aus = false; } });
+        if (aus) von = t1;
+        const L = r[C.entity] || [], lauf = (a0, b0) => { let ms = 0; L.forEach((x, i) => { if (st(x) !== 'on') return; const a = Math.max(a0, ts(x)), e = Math.min(b0, L[i + 1] ? ts(L[i + 1]) : t1); if (e > a) ms += e - a; }); return ms; };
+        // v4.07: der Recorder haelt keine 7 Tage -> Stunden vor dem ersten Eintrag aus der Leistungs-Statistik, am Verlauf geeicht
+        const h1 = L.length ? Math.max(t0, ts(L[0])) : t1; let ab = von, ms = 0;
+        if (h1 - von > 36e5) {
+          const sp = Math.ceil(h1 / 36e5) * 36e5, q = await H.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(Math.floor(von / 36e5) * 36e5).toISOString(), end_time: new Date(t1).toISOString(), statistic_ids: [C.leistung], period: 'hour', types: ['mean'] }).catch(() => ({}));
+          const S = ((q || {})[C.leistung] || []).map((x) => ({ a: new Date(x.start).getTime(), m: +x.mean || 0 })), alt = S.filter((x) => x.a < sp), neu = S.filter((x) => x.a >= sp), sum = (A) => A.reduce((k, x) => k + x.m, 0);
+          if (alt.length) { const ns = sum(neu), nl = neu.length ? lauf(sp, neu[neu.length - 1].a + 36e5) : 0, f = ns > 20 && nl > 0 ? nl / ns : 36e5 / 5;
+            ms = Math.min(sum(alt) * f, alt.length * 36e5); von = Math.max(von, alt[0].a); ab = sp; }
+          else von = ab = h1;
+        }
+        ms += lauf(ab, t1);
         this._wo = { t: Date.now(), von, std: ms / 36e5, tage: (t1 - von) / 864e5 };
       } catch (e) { this._wo = { t: Date.now(), fehler: true }; }
       this._wb = false; this._k = ''; this._r();
