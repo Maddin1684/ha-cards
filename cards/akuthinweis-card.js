@@ -1,3 +1,4 @@
+// akuthinweis-card v1.30 (21.12.2026): Testmeldung „Test · Person im Hof“ (input_boolean.akut_test) entfernt.
 // akuthinweis-card v1.29 (21.12.2026): Person/Tier öffnet das HA-Kamerafenster in HD; darin sitzt wie im Vollbild der Kamerakarte das PTZ-Steuerkreuz und bei Hof die Haustür (über window.kameraPtz der kamera-live-card).
 // akuthinweis-card v1.28 (20.12.2026): Person/Tier im Hof/Garten bleiben 3 Min. nach der letzten Erkennung stehen (vorher nur, solange sensor.smart_feed_state auf person_… stand – nach Sekunden „door“/„ok“, Banner weg); mehrere Erkennungen kurz hintereinander = ein Anlass, Untertext „vor x Min.“.
 // akuthinweis-card v1.27 (19.12.2026): „Alle weg – Licht an“ zählt nur noch die Lampen der Beleuchtungs-Karte (aus der Konfiguration von „Übersicht“ gelesen, alle 10 Min. aufgefrischt); ohne geladene Liste kein Licht-Hinweis.
@@ -184,8 +185,7 @@ function besuch(h, e, feedAn) {
 function liveMeldungen(h) {
   const L = [], add = (m) => L.push(m), std = new Date().getHours() + new Date().getMinutes() / 60;
   const feed = v(h, E.feed);
-  // Testmeldung (input_boolean.akut_test)
-  if (an(h, 'input_boolean.akut_test')) add({ p: -1, k: 'test', a: lc(h, 'input_boolean.akut_test'), c: C.rot, i: 'phu:camera-person', kurz: 'Test', t: 'Test · Person im Hof', s: 'Kamera Hof · Antippen öffnet den Stream', kam: E.kamH });
+  // v1.30: Testmeldung (input_boolean.akut_test) entfernt – erschien als „Test“ statt der echten Person-Meldung
   // 0 Einsatz
   if (an(h, E.einsatz)) add({ p: 0, k: 'einsatz', a: lc(h, E.einsatz), c: C.rot, i: 'mdi:fire-truck', kurz: 'Einsatz', t: 'Einsatz', s: `Alarm ${uhr(lc(h, E.einsatz))} Uhr`,
     sheet: { t: 'Einsatz', p: `Alarmierung um ${uhr(lc(h, E.einsatz))} Uhr. Details stehen im Ticker.`, m: 'apager', b: [['Gesehen']], ok: 'Gesehen' } });
