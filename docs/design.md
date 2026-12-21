@@ -64,6 +64,10 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Keine DWD-Warnungen im Banner (stehen im Ticker); UV aus dem eigenen Messwert.
 - Farben: Stromausfall, Person, Tür rot · Tier gelb · Wetter `#f56300` · Wind/Böen nach Wetterstation-Stufen · Enyaq Cyan · Polarlicht lila.
 
+## Freundliche Hinweise als Karte (seit 21.12.2026)
+
+- Hinweise ohne Dringlichkeit (z. B. Nachtbericht-Banner) stehen als eigene ha-card mit Theme-Glas, keine eigenen dunklen/grauen Hintergründe; Effekte zurückhaltend (kein Glanz, nur leise Bewegung) – auffällig bleibt nur Wichtiges (Warnungen, Einsatz, Alarm).
+
 ## Schnellwahl-Raster: aktive Bereiche
 
 - Ist in einem Bereich etwas Besonderes, bekommt die Kachel einen zarten Farbschein, einen feinen Rahmen mit sanft atmendem Glow (3 s), ein farbiges Symbol und eine kurze Statuszeile (z. B. „heizt · 64°“).
