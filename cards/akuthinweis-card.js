@@ -1,3 +1,4 @@
+// akuthinweis-card v1.32 (21.12.2026): Breite nach Inhalt gilt auch ohne Personenleiste (Test-Ansicht).
 // akuthinweis-card v1.31 (21.12.2026): Pille auf dem iPad linksbündig und nur so breit wie Bild/Icon + Kurzwort (vorher fest 118 px, Inhalt mittig).
 // akuthinweis-card v1.30 (21.12.2026): Testmeldung „Test · Person im Hof“ (input_boolean.akut_test) entfernt.
 // akuthinweis-card v1.29 (21.12.2026): Person/Tier öffnet das HA-Kamerafenster in HD; darin sitzt wie im Vollbild der Kamerakarte das PTZ-Steuerkreuz und bei Hof die Haustür (über window.kameraPtz der kamera-live-card).
@@ -482,7 +483,7 @@ class AkuthinweisCard extends HTMLElement {
     const b = this._b; if (!b) return;
     const clear = () => { for (const k of ['left', 'right', 'top', 'width', 'height', 'margin']) b.style[k] = ''; this._personenAus(false); };
     if (this._pos !== 'oben') { clear(); return; }
-    const r = this._personen(); if (!r) { clear(); return; }
+    const r = this._personen(); if (!r) { clear(); if (klein && b.classList.contains('breit')) b.style.width = this._pillW() + 'px'; return; }
     const vw = window.innerWidth, mitte = (r.top + r.bottom) / 2, breit = vw >= 700;
     let L, T, W, H;
     if (!klein) { W = Math.min(520, vw - 20); H = 56; L = (vw - W) / 2; T = r.bottom + 14; }
