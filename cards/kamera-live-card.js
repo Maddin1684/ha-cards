@@ -1,3 +1,4 @@
+// kamera-live-card v3.91 (21.12.2026): Wisch-Regler – Knopf wieder rot mit weissem Tuer-Icon (K1); Glanz-Lauf deutlicher (Grundtext gedimmt, breiter heller Streifen, leichter Schatten).
 // kamera-live-card v3.90 (21.12.2026): Wisch-Regler als Rauchglas (G2) – leicht dunkel getoent, stark weichgezeichnet, Lichtkante; weisser Knopf mit rotem Tuer-Icon, weisser Glanz-Text.
 // kamera-live-card v3.89 (21.12.2026): Wisch-Regler dunkles Glas (war zu durchsichtig auf hellem Bild); Tuer-Schimmern nur noch das Icon (rot mit Leuchten), kein roter Kreis.
 // kamera-live-card v3.88 (21.12.2026): Haustuer-Knopf weiss ohne eigenen Trennstrich, atmet rot bei erkannter Person (Test: tuer_schimmer_test); „Wischen zum Oeffnen“ mit Glanz-Lauf wie bei Apple.
@@ -205,11 +206,11 @@
       opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; touch-action:none; -webkit-user-select:none; user-select:none; z-index:6; }
     .tsl.on { opacity:1; transform:translate(-50%,0); pointer-events:auto; }
     .tsl span { position:absolute; left:48px; right:44px; top:0; bottom:0; display:flex; align-items:center; justify-content:center; font:600 14px -apple-system,BlinkMacSystemFont,sans-serif; pointer-events:none;
-      color:#fff; background:linear-gradient(100deg, rgba(255,255,255,.85) 0%, rgba(255,255,255,.85) 40%, #fff 50%, rgba(255,255,255,.85) 60%, rgba(255,255,255,.85) 100%); background-size:250% 100%; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; animation:klcGlanz 2.4s linear infinite; }
+      color:#fff; background:linear-gradient(100deg, rgba(255,255,255,.45) 0%, rgba(255,255,255,.45) 32%, #fff 46%, #fff 54%, rgba(255,255,255,.45) 68%, rgba(255,255,255,.45) 100%); filter:drop-shadow(0 1px 2px rgba(0,0,0,.45)); background-size:250% 100%; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; animation:klcGlanz 2.4s linear infinite; }
     .tsl.ok span { -webkit-text-fill-color:#30d158; animation:none; background:none; }
     @keyframes klcGlanz { from { background-position:100% 0; } to { background-position:-150% 0; } }
     @media (prefers-reduced-motion: reduce) { .tsl span, .bar button.tuerb.per ha-icon { animation:none; } }
-    .tsl .kn { position:absolute; left:4px; top:3px; width:36px; height:36px; border-radius:50%; background:#fff; color:#ff453a; box-shadow:0 2px 8px rgba(0,0,0,.3); display:flex; align-items:center; justify-content:center; --mdc-icon-size:20px; cursor:grab; touch-action:none; transition:background-color .2s; }
+    .tsl .kn { position:absolute; left:4px; top:3px; width:36px; height:36px; border-radius:50%; background:#ff453a; color:#fff; box-shadow:0 2px 8px rgba(0,0,0,.3); display:flex; align-items:center; justify-content:center; --mdc-icon-size:20px; cursor:grab; touch-action:none; transition:background-color .2s; }
     .tsl .tx { all:unset; position:absolute; right:4px; top:3px; width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,.7); --mdc-icon-size:18px; cursor:pointer; }
     .tsl.ok { border-color:rgba(48,209,88,.6); }
     .tsl.ok span { color:#30d158; }
