@@ -1,3 +1,4 @@
+// nachtbericht-card v0.37 (21.12.2026): Niederschlag aus Gesamt-Regen (kein Mitternachts-Reset, gerundet – 0,3 mm wurden als „trocken“ verworfen); Regen im Zeitstrahl („Regen bis ~4 Uhr · 0,3 mm“); ruhige Phasen ab 2 Std. ohne Eintrag als graue Zeile „Ruhige Phase · 0:49 bis 5:12 Uhr nichts los“ (ab 4 Std. „Lange ruhig“), ganz ohne Ereignisse „Ruhige Nacht“.
 // nachtbericht-card v0.26 (20.12.2026): Gemeinsame Uhrzeit beider Videos bei der Überschrift „Zeitraffer“ und Uhrzeit im Einzelbild mit „Uhr“ (z. B. 3:42 Uhr); Ereignis-Pille wieder ohne.
 // nachtbericht-card v0.25 (20.12.2026): Mondbild = echtes Mondfoto aus sensor.mondphase_elm (entity_picture /local/mond2/<phase>.png, wie Wetterstation und Entitäten); gezeichnete Phase nur noch als Ersatz.
 // nachtbericht-card v0.24 (20.12.2026): Mond – Auf- und Untergang mit Ort („geht hinter dem Ebertsberg auf“, Landmarken wie im Wettertext mond_richtung) im Zeitstrahl und als Zeile „Mond“ mit Bild in aktueller Phase (Beleuchtung astroweather_moon_phase, zu-/abnehmend aus mondphase_elm).
@@ -43,7 +44,7 @@
 
   const ORDNER = 'media-source://media_source/local/zeitraffer/videos';
   const FPS = 15;
-  const D = { ki_todo: 'todo.kamera_ki', aussen: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', regen: 'sensor.gw1100a_v2_2_5_daily_rain_rate',
+  const D = { ki_todo: 'todo.kamera_ki', aussen: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', regen: 'sensor.gw1100a_v2_2_5_total_rain',
     boe: 'sensor.gw1100a_v2_2_5_wind_gust', wasser: 'sensor.wasseruhr_liter', strom: 'sensor.stromverbrauch', einsatz: 'input_boolean.einsatz_feuerwehr', alarm: 'alarm_control_panel.alarmo', rauch: 'binary_sensor.rauchmelder',
     mond_auf: 'sensor.sol_moonrise', mond_unter: 'sensor.sol_moonset', mond_az: 'sensor.sol_moon_azimuth', mond_licht: 'sensor.astroweather_moon_phase',
     wolken: 'sensor.astroweather_cloud_cover', mond: 'sensor.mondphase_elm', iss: 'binary_sensor.international_space_station_iss_10_minute_pass_warning',
@@ -167,6 +168,7 @@
     .tl:first-child .tn::before, .tl:last-child .tn::after { display:none; }
     .tn ha-icon { --mdc-icon-size:20px; position:relative; }
     .tn .mb { position:relative; display:block; width:20px; height:20px; }
+    .tl.ruhe .tt { color:var(--secondary-text-color); }
     .tl.rand .tn ha-icon { --mdc-icon-size:16px; color:var(--secondary-text-color); margin-top:1px; }
     .tt { font-size:14px; line-height:18px; padding:8px 0 10px 4px; }
     .tl.rand .tt { font-size:12px; color:var(--secondary-text-color); }
@@ -320,7 +322,11 @@
       const S = { ...(await this._stat([this._c.aussen, this._c.boe, this._c.blitz_km, this._c.kp], a, bis, ['min', 'max'])), ...(await this._stat([this._c.regen, this._c.wasser, this._c.blitze], a, bis, ['change'])) };
       const T = (S[this._c.aussen] || []).filter((x) => x.min != null); let tief = null; T.forEach((x) => { if (!tief || x.min < tief.min) tief = x; });
       const B = (S[this._c.boe] || []).filter((x) => x.max != null); let boe = null; B.forEach((x) => { if (!boe || x.max > boe.max) boe = x; });
-      const regen = (S[this._c.regen] || []).reduce((s, x) => s + Math.max(0, x.change || 0), 0);
+      const RG = (S[this._c.regen] || []).map((x) => ({ t: new Date(x.start), mm: Math.max(0, x.change || 0) }));
+      const regen = Math.round(RG.reduce((s, x) => s + x.mm, 0) * 10) / 10;
+      // Regen im Zeitstrahl: zusammenhängende Stunden mit Niederschlag
+      if (!(SB && SB >= a && SB < bis)) { let blk = null; const fertig = () => { if (blk) ev.push({ t: blk.t, art: 'boe', ic: 'mdi:weather-pouring', f: '#0a84ff', ca: true, text: `Regen${blk.n > 1 ? ` bis ~${new Date(blk.t.getTime() + blk.n * 3600e3).getHours()} Uhr` : ''} · ${z(Math.round(blk.mm * 10) / 10)} mm` }); blk = null; };
+        RG.forEach((x) => { if (x.mm > 0.05) { if (blk) { blk.n++; blk.mm += x.mm; } else blk = { t: x.t, n: 1, mm: x.mm }; } else fertig(); }); fertig(); }
       const wasser = (S[this._c.wasser] || []).reduce((s, x) => s + (x.change > 0 && x.change < 1000 ? x.change : 0), 0);
       // Gewitter: Stunden mit neuen Blitzen, nächster Einschlag aus diesen Stunden
       const BZ = (S[this._c.blitze] || []).filter((x) => x.change > 0), KM = {}; (S[this._c.blitz_km] || []).forEach((x) => { KM[x.start] = x.min; });
@@ -425,21 +431,23 @@
       else { const teile = []; if (ti.length) { const namen = [...new Set(ti.map((e) => (e.text.match(/katze|fuchs|hund|reh|igel|vogel|marder|hase|dachs|wildschwein|maus|eichhörnchen/i) || ['Tier'])[0]))].map((n) => n[0].toUpperCase() + n.slice(1).toLowerCase());
           teile.push(ti.length === 1 ? `ein${/^(Hund|Fuchs|Igel|Vogel|Marder|Hase|Dachs)$/.test(namen[0]) ? '' : 'e'} ${namen[0]}` : `${ti.length} Tiere (${namen.join(', ')})`); }
         if (p) teile.push(p === 1 ? 'eine Person' : `${p} Personen`); s.push(`Die Kameras haben ${teile.join(' und ')} gesehen.`); }
-      if (d.tief) s.push(`Tiefstwert ${z(d.tief.min)} °C gegen ${new Date(d.tief.start).getHours()} Uhr${d.schnee ? ', dazu Schneefall' : d.regen >= 0.3 ? `, ${z(d.regen)} mm Regen` : ', trocken'}${d.boe && d.boe.max >= 50 ? `, Böen bis ${z(d.boe.max, 0)} km/h` : ''}.`);
+      if (d.tief) s.push(`Tiefstwert ${z(d.tief.min)} °C gegen ${new Date(d.tief.start).getHours()} Uhr${d.schnee ? ', dazu Schneefall' : d.regen >= 0.1 ? `, ${z(d.regen)} mm Regen` : ', trocken'}${d.boe && d.boe.max >= 50 ? `, Böen bis ${z(d.boe.max, 0)} km/h` : ''}.`);
       $('sum').textContent = s.join(' ');
       // Besonderes
       $('besW').hidden = !d.bes.length;
       $('bes').innerHTML = d.bes.map((x) => `<div class="row still"><span class="ic"><ha-icon icon="${x.ic}" style="color:${x.f}"></ha-icon></span><span class="tx">${esc(x.text)}${x.tag ? `<span class="tag" style="background:${x.tagF || '#ff453a'}33;color:${x.tagF || '#ff453a'}">${x.tag}</span>` : ''}<small>${esc(x.sub)}</small></span><span class="wt">${esc(x.wt)}</span></div>`).join('');
       // Zeitstrahl
       const ende = (t, ic, text) => `<div class="tl still rand"><span class="tz">${t}</span><span class="tn"><ha-icon icon="${ic}"></ha-icon></span><span class="tt">${text}</span></div>`;
+      const nEnde = d.bis < new Date(d.a.getTime() + 10 * 3600e3) ? d.bis : new Date(d.a.getTime() + 10 * 3600e3);
+      const ruhig = (v, b) => { const h = (b - v) / 3600e3; return h >= 2 ? `<div class="tl still rand ruhe"><span class="tz"></span><span class="tn"><ha-icon icon="mdi:sleep"></ha-icon></span><span class="tt">${h >= 4 ? 'Lange ruhig' : 'Ruhige Phase'}<small>${hm(v)} bis ${hm(b)} Uhr nichts los</small></span></div>` : ''; };
       $('ev').innerHTML = ende('22:00', 'mdi:weather-night', 'Nacht beginnt') + d.ev.map((e, i) => { const ic = e.ic || ART[e.art][0], f = e.f || ART[e.art][1];
-          return `<button class="tl" data-i="${i}"><span class="tz">${e.ca ? '~' + e.t.getHours() + ':00' : hm(e.t)}</span><span class="tn">${e.bild ? `<span class="mb">${e.bild}</span>` : `<ha-icon icon="${ic}" style="color:${f}"></ha-icon>`}</span><span class="tt">${esc(e.text)}${e.wo ? `<small>${esc(e.wo)}</small>` : ''}</span></button>`; }).join('')
-        + (d.ev.length ? '' : `<div class="tl still"><span class="tz"></span><span class="tn"></span><span class="tt"><small>Keine Ereignisse</small></span></div>`)
+          return ruhig(i ? d.ev[i - 1].t : d.a, e.t) + `<button class="tl" data-i="${i}"><span class="tz">${e.ca ? '~' + e.t.getHours() + ':00' : hm(e.t)}</span><span class="tn">${e.bild ? `<span class="mb">${e.bild}</span>` : `<ha-icon icon="${ic}" style="color:${f}"></ha-icon>`}</span><span class="tt">${esc(e.text)}${e.wo ? `<small>${esc(e.wo)}</small>` : ''}</span></button>`; }).join('')
+        + (d.ev.length ? ruhig(d.ev[d.ev.length - 1].t, nEnde) : `<div class="tl still rand ruhe"><span class="tz"></span><span class="tn"><ha-icon icon="mdi:sleep"></ha-icon></span><span class="tt">Ruhige Nacht<small>keine Vorkommnisse</small></span></div>`)
         + ende(d.bis < new Date(d.a.getTime() + 10 * 3600e3) ? hm(d.bis) : '8:00', 'mdi:weather-sunset-up', d.bis < new Date(d.a.getTime() + 10 * 3600e3) ? 'bis jetzt' : 'Morgen');
       // Kennzahlen
       const K = [
         ['mdi:thermometer', d.tief && d.tief.min <= 0 ? '#0a84ff' : 'var(--secondary-text-color)', 'Tiefstwert', d.tief ? `${z(d.tief.min)} °C` : '–', d.tief ? `gegen ${new Date(d.tief.start).getHours()} Uhr` : ''],
-        [d.schnee ? 'mdi:weather-snowy' : 'mdi:weather-pouring', d.schnee ? '#bf5af2' : d.regen >= 0.3 ? '#0a84ff' : 'var(--secondary-text-color)', 'Niederschlag', d.schnee ? 'Schnee' : d.regen >= 0.3 ? `${z(d.regen)} mm` : 'trocken', d.schnee && d.regen >= 0.3 ? `${z(d.regen)} mm` : ''],
+        [d.schnee ? 'mdi:weather-snowy' : 'mdi:weather-pouring', d.schnee ? '#bf5af2' : d.regen >= 0.1 ? '#0a84ff' : 'var(--secondary-text-color)', 'Niederschlag', d.schnee ? 'Schnee' : d.regen >= 0.1 ? `${z(d.regen)} mm` : 'trocken', d.schnee && d.regen >= 0.1 ? `${z(d.regen)} mm` : ''],
         ['mdi:weather-windy', d.boe && d.boe.max >= 105 ? '#ff453a' : d.boe && d.boe.max >= 65 ? '#f56300' : 'var(--secondary-text-color)', 'Stärkste Böe', d.boe ? `${z(d.boe.max, 0)} km/h` : '–', d.boe ? `gegen ${new Date(d.boe.start).getHours()} Uhr` : ''],
         ['mdi:water', 'var(--secondary-text-color)', 'Wasser', `${z(d.wasser, 0)} L`, `22–8 Uhr${d.wasSonst != null ? ` · sonst ~${z(d.wasSonst, 0)} L` : ''}`],
         ['mdi:home-lightning-bolt-outline', 'var(--secondary-text-color)', 'Grundlast', d.grund != null ? `${z(d.grund, 0)} W` : '–', `niedrigster Verbrauch nachts${d.grundSonst != null ? ` · sonst ~${z(d.grundSonst, 0)} W` : ''}`]].filter((k, i) => d.strom !== false || i < 3);
