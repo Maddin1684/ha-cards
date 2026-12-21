@@ -1,3 +1,4 @@
+// elmo-kalibrierung-card v2.8 (22.12.2026): Schwelle ausgewogen - Sonne-Punkte und truebe Punkte zaehlen gleich viel (Trefferquote je Gruppe, gemittelt), gleiche Regel wie sensor.sonnen_stufengrenzen.
 // elmo-kalibrierung-card v2.7 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // ELMO Kalibrierungs-Karte v2.6 (25.11.2026: Kachel Nachrechnung am iPad nicht mehr aus dem Kasten - Umbruch und Trennstelle); v2.5 (24.11.2026, Wunsch Martin: Abschnitt Schatten zeigt die letzte Meldung der Schatten-Automatik und offene Kandidaten als Chips - lila Schatten, gelb wieder frei)
 // v2.4 (23.11.2026, Wunsch Martin: Pills Kamera/Station in den Runden auf gleicher Hoehe - Kurzgrund als eigene Rasterzeile darunter)
@@ -303,7 +304,7 @@ class ElmoKalibrierungCard extends HTMLElement {
       abw = '<div class="hinweis"><b>Warum die Station gerade „' + stN + '“ sagt, aber „' + real + '“ richtig ist:</b> ' + w + '</div>';
     }
     const regelBox = '<div class="box"><div class="kopf">So entscheidet die Station <span>wenn keine Kamera-Runde gilt</span></div><div class="regeln">' + regeln + '</div>' + abw
-      + '<span class="sek">' + regelHinweis + ' Vorrang vor der Station: deine Meldung (30 Min) · Kamera-Widerspruch (25 Min) · Kamera-Runde (bis 60 Min bei gleichem Licht) · unter der Schattengrenze Kamera bzw. Vorhersage · Nebel.</span></div>';
+      + '<span class="sek">' + regelHinweis + ' Vorrang vor der Station: deine Meldung (30 Min) · Kamera-Widerspruch (25 Min) · Kamera-Runde (bis 60 Min bei gleichem Licht, Regenpause bis 90 Min) · unter der Schattengrenze Kamera bzw. Vorhersage · Nebel.</span></div>';
 
     // 4) Gelernte Schwelle
     const P = this._punkte();
@@ -328,21 +329,23 @@ class ElmoKalibrierungCard extends HTMLElement {
     });
     let kurve = '';
     if (P.length) {
-      const werte = []; for (let i = 60; i <= 100; i++) werte.push(richtig(i / 100));
-      const kx = (i) => 20 + i / 40 * 480, ky = (v) => 92 - v / P.length * 78;
+      const qj = (i, j) => { let ok = 0, n = 0; P.forEach((p) => { if (p.j !== j) return; const g = p.du ? 3 : 1; n += g; if ((Math.round(p.v * 100) >= i) === j) ok += g; }); return n ? ok / n : 0; };
+      const werte = []; for (let i = 60; i <= 100; i++) werte.push((qj(i, true) + qj(i, false)) * 50);
+      const kx = (i) => 20 + i / 40 * 480, ky = (v) => 92 - v / 100 * 78;
       const si = Math.round((S - 0.6) * 100);
-      kurve = '<svg viewBox="0 0 ' + W2 + ' 112" width="100%" role="img" aria-label="Richtig liegende Punkte je Schwelle">'
+      kurve = '<svg viewBox="0 0 ' + W2 + ' 112" width="100%" role="img" aria-label="Trefferquote je Schwelle">'
         + '<rect x="' + kx(10) + '" y="12" width="' + (kx(35) - kx(10)) + '" height="80" fill="rgba(255,255,255,.04)"/>'
-        + '<text x="20" y="9" fill="#98989f" font-size="10.5">Richtig liegende Punkte je möglicher Schwelle (gesucht wird im hellen Feld 0,70–0,95)</text>'
+        + '<text x="20" y="9" fill="#98989f" font-size="10.5">Trefferquote je möglicher Schwelle, Sonne und trüb gleich gewichtet (gesucht: 0,70–0,95)</text>'
         + '<polyline fill="none" stroke="#64d2ff" stroke-width="2" points="' + werte.map((v, i) => kx(i).toFixed(1) + ',' + ky(v).toFixed(1)).join(' ') + '"/>'
-        + (si >= 0 && si <= 40 ? '<circle cx="' + kx(si).toFixed(1) + '" cy="' + ky(werte[si]).toFixed(1) + '" r="4" fill="#64d2ff"/><text x="' + kx(si).toFixed(1) + '" y="' + (ky(werte[si]) - 8).toFixed(1) + '" fill="#64d2ff" font-size="10.5" text-anchor="middle">' + werte[si] + '</text>' : '')
+        + (si >= 0 && si <= 40 ? '<circle cx="' + kx(si).toFixed(1) + '" cy="' + ky(werte[si]).toFixed(1) + '" r="4" fill="#64d2ff"/><text x="' + kx(si).toFixed(1) + '" y="' + (ky(werte[si]) - 8).toFixed(1) + '" fill="#64d2ff" font-size="10.5" text-anchor="middle">' + Math.round(werte[si]) + ' %</text>' : '')
         + [0.6, 0.7, 0.8, 0.9, 1.0].map((t) => '<text x="' + kx(Math.round((t - 0.6) * 100)).toFixed(1) + '" y="108" fill="#98989f" font-size="10" text-anchor="middle">' + this._z(t, 1) + '</text>').join('')
         + '</svg>';
     }
     const nDu = P.filter((p) => p.du).length;
-    /* v2.1: Klartext - gleiche Regel wie sensor.sonnen_stufengrenzen (0,70-0,95, deine Punkte 3x, Gleichstand -> naechste an 0,80, unter 12 Punkten fest 0,80) */
-    const wert = (L, i) => L.reduce((a, p) => a + (((Math.round(p.v * 100) >= i) === p.j) ? (p.du ? 3 : 1) : 0), 0);
-    const wahl = (L) => { if (L.length < 12) return 80; let b = 80, bo = -1, bd = 99; for (let i = 70; i <= 95; i++) { const o = wert(L, i), d = Math.abs(i - 80); if (o > bo || (o === bo && d < bd)) { b = i; bo = o; bd = d; } } return b; };
+    /* v2.1: Klartext - gleiche Regel wie sensor.sonnen_stufengrenzen (0,70-0,95, Trefferquote Sonne und trueb gleich gewichtet, deine Punkte 3x, Gleichstand -> naechste an 0,80, unter 12 Punkten oder unter 4 je Gruppe fest 0,80) */
+    const quoteJ = (L, i, j) => { let ok = 0, n = 0; L.forEach((p) => { if (p.j !== j) return; const g = p.du ? 3 : 1; n += g; if ((Math.round(p.v * 100) >= i) === j) ok += g; }); return n ? ok / n : 0; };
+    const wert = (L, i) => Math.round((quoteJ(L, i, true) + quoteJ(L, i, false)) * 5000) / 100; /* Prozent, Mittel aus beiden Gruppen */
+    const wahl = (L) => { if (L.length < 12 || L.filter((p) => p.j).length < 4 || L.filter((p) => !p.j).length < 4) return 80; let b = 80, bo = -1, bd = 99; for (let i = 70; i <= 95; i++) { const o = wert(L, i), d = Math.abs(i - 80); if (o > bo || (o === bo && d < bd)) { b = i; bo = o; bd = d; } } return b; };
     const Si = Math.round(S * 100);
     const zz = (i) => this._z(i / 100);
     const schieb = (j) => { for (let k = 1; k <= 12; k++) { const neu = P.slice(); for (let m = 0; m < k; m++) neu.push({ v: (j ? Si - 1 : Si) / 100, j: j, du: false }); const w = wahl(neu); if (w !== Si) return { k: k, w: w }; } return null; };
@@ -365,8 +368,8 @@ class ElmoKalibrierungCard extends HTMLElement {
       const grund = this._s('input_text.sonnen_schwellen_grund');
       const keinP = /Kein Messpunkt/.test(grund);
       klar = '<div class="satz">Erreicht der hellste Wert der letzten 20 Min <b>' + this._z(S) + '</b> (= ' + Math.round(S / 0.8 * 100) + ' % von blauem Himmel), hat die Sonne direkt geschienen. Darunter: <b>Bewölkt</b>.</div>'
-        + '<div><h4>Warum gerade ' + this._z(S) + '? – richtig liegende Punkte je Schwelle' + (nDu ? ' (deine zählen 3×)' : '') + '</h4><div class="leiter">'
-        + reihen.map((i) => { const w = wert(P, i); return '<div class="st' + (i === Si ? ' an' : '') + '"><span>' + zz(i) + '</span><i style="width:' + (w / maxW * 100).toFixed(0) + '%"></i><span>' + w + '</span></div>'; }).join('') + '</div></div>'
+        + '<div><h4>Warum gerade ' + this._z(S) + '? – Trefferquote je Schwelle, Sonne und trüb gleich gewichtet' + (nDu ? ' (deine zählen 3×)' : '') + '</h4><div class="leiter">'
+        + reihen.map((i) => { const w = wert(P, i); return '<div class="st' + (i === Si ? ' an' : '') + '"><span>' + zz(i) + '</span><i style="width:' + (w / maxW * 100).toFixed(0) + '%"></i><span>' + Math.round(w) + ' %</span></div>'; }).join('') + '</div></div>'
         + ((ab || auf) ? '<div><h4>Was würde sie verschieben?</h4><div style="display:flex;flex-direction:column;gap:6px">' + satzS(ab, true) + satzS(auf, false) + '</div><span class="sek" style="display:block;margin-top:6px">Gerechnet mit der echten Regel. Bei Gleichstand gewinnt der Wert näher an 0,80.</span></div>' : '')
         + ((fJ.length + fN.length) ? '<div><h4>Diese ' + (fJ.length + fN.length) + ' Punkte passen nicht zu ' + this._z(S) + '</h4><div class="falsch">' + chips + '</div><span class="sek" style="display:block;margin-top:6px">' + (fJ.length ? 'Sonne gesehen, aber dunkler: die Station hat die Sonne kaum gemerkt (Schleier, Sonne am Rand). ' : '') + (fN.length ? 'Keine Sonne, aber heller: grell-weiße Wolken ohne direkte Sonne.' : '') + '</span></div>' : '')
         + '<div class="hinweis' + (nHeute ? ' ok' : '') + '">' + (nHeute ? 'Heute ' + nHeute + ' neue' + (nHeute > 1 ? '' : 'r') + ' Punkt' + (nHeute > 1 ? 'e' : '') + '. ' : 'Heute noch kein neuer Punkt. ') + (grund ? 'Zuletzt: ' + this._esc(grund) : '') + (!nHeute && keinP ? ' Die Schwelle bleibt deshalb unverändert.' : '') + '</div>';
@@ -374,7 +377,7 @@ class ElmoKalibrierungCard extends HTMLElement {
     const schwelleBox = '<div class="box"><div class="kopf">Gelernte Schwelle: ' + this._z(S) + ' <span>' + P.length + ' Messpunkte · ' + okS + ' liegen richtig</span></div>' + klar
       + (P.length ? '<svg viewBox="0 0 ' + W2 + ' 122" width="100%" role="img" aria-label="Messpunkte">' + ps + '</svg>'
         + '<div class="lg"><span><i style="background:#ffd60a"></i>Sonne gesehen</span><span><i style="background:#8e8e93"></i>keine Sonne</span><span><i style="background:#fff"></i>eckig Kamera · <i style="background:#fff;border-radius:50%"></i>rund du (zählt 3×)</span><span><i style="background:transparent;box-shadow:inset 0 0 0 2px #ff453a"></i>liegt falsch</span></div>' + kurve : '<span class="sek">Noch keine Messpunkte – bis 12 Punkte gilt fest 0,80.</span>')
-      + '<span class="sek">Die Schwelle ist der Wert, bei dem die meisten Punkte richtig liegen; bei Gleichstand der nächste an 0,80 (= blauer Himmel). Neue Punkte kommen mit jeder Kamera-Runde über der Schattengrenze und mit jeder deiner Meldungen dazu; es zählen die letzten 42 (' + nDu + ' von dir).</span></div>';
+      + '<span class="sek">Die Schwelle ist der Wert mit der besten Trefferquote, wobei Sonne-Punkte und trübe Punkte gleich viel zählen – viele trübe Tage schieben sie so nicht mehr hoch. Bei Gleichstand der nächste an 0,80 (= blauer Himmel); unter 4 Punkten je Gruppe fest 0,80. Neue Punkte kommen mit jeder Kamera-Runde über der Schattengrenze und mit jeder deiner Meldungen dazu; es zählen die letzten 42 (' + nDu + ' von dir).</span></div>';
 
     // 5) Ehrliche Trefferquote
     const R = this._runden;

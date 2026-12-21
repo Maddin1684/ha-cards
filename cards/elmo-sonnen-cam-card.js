@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.72 (22.12.2026): Runden-Kennung jetzt mit Datum (TTMM_HHMM statt Wochentag) - Bilanz liest beide Formate.
 // elmo-sonnen-cam-card v1.71 (11.12.2026): Bewoelkung gesamt - Zeitleiste zeigt 'Ø xx % Wolken' je Runde, Details oben 'Bewoelkung gesamt: Ø xx % aus a / b / c % · staerkstes Bild → Kamera: Klasse'.
 // elmo-sonnen-cam-card v1.70 (10.12.2026): Korrektur eines Niederschlag-Checks stellt auch die Grenzwerte nach (wie 'Niederschlagsart melden', Werte zur Zeit des Checks aus dem Verlauf, je Korrektur max. 0,3 °C, nur wenn die Wetterdaten damals daneben lagen) und zeigt, was sich geaendert hat.
 // elmo-sonnen-cam-card v1.69 (10.12.2026): Niederschlag-Checks korrigieren (nur Admin): 'Korrigieren (optional)' im aufgeklappten Check -> Was fiel wirklich? / Lag Schnee? -> script.niederschlag_kamera_bewertung (Logbuch 'Niederschlag-Kamera Bewertung', Lernbeispiele fuer die KI); spaetere Checks mit derselben KI-Schneedecke zeigen 'mit korrigiert'.
@@ -592,7 +593,7 @@ class ElmoSonnenCamCard extends HTMLElement {
     }
     const balken = qGes === null ? '' : '<div class="ts"><span class="tsl">Himmel-Treffsicherheit</span><div class="tsb"><div class="tsf" style="width:' + Math.max(1, Math.round(qGes * 100)) + '%;--w:' + Math.max(1, Math.round(qGes * 100)) + '"></div></div><span class="tsw">' + Math.round(qGes * 100) + ' %</span>' + trend + '</div>';
     const bl = this._hass.states[SCC_BILANZ];
-    const marken = (bl ? bl.state : '').split(',').filter((x) => /^[A-Za-z]{3}_[0-9]{4}:(k|ks|e|b)$/.test(x)).map((x) => x.split(':')[1]);
+    const marken = (bl ? bl.state : '').split(',').filter((x) => /^([A-Za-z]{3}|[0-9]{4})_[0-9]{4}:(k|ks|e|b)$/.test(x)).map((x) => x.split(':')[1]);
     const nb = marken.length;
     const nk = marken.filter((m) => m === 'k' || m === 'ks').length;
     const quote = nb ? Math.round(nk / nb * 100) : 0;

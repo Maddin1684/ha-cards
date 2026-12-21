@@ -1,3 +1,4 @@
+// elmo-sonne-visuell v1.26 (22.12.2026): Reihenfolge der Kette wie sensor.sonnen_entscheidung - Regen erst nach Du und Kamera (letzte Kamera-Runde gilt in der Regenpause weiter).
 // elmo-sonne-visuell v1.25 (03.12.2026): Aufklapp-Bereich waechst nicht mehr bei jedem Update (min-height inkl. Innenabstand).
 // ELMO Sonne visuell v1.24 (23.11.2026: Nacht als erstes Glied der Kette - 8 Kreise, nachts leuchtet jetzt einer)
 // v1.23 (23.11.2026: Modell 3.0 - Lichtskala ohne gelernte Bewoelkt-Grenze, Kamera gilt ueber der Schattengrenze bis 60 Min, Wechsel-Modus nicht mehr in der Kette, Meldung = Messpunkt)
@@ -96,7 +97,7 @@ class EvBasis extends HTMLElement {
 }
 
 // ---------- 1 · Jetzt-Kopf ----------
-const KETTE = [['nacht', 'Nacht', '#5e5ce6'], ['regen', 'Regen', '#0a84ff'], ['du', 'Du', GRUEN], ['kamera', 'Kamera', LILA], ['vorhersage', 'Schatten', SCHATTEN], ['nebel', 'Nebel', NEBEL], ['keinmoment', 'Kein Moment', BLAU], ['messung', 'Messung', '#e5e5ea']];
+const KETTE = [['nacht', 'Nacht', '#5e5ce6'], ['du', 'Du', GRUEN], ['kamera', 'Kamera', LILA], ['regen', 'Regen', '#0a84ff'], ['vorhersage', 'Schatten', SCHATTEN], ['nebel', 'Nebel', NEBEL], ['keinmoment', 'Kein Moment', BLAU], ['messung', 'Messung', '#e5e5ea']];
 const KETTE_SATZ = {
   regen: 'Regen-Nowcast aktiv – ELMO zeigt Regen; Kamera-Runden, Messpunkte und Meldungen pausieren.',
   du: 'Deine Meldung gilt – sie ist Realität.',
