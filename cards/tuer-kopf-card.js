@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.09 (22.12.2026): zeitplan-row Lernplan – Wochenbalken zeigen, was wirklich laeuft: Urlaubs-/Home-Office-Tage mit Urlaubsplan (Datum im Hinweis, Tag mit Punkt), danach wieder normal mit Fixzeit.
 // tuer-kopf-card v4.08 (22.12.2026): zeitplan-row Lernplan kompakt – ganze Woche als 7 Balken, Antippen erklaert den Abschnitt in einem Satz (statt langer Liste je Tag); 'Zuletzt gelernt' und 'So funktioniert's' eingeklappt, Ersparnis nur noch einmal.
 // tuer-kopf-card v4.07 (22.12.2026): zeitplan-row Lernplan – echte Wochenzahl erscheint wieder: Tage, die der Verlauf nicht mehr hat (Recorder haelt nur ca. 5 Tage), kommen aus der Langzeitstatistik der Pumpenleistung.
 // tuer-kopf-card v4.06 (21.12.2026): Wisch-Pille – Schluessel-Knopf stupst minimal nach rechts an (4 px, alle 2,6 s), bis man ihn anfasst.
@@ -1827,6 +1828,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .lp .wr { display:flex; align-items:center; height:26px; cursor:pointer; -webkit-tap-highlight-color:transparent; } .lp .wr > span { flex:none; width:28px; font-size:12px; font-weight:600; color:var(--secondary-text-color); } .lp .wr.h > span { color:#30d158; }
     .lp .wr .bar { flex:1; height:10px; border-radius:5px; } .lp .wr .bar i { border-radius:4px; } .lp .wr .bar b { height:auto; bottom:-3px; }
     .lp .wr .bar u { position:absolute; top:-3px; bottom:-3px; border:1.5px solid #fff; border-radius:6px; pointer-events:none; box-sizing:border-box; }
+    .lp .wr s, .lp .lg s { display:inline-block; width:5px; height:5px; border-radius:50%; background:#30d158; vertical-align:middle; } .lp .wr s { margin:-2px 0 0 3px; }
     .lp .wk .ax { margin:0 0 0 28px; }
     .lp .ex { margin-top:8px; padding:8px 10px; border-radius:10px; background:rgba(118,118,128,.16); font-size:12px; color:var(--secondary-text-color); min-height:51px; box-sizing:border-box; } .lp .ex b { display:block; font-size:13px; font-weight:600; color:var(--primary-text-color); }
     .lp .mo { display:flex; align-items:center; justify-content:space-between; gap:8px; height:40px; border-top:1px solid rgba(255,255,255,.08); cursor:pointer; -webkit-tap-highlight-color:transparent; } .lp .lg + .mo { margin-top:10px; }
@@ -1927,7 +1929,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     }
     _fxSeg(day) { return ((this._fx && this._fx[DAYS[day]]) || []).map((x) => [mi(x.from), x.to === '24:00:00' || x.to === '24:00' ? 1440 : mi(x.to)]); }
     // Minuten-Raster eines JS-Wochentags (0 = So): '0' aus, 't' ab und zu, 'a' an (mit 10 Min. Vorlauf), 'f' Fixzeit (mit 10 Min. Vorlauf)
-    // roh 2 = zusaetzlich ohne Fixzeit; v3.82: roh = gelernter Plan ohne Urlaub (Aufklapper); sonst mit Urlaub des naechsten Termins dieses Wochentags
+    // v3.82: roh = gelernter Plan ohne Urlaub (Aufklapper); sonst mit Urlaub des naechsten Termins dieses Wochentags
     _tagArr(L, day, roh) { const md = (day + 6) % 7, A = new Array(1440).fill('0');
       let u = ''; if (!roh) { const d = new Date(); d.setDate(d.getDate() + ((day - d.getDay() + 7) % 7)); u = this._uAm(d); }
       const lv = (h) => { let c = lvl(L, md, h);
@@ -1936,7 +1938,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
         return c; };
       for (let h = 0; h < 24; h++) { const l = lv(h); if (l !== '0') A.fill(l, h * 60, h * 60 + 60); }
       for (let h = 1; h < 24; h++) if (lv(h) === 'a' && lv(h - 1) !== 'a') A.fill('a', h * 60 - 10, h * 60);
-      if (!u && roh !== 2) this._fxSeg(day).forEach(([a, b]) => A.fill('f', Math.max(0, a - 10), b));
+      if (!u) this._fxSeg(day).forEach(([a, b]) => A.fill('f', Math.max(0, a - 10), b));
       return A; }
     _U() { const H = this._h, C = this._c; if (!H) return null; const g = (e) => (H.states[e] ? String(H.states[e].state) : '');
       const art = g(C.urlaub), von = g(C.urlaub_von), bis = g(C.urlaub_bis), heute = ymd(new Date());
@@ -2050,6 +2052,11 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       const li = o.slice(0, 8).map((x) => `<p data-d="${x.md}" data-h="${x.a}"><b>${LK[x.md]} ${x.a}–${x.b} Uhr</b> jetzt ${nm[x.neu]} (vorher ${nm[x.alt]})</p>`).join('');
       return { sm: o.length ? [...new Set(o.map((x) => LK[x.md]))].join(', ') + ' angepasst' : 'keine Änderung', html: kopf + (o.length ? P(`Geändert${v.seit ? ' ' + tg(v.seit) : ''}:`) + li + (o.length > 8 ? P(`… und ${o.length - 8} weitere.`) : '') : P('Keine Änderung – der Plan passt.')) };
     }
+    // v4.09: Bloecke eines Urlaubstags nach dem Plan, der dann wirklich laeuft; anders = weicht vom gelernten Plan ab
+    _uBl(L, md) { const A = this._tagArr(L, (md + 1) % 7), e = (h) => A[h * 60], o = []; let a = 0;
+      for (let h = 1; h <= 24; h++) if (h === 24 || e(h) !== e(a)) { const I = []; for (let x = a; x < h; x++) I.push(md * 24 + x);
+        o.push({ a, b: h, l: e(a), g: I.every((i) => luecke(L, i)), w: I.every((i) => zuWenig(L, i)), k: I.reduce((t, i) => t + (+L.t[i] || 0), 0), n: I.reduce((t, i) => t + (+L.n[i] || 0), 0), anders: I.some((i) => L.p[i] !== e(a)) }); a = h; }
+      return o; }
     // aufklappbarer Bereich
     _panel(L, jd) {
       this._woche(); this._vorher();
@@ -2058,22 +2065,20 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       for (let j = 0; j < 7; j++) this._tagArr(L, j, true).forEach((c) => { nw += c === 'a' || c === 'f' ? 1 / 60 : c === 't' ? 1 / 360 : 0; });
       let zl = ''; if (L.z && L.z.state && L.z.state !== 'unknown') { const z = new Date(String(L.z.state).replace(' ', 'T')); if (!isNaN(z)) { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const dt = Math.round((t0 - new Date(z.getFullYear(), z.getMonth(), z.getDate())) / 864e5);
         zl = (dt <= 0 ? 'heute' : dt === 1 ? 'gestern' : 'am ' + z.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })) + ' ' + z.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'; } }
-      // v4.08: Woche als 7 Balken (gelernter Plan; Fixzeit nur an Tagen ohne Urlaub)
-      const url = (m) => { const x = new Date(); x.setDate(x.getDate() + ((m - heute + 7) % 7)); return this._uAm(x); };
-      const pc = (m) => (m / 14.4).toFixed(2), sel = bloecke(L, md).find((b) => std >= b.a && std < b.b), nm = { a: 'an', t: 'ab und zu', 0: 'aus' };
-      const woche = LK.map((x, m) => `<div class="wr${m === heute ? ' h' : ''}" data-w="${m}"><span>${x}</span><div class="bar">${this._segL(L, (m + 1) % 7, url(m) ? 2 : true).map(([a, b, l]) => `<i class="${l === 't' ? 'tz' : ''}" style="left:${pc(a)}%;width:${pc(b - a)}%"></i>`).join('')}${m === md ? `<u style="left:calc(${pc(sel.a * 60)}% - 2px);width:calc(${pc((sel.b - sel.a) * 60)}% + 4px)"></u>` : ''}${m === heute ? `<b style="left:${pc(nh * 60 + d.getMinutes())}%"></b>` : ''}</div></div>`).join('');
-      // Zusatz: Fixzeit bzw. was der Urlaub an diesem Abschnitt aendert
-      const u = url(md), fx = u ? [] : this._fxSeg((md + 1) % 7).filter(([x, y]) => x < sel.b * 60 && y > sel.a * 60);
-      let zu = fx.length ? ` Fixzeit ${fx.map(([x, y]) => hm(x) + '–' + (y >= 1440 ? '24:00' : hm(y))).join(', ')} Uhr läuft immer.` : '';
-      if (u) { const A = this._tagArr(L, (md + 1) % 7), an = []; for (let h = sel.a; h < sel.b; h++) { const l = A[h * 60]; if (l !== sel.l) { const q = an[an.length - 1]; if (q && q.l === l && q.b === h) q.b = h + 1; else an.push({ a: h, b: h + 1, l }); } }
-        if (an.length) zu = ` ${this._U().ho ? 'Im Home Office' : 'Im Urlaub'}: ${an.map((q) => `${q.a}–${q.b} Uhr ${nm[q.l]}`).join(', ')}.`; }
+      // v4.09: Woche als 7 Balken – je Wochentag der naechste Termin, an Urlaubstagen mit dem Urlaubsplan
+      const dat = (m) => { const x = new Date(); x.setDate(x.getDate() + ((m - heute + 7) % 7)); return x; }, url = (m) => this._uAm(dat(m)), U = this._U();
+      const pc = (m) => (m / 14.4).toFixed(2), u = url(md), sel = (u ? this._uBl(L, md) : bloecke(L, md)).find((b) => std >= b.a && std < b.b), nm = { a: 'an', t: 'ab und zu', 0: 'aus' };
+      const woche = LK.map((x, m) => `<div class="wr${m === heute ? ' h' : ''}" data-w="${m}"><span>${x}${url(m) ? '<s></s>' : ''}</span><div class="bar">${this._segL(L, (m + 1) % 7).map(([a, b, l]) => `<i class="${l === 't' ? 'tz' : ''}" style="left:${pc(a)}%;width:${pc(b - a)}%"></i>`).join('')}${m === md ? `<u style="left:calc(${pc(sel.a * 60)}% - 2px);width:calc(${pc((sel.b - sel.a) * 60)}% + 4px)"></u>` : ''}${m === heute ? `<b style="left:${pc(nh * 60 + d.getMinutes())}%"></b>` : ''}</div></div>`).join('');
+      const fx = u ? [] : this._fxSeg((md + 1) % 7).filter(([x, y]) => x < sel.b * 60 && y > sel.a * 60);
+      const zu = fx.length ? ` Fixzeit ${fx.map(([x, y]) => hm(x) + '–' + (y >= 1440 ? '24:00' : hm(y))).join(', ')} Uhr läuft immer.` : '';
+      const wo = U && U.ho ? 'Home Office' : 'Urlaub', gr = !sel.anders ? grund(sel, md) : u === 'weg' ? 'Urlaub: sparsamer – läuft nur alle 30 Min. für 5 Min.' : `${wo}: wie am Wochenende – ${sel.l === 'a' ? 'läuft durch.' : 'läuft alle 30 Min. für 5 Min.'}`;
       const Z = this._zuletzt(L, zl), mo = (k, t, sm, c) => `<div class="mo${this._mo[k] ? ' o' : ''}" data-o="${k}"><span>${t}${sm ? `<small>${sm}</small>` : ''}</span><ha-icon icon="mdi:chevron-right"></ha-icon></div>${this._mo[k] ? `<div class="mi">${c}</div>` : ''}`;
       return `<div class="lp">
         ${this._echt(ow, nw)}
         ${this._urlaub()}
         <div class="wk">${woche}<div class="ax"><span>0</span><span style="left:25%">6</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24 Uhr</span></div></div>
-        <div class="ex"><b>${LD[md]} ${sel.a}–${sel.b} Uhr · ${nm[sel.l]}</b>${grund(sel, md)}${zu}</div>
-        <div class="lg"><span><i></i>an</span><span><i class="tz"></i>ab und zu</span><span><i class="o"></i>aus</span></div>
+        <div class="ex"><b>${U ? LK[md] + ' ' + dm(ymd(dat(md))) : LD[md]} · ${sel.a}–${sel.b} Uhr · ${nm[sel.l]}</b>${gr}${zu}</div>
+        <div class="lg"><span><i></i>an</span><span><i class="tz"></i>ab und zu</span><span><i class="o"></i>aus</span>${LK.some((x, m) => url(m)) ? `<span><s></s>${wo}</span>` : ''}</div>
         ${mo('g', 'Zuletzt gelernt', Z.sm, Z.html)}
         ${mo('s', 'So funktioniert’s', '', '<p>Jede Nacht um 3 Uhr schaut der Plan, wann ihr an den letzten 4 gleichen Wochentagen Wasser gebraucht habt, und stellt die Pumpe danach ein. Ist niemand zu Hause, bleibt sie aus.</p><p>Die Fixzeit (Helfer „Zirkulation Fixzeiten“) läuft immer, außer im Urlaub und im Home Office.</p><p>Urlaub zu Hause: werktags zusätzlich wie am Wochenende. Urlaub weg: statt „an“ nur ab und zu. Diese Tage zählen nicht zum Lernen.</p>')}
       </div>`;
