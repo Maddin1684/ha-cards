@@ -1,3 +1,4 @@
+// kamera-live-card v3.87 (21.12.2026): Hof-Menue – Haustuer-Knopf (rot, rechts) mit Bestaetigung per Wischen (Schieberegler unten im Bild, X bricht ab, nach 6 s zu).
 // kamera-live-card v3.86 (21.12.2026): Pillen-Test (pillen_stil v1, v3.83–3.85) wieder entfernt – Zaehl-Pillen bleiben wie bisher.
 // kamera-live-card v3.85 (21.12.2026): pillen_stil v1 ohne Pfeil (Tippen auf die Pillen reicht).
 // kamera-live-card v3.84 (21.12.2026): pillen_stil v1 – Pillen behalten exakt ihre bisherige Groesse (auch kompakt: 11 px, Icons 12 px), Pfeil kompakt 15 px.
@@ -194,6 +195,17 @@
       transition:background-color .2s; -webkit-tap-highlight-color:transparent; }
     .bar button:active { background-color:rgba(255,255,255,.18) !important; }
     .bar ha-icon { --mdc-icon-size:var(--ki,18px); display:inline-flex; }
+    .bar button.tuerb ha-icon { color:#ff6961; }
+    .tsl { position:absolute; left:50%; bottom:8px; transform:translate(-50%,6px); width:min(320px, calc(100% - 16px)); height:44px; border-radius:22px; box-sizing:border-box;
+      background:rgba(255,69,58,.2); border:1px solid rgba(255,69,58,.45); -webkit-backdrop-filter:blur(18px) saturate(1.3); backdrop-filter:blur(18px) saturate(1.3);
+      opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; touch-action:none; -webkit-user-select:none; user-select:none; z-index:6; }
+    .tsl.on { opacity:1; transform:translate(-50%,0); pointer-events:auto; }
+    .tsl span { position:absolute; left:48px; right:44px; top:0; bottom:0; display:flex; align-items:center; justify-content:center; font:600 14px -apple-system,BlinkMacSystemFont,sans-serif; color:#ff6961; pointer-events:none; }
+    .tsl .kn { position:absolute; left:4px; top:3px; width:36px; height:36px; border-radius:50%; background:#ff453a; color:#fff; display:flex; align-items:center; justify-content:center; --mdc-icon-size:20px; cursor:grab; touch-action:none; transition:background-color .2s; }
+    .tsl .tx { all:unset; position:absolute; right:4px; top:3px; width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,.7); --mdc-icon-size:18px; cursor:pointer; }
+    .tsl.ok { background:rgba(48,209,88,.2); border-color:rgba(48,209,88,.5); }
+    .tsl.ok span { color:#30d158; }
+    .tsl.ok .kn { background:#30d158; }
     .bar .sep { flex:0 0 1px; width:1px; height:calc(var(--kb,32px) * .55); background:rgba(255,255,255,.22); margin:0 3px; }
     .bar .prog { position:absolute; left:16px; right:16px; bottom:2px; height:2px; border-radius:1px; background:rgba(255,255,255,.5); transform-origin:left; transform:scaleX(0); }
     .bar .prog { display:none; }
@@ -511,6 +523,34 @@
           m.bar.appendChild(b);
           m.btns.push({ ctl, b });
         });
+        // v3.87: Haustuer im Menue (nur Kamera mit tuer:) – Tippen oeffnet den Schieberegler, Wischen bis zum Ende oeffnet die Tuer
+        if (cam.tuer) {
+          const sp = document.createElement('span'); sp.className = 'sep'; m.bar.appendChild(sp); m.nSep++;
+          const b = document.createElement('button'); b.className = 'tuerb'; b.setAttribute('aria-label', 'Haustür öffnen');
+          b.innerHTML = '<ha-icon icon="phu:panel-glass-door-4-locked"></ha-icon>';
+          b.addEventListener('click', (ev) => { ev.stopPropagation(); this._haptic(); this._tslOpen(m); });
+          m.bar.appendChild(b); m.tuerB = b;
+          const sl = document.createElement('div'); sl.className = 'tsl';
+          sl.innerHTML = '<span>Wischen zum Öffnen</span><div class="kn"><ha-icon icon="mdi:chevron-double-right"></ha-icon></div><button class="tx" aria-label="Abbrechen"><ha-icon icon="mdi:close"></ha-icon></button>';
+          ['click', 'pointerdown'].forEach((t) => sl.addEventListener(t, (ev) => ev.stopPropagation()));
+          sl.querySelector('.tx').addEventListener('click', (ev) => { ev.stopPropagation(); this._tslZu(m); });
+          const kn = sl.querySelector('.kn'); let dr = null;
+          const max = () => sl.clientWidth - kn.offsetWidth - 4 - 40;
+          kn.addEventListener('pointerdown', (ev) => { ev.preventDefault(); dr = { x: ev.clientX, l: kn.offsetLeft }; try { kn.setPointerCapture(ev.pointerId); } catch (e) {} clearTimeout(m.tslT); });
+          kn.addEventListener('pointermove', (ev) => { if (!dr) return; kn.style.left = Math.max(4, Math.min(max(), dr.l + ev.clientX - dr.x)) + 'px'; });
+          const los = () => {
+            if (!dr) return; dr = null;
+            if (kn.offsetLeft >= max() * 0.92) {
+              kn.style.left = max() + 'px'; sl.classList.add('ok'); sl.querySelector('span').textContent = 'Haustür geöffnet';
+              kn.innerHTML = '<ha-icon icon="mdi:check"></ha-icon>';
+              this._hass.callService('script', 'turn_on', { entity_id: cam.tuer });
+              try { window.dispatchEvent(new CustomEvent('haptic', { detail: 'success' })); } catch (e) {}
+              m.tslT = setTimeout(() => this._tslZu(m), 1800);
+            } else { kn.style.left = '4px'; m.tslT = setTimeout(() => this._tslZu(m), 6000); }
+          };
+          kn.addEventListener('pointerup', los); kn.addEventListener('pointercancel', los);
+          m.layer.querySelector('.ov').appendChild(sl); m.tsl = sl;
+        }
         m.prog = document.createElement('i'); m.prog.className = 'prog'; m.bar.appendChild(m.prog);
         if (cam.snapshot) main.style.backgroundImage = main.style.backgroundImage || `url(${cam.snapshot})`;
         m.ck = 'klc:' + cam.camera;
@@ -760,7 +800,7 @@
     }
 
     _barShow(m) {
-      const n = m.btns.length || 1;
+      const n = (m.btns.length + (m.tuerB ? 1 : 0)) || 1;
       const avail = (m.layer.clientWidth || 360) - 16 - 14 - m.nSep * 9 - (n - 1) * 2;
       const kb = Math.max(20, Math.min(34, Math.floor(avail / n)));
       m.bar.style.setProperty('--kb', kb + 'px');
@@ -771,6 +811,17 @@
       m.warmUntil = Date.now() + 60000;
       if (this._c.live_source === 'webrtc_camera' && this._c.warm_fullscreen !== false && !m.warm && !this._parked) this._warm(m);
     }
+
+    _tslOpen(m) {
+      const sl = m.tsl; if (!sl) return;
+      this._barHide(m);
+      sl.classList.remove('ok'); sl.querySelector('span').textContent = 'Wischen zum Öffnen';
+      const kn = sl.querySelector('.kn'); kn.style.left = '4px'; kn.innerHTML = '<ha-icon icon="mdi:chevron-double-right"></ha-icon>';
+      sl.classList.add('on');
+      clearTimeout(m.tslT); m.tslT = setTimeout(() => this._tslZu(m), 6000);
+    }
+
+    _tslZu(m) { clearTimeout(m.tslT); if (m.tsl) m.tsl.classList.remove('on', 'ok'); }
 
     _barKick(m) {
       clearTimeout(m.barT);
