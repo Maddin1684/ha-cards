@@ -1,3 +1,4 @@
+// kamera-live-card v3.82 (21.12.2026): Option aufnahmen_kacheln: true – statt der Zaehl-Pillen unter dem Bild zwei Kacheln Hof/Garten (Person rot, Tier gelb, Nullen gedimmt, Pfeil); Tippen oeffnet die Aufnahmen-Liste gefiltert auf diese Kamera (nochmal tippen schliesst); laufende Erkennung = Rahmen in Person-Rot bzw. Tier-Gelb.
 // kamera-live-card v3.81 (21.12.2026): iPad – HAs Lautsprecher-Knopf unter dem Haustuer-Knopf wird nach Lage ausgeblendet (v3.80 fand ihn ueber die Beschriftung nicht).
 // kamera-live-card v3.80 (21.12.2026): iPad – liegt der Haustuer-Knopf im Bild, wird HAs Ton-Knopf (lautlos) dort ausgeblendet.
 // kamera-live-card v3.79 (21.12.2026): iPad – Kreuz/Haustuer waren unsichtbar (lagen ausserhalb des HA-Fensters); Platz jetzt am echten Fensterrand gemessen (auch ueber Slots), ohne Platz unten ins Bild: Kreuz rechts, Haustuer links.
@@ -230,6 +231,22 @@
     .zs .ft { all:unset; box-sizing:border-box; cursor:pointer; width:100%; display:flex; align-items:center; justify-content:center; gap:6px; margin-top:12px; padding:8px; border-radius:10px; background:rgba(118,118,128,.14); font-size:13px; color:#0a84ff; -webkit-tap-highlight-color:transparent; }
     .zs .ft ha-icon { --mdc-icon-size:16px; }
     .tl { margin-top:6px; }
+    .tl.kach .tlt { display:none; }
+    .tlk { display:grid; grid-template-columns:repeat(auto-fit,minmax(0,1fr)); gap:6px; }
+    .tlk .kt { all:unset; box-sizing:border-box; cursor:pointer; display:flex; align-items:center; gap:8px; height:42px; padding:0 8px 0 12px; border-radius:14px; background:rgba(118,118,128,.12); border:1px solid rgba(255,255,255,.08); color:#fff; -webkit-tap-highlight-color:transparent; transition:transform .12s, border-color .3s, background .3s; }
+    .tlk .kt:active { transform:scale(.97); }
+    .tlk .kt .nm { font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+    .tlk .kt .nn { display:flex; align-items:center; gap:9px; margin-left:auto; }
+    .tlk .kt .nn span { display:inline-flex; align-items:center; gap:2px; font-size:16px; font-weight:600; font-variant-numeric:tabular-nums; }
+    .tlk .kt .nn ha-icon { --mdc-icon-size:16px; }
+    .tlk .kt .nn .z { opacity:.28; }
+    .tlk .kt > ha-icon { --mdc-icon-size:18px; color:rgba(255,255,255,.45); margin-left:-2px; transition:transform .2s; }
+    .tlk .kt.sel { background:rgba(118,118,128,.24); }
+    .tlk .kt.sel > ha-icon { transform:rotate(90deg); }
+    .tlk .kt.ap { border-color:rgba(255,69,58,.65); } .tlk .kt.ap .nn .p b { color:#ff6961; }
+    .tlk .kt.at { border-color:rgba(255,214,10,.6); } .tlk .kt.at .nn .t b { color:#ffd60a; }
+    .tlk .kt b { font-weight:600; }
+    .tl.kach.open .tlk { margin-bottom:6px; }
     .tlt { all:unset; box-sizing:border-box; cursor:pointer; width:100%; display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:10px; font-size:13px; color:#fff; -webkit-tap-highlight-color:transparent; }
     .tlt ha-icon { --mdc-icon-size:18px; color:rgba(255,255,255,.8); }
     .tlt .cnt { display:inline-flex; align-items:center; gap:6px; margin-left:2px; min-width:0; overflow:hidden; }
@@ -1141,6 +1158,13 @@
         if (this._tl.open) this._tlLoad();
       });
       el.querySelector('.tlb').addEventListener('click', (ev) => this._tlClick(ev));
+      if (this._c.aufnahmen_kacheln) {   // v3.82: Kacheln statt Zaehl-Pillen
+        el.classList.add('kach'); const k = document.createElement('div'); k.className = 'tlk'; el.insertBefore(k, el.querySelector('.tlb'));
+        k.addEventListener('click', (ev) => { const b = ev.target.closest('.kt'); if (!b) return; const n = b.dataset.cam, T = this._tl;
+          if (T.open && T.cam === n) { T.open = false; } else { T.open = true; T.cam = n; }
+          el.classList.toggle('open', T.open); if (T.open) this._tlLoad(); this._tlRender(); });
+        setTimeout(() => this._tlKacheln(), 0);
+      }
       // v3.63: Knopf „Nachtbericht“ in der Aufnahmen-Liste (Status von window.nachtbericht)
       if (this._c.nachtbericht !== false) { this._nbWant = true;
         window.addEventListener('nachtbericht-gesehen', () => { this._nbNeu = false; if (this._tl && this._tl.open) this._tlRender(); }); }
@@ -1251,6 +1275,7 @@
           const own = det.filter((c) => c.ci === ci);
           return `<span class="cap">${m.cam.name} ${ic('phu:camera-person', '#ff453a', own.filter((c) => c.types.includes('Person')).length)}${ic('phu:camera-pet', '#ffd60a', own.filter((c) => c.types.includes('Animal')).length)}</span>`;
         }).join('') : '';
+      this._tlKacheln(det);
       const b = T.el.querySelector('.tlb');
       if (!T.open) return;
       const d = this._tlDate();
@@ -1282,6 +1307,22 @@
       b.innerHTML = `<div class="tlnav"><button class="chip nav" data-nav="1" aria-label="Tag zurueck">‹</button><span class="day">${dayLbl}</span><button class="chip nav" data-nav="-1" aria-label="Tag vor"${T.day === 0 ? ' disabled style="opacity:.3"' : ''}>›</button>${camChips}</div>
         <div class="tlg"><div class="lanes">${laneLbl}</div><div class="bar24" style="height:${lanes.length * laneH + 4}px">${zsh}${zabH}${ticks}${laneLines}${nowPos !== null ? `<div class="now${nowPos > 93 ? ' r' : nowPos < 7 ? ' l' : ''}" style="left:${nowPos}%"><span>jetzt</span><ha-icon icon="mdi:chevron-down"></ha-icon></div>` : ''}${dots}</div></div>${zlg}
         <div class="list">${T.loading ? '<div class="empty">Lade Aufnahmen …</div>' : (rows || '<div class="empty">Keine Aufnahmen an diesem Tag.</div>')}</div>`;
+    }
+
+    _tlAkt(ci) {   // v3.82: laufende Erkennung je Kamera ('p' Person, 't' nur Tier, '' ruhig)
+      if (!this._hass) return ''; const dets = this._cams[ci].cam.detections || [];
+      const act = dets.filter((d) => this._on(d.entity) || (Date.now() - this._ts(d.ts)) < 60000);
+      return !act.length ? '' : act.every((d) => this._ani(d)) ? 't' : 'p';
+    }
+
+    _tlKacheln(det) {
+      const T = this._tl; if (!T || !this._c.aufnahmen_kacheln) return; const k = T.el.querySelector('.tlk'); if (!k) return;
+      if (det) T._det = det; det = T._det || [];
+      const z = (i, cls, n) => `<span class="${cls}${n ? '' : ' z'}"><ha-icon icon="${i}" style="color:${cls === 'p' ? '#ff453a' : '#ffd60a'}"></ha-icon><b>${n}</b></span>`;
+      k.innerHTML = this._cams.map((m, ci) => {
+        const own = det.filter((c) => c.ci === ci), a = this._tlAkt(ci), n = m.cam.name;
+        return `<button class="kt${a ? ' a' + a : ''}${T.open && T.cam === n ? ' sel' : ''}" data-cam="${n}" aria-label="Aufnahmen ${n}"><span class="nm">${n}</span><span class="nn">${z('phu:camera-person', 'p', own.filter((c) => c.types.includes('Person')).length)}${z('phu:camera-pet', 't', own.filter((c) => c.types.includes('Animal')).length)}</span><ha-icon icon="mdi:chevron-right"></ha-icon></button>`;
+      }).join('');
     }
 
     _tlClick(ev) {
@@ -1499,6 +1540,7 @@
         const hold = (d) => this._on(d.entity) || (Date.now() - this._ts(d.ts)) < 60000;
         const act = dets.filter(hold);
         m.pic.classList.toggle('det', act.length > 0);
+        if (this._c.aufnahmen_kacheln && this._tl) { const ak = act.length ? (act.every((d) => this._ani(d)) ? 't' : 'p') : ''; if (ak !== m._tlA) { m._tlA = ak; this._tlKacheln(); } }
         m.pic.classList.toggle('ani', act.length > 0 && act.every((d) => this._ani(d)));
 
         const st = m.tile.querySelector('.st');
