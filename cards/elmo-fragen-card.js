@@ -1,3 +1,4 @@
+// elmo-fragen-card v3.14 (22.12.2026): Zirkulation nennt an Urlaubs-/Home-Office-Tagen den Urlaubsplan (ohne Fixzeit) statt der Arbeitstag-Zeiten.
 // elmo-fragen-card v3.13 (19.12.2026): 'Wie war die Nacht?' liefert zusätzlich den Knopf 'Nachtbericht öffnen' (Feld knopf, wenn nachtbericht-card.js geladen ist).
 // elmo-fragen-card v3.12 (17.12.2026): gemessener Höchst-/Tiefstwert heute/gestern bei "war"; 'Wann war der höchste Wasserverbrauch?' (kam Temperatur) – Tag mit dem meisten Wasser aus der Statistik der Wasseruhr (Jahr/Monat/Woche, heute/gestern je Stunde); Höchstwert-Satz nur noch für Temperatur.
 // elmo-fragen-card v3.11 (17.12.2026): Flugzeuge nur noch, wenn sie auf dem ELMO-Radar zu sehen sind (Ausschnitt der Radar-Karte, Höhenfilter, eigener ADS-B-Empfänger wie im Radar); Entfernung ab Elm.
@@ -700,12 +701,16 @@ FRAGE: ${frage}`;
         return null; } },
     { id: 'zirkulation', re: /zirkulation|warmwasser|warmes wasser|pumpe/, f: (H) => {
         const lp = L.s(H, 'input_text.zirkulation_lernplan'), d = new Date(), md = (d.getDay() + 6) % 7, teile = [];
-        const fix = md < 5 && L.s(H, 'schedule.zirkulation_fixzeiten') != null ? 'fest 7–7:30 Uhr' : '';
-        if (fix) teile.push(fix);
-        if (lp && lp.length >= 168) { const arr = lp.slice(md * 24, md * 24 + 24).split(''); const an = spannen(arr, 'a'), ab = spannen(arr, 't');
-          if (an.length) teile.push('laut Lernplan an ' + L.liste(an)); if (ab.length) teile.push('ab und zu ' + L.liste(ab)); }
-        const u = L.s(H, 'input_select.zirkulation_urlaub'), uv = L.s(H, 'input_datetime.zirkulation_urlaub_von'), ub = L.s(H, 'input_datetime.zirkulation_urlaub_bis'), heute = d.toISOString().slice(0, 10);
-        const url = u && uv && ub && uv <= heute && heute <= ub ? ` Heute gilt Urlaub (${u}).` : '';
+        // Urlaub/Home Office: gleiche Regel wie automation.zirkulation_nach_lernplan (zu Hause = Sa + So zusammen, weg = an wird ab und zu, keine Fixzeit)
+        const z2 = (x) => String(x).padStart(2, '0'), heute = `${d.getFullYear()}-${z2(d.getMonth() + 1)}-${z2(d.getDate())}`, hk = heute.slice(2).replace(/-/g, '');
+        const u = L.s(H, 'input_select.zirkulation_urlaub'), uv = L.s(H, 'input_datetime.zirkulation_urlaub_von'), ub = L.s(H, 'input_datetime.zirkulation_urlaub_bis');
+        let urlaub = ['weg', 'zu Hause'].includes(u) && uv && ub && uv <= heute && heute <= ub ? u : '';
+        if (!urlaub && String(L.s(H, 'input_text.zirkulation_urlaubstage') || '').split(',').some((x) => { const q = x.split('-'); return q.length === 2 && q[0] <= hk && hk <= q[1]; })) urlaub = 'zu Hause';
+        if (!urlaub && md < 5 && L.s(H, 'schedule.zirkulation_fixzeiten') != null) teile.push('fest 7–7:30 Uhr');
+        if (lp && lp.length >= 168) { const arr = lp.slice(md * 24, md * 24 + 24).split('').map((c, h) => { if (urlaub === 'weg') return c === 'a' ? 't' : c; if (!urlaub) return c; const w = lp[120 + h] + lp[144 + h]; return w.includes('a') ? 'a' : w.includes('t') ? 't' : '0'; });
+          const an = spannen(arr, 'a'), ab = spannen(arr, 't');
+          if (an.length) teile.push((urlaub ? 'an ' : 'laut Lernplan an ') + L.liste(an)); if (ab.length) teile.push('ab und zu ' + L.liste(ab)); }
+        const url = urlaub === 'weg' ? ' Urlaub: läuft sparsamer.' : urlaub ? ' Urlaub zu Hause bzw. Home Office: wie am Wochenende.' : '';
         return teile.length && { a: `Zirkulation heute (${LP_TAGE[md]}): ${teile.join(', ')}.${url}`, q: ['Zirkulation Lernplan'] }; } },
     { id: 'muell', re: /müll|muell|tonne|abfall|abholung|gelber sack/, f: (H, q) => { const m = L.a(H, 'calendar.abfall_elm', 'message'), t = L.a(H, 'calendar.abfall_elm', 'start_time');
         { const w = /übermorgen/.test(q) ? 2 : /morgen/.test(q) ? 1 : /heute/.test(q) ? 0 : null;   // v3.9: 'Welche Tonne kommt morgen?' – ehrlich sagen, wenn morgen nichts kommt
