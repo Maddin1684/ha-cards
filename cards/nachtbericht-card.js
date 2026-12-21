@@ -1,3 +1,4 @@
+// nachtbericht-card v0.40 (21.12.2026): Banner-Stil d – Funkelsterne etwas gedämpfter (max. 80 % Deckkraft, schwächerer Schein), weiterhin ohne Glanz.
 // nachtbericht-card v0.39 (21.12.2026): Banner-Stile c (deckend wie Entitätszeilen: Kartenhintergrund, Radius, 56 px, mit Glanz) und d (deckend, ohne Glanz, sechs helle Funkelsterne mit Strahlen) – Test im test-bereich.
 // nachtbericht-card v0.38 (21.12.2026): Zeitstrahl – Temperatursturz/schneller Anstieg (ab 2,5 °C in 2 Std.), Nebel möglich (DWD-Nebelwahrscheinlichkeit ≥ 40 % im Stundenmittel, Luftfeuchte ≥ 96 %, Böen < 10 km/h, ab 2 Std.), Waschmaschine/Trockner fertig (mit Laufzeit, zugriff_wasche_*), Auto fertig geladen (Wallbox-Leistung, kWh, zugriff_energie), letzte Zeile Sonnenaufgang mit Tageslänge statt „Morgen“.
 // nachtbericht-card v0.37 (21.12.2026): Niederschlag aus Gesamt-Regen (kein Mitternachts-Reset, gerundet – 0,3 mm wurden als „trocken“ verworfen); Regen im Zeitstrahl („Regen bis ~4 Uhr · 0,3 mm“); ruhige Phasen ab 2 Std. ohne Eintrag als graue Zeile „Ruhige Phase · 0:49 bis 5:12 Uhr nichts los“ (ab 4 Std. „Lange ruhig“), ganz ohne Ereignisse „Ruhige Nacht“.
@@ -609,14 +610,14 @@
     .d::after { content:none; animation:none; }
     .d .st { display:none; }
     .sh { position:absolute; width:10px; height:10px; z-index:1; pointer-events:none; opacity:.12; animation:nbSh 3.2s ease-in-out infinite; }
-    .sh::before, .sh::after { content:""; position:absolute; left:50%; top:50%; background:#fff; border-radius:2px; transform:translate(-50%,-50%); box-shadow:0 0 6px 1px rgba(220,225,255,.9); }
+    .sh::before, .sh::after { content:""; position:absolute; left:50%; top:50%; background:#fff; border-radius:2px; transform:translate(-50%,-50%); box-shadow:0 0 4px rgba(220,225,255,.6); }
     .sh::before { width:10px; height:1.4px; } .sh::after { width:1.4px; height:10px; }
     .sh.k { width:6px; height:6px; } .sh.k::before { width:6px; height:1.2px; } .sh.k::after { width:1.2px; height:6px; }
-    .sh i { position:absolute; left:50%; top:50%; width:3px; height:3px; border-radius:50%; background:#fff; transform:translate(-50%,-50%); box-shadow:0 0 8px 2px rgba(210,220,255,.95); }
+    .sh i { position:absolute; left:50%; top:50%; width:3px; height:3px; border-radius:50%; background:#fff; transform:translate(-50%,-50%); box-shadow:0 0 5px 1px rgba(210,220,255,.7); }
     .sh:nth-of-type(1) { right:46px; top:8px; } .sh:nth-of-type(2) { right:84px; top:34px; animation-delay:1.1s; animation-duration:2.8s; }
     .sh:nth-of-type(3) { right:122px; top:14px; animation-delay:2s; animation-duration:3.6s; } .sh:nth-of-type(4) { right:28px; top:36px; animation-delay:.5s; animation-duration:2.6s; }
     .sh:nth-of-type(5) { right:158px; top:38px; animation-delay:1.6s; animation-duration:3.4s; } .sh:nth-of-type(6) { right:196px; top:10px; animation-delay:2.6s; animation-duration:3s; }
-    @keyframes nbSh { 0%, 100% { opacity:.12; transform:scale(.5) rotate(0deg); } 45% { opacity:1; transform:scale(1.15) rotate(20deg); } 60% { opacity:.85; transform:scale(1) rotate(25deg); } }
+    @keyframes nbSh { 0%, 100% { opacity:.08; transform:scale(.5) rotate(0deg); } 45% { opacity:.8; transform:scale(1.05) rotate(20deg); } 60% { opacity:.65; transform:scale(.95) rotate(25deg); } }
     @media (prefers-reduced-motion:reduce) { .ban::after, .st, .sh, .bm * { animation:none; } }
   `;
   class NachtberichtBanner extends NachtberichtCard {
