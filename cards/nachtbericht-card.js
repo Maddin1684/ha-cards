@@ -1,3 +1,4 @@
+// nachtbericht-card v0.41 (21.12.2026): Banner-Stil d als eigene Mattglas-Karte (dunkelblaues Glas, Blur 24, feine Kante, Schatten) statt Theme-Hintergrund; Sterne realistisch: feiner fester Sternenhimmel + sechs Punktsterne, die unregelmäßig flackern (Szintillation) statt Kreuz-Strahlen.
 // nachtbericht-card v0.40 (21.12.2026): Banner-Stil d – Funkelsterne etwas gedämpfter (max. 80 % Deckkraft, schwächerer Schein), weiterhin ohne Glanz.
 // nachtbericht-card v0.39 (21.12.2026): Banner-Stile c (deckend wie Entitätszeilen: Kartenhintergrund, Radius, 56 px, mit Glanz) und d (deckend, ohne Glanz, sechs helle Funkelsterne mit Strahlen) – Test im test-bereich.
 // nachtbericht-card v0.38 (21.12.2026): Zeitstrahl – Temperatursturz/schneller Anstieg (ab 2,5 °C in 2 Std.), Nebel möglich (DWD-Nebelwahrscheinlichkeit ≥ 40 % im Stundenmittel, Luftfeuchte ≥ 96 %, Böen < 10 km/h, ab 2 Std.), Waschmaschine/Trockner fertig (mit Laufzeit, zugriff_wasche_*), Auto fertig geladen (Wallbox-Leistung, kWh, zugriff_energie), letzte Zeile Sonnenaufgang mit Tageslänge statt „Morgen“.
@@ -605,19 +606,22 @@
     .st:nth-of-type(4) { right:30px; top:34px; animation:nbTw 2.6s ease-in-out 2.2s infinite; }
     .st:nth-of-type(5) { right:150px; top:36px; animation:nbTw 3.6s ease-in-out .4s infinite; }
     @keyframes nbTw { 0%, 100% { opacity:0; transform:scale(.4); } 50% { opacity:.95; transform:scale(1); } }
-    /* v0.39: deckend wie die Entitätszeilen (c = mit Glanz, d = ohne Glanz, helle Funkelsterne) */
-    .c, .d { min-height:56px; border-radius:var(--ha-card-border-radius, 12px); background:var(--ha-card-background, var(--card-background-color, #1c1c1e)); padding:6px 10px 6px 4px; }
+    /* v0.41: c = deckend wie Entitätszeilen mit Glanz; d = eigene Karte aus Mattglas, ohne Glanz, Sternenhimmel */
+    .c { min-height:56px; border-radius:var(--ha-card-border-radius, 12px); background:var(--ha-card-background, var(--card-background-color, #1c1c1e)); padding:6px 10px 6px 4px; }
+    .d { min-height:60px; border-radius:16px; padding:8px 10px 8px 4px; background:linear-gradient(180deg, rgba(30,34,58,.78), rgba(20,22,38,.82));
+      -webkit-backdrop-filter:blur(24px) saturate(1.6); backdrop-filter:blur(24px) saturate(1.6); border:1px solid rgba(255,255,255,.09); box-shadow:0 8px 24px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06); }
     .d::after { content:none; animation:none; }
     .d .st { display:none; }
-    .sh { position:absolute; width:10px; height:10px; z-index:1; pointer-events:none; opacity:.12; animation:nbSh 3.2s ease-in-out infinite; }
-    .sh::before, .sh::after { content:""; position:absolute; left:50%; top:50%; background:#fff; border-radius:2px; transform:translate(-50%,-50%); box-shadow:0 0 4px rgba(220,225,255,.6); }
-    .sh::before { width:10px; height:1.4px; } .sh::after { width:1.4px; height:10px; }
-    .sh.k { width:6px; height:6px; } .sh.k::before { width:6px; height:1.2px; } .sh.k::after { width:1.2px; height:6px; }
-    .sh i { position:absolute; left:50%; top:50%; width:3px; height:3px; border-radius:50%; background:#fff; transform:translate(-50%,-50%); box-shadow:0 0 5px 1px rgba(210,220,255,.7); }
-    .sh:nth-of-type(1) { right:46px; top:8px; } .sh:nth-of-type(2) { right:84px; top:34px; animation-delay:1.1s; animation-duration:2.8s; }
-    .sh:nth-of-type(3) { right:122px; top:14px; animation-delay:2s; animation-duration:3.6s; } .sh:nth-of-type(4) { right:28px; top:36px; animation-delay:.5s; animation-duration:2.6s; }
-    .sh:nth-of-type(5) { right:158px; top:38px; animation-delay:1.6s; animation-duration:3.4s; } .sh:nth-of-type(6) { right:196px; top:10px; animation-delay:2.6s; animation-duration:3s; }
-    @keyframes nbSh { 0%, 100% { opacity:.08; transform:scale(.5) rotate(0deg); } 45% { opacity:.8; transform:scale(1.05) rotate(20deg); } 60% { opacity:.65; transform:scale(.95) rotate(25deg); } }
+    .d .him { position:absolute; inset:0; z-index:1; pointer-events:none;
+      background-image:radial-gradient(1px 1px at 62% 22%, rgba(255,255,255,.55), transparent 70%), radial-gradient(1px 1px at 71% 70%, rgba(255,255,255,.4), transparent 70%), radial-gradient(1px 1px at 79% 38%, rgba(255,255,255,.35), transparent 70%),
+        radial-gradient(1px 1px at 86% 80%, rgba(255,255,255,.45), transparent 70%), radial-gradient(1px 1px at 55% 78%, rgba(255,255,255,.3), transparent 70%), radial-gradient(1px 1px at 92% 18%, rgba(255,255,255,.35), transparent 70%),
+        radial-gradient(1px 1px at 48% 35%, rgba(255,255,255,.25), transparent 70%), radial-gradient(1px 1px at 67% 52%, rgba(255,255,255,.3), transparent 70%); }
+    .sh { position:absolute; z-index:1; pointer-events:none; width:2px; height:2px; border-radius:50%; background:#fff; box-shadow:0 0 3px 1px rgba(205,215,255,.55); opacity:.35; animation:nbSz 4s ease-in-out infinite; }
+    .sh.g { width:2.5px; height:2.5px; box-shadow:0 0 4px 1px rgba(205,215,255,.6), 0 0 9px 2px rgba(170,185,255,.18); }
+    .sh:nth-of-type(1) { right:46px; top:12px; } .sh:nth-of-type(2) { right:88px; top:36px; animation-delay:1.3s; animation-duration:5.2s; }
+    .sh:nth-of-type(3) { right:128px; top:15px; animation-delay:2.4s; animation-duration:3.6s; } .sh:nth-of-type(4) { right:30px; top:40px; animation-delay:.6s; animation-duration:4.6s; }
+    .sh:nth-of-type(5) { right:168px; top:40px; animation-delay:3.1s; animation-duration:5.8s; } .sh:nth-of-type(6) { right:206px; top:11px; animation-delay:1.9s; animation-duration:4.2s; }
+    @keyframes nbSz { 0%, 100% { opacity:.3; transform:scale(.85); } 20% { opacity:.75; transform:scale(1); } 28% { opacity:.45; } 36% { opacity:.85; transform:scale(1.1); } 50% { opacity:.4; transform:scale(.9); } 70% { opacity:.65; } }
     @media (prefers-reduced-motion:reduce) { .ban::after, .st, .sh, .bm * { animation:none; } }
   `;
   class NachtberichtBanner extends NachtberichtCard {
@@ -627,7 +631,7 @@
     _zeig(an) { const weg = !an; if (this.hidden === weg) return; this.hidden = weg; this.dispatchEvent(new Event('card-visibility-changed', { bubbles: true, composed: true })); }
     _build() {
       const r = this.attachShadow({ mode: 'open' });
-      r.innerHTML = `<style>${BCSS}</style><button class="ban ${this._stil}" id="b"><i class="st"></i><i class="st"></i><i class="st"></i><i class="st"></i><i class="st"></i>${this._stil === 'd' ? '<span class="sh"><i></i></span><span class="sh k"><i></i></span><span class="sh"><i></i></span><span class="sh k"><i></i></span><span class="sh k"><i></i></span><span class="sh k"><i></i></span>' : ''}<span class="ic">${MOND.replace('class="mond"', 'class="mond bm"')}</span>
+      r.innerHTML = `<style>${BCSS}</style><button class="ban ${this._stil}" id="b"><i class="st"></i><i class="st"></i><i class="st"></i><i class="st"></i><i class="st"></i>${this._stil === 'd' ? '<span class="him"></span><b class="sh g"></b><b class="sh"></b><b class="sh g"></b><b class="sh"></b><b class="sh"></b><b class="sh"></b>' : ''}<span class="ic">${MOND.replace('class="mond"', 'class="mond bm"')}</span>
         <span class="tx"><span id="t"></span><small id="s"></small></span><ha-icon class="ch" icon="mdi:chevron-right"></ha-icon></button>`;
       this.$ = (i) => r.getElementById(i); this.hidden = true;
       this.$('b').addEventListener('click', () => this._tipp());
