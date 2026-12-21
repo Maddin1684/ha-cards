@@ -1,3 +1,4 @@
+// kamera-live-card v3.81 (21.12.2026): iPad – HAs Lautsprecher-Knopf unter dem Haustuer-Knopf wird nach Lage ausgeblendet (v3.80 fand ihn ueber die Beschriftung nicht).
 // kamera-live-card v3.80 (21.12.2026): iPad – liegt der Haustuer-Knopf im Bild, wird HAs Ton-Knopf (lautlos) dort ausgeblendet.
 // kamera-live-card v3.79 (21.12.2026): iPad – Kreuz/Haustuer waren unsichtbar (lagen ausserhalb des HA-Fensters); Platz jetzt am echten Fensterrand gemessen (auch ueber Slots), ohne Platz unten ins Bild: Kreuz rechts, Haustuer links.
 // kamera-live-card v3.78 (21.12.2026): Zoom +/- gedrueckt halten im HA-Fenster klappt (iOS brach das lange Druecken ab: Textauswahl/Callout aus, pointercancel beim Zoom ignoriert).
@@ -1748,14 +1749,18 @@
       this._lage(); this._zTxt();
     }
     disconnectedCallback() { this._stop(true); clearInterval(this._chk); ['pointerup', 'pointercancel', 'blur', 'touchend'].forEach((t) => window.removeEventListener(t, this._up)); }
-    // v3.80: HA-Knopf Ton an/aus im Kamerabild verstecken (Beschriftung enthaelt Ton/Stumm/mute/volume)
+    // v3.81: HA-Knoepfe (Lautsprecher/Ton) verstecken, die unter dem Haustuer-Knopf im Bild liegen – nach Lage statt Beschriftung
     _tonWeg() {
-      const re = /(mute|unmute|stumm|ton\b|ton |volume|lautst|lautsprecher|sound|audio)/i;
-      const geh = (r, t) => { if (!r || t > 8) return; r.querySelectorAll('ha-icon-button, button, ha-button, mwc-icon-button').forEach((b) => {
-        const l = [b.getAttribute('label'), b.getAttribute('aria-label'), b.getAttribute('title'), b.label].filter(Boolean).join(' ');
-        if (re.test(l) && b.style.display !== 'none') b.style.display = 'none'; });
-        r.querySelectorAll('*').forEach((e) => { if (e.shadowRoot) geh(e.shadowRoot, t + 1); }); };
-      if (this.cam) { geh(this.cam.shadowRoot, 0); geh(this.cam, 0); const p = this.cam.parentElement; if (p) geh(p, 0); }
+      const tu = this._r && this._r.querySelector('.tu'); if (!tu || !this.dialog) return;
+      const a = tu.getBoundingClientRect(); if (!a.width) return;
+      const sel = 'ha-icon-button, ha-outlined-icon-button, ha-filled-icon-button, ha-button, mwc-icon-button, button, [role=button]';
+      const geh = (r, t) => { if (!r || t > 10) return; r.querySelectorAll(sel).forEach((b) => {
+          if (b.closest && b.closest('klc-ptz')) return;
+          const q = b.getBoundingClientRect(); if (!q.width || q.width > 140 || q.height > 140) return;
+          if (q.right > a.left - 8 && q.left < a.right + 8 && q.bottom > a.top - 8 && q.top < a.bottom + 8 && b.style.visibility !== 'hidden') b.style.visibility = 'hidden';
+        });
+        r.querySelectorAll('*').forEach((e) => { if (e.shadowRoot && e.localName !== 'klc-ptz') geh(e.shadowRoot, t + 1); }); };
+      geh(this.dialog.shadowRoot, 0);
     }
     _haptic() { try { window.dispatchEvent(new CustomEvent('haptic', { detail: 'light' })); } catch (e) {} try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} }
     _start(o) {
