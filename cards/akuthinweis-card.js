@@ -1,3 +1,4 @@
+// akuthinweis-card v1.31 (21.12.2026): Pille auf dem iPad linksbündig und nur so breit wie Bild/Icon + Kurzwort (vorher fest 118 px, Inhalt mittig).
 // akuthinweis-card v1.30 (21.12.2026): Testmeldung „Test · Person im Hof“ (input_boolean.akut_test) entfernt.
 // akuthinweis-card v1.29 (21.12.2026): Person/Tier öffnet das HA-Kamerafenster in HD; darin sitzt wie im Vollbild der Kamerakarte das PTZ-Steuerkreuz und bei Hof die Haustür (über window.kameraPtz der kamera-live-card).
 // akuthinweis-card v1.28 (20.12.2026): Person/Tier im Hof/Garten bleiben 3 Min. nach der letzten Erkennung stehen (vorher nur, solange sensor.smart_feed_state auf person_… stand – nach Sekunden „door“/„ok“, Banner weg); mehrere Erkennungen kurz hintereinander = ein Anlass, Untertext „vor x Min.“.
@@ -332,7 +333,7 @@ const CSS_BANNER = `
 .k{display:none;font-size:13px;font-weight:600;white-space:nowrap}
 .f{position:absolute;left:0;bottom:0;height:2px;background:var(--c);opacity:.8}
 /* Pille */
-.b.klein{width:118px;height:34px;border-radius:17px;padding:0 12px;gap:7px;justify-content:center}
+.b.klein{width:118px;height:34px;border-radius:17px;padding:0 12px;gap:7px;justify-content:flex-start}
 .b.klein .tx,.b.klein .go,.b.klein .f{display:none}
 .b.klein .k{display:block}
 .b.klein ha-icon.ic{--mdc-icon-size:17px}
@@ -426,7 +427,7 @@ class AkuthinweisCard extends HTMLElement {
     this._sig = sig; this._zeig(m, true);
   }
   _aktualisiere(m) { this._akt = m; const b = this._b, t = b.querySelector('.t'), s = b.querySelector('.s'), k = b.querySelector('.k');
-    b.style.setProperty('--c', m.c); if (t) t.textContent = m.t; if (s) s.textContent = m.s; if (k) k.textContent = m.kurz || ''; }
+    b.style.setProperty('--c', m.c); if (t) t.textContent = m.t; if (s) s.textContent = m.s; if (k) k.textContent = m.kurz || ''; if (b.classList.contains('klein')) this._lage(true); }
   getCardSize() { return 6; }
 
   connectedCallback() {
@@ -485,9 +486,17 @@ class AkuthinweisCard extends HTMLElement {
     const vw = window.innerWidth, mitte = (r.top + r.bottom) / 2, breit = vw >= 700;
     let L, T, W, H;
     if (!klein) { W = Math.min(520, vw - 20); H = 56; L = (vw - W) / 2; T = r.bottom + 14; }
-    else if (breit) { W = 118; H = 34; L = r.right + 10; T = mitte - 17; }
+    else if (breit) { W = this._pillW(); H = 34; L = r.right + 10; T = mitte - 17; }
     else { W = Math.min(520, vw - 20); H = 56; L = (vw - W) / 2; T = r.bottom + 14; }   // iPhone: bleibt Banner
     Object.assign(b.style, { left: L + 'px', right: 'auto', margin: '0', top: T + 'px', width: W + 'px', height: H + 'px' });
+  }
+  _pillW() {   // v1.31: Pille so breit wie Bild/Icon + Kurzwort (statt fest 118 px)
+    const b = this._b, k = b.querySelector('.k'), txt = k ? k.textContent.trim() : '';
+    const icon = b.classList.contains('mitbild') ? 24 : 17;
+    if (!txt) return 12 + icon + 12;
+    const cv = this._cv || (this._cv = document.createElement('canvas').getContext('2d'));
+    cv.font = '600 13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif';
+    return Math.ceil(12 + icon + 7 + cv.measureText(txt).width + 12);
   }
   _personenAus(aus) {   // iPhone: Personenbilder ausblenden, solange die Pille an ihrer Stelle steht
     const el = this._prEl; if (!el) return;
