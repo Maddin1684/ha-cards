@@ -1,3 +1,4 @@
+// kamera-live-card v3.84 (21.12.2026): pillen_stil v1 – Pillen behalten exakt ihre bisherige Groesse (auch kompakt: 11 px, Icons 12 px), Pfeil kompakt 15 px.
 // kamera-live-card v3.83 (21.12.2026): Option pillen_stil: v1 – Zaehl-Pillen unter dem Bild mit mehr Kontrast (hellere Pille, Nullen blasser, Icons 14 px), Kamera mit Treffern heute zart rot getoent mit feinem Rand (nur Tier: gelb), Pfeil rechts zeigt Aufklappen. (Kacheln-Test v3.82 wieder entfernt.)
 // kamera-live-card v3.81 (21.12.2026): iPad – HAs Lautsprecher-Knopf unter dem Haustuer-Knopf wird nach Lage ausgeblendet (v3.80 fand ihn ueber die Beschriftung nicht).
 // kamera-live-card v3.80 (21.12.2026): iPad – liegt der Haustuer-Knopf im Bild, wird HAs Ton-Knopf (lautlos) dort ausgeblendet.
@@ -251,12 +252,11 @@
     ha-card.compact .tlt .cap ha-icon { --mdc-icon-size:12px; }
     .tlt .chev { margin-left:auto; transition:transform .2s; }
     .tl.v1 .tlt .cap { background:rgba(118,118,128,.24); color:#fff; }
-    .tl.v1 .tlt .cap ha-icon { --mdc-icon-size:14px; }
     .tl.v1 .tlt .cap ha-icon.z { opacity:.22; } .tl.v1 .tlt .cap b.z { color:rgba(255,255,255,.22); }
     .tl.v1 .tlt .cap.hp { background:rgba(255,69,58,.2); box-shadow:inset 0 0 0 1px rgba(255,69,58,.45); }
     .tl.v1 .tlt .cap.ht { background:rgba(255,214,10,.16); box-shadow:inset 0 0 0 1px rgba(255,214,10,.4); }
     .tl.v1 .tlt > ha-icon.chev { --mdc-icon-size:18px; color:rgba(255,255,255,.45); flex:none; }
-    ha-card.compact .tl.v1 .tlt > ha-icon.chev { display:inline-flex; }
+    ha-card.compact .tl.v1 .tlt > ha-icon.chev { display:inline-flex; --mdc-icon-size:15px; margin-left:auto; }
     .tl.open .tlt .chev { transform:rotate(180deg); }
     .tlb { display:none; padding:0 6px 6px; }
     .tl.open .tlb { display:block; }
