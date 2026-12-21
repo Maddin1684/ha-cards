@@ -58,7 +58,7 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 
 - Ersetzt die Footer-Kachel. Banner oben, wächst aus der Dynamic Island und leuchtet dabei kurz in der Meldungsfarbe nach außen auf (0,2 s nach Start, 0,6 s); auf iPad/Desktop nach 8 s Pille (Icon + Kurzwort), Tippen klappt auf.
 - Aussehen wie bisher: Mattglas `rgba(48,46,66,.58)`, Blur 18 + Sättigung 1.5, Farbschein von links in der Meldungsfarbe, Icon ohne Kreis, Titel 14 px + graue Zeile 12 px; oben mit weichem Schatten.
-- Pille (iPad/Desktop): linksbündig, genau so breit wie Bild/Icon + Kurzwort (12 px Rand, 7 px Abstand), keine feste Breite.
+- Pille (iPad/Desktop): linksbündig, genau so breit wie Inhalt, keine feste Breite. Mit Kamerabild: Bild 26 px ganz links (4 px Rand), Text 6 px dahinter, rechts 13 px. Mit Icon: 10 px links, Icon 17 px, 6 px Abstand, rechts 12 px.
 - Lage richtet sich nach den Personenbildern (`personen-leiste-card`): Banner mittig unter der Kopfleiste; Pille auf iPad/Desktop (ab 700 px) rechts neben den Personen, auf dem iPhone gibt es keine Pille – das Banner bleibt groß unter der Kopfleiste stehen. Banner liegt in der obersten Ebene (Popover), nichts darüber.
 - Immer nur eine Meldung, nach Rang. Antippen: Bestätigen per Fenster von unten (grüner Hauptknopf), danach automatisch Sprung zur Karte; Infos springen direkt zur Karte; Person/Tier öffnet den Live-Stream (Kamerabild rechts im Banner, in der Pille rund). Einsatz nur „Gesehen“, kein Sprung.
 - Hochwischen = gesehen (kein ×). Seitlich wischen oder „Später“ im Fenster = verschieben: kommt beim nächsten Öffnen der App wieder. Gesehene Meldungen kommen beim gleichen Anlass nie wieder, bei neuem Anlass erst nach ihrer Ruhezeit.

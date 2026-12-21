@@ -1,3 +1,4 @@
+// akuthinweis-card v1.33 (21.12.2026): Pille wie Variante G – Kamerabild ganz links (26 px, 4 px Rand), Text mit 6 px direkt dahinter, Breite exakt nach Inhalt.
 // akuthinweis-card v1.32 (21.12.2026): Breite nach Inhalt gilt auch ohne Personenleiste (Test-Ansicht).
 // akuthinweis-card v1.31 (21.12.2026): Pille auf dem iPad linksbündig und nur so breit wie Bild/Icon + Kurzwort (vorher fest 118 px, Inhalt mittig).
 // akuthinweis-card v1.30 (21.12.2026): Testmeldung „Test · Person im Hof“ (input_boolean.akut_test) entfernt.
@@ -52,7 +53,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.28';
+const V = '1.33';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0, tier: 0, person_hof: 0, person_garten: 0, animal_hof: 0, animal_garten: 0, tuer: 1 };
@@ -334,12 +335,13 @@ const CSS_BANNER = `
 .k{display:none;font-size:13px;font-weight:600;white-space:nowrap}
 .f{position:absolute;left:0;bottom:0;height:2px;background:var(--c);opacity:.8}
 /* Pille */
-.b.klein{width:118px;height:34px;border-radius:17px;padding:0 12px;gap:7px;justify-content:flex-start}
+.b.klein{width:118px;height:34px;border-radius:17px;padding:0 12px 0 10px;gap:6px;justify-content:flex-start}
+.b.klein.mitbild{padding:0 13px 0 4px}
 .b.klein .tx,.b.klein .go,.b.klein .f{display:none}
 .b.klein .k{display:block}
 .b.klein ha-icon.ic{--mdc-icon-size:17px}
 .pic{width:44px;height:33px;border-radius:7px;object-fit:cover;flex:none;background:#222}
-.b.klein .pic{width:24px;height:24px;border-radius:50%;order:-1}
+.b.klein .pic{width:26px;height:26px;border-radius:50%;order:-1}
 .b.klein.mitbild ha-icon.ic{display:none}
 .b.klein.rund{padding:0;gap:0}
 .b.klein.rund .k{display:none}
@@ -493,11 +495,11 @@ class AkuthinweisCard extends HTMLElement {
   }
   _pillW() {   // v1.31: Pille so breit wie Bild/Icon + Kurzwort (statt fest 118 px)
     const b = this._b, k = b.querySelector('.k'), txt = k ? k.textContent.trim() : '';
-    const icon = b.classList.contains('mitbild') ? 24 : 17;
-    if (!txt) return 12 + icon + 12;
+    const bild = b.classList.contains('mitbild'), links = bild ? 4 + 26 : 10 + 17, rechts = bild ? 13 : 12;   // v1.33: wie Variante G – Bild ganz links, Text direkt dahinter
+    if (!txt) return links + rechts;
     const cv = this._cv || (this._cv = document.createElement('canvas').getContext('2d'));
     cv.font = '600 13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif';
-    return Math.ceil(12 + icon + 7 + cv.measureText(txt).width + 12);
+    return Math.ceil(links + 6 + cv.measureText(txt).width + rechts);
   }
   _personenAus(aus) {   // iPhone: Personenbilder ausblenden, solange die Pille an ihrer Stelle steht
     const el = this._prEl; if (!el) return;
