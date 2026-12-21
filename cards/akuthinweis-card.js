@@ -1,3 +1,4 @@
+// akuthinweis-card v1.31 (21.12.2026): Haustür-Regler (auch im Kamera-Vollbild) mit Text „Wischen: Haustür öffnen“ wie im Kamera-Menü.
 // akuthinweis-card v1.33 (21.12.2026): Pille wie Variante G – Kamerabild ganz links (26 px, 4 px Rand), Text mit 6 px direkt dahinter, Breite exakt nach Inhalt.
 // akuthinweis-card v1.32 (21.12.2026): Breite nach Inhalt gilt auch ohne Personenleiste (Test-Ansicht).
 // akuthinweis-card v1.31 (21.12.2026): Pille auf dem iPad linksbündig und nur so breit wie Bild/Icon + Kurzwort (vorher fest 118 px, Inhalt mittig).
@@ -752,7 +753,7 @@ button ha-icon{--mdc-icon-size:22px;display:flex}
   _knopf() { const w = this._r.getElementById('w'); w.innerHTML = '<button><ha-icon icon="phu:panel-glass-door-4-locked"></ha-icon>Haustür öffnen</button>'; w.firstChild.onclick = () => this._regler(); }
   _regler() {
     const w = this._r.getElementById('w');
-    w.innerHTML = '<div class="sl"><i class="fl"></i><span class="kn"><ha-icon icon="mdi:chevron-double-right"></ha-icon></span><span class="tx">Zum Öffnen schieben</span></div>';
+    w.innerHTML = '<div class="sl"><i class="fl"></i><span class="kn"><ha-icon icon="mdi:chevron-double-right"></ha-icon></span><span class="tx">Wischen: Haustür öffnen</span></div>';
     window.dispatchEvent(new CustomEvent('haptic', { detail: 'light' }));
     const sl = w.firstChild, kn = sl.querySelector('.kn'), fl = sl.querySelector('.fl'), tx = sl.querySelector('.tx'); let x0 = null, dx = 0, max = 0;
     const set = (v) => { kn.style.transform = `translateX(${v}px)`; fl.style.width = (56 + v) + 'px'; tx.style.opacity = String(Math.max(0, 1 - v / (max * 0.5 || 1))); };
