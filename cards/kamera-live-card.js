@@ -1,3 +1,4 @@
+// kamera-live-card v3.96 (21.12.2026): Home-Mitte bestaetigt in vollem Apple-Gruen (#30d158).
 // kamera-live-card v3.95 (21.12.2026): Steuerkreuz – Mitte zeigt Home (ptz.home), 0,6 s halten faehrt die Standardposition an (Ring laeuft voll, dann gruen); Pfeile weiter nach aussen.
 // kamera-live-card v3.94 (21.12.2026): HA-Kamerafenster – Platzhalter (letztes Livebild der Karte bzw. HD-Standbild) bis der Stream laeuft, dann weich ausgeblendet.
 // kamera-live-card v3.93 (21.12.2026): Wisch-Regler-Text „Wischen: Haustür öffnen“ (passt; wird auf schmalen Karten bis 12 px kleiner).
@@ -1780,7 +1781,8 @@
 .c svg circle{fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:100 100;stroke-dashoffset:100}
 .c.halt svg circle{transition:stroke-dashoffset .6s linear;stroke-dashoffset:0}
 .c.halt{background:rgba(255,255,255,.22);color:#fff}
-.c.ok{background:rgba(48,209,88,.35);color:#fff}
+.c.ok{background:#30d158;border-color:#30d158;color:#fff}
+.c.ok svg circle{stroke:#30d158}
 .ring{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:conic-gradient(from var(--a,0deg),transparent 0 315deg,rgba(255,255,255,.38) 335deg,transparent 355deg);opacity:0;transition:opacity .2s}
 .pad.moving .ring{opacity:1}
 .zm{position:absolute;display:flex;align-items:center;justify-content:space-between;padding:4px;pointer-events:none;background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
