@@ -1,3 +1,4 @@
+// kamera-live-card v3.93 (21.12.2026): Wisch-Regler-Text „Wischen: Haustür öffnen“ (passt; wird auf schmalen Karten bis 12 px kleiner).
 // kamera-live-card v3.92 (21.12.2026): Wisch-Regler – weichere Glaskanten (Rand und Lichtkante zarter, Schatten leichter).
 // kamera-live-card v3.91 (21.12.2026): Wisch-Regler – Knopf wieder rot mit weissem Tuer-Icon (K1); Glanz-Lauf deutlicher (Grundtext gedimmt, breiter heller Streifen, leichter Schatten).
 // kamera-live-card v3.90 (21.12.2026): Wisch-Regler als Rauchglas (G2) – leicht dunkel getoent, stark weichgezeichnet, Lichtkante; weisser Knopf mit rotem Tuer-Icon, weisser Glanz-Text.
@@ -202,11 +203,11 @@
     .bar ha-icon { --mdc-icon-size:var(--ki,18px); display:inline-flex; }
     .bar button.tuerb.per ha-icon { animation:klcTuerIc 1.8s ease-in-out infinite; }
     @keyframes klcTuerIc { 0%,100% { color:#fff; filter:none; } 50% { color:#ff453a; filter:drop-shadow(0 0 4px rgba(255,69,58,.85)); } }
-    .tsl { position:absolute; left:50%; bottom:8px; transform:translate(-50%,6px); width:min(320px, calc(100% - 16px)); height:44px; border-radius:22px; box-sizing:border-box;
+    .tsl { container-type:inline-size; position:absolute; left:50%; bottom:8px; transform:translate(-50%,6px); width:min(320px, calc(100% - 16px)); height:44px; border-radius:22px; box-sizing:border-box;
       background:rgba(40,40,52,.38); border:1px solid rgba(255,255,255,.1); box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 .5px rgba(255,255,255,.06),0 6px 20px rgba(0,0,0,.25); -webkit-backdrop-filter:blur(30px) saturate(1.6); backdrop-filter:blur(30px) saturate(1.6);
       opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; touch-action:none; -webkit-user-select:none; user-select:none; z-index:6; }
     .tsl.on { opacity:1; transform:translate(-50%,0); pointer-events:auto; }
-    .tsl span { position:absolute; left:48px; right:44px; top:0; bottom:0; display:flex; align-items:center; justify-content:center; font:600 14px -apple-system,BlinkMacSystemFont,sans-serif; pointer-events:none;
+    .tsl span { position:absolute; left:46px; right:40px; top:0; bottom:0; display:flex; align-items:center; justify-content:center; font:600 clamp(12px, 4.6cqw, 14px) -apple-system,BlinkMacSystemFont,sans-serif; white-space:nowrap; pointer-events:none;
       color:#fff; background:linear-gradient(100deg, rgba(255,255,255,.45) 0%, rgba(255,255,255,.45) 32%, #fff 46%, #fff 54%, rgba(255,255,255,.45) 68%, rgba(255,255,255,.45) 100%); filter:drop-shadow(0 1px 2px rgba(0,0,0,.45)); background-size:250% 100%; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; animation:klcGlanz 2.4s linear infinite; }
     .tsl.ok span { -webkit-text-fill-color:#30d158; animation:none; background:none; }
     @keyframes klcGlanz { from { background-position:100% 0; } to { background-position:-150% 0; } }
@@ -541,7 +542,7 @@
           b.addEventListener('click', (ev) => { ev.stopPropagation(); this._haptic(); this._tslOpen(m); });
           m.bar.appendChild(b); m.tuerB = b;
           const sl = document.createElement('div'); sl.className = 'tsl';
-          sl.innerHTML = '<span>Wischen zum Öffnen</span><div class="kn"><ha-icon icon="mdi:door-open"></ha-icon></div><button class="tx" aria-label="Abbrechen"><ha-icon icon="mdi:close"></ha-icon></button>';
+          sl.innerHTML = '<span>Wischen: Haustür öffnen</span><div class="kn"><ha-icon icon="mdi:door-open"></ha-icon></div><button class="tx" aria-label="Abbrechen"><ha-icon icon="mdi:close"></ha-icon></button>';
           ['click', 'pointerdown'].forEach((t) => sl.addEventListener(t, (ev) => ev.stopPropagation()));
           sl.querySelector('.tx').addEventListener('click', (ev) => { ev.stopPropagation(); this._tslZu(m); });
           const kn = sl.querySelector('.kn'); let dr = null;
@@ -825,7 +826,7 @@
     _tslOpen(m) {
       const sl = m.tsl; if (!sl) return;
       this._barHide(m);
-      sl.classList.remove('ok'); sl.querySelector('span').textContent = 'Wischen zum Öffnen';
+      sl.classList.remove('ok'); sl.querySelector('span').textContent = 'Wischen: Haustür öffnen';
       const kn = sl.querySelector('.kn'); kn.style.left = '4px'; kn.innerHTML = '<ha-icon icon="mdi:door-open"></ha-icon>';
       sl.classList.add('on');
       clearTimeout(m.tslT); m.tslT = setTimeout(() => this._tslZu(m), 6000);
