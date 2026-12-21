@@ -1,3 +1,4 @@
+// kamera-live-card v3.94 (21.12.2026): HA-Kamerafenster – Platzhalter (letztes Livebild der Karte bzw. HD-Standbild) bis der Stream laeuft, dann weich ausgeblendet.
 // kamera-live-card v3.93 (21.12.2026): Wisch-Regler-Text „Wischen: Haustür öffnen“ (passt; wird auf schmalen Karten bis 12 px kleiner).
 // kamera-live-card v3.92 (21.12.2026): Wisch-Regler – weichere Glaskanten (Rand und Lichtkante zarter, Schatten leichter).
 // kamera-live-card v3.91 (21.12.2026): Wisch-Regler – Knopf wieder rot mit weissem Tuer-Icon (K1); Glanz-Lauf deutlicher (Grundtext gedimmt, breiter heller Streifen, leichter Schatten).
@@ -363,7 +364,7 @@
       this._c = c;
       this._built = false;
       // v3.74: PTZ-/Tuer-Einstellungen je Kamera-Entitaet merken (fuer das HA-Kamerafenster, auch aus der akuthinweis-card)
-      if (c.vollbild && window.kameraPtz) c.cameras.forEach((cam) => { if (!cam.ptz && !cam.tuer) return; const v = { ptz: cam.ptz, tuer: cam.tuer };
+      if (c.vollbild && window.kameraPtz) c.cameras.forEach((cam) => { if (!cam.ptz && !cam.tuer) return; const v = { ptz: cam.ptz, tuer: cam.tuer, snap: cam.snapshot_hd || cam.snapshot, ck: 'klc:' + cam.camera };
         [cam.camera, cam.hd_entity, ...(cam.controls || []).filter((x) => x.more_info).map((x) => x.more_info)].forEach((e) => { if (e) window.kameraPtz.cfg[e] = v; }); });
       // v3.37: alte Player beenden, bevor die Karte neu aufgebaut wird
       (this._cams || []).forEach((m) => { this._kill(m.card); m.card = null; });
@@ -1173,7 +1174,7 @@
     }
 
     // v3.74: Steuerkreuz (und bei Hof die Haustuer) ins HA-Kamerafenster – ueber window.kameraPtz, das nutzt auch die akuthinweis-card
-    _ptzIns(cam, ent) { if (window.kameraPtz) window.kameraPtz.ins(this._hass, ent, { ptz: cam.ptz, tuer: cam.tuer }); }
+    _ptzIns(cam, ent) { if (window.kameraPtz) window.kameraPtz.ins(this._hass, ent, { ptz: cam.ptz, tuer: cam.tuer, snap: cam.snapshot_hd || cam.snapshot, ck: 'klc:' + cam.camera }); }
 
     _run(ctl) {
       if (ctl.url) { window.open(ctl.url, '_blank'); return; }
@@ -1781,7 +1782,9 @@
 .zm button:active{background:rgba(255,255,255,.2)}
 .tu{position:absolute;pointer-events:auto}
 .zv{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--ps,120px) / 2 + var(--zb,44px) / 2 + 14px);font:11px -apple-system,BlinkMacSystemFont,sans-serif;color:rgba(255,255,255,.8);font-variant-numeric:tabular-nums;white-space:nowrap}
-</style><div class="ly"><div class="pad gl"><div class="ring"></div>${['u', 'd', 'l', 'r'].map((d) => `<div class="w" data-d="${d}"><ha-icon icon="mdi:chevron-${{ u: 'up', d: 'down', l: 'left', r: 'right' }[d]}"></ha-icon></div>`).join('')}<div class="c">PTZ</div></div>
+.pz{position:absolute;left:0;top:0;width:100%;height:100%;background:#000 center/contain no-repeat;transition:opacity .45s;pointer-events:none}
+.pz.weg{opacity:0}
+</style><div class="ly"><div class="pz"></div><div class="pad gl"><div class="ring"></div>${['u', 'd', 'l', 'r'].map((d) => `<div class="w" data-d="${d}"><ha-icon icon="mdi:chevron-${{ u: 'up', d: 'down', l: 'left', r: 'right' }[d]}"></ha-icon></div>`).join('')}<div class="c">PTZ</div></div>
 <div class="zm"><button data-z="-1" aria-label="Zoom -"><ha-icon icon="mdi:minus"></ha-icon></button><span class="zv"></span><button data-z="1" aria-label="Zoom +"><ha-icon icon="mdi:plus"></ha-icon></button></div></div>`;
       const ptz = this.ptz || {};
       if (!ptz.zoom) r.querySelector('.zm').remove();
@@ -1812,9 +1815,12 @@
         const d = this.dialog, id = d && (d.entityId ?? d._entityId);
         if (d && d.isConnected && this.cam && !this.cam.isConnected && (!id || id === this.entity)) { const nc = KlcPtz.findeCam(d.shadowRoot, 0); if (nc) { this.cam = nc; nc.after(this); return; } }
         if (!d || !d.isConnected || (this.cam && !this.cam.isConnected) || id === null || id === '' || (id && this.entity && id !== this.entity)) { this.remove(); return; }
-        this._lage(); this._zTxt(); if (this._stumm) this._tonWeg();
+        this._lage(); this._zTxt(); if (this._stumm) this._tonWeg(); this._pzChk();
       }, 300);
-      this._lage(); this._zTxt();
+      // v3.94: Platzhalter – letztes Livebild der Karte (bzw. HD-Standbild), bis der Stream laeuft
+      { const pz = r.querySelector('.pz'); let u = null; try { const ca = JSON.parse(localStorage.getItem(this.ck) || 'null'); u = ca && ca.p; } catch (e) {} u = u || this.snap;
+        if (u) { pz.style.backgroundImage = `url("${u}")`; this._pzT0 = Date.now(); } else pz.remove(); }
+      this._lage(); this._zTxt(); this._pzChk();
     }
     disconnectedCallback() { this._stop(true); clearInterval(this._chk); ['pointerup', 'pointercancel', 'blur', 'touchend'].forEach((t) => window.removeEventListener(t, this._up)); }
     // v3.81: HA-Knoepfe (Lautsprecher/Ton) verstecken, die unter dem Haustuer-Knopf im Bild liegen – nach Lage statt Beschriftung
@@ -1829,6 +1835,13 @@
         });
         r.querySelectorAll('*').forEach((e) => { if (e.shadowRoot && e.localName !== 'klc-ptz') geh(e.shadowRoot, t + 1); }); };
       geh(this.dialog.shadowRoot, 0);
+    }
+    _pzChk() {
+      const pz = this._r && this._r.querySelector('.pz'); if (!pz || pz.classList.contains('weg')) return;
+      const alle = (r, t, out) => { if (!r || t > 6) return out; if (r.querySelectorAll) r.querySelectorAll('video').forEach((x) => out.push(x)); for (const e of r.querySelectorAll('*')) if (e.shadowRoot) alle(e.shadowRoot, t + 1, out); return out; };
+      const laeuft = this.cam && alle(this.cam.shadowRoot, 0, alle(this.cam, 0, [])).some((v) => v.readyState >= 2 && v.currentTime > 0.2);
+      const img = this.cam && alle(this.cam.shadowRoot, 0, []).length === 0; // MJPEG/Standbild statt Video: nicht ewig verdecken
+      if (laeuft || Date.now() - (this._pzT0 || 0) > (img ? 4000 : 15000)) { pz.classList.add('weg'); setTimeout(() => pz.remove(), 600); }
     }
     _haptic() { try { window.dispatchEvent(new CustomEvent('haptic', { detail: 'light' })); } catch (e) {} try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} }
     _start(o) {
@@ -1909,7 +1922,7 @@
   // v3.74: gemeinsamer Einstieg – ins(hass, entity[, cfg]) setzt Kreuz/Tuer ins gerade geoeffnete HA-Kamerafenster; true = erledigt
   window.kameraPtz = window.kameraPtz || { cfg: {}, el: null, t: null };
   window.kameraPtz.ins = function (hass, ent, cfg) {
-    const c = cfg || this.cfg[ent]; if (!c || !(c.ptz || c.tuer)) return false;
+    const c = cfg || this.cfg[ent]; if (!c || !(c.ptz || c.tuer || c.snap)) return false;
     const ha = document.querySelector('home-assistant'); let n = 0;
     clearInterval(this.t);
     this.t = setInterval(() => {
@@ -1920,7 +1933,7 @@
       clearInterval(this.t);
       KlcPtz.alle(sr, 0, []).forEach((x) => x.remove());
       const w = document.createElement('klc-ptz');
-      w.hass = hass; w.ptz = c.ptz || {}; w.tuer = c.tuer; w.dialog = d; w.entity = ent; w.cam = cam;
+      w.hass = hass; w.ptz = c.ptz || {}; w.tuer = c.tuer; w.snap = c.snap; w.ck = c.ck; w.dialog = d; w.entity = ent; w.cam = cam;
       this.el = w; cam.after(w);
     }, 100);
     return true;
