@@ -1,3 +1,4 @@
+// kamera-live-card v3.86 (21.12.2026): Pillen-Test (pillen_stil v1, v3.83–3.85) wieder entfernt – Zaehl-Pillen bleiben wie bisher.
 // kamera-live-card v3.85 (21.12.2026): pillen_stil v1 ohne Pfeil (Tippen auf die Pillen reicht).
 // kamera-live-card v3.84 (21.12.2026): pillen_stil v1 – Pillen behalten exakt ihre bisherige Groesse (auch kompakt: 11 px, Icons 12 px), Pfeil kompakt 15 px.
 // kamera-live-card v3.83 (21.12.2026): Option pillen_stil: v1 – Zaehl-Pillen unter dem Bild mit mehr Kontrast (hellere Pille, Nullen blasser, Icons 14 px), Kamera mit Treffern heute zart rot getoent mit feinem Rand (nur Tier: gelb), Pfeil rechts zeigt Aufklappen. (Kacheln-Test v3.82 wieder entfernt.)
@@ -252,10 +253,6 @@
     ha-card.compact .tlt .cap { padding:3px 7px; gap:3px; font-size:11px; }
     ha-card.compact .tlt .cap ha-icon { --mdc-icon-size:12px; }
     .tlt .chev { margin-left:auto; transition:transform .2s; }
-    .tl.v1 .tlt .cap { background:rgba(118,118,128,.24); color:#fff; }
-    .tl.v1 .tlt .cap ha-icon.z { opacity:.22; } .tl.v1 .tlt .cap b.z { color:rgba(255,255,255,.22); }
-    .tl.v1 .tlt .cap.hp { background:rgba(255,69,58,.2); box-shadow:inset 0 0 0 1px rgba(255,69,58,.45); }
-    .tl.v1 .tlt .cap.ht { background:rgba(255,214,10,.16); box-shadow:inset 0 0 0 1px rgba(255,214,10,.4); }
     .tl.open .tlt .chev { transform:rotate(180deg); }
     .tlb { display:none; padding:0 6px 6px; }
     .tl.open .tlb { display:block; }
@@ -1148,7 +1145,6 @@
         if (this._tl.open) this._tlLoad();
       });
       el.querySelector('.tlb').addEventListener('click', (ev) => this._tlClick(ev));
-      if (this._c.pillen_stil === 'v1') el.classList.add('v1');   // v3.83
       // v3.63: Knopf „Nachtbericht“ in der Aufnahmen-Liste (Status von window.nachtbericht)
       if (this._c.nachtbericht !== false) { this._nbWant = true;
         window.addEventListener('nachtbericht-gesehen', () => { this._nbNeu = false; if (this._tl && this._tl.open) this._tlRender(); }); }
@@ -1257,9 +1253,7 @@
       T.el.querySelector('.cnt').innerHTML = T.clips.length || T.cache[this._tlDate().toDateString()] ?
         this._cams.map((m, ci) => {
           const own = det.filter((c) => c.ci === ci);
-          const nP1 = own.filter((c) => c.types.includes('Person')).length, nT1 = own.filter((c) => c.types.includes('Animal')).length;
-          const ton = this._c.pillen_stil === 'v1' ? (nP1 ? ' hp' : nT1 ? ' ht' : '') : '';
-          return `<span class="cap${ton}">${m.cam.name} ${ic('phu:camera-person', '#ff453a', nP1)}${ic('phu:camera-pet', '#ffd60a', nT1)}</span>`;
+          return `<span class="cap">${m.cam.name} ${ic('phu:camera-person', '#ff453a', own.filter((c) => c.types.includes('Person')).length)}${ic('phu:camera-pet', '#ffd60a', own.filter((c) => c.types.includes('Animal')).length)}</span>`;
         }).join('') : '';
       const b = T.el.querySelector('.tlb');
       if (!T.open) return;
