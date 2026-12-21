@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.04 (21.12.2026): 'Haustür öffnen' bestaetigt per Wischen – Antippen macht aus der Pille eine kleine Wisch-Pille (roter Knopf mit Schluessel, Glanz-Text), bis zum Ende wischen oeffnet, nach 6 s zurueck; schmale Karte: 'Öffnen'.
 // tuer-kopf-card v4.03 (18.12.2026): Pille 'Haustür öffnen' nur noch als Symbol, wenn der Titel sonst abgeschnitten würde (gemessen statt fester 400-px-Grenze) – am Desktop wieder mit Text.
 // tuer-kopf-card v4.02 (17.12.2026): Bad-Hinweis – Icon links in der Symbolspalte (mittig unter dem Fenster-Symbol), Texte buendig unter dem Namen.
 // tuer-kopf-card v4.01 (17.12.2026): Bad-Hinweis zweizeilig (Titel + Zusatzzeile, kein Umbruch mitten in '5,3 °C'); Kopf-Pille 'Haustür öffnen' auf schmaler Karte (iPad) nur als Symbol, damit der Titel nicht abgeschnitten wird.
@@ -158,6 +159,21 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .eng .off[data-a="ask"], .eng .off[data-a="no"] { padding:0; width:30px; justify-content:center; }
     .eng .off[data-a="ask"] .tx, .eng .off[data-a="no"] .tx, .eng .off.ask .tl { display:none; }
     .eng .off.ask .ks { display:inline; }
+    /* v4.04: Bestaetigung per Wischen – kleine Wisch-Pille (roter Knopf mit Schluessel), Glanz auf dem Text */
+    .wp { position:relative; flex:0 0 auto; width:200px; height:30px; border-radius:15px; background:rgba(118,118,128,.28); overflow:hidden; touch-action:none; -webkit-user-select:none; user-select:none; animation:tkAuf .25s ease; }
+    .eng .wp { width:150px; }
+    @keyframes tkAuf { from { width:120px; opacity:.6; } }
+    .wp .fl { position:absolute; left:0; top:0; bottom:0; width:30px; border-radius:15px; background:rgba(255,69,58,.3); }
+    .wp .wt { position:absolute; left:32px; right:10px; top:0; bottom:0; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; white-space:nowrap; pointer-events:none;
+      background:linear-gradient(100deg, rgba(255,255,255,.45) 0%, rgba(255,255,255,.45) 32%, #fff 46%, #fff 54%, rgba(255,255,255,.45) 68%, rgba(255,255,255,.45) 100%); background-size:250% 100%;
+      -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; animation:tkGlanz 2.4s linear infinite; }
+    .wp .wt .kz, .eng .wp .wt .lg { display:none; } .eng .wp .wt .kz { display:inline; }
+    @keyframes tkGlanz { from { background-position:100% 0; } to { background-position:-150% 0; } }
+    .wp .wk { position:absolute; left:2px; top:2px; width:26px; height:26px; border-radius:50%; background:#ff453a; color:#fff; display:flex; align-items:center; justify-content:center; cursor:grab; box-shadow:0 1px 4px rgba(0,0,0,.35); touch-action:none; }
+    .wp .wk ha-icon { --mdc-icon-size:15px; display:flex; color:#fff !important; }
+    .wp.zur .wk, .wp.zur .fl { transition:transform .3s cubic-bezier(.3,1.4,.5,1), width .3s; }
+    .wp.ok .fl { background:rgba(48,209,88,.35); } .wp.ok .wk { background:#30d158; } .wp.ok .wt { animation:none; -webkit-text-fill-color:#30d158; left:10px; right:32px; }
+    @media (prefers-reduced-motion: reduce) { .wp .wt { animation:none; } }
   `;
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   class TuerKopfCard extends HTMLElement {
@@ -174,11 +190,11 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       }
       const C = this._c, ic = (i, col) => `<ha-icon icon="${i}" style="color:${col}"></ha-icon>`;
       let bt;
-      if (this._mode === 'ask') bt = `<button class="off ask" data-a="yes" aria-label="Wirklich öffnen">${ic(C.icon, C.color)}<span class="tl">Wirklich öffnen?</span><span class="ks">Öffnen?</span></button><button class="off" data-a="no" aria-label="Abbrechen">${ic('mdi:close', '#ff453a')}<span class="tx">Abbrechen</span></button>`; // Abbrechen rechts = wo die Pille war (Doppeltipp bricht ab)
+      if (this._mode === 'ask') bt = `<div class="wp"><i class="fl"></i><span class="wt"><span class="lg">Wischen zum Öffnen</span><span class="kz">Öffnen</span></span><span class="wk">${ic(C.icon, '#fff')}</span></div>`;
       else if (this._mode === 'done') bt = `<button class="off" data-a="" aria-label="Geöffnet">${ic('mdi:check', C.color)}Geöffnet</button>`;
       else bt = `<button class="off" data-a="ask" aria-label="${esc(C.name)}">${ic(C.icon, C.color)}<span class="tx">${esc(C.name)}</span></button>`;
       const html = `<div class="hd"><span>${esc(C.title)}</span><div class="bt">${bt}</div></div>`;
-      if (html !== this._last) { root.querySelector('ha-card').innerHTML = html; this._last = html; this._fit(); }
+      if (html !== this._last) { root.querySelector('ha-card').innerHTML = html; this._last = html; this._fit(); if (this._mode === 'ask') this._wisch(); }
       if (!this._ro && window.ResizeObserver) { this._ro = new ResizeObserver(() => this._fit()); this._ro.observe(root.querySelector('ha-card')); }
     }
     _fit() { // Titel passt mit voller Pille? sonst Pille nur als Symbol
@@ -186,10 +202,29 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       hc.classList.remove('eng'); if (t.scrollWidth > t.clientWidth + 1) hc.classList.add('eng');
     }
     _set(m, ms) { clearTimeout(this._t); this._mode = m; this._render(); if (ms) this._t = setTimeout(() => { this._mode = ''; this._render(); }, ms); }
+    // v4.04: Wisch-Pille – Knopf bis zum Ende ziehen oeffnet, sonst nach 6 s zurueck zur normalen Pille
+    _wisch() {
+      const hc = this.shadowRoot.querySelector('ha-card'), wp = hc && hc.querySelector('.wp'); if (!wp) return;
+      setTimeout(() => this._fit(), 300); // nach dem Aufklappen nochmal messen (schmale Karte -> kurze Pille)
+      const k = wp.querySelector('.wk'), fl = wp.querySelector('.fl'), tx = wp.querySelector('.wt'); let x0 = null, dx = 0;
+      const max = () => wp.clientWidth - 30;
+      const set = (v) => { k.style.transform = `translateX(${v}px)`; fl.style.width = (30 + v) + 'px'; tx.style.opacity = String(Math.max(0, 1 - v / ((max() || 1) * 0.6))); };
+      k.addEventListener('pointerdown', (e) => { if (wp.classList.contains('ok')) return; x0 = e.clientX; wp.classList.remove('zur'); try { k.setPointerCapture(e.pointerId); } catch (er) {} clearTimeout(this._t); e.stopPropagation(); });
+      k.addEventListener('pointermove', (e) => { if (x0 == null) return; e.stopPropagation(); dx = Math.max(0, Math.min(max(), e.clientX - x0)); set(dx); });
+      const end = () => { if (x0 == null) return; x0 = null;
+        if (dx >= max() * 0.9) { set(max()); wp.classList.add('ok'); k.innerHTML = '<ha-icon icon="mdi:check"></ha-icon>'; tx.textContent = 'Geöffnet'; tx.style.opacity = '1';
+          const [d] = this._c.button.split('.'); this._hass.callService(d === 'lock' ? 'lock' : d, d === 'lock' ? 'open' : 'press', { entity_id: this._c.button });
+          try { window.dispatchEvent(new CustomEvent('haptic', { detail: 'success' })); } catch (er) {}
+          clearTimeout(this._t); this._t = setTimeout(() => { this._mode = ''; this._render(); }, 2500);
+        } else { wp.classList.add('zur'); set(0); clearTimeout(this._t); this._t = setTimeout(() => { this._mode = ''; this._render(); }, 6000); }
+        dx = 0; };
+      k.addEventListener('pointerup', end); k.addEventListener('pointercancel', end);
+      ['click', 'touchstart', 'touchmove'].forEach((t) => k.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
+    }
     _click(ev) {
       const b = ev.target.closest('[data-a]'); if (!b || !this._hass) return;
       const a = b.dataset.a;
-      if (a === 'ask') this._set('ask', 5000);
+      if (a === 'ask') { this._set('ask', 6000); try { window.dispatchEvent(new CustomEvent('haptic', { detail: 'light' })); } catch (e) {} }
       else if (a === 'no') this._set('', 0);
       else if (a === 'yes') { const [d] = this._c.button.split('.'); this._hass.callService(d === 'lock' ? 'lock' : d, d === 'lock' ? 'open' : 'press', { entity_id: this._c.button }); this._set('done', 2500); }
     }
