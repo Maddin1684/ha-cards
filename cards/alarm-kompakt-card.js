@@ -1,3 +1,4 @@
+// alarm-kompakt-card v1.18 (22.12.2026): 'Uhr' in der seit-Zeile faellt weg, wenn es nicht mehr in die Zeile passt (iPad), statt allein umzubrechen; sehr schmal: Wochentag kurz (Do), dann ohne 'seit'.
 // alarm-kompakt-card v1.17 (17.12.2026): Dauer hinter der Uhrzeit wieder raus (Stand v1.15: nur "seit 11:58 Uhr").
 // alarm-kompakt-card v1.15 (17.12.2026): 'seit …' wieder mit 'Uhr' wie die anderen Karten; Ausgeloest-Dauer ab 60 Min. als 'x Std. y Min.'.
 // alarm-kompakt-card v1.14 (15.12.2026): Trennlinie noch naeher an der seit-Zeile (Abstand unten 0, seit-Zeile 14 px hoch).
@@ -52,7 +53,11 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .sl.ok { background:rgba(48,209,88,.22); color:#30d158; } .sl.ok .kn { background:#30d158; } .sl.ok .fl { background:rgba(48,209,88,.28); }
     .lbl { flex:1 0 auto; min-width:0; line-height:17px; font-weight:500; font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--primary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .st { flex:0 1 auto; min-width:0; font-size:14px; line-height:17px; white-space:nowrap; text-align:right; }
-    .st small { white-space:normal; }
+    /* einzeilig: passt 'Uhr' nicht mehr dahinter, rutscht es in die ausgeblendete zweite Zeile */
+    .st small { white-space:normal; max-height:14px; overflow:hidden; }
+    .st small b { font-weight:inherit; white-space:nowrap; }
+    @container (max-width: 305px) { .st small .l { display:none; } }
+    @container (max-width: 265px) { .st small .s { display:none; } }
     @container (max-width: 300px) { .hd { gap:10px; } .lbl { letter-spacing:.02em; } }
     .st small { display:block; font-size:12px; line-height:14px; color:var(--secondary-text-color); }
     .st small:empty { display:none; }
@@ -156,7 +161,8 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       const st$ = r.getElementById('st'); st$.textContent = txt; st$.style.color = col;
       // v1.8: 'seit …' grau darunter (nur deaktiviert / scharf); Zeit aus dem Verlauf, damit ein HA-Neustart sie nicht zuruecksetzt
       const ruhig = st === 'disarmed' || st === 'armed_away' || st === 'armed_night';
-      r.getElementById('se').textContent = ruhig ? SEIT_TXT(window.__echtSeit(this._hass, this._c.entity, () => { this._sig = ''; this._render(); })) : '';
+      const sz = ruhig ? SEIT_TXT(window.__echtSeit(this._hass, this._c.entity, () => { this._sig = ''; this._render(); })) : '';
+      r.getElementById('se').innerHTML = sz ? `<b>${sz.replace(/ Uhr$/, '').replace(/^seit /, '<span class="s">seit </span>').replace(/([A-Z][a-z])([a-z]+) /, '$1<span class="l">$2</span> ')}</b> Uhr` : '';
       const ic = r.getElementById('ic'); ic.setAttribute('icon', ICON[st] || 'mdi:shield-off'); ic.style.color = col;
       const mode = this._mode();
       r.querySelectorAll('.sg').forEach((b) => { const k = b.dataset.k;
