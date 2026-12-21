@@ -1,3 +1,4 @@
+// sauna-card v2.79 (22.12.2026): Rueckblick-Kurve beginnt erst 5 min vor dem echten Aufheizen – langsames Erwaermen ueber den Tag zaehlt nicht mehr als Beginn (auch 'aufgeheizt in' und Ablauf).
 // sauna-card v2.78 (21.12.2026): v2.77 zurueckgenommen – Verlauf wieder nur 8 h (auf Wunsch).
 // sauna-card v2.77 (20.12.2026): Verlauf mindestens ab Mitternacht laden – abends fehlten im Rueckblick (heute) Aufheizen und erste Gaenge (nur 8 h geladen).
 // sauna-card v2.76 (20.12.2026): Aufheizzeit oben (Kurve) und unten (Ablauf) gleich – beide ab dem echten Anstieg statt 'Tiefstwert + 5 °C' bzw. pauschal 10 min frueher.
@@ -269,8 +270,11 @@
   const kurve = (id, A, X, Y, H, vTop, vBot) => { const d = glatt(A, X, Y); if (!d) return ''; const x0 = X(A[0][0]).toFixed(1), x1 = X(A[A.length - 1][0]).toFixed(1);
     return `<defs>${tGrad(id + 'g', Y, vTop, vBot)}<linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset=".8" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="${id}m"><rect x="-10" y="${(Y(vTop) - 2).toFixed(1)}" width="400" height="${(H - Y(vTop) + 4).toFixed(1)}" fill="url(#${id}a)"/></mask></defs>`
       + `<path d="${d}L${x1},${H}L${x0},${H}Z" fill="url(#${id}g)" mask="url(#${id}m)"/><path d="${d}" fill="none" stroke="url(#${id}g)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>`; };
-  // v2.76: echter Aufheizbeginn = letzter Messwert vor dem Anstieg (noch hoechstens 1 °C ueber dem Tiefstwert); gleich fuer Kurve und Ablauf
-  const heizStart = (P) => { if (!P || P.length < 3) return null; const lo = Math.min(...P.map((p) => p[1])); const r = P.findIndex((p) => p[1] > lo + 5); if (r < 0) return null; let i = r; while (i > 0 && P[i - 1][1] > lo + 1) i--; return i > 0 ? P[i - 1][0] : P[r][0]; };
+  // v2.79: echter Aufheizbeginn = letzter Messwert vor dem schnellen Anstieg (ab 5 °C in 15 min); langsames Erwaermen ueber den Tag zaehlt nicht. Gleich fuer Kurve und Ablauf
+  const heizStart = (P) => { if (!P || P.length < 3) return null; const W = 15 * 60000; let r = -1, base = 0;
+    for (let k = 1; k < P.length && r < 0; k++) { let m = P[k][1]; for (let q = k - 1; q >= 0; q--) { m = Math.min(m, P[q][1]); if (P[q][0] <= P[k][0] - W) break; } if (P[k][1] - m >= 5) { r = k; base = m; } }
+    if (r < 0) { base = Math.min(...P.map((p) => p[1])); r = P.findIndex((p) => p[1] > base + 5); if (r < 0) return null; }
+    let i = r; while (i > 0 && P[i - 1][1] > base + 1) i--; return i > 0 ? Math.max(P[i - 1][0], P[i][0] - 5 * 60000) : P[r][0]; };
   const hhmm = (dt) => String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
   const ok = (v) => v != null && !['', 'unknown', 'unavailable'].includes(v);
   // v2.9: svg:NAME = eigenes Symbol aus /local/icons/NAME.svg (als Maske, folgt der Textfarbe) – ohne hass-fontawesome
@@ -424,7 +428,7 @@
       if (pts.length < 3) return `<div class="ci"><span>${R ? 'kein Verlauf gespeichert' : 'Verlauf wird geladen …'}</span></div>`;
       // Zeitfenster: ab etwa 20 min vor dem Aufheizen (erster Wert deutlich ueber dem Tiefststand), mindestens 90 min, hoechstens 8 h
       const lo = Math.min(...pts.map((p) => p[1])), rise = pts.find((p) => p[1] > lo + 5);
-      let t0 = rise ? rise[0] - 20 * 60000 : now - 3 * 3600000; t0 = R ? Math.max(pts[0][0], rise ? (heizStart(pts) || rise[0]) - 2 * 60000 : t0) : Math.max(now - 8 * 3600000, Math.min(t0, now - 90 * 60000));
+      let t0 = rise ? rise[0] - 20 * 60000 : now - 3 * 3600000; t0 = R ? Math.max(pts[0][0], rise ? (heizStart(pts) || rise[0]) - 5 * 60000 : t0) : Math.max(now - 8 * 3600000, Math.min(t0, now - 90 * 60000));
       const P = pts.filter((p) => p[0] >= t0); const pre = pts.filter((p) => p[0] < t0).pop(); if (pre) P.unshift([t0, pre[1]]);
       const vmin = Math.min(...P.map((p) => p[1])), vmax = Math.max(...P.map((p) => p[1])), kalt = vmax < 40;
       // kalt (Sauna aus): Achse eng um die Werte; sonst 10 bis 100 (bzw. Hoechstwert)
