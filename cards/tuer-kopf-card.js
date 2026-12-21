@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.06 (21.12.2026): Wisch-Pille – Schluessel-Knopf stupst minimal nach rechts an (4 px, alle 2,6 s), bis man ihn anfasst.
 // tuer-kopf-card v4.05 (21.12.2026): Wisch-Pille erscheint gleich in der passenden Breite (kein kurzes 'Wischen zum Öffnen' mit anschliessendem Verkleinern), nur weich eingeblendet.
 // tuer-kopf-card v4.04 (21.12.2026): 'Haustür öffnen' bestaetigt per Wischen – Antippen macht aus der Pille eine kleine Wisch-Pille (roter Knopf mit Schluessel, Glanz-Text), bis zum Ende wischen oeffnet, nach 6 s zurueck; schmale Karte: 'Öffnen'.
 // tuer-kopf-card v4.03 (18.12.2026): Pille 'Haustür öffnen' nur noch als Symbol, wenn der Titel sonst abgeschnitten würde (gemessen statt fester 400-px-Grenze) – am Desktop wieder mit Text.
@@ -172,9 +173,12 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     @keyframes tkGlanz { from { background-position:100% 0; } to { background-position:-150% 0; } }
     .wp .wk { position:absolute; left:2px; top:2px; width:26px; height:26px; border-radius:50%; background:#ff453a; color:#fff; display:flex; align-items:center; justify-content:center; cursor:grab; box-shadow:0 1px 4px rgba(0,0,0,.35); touch-action:none; }
     .wp .wk ha-icon { --mdc-icon-size:15px; display:flex; color:#fff !important; }
+    /* v4.06: Knopf stupst minimal nach rechts an (zeigt die Wischrichtung), stoppt beim Anfassen */
+    .wp:not(.ok):not(.dran) .wk { animation:tkStups 2.6s ease-in-out .5s infinite; }
+    @keyframes tkStups { 0%,70%,100% { translate:0 0; } 78% { translate:4px 0; } 86% { translate:0 0; } 92% { translate:2px 0; } }
     .wp.zur .wk, .wp.zur .fl { transition:transform .3s cubic-bezier(.3,1.4,.5,1), width .3s; }
     .wp.ok .fl { background:rgba(48,209,88,.35); } .wp.ok .wk { background:#30d158; } .wp.ok .wt { animation:none; -webkit-text-fill-color:#30d158; left:10px; right:32px; }
-    @media (prefers-reduced-motion: reduce) { .wp .wt { animation:none; } }
+    @media (prefers-reduced-motion: reduce) { .wp .wt, .wp .wk { animation:none; } }
   `;
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   class TuerKopfCard extends HTMLElement {
@@ -213,7 +217,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       const k = wp.querySelector('.wk'), fl = wp.querySelector('.fl'), tx = wp.querySelector('.wt'); let x0 = null, dx = 0;
       const max = () => wp.clientWidth - 30;
       const set = (v) => { k.style.transform = `translateX(${v}px)`; fl.style.width = (30 + v) + 'px'; tx.style.opacity = String(Math.max(0, 1 - v / ((max() || 1) * 0.6))); };
-      k.addEventListener('pointerdown', (e) => { if (wp.classList.contains('ok')) return; x0 = e.clientX; wp.classList.remove('zur'); try { k.setPointerCapture(e.pointerId); } catch (er) {} clearTimeout(this._t); e.stopPropagation(); });
+      k.addEventListener('pointerdown', (e) => { if (wp.classList.contains('ok')) return; x0 = e.clientX; wp.classList.remove('zur'); wp.classList.add('dran'); try { k.setPointerCapture(e.pointerId); } catch (er) {} clearTimeout(this._t); e.stopPropagation(); });
       k.addEventListener('pointermove', (e) => { if (x0 == null) return; e.stopPropagation(); dx = Math.max(0, Math.min(max(), e.clientX - x0)); set(dx); });
       const end = () => { if (x0 == null) return; x0 = null;
         if (dx >= max() * 0.9) { set(max()); wp.classList.add('ok'); k.innerHTML = '<ha-icon icon="mdi:check"></ha-icon>'; tx.textContent = 'Geöffnet'; tx.style.opacity = '1';
