@@ -1,3 +1,4 @@
+// kamera-live-card v3.95 (21.12.2026): Steuerkreuz – Mitte zeigt Home (ptz.home), 0,6 s halten faehrt die Standardposition an (Ring laeuft voll, dann gruen); Pfeile weiter nach aussen.
 // kamera-live-card v3.94 (21.12.2026): HA-Kamerafenster – Platzhalter (letztes Livebild der Karte bzw. HD-Standbild) bis der Stream laeuft, dann weich ausgeblendet.
 // kamera-live-card v3.93 (21.12.2026): Wisch-Regler-Text „Wischen: Haustür öffnen“ (passt; wird auf schmalen Karten bis 12 px kleiner).
 // kamera-live-card v3.92 (21.12.2026): Wisch-Regler – weichere Glaskanten (Rand und Lichtkante zarter, Schatten leichter).
@@ -1771,10 +1772,15 @@
 .gl{background:rgba(28,28,40,.38);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 18px rgba(0,0,0,.3)}
 .pad{position:absolute;width:var(--ps,120px);height:var(--ps,120px);border-radius:50%;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .zm button ha-icon,.zv{pointer-events:none}
-.w{position:absolute;width:42%;height:42%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:calc(var(--ps,120px) * .2);color:rgba(255,255,255,.9);border-radius:50%;transition:background-color .15s;pointer-events:none}
-.w[data-d=u]{left:29%;top:2%}.w[data-d=d]{left:29%;bottom:2%}.w[data-d=l]{left:2%;top:29%}.w[data-d=r]{right:2%;top:29%}
+.w{position:absolute;width:30%;height:30%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:calc(var(--ps,120px) * .2);color:rgba(255,255,255,.9);border-radius:50%;transition:background-color .15s;pointer-events:none}
+.w[data-d=u]{left:35%;top:1%}.w[data-d=d]{left:35%;bottom:1%}.w[data-d=l]{left:1%;top:35%}.w[data-d=r]{right:1%;top:35%}
 .w.act{background:rgba(255,255,255,.22);color:#fff}
-.c{position:absolute;left:33%;top:33%;width:34%;height:34%;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);box-sizing:border-box;display:flex;align-items:center;justify-content:center;font:600 11px -apple-system,BlinkMacSystemFont,sans-serif;color:rgba(255,255,255,.75);transition:transform .15s;pointer-events:none}
+.c{position:absolute;left:33%;top:33%;width:34%;height:34%;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);box-sizing:border-box;display:flex;align-items:center;justify-content:center;font:600 11px -apple-system,BlinkMacSystemFont,sans-serif;color:rgba(255,255,255,.75);--mdc-icon-size:calc(var(--ps,120px) * .17);transition:transform .15s,background-color .2s;pointer-events:none}
+.c svg{position:absolute;inset:-3px;width:calc(100% + 6px);height:calc(100% + 6px);transform:rotate(-90deg);pointer-events:none}
+.c svg circle{fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:100 100;stroke-dashoffset:100}
+.c.halt svg circle{transition:stroke-dashoffset .6s linear;stroke-dashoffset:0}
+.c.halt{background:rgba(255,255,255,.22);color:#fff}
+.c.ok{background:rgba(48,209,88,.35);color:#fff}
 .ring{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:conic-gradient(from var(--a,0deg),transparent 0 315deg,rgba(255,255,255,.38) 335deg,transparent 355deg);opacity:0;transition:opacity .2s}
 .pad.moving .ring{opacity:1}
 .zm{position:absolute;display:flex;align-items:center;justify-content:space-between;padding:4px;pointer-events:none;background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -1784,7 +1790,7 @@
 .zv{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--ps,120px) / 2 + var(--zb,44px) / 2 + 14px);font:11px -apple-system,BlinkMacSystemFont,sans-serif;color:rgba(255,255,255,.8);font-variant-numeric:tabular-nums;white-space:nowrap}
 .pz{position:absolute;left:0;top:0;width:100%;height:100%;background:#000 center/contain no-repeat;transition:opacity .45s;pointer-events:none}
 .pz.weg{opacity:0}
-</style><div class="ly"><div class="pz"></div><div class="pad gl"><div class="ring"></div>${['u', 'd', 'l', 'r'].map((d) => `<div class="w" data-d="${d}"><ha-icon icon="mdi:chevron-${{ u: 'up', d: 'down', l: 'left', r: 'right' }[d]}"></ha-icon></div>`).join('')}<div class="c">PTZ</div></div>
+</style><div class="ly"><div class="pz"></div><div class="pad gl"><div class="ring"></div>${['u', 'd', 'l', 'r'].map((d) => `<div class="w" data-d="${d}"><ha-icon icon="mdi:chevron-${{ u: 'up', d: 'down', l: 'left', r: 'right' }[d]}"></ha-icon></div>`).join('')}<div class="c">${(this.ptz || {}).home ? '<ha-icon icon="mdi:home"></ha-icon><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" pathLength="100"/></svg>' : 'PTZ'}</div></div>
 <div class="zm"><button data-z="-1" aria-label="Zoom -"><ha-icon icon="mdi:minus"></ha-icon></button><span class="zv"></span><button data-z="1" aria-label="Zoom +"><ha-icon icon="mdi:plus"></ha-icon></button></div></div>`;
       const ptz = this.ptz || {};
       if (!ptz.zoom) r.querySelector('.zm').remove();
@@ -1798,7 +1804,23 @@
       r.querySelector('.pad').addEventListener('pointerdown', (ev) => {
         ev.preventDefault(); ev.stopPropagation();
         const pr = ev.currentTarget.getBoundingClientRect(), x = ev.clientX - pr.left - pr.width / 2, y = ev.clientY - pr.top - pr.height / 2;
-        if (Math.hypot(x, y) < pr.width * 0.14) return; // Mitte
+        // v3.95: Mitte = Home (Standardposition) – nur nach 0,6 s Halten (Ring laeuft voll), damit beim Steuern nichts ausloest
+        if (Math.hypot(x, y) < pr.width * 0.19) {
+          const c = r.querySelector('.c'); if (!ptz.home || !c) return;
+          this._stop(true); this._haptic(); c.classList.remove('ok'); c.classList.add('halt');
+          clearTimeout(this._homeT);
+          const ab = () => { clearTimeout(this._homeT); c.classList.remove('halt'); window.removeEventListener('pointerup', ab); window.removeEventListener('pointercancel', ab); };
+          window.addEventListener('pointerup', ab); window.addEventListener('pointercancel', ab);
+          this._homeT = setTimeout(() => {
+            window.removeEventListener('pointerup', ab); window.removeEventListener('pointercancel', ab);
+            c.classList.remove('halt'); c.classList.add('ok');
+            const dom = String(ptz.home).split('.')[0];
+            this.hass.callService(dom === 'script' ? 'script' : dom, dom === 'script' ? 'turn_on' : 'press', { entity_id: ptz.home });
+            try { window.dispatchEvent(new CustomEvent('haptic', { detail: 'success' })); } catch (e) {}
+            setTimeout(() => c.classList.remove('ok'), 1200);
+          }, 600);
+          return;
+        }
         const d = Math.abs(x) > Math.abs(y) ? (x > 0 ? 'r' : 'l') : (y > 0 ? 'd' : 'u');
         const e = ptz[{ u: 'auf', d: 'ab', l: 'links', r: 'rechts' }[d]]; if (!e) return;
         this._start({ d, w: r.querySelector(`.w[data-d=${d}]`) });
