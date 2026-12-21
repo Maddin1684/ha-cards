@@ -1,3 +1,4 @@
+// kamera-live-card v3.89 (21.12.2026): Wisch-Regler dunkles Glas (war zu durchsichtig auf hellem Bild); Tuer-Schimmern nur noch das Icon (rot mit Leuchten), kein roter Kreis.
 // kamera-live-card v3.88 (21.12.2026): Haustuer-Knopf weiss ohne eigenen Trennstrich, atmet rot bei erkannter Person (Test: tuer_schimmer_test); „Wischen zum Oeffnen“ mit Glanz-Lauf wie bei Apple.
 // kamera-live-card v3.87 (21.12.2026): Hof-Menue – Haustuer-Knopf (rot, rechts) mit Bestaetigung per Wischen (Schieberegler unten im Bild, X bricht ab, nach 6 s zu).
 // kamera-live-card v3.86 (21.12.2026): Pillen-Test (pillen_stil v1, v3.83–3.85) wieder entfernt – Zaehl-Pillen bleiben wie bisher.
@@ -196,22 +197,20 @@
       transition:background-color .2s; -webkit-tap-highlight-color:transparent; }
     .bar button:active { background-color:rgba(255,255,255,.18) !important; }
     .bar ha-icon { --mdc-icon-size:var(--ki,18px); display:inline-flex; }
-    .bar button.tuerb.per { animation:klcTuerGl 1.8s ease-in-out infinite; }
     .bar button.tuerb.per ha-icon { animation:klcTuerIc 1.8s ease-in-out infinite; }
-    @keyframes klcTuerGl { 0%,100% { background-color:rgba(255,69,58,0); box-shadow:0 0 0 0 rgba(255,69,58,0); } 50% { background-color:rgba(255,69,58,.22); box-shadow:0 0 12px 2px rgba(255,69,58,.45); } }
-    @keyframes klcTuerIc { 0%,100% { color:#fff; } 50% { color:#ff6961; } }
+    @keyframes klcTuerIc { 0%,100% { color:#fff; filter:none; } 50% { color:#ff453a; filter:drop-shadow(0 0 4px rgba(255,69,58,.85)); } }
     .tsl { position:absolute; left:50%; bottom:8px; transform:translate(-50%,6px); width:min(320px, calc(100% - 16px)); height:44px; border-radius:22px; box-sizing:border-box;
-      background:rgba(255,69,58,.2); border:1px solid rgba(255,69,58,.45); -webkit-backdrop-filter:blur(18px) saturate(1.3); backdrop-filter:blur(18px) saturate(1.3);
+      background:rgba(22,22,30,.78); border:1px solid rgba(255,69,58,.55); box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 20px rgba(0,0,0,.45); -webkit-backdrop-filter:blur(24px) saturate(1.4); backdrop-filter:blur(24px) saturate(1.4);
       opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; touch-action:none; -webkit-user-select:none; user-select:none; z-index:6; }
     .tsl.on { opacity:1; transform:translate(-50%,0); pointer-events:auto; }
     .tsl span { position:absolute; left:48px; right:44px; top:0; bottom:0; display:flex; align-items:center; justify-content:center; font:600 14px -apple-system,BlinkMacSystemFont,sans-serif; pointer-events:none;
       color:#ff6961; background:linear-gradient(100deg, #ff6961 0%, #ff6961 40%, #ffd1cd 50%, #ff6961 60%, #ff6961 100%); background-size:250% 100%; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; animation:klcGlanz 2.4s linear infinite; }
     .tsl.ok span { -webkit-text-fill-color:#30d158; animation:none; background:none; }
     @keyframes klcGlanz { from { background-position:100% 0; } to { background-position:-150% 0; } }
-    @media (prefers-reduced-motion: reduce) { .tsl span, .bar button.tuerb.per, .bar button.tuerb.per ha-icon { animation:none; } }
+    @media (prefers-reduced-motion: reduce) { .tsl span, .bar button.tuerb.per ha-icon { animation:none; } }
     .tsl .kn { position:absolute; left:4px; top:3px; width:36px; height:36px; border-radius:50%; background:#ff453a; color:#fff; display:flex; align-items:center; justify-content:center; --mdc-icon-size:20px; cursor:grab; touch-action:none; transition:background-color .2s; }
     .tsl .tx { all:unset; position:absolute; right:4px; top:3px; width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,.7); --mdc-icon-size:18px; cursor:pointer; }
-    .tsl.ok { background:rgba(48,209,88,.2); border-color:rgba(48,209,88,.5); }
+    .tsl.ok { background:rgba(22,22,30,.78); border-color:rgba(48,209,88,.6); }
     .tsl.ok span { color:#30d158; }
     .tsl.ok .kn { background:#30d158; }
     .bar .sep { flex:0 0 1px; width:1px; height:calc(var(--kb,32px) * .55); background:rgba(255,255,255,.22); margin:0 3px; }
