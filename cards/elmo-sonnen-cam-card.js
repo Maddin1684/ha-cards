@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.79 (22.12.2026): Wolkenskala - sanfter Verlauf im geltenden Bereich.
 // elmo-sonnen-cam-card v1.78 (22.12.2026): Wolkenskala - nur der geltende Bereich leuchtet (nach festgelegtem Wetter, nicht nach Prozent), die anderen grau; bei Nebel/unklar keiner.
 // elmo-sonnen-cam-card v1.77 (22.12.2026): Wolkenskala unter jedem Himmel-Eintrag (Balken mit Dreieck wie Wind/Raumtemperatur, Umschaltpunkte 31 und 85 %), Prozent-Legende unten entfaellt; 'Station meldet Sonne', wenn trotz 85 % und mehr Teilweise gilt.
 // elmo-sonnen-cam-card v1.76 (22.12.2026): Timeline-Eintrag 'Kameras im Ruhemodus' ueber der letzten Daemmerungsrunde, sobald beide Kameras im Infrarot sind (binary_sensor.kamera_nacht, Uhrzeit aus dem Verlauf, heute und gestern).
@@ -467,8 +468,8 @@ class ElmoSonnenCamCard extends HTMLElement {
      v1.78: farbig nur der Bereich des festgelegten Wetters - Gelb also nur, wenn es sonnig ist */
   _wolkenSkala(m, wetter) {
     const an = /onnig/.test(wetter) ? 0 : wetter === 'Teilweise' ? 1 : wetter === 'Bewölkt' ? 2 : -1;
-    return '<span class="ws">' + [[30.5, '#ffd60a'], [54, '#d1cba0'], [15.5, '#d1d1d6']].map(([w, f], i) =>
-      '<i style="flex:0 0 calc(' + w + '% - ' + (i === 2 ? 0 : 3) + 'px)' + (i === an ? ';background:' + f : '') + '"></i>').join('') +
+    return '<span class="ws">' + [[30.5, '#ffd60a,#ecd66a'], [54, '#e6dca0,#a9a694'], [15.5, '#e5e5ea,#a5a5ab']].map(([w, f], i) =>
+      '<i style="flex:0 0 calc(' + w + '% - ' + (i === 2 ? 0 : 3) + 'px)' + (i === an ? ';background:linear-gradient(90deg,' + f + ')' : '') + '"></i>').join('') +
       '<u style="left:' + Math.max(1, Math.min(99, Math.round(m))) + '%"></u></span><span class="wt"><span style="left:30.5%">31</span><span style="left:84.5%">85</span></span>';
   }
   _band(farbe, icon, iconFarbe) {
