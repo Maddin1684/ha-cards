@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.77 (22.12.2026): Wolkenskala unter jedem Himmel-Eintrag (Balken mit Dreieck wie Wind/Raumtemperatur, Umschaltpunkte 31 und 85 %), Prozent-Legende unten entfaellt; 'Station meldet Sonne', wenn trotz 85 % und mehr Teilweise gilt.
 // elmo-sonnen-cam-card v1.76 (22.12.2026): Timeline-Eintrag 'Kameras im Ruhemodus' ueber der letzten Daemmerungsrunde, sobald beide Kameras im Infrarot sind (binary_sensor.kamera_nacht, Uhrzeit aus dem Verlauf, heute und gestern).
 // elmo-sonnen-cam-card v1.75 (22.12.2026): Kopf - was ruht (Nacht, Regen-Pause, nicht nötig, ruht), klappt zu einem flachen ausgegrauten Kasten mit Grund und letztem Stand ein (Antippen zeigt alles); Aktives mit farbigem Rahmen und Status-Pille.
 // elmo-sonnen-cam-card v1.74 (22.12.2026): Daemmerungsrunden (Sonne unter 1 Grad) heissen 'Dämmerung' statt 'Himmel grau', darunter 'kein Morgenrot' / 'kein Abendrot' bzw. 'Himmel rosa/rot/golden'; Symbol Sonne am Horizont ohne Pfeil.
@@ -461,6 +462,15 @@ class ElmoSonnenCamCard extends HTMLElement {
     const bd = this._nkBadge(r);
     return this._band(bd[0], bd[1], bd[0]);
   }
+  /* v1.77: Wolkenskala im Stil der Wetterstation-Liste (_mini): Zonen Sonnig / Teilweise / Bewölkt, Luecken = Umschaltpunkte */
+  _wolkenSkala(m) {
+    const Z = [[0, 30.5, '#ffd60a'], [30.5, 84.5, '#d1cba0'], [84.5, 100, '#8e8e93']];
+    const v = Math.round(m), G = 'linear-gradient(90deg,' + Z.map((z) => z[2] + ' ' + (z[0] + z[1]) / 2 + '%').join(',') + ')';
+    return '<span class="ws">' + Z.map(([a, b], i) => {
+      const w = b - a;
+      return '<i class="' + (i === 0 || v > a ? 'on' : '') + '" style="flex:0 0 calc(' + w + '% - ' + (i === 2 ? 0 : 3) + 'px);background-image:' + G + ';background-size:' + (10000 / w).toFixed(1) + '% 100%;background-position:' + (a / (100 - w) * 100).toFixed(2) + '% 0"></i>';
+    }).join('') + '<u style="left:' + Math.max(1, Math.min(99, v)) + '%"></u></span><span class="wt"><span style="left:30.5%">31</span><span style="left:84.5%">85</span></span>';
+  }
   _band(farbe, icon, iconFarbe) {
     return '<span class="vk" style="background:' + farbe + '"></span><span class="wi" style="color:' + (iconFarbe === '#8e8e93' || iconFarbe === '#636366' ? 'var(--primary-text-color)' : iconFarbe) + '"><ha-icon icon="' + icon + '"></ha-icon></span>';
   }
@@ -709,6 +719,7 @@ class ElmoSonnenCamCard extends HTMLElement {
       r.m != null && r.s !== 'farbe' && !this._ausfall(r) ? Math.round(r.m) + '&nbsp;% Wolken' : '',
       si !== null ? this._siSpan(si, '') : '',
       n > 1 ? '×' + n : '',
+      !u[r.id] && r.m >= 85 && String(r.k || '').startsWith('Teilweise') ? 'Station meldet Sonne' : '',
       // Eingriffe unterscheiden sich im Wortlaut (gelernt, uebernommen, notiert ...) - der steht deshalb dabei
       this._wetterName(r, u[r.id]) && (u[r.id] || r.s === 'widerspruch') ? label0(r) : '',
     ].filter((x) => x).join(' · ');
@@ -765,7 +776,7 @@ class ElmoSonnenCamCard extends HTMLElement {
         const sq = r0.s === 'farbe' ? null : this._sicherGrp(g.r);
         const zusatz = unter(rN, sq, n);
         const einzelAuf = n === 1 && istSel && this._auf;
-        html += '<div class="vr' + (istSel && !offen ? ' an' : '') + '" data-act="' + (n > 1 ? 'grp' : 'pt') + '" data-id="' + (n > 1 ? r0.id : rN.id) + '"><span class="vz">' + this._zeit(rN.t) + (n > 1 ? '<small>ab ' + this._zeit(r0.t) + '</small>' : '') + '</span>' + band(rN) + '<span class="vt"><span class="vt1 vw">' + titel(rN) + '</span>' + (zusatz ? '<span class="vt2">' + zusatz + '</span>' : '') + '</span>' + wer(rN) + '<ha-icon class="vch" icon="mdi:chevron-' + ((offen || einzelAuf) ? 'up' : 'down') + '"></ha-icon></div>';
+        html += '<div class="vr' + (istSel && !offen ? ' an' : '') + '" data-act="' + (n > 1 ? 'grp' : 'pt') + '" data-id="' + (n > 1 ? r0.id : rN.id) + '"><span class="vz">' + this._zeit(rN.t) + (n > 1 ? '<small>ab ' + this._zeit(r0.t) + '</small>' : '') + '</span>' + band(rN) + '<span class="vt"><span class="vt1 vw">' + titel(rN) + '</span>' + (zusatz ? '<span class="vt2">' + zusatz + '</span>' : '') + (rN.m != null && rN.s !== 'farbe' && !this._ausfall(rN) ? this._wolkenSkala(rN.m) : '') + '</span>' + wer(rN) + '<ha-icon class="vch" icon="mdi:chevron-' + ((offen || einzelAuf) ? 'up' : 'down') + '"></ha-icon></div>';
         if (offen) {
           for (const r of g.r.slice().reverse()) {
             html += '<div class="vr sub' + (r.id === this._sel ? ' an' : '') + '" data-act="pt" data-id="' + r.id + '"><span class="vz">' + this._zeit(r.t) + '</span>' + band(r) + '<span class="vt"><span class="vt2"><b>' + titel(r) + '</b>' + (unter(r, r.s === 'farbe' ? null : this._sicher(r), 1) ? ' · ' + unter(r, r.s === 'farbe' ? null : this._sicher(r), 1) : '') + '</span></span>' + wer(r) + '</div>';
@@ -775,10 +786,9 @@ class ElmoSonnenCamCard extends HTMLElement {
       }
       html = html.replace(/<div class="vr([^"]*)"(?![\s\S]*<div class="vr)/, '<div class="vr$1 letzte"');
       leiste += '<div class="vl">' + html + '</div>';
-      // v1.73: Legende - Grenzen der Kamera-Klasse (gleiche Skala wie Sonnenklassifikation und ELMO) und Entscheidungs-Symbole
+      // v1.73: Legende der Entscheidungs-Symbole
       if (this._filt !== 'nk' && liste.length) {
-        leiste += '<div class="lg"><b>Wolken:</b>' + [['#ffd60a', 'mdi:weather-sunny', 'Sonnig bis 30 %'], ['#d1cba0', 'mdi:weather-partly-cloudy', 'Teilweise 31–84 %'], ['var(--primary-text-color)', 'mdi:weather-cloudy', 'Bewölkt ab 85 %']].map((x) => '<span><ha-icon icon="' + x[1] + '" style="color:' + x[0] + '"></ha-icon>' + x[2] + '</span>').join('') + '</div>' +
-          (legende.size ? '<div class="lg"><b>Entschieden:</b>' + [...legende].map(([ic, v]) => '<span><ha-icon icon="' + ic + '" style="color:' + v[0] + '"></ha-icon>' + v[1] + '</span>').join('') + '</div>' : '');
+        leiste += (legende.size ? '<div class="lg"><b>Entschieden:</b>' + [...legende].map(([ic, v]) => '<span><ha-icon icon="' + ic + '" style="color:' + v[0] + '"></ha-icon>' + v[1] + '</span>').join('') + '</div>' : '');
       }
     }
 
@@ -906,7 +916,7 @@ class ElmoSonnenCamCard extends HTMLElement {
       '.vl{padding:2px 0}' +
       '.vr{position:relative;display:flex;align-items:center;gap:6px;padding:5px 6px;margin:0 -6px;border-radius:8px;cursor:pointer;min-height:36px}.vr.an{background:' + SCC_FL + '}.vr.sub{min-height:26px;padding-left:24px}.vr.sm{cursor:default;min-height:22px}.vr.kommt{opacity:.5}.vr.rm{cursor:default}.vr.rm .vw{color:var(--secondary-text-color)}' +
       '.vz{width:44px;flex:none;font-size:12px;color:var(--secondary-text-color);font-variant-numeric:tabular-nums}.vr.sub .vz{width:26px;font-size:11px}' +
-      '.vz small{display:block;font-size:10.5px;opacity:.8;white-space:nowrap}.vk{width:10px;flex:none;align-self:stretch;margin:-5px 0}.wi{width:30px;flex:none;display:flex;justify-content:center}.wi ha-icon{--mdc-icon-size:26px;display:inline-flex}.vr.sub .wi ha-icon{--mdc-icon-size:18px}.vw{font-size:15px;font-weight:600}.vt2 b{font-weight:600;color:var(--primary-text-color)}.wer{width:24px;height:24px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;color:#fff}.wer ha-icon{--mdc-icon-size:15px;display:inline-flex}.vr.sub .wer{width:18px;height:18px;margin-right:24px}.vr.sub .wer ha-icon{--mdc-icon-size:11px}.lg{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:8px;font-size:12px;color:var(--secondary-text-color)}.lg b{font-weight:600;color:var(--primary-text-color)}.lg span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.lg ha-icon{--mdc-icon-size:15px;display:inline-flex}.vt{flex:1;min-width:0;font-size:14px;line-height:1.25}.vt1{display:block;white-space:normal;overflow-wrap:anywhere}.vt2{display:block;font-size:12px;color:var(--secondary-text-color);white-space:normal;overflow-wrap:anywhere}.vr.sm .vt{font-size:12px;color:var(--secondary-text-color)}.vch{--mdc-icon-size:18px;color:var(--secondary-text-color)}' +
+      '.vz small{display:block;font-size:10.5px;opacity:.8;white-space:nowrap}.vk{width:10px;flex:none;align-self:stretch;margin:-5px 0}.wi{width:30px;flex:none;display:flex;justify-content:center}.wi ha-icon{--mdc-icon-size:26px;display:inline-flex}.vr.sub .wi ha-icon{--mdc-icon-size:18px}.vw{font-size:15px;font-weight:600}.vt2 b{font-weight:600;color:var(--primary-text-color)}.wer{width:24px;height:24px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;color:#fff}.wer ha-icon{--mdc-icon-size:15px;display:inline-flex}.vr.sub .wer{width:18px;height:18px;margin-right:24px}.vr.sub .wer ha-icon{--mdc-icon-size:11px}.ws{position:relative;display:flex;gap:3px;height:6px;margin-top:6px}.ws i{height:100%;border-radius:3px;opacity:.25}.ws i.on{opacity:1}.ws u{position:absolute;top:8px;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:6px solid #fff;transform:translateX(-50%);filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}.wt{position:relative;display:block;height:12px;margin-top:9px;font-size:10px;line-height:12px;color:var(--secondary-text-color)}.wt span{position:absolute;transform:translateX(-50%)}.lg{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:8px;font-size:12px;color:var(--secondary-text-color)}.lg b{font-weight:600;color:var(--primary-text-color)}.lg span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.lg ha-icon{--mdc-icon-size:15px;display:inline-flex}.vt{flex:1;min-width:0;font-size:14px;line-height:1.25}.vt1{display:block;white-space:normal;overflow-wrap:anywhere}.vt2{display:block;font-size:12px;color:var(--secondary-text-color);white-space:normal;overflow-wrap:anywhere}.vr.sm .vt{font-size:12px;color:var(--secondary-text-color)}.vch{--mdc-icon-size:18px;color:var(--secondary-text-color)}' +
       '.vr.sm .vz{display:flex;align-items:center;gap:2px;color:#ff9f0a}.vr.sm .vz ha-icon{--mdc-icon-size:13px}.vr.sm{min-height:18px;padding-top:2px;padding-bottom:2px}' +
       '.inl{position:relative;z-index:2;margin:0 -6px 8px;padding:6px 10px 2px;border-radius:0 0 10px 10px;background:' + SCC_FL + '}.vr.an:has(+ .inl){border-radius:10px 10px 0 0}.inl .row{border-top:none;padding:2px 0 6px;cursor:default}.inl .txt{font-size:12px;color:var(--secondary-text-color)}.inl .det{padding-bottom:6px}' +
       '.fuss{border-top:1px solid var(--divider-color);padding-top:8px;font-size:12px;color:var(--secondary-text-color)}' +
