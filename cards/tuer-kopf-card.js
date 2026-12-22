@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.14 (22.12.2026): abfall-karte-card – Hinweis 'heute Abend rausstellen' rot hinter dem Datum statt Kasten, danach gruen 'steht draußen'; Fix: 'Rausgestellt' speichert wieder in HA (_hass fehlte), Tippen auf Tonne oeffnet den Abfallkalender.
 // tuer-kopf-card v4.13 (22.12.2026): Wisch-Pille 'Haustür öffnen' zeigt auch auf schmaler Karte 'Wischen zum Öffnen' (11 px, 156 px breit) statt nur 'Öffnen'.
 // tuer-kopf-card v4.12 (22.12.2026): zeitplan-row Lernplan – Flieger/Laptop bei allen Tagen gleich eingerueckt.
 // tuer-kopf-card v4.11 (22.12.2026): zeitplan-row Lernplan – Urlaubstage mit gruenem Flieger statt Punkt (Home Office: Laptop).
@@ -656,7 +657,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .hdp { display:flex; align-items:center; justify-content:space-between; gap:12px; } .hdp > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .kb { flex:none; display:flex; align-items:center; gap:6px; height:30px; padding:0 12px 0 10px; border:0; border-radius:15px; background:rgba(118,118,128,.24); color:var(--primary-text-color); font:inherit; font-size:13px; line-height:1; letter-spacing:0; cursor:pointer; -webkit-tap-highlight-color:transparent; white-space:nowrap; }
     .kb ha-icon { --mdc-icon-size:16px; display:flex; } .kb:active { opacity:.6; }
-    .r:has(.hin) { flex-wrap:wrap; row-gap:0; } .h.hin { flex:0 0 calc(100% - var(--icw, 40px) - 16px); box-sizing:border-box; margin:-4px 0 8px calc(var(--icw, 40px) + 16px); }
+    .nm small b { font-weight:500; color:${RED}; } .nm small i { font-style:normal; color:#30d158; } /* v4.14: Hinweis in der Datumszeile */
     .r { display:flex; align-items:center; gap:16px; min-height:44px; padding:2px 8px; border-radius:10px; background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .ic { flex:0 0 var(--icw, 40px); height:40px; position:relative; display:flex; align-items:center; justify-content:flex-start; padding-left:8px; box-sizing:border-box; } /* v3.48: Spaltenbreite je Karte – bei 2 oder 3 Tonnen an einem Tag fuer alle Zeilen breiter */
     .ic ha-icon { --mdc-icon-size:24px; display:flex; }
@@ -666,10 +667,6 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .nm small { display:block; font-size:12px; color:var(--secondary-text-color); }
     .pl { flex:none; font-size:12px; font-weight:500; border-radius:9px; padding:3px 9px; background:rgba(118,118,128,.28); color:var(--primary-text-color); white-space:nowrap; }
     .pl.rot { background:rgba(255,69,58,.25); color:${RED}; }
-    .h { --c:${RED}; display:flex; align-items:center; gap:8px; border-radius:10px; padding:6px 10px; background:rgba(255,69,58,.14); color:var(--secondary-text-color); font-size:12px; line-height:1.35; }
-    .h ha-icon { --mdc-icon-size:16px; display:flex; flex:none; color:var(--c); }
-    .h span { flex:1; min-width:0; } .h b { font-weight:500; color:var(--c); } .h small { display:block; font-size:12px; color:var(--secondary-text-color); }
-    .h button { flex:none; border:0; border-radius:14px; padding:4px 10px; font:inherit; font-size:12px; font-weight:500; color:#fff; background:${RED}; cursor:pointer; }
     .kz { display:flex; align-items:center; gap:16px; margin:6px 8px 0; padding:8px 8px 2px; border-top:.5px solid rgba(255,255,255,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .kz > ha-icon { --mdc-icon-size:22px; flex:0 0 var(--icw, 40px); display:flex; justify-content:flex-start; padding-left:9px; box-sizing:border-box; color:var(--secondary-text-color); }
     .kz .pm { --mdc-icon-size:18px; color:var(--secondary-text-color); display:flex; }
@@ -690,7 +687,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     setConfig(c) { this._c = Object.assign({ title: 'Abfalltermine', wochen: 4 }, c || {}); this._T = (Array.isArray(this._c.tonnen) && this._c.tonnen.length ? this._c.tonnen : DEF).map((t, i) => Object.assign({}, DEF[i] || {}, t)); this._sig = ''; }
     getCardSize() { return 5; }
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
-    set hass(h) { this._h = h; this._render(); }
+    set hass(h) { this._h = this._hass = h; this._render(); }
     connectedCallback() { this._iv = setInterval(() => { this._sig = ''; this._render(); }, 600000); }
     disconnectedCallback() { clearInterval(this._iv); }
     // v3.75: 'Rausgestellt' in HA gespeichert (input_text.abfall_rausgestellt) – gilt auf allen Geraeten; ohne Helfer wie bisher nur im Browser
@@ -716,11 +713,12 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       const pill = (n) => n === 0 ? '<span class="pl rot">heute</span>' : n === 1 ? '<span class="pl rot">morgen</span>' : `<span class="pl">in ${n} Tagen</span>`;
       const nm = (ii) => ii.map((i) => esc(T[i].name)).join(' + '); // v3.77: Namen ohne Tonnenfarbe (Farbe nur im Kalender)
       const ic = (ii) => `<span class="ic${ii.length > 1 ? ' zwei' : ''}">${ii.slice(0, 3).map((i) => `<ha-icon icon="${T[i].icon}" style="color:${this._c.icon_farbe ? T[i].color : 'var(--primary-text-color)'}"></ha-icon>`).join('')}</span>`; // v3.77: Symbole weiss wie in den anderen Karten
-      // v3.66: Hinweis eingerueckt in der Zeile der Tonne (wie Luftbefeuchter/Badfenster), kurzer Text; Bestaetigung als Pille 'Rausgestellt' oben rechts
-      let ek = '', eh = ''; const erl = this._erl();
+      // v4.14: Hinweis rot hinter dem Datum, nach 'Rausgestellt' (Pille oben rechts) gruen 'steht draußen'; Pille heute/morgen bleibt immer rot
+      let ek = ''; const erl = this._erl();
       const km = key(new Date(heute.getTime() + 86400000)), kh = key(heute);
-      if (nx[km] && erl !== km) { ek = km; eh = '<b>Heute Abend rausstellen</b>'; }
-      const rows = ks.map((k) => { const d = dd(k), ii = nx[k]; return `<div class="r" data-e="${T[ii[0]].entity}">${ic(ii)}<span class="nm">${nm(ii)}<small>${WT[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.</small></span>${pill(diff(k))}${k === ek ? `<div class="h hin"><ha-icon icon="mdi:walk"></ha-icon><span>${eh}</span></div>` : ''}</div>`; }).join('');
+      if (nx[km] && erl !== km) ek = km;
+      const hin = (k) => k === ek ? ' · <b>heute Abend rausstellen</b>' : erl === k && (k === km || k === kh) ? ' · <i>steht draußen</i>' : '';
+      const rows = ks.map((k) => { const d = dd(k), ii = nx[k]; return `<div class="r" data-e="${T[ii[0]].entity}">${ic(ii)}<span class="nm">${nm(ii)}<small>${WT[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.${hin(k)}</small></span>${pill(diff(k))}</div>`; }).join('');
       // Kalender (Montag dieser Woche, N Wochen)
       const W = Math.max(1, Math.min(8, +this._c.wochen || 4)), st = new Date(heute); st.setDate(st.getDate() - ((st.getDay() + 6) % 7));
       let cells = '', anz = 0;

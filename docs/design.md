@@ -51,6 +51,7 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 ## Hinweise
 
 - Kleine Kästen, eingerückt unter der zugehörigen Zeile (wie Wetterstation / Hindernisse beim Sauger), Farbe nach Bedeutung (s. o.).
+- Abfalltermine: kein Kasten – Hinweis rot in der Datumszeile („Mi 23.12. · heute Abend rausstellen“), nach „Rausgestellt“ (Pille oben rechts) grün „steht draußen“. Die Pille „heute“/„morgen“ bleibt immer rot, auch nach dem Rausstellen.
 - Zeitangaben mit Tag, wenn nicht heute: „seit gestern 22:30“, „seit Montag 22:30“.
 - Zeilen-Hinweise (z. B. Badfenster) zweizeilig: fetter Titel, darunter Zusatzangaben, Texte bündig unter dem Zeilennamen, Hinweis-Icon (18 px) mittig in der Symbolspalte unter dem Zeilen-Icon; Zahl und Einheit nie trennen (`&nbsp;`). Kopf-Pillen werden nur dann zum reinen Symbol, wenn der Kartentitel sonst abgeschnitten würde (gemessen, keine feste Breitengrenze).
 - Dauern: unter 1 Std. „x Min.“, darüber „x Std. y Min.“ (z. B. Alarm ausgelöst „seit 1 Std. 5 Min.“); „seit“-Uhrzeiten immer mit „Uhr“, auch in der Alarm-Karte (dort ohne Dauer dahinter).
