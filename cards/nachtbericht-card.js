@@ -1,3 +1,4 @@
+// nachtbericht-card v0.44 (22.12.2026): „Auto fertig geladen“ aus dem Modbus-Ladestatus (Laden → Leerlauf, Pausen/Aussetzer ignoriert) statt der Cloud-Leistung (blieb auf dem letzten Wert hängen, Aussetzer um 0:02 wurde als Ladeende gelesen); kWh aus der Modbus-Sitzungsenergie.
 // nachtbericht-card v0.43 (21.12.2026): Banner-Stile d und e als echte ha-card (Glas, Kante, Radius, Schatten vom Theme wie alle Karten), eigener Hintergrund entfällt; Schrift 15/13 px wie die Karten-Zeilen. d = feiner Sternenhimmel + flackernde Punktsterne, e = stärker funkelnde Sterne.
 // nachtbericht-card v0.42 (21.12.2026): Banner-Stil d Glas neutral grau (ohne Blauton); neuer Stil e = Stil a deckender (Grau .72 + Blur), ohne Glanz, Sterne funkeln stärker – beides Test.
 // nachtbericht-card v0.41 (21.12.2026): Banner-Stil d als eigene Mattglas-Karte (dunkelblaues Glas, Blur 24, feine Kante, Schatten) statt Theme-Hintergrund; Sterne realistisch: feiner fester Sternenhimmel + sechs Punktsterne, die unregelmäßig flackern (Szintillation) statt Kreuz-Strahlen.
@@ -55,7 +56,7 @@
     mond_auf: 'sensor.sol_moonrise', mond_unter: 'sensor.sol_moonset', mond_az: 'sensor.sol_moon_azimuth', mond_licht: 'sensor.astroweather_moon_phase',
     wolken: 'sensor.astroweather_cloud_cover', mond: 'sensor.mondphase_elm', iss: 'binary_sensor.international_space_station_iss_10_minute_pass_warning',
     blitze: 'sensor.gw1100a_v2_2_5_lightning_strikes', blitz_km: 'sensor.gw1100a_v2_2_5_lightning_strike_distance', kp: 'sensor.polarlicht_kp_aktuell',
-    wasser_lauf: 'binary_sensor.akut_wasser_dauerlauf', ups: 'sensor.ups_status', zigbee: 'automation.zigbee_watchdog_slzb_06u_zigbee2mqtt', schnee_beginn: 'input_datetime.schneefall_beginn', feuchte: 'sensor.wohnen_aussen_luftfeuchtigkeit', nebel: 'sensor.schluchtern_elm_nebelwahrscheinlichkeit', waschmaschine: 'sensor.waschmaschine', trockner: 'sensor.waschetrockner', wallbox: 'sensor.wallbox_aufladeleistung', schnee_ende: 'input_datetime.schneefall_ende', titel: 'Nachtbericht' };
+    wasser_lauf: 'binary_sensor.akut_wasser_dauerlauf', ups: 'sensor.ups_status', zigbee: 'automation.zigbee_watchdog_slzb_06u_zigbee2mqtt', schnee_beginn: 'input_datetime.schneefall_beginn', feuchte: 'sensor.wohnen_aussen_luftfeuchtigkeit', nebel: 'sensor.schluchtern_elm_nebelwahrscheinlichkeit', waschmaschine: 'sensor.waschmaschine', trockner: 'sensor.waschetrockner', wallbox: 'sensor.wallbox_modbus_ladestatus', wallbox_wh: 'sensor.wallbox_modbus_energie_ladesitzung', schnee_ende: 'input_datetime.schneefall_ende', titel: 'Nachtbericht' };
   const KAM = [['garten', 'Garten'], ['hof', 'Hof']];
   // Türen/Fenster: immer = auch ohne „ungewöhnlich“ zeigen, wenn zwischen 23 und 5 Uhr
   const OEFFNUNG = [['binary_sensor.haustur', 'Haustür', 'phu:panel-glass-door3-open', true, 'Die Haustür ging nachts auf'], ['binary_sensor.garagentur', 'Garagentür', 'mdi:garage-open-variant', true, 'Das Garagentor ging nachts auf'],
@@ -359,10 +360,13 @@
       // Geräte in der Nacht: Waschmaschine/Trockner fertig, Auto geladen
       { const GE = [[this._c.waschmaschine, 'wasche_waschmaschine', 'mdi:washing-machine', 'Waschmaschine fertig'], [this._c.trockner, 'wasche_trockner', 'mdi:tumble-dryer', 'Trockner fertig']].filter((g) => darf(H, g[1]));
         const wb = darf(H, 'energie') ? this._c.wallbox : null;
-        const hg = (await this._ws({ type: 'history/history_during_period', start_time: new Date(a.getTime() - 6 * 3600e3).toISOString(), end_time: bis.toISOString(), minimal_response: true, no_attributes: true, significant_changes_only: false, entity_ids: [...GE.map((g) => g[0]), ...(wb ? [wb] : [])] })) || {};
+        const hg = (await this._ws({ type: 'history/history_during_period', start_time: new Date(a.getTime() - 12 * 3600e3).toISOString(), end_time: bis.toISOString(), minimal_response: true, no_attributes: true, significant_changes_only: false, entity_ids: [...GE.map((g) => g[0]), ...(wb ? [wb] : [])] })) || {};
         const pkt = (id) => (hg[id] || []).map((x) => ({ s: String(x.s), t: new Date(((x.lu || x.lc) || 0) * 1000) }));
         GE.forEach(([id, , ic, text]) => { let st = null; pkt(id).forEach((x) => { if (x.s === 'in_use') { if (!st) st = x.t; } else if (st && !['pause', 'rinse_hold', 'unavailable', 'unknown'].includes(x.s)) { if (x.t >= a && x.t < bis && x.t - st > 10 * 60e3) { const m = Math.round((x.t - st) / 60e3); ev.push({ t: x.t, art: 'da', ic, f: '#30d158', text, wo: `lief ${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} Std. seit ${hm(st)} Uhr` }); } st = null; } }); });
-        if (wb) { let st = null, kwh = 0, lt = null, lw = 0; pkt(wb).forEach((x) => { const w = parseFloat(x.s) || 0; if (st && lt) kwh += lw * (x.t - lt) / 3600e6; if (w > 300 && !st) { st = x.t; kwh = 0; } else if (w <= 300 && st) { if (x.t >= a && x.t < bis && x.t - st > 10 * 60e3) ev.push({ t: x.t, art: 'da', ic: 'mdi:ev-station', f: '#30d158', text: 'Auto fertig geladen', wo: `${z(kwh / 1000, 1)} kWh seit ${hm(st)} Uhr` }); st = null; } lt = x.t; lw = w; }); } }
+        if (wb) { let st = null; const fertig = [];
+          pkt(wb).forEach((x) => { if (x.s === 'Laden') { if (!st) st = x.t; } else if (x.s === 'Leerlauf' && st) { if (x.t >= a && x.t < bis && x.t - st > 10 * 60e3) fertig.push({ st, t: x.t }); st = null; } });
+          for (const f of fertig) { const W = await this._stat([this._c.wallbox_wh], new Date(f.st.getTime() - 3600e3), new Date(f.t.getTime() + 3600e3), ['max']); const wh = Math.max(0, ...((W[this._c.wallbox_wh] || []).map((x) => x.max || 0)));
+            ev.push({ t: f.t, art: 'da', ic: 'mdi:ev-station', f: '#30d158', text: 'Auto fertig geladen', wo: `${wh ? z(wh / 1000, 1) + ' kWh · ' : ''}seit ${hm(f.st)} Uhr` }); } } }
       // 5. Besonderes: Verlauf der letzten 15 Nächte
       const bes = [], v0 = new Date(a.getTime() - 14 * 864e5);
       const LAMP = darf(H, 'lampen') ? await lampen(H) : [];
