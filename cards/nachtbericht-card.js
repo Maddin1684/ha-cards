@@ -1,3 +1,4 @@
+// nachtbericht-card v0.45 (22.12.2026): Banner erscheint sofort – Merker vom letzten Öffnen (localStorage) bzw. der schnelle Status (nur Video-Ordner + gesehen) statt auf den ganzen Bericht (Kameras, Verlauf, Statistiken) zu warten; der volle Bericht ersetzt danach nur den Untertext bei Wichtigem.
 // nachtbericht-card v0.44 (22.12.2026): „Auto fertig geladen“ aus dem Modbus-Ladestatus (Laden → Leerlauf, Pausen/Aussetzer ignoriert) statt der Cloud-Leistung (blieb auf dem letzten Wert hängen, Aussetzer um 0:02 wurde als Ladeende gelesen); kWh aus der Modbus-Sitzungsenergie.
 // nachtbericht-card v0.43 (21.12.2026): Banner-Stile d und e als echte ha-card (Glas, Kante, Radius, Schatten vom Theme wie alle Karten), eigener Hintergrund entfällt; Schrift 15/13 px wie die Karten-Zeilen. d = feiner Sternenhimmel + flackernde Punktsterne, e = stärker funkelnde Sterne.
 // nachtbericht-card v0.42 (21.12.2026): Banner-Stil d Glas neutral grau (ohne Blauton); neuer Stil e = Stil a deckender (Grau .72 + Blur), ohne Glanz, Sterne funkeln stärker – beides Test.
@@ -649,7 +650,27 @@
         <span class="tx"><span id="t"></span><small id="s"></small></span><ha-icon class="ch" icon="mdi:chevron-right"></ha-icon></button>${hk ? '</ha-card>' : ''}`;
       this.$ = (i) => r.getElementById(i); this.hidden = true;
       this.$('b').addEventListener('click', () => this._tipp());
-      this._ev = (e) => { if (!this._c.immer && this._d && e.detail === this._d.N) this._zeig(false); }; window.addEventListener('nachtbericht-gesehen', this._ev);
+      this._ev = (e) => { if (!this._c.immer && e.detail && e.detail === ((this._d && this._d.N) || this._fN)) { try { localStorage.removeItem('nb_banner'); } catch (x) {} this._zeig(false); } }; window.addEventListener('nachtbericht-gesehen', this._ev);
+    }
+    // v0.45: sofort zeigen – erst Merker vom letzten Mal (localStorage), dann der schnelle status() (nur Ordner + gesehen); der volle Bericht verfeinert nur noch den Untertext
+    set hass(h) { const erst = !this.shadowRoot; super.hass = h; if (erst) this._schnell(h); }
+    get hass() { return this._hass; }
+    _fenster() { const h = new Date().getHours(); return h >= 5 && h < 11; }
+    _frueh(N) { if (this._d) return; this._fN = N; this._zeig(true); this.$('t').textContent = 'Wie war die Nacht?'; this.$('s').textContent = this._pool(N); }
+    _schnell(h) {
+      let m = null; try { m = JSON.parse(localStorage.getItem('nb_banner') || 'null'); } catch (e) {}
+      const heute = new Date().toDateString();
+      if (this._c.immer) this._frueh(m && m.N);
+      else if (m && m.tag === heute && this._fenster() && (window.__nbGesehen || '') !== m.N) this._frueh(m.N);
+      window.nachtbericht.status(h).then((st) => { if (this._d) return;
+        if (st.neu && this._fenster()) { try { localStorage.setItem('nb_banner', JSON.stringify({ N: st.N, tag: heute })); } catch (e) {} this._frueh(st.N); }
+        else if (!this._c.immer) { try { localStorage.removeItem('nb_banner'); } catch (e) {} this._zeig(false); } }).catch(() => {});
+    }
+    _pool(N) {
+      const POOL = ['Schau, was heute Nacht los war', 'Hier ist dein Rückblick auf die Nacht', 'Was ist passiert, während du geschlafen hast?', 'Der Zeitraffer der Nacht ist fertig',
+        'Kurz reinschauen – die Nacht im Überblick', 'Die Nacht in 20 Sekunden', 'Dein Nachtbericht ist bereit', 'Was hat sich nachts rund ums Haus getan?', 'Einmal kurz zurückspulen?', 'Alles, was nachts los war, auf einen Blick'];
+      const tag = Math.floor((tagVon(N || '20000101').getTime() - new Date(2026, 0, 1).getTime()) / 864e5);
+      return POOL[((tag % POOL.length) + POOL.length) % POOL.length];
     }
     _sichtbar() {
       const d = this._d; if (!d) return false; if (this._c.immer) return true;
@@ -662,10 +683,7 @@
       this.$('t').textContent = 'Wie war die Nacht?';
       // v0.19: allgemeine Sätze, täglich wechselnd; nur bei Wichtigem (Einsatz, Alarm, Rauchmelder, Strom weg) der konkrete Satz
       const wichtig = d.bes.filter((x) => x.satz && (x.rang || 9) <= 3).sort((x, y) => x.rang - y.rang)[0];
-      const POOL = ['Schau, was heute Nacht los war', 'Hier ist dein Rückblick auf die Nacht', 'Was ist passiert, während du geschlafen hast?', 'Der Zeitraffer der Nacht ist fertig',
-        'Kurz reinschauen – die Nacht im Überblick', 'Die Nacht in 20 Sekunden', 'Dein Nachtbericht ist bereit', 'Was hat sich nachts rund ums Haus getan?', 'Einmal kurz zurückspulen?', 'Alles, was nachts los war, auf einen Blick'];
-      const tag = Math.floor((tagVon(d.N || '20000101').getTime() - new Date(2026, 0, 1).getTime()) / 864e5);
-      this.$('s').textContent = wichtig ? wichtig.satz : POOL[((tag % POOL.length) + POOL.length) % POOL.length];
+      this.$('s').textContent = wichtig ? wichtig.satz : this._pool(d.N);
     }
     // allgemeiner Satz ohne Zahlen
     _kurz(d) {
@@ -691,7 +709,8 @@
       return 'Heute Nacht war es ruhig';
     }
     _tipp() {
-      if (this._d && !this._c.immer) { gesehenSetzen(this._hass, this._d.N); this._zeig(false); }
+      const N = (this._d && this._d.N) || (() => { try { return (JSON.parse(localStorage.getItem('nb_banner') || 'null') || {}).N; } catch (e) { return null; } })();
+      if (N && !this._c.immer) { gesehenSetzen(this._hass, N); try { localStorage.removeItem('nb_banner'); } catch (e) {} this._zeig(false); }
       window.nachtbericht.oeffnen(this._hass);
     }
   }
