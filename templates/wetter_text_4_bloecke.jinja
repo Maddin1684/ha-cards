@@ -847,12 +847,13 @@
 	  {% elif max_temp >= 20 %}{% set abd_char = ['Ein angenehm warmer Tag liegt hinter uns', 'Heute war es angenehm warm', 'Ein freundlicher, warmer Tag liegt hinter uns'] %}
 	  {% elif max_temp >= 15 %}{% set abd_char = ['Ein milder Tag liegt hinter uns', 'Heute war es mild', 'Ein ruhiger, milder Tag liegt hinter uns'] %}
 	  {% elif max_temp >= 6 %}{% set abd_char = ['Ein kühler Tag liegt hinter uns', 'Heute war es spürbar frisch', 'Ein eher kühler Tag liegt hinter uns'] %}
-	  {% elif max_temp >= 1 %}{% set abd_char = ['Ein frostnaher Tag liegt hinter uns', 'Heute war es sehr kalt', 'Ein kalter Tag liegt hinter uns'] %}
+	  {% elif max_temp >= 1 %}{% set abd_char = ['Ein frostnaher Tag liegt hinter uns' if min_temp <= 2 else 'Heute blieb es kalt', 'Heute war es sehr kalt' if min_temp <= 2 else 'Heute war es kalt', 'Ein kalter Tag liegt hinter uns'] %}
 	  {% elif max_temp <= -15 %}{% set abd_char = ['Ein extrem kalter Tag liegt hinter uns', 'Heute herrschte bittere Kälte', 'Klirrende Kälte hatte heute das Sagen'] %}
 	  {% elif max_temp <= -5 %}{% set abd_char = ['Ein eisig kalter Tag liegt hinter uns', 'Heute herrschte strenger Frost', 'Arktische Kälte prägte den Tag'] %}
 	  {% else %}{% set abd_char = ['Ein frostiger Tag liegt hinter uns', 'Heute herrschte Dauerfrost', 'Die Temperaturen blieben heute unter dem Gefrierpunkt'] %}
 	  {% endif %}
-	  {% set abd_temp = [', das Thermometer zeigte bis zu ' ~ abd_mx ~ '°C', ', bis zu ' ~ abd_mx ~ '°C wurden erreicht', ' – Höchstwert ' ~ abd_mx ~ '°C'] if max_temp >= 25 else [', die Temperaturen lagen zwischen ' ~ abd_mn ~ '°C und ' ~ abd_mx ~ '°C', ', das Thermometer zeigte ' ~ abd_mn ~ '°C bis ' ~ abd_mx ~ '°C', ' – ' ~ abd_mn ~ '°C bis ' ~ abd_mx ~ '°C'] %}
+	  {# 22.12.2026: kein Gedankenstrich direkt vor Temperaturen (las sich als Minus); frostnah nur bei Tiefstwert bis 2 Grad #}
+	  {% set abd_temp = [', das Thermometer zeigte bis zu ' ~ abd_mx ~ '°C', ', bis zu ' ~ abd_mx ~ '°C wurden erreicht', ' – Höchstwert ' ~ abd_mx ~ '°C'] if max_temp >= 25 else [', die Temperaturen lagen zwischen ' ~ abd_mn ~ '°C und ' ~ abd_mx ~ '°C', ', das Thermometer zeigte ' ~ abd_mn ~ '°C bis ' ~ abd_mx ~ '°C', ', gemessen wurden ' ~ abd_mn ~ '°C bis ' ~ abd_mx ~ '°C'] %}
 	  {% set abd_s = {'extrem': [', dazu fast ungetrübte Sonne', ', die Sonne strahlte den ganzen Tag', ', die Sonne schien fast ungetrübt'],
 	                 'sehr': [', die Sonne zeigte sich häufig', ', dazu viel Sonnenschein', ', die Sonne schien stundenlang'],
 	                 'sonnig': [', dazu viel Sonne zwischen den Wolken', ', trotz einiger Wolken war die Sonne oft zu sehen', ', die Sonne kam zwischen den Wolken oft durch'],
@@ -976,8 +977,8 @@
 	  {% elif max_temp >= 1 and rain_today >= nass_schwelle %}
 	    {% set suppress_rain_extra = true %}
 	    {% set t_opts = [
-	        'Ein frostnaher und nasser Tag liegt hinter uns, ' ~ rain_str ~ ' Liter Regen bei Temperaturen von ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
-	        'Heute war es nahe am Gefrierpunkt und nass, ' ~ rain_str ~ ' Liter Regen und ' ~ (max_temp | round(0) | int) ~ '°C als Höchstwert',
+	        ('Ein frostnaher und nasser Tag liegt hinter uns, ' if min_temp <= 2 else 'Ein kalter und nasser Tag liegt hinter uns, ') ~ rain_str ~ ' Liter Regen bei Temperaturen von ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C',
+	        ('Heute war es nahe am Gefrierpunkt und nass, ' if min_temp <= 2 else 'Heute war es kalt und nass, ') ~ rain_str ~ ' Liter Regen und ' ~ (max_temp | round(0) | int) ~ '°C als Höchstwert',
 	        'Kalt und nass war es heute, ' ~ rain_str ~ ' Liter Regen bei Temperaturen von ' ~ (min_temp | round(0) | int) ~ '°C bis ' ~ (max_temp | round(0) | int) ~ '°C'
 	    ] %}
 	
