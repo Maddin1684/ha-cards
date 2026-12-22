@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.73 (22.12.2026): Timeline als Wetterband (Mockup B) - festgelegtes Wetter als Titel mit grossem Symbol, Linie in der Wetterfarbe, Entscheidung nur als kleiner Kreis rechts; darunter Legende mit den Prozentgrenzen (Sonnig bis 30, Teilweise 31-84, Bewölkt ab 85 % Wolken). Label 'Himmel' entfaellt.
 // elmo-sonnen-cam-card v1.72 (22.12.2026): Runden-Kennung jetzt mit Datum (TTMM_HHMM statt Wochentag) - Bilanz liest beide Formate.
 // elmo-sonnen-cam-card v1.71 (11.12.2026): Bewoelkung gesamt - Zeitleiste zeigt 'Ø xx % Wolken' je Runde, Details oben 'Bewoelkung gesamt: Ø xx % aus a / b / c % · staerkstes Bild → Kamera: Klasse'.
 // elmo-sonnen-cam-card v1.70 (10.12.2026): Korrektur eines Niederschlag-Checks stellt auch die Grenzwerte nach (wie 'Niederschlagsart melden', Werte zur Zeit des Checks aus dem Verlauf, je Korrektur max. 0,3 °C, nur wenn die Wetterdaten damals daneben lagen) und zeigt, was sich geaendert hat.
@@ -276,7 +277,7 @@ class ElmoSonnenCamCard extends HTMLElement {
   // v1.39: Sicherheit im Verlauf farbig - gruen ab 80, gelb 70-79, rot darunter
   _siSpan(v, vor) {
     const f = v >= 80 ? '#30d158' : (v >= 70 ? '#ffd60a' : '#ff453a');
-    return '<span style="color:' + f + ';font-weight:500">' + (vor || '') + v + ' % sicher</span>';
+    return '<span style="color:' + f + ';font-weight:500">' + (vor || '') + v + '&nbsp;%&nbsp;sicher</span>';
   }
 
   async _load() {
@@ -408,8 +409,8 @@ class ElmoSonnenCamCard extends HTMLElement {
     if (wd === 'Schnee') return ['Kamera sieht ' + r.art + ' – nur notiert', '#8e8e93', 'mdi:robot'];
     return [r.art + ' gesehen', '#0a84ff', 'mdi:weather-rainy'];
   }
-  /* v1.68 (Mockup A): Art-Label vor der zweiten Timeline-Zeile - Himmel grau, Niederschlag lila */
-  _lab(t) { return t === 'nk' ? '<span class="lb ln"><ha-icon icon="mdi:weather-snowy-rainy"></ha-icon>Niederschlag</span>' : '<span class="lb lh"><ha-icon icon="mdi:weather-partly-cloudy"></ha-icon>Himmel</span>'; }
+  /* v1.68: Art-Label vor der zweiten Timeline-Zeile, seit v1.73 nur noch fuer Niederschlag */
+  _lab() { return '<span class="lb ln"><ha-icon icon="mdi:weather-snowy-rainy"></ha-icon>Niederschlag</span>'; }
   _nkNichts(r) { return r.art === 'nichts zu sehen' || r.art === 'nicht beurteilbar'; }
   _nkBadge(r) {
     if (r.art === 'Schneeflocken' || (r.mehr === 'ja' && r.art !== 'Regen')) return ['#bf5af2', 'mdi:snowflake', '#fff'];
@@ -420,9 +421,17 @@ class ElmoSonnenCamCard extends HTMLElement {
     if (r.bo === 'nass') return ['#0a84ff', 'mdi:water-outline', '#fff'];
     return ['#8e8e93', 'mdi:minus', '#fff'];
   }
-  _nkKreis(r, gross) {
-    const st = this._nkStatus(r), bd = this._nkBadge(r);
-    return '<span class="pk2' + (gross ? '' : ' kl2') + '" style="background:' + st[1] + '"><ha-icon icon="' + st[2] + '"></ha-icon><span class="wb2" style="background:' + bd[0] + ';color:' + bd[2] + '"><ha-icon icon="' + bd[1] + '"></ha-icon></span></span>';
+  _nkKreis(r) {
+    const st = this._nkStatus(r);
+    return '<span class="wer" title="' + this._esc(st[0]) + '" style="background:' + st[1] + '"><ha-icon icon="' + st[2] + '"></ha-icon></span>';
+  }
+  /* v1.73: Band und grosses Symbol vor der Zeile (Niederschlag: was die Kamera sah) */
+  _nkBand(r) {
+    const bd = this._nkBadge(r);
+    return this._band(bd[0], bd[1], bd[0]);
+  }
+  _band(farbe, icon, iconFarbe) {
+    return '<span class="vk" style="background:' + farbe + '"></span><span class="wi" style="color:' + (iconFarbe === '#8e8e93' || iconFarbe === '#636366' ? 'var(--primary-text-color)' : iconFarbe) + '"><ha-icon icon="' + icon + '"></ha-icon></span>';
   }
   /* v1.69: Korrekturen anwenden - eigener Check: Art und Schneedecke ersetzt (r.kor); spaetere Checks mit derselben
      KI-Schneedecke uebernehmen die korrigierte Schneedecke (r.korMit), bis die KI etwas anderes sagt oder 12 h vergangen sind */
@@ -511,13 +520,13 @@ class ElmoSonnenCamCard extends HTMLElement {
     const sq = Math.round(sis.reduce((x, y) => x + y, 0) / n);
     const SD = { keine: 'kein Schnee', angezuckert: 'angezuckert', geschlossen: 'Schnee geschlossen' };
     const mehr = g.r.some((r) => r.mehr === 'ja');
-    const zusatz = (this._lbl === false ? '' : this._lab('nk')) + [n > 1 ? '×' + n + ' seit ' + this._zeit(r0.t) : '', rN.sd ? (SD[rN.sd] || rN.sd) : '', rN.g === false ? 'nur Hof' : '', '%SI%'].filter((x) => x).map((x) => x === '%SI%' ? this._siSpan(sq, n > 1 ? 'Ø ' : '') : this._esc(x)).join(' · ');
+    const zusatz = (this._lbl === false ? '' : this._lab()) + [n > 1 ? '×' + n + ' seit ' + this._zeit(r0.t) : '', rN.sd ? (SD[rN.sd] || rN.sd) : '', rN.g === false ? 'nur Hof' : '', '%SI%'].filter((x) => x).map((x) => x === '%SI%' ? this._siSpan(sq, n > 1 ? 'Ø ' : '') : this._esc(x)).join(' · ');
     const tag = (mehr ? ' <span class="kc" style="background:#bf5af22e;color:#bf5af2"><ha-icon icon="mdi:arrow-up-bold"></ha-icon>mehr Schnee</span>' : '') + (g.r.some((r) => r.kor) ? ' <span class="kc" style="background:#0a84ff2e;color:#0a84ff"><ha-icon icon="mdi:pencil"></ha-icon>von dir korrigiert</span>' : (g.r.some((r) => r.korMit) ? ' <span class="kc" style="background:#8e8e932e;color:#aeaeb2"><ha-icon icon="mdi:pencil-outline"></ha-icon>mit korrigiert</span>' : '')); // v1.69
     const einzelAuf = n === 1 && istSel;
-    let h = '<div class="vr' + (istSel && !offen ? ' an' : '') + '" data-act="' + (n > 1 ? 'grp' : 'nk') + '" data-id="' + (n > 1 ? r0.id : rN.id) + '"><span class="vz">' + this._zeit(rN.t) + '</span><span class="vk">' + this._nkKreis(rN, true) + '</span><span class="vt"><span class="vt1 nkt">' + this._esc(st[0]) + tag + '</span><span class="vt2">' + zusatz + '</span></span><ha-icon class="vch" icon="mdi:chevron-' + ((offen || einzelAuf) ? 'up' : 'down') + '"></ha-icon></div>';
+    let h = '<div class="vr' + (istSel && !offen ? ' an' : '') + '" data-act="' + (n > 1 ? 'grp' : 'nk') + '" data-id="' + (n > 1 ? r0.id : rN.id) + '"><span class="vz">' + this._zeit(rN.t) + '</span>' + this._nkBand(rN) + '<span class="vt"><span class="vt1 vw nkt">' + this._esc(st[0]) + tag + '</span><span class="vt2">' + zusatz + '</span></span>' + this._nkKreis(rN) + '<ha-icon class="vch" icon="mdi:chevron-' + ((offen || einzelAuf) ? 'up' : 'down') + '"></ha-icon></div>';
     if (offen) {
       for (const r of g.r.slice().reverse()) {
-        h += '<div class="vr sub' + (r.id === this._nkSel ? ' an' : '') + '" data-act="nk" data-id="' + r.id + '"><span class="vz">' + this._zeit(r.t) + '</span><span class="vk">' + this._nkKreis(r, false) + '</span><span class="vt"><span class="vt2">' + this._esc(this._nkStatus(r)[0]) + (r.mehr === 'ja' ? ' · mehr Schnee' : '') + (r.kor ? ' · von dir korrigiert' : (r.korMit ? ' · mit korrigiert' : '')) + ' · ' + this._siSpan(Math.round(+r.si || 0)) + '</span></span></div>';
+        h += '<div class="vr sub' + (r.id === this._nkSel ? ' an' : '') + '" data-act="nk" data-id="' + r.id + '"><span class="vz">' + this._zeit(r.t) + '</span>' + this._nkBand(r) + '<span class="vt"><span class="vt2">' + this._esc(this._nkStatus(r)[0]) + (r.mehr === 'ja' ? ' · mehr Schnee' : '') + (r.kor ? ' · von dir korrigiert' : (r.korMit ? ' · mit korrigiert' : '')) + ' · ' + this._siSpan(Math.round(+r.si || 0)) + '</span></span>' + this._nkKreis(r) + '</div>';
         if (r.id === this._nkSel) h += this._nkDetail(r);
       }
     } else if (einzelAuf) h += this._nkDetail(rN);
@@ -638,9 +647,6 @@ class ElmoSonnenCamCard extends HTMLElement {
       return new Date(t).toDateString() === tagStr ? t : null;
     };
     const glutName = { 'keine': 'grau', 'golden': 'golden', 'leicht': 'rosa', 'kräftig': 'rot' };
-    // v1.71: Gesamt-Bewoelkung (Mittel der Himmelsbilder) hinter dem Label
-    const wolkenTxt = (r) => (r.m != null && r.s !== 'farbe' && !this._ausfall(r) ? ' · Ø ' + Math.round(r.m) + ' % Wolken' : '');
-    const label = (r) => label0(r) + wolkenTxt(r);
     const label0 = (r) => {
       if (r.s === 'farbe') return 'Himmel ' + (glutName[r.gl] || 'grau');
       if (u[r.id]) return 'von dir ' + (u[r.id].u === 'kamera' ? 'bestätigt' : 'korrigiert');
@@ -652,11 +658,27 @@ class ElmoSonnenCamCard extends HTMLElement {
       return { gelernt: 'KI hat gelernt', uebernommen: 'Kamera übernimmt', notiert: 'KI hat notiert', pause: 'KI: Pause', passt: 'KI-Eingriff', info: 'KI-Eingriff' }[wk ? wk.art : 'info'];
     };
     const art = (r) => (r.s === 'farbe' ? 'f:' + r.gl : (u[r.id] || this._ausfall(r) || r.s === 'widerspruch' || r.s === 'unklar') ? 'e:' + r.id : (this._kamEnt(r) ? 'k' : 't'));
-    const kreis = (r, gross) => {
-      const pp = punkt(r);
-      const wz = r.s === 'farbe' ? null : this._wetter(r, u[r.id]);
-      return '<span class="pk2' + (gross ? '' : ' kl2') + '" style="background:' + pp[0] + '"><ha-icon icon="' + pp[1] + '"></ha-icon>' + (wz ? '<span class="wb2" style="background:' + wz[0] + ';color:' + wz[2] + '"><ha-icon icon="' + wz[1] + '"></ha-icon></span>' : '') + '</span>';
+    // v1.73 (Mockup B): Wetter vorn (Band + Symbol + Titel), Entscheidung als kleiner Kreis rechts
+    const band = (r) => {
+      if (r.s === 'farbe') { const pf = punkt(r); return this._band(r.gl && r.gl !== 'keine' ? pf[0] : '#636366', pf[1], pf[0]); }
+      const wz = this._wetter(r, u[r.id]);
+      return wz ? this._band(wz[0], wz[1], wz[0]) : this._band('rgba(127,127,127,.3)', this._ausfall(r) ? 'mdi:cloud-alert' : 'mdi:cloud-question', '#8e8e93');
     };
+    const legende = new Map();
+    const wer = (r) => {
+      if (r.s === 'farbe') return '';
+      const pp = punkt(r);
+      legende.set(pp[1], [pp[0], { 'mdi:camera': 'Kamera entscheidet', 'mdi:check-bold': 'Übereinstimmung', 'mdi:robot': 'KI greift ein', 'mdi:account': 'von dir', 'mdi:cloud-alert': 'KI nicht erreichbar' }[pp[1]] || 'unklar']);
+      return '<span class="wer" title="' + this._esc(label0(r)) + '" style="background:' + pp[0] + '"><ha-icon icon="' + pp[1] + '"></ha-icon></span>';
+    };
+    const titel = (r) => this._wetterName(r, u[r.id]) || label0(r);
+    const unter = (r, si, n) => [
+      r.m != null && r.s !== 'farbe' && !this._ausfall(r) ? Math.round(r.m) + '&nbsp;% Wolken' : '',
+      si !== null ? this._siSpan(si, '') : '',
+      n > 1 ? '×' + n : '',
+      // Eingriffe unterscheiden sich im Wortlaut (gelernt, uebernommen, notiert ...) - der steht deshalb dabei
+      this._wetterName(r, u[r.id]) && (u[r.id] || r.s === 'widerspruch') ? label0(r) : '',
+    ].filter((x) => x).join(' · ');
     this._gx = this._gx || new Set();
     this._platz = false;
     for (const [name, liste] of tage) {
@@ -682,9 +704,9 @@ class ElmoSonnenCamCard extends HTMLElement {
         for (const g of ng) ev.push({ t: new Date(g.r[g.r.length - 1].t).getTime(), nkg: g });
       }
       const auf = sunTag('next_rising', tagStr);
-      const unter = sunTag('next_setting', tagStr);
+      const sunUnter = sunTag('next_setting', tagStr);
       if (auf) ev.push({ t: auf, m: 'auf' });
-      if (unter) ev.push({ t: unter, m: 'unter' });
+      if (sunUnter) ev.push({ t: sunUnter, m: 'unter' });
       ev.forEach((e) => { if (e.g) e.t = new Date(e.g.r[e.g.r.length - 1].t).getTime(); });
       ev.sort((x, y) => y.t - x.t);
       let html = '';
@@ -703,18 +725,23 @@ class ElmoSonnenCamCard extends HTMLElement {
         const offen = n > 1 && this._gx.has(r0.id);
         const istSel = g.r.some((r) => r.id === this._sel);
         const sq = r0.s === 'farbe' ? null : this._sicherGrp(g.r);
-        const zusatz = [g.w || '', n > 1 ? '×' + n + ' seit ' + this._zeit(r0.t) : '', sq !== null ? this._siSpan(sq, n > 1 ? 'Ø ' : '') : ''].filter((x) => x).join(' · ');
+        const zusatz = unter(rN, sq, n);
         const einzelAuf = n === 1 && istSel && this._auf;
-        html += '<div class="vr' + (istSel && !offen ? ' an' : '') + '" data-act="' + (n > 1 ? 'grp' : 'pt') + '" data-id="' + (n > 1 ? r0.id : rN.id) + '"><span class="vz">' + this._zeit(rN.t) + '</span><span class="vk">' + kreis(rN, true) + '</span><span class="vt"><span class="vt1">' + label(rN) + '</span>' + (zusatz || this._lbl ? '<span class="vt2">' + (this._lbl ? this._lab('him') : '') + zusatz + '</span>' : '') + '</span><ha-icon class="vch" icon="mdi:chevron-' + ((offen || einzelAuf) ? 'up' : 'down') + '"></ha-icon></div>';
+        html += '<div class="vr' + (istSel && !offen ? ' an' : '') + '" data-act="' + (n > 1 ? 'grp' : 'pt') + '" data-id="' + (n > 1 ? r0.id : rN.id) + '"><span class="vz">' + this._zeit(rN.t) + (n > 1 ? '<small>ab ' + this._zeit(r0.t) + '</small>' : '') + '</span>' + band(rN) + '<span class="vt"><span class="vt1 vw">' + titel(rN) + '</span>' + (zusatz ? '<span class="vt2">' + zusatz + '</span>' : '') + '</span>' + wer(rN) + '<ha-icon class="vch" icon="mdi:chevron-' + ((offen || einzelAuf) ? 'up' : 'down') + '"></ha-icon></div>';
         if (offen) {
           for (const r of g.r.slice().reverse()) {
-            html += '<div class="vr sub' + (r.id === this._sel ? ' an' : '') + '" data-act="pt" data-id="' + r.id + '"><span class="vz">' + this._zeit(r.t) + '</span><span class="vk">' + kreis(r, false) + '</span><span class="vt"><span class="vt2">' + label(r) + (this._wetterName(r, u[r.id]) ? ' · ' + this._wetterName(r, u[r.id]) : '') + (r.s !== 'farbe' && this._sicher(r) !== null ? ' · ' + this._siSpan(this._sicher(r), '') : '') + '</span></span></div>';
+            html += '<div class="vr sub' + (r.id === this._sel ? ' an' : '') + '" data-act="pt" data-id="' + r.id + '"><span class="vz">' + this._zeit(r.t) + '</span>' + band(r) + '<span class="vt"><span class="vt2"><b>' + titel(r) + '</b>' + (unter(r, r.s === 'farbe' ? null : this._sicher(r), 1) ? ' · ' + unter(r, r.s === 'farbe' ? null : this._sicher(r), 1) : '') + '</span></span>' + wer(r) + '</div>';
             if (r.id === this._sel && !this._platz) { html += '%%DETAIL%%'; this._platz = true; }
           }
         } else if (istSel && !this._platz) { html += '%%DETAIL%%'; this._platz = true; }
       }
       html = html.replace(/<div class="vr([^"]*)"(?![\s\S]*<div class="vr)/, '<div class="vr$1 letzte"');
       leiste += '<div class="vl">' + html + '</div>';
+      // v1.73: Legende - Grenzen der Kamera-Klasse (gleiche Skala wie Sonnenklassifikation und ELMO) und Entscheidungs-Symbole
+      if (this._filt !== 'nk' && liste.length) {
+        leiste += '<div class="lg"><b>Wolken:</b>' + [['#ffd60a', 'mdi:weather-sunny', 'Sonnig bis 30 %'], ['#d1cba0', 'mdi:weather-partly-cloudy', 'Teilweise 31–84 %'], ['var(--primary-text-color)', 'mdi:weather-cloudy', 'Bewölkt ab 85 %']].map((x) => '<span><ha-icon icon="' + x[1] + '" style="color:' + x[0] + '"></ha-icon>' + x[2] + '</span>').join('') + '</div>' +
+          (legende.size ? '<div class="lg"><b>Entschieden:</b>' + [...legende].map(([ic, v]) => '<span><ha-icon icon="' + ic + '" style="color:' + v[0] + '"></ha-icon>' + v[1] + '</span>').join('') + '</div>' : '');
+      }
     }
 
     let rows = '';
@@ -813,7 +840,7 @@ class ElmoSonnenCamCard extends HTMLElement {
     try { const hh = this.getBoundingClientRect().height; if (hh > 0) { this.style.minHeight = Math.ceil(hh) + 'px'; clearTimeout(this._haltT); this._haltT = setTimeout(() => { this.style.minHeight = ''; }, 1500); } } catch (e) { /* egal */ }
     this.shadowRoot.innerHTML = '<style>' +
       ':host{display:block}ha-card{padding:12px 16px}' +
-      '.runde{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 8px}.kc.rc{font-size:12px;padding:4px 9px;border-radius:8px;background:rgba(127,127,127,.18);color:var(--primary-text-color);gap:6px;white-space:normal;max-width:100%;box-sizing:border-box;line-height:1.25}.kc.rc ha-icon{--mdc-icon-size:16px;flex:none}.rz{display:flex;flex-direction:column;min-width:0}.rz small{font-size:10.5px;opacity:.75;font-weight:400}.kopf{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}.titel{flex:1;font-size:16px;font-weight:500}.lb{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:5px;margin-right:6px;vertical-align:1px;line-height:1.4}.lb ha-icon{--mdc-icon-size:12px}.lh{background:rgba(127,127,127,.2);color:var(--primary-text-color)}.ln{background:#bf5af22e;color:#bf5af2}.seg.fl{margin-top:-4px}.seg.fl .sg{padding:5px 6px}.seg.fl .sg b{font-size:12px}.kcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:0 0 10px}.col{min-width:0;border-radius:12px;padding:10px;background:rgba(127,127,127,.07);display:flex;flex-direction:column;align-items:flex-start;gap:7px;box-sizing:border-box;border:1px solid transparent}.col .kc.rc{width:100%}.col .ts{width:100%;margin:0}.ch{display:flex;align-items:center;gap:6px;width:100%;font-size:13px;font-weight:600}.ch ha-icon{--mdc-icon-size:17px}.ch .s{margin-left:auto;font-size:11px;font-weight:600;color:var(--secondary-text-color)}.cchips{display:flex;flex-wrap:wrap;gap:5px}.nmini{font-size:11.5px;color:var(--secondary-text-color)}.col.aus{background:transparent;border:1px dashed var(--divider-color)}.col.aus .ch,.col.aus .ch ha-icon{color:var(--secondary-text-color) !important}.col.aus .kc.rc:not(.keep){background:rgba(127,127,127,.12) !important;color:var(--secondary-text-color) !important}.col.aus .kc.keep{opacity:.8}.col.aus .chip{opacity:.6}' +
+      '.runde{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 8px}.kc.rc{font-size:12px;padding:4px 9px;border-radius:8px;background:rgba(127,127,127,.18);color:var(--primary-text-color);gap:6px;white-space:normal;max-width:100%;box-sizing:border-box;line-height:1.25}.kc.rc ha-icon{--mdc-icon-size:16px;flex:none}.rz{display:flex;flex-direction:column;min-width:0}.rz small{font-size:10.5px;opacity:.75;font-weight:400}.kopf{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}.titel{flex:1;font-size:16px;font-weight:500}.lb{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:5px;margin-right:6px;vertical-align:1px;line-height:1.4}.lb ha-icon{--mdc-icon-size:12px}.ln{background:#bf5af22e;color:#bf5af2}.seg.fl{margin-top:-4px}.seg.fl .sg{padding:5px 6px}.seg.fl .sg b{font-size:12px}.kcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:0 0 10px}.col{min-width:0;border-radius:12px;padding:10px;background:rgba(127,127,127,.07);display:flex;flex-direction:column;align-items:flex-start;gap:7px;box-sizing:border-box;border:1px solid transparent}.col .kc.rc{width:100%}.col .ts{width:100%;margin:0}.ch{display:flex;align-items:center;gap:6px;width:100%;font-size:13px;font-weight:600}.ch ha-icon{--mdc-icon-size:17px}.ch .s{margin-left:auto;font-size:11px;font-weight:600;color:var(--secondary-text-color)}.cchips{display:flex;flex-wrap:wrap;gap:5px}.nmini{font-size:11.5px;color:var(--secondary-text-color)}.col.aus{background:transparent;border:1px dashed var(--divider-color)}.col.aus .ch,.col.aus .ch ha-icon{color:var(--secondary-text-color) !important}.col.aus .kc.rc:not(.keep){background:rgba(127,127,127,.12) !important;color:var(--secondary-text-color) !important}.col.aus .kc.keep{opacity:.8}.col.aus .chip{opacity:.6}' +
       '.chip{font-size:12px;padding:2px 8px;border-radius:8px;white-space:nowrap}' +
       '.gruen{background:rgba(48,209,88,.2);color:#30d158}.cyan{background:rgba(50,173,230,.22);color:#32ade6}' +
       '.gelb{background:rgba(var(--rgb-warning-color,255,166,0),.18);color:var(--warning-color,#ffa600)}' +
@@ -838,12 +865,10 @@ class ElmoSonnenCamCard extends HTMLElement {
       '.zl{padding:6px 0 8px;border-top:1px solid var(--divider-color)}' +
       '.seg{display:flex;gap:2px;padding:2px;border-radius:9px;background:rgba(127,127,127,.1);margin:4px 0 8px}.sg{flex:1;display:flex;flex-direction:column;align-items:center;gap:0;border:none;border-radius:7px;padding:4px 6px;background:transparent;color:var(--secondary-text-color);font-size:13px;line-height:1.2}.sg b{font-weight:600}.sg span{font-size:10px}.sg.an{background:rgba(127,127,127,.28);color:var(--primary-text-color)}.sg:disabled{opacity:.4;cursor:default}' +
       '.ts{display:flex;align-items:center;gap:8px;margin:2px 0 8px;font-size:12px;color:var(--secondary-text-color)}.tsl{flex:none}.tsb{flex:1;height:6px;border-radius:3px;background:var(--divider-color);overflow:hidden}.tsf{height:100%;border-radius:3px;background:linear-gradient(90deg,#ff453a,#ff9f0a 45%,#30d158 85%);background-size:calc(100% * 100 / var(--w,100)) 100%}.tsw{font-weight:500;color:var(--primary-text-color);flex:none}.tr{--mdc-icon-size:18px;flex:none}' +
-      '.vl{position:relative;padding:2px 0}.vr::before{content:"";position:absolute;left:66px;top:0;bottom:0;width:2px;background:var(--divider-color)}.vl > .vr:first-child::before{top:50%}.vr.letzte::before{bottom:50%}' +
-      '.vr{position:relative;display:flex;align-items:center;gap:6px;padding:5px 6px;margin:0 -6px;border-radius:8px;cursor:pointer;min-height:30px}.vr.an{background:' + SCC_FL + '}.vr.sub{min-height:24px;padding-left:24px}.vr.sm{cursor:default;min-height:22px}.vr.kommt{opacity:.5}' +
+      '.vl{padding:2px 0}' +
+      '.vr{position:relative;display:flex;align-items:center;gap:6px;padding:5px 6px;margin:0 -6px;border-radius:8px;cursor:pointer;min-height:36px}.vr.an{background:' + SCC_FL + '}.vr.sub{min-height:26px;padding-left:24px}.vr.sm{cursor:default;min-height:22px}.vr.kommt{opacity:.5}' +
       '.vz{width:44px;flex:none;font-size:12px;color:var(--secondary-text-color);font-variant-numeric:tabular-nums}.vr.sub .vz{width:26px;font-size:11px}' +
-      '.vk{width:22px;flex:none;display:flex;justify-content:center;position:relative;z-index:1}.vt{flex:1;min-width:0;font-size:14px;line-height:1.25}.vt1{display:block;white-space:normal;overflow-wrap:anywhere}.vt2{display:block;font-size:12px;color:var(--secondary-text-color);white-space:normal;overflow-wrap:anywhere}.vr.sm .vt{font-size:12px;color:var(--secondary-text-color)}.vch{--mdc-icon-size:18px;color:var(--secondary-text-color)}' +
-      '.pk2{position:relative;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff}.pk2 > ha-icon{--mdc-icon-size:14px;display:inline-flex}.pk2.kl2{width:17px;height:17px}.pk2.kl2 > ha-icon{--mdc-icon-size:11px}' +
-      '.wb2{position:absolute;left:-6px;top:-6px;width:14px;height:14px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 0 0 1px rgba(0,0,0,.35)}.wb2 ha-icon{--mdc-icon-size:11px;display:inline-flex}.pk2.kl2 .wb2{width:11px;height:11px;left:-5px;top:-5px}.pk2.kl2 .wb2 ha-icon{--mdc-icon-size:8px}' +
+      '.vz small{display:block;font-size:10.5px;opacity:.8;white-space:nowrap}.vk{width:10px;flex:none;align-self:stretch;margin:-5px 0}.wi{width:30px;flex:none;display:flex;justify-content:center}.wi ha-icon{--mdc-icon-size:26px;display:inline-flex}.vr.sub .wi ha-icon{--mdc-icon-size:18px}.vw{font-size:15px;font-weight:600}.vt2 b{font-weight:600;color:var(--primary-text-color)}.wer{width:24px;height:24px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;color:#fff}.wer ha-icon{--mdc-icon-size:15px;display:inline-flex}.vr.sub .wer{width:18px;height:18px;margin-right:24px}.vr.sub .wer ha-icon{--mdc-icon-size:11px}.lg{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:8px;font-size:12px;color:var(--secondary-text-color)}.lg b{font-weight:600;color:var(--primary-text-color)}.lg span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.lg ha-icon{--mdc-icon-size:15px;display:inline-flex}.vt{flex:1;min-width:0;font-size:14px;line-height:1.25}.vt1{display:block;white-space:normal;overflow-wrap:anywhere}.vt2{display:block;font-size:12px;color:var(--secondary-text-color);white-space:normal;overflow-wrap:anywhere}.vr.sm .vt{font-size:12px;color:var(--secondary-text-color)}.vch{--mdc-icon-size:18px;color:var(--secondary-text-color)}' +
       '.vr.sm .vz{display:flex;align-items:center;gap:2px;color:#ff9f0a}.vr.sm .vz ha-icon{--mdc-icon-size:13px}.vr.sm{min-height:18px;padding-top:2px;padding-bottom:2px}' +
       '.inl{position:relative;z-index:2;margin:0 -6px 8px;padding:6px 10px 2px;border-radius:0 0 10px 10px;background:' + SCC_FL + '}.vr.an:has(+ .inl){border-radius:10px 10px 0 0}.inl .row{border-top:none;padding:2px 0 6px;cursor:default}.inl .txt{font-size:12px;color:var(--secondary-text-color)}.inl .det{padding-bottom:6px}' +
       '.fuss{border-top:1px solid var(--divider-color);padding-top:8px;font-size:12px;color:var(--secondary-text-color)}' +
