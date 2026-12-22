@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.74 (22.12.2026): Daemmerungsrunden (Sonne unter 1 Grad) heissen 'Dämmerung' statt 'Himmel grau', darunter 'kein Morgenrot' / 'kein Abendrot' bzw. 'Himmel rosa/rot/golden'; Symbol Sonne am Horizont ohne Pfeil.
 // elmo-sonnen-cam-card v1.73 (22.12.2026): Timeline als Wetterband (Mockup B) - festgelegtes Wetter als Titel mit grossem Symbol, Linie in der Wetterfarbe, Entscheidung nur als kleiner Kreis rechts; darunter Legende mit den Prozentgrenzen (Sonnig bis 30, Teilweise 31-84, Bewölkt ab 85 % Wolken). Label 'Himmel' entfaellt.
 // elmo-sonnen-cam-card v1.72 (22.12.2026): Runden-Kennung jetzt mit Datum (TTMM_HHMM statt Wochentag) - Bilanz liest beide Formate.
 // elmo-sonnen-cam-card v1.71 (11.12.2026): Bewoelkung gesamt - Zeitleiste zeigt 'Ø xx % Wolken' je Runde, Details oben 'Bewoelkung gesamt: Ø xx % aus a / b / c % · staerkstes Bild → Kamera: Klasse'.
@@ -613,7 +614,7 @@ class ElmoSonnenCamCard extends HTMLElement {
     const zeigen = rs.filter((r) => r.id === this._sel);
     const glutFarbe = { 'keine': '#8e8e93', 'golden': '#f0a500', 'leicht': '#ff7a90', 'kräftig': '#ff3b30' };
     const punkt = (r) => {
-      if (r.s === 'farbe') return [glutFarbe[r.gl] || '#8e8e93', r.kx && r.kx.auf === false ? 'mdi:weather-sunset-down' : 'mdi:weather-sunset-up'];
+      if (r.s === 'farbe') return [glutFarbe[r.gl] || '#8e8e93', 'mdi:weather-sunset'];
       if (u[r.id]) return ['#ff453a', 'mdi:account'];
       if (this._ausfall(r)) return ['#8e8e93', 'mdi:cloud-alert'];
       if (this._kamEnt(r)) return ['#bf5af2', 'mdi:camera'];
@@ -671,8 +672,10 @@ class ElmoSonnenCamCard extends HTMLElement {
       legende.set(pp[1], [pp[0], { 'mdi:camera': 'Kamera entscheidet', 'mdi:check-bold': 'Übereinstimmung', 'mdi:robot': 'KI greift ein', 'mdi:account': 'von dir', 'mdi:cloud-alert': 'KI nicht erreichbar' }[pp[1]] || 'unklar']);
       return '<span class="wer" title="' + this._esc(label0(r)) + '" style="background:' + pp[0] + '"><ha-icon icon="' + pp[1] + '"></ha-icon></span>';
     };
-    const titel = (r) => this._wetterName(r, u[r.id]) || label0(r);
+    const titel = (r) => r.s === 'farbe' ? 'Dämmerung' : this._wetterName(r, u[r.id]) || label0(r);
+    const abends = (r) => (r.kx && typeof r.kx.auf === 'boolean' ? !r.kx.auf : new Date(r.t).getHours() >= 12);
     const unter = (r, si, n) => [
+      r.s === 'farbe' ? (r.gl && r.gl !== 'keine' ? label0(r) : (abends(r) ? 'kein Abendrot' : 'kein Morgenrot')) : '',
       r.m != null && r.s !== 'farbe' && !this._ausfall(r) ? Math.round(r.m) + '&nbsp;% Wolken' : '',
       si !== null ? this._siSpan(si, '') : '',
       n > 1 ? '×' + n : '',
