@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.13 (22.12.2026): Wisch-Pille 'Haustür öffnen' zeigt auch auf schmaler Karte 'Wischen zum Öffnen' (11 px, 156 px breit) statt nur 'Öffnen'.
 // tuer-kopf-card v4.12 (22.12.2026): zeitplan-row Lernplan – Flieger/Laptop bei allen Tagen gleich eingerueckt.
 // tuer-kopf-card v4.11 (22.12.2026): zeitplan-row Lernplan – Urlaubstage mit gruenem Flieger statt Punkt (Home Office: Laptop).
 // tuer-kopf-card v4.10 (22.12.2026): zeitplan-row Lernplan – Urlaub zu Hause / Home Office: jeder Tag gleich = Wochenend-Muster (Sa + So zusammen), nicht mehr zusaetzlich zum Wochentag (Automation gleich angepasst).
@@ -169,13 +170,13 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .eng .off.ask .ks { display:inline; }
     /* v4.04: Bestaetigung per Wischen – kleine Wisch-Pille (roter Knopf mit Schluessel), Glanz auf dem Text */
     .wp { position:relative; flex:0 0 auto; width:200px; height:30px; border-radius:15px; background:rgba(118,118,128,.28); overflow:hidden; touch-action:none; -webkit-user-select:none; user-select:none; animation:tkAuf .25s ease; }
-    .kurz .wp { width:150px; }
+    .kurz .wp { width:156px; }
     @keyframes tkAuf { from { opacity:0; } }
     .wp .fl { position:absolute; left:0; top:0; bottom:0; width:30px; border-radius:15px; background:rgba(255,69,58,.3); }
     .wp .wt { position:absolute; left:32px; right:10px; top:0; bottom:0; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; white-space:nowrap; pointer-events:none;
       background:linear-gradient(100deg, rgba(255,255,255,.45) 0%, rgba(255,255,255,.45) 32%, #fff 46%, #fff 54%, rgba(255,255,255,.45) 68%, rgba(255,255,255,.45) 100%); background-size:250% 100%;
       -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; animation:tkGlanz 2.4s linear infinite; }
-    .wp .wt .kz, .kurz .wp .wt .lg { display:none; } .kurz .wp .wt .kz { display:inline; }
+    .kurz .wp .wt { left:31px; right:6px; font-size:11px; }
     @keyframes tkGlanz { from { background-position:100% 0; } to { background-position:-150% 0; } }
     .wp .wk { position:absolute; left:2px; top:2px; width:26px; height:26px; border-radius:50%; background:#ff453a; color:#fff; display:flex; align-items:center; justify-content:center; cursor:grab; box-shadow:0 1px 4px rgba(0,0,0,.35); touch-action:none; }
     .wp .wk ha-icon { --mdc-icon-size:15px; display:flex; color:#fff !important; }
@@ -201,7 +202,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       }
       const C = this._c, ic = (i, col) => `<ha-icon icon="${i}" style="color:${col}"></ha-icon>`;
       let bt;
-      if (this._mode === 'ask') bt = `<div class="wp"><i class="fl"></i><span class="wt"><span class="lg">Wischen zum Öffnen</span><span class="kz">Öffnen</span></span><span class="wk">${ic(C.icon, '#fff')}</span></div>`;
+      if (this._mode === 'ask') bt = `<div class="wp"><i class="fl"></i><span class="wt">Wischen zum Öffnen</span><span class="wk">${ic(C.icon, '#fff')}</span></div>`;
       else if (this._mode === 'done') bt = `<button class="off" data-a="" aria-label="Geöffnet">${ic('mdi:check', C.color)}Geöffnet</button>`;
       else bt = `<button class="off" data-a="ask" aria-label="${esc(C.name)}">${ic(C.icon, C.color)}<span class="tx">${esc(C.name)}</span></button>`;
       // v4.05: Breite der Wisch-Pille VOR dem Anzeigen festlegen (passt der Titel neben 200 px? sonst gleich die kurze Pille) – kein Umspringen mehr
