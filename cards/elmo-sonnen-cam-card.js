@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.76 (22.12.2026): Timeline-Eintrag 'Kameras im Ruhemodus' ueber der letzten Daemmerungsrunde, sobald beide Kameras im Infrarot sind (binary_sensor.kamera_nacht, Uhrzeit aus dem Verlauf, heute und gestern).
 // elmo-sonnen-cam-card v1.75 (22.12.2026): Kopf - was ruht (Nacht, Regen-Pause, nicht nötig, ruht), klappt zu einem flachen ausgegrauten Kasten mit Grund und letztem Stand ein (Antippen zeigt alles); Aktives mit farbigem Rahmen und Status-Pille.
 // elmo-sonnen-cam-card v1.74 (22.12.2026): Daemmerungsrunden (Sonne unter 1 Grad) heissen 'Dämmerung' statt 'Himmel grau', darunter 'kein Morgenrot' / 'kein Abendrot' bzw. 'Himmel rosa/rot/golden'; Symbol Sonne am Horizont ohne Pfeil.
 // elmo-sonnen-cam-card v1.73 (22.12.2026): Timeline als Wetterband (Mockup B) - festgelegtes Wetter als Titel mit grossem Symbol, Linie in der Wetterfarbe, Entscheidung nur als kleiner Kreis rechts; darunter Legende mit den Prozentgrenzen (Sonnig bis 30, Teilweise 31-84, Bewölkt ab 85 % Wolken). Label 'Himmel' entfaellt.
@@ -80,7 +81,7 @@ class ElmoSonnenCamCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
-    const key = [SCC_ENTITY, SCC_BILANZ, SCC_SONNE, SCC_FREI, 'input_text.niederschlag_kamera'].map((e) => (hass.states[e] ? hass.states[e].last_changed + hass.states[e].state : '')).join('|');
+    const key = [SCC_ENTITY, SCC_BILANZ, SCC_SONNE, SCC_FREI, 'input_text.niederschlag_kamera', 'binary_sensor.kamera_nacht'].map((e) => (hass.states[e] ? hass.states[e].last_changed + hass.states[e].state : '')).join('|');
     if (key !== this._key) {
       this._key = key;
       this._load();
@@ -304,6 +305,20 @@ class ElmoSonnenCamCard extends HTMLElement {
     try {
       ev = await this._hass.callWS({ type: 'logbook/get_events', start_time: start.toISOString(), end_time: ende.toISOString(), entity_ids: [SCC_ENTITY, 'input_text.sonnen_schwellen_grund', 'input_text.niederschlag_kamera'] });
     } catch (e) { ev = []; }
+    // v1.76: Beginn des Ruhemodus je Abend (aus -> an nach 12 Uhr; Neustart-Luecken 'unavailable' zaehlen nicht als Wechsel)
+    try {
+      const KN = 'binary_sensor.kamera_nacht';
+      const hv = await this._hass.callWS({ type: 'history/history_during_period', start_time: start.toISOString(), end_time: ende.toISOString(), entity_ids: [KN], minimal_response: true, no_attributes: true });
+      let alt = '';
+      const ruhe = [];
+      for (const x of (hv && hv[KN]) || []) {
+        if (x.s !== 'on' && x.s !== 'off') continue;
+        const t = (x.lc || x.lu) * 1000;
+        if (x.s === 'on' && alt === 'off' && new Date(t).getHours() >= 12) ruhe.push(t);
+        alt = x.s;
+      }
+      this._ruhe = ruhe;
+    } catch (e) { /* letzter Stand bleibt */ }
     const rounds = [];
     const urteile = {};
     const lern = [];
@@ -725,12 +740,17 @@ class ElmoSonnenCamCard extends HTMLElement {
       const sunUnter = sunTag('next_setting', tagStr);
       if (auf) ev.push({ t: auf, m: 'auf' });
       if (sunUnter) ev.push({ t: sunUnter, m: 'unter' });
+      for (const t of this._ruhe || []) if (new Date(t).toDateString() === tagStr) ev.push({ t: t, ruhe: true });
       ev.forEach((e) => { if (e.g) e.t = new Date(e.g.r[e.g.r.length - 1].t).getTime(); });
       ev.sort((x, y) => y.t - x.t);
       let html = '';
       for (const e of ev) {
         if (e.nkg) { if (this._filt !== 'him') html += this._nkGruppe(e.nkg); continue; }
         if (e.g && this._filt === 'nk') continue;
+        if (e.ruhe) {
+          html += '<div class="vr rm"><span class="vz">' + this._zeit(e.t) + '</span>' + this._band('rgba(127,127,127,.3)', 'mdi:sleep', 'var(--secondary-text-color)') + '<span class="vt"><span class="vt1 vw">Kameras im Ruhemodus</span><span class="vt2">nur noch Infrarot · Himmel ab Tageslicht weiter</span></span></div>';
+          continue;
+        }
         if (e.m) {
           const kommt = e.t > Date.now();
           html += '<div class="vr sm' + (kommt ? ' kommt' : '') + '"><span class="vz"><ha-icon icon="' + (e.m === 'auf' ? 'mdi:weather-sunset-up' : 'mdi:weather-sunset-down') + '"></ha-icon>' + this._zeit(e.t) + '</span><span class="vk"></span><span class="vt">' + (e.m === 'auf' ? 'Sonnenaufgang' : 'Sonnenuntergang') + (kommt ? ' · kommt noch' : '') + '</span></div>';
@@ -884,7 +904,7 @@ class ElmoSonnenCamCard extends HTMLElement {
       '.seg{display:flex;gap:2px;padding:2px;border-radius:9px;background:rgba(127,127,127,.1);margin:4px 0 8px}.sg{flex:1;display:flex;flex-direction:column;align-items:center;gap:0;border:none;border-radius:7px;padding:4px 6px;background:transparent;color:var(--secondary-text-color);font-size:13px;line-height:1.2}.sg b{font-weight:600}.sg span{font-size:10px}.sg.an{background:rgba(127,127,127,.28);color:var(--primary-text-color)}.sg:disabled{opacity:.4;cursor:default}' +
       '.ts{display:flex;align-items:center;gap:8px;margin:2px 0 8px;font-size:12px;color:var(--secondary-text-color)}.tsl{flex:none}.tsb{flex:1;height:6px;border-radius:3px;background:var(--divider-color);overflow:hidden}.tsf{height:100%;border-radius:3px;background:linear-gradient(90deg,#ff453a,#ff9f0a 45%,#30d158 85%);background-size:calc(100% * 100 / var(--w,100)) 100%}.tsw{font-weight:500;color:var(--primary-text-color);flex:none}.tr{--mdc-icon-size:18px;flex:none}' +
       '.vl{padding:2px 0}' +
-      '.vr{position:relative;display:flex;align-items:center;gap:6px;padding:5px 6px;margin:0 -6px;border-radius:8px;cursor:pointer;min-height:36px}.vr.an{background:' + SCC_FL + '}.vr.sub{min-height:26px;padding-left:24px}.vr.sm{cursor:default;min-height:22px}.vr.kommt{opacity:.5}' +
+      '.vr{position:relative;display:flex;align-items:center;gap:6px;padding:5px 6px;margin:0 -6px;border-radius:8px;cursor:pointer;min-height:36px}.vr.an{background:' + SCC_FL + '}.vr.sub{min-height:26px;padding-left:24px}.vr.sm{cursor:default;min-height:22px}.vr.kommt{opacity:.5}.vr.rm{cursor:default}.vr.rm .vw{color:var(--secondary-text-color)}' +
       '.vz{width:44px;flex:none;font-size:12px;color:var(--secondary-text-color);font-variant-numeric:tabular-nums}.vr.sub .vz{width:26px;font-size:11px}' +
       '.vz small{display:block;font-size:10.5px;opacity:.8;white-space:nowrap}.vk{width:10px;flex:none;align-self:stretch;margin:-5px 0}.wi{width:30px;flex:none;display:flex;justify-content:center}.wi ha-icon{--mdc-icon-size:26px;display:inline-flex}.vr.sub .wi ha-icon{--mdc-icon-size:18px}.vw{font-size:15px;font-weight:600}.vt2 b{font-weight:600;color:var(--primary-text-color)}.wer{width:24px;height:24px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;color:#fff}.wer ha-icon{--mdc-icon-size:15px;display:inline-flex}.vr.sub .wer{width:18px;height:18px;margin-right:24px}.vr.sub .wer ha-icon{--mdc-icon-size:11px}.lg{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:8px;font-size:12px;color:var(--secondary-text-color)}.lg b{font-weight:600;color:var(--primary-text-color)}.lg span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.lg ha-icon{--mdc-icon-size:15px;display:inline-flex}.vt{flex:1;min-width:0;font-size:14px;line-height:1.25}.vt1{display:block;white-space:normal;overflow-wrap:anywhere}.vt2{display:block;font-size:12px;color:var(--secondary-text-color);white-space:normal;overflow-wrap:anywhere}.vr.sm .vt{font-size:12px;color:var(--secondary-text-color)}.vch{--mdc-icon-size:18px;color:var(--secondary-text-color)}' +
       '.vr.sm .vz{display:flex;align-items:center;gap:2px;color:#ff9f0a}.vr.sm .vz ha-icon{--mdc-icon-size:13px}.vr.sm{min-height:18px;padding-top:2px;padding-bottom:2px}' +
