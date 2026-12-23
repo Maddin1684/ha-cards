@@ -1,3 +1,4 @@
+// wetter-karte-card v2.78 (23.12.2026): Regenstriche kuerzer (10-14 px, hinten 7-10 px) und duenner (1 px, tropfen: fein 0,5 px), dafuer etwas deckender; halbe Breite per Skalierung, weil 0,5 px auf 1 px aufgerundet wurde.
 // wetter-karte-card v2.77 (23.12.2026): Regen (effekte: neu) als laengere, blauere Striche (14-21 px, hinten 10-15 px, ohne weisse Spitze) – die kurzen hellen Tropfen sahen aus wie Schnee.
 // wetter-karte-card v2.76 (23.12.2026): Regen im Kopf faellt rund 30 % schneller (0,46-0,54 s statt 0,66-0,78 s, Starkregen/Gewitter 0,32-0,40 s statt 0,46-0,58 s).
 // wetter-karte-card v2.75 (23.12.2026): Option tropfen: fein – Regentropfen im Kopf schmaler (1 / hinten 0,5 px statt 1,5 / 1 px), auf dem iPad aktiv.
@@ -1271,13 +1272,16 @@
         }
       }
       if (rain) {
-        h += `<style>@keyframes wkr${fall}{0%{transform:translateY(0);opacity:0}10%{opacity:.9}90%{opacity:.8}97%{opacity:.45}100%{transform:translateY(${fall}px);opacity:0}}</style>`;
+        const sx = nz && fein ? ' scaleX(.5)' : ''; // v2.78: halbe Breite per Skalierung – width:0.5px wird auf 1 px aufgerundet
+        h += `<style>@keyframes wkr${fall}{0%{transform:translateY(0)${sx};opacity:0}10%{opacity:.9}90%{opacity:.8}97%{opacity:.45}100%{transform:translateY(${fall}px)${sx};opacity:0}}</style>`;
         const n = c === 'pouring' || storm ? 36 : 26, gap = 108 / n; let cur = -4; // v2.18: dezenter, aber sichtbar
+        const fw = (this._root.getElementById('fx') || {}).clientWidth || 0, dp = window.devicePixelRatio || 1; // v2.78: auf ganze Geraete-Pixel setzen, damit der Strich scharf bleibt
+        const lx = (p) => (fw ? (Math.round(p / 100 * fw * dp) / dp).toFixed(3) + 'px' : p.toFixed(1) + '%');
         for (let i = 0; i < n; i++) {
           cur += gap * (0.45 + R() * 1.1);
           const d = (c === 'pouring' || storm ? 0.32 : 0.46) + R() * 0.08, len = (8 + R() * 4).toFixed(1);
-          if (nz) { const far = i % 3 === 0, dd = far ? d * 1.35 : d, a0 = (0.62 + R() * 0.2) * (far ? 0.7 : 1);
-            h += `<div class="rain-drop n2" style="animation-name:wkr${fall};left:${cur.toFixed(1)}%;width:${fein ? (far ? 0.5 : 1) : far ? 1 : 1.5}px;height:${(len * (far ? 1.25 : 1.75)).toFixed(1)}px;--fall:${fall}px;--drop-alpha:${a0.toFixed(2)};animation-duration:${dd.toFixed(2)}s;animation-delay:${neg(dd, i * 0.37)}s"></div>`; continue; }
+          if (nz) { const far = i % 3 === 0, dd = far ? d * 1.35 : d, a0 = (0.78 + R() * 0.17) * (far ? 0.6 : 1);
+            h += `<div class="rain-drop n2" style="animation-name:wkr${fall};left:${lx(cur)};width:1px;transform-origin:0 0;height:${(len * (far ? 0.85 : 1.2)).toFixed(1)}px;--fall:${fall}px;--drop-alpha:${a0.toFixed(2)};animation-duration:${dd.toFixed(2)}s;animation-delay:${neg(dd, i * 0.37)}s"></div>`; continue; }
           h += `<div class="rain-drop" style="animation-name:wkr${fall};left:${cur.toFixed(1)}%;width:${fein ? 1 : 1.5}px;height:${len}px;--fall:${fall}px;--drop-alpha:${(0.62 + R() * 0.2).toFixed(2)};--glow-alpha:${(0.4 + R() * 0.25).toFixed(2)};animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 0.37)}s"></div>`;
         }
       }
