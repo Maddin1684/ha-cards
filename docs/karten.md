@@ -56,7 +56,7 @@ Ressource in HA jeweils `/local/cards/<datei>?v=<version>` (Radar: `/local/leafl
 | Ordner | Inhalt |
 |---|---|
 | `icons/` | eigene SVG-Symbole (`svg:NAME`) |
-| `images/` | Hintergrund- und Energie-Hofbilder (Nachtbilder: nur indirektes, warmes Fensterlicht, keine Möbel/Vorhänge/Deko sichtbar; Pflaster im Nachtbild ohne Regen trocken – keine nassen Lichtspiegelungen; Garagentor ohne helle Bodenleisten) |
+| `images/` | Hintergrund- und Energie-Hofbilder (Nachtbilder: nur indirektes, warmes Fensterlicht, keine Möbel/Vorhänge/Deko sichtbar; Pflaster im Nachtbild ohne Regen trocken – keine nassen Lichtspiegelungen; im Regen-Nachtbild Bodenreflexionen nur gedämpft (~40 %, nicht dominant); nach Bildtausch `haus_wetter_endung` `?v=` in beiden Dashboards hochzählen; Garagentor ohne helle Bodenleisten) |
 | `bilder/` | weitere Bilder |
 | `python_scripts/` | `set_state.py` – nicht per Downloader, von Hand kopieren |
 | `tools/` | `bundle-elmo.py` |
