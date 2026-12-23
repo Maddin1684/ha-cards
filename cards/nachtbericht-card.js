@@ -1,3 +1,4 @@
+// nachtbericht-card v0.47 (23.12.2026): „Nachts brannte Licht“ lässt die Flur-Kerzen aus (brennen gewollt von Sonnenuntergang bis Sonnenaufgang).
 // nachtbericht-card v0.46 (23.12.2026): Zeile „Mond“ – Auf-/Untergang nur noch, wenn er in diese Nacht fällt; sonst der Verlauf („die ganze Nacht am Himmel, am höchsten um 23:07 Uhr mit Blick Richtung Herolz“ bzw. „die ganze Nacht unter dem Horizont“, Höhe aus sol_moon_elevation).
 // nachtbericht-card v0.45 (22.12.2026): Banner erscheint sofort – Merker vom letzten Öffnen (localStorage) bzw. der schnelle Status (nur Video-Ordner + gesehen) statt auf den ganzen Bericht (Kameras, Verlauf, Statistiken) zu warten; der volle Bericht ersetzt danach nur den Untertext bei Wichtigem.
 // nachtbericht-card v0.44 (22.12.2026): „Auto fertig geladen“ aus dem Modbus-Ladestatus (Laden → Leerlauf, Pausen/Aussetzer ignoriert) statt der Cloud-Leistung (blieb auf dem letzten Wert hängen, Aussetzer um 0:02 wurde als Ladeende gelesen); kWh aus der Modbus-Sitzungsenergie.
@@ -87,7 +88,8 @@
       if (o.type === 'custom:beleuchtung-card') { (o.rooms || []).forEach((r) => { (r.lights || []).forEach((e) => e && set.add(e)); (r.cards || []).forEach((k) => k && k.entity && set.add(k.entity)); }); return; }
       Object.keys(o).forEach((k) => sam(o[k])); };
     try { sam(await H.callWS({ type: 'lovelace/config', url_path: null })); } catch (e) {}
-    const l = [...set].filter((e) => e.startsWith('light.') || e.startsWith('switch.')); window.__nbLampen = { z: Date.now(), l, k: kam }; return window.__nbLampen; };
+    const l = [...set].filter((e) => (e.startsWith('light.') || e.startsWith('switch.')) && e !== 'light.led_kerzen_flur');   // v0.47: Flur-Kerzen brennen gewollt die ganze Nacht
+    window.__nbLampen = { z: Date.now(), l, k: kam }; return window.__nbLampen; };
   // An-Zeiten (Intervalle) eines Verlaufs innerhalb [A, B]
   const anZeiten = (rows, A, B, istAn) => { const out = []; let an = null;
     (rows || []).forEach((x) => { const t = new Date(((x.lu || x.lc) || 0) * 1000), on = istAn(String(x.s)); if (on && !an) an = t; else if (!on && an) { out.push([an, t]); an = null; } });

@@ -1,3 +1,4 @@
+// akuthinweis-card v1.34 (23.12.2026): „Alle weg – Licht an“ lässt die Flur-Kerzen aus (brennen gewollt von Sonnenuntergang bis Sonnenaufgang).
 // akuthinweis-card v1.31 (21.12.2026): Haustür-Regler (auch im Kamera-Vollbild) mit Text „Wischen: Haustür öffnen“ wie im Kamera-Menü.
 // akuthinweis-card v1.33 (21.12.2026): Pille wie Variante G – Kamerabild ganz links (26 px, 4 px Rand), Text mit 6 px direkt dahinter, Breite exakt nach Inhalt.
 // akuthinweis-card v1.32 (21.12.2026): Breite nach Inhalt gilt auch ohne Personenleiste (Test-Ansicht).
@@ -149,6 +150,7 @@ const VOLL = {};
 // v1.10: Live-Kameras (Generic-Kamera auf den go2rtc-Restream), wie live_entity in der kamera-live-card
 const LIVE = { 'camera.reolink_trackmix_poe_klares_objektiv_0': 'camera.kamera_hof_live', 'camera.garten_hochauflosung': 'camera.kamera_garten_live' };
 const ZB_ROUTER = ['light.hangelampe_emilian', 'light.beleuchtung_schrank_schlafen', 'select.0xa4c1380e1d4fffff_power_on_behavior', 'number.wandmodul_emilian_delayed_power_on_time'];
+const DAUERLICHT = new Set(['light.led_kerzen_flur']);   // v1.34: brennen gewollt die ganze Nacht – kein Licht-Hinweis
 let BEL_LICHTER = null;   // v1.27: Lampen der Beleuchtungs-Karte (rooms[].cards[].entity / rooms[].lights)
 function belSammeln(o, set) { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) { o.forEach(x => belSammeln(x, set)); return; }
   if (o.type === 'custom:beleuchtung-card') { for (const r of o.rooms || []) { (r.lights || []).forEach(e => e && set.add(e)); (r.cards || []).forEach(k => k && k.entity && set.add(k.entity)); } return; }
@@ -288,7 +290,7 @@ function liveMeldungen(h) {
   // 9 Alle weg, aber Licht an / Fenster offen
   const pers = PERSONEN.map(e => st(h, e)).filter(Boolean);
   if (pers.length && pers.every(p => p.state !== 'home') && Math.min(...pers.map(p => Date.now() - new Date(p.last_changed).getTime())) >= 10 * 60e3) {
-    const lichter = Object.entries(h.states).filter(([id, x]) => BEL_LICHTER && BEL_LICHTER.has(id) && x.state === 'on').map(([id, x]) => Object.assign({ entity_id: id }, x));
+    const lichter = Object.entries(h.states).filter(([id, x]) => BEL_LICHTER && BEL_LICHTER.has(id) && !DAUERLICHT.has(id) && x.state === 'on').map(([id, x]) => Object.assign({ entity_id: id }, x));
     if (lichter.length || offen.length) { const was = [lichter.length ? `${lichter.length === 1 ? (lichter[0].attributes.friendly_name || 'Licht') + ' an' : lichter.length + ' Lichter an'}` : '', offen.length ? `${offen.map(x => x[1]).join(', ')} offen` : ''].filter(Boolean).join(' · ');
       add({ p: 9, k: 'weg', a: heute() + Math.min(...pers.map(p => p.last_changed)).toString(), c: C.gelb, i: 'mdi:home-export-outline', kurz: lichter.length ? 'Licht' : 'Fenster', t: `Alle weg – ${was}`, s: 'niemand zu Hause',
         sheet: { t: 'Niemand zu Hause', p: `${was}.`, m: 'Personen · Beleuchtung · Fenster', b: lichter.length ? [['Licht aus', hh => hh.callService('light', 'turn_off', { entity_id: lichter.map(x => x.entity_id) })], ['Passt so']] : [['Ok']], ok: lichter.length ? 'Licht aus' : 'Ok' }, karte: lichter.length ? 'Licht' : 'Türen und Fenster' }); }
