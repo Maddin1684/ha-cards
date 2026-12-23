@@ -1,4 +1,4 @@
-# Sauger-Hindernisse – Stand 18.12.2026
+# Sauger-Hindernisse – Stand 23.12.2026
 # Kommt per shell_command.paket_holen (name: sauger_hindernisse) nach /config/packages/.
 # Die Automation "Sauger Karte – Reinigung sichern" feuert das Event
 # "sauger_hindernisse" (etage, datum, liste). Die Sensoren halten die komplette
@@ -11,6 +11,12 @@
 # Die Dreame-Karte verwirft die Fotos nach einem Fehler/Abbruch – die Karte
 # (ab v3.70) zeigt dann die gesicherten. data: etage, paare ("id url id url ..."),
 # neu: 1 = vorher alle Fotos dieser Etage loeschen (Start einer Reinigung).
+#
+# Seit 23.12.2026: die Automation sammelt alle Hindernisse eines Durchgangs
+# (Abgleich ueber die Lage, 350 mm) mit eigenen, festen Nummern. Verwirft der
+# Sauger seine Liste nach einer Stoerung, bleiben die vorherigen erhalten; geleert
+# wird nur beim Start einer neuen Reinigung. Attribut alt = Reste der vorigen
+# Reinigung beim Start ("x|y|typ"), ign = am Sauger auf Ignorieren gesetzt.
 
 shell_command:
   sauger_fotos_holen: >-
@@ -31,10 +37,11 @@ template:
       - name: Sauger Hindernisse Liste Obergeschoss
         unique_id: sauger_hindernisse_liste_obergeschoss
         icon: mdi:robot-vacuum-alert
-        state: "{{ (trigger.event.data.liste or []) | count }}"
+        state: "{{ (trigger.event.data.liste or []) | rejectattr('ign', 'true') | list | count }}"
         attributes:
           datum: "{{ trigger.event.data.datum }}"
           liste: "{{ trigger.event.data.liste or [] }}"
+          alt: "{{ trigger.event.data.alt or [] }}"
 
   - triggers:
       - trigger: event
@@ -45,7 +52,8 @@ template:
       - name: Sauger Hindernisse Liste Dachgeschoss
         unique_id: sauger_hindernisse_liste_dachgeschoss
         icon: mdi:robot-vacuum-alert
-        state: "{{ (trigger.event.data.liste or []) | count }}"
+        state: "{{ (trigger.event.data.liste or []) | rejectattr('ign', 'true') | list | count }}"
         attributes:
           datum: "{{ trigger.event.data.datum }}"
           liste: "{{ trigger.event.data.liste or [] }}"
+          alt: "{{ trigger.event.data.alt or [] }}"

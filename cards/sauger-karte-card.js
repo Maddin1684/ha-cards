@@ -1,3 +1,4 @@
+// sauger-karte-card v3.71 (23.12.2026): Hindernisse des kompletten Durchgangs – die gesammelte Liste (sensor.sauger_hindernisse_liste_<etage>) hat Vorrang vor der Liste des Saugers, der nach einer Stoerung alles davor verwirft; Neues kommt sofort dazu, bis die Automation es gesichert hat.
 // sauger-karte-card v3.70 (18.12.2026): Hindernisfotos auch nach dem Ende der Reinigung – gesicherte Fotos aus /local/sauger/hindernisse/<etage>_<id>.jpg, wenn die Dreame-Karte sie nicht mehr liefert (z. B. nach Fehler/Abbruch).
 // sauger-karte-card v3.69 (14.12.2026): echtes 'seit' (__echtSeit v2) fragt nach einem HA-Neustart erneut nach, statt die Neustart-Zeit zu merken.
 // sauger-karte-card v3.68 (14.12.2026): gesicherte Hindernisse zuerst aus sensor.sauger_hindernisse_liste_<etage> (Paket, unbegrenzt), Textfelder als Rueckfall.
@@ -573,6 +574,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     _obstacles(A) {
       if (!this._heute()) return [];
       const O = A.obstacles || {}, P = A.obstacle_picture || {};
+      { const g = this._gesamt(A, O, P); if (g) return g; }
       const live = Object.keys(O).filter((k) => O[k].possibility != null && O[k].ignore_status !== 'Ignored').map((k) => {
         const o = O[k], pk = Object.keys(P).find((p) => p.split(':')[0].trim() === k);
         return { id: k, x: o.x, y: o.y, type: o.type || 'Hindernis', p: o.possibility, room: o.room || '', pic: pk ? P[pk] : '', icon: OBST.find(([re]) => re.test(o.type || ''))[1], gelb: /partikel|particle|dust|krümel/i.test(o.type || '') };
@@ -618,6 +620,27 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
         if (raw.startsWith(ds + '#')) return all.split(';').filter(Boolean).map((e) => { const [id, x, y, p, type, room] = e.split('|');
           return fb({ id, x: +x, y: +y, p: +p, type: type || 'Hindernis', room: room || '', pic: '', icon: OBST.find(([re]) => re.test(type || ''))[1], gelb: /partikel|particle|dust|krümel/i.test(type || '') }); }); }
       return [];
+    }
+    // v3.71: alle Hindernisse des heutigen Durchgangs aus der gesammelten Liste, ergaenzt um gerade erst erkannte (noch nicht gesichert).
+    // null = keine Liste von heute -> bisheriger Weg ueber die Liste des Saugers
+    _gesamt(A, O, P) {
+      const v = this._hass.states[this._c.entity], et = slug(v && v.attributes.selected_map), ls = this._hass.states['sensor.sauger_hindernisse_liste_' + et], la = ls && ls.attributes;
+      const d0 = new Date(), ds = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0') + '-' + String(d0.getDate()).padStart(2, '0');
+      if (!la || la.datum !== ds || !Array.isArray(la.liste)) return null;
+      const mk = (id, o, big) => { const type = String(o.type || ''); return { id, x: +o.x, y: +o.y, p: o.p, type: type || 'Hindernis', room: o.room || '', pic: '', big, icon: OBST.find(([re]) => re.test(type))[1], gelb: /partikel|particle|dust|krümel/i.test(type) }; };
+      const alt = new Set(Array.isArray(la.alt) ? la.alt : []), used = new Set(), out = la.liste.map((o) => Object.assign(mk(String(o.id), o, '/local/sauger/hindernisse/' + et + '_' + String(o.id).replace(/[^0-9a-z]/gi, '') + '.jpg?d=' + ds), { ign: !!o.ign }));
+      const n = out.length;
+      Object.keys(O).forEach((k) => { const o = O[k]; if (o.possibility == null || alt.has(Math.trunc(o.x) + '|' + Math.trunc(o.y) + '|' + (o.type || ''))) return;
+        let bi = -1, bd = 350 * 350; for (let i = 0; i < n; i++) { const d = (out[i].x - o.x) ** 2 + (out[i].y - o.y) ** 2; if (!used.has(i) && d < bd) { bi = i; bd = d; } }
+        const pk = Object.keys(P).find((p) => p.split(':')[0].trim() === k), ign = o.ignore_status === 'Ignored';
+        if (bi >= 0) { used.add(bi); out[bi].ign = ign; if (pk) out[bi].big = P[pk]; }
+        else if (!ign) out.push(mk('n' + k, { x: o.x, y: o.y, p: o.possibility, type: o.type, room: o.room }, pk ? P[pk] : '')); });
+      const L = out.filter((o) => !o.ign), ck = 'skc-obs-' + this._mk(A) + '-ges';
+      if (this._thG !== ck) { this._thG = ck; try { const c0 = JSON.parse(localStorage.getItem(ck) || 'null'); ((c0 && c0.list) || []).forEach((o) => { if (o.pic && /^data:/.test(o.pic) && !TH.has(OK(o))) TH.set(OK(o), o.pic); }); } catch (e) {} }
+      L.forEach((o) => { o.pic = TH.get(OK(o)) || ''; });
+      L.slice().sort((a, b) => String(a.room).localeCompare(String(b.room))).forEach((o) => this._thumb(o));
+      if (L.length && !this._rn(v) && v.state !== 'error') { let c = null; try { localStorage.removeItem('skc-obs-' + this._mk(A)); c = JSON.parse(localStorage.getItem(ck) || 'null'); } catch (e) {} this._cacheObs(ck, L, c); }
+      return L;
     }
     async _cacheObs(ck, live, prev) {
       const sig = JSON.stringify(live.map((o) => String(o.id) + '@' + o.x + ',' + o.y));
