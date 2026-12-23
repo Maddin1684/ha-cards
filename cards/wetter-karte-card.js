@@ -1,3 +1,4 @@
+// wetter-karte-card v2.77 (23.12.2026): Regen (effekte: neu) als laengere, blauere Striche (14-21 px, hinten 10-15 px, ohne weisse Spitze) – die kurzen hellen Tropfen sahen aus wie Schnee.
 // wetter-karte-card v2.76 (23.12.2026): Regen im Kopf faellt rund 30 % schneller (0,46-0,54 s statt 0,66-0,78 s, Starkregen/Gewitter 0,32-0,40 s statt 0,46-0,58 s).
 // wetter-karte-card v2.75 (23.12.2026): Option tropfen: fein – Regentropfen im Kopf schmaler (1 / hinten 0,5 px statt 1,5 / 1 px), auf dem iPad aktiv.
 // wetter-karte-card v2.74 (17.12.2026): Datum naeher an den Wochentag (margin-top -2 px statt 1 px, Zeilenhoehe 1,1).
@@ -219,7 +220,7 @@
     .efx { position:absolute; inset:0; overflow:hidden; clip-path:inset(0); -webkit-clip-path:inset(0); isolation:isolate; transform:translateZ(0); will-change:transform; /* v2.12: eigene Ebene -> Safari schneidet Flocken sicher ab */ pointer-events:none; -webkit-mask-image:linear-gradient(#000 65%, transparent); mask-image:linear-gradient(#000 65%, transparent); }
     .efx > div { position:absolute; pointer-events:none; }
     /* v2.39 effekte: neu */
-    .rain-drop.n2 { box-shadow:none; background:linear-gradient(to bottom, rgba(190,225,255,0), rgba(185,222,255,var(--drop-alpha,1)) 75%, rgba(225,242,255,var(--drop-alpha,1))); }
+    .rain-drop.n2 { box-shadow:none; background:linear-gradient(to bottom, rgba(120,190,255,0), rgba(120,190,255,var(--drop-alpha,1)) 45%, rgba(150,206,255,var(--drop-alpha,1))); }
     .star.n2, .star.br.n2 { animation-name:wk-star2; box-shadow:0 0 3px rgba(255,255,255,.8); backface-visibility:hidden; }
     @keyframes wk-star2 { 0%, 100% { opacity:.25; transform:scale(.88); } 50% { opacity:.6; transform:scale(1.08); } }
     .cloud.fl2 { filter:blur(var(--cb,2.4px)); }
@@ -1275,8 +1276,8 @@
         for (let i = 0; i < n; i++) {
           cur += gap * (0.45 + R() * 1.1);
           const d = (c === 'pouring' || storm ? 0.32 : 0.46) + R() * 0.08, len = (8 + R() * 4).toFixed(1);
-          if (nz) { const far = i % 3 === 0, dd = far ? d * 1.35 : d, a0 = (0.62 + R() * 0.2) * (far ? 0.55 : 1);
-            h += `<div class="rain-drop n2" style="animation-name:wkr${fall};left:${cur.toFixed(1)}%;width:${fein ? (far ? 0.5 : 1) : far ? 1 : 1.5}px;height:${(len * (far ? 0.65 : 1)).toFixed(1)}px;--fall:${fall}px;--drop-alpha:${a0.toFixed(2)};animation-duration:${dd.toFixed(2)}s;animation-delay:${neg(dd, i * 0.37)}s"></div>`; continue; }
+          if (nz) { const far = i % 3 === 0, dd = far ? d * 1.35 : d, a0 = (0.62 + R() * 0.2) * (far ? 0.7 : 1);
+            h += `<div class="rain-drop n2" style="animation-name:wkr${fall};left:${cur.toFixed(1)}%;width:${fein ? (far ? 0.5 : 1) : far ? 1 : 1.5}px;height:${(len * (far ? 1.25 : 1.75)).toFixed(1)}px;--fall:${fall}px;--drop-alpha:${a0.toFixed(2)};animation-duration:${dd.toFixed(2)}s;animation-delay:${neg(dd, i * 0.37)}s"></div>`; continue; }
           h += `<div class="rain-drop" style="animation-name:wkr${fall};left:${cur.toFixed(1)}%;width:${fein ? 1 : 1.5}px;height:${len}px;--fall:${fall}px;--drop-alpha:${(0.62 + R() * 0.2).toFixed(2)};--glow-alpha:${(0.4 + R() * 0.25).toFixed(2)};animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 0.37)}s"></div>`;
         }
       }
