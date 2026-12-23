@@ -1,3 +1,4 @@
+// nachtbericht-card v0.46 (23.12.2026): Zeile „Mond“ – Auf-/Untergang nur noch, wenn er in diese Nacht fällt; sonst der Verlauf („die ganze Nacht am Himmel, am höchsten um 23:07 Uhr mit Blick Richtung Herolz“ bzw. „die ganze Nacht unter dem Horizont“, Höhe aus sol_moon_elevation).
 // nachtbericht-card v0.45 (22.12.2026): Banner erscheint sofort – Merker vom letzten Öffnen (localStorage) bzw. der schnelle Status (nur Video-Ordner + gesehen) statt auf den ganzen Bericht (Kameras, Verlauf, Statistiken) zu warten; der volle Bericht ersetzt danach nur den Untertext bei Wichtigem.
 // nachtbericht-card v0.44 (22.12.2026): „Auto fertig geladen“ aus dem Modbus-Ladestatus (Laden → Leerlauf, Pausen/Aussetzer ignoriert) statt der Cloud-Leistung (blieb auf dem letzten Wert hängen, Aussetzer um 0:02 wurde als Ladeende gelesen); kWh aus der Modbus-Sitzungsenergie.
 // nachtbericht-card v0.43 (21.12.2026): Banner-Stile d und e als echte ha-card (Glas, Kante, Radius, Schatten vom Theme wie alle Karten), eigener Hintergrund entfällt; Schrift 15/13 px wie die Karten-Zeilen. d = feiner Sternenhimmel + flackernde Punktsterne, e = stärker funkelnde Sterne.
@@ -54,7 +55,7 @@
   const FPS = 15;
   const D = { ki_todo: 'todo.kamera_ki', aussen: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', regen: 'sensor.gw1100a_v2_2_5_total_rain',
     boe: 'sensor.gw1100a_v2_2_5_wind_gust', wasser: 'sensor.wasseruhr_liter', strom: 'sensor.stromverbrauch', einsatz: 'input_boolean.einsatz_feuerwehr', alarm: 'alarm_control_panel.alarmo', rauch: 'binary_sensor.rauchmelder',
-    mond_auf: 'sensor.sol_moonrise', mond_unter: 'sensor.sol_moonset', mond_az: 'sensor.sol_moon_azimuth', mond_licht: 'sensor.astroweather_moon_phase',
+    mond_auf: 'sensor.sol_moonrise', mond_unter: 'sensor.sol_moonset', mond_az: 'sensor.sol_moon_azimuth', mond_hoehe: 'sensor.sol_moon_elevation', mond_licht: 'sensor.astroweather_moon_phase',
     wolken: 'sensor.astroweather_cloud_cover', mond: 'sensor.mondphase_elm', iss: 'binary_sensor.international_space_station_iss_10_minute_pass_warning',
     blitze: 'sensor.gw1100a_v2_2_5_lightning_strikes', blitz_km: 'sensor.gw1100a_v2_2_5_lightning_strike_distance', kp: 'sensor.polarlicht_kp_aktuell',
     wasser_lauf: 'binary_sensor.akut_wasser_dauerlauf', ups: 'sensor.ups_status', zigbee: 'automation.zigbee_watchdog_slzb_06u_zigbee2mqtt', schnee_beginn: 'input_datetime.schneefall_beginn', feuchte: 'sensor.wohnen_aussen_luftfeuchtigkeit', nebel: 'sensor.schluchtern_elm_nebelwahrscheinlichkeit', waschmaschine: 'sensor.waschmaschine', trockner: 'sensor.waschetrockner', wallbox: 'sensor.wallbox_modbus_ladestatus', wallbox_wh: 'sensor.wallbox_modbus_energie_ladesitzung', schnee_ende: 'input_datetime.schneefall_ende', titel: 'Nachtbericht' };
@@ -428,11 +429,20 @@
       // Mond: Auf-/Untergang (aus den Verläufen von sol_moonrise/-set), Ort aus dem Azimut zu dem Zeitpunkt
       const mv = new Date(a.getTime() - 12 * 3600e3);
       const MH = (await this._ws({ type: 'history/history_during_period', start_time: mv.toISOString(), end_time: bis.toISOString(), minimal_response: true, no_attributes: true, significant_changes_only: false,
-        entity_ids: [this._c.mond_auf, this._c.mond_unter, this._c.mond_az] })) || {};
+        entity_ids: [this._c.mond_auf, this._c.mond_unter, this._c.mond_az, this._c.mond_hoehe] })) || {};
       const zeiten = (id) => [...new Set((MH[id] || []).map((x) => String(x.s)))].map((v) => new Date(v)).filter((t) => !isNaN(t) && t >= mv && t < bis);
       const azBei = (t) => { let best = null, bd = 30 * 60e3; (MH[this._c.mond_az] || []).forEach((x) => { const tt = ((x.lu || x.lc) || 0) * 1000, dd = Math.abs(tt - t); if (dd < bd && !isNaN(Number(x.s))) { bd = dd; best = Number(x.s); } }); return best; };
       const mondEv = [...zeiten(this._c.mond_auf).map((t) => ({ t, auf: true })), ...zeiten(this._c.mond_unter).map((t) => ({ t, auf: false }))].sort((x, y) => x.t - y.t)
         .map((m) => { const az = azBei(m.t); return { ...m, wo: az != null ? richtung(az) : '' }; });
+      // Zeile „Mond“: Auf-/Untergang nur aus dieser Nacht, sonst der Verlauf (Höhe über dem Horizont)
+      const mondNacht = mondEv.filter((m) => inNacht(m.t));
+      const mondText = mondNacht.length ? mondNacht.map((m) => `${m.auf ? 'Aufgang' : 'Untergang'} ${hm(m.t)} Uhr${m.wo ? ' ' + m.wo : ''}`).join(' · ') : (() => {
+        const HP = (MH[this._c.mond_hoehe] || []).map((x) => ({ t: new Date(((x.lu || x.lc) || 0) * 1000), h: Number(x.s) })).filter((x) => inNacht(x.t) && !isNaN(x.h));
+        const vor = mondEv.filter((m) => m.t < a).pop(), top = HP.reduce((b, x) => (!b || x.h > b.h ? x : b), null);
+        if (!top && !vor) return '';
+        if (top ? top.h <= 0 : !vor.auf) return 'die ganze Nacht unter dem Horizont';
+        const rand = !top || top.t - a < 20 * 60e3 || bis - top.t < 20 * 60e3, az = rand ? null : azBei(+top.t);
+        return `die ganze Nacht am Himmel${rand ? '' : `, am höchsten um ${hm(top.t)} Uhr${az != null ? ' ' + richtung(az) : ''}`}`; })();
       const lichtSt = H.states[this._c.mond_licht], licht = lichtSt ? Math.max(0, Math.min(1, parseFloat(lichtSt.state) / 100)) : null;
       const mondZu = !/abnehmend/i.test((H.states[this._c.mond] || {}).state || '');
       const pic = ((H.states[this._c.mond] || {}).attributes || {}).entity_picture;
@@ -445,7 +455,7 @@
       if (gewitter) bes.push({ ic: 'mdi:weather-lightning', f: gewitter.f, satz: 'Nachts gab es ein Gewitter', rang: 4, text: 'Gewitter', sub: `${gewitter.t0.getHours()}–${gewitter.t1.getHours()} Uhr · ${gewitter.n} Blitze${gewitter.km < 99 ? ` · nächster ${z(gewitter.km, 0)} km` : ''}`, wt: `${gewitter.n} ↯`, t: gewitter.t0 });
       if (polar) bes.push({ ic: 'mdi:aurora', f: polar.f, satz: 'Nachts war Polarlicht möglich', rang: 4, text: polar.kp >= 7 ? 'Starkes Polarlicht möglich' : 'Polarlicht möglich', sub: `gegen ${polar.t.getHours()} Uhr · Kp ${z(polar.kp, 1)}`, wt: `Kp ${z(polar.kp, 1)}` });
       ev.sort((x, y) => x.t - y.t);
-      return { mondFoto: foto(24), mondEv, licht, mondZu, klar, mond, strom, gewitter, polar, bes, grund, grundSonst, wasSonst, N, nacht, a, bis, vid, ev, tief, boe, regen, wasser, schnee: ev.some((e) => e.art === 'schnee') || (SB && SE && SB < bis && SE > a) };
+      return { mondFoto: foto(24), mondText, licht, mondZu, klar, mond, strom, gewitter, polar, bes, grund, grundSonst, wasSonst, N, nacht, a, bis, vid, ev, tief, boe, regen, wasser, schnee: ev.some((e) => e.art === 'schnee') || (SB && SE && SB < bis && SE > a) };
     }
 
     _render() {
@@ -481,8 +491,7 @@
         ['mdi:water', 'var(--secondary-text-color)', 'Wasser', `${z(d.wasser, 0)} L`, `22–8 Uhr${d.wasSonst != null ? ` · sonst ~${z(d.wasSonst, 0)} L` : ''}`],
         ['mdi:home-lightning-bolt-outline', 'var(--secondary-text-color)', 'Grundlast', d.grund != null ? `${z(d.grund, 0)} W` : '–', `niedrigster Verbrauch nachts${d.grundSonst != null ? ` · sonst ~${z(d.grundSonst, 0)} W` : ''}`]].filter((k, i) => d.strom !== false || i < 3);
       K.splice(3, 0, ['mdi:weather-night', d.klar >= 2 ? '#c9d2ff' : 'var(--secondary-text-color)', 'Himmel', d.klar ? `${d.klar} Std. sternklar` : 'bewölkt', '']);
-      if (d.licht != null || (d.mondEv && d.mondEv.length)) { const teile = (d.mondEv || []).map((m) => `${m.auf ? 'Aufgang' : 'Untergang'} ${hm(m.t)}${m.wo ? ' ' + m.wo : ''}`);
-        K.splice(4, 0, [{ bild: d.mondFoto }, '', 'Mond', d.licht != null ? `${z(d.licht * 100, 0)} %` : '', [d.mond, ...teile].filter(Boolean).join(' · ')]); }
+      if (d.licht != null || d.mondText) K.splice(4, 0, [{ bild: d.mondFoto }, '', 'Mond', d.licht != null ? `${z(d.licht * 100, 0)} %` : '', [d.mond, d.mondText].filter(Boolean).join(' · ')]);
       $('kp').innerHTML = K.map(([ic, f, n, w, u]) => `<div class="row"><span class="ic">${typeof ic === 'object' ? ic.bild : `<ha-icon icon="${ic}" style="color:${f}"></ha-icon>`}</span><span class="tx">${n}${u ? `<small>${esc(u)}</small>` : ''}</span><span class="wt">${w}</span></div>`).join('');
       const auto = this._beide && this._c.autoplay !== false && !this._autoDa; if (auto) this._autoDa = true; this._ladeVideo(auto, auto ? 0 : undefined);
     }
