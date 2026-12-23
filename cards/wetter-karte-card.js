@@ -1,3 +1,4 @@
+// wetter-karte-card v2.75 (23.12.2026): Option tropfen: fein – Regentropfen im Kopf schmaler (1 / hinten 0,5 px statt 1,5 / 1 px), auf dem iPad aktiv.
 // wetter-karte-card v2.74 (17.12.2026): Datum naeher an den Wochentag (margin-top -2 px statt 1 px, Zeilenhoehe 1,1).
 // wetter-karte-card v2.73 (17.12.2026): Datum unter dem Wochentag enger – proportionale statt gleich breite Ziffern, leicht engerer Zeichenabstand.
 // wetter-karte-card v2.72 (17.12.2026): Datum unter dem Wochentag kleiner (9,5 statt 11 px).
@@ -1181,6 +1182,7 @@
     /* ---------- Effekte (CSS wie ELMO-Hauskarte, Startzeit nach Uhrzeit -> kein Neustart) ---------- */
     _fxHtml(c, night, el, phase, wf = 1) {
       const nz = this._c.effekte === 'neu'; // v2.39
+      const fein = this._c.tropfen === 'fein'; // v2.75: schmalere Regentropfen (iPad)
       const now = Date.now() / 1000, neg = (d, off) => (-((now + (off || 0)) % d)).toFixed(2);
       let sd = Math.floor(now / 3600) * 7919 + 17; const R = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
       const rain = /rainy|pouring|hail|lightning/.test(c) && c !== 'snowy-rainy', snow = /snowy/.test(c), storm = /lightning|exceptional/.test(c);
@@ -1273,8 +1275,8 @@
           cur += gap * (0.45 + R() * 1.1);
           const d = (c === 'pouring' || storm ? 0.46 : 0.66) + R() * 0.12, len = (8 + R() * 4).toFixed(1);
           if (nz) { const far = i % 3 === 0, dd = far ? d * 1.35 : d, a0 = (0.62 + R() * 0.2) * (far ? 0.55 : 1);
-            h += `<div class="rain-drop n2" style="animation-name:wkr${fall};left:${cur.toFixed(1)}%;width:${far ? 1 : 1.5}px;height:${(len * (far ? 0.65 : 1)).toFixed(1)}px;--fall:${fall}px;--drop-alpha:${a0.toFixed(2)};animation-duration:${dd.toFixed(2)}s;animation-delay:${neg(dd, i * 0.37)}s"></div>`; continue; }
-          h += `<div class="rain-drop" style="animation-name:wkr${fall};left:${cur.toFixed(1)}%;width:1.5px;height:${len}px;--fall:${fall}px;--drop-alpha:${(0.62 + R() * 0.2).toFixed(2)};--glow-alpha:${(0.4 + R() * 0.25).toFixed(2)};animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 0.37)}s"></div>`;
+            h += `<div class="rain-drop n2" style="animation-name:wkr${fall};left:${cur.toFixed(1)}%;width:${fein ? (far ? 0.5 : 1) : far ? 1 : 1.5}px;height:${(len * (far ? 0.65 : 1)).toFixed(1)}px;--fall:${fall}px;--drop-alpha:${a0.toFixed(2)};animation-duration:${dd.toFixed(2)}s;animation-delay:${neg(dd, i * 0.37)}s"></div>`; continue; }
+          h += `<div class="rain-drop" style="animation-name:wkr${fall};left:${cur.toFixed(1)}%;width:${fein ? 1 : 1.5}px;height:${len}px;--fall:${fall}px;--drop-alpha:${(0.62 + R() * 0.2).toFixed(2)};--glow-alpha:${(0.4 + R() * 0.25).toFixed(2)};animation-duration:${d.toFixed(2)}s;animation-delay:${neg(d, i * 0.37)}s"></div>`;
         }
       }
       if (snow && nz) {
