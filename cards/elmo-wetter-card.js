@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.78 (24.12.2026): Santa fliegt am 24.12. den ganzen Tag (vorher erst ab Sonnenuntergang) und ohne Luecke nach Mitternacht bis Sonnenaufgang am 25.12.
 // elmo-wetter-card v4.77 (19.12.2026): 'NACHTBERICHT' kommt morgens (5–12 Uhr, Video der letzten Nacht da) auch nach dem Ansehen – dann jedes 3. Mal statt jedes 2. Mal; solange der Hinweis zu sehen ist, öffnet ein Tipp irgendwo auf ELMO den Nachtbericht.
 // elmo-wetter-card v4.76 (19.12.2026): Morgens (5–12 Uhr), solange der Nachtbericht der letzten Nacht nicht gesehen ist, rollt abwechselnd mit 'FRAG MICH' 'NACHTBERICHT' mit Mond aus dem Punkt; Unterzeile 'Wie war die Nacht? Antippen'; Tipp auf beides öffnet das Nachtbericht-Fenster.
 // elmo-wetter-card v4.75 (19.12.2026): ELMO fragen – Antworten mit knopf 'nachtbericht' zeigen unter den Quellen den Knopf 'Nachtbericht öffnen ›' (öffnet das Nachtbericht-Fenster).
@@ -210,6 +211,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v1.89 (24.12.2026): Santa fliegt am 24.12. den ganzen Tag (vorher erst ab Sonnenuntergang) und ohne Luecke nach Mitternacht bis Sonnenaufgang am 25.12.
 // elmo-wetter-ipad v1.88 (17.12.2026): Frost-Hausbild auch, wenn die Kamera Reif sieht (binary_sensor.reif_kamera), unabhaengig von der Temperatur.
 // elmo-wetter-ipad v1.87 (17.12.2026): meldet die Kamera keine Glut, bekommen Wolken bei tiefer Sonne einen dezenten warmen Rand (35 %) statt gar keiner Faerbung.
 // elmo-wetter-ipad v1.86 (16.12.2026): hintere Wolken mit eigener Form je Wolke (flache Ballenreihe, mal kleiner Turm, mal zerfasert) statt verkleinerter Haufenwolke.
@@ -1678,7 +1680,7 @@ window.__ELMO_IPAD = {
   const isDec24 = nowDate.getMonth() === 11 && nowDate.getDate() === 24;
   const isDec25 = nowDate.getMonth() === 11 && nowDate.getDate() === 25;
   const sunRisingNow = states['sun.sun']?.attributes?.rising ?? true;
-  const showSanta = KAL('santa', (isDec24 && sun === 'below_horizon') || (isDec25 && sun === 'below_horizon' && sunRisingNow)) || TEST.santa;
+  const showSanta = KAL('santa', isDec24 || (isDec25 && sun === 'below_horizon' && nowDate.getHours() < 12)) || TEST.santa;
   const santaHtml = showSanta ? `<div class="santa-sleigh" style="top:${santaTop}%; animation-delay:${santaDelay}s;"></div>` : '';
   const isDec31 = nowDate.getMonth() === 11 && nowDate.getDate() === 31;
   const isJan1 = nowDate.getMonth() === 0 && nowDate.getDate() === 1;
@@ -4308,7 +4310,7 @@ window.__ELMO_IPAD = {
   const santaSeed = santaBucket * 47 + 13;
   const santaTop = (1 + seededRandom(santaSeed) * 12).toFixed(1);
   const santaDelay = (-(nowSec % santaCycle)).toFixed(2);
-  // Bedingung: ausschliesslich am 24.12. nach Sonnenuntergang bis 25.12.
+  // Bedingung: am 24.12. ganztaegig bis 25.12.
   // Sonnenaufgang. "rising"-Attribut von sun.sun unterscheidet die
   // Vormitternachts- von der Nachmitternachts-Nachthaelfte des 25.12.,
   // damit der Abend/Nacht des 25.12. selbst (naechster below_horizon-
@@ -4316,7 +4318,7 @@ window.__ELMO_IPAD = {
   const isDec24 = nowDate.getMonth() === 11 && nowDate.getDate() === 24;
   const isDec25 = nowDate.getMonth() === 11 && nowDate.getDate() === 25;
   const sunRisingNow = states['sun.sun']?.attributes?.rising ?? true;
-  const showSanta = KAL('santa', (isDec24 && sun === 'below_horizon') || (isDec25 && sun === 'below_horizon' && sunRisingNow)) || TEST.santa;
+  const showSanta = KAL('santa', isDec24 || (isDec25 && sun === 'below_horizon' && nowDate.getHours() < 12)) || TEST.santa;
   const santaHtml = showSanta ? `<div class="santa-sleigh" style="top:${santaTop}%; animation-delay:${santaDelay}s;"></div>` : '';
 
   // ==== BUNTES FEUERWERK (30.08.2026) ====

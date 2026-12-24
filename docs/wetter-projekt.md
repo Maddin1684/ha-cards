@@ -20,6 +20,7 @@
 ## ELMO-Karte
 
 - Desktop: `cards/elmo-wetter-card.js` · iPad: `cards/elmo-wetter-ipad.js` (eigene, kleinere Effektgrößen!).
+- Santa fliegt am 24.12. ganztägig (auch tagsüber) bis Sonnenaufgang am 25.12.
 - Zusatzdateien: `elmo-frost-fx.js`, `elmo-sonne-visuell.js`, `elmo-sonnen-cam-card.js`, `elmo-kalibrierung-card.js`, `elmo-preload.js`.
 - Radar: `leaflet/elmo-radar-card.js` (Nowcast, Wind, Wolken, Blitze, Flugzeuge). Flugzeug-Symbole nach Typcode: heavy/wide/jet, Business-Jet (`biz`, klein, Triebwerke hinten, T-Leitwerk), Propeller p1/p2/p4, Heli, Militär.
 - Radar: Regenstriche (eigene Schleife, kleine Masken-Canvas, 3 Stufen nach mm/h) und Schneeflocken (weiß mit feinem Rand) wieder drin; abschaltbar `rain_drops: false`, `snow_flakes: false`. Keine CSS-mask-image mit wechselnden Bildern (iOS-Speicher).

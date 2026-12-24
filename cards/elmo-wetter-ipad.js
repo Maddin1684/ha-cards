@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v1.89 (24.12.2026): Santa fliegt am 24.12. den ganzen Tag (vorher erst ab Sonnenuntergang) und ohne Luecke nach Mitternacht bis Sonnenaufgang am 25.12.
 // elmo-wetter-ipad v1.88 (17.12.2026): Frost-Hausbild auch, wenn die Kamera Reif sieht (binary_sensor.reif_kamera), unabhaengig von der Temperatur.
 // elmo-wetter-ipad v1.87 (17.12.2026): meldet die Kamera keine Glut, bekommen Wolken bei tiefer Sonne einen dezenten warmen Rand (35 %) statt gar keiner Faerbung.
 // elmo-wetter-ipad v1.86 (16.12.2026): hintere Wolken mit eigener Form je Wolke (flache Ballenreihe, mal kleiner Turm, mal zerfasert) statt verkleinerter Haufenwolke.
@@ -1466,7 +1467,7 @@ window.__ELMO_IPAD = {
   const isDec24 = nowDate.getMonth() === 11 && nowDate.getDate() === 24;
   const isDec25 = nowDate.getMonth() === 11 && nowDate.getDate() === 25;
   const sunRisingNow = states['sun.sun']?.attributes?.rising ?? true;
-  const showSanta = KAL('santa', (isDec24 && sun === 'below_horizon') || (isDec25 && sun === 'below_horizon' && sunRisingNow)) || TEST.santa;
+  const showSanta = KAL('santa', isDec24 || (isDec25 && sun === 'below_horizon' && nowDate.getHours() < 12)) || TEST.santa;
   const santaHtml = showSanta ? `<div class="santa-sleigh" style="top:${santaTop}%; animation-delay:${santaDelay}s;"></div>` : '';
   const isDec31 = nowDate.getMonth() === 11 && nowDate.getDate() === 31;
   const isJan1 = nowDate.getMonth() === 0 && nowDate.getDate() === 1;

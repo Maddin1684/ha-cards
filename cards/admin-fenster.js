@@ -1,3 +1,4 @@
+// admin-fenster.js v3.32 (24.12.2026): Anlass 'Santa am Himmel' gilt am 24.12. ganztaegig.
 // admin-fenster.js v3.31 (15.12.2026): Anstehend – unklarer KI-Clip verschwand, weil der alte Gesehen-Stempel neuere Clips abdeckte; jetzt nur noch per 'Passt'/'Korrigieren' je Clip weg (48 h).
 // admin-fenster.js v3.30 (15.12.2026): Anstehend – KI-Clips einzeln untereinander mit Vorschaubild, nur noch wenn die KI nichts erkannt hat (unklar/leer); 'Passt' je Clip, KI-Training öffnen = alle durchgesehen.
 // admin-fenster.js v3.29 (15.12.2026): Winter-Kacheln (Niederschlag · melden, Schnee-Hausbild, Radar-Angleichung) grau mit Pille 'nur bei Frost', solange es über 5 °C ist und weder Schnee noch Eisregen/Schneedecke/Meldung vorliegt (30 min Nachlauf); bleiben antippbar.
@@ -518,7 +519,7 @@
   const ostern = (y) => { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), hh = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - hh - k) % 7, m = Math.floor((a + 11 * hh + 22 * l) / 451), mo = Math.floor((hh + l - 7 * m + 114) / 31), da = ((hh + l - 7 * m + 114) % 31) + 1; return new Date(y, mo - 1, da); };
   const advent1 = (y) => { const d = new Date(y, 11, 24); d.setDate(24 - d.getDay() - 21); return d; };
   const D = (y, m, d, h = 0) => new Date(y, m - 1, d, h);
-  const FENSTER = { nikolaus: (y) => [D(y, 12, 6), D(y, 12, 7, 9)], weihnachtsbaum: (y) => [advent1(y), D(y, 12, 26, 23)], santa: (y) => [D(y, 12, 24, 17), D(y, 12, 25, 9)],
+  const FENSTER = { nikolaus: (y) => [D(y, 12, 6), D(y, 12, 7, 9)], weihnachtsbaum: (y) => [advent1(y), D(y, 12, 26, 23)], santa: (y) => [D(y, 12, 24), D(y, 12, 25, 9)],
     feuerwerk: (y) => [D(y, 12, 31, 18), D(y + 1, 1, 2, 9)], halloween: (y) => [D(y, 10, 31, 17), D(y, 11, 1, 9)],
     hase: (y) => { const o = ostern(y); return [new Date(o.getFullYear(), o.getMonth(), o.getDate() - 2), new Date(o.getFullYear(), o.getMonth(), o.getDate() + 1, 23)]; }, herzfeuerwerk: (y) => [D(y, 8, 17), D(y, 8, 17, 23)] };
   const anlStand = () => { if (!ANL || !ANL.liste) return null; const jetzt = new Date(), y = jetzt.getFullYear(); const laeuft = [], kommt = [];
