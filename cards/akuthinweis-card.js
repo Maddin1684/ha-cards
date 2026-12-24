@@ -1,3 +1,4 @@
+// akuthinweis-card v1.35 (25.12.2026): „Enyaq fertig geladen“/„Laden abgebrochen“ nach HA-Neustart nicht mehr fälschlich (zählt ab echtem Ladeende statt ab Neustart).
 // akuthinweis-card v1.34 (23.12.2026): „Alle weg – Licht an“ lässt die Flur-Kerzen aus (brennen gewollt von Sonnenuntergang bis Sonnenaufgang).
 // akuthinweis-card v1.31 (21.12.2026): Haustür-Regler (auch im Kamera-Vollbild) mit Text „Wischen: Haustür öffnen“ wie im Kamera-Menü.
 // akuthinweis-card v1.33 (21.12.2026): Pille wie Variante G – Kamerabild ganz links (26 px, 4 px Rand), Text mit 6 px direkt dahinter, Breite exakt nach Inhalt.
@@ -277,9 +278,10 @@ function liveMeldungen(h) {
   // 6 Gewitter zieht auf (Blitz kommt näher, bis 30 km)
   const gt = st(h, E.gewTrend); if (gt && gt.state === 'naeher' && seit(h, E.gewTrend) < 15 * 60e3 && parseFloat(gt.attributes.km) <= 30 && feed !== 'lightning') add({ p: 6, k: 'gewitterkommt', a: heute() + Math.floor(std), c: C.wetter, i: 'mdi:weather-lightning-rainy', kurz: `${f0(parseFloat(gt.attributes.km))} km`, t: 'Gewitter zieht auf', s: `Blitz in ${f0(parseFloat(gt.attributes.km))} km · kommt näher`, sprung: 'ELMO' });
   // 6 Laden abgebrochen / 12 Laden fertig
-  const le = st(h, E.ladenEnde);
-  if (le && le.state === 'abgebrochen' && seit(h, E.ladenEnde) < 6 * 3600e3 && an(h, E.enyaqKabel) && !an(h, E.laedt)) add({ p: 6, k: 'ladenab', a: le.last_changed, c: C.rot, i: 'mdi:battery-alert-variant-outline', kurz: 'Laden', t: `Laden abgebrochen · ${le.attributes.akku} %`, s: `seit ${uhr(le.last_changed)} Uhr`, sprung: 'Enyaq' });
-  if (le && le.state === 'fertig' && seit(h, E.ladenEnde) < 60 * 60e3) add({ p: 12, k: 'ladenfertig', a: le.last_changed, c: C.gruen, i: 'mdi:ev-station', kurz: `${le.attributes.akku} %`, t: `Enyaq fertig geladen · ${le.attributes.akku} %`, s: `${parseFloat(le.attributes.kwh || 0).toLocaleString('de-DE', { maximumFractionDigits: 1 })} kWh · ${uhr(le.last_changed)} Uhr`, sprung: 'Enyaq', dauer: 60 });
+  // v1.35: echter Zeitpunkt aus dem Attribut „zeit“ – last_changed springt bei jedem HA-Neustart auf „jetzt“
+  const le = st(h, E.ladenEnde), leZ = (le && le.attributes.zeit) || 0, leVor = Date.now() - new Date(leZ).getTime();
+  if (le && le.state === 'abgebrochen' && leVor < 6 * 3600e3 && an(h, E.enyaqKabel) && !an(h, E.laedt)) add({ p: 6, k: 'ladenab', a: leZ, c: C.rot, i: 'mdi:battery-alert-variant-outline', kurz: 'Laden', t: `Laden abgebrochen · ${le.attributes.akku} %`, s: `seit ${uhr(leZ)} Uhr`, sprung: 'Enyaq' });
+  if (le && le.state === 'fertig' && leVor < 60 * 60e3) add({ p: 12, k: 'ladenfertig', a: leZ, c: C.gruen, i: 'mdi:ev-station', kurz: `${le.attributes.akku} %`, t: `Enyaq fertig geladen · ${le.attributes.akku} %`, s: `${parseFloat(le.attributes.kwh || 0).toLocaleString('de-DE', { maximumFractionDigits: 1 })} kWh · ${uhr(leZ)} Uhr`, sprung: 'Enyaq', dauer: 60 });
   // 7 Glätte (bis 1 °C und Niederschlag)
   const na = String(v(h, E.nArt) || '').toLowerCase();
   if (tA <= 1 && (/regen|eis/.test(na) || n(h, E.regenRate) > 0)) add({ p: 7, k: 'glaette', a: heute() + (std < 12 ? 'v' : 'n'), c: C.blau, i: 'mdi:car-traction-control', kurz: 'Glatt', t: 'Glätte möglich', s: `${tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C · ${na && na !== 'trocken' ? na : 'nass'} · Treppe vorsichtig`, sprung: 'Wetter' });
