@@ -2177,10 +2177,10 @@
 	  {% set nd_opts = [
 	      'Wolken und feuchte Luft bestimmen die Nacht, es bleibt ' ~ night_temp_adj,
 	      'dichte Wolken und feuchte Luft begleiten eine ' ~ night_temp_text,
-	      'es wird eine graue, feuchte Nacht, dabei bleibt es ' ~ night_temp_adj,
+	      'es wird eine trübe, feuchte Nacht, dabei bleibt es ' ~ night_temp_adj,
 	      'ganz trocken wird die Nacht wohl nicht, dabei bleibt es ' ~ night_temp_adj,
-	      'der Himmel bleibt in der Nacht grau und verhangen, es ist ' ~ night_temp_adj ~ ' und feucht'
-	  ] + (['feucht und grau geht es in eine ' ~ night_temp_text, 'die Nacht beginnt nass und wolkenverhangen, dabei bleibt es ' ~ night_temp_adj] if 18 <= h < 23 else []) %}
+	      'der Himmel bleibt in der Nacht wolkenverhangen, es ist ' ~ night_temp_adj ~ ' und feucht'
+	  ] + (['feucht und trüb geht es in eine ' ~ night_temp_text, 'die Nacht beginnt nass und wolkenverhangen, dabei bleibt es ' ~ night_temp_adj] if 18 <= h < 23 else []) %}
 	  {% set night_detail.text = nd_opts[sd.l[124] % (nd_opts | count)] %}
 	  {% elif (ns.night_pop_max >= 20 or ns.night_rain_sum > 0.1) and tonight_min > 1.5 %}
 	  {% set nd_opts = [
