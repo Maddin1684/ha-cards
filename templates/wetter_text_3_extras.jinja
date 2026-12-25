@@ -256,7 +256,7 @@
 	  {% set ausblick_opts = [
 	      'Der ' ~ precipitation_word ~ ' kann im Tagesverlauf anhalten, maximal ' ~ forecast_max ~ '°C',
 	      'Es bleibt ' ~ wetter ~ ', die Temperaturen erreichen bis zu ' ~ forecast_max ~ '°C',
-	      'Der Tag bleibt nass, der Regenschirm ist weiter sinnvoll bis zu ' ~ forecast_max ~ '°C',
+	      'Der Tag bleibt nass, der Regenschirm ist weiter sinnvoll, maximal ' ~ forecast_max ~ '°C',
 	      'Es bleibt wechselhaft den ganzen Tag, maximal ' ~ forecast_max ~ '°C'
 	  ] %}
 	{% else %}
@@ -663,49 +663,41 @@
 	   prüft dort `!showRain`, deckt den Fall also schon ab. #}
 	{# 13.12.2026: Hysterese – stand Nebel schon im Text, gelten weichere Grenzen (sonst springt der Satz im Minutentakt rein und raus) #}
 	{% set nebel_vorher = 'nebel' in wt_vorher %}
-	{% set nebel_aktuell_bedingung = (humidity_now >= 97 or (nebel_vorher and humidity_now >= 95.5)) and (dewpoint_spread <= 0.4 or (nebel_vorher and dewpoint_spread <= 0.7)) and (wind_now < 5 or (nebel_vorher and wind_now < 7)) and not (nc.rain and (rain_mode in ['now', 'soon'] or nc.rain_imminent)) and not nebel_regen_karenz_aktiv %}
-	{% set nebel_moeglich_bedingung = (humidity_now >= 96 or (nebel_vorher and humidity_now >= 94)) and (wind_45min < 10 or (nebel_vorher and wind_45min < 13)) and not (nc.rain and (rain_mode in ['now', 'soon'] or nc.rain_imminent)) and nebel_trend_plausibel and not nebel_regen_karenz_aktiv %}
+	{# 25.12.2026 (Martin): Hohe Feuchte allein ist kein Nebel - am 25.12. stand den ganzen Tag 'Nebel liegt über Elm',
+	   obwohl alle Kamera-Runden 'Bewölkt' meldeten und die Sichtweite über 10 km lag. Neu:
+	   - am Tag entscheidet die Kamera (Klasse 'Nebel', Runde höchstens 60 Min alt)
+	   - nachts bzw. ohne frische Runde: Messwerte feucht genug UND Sichtweite (DWD oder Weather Fusion) höchstens 1,5 km
+	   - 'möglich' nur, wenn die DWD-Vorhersage in den nächsten 6 Std. höchstens 2 km Sicht oder mind. 50 % Nebel nennt
+	   - sonst nur feucht_text ('Die Luft ist sehr feucht ...'), siehe unten #}
+	{% set nebel_trocken = not (nc.rain and (rain_mode in ['now', 'soon'] or nc.rain_imminent)) and (states('sensor.gw1100a_v2_2_5_rain_rate') | float(0)) <= 0 %}
+	{% set nebel_feucht = (humidity_now >= 97 or (nebel_vorher and humidity_now >= 95.5)) and (dewpoint_spread <= 0.4 or (nebel_vorher and dewpoint_spread <= 0.7)) and (wind_now < 5 or (nebel_vorher and wind_now < 7)) and nebel_trocken and not nebel_regen_karenz_aktiv %}
+	{% set nebel_kamera_gilt = cam_neu and is_state('binary_sensor.kamera_nacht', 'off') %}
+	{% set nebel_sicht = [states('sensor.schluchtern_elm_sichtweite') | float(99), state_attr('weather.weather_fusion_ai_elm', 'visibility') | float(99)] | min %}
+	{% set nebel_aktuell_bedingung = (cam_r[1] == 'Nebel' and nebel_trocken) if nebel_kamera_gilt else (nebel_feucht and nebel_sicht <= (2.5 if nebel_vorher else 1.5)) %}
+	{% set nv = namespace(sicht=99) %}
+	{% for x in (state_attr('sensor.schluchtern_elm_sichtweite', 'data') or []) %}
+	  {% set nv_ts = as_timestamp(x.datetime, 0) %}
+	  {% if nv_ts > now_ts and nv_ts <= now_ts + 6 * 3600 %}{% set nv.sicht = [nv.sicht, x.value | float(99)] | min %}{% endif %}
+	{% endfor %}
+	{% set nebel_vorhergesagt = nv.sicht <= 2 or (states('sensor.schluchtern_elm_nebelwahrscheinlichkeit') | float(0)) >= 50 %}
+	{% set nebel_moeglich_bedingung = nebel_vorhergesagt and (humidity_now >= 96 or (nebel_vorher and humidity_now >= 94)) and (wind_45min < 10 or (nebel_vorher and wind_45min < 13)) and nebel_trocken and nebel_trend_plausibel and not nebel_regen_karenz_aktiv %}
 	{% set nebel_text = '' %}
 	{% if nebel_aktuell_bedingung %}
 	  {% set nebel_opts = [
-	      'Aktuell ist Nebel möglich',
-	      'Gerade ist Nebel möglich',
-	      'Im Moment ist Nebel möglich',
-	      'Derzeit ist Nebel möglich',
-	      'Momentan ist Nebel möglich',
-	      'Aktuell legt sich Nebel über Elm',
-	      'Gerade legt sich Nebel über Elm',
-	      'Im Moment legt sich Nebel über Elm',
-	      'Derzeit legt sich Nebel über Elm',
-	      'Momentan legt sich Nebel über Elm',
 	      'Aktuell liegt Nebel über Elm',
 	      'Gerade liegt Nebel über Elm',
 	      'Im Moment liegt Nebel über Elm',
 	      'Derzeit liegt Nebel über Elm',
-	      'Momentan liegt Nebel über Elm',
-	      'Die Bedingungen für Nebel sind gerade erfüllt',
-	      'Die Bedingungen für Nebel sind derzeit erfüllt',
-	      'Die Bedingungen für Nebel sind im Moment erfüllt',
-	      'Aktuell herrschen nebelträchtige Bedingungen',
-	      'Gerade herrschen nebelträchtige Bedingungen',
-	      'Im Moment herrschen nebelträchtige Bedingungen',
-	      'Derzeit herrschen nebelträchtige Bedingungen',
-	      'Momentan herrschen nebelträchtige Bedingungen',
-	      'Die Luft ist gerade nahezu gesättigt, Nebel ist wahrscheinlich',
-	      'Die Luft ist derzeit nahezu gesättigt, Nebel ist wahrscheinlich',
-	      'Die Luft ist im Moment nahezu gesättigt, Nebel ist wahrscheinlich',
-	      'Nebel breitet sich gerade über Elm aus',
-	      'Nebel breitet sich derzeit über Elm aus',
-	      'Nebel breitet sich im Moment über Elm aus',
-	      'Dichter Nebel ist aktuell über Elm möglich'
+	      'Elm steckt gerade im Nebel',
+	      'Nebel hüllt Elm derzeit ein',
+	      'Nebel trübt im Moment die Sicht über Elm'
 	  ] %}
 	  {% set nebel_text = nebel_opts[sd.l[81] % (nebel_opts | count)] %}
 	{% elif nebel_moeglich_bedingung %}
 	  {% set nebel_opts = [
 	      'In den kommenden Stunden ist Nebel möglich',
-	      'Bei dieser hohen Luftfeuchte und anhaltender Windstille kann sich Nebel bilden',
-	      'Nebel ist in den kommenden Stunden nicht ausgeschlossen',
-	      'Die Bedingungen begünstigen Nebelbildung in den kommenden Stunden'
+	      'In den nächsten Stunden kann sich Nebel bilden',
+	      'Nebel ist in den kommenden Stunden nicht ausgeschlossen'
 	  ] %}
 	  {% set nebel_text = nebel_opts[sd.l[82] % (nebel_opts | count)] %}
 	{% endif %}
@@ -728,6 +720,88 @@
 	  ] %}
 	  {% set windstille_text = windstille_opts[sd.l[83] % (windstille_opts | count)] %}
 	{% endif %}
+	
+	{# ── Feuchte Luft ohne Nebel (25.12.2026): ersetzt die früheren Nebel-Sätze, bei Flaute auch den Windstille-Satz ── #}
+	{% set feucht_text = '' %}
+	{% if nebel_text == '' and temp_now < 15 and humidity_now >= 96 and dewpoint_spread <= 0.8 and nebel_trocken %}
+	  {% if windstille_text != '' %}
+	    {% set feucht_opts = ['Die Luft ist sehr feucht und steht fast still', 'Feuchte Luft liegt über Elm, kein Lüftchen regt sich', 'Es ist feucht und windstill'] %}
+	    {% set windstille_text = '' %}
+	  {% else %}
+	    {% set feucht_opts = ['Die Luft ist sehr feucht', 'Es ist feucht draußen', 'Feuchte Luft liegt über Elm'] %}
+	  {% endif %}
+	  {% set feucht_text = feucht_opts[sd.l[119] % (feucht_opts | count)] %}
+	{% endif %}
+	
+	{# ── Kräftiger Druckanstieg am Tag (25.12.2026), ohne Aussage zu Regen ── #}
+	{% set druck_hoch_text = '' %}
+	{% if druck_lage == 'stabil' and druck_12h >= 5 and 9 <= h < 22 %}
+	  {% set druck_opts = ['Der Luftdruck steigt kräftig', 'Der Luftdruck steigt seit Stunden deutlich', 'Über Elm baut sich höherer Luftdruck auf'] %}
+	  {% set druck_hoch_text = druck_opts[sd.l[120] % (druck_opts | count)] %}
+	{% endif %}
+	
+	{# ── Beiwerk im Wechsel (25.12.2026, Martin) ─────────────────────────────
+	   Wichtiges (Regen, Temperatur, Ausblick, Warnungen, echter Nebel) steht immer im Text, damit er nichts verpasst.
+	   Nur Beiwerk wechselt je Halbstunde: grauer Himmel (steht auch im Ausblick), Luft (Windstille/feucht), Druckanstieg, Sauna-Tipp (Sauna aus; der Status
+	   bei laufender Sauna kommt immer). Gibt es nur eins davon, steht es jede zweite Halbstunde. #}
+	{% set bw = namespace(l=[]) %}
+	{% set bw_grau = solar_text != '' and h < 18 and not aktuell_teilweise %}
+	{% if bw_grau %}{% set bw.l = bw.l + ['himmel'] %}{% endif %}
+	{% if windstille_text != '' or feucht_text != '' %}{% set bw.l = bw.l + ['luft'] %}{% endif %}
+	{% if druck_hoch_text != '' %}{% set bw.l = bw.l + ['druck'] %}{% endif %}
+	{% if sauna_text != '' and 6 <= h < 18 %}{% set bw.l = bw.l + ['sauna'] %}{% endif %}
+	{% set bw_i = seed_slot % ([bw.l | count, 2] | max) %}
+	{% set bw_jetzt = bw.l[bw_i] if bw_i < bw.l | count else '' %}
+	{% if bw_grau and bw_jetzt != 'himmel' %}{% set solar_text = '' %}{% endif %}
+	{% if bw_jetzt != 'luft' %}{% set windstille_text = '' %}{% set feucht_text = '' %}{% endif %}
+	{% if bw_jetzt != 'druck' %}{% set druck_hoch_text = '' %}{% endif %}
+	{% if bw_jetzt != 'sauna' %}{% set sauna_text = '' %}{% endif %}
+	
+	{# ── Feiertage (25.12.2026): Weihnachten, Silvester, Neujahr, Ostern – jede zweite Halbstunde, Silvester ab 18 Uhr immer.
+	   Ohne Ordnungszahlen mit Punkt ('1. Weihnachtstag'), weil der Text an '. ' in Sätze getrennt wird. #}
+	{% set feiertag_text = '' %}
+	{% set ft_tm = now().strftime('%m-%d') %}
+	{% set ft_schnee = states('sensor.schneedecke') in ['angezuckert', 'geschlossen'] %}
+	{% set ft_a = now().year % 19 %}{% set ft_b = now().year // 100 %}{% set ft_c = now().year % 100 %}
+	{% set ft_h = (19 * ft_a + ft_b - ft_b // 4 - (ft_b - (ft_b + 8) // 25 + 1) // 3 + 15) % 30 %}
+	{% set ft_l = (32 + 2 * (ft_b % 4) + 2 * (ft_c // 4) - ft_h - ft_c % 4) % 7 %}
+	{% set ft_m = (ft_a + 11 * ft_h + 22 * ft_l) // 451 %}
+	{% set ft_x = ft_h + ft_l - 7 * ft_m + 114 %}
+	{% set ft_ostern = now().replace(month=ft_x // 31, day=ft_x % 31 + 1).date() %}
+	{% set ft_weihnacht = ft_tm in ['12-24', '12-25', '12-26'] %}
+	{% set ft_opts = [] %}
+	{% if 6 <= h < 22 and ft_weihnacht and not is_snow and not today_snow and not ft_schnee %}
+	  {% set ft_opts = ['Weihnachten bleibt in Elm grün', 'Von weißer Weihnacht ist in Elm nichts zu sehen', 'Schnee gibt es zu Weihnachten nicht'] %}
+	  {% if max_temp >= 8 %}{% set ft_opts = ft_opts + ['Weihnachten ist in Elm grün und mild'] %}{% endif %}
+	{% elif 6 <= h < 22 and ft_weihnacht and ft_schnee %}
+	  {% set ft_opts = ['Elm hat weiße Weihnachten', 'Passend zu Weihnachten liegt Schnee in Elm'] %}
+	{% elif ft_tm == '12-31' and h >= 12 %}
+	  {% if nebel_text != '' %}{% set ft_opts = ['Nebel könnte zum Jahreswechsel die Sicht aufs Feuerwerk trüben'] %}
+	  {% elif starry_night and night_dry %}{% set ft_opts = ['Zum Jahreswechsel gibt es klare Sicht aufs Feuerwerk', 'Für das Feuerwerk um Mitternacht bleibt der Himmel klar'] %}
+	  {% elif night_dry %}{% set ft_opts = ['Zum Jahreswechsel bleibt es trocken', 'Das Feuerwerk um Mitternacht bleibt trocken'] %}
+	  {% else %}{% set ft_opts = ['Zum Jahreswechsel kann es nass werden', 'Beim Feuerwerk um Mitternacht kann es nass werden'] %}{% endif %}
+	{% elif ft_tm == '01-01' and 6 <= h < 18 %}
+	  {% set ft_opts = ['Das neue Jahr startet in Elm mit ' ~ (temp_now | round(0) | int) ~ '°C'] %}
+	{% elif now().date() == ft_ostern and 6 <= h < 15 %}
+	  {% if ft_schnee %}{% set ft_opts = ['Die Ostereier liegen heute im Schnee', 'Elm hat weiße Ostern'] %}
+	  {% elif pop_regen or nc.rain %}{% set ft_opts = ['Die Eiersuche könnte heute nass werden'] %}
+	  {% elif pop < 30 %}{% set ft_opts = ['Für die Eiersuche im Garten bleibt es trocken', 'Bestes Wetter für die Eiersuche, es bleibt trocken'] %}{% endif %}
+	{% endif %}
+	{% if ft_opts | count > 0 and (seed_slot % 2 == 0 or (ft_tm == '12-31' and h >= 18)) %}
+	  {% set feiertag_text = ft_opts[sd.l[121] % (ft_opts | count)] %}
+	{% endif %}
+	
+	{# ── Elmbach (25.12.2026): ab 30 cm (blau wie in der Wetterstation-Karte), 50 gelb, 70 rot. Ab 50 cm immer im Text (Ende Datei 4). ── #}
+	{% set pegel_text = '' %}
+	{% set pg = states('sensor.elm_elmbach_pegelstand') | float(0) %}
+	{% set pg_steigt = (states('sensor.pegelstand_statistik') | float(0)) >= 3 %}
+	{% set pg_cm = pg | round(0) | int %}
+	{% if pg >= 70 %}{% set pg_opts = ['Der Elmbach führt Hochwasser, der Pegel steht bei ' ~ pg_cm ~ ' cm'] %}
+	{% elif pg >= 50 %}{% set pg_opts = ['Der Elmbach ist stark angestiegen, der Pegel steht bei ' ~ pg_cm ~ ' cm', 'Viel Wasser im Elmbach, der Pegel steht bei ' ~ pg_cm ~ ' cm'] %}
+	{% elif pg >= 30 and pg_steigt %}{% set pg_opts = ['Der Elmbach steigt, der Pegel steht bei ' ~ pg_cm ~ ' cm'] %}
+	{% elif pg >= 30 %}{% set pg_opts = ['Der Elmbach führt mehr Wasser als sonst, ' ~ pg_cm ~ ' cm', 'Im Elmbach steht das Wasser höher als sonst, bei ' ~ pg_cm ~ ' cm'] %}
+	{% else %}{% set pg_opts = [] %}{% endif %}
+	{% if pg_opts | count > 0 %}{% set pegel_text = pg_opts[sd.l[122] % (pg_opts | count)] %}{% endif %}
 	
 	{# ── Blaue Stunde (NEU 28.09.2026) ────────────────────────────────────
 	   Deckungsgleich mit der ELMO-Karte: rein nach Sonnenhoehe, nicht nach

@@ -227,6 +227,8 @@
 	{% set rain_forecast= today.precipitation | float(0) %}
 	{% set rain_forecast_str = (rain_forecast | round(1)) | string | replace('.0', '') | replace('.', ',') %}
 	{% set cond         = today.condition %}
+	{# 25.12.2026: Fusion meldet bei feuchter Luft oft 'rainy' mit 0 mm und wenigen Prozent -> gilt als bewölkt, sonst steht stundenlang 'regnerisch' im Text #}
+	{% if cond == 'rainy' and pop < 40 and rain_forecast < 0.5 %}{% set cond = 'cloudy' %}{% endif %}
 	{# 13.12.2026: eigener letzter Text für Hysterese (Nebel, Schneeglätte, Regen-Tag) #}
 	{% set wt_vorher    = states('sensor.wetter_dashboard_text') | lower %}
 	{# Regen-Tag mit Puffer: stand schon ein nasser Ausblick/Hauptsatz im Text, gilt der Tag erst unter 45 % als trocken (vorher Wechsel im Minutentakt) #}
@@ -313,7 +315,7 @@
 	{% set seed_lage = (forecast_max | int) * 3 + (pop | int) + (states('counter.wettertext_wurf') | int(0)) * 31 %}
 	{% set seed_p = [101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157] %}
 	{% set sd = namespace(l=[]) %}
-	{% for k in range(118) %}
+	{% for k in range(132) %}
 	  {% set sd.l = sd.l + [seed_tag * seed_p[k % 12] + seed_slot * seed_p[(k * 5 + 3) % 12] + (seed_lage * 7919 + k * 104729) % 9973] %}
 	{% endfor %}
 	{# ── Schneedecke (01.11.2026, sensor.schneedecke aus den Kamera-Runden) ──

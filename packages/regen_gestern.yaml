@@ -1,0 +1,21 @@
+# Regenmenge gestern – Stand 25.12.2026
+# Kommt per shell_command.paket_holen (name: regen_gestern) nach /config/packages/, danach template neu laden.
+# Merkt sich um 23:59 Uhr die Tagesmenge des Regenmessers (Tau-/Reif-Kippungen zählen nicht).
+# Attribut "tag" = Datum der Messung; der Wettertext vergleicht nur, wenn es wirklich gestern war.
+
+template:
+  - triggers:
+      - trigger: time
+        at: "23:59:00"
+    sensor:
+      - name: Regen gestern
+        unique_id: regen_gestern_paket
+        icon: mdi:weather-rainy
+        unit_of_measurement: mm
+        device_class: precipitation
+        state: >-
+          {{ 0 if is_state('input_boolean.regen_tau_artefakt', 'on')
+             else states('sensor.gw1100a_v2_2_5_daily_rain_rate') | float(0) }}
+        availability: "{{ has_value('sensor.gw1100a_v2_2_5_daily_rain_rate') }}"
+        attributes:
+          tag: "{{ now().date() }}"
