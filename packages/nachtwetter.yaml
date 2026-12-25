@@ -1,28 +1,48 @@
-# Nachtwetter (Niesel/Nebel) – Stand 25.12.2026
+# Nachtwetter (Niesel/Nebel) – Stand 25.12.2026 (2: Bilder je Check behalten, Korrekturen)
 # Kommt per shell_command.paket_holen (name: nachtwetter) nach /config/packages/, danach shell_command + template neu laden.
 # script.nachtwetter_check legt mit shell_command.nachtwetter_bilder die neuesten Zeitraffer-Bilder (22–8 Uhr, höchstens
 # 12 Min alt) bzw. abends die eigenen Bilder aus /media/zeitraffer/check/ als bild1/bild2 (Hof) und bild3 (Garten) bereit,
 # lässt die KI schauen und feuert das Ereignis nachtwetter_ergebnis. Ergebnis: sensor.nachtwetter_kamera.
+# Kopien je Check für die Wetter-Kamera-Karte: /media/sonnen_cam/Nwa|Nwb_HHMM_hof|hof2|gar.jpg (2 Tage im Wechsel).
+# Korrektur aus der Karte: script.nachtwetter_bewertung -> Ereignis nachtwetter_korrektur -> Attribut korrekturen (letzte 8, Lernbeispiele).
 
 shell_command:
-  # Ausgabe: "<Anzahl Hof-Bilder> <Anzahl Garten-Bilder>"
+  # Ausgabe: "<Anzahl Hof-Bilder> <Anzahl Garten-Bilder> <Kennung>"
   nachtwetter_bilder: >-
-    d=/media/zeitraffer; z=$d/check; mkdir -p $z; rm -f $z/bild1.jpg $z/bild2.jpg $z/bild3.jpg;
-    neu() { find $d/bilder $z/hof $z/garten -path "*/$1/*.jpg" -mmin -12 -exec ls -t {} + 2>/dev/null | head -n $2; };
+    mkdir -p /media/zeitraffer/check /media/sonnen_cam;
+    rm -f /media/zeitraffer/check/bild1.jpg /media/zeitraffer/check/bild2.jpg /media/zeitraffer/check/bild3.jpg;
+    find /media/sonnen_cam -maxdepth 1 -type f -name "Nw[ab]_*.jpg" -mmin +2870 -delete;
+    if [ $(( $(date +%s) / 86400 % 2 )) -eq 0 ]; then k=a; else k=b; fi; id=Nw${k}_$(date +%H%M);
+    z=/media/zeitraffer/check; s=/media/sonnen_cam;
+    neu() { find /media/zeitraffer/bilder $z/hof $z/garten -path "*/$1/*.jpg" -mmin -12 -exec ls -t {} + 2>/dev/null | head -n $2; };
     h=0; for f in $(neu hof 2); do h=$((h+1)); cp "$f" $z/bild$h.jpg; done;
     g=0; for f in $(neu garten 1); do g=1; cp "$f" $z/bild3.jpg; done;
-    echo "$h $g"
+    [ -f $z/bild1.jpg ] && cp $z/bild1.jpg $s/${id}_hof.jpg; [ -f $z/bild2.jpg ] && cp $z/bild2.jpg $s/${id}_hof2.jpg;
+    [ -f $z/bild3.jpg ] && cp $z/bild3.jpg $s/${id}_gar.jpg;
+    echo "$h $g $id"
 
 template:
   - triggers:
       - trigger: event
         event_type: nachtwetter_ergebnis
+        id: ergebnis
+      - trigger: event
+        event_type: nachtwetter_korrektur
+        id: korrektur
     sensor:
       - name: Nachtwetter Kamera
         unique_id: nachtwetter_kamera_paket
         icon: mdi:weather-night
-        state: "{{ trigger.event.data.art }}"
+        # Eine Korrektur stellt den Zustand nur um, wenn sie den letzten Check betrifft
+        state: >-
+          {% set d = trigger.event.data %}
+          {% if trigger.id == 'ergebnis' or d.id == this.attributes.get('kennung') %}{{ d.art }}{% else %}{{ this.state }}{% endif %}
         attributes:
-          zeit: "{{ now().isoformat(timespec='seconds') }}"
-          sicherheit: "{{ trigger.event.data.sicherheit | int(0) }}"
-          begruendung: "{{ trigger.event.data.begruendung }}"
+          zeit: "{{ now().isoformat(timespec='seconds') if trigger.id == 'ergebnis' else this.attributes.get('zeit') }}"
+          kennung: "{{ trigger.event.data.id | default('') if trigger.id == 'ergebnis' else this.attributes.get('kennung', '') }}"
+          sicherheit: "{{ trigger.event.data.sicherheit | int(0) if trigger.id == 'ergebnis' else (100 if trigger.event.data.id == this.attributes.get('kennung') else this.attributes.get('sicherheit', 0)) }}"
+          begruendung: "{{ trigger.event.data.begruendung if trigger.id == 'ergebnis' else this.attributes.get('begruendung', '') }}"
+          korrekturen: >-
+            {% set k = this.attributes.get('korrekturen') or [] %}
+            {% set k = k if k is list else [] %}
+            {{ k if trigger.id == 'ergebnis' else ((k + [trigger.event.data.wann ~ ': du sagtest ' ~ trigger.event.data.ki ~ ', richtig war ' ~ trigger.event.data.art])[-8:]) }}

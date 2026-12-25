@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.80 (25.12.2026): Nacht-Checks (Niesel/Nebel, script.nachtwetter_check) in Verlauf, Filter und Kopf; nachts zeigt die linke Spalte 'Nacht'; Korrigieren (nur Admin) ueber script.nachtwetter_bewertung.
 // elmo-sonnen-cam-card v1.79 (22.12.2026): Wolkenskala - sanfter Verlauf im geltenden Bereich.
 // elmo-sonnen-cam-card v1.78 (22.12.2026): Wolkenskala - nur der geltende Bereich leuchtet (nach festgelegtem Wetter, nicht nach Prozent), die anderen grau; bei Nebel/unklar keiner.
 // elmo-sonnen-cam-card v1.77 (22.12.2026): Wolkenskala unter jedem Himmel-Eintrag (Balken mit Dreieck wie Wind/Raumtemperatur, Umschaltpunkte 31 und 85 %), Prozent-Legende unten entfaellt; 'Station meldet Sonne', wenn trotz 85 % und mehr Teilweise gilt.
@@ -77,6 +78,7 @@ class ElmoSonnenCamCard extends HTMLElement {
     this._urteile = {};
     this._lokal = {};
     this._nkLokal = {}; // v1.69
+    this._nwLokal = {}; // v1.80
     this._nkEdit = null; // v1.69: {id, art, sd} beim Korrigieren
     this._key = '';
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
@@ -84,7 +86,7 @@ class ElmoSonnenCamCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
-    const key = [SCC_ENTITY, SCC_BILANZ, SCC_SONNE, SCC_FREI, 'input_text.niederschlag_kamera', 'binary_sensor.kamera_nacht'].map((e) => (hass.states[e] ? hass.states[e].last_changed + hass.states[e].state : '')).join('|');
+    const key = [SCC_ENTITY, SCC_BILANZ, SCC_SONNE, SCC_FREI, 'input_text.niederschlag_kamera', 'sensor.nachtwetter_kamera', 'binary_sensor.kamera_nacht'].map((e) => (hass.states[e] ? hass.states[e].last_changed + hass.states[e].state : '')).join('|');
     if (key !== this._key) {
       this._key = key;
       this._load();
@@ -202,7 +204,17 @@ class ElmoSonnenCamCard extends HTMLElement {
     // v1.67: Himmel-Icon neutral (kein Gelb) und passend zur letzten Einstufung
     const ein = (this._st(SCC_ENTITY).split('|')[1] || '').toLowerCase();
     const hIc = nacht ? 'mdi:weather-night' : /sonn|klar/.test(ein) ? 'mdi:weather-sunny' : /leicht|teilweise|teils|heiter/.test(ein) ? 'mdi:weather-partly-cloudy' : /nebel|dunst/.test(ein) ? 'mdi:weather-fog' : /bewölkt|bedeckt|trüb/.test(ein) ? 'mdi:weather-cloudy' : 'mdi:weather-partly-cloudy';
-    return spalte(hIc, 'Himmel', hs, hh + (this._kHim || ''), hKurz) +
+    // v1.80: nachts gehoert die linke Spalte den Nacht-Checks (Niesel/Nebel), Himmel-Runden als Hinweis darunter
+    const nl = nacht ? this._nwLage() : null;
+    let links = '';
+    if (nl) {
+      const l = (this._nw || [])[0], a = l ? this._nwArt(l) : null, vm = l ? Math.max(0, Math.round((Date.now() - new Date(l.t)) / 60000)) : 0;
+      const lz = l ? ch(a[2], (vm < 720 ? 'letzter Check vor ' + this._dauer(vm) : 'letzter Check gestern') + ' (' + this._zeit(l.t) + ', ' + a[0] + ')', a[1] === '#8e8e93' ? '' : a[1], true) : ch('mdi:history', 'noch kein Nacht-Check', '', true);
+      links = spalte('mdi:weather-night', 'Nacht', nl.laeuft ? ['läuft', '#32ade6', true] : nl.an ? ['aktiv', '#30d158', true] : ['ruht', '', false],
+        lz + ch(nl.an ? 'mdi:timer-sand' : 'mdi:sleep', nl.txt, nl.an ? '#30d158' : '') + ch('mdi:weather-partly-cloudy', ab ? 'Himmel-Runden (weiter ab ca. ' + ab[1] + ')' : 'Himmel-Runden (weiter bei Tageslicht)', ''),
+        [nl.txt.split(' (')[0], l ? zuletzt(l.t) : ''].filter((x) => x).join(' · '));
+    }
+    return (links || spalte(hIc, 'Himmel', hs, hh + (this._kHim || ''), hKurz)) +
       spalte({ Schnee: 'mdi:weather-snowy', Regen: 'mdi:weather-rainy', Schneeregen: 'mdi:weather-snowy-rainy', Eisregen: 'mdi:weather-hail' }[this._st('sensor.niederschlagsart')] || 'mdi:weather-snowy-rainy', 'Niederschlag', nk.st, nk.html + (nk.mini ? '<div class="nmini">' + this._esc(nk.mini) + '</div>' : '') + (this._kNk || ''), nKurz);
   }
 
@@ -274,6 +286,7 @@ class ElmoSonnenCamCard extends HTMLElement {
     if (check) return ['an', 'an', 'an – Niederschlag-Check im 20-Min-Takt (:10/:30/:50)'];
     if (tag && !regen) return ['an', 'an', 'an – Himmel-Runden im Takt'];
     if (tag && regen) return ['aus', 'aus', 'aus – Himmel-Runden pausiert wegen Regen, Niederschlag-Check erst ab höchstens 3 °C'];
+    const nl = this._nwLage(); if (nl && nl.an) return [nl.laeuft ? 'an jetzt' : 'an', 'an', 'an – Nacht-Check auf Niesel und Nebel (:05/:35)'];
     return ['aus', 'aus', 'aus – Nacht und kein Niederschlag, nichts zu prüfen'];
   }
 
@@ -306,7 +319,7 @@ class ElmoSonnenCamCard extends HTMLElement {
     const start = new Date(); start.setDate(start.getDate() - 1); start.setHours(0, 0, 0, 0);
     let ev = [];
     try {
-      ev = await this._hass.callWS({ type: 'logbook/get_events', start_time: start.toISOString(), end_time: ende.toISOString(), entity_ids: [SCC_ENTITY, 'input_text.sonnen_schwellen_grund', 'input_text.niederschlag_kamera'] });
+      ev = await this._hass.callWS({ type: 'logbook/get_events', start_time: start.toISOString(), end_time: ende.toISOString(), entity_ids: [SCC_ENTITY, 'input_text.sonnen_schwellen_grund', 'input_text.niederschlag_kamera', 'sensor.nachtwetter_kamera'] });
     } catch (e) { ev = []; }
     // v1.76: Beginn des Ruhemodus je Abend (aus -> an nach 12 Uhr; Neustart-Luecken 'unavailable' zaehlen nicht als Wechsel)
     try {
@@ -326,6 +339,7 @@ class ElmoSonnenCamCard extends HTMLElement {
     const urteile = {};
     const lern = [];
     const nkKor = {}; // v1.69: Korrekturen der Niederschlag-Checks
+    const nw = [], nwKor = {}; // v1.80: Nacht-Checks
     const nk = []; // v1.48: Niederschlag-Checks (script.niederschlag_kamera_check)
     for (const x of ev || []) {
       if (x.entity_id === 'input_text.sonnen_schwellen_grund' && x.state && /^(\d\d:\d\d\s+)?Kamera[^:]*:/.test(x.state)) {
@@ -338,6 +352,8 @@ class ElmoSonnenCamCard extends HTMLElement {
       if (!x.message) continue;
       let d = null;
       try { d = JSON.parse(x.message); } catch (e) { continue; }
+      if (x.name === 'Nachtwetter' && d && d.id) { nw.push(d); continue; }
+      if (x.name === 'Nachtwetter Bewertung' && d && d.id) { nwKor[d.id + '|' + d.t] = d; continue; }
       if (x.name === 'Niederschlag-Kamera' && d && d.id) { nk.push(d); continue; }
       if (x.name === 'Niederschlag-Kamera Bewertung' && d && d.id) { nkKor[d.id] = d; continue; } // v1.69
       if (x.name === 'Sonnen-Cam' && d && d.id) rounds.push(d);
@@ -352,6 +368,9 @@ class ElmoSonnenCamCard extends HTMLElement {
     }
     this._urteile = urteile;
     this._lern = lern;
+    nw.sort((a, b) => (a.t < b.t ? 1 : -1));
+    for (const k of Object.keys(this._nwLokal)) { if (nwKor[k]) delete this._nwLokal[k]; else nwKor[k] = this._nwLokal[k]; }
+    this._nw = nw.filter((r) => new Date(r.t).getTime() >= grenze).map((r) => { const k = nwKor[r.id + '|' + r.t]; return k ? Object.assign({}, r, { ak: r.art, art: k.art, si: 100, kor: true }) : r; });
     nk.sort((a, b) => (a.t < b.t ? 1 : -1));
     for (const id of Object.keys(this._nkLokal)) { if (nkKor[id]) delete this._nkLokal[id]; else nkKor[id] = this._nkLokal[id]; }
     this._nkKorAlt = nkKor;
@@ -552,6 +571,58 @@ class ElmoSonnenCamCard extends HTMLElement {
     const info = ['fällt: ' + (this._nkNichts(r) ? 'nichts sichtbar' : (r.art || '–')), r.bo ? 'Boden ' + r.bo : '', r.sd ? (SD[r.sd] || r.sd) : '', r.mehr === 'ja' ? 'mehr Schnee als zuvor' : (r.mehr === 'nein' ? 'nicht mehr als zuvor' : ''), r.wd ? 'Wetterdaten: ' + r.wd : '', r.g === false ? 'nur Hof (Nacht)' : ''].filter((x) => x).join(' · ');
     return '<div class="inl"><div class="txt">' + this._esc(info) + '</div><div class="txt">' + this._esc(r.b || '') + (r.vg ? ' · verglichen mit ' + this._esc(String(r.vg).slice(-4, -2) + ':' + String(r.vg).slice(-2)) : '') + '</div><div class="nkb">' + th + '</div>' + this._nkKorUI(r) + '</div>';
   }
+  /* v1.80: Nacht-Checks - Niesel/Nebel, die Nowcast und Regenmesser nicht zeigen */
+  _nwArt(r) { const u = r.art === 'unklar' || Math.round(+r.si || 0) < 60; return u ? ['unklar', '#8e8e93', 'mdi:help-circle-outline'] : ({ Niesel: ['Niesel', '#0a84ff', 'mdi:weather-partly-rainy'], Nebel: ['Nebel', '#a08cc8', 'mdi:weather-fog'], nichts: ['weder Niesel noch Nebel', '#8e8e93', 'mdi:weather-night'] }[r.art] || ['unklar', '#8e8e93', 'mdi:help-circle-outline']); }
+  _nwKreis(r) {
+    const u = this._nwArt(r)[0] === 'unklar';
+    const st = r.kor ? ['von dir korrigiert', '#ff453a', 'mdi:account'] : u ? ['zählt nicht', '#8e8e93', 'mdi:close-thick'] : ['Kamera entscheidet', '#bf5af2', 'mdi:camera'];
+    return '<span class="wer" title="' + st[0] + '" style="background:' + st[1] + '"><ha-icon icon="' + st[2] + '"></ha-icon></span>';
+  }
+  _nwDetail(r) {
+    let th = '';
+    for (const [v, name] of [['hof', 'Hof'], ['hof2', 'Hof kurz davor'], ['gar', 'Garten']]) {
+      if ((v === 'hof' && !(r.h >= 1)) || (v === 'hof2' && !(r.h >= 2)) || (v === 'gar' && !r.g)) continue;
+      const url = this._urls[r.id + '_' + v];
+      th += '<div class="th">' + (url && url !== 'x' ? '<img src="' + url + '" alt="' + name + '" onerror="this.outerHTML=\'<div class=&quot;leer&quot;>kein Bild</div>\'">' : '<div class="leer">' + (url === 'x' ? 'kein Bild' : '…') + '</div>') + '<span class="lab">' + name + '</span></div>';
+      if (!url) this._url(r.id, v).then(() => this._render());
+    }
+    const zahl = (x) => String(x).replace('.', ',');
+    const info = [r.rf != null ? 'Feuchte ' + zahl(r.rf) + ' %' : '', r.sp != null ? 'Taupunkt-Abstand ' + zahl(r.sp) + ' °C' : '', r.rr != null ? 'Regenmesser ' + (r.rr > 0 ? zahl(r.rr) + ' mm/h' : 'nichts') : '', r.src ? r.src : ''].filter((x) => x).join(' · ');
+    let kor = '';
+    if (this._hass && this._hass.user && this._hass.user.is_admin) {
+      if (r.kor) kor = '<div class="hinweis">Von dir korrigiert · KI sagte: ' + this._esc(r.ak) + '</div>';
+      else if (this._nwEdit === r.id + '|' + r.t) kor = '<div class="hinweis">Was war wirklich?</div><div class="btns">' + ['Niesel', 'Nebel', 'nichts'].map((a) => '<button data-act="nwok" data-id="' + r.id + '" data-t="' + this._esc(r.t) + '" data-w="' + a + '">' + (a === 'nichts' ? 'keins von beidem' : a) + '</button>').join('') + '<button class="nkab" data-act="nwab" data-id="' + r.id + '">Abbrechen</button></div>';
+      else kor = '<div class="btns"><button class="nkkb" data-act="nwk" data-id="' + r.id + '" data-t="' + this._esc(r.t) + '">Korrigieren (optional)</button></div>';
+    }
+    return '<div class="inl"><div class="txt">' + this._esc(r.b || '') + '</div><div class="txt">' + this._esc(info) + '</div><div class="nkb">' + th + '</div>' + kor + '</div>';
+  }
+  _nwGruppe(g) {
+    const n = g.r.length, r0 = g.r[0], rN = g.r[n - 1], key = (r) => 'nw|' + r.id + '|' + r.t, a = this._nwArt(rN);
+    const offen = n > 1 && this._gx.has(key(r0)), sel = (r) => this._nwSel === key(r), einzelAuf = n === 1 && sel(rN);
+    const sq = Math.round(g.r.reduce((x, r) => x + Math.round(+r.si || 0), 0) / n);
+    const lab = this._lbl === false ? '' : '<span class="lb" style="background:#5e5ce62e;color:#8e8cff"><ha-icon icon="mdi:weather-night"></ha-icon>Nacht</span>';
+    const kt = g.r.some((r) => r.kor) ? 'von dir korrigiert' : this._siSpan(sq, n > 1 ? 'Ø ' : '');
+    let h = '<div class="vr' + (einzelAuf ? ' an' : '') + '" data-act="' + (n > 1 ? 'grp' : 'nw') + '" data-id="' + this._esc(key(r0)) + '"><span class="vz">' + this._zeit(rN.t) + (n > 1 ? '<small>ab ' + this._zeit(r0.t) + '</small>' : '') + '</span>' + this._band(a[1], a[2], a[1]) + '<span class="vt"><span class="vt1 vw">' + a[0] + '</span><span class="vt2">' + lab + (n > 1 ? '×' + n + ' · ' : '') + kt + '</span></span>' + this._nwKreis(rN) + '<ha-icon class="vch" icon="mdi:chevron-' + (offen || einzelAuf ? 'up' : 'down') + '"></ha-icon></div>';
+    if (offen) for (const r of g.r.slice().reverse()) {
+      h += '<div class="vr sub' + (sel(r) ? ' an' : '') + '" data-act="nw" data-id="' + this._esc(key(r)) + '"><span class="vz">' + this._zeit(r.t) + '</span>' + this._band(this._nwArt(r)[1], this._nwArt(r)[2], this._nwArt(r)[1]) + '<span class="vt"><span class="vt2">' + this._nwArt(r)[0] + ' · ' + (r.kor ? 'von dir korrigiert' : this._siSpan(Math.round(+r.si || 0))) + '</span></span>' + this._nwKreis(r) + '</div>';
+      if (sel(r)) h += this._nwDetail(r);
+    } else if (einzelAuf) h += this._nwDetail(rN);
+    return h;
+  }
+  /* Laeuft der Nacht-Check? Bedingungen wie automation.nachtwetter_check: Kameras im Infrarot, Feuchte ab 97 %, Taupunkt-Abstand
+     hoechstens 0,5 °C, Nowcast in den naechsten 5 Min trocken; Takt :05/:35 */
+  _nwLage() {
+    const rf = parseFloat(this._st('sensor.gw1100a_v2_2_5_humidity')), sp = parseFloat(this._st('sensor.gw1100a_v2_2_5_outdoor_temperature')) - parseFloat(this._st('sensor.gw1100a_v2_2_5_dewpoint'));
+    const au = this._st('automation.nachtwetter_check');
+    if (!au || au === 'unavailable' || this._st('binary_sensor.kamera_nacht') !== 'on') return null;
+    const fc = ((this._hass.states['sensor.dwd_nowcast_minuten_forecast'] || {}).attributes || {}).forecast || [];
+    if (this._st('script.nachtwetter_check') === 'on') return { an: true, laeuft: true, txt: 'schaut gerade' };
+    if (au !== 'on') return { an: false, txt: 'Automatik ist aus' };
+    if (!(rf >= 97 && sp <= 0.5)) return { an: false, txt: 'Luft nicht gesättigt' + (isNaN(rf) ? '' : ' (' + Math.round(rf) + ' %, nötig ab 97 %)') };
+    if (fc.slice(0, 6).some((x) => parseFloat(x.precipitation || 0) >= 0.1)) return { an: false, txt: 'Nowcast meldet schon Regen' };
+    const n = new Date(); n.setSeconds(0, 0); do { n.setMinutes(n.getMinutes() + 1); } while (n.getMinutes() % 30 !== 5);
+    return { an: true, txt: 'nächster Check in ' + Math.max(1, Math.ceil((n - Date.now()) / 60000)) + ' Min (' + this._zeit(n) + ' · Takt :05/:35)' };
+  }
   /* Gruppe gleicher Checks (r = neueste zuerst im Array g.r: aelteste zuerst) wie die Runden-Gruppen */
   _nkGruppe(g) {
     const n = g.r.length, r0 = g.r[0], rN = g.r[n - 1];
@@ -664,20 +735,21 @@ class ElmoSonnenCamCard extends HTMLElement {
     const heute = new Date().toDateString();
     const tage = [['Heute', rs.filter((r) => new Date(r.t).toDateString() === heute).reverse()], ['Gestern', rs.filter((r) => new Date(r.t).toDateString() !== heute).reverse()]];
     const nkTag = (t) => (this._nk || []).filter((r) => (new Date(r.t).toDateString() === heute) === (t === 'Heute')); // v1.53
+    const nwTag = (t) => (this._nw || []).filter((r) => (new Date(r.t).toDateString() === heute) === (t === 'Heute')); // v1.80
     let leiste = '';
-    const anzahl = { Heute: tage[0][1].length + nkTag('Heute').length, Gestern: tage[1][1].length + nkTag('Gestern').length };
+    const anzahl = { Heute: tage[0][1].length + nkTag('Heute').length + nwTag('Heute').length, Gestern: tage[1][1].length + nkTag('Gestern').length + nwTag('Gestern').length };
     if (!this._tag || !anzahl[this._tag]) this._tag = anzahl.Heute ? 'Heute' : 'Gestern';
     if (anzahl.Heute || anzahl.Gestern) {
       leiste += '<div class="seg">' + ['Heute', 'Gestern'].map((t) => {
-        const l = tage[t === 'Heute' ? 0 : 1][1], nl = nkTag(t);
+        const l = tage[t === 'Heute' ? 0 : 1][1], nl = nkTag(t).concat(nwTag(t));
         const dd = l.length ? new Date(l[0].t) : (nl.length ? new Date(nl[0].t) : null);
         const sub = dd ? ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][dd.getDay()] + ', ' + dd.getDate() + '.' + (dd.getMonth() + 1) + '. · ' + l.length + (l.length === 1 ? ' Runde' : ' Runden') + (nl.length ? ' · ' + nl.length + ' Check' + (nl.length === 1 ? '' : 's') : '') : 'keine Runden';
         return '<button class="sg' + (this._tag === t ? ' an' : '') + '"' + (l.length || nl.length ? ' data-act="tag" data-t="' + t + '"' : ' disabled') + '><b>' + t + '</b><span>' + sub + '</span></button>';
       }).join('') + '</div>';
       // v1.68: Filter Alle | Himmel | Niederschlag fuer den gewaehlten Tag (Mockup C)
-      const tl = tage[this._tag === 'Heute' ? 0 : 1][1].length, tn = nkTag(this._tag).length;
-      if (!['alle', 'him', 'nk'].includes(this._filt)) this._filt = 'alle';
-      if (tl && tn) leiste += '<div class="seg fl">' + [['alle', 'Alle', tl + tn], ['him', 'Himmel', tl], ['nk', 'Niederschlag', tn]].map((f) => '<button class="sg' + (this._filt === f[0] ? ' an' : '') + '" data-act="filt" data-f="' + f[0] + '"><b>' + f[1] + ' · ' + f[2] + '</b></button>').join('') + '</div>';
+      const tl = tage[this._tag === 'Heute' ? 0 : 1][1].length, tn = nkTag(this._tag).length, tw = nwTag(this._tag).length;
+      if (!(this._filt === 'him' && tl) && !(this._filt === 'nk' && tn) && !(this._filt === 'nw' && tw)) this._filt = 'alle';
+      if ([tl, tn, tw].filter((x) => x).length > 1) leiste += '<div class="seg fl">' + [['alle', 'Alle', tl + tn + tw], ['him', 'Himmel', tl], ['nk', tw ? 'Nieders.' : 'Niederschlag', tn], ['nw', 'Nacht', tw]].filter((f) => f[2]).map((f) => '<button class="sg' + (this._filt === f[0] ? ' an' : '') + '" data-act="filt" data-f="' + f[0] + '"><b>' + f[1] + ' · ' + f[2] + '</b></button>').join('') + '</div>';
       else this._filt = 'alle';
     }
     this._lbl = this._filt === 'alle';
@@ -727,8 +799,8 @@ class ElmoSonnenCamCard extends HTMLElement {
     this._gx = this._gx || new Set();
     this._platz = false;
     for (const [name, liste] of tage) {
-      const nl = nkTag(name);
-      if ((!liste.length && !nl.length) || name !== this._tag) continue;
+      const nl = nkTag(name), wl = nwTag(name);
+      if ((!liste.length && !nl.length && !wl.length) || name !== this._tag) continue;
       const gruppen = [];
       for (const r of liste) {
         const g = gruppen[gruppen.length - 1];
@@ -737,7 +809,7 @@ class ElmoSonnenCamCard extends HTMLElement {
         if (g && g.a === a && !a.startsWith('e:') && g.w === wn) g.r.push(r);
         else gruppen.push({ a: a, w: wn, r: [r] });
       }
-      const tagStr = new Date((liste[0] || nl[0]).t).toDateString();
+      const tagStr = new Date((liste[0] || nl[0] || wl[0]).t).toDateString();
       const ev = gruppen.map((g) => ({ t: new Date(g.r[0].t).getTime(), g: g }));
       { // v1.55: Checks zeitlich eingereiht, gleiche hintereinander gebuendelt (wie die Runden)
         const ng = [];
@@ -748,6 +820,14 @@ class ElmoSonnenCamCard extends HTMLElement {
         }
         for (const g of ng) ev.push({ t: new Date(g.r[g.r.length - 1].t).getTime(), nkg: g });
       }
+      { // v1.80: Nacht-Checks, gleiche hintereinander gebuendelt (Luecke hoechstens 65 Min)
+        const wg = [];
+        for (const r of wl.slice().reverse()) {
+          const k = this._nwArt(r)[0] + (r.kor ? '|k' : ''), g = wg[wg.length - 1];
+          if (g && g.k === k && new Date(r.t) - new Date(g.r[g.r.length - 1].t) <= 65 * 60000) g.r.push(r); else wg.push({ k: k, r: [r] });
+        }
+        for (const g of wg) ev.push({ t: new Date(g.r[g.r.length - 1].t).getTime(), nwg: g });
+      }
       const auf = sunTag('next_rising', tagStr);
       const sunUnter = sunTag('next_setting', tagStr);
       if (auf) ev.push({ t: auf, m: 'auf' });
@@ -757,8 +837,9 @@ class ElmoSonnenCamCard extends HTMLElement {
       ev.sort((x, y) => y.t - x.t);
       let html = '';
       for (const e of ev) {
-        if (e.nkg) { if (this._filt !== 'him') html += this._nkGruppe(e.nkg); continue; }
-        if (e.g && this._filt === 'nk') continue;
+        if (e.nkg) { if (this._filt === 'alle' || this._filt === 'nk') html += this._nkGruppe(e.nkg); continue; }
+        if (e.nwg) { if (this._filt === 'alle' || this._filt === 'nw') html += this._nwGruppe(e.nwg); continue; }
+        if (e.g && (this._filt === 'nk' || this._filt === 'nw')) continue;
         if (e.ruhe) {
           html += '<div class="vr rm"><span class="vz">' + this._zeit(e.t) + '</span>' + this._band('rgba(127,127,127,.3)', 'mdi:sleep', 'var(--secondary-text-color)') + '<span class="vt"><span class="vt1 vw">Kameras im Ruhemodus</span><span class="vt2">nur noch Infrarot · Himmel ab Tageslicht weiter</span></span></div>';
           continue;
@@ -788,7 +869,7 @@ class ElmoSonnenCamCard extends HTMLElement {
       html = html.replace(/<div class="vr([^"]*)"(?![\s\S]*<div class="vr)/, '<div class="vr$1 letzte"');
       leiste += '<div class="vl">' + html + '</div>';
       // v1.73: Legende der Entscheidungs-Symbole
-      if (this._filt !== 'nk' && liste.length) {
+      if (this._filt !== 'nk' && this._filt !== 'nw' && liste.length) {
         leiste += (legende.size ? '<div class="lg"><b>Entschieden:</b>' + [...legende].map(([ic, v]) => '<span><ha-icon icon="' + ic + '" style="color:' + v[0] + '"></ha-icon>' + v[1] + '</span>').join('') + '</div>' : '');
       }
     }
@@ -880,7 +961,7 @@ class ElmoSonnenCamCard extends HTMLElement {
       rows += '<div class="row"><span class="txt">Einstufung ' + this._esc(this._kurz(r.e)) + ' <span class="mut">' + trenn + '</span> ' + this._esc(this._kam(r)) + '</span>' + rechts + '</div>' + det;
     }
     if (!rs.length) rows = '<div class="hinweis pad">Noch keine Kamera-Runde seit gestern.</div>';
-    if (this._filt === 'nk') rows = ''; // v1.68: Runden-Detail nicht unter der Niederschlag-Ansicht
+    if (this._filt === 'nk' || this._filt === 'nw') rows = ''; // v1.68: Runden-Detail nicht unter der Niederschlag-Ansicht
     if (leiste.includes('%%DETAIL%%')) { leiste = leiste.replace('%%DETAIL%%', this._auf && rs.length ? '<div class="inl">' + rows + '</div>' : ''); rows = rs.length ? '' : rows; }
 
     // Flaeche der markierten Zeile und der Details (v1.31: leicht abgedunkelt, beide gleich fuer den nahtlosen Anschluss)
@@ -958,6 +1039,22 @@ class ElmoSonnenCamCard extends HTMLElement {
     } else if (d.act === 'nk') {
       this._nkSel = this._nkSel === id ? null : id;
       this._render();
+    } else if (d.act === 'nw') { // v1.80
+      this._nwSel = this._nwSel === id ? null : id; this._nwEdit = null;
+      this._render();
+    } else if (d.act === 'nwk') {
+      this._nwEdit = id + '|' + d.t;
+      this._render();
+    } else if (d.act === 'nwab') {
+      this._nwEdit = null;
+      this._render();
+    } else if (d.act === 'nwok') {
+      const k = id + '|' + d.t, r = (this._nw || []).find((x) => x.id + '|' + x.t === k); if (!r) return;
+      this._nwEdit = null; this._nwLokal[k] = { id: id, t: r.t, art: d.w };
+      this._nw = this._nw.map((x) => (x === r ? Object.assign({}, x, { ak: x.art, art: d.w, si: 100, kor: true }) : x));
+      this._render();
+      try { await this._hass.callService('script', 'nachtwetter_bewertung', { id: id, zeit: r.t, ki: r.art, art: d.w }); } catch (err) { delete this._nwLokal[k]; }
+      setTimeout(() => this._load(), 2000);
     } else if (d.act === 'nkk') { // v1.69: Niederschlag-Check korrigieren
       const r = (this._nk || []).find((x) => x.id === id); if (!r) return;
       const A = { Schneeflocken: 'Schnee', Regen: 'Regen', Schneeregen: 'Schneeregen' };
