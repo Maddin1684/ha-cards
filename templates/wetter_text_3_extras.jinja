@@ -662,25 +662,19 @@
 	   `nowcastRain` (identisches 10-Min-Fenster) `showRain = true`, und Nebel
 	   prüft dort `!showRain`, deckt den Fall also schon ab. #}
 	{# 13.12.2026: Hysterese – stand Nebel schon im Text, gelten weichere Grenzen (sonst springt der Satz im Minutentakt rein und raus) #}
-	{% set nebel_vorher = 'nebel' in wt_vorher %}
+	{% set nebel_vorher = 'nebel' in wt_vorher or 'neblig' in wt_vorher %}
 	{# 25.12.2026 (Martin): Hohe Feuchte allein ist kein Nebel - am 25.12. stand den ganzen Tag 'Nebel liegt über Elm',
 	   obwohl alle Kamera-Runden 'Bewölkt' meldeten und die Sichtweite über 10 km lag. Neu:
 	   - am Tag entscheidet die Kamera (Klasse 'Nebel', Runde höchstens 60 Min alt)
-	   - nachts bzw. ohne frische Runde: Messwerte feucht genug UND Sichtweite (DWD oder Weather Fusion) höchstens 1,5 km
-	   - 'möglich' nur, wenn die DWD-Vorhersage in den nächsten 6 Std. höchstens 2 km Sicht oder mind. 50 % Nebel nennt
-	   - sonst nur feucht_text ('Die Luft ist sehr feucht ...'), siehe unten #}
+	   - nachts bzw. ohne frische Runde: Station (Temperatur/Taupunkt am Dach, Feuchte, Wind) sagt nur 'Nebel ist möglich', nie 'liegt'
+	   - Sichtweite aus DWD/Fusion wird bewusst nicht genutzt (Martin: nicht zuverlässig genug)
+	   - sieht die Kamera keinen Nebel, bleibt es bei feucht_text ('Die Luft ist sehr feucht ...'), siehe unten #}
 	{% set nebel_trocken = not (nc.rain and (rain_mode in ['now', 'soon'] or nc.rain_imminent)) and (states('sensor.gw1100a_v2_2_5_rain_rate') | float(0)) <= 0 %}
 	{% set nebel_feucht = (humidity_now >= 97 or (nebel_vorher and humidity_now >= 95.5)) and (dewpoint_spread <= 0.4 or (nebel_vorher and dewpoint_spread <= 0.7)) and (wind_now < 5 or (nebel_vorher and wind_now < 7)) and nebel_trocken and not nebel_regen_karenz_aktiv %}
 	{% set nebel_kamera_gilt = cam_neu and is_state('binary_sensor.kamera_nacht', 'off') %}
-	{% set nebel_sicht = [states('sensor.schluchtern_elm_sichtweite') | float(99), state_attr('weather.weather_fusion_ai_elm', 'visibility') | float(99)] | min %}
-	{% set nebel_aktuell_bedingung = (cam_r[1] == 'Nebel' and nebel_trocken) if nebel_kamera_gilt else (nebel_feucht and nebel_sicht <= (2.5 if nebel_vorher else 1.5)) %}
-	{% set nv = namespace(sicht=99) %}
-	{% for x in (state_attr('sensor.schluchtern_elm_sichtweite', 'data') or []) %}
-	  {% set nv_ts = as_timestamp(x.datetime, 0) %}
-	  {% if nv_ts > now_ts and nv_ts <= now_ts + 6 * 3600 %}{% set nv.sicht = [nv.sicht, x.value | float(99)] | min %}{% endif %}
-	{% endfor %}
-	{% set nebel_vorhergesagt = nv.sicht <= 2 or (states('sensor.schluchtern_elm_nebelwahrscheinlichkeit') | float(0)) >= 50 %}
-	{% set nebel_moeglich_bedingung = nebel_vorhergesagt and (humidity_now >= 96 or (nebel_vorher and humidity_now >= 94)) and (wind_45min < 10 or (nebel_vorher and wind_45min < 13)) and nebel_trocken and nebel_trend_plausibel and not nebel_regen_karenz_aktiv %}
+	{% set nebel_aktuell_bedingung = nebel_kamera_gilt and cam_r[1] == 'Nebel' and nebel_trocken %}
+	{% set nebel_station = not nebel_kamera_gilt and nebel_feucht %}
+	{% set nebel_moeglich_bedingung = not nebel_kamera_gilt and (humidity_now >= 96 or (nebel_vorher and humidity_now >= 94)) and (wind_45min < 10 or (nebel_vorher and wind_45min < 13)) and nebel_trocken and nebel_trend_plausibel and not nebel_regen_karenz_aktiv %}
 	{% set nebel_text = '' %}
 	{% if nebel_aktuell_bedingung %}
 	  {% set nebel_opts = [
@@ -691,6 +685,16 @@
 	      'Elm steckt gerade im Nebel',
 	      'Nebel hüllt Elm derzeit ein',
 	      'Nebel trübt im Moment die Sicht über Elm'
+	  ] %}
+	  {% set nebel_text = nebel_opts[sd.l[81] % (nebel_opts | count)] %}
+	{% elif nebel_station %}
+	  {% set nebel_opts = [
+	      'Nebel ist derzeit möglich',
+	      'Stellenweise ist Nebel möglich',
+	      'Die Luft ist gesättigt, Nebel ist möglich',
+	      'Bei der feuchten Luft kann es neblig sein',
+	      'Es könnte neblig sein',
+	      'Draußen kann Nebel die Sicht trüben'
 	  ] %}
 	  {% set nebel_text = nebel_opts[sd.l[81] % (nebel_opts | count)] %}
 	{% elif nebel_moeglich_bedingung %}
@@ -742,19 +746,21 @@
 	
 	{# ── Beiwerk im Wechsel (25.12.2026, Martin) ─────────────────────────────
 	   Wichtiges (Regen, Temperatur, Ausblick, Warnungen, echter Nebel) steht immer im Text, damit er nichts verpasst.
-	   Nur Beiwerk wechselt alle 10 Minuten (bw_takt): grauer Himmel (steht auch im Ausblick), Luft (Windstille/feucht), Druckanstieg, Sauna-Tipp (Sauna aus; der Status
+	   Nur Beiwerk wechselt alle 10 Minuten (bw_takt): grauer Himmel (steht auch im Ausblick), Luft (Windstille/feucht/'Nebel möglich'), Druckanstieg, Sauna-Tipp (Sauna aus; der Status
 	   bei laufender Sauna kommt immer). Gibt es nur eins davon, steht es in jedem zweiten Takt. #}
 	{% set bw_takt = (h * 60 + now().minute) // 10 %}
 	{% set bw = namespace(l=[]) %}
 	{% set bw_grau = solar_text != '' and h < 18 and not aktuell_teilweise %}
 	{% if bw_grau %}{% set bw.l = bw.l + ['himmel'] %}{% endif %}
-	{% if windstille_text != '' or feucht_text != '' %}{% set bw.l = bw.l + ['luft'] %}{% endif %}
+	{% set nebel_nur_moeglich = nebel_text != '' and not nebel_aktuell_bedingung %}
+	{% if nebel_nur_moeglich %}{% set windstille_text = '' %}{% endif %}
+	{% if windstille_text != '' or feucht_text != '' or nebel_nur_moeglich %}{% set bw.l = bw.l + ['luft'] %}{% endif %}
 	{% if druck_hoch_text != '' %}{% set bw.l = bw.l + ['druck'] %}{% endif %}
 	{% if sauna_text != '' and 6 <= h < 18 %}{% set bw.l = bw.l + ['sauna'] %}{% endif %}
 	{% set bw_i = bw_takt % ([bw.l | count, 2] | max) %}
 	{% set bw_jetzt = bw.l[bw_i] if bw_i < bw.l | count else '' %}
 	{% if bw_grau and bw_jetzt != 'himmel' %}{% set solar_text = '' %}{% endif %}
-	{% if bw_jetzt != 'luft' %}{% set windstille_text = '' %}{% set feucht_text = '' %}{% endif %}
+	{% if bw_jetzt != 'luft' %}{% set windstille_text = '' %}{% set feucht_text = '' %}{% if nebel_nur_moeglich %}{% set nebel_text = '' %}{% endif %}{% endif %}
 	{% if bw_jetzt != 'druck' %}{% set druck_hoch_text = '' %}{% endif %}
 	{% if bw_jetzt != 'sauna' %}{% set sauna_text = '' %}{% endif %}
 	
@@ -777,7 +783,7 @@
 	{% elif 6 <= h < 22 and ft_weihnacht and ft_schnee %}
 	  {% set ft_opts = ['Elm hat weiße Weihnachten', 'Passend zu Weihnachten liegt Schnee in Elm'] %}
 	{% elif ft_tm == '12-31' and h >= 12 %}
-	  {% if nebel_text != '' %}{% set ft_opts = ['Nebel könnte zum Jahreswechsel die Sicht aufs Feuerwerk trüben'] %}
+	  {% if nebel_aktuell_bedingung or nebel_nur_moeglich %}{% set ft_opts = ['Nebel könnte zum Jahreswechsel die Sicht aufs Feuerwerk trüben'] %}
 	  {% elif starry_night and night_dry %}{% set ft_opts = ['Zum Jahreswechsel gibt es klare Sicht aufs Feuerwerk', 'Für das Feuerwerk um Mitternacht bleibt der Himmel klar'] %}
 	  {% elif night_dry %}{% set ft_opts = ['Zum Jahreswechsel bleibt es trocken', 'Das Feuerwerk um Mitternacht bleibt trocken'] %}
 	  {% else %}{% set ft_opts = ['Zum Jahreswechsel kann es nass werden', 'Beim Feuerwerk um Mitternacht kann es nass werden'] %}{% endif %}
@@ -876,7 +882,7 @@
 	{% set bs_trocken = not (nc.rain and (rain_mode in ['now', 'soon'] or nc.rain_imminent))
 	   and (states('sensor.gw1100a_v2_2_5_rain_rate') | float(0)) <= 0
 	   and not (lightning_age_minutes is defined and lightning_age_minutes <= 30)
-	   and not nebel_aktuell_bedingung %}
+	   and not nebel_aktuell_bedingung and not nebel_station %}
 	{% set bs_dusk_raw = state_attr('sun.sun', 'next_dusk') %}
 	{% set bs_dusk = as_local(as_datetime(bs_dusk_raw)).strftime('%H:%M') if bs_dusk_raw not in [none, 'unknown', 'unavailable', ''] else '' %}
 	{% set bs_rise_raw = state_attr('sun.sun', 'next_rising') %}
