@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.84 (25.12.2026): Niesel nochmals rund 60 % weniger, groessere Kacheln (kein sichtbares Muster).
 // elmo-wetter-card v4.83 (25.12.2026): Niesel nochmals gut halbiert (leichter Niesel).
 // elmo-wetter-card v4.82 (25.12.2026): Niesel weniger dicht (rund 40 %), dafuer deutlicher sichtbar.
 // elmo-wetter-card v4.81 (25.12.2026): Niesel als dichter, sehr feiner Spruehschleier, der beim Fallen weht (3 Tiefen-Ebenen) - die einzelnen Troepfchen sahen aus wie Regen.
@@ -306,6 +307,7 @@
 // elmo-wetter-ipad v1.3 (28.11.2026): Tipp-Cursor fliessend im ELMO-Verlauf. v1.2 (28.11.2026): Leuchtender Tipp-Cursor beim Neutippen. v1.1 (28.11.2026): Hausbild synchron dekodiert. v1.0 (28.11.2026): iPad-Variante der ELMO-Karte (eigene Groessen/Abstaende, aus der bisherigen iPad-button-card 1:1 uebernommen).
 // Wird von elmo-wetter-card bei geraet: ipad nachgeladen. Gleiche Test-/Positions-Erweiterungen wie die Desktop-Variante.
 window.__ELMO_IPAD = {
+// elmo-wetter-ipad v1.95 (25.12.2026): Niesel nochmals rund 60 % weniger, groessere Kacheln (kein sichtbares Muster).
 // elmo-wetter-ipad v1.94 (25.12.2026): Niesel nochmals gut halbiert (leichter Niesel).
 // elmo-wetter-ipad v1.93 (25.12.2026): Niesel weniger dicht, dafuer deutlicher.
 // elmo-wetter-ipad v1.92 (25.12.2026): Niesel als feiner, wehender Spruehschleier (3 Ebenen) statt einzelner Troepfchen.
@@ -2220,7 +2222,7 @@ window.__ELMO_IPAD = {
   // Nur 6 bewegte Ebenen (Verschieben auf der Grafikkarte), egal wie viele Puenktchen. Ebene: [Kachel px, Anzahl, Breite px, Deckkraft, Fallzeit je Kachel s, Wehen px, Wehen s]
   if (zeigeNiesel) {
     const NC = { dunst: 0.24 };
-    const lagen = [[84, 9, 0.52, 0.95, 0.62, 3.5, 2.1], [70, 7, 0.44, 0.8, 0.74, 5, 2.9], [60, 5, 0.37, 0.62, 0.95, 6.5, 3.7]].map(([T, n, w, a, dur, dw, ds], e) => {
+    const lagen = [[168, 13, 0.52, 0.95, 1.24, 3.5, 2.1], [140, 9, 0.44, 0.8, 1.48, 5, 2.9], [120, 6, 0.37, 0.62, 1.9, 6.5, 3.7]].map(([T, n, w, a, dur, dw, ds], e) => {
       const z = (i, o) => seededRandom(7300 + e * 500 + i * 7 + o);
       const p = Array.from({ length: n }, (_, i) => `<ellipse cx='${(1 + z(i, 1) * (T - 2)).toFixed(1)}' cy='${(1 + z(i, 2) * (T - 2)).toFixed(1)}' rx='${(w / 2 * (0.8 + z(i, 3) * 0.4)).toFixed(2)}' ry='${(w * (0.7 + z(i, 4) * 0.5)).toFixed(2)}' fill-opacity='${(a * (0.55 + z(i, 5) * 0.45)).toFixed(2)}'/>`).join('');
       const bild = encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${T}' height='${T}' fill='rgb(222,232,244)'>${p}</svg>`).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29');
@@ -4948,7 +4950,7 @@ let saunaHtml = '';
   // Nur 6 bewegte Ebenen (Verschieben auf der Grafikkarte), egal wie viele Puenktchen. Ebene: [Kachel px, Anzahl, Breite px, Deckkraft, Fallzeit je Kachel s, Wehen px, Wehen s]
   if (zeigeNiesel) {
     const NC = { dunst: 0.24 };
-    const lagen = [[120, 10, 0.6, 0.95, 0.68, 5, 2.1], [100, 8, 0.5, 0.8, 0.82, 7, 2.9], [84, 6, 0.42, 0.62, 1.05, 9, 3.7]].map(([T, n, w, a, dur, dw, ds], e) => {
+    const lagen = [[240, 14, 0.6, 0.95, 1.36, 5, 2.1], [200, 11, 0.5, 0.8, 1.64, 7, 2.9], [168, 8, 0.42, 0.62, 2.1, 9, 3.7]].map(([T, n, w, a, dur, dw, ds], e) => {
       const z = (i, o) => seededRandom(7300 + e * 500 + i * 7 + o);
       const p = Array.from({ length: n }, (_, i) => `<ellipse cx='${(1 + z(i, 1) * (T - 2)).toFixed(1)}' cy='${(1 + z(i, 2) * (T - 2)).toFixed(1)}' rx='${(w / 2 * (0.8 + z(i, 3) * 0.4)).toFixed(2)}' ry='${(w * (0.7 + z(i, 4) * 0.5)).toFixed(2)}' fill-opacity='${(a * (0.55 + z(i, 5) * 0.45)).toFixed(2)}'/>`).join('');
       const bild = encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${T}' height='${T}' fill='rgb(222,232,244)'>${p}</svg>`).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29');
