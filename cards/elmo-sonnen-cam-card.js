@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.82 (25.12.2026): Nacht-Checks zeigen nur noch ein Hof-Bild (die KI vergleicht weiter zwei).
 // elmo-sonnen-cam-card v1.81 (25.12.2026): Verlauf laedt auch neu, wenn zwei Nacht-Checks hintereinander dasselbe ergeben.
 // elmo-sonnen-cam-card v1.80 (25.12.2026): Nacht-Checks (Niesel/Nebel, script.nachtwetter_check) in Verlauf, Filter und Kopf; nachts zeigt die linke Spalte 'Nacht'; Korrigieren (nur Admin) ueber script.nachtwetter_bewertung.
 // elmo-sonnen-cam-card v1.79 (22.12.2026): Wolkenskala - sanfter Verlauf im geltenden Bereich.
@@ -587,8 +588,8 @@ class ElmoSonnenCamCard extends HTMLElement {
   }
   _nwDetail(r) {
     let th = '';
-    for (const [v, name] of [['hof', 'Hof'], ['hof2', 'Hof kurz davor'], ['gar', 'Garten']]) {
-      if ((v === 'hof' && !(r.h >= 1)) || (v === 'hof2' && !(r.h >= 2)) || (v === 'gar' && !r.g)) continue;
+    for (const [v, name] of [['hof', 'Hof'], ['gar', 'Garten']]) {
+      if ((v === 'hof' && !(r.h >= 1)) || (v === 'gar' && !r.g)) continue;
       const url = this._urls[r.id + '_' + v];
       th += '<div class="th">' + (url && url !== 'x' ? '<img src="' + url + '" alt="' + name + '" onerror="this.outerHTML=\'<div class=&quot;leer&quot;>kein Bild</div>\'">' : '<div class="leer">' + (url === 'x' ? 'kein Bild' : '…') + '</div>') + '<span class="lab">' + name + '</span></div>';
       if (!url) this._url(r.id, v).then(() => this._render());

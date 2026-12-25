@@ -3,7 +3,7 @@
 # script.nachtwetter_check legt mit shell_command.nachtwetter_bilder die neuesten Zeitraffer-Bilder (22–8 Uhr, höchstens
 # 12 Min alt) bzw. abends die eigenen Bilder aus /media/zeitraffer/check/ als bild1/bild2 (Hof) und bild3 (Garten) bereit,
 # lässt die KI schauen und feuert das Ereignis nachtwetter_ergebnis. Ergebnis: sensor.nachtwetter_kamera.
-# Kopien je Check für die Wetter-Kamera-Karte: /media/sonnen_cam/Nwa|Nwb_HHMM_hof|hof2|gar.jpg (2 Tage im Wechsel).
+# Kopien je Check für die Wetter-Kamera-Karte: /media/sonnen_cam/Nwa|Nwb_HHMM_hof|gar.jpg (2 Tage im Wechsel).
 # Korrektur aus der Karte: script.nachtwetter_bewertung -> Ereignis nachtwetter_korrektur -> Attribut korrekturen (letzte 8, Lernbeispiele).
 
 shell_command:
@@ -17,7 +17,7 @@ shell_command:
     neu() { find /media/zeitraffer/bilder $z/hof $z/garten -path "*/$1/*.jpg" -mmin -12 -exec ls -t {} + 2>/dev/null | head -n $2; };
     h=0; for f in $(neu hof 2); do h=$((h+1)); cp "$f" $z/bild$h.jpg; done;
     g=0; for f in $(neu garten 1); do g=1; cp "$f" $z/bild3.jpg; done;
-    [ -f $z/bild1.jpg ] && cp $z/bild1.jpg $s/${id}_hof.jpg; [ -f $z/bild2.jpg ] && cp $z/bild2.jpg $s/${id}_hof2.jpg;
+    [ -f $z/bild1.jpg ] && cp $z/bild1.jpg $s/${id}_hof.jpg;
     [ -f $z/bild3.jpg ] && cp $z/bild3.jpg $s/${id}_gar.jpg;
     echo "$h $g $id"
 
