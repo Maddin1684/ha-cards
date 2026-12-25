@@ -156,7 +156,9 @@
 	        'Der Tag brachte maximal ' ~ (max_temp | round(0) | int) ~ '°C',
 	        'Die Höchsttemperatur heute lag bei ' ~ (max_temp | round(0) | int) ~ '°C',
 	        'Heute wurden maximal ' ~ (max_temp | round(0) | int) ~ '°C gemessen',
-	        'Das Tagesmaximum lag bei ' ~ (max_temp | round(0) | int) ~ '°C'
+	        'Das Tagesmaximum lag bei ' ~ (max_temp | round(0) | int) ~ '°C',
+	        'Mehr als ' ~ (max_temp | round(0) | int) ~ '°C waren heute nicht drin',
+	        'Wärmer als ' ~ (max_temp | round(0) | int) ~ '°C wurde es heute nicht'
 	    ] -%}
 	    {%- set meta.tagesmax = rb_opts[sd.l[62] % (rb_opts | count)] -%}{%- set ns_target.list = ns_target.list + [meta.tagesmax] -%}
 	  {%- endif -%}
@@ -167,7 +169,8 @@
 	      {%- set sonnenstunden_opts = [
 	          'Dabei schien die Sonne insgesamt ' ~ sonnenstunden_wort,
 	          'Die Sonne war heute ' ~ sonnenstunden_wort ~ ' zu sehen',
-	          'Insgesamt ' ~ sonnenstunden_verb ~ ' heute ' ~ sonnenstunden_wort ~ ' Sonne zusammen'
+	          'Insgesamt ' ~ sonnenstunden_verb ~ ' heute ' ~ sonnenstunden_wort ~ ' Sonne zusammen',
+	          'Heute gab es ' ~ sonnenstunden_wort ~ ' Sonne'
 	      ] -%}
 	      {%- set meta.sonnenstunden = sonnenstunden_opts[sd.l[63] % (sonnenstunden_opts | count)] -%}{%- set ns_target.list = ns_target.list + [meta.sonnenstunden] -%}
 	    {%- endif -%}
@@ -703,7 +706,9 @@
 	  {% set nebel_opts = [
 	      'In den kommenden Stunden ist Nebel möglich',
 	      'In den nächsten Stunden kann sich Nebel bilden',
-	      'Nebel ist in den kommenden Stunden nicht ausgeschlossen'
+	      'Nebel ist in den kommenden Stunden nicht ausgeschlossen',
+	      'Später kann sich Nebel bilden',
+	      'Im weiteren Verlauf kann es neblig werden'
 	  ] %}
 	  {% set nebel_text = nebel_opts[sd.l[82] % (nebel_opts | count)] %}
 	{% endif %}
@@ -720,8 +725,9 @@
 	      'Die Luft steht nahezu still',
 	      'Es weht praktisch kein Wind',
 	      'Die Luft ist gerade völlig ruhig',
-	      'Die Luft ist derzeit völlig ruhig',
-	      'Die Luft ist im Moment völlig ruhig',
+	      'Vom Wind ist nichts zu spüren',
+	      'Der Wind macht gerade Pause',
+	      'Draußen ist es ganz still',
 	      'Es ist bemerkenswert windstill'
 	  ] %}
 	  {% set windstille_text = windstille_opts[sd.l[83] % (windstille_opts | count)] %}
@@ -731,10 +737,10 @@
 	{% set feucht_text = '' %}
 	{% if nebel_text == '' and niesel_text == '' and temp_now < 15 and humidity_now >= 96 and dewpoint_spread <= 0.8 and nebel_trocken %}
 	  {% if windstille_text != '' %}
-	    {% set feucht_opts = ['Die Luft ist sehr feucht und steht fast still', 'Feuchte Luft liegt über Elm, kein Lüftchen regt sich', 'Es ist feucht und windstill'] %}
+	    {% set feucht_opts = ['Die Luft ist sehr feucht und steht fast still', 'Feuchte Luft liegt über Elm, kein Lüftchen regt sich', 'Es ist feucht und windstill', 'Draußen ist es feucht und vollkommen ruhig', 'Feuchte, stille Luft liegt über Elm'] %}
 	    {% set windstille_text = '' %}
 	  {% else %}
-	    {% set feucht_opts = ['Die Luft ist sehr feucht', 'Es ist feucht draußen', 'Feuchte Luft liegt über Elm'] %}
+	    {% set feucht_opts = ['Die Luft ist sehr feucht', 'Es ist feucht draußen', 'Feuchte Luft liegt über Elm', 'Draußen fühlt es sich klamm an', 'Die Luft ist mit Feuchtigkeit gesättigt'] %}
 	  {% endif %}
 	  {% set feucht_text = feucht_opts[sd.l[119] % (feucht_opts | count)] %}
 	{% endif %}
@@ -742,7 +748,7 @@
 	{# ── Kräftiger Druckanstieg am Tag (25.12.2026), ohne Aussage zu Regen ── #}
 	{% set druck_hoch_text = '' %}
 	{% if druck_lage == 'stabil' and druck_12h >= 5 and 9 <= h < 22 %}
-	  {% set druck_opts = ['Der Luftdruck steigt kräftig', 'Der Luftdruck steigt seit Stunden deutlich', 'Über Elm baut sich höherer Luftdruck auf'] %}
+	  {% set druck_opts = ['Der Luftdruck steigt kräftig', 'Der Luftdruck steigt seit Stunden deutlich', 'Über Elm baut sich höherer Luftdruck auf', 'Das Barometer klettert deutlich nach oben', 'Der Luftdruck legt kräftig zu'] %}
 	  {% set druck_hoch_text = druck_opts[sd.l[120] % (druck_opts | count)] %}
 	{% endif %}
 	
