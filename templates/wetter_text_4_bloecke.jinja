@@ -1244,7 +1244,7 @@
 	{% else %}{% set meta.block = 'Spätabend' %}
 	
 	  {# 25.12.2026: keine Vorsätze mehr wie 'Was die Nacht bringt: Die Nacht …' (doppelt); Abwechslung kommt aus night_detail #}
-	  {% set t_opts = [night_detail.text, night_detail.text, ('Der Abend klingt aus und ' if h < 23 else 'Der Tag geht zu Ende und ') ~ night_detail.text] %}
+	  {% set t_opts = [night_detail.text, night_detail.text, 'Der Abend klingt aus und ' ~ night_detail.text] if h < 23 else [night_detail.text] %}
 	  {% set extras = [niesel_text, wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
 	  {% if nebel_text != '' %}{% set extras = extras + [nebel_text] %}{% endif %}
 	  {% set extras = extras + [windstille_text, feucht_text, druck_hoch_text] %}
