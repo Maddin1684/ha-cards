@@ -1,3 +1,4 @@
+// akuthinweis-card v1.36 (25.12.2026): Person/Tier nach HA-Neustart nicht mehr fälschlich – letzte Erkennung kommt aus input_datetime.kamera_*_zuletzt statt aus last_changed (springt beim Neustart auf „jetzt“).
 // akuthinweis-card v1.35 (25.12.2026): „Enyaq fertig geladen“/„Laden abgebrochen“ nach HA-Neustart nicht mehr fälschlich (zählt ab echtem Ladeende statt ab Neustart).
 // akuthinweis-card v1.34 (23.12.2026): „Alle weg – Licht an“ lässt die Flur-Kerzen aus (brennen gewollt von Sonnenuntergang bis Sonnenaufgang).
 // akuthinweis-card v1.31 (21.12.2026): Haustür-Regler (auch im Kamera-Vollbild) mit Text „Wischen: Haustür öffnen“ wie im Kamera-Menü.
@@ -56,7 +57,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.33';
+const V = '1.36';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0, tier: 0, person_hof: 0, person_garten: 0, animal_hof: 0, animal_garten: 0, tuer: 1 };
@@ -181,13 +182,16 @@ const kw = (w) => (w / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 
 
 // v1.28: Kamera-Besuch – mehrere Erkennungen kurz hintereinander = ein Anlass; steht bis HALTE nach der letzten Erkennung
 const HALTE = 3 * 60e3, BESUCH = {};
+// v1.36: echter Zeitpunkt der letzten Erkennung (automation.kamera_erkennung_zeitstempel_speichern) – übersteht HA-Neustarts
+const ZULETZT = { [E.persH]: 'input_datetime.kamera_hof_person_zuletzt', [E.tierH]: 'input_datetime.kamera_hof_tier_zuletzt', [E.persG]: 'input_datetime.kamera_garten_person_zuletzt', [E.tierG]: 'input_datetime.kamera_garten_tier_zuletzt' };
 function besuch(h, e, feedAn) {
-  const s = st(h, e); if (!s) return null; const on = s.state === 'on' || feedAn, t = new Date(s.last_changed).getTime(), jetzt = Date.now();
+  const s = st(h, e); if (!s) return null; const on = s.state === 'on' || feedAn, jetzt = Date.now();
+  const z = (((st(h, ZULETZT[e]) || {}).attributes || {}).timestamp || 0) * 1000;
   let b = BESUCH[e];
   if (on) { if (!b || jetzt - b.last > HALTE) b = BESUCH[e] = { start: s.last_changed, last: jetzt }; b.last = jetzt; b.on = true; return b; }
   if (s.state !== 'off') return null;
-  if (!b) { if (jetzt - t > HALTE) return null; b = BESUCH[e] = { start: s.last_changed, last: t }; }
-  b.on = false; b.last = Math.max(b.last, t); return jetzt - b.last <= HALTE ? b : null;
+  if (!b || z - b.last > HALTE) { if (jetzt - z > HALTE) return null; b = BESUCH[e] = { start: new Date(z).toISOString(), last: z }; }
+  b.on = false; b.last = Math.max(b.last, z); return jetzt - b.last <= HALTE ? b : null;
 }
 function liveMeldungen(h) {
   const L = [], add = (m) => L.push(m), std = new Date().getHours() + new Date().getMinutes() / 60;
