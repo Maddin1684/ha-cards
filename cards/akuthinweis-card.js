@@ -1,3 +1,4 @@
+// akuthinweis-card v1.37 (25.12.2026): Tür offen, Badfenster, Sauger und Wäsche neustartfest – „seit“ und Gesehen-Merker aus dem Verlauf statt aus last_changed.
 // akuthinweis-card v1.36 (25.12.2026): Person/Tier nach HA-Neustart nicht mehr fälschlich – letzte Erkennung kommt aus input_datetime.kamera_*_zuletzt statt aus last_changed (springt beim Neustart auf „jetzt“).
 // akuthinweis-card v1.35 (25.12.2026): „Enyaq fertig geladen“/„Laden abgebrochen“ nach HA-Neustart nicht mehr fälschlich (zählt ab echtem Ladeende statt ab Neustart).
 // akuthinweis-card v1.34 (23.12.2026): „Alle weg – Licht an“ lässt die Flur-Kerzen aus (brennen gewollt von Sonnenuntergang bis Sonnenaufgang).
@@ -57,7 +58,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.36';
+const V = '1.37';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0, tier: 0, person_hof: 0, person_garten: 0, animal_hof: 0, animal_garten: 0, tuer: 1 };
@@ -174,6 +175,19 @@ const n = (h, e) => { const x = parseFloat(v(h, e)); return isNaN(x) ? NaN : x; 
 const an = (h, e) => v(h, e) === 'on';
 const seit = (h, e) => { const s = st(h, e); return s ? Date.now() - new Date(s.last_changed).getTime() : 0; };
 const lc = (h, e) => (st(h, e) || {}).last_changed || '';
+// v1.37: echter Beginn eines Zustands aus dem Verlauf (last_changed springt bei HA-Neustart auf „jetzt“; nicht verfügbar/unbekannt zählen nicht).
+// null = Abfrage läuft noch (Meldung wartet kurz); klappt sie nach 3 Versuchen (ca. 20 s) nicht, gilt last_changed. Auf Sekunden gerundet, damit der Gesehen-Merker gleich bleibt.
+const ECHT = {}; let ECHT_NEU = null;
+function echtMs(h, e) {
+  const s = st(h, e); if (!s) return null; const l = Date.parse(s.last_changed), k = s.state + '|' + s.last_changed, sek = (x) => Math.floor(x / 1000) * 1000;
+  let c = ECHT[e]; if (c && c.k === k) return c.t; c = ECHT[e] = { k, t: null };
+  const fertig = (t) => { c.t = sek(t); if (ECHT[e] === c && ECHT_NEU) ECHT_NEU(); };
+  const frage = (nr) => Promise.resolve().then(() => h.callWS({ type: 'history/history_during_period', start_time: new Date(l - 14 * 864e5).toISOString(), end_time: new Date(l + 1000).toISOString(), entity_ids: [e], minimal_response: true, no_attributes: true, significant_changes_only: false }))
+    .then((r) => { const L = (r && r[e]) || []; if (!L.length) throw new Error('leer'); let t = l;
+      for (let i = L.length - 1; i >= 0; i--) { const x = L[i]; if (x.s === s.state) t = (x.lc || x.lu) * 1000; else if (x.s !== 'unavailable' && x.s !== 'unknown') break; } fertig(Math.min(t, l)); })
+    .catch(() => { if (nr >= 3) fertig(l); else setTimeout(() => frage(nr + 1), 10000); });
+  frage(1); return null;
+}
 const uhr = (d) => new Date(d).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 const dauer = (ms) => { const m = Math.floor(ms / 60e3); return m < 1 ? 'gerade eben' : m < 60 ? `seit ${m} Min.` : `seit ${Math.floor(m / 60)} Std. ${m % 60} Min.`; };
 const heute = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -213,11 +227,13 @@ function liveMeldungen(h) {
   }
   // 4 Tür offen
   if (feed === 'door') { const d = an(h, E.haus) ? [E.haus, 'Haustür offen', 'phu:panel-glass-door3-open', 'Tür'] : an(h, E.garage) ? [E.garage, 'Garage offen', 'mdi:garage-open-variant', 'Garage'] : [E.keller, 'Keller offen', 'phu:panel-door-open', 'Keller'];
-    add({ p: 4, k: 'tuer', a: lc(h, d[0]), c: C.rot, i: d[2], kurz: d[3], t: d[1], s: seit(h, d[0]) < 60e3 ? 'gerade geöffnet' : dauer(seit(h, d[0])), sprung: 'Türen und Fenster' }); }
+    const tb = echtMs(h, d[0]), ts = Date.now() - tb;
+    if (tb !== null) add({ p: 4, k: 'tuer', a: new Date(tb).toISOString(), c: C.rot, i: d[2], kurz: d[3], t: d[1], s: ts < 60e3 ? 'gerade geöffnet' : dauer(ts), sprung: 'Türen und Fenster' }); }
   // 5 Fenster: Badfenster 10 Min. bei unter 8 °C (wie Automation) / Fenster offen bei Gewitter
   const tA = n(h, E.aussen);
-  if (an(h, E.bad) && seit(h, E.bad) >= 10 * 60e3 && tA < 8) add({ p: 5, k: 'badfenster', a: lc(h, E.bad), c: C.blau, i: 'mdi:window-open-variant', kurz: 'Bad', t: 'Badfenster schließen', s: `${dauer(seit(h, E.bad))} offen · draußen ${tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C`,
-    sheet: { t: 'Badfenster schließen', p: `Das Badfenster ist ${dauer(seit(h, E.bad))} offen, draußen sind es ${tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C.`, m: 'Badfenster · unter 8 °C', b: [['Ok, mache ich zu']], ok: 'Ok' }, karte: 'Türen und Fenster' });
+  const bb = an(h, E.bad) ? echtMs(h, E.bad) : null, bs = Date.now() - bb;
+  if (bb !== null && bs >= 10 * 60e3 && tA < 8) add({ p: 5, k: 'badfenster', a: new Date(bb).toISOString(), c: C.blau, i: 'mdi:window-open-variant', kurz: 'Bad', t: 'Badfenster schließen', s: `${dauer(bs)} offen · draußen ${tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C`,
+    sheet: { t: 'Badfenster schließen', p: `Das Badfenster ist ${dauer(bs)} offen, draußen sind es ${tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C.`, m: 'Badfenster · unter 8 °C', b: [['Ok, mache ich zu']], ok: 'Ok' }, karte: 'Türen und Fenster' });
   const offen = [[E.bad, 'Badfenster'], [E.balkon, 'Balkontür']].filter(x => an(h, x[0]));
   if (feed === 'lightning' && offen.length) add({ p: 5, k: 'gewitterfenster', a: heute() + Math.floor(std), c: C.wetter, i: 'mdi:weather-lightning', kurz: 'Fenster', t: `Gewitter – ${offen.map(x => x[1]).join(' und ')} offen`, s: `Blitz${isNaN(n(h, E.blitzKm)) ? '' : ' · ca. ' + f0(n(h, E.blitzKm)) + ' km'}`,
     sheet: { t: 'Gewitter in der Nähe', p: `${offen.map(x => x[1]).join(' und ')} ${offen.length > 1 ? 'sind' : 'ist'} offen.`, m: 'Blitzsensor · Fenster', b: [['Ok, mache ich zu']], ok: 'Ok' }, karte: 'Türen und Fenster' });
@@ -236,13 +252,13 @@ function liveMeldungen(h) {
   if (std >= 20 && v(h, E.enyaqOrt) === 'home' && n(h, E.enyaqAkku) < 30 && v(h, E.enyaqKabel) === 'off') add({ p: 8, k: 'enyaq', a: heute(), c: C.enyaq, i: 'mdi:ev-plug-type2', kurz: `${f0(n(h, E.enyaqAkku))} %`, t: `Enyaq ${f0(n(h, E.enyaqAkku))} % – nicht eingesteckt`, s: 'Ladekabel',
     sheet: { t: 'Enyaq nicht eingesteckt', p: `Akku bei ${f0(n(h, E.enyaqAkku))} %, das Ladekabel steckt nicht.`, m: 'Škoda', b: [['Ok, stecke ich ein']], ok: 'Ok', later: true }, karte: 'Enyaq' });
   // 9 Sauger, Pegel
-  const se = v(h, E.sauger); if (se && !['no_error', 'unknown', 'unavailable', 'none', ''].includes(se)) add({ p: 9, k: 'sauger', a: lc(h, E.sauger), c: C.rot, i: 'mdi:robot-vacuum', kurz: 'Sauger', t: 'Saugroboter braucht Hilfe', s: deutsch(h, E.sauger, se), sprung: 'Saugroboter' });
+  const se = v(h, E.sauger); if (se && !['no_error', 'unknown', 'unavailable', 'none', ''].includes(se) && echtMs(h, E.sauger) !== null) add({ p: 9, k: 'sauger', a: new Date(echtMs(h, E.sauger)).toISOString(), c: C.rot, i: 'mdi:robot-vacuum', kurz: 'Sauger', t: 'Saugroboter braucht Hilfe', s: deutsch(h, E.sauger, se), sprung: 'Saugroboter' });
   const pg = n(h, E.pegel); if (pg >= 50) add({ p: 9, k: 'pegel', a: heute(), c: pg >= 70 ? C.rot : C.gelb, i: 'mdi:waves-arrow-up', kurz: `${f0(pg)} cm`, t: `Elmbach ${f0(pg)} cm`, s: pg >= 70 ? 'Hoher Pegel' : 'Erhöhter Pegel', sprung: 'Wetterstation' });
   // 10 Netzbezug, Wäsche
   const bz = n(h, E.bezug); if (bz > 3000) add({ p: 10, k: 'netz', a: heute() + Math.floor(std / 3), c: C.rot, i: 'mdi:transmission-tower-import', kurz: `${kw(bz)} kW`, t: `Hoher Netzbezug · ${kw(bz)} kW`, s: 'Smart Meter', sprung: 'Energie' });
-  const ws = String(v(h, E.wasch) || ''); if (/end|ende|finish|fertig/i.test(ws)) { const m = seit(h, E.wasch);
-    add(m >= 60 * 60e3 ? { p: 10, k: 'waescheliegt', a: lc(h, E.wasch), c: C.gelb, i: 'mdi:washing-machine', kurz: 'Wäsche', t: `Wäsche liegt ${dauer(m).replace('seit', 'seit')} in der Maschine`, s: 'Waschmaschine fertig', sprung: 'Wäsche' }
-      : { p: 10, k: 'waesche', a: lc(h, E.wasch), c: C.gruen, i: 'mdi:washing-machine', kurz: 'Wäsche', t: 'Waschmaschine fertig', s: dauer(m), sprung: 'Wäsche' }); }
+  const ws = String(v(h, E.wasch) || ''); if (/end|ende|finish|fertig/i.test(ws)) { const wb = echtMs(h, E.wasch), m = Date.now() - wb, wa = wb === null ? '' : new Date(wb).toISOString();
+    if (wb !== null) add(m >= 60 * 60e3 ? { p: 10, k: 'waescheliegt', a: wa, c: C.gelb, i: 'mdi:washing-machine', kurz: 'Wäsche', t: `Wäsche liegt ${dauer(m).replace('seit', 'seit')} in der Maschine`, s: 'Waschmaschine fertig', sprung: 'Wäsche' }
+      : { p: 10, k: 'waesche', a: wa, c: C.gruen, i: 'mdi:washing-machine', kurz: 'Wäsche', t: 'Waschmaschine fertig', s: dauer(m), sprung: 'Wäsche' }); }
   // 11 Tonne (morgen ab 15 Uhr, heute bis 9 Uhr), Sauna bereit
   for (const [e, name, ic, col] of TONNEN) { const t = String(v(h, e) || '').toLowerCase();
     if ((t === 'morgen' && std >= 15) || (t === 'heute' && std < 9)) add({ p: 11, k: 'tonne', a: heute() + e, c: col, i: ic, kurz: name.split(' ')[0], t: `${t === 'morgen' ? 'Morgen' : 'Heute'} ${name}`, s: t === 'morgen' ? 'heute Abend rausstellen' : 'noch rausstellen?', sprung: 'abfall' }); }
@@ -407,6 +423,7 @@ class AkuthinweisCard extends HTMLElement {
   set hass(h) {
     this._hass = h;
     if (this._c.demo) return;
+    ECHT_NEU = () => this._pruefe();
     if (!this._seenGeladen) this._ladeSeen();
     if (Date.now() - (this._belT || 0) > 600e3) this._ladeLichter();
     const fd = h.states[E.feed] && h.states[E.feed].state, neu = fd !== this._fd; this._fd = fd;   // v1.26: neuer Kamera-Status sofort prüfen
