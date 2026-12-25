@@ -1244,7 +1244,7 @@
 	{% else %}{% set meta.block = 'Spätabend' %}
 	
 	  {# 25.12.2026: keine Vorsätze mehr wie 'Was die Nacht bringt: Die Nacht …' (doppelt); Abwechslung kommt aus night_detail #}
-	  {% set t_opts = [night_detail.text, night_detail.text, 'Der Abend klingt aus und ' ~ night_detail.text] if h < 23 else [night_detail.text] %}
+	  {% set t_opts = [night_detail.text] %}
 	  {% set extras = [niesel_text, wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
 	  {% if nebel_text != '' %}{% set extras = extras + [nebel_text] %}{% endif %}
 	  {% set extras = extras + [windstille_text, feucht_text, druck_hoch_text] %}
@@ -1440,7 +1440,7 @@
 	  {% else %}
 	    {% set fl_o = ['Gerade zeigt das Thermometer ' ~ fl_t ~ '°C', 'Draußen sind es derzeit ' ~ fl_t ~ '°C', 'Im Moment werden ' ~ fl_t ~ '°C gemessen', 'Das Thermometer steht gerade bei ' ~ fl_t ~ '°C', 'Aktuell sind es ' ~ fl_t ~ '°C'] %}
 	  {% endif %}
-	  {% set fl_jetzt = fl_o[sd.l[117] % (fl_o | count)] %}{% set fl.l = fl.l + [fl_jetzt] %}
+	  {% set fl_jetzt = fl_o[sd.l[117] % (fl_o | count)] %}{% if 'draußen' in fl_low %}{% set fl_jetzt = fl_jetzt | replace('Draußen sind es derzeit', 'Das Thermometer zeigt derzeit') %}{% endif %}{% set fl.l = fl.l + [fl_jetzt] %}
 	{% endif %}
 	{% if 8 <= h < 16 and 'tageslicht' not in fl_low %}
 	  {% set fl_h = (tl.heute // 60) | int %}{% set fl_m = (tl.heute % 60) | round(0) | int %}
@@ -1537,6 +1537,7 @@
 	  {% endfor %}
 	  {% set fl_out.text = sa.saetze | join('. ') ~ '. ' ~ sauna_status_text ~ '.' %}
 	{% endif %}
+	{% set fl_out.text = zeitfolge(fl_out.text, meta.block in ['Gewitter bald', 'Starkniederschlag bald'] or glaette_vorne != '') | trim %}
 	{% set ausgabe = fl_out.text %}{{ ausgabe }}
 	{% set flp = namespace(l=[('sauna_status_text', sauna_status_text), ('feucht_text', feucht_text), ('niesel_text', niesel_text), ('druck_hoch_text', druck_hoch_text), ('feiertag_text', feiertag_text), ('pegel_text', pegel_text)]) %}{% for e in pf.l %}{% set flp.l = flp.l + [('fueller', e[0])] %}{% endfor %}{% for e in zs.l %}{% set flp.l = flp.l + [('zusatz', e)] %}{% endfor %}{% for e in fl.l %}{% set flp.l = flp.l + [('fueller', e)] %}{% endfor %}
 	{# Bausteine im Text (10.12.2026): welche Text-Variablen stehen in der Ausgabe? Reihenfolge wie im Text;

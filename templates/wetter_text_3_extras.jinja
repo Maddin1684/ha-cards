@@ -21,6 +21,37 @@
 	   ggf. am Ende angehängten Punkt einplanen. #}
 	{# Dopplungen vermeiden (10.12.2026): steht ein Wort einer Gruppe (z. B. "gerade") schon im bisherigen Text,
 	   bekommt der neue Satz ein freies Ersatzwort aus derselben Gruppe (am Satzanfang groß). #}
+	{# ── Zeitfolge (25.12.2026, Martin): Vergangenheit -> Gegenwart -> Zukunft, nie gemischt ──────────────
+	   Letzter Schritt vor der Ausgabe: ordnet die fertigen Sätze (stabil, also sonst in der bisherigen Reihenfolge).
+	   zeit_klasse(): 1 = war, 2 = ist, 3 = wird. Sätze mit 'Danach/Dabei/Seitdem …' bleiben direkt hinter ihrem Bezugssatz;
+	   so ein Paar steht am Ende seiner Gruppe. fest=true: der erste Satz bleibt vorn (Glätte, Gewitter, Starkniederschlag). #}
+	{% macro zeit_klasse(satz) -%}
+	  {%- set s = satz | lower -%}
+	  {%- if s is search('^(gerade|derzeit|aktuell|momentan|im moment|draußen|seit etwa|schon seit|mindestens seit|es nieselt|noch ist|noch liegt|die nacht hält)\\b|setzt sich fort') -%}2
+	  {%- elif s is search('untergegangen|verschwunden|bereits dunkel|schon dunkel|luftdruck|barometer|^weihnachten (bleibt|ist)|^von weißer|^(schnee gibt es zu|elm hat )|sauna|elmbach') -%}2
+	  {%- elif s is search('mond(sichel)?\\b.*\\b(steht|versteckt|leuchtet)\\b|\\b(steht|versteckt|leuchtet)\\b.*mond(sichel)?\\b') -%}2
+	  {%- elif s is search('hinter uns|\\b(fiel|fielen|gefallen|kam|kamen|zusammen|zusammengekommen|war|waren|wurde|wurden|brachte|brachten|ging|blieb|blieben|ließ|lag|lagen|zeigte|zeigten|schien|verlief|kühlte|sank|nieselte|regnete|startete|gab|gaben|hatte|herrschte|blitzte|bestimmte|bestimmten|prägte|prägten|zog|zogen|schneite|geschneit|geregnet|bisher|bislang|insgesamt|registriert|pendelte|seit mitternacht|seit der nacht|seit dem morgen)\\b|^ein grauer tag|^dauerfrost heute|^unterm strich') -%}1
+	  {%- elif s is search('\\b(derzeit|gerade|im moment|momentan|aktuell|jetzt)\\b') -%}2
+	  {%- elif s is search('\\b(wird|werden|später|nachmittags?|nacht|abends?|morgen|morgengrauen|kommenden|nächsten|gleich|danach|erwartet|erwarten|bald|kürze|beginnt|tagesverlauf|laufe|verlauf|sollte|dürfte|könnte|kühlt|sinkt|tiefpunkt|sonnenaufgang|sonnenuntergang|mondaufgang|höchsttemperatur|maximal|regenschirm|wettermodelle|dwd|aufgeht|geht|versinkt|bleiben|bleibt|konzentriert|bevor)\\b|tag zeigt|halten die temperatur|\\b(ab|gegen|um|zwischen|von) (etwa |ungefähr )?(\\d+|mitternacht)|am meisten|vor allem|heute regnet|regen spielt|nass geprägt|nassen seite') -%}3
+	  {%- else -%}2{%- endif -%}
+	{%- endmacro %}
+	{% macro zeitfolge(text, fest=false) -%}
+	  {%- set t = text | trim -%}
+	  {%- set zf = namespace(s=[], k=[], out=[], i=0) -%}
+	  {%- for x in (t[:-1] if t[-1:] == '.' else t).split('. ') -%}
+	    {#- '24. Tag' nicht trennen -#}
+	    {%- if zf.s | count > 0 and zf.s[-1][-1:] in '0123456789' -%}{%- set zf.s = zf.s[:-1] + [zf.s[-1] ~ '. ' ~ x] -%}
+	    {%- elif zf.s | count > 0 and (x | lower) is search('^(auch danach|danach|dabei|seitdem|seither)\\b') -%}
+	      {#- 'Danach' meint den letzten Niederschlags-Satz, sonst den Satz davor; nur Gegenwarts-Paare rücken ans Ende ihrer Gruppe -#}
+	      {%- set zf.i = zf.s | count - 1 -%}
+	      {%- if (x | lower) is search('^(auch )?danach\\b') -%}{%- for y in zf.s -%}{%- if (y | lower) is search('regen|schauer|schnee|niesel|gewitter|graupel') -%}{%- set zf.i = loop.index0 -%}{%- endif -%}{%- endfor -%}{%- endif -%}
+	      {%- set zf.s = zf.s[:zf.i] + [zf.s[zf.i] ~ '. ' ~ x] + zf.s[zf.i + 1:] -%}{%- if zf.k[zf.i] == 20 -%}{%- set zf.k = zf.k[:zf.i] + [25] + zf.k[zf.i + 1:] -%}{%- endif -%}
+	    {%- else -%}{%- set zf.s = zf.s + [x] -%}{%- set zf.k = zf.k + [0 if (zf.s | count == 1 and (fest or (x | lower) is search('^(vorsicht|achtung)'))) else (zeit_klasse(x) | trim | int(2)) * 10] -%}{%- endif -%}
+	  {%- endfor -%}
+	  {%- for kl in [0, 10, 20, 25, 30] -%}{%- for x in zf.s -%}{%- if zf.k[loop.index0] == kl -%}{%- set zf.out = zf.out + [x] -%}{%- endif -%}{%- endfor -%}{%- endfor -%}
+	  {{ zf.out | join('. ') }}{{ '.' if t[-1:] == '.' else '' }}
+	{%- endmacro %}
+
 	{% macro entdoppeln(vorher, satz) -%}
 	  {%- set gruppen = [['aktuell', 'gerade', 'im Moment', 'derzeit', 'momentan'], ['später', 'im weiteren Verlauf'], ['in der Nacht', 'heute Nacht'],
 	                     ['inzwischen', 'mittlerweile'], ['bislang', 'bisher'], ['heute Morgen', 'am Morgen'], ['im Tagesverlauf', 'im Laufe des Tages'],
