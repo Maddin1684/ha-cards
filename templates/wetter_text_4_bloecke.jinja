@@ -1331,7 +1331,7 @@
 	    {% if fn.tmin <= temp_now - 1 %}
 	      {% set fl_o = ['Bis zum Morgen kühlt es auf etwa ' ~ fn_t ~ '°C ab', 'Bis Sonnenaufgang sinkt die Temperatur auf etwa ' ~ fn_t ~ '°C', 'Am kältesten wird es gegen ' ~ fn.tmin_h ~ ' Uhr mit etwa ' ~ fn_t ~ '°C', 'Bis zum Morgen geht es auf etwa ' ~ fn_t ~ '°C zurück', 'Der Tiefpunkt der Nacht liegt bei etwa ' ~ fn_t ~ '°C'] %}
 	      {% set fl.l = fl.l + [fl_o[sd.l[117] % (fl_o | count)]] %}
-	    {% elif fn.tmin >= temp_now - 0.3 %}
+	    {% else %}{# 25.12.2026: vorher erst ab -0,3 Grad, dazwischen (bis 1 Grad kühler) fehlte der Satz #}
 	      {# „kühlt kaum ab“ nur bei warmen Nächten (Sommer); kalt: Wolken halten die Temperatur / Frost bleibt aus (Martin 14.12.2026) #}
 	      {% set fn_tn = temp_now | round(0) | int %}
 	      {% if temp_now >= 15 %}
