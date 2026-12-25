@@ -1311,7 +1311,7 @@
 	  {% endfor %}
 	  {% set fn_wort = 'Schnee' if tonight_min <= 1.5 else 'Regen' %}
 	  {# 1) Wann fällt der Niederschlag (nur wenn nicht die ganze Nacht) #}
-	  {% if fn.nass | count > 0 and (fn.nass | count) < fn.n * 0.8 and 'uhr' not in fl_low %}
+	  {% if fn.nass | count > 0 and (fn.nass | count) < fn.n * 0.8 and 'uhr' not in (fl_low | replace(niesel_text | lower, '') if niesel_text != '' else fl_low) %}
 	    {% set fn_von = fn.nass[0] %}{% set fn_bis = (fn.nass[-1] + 1) % 24 %}
 	    {% if fn.nass | count == 1 %}
 	      {% set fl_o = [fn_wort ~ ' fällt vor allem gegen ' ~ fn_von ~ ' Uhr', 'Am ehesten fällt ' ~ fn_wort ~ ' gegen ' ~ fn_von ~ ' Uhr'] %}
@@ -1325,12 +1325,43 @@
 	    {% set fl_o = ['Ab etwa ' ~ fn.frost_h ~ ' Uhr können Wege und Straßen überfrieren', 'Gegen ' ~ fn.frost_h ~ ' Uhr sinkt die Temperatur unter null, dann wird es glatt', 'Ab etwa ' ~ fn.frost_h ~ ' Uhr droht Glätte auf Wegen und Straßen'] %}
 	    {% set fl.l = fl.l + [fl_o[sd.l[116] % (fl_o | count)]] %}
 	  {% endif %}
+	  {# 2b) Wind und Wolken, nur wenn sich bis Sonnenaufgang wirklich etwas ändert (25.12.2026, Martin) #}
+	  {% set fw = namespace(w0=-1, auf=-1, ab=-1, c0=-1, licht=-1, zu=-1, vor=-1, cmin=100) %}
+	  {% for x in (hourly or []) %}
+	    {% set xts = as_timestamp(x.datetime) %}
+	    {% if xts > now_ts - 1800 and xts <= fn_ende %}
+	      {% set xh = as_local(as_datetime(x.datetime)).hour %}
+	      {% set xw = x.wind_speed | float(0) %}{% set xc = x.cloud_coverage | default(none) | float(-1) %}
+	      {% if fw.w0 < 0 %}{% set fw.w0 = xw %}{% endif %}
+	      {% if fw.auf < 0 and xw >= 20 and xw >= fw.w0 + 10 %}{% set fw.auf = xh %}{% endif %}
+	      {% if fw.w0 >= 20 and xw <= fw.w0 - 10 %}{% if fw.ab < 0 %}{% set fw.ab = xh %}{% endif %}{% else %}{% set fw.ab = -1 %}{% endif %}
+	      {% if xc >= 0 %}
+	        {% if fw.c0 < 0 %}{% set fw.c0 = xc %}{% endif %}
+	        {# zwei Stunden hintereinander, sonst nur ein Ausreißer #}
+	        {% if fw.licht < 0 and fw.c0 >= 80 and xc < 60 and 0 <= fw.vor < 60 %}{% set fw.licht = (xh - 1) % 24 %}{% endif %}
+	        {% if fw.zu < 0 and 0 <= fw.c0 < 40 and xc >= 75 and fw.vor >= 75 %}{% set fw.zu = (xh - 1) % 24 %}{% endif %}
+	        {% set fw.vor = xc %}{% set fw.cmin = [fw.cmin, xc] | min %}
+	      {% endif %}
+	    {% endif %}
+	  {% endfor %}
+	  {% if (fw.auf >= 0 or fw.ab >= 0) and (wind_text == '' or wind_text | lower not in fl_low) %}
+	    {% set fw_u = fw.auf if fw.auf >= 0 else fw.ab %}{% set fw_u = 'Mitternacht' if fw_u == 0 else fw_u ~ ' Uhr' %}
+	    {% set fl_o = ['Gegen ' ~ fw_u ~ ' frischt der Wind auf', 'Ab etwa ' ~ fw_u ~ ' weht spürbar mehr Wind', 'Bis etwa ' ~ fw_u ~ ' bleibt der Wind schwach, danach frischt er auf'] if fw.auf >= 0 else ['Gegen ' ~ fw_u ~ ' lässt der Wind nach', 'Ab etwa ' ~ fw_u ~ ' wird es ruhiger, der Wind lässt nach'] %}
+	    {% set fl.l = fl.l + [fl_o[sd.l[127] % (fl_o | count)]] %}
+	  {% endif %}
+	  {% if fw.licht >= 0 or fw.zu >= 0 %}
+	    {% set fw_u = fw.licht if fw.licht >= 0 else fw.zu %}{% set fw_u = 'Mitternacht' if fw_u == 0 else fw_u ~ ' Uhr' %}
+	    {% set fl_o = ['Gegen ' ~ fw_u ~ ' lockert es auf', 'Ab etwa ' ~ fw_u ~ ' reißen die Wolken auf', 'Ab etwa ' ~ fw_u ~ ' zeigen sich Lücken in den Wolken'] if fw.licht >= 0 else ['Gegen ' ~ fw_u ~ ' ziehen Wolken auf', 'Ab etwa ' ~ fw_u ~ ' wird es wolkiger'] %}
+	    {% set fl.l = fl.l + [fl_o[sd.l[128] % (fl_o | count)]] %}
+	  {% endif %}
+	  {# Ab hier im Wechsel (fr): Temperatur, Himmel, nasse Wege, Wolkendecke, Dauer der Nacht – jede halbe Stunde beginnt ein anderer #}
+	  {% set fr = namespace(l=[]) %}
 	  {# 3) Temperaturverlauf der Nacht #}
 	  {% if fn.tmin < 90 and 'kühlt' not in fl_low and 'abkühl' not in fl_low %}
 	    {% set fn_t = fn.tmin | round(0) | int %}
 	    {% if fn.tmin <= temp_now - 1 %}
 	      {% set fl_o = ['Bis zum Morgen kühlt es auf etwa ' ~ fn_t ~ '°C ab', 'Bis Sonnenaufgang sinkt die Temperatur auf etwa ' ~ fn_t ~ '°C', 'Am kältesten wird es gegen ' ~ fn.tmin_h ~ ' Uhr mit etwa ' ~ fn_t ~ '°C', 'Bis zum Morgen geht es auf etwa ' ~ fn_t ~ '°C zurück', 'Der Tiefpunkt der Nacht liegt bei etwa ' ~ fn_t ~ '°C'] %}
-	      {% set fl.l = fl.l + [fl_o[sd.l[117] % (fl_o | count)]] %}
+	      {% set fr.l = fr.l + [fl_o[sd.l[117] % (fl_o | count)]] %}
 	    {% else %}{# 25.12.2026: vorher erst ab -0,3 Grad, dazwischen (bis 1 Grad kühler) fehlte der Satz #}
 	      {# „kühlt kaum ab“ nur bei warmen Nächten (Sommer); kalt: Wolken halten die Temperatur / Frost bleibt aus (Martin 14.12.2026) #}
 	      {% set fn_tn = temp_now | round(0) | int %}
@@ -1341,14 +1372,14 @@
 	        {% if not bs_klar %}{% set fl_o = fl_o + ['Die Wolken halten die Temperatur die Nacht über bei etwa ' ~ fn_tn ~ '°C'] %}{% endif %}
 	        {% if fn.tmin >= 2 and temp_now < 10 %}{% set fl_o = fl_o + ['Frost bleibt aus, die Temperatur hält sich bei etwa ' ~ fn_tn ~ '°C'] %}{% endif %}
 	      {% endif %}
-	      {% set fl.l = fl.l + [fl_o[sd.l[117] % (fl_o | count)]] %}
+	      {% set fr.l = fr.l + [fl_o[sd.l[117] % (fl_o | count)]] %}
 	    {% endif %}
 	  {% endif %}
 	  {# 4) Himmel: Planeten/Sterne/Mond mit Orten (klar), sonst Mond hinter den Wolken mit Ort #}
 	  {% if sterne_text != '' and sterne_text | lower not in fl_low %}
-	    {% set fl.l = fl.l + [sterne_text] %}
+	    {% set fr.l = fr.l + [sterne_text] %}
 	  {% elif mond_text != '' and mond_text | lower not in fl_low %}
-	    {% set fl.l = fl.l + [mond_text] %}
+	    {% set fr.l = fr.l + [mond_text] %}
 	  {% elif is_state('sensor.moon_api', 'up') and (state_attr('sensor.moon_api', 'moon_altitude') | float(-90)) >= 5 and not (bs_klar or bs_teils) and 'mond' not in fl_low %}
 	    {% set fn_alt = state_attr('sensor.moon_api', 'moon_altitude') | float(0) %}
 	    {% set fn_zu = 'zunehmende ' if 'waxing' in moon else ('abnehmende ' if 'waning' in moon else '') %}
@@ -1361,8 +1392,25 @@
 	    {% else %}
 	      {% set fl_o = [gross(fn_mond) ~ ' steht ' ~ fn_hoehe ~ fn_ort ~ ', bleibt aber hinter den Wolken', 'Hinter den Wolken steht ' ~ fn_mond ~ ' ' ~ fn_hoehe ~ fn_ort] %}
 	    {% endif %}
-	    {% set fl.l = fl.l + [fl_o[sd.l[116] % (fl_o | count)]] %}
+	    {% set fr.l = fr.l + [fl_o[sd.l[116] % (fl_o | count)]] %}
 	  {% endif %}
+	  {# 5) Nasse Wege: nur bei Niesel/Regen, gesättigter Luft und ohne Frost #}
+	  {% if (niesel_text != '' or nc.rain) and humidity_now >= 95 and fn.frost_h < 0 and fn.tmin > 1 and fn.tmin < 90 and 'straßen' not in fl_low %}
+	    {% set fl_o = ['Wege und Straßen bleiben die Nacht über nass', 'Bei der feuchten Luft trocknen die Straßen heute Nacht nicht ab', 'Straßen und Wege bleiben nass'] %}
+	    {% set fr.l = fr.l + [fl_o[sd.l[129] % (fl_o | count)]] %}
+	  {% endif %}
+	  {# 6) Geschlossene Wolkendecke bis zum Morgen, wenn der Hauptsatz sie nicht schon nennt #}
+	  {% if fw.c0 >= 85 and fw.cmin >= 85 and not ('wolke' in fl_low or 'wolkig' in fl_low or 'bedeckt' in fl_low or 'bewölkt' in fl_low or 'sterne' in fl_low) %}
+	    {% set fl_o = ['Die Wolken bleiben bis zum Morgen dicht', 'Bis Sonnenaufgang bleibt der Himmel bedeckt', 'Wolkenlücken sind bis zum Morgen nicht in Sicht'] %}
+	    {% set fr.l = fr.l + [fl_o[sd.l[130] % (fl_o | count)]] %}
+	  {% endif %}
+	  {# 7) Dauer bis Sonnenaufgang #}
+	  {% set fd_h = ((fn_ende - now_ts) / 3600) | round(0) | int %}
+	  {% if fn_nr not in [none, 'unknown', 'unavailable'] and 2 <= fd_h <= 12 and 'aufgang' not in fl_low %}
+	    {% set fl_o = ['Bis Sonnenaufgang sind es noch rund ' ~ fd_h ~ ' Stunden', 'Rund ' ~ fd_h ~ ' Stunden dauert es noch, bis die Sonne aufgeht', 'Die Sonne geht erst in rund ' ~ fd_h ~ ' Stunden auf'] %}
+	    {% set fr.l = fr.l + [fl_o[sd.l[131] % (fl_o | count)]] %}
+	  {% endif %}
+	  {% if fr.l | count > 0 %}{% set fr_i = seed_slot % (fr.l | count) %}{% set fl.l = fl.l + fr.l[fr_i:] + fr.l[:fr_i] %}{% endif %}
 	{% endif %}
 	{# Vergleich mit gestern (13.12.2026): Tageshöchstwert gegen input_number.aussentemperatur_max_gestern (Automation Tages Min/Max merkt ihn um Mitternacht), ab 3 Grad Unterschied, nur 18–22 Uhr #}
 	{% set fl_gestern = states('input_number.aussentemperatur_max_gestern') | float(none) %}
@@ -1392,7 +1440,7 @@
 	  {% else %}
 	    {% set fl_o = ['Gerade zeigt das Thermometer ' ~ fl_t ~ '°C', 'Draußen sind es derzeit ' ~ fl_t ~ '°C', 'Im Moment werden ' ~ fl_t ~ '°C gemessen', 'Das Thermometer steht gerade bei ' ~ fl_t ~ '°C', 'Aktuell sind es ' ~ fl_t ~ '°C'] %}
 	  {% endif %}
-	  {% set fl.l = fl.l + [fl_o[sd.l[117] % (fl_o | count)]] %}
+	  {% set fl_jetzt = fl_o[sd.l[117] % (fl_o | count)] %}{% set fl.l = fl.l + [fl_jetzt] %}
 	{% endif %}
 	{% if 8 <= h < 16 and 'tageslicht' not in fl_low %}
 	  {% set fl_h = (tl.heute // 60) | int %}{% set fl_m = (tl.heute % 60) | round(0) | int %}
@@ -1400,10 +1448,12 @@
 	  {% set fl_o = ['Elm hat heute ' ~ fl_d ~ ' Tageslicht', 'Der Tag dauert heute von Sonnenaufgang bis Sonnenuntergang ' ~ fl_d, 'Heute gibt es ' ~ fl_d ~ ' Tageslicht'] %}
 	  {% set fl.l = fl.l + [fl_o[sd.l[116] % 3]] %}
 	{% endif %}
+	{# Nachts bis zu 3 Füller; die Temperatur jetzt entfällt, wenn dieselbe Gradzahl schon dasteht (25.12.2026) #}
+	{% set fl_nacht = h >= 22 or h < 6 %}
 	{% set fl_out = namespace(text=ausgabe | trim, n=0) %}
-	{% if fl_out.text | length < 180 %}
+	{% if fl_out.text | length < (205 if fl_nacht else 180) %}
 	  {% for e in fl.l %}
-	    {% if fl_out.n < 2 %}
+	    {% if fl_out.n < (3 if fl_nacht else 2) and not (fl_jetzt is defined and e == fl_jetzt and ((' ' ~ fl_t ~ '°c') in fl_out.text | lower)) %}
 	      {% set prev = fl_out.text[:-1] if fl_out.text[-1:] in ['.', '!', '?'] else fl_out.text %}
 	      {% set e2 = entdoppeln(prev, e) | trim %}
 	      {% if (prev ~ '. ' ~ e2 ~ '.') | length <= max_chars %}

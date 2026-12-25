@@ -1,4 +1,4 @@
-# Nachtwetter (Niesel/Nebel) – Stand 25.12.2026 (2: Bilder je Check behalten, Korrekturen)
+# Nachtwetter (Niesel/Nebel) – Stand 25.12.2026 (3: Beginn des Niesels merken)
 # Kommt per shell_command.paket_holen (name: nachtwetter) nach /config/packages/, danach shell_command + template neu laden.
 # script.nachtwetter_check legt mit shell_command.nachtwetter_bilder die neuesten Zeitraffer-Bilder (22–8 Uhr, höchstens
 # 12 Min alt) bzw. abends die eigenen Bilder aus /media/zeitraffer/check/ als bild1/bild2 (Hof) und bild3 (Garten) bereit,
@@ -42,6 +42,19 @@ template:
           kennung: "{{ trigger.event.data.id | default('') if trigger.id == 'ergebnis' else this.attributes.get('kennung', '') }}"
           sicherheit: "{{ trigger.event.data.sicherheit | int(0) if trigger.id == 'ergebnis' else (100 if trigger.event.data.id == this.attributes.get('kennung') else this.attributes.get('sicherheit', 0)) }}"
           begruendung: "{{ trigger.event.data.begruendung if trigger.id == 'ergebnis' else this.attributes.get('begruendung', '') }}"
+          # Seit wann nieselt es? Erster Niesel-Check der Serie (Pause höchstens 65 Min). niesel_genau = der Check davor sah noch
+          # keinen Niesel; sonst kann es schon länger nieseln ("mindestens seit").
+          niesel_seit: >-
+            {% set a = this.attributes %}{% set d = trigger.event.data %}
+            {% set letzter = trigger.id == 'ergebnis' or d.id == a.get('kennung') %}
+            {% set neu = now().isoformat(timespec='seconds') if trigger.id == 'ergebnis' else a.get('zeit') %}
+            {% set folge = this.state == 'Niesel' and as_timestamp(now()) - as_timestamp(a.get('zeit'), 0) <= 3900 %}
+            {% if not letzter %}{{ a.get('niesel_seit', '') }}{% elif d.art != 'Niesel' %}{% elif folge %}{{ a.get('niesel_seit') or a.get('zeit') }}{% else %}{{ neu }}{% endif %}
+          niesel_genau: >-
+            {% set a = this.attributes %}{% set d = trigger.event.data %}
+            {% set letzter = trigger.id == 'ergebnis' or d.id == a.get('kennung') %}
+            {% set frisch = as_timestamp(now()) - as_timestamp(a.get('zeit'), 0) <= 3900 %}
+            {% if not letzter or (this.state == 'Niesel' and frisch) %}{{ a.get('niesel_genau', false) }}{% else %}{{ d.art == 'Niesel' and trigger.id == 'ergebnis' and frisch and this.state in ['nichts', 'Nebel'] }}{% endif %}
           korrekturen: >-
             {% set k = this.attributes.get('korrekturen') or [] %}
             {% set k = k if k is list else [] %}
