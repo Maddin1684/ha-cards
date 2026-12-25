@@ -1915,7 +1915,7 @@
 	      'heller Vollmond am klaren Himmel begleitet eine ' ~ night_temp_text,
 	      'der Vollmond macht die klare Nacht hell, dabei bleibt es trocken und ' ~ night_temp_adj,
 	      'unter klarem Himmel und Vollmond bleibt die Nacht trocken und ' ~ night_temp_adj
-	  ] + (['eine sternklare, trockene und ' ~ night_temp_adj_dekl ~ ' Vollmondnacht steht bevor'] if h >= 18 else []) %}
+	  ] + (['eine sternklare, trockene und ' ~ night_temp_adj_dekl ~ ' Vollmondnacht steht bevor'] if 18 <= h < 23 else []) %}
 	  {% set night_detail.text = nd_opts[sd.l[124] % (nd_opts | count)] %}
 	
 	{% elif starry_night and full_moon and night_dry %}
@@ -1923,7 +1923,7 @@
 	      'der Vollmond scheint in der Nacht vom klaren Himmel, es bleibt trocken',
 	      'der Vollmond macht die klare Nacht hell, dabei bleibt es trocken',
 	      'unter klarem Himmel und Vollmond bleibt die Nacht trocken'
-	  ] + (['eine sternklare und trockene Vollmondnacht steht bevor'] if h >= 18 else []) %}
+	  ] + (['eine sternklare und trockene Vollmondnacht steht bevor'] if 18 <= h < 23 else []) %}
 	  {% set night_detail.text = nd_opts[sd.l[124] % (nd_opts | count)] %}
 	
 	{% elif starry_night and tonight_min >= 20 and night_dry %}
@@ -1957,7 +1957,7 @@
 	      'kaum eine Wolke trübt die Nacht, es bleibt trocken und ' ~ night_temp_adj,
 	      'klarer Sternenhimmel begleitet eine trockene und ' ~ night_temp_adj_dekl ~ ' Nacht',
 	      'die Sterne sind in der Nacht gut zu sehen, es bleibt trocken und ' ~ night_temp_adj
-	  ] + (['eine sternenklare, trockene und ' ~ night_temp_adj_dekl ~ ' Nacht steht bevor'] if h >= 18 else []) %}
+	  ] + (['eine sternenklare, trockene und ' ~ night_temp_adj_dekl ~ ' Nacht steht bevor'] if 18 <= h < 23 else []) %}
 	  {% set night_detail.text = nd_opts[sd.l[124] % (nd_opts | count)] %}
 	
 	{% elif starry_night and night_dry %}
@@ -1966,7 +1966,7 @@
 	      'kaum eine Wolke trübt die Nacht, es bleibt trocken',
 	      'klarer Sternenhimmel begleitet eine trockene Nacht',
 	      'die Sterne sind in der Nacht gut zu sehen, es bleibt trocken'
-	  ] + (['eine sternenklare und trockene Nacht steht bevor'] if h >= 18 else []) %}
+	  ] + (['eine sternenklare und trockene Nacht steht bevor'] if 18 <= h < 23 else []) %}
 	  {% set night_detail.text = nd_opts[sd.l[124] % (nd_opts | count)] %}
 	
 	{% elif partly_clear_night and full_moon and night_dry %}
@@ -1974,7 +1974,7 @@
 	      'der Vollmond ist in der Nacht meist gut zu sehen, es bleibt trocken',
 	      'nur wenige Wolken ziehen am Vollmond vorbei, die Nacht bleibt trocken',
 	      'der Vollmond begleitet eine teils sternklare und trockene Nacht'
-	  ] + (['eine teils sternklare und trockene Vollmondnacht steht bevor'] if h >= 18 else []) %}
+	  ] + (['eine teils sternklare und trockene Vollmondnacht steht bevor'] if 18 <= h < 23 else []) %}
 	  {% set night_detail.text = nd_opts[sd.l[124] % (nd_opts | count)] %}
 	
 	{% elif partly_clear_night and night_temp_text != '' and night_dry %}
@@ -1983,7 +1983,7 @@
 	      'zwischen einzelnen Wolken zeigen sich in der Nacht Sterne, es bleibt trocken und ' ~ night_temp_adj,
 	      'der Himmel ist in der Nacht nur leicht bewölkt, dabei bleibt es trocken und ' ~ night_temp_adj,
 	      'nur wenige Wolken ziehen durch eine trockene und ' ~ night_temp_adj_dekl ~ ' Nacht'
-	  ] + (['eine teils sternklare, trockene und ' ~ night_temp_adj_dekl ~ ' Nacht steht bevor'] if h >= 18 else []) %}
+	  ] + (['eine teils sternklare, trockene und ' ~ night_temp_adj_dekl ~ ' Nacht steht bevor'] if 18 <= h < 23 else []) %}
 	  {% set night_detail.text = nd_opts[sd.l[124] % (nd_opts | count)] %}
 	
 	{% elif tonight_min >= 20 and night_dry %}
@@ -2001,7 +2001,7 @@
 	      'zwischen einzelnen Wolken zeigen sich in der Nacht Sterne, es bleibt trocken und ' ~ night_temp_adj,
 	      'der Himmel ist in der Nacht nur leicht bewölkt, dabei bleibt es trocken und ' ~ night_temp_adj,
 	      'nur wenige Wolken ziehen durch eine trockene und ' ~ night_temp_adj_dekl ~ ' Nacht'
-	  ] + (['eine teils sternklare, trockene und ' ~ night_temp_adj_dekl ~ ' Nacht steht bevor'] if h >= 18 else []) %}
+	  ] + (['eine teils sternklare, trockene und ' ~ night_temp_adj_dekl ~ ' Nacht steht bevor'] if 18 <= h < 23 else []) %}
 	  {% set night_detail.text = nd_opts[sd.l[124] % (nd_opts | count)] %}
 	
 	{% elif partly_cloudy_night and full_moon and night_dry %}
@@ -2084,7 +2084,7 @@
 	      'der Vollmond scheint in der Nacht vom klaren Himmel, es bleibt ' ~ night_temp_adj,
 	      'heller Vollmond am klaren Himmel begleitet eine ' ~ night_temp_text,
 	      'der Vollmond macht die klare Nacht hell, dabei bleibt es ' ~ night_temp_adj
-	  ] + (['eine sternklare und ' ~ night_temp_adj_dekl ~ ' Vollmondnacht steht bevor'] if h >= 18 else []) %}
+	  ] + (['eine sternklare und ' ~ night_temp_adj_dekl ~ ' Vollmondnacht steht bevor'] if 18 <= h < 23 else []) %}
 	  {% set night_detail.text = nd_opts[sd.l[124] % (nd_opts | count)] %}
 	
 	{% elif starry_night and full_moon %}
@@ -2092,7 +2092,7 @@
 	      'der Vollmond scheint in der Nacht vom klaren Himmel',
 	      'heller Vollmond steht am klaren Himmel',
 	      'der Vollmond macht die klare Nacht hell'
-	  ] + (['eine sternklare Vollmondnacht steht bevor'] if h >= 18 else []) %}
+	  ] + (['eine sternklare Vollmondnacht steht bevor'] if 18 <= h < 23 else []) %}
 	  {% set night_detail.text = nd_opts[sd.l[124] % (nd_opts | count)] %}
 	
 	{% elif starry_night and night_temp_text != '' %}
@@ -2101,7 +2101,7 @@
 	      'der Himmel bleibt in der Nacht klar, dabei ist es ' ~ night_temp_adj,
 	      'kaum eine Wolke trübt die Nacht, es bleibt ' ~ night_temp_adj,
 	      'die Sterne sind in der Nacht gut zu sehen, es bleibt ' ~ night_temp_adj
-	  ] + (['eine sternenklare ' ~ night_temp_text ~ ' steht bevor'] if h >= 18 else []) %}
+	  ] + (['eine sternenklare ' ~ night_temp_text ~ ' steht bevor'] if 18 <= h < 23 else []) %}
 	  {% set night_detail.text = nd_opts[sd.l[124] % (nd_opts | count)] %}
 	
 	{% elif starry_night %}
@@ -2110,7 +2110,7 @@
 	      'klarer Sternenhimmel liegt über Elm',
 	      'kaum eine Wolke trübt die Nacht',
 	      'die Sterne sind in der Nacht gut zu sehen'
-	  ] + (['eine sternenklare Nacht steht bevor'] if h >= 18 else []) %}
+	  ] + (['eine sternenklare Nacht steht bevor'] if 18 <= h < 23 else []) %}
 	  {% set night_detail.text = nd_opts[sd.l[124] % (nd_opts | count)] %}
 	
 	{% elif partly_clear_night and full_moon %}
@@ -2118,7 +2118,7 @@
 	      'der Vollmond ist in der Nacht meist gut zu sehen',
 	      'nur wenige Wolken ziehen am Vollmond vorbei',
 	      'der Vollmond begleitet eine teils sternklare Nacht'
-	  ] + (['eine teils sternklare Vollmondnacht steht bevor'] if h >= 18 else []) %}
+	  ] + (['eine teils sternklare Vollmondnacht steht bevor'] if 18 <= h < 23 else []) %}
 	  {% set night_detail.text = nd_opts[sd.l[124] % (nd_opts | count)] %}
 	
 	{% elif partly_clear_night and night_temp_text != '' %}
@@ -2127,7 +2127,7 @@
 	      'zwischen einzelnen Wolken zeigen sich in der Nacht Sterne, es bleibt ' ~ night_temp_adj,
 	      'der Himmel ist in der Nacht nur leicht bewölkt, dabei bleibt es ' ~ night_temp_adj,
 	      'nur wenige Wolken ziehen durch eine ' ~ night_temp_adj_dekl ~ ' Nacht'
-	  ] + (['eine teils sternklare ' ~ night_temp_text ~ ' steht bevor'] if h >= 18 else []) %}
+	  ] + (['eine teils sternklare ' ~ night_temp_text ~ ' steht bevor'] if 18 <= h < 23 else []) %}
 	  {% set night_detail.text = nd_opts[sd.l[124] % (nd_opts | count)] %}
 	
 	{% elif partly_clear_night %}
@@ -2180,7 +2180,7 @@
 	      'es wird eine graue, feuchte Nacht, dabei bleibt es ' ~ night_temp_adj,
 	      'ganz trocken wird die Nacht wohl nicht, dabei bleibt es ' ~ night_temp_adj,
 	      'der Himmel bleibt in der Nacht grau und verhangen, es ist ' ~ night_temp_adj ~ ' und feucht'
-	  ] + (['feucht und grau geht es in eine ' ~ night_temp_text, 'die Nacht beginnt nass und wolkenverhangen, dabei bleibt es ' ~ night_temp_adj] if h >= 18 else []) %}
+	  ] + (['feucht und grau geht es in eine ' ~ night_temp_text, 'die Nacht beginnt nass und wolkenverhangen, dabei bleibt es ' ~ night_temp_adj] if 18 <= h < 23 else []) %}
 	  {% set night_detail.text = nd_opts[sd.l[124] % (nd_opts | count)] %}
 	  {% elif (ns.night_pop_max >= 20 or ns.night_rain_sum > 0.1) and tonight_min > 1.5 %}
 	  {% set nd_opts = [
@@ -2217,7 +2217,7 @@
 	      'es wird eine ' ~ night_temp_text,
 	      'die Nacht bleibt ' ~ night_temp_adj,
 	      'die Nacht verläuft ' ~ night_temp_adj
-	  ] + (['eine ' ~ night_temp_text ~ ' steht bevor'] if h >= 18 else []) %}
+	  ] + (['eine ' ~ night_temp_text ~ ' steht bevor'] if 18 <= h < 23 else []) %}
 	  {% set night_detail.text = nd_opts[sd.l[124] % (nd_opts | count)] %}
 	
 	{% else %}
