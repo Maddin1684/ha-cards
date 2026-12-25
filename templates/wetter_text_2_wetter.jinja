@@ -1775,7 +1775,26 @@
 	   Bewölkungshinweis nur bei der reinen Temperaturaussage oder "ruhig". #}
 	{% set partly_cloudy_night = ns.night_count > 0 and night_cloud_avg >= 60 and night_cloud_avg < 75 %}
 	{% set cloudy_night       = night_cloud_avg >= 75 %}
-	{% set night_dry          = ns.night_rain_sum <= 0.1 and ns.night_pop_max < 20 %}
+	{# ── Niesel ohne Nowcast (25.12.2026, Martin) ──────────────────────────
+	   Feinen Niesel sieht das Regenradar oft nicht (25.12.: Regenmesser kippte 21:04 Uhr, Nowcast 0,0). Zwei Quellen:
+	   - Regenmesser meldet eine Rate, der Nowcast aber nichts
+	   - Nacht-Check: KI sieht auf den Zeitraffer-Bildern fallende Tröpfchen (sensor.nachtwetter_kamera, höchstens 45 Min alt,
+	     Sicherheit >= 60) UND die Luft an der Station ist gesättigt (ab 95 %)
+	   Dann heißt die Nacht nicht mehr 'trocken'. nw_art auch für Nebel bei Nacht (Datei 3). #}
+	{% set nw_alter = (now_ts - as_timestamp(state_attr('sensor.nachtwetter_kamera', 'zeit'), 0)) / 60 %}
+	{% set nw_ok = 0 <= nw_alter <= 45 and (state_attr('sensor.nachtwetter_kamera', 'sicherheit') | int(0)) >= 60 and is_state('binary_sensor.kamera_nacht', 'on') %}
+	{% set nw_art = states('sensor.nachtwetter_kamera') if nw_ok else '' %}
+	{% set nw_nowcast = nc.rain and (rain_mode in ['now', 'soon'] or nc.rain_imminent) %}
+	{% set nw_rate = states('sensor.gw1100a_v2_2_5_rain_rate') | float(0) %}
+	{% set niesel_text = '' %}
+	{% if not nw_nowcast and not is_snow and not eisregen_lage and not tau_artefakt %}
+	  {% if nw_rate > 3 %}
+	    {% set niesel_text = ['Gerade regnet es', 'Im Moment fällt Regen', 'Draußen regnet es gerade'][sd.l[123] % 3] %}
+	  {% elif nw_rate > 0 or (nw_art == 'Niesel' and (states('sensor.gw1100a_v2_2_5_humidity') | float(0)) >= 95) %}
+	    {% set niesel_text = ['Gerade nieselt es leicht', 'Im Moment fällt feiner Niesel', 'Draußen nieselt es gerade', 'Derzeit nieselt es ein wenig'][sd.l[123] % 4] %}
+	  {% endif %}
+	{% endif %}
+	{% set night_dry          = ns.night_rain_sum <= 0.1 and ns.night_pop_max < 20 and niesel_text == '' %}
 	{% set full_moon          = moon in ['full_moon', 'Vollmond', 'full moon'] %}
 	
 	{% if tonight_min <= -10 %}

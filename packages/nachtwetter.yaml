@@ -1,0 +1,28 @@
+# Nachtwetter (Niesel/Nebel) – Stand 25.12.2026
+# Kommt per shell_command.paket_holen (name: nachtwetter) nach /config/packages/, danach shell_command + template neu laden.
+# script.nachtwetter_check legt mit shell_command.nachtwetter_bilder die neuesten Zeitraffer-Bilder (22–8 Uhr, höchstens
+# 12 Min alt) bzw. abends die eigenen Bilder aus /media/zeitraffer/check/ als bild1/bild2 (Hof) und bild3 (Garten) bereit,
+# lässt die KI schauen und feuert das Ereignis nachtwetter_ergebnis. Ergebnis: sensor.nachtwetter_kamera.
+
+shell_command:
+  # Ausgabe: "<Anzahl Hof-Bilder> <Anzahl Garten-Bilder>"
+  nachtwetter_bilder: >-
+    d=/media/zeitraffer; z=$d/check; mkdir -p $z; rm -f $z/bild1.jpg $z/bild2.jpg $z/bild3.jpg;
+    neu() { find $d/bilder $z/hof $z/garten -path "*/$1/*.jpg" -mmin -12 -exec ls -t {} + 2>/dev/null | head -n $2; };
+    h=0; for f in $(neu hof 2); do h=$((h+1)); cp "$f" $z/bild$h.jpg; done;
+    g=0; for f in $(neu garten 1); do g=1; cp "$f" $z/bild3.jpg; done;
+    echo "$h $g"
+
+template:
+  - triggers:
+      - trigger: event
+        event_type: nachtwetter_ergebnis
+    sensor:
+      - name: Nachtwetter Kamera
+        unique_id: nachtwetter_kamera_paket
+        icon: mdi:weather-night
+        state: "{{ trigger.event.data.art }}"
+        attributes:
+          zeit: "{{ now().isoformat(timespec='seconds') }}"
+          sicherheit: "{{ trigger.event.data.sicherheit | int(0) }}"
+          begruendung: "{{ trigger.event.data.begruendung }}"

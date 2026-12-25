@@ -672,9 +672,9 @@
 	{% set nebel_trocken = not (nc.rain and (rain_mode in ['now', 'soon'] or nc.rain_imminent)) and (states('sensor.gw1100a_v2_2_5_rain_rate') | float(0)) <= 0 %}
 	{% set nebel_feucht = (humidity_now >= 97 or (nebel_vorher and humidity_now >= 95.5)) and (dewpoint_spread <= 0.4 or (nebel_vorher and dewpoint_spread <= 0.7)) and (wind_now < 5 or (nebel_vorher and wind_now < 7)) and nebel_trocken and not nebel_regen_karenz_aktiv %}
 	{% set nebel_kamera_gilt = cam_neu and is_state('binary_sensor.kamera_nacht', 'off') %}
-	{% set nebel_aktuell_bedingung = nebel_kamera_gilt and cam_r[1] == 'Nebel' and nebel_trocken %}
-	{% set nebel_station = not nebel_kamera_gilt and nebel_feucht %}
-	{% set nebel_moeglich_bedingung = not nebel_kamera_gilt and (humidity_now >= 96 or (nebel_vorher and humidity_now >= 94)) and (wind_45min < 10 or (nebel_vorher and wind_45min < 13)) and nebel_trocken and nebel_trend_plausibel and not nebel_regen_karenz_aktiv %}
+	{% set nebel_aktuell_bedingung = nebel_trocken and ((nebel_kamera_gilt and cam_r[1] == 'Nebel') or nw_art == 'Nebel') %}{# nw_art: Nacht-Check auf den Zeitraffer-Bildern #}
+	{% set nebel_station = not nebel_kamera_gilt and nebel_feucht and nw_art not in ['Niesel', 'nichts'] and niesel_text == '' %}
+	{% set nebel_moeglich_bedingung = not nebel_kamera_gilt and nw_art not in ['Niesel', 'nichts'] and niesel_text == '' and (humidity_now >= 96 or (nebel_vorher and humidity_now >= 94)) and (wind_45min < 10 or (nebel_vorher and wind_45min < 13)) and nebel_trocken and nebel_trend_plausibel and not nebel_regen_karenz_aktiv %}
 	{% set nebel_text = '' %}
 	{% if nebel_aktuell_bedingung %}
 	  {% set nebel_opts = [
@@ -727,7 +727,7 @@
 	
 	{# ── Feuchte Luft ohne Nebel (25.12.2026): ersetzt die früheren Nebel-Sätze, bei Flaute auch den Windstille-Satz ── #}
 	{% set feucht_text = '' %}
-	{% if nebel_text == '' and temp_now < 15 and humidity_now >= 96 and dewpoint_spread <= 0.8 and nebel_trocken %}
+	{% if nebel_text == '' and niesel_text == '' and temp_now < 15 and humidity_now >= 96 and dewpoint_spread <= 0.8 and nebel_trocken %}
 	  {% if windstille_text != '' %}
 	    {% set feucht_opts = ['Die Luft ist sehr feucht und steht fast still', 'Feuchte Luft liegt über Elm, kein Lüftchen regt sich', 'Es ist feucht und windstill'] %}
 	    {% set windstille_text = '' %}

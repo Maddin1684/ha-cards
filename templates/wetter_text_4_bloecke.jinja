@@ -161,7 +161,7 @@
 	  {% if wind_now_text == '' and wind_day_text != '' %}{% set rueckblick = rueckblick + [wind_day_text] %}{% endif %}
 	  {% if boen_text == '' and boe_day_text != '' %}{% set rueckblick = rueckblick + [boe_day_text] %}{% endif %}
 	  {% set extras = [] %}
-	  {% set extras = extras + [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
+	  {% set extras = extras + [niesel_text, wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
 	  {% if nebel_text != '' %}{% set extras = extras + [nebel_text] %}{% endif %}
 	  {% set extras = extras + [windstille_text, feucht_text, druck_hoch_text] %}
 	  {% if is_muggy or h >= 5 %}{% set extras = extras + [muggy_text] %}{% endif %}
@@ -227,7 +227,7 @@
 	
 	  {# ── Aktuell ── #}
 	  {% set extras = [] %}
-	  {% set extras = extras + [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
+	  {% set extras = extras + [niesel_text, wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
 	  {% if nebel_text != '' %}{% set extras = extras + [nebel_text] %}{% endif %}
 	  {% set extras = extras + [windstille_text, feucht_text, druck_hoch_text] %}
 	  {% if is_muggy or h >= 5 %}{% set extras = extras + [muggy_text] %}{% endif %}
@@ -295,7 +295,7 @@
 	
 	  {# ── Aktuell ── #}
 	  {% set extras = [] %}
-	  {% set extras = extras + [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
+	  {% set extras = extras + [niesel_text, wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
 	  {% if nebel_text != '' %}{% set extras = extras + [nebel_text] %}{% endif %}
 	  {% set extras = extras + [windstille_text, feucht_text, druck_hoch_text] %}
 	  {% if is_muggy or h >= 5 %}{% set extras = extras + [muggy_text] %}{% endif %}
@@ -347,7 +347,7 @@
 	
 	  {# ── Aktuell ── #}
 	  {% set extras = [] %}
-	  {% set extras = extras + [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
+	  {% set extras = extras + [niesel_text, wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
 	  {% if nebel_text != '' %}{% set extras = extras + [nebel_text] %}{% endif %}
 	  {% set extras = extras + [windstille_text, feucht_text, druck_hoch_text] %}
 	  {% if is_muggy or h >= 5 %}{% set extras = extras + [muggy_text] %}{% endif %}
@@ -392,7 +392,7 @@
 	
 	  {# ── Aktuell ── #}
 	  {% set extras = [] %}
-	  {% set extras = extras + [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
+	  {% set extras = extras + [niesel_text, wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
 	  {% if nebel_text != '' %}{% set extras = extras + [nebel_text] %}{% endif %}
 	  {% set extras = extras + [windstille_text, feucht_text, druck_hoch_text] %}
 	  {% if is_muggy or h >= 5 %}{% set extras = extras + [muggy_text] %}{% endif %}
@@ -554,7 +554,7 @@
 	
 	  {# ── Aktuell ── #}
 	  {% set extras = [] %}
-	  {% set extras = extras + [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
+	  {% set extras = extras + [niesel_text, wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
 	  {% if nebel_text != '' %}{% set extras = extras + [nebel_text] %}{% endif %}
 	  {% set extras = extras + [windstille_text, feucht_text, druck_hoch_text] %}
 	  {% if is_muggy or h >= 5 %}{% set extras = extras + [muggy_text] %}{% endif %}
@@ -600,7 +600,7 @@
 	
 	  {# ── Aktuell ── #}
 	  {% set extras = [] %}
-	  {% set extras = extras + [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
+	  {% set extras = extras + [niesel_text, wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
 	  {% if nebel_text != '' %}{% set extras = extras + [nebel_text] %}{% endif %}
 	  {% set extras = extras + [windstille_text, feucht_text, druck_hoch_text] %}
 	  {% if is_muggy or h >= 5 %}{% set extras = extras + [muggy_text] %}{% endif %}
@@ -667,7 +667,7 @@
 	  {% set rueckblick = ns_rb.list %}
 	  {# ── Aktuell (vor dem Hauptsatz, da dieser eine Tagesprognose = Zukunft ist) ── #}
 	  {% set aktuell = [] %}
-	  {% set aktuell = aktuell + [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
+	  {% set aktuell = aktuell + [niesel_text, wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
 	  {% if dunkle_wolken_text != '' %}{% set aktuell = aktuell + [dunkle_wolken_text] %}{% endif %}
 	  {% if nebel_text != '' %}{% set aktuell = aktuell + [nebel_text] %}{% endif %}
 	  {% if schneedecke_text != '' and snow_night_text == '' %}{% set aktuell = aktuell + [schneedecke_text] %}{% endif %}
@@ -797,7 +797,7 @@
 	    {% set rueckblick = rueckblick + [solar_text] %}
 	  {% endif %}
 	  {% set aktuell = [] %}
-	  {% set aktuell = aktuell + [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
+	  {% set aktuell = aktuell + [niesel_text, wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
 	  {% if dunkle_wolken_text != '' %}{% set aktuell = aktuell + [dunkle_wolken_text] %}{% endif %}
 	  {% if nebel_text != '' %}{% set aktuell = aktuell + [nebel_text] %}{% endif %}
 	  {% if schnee_rb_text != '' %}{% set aktuell = aktuell + [schnee_rb_text] %}{% elif schneedecke_text != '' %}{% set aktuell = aktuell + [schneedecke_text] %}{% endif %}
@@ -1203,7 +1203,7 @@
 	  {% if trockenheit_text != '' %}{% set gruppe_rueckblick = gruppe_rueckblick + [trockenheit_text] %}{% endif %}
 	  {% if abend_abkuehlung_text != '' and temp_trend_text == '' %}{% set gruppe_rueckblick = gruppe_rueckblick + [abend_abkuehlung_text] %}{% endif %}
 	  {% if luften_text != '' %}{% set gruppe_rueckblick = gruppe_rueckblick + [luften_text] %}{% endif %}
-	  {% set gruppe_rueckblick = gruppe_rueckblick + [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
+	  {% set gruppe_rueckblick = gruppe_rueckblick + [niesel_text, wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
 	  {% if nebel_text != '' %}{% set gruppe_rueckblick = gruppe_rueckblick + [nebel_text] %}{% endif %}
 	  {% set gruppe_rueckblick = gruppe_rueckblick + [windstille_text, feucht_text, druck_hoch_text, muggy_text] %}
 	  {% if temp_trend_text != '' and not flags.skip_temp_trend %}
@@ -1239,7 +1239,7 @@
 	  {% set gruppe_rueckblick_fill = (gruppe_rueckblick | reject('equalto', trockenheit_text) | list) if tr_vorrang else gruppe_rueckblick %}
 	  {# Planeten/Sterne (28.10.2026): ganz am Ende von Aufnahme UND Ausgabe. #}
 	  {% set st_abend = [sterne_text] if sterne_text != '' else [] %}
-	  {{ assemble_priority(hauptsatz_abend, [glaette_spaeter] + bs_fill_vorne + tr_fill_vorne + gruppe_ausblick + gruppe_rueckblick_fill + [feiertag_text] + bs_fill_hinten + mond_abend + st_abend, gruppe_rueckblick + [feiertag_text, blaue_stunde_text] + gruppe_ausblick + [glaette_spaeter] + mond_abend + st_abend) }}
+	  {{ assemble_priority(hauptsatz_abend, [glaette_spaeter, niesel_text] + ([nebel_text] if nebel_aktuell_bedingung else []) + bs_fill_vorne + tr_fill_vorne + gruppe_ausblick + gruppe_rueckblick_fill + [feiertag_text] + bs_fill_hinten + mond_abend + st_abend, gruppe_rueckblick + [feiertag_text, blaue_stunde_text] + gruppe_ausblick + [glaette_spaeter] + mond_abend + st_abend) }}
 	
 	{# ── Spätabend ab 22 Uhr: Nachtausblick ──────────────────────────── #}
 	{% else %}{% set meta.block = 'Spätabend' %}
@@ -1250,7 +1250,7 @@
 	      'Der Abend klingt aus und ' ~ night_detail.text,
 	      'Für die Nacht gilt: ' ~ night_detail.text[:1] | upper ~ night_detail.text[1:]
 	  ] %}
-	  {% set extras = [wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
+	  {% set extras = [niesel_text, wind_now_text, boen_text, lightning_text, ibis_text, kranich_text] %}
 	  {% if nebel_text != '' %}{% set extras = extras + [nebel_text] %}{% endif %}
 	  {% set extras = extras + [windstille_text, feucht_text, druck_hoch_text] %}
 	  {% if abend_abkuehlung_text != '' and temp_trend_text == '' %}{% set extras = extras + [abend_abkuehlung_text] %}{% endif %}
@@ -1491,7 +1491,7 @@
 	  {% set fl_out.text = sa.saetze | join('. ') ~ '. ' ~ sauna_status_text ~ '.' %}
 	{% endif %}
 	{% set ausgabe = fl_out.text %}{{ ausgabe }}
-	{% set flp = namespace(l=[('sauna_status_text', sauna_status_text), ('feucht_text', feucht_text), ('druck_hoch_text', druck_hoch_text), ('feiertag_text', feiertag_text), ('pegel_text', pegel_text)]) %}{% for e in pf.l %}{% set flp.l = flp.l + [('fueller', e[0])] %}{% endfor %}{% for e in zs.l %}{% set flp.l = flp.l + [('zusatz', e)] %}{% endfor %}{% for e in fl.l %}{% set flp.l = flp.l + [('fueller', e)] %}{% endfor %}
+	{% set flp = namespace(l=[('sauna_status_text', sauna_status_text), ('feucht_text', feucht_text), ('niesel_text', niesel_text), ('druck_hoch_text', druck_hoch_text), ('feiertag_text', feiertag_text), ('pegel_text', pegel_text)]) %}{% for e in pf.l %}{% set flp.l = flp.l + [('fueller', e[0])] %}{% endfor %}{% for e in zs.l %}{% set flp.l = flp.l + [('zusatz', e)] %}{% endfor %}{% for e in fl.l %}{% set flp.l = flp.l + [('fueller', e)] %}{% endfor %}
 	{# Bausteine im Text (10.12.2026): welche Text-Variablen stehen in der Ausgabe? Reihenfolge wie im Text;
 	   Hauptsatz zuerst geprüft, darin enthaltene Bausteine zählen nicht extra. Ergebnis -> Attribut 'bausteine'. #}
 	{# Ersatzwörter aus entdoppeln() gleich behandeln: vor dem Vergleich durch ein Platzhalterzeichen ersetzen #}
