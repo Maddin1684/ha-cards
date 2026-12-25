@@ -1,4 +1,4 @@
-# Wetter-Text (ELMO) – Paket, Stand 10.12.2026 (2: Attribut bausteine)
+# Wetter-Text (ELMO) – Paket, Stand 25.12.2026 (3: Attribut lage = nebel/nebel_moeglich/niesel/regen für die ELMO-Karte)
 # Einmalig nach /config/packages/wetter_text.yaml kopieren, dann HA neu starten.
 # Die Template-Dateien liegen im Repo unter templates/ und kommen per
 #   shell_command.wettertext_holen  (data: commit: <Commit-Hash>)
@@ -38,3 +38,4 @@ template:
           block: "{{ ((wt | string).split('§') + [''])[1] | trim }}"
           laenge: "{{ ((wt | string).split('§')[0] | trim)[:255] | length }}"
           bausteine: "{{ (((wt | string).split('§') + ['', ''])[2] | trim).split(',') | reject('equalto', '') | list }}"
+          lage: "{{ (((wt | string).split('§') + ['', '', ''])[3] | trim) }}"

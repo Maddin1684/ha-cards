@@ -675,6 +675,8 @@
 	{% set nebel_aktuell_bedingung = nebel_trocken and ((nebel_kamera_gilt and cam_r[1] == 'Nebel') or nw_art == 'Nebel') %}{# nw_art: Nacht-Check auf den Zeitraffer-Bildern #}
 	{% set nebel_station = not nebel_kamera_gilt and nebel_feucht and nw_art not in ['Niesel', 'nichts'] and niesel_text == '' %}
 	{% set nebel_moeglich_bedingung = not nebel_kamera_gilt and nw_art not in ['Niesel', 'nichts'] and niesel_text == '' and (humidity_now >= 96 or (nebel_vorher and humidity_now >= 94)) and (wind_45min < 10 or (nebel_vorher and wind_45min < 13)) and nebel_trocken and nebel_trend_plausibel and not nebel_regen_karenz_aktiv %}
+	{# Lage für das ELMO-Bild (Attribut lage): Karte zeigt Niesel/Nebel genau dann, wenn der Text es sagt #}
+	{% set meta.lage = 'nebel' if nebel_aktuell_bedingung else ('regen' if niesel_text != '' and nw_rate > 3 else ('niesel' if niesel_text != '' else ('nebel_moeglich' if nebel_station or nebel_moeglich_bedingung else ''))) %}
 	{% set nebel_text = '' %}
 	{% if nebel_aktuell_bedingung %}
 	  {% set nebel_opts = [

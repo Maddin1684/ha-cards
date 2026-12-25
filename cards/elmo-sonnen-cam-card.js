@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.83 (25.12.2026): Niesel-Symbol ohne Sonne (Regenwolke).
 // elmo-sonnen-cam-card v1.82 (25.12.2026): Nacht-Checks zeigen nur noch ein Hof-Bild (die KI vergleicht weiter zwei).
 // elmo-sonnen-cam-card v1.81 (25.12.2026): Verlauf laedt auch neu, wenn zwei Nacht-Checks hintereinander dasselbe ergeben.
 // elmo-sonnen-cam-card v1.80 (25.12.2026): Nacht-Checks (Niesel/Nebel, script.nachtwetter_check) in Verlauf, Filter und Kopf; nachts zeigt die linke Spalte 'Nacht'; Korrigieren (nur Admin) ueber script.nachtwetter_bewertung.
@@ -580,7 +581,7 @@ class ElmoSonnenCamCard extends HTMLElement {
     return '<div class="inl"><div class="txt">' + this._esc(info) + '</div><div class="txt">' + this._esc(r.b || '') + (r.vg ? ' · verglichen mit ' + this._esc(String(r.vg).slice(-4, -2) + ':' + String(r.vg).slice(-2)) : '') + '</div><div class="nkb">' + th + '</div>' + this._nkKorUI(r) + '</div>';
   }
   /* v1.80: Nacht-Checks - Niesel/Nebel, die Nowcast und Regenmesser nicht zeigen */
-  _nwArt(r) { const u = r.art === 'unklar' || Math.round(+r.si || 0) < 60; return u ? ['unklar', '#8e8e93', 'mdi:help-circle-outline'] : ({ Niesel: ['Niesel', '#0a84ff', 'mdi:weather-partly-rainy'], Nebel: ['Nebel', '#a08cc8', 'mdi:weather-fog'], nichts: ['weder Niesel noch Nebel', '#8e8e93', 'mdi:weather-night'] }[r.art] || ['unklar', '#8e8e93', 'mdi:help-circle-outline']); }
+  _nwArt(r) { const u = r.art === 'unklar' || Math.round(+r.si || 0) < 60; return u ? ['unklar', '#8e8e93', 'mdi:help-circle-outline'] : ({ Niesel: ['Niesel', '#0a84ff', 'mdi:weather-rainy'], Nebel: ['Nebel', '#a08cc8', 'mdi:weather-fog'], nichts: ['weder Niesel noch Nebel', '#8e8e93', 'mdi:weather-night'] }[r.art] || ['unklar', '#8e8e93', 'mdi:help-circle-outline']); }
   _nwKreis(r) {
     const u = this._nwArt(r)[0] === 'unklar';
     const st = r.kor ? ['von dir korrigiert', '#ff453a', 'mdi:account'] : u ? ['zählt nicht', '#8e8e93', 'mdi:close-thick'] : ['Kamera entscheidet', '#bf5af2', 'mdi:camera'];

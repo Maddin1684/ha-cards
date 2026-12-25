@@ -206,7 +206,7 @@
 	{% set precipitation_word = ov_art if ov_ok else ('Schnee' if is_snow else ('Eisregen' if eisregen_lage else ('Schneeregen' if snow_temp_jetzt and oben_taut else 'Regen'))) %}
 	
 	{% set flags = namespace(skip_temp_trend=false, suppress_solar=false, windstille_in_frost=false) %}
-	{% set meta = namespace(block='keine Daten', haupt='', bausteine='', tagesmax='', sonnenstunden='', gewitter_spaeter='', regen_rb='', gewitter_rb='') %}
+	{% set meta = namespace(block='keine Daten', haupt='', bausteine='', lage='', tagesmax='', sonnenstunden='', gewitter_spaeter='', regen_rb='', gewitter_rb='') %}
 	
 	{# ── Abbruch wenn Daten fehlen ─────────────────────────────────────── #}
 	{% if not daily or not hourly %}
@@ -812,4 +812,4 @@
 	
 	{% include 'wetter_text_2_wetter.jinja' %}
 {% endif %}{# Ende daily/hourly-Check #}
-§{{ meta.block }}§{{ meta.bausteine }}
+§{{ meta.block }}§{{ meta.bausteine }}§{{ meta.lage }}
