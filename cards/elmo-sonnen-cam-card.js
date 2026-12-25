@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.81 (25.12.2026): Verlauf laedt auch neu, wenn zwei Nacht-Checks hintereinander dasselbe ergeben.
 // elmo-sonnen-cam-card v1.80 (25.12.2026): Nacht-Checks (Niesel/Nebel, script.nachtwetter_check) in Verlauf, Filter und Kopf; nachts zeigt die linke Spalte 'Nacht'; Korrigieren (nur Admin) ueber script.nachtwetter_bewertung.
 // elmo-sonnen-cam-card v1.79 (22.12.2026): Wolkenskala - sanfter Verlauf im geltenden Bereich.
 // elmo-sonnen-cam-card v1.78 (22.12.2026): Wolkenskala - nur der geltende Bereich leuchtet (nach festgelegtem Wetter, nicht nach Prozent), die anderen grau; bei Nebel/unklar keiner.
@@ -90,6 +91,12 @@ class ElmoSonnenCamCard extends HTMLElement {
     if (key !== this._key) {
       this._key = key;
       this._load();
+    }
+    // v1.81: gleiches Ergebnis hintereinander aendert nur das Attribut zeit; das Logbuch schreibt ein paar Sekunden spaeter
+    const nz = ((hass.states['sensor.nachtwetter_kamera'] || {}).attributes || {}).zeit || '';
+    if (nz !== this._nwZeit) {
+      const erst = this._nwZeit === undefined; this._nwZeit = nz;
+      if (!erst) for (const ms of [5000, 15000]) setTimeout(() => { if (this.isConnected) this._load(); }, ms);
     }
     const au = hass.states['automation.sonnen_cam_abgleich'];
     const mk = Math.floor(Date.now() / 60000) + '|' + (au && au.attributes ? au.attributes.current : '');
