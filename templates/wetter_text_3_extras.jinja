@@ -742,22 +742,23 @@
 	
 	{# ── Beiwerk im Wechsel (25.12.2026, Martin) ─────────────────────────────
 	   Wichtiges (Regen, Temperatur, Ausblick, Warnungen, echter Nebel) steht immer im Text, damit er nichts verpasst.
-	   Nur Beiwerk wechselt je Halbstunde: grauer Himmel (steht auch im Ausblick), Luft (Windstille/feucht), Druckanstieg, Sauna-Tipp (Sauna aus; der Status
-	   bei laufender Sauna kommt immer). Gibt es nur eins davon, steht es jede zweite Halbstunde. #}
+	   Nur Beiwerk wechselt alle 10 Minuten (bw_takt): grauer Himmel (steht auch im Ausblick), Luft (Windstille/feucht), Druckanstieg, Sauna-Tipp (Sauna aus; der Status
+	   bei laufender Sauna kommt immer). Gibt es nur eins davon, steht es in jedem zweiten Takt. #}
+	{% set bw_takt = (h * 60 + now().minute) // 10 %}
 	{% set bw = namespace(l=[]) %}
 	{% set bw_grau = solar_text != '' and h < 18 and not aktuell_teilweise %}
 	{% if bw_grau %}{% set bw.l = bw.l + ['himmel'] %}{% endif %}
 	{% if windstille_text != '' or feucht_text != '' %}{% set bw.l = bw.l + ['luft'] %}{% endif %}
 	{% if druck_hoch_text != '' %}{% set bw.l = bw.l + ['druck'] %}{% endif %}
 	{% if sauna_text != '' and 6 <= h < 18 %}{% set bw.l = bw.l + ['sauna'] %}{% endif %}
-	{% set bw_i = seed_slot % ([bw.l | count, 2] | max) %}
+	{% set bw_i = bw_takt % ([bw.l | count, 2] | max) %}
 	{% set bw_jetzt = bw.l[bw_i] if bw_i < bw.l | count else '' %}
 	{% if bw_grau and bw_jetzt != 'himmel' %}{% set solar_text = '' %}{% endif %}
 	{% if bw_jetzt != 'luft' %}{% set windstille_text = '' %}{% set feucht_text = '' %}{% endif %}
 	{% if bw_jetzt != 'druck' %}{% set druck_hoch_text = '' %}{% endif %}
 	{% if bw_jetzt != 'sauna' %}{% set sauna_text = '' %}{% endif %}
 	
-	{# ── Feiertage (25.12.2026): Weihnachten, Silvester, Neujahr, Ostern – jede zweite Halbstunde, Silvester ab 18 Uhr immer.
+	{# ── Feiertage (25.12.2026): Weihnachten, Silvester, Neujahr, Ostern – in jedem zweiten 10-Minuten-Takt, Silvester ab 18 Uhr immer.
 	   Ohne Ordnungszahlen mit Punkt ('1. Weihnachtstag'), weil der Text an '. ' in Sätze getrennt wird. #}
 	{% set feiertag_text = '' %}
 	{% set ft_tm = now().strftime('%m-%d') %}
@@ -787,7 +788,7 @@
 	  {% elif pop_regen or nc.rain %}{% set ft_opts = ['Die Eiersuche könnte heute nass werden'] %}
 	  {% elif pop < 30 %}{% set ft_opts = ['Für die Eiersuche im Garten bleibt es trocken', 'Bestes Wetter für die Eiersuche, es bleibt trocken'] %}{% endif %}
 	{% endif %}
-	{% if ft_opts | count > 0 and (seed_slot % 2 == 0 or (ft_tm == '12-31' and h >= 18)) %}
+	{% if ft_opts | count > 0 and (bw_takt % 2 == 0 or (ft_tm == '12-31' and h >= 18)) %}
 	  {% set feiertag_text = ft_opts[sd.l[121] % (ft_opts | count)] %}
 	{% endif %}
 	
