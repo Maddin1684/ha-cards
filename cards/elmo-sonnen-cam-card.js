@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.84 (25.12.2026): Nacht-Checks einsortiert - Niesel (und ohne Ergebnis) bei Niederschlag, Nebel bei Himmel; eigene Spalte und Filter 'Nacht' entfallen, das Mond-Schild 'Nacht' bleibt im Verlauf.
 // elmo-sonnen-cam-card v1.83 (25.12.2026): Niesel-Symbol ohne Sonne (Regenwolke).
 // elmo-sonnen-cam-card v1.82 (25.12.2026): Nacht-Checks zeigen nur noch ein Hof-Bild (die KI vergleicht weiter zwei).
 // elmo-sonnen-cam-card v1.81 (25.12.2026): Verlauf laedt auch neu, wenn zwei Nacht-Checks hintereinander dasselbe ergeben.
@@ -213,18 +214,22 @@ class ElmoSonnenCamCard extends HTMLElement {
     // v1.67: Himmel-Icon neutral (kein Gelb) und passend zur letzten Einstufung
     const ein = (this._st(SCC_ENTITY).split('|')[1] || '').toLowerCase();
     const hIc = nacht ? 'mdi:weather-night' : /sonn|klar/.test(ein) ? 'mdi:weather-sunny' : /leicht|teilweise|teils|heiter/.test(ein) ? 'mdi:weather-partly-cloudy' : /nebel|dunst/.test(ein) ? 'mdi:weather-fog' : /bewölkt|bedeckt|trüb/.test(ein) ? 'mdi:weather-cloudy' : 'mdi:weather-partly-cloudy';
-    // v1.80: nachts gehoert die linke Spalte den Nacht-Checks (Niesel/Nebel), Himmel-Runden als Hinweis darunter
-    const nl = nacht ? this._nwLage() : null;
-    let links = '';
+    // v1.84: Nacht-Checks einsortiert (Martin): Niesel ist Niederschlag, Nebel ist Himmel - keine eigene Spalte 'Nacht' mehr.
+    // Laeuft kein normaler Niederschlag-Check, zeigt die Spalte Niederschlag nachts den Nacht-Check (Lage, letzter, naechster).
+    const nl = nacht && !nk.st[2] ? this._nwLage() : null;
+    const nw0 = (this._nw || [])[0], nwA = nw0 ? this._nwArt(nw0) : null, nwVor = nw0 ? Math.max(0, Math.round((Date.now() - new Date(nw0.t)) / 60000)) : 9999;
+    let nSt = nk.st, nHtml = nk.html + (nk.mini ? '<div class="nmini">' + this._esc(nk.mini) + '</div>' : ''), nK = nKurz;
     if (nl) {
-      const l = (this._nw || [])[0], a = l ? this._nwArt(l) : null, vm = l ? Math.max(0, Math.round((Date.now() - new Date(l.t)) / 60000)) : 0;
-      const lz = l ? ch(a[2], (vm < 720 ? 'letzter Check vor ' + this._dauer(vm) : 'letzter Check gestern') + ' (' + this._zeit(l.t) + ', ' + a[0] + ')', a[1] === '#8e8e93' ? '' : a[1], true) : ch('mdi:history', 'noch kein Nacht-Check', '', true);
-      links = spalte('mdi:weather-night', 'Nacht', nl.laeuft ? ['läuft', '#32ade6', true] : nl.an ? ['aktiv', '#30d158', true] : ['ruht', '', false],
-        lz + ch(nl.an ? 'mdi:timer-sand' : 'mdi:sleep', nl.txt, nl.an ? '#30d158' : '') + ch('mdi:weather-partly-cloudy', ab ? 'Himmel-Runden (weiter ab ca. ' + ab[1] + ')' : 'Himmel-Runden (weiter bei Tageslicht)', ''),
-        [nl.txt.split(' (')[0], l ? zuletzt(l.t) : ''].filter((x) => x).join(' · '));
+      const lz = nw0 ? ch(nwA[2], (nwVor < 720 ? 'letzter Nacht-Check vor ' + this._dauer(nwVor) : 'letzter Nacht-Check gestern') + ' (' + this._zeit(nw0.t) + ', ' + nwA[0] + ')', nwA[1] === '#8e8e93' ? '' : nwA[1], true) : ch('mdi:history', 'noch kein Nacht-Check', '', true);
+      nSt = nl.laeuft ? ['läuft', '#32ade6', true] : nl.an ? ['aktiv', '#30d158', true] : ['ruht', '', false];
+      nHtml = lz + ch(nl.an ? 'mdi:timer-sand' : 'mdi:sleep', nl.txt.replace('nächster Check', 'nächster Nacht-Check'), nl.an ? '#30d158' : '');
+      nK = [nl.txt.split(' (')[0], nw0 ? zuletzt(nw0.t) : ''].filter((x) => x).join(' · ');
     }
-    return (links || spalte(hIc, 'Himmel', hs, hh + (this._kHim || ''), hKurz)) +
-      spalte({ Schnee: 'mdi:weather-snowy', Regen: 'mdi:weather-rainy', Schneeregen: 'mdi:weather-snowy-rainy', Eisregen: 'mdi:weather-hail' }[this._st('sensor.niederschlagsart')] || 'mdi:weather-snowy-rainy', 'Niederschlag', nk.st, nk.html + (nk.mini ? '<div class="nmini">' + this._esc(nk.mini) + '</div>' : '') + (this._kNk || ''), nKurz);
+    // Nebel vom Nacht-Check (gilt wie im Wettertext 45 Min) gehoert in die Spalte Himmel
+    let hIcN = hIc;
+    if (nacht && nwA && nwA[0] === 'Nebel' && nwVor <= 45) { hs = ['Nebel', '#a08cc8', true]; hIcN = 'mdi:weather-fog'; hh = ch('mdi:weather-fog', 'Nebel laut Nacht-Check (' + this._zeit(nw0.t) + (nw0.kor ? ', von dir korrigiert' : ', ' + Math.round(+nw0.si || 0) + ' % sicher') + ')', '#a08cc8', true) + hh; }
+    return spalte(hIcN, 'Himmel', hs, hh + (this._kHim || ''), hKurz) +
+      spalte({ Schnee: 'mdi:weather-snowy', Regen: 'mdi:weather-rainy', Schneeregen: 'mdi:weather-snowy-rainy', Eisregen: 'mdi:weather-hail' }[this._st('sensor.niederschlagsart')] || 'mdi:weather-snowy-rainy', 'Niederschlag', nSt, nHtml + (this._kNk || ''), nK);
   }
 
   _nkChips(ch) {
@@ -582,6 +587,7 @@ class ElmoSonnenCamCard extends HTMLElement {
   }
   /* v1.80: Nacht-Checks - Niesel/Nebel, die Nowcast und Regenmesser nicht zeigen */
   _nwArt(r) { const u = r.art === 'unklar' || Math.round(+r.si || 0) < 60; return u ? ['unklar', '#8e8e93', 'mdi:help-circle-outline'] : ({ Niesel: ['Niesel', '#0a84ff', 'mdi:weather-rainy'], Nebel: ['Nebel', '#a08cc8', 'mdi:weather-fog'], nichts: ['weder Niesel noch Nebel', '#8e8e93', 'mdi:weather-night'] }[r.art] || ['unklar', '#8e8e93', 'mdi:help-circle-outline']); }
+  _nwHimmel(r) { return this._nwArt(r)[0] === 'Nebel'; }
   _nwKreis(r) {
     const u = this._nwArt(r)[0] === 'unklar';
     const st = r.kor ? ['von dir korrigiert', '#ff453a', 'mdi:account'] : u ? ['zählt nicht', '#8e8e93', 'mdi:close-thick'] : ['Kamera entscheidet', '#bf5af2', 'mdi:camera'];
@@ -609,7 +615,7 @@ class ElmoSonnenCamCard extends HTMLElement {
     const n = g.r.length, r0 = g.r[0], rN = g.r[n - 1], key = (r) => 'nw|' + r.id + '|' + r.t, a = this._nwArt(rN);
     const offen = n > 1 && this._gx.has(key(r0)), sel = (r) => this._nwSel === key(r), einzelAuf = n === 1 && sel(rN);
     const sq = Math.round(g.r.reduce((x, r) => x + Math.round(+r.si || 0), 0) / n);
-    const lab = this._lbl === false ? '' : '<span class="lb" style="background:#5e5ce62e;color:#8e8cff"><ha-icon icon="mdi:weather-night"></ha-icon>Nacht</span>';
+    const lab = '<span class="lb" style="background:#5e5ce62e;color:#8e8cff"><ha-icon icon="mdi:weather-night"></ha-icon>Nacht</span>';
     const kt = g.r.some((r) => r.kor) ? 'von dir korrigiert' : this._siSpan(sq, n > 1 ? 'Ø ' : '');
     let h = '<div class="vr' + (einzelAuf ? ' an' : '') + '" data-act="' + (n > 1 ? 'grp' : 'nw') + '" data-id="' + this._esc(key(r0)) + '"><span class="vz">' + this._zeit(rN.t) + (n > 1 ? '<small>ab ' + this._zeit(r0.t) + '</small>' : '') + '</span>' + this._band(a[1], a[2], a[1]) + '<span class="vt"><span class="vt1 vw">' + a[0] + '</span><span class="vt2">' + lab + (n > 1 ? '×' + n + ' · ' : '') + kt + '</span></span>' + this._nwKreis(rN) + '<ha-icon class="vch" icon="mdi:chevron-' + (offen || einzelAuf ? 'up' : 'down') + '"></ha-icon></div>';
     if (offen) for (const r of g.r.slice().reverse()) {
@@ -756,9 +762,10 @@ class ElmoSonnenCamCard extends HTMLElement {
         return '<button class="sg' + (this._tag === t ? ' an' : '') + '"' + (l.length || nl.length ? ' data-act="tag" data-t="' + t + '"' : ' disabled') + '><b>' + t + '</b><span>' + sub + '</span></button>';
       }).join('') + '</div>';
       // v1.68: Filter Alle | Himmel | Niederschlag fuer den gewaehlten Tag (Mockup C)
-      const tl = tage[this._tag === 'Heute' ? 0 : 1][1].length, tn = nkTag(this._tag).length, tw = nwTag(this._tag).length;
-      if (!(this._filt === 'him' && tl) && !(this._filt === 'nk' && tn) && !(this._filt === 'nw' && tw)) this._filt = 'alle';
-      if ([tl, tn, tw].filter((x) => x).length > 1) leiste += '<div class="seg fl">' + [['alle', 'Alle', tl + tn + tw], ['him', 'Himmel', tl], ['nk', tw ? 'Nieders.' : 'Niederschlag', tn], ['nw', 'Nacht', tw]].filter((f) => f[2]).map((f) => '<button class="sg' + (this._filt === f[0] ? ' an' : '') + '" data-act="filt" data-f="' + f[0] + '"><b>' + f[1] + ' · ' + f[2] + '</b></button>').join('') + '</div>';
+      const wH = nwTag(this._tag).filter((r) => this._nwHimmel(r)).length; // v1.84: Nebel zaehlt zu Himmel, der Rest zu Niederschlag
+      const tl = tage[this._tag === 'Heute' ? 0 : 1][1].length + wH, tn = nkTag(this._tag).length + nwTag(this._tag).length - wH;
+      if (!(this._filt === 'him' && tl) && !(this._filt === 'nk' && tn)) this._filt = 'alle';
+      if (tl && tn) leiste += '<div class="seg fl">' + [['alle', 'Alle', tl + tn], ['him', 'Himmel', tl], ['nk', 'Niederschlag', tn]].map((f) => '<button class="sg' + (this._filt === f[0] ? ' an' : '') + '" data-act="filt" data-f="' + f[0] + '"><b>' + f[1] + ' · ' + f[2] + '</b></button>').join('') + '</div>';
       else this._filt = 'alle';
     }
     this._lbl = this._filt === 'alle';
@@ -847,8 +854,8 @@ class ElmoSonnenCamCard extends HTMLElement {
       let html = '';
       for (const e of ev) {
         if (e.nkg) { if (this._filt === 'alle' || this._filt === 'nk') html += this._nkGruppe(e.nkg); continue; }
-        if (e.nwg) { if (this._filt === 'alle' || this._filt === 'nw') html += this._nwGruppe(e.nwg); continue; }
-        if (e.g && (this._filt === 'nk' || this._filt === 'nw')) continue;
+        if (e.nwg) { if (this._filt === 'alle' || this._filt === (this._nwHimmel(e.nwg.r[0]) ? 'him' : 'nk')) html += this._nwGruppe(e.nwg); continue; }
+        if (e.g && this._filt === 'nk') continue;
         if (e.ruhe) {
           html += '<div class="vr rm"><span class="vz">' + this._zeit(e.t) + '</span>' + this._band('rgba(127,127,127,.3)', 'mdi:sleep', 'var(--secondary-text-color)') + '<span class="vt"><span class="vt1 vw">Kameras im Ruhemodus</span><span class="vt2">nur noch Infrarot · Himmel ab Tageslicht weiter</span></span></div>';
           continue;
@@ -878,7 +885,7 @@ class ElmoSonnenCamCard extends HTMLElement {
       html = html.replace(/<div class="vr([^"]*)"(?![\s\S]*<div class="vr)/, '<div class="vr$1 letzte"');
       leiste += '<div class="vl">' + html + '</div>';
       // v1.73: Legende der Entscheidungs-Symbole
-      if (this._filt !== 'nk' && this._filt !== 'nw' && liste.length) {
+      if (this._filt !== 'nk' && liste.length) {
         leiste += (legende.size ? '<div class="lg"><b>Entschieden:</b>' + [...legende].map(([ic, v]) => '<span><ha-icon icon="' + ic + '" style="color:' + v[0] + '"></ha-icon>' + v[1] + '</span>').join('') + '</div>' : '');
       }
     }
@@ -970,7 +977,7 @@ class ElmoSonnenCamCard extends HTMLElement {
       rows += '<div class="row"><span class="txt">Einstufung ' + this._esc(this._kurz(r.e)) + ' <span class="mut">' + trenn + '</span> ' + this._esc(this._kam(r)) + '</span>' + rechts + '</div>' + det;
     }
     if (!rs.length) rows = '<div class="hinweis pad">Noch keine Kamera-Runde seit gestern.</div>';
-    if (this._filt === 'nk' || this._filt === 'nw') rows = ''; // v1.68: Runden-Detail nicht unter der Niederschlag-Ansicht
+    if (this._filt === 'nk') rows = ''; // v1.68: Runden-Detail nicht unter der Niederschlag-Ansicht
     if (leiste.includes('%%DETAIL%%')) { leiste = leiste.replace('%%DETAIL%%', this._auf && rs.length ? '<div class="inl">' + rows + '</div>' : ''); rows = rs.length ? '' : rows; }
 
     // Flaeche der markierten Zeile und der Details (v1.31: leicht abgedunkelt, beide gleich fuer den nahtlosen Anschluss)
