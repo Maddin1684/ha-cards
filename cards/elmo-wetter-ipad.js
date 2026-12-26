@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v2.05 (26.12.2026): Nebel am Kohlewald live.
 // elmo-wetter-ipad v2.04 (26.12.2026): Nebel neu dichter; Nebel am Kohlewald hoeher.
 // elmo-wetter-ipad v2.03 (26.12.2026): Nebel neu live; Studio - Nebel am Kohlewald als weicher Dunst mit schraegen Fetzen.
 // elmo-wetter-ipad v2.02 (26.12.2026): Studio - Nebel neu (huellt alles ein).
@@ -1612,8 +1613,10 @@ window.__ELMO_IPAD = {
   const ghostHtml = showHalloween ? `<div class="ghost" style="top:${ghostTop}%; animation-duration:${ghostFloatDuration}s, ${ghostShimmerDuration}s; animation-delay:${ghostFloatDelay}s, ${ghostShimmerDelay}s;"></div>` : '';
 
   // 26.12.2026 (Martin): Nebel nur oben am Kohlewald - NUR Nebel, oben zwischen Wolken und Dach, KEIN Wald im Bild (Martin), nicht vollflaechig.
-  // fetzen = duenne Schwaden und Fetzen, kamm = dichter mit Schleier. Bisher NUR im Studio (Chips), nicht live.
-  const hangArt = TEST.hangkamm ? 'kamm' : (TEST.hangnebel ? 'fetzen' : '');
+  // fetzen = duenne Schwaden und Fetzen, kamm = dichter mit Schleier. Live seit 26.12.2026 ueber die Lage im Wettertext (Bild und Text synchron).
+  const hangFeld = String(states['input_text.sonnen_cam_letzte_runde']?.state ?? '').split('|')[19] || '';
+  const hangLive = !TX && textLage === 'hangnebel' && !showFog && !showRain && !showSnow;
+  const hangArt = TEST.hangkamm ? 'kamm' : TEST.hangnebel ? 'fetzen' : hangLive ? (['kamm', 'dicht'].includes(hangFeld) ? 'kamm' : 'fetzen') : '';
   // Nebel-Baukasten (26.12.2026): gleiche Machart fuer Kohlewald und vollen Nebel
   const nebelBau = () => {
     const dunkel = sun === 'below_horizon';

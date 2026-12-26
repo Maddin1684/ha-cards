@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.95 (26.12.2026): Nebel am Kohlewald LIVE - Lage 'hangnebel' aus dem Wettertext, Staerke aus Feld 19 der Kamera-Runde (fetzen = duenn, kamm/dicht = dichter).
 // elmo-wetter-card v4.94 (26.12.2026): Nebel neu dichter (live); Studio - Nebel am Kohlewald sitzt hoeher (um den First).
 // elmo-wetter-card v4.93 (26.12.2026): Nebel neu LIVE (Lage 'nebel' huellt Himmel, Dach und Haus ein; Bodennebel in klarer Nacht wie bisher unten). Studio - Nebel am Kohlewald umgebaut: weicher Dunst mit schraegen Fetzen um das Dach, auch davor, keine Wolkenbaender mehr.
 // elmo-wetter-card v4.92 (26.12.2026): Studio - 'Nebel neu' huellt Himmel, Dach und Haus ein (bisheriger Nebel sass nur in der unteren Haelfte); live noch der alte.
@@ -1832,8 +1833,10 @@ window.__ELMO_IPAD = {
   const ghostHtml = showHalloween ? `<div class="ghost" style="top:${ghostTop}%; animation-duration:${ghostFloatDuration}s, ${ghostShimmerDuration}s; animation-delay:${ghostFloatDelay}s, ${ghostShimmerDelay}s;"></div>` : '';
 
   // 26.12.2026 (Martin): Nebel nur oben am Kohlewald - NUR Nebel, oben zwischen Wolken und Dach, KEIN Wald im Bild (Martin), nicht vollflaechig.
-  // fetzen = duenne Schwaden und Fetzen, kamm = dichter mit Schleier. Bisher NUR im Studio (Chips), nicht live.
-  const hangArt = TEST.hangkamm ? 'kamm' : (TEST.hangnebel ? 'fetzen' : '');
+  // fetzen = duenne Schwaden und Fetzen, kamm = dichter mit Schleier. Live seit 26.12.2026 ueber die Lage im Wettertext (Bild und Text synchron).
+  const hangFeld = String(states['input_text.sonnen_cam_letzte_runde']?.state ?? '').split('|')[19] || '';
+  const hangLive = !TX && textLage === 'hangnebel' && !showFog && !showRain && !showSnow;
+  const hangArt = TEST.hangkamm ? 'kamm' : TEST.hangnebel ? 'fetzen' : hangLive ? (['kamm', 'dicht'].includes(hangFeld) ? 'kamm' : 'fetzen') : '';
   // Nebel-Baukasten (26.12.2026): gleiche Machart fuer Kohlewald und vollen Nebel
   const nebelBau = () => {
     const dunkel = sun === 'below_horizon';
@@ -4563,8 +4566,10 @@ window.__ELMO_IPAD = {
   // Bodennebel statt durchziehender Wolken. Explizite Hoehe je Band, sonst
   // ist der Layer unsichtbar.
   // 26.12.2026 (Martin): Nebel nur oben am Kohlewald - NUR Nebel, oben zwischen Wolken und Dach, KEIN Wald im Bild (Martin), nicht vollflaechig.
-  // fetzen = duenne Schwaden und Fetzen, kamm = dichter mit Schleier. Bisher NUR im Studio (Chips), nicht live.
-  const hangArt = TEST.hangkamm ? 'kamm' : (TEST.hangnebel ? 'fetzen' : '');
+  // fetzen = duenne Schwaden und Fetzen, kamm = dichter mit Schleier. Live seit 26.12.2026 ueber die Lage im Wettertext (Bild und Text synchron).
+  const hangFeld = String(states['input_text.sonnen_cam_letzte_runde']?.state ?? '').split('|')[19] || '';
+  const hangLive = !TX && textLage === 'hangnebel' && !showFog && !showRain && !showSnow;
+  const hangArt = TEST.hangkamm ? 'kamm' : TEST.hangnebel ? 'fetzen' : hangLive ? (['kamm', 'dicht'].includes(hangFeld) ? 'kamm' : 'fetzen') : '';
   // Nebel-Baukasten (26.12.2026): gleiche Machart fuer Kohlewald und vollen Nebel
   const nebelBau = () => {
     const dunkel = sun === 'below_horizon';
