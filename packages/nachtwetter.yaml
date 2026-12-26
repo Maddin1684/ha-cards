@@ -1,25 +1,22 @@
-# Nachtwetter (Niesel/Nebel) – Stand 25.12.2026 (3: Beginn des Niesels merken)
+# Nachtwetter (Niesel/Nebel) – Stand 26.12.2026 (4: nur Hof-Bilder, Verlauf der Checks)
 # Kommt per shell_command.paket_holen (name: nachtwetter) nach /config/packages/, danach shell_command + template neu laden.
 # script.nachtwetter_check legt mit shell_command.nachtwetter_bilder die neuesten Zeitraffer-Bilder (22–8 Uhr, höchstens
-# 12 Min alt) bzw. abends die eigenen Bilder aus /media/zeitraffer/check/ als bild1/bild2 (Hof) und bild3 (Garten) bereit,
+# 12 Min alt) bzw. abends die eigenen Bilder aus /media/zeitraffer/check/ als bild1 bis bild3 (nur Hof, neuestes zuerst) bereit,
 # lässt die KI schauen und feuert das Ereignis nachtwetter_ergebnis. Ergebnis: sensor.nachtwetter_kamera.
-# Kopien je Check für die Wetter-Kamera-Karte: /media/sonnen_cam/Nwa|Nwb_HHMM_hof|gar.jpg (2 Tage im Wechsel).
+# Kopien je Check für die Wetter-Kamera-Karte: /media/sonnen_cam/Nwa|Nwb_HHMM_hof.jpg (2 Tage im Wechsel).
 # Korrektur aus der Karte: script.nachtwetter_bewertung -> Ereignis nachtwetter_korrektur -> Attribut korrekturen (letzte 8, Lernbeispiele).
 
 shell_command:
-  # Ausgabe: "<Anzahl Hof-Bilder> <Anzahl Garten-Bilder> <Kennung>"
+  # Ausgabe: "<Anzahl Hof-Bilder> 0 <Kennung>" – Garten entfällt seit 26.12.2026 (Blick steil nach unten, Niesel/Nebel dort kaum zu sehen)
   nachtwetter_bilder: >-
     mkdir -p /media/zeitraffer/check /media/sonnen_cam;
     rm -f /media/zeitraffer/check/bild1.jpg /media/zeitraffer/check/bild2.jpg /media/zeitraffer/check/bild3.jpg;
     find /media/sonnen_cam -maxdepth 1 -type f -name "Nw[ab]_*.jpg" -mmin +2870 -delete;
     if [ $(( $(date +%s) / 86400 % 2 )) -eq 0 ]; then k=a; else k=b; fi; id=Nw${k}_$(date +%H%M);
     z=/media/zeitraffer/check; s=/media/sonnen_cam;
-    neu() { find /media/zeitraffer/bilder $z/hof $z/garten -path "*/$1/*.jpg" -mmin -12 -exec ls -t {} + 2>/dev/null | head -n $2; };
-    h=0; for f in $(neu hof 2); do h=$((h+1)); cp "$f" $z/bild$h.jpg; done;
-    g=0; for f in $(neu garten 1); do g=1; cp "$f" $z/bild3.jpg; done;
+    h=0; for f in $(find /media/zeitraffer/bilder $z/hof -path "*/hof/*.jpg" -mmin -12 -exec ls -t {} + 2>/dev/null | head -n 3); do h=$((h+1)); cp "$f" $z/bild$h.jpg; done;
     [ -f $z/bild1.jpg ] && cp $z/bild1.jpg $s/${id}_hof.jpg;
-    [ -f $z/bild3.jpg ] && cp $z/bild3.jpg $s/${id}_gar.jpg;
-    echo "$h $g $id"
+    echo "$h 0 $id"
 
 template:
   - triggers:
@@ -29,6 +26,9 @@ template:
       - trigger: event
         event_type: nachtwetter_korrektur
         id: korrektur
+      - trigger: event
+        event_type: nachtwetter_verlauf
+        id: verlauf
     sensor:
       - name: Nachtwetter Kamera
         unique_id: nachtwetter_kamera_paket
@@ -36,26 +36,20 @@ template:
         # Eine Korrektur stellt den Zustand nur um, wenn sie den letzten Check betrifft
         state: >-
           {% set d = trigger.event.data %}
-          {% if trigger.id == 'ergebnis' or d.id == this.attributes.get('kennung') %}{{ d.art }}{% else %}{{ this.state }}{% endif %}
+          {% if trigger.id == 'ergebnis' or (trigger.id == 'korrektur' and d.id == this.attributes.get('kennung')) %}{{ d.art }}{% else %}{{ this.state }}{% endif %}
         attributes:
           zeit: "{{ now().isoformat(timespec='seconds') if trigger.id == 'ergebnis' else this.attributes.get('zeit') }}"
           kennung: "{{ trigger.event.data.id | default('') if trigger.id == 'ergebnis' else this.attributes.get('kennung', '') }}"
-          sicherheit: "{{ trigger.event.data.sicherheit | int(0) if trigger.id == 'ergebnis' else (100 if trigger.event.data.id == this.attributes.get('kennung') else this.attributes.get('sicherheit', 0)) }}"
+          sicherheit: "{{ trigger.event.data.sicherheit | int(0) if trigger.id == 'ergebnis' else (100 if trigger.id == 'korrektur' and trigger.event.data.id == this.attributes.get('kennung') else this.attributes.get('sicherheit', 0)) }}"
           begruendung: "{{ trigger.event.data.begruendung if trigger.id == 'ergebnis' else this.attributes.get('begruendung', '') }}"
-          # Seit wann nieselt es? Erster Niesel-Check der Serie (Pause höchstens 65 Min). niesel_genau = der Check davor sah noch
-          # keinen Niesel; sonst kann es schon länger nieseln ("mindestens seit").
-          niesel_seit: >-
-            {% set a = this.attributes %}{% set d = trigger.event.data %}
-            {% set letzter = trigger.id == 'ergebnis' or d.id == a.get('kennung') %}
-            {% set neu = now().isoformat(timespec='seconds') if trigger.id == 'ergebnis' else a.get('zeit') %}
-            {% set folge = this.state == 'Niesel' and as_timestamp(now()) - as_timestamp(a.get('zeit'), 0) <= 3900 %}
-            {% if not letzter %}{{ a.get('niesel_seit', '') }}{% elif d.art != 'Niesel' %}{% elif folge %}{{ a.get('niesel_seit') or a.get('zeit') }}{% else %}{{ neu }}{% endif %}
-          niesel_genau: >-
-            {% set a = this.attributes %}{% set d = trigger.event.data %}
-            {% set letzter = trigger.id == 'ergebnis' or d.id == a.get('kennung') %}
-            {% set frisch = as_timestamp(now()) - as_timestamp(a.get('zeit'), 0) <= 3900 %}
-            {% if not letzter or (this.state == 'Niesel' and frisch) %}{{ a.get('niesel_genau', false) }}{% else %}{{ d.art == 'Niesel' and trigger.id == 'ergebnis' and frisch and this.state in ['nichts', 'Nebel'] }}{% endif %}
+          # Die letzten 20 Checks mit Ergebnis; eine Korrektur ändert den passenden Eintrag. Der Wettertext liest daraus, seit wann es
+          # nieselt (auch rückwirkend nach einer Korrektur). Unter 60 % Sicherheit = unklar. Ereignis nachtwetter_verlauf setzt die Liste.
+          verlauf: >-
+            {% set v = this.attributes.get('verlauf') or [] %}{% set v = v if v is list else [] %}{% set d = trigger.event.data %}
+            {% if trigger.id == 'verlauf' %}{{ d.verlauf }}
+            {% elif trigger.id == 'ergebnis' %}{{ (v + [{'id': d.id | default(''), 't': now().isoformat(timespec='seconds'), 'art': d.art if d.sicherheit | int(0) >= 60 else 'unklar'}])[-20:] }}
+            {% else %}{% set ns = namespace(l=[]) %}{% for x in v %}{% set ns.l = ns.l + [dict(x, art=d.art) if x.id == d.id else x] %}{% endfor %}{{ ns.l }}{% endif %}
           korrekturen: >-
             {% set k = this.attributes.get('korrekturen') or [] %}
             {% set k = k if k is list else [] %}
-            {{ k if trigger.id == 'ergebnis' else ((k + [trigger.event.data.wann ~ ': du sagtest ' ~ trigger.event.data.ki ~ ', richtig war ' ~ trigger.event.data.art])[-8:]) }}
+            {{ k if trigger.id != 'korrektur' else ((k + [trigger.event.data.wann ~ ': du sagtest ' ~ trigger.event.data.ki ~ ', richtig war ' ~ trigger.event.data.art])[-8:]) }}

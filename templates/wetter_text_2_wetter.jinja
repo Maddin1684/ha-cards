@@ -1797,12 +1797,26 @@
 	  {% endif %}
 	{% endif %}
 	{# Seit wann (25.12.2026, Martin): ab 40 Min Dauer, auf halbe Stunden gerundet; jeder zweite Satz bleibt ohne Uhrzeit #}
-	{% set nw_seit = as_timestamp(state_attr('sensor.nachtwetter_kamera', 'niesel_seit'), 0) %}
+	{# Aus der Liste der letzten Checks (Attribut verlauf, neueste hinten): zurück bis zum ersten Niesel der Serie, Pausen höchstens 65 Min,
+	   'unklar' wird übersprungen. genau = der Check davor sah noch keinen Niesel, sonst 'mindestens seit'. #}
+	{% set nv = state_attr('sensor.nachtwetter_kamera', 'verlauf') %}
+	{% set nv = nv if nv is list else [] %}
+	{% set nd_s = namespace(seit=0, genau=false, ende=false, letzte=0) %}
+	{% for x in nv | reverse %}
+	  {% if not nd_s.ende %}
+	    {% set nv_t = as_timestamp(x.t, 0) %}
+	    {% if nd_s.letzte > 0 and nd_s.letzte - nv_t > 3900 %}{% set nd_s.ende = true %}
+	    {% elif x.art == 'Niesel' %}{% set nd_s.seit = nv_t %}
+	    {% elif x.art in ['nichts', 'Nebel'] %}{% set nd_s.genau = nd_s.seit > 0 %}{% set nd_s.ende = true %}{% endif %}
+	    {% set nd_s.letzte = nv_t %}
+	  {% endif %}
+	{% endfor %}
+	{% set nw_seit = nd_s.seit %}
 	{% if niesel_text != '' and nw_art == 'Niesel' and nw_rate <= 3 and nw_seit > 0 and 2400 <= now_ts - nw_seit < 50400 and sd.l[126] % 3 < 2 %}
 	  {% set nw_r = (nw_seit / 1800) | round(0) * 1800 %}
 	  {% set nw_uhr = (nw_r | timestamp_custom('%H') | int | string if nw_r | timestamp_custom('%M') == '00' else nw_r | timestamp_custom('%H:%M')) ~ ' Uhr' %}
 	  {% if nw_uhr == '0 Uhr' %}{% set nw_uhr = 'Mitternacht' %}{% endif %}
-	  {% set nw_o = ['Seit etwa ' ~ nw_uhr ~ ' nieselt es', 'Schon seit etwa ' ~ nw_uhr ~ ' nieselt es leicht', 'Seit etwa ' ~ nw_uhr ~ ' fällt feiner Niesel', 'Es nieselt seit etwa ' ~ nw_uhr] if state_attr('sensor.nachtwetter_kamera', 'niesel_genau') == true else ['Mindestens seit ' ~ nw_uhr ~ ' nieselt es', 'Es nieselt schon mindestens seit ' ~ nw_uhr] %}
+	  {% set nw_o = ['Seit etwa ' ~ nw_uhr ~ ' nieselt es', 'Schon seit etwa ' ~ nw_uhr ~ ' nieselt es leicht', 'Seit etwa ' ~ nw_uhr ~ ' fällt feiner Niesel', 'Es nieselt seit etwa ' ~ nw_uhr] if nd_s.genau else ['Mindestens seit ' ~ nw_uhr ~ ' nieselt es', 'Es nieselt schon mindestens seit ' ~ nw_uhr] %}
 	  {% set niesel_text = nw_o[sd.l[123] % (nw_o | count)] %}
 	{% endif %}
 	{% set night_dry          = ns.night_rain_sum <= 0.1 and ns.night_pop_max < 20 and niesel_text == '' %}
