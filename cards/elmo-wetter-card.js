@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.92 (26.12.2026): Studio - 'Nebel neu' huellt Himmel, Dach und Haus ein (bisheriger Nebel sass nur in der unteren Haelfte); live noch der alte.
 // elmo-wetter-card v4.91 (26.12.2026): Studio - Nebelschwaden am Kohlewald deutlicher (mehr Kontur, weniger Schleier, klar unter den Wolken).
 // elmo-wetter-card v4.90 (26.12.2026): Studio - Nebel am Kohlewald transparenter und kuehler im Ton, hebt sich von den Wolken ab.
 // elmo-wetter-card v4.89 (26.12.2026): Studio - Nebel am Kohlewald wabert (Form, Hoehe, Deckkraft) und bleibt fest innerhalb der Karte.
@@ -340,6 +341,7 @@ window.__ELMO_IPAD = {
     blitz: false,
     regenbogen: false,
     nebel: false,
+    nebelneu: false,     // voller Nebel neu (Studio)
     hangnebel: false,    // Nebelschwaden am Kohlewald (Studio)
     hangkamm: false,     // dichtere Nebelbank am Kohlewald (Studio)
     bodennebel: false,   // Nebel unter Sternenhimmel (gedaempfte Sterne, Mond mit Schleier)
@@ -413,7 +415,7 @@ window.__ELMO_IPAD = {
   // ELMO-Studio (03.12.2026): Anlaesse aus dem Kalender (todo.elmo_anlasse) – an/aus und eigener Zeitraum
   const KAL = (k, orig) => { if (!window.__elmoKalOk) return orig; let d; try { d = nowDate; } catch (e) { d = new Date(); } return window.__elmoKalOk(k, orig, d, sun); };
   // v1.1: solange ein Wetter-/Himmel-/Licht-Test aktiv ist, echtes Wetter ausblenden (TESTX.__echt = true -> echtes Wetter bleibt)
-  const TX = !!TESTX && !TESTX.__echt && (TESTX.__bg != null || ['regen','niesel','schnee','schneeschauer','sonne','wolken','wind','blitz','regenbogen','nebel','bodennebel','frost','frostfx','schleier','schleierdicht','sterne','mond','mondbogen','sternbild','iss','polarlicht','goldenestunde','blauestunde','abendrot','morgenrot','dunst','hangnebel','hangkamm'].some((k) => TESTX[k]));
+  const TX = !!TESTX && !TESTX.__echt && (TESTX.__bg != null || ['regen','niesel','schnee','schneeschauer','sonne','wolken','wind','blitz','regenbogen','nebel','bodennebel','frost','frostfx','schleier','schleierdicht','sterne','mond','mondbogen','sternbild','iss','polarlicht','goldenestunde','blauestunde','abendrot','morgenrot','dunst','hangnebel','hangkamm','nebelneu'].some((k) => TESTX[k]));
 
   // ===================================================================
   // WICHTIG - IPAD-EIGENE GROESSEN/ABSTAENDE (NICHT von Desktop ueberschreiben!)
@@ -896,7 +898,7 @@ window.__ELMO_IPAD = {
   const textLage = TX ? '' : (states['sensor.wetter_dashboard_text']?.attributes?.lage ?? '');
   const nieselJetzt = textLage === 'niesel' && !nowcastRain && !showSnow && !eisregenJetzt && !schneeregenJetzt;
   if (nieselJetzt || (textLage === 'regen' && !showSnow)) showRain = true;
-  const showFog = (textLage === 'nebel' && !rainMeasuredOrNowcast && !showSnow) || TEST.nebel || TEST.bodennebel;
+  const showFog = (textLage === 'nebel' && !rainMeasuredOrNowcast && !showSnow) || TEST.nebel || TEST.bodennebel || TEST.nebelneu;
   if (showFog && !TEST.nebel && showRain && !rainMeasuredOrNowcast) showRain = false;
   // Himmel ueber dem Nebel (11.11.2026, Martin):
   //  'bedeckt'    : tagsueber immer; nachts bei tiefen Wolken >= 70 % (sensor.astroweather_clouds_area_low)
@@ -1830,28 +1832,40 @@ window.__ELMO_IPAD = {
   // 26.12.2026 (Martin): Nebel nur oben am Kohlewald - NUR Nebel, oben zwischen Wolken und Dach, KEIN Wald im Bild (Martin), nicht vollflaechig.
   // fetzen = duenne Schwaden und Fetzen, kamm = dichter mit Schleier. Bisher NUR im Studio (Chips), nicht live.
   const hangArt = TEST.hangkamm ? 'kamm' : (TEST.hangnebel ? 'fetzen' : '');
-  const hangHtml = !hangArt ? '' : (() => {
-    const dicht = hangArt === 'kamm', dunkel = sun === 'below_horizon';
+  // Nebel-Baukasten (26.12.2026): gleiche Machart fuer Kohlewald und vollen Nebel
+  const nebelBau = () => {
+    const dunkel = sun === 'below_horizon';
     // Jede Schwade ist ein fertiges Bild (Rauschen, waagrecht gezogen, an den Raendern ausgefranst); bewegt wird nur per transform (iPad)
     const bild = (seed, fx, fy, k, b, w) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="420" height="150" viewBox="0 0 420 150" preserveAspectRatio="none"><defs><filter id="f" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="${fx} ${fy}" numOctaves="3" seed="${seed}"/><feColorMatrix values="0 0 0 0 .82 0 0 0 0 .88 0 0 0 0 .95 ${k} 0 0 0 ${-b}"/><feGaussianBlur stdDeviation="${w} ${w * 0.7}"/></filter><radialGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="m"><rect width="420" height="150" fill="url(#g)"/></mask></defs><g mask="url(#m)"><rect width="420" height="150" filter="url(#f)"/></g></svg>`).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29');
-    const SCHLEIER = (s) => bild(s, 0.005, 0.014, 2.4, 0.85, 5), SCHWADE = (s) => bild(s, 0.006, 0.0135, 5.6, 2.35, 3), FETZEN = (s) => bild(s, 0.0075, 0.021, 4.6, 2.05, 3.6);
+    const DUNST = (s) => bild(s, 0.004, 0.009, 1.5, 0.15, 6), SCHLEIER = (s) => bild(s, 0.005, 0.014, 2.4, 0.85, 5), SCHWADE = (s) => bild(s, 0.006, 0.0135, 5.6, 2.35, 3), FETZEN = (s) => bild(s, 0.0075, 0.021, 4.6, 2.05, 3.6);
+    const rahmen = (teile, T0, H0, rund) => {
+    // Rahmen: feste Grenze innerhalb der Karte, links und rechts weich ausgeblendet - der Nebel kommt nie ueber den Kartenrand oder in den Text (Martin)
+    const L0 = -4, W0 = 112;
+    return `<style>.hang-rahmen{position:absolute; left:${L0}%; width:${W0}%; overflow:hidden; -webkit-mask-image:linear-gradient(to right, transparent 0, #000 9%, #000 90%, transparent 100%); mask-image:linear-gradient(to right, transparent 0, #000 9%, #000 90%, transparent 100%);}`
+      + `.hang-schwade{position:absolute; background-size:100% 100%; background-repeat:no-repeat; opacity:var(--ho); animation-name:hangZieh, hangAtem; animation-timing-function:ease-in-out; animation-iteration-count:infinite; animation-direction:alternate; will-change:transform, opacity;}`
+      + `@keyframes hangZieh{0%{transform:translate(calc(var(--hw) * -1), 0) scale(1, 0.92) rotate(var(--hr)) skewX(-3deg)}25%{transform:translate(calc(var(--hw) * -0.3), -2.5%) scale(1.05, 1.06) rotate(var(--hr)) skewX(2deg)}50%{transform:translate(calc(var(--hw) * 0.25), 2%) scale(0.98, 0.96) rotate(var(--hr)) skewX(5deg)}75%{transform:translate(calc(var(--hw) * 0.6), -1.5%) scale(1.06, 1.12) rotate(var(--hr)) skewX(0deg)}100%{transform:translate(var(--hw), 1.5%) scale(1.01, 0.97) rotate(var(--hr)) skewX(-4deg)}}`
+      + `@keyframes hangAtem{0%{opacity:calc(var(--ho) * 0.55)}35%{opacity:var(--ho)}65%{opacity:calc(var(--ho) * 0.72)}100%{opacity:calc(var(--ho) * 1.05)}}`
+      + `@media (prefers-reduced-motion:reduce){.hang-schwade{animation:none}}</style><div class="hang-rahmen" style="top:${T0}%; height:${H0}%;${rund === 'weich' ? ' mask-image:linear-gradient(to right, transparent 0, rgba(0,0,0,.5) 9%, #000 24%, #000 76%, rgba(0,0,0,.5) 91%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 26%, #000 82%, rgba(0,0,0,.45) 92%, transparent 100%); -webkit-mask-composite:source-in; mask-composite:intersect;' : rund ? ' -webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%, #000 48%, transparent 100%); mask-image:radial-gradient(ellipse 50% 50% at 50% 50%, #000 48%, transparent 100%);' : ''}">`
+      + teile.map(([img, l, t, w, h, o, d, weg], i) => { const a = 7 + i * 1.7, p = (x, y) => (x / y * 100).toFixed(1);
+        return `<div class="hang-schwade" style="left:${p(l - L0, W0)}%; top:${p(t - T0, H0)}%; width:${p(w, W0)}%; height:${p(h, H0)}%; --ho:${(dunkel ? o * 0.5 : o).toFixed(2)}; --hw:${weg}px; --hr:${[0, -5, 5, 7, -7][i] || 0}deg; background-image:url('${img}'); animation-duration:${d}s, ${a.toFixed(1)}s; animation-delay:${(-(nowSec % (d * 2))).toFixed(1)}s, ${(-(nowSec % (a * 2))).toFixed(1)}s;"></div>`; }).join('') + '</div>';
+    };
+    return { DUNST, SCHLEIER, SCHWADE, FETZEN, rahmen };
+  };
+  const hangHtml = !hangArt ? '' : (() => {
+    const dicht = hangArt === 'kamm', { SCHLEIER, SCHWADE, FETZEN, rahmen } = nebelBau();
     // [Bild, links, oben, Breite, Hoehe (alles % der Hausbox), Deckkraft, Dauer s, Weg px]
     const teile = dicht
       ? [[SCHLEIER(3), -9, 16, 114, 40, 0.34, 22, 5], [SCHWADE(7), -9, 21, 66, 28, 0.74, 15, 6], [SCHWADE(36), 44, 20, 61, 28, 0.74, 18, -6], [FETZEN(12), 58, 35, 46, 18, 0.62, 13, 5], [FETZEN(23), -8, 34, 40, 17, 0.62, 12, 6]]
       : [[SCHLEIER(3), -9, 20, 114, 30, 0.12, 22, 5], [SCHWADE(7), -9, 22, 58, 22, 0.62, 15, 6], [SCHWADE(36), 50, 22, 55, 22, 0.62, 18, -6], [FETZEN(12), 62, 36, 42, 15, 0.56, 12, 6], [FETZEN(23), -8, 36, 36, 14, 0.52, 14, -5]];
-    // Rahmen: feste Grenze innerhalb der Karte, links und rechts weich ausgeblendet - der Nebel kommt nie ueber den Kartenrand oder in den Text (Martin)
-    const L0 = -4, W0 = 112, H0 = 62;
-    return `<style>.hang-rahmen{position:absolute; left:${L0}%; top:0; width:${W0}%; height:${H0}%; overflow:hidden; -webkit-mask-image:linear-gradient(to right, transparent 0, #000 9%, #000 90%, transparent 100%); mask-image:linear-gradient(to right, transparent 0, #000 9%, #000 90%, transparent 100%);}`
-      + `.hang-schwade{position:absolute; background-size:100% 100%; background-repeat:no-repeat; opacity:var(--ho); animation-name:hangZieh, hangAtem; animation-timing-function:ease-in-out; animation-iteration-count:infinite; animation-direction:alternate; will-change:transform, opacity;}`
-      + `@keyframes hangZieh{0%{transform:translate(calc(var(--hw) * -1), 0) scale(1, 0.92) rotate(var(--hr)) skewX(-3deg)}25%{transform:translate(calc(var(--hw) * -0.3), -2.5%) scale(1.05, 1.06) rotate(var(--hr)) skewX(2deg)}50%{transform:translate(calc(var(--hw) * 0.25), 2%) scale(0.98, 0.96) rotate(var(--hr)) skewX(5deg)}75%{transform:translate(calc(var(--hw) * 0.6), -1.5%) scale(1.06, 1.12) rotate(var(--hr)) skewX(0deg)}100%{transform:translate(var(--hw), 1.5%) scale(1.01, 0.97) rotate(var(--hr)) skewX(-4deg)}}`
-      + `@keyframes hangAtem{0%{opacity:calc(var(--ho) * 0.55)}35%{opacity:var(--ho)}65%{opacity:calc(var(--ho) * 0.72)}100%{opacity:calc(var(--ho) * 1.05)}}`
-      + `@media (prefers-reduced-motion:reduce){.hang-schwade{animation:none}}</style><div class="hang-rahmen">`
-      + teile.map(([img, l, t, w, h, o, d, weg], i) => { const a = 7 + i * 1.7, p = (x, y) => (x / y * 100).toFixed(1);
-        return `<div class="hang-schwade" style="left:${p(l - L0, W0)}%; top:${p(t, H0)}%; width:${p(w, W0)}%; height:${p(h, H0)}%; --ho:${(dunkel ? o * 0.5 : o).toFixed(2)}; --hw:${weg}px; --hr:${[0, -5, 5, 7, -7][i] || 0}deg; background-image:url('${img}'); animation-duration:${d}s, ${a.toFixed(1)}s; animation-delay:${(-(nowSec % (d * 2))).toFixed(1)}s, ${(-(nowSec % (a * 2))).toFixed(1)}s;"></div>`; }).join('') + '</div>';
+    return rahmen(teile, 0, 62);
   })();
+  // Voller Nebel neu (26.12.2026, Martin: alter Nebel sass nur unten): huellt Himmel, Dach und Haus ein, unten am dichtesten. Bisher nur Studio (nebelneu).
+  const nebelNeu = !!TEST.nebelneu;
+  const nebelHinten = !nebelNeu ? '' : (() => { const { DUNST, SCHLEIER, SCHWADE, rahmen } = nebelBau(); return rahmen([[DUNST(6), -16, -20, 136, 140, 0.95, 30, 4], [SCHLEIER(9), -14, 10, 130, 90, 0.5, 31, -5], [SCHWADE(7), -9, 0, 74, 34, 0.38, 19, 6], [SCHWADE(36), 38, 8, 70, 34, 0.38, 23, -6]], -16, 132, true); })();
+  const nebelVorn = !nebelNeu ? '' : (() => { const { DUNST, SCHLEIER, SCHWADE, rahmen } = nebelBau(); return rahmen([[DUNST(17), -30, -6, 164, 128, 0.62, 27, -4], [DUNST(4), -30, 40, 164, 92, 0.6, 23, 5], [SCHLEIER(14), -14, 34, 130, 70, 0.35, 24, 5], [SCHWADE(15), -9, 28, 80, 34, 0.24, 17, 6], [SCHWADE(2), -9, 62, 90, 36, 0.34, 16, -6], [SCHWADE(41), 34, 58, 78, 34, 0.3, 20, -6]], -10, 116, 'weich'); })();
 
   const fogBandCount = 5;
-  const fogHtml = showFog ? Array.from({ length: fogBandCount }, (_, i) => {
+  const fogHtml = nebelNeu ? nebelVorn : showFog ? Array.from({ length: fogBandCount }, (_, i) => {
     const seed = i + 90200;
     const top = (44 + i * 8 + seededRandom(seed) * 4).toFixed(1);
     const height = (18 + seededRandom(seed + 5) * 8).toFixed(1);
@@ -2523,7 +2537,7 @@ window.__ELMO_IPAD = {
       z-index:0;
       pointer-events:none;
     ">
-      ${hangHtml}
+      ${hangHtml}${nebelHinten}
     </div>
     <div class="firework-fx" style="
       position:absolute;
@@ -2877,8 +2891,8 @@ window.__ELMO_IPAD = {
   // v3.7 (07.12.2026): ELMO-Schriftzug fluessiger/leuchtender (8 s weich, heller Verlauf stroemt, zarter Schein); waehrend der Text erscheint 'spricht' ELMO mit Lichthof dahinter
   const ELMO_WM = ".elmo-glow-sweep{position:relative;display:inline-block;isolation:isolate;color:rgba(255,255,255,.3)!important;font-weight:600!important}\n.elmo-glow-sweep::after{font-weight:600;background:linear-gradient(100deg,#2196f3 0%,#2f7dff 30%,#30d158 62%,#00e5ff 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;opacity:.08;filter:none!important;animation:elmo-wm-fa 10s cubic-bezier(.45,0,.55,1) var(--elmo-d8,0s) infinite!important}\n.elmo-glow-sweep::before{content:none!important}\n@keyframes elmo-wm-fa{0%,40%{opacity:.08}60%,80%{opacity:1}100%{opacity:.08}}\n@media (prefers-reduced-motion:reduce){.elmo-glow-sweep::after,.elmo-live-dot{animation:none!important}}\n.elmo-live-dot{width:2.2px!important;height:2.2px!important;margin-left:3px!important;top:-.1em!important;vertical-align:middle!important;animation:elmo-dot-at 3.5s ease-in-out var(--elmo-d5,0s) infinite!important}\n@keyframes elmo-dot-at{0%,100%{opacity:.4;transform:scale(1);box-shadow:0 0 1px .5px rgba(48,209,88,.45)}50%{opacity:1;transform:scale(1.25);box-shadow:0 0 4px 1.6px rgba(48,209,88,.85)}}\n.elmo-live-dot::before{display:none}\n.elmo-live-dot.fertig{animation:elmo-dot-dn .9s ease-out!important}\n.elmo-live-dot.fertig::before{display:block!important;width:2px;height:2px;border:.5px solid #4cf08a;animation:elmo-dot-dr 1.4s ease-out forwards!important}\n@keyframes elmo-dot-dn{0%{transform:scale(1.8);opacity:1;background:#c8ffe0;box-shadow:0 0 3px 1px rgba(76,240,138,.95)}100%{transform:scale(1);opacity:.7;background:#30d158;box-shadow:0 0 1.5px .5px rgba(48,209,88,.6)}}\n@keyframes elmo-dot-dr{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}40%{opacity:.6}100%{opacity:0;transform:translate(-50%,-50%) scale(5.5)}}\n.elmo-live-dot.spricht{animation:elmo-dot-sp .7s ease-in-out infinite!important;background:#4cf08a!important;opacity:.7;box-shadow:0 0 1.5px .6px rgba(150,205,255,.6)}\n.elmo-live-dot.spricht.wort{animation:elmo-dot-w .24s ease-out!important}\n@keyframes elmo-dot-sp{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.6);opacity:1}}\n@keyframes elmo-dot-w{0%{transform:scale(1.9);opacity:1;background:#8fc6ff;box-shadow:0 0 3px 1.2px rgba(170,215,255,1)}25%{transform:scale(1.6);background:#5aa8ff}100%{transform:scale(1);opacity:.7;background:#4cf08a;box-shadow:0 0 1.5px .6px rgba(150,205,255,.6)}}";
   const TRIGGERS = ["sensor.time", "binary_sensor.gw1100a_wind_sturm", "binary_sensor.gw1100a_wind_sehr_kraeftig", "binary_sensor.gw1100a_wind_spuerbar", "binary_sensor.gw1100a_boe_kraeftig", "binary_sensor.gw1100a_boe_stuermisch", "binary_sensor.gw1100a_boe_orkanartig", "sensor.international_space_station_iss_pass_0", "sensor.moon_api", "sensor.himmelsglut_hinweis", "input_text.sonnen_cam_glut_quelle", "sensor.sonnen_entscheidung", "input_boolean.regen_tau_artefakt"];
-  const GROUPS = [["Wetter", ["regen", "niesel", "schnee", "schneeschauer", "sonne", "wolken", "wind", "blitz", "regenbogen", "nebel", "bodennebel", "hangnebel", "hangkamm", "frost", "frostfx", "schleier", "schleierdicht", "dunst"]], ["Himmel", ["sterne", "mond", "mondbogen", "mondhof", "sternbild", "iss", "polarlicht"]], ["Licht", ["goldenestunde", "blauestunde", "abendrot", "morgenrot", "glut_leicht", "glut_kraeftig"]], ["Dämmerung (eine)", ["daemmerung_golden", "daemmerung_rot", "daemmerung_dunst", "daemmerung_keine"]], ["Besonderes", ["sauna", "santa", "nikolaus", "hase", "halloween", "weihnachtsbaum", "feuerwerk", "ballons", "herzfeuerwerk", "hubschrauber", "kraniche"]], ["Hausbild (eins)", ["hausTag", "hausBewoelktTag", "hausRegenTag", "hausSonnigFrostTag", "hausBewoelktFrostTag", "hausSonnigSchneeTag", "hausBewoelktSchneeTag", "hausNacht", "hausRegenNacht", "hausFrostNacht", "hausSchneeNacht"]]];
-  const LBL = {"niesel": "Niesel", "regen": "Regen", "schnee": "Schnee", "schneeschauer": "Schneeschauer", "sonne": "Sonne", "wolken": "Wolken", "wind": "Wind", "blitz": "Blitz", "regenbogen": "Regenbogen", "nebel": "Nebel", "bodennebel": "Bodennebel", "hangnebel": "Kohlewald: Nebelschwaden", "hangkamm": "Kohlewald: Nebel dichter", "frost": "Frost", "frostfx": "Frost-Effekte", "schleier": "Schleier leicht", "schleierdicht": "Schleier dicht", "dunst": "Dunst", "sterne": "Sterne", "mond": "Mond", "mondbogen": "Mondbogen", "mondhof": "Mondhof", "sternbild": "Sternbild", "iss": "ISS", "polarlicht": "Polarlicht", "goldenestunde": "Goldene Stunde", "blauestunde": "Blaue Stunde", "abendrot": "Abendrot", "morgenrot": "Morgenrot", "glut_leicht": "Glut leicht", "glut_kraeftig": "Glut kräftig", "daemmerung_golden": "golden", "daemmerung_rot": "rot", "daemmerung_dunst": "Dunst", "daemmerung_keine": "keine", "sauna": "Sauna", "santa": "Santa", "nikolaus": "Nikolaus", "hase": "Osterhase", "halloween": "Halloween", "weihnachtsbaum": "Weihnachtsbaum", "feuerwerk": "Feuerwerk", "ballons": "Ballons", "herzfeuerwerk": "Herzfeuerwerk", "hubschrauber": "Hubschrauber", "kraniche": "Kraniche", "hausTag": "Tag", "hausBewoelktTag": "bewölkt Tag", "hausRegenTag": "Regen Tag", "hausSonnigFrostTag": "sonnig Frost", "hausBewoelktFrostTag": "bewölkt Frost", "hausSonnigSchneeTag": "sonnig Schnee", "hausBewoelktSchneeTag": "bewölkt Schnee", "hausNacht": "Nacht", "hausRegenNacht": "Regen Nacht", "hausFrostNacht": "Frost Nacht", "hausSchneeNacht": "Schnee Nacht"};
+  const GROUPS = [["Wetter", ["regen", "niesel", "schnee", "schneeschauer", "sonne", "wolken", "wind", "blitz", "regenbogen", "nebel", "nebelneu", "bodennebel", "hangnebel", "hangkamm", "frost", "frostfx", "schleier", "schleierdicht", "dunst"]], ["Himmel", ["sterne", "mond", "mondbogen", "mondhof", "sternbild", "iss", "polarlicht"]], ["Licht", ["goldenestunde", "blauestunde", "abendrot", "morgenrot", "glut_leicht", "glut_kraeftig"]], ["Dämmerung (eine)", ["daemmerung_golden", "daemmerung_rot", "daemmerung_dunst", "daemmerung_keine"]], ["Besonderes", ["sauna", "santa", "nikolaus", "hase", "halloween", "weihnachtsbaum", "feuerwerk", "ballons", "herzfeuerwerk", "hubschrauber", "kraniche"]], ["Hausbild (eins)", ["hausTag", "hausBewoelktTag", "hausRegenTag", "hausSonnigFrostTag", "hausBewoelktFrostTag", "hausSonnigSchneeTag", "hausBewoelktSchneeTag", "hausNacht", "hausRegenNacht", "hausFrostNacht", "hausSchneeNacht"]]];
+  const LBL = {"niesel": "Niesel", "regen": "Regen", "schnee": "Schnee", "schneeschauer": "Schneeschauer", "sonne": "Sonne", "wolken": "Wolken", "wind": "Wind", "blitz": "Blitz", "regenbogen": "Regenbogen", "nebel": "Nebel", "nebelneu": "Nebel neu", "bodennebel": "Bodennebel", "hangnebel": "Kohlewald: Nebelschwaden", "hangkamm": "Kohlewald: Nebel dichter", "frost": "Frost", "frostfx": "Frost-Effekte", "schleier": "Schleier leicht", "schleierdicht": "Schleier dicht", "dunst": "Dunst", "sterne": "Sterne", "mond": "Mond", "mondbogen": "Mondbogen", "mondhof": "Mondhof", "sternbild": "Sternbild", "iss": "ISS", "polarlicht": "Polarlicht", "goldenestunde": "Goldene Stunde", "blauestunde": "Blaue Stunde", "abendrot": "Abendrot", "morgenrot": "Morgenrot", "glut_leicht": "Glut leicht", "glut_kraeftig": "Glut kräftig", "daemmerung_golden": "golden", "daemmerung_rot": "rot", "daemmerung_dunst": "Dunst", "daemmerung_keine": "keine", "sauna": "Sauna", "santa": "Santa", "nikolaus": "Nikolaus", "hase": "Osterhase", "halloween": "Halloween", "weihnachtsbaum": "Weihnachtsbaum", "feuerwerk": "Feuerwerk", "ballons": "Ballons", "herzfeuerwerk": "Herzfeuerwerk", "hubschrauber": "Hubschrauber", "kraniche": "Kraniche", "hausTag": "Tag", "hausBewoelktTag": "bewölkt Tag", "hausRegenTag": "Regen Tag", "hausSonnigFrostTag": "sonnig Frost", "hausBewoelktFrostTag": "bewölkt Frost", "hausSonnigSchneeTag": "sonnig Schnee", "hausBewoelktSchneeTag": "bewölkt Schnee", "hausNacht": "Nacht", "hausRegenNacht": "Regen Nacht", "hausFrostNacht": "Frost Nacht", "hausSchneeNacht": "Schnee Nacht"};
   const EXCL = ['Dämmerung (eine)', 'Hausbild (eins)'];
   // v4.12: Sonnenstand-Schnellwahl im Studio (Chip + passende Uhrzeit von heute)
   const ZP = [['g10', 'Gold 10°', 'goldenestunde', 10, true], ['g6', 'Gold 6°', 'goldenestunde', 6, true], ['g3', 'Gold 3°', 'goldenestunde', 3, true], ['g1', 'Gold 1°', 'goldenestunde', 1, true],
@@ -2936,6 +2950,7 @@ window.__ELMO_IPAD = {
     blitz: false,
     regenbogen: false,
     nebel: false,
+    nebelneu: false,     // voller Nebel neu (Studio)
     hangnebel: false,    // Nebelschwaden am Kohlewald (Studio)
     hangkamm: false,     // dichtere Nebelbank am Kohlewald (Studio)
     bodennebel: false,   // Nebel unter Sternenhimmel (gedaempfte Sterne, Mond mit Schleier)
@@ -3008,7 +3023,7 @@ window.__ELMO_IPAD = {
   // ELMO-Studio (03.12.2026): Anlaesse aus dem Kalender (todo.elmo_anlasse) – an/aus und eigener Zeitraum
   const KAL = (k, orig) => { if (!window.__elmoKalOk) return orig; let d; try { d = nowDate; } catch (e) { d = new Date(); } return window.__elmoKalOk(k, orig, d, sun); };
   // v1.1: solange ein Wetter-/Himmel-/Licht-Test aktiv ist, echtes Wetter ausblenden (TESTX.__echt = true -> echtes Wetter bleibt)
-  const TX = !!TESTX && !TESTX.__echt && (TESTX.__bg != null || ['regen','niesel','schnee','schneeschauer','sonne','wolken','wind','blitz','regenbogen','nebel','bodennebel','frost','frostfx','schleier','schleierdicht','sterne','mond','mondbogen','sternbild','iss','polarlicht','goldenestunde','blauestunde','abendrot','morgenrot','dunst','hangnebel','hangkamm'].some((k) => TESTX[k]));
+  const TX = !!TESTX && !TESTX.__echt && (TESTX.__bg != null || ['regen','niesel','schnee','schneeschauer','sonne','wolken','wind','blitz','regenbogen','nebel','bodennebel','frost','frostfx','schleier','schleierdicht','sterne','mond','mondbogen','sternbild','iss','polarlicht','goldenestunde','blauestunde','abendrot','morgenrot','dunst','hangnebel','hangkamm','nebelneu'].some((k) => TESTX[k]));
 
   const wetter = states['sensor.wetter_dashboard_text']?.state ?? '';
   const showIbis = wetter.includes('Polizeihubschrauber') || TEST.hubschrauber;
@@ -3516,7 +3531,7 @@ window.__ELMO_IPAD = {
   const textLage = TX ? '' : (states['sensor.wetter_dashboard_text']?.attributes?.lage ?? '');
   const nieselJetzt = textLage === 'niesel' && !nowcastRain && !showSnow && !eisregenJetzt && !schneeregenJetzt;
   if (nieselJetzt || (textLage === 'regen' && !showSnow)) showRain = true;
-  const showFog = (textLage === 'nebel' && !rainMeasuredOrNowcast && !showSnow) || TEST.nebel || TEST.bodennebel;
+  const showFog = (textLage === 'nebel' && !rainMeasuredOrNowcast && !showSnow) || TEST.nebel || TEST.bodennebel || TEST.nebelneu;
   if (showFog && !TEST.nebel && showRain && !rainMeasuredOrNowcast) showRain = false;
   // Himmel ueber dem Nebel (11.11.2026, Martin):
   //  'bedeckt'    : tagsueber immer; nachts bei tiefen Wolken >= 70 % (sensor.astroweather_clouds_area_low)
@@ -4550,28 +4565,40 @@ window.__ELMO_IPAD = {
   // 26.12.2026 (Martin): Nebel nur oben am Kohlewald - NUR Nebel, oben zwischen Wolken und Dach, KEIN Wald im Bild (Martin), nicht vollflaechig.
   // fetzen = duenne Schwaden und Fetzen, kamm = dichter mit Schleier. Bisher NUR im Studio (Chips), nicht live.
   const hangArt = TEST.hangkamm ? 'kamm' : (TEST.hangnebel ? 'fetzen' : '');
-  const hangHtml = !hangArt ? '' : (() => {
-    const dicht = hangArt === 'kamm', dunkel = sun === 'below_horizon';
+  // Nebel-Baukasten (26.12.2026): gleiche Machart fuer Kohlewald und vollen Nebel
+  const nebelBau = () => {
+    const dunkel = sun === 'below_horizon';
     // Jede Schwade ist ein fertiges Bild (Rauschen, waagrecht gezogen, an den Raendern ausgefranst); bewegt wird nur per transform (iPad)
     const bild = (seed, fx, fy, k, b, w) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="420" height="150" viewBox="0 0 420 150" preserveAspectRatio="none"><defs><filter id="f" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="${fx} ${fy}" numOctaves="3" seed="${seed}"/><feColorMatrix values="0 0 0 0 .82 0 0 0 0 .88 0 0 0 0 .95 ${k} 0 0 0 ${-b}"/><feGaussianBlur stdDeviation="${w} ${w * 0.7}"/></filter><radialGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="m"><rect width="420" height="150" fill="url(#g)"/></mask></defs><g mask="url(#m)"><rect width="420" height="150" filter="url(#f)"/></g></svg>`).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29');
-    const SCHLEIER = (s) => bild(s, 0.005, 0.014, 2.4, 0.85, 5), SCHWADE = (s) => bild(s, 0.006, 0.0135, 5.6, 2.35, 3), FETZEN = (s) => bild(s, 0.0075, 0.021, 4.6, 2.05, 3.6);
+    const DUNST = (s) => bild(s, 0.004, 0.009, 1.5, 0.15, 6), SCHLEIER = (s) => bild(s, 0.005, 0.014, 2.4, 0.85, 5), SCHWADE = (s) => bild(s, 0.006, 0.0135, 5.6, 2.35, 3), FETZEN = (s) => bild(s, 0.0075, 0.021, 4.6, 2.05, 3.6);
+    const rahmen = (teile, T0, H0, rund) => {
+    // Rahmen: feste Grenze innerhalb der Karte, links und rechts weich ausgeblendet - der Nebel kommt nie ueber den Kartenrand oder in den Text (Martin)
+    const L0 = -4, W0 = 112;
+    return `<style>.hang-rahmen{position:absolute; left:${L0}%; width:${W0}%; overflow:hidden; -webkit-mask-image:linear-gradient(to right, transparent 0, #000 9%, #000 90%, transparent 100%); mask-image:linear-gradient(to right, transparent 0, #000 9%, #000 90%, transparent 100%);}`
+      + `.hang-schwade{position:absolute; background-size:100% 100%; background-repeat:no-repeat; opacity:var(--ho); animation-name:hangZieh, hangAtem; animation-timing-function:ease-in-out; animation-iteration-count:infinite; animation-direction:alternate; will-change:transform, opacity;}`
+      + `@keyframes hangZieh{0%{transform:translate(calc(var(--hw) * -1), 0) scale(1, 0.92) rotate(var(--hr)) skewX(-3deg)}25%{transform:translate(calc(var(--hw) * -0.3), -2.5%) scale(1.05, 1.06) rotate(var(--hr)) skewX(2deg)}50%{transform:translate(calc(var(--hw) * 0.25), 2%) scale(0.98, 0.96) rotate(var(--hr)) skewX(5deg)}75%{transform:translate(calc(var(--hw) * 0.6), -1.5%) scale(1.06, 1.12) rotate(var(--hr)) skewX(0deg)}100%{transform:translate(var(--hw), 1.5%) scale(1.01, 0.97) rotate(var(--hr)) skewX(-4deg)}}`
+      + `@keyframes hangAtem{0%{opacity:calc(var(--ho) * 0.55)}35%{opacity:var(--ho)}65%{opacity:calc(var(--ho) * 0.72)}100%{opacity:calc(var(--ho) * 1.05)}}`
+      + `@media (prefers-reduced-motion:reduce){.hang-schwade{animation:none}}</style><div class="hang-rahmen" style="top:${T0}%; height:${H0}%;${rund === 'weich' ? ' mask-image:linear-gradient(to right, transparent 0, rgba(0,0,0,.5) 9%, #000 24%, #000 76%, rgba(0,0,0,.5) 91%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 26%, #000 82%, rgba(0,0,0,.45) 92%, transparent 100%); -webkit-mask-composite:source-in; mask-composite:intersect;' : rund ? ' -webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%, #000 48%, transparent 100%); mask-image:radial-gradient(ellipse 50% 50% at 50% 50%, #000 48%, transparent 100%);' : ''}">`
+      + teile.map(([img, l, t, w, h, o, d, weg], i) => { const a = 7 + i * 1.7, p = (x, y) => (x / y * 100).toFixed(1);
+        return `<div class="hang-schwade" style="left:${p(l - L0, W0)}%; top:${p(t - T0, H0)}%; width:${p(w, W0)}%; height:${p(h, H0)}%; --ho:${(dunkel ? o * 0.5 : o).toFixed(2)}; --hw:${weg}px; --hr:${[0, -5, 5, 7, -7][i] || 0}deg; background-image:url('${img}'); animation-duration:${d}s, ${a.toFixed(1)}s; animation-delay:${(-(nowSec % (d * 2))).toFixed(1)}s, ${(-(nowSec % (a * 2))).toFixed(1)}s;"></div>`; }).join('') + '</div>';
+    };
+    return { DUNST, SCHLEIER, SCHWADE, FETZEN, rahmen };
+  };
+  const hangHtml = !hangArt ? '' : (() => {
+    const dicht = hangArt === 'kamm', { SCHLEIER, SCHWADE, FETZEN, rahmen } = nebelBau();
     // [Bild, links, oben, Breite, Hoehe (alles % der Hausbox), Deckkraft, Dauer s, Weg px]
     const teile = dicht
       ? [[SCHLEIER(3), -9, 16, 114, 40, 0.34, 22, 5], [SCHWADE(7), -9, 21, 66, 28, 0.74, 15, 6], [SCHWADE(36), 44, 20, 61, 28, 0.74, 18, -6], [FETZEN(12), 58, 35, 46, 18, 0.62, 13, 5], [FETZEN(23), -8, 34, 40, 17, 0.62, 12, 6]]
       : [[SCHLEIER(3), -9, 20, 114, 30, 0.12, 22, 5], [SCHWADE(7), -9, 22, 58, 22, 0.62, 15, 6], [SCHWADE(36), 50, 22, 55, 22, 0.62, 18, -6], [FETZEN(12), 62, 36, 42, 15, 0.56, 12, 6], [FETZEN(23), -8, 36, 36, 14, 0.52, 14, -5]];
-    // Rahmen: feste Grenze innerhalb der Karte, links und rechts weich ausgeblendet - der Nebel kommt nie ueber den Kartenrand oder in den Text (Martin)
-    const L0 = -4, W0 = 112, H0 = 62;
-    return `<style>.hang-rahmen{position:absolute; left:${L0}%; top:0; width:${W0}%; height:${H0}%; overflow:hidden; -webkit-mask-image:linear-gradient(to right, transparent 0, #000 9%, #000 90%, transparent 100%); mask-image:linear-gradient(to right, transparent 0, #000 9%, #000 90%, transparent 100%);}`
-      + `.hang-schwade{position:absolute; background-size:100% 100%; background-repeat:no-repeat; opacity:var(--ho); animation-name:hangZieh, hangAtem; animation-timing-function:ease-in-out; animation-iteration-count:infinite; animation-direction:alternate; will-change:transform, opacity;}`
-      + `@keyframes hangZieh{0%{transform:translate(calc(var(--hw) * -1), 0) scale(1, 0.92) rotate(var(--hr)) skewX(-3deg)}25%{transform:translate(calc(var(--hw) * -0.3), -2.5%) scale(1.05, 1.06) rotate(var(--hr)) skewX(2deg)}50%{transform:translate(calc(var(--hw) * 0.25), 2%) scale(0.98, 0.96) rotate(var(--hr)) skewX(5deg)}75%{transform:translate(calc(var(--hw) * 0.6), -1.5%) scale(1.06, 1.12) rotate(var(--hr)) skewX(0deg)}100%{transform:translate(var(--hw), 1.5%) scale(1.01, 0.97) rotate(var(--hr)) skewX(-4deg)}}`
-      + `@keyframes hangAtem{0%{opacity:calc(var(--ho) * 0.55)}35%{opacity:var(--ho)}65%{opacity:calc(var(--ho) * 0.72)}100%{opacity:calc(var(--ho) * 1.05)}}`
-      + `@media (prefers-reduced-motion:reduce){.hang-schwade{animation:none}}</style><div class="hang-rahmen">`
-      + teile.map(([img, l, t, w, h, o, d, weg], i) => { const a = 7 + i * 1.7, p = (x, y) => (x / y * 100).toFixed(1);
-        return `<div class="hang-schwade" style="left:${p(l - L0, W0)}%; top:${p(t, H0)}%; width:${p(w, W0)}%; height:${p(h, H0)}%; --ho:${(dunkel ? o * 0.5 : o).toFixed(2)}; --hw:${weg}px; --hr:${[0, -5, 5, 7, -7][i] || 0}deg; background-image:url('${img}'); animation-duration:${d}s, ${a.toFixed(1)}s; animation-delay:${(-(nowSec % (d * 2))).toFixed(1)}s, ${(-(nowSec % (a * 2))).toFixed(1)}s;"></div>`; }).join('') + '</div>';
+    return rahmen(teile, 0, 62);
   })();
+  // Voller Nebel neu (26.12.2026, Martin: alter Nebel sass nur unten): huellt Himmel, Dach und Haus ein, unten am dichtesten. Bisher nur Studio (nebelneu).
+  const nebelNeu = !!TEST.nebelneu;
+  const nebelHinten = !nebelNeu ? '' : (() => { const { DUNST, SCHLEIER, SCHWADE, rahmen } = nebelBau(); return rahmen([[DUNST(6), -16, -20, 136, 140, 0.95, 30, 4], [SCHLEIER(9), -14, 10, 130, 90, 0.5, 31, -5], [SCHWADE(7), -9, 0, 74, 34, 0.38, 19, 6], [SCHWADE(36), 38, 8, 70, 34, 0.38, 23, -6]], -16, 132, true); })();
+  const nebelVorn = !nebelNeu ? '' : (() => { const { DUNST, SCHLEIER, SCHWADE, rahmen } = nebelBau(); return rahmen([[DUNST(17), -30, -6, 164, 128, 0.62, 27, -4], [DUNST(4), -30, 40, 164, 92, 0.6, 23, 5], [SCHLEIER(14), -14, 34, 130, 70, 0.35, 24, 5], [SCHWADE(15), -9, 28, 80, 34, 0.24, 17, 6], [SCHWADE(2), -9, 62, 90, 36, 0.34, 16, -6], [SCHWADE(41), 34, 58, 78, 34, 0.3, 20, -6]], -10, 116, 'weich'); })();
 
   const fogBandCount = 5;
-  const fogHtml = showFog ? Array.from({ length: fogBandCount }, (_, i) => {
+  const fogHtml = nebelNeu ? nebelVorn : showFog ? Array.from({ length: fogBandCount }, (_, i) => {
     const seed = i + 90200;
     const top = (44 + i * 8 + seededRandom(seed) * 4).toFixed(1);
     const height = (18 + seededRandom(seed + 5) * 8).toFixed(1);
@@ -5295,7 +5322,7 @@ let saunaHtml = '';
       z-index:0;
       pointer-events:none;
     ">
-      ${hangHtml}
+      ${hangHtml}${nebelHinten}
     </div>
     <div class="firework-fx" style="
       position:absolute;
@@ -5916,7 +5943,7 @@ let saunaHtml = '';
       if (any('glut_leicht', 'glut_kraeftig', 'glutfarbe', 'wolkenton', 'goldenestunde', 'abendrot', 'morgenrot', 'wolken')) t.__cond = 'partlycloudy';
       else if (sun && sun.state === 'above_horizon') t.__cond = 'sunny';
       else if (sun) t.__cond = 'clear-night';
-      if (any('hangnebel', 'hangkamm') && !any('sonne', 'wolken')) t.__cond = 'cloudy';
+      if (any('hangnebel', 'hangkamm', 'nebelneu') && !any('sonne', 'wolken')) t.__cond = 'cloudy';
       // Studio-Regler Bewoelkung (11.12.2026): bis 25 % klar, bis 65 % teils bewoelkt, darueber bewoelkt (Regen/Schnee/Blitz bleiben eigene Tests)
       if (t.__bg != null) { const tag = sun ? sun.state === 'above_horizon' : (this._hass.states['sun.sun'] || {}).state !== 'below_horizon'; const ws = true; /* v4.05: Studio immer nach Kamera-Skala */ t.__cond = t.__bg <= (ws ? 30 : 25) ? (tag ? 'sunny' : 'clear-night') : t.__bg <= (ws ? 84 : 65) ? 'partlycloudy' : 'cloudy'; } // v4.03: mit wolken_stufen Skala der Kamera (30/85)
       if (!sun) return { states: H.states, t };

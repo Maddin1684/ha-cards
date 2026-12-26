@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v2.02 (26.12.2026): Studio - Nebel neu (huellt alles ein).
 // elmo-wetter-ipad v2.01 (26.12.2026): Studio - Nebelschwaden am Kohlewald deutlicher.
 // elmo-wetter-ipad v2.00 (26.12.2026): Studio - Nebel am Kohlewald transparenter, kuehler im Ton.
 // elmo-wetter-ipad v1.99 (26.12.2026): Studio - Nebel am Kohlewald wabert, bleibt innerhalb der Karte.
@@ -120,6 +121,7 @@ window.__ELMO_IPAD = {
     blitz: false,
     regenbogen: false,
     nebel: false,
+    nebelneu: false,     // voller Nebel neu (Studio)
     hangnebel: false,    // Nebelschwaden am Kohlewald (Studio)
     hangkamm: false,     // dichtere Nebelbank am Kohlewald (Studio)
     bodennebel: false,   // Nebel unter Sternenhimmel (gedaempfte Sterne, Mond mit Schleier)
@@ -193,7 +195,7 @@ window.__ELMO_IPAD = {
   // ELMO-Studio (03.12.2026): Anlaesse aus dem Kalender (todo.elmo_anlasse) – an/aus und eigener Zeitraum
   const KAL = (k, orig) => { if (!window.__elmoKalOk) return orig; let d; try { d = nowDate; } catch (e) { d = new Date(); } return window.__elmoKalOk(k, orig, d, sun); };
   // v1.1: solange ein Wetter-/Himmel-/Licht-Test aktiv ist, echtes Wetter ausblenden (TESTX.__echt = true -> echtes Wetter bleibt)
-  const TX = !!TESTX && !TESTX.__echt && (TESTX.__bg != null || ['regen','niesel','schnee','schneeschauer','sonne','wolken','wind','blitz','regenbogen','nebel','bodennebel','frost','frostfx','schleier','schleierdicht','sterne','mond','mondbogen','sternbild','iss','polarlicht','goldenestunde','blauestunde','abendrot','morgenrot','dunst','hangnebel','hangkamm'].some((k) => TESTX[k]));
+  const TX = !!TESTX && !TESTX.__echt && (TESTX.__bg != null || ['regen','niesel','schnee','schneeschauer','sonne','wolken','wind','blitz','regenbogen','nebel','bodennebel','frost','frostfx','schleier','schleierdicht','sterne','mond','mondbogen','sternbild','iss','polarlicht','goldenestunde','blauestunde','abendrot','morgenrot','dunst','hangnebel','hangkamm','nebelneu'].some((k) => TESTX[k]));
 
   // ===================================================================
   // WICHTIG - IPAD-EIGENE GROESSEN/ABSTAENDE (NICHT von Desktop ueberschreiben!)
@@ -676,7 +678,7 @@ window.__ELMO_IPAD = {
   const textLage = TX ? '' : (states['sensor.wetter_dashboard_text']?.attributes?.lage ?? '');
   const nieselJetzt = textLage === 'niesel' && !nowcastRain && !showSnow && !eisregenJetzt && !schneeregenJetzt;
   if (nieselJetzt || (textLage === 'regen' && !showSnow)) showRain = true;
-  const showFog = (textLage === 'nebel' && !rainMeasuredOrNowcast && !showSnow) || TEST.nebel || TEST.bodennebel;
+  const showFog = (textLage === 'nebel' && !rainMeasuredOrNowcast && !showSnow) || TEST.nebel || TEST.bodennebel || TEST.nebelneu;
   if (showFog && !TEST.nebel && showRain && !rainMeasuredOrNowcast) showRain = false;
   // Himmel ueber dem Nebel (11.11.2026, Martin):
   //  'bedeckt'    : tagsueber immer; nachts bei tiefen Wolken >= 70 % (sensor.astroweather_clouds_area_low)
@@ -1610,28 +1612,40 @@ window.__ELMO_IPAD = {
   // 26.12.2026 (Martin): Nebel nur oben am Kohlewald - NUR Nebel, oben zwischen Wolken und Dach, KEIN Wald im Bild (Martin), nicht vollflaechig.
   // fetzen = duenne Schwaden und Fetzen, kamm = dichter mit Schleier. Bisher NUR im Studio (Chips), nicht live.
   const hangArt = TEST.hangkamm ? 'kamm' : (TEST.hangnebel ? 'fetzen' : '');
-  const hangHtml = !hangArt ? '' : (() => {
-    const dicht = hangArt === 'kamm', dunkel = sun === 'below_horizon';
+  // Nebel-Baukasten (26.12.2026): gleiche Machart fuer Kohlewald und vollen Nebel
+  const nebelBau = () => {
+    const dunkel = sun === 'below_horizon';
     // Jede Schwade ist ein fertiges Bild (Rauschen, waagrecht gezogen, an den Raendern ausgefranst); bewegt wird nur per transform (iPad)
     const bild = (seed, fx, fy, k, b, w) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="420" height="150" viewBox="0 0 420 150" preserveAspectRatio="none"><defs><filter id="f" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="${fx} ${fy}" numOctaves="3" seed="${seed}"/><feColorMatrix values="0 0 0 0 .82 0 0 0 0 .88 0 0 0 0 .95 ${k} 0 0 0 ${-b}"/><feGaussianBlur stdDeviation="${w} ${w * 0.7}"/></filter><radialGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="m"><rect width="420" height="150" fill="url(#g)"/></mask></defs><g mask="url(#m)"><rect width="420" height="150" filter="url(#f)"/></g></svg>`).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29');
-    const SCHLEIER = (s) => bild(s, 0.005, 0.014, 2.4, 0.85, 5), SCHWADE = (s) => bild(s, 0.006, 0.0135, 5.6, 2.35, 3), FETZEN = (s) => bild(s, 0.0075, 0.021, 4.6, 2.05, 3.6);
+    const DUNST = (s) => bild(s, 0.004, 0.009, 1.5, 0.15, 6), SCHLEIER = (s) => bild(s, 0.005, 0.014, 2.4, 0.85, 5), SCHWADE = (s) => bild(s, 0.006, 0.0135, 5.6, 2.35, 3), FETZEN = (s) => bild(s, 0.0075, 0.021, 4.6, 2.05, 3.6);
+    const rahmen = (teile, T0, H0, rund) => {
+    // Rahmen: feste Grenze innerhalb der Karte, links und rechts weich ausgeblendet - der Nebel kommt nie ueber den Kartenrand oder in den Text (Martin)
+    const L0 = -4, W0 = 112;
+    return `<style>.hang-rahmen{position:absolute; left:${L0}%; width:${W0}%; overflow:hidden; -webkit-mask-image:linear-gradient(to right, transparent 0, #000 9%, #000 90%, transparent 100%); mask-image:linear-gradient(to right, transparent 0, #000 9%, #000 90%, transparent 100%);}`
+      + `.hang-schwade{position:absolute; background-size:100% 100%; background-repeat:no-repeat; opacity:var(--ho); animation-name:hangZieh, hangAtem; animation-timing-function:ease-in-out; animation-iteration-count:infinite; animation-direction:alternate; will-change:transform, opacity;}`
+      + `@keyframes hangZieh{0%{transform:translate(calc(var(--hw) * -1), 0) scale(1, 0.92) rotate(var(--hr)) skewX(-3deg)}25%{transform:translate(calc(var(--hw) * -0.3), -2.5%) scale(1.05, 1.06) rotate(var(--hr)) skewX(2deg)}50%{transform:translate(calc(var(--hw) * 0.25), 2%) scale(0.98, 0.96) rotate(var(--hr)) skewX(5deg)}75%{transform:translate(calc(var(--hw) * 0.6), -1.5%) scale(1.06, 1.12) rotate(var(--hr)) skewX(0deg)}100%{transform:translate(var(--hw), 1.5%) scale(1.01, 0.97) rotate(var(--hr)) skewX(-4deg)}}`
+      + `@keyframes hangAtem{0%{opacity:calc(var(--ho) * 0.55)}35%{opacity:var(--ho)}65%{opacity:calc(var(--ho) * 0.72)}100%{opacity:calc(var(--ho) * 1.05)}}`
+      + `@media (prefers-reduced-motion:reduce){.hang-schwade{animation:none}}</style><div class="hang-rahmen" style="top:${T0}%; height:${H0}%;${rund === 'weich' ? ' mask-image:linear-gradient(to right, transparent 0, rgba(0,0,0,.5) 9%, #000 24%, #000 76%, rgba(0,0,0,.5) 91%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 26%, #000 82%, rgba(0,0,0,.45) 92%, transparent 100%); -webkit-mask-composite:source-in; mask-composite:intersect;' : rund ? ' -webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%, #000 48%, transparent 100%); mask-image:radial-gradient(ellipse 50% 50% at 50% 50%, #000 48%, transparent 100%);' : ''}">`
+      + teile.map(([img, l, t, w, h, o, d, weg], i) => { const a = 7 + i * 1.7, p = (x, y) => (x / y * 100).toFixed(1);
+        return `<div class="hang-schwade" style="left:${p(l - L0, W0)}%; top:${p(t - T0, H0)}%; width:${p(w, W0)}%; height:${p(h, H0)}%; --ho:${(dunkel ? o * 0.5 : o).toFixed(2)}; --hw:${weg}px; --hr:${[0, -5, 5, 7, -7][i] || 0}deg; background-image:url('${img}'); animation-duration:${d}s, ${a.toFixed(1)}s; animation-delay:${(-(nowSec % (d * 2))).toFixed(1)}s, ${(-(nowSec % (a * 2))).toFixed(1)}s;"></div>`; }).join('') + '</div>';
+    };
+    return { DUNST, SCHLEIER, SCHWADE, FETZEN, rahmen };
+  };
+  const hangHtml = !hangArt ? '' : (() => {
+    const dicht = hangArt === 'kamm', { SCHLEIER, SCHWADE, FETZEN, rahmen } = nebelBau();
     // [Bild, links, oben, Breite, Hoehe (alles % der Hausbox), Deckkraft, Dauer s, Weg px]
     const teile = dicht
       ? [[SCHLEIER(3), -9, 16, 114, 40, 0.34, 22, 5], [SCHWADE(7), -9, 21, 66, 28, 0.74, 15, 6], [SCHWADE(36), 44, 20, 61, 28, 0.74, 18, -6], [FETZEN(12), 58, 35, 46, 18, 0.62, 13, 5], [FETZEN(23), -8, 34, 40, 17, 0.62, 12, 6]]
       : [[SCHLEIER(3), -9, 20, 114, 30, 0.12, 22, 5], [SCHWADE(7), -9, 22, 58, 22, 0.62, 15, 6], [SCHWADE(36), 50, 22, 55, 22, 0.62, 18, -6], [FETZEN(12), 62, 36, 42, 15, 0.56, 12, 6], [FETZEN(23), -8, 36, 36, 14, 0.52, 14, -5]];
-    // Rahmen: feste Grenze innerhalb der Karte, links und rechts weich ausgeblendet - der Nebel kommt nie ueber den Kartenrand oder in den Text (Martin)
-    const L0 = -4, W0 = 112, H0 = 62;
-    return `<style>.hang-rahmen{position:absolute; left:${L0}%; top:0; width:${W0}%; height:${H0}%; overflow:hidden; -webkit-mask-image:linear-gradient(to right, transparent 0, #000 9%, #000 90%, transparent 100%); mask-image:linear-gradient(to right, transparent 0, #000 9%, #000 90%, transparent 100%);}`
-      + `.hang-schwade{position:absolute; background-size:100% 100%; background-repeat:no-repeat; opacity:var(--ho); animation-name:hangZieh, hangAtem; animation-timing-function:ease-in-out; animation-iteration-count:infinite; animation-direction:alternate; will-change:transform, opacity;}`
-      + `@keyframes hangZieh{0%{transform:translate(calc(var(--hw) * -1), 0) scale(1, 0.92) rotate(var(--hr)) skewX(-3deg)}25%{transform:translate(calc(var(--hw) * -0.3), -2.5%) scale(1.05, 1.06) rotate(var(--hr)) skewX(2deg)}50%{transform:translate(calc(var(--hw) * 0.25), 2%) scale(0.98, 0.96) rotate(var(--hr)) skewX(5deg)}75%{transform:translate(calc(var(--hw) * 0.6), -1.5%) scale(1.06, 1.12) rotate(var(--hr)) skewX(0deg)}100%{transform:translate(var(--hw), 1.5%) scale(1.01, 0.97) rotate(var(--hr)) skewX(-4deg)}}`
-      + `@keyframes hangAtem{0%{opacity:calc(var(--ho) * 0.55)}35%{opacity:var(--ho)}65%{opacity:calc(var(--ho) * 0.72)}100%{opacity:calc(var(--ho) * 1.05)}}`
-      + `@media (prefers-reduced-motion:reduce){.hang-schwade{animation:none}}</style><div class="hang-rahmen">`
-      + teile.map(([img, l, t, w, h, o, d, weg], i) => { const a = 7 + i * 1.7, p = (x, y) => (x / y * 100).toFixed(1);
-        return `<div class="hang-schwade" style="left:${p(l - L0, W0)}%; top:${p(t, H0)}%; width:${p(w, W0)}%; height:${p(h, H0)}%; --ho:${(dunkel ? o * 0.5 : o).toFixed(2)}; --hw:${weg}px; --hr:${[0, -5, 5, 7, -7][i] || 0}deg; background-image:url('${img}'); animation-duration:${d}s, ${a.toFixed(1)}s; animation-delay:${(-(nowSec % (d * 2))).toFixed(1)}s, ${(-(nowSec % (a * 2))).toFixed(1)}s;"></div>`; }).join('') + '</div>';
+    return rahmen(teile, 0, 62);
   })();
+  // Voller Nebel neu (26.12.2026, Martin: alter Nebel sass nur unten): huellt Himmel, Dach und Haus ein, unten am dichtesten. Bisher nur Studio (nebelneu).
+  const nebelNeu = !!TEST.nebelneu;
+  const nebelHinten = !nebelNeu ? '' : (() => { const { DUNST, SCHLEIER, SCHWADE, rahmen } = nebelBau(); return rahmen([[DUNST(6), -16, -20, 136, 140, 0.95, 30, 4], [SCHLEIER(9), -14, 10, 130, 90, 0.5, 31, -5], [SCHWADE(7), -9, 0, 74, 34, 0.38, 19, 6], [SCHWADE(36), 38, 8, 70, 34, 0.38, 23, -6]], -16, 132, true); })();
+  const nebelVorn = !nebelNeu ? '' : (() => { const { DUNST, SCHLEIER, SCHWADE, rahmen } = nebelBau(); return rahmen([[DUNST(17), -30, -6, 164, 128, 0.62, 27, -4], [DUNST(4), -30, 40, 164, 92, 0.6, 23, 5], [SCHLEIER(14), -14, 34, 130, 70, 0.35, 24, 5], [SCHWADE(15), -9, 28, 80, 34, 0.24, 17, 6], [SCHWADE(2), -9, 62, 90, 36, 0.34, 16, -6], [SCHWADE(41), 34, 58, 78, 34, 0.3, 20, -6]], -10, 116, 'weich'); })();
 
   const fogBandCount = 5;
-  const fogHtml = showFog ? Array.from({ length: fogBandCount }, (_, i) => {
+  const fogHtml = nebelNeu ? nebelVorn : showFog ? Array.from({ length: fogBandCount }, (_, i) => {
     const seed = i + 90200;
     const top = (44 + i * 8 + seededRandom(seed) * 4).toFixed(1);
     const height = (18 + seededRandom(seed + 5) * 8).toFixed(1);
@@ -2303,7 +2317,7 @@ window.__ELMO_IPAD = {
       z-index:0;
       pointer-events:none;
     ">
-      ${hangHtml}
+      ${hangHtml}${nebelHinten}
     </div>
     <div class="firework-fx" style="
       position:absolute;
