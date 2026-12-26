@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.85 (26.12.2026): Doppeltipp führt mit ELMO fragen wieder zuverlässig ins Admin-Portal – das Fragefeld öffnet erst, wenn 300 ms lang kein zweiter Tipp kommt.
 // elmo-wetter-card v4.84 (25.12.2026): Niesel nochmals rund 60 % weniger, groessere Kacheln (kein sichtbares Muster).
 // elmo-wetter-card v4.83 (25.12.2026): Niesel nochmals gut halbiert (leichter Niesel).
 // elmo-wetter-card v4.82 (25.12.2026): Niesel weniger dicht (rund 40 %), dafuer deutlicher sichtbar.
@@ -5638,10 +5639,17 @@ let saunaHtml = '';
       if (this._c.test === 'extern') window.__elmoReg[this._c.gruppe || 'standard'] = this;
       const card = r.querySelector('ha-card');
       // Doppeltipp -> Wetter-Doku (wie double_tap_action der button-card)
-      let lt = 0;
+      let lt = 0; if (this._c.fragen) card.style.touchAction = 'manipulation';
       card.addEventListener('click', (ev) => { if (this._pm) { this._posClick(ev); return; }
         // v4.72: mit fragen: jeder Tipp auf Haus/Karte wechselt zwischen Wettertext und Fragefeld; Doppeltipp führt weiter zur Wetter-Doku
-        if (this._c.fragen) { if (this._frKlick(ev)) { lt = 0; return; } const n = Date.now(); if (n - lt < 320) { lt = 0; if (this._fr) this._frZu(); this._nav(); return; } lt = n; if (!this._fr && this._tip && this._tip.el && this._tip.nb && window.nachtbericht) { this._tipWeg(); window.nachtbericht.oeffnen(this._hass); return; } this._frWechsel(ev); return; }
+        // v4.85: erster Tipp wartet 300 ms, ob ein zweiter folgt – vorher lag das Fragefeld schon unter dem zweiten Tipp und schluckte ihn
+        if (this._c.fragen) { const n = ev.timeStamp;
+          if (n - (this._frLt || -1e4) < 380) { this._frLt = 0; clearTimeout(this._frWt); if (this._fr) this._frZu(); this._nav(); return; }
+          if (this._frKlick(ev)) { this._frLt = this._fr ? 0 : n; return; }
+          this._frLt = n; const P = ev.composedPath ? ev.composedPath() : [ev.target];
+          if (this._fr) { this._frWechsel(P); return; }
+          const nb = !!(this._tip && this._tip.el && this._tip.nb && window.nachtbericht);
+          clearTimeout(this._frWt); this._frWt = setTimeout(() => { if (!this.isConnected) return; if (nb) { this._tipWeg(); window.nachtbericht.oeffnen(this._hass); return; } this._frWechsel(P); }, 300); return; }
         const n = Date.now(); if (n - lt < 320) { lt = 0; this._nav(); } else lt = n; });
       if (internal || studio) this._attachPanel(r.getElementById('tst'));
       if (studio) { this._dragInit(card); this._pinInit(card); }
@@ -6071,7 +6079,7 @@ let saunaHtml = '';
         const fm = this._fmEl || document.createElement('span'); this._fmEl = fm;
         if (neu) { fm.className = 'elmo-fragmich';
         fm.innerHTML = '<span class="fm-in"><span class="fm-t">FRAG MICH</span><svg viewBox="0 0 24 24"><defs><linearGradient id="elmo-fm-g" x1="0" x2="1"><stop offset="0" stop-color="#2f7dff"/><stop offset="1" stop-color="#30d158"/></linearGradient></defs><path fill="url(#elmo-fm-g)" d="M10,9A1,1 0 0,1 11,8A1,1 0 0,1 12,9V13.47L13.21,13.6L18.15,15.79C18.68,16.03 19,16.56 19,17.14V21.5C18.97,22.32 18.32,22.97 17.5,23H11C10.62,23 10.26,22.85 10,22.57L5.1,18.37L5.84,17.6C6.03,17.39 6.3,17.28 6.58,17.28H6.8L10,19V9"/><path class="fm-ring" d="M11,5A4,4 0 0,1 15,9C15,10.5 14.2,11.77 13,12.46V11.24C13.61,10.69 14,9.89 14,9A3,3 0 0,0 11,6A3,3 0 0,0 8,9C8,9.89 8.39,10.69 9,11.24V12.46C7.8,11.77 7,10.5 7,9A4,4 0 0,1 11,5Z"/></svg></span>';
-        fm.addEventListener('click', (e) => { e.stopPropagation(); if (fm.dataset.nb === '1' && window.nachtbericht) { this._tipWeg(); window.nachtbericht.oeffnen(this._hass); return; } this._tipWeg(); this._frAuf(); });
+        fm.addEventListener('click', (e) => { e.stopPropagation(); if (fm.dataset.nb === '1' && window.nachtbericht) { this._tipWeg(); window.nachtbericht.oeffnen(this._hass); return; } this._tipWeg(); this._frLt = e.timeStamp; this._frAuf(); });
         fm._svg = (fm.querySelector('svg') || {}).innerHTML || ''; }
         dot.after(fm);
         if (neu) { const gs = dot.previousElementSibling, ft = fm.querySelector('.fm-t');   // v4.60: Schrift + Buchstabenabstand wie ELMO
@@ -6118,7 +6126,7 @@ let saunaHtml = '';
       if (getComputedStyle(titel).position === 'static') titel.style.position = 'relative';
       const clk = this._grid.querySelector('.elmo-clk'), zr = ziel.getBoundingClientRect(), rechts = clk ? clk.getBoundingClientRect().left - 6 : titel.getBoundingClientRect().right;
       Object.assign(el.style, { left: ziel.offsetLeft + 'px', top: ziel.offsetTop + 'px', height: ziel.offsetHeight + 'px', lineHeight: ziel.offsetHeight + 'px', maxWidth: Math.max(40, rechts - zr.left) + 'px' });
-      el.addEventListener('click', (e) => { e.stopPropagation(); this._tipWeg(); if (nb && window.nachtbericht) { window.nachtbericht.oeffnen(this._hass); return; } this._frAuf(); const f = this._fr; if (!f) return; const inp = f.box.querySelector('input'); inp.value = q; inp.parentNode.classList.add('voll'); this._frRuhe(20);
+      el.addEventListener('click', (e) => { e.stopPropagation(); this._tipWeg(); if (nb && window.nachtbericht) { window.nachtbericht.oeffnen(this._hass); return; } this._frLt = e.timeStamp; this._frAuf(); const f = this._fr; if (!f) return; const inp = f.box.querySelector('input'); inp.value = q; inp.parentNode.classList.add('voll'); this._frRuhe(20);
         setTimeout(() => { try { inp.focus({ preventScroll: true }); inp.setSelectionRange(q.length, q.length); } catch (er) {} }, 80); });
       titel.appendChild(el); t.el = el; t.ziel = ziel;
       ziel.style.transition = 'opacity .7s ease-in-out';
@@ -6133,8 +6141,7 @@ let saunaHtml = '';
       if (this._fr) return false;
       return false;
     },
-    _frWechsel(ev) {   // v4.72: Tipp auf Haus/Karte (nicht auf Bedienelemente) – Fragefeld zu bzw. auf
-      const P = ev.composedPath ? ev.composedPath() : [ev.target];
+    _frWechsel(P) {   // v4.72: Tipp auf Haus/Karte (nicht auf Bedienelemente) – Fragefeld zu bzw. auf
       if (P.some((n) => n && n.nodeType === 1 && (n === this._panelEl || /^(INPUT|BUTTON|SELECT|TEXTAREA|A|LABEL)$/.test(n.tagName) || (n.hasAttribute && n.hasAttribute('data-k1'))))) return;
       if (this._fr) { if (!this._fr.busy) this._frZu(); return; }
       if (window.elmoFragen) { this._frAuf(); return; }
@@ -6160,7 +6167,7 @@ let saunaHtml = '';
         requestAnimationFrame(() => { const bx = box.querySelector('.fr-txt'), ro = box.querySelector('.fr-ro');   // v4.71: nur so viele Vorschläge, wie ganz hineinpassen
           for (let k = 0; k < 3 && ro.scrollHeight > bx.clientHeight - 2 && w.children.length; k++) w.lastElementChild.remove(); }); }
       this._frSync(); this._frRuhe(15);
-      setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 60);
+      try { inp.focus({ preventScroll: true }); } catch (e) {}
     },
     // v4.70: zuletzt beantwortete Fragen (nur auf diesem Gerät) + passende Vorschläge, zusammen 3
     _frMerk(q) { try { const K = 'elmo_fragen_zuletzt', A = JSON.parse(localStorage.getItem(K) || '[]').filter((x) => x.toLowerCase() !== q.toLowerCase()); A.unshift(q); localStorage.setItem(K, JSON.stringify(A.slice(0, 6))); } catch (e) {} },
