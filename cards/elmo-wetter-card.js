@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.89 (26.12.2026): Studio - Nebel am Kohlewald wabert (Form, Hoehe, Deckkraft) und bleibt fest innerhalb der Karte.
 // elmo-wetter-card v4.88 (26.12.2026): Studio - Nebel am Kohlewald sitzt oben (zwischen Wolken und Dach) als Schwaden, Schleier und Fetzen.
 // elmo-wetter-card v4.87 (26.12.2026): Studio - Nebel am Kohlewald ohne Wald, nur Nebelschwaden bzw. Nebelbank hinter dem Haus (Martin).
 // elmo-wetter-card v4.86 (26.12.2026): Studio - 'Kohlewald: Nebelfetzen' und 'Kohlewald: oben im Nebel' (Waldruecken hinter dem Haus, Nebel nur dort); live noch nicht sichtbar.
@@ -1834,10 +1835,17 @@ window.__ELMO_IPAD = {
     const SCHLEIER = (s) => bild(s, 0.005, 0.014, 2.4, 0.85, 5), SCHWADE = (s) => bild(s, 0.0085, 0.022, 4.2, 1.8, 3.2), FETZEN = (s) => bild(s, 0.016, 0.03, 5.6, 2.6, 2.6);
     // [Bild, links, oben, Breite, Hoehe (alles % der Hausbox), Deckkraft, Dauer s, Weg px]
     const teile = dicht
-      ? [[SCHLEIER(3), -9, 8, 114, 42, 0.62, 34, 4], [SCHWADE(11), -9, 14, 70, 30, 0.8, 24, 6], [SCHWADE(27), 40, 12, 65, 32, 0.8, 29, -6], [FETZEN(8), 56, 30, 48, 20, 0.65, 21, 5], [FETZEN(5), -8, 28, 40, 18, 0.65, 18, 6]]
-      : [[SCHLEIER(3), -9, 12, 114, 34, 0.32, 34, 4], [SCHWADE(11), -9, 19, 56, 22, 0.6, 24, 6], [SCHWADE(27), 52, 16, 53, 24, 0.62, 29, -6], [FETZEN(8), 62, 31, 42, 17, 0.6, 19, 6], [FETZEN(5), -8, 10, 38, 16, 0.5, 22, -5]];
-    return `<style>.hang-schwade{position:absolute; background-size:100% 100%; background-repeat:no-repeat; animation:hangZieh 24s ease-in-out infinite alternate; will-change:transform;}@keyframes hangZieh{from{transform:translateX(calc(var(--hw) * -1)) scaleY(0.94)}to{transform:translateX(var(--hw)) scaleY(1.06)}}@media (prefers-reduced-motion:reduce){.hang-schwade{animation:none}}</style>`
-      + teile.map(([img, l, t, w, h, o, d, weg]) => `<div class="hang-schwade" style="left:${l}%; top:${t}%; width:${w}%; height:${h}%; opacity:${(dunkel ? o * 0.5 : o).toFixed(2)}; --hw:${weg / 2}px; background-image:url('${img}'); animation-duration:${d}s; animation-delay:${(-(nowSec % (d * 2))).toFixed(1)}s;"></div>`).join('');
+      ? [[SCHLEIER(3), -9, 8, 114, 42, 0.62, 22, 5], [SCHWADE(11), -9, 14, 70, 30, 0.8, 15, 6], [SCHWADE(27), 40, 12, 65, 32, 0.8, 18, -6], [FETZEN(8), 56, 30, 48, 20, 0.65, 13, 5], [FETZEN(5), -8, 28, 40, 18, 0.65, 12, 6]]
+      : [[SCHLEIER(3), -9, 12, 114, 34, 0.32, 22, 5], [SCHWADE(11), -9, 19, 56, 22, 0.6, 15, 6], [SCHWADE(27), 52, 16, 53, 24, 0.62, 18, -6], [FETZEN(8), 62, 31, 42, 17, 0.6, 12, 6], [FETZEN(5), -8, 10, 38, 16, 0.5, 14, -5]];
+    // Rahmen: feste Grenze innerhalb der Karte, links und rechts weich ausgeblendet - der Nebel kommt nie ueber den Kartenrand oder in den Text (Martin)
+    const L0 = -4, W0 = 112, H0 = 62;
+    return `<style>.hang-rahmen{position:absolute; left:${L0}%; top:0; width:${W0}%; height:${H0}%; overflow:hidden; -webkit-mask-image:linear-gradient(to right, transparent 0, #000 9%, #000 90%, transparent 100%); mask-image:linear-gradient(to right, transparent 0, #000 9%, #000 90%, transparent 100%);}`
+      + `.hang-schwade{position:absolute; background-size:100% 100%; background-repeat:no-repeat; opacity:var(--ho); animation-name:hangZieh, hangAtem; animation-timing-function:ease-in-out; animation-iteration-count:infinite; animation-direction:alternate; will-change:transform, opacity;}`
+      + `@keyframes hangZieh{0%{transform:translate(calc(var(--hw) * -1), 0) scale(1, 0.92) skewX(-3deg)}25%{transform:translate(calc(var(--hw) * -0.3), -2.5%) scale(1.05, 1.06) skewX(2deg)}50%{transform:translate(calc(var(--hw) * 0.25), 2%) scale(0.98, 0.96) skewX(5deg)}75%{transform:translate(calc(var(--hw) * 0.6), -1.5%) scale(1.06, 1.12) skewX(0deg)}100%{transform:translate(var(--hw), 1.5%) scale(1.01, 0.97) skewX(-4deg)}}`
+      + `@keyframes hangAtem{0%{opacity:calc(var(--ho) * 0.55)}35%{opacity:var(--ho)}65%{opacity:calc(var(--ho) * 0.72)}100%{opacity:calc(var(--ho) * 1.05)}}`
+      + `@media (prefers-reduced-motion:reduce){.hang-schwade{animation:none}}</style><div class="hang-rahmen">`
+      + teile.map(([img, l, t, w, h, o, d, weg], i) => { const a = 7 + i * 1.7, p = (x, y) => (x / y * 100).toFixed(1);
+        return `<div class="hang-schwade" style="left:${p(l - L0, W0)}%; top:${p(t, H0)}%; width:${p(w, W0)}%; height:${p(h, H0)}%; --ho:${(dunkel ? o * 0.5 : o).toFixed(2)}; --hw:${weg}px; background-image:url('${img}'); animation-duration:${d}s, ${a.toFixed(1)}s; animation-delay:${(-(nowSec % (d * 2))).toFixed(1)}s, ${(-(nowSec % (a * 2))).toFixed(1)}s;"></div>`; }).join('') + '</div>';
   })();
 
   const fogBandCount = 5;
@@ -4547,10 +4555,17 @@ window.__ELMO_IPAD = {
     const SCHLEIER = (s) => bild(s, 0.005, 0.014, 2.4, 0.85, 5), SCHWADE = (s) => bild(s, 0.0085, 0.022, 4.2, 1.8, 3.2), FETZEN = (s) => bild(s, 0.016, 0.03, 5.6, 2.6, 2.6);
     // [Bild, links, oben, Breite, Hoehe (alles % der Hausbox), Deckkraft, Dauer s, Weg px]
     const teile = dicht
-      ? [[SCHLEIER(3), -9, 8, 114, 42, 0.62, 34, 4], [SCHWADE(11), -9, 14, 70, 30, 0.8, 24, 6], [SCHWADE(27), 40, 12, 65, 32, 0.8, 29, -6], [FETZEN(8), 56, 30, 48, 20, 0.65, 21, 5], [FETZEN(5), -8, 28, 40, 18, 0.65, 18, 6]]
-      : [[SCHLEIER(3), -9, 12, 114, 34, 0.32, 34, 4], [SCHWADE(11), -9, 19, 56, 22, 0.6, 24, 6], [SCHWADE(27), 52, 16, 53, 24, 0.62, 29, -6], [FETZEN(8), 62, 31, 42, 17, 0.6, 19, 6], [FETZEN(5), -8, 10, 38, 16, 0.5, 22, -5]];
-    return `<style>.hang-schwade{position:absolute; background-size:100% 100%; background-repeat:no-repeat; animation:hangZieh 24s ease-in-out infinite alternate; will-change:transform;}@keyframes hangZieh{from{transform:translateX(calc(var(--hw) * -1)) scaleY(0.94)}to{transform:translateX(var(--hw)) scaleY(1.06)}}@media (prefers-reduced-motion:reduce){.hang-schwade{animation:none}}</style>`
-      + teile.map(([img, l, t, w, h, o, d, weg]) => `<div class="hang-schwade" style="left:${l}%; top:${t}%; width:${w}%; height:${h}%; opacity:${(dunkel ? o * 0.5 : o).toFixed(2)}; --hw:${weg / 2}px; background-image:url('${img}'); animation-duration:${d}s; animation-delay:${(-(nowSec % (d * 2))).toFixed(1)}s;"></div>`).join('');
+      ? [[SCHLEIER(3), -9, 8, 114, 42, 0.62, 22, 5], [SCHWADE(11), -9, 14, 70, 30, 0.8, 15, 6], [SCHWADE(27), 40, 12, 65, 32, 0.8, 18, -6], [FETZEN(8), 56, 30, 48, 20, 0.65, 13, 5], [FETZEN(5), -8, 28, 40, 18, 0.65, 12, 6]]
+      : [[SCHLEIER(3), -9, 12, 114, 34, 0.32, 22, 5], [SCHWADE(11), -9, 19, 56, 22, 0.6, 15, 6], [SCHWADE(27), 52, 16, 53, 24, 0.62, 18, -6], [FETZEN(8), 62, 31, 42, 17, 0.6, 12, 6], [FETZEN(5), -8, 10, 38, 16, 0.5, 14, -5]];
+    // Rahmen: feste Grenze innerhalb der Karte, links und rechts weich ausgeblendet - der Nebel kommt nie ueber den Kartenrand oder in den Text (Martin)
+    const L0 = -4, W0 = 112, H0 = 62;
+    return `<style>.hang-rahmen{position:absolute; left:${L0}%; top:0; width:${W0}%; height:${H0}%; overflow:hidden; -webkit-mask-image:linear-gradient(to right, transparent 0, #000 9%, #000 90%, transparent 100%); mask-image:linear-gradient(to right, transparent 0, #000 9%, #000 90%, transparent 100%);}`
+      + `.hang-schwade{position:absolute; background-size:100% 100%; background-repeat:no-repeat; opacity:var(--ho); animation-name:hangZieh, hangAtem; animation-timing-function:ease-in-out; animation-iteration-count:infinite; animation-direction:alternate; will-change:transform, opacity;}`
+      + `@keyframes hangZieh{0%{transform:translate(calc(var(--hw) * -1), 0) scale(1, 0.92) skewX(-3deg)}25%{transform:translate(calc(var(--hw) * -0.3), -2.5%) scale(1.05, 1.06) skewX(2deg)}50%{transform:translate(calc(var(--hw) * 0.25), 2%) scale(0.98, 0.96) skewX(5deg)}75%{transform:translate(calc(var(--hw) * 0.6), -1.5%) scale(1.06, 1.12) skewX(0deg)}100%{transform:translate(var(--hw), 1.5%) scale(1.01, 0.97) skewX(-4deg)}}`
+      + `@keyframes hangAtem{0%{opacity:calc(var(--ho) * 0.55)}35%{opacity:var(--ho)}65%{opacity:calc(var(--ho) * 0.72)}100%{opacity:calc(var(--ho) * 1.05)}}`
+      + `@media (prefers-reduced-motion:reduce){.hang-schwade{animation:none}}</style><div class="hang-rahmen">`
+      + teile.map(([img, l, t, w, h, o, d, weg], i) => { const a = 7 + i * 1.7, p = (x, y) => (x / y * 100).toFixed(1);
+        return `<div class="hang-schwade" style="left:${p(l - L0, W0)}%; top:${p(t, H0)}%; width:${p(w, W0)}%; height:${p(h, H0)}%; --ho:${(dunkel ? o * 0.5 : o).toFixed(2)}; --hw:${weg}px; background-image:url('${img}'); animation-duration:${d}s, ${a.toFixed(1)}s; animation-delay:${(-(nowSec % (d * 2))).toFixed(1)}s, ${(-(nowSec % (a * 2))).toFixed(1)}s;"></div>`; }).join('') + '</div>';
   })();
 
   const fogBandCount = 5;
