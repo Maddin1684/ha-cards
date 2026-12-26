@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.22 (27.12.2026): Haustür – auch Tür-/Schloss-Symbol öffnet die Tasten, Aufschließen mit Rückfrage, Hinweis 'Aufgeschlossen: Rauchmelder / Feuerwehreinsatz' (Option schloss.grund).
 // tuer-kopf-card v4.21 (26.12.2026): Türschloss aufgeschlossen wieder zart grau statt grün (Normalzustand soll nicht auffallen).
 // tuer-kopf-card v4.20 (26.12.2026): Türschloss klein ohne Kreis – aufgeschlossen grün, abgeschlossen rot, nachts Tür offen gelb; Kreis nur noch bei Problemen.
 // tuer-kopf-card v4.19 (26.12.2026): Türschloss-Farben wie der Alarm – abgeschlossen rot (Hinweis grau), nachts offen gelb (Zeile bleibt rot), Tasten Abschließen rot / Aufschließen grün.
@@ -320,6 +321,11 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       else if (aktiv && da && v === 'unlocked' && Date.now() - Date.parse(so.last_changed) < 130000 && Date.parse(so.last_changed) > Math.max(Date.parse((to || so).last_changed) || 0, Date.parse(ao.last_changed) || 0)) t = 'Schließt gleich wieder ab';
       else if (aktiv && da && (v === 'locking' || frisch)) t = 'Wird abgeschlossen …';
       else if (aktiv && da) { col = Y; ic = 'mdi:lock-alert'; t = 'Nicht abgeschlossen'; u = weg ? 'Schloss nicht erreichbar' : 'bitte von Hand abschließen'; }
+      // v4.22: automatisch aufgeschlossen (Rauchmelder / Feuerwehreinsatz) – Helfer grund: 'Rauchmelder|02:13' bzw. 'Einsatz|02:13'
+      const gr = S.grund && H.states[S.grund] ? String(H.states[S.grund].state).split('|') : [];
+      if (gr.length === 2) { const ein = gr[0] === 'Einsatz', w = ein ? 'Feuerwehreinsatz' : 'Rauchmelder'; col = Y;
+        if (zu || weg || v === 'jammed') { t = weg ? 'Schloss nicht erreichbar' : v === 'jammed' ? 'Schloss klemmt' : 'Wird aufgeschlossen …'; u = `${w} – bitte von Hand aufschließen, falls nötig`; if (!zu) ic = 'mdi:lock-alert'; }
+        else { ic = 'mdi:lock-open-variant'; t = `Aufgeschlossen: ${w}`; u = `seit ${gr[1].replace(/[^0-9:]/g, '')}&nbsp;Uhr${ein ? '' : ' · wird nicht automatisch abgeschlossen'}`; } }
       // v4.18: von Hand auf-/abschliessen – laufender Befehl und Ergebnis
       const L = this._sl || (this._sl = {});
       if (L.ziel) { if (v === L.ziel) L.ziel = null; else if (Date.now() > L.bis) { L.ziel = null; L.fehler = Date.now() + 10000; setTimeout(() => this._schloss(), 10100); } else { t = L.ziel === 'locked' ? 'Wird abgeschlossen …' : 'Wird aufgeschlossen …'; u = ''; if (!offen) { col = W; ic = zu ? 'mdi:lock' : 'mdi:lock-open-variant'; } } }
@@ -334,12 +340,13 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       if (!sy) { sy = document.createElement('span'); sy.className = 'ss'; sy.style.cssText = 'position:absolute;left:31px;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;pointer-events:none;visibility:hidden'; sy.innerHTML = '<ha-icon style="--mdc-icon-size:11px;display:flex"></ha-icon>'; div.appendChild(sy); }
       const si = sy.firstElementChild; if (si.getAttribute('icon') !== ic) { si.setAttribute('icon', ic); si.icon = ic; }
       const kreis = ic === 'mdi:lock-alert'; sy.style.background = kreis ? col : 'none'; sy.style.left = kreis ? '31px' : '36px'; si.style.setProperty('--mdc-icon-size', kreis ? '11px' : '13px'); si.style.color = kreis ? '#412402' : col === W ? 'rgba(235,235,245,.6)' : col; // v4.21: ohne Kreis – aufgeschlossen zart grau, abgeschlossen rot, nachts offen gelb; Kreis nur bei Problem
-      const lage = (n) => { const hr = row.offsetHeight; if (hr > 20) { const tp = Math.round(row.offsetTop + hr / 2 + 2) + 'px'; if (sy.style.top !== tp) sy.style.top = tp; sy.style.visibility = ''; const tb = div.querySelector('.st'); if (tb) tb.style.height = row.offsetTop + hr + 'px'; } else if (n) setTimeout(() => lage(n - 1), 250); };
+      const lage = (n) => { const hr = row.offsetHeight; if (hr > 20) { const tp = Math.round(row.offsetTop + hr / 2 + 2) + 'px'; if (sy.style.top !== tp) sy.style.top = tp; sy.style.visibility = ''; div.querySelectorAll('.st').forEach((tb) => { tb.style.height = row.offsetTop + hr + 'px'; }); } else if (n) setTimeout(() => lage(n - 1), 250); };
       requestAnimationFrame(() => lage(12));
       // unsichtbare Tippflaeche ueber 'Geschlossen' (eigenes Element, damit das Info-Fenster der Zeile nicht mit aufgeht)
-      if (!div.querySelector('.st')) { const b = document.createElement('button'); b.className = 'st'; b.type = 'button'; b.setAttribute('aria-label', 'Haustür auf- oder abschließen');
-        b.style.cssText = 'position:absolute;right:0;top:0;width:112px;height:44px;margin:0;padding:0;border:0;background:none;box-shadow:none;outline:none;cursor:pointer;z-index:1;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none';
-        b.addEventListener('click', (ev) => { ev.stopPropagation(); if (L.ziel) return; L.auf = !L.auf; this._schloss(); }); div.appendChild(b); }
+      // v4.22: zweite Tippflaeche ueber Tuer- und Schloss-Symbol
+      if (!div.querySelector('.st')) ['right:0;width:112px', 'left:0;width:54px'].forEach((lageCss) => { const b = document.createElement('button'); b.className = 'st'; b.type = 'button'; b.setAttribute('aria-label', 'Haustür auf- oder abschließen');
+        b.style.cssText = lageCss + ';position:absolute;top:0;height:44px;margin:0;padding:0;border:0;background:none;box-shadow:none;outline:none;cursor:pointer;z-index:1;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none';
+        b.addEventListener('click', (ev) => { ev.stopPropagation(); if (L.ziel) return; L.auf = !L.auf; L.sicher = 0; this._schloss(); }); div.appendChild(b); });
       this._schlossTasten(div, S, L, { offen, zu, weg });
       let ln = div.querySelector('.sl'); if (!t) { if (ln) ln.remove(); return; }
       if (!ln) { ln = document.createElement('div'); ln.className = 'sl'; ln.style.cssText = 'padding:0 4px 8px 56px;margin-top:-2px;font-size:12px;line-height:1.35'; div.insertBefore(ln, div.querySelector('.sa')); }
@@ -348,17 +355,19 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     }
     // v4.18: Tasten unter der Haustür-Zeile – erst der zweite Tipp schaltet, nach 6 s wieder zu; oeffnet die Tuer nie (nur lock/unlock)
     _schlossTasten(div, S, L, z) {
-      let el = div.querySelector('.sa'); const zuMachen = () => { clearTimeout(L.tm); L.auf = false; this._schloss(); };
+      let el = div.querySelector('.sa'); const zuMachen = () => { clearTimeout(L.tm); L.auf = false; L.sicher = 0; this._schloss(); };
       if (!L.auf) { clearTimeout(L.tm); if (el) el.remove(); return; }
-      const art = z.weg ? 'weg' : z.zu ? 'unlock' : z.offen ? 'offen' : 'lock';
-      if (el && el.dataset.a === art) return;
+      const art = z.weg ? 'weg' : z.zu ? 'unlock' : z.offen ? 'offen' : 'lock', key = art + (art === 'unlock' && L.sicher ? '2' : '');
+      if (el && el.dataset.a === key) return;
       if (!el) { el = document.createElement('div'); el.className = 'sa'; el.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:2px 4px 8px 56px;font-size:12px;line-height:1.35;color:var(--secondary-text-color)'; div.appendChild(el); }
-      el.dataset.a = art; el.replaceChildren(); clearTimeout(L.tm); L.tm = setTimeout(zuMachen, 6000);
+      el.dataset.a = key; el.replaceChildren(); clearTimeout(L.tm); L.tm = setTimeout(zuMachen, 6000);
       if (art === 'weg' || art === 'offen') { el.textContent = art === 'weg' ? 'Schloss gerade nicht erreichbar' : 'Zum Abschließen erst die Tür schließen'; return; }
       const taste = (txt, bg, fg, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.style.cssText = `height:30px;border:0;border-radius:15px;margin:0;padding:0 14px;font:500 13px/1 inherit;font-family:inherit;background:${bg};color:${fg};cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none`; b.addEventListener('click', (ev) => { ev.stopPropagation(); fn(); }); el.appendChild(b); };
       const los = () => { L.ziel = art === 'lock' ? 'locked' : 'unlocked'; L.bis = Date.now() + 25000; L.fehler = 0; setTimeout(() => this._schloss(), 25200);
         Promise.resolve(this._hass.callService('lock', art, { entity_id: S.entity })).catch(() => { L.bis = 0; this._schloss(); }); zuMachen(); };
-      if (art === 'lock') taste('Abschließen', '#ff453a', '#ffffff', los); else taste('Aufschließen', '#30d158', '#1c1c1e', los);
+      if (art === 'lock') taste('Abschließen', '#ff453a', '#ffffff', los); else if (!L.sicher) taste('Aufschließen', '#30d158', '#1c1c1e', () => { L.sicher = Date.now(); this._schloss(); });
+      else { const f = document.createElement('b'); f.textContent = 'Wirklich aufschließen?'; f.style.cssText = 'flex:1 0 100%;font-weight:500;color:var(--primary-text-color)'; el.appendChild(f);
+        taste('Ja, aufschließen', '#30d158', '#1c1c1e', () => { if (Date.now() - L.sicher > 500) los(); }); } // v4.22: Rueckfrage, Doppeltipp zaehlt nicht
       taste('Abbrechen', 'rgba(118,118,128,.3)', '#ffffff', zuMachen);
     }
     async _build() {
