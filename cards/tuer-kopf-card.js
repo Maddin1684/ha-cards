@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.17 (26.12.2026): Türschloss als kleines Abzeichen am Tür-Symbol, 'Geschlossen' wieder überall bündig, Hinweis ohne zweites Schloss.
 // tuer-kopf-card v4.16 (26.12.2026): Türschloss-Symbol liegt nicht mehr über 'Geschlossen', Haustür-Zeile wieder normal hoch.
 // tuer-kopf-card v4.15 (26.12.2026): tueren-karte-card – Option schloss: Schloss-Symbol und Hinweis in der Haustür-Zeile (abgeschlossen grün, Problem gelb, offen rot, tagsüber weiß).
 // tuer-kopf-card v4.14 (22.12.2026): abfall-karte-card – Hinweis 'heute Abend rausstellen' rot hinter dem Datum statt Kasten, danach gruen 'steht draußen'; Fix: 'Rausgestellt' speichert wieder in HA (_hass fehlte), Tippen auf Tonne oeffnet den Abfallkalender.
@@ -318,13 +319,17 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       const sr = this._e && this._e.shadowRoot, div = sr ? [...sr.querySelectorAll('#states > div')][idx] : null;
       if (!div) { clearTimeout(this._sct); this._sct = setTimeout(() => this._schloss(), 500); return; }
       const bg = offen ? 'rgba(255,69,58,.18)' : ''; if (div.dataset.bg !== bg) { div.style.background = bg; div.dataset.bg = bg; }
-      div.style.position = 'relative'; const row = div.firstElementChild; if (row && !row.classList.contains('sl')) { row.style.display = 'block'; row.style.paddingRight = '26px'; } // v4.16: HA-Zeile ist inline, Abstand greift sonst nicht
+      // v4.17: Schloss als kleines Abzeichen unten rechts am Tuer-Symbol (wie das Haus an den Personenbildern); Texte bleiben buendig
+      div.style.position = 'relative'; const row = div.firstElementChild; if (!row) return; row.style.display = 'block';
       let sy = div.querySelector('.ss');
-      if (!sy) { sy = document.createElement('ha-icon'); sy.className = 'ss'; sy.style.cssText = '--mdc-icon-size:20px;position:absolute;right:8px;top:2px;height:40px;display:flex;align-items:center;pointer-events:none'; div.appendChild(sy); }
-      if (sy.getAttribute('icon') !== ic) { sy.setAttribute('icon', ic); sy.icon = ic; } sy.style.color = col;
+      if (!sy) { sy = document.createElement('span'); sy.className = 'ss'; sy.style.cssText = 'position:absolute;left:31px;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;pointer-events:none;visibility:hidden'; sy.innerHTML = '<ha-icon style="--mdc-icon-size:11px;display:flex"></ha-icon>'; div.appendChild(sy); }
+      const si = sy.firstElementChild; if (si.getAttribute('icon') !== ic) { si.setAttribute('icon', ic); si.icon = ic; }
+      sy.style.background = col === W ? '#6a6b82' : col; si.style.color = col === G || col === Y ? '#1c1c1e' : '#ffffff';
+      const lage = (n) => { const hr = row.offsetHeight; if (hr > 20) { const tp = Math.round(row.offsetTop + hr / 2 + 2) + 'px'; if (sy.style.top !== tp) sy.style.top = tp; sy.style.visibility = ''; } else if (n) setTimeout(() => lage(n - 1), 250); };
+      requestAnimationFrame(() => lage(12));
       let ln = div.querySelector('.sl'); if (!t) { if (ln) ln.remove(); return; }
-      if (!ln) { ln = document.createElement('div'); ln.className = 'sl'; ln.style.cssText = 'display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:16px;align-items:center;padding:0 4px 8px 0;margin-top:-2px;font-size:12px;line-height:1.35'; div.appendChild(ln); }
-      const hh = `<ha-icon icon="${ic}" style="--mdc-icon-size:18px;display:flex;justify-self:center"></ha-icon><span style="min-width:0"><b style="font-weight:500;display:block">${t}</b>${u ? `<small style="display:block;opacity:.85">${u}</small>` : ''}</span>`;
+      if (!ln) { ln = document.createElement('div'); ln.className = 'sl'; ln.style.cssText = 'padding:0 4px 8px 56px;margin-top:-2px;font-size:12px;line-height:1.35'; div.appendChild(ln); }
+      const hh = `<b style="font-weight:500;display:block">${t}</b>${u ? `<small style="display:block;opacity:.85">${u}</small>` : ''}`;
       ln.style.color = col; if (ln.dataset.h !== hh) { ln.innerHTML = hh; ln.dataset.h = hh; }
     }
     async _build() {

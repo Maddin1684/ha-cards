@@ -62,7 +62,7 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Abfalltermine: kein Kasten – Hinweis rot in der Datumszeile („Mi 23.12. · heute Abend rausstellen“), nach „Rausgestellt“ (Pille oben rechts) grün „steht draußen“. Die Pille „heute“/„morgen“ bleibt immer rot, auch nach dem Rausstellen.
 - Zeitangaben mit Tag, wenn nicht heute: „seit gestern 22:30“, „seit Montag 22:30“.
 - Zeilen-Hinweise (z. B. Badfenster) zweizeilig: fetter Titel, darunter Zusatzangaben, Texte bündig unter dem Zeilennamen, Hinweis-Icon (18 px) mittig in der Symbolspalte unter dem Zeilen-Icon; Zahl und Einheit nie trennen (`&nbsp;`). Kopf-Pillen werden nur dann zum reinen Symbol, wenn der Kartentitel sonst abgeschnitten würde (gemessen, keine feste Breitengrenze).
-- Türschloss (Haustür-Zeile): abgeschlossen grün, tagsüber nicht abgeschlossen weiß, sollte zu sein und ist es nicht gelb, Tür offen rot. Nur Schloss-Symbol und Hinweis tragen Farbe, „Geschlossen“ bleibt weiß, kein grüner Zeilenhintergrund.
+- Türschloss (Haustür-Zeile): kleines rundes Abzeichen (16 px) unten rechts am Tür-Symbol, Hinweiszeile darunter ohne eigenes Symbol; Statustexte rechts bleiben in allen Zeilen bündig. abgeschlossen grün, tagsüber nicht abgeschlossen weiß, sollte zu sein und ist es nicht gelb, Tür offen rot. Nur Abzeichen und Hinweis tragen Farbe, „Geschlossen“ bleibt weiß, kein grüner Zeilenhintergrund.
 - Dauern: unter 1 Std. „x Min.“, darüber „x Std. y Min.“ (z. B. Alarm ausgelöst „seit 1 Std. 5 Min.“); „seit“-Uhrzeiten immer mit „Uhr“, auch in der Alarm-Karte (dort ohne Dauer dahinter).
 
 ## Akuthinweis-Banner (seit 17.12.2026, `akuthinweis-card`)
