@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.15 (26.12.2026): tueren-karte-card – Option schloss: Schloss-Symbol und Hinweis in der Haustür-Zeile (abgeschlossen grün, Problem gelb, offen rot, tagsüber weiß).
 // tuer-kopf-card v4.14 (22.12.2026): abfall-karte-card – Hinweis 'heute Abend rausstellen' rot hinter dem Datum statt Kasten, danach gruen 'steht draußen'; Fix: 'Rausgestellt' speichert wieder in HA (_hass fehlte), Tippen auf Tonne oeffnet den Abfallkalender.
 // tuer-kopf-card v4.13 (22.12.2026): Wisch-Pille 'Haustür öffnen' zeigt auch auf schmaler Karte 'Wischen zum Öffnen' (11 px, 156 px breit) statt nur 'Öffnen'.
 // tuer-kopf-card v4.12 (22.12.2026): zeitplan-row Lernplan – Flieger/Laptop bei allen Tagen gleich eingerueckt.
@@ -274,7 +275,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     getCardSize() { return 2 + (this._c ? this._c.entities.length : 0); }
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
     connectedCallback() { if (this._c && !this._built) this._build(); }
-    set hass(h) { this._hass = h; if (!this._built && this._c) this._build(); if (this._k) this._k.hass = h; if (this._e) this._e.hass = h; this._bad(); }
+    set hass(h) { this._hass = h; if (!this._built && this._c) this._build(); if (this._k) this._k.hass = h; if (this._e) this._e.hass = h; this._bad(); this._schloss(); }
     // v1.2 (30.11.2026): Bad-Hinweise wie in der Abfall-Karte – 'Badfenster schliessen' (rot, wenn die Benachrichtigung ansteht) und hohe Luftfeuchte (gelb: bitte lueften / wird gelueftet)
     _bad() {
       const B = this._c && this._c.bad, H = this._hass, r = this.shadowRoot, el = r && r.getElementById('h'); if (!B || !H || !el) return;
@@ -299,12 +300,38 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       const hh = `<ha-icon icon="${icon}" style="--mdc-icon-size:18px;display:flex;justify-self:center"></ha-icon><span style="min-width:0">${t}</span>`;
       ln.style.color = col; if (ln.dataset.h !== hh) { ln.innerHTML = hh; ln.dataset.h = hh; } // kein Flackern
     }
+    // v4.15 (26.12.2026): Türschloss in der Zeile der Haustür – schloss: { entity, tuer, aktiv (Nachtverriegelung), personen: [...], bis: '11:00' }
+    _schloss() {
+      const S = this._c && this._c.schloss, H = this._hass; if (!S || !H || !S.entity) return;
+      const so = H.states[S.entity], to = H.states[S.tuer], ao = H.states[S.aktiv], v = so ? so.state : 'unavailable';
+      const offen = !!to && to.state === 'on', aktiv = !!ao && ao.state === 'on', da = !(S.personen || []).length || S.personen.some((p) => H.states[p] && H.states[p].state === 'home');
+      const seit = Math.max(...[to, ao, ...(S.personen || []).map((p) => H.states[p])].map((o) => (o ? Date.parse(o.last_changed) || 0 : 0))), frisch = Date.now() - seit < 6 * 60000; // so lange darf das Abschliessen dauern
+      const G = '#30d158', Y = '#ffd60a', R = '#ff453a', W = '#ffffff', zu = v === 'locked', weg = v === 'unavailable' || v === 'unknown';
+      let ic = zu ? 'mdi:lock' : 'mdi:lock-open-variant', col = zu ? G : W, t = '', u = '';
+      if (offen) { col = R; ic = 'mdi:lock-open-variant'; if (aktiv && da) t = 'Schließt ab, sobald die Tür zu ist'; }
+      else if (zu) t = aktiv ? `Abgeschlossen bis ${S.bis || '11:00'}&nbsp;Uhr` : 'Abgeschlossen';
+      else if (v === 'jammed') { col = Y; ic = 'mdi:lock-alert'; t = 'Schloss klemmt'; u = 'bitte von Hand prüfen'; }
+      else if (aktiv && da && (v === 'locking' || frisch)) t = 'Wird abgeschlossen …';
+      else if (aktiv && da) { col = Y; ic = 'mdi:lock-alert'; t = 'Nicht abgeschlossen'; u = weg ? 'Schloss nicht erreichbar' : 'bitte von Hand abschließen'; }
+      const idx = (this._c.entities || []).findIndex((x) => (typeof x === 'string' ? x : x && x.entity) === S.tuer);
+      const sr = this._e && this._e.shadowRoot, div = sr ? [...sr.querySelectorAll('#states > div')][idx] : null;
+      if (!div) { clearTimeout(this._sct); this._sct = setTimeout(() => this._schloss(), 500); return; }
+      const bg = offen ? 'rgba(255,69,58,.18)' : ''; if (div.dataset.bg !== bg) { div.style.background = bg; div.dataset.bg = bg; }
+      div.style.position = 'relative'; const row = div.firstElementChild; if (row && !row.classList.contains('sl')) row.style.paddingRight = '26px';
+      let sy = div.querySelector('.ss');
+      if (!sy) { sy = document.createElement('ha-icon'); sy.className = 'ss'; sy.style.cssText = '--mdc-icon-size:20px;position:absolute;right:8px;top:2px;height:40px;display:flex;align-items:center;pointer-events:none'; div.appendChild(sy); }
+      if (sy.getAttribute('icon') !== ic) { sy.setAttribute('icon', ic); sy.icon = ic; } sy.style.color = col;
+      let ln = div.querySelector('.sl'); if (!t) { if (ln) ln.remove(); return; }
+      if (!ln) { ln = document.createElement('div'); ln.className = 'sl'; ln.style.cssText = 'display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:16px;align-items:center;padding:0 4px 8px 0;margin-top:-2px;font-size:12px;line-height:1.35'; div.appendChild(ln); }
+      const hh = `<ha-icon icon="${ic}" style="--mdc-icon-size:18px;display:flex;justify-self:center"></ha-icon><span style="min-width:0"><b style="font-weight:500;display:block">${t}</b>${u ? `<small style="display:block;opacity:.85">${u}</small>` : ''}</span>`;
+      ln.style.color = col; if (ln.dataset.h !== hh) { ln.innerHTML = hh; ln.dataset.h = hh; }
+    }
     async _build() {
       const c = this._c, sig = JSON.stringify(c); if (sig === this._sig) return; this._sig = sig; this._built = true;
       const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
       if (!r.querySelector('ha-card')) r.innerHTML = '<style>:host{display:block} ha-card{padding:0;overflow:hidden} #e:empty{display:none} #h{display:flex;flex-direction:column;gap:4px;padding:0 8px 4px} #h:empty{display:none} .bh{display:flex;align-items:center;gap:10px;border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.3} .bh ha-icon{--mdc-icon-size:22px;display:flex;flex:none} .bh span{flex:1;min-width:0} .bh b{font-weight:500} .bh small{display:block;font-size:12px;opacity:.85}</style><ha-card><div id="k"></div><div id="h"></div><div id="e"></div></ha-card>';
       { const ic = [...new Set((JSON.stringify(c.entities).match(/\b(?:phu|mdi|hue|fapro):[a-z0-9-]+/g) || []))]; let hv = r.getElementById('icw'); if (!hv) { hv = document.createElement('div'); hv.id = 'icw'; hv.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none'; r.appendChild(hv); } hv.replaceChildren(...ic.map((n) => { const e = document.createElement('ha-icon'); e.setAttribute('icon', n); return e; })); } const k = document.createElement('tuer-kopf-card'); try { k.setConfig(KOPF(c)); } catch (er) {}
-      const rows = c.entities.map((x) => (typeof x === 'string' ? { entity: x } : Object.assign({}, x))).filter((o) => o.entity).map(STD).map((o) => (c.offen_hervorheben === false || (c.bad && o.entity === c.bad.fenster) ? o : HELL(o)));
+      const rows = c.entities.map((x) => (typeof x === 'string' ? { entity: x } : Object.assign({}, x))).filter((o) => o.entity).map(STD).map((o) => (c.offen_hervorheben === false || (c.bad && o.entity === c.bad.fenster) || (c.schloss && o.entity === c.schloss.tuer) ? o : HELL(o)));
       let e = null;
       if (rows.length) { const H = await (window.loadCardHelpers ? window.loadCardHelpers() : null);
         const ec = { type: 'entities', state_color: false, entities: rows, uix: { style: ZK + (c.zeilen_style || '') } };
