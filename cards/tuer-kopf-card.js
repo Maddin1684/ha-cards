@@ -305,7 +305,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       const S = this._c && this._c.schloss, H = this._hass; if (!S || !H || !S.entity) return;
       const so = H.states[S.entity], to = H.states[S.tuer], ao = H.states[S.aktiv], v = so ? so.state : 'unavailable';
       const offen = !!to && to.state === 'on', aktiv = !!ao && ao.state === 'on', da = !(S.personen || []).length || S.personen.some((p) => H.states[p] && H.states[p].state === 'home');
-      const seit = Math.max(...[to, ao, ...(S.personen || []).map((p) => H.states[p])].map((o) => (o ? Date.parse(o.last_changed) || 0 : 0))), frisch = Date.now() - seit < 6 * 60000; // so lange darf das Abschliessen dauern
+      const seit = Math.max(...[to, ao, v === 'unlocked' ? so : null, ...(S.personen || []).map((p) => H.states[p])].map((o) => (o ? Date.parse(o.last_changed) || 0 : 0))), frisch = Date.now() - seit < 6 * 60000; // so lange darf das Abschliessen dauern
       const G = '#30d158', Y = '#ffd60a', R = '#ff453a', W = '#ffffff', zu = v === 'locked', weg = v === 'unavailable' || v === 'unknown';
       let ic = zu ? 'mdi:lock' : 'mdi:lock-open-variant', col = zu ? G : W, t = '', u = '';
       if (offen) { col = R; ic = 'mdi:lock-open-variant'; if (aktiv && da) t = 'Schließt ab, sobald die Tür zu ist'; }
