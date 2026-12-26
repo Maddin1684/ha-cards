@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.19 (26.12.2026): Türschloss-Farben wie der Alarm – abgeschlossen rot (Hinweis grau), nachts offen gelb (Zeile bleibt rot), Tasten Abschließen rot / Aufschließen grün.
 // tuer-kopf-card v4.18 (26.12.2026): Tippen auf 'Geschlossen' der Haustür zeigt Abschließen/Aufschließen (öffnet die Tür nicht); offenes Schloss tagsüber nur noch zart ohne Kreis.
 // tuer-kopf-card v4.17 (26.12.2026): Türschloss als kleines Abzeichen am Tür-Symbol, 'Geschlossen' wieder überall bündig, Hinweis ohne zweites Schloss.
 // tuer-kopf-card v4.16 (26.12.2026): Türschloss-Symbol liegt nicht mehr über 'Geschlossen', Haustür-Zeile wieder normal hoch.
@@ -309,9 +310,9 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       const so = H.states[S.entity], to = H.states[S.tuer], ao = H.states[S.aktiv], v = so ? so.state : 'unavailable';
       const offen = !!to && to.state === 'on', aktiv = !!ao && ao.state === 'on', da = !(S.personen || []).length || S.personen.some((p) => H.states[p] && H.states[p].state === 'home');
       const seit = Math.max(...[to, ao, v === 'unlocked' ? so : null, ...(S.personen || []).map((p) => H.states[p])].map((o) => (o ? Date.parse(o.last_changed) || 0 : 0))), frisch = Date.now() - seit < 6 * 60000; // so lange darf das Abschliessen dauern
-      const G = '#30d158', Y = '#ffd60a', R = '#ff453a', W = '#ffffff', zu = v === 'locked', weg = v === 'unavailable' || v === 'unknown';
-      let ic = zu ? 'mdi:lock' : 'mdi:lock-open-variant', col = zu ? G : W, t = '', u = '';
-      if (offen) { col = R; ic = 'mdi:lock-open-variant'; if (aktiv && da) t = 'Schließt ab, sobald die Tür zu ist'; }
+      const Y = '#ffd60a', R = '#ff453a', W = '#ffffff', zu = v === 'locked', weg = v === 'unavailable' || v === 'unknown';
+      let ic = zu ? 'mdi:lock' : 'mdi:lock-open-variant', col = zu ? R : W, t = '', u = ''; // v4.19: abgeschlossen rot wie der scharfe Alarm
+      if (offen) { col = zu ? R : W; if (aktiv && da) { if (!zu) col = Y; t = 'Schließt ab, sobald die Tür zu ist'; } } // Zeile selbst bleibt rot
       else if (zu) t = aktiv ? `Abgeschlossen bis ${S.bis || '11:00'}&nbsp;Uhr` : 'Abgeschlossen';
       else if (v === 'jammed') { col = Y; ic = 'mdi:lock-alert'; t = 'Schloss klemmt'; u = 'bitte von Hand prüfen'; }
       else if (aktiv && da && v === 'unlocked' && Date.now() - Date.parse(so.last_changed) < 130000 && Date.parse(so.last_changed) > Math.max(Date.parse((to || so).last_changed) || 0, Date.parse(ao.last_changed) || 0)) t = 'Schließt gleich wieder ab';
@@ -330,7 +331,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       let sy = div.querySelector('.ss');
       if (!sy) { sy = document.createElement('span'); sy.className = 'ss'; sy.style.cssText = 'position:absolute;left:31px;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;pointer-events:none;visibility:hidden'; sy.innerHTML = '<ha-icon style="--mdc-icon-size:11px;display:flex"></ha-icon>'; div.appendChild(sy); }
       const si = sy.firstElementChild; if (si.getAttribute('icon') !== ic) { si.setAttribute('icon', ic); si.icon = ic; }
-      sy.style.background = col === W ? 'none' : col; sy.style.left = col === W ? '36px' : '31px'; si.style.color = col === W ? 'rgba(235,235,245,.6)' : col === R ? '#ffffff' : '#1c1c1e'; // v4.18: Normalzustand ohne Kreis
+      sy.style.background = col === W ? 'none' : col; sy.style.left = col === W ? '36px' : '31px'; si.style.color = col === W ? 'rgba(235,235,245,.6)' : col === R ? '#ffffff' : '#412402'; // v4.18: Normalzustand ohne Kreis
       const lage = (n) => { const hr = row.offsetHeight; if (hr > 20) { const tp = Math.round(row.offsetTop + hr / 2 + 2) + 'px'; if (sy.style.top !== tp) sy.style.top = tp; sy.style.visibility = ''; const tb = div.querySelector('.st'); if (tb) tb.style.height = row.offsetTop + hr + 'px'; } else if (n) setTimeout(() => lage(n - 1), 250); };
       requestAnimationFrame(() => lage(12));
       // unsichtbare Tippflaeche ueber 'Geschlossen' (eigenes Element, damit das Info-Fenster der Zeile nicht mit aufgeht)
@@ -341,7 +342,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       let ln = div.querySelector('.sl'); if (!t) { if (ln) ln.remove(); return; }
       if (!ln) { ln = document.createElement('div'); ln.className = 'sl'; ln.style.cssText = 'padding:0 4px 8px 56px;margin-top:-2px;font-size:12px;line-height:1.35'; div.insertBefore(ln, div.querySelector('.sa')); }
       const hh = `<b style="font-weight:500;display:block">${t}</b>${u ? `<small style="display:block;opacity:.85">${u}</small>` : ''}`;
-      ln.style.color = col; if (ln.dataset.h !== hh) { ln.innerHTML = hh; ln.dataset.h = hh; }
+      ln.style.color = col === Y ? Y : 'var(--secondary-text-color)'; if (ln.dataset.h !== hh) { ln.innerHTML = hh; ln.dataset.h = hh; }
     }
     // v4.18: Tasten unter der Haustür-Zeile – erst der zweite Tipp schaltet, nach 6 s wieder zu; oeffnet die Tuer nie (nur lock/unlock)
     _schlossTasten(div, S, L, z) {
@@ -355,7 +356,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       const taste = (txt, bg, fg, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.style.cssText = `height:30px;border:0;border-radius:15px;margin:0;padding:0 14px;font:500 13px/1 inherit;font-family:inherit;background:${bg};color:${fg};cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none`; b.addEventListener('click', (ev) => { ev.stopPropagation(); fn(); }); el.appendChild(b); };
       const los = () => { L.ziel = art === 'lock' ? 'locked' : 'unlocked'; L.bis = Date.now() + 25000; L.fehler = 0; setTimeout(() => this._schloss(), 25200);
         Promise.resolve(this._hass.callService('lock', art, { entity_id: S.entity })).catch(() => { L.bis = 0; this._schloss(); }); zuMachen(); };
-      if (art === 'lock') taste('Abschließen', '#30d158', '#1c1c1e', los); else taste('Aufschließen', 'rgba(255,69,58,.2)', '#ff453a', los);
+      if (art === 'lock') taste('Abschließen', '#ff453a', '#ffffff', los); else taste('Aufschließen', '#30d158', '#1c1c1e', los);
       taste('Abbrechen', 'rgba(118,118,128,.3)', '#ffffff', zuMachen);
     }
     async _build() {
