@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.20 (26.12.2026): Türschloss klein ohne Kreis – aufgeschlossen grün, abgeschlossen rot, nachts Tür offen gelb; Kreis nur noch bei Problemen.
 // tuer-kopf-card v4.19 (26.12.2026): Türschloss-Farben wie der Alarm – abgeschlossen rot (Hinweis grau), nachts offen gelb (Zeile bleibt rot), Tasten Abschließen rot / Aufschließen grün.
 // tuer-kopf-card v4.18 (26.12.2026): Tippen auf 'Geschlossen' der Haustür zeigt Abschließen/Aufschließen (öffnet die Tür nicht); offenes Schloss tagsüber nur noch zart ohne Kreis.
 // tuer-kopf-card v4.17 (26.12.2026): Türschloss als kleines Abzeichen am Tür-Symbol, 'Geschlossen' wieder überall bündig, Hinweis ohne zweites Schloss.
@@ -331,7 +332,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       let sy = div.querySelector('.ss');
       if (!sy) { sy = document.createElement('span'); sy.className = 'ss'; sy.style.cssText = 'position:absolute;left:31px;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;pointer-events:none;visibility:hidden'; sy.innerHTML = '<ha-icon style="--mdc-icon-size:11px;display:flex"></ha-icon>'; div.appendChild(sy); }
       const si = sy.firstElementChild; if (si.getAttribute('icon') !== ic) { si.setAttribute('icon', ic); si.icon = ic; }
-      sy.style.background = col === W ? 'none' : col; sy.style.left = col === W ? '36px' : '31px'; si.style.color = col === W ? 'rgba(235,235,245,.6)' : col === R ? '#ffffff' : '#412402'; // v4.18: Normalzustand ohne Kreis
+      const kreis = ic === 'mdi:lock-alert'; sy.style.background = kreis ? col : 'none'; sy.style.left = kreis ? '31px' : '36px'; si.style.setProperty('--mdc-icon-size', kreis ? '11px' : '13px'); si.style.color = kreis ? '#412402' : col === W ? (weg ? 'rgba(235,235,245,.6)' : '#30d158') : col; // v4.20: ohne Kreis – offen gruen, abgeschlossen rot, nachts offen gelb; Kreis nur bei Problem; grau = Zustand unbekannt
       const lage = (n) => { const hr = row.offsetHeight; if (hr > 20) { const tp = Math.round(row.offsetTop + hr / 2 + 2) + 'px'; if (sy.style.top !== tp) sy.style.top = tp; sy.style.visibility = ''; const tb = div.querySelector('.st'); if (tb) tb.style.height = row.offsetTop + hr + 'px'; } else if (n) setTimeout(() => lage(n - 1), 250); };
       requestAnimationFrame(() => lage(12));
       // unsichtbare Tippflaeche ueber 'Geschlossen' (eigenes Element, damit das Info-Fenster der Zeile nicht mit aufgeht)
