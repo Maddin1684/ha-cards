@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.85 (26.12.2026): Nacht-Checks - Knopf 'Stimmt' neben 'Korrigieren'; bestaetigte und korrigierte Bilder dienen der KI als Vergleichsbilder.
 // elmo-sonnen-cam-card v1.84 (25.12.2026): Nacht-Checks einsortiert - Niesel (und ohne Ergebnis) bei Niederschlag, Nebel bei Himmel; eigene Spalte und Filter 'Nacht' entfallen, das Mond-Schild 'Nacht' bleibt im Verlauf.
 // elmo-sonnen-cam-card v1.83 (25.12.2026): Niesel-Symbol ohne Sonne (Regenwolke).
 // elmo-sonnen-cam-card v1.82 (25.12.2026): Nacht-Checks zeigen nur noch ein Hof-Bild (die KI vergleicht weiter zwei).
@@ -227,7 +228,7 @@ class ElmoSonnenCamCard extends HTMLElement {
     }
     // Nebel vom Nacht-Check (gilt wie im Wettertext 45 Min) gehoert in die Spalte Himmel
     let hIcN = hIc;
-    if (nacht && nwA && nwA[0] === 'Nebel' && nwVor <= 45) { hs = ['Nebel', '#a08cc8', true]; hIcN = 'mdi:weather-fog'; hh = ch('mdi:weather-fog', 'Nebel laut Nacht-Check (' + this._zeit(nw0.t) + (nw0.kor ? ', von dir korrigiert' : ', ' + Math.round(+nw0.si || 0) + ' % sicher') + ')', '#a08cc8', true) + hh; }
+    if (nacht && nwA && nwA[0] === 'Nebel' && nwVor <= 45) { hs = ['Nebel', '#a08cc8', true]; hIcN = 'mdi:weather-fog'; hh = ch('mdi:weather-fog', 'Nebel laut Nacht-Check (' + this._zeit(nw0.t) + (nw0.kor ? (nw0.ok ? ', von dir bestätigt' : ', von dir korrigiert') : ', ' + Math.round(+nw0.si || 0) + ' % sicher') + ')', '#a08cc8', true) + hh; }
     return spalte(hIcN, 'Himmel', hs, hh + (this._kHim || ''), hKurz) +
       spalte({ Schnee: 'mdi:weather-snowy', Regen: 'mdi:weather-rainy', Schneeregen: 'mdi:weather-snowy-rainy', Eisregen: 'mdi:weather-hail' }[this._st('sensor.niederschlagsart')] || 'mdi:weather-snowy-rainy', 'Niederschlag', nSt, nHtml + (this._kNk || ''), nK);
   }
@@ -384,7 +385,7 @@ class ElmoSonnenCamCard extends HTMLElement {
     this._lern = lern;
     nw.sort((a, b) => (a.t < b.t ? 1 : -1));
     for (const k of Object.keys(this._nwLokal)) { if (nwKor[k]) delete this._nwLokal[k]; else nwKor[k] = this._nwLokal[k]; }
-    this._nw = nw.filter((r) => new Date(r.t).getTime() >= grenze).map((r) => { const k = nwKor[r.id + '|' + r.t]; return k ? Object.assign({}, r, { ak: r.art, art: k.art, si: 100, kor: true }) : r; });
+    this._nw = nw.filter((r) => new Date(r.t).getTime() >= grenze).map((r) => { const k = nwKor[r.id + '|' + r.t]; return k ? Object.assign({}, r, { ak: r.art, art: k.art, si: 100, kor: true, ok: k.art === r.art }) : r; });
     nk.sort((a, b) => (a.t < b.t ? 1 : -1));
     for (const id of Object.keys(this._nkLokal)) { if (nkKor[id]) delete this._nkLokal[id]; else nkKor[id] = this._nkLokal[id]; }
     this._nkKorAlt = nkKor;
@@ -590,7 +591,7 @@ class ElmoSonnenCamCard extends HTMLElement {
   _nwHimmel(r) { return this._nwArt(r)[0] === 'Nebel'; }
   _nwKreis(r) {
     const u = this._nwArt(r)[0] === 'unklar';
-    const st = r.kor ? ['von dir korrigiert', '#ff453a', 'mdi:account'] : u ? ['zählt nicht', '#8e8e93', 'mdi:close-thick'] : ['Kamera entscheidet', '#bf5af2', 'mdi:camera'];
+    const st = r.ok ? ['von dir bestätigt', '#30d158', 'mdi:account'] : r.kor ? ['von dir korrigiert', '#ff453a', 'mdi:account'] : u ? ['zählt nicht', '#8e8e93', 'mdi:close-thick'] : ['Kamera entscheidet', '#bf5af2', 'mdi:camera'];
     return '<span class="wer" title="' + st[0] + '" style="background:' + st[1] + '"><ha-icon icon="' + st[2] + '"></ha-icon></span>';
   }
   _nwDetail(r) {
@@ -605,9 +606,9 @@ class ElmoSonnenCamCard extends HTMLElement {
     const info = [r.rf != null ? 'Feuchte ' + zahl(r.rf) + ' %' : '', r.sp != null ? 'Taupunkt-Abstand ' + zahl(r.sp) + ' °C' : '', r.rr != null ? 'Regenmesser ' + (r.rr > 0 ? zahl(r.rr) + ' mm/h' : 'nichts') : '', r.src ? r.src : ''].filter((x) => x).join(' · ');
     let kor = '';
     if (this._hass && this._hass.user && this._hass.user.is_admin) {
-      if (r.kor) kor = '<div class="hinweis">Von dir korrigiert · KI sagte: ' + this._esc(r.ak) + '</div>';
+      if (r.kor) kor = '<div class="hinweis">' + (r.ok ? 'Von dir bestätigt' : 'Von dir korrigiert · KI sagte: ' + this._esc(r.ak)) + ' · dient der KI als Vergleichsbild</div>';
       else if (this._nwEdit === r.id + '|' + r.t) kor = '<div class="hinweis">Was war wirklich?</div><div class="btns">' + ['Niesel', 'Nebel', 'nichts'].map((a) => '<button data-act="nwok" data-id="' + r.id + '" data-t="' + this._esc(r.t) + '" data-w="' + a + '">' + (a === 'nichts' ? 'keins von beidem' : a) + '</button>').join('') + '<button class="nkab" data-act="nwab" data-id="' + r.id + '">Abbrechen</button></div>';
-      else kor = '<div class="btns"><button class="nkkb" data-act="nwk" data-id="' + r.id + '" data-t="' + this._esc(r.t) + '">Korrigieren (optional)</button></div>';
+      else kor = '<div class="btns">' + (this._nwArt(r)[0] === 'unklar' ? '' : '<button class="nkst" data-act="nwok" data-id="' + r.id + '" data-t="' + this._esc(r.t) + '" data-w="' + this._esc(r.art) + '"><ha-icon icon="mdi:check"></ha-icon>Stimmt</button>') + '<button class="nkkb" data-act="nwk" data-id="' + r.id + '" data-t="' + this._esc(r.t) + '">Korrigieren</button></div>';
     }
     return '<div class="inl"><div class="txt">' + this._esc(r.b || '') + '</div><div class="txt">' + this._esc(info) + '</div><div class="nkb">' + th + '</div>' + kor + '</div>';
   }
@@ -616,10 +617,10 @@ class ElmoSonnenCamCard extends HTMLElement {
     const offen = n > 1 && this._gx.has(key(r0)), sel = (r) => this._nwSel === key(r), einzelAuf = n === 1 && sel(rN);
     const sq = Math.round(g.r.reduce((x, r) => x + Math.round(+r.si || 0), 0) / n);
     const lab = '<span class="lb" style="background:#5e5ce62e;color:#8e8cff"><ha-icon icon="mdi:weather-night"></ha-icon>Nacht</span>';
-    const kt = g.r.some((r) => r.kor) ? 'von dir korrigiert' : this._siSpan(sq, n > 1 ? 'Ø ' : '');
+    const kt = g.r.some((r) => r.kor) ? (g.r.every((r) => !r.kor || r.ok) ? 'von dir bestätigt' : 'von dir korrigiert') : this._siSpan(sq, n > 1 ? 'Ø ' : '');
     let h = '<div class="vr' + (einzelAuf ? ' an' : '') + '" data-act="' + (n > 1 ? 'grp' : 'nw') + '" data-id="' + this._esc(key(r0)) + '"><span class="vz">' + this._zeit(rN.t) + (n > 1 ? '<small>ab ' + this._zeit(r0.t) + '</small>' : '') + '</span>' + this._band(a[1], a[2], a[1]) + '<span class="vt"><span class="vt1 vw">' + a[0] + '</span><span class="vt2">' + lab + (n > 1 ? '×' + n + ' · ' : '') + kt + '</span></span>' + this._nwKreis(rN) + '<ha-icon class="vch" icon="mdi:chevron-' + (offen || einzelAuf ? 'up' : 'down') + '"></ha-icon></div>';
     if (offen) for (const r of g.r.slice().reverse()) {
-      h += '<div class="vr sub' + (sel(r) ? ' an' : '') + '" data-act="nw" data-id="' + this._esc(key(r)) + '"><span class="vz">' + this._zeit(r.t) + '</span>' + this._band(this._nwArt(r)[1], this._nwArt(r)[2], this._nwArt(r)[1]) + '<span class="vt"><span class="vt2">' + this._nwArt(r)[0] + ' · ' + (r.kor ? 'von dir korrigiert' : this._siSpan(Math.round(+r.si || 0))) + '</span></span>' + this._nwKreis(r) + '</div>';
+      h += '<div class="vr sub' + (sel(r) ? ' an' : '') + '" data-act="nw" data-id="' + this._esc(key(r)) + '"><span class="vz">' + this._zeit(r.t) + '</span>' + this._band(this._nwArt(r)[1], this._nwArt(r)[2], this._nwArt(r)[1]) + '<span class="vt"><span class="vt2">' + this._nwArt(r)[0] + ' · ' + (r.kor ? (r.ok ? 'von dir bestätigt' : 'von dir korrigiert') : this._siSpan(Math.round(+r.si || 0))) + '</span></span>' + this._nwKreis(r) + '</div>';
       if (sel(r)) h += this._nwDetail(r);
     } else if (einzelAuf) h += this._nwDetail(rN);
     return h;
@@ -839,7 +840,7 @@ class ElmoSonnenCamCard extends HTMLElement {
       { // v1.80: Nacht-Checks, gleiche hintereinander gebuendelt (Luecke hoechstens 65 Min)
         const wg = [];
         for (const r of wl.slice().reverse()) {
-          const k = this._nwArt(r)[0] + (r.kor ? '|k' : ''), g = wg[wg.length - 1];
+          const k = this._nwArt(r)[0] + (r.kor && !r.ok ? '|k' : ''), g = wg[wg.length - 1];
           if (g && g.k === k && new Date(r.t) - new Date(g.r[g.r.length - 1].t) <= 65 * 60000) g.r.push(r); else wg.push({ k: k, r: [r] });
         }
         for (const g of wg) ev.push({ t: new Date(g.r[g.r.length - 1].t).getTime(), nwg: g });
@@ -1005,7 +1006,7 @@ class ElmoSonnenCamCard extends HTMLElement {
       '.kc.fc{gap:4px;background:rgba(127,127,127,.18);color:var(--primary-text-color)}.sw{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(127,127,127,.55)}' +
       '.hinweis{font-size:12px;color:var(--secondary-text-color);margin-top:6px}.pad{padding:10px 0;border-top:1px solid var(--divider-color)}' +
       '.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}' +
-      '.inl button.nkkb{height:30px;border-radius:15px;border:none;padding:0 14px;background:rgba(255,214,10,.2);color:#ffd60a}.inl button.nkok{height:30px;border-radius:15px;border:none;padding:0 14px;background:#30d158;color:#000;font-weight:600}.inl button.nkab{height:30px;border-radius:15px;border:none;padding:0 14px;background:rgba(118,118,128,.3)}.inl .hinweis{font-size:12px;color:var(--secondary-text-color);margin:8px 0 2px}' + // v1.69
+      '.inl button.nkst{display:inline-flex;align-items:center;gap:5px;height:30px;border-radius:15px;border:none;padding:0 14px;background:rgba(48,209,88,.2);color:#30d158;--mdc-icon-size:16px}.inl button.nkkb{height:30px;border-radius:15px;border:none;padding:0 14px;background:rgba(255,214,10,.2);color:#ffd60a}.inl button.nkok{height:30px;border-radius:15px;border:none;padding:0 14px;background:#30d158;color:#000;font-weight:600}.inl button.nkab{height:30px;border-radius:15px;border:none;padding:0 14px;background:rgba(118,118,128,.3)}.inl .hinweis{font-size:12px;color:var(--secondary-text-color);margin:8px 0 2px}' + // v1.69
       'button{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--divider-color);background:transparent;color:var(--primary-text-color);cursor:pointer;display:inline-flex;align-items:center;gap:4px}' +
       'button ha-icon{--mdc-icon-size:16px}button:active{transform:scale(.98)}' +
       '.zl{padding:6px 0 8px;border-top:1px solid var(--divider-color)}' +
@@ -1067,7 +1068,7 @@ class ElmoSonnenCamCard extends HTMLElement {
     } else if (d.act === 'nwok') {
       const k = id + '|' + d.t, r = (this._nw || []).find((x) => x.id + '|' + x.t === k); if (!r) return;
       this._nwEdit = null; this._nwLokal[k] = { id: id, t: r.t, art: d.w };
-      this._nw = this._nw.map((x) => (x === r ? Object.assign({}, x, { ak: x.art, art: d.w, si: 100, kor: true }) : x));
+      this._nw = this._nw.map((x) => (x === r ? Object.assign({}, x, { ak: x.art, art: d.w, si: 100, kor: true, ok: x.art === d.w }) : x));
       this._render();
       try { await this._hass.callService('script', 'nachtwetter_bewertung', { id: id, zeit: r.t, ki: r.art, art: d.w }); } catch (err) { delete this._nwLokal[k]; }
       setTimeout(() => this._load(), 2000);
