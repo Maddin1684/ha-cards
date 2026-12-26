@@ -25,6 +25,13 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 
 - Admin-„warum?“-Seiten: Kopf-Pillen in der Farbe der Sache, darunter ein Hinweis mit der Begründung in einem Satz, dann Bedingungs-Zeilen (erfüllt = grüner Haken `mdi:check-circle`, nicht erfüllt = grauer Kreis, unbekannt = gelbes Fragezeichen) in Gruppen mit Urteil-Pille rechts im Abschnittskopf („trifft zu“ in der Farbe der Sache / „trifft nicht zu“ grau, Gruppe dann ausgegraut) und Zwischenzeilen „Muss alles stimmen“ / „Dazu eins davon“, Details im Aufklapper „So funktioniert …“. Niederschlagsarten: Schnee lila, Regen blau, Schneeregen Blau→Lila-Verlauf, Eisregen rot, trocken grau; warme Höhenschicht Wetter-Orange, 0-°C-Linie blau.
 
+## Hintergrund (seit 26.12.2026)
+
+- „Wellen“ (Elm mit Windrädern zwischen Lichtwellen), gesetzt im Dashboard auf oberster Ebene (`background.image`), nicht im Theme `ios26`; gilt so für alle Ansichten.
+- Übersicht: `/local/bg/elm-wellen.webp`, Deckkraft 100. iPad: eigene Hochformat-Fassung 3:4 `/local/bg/elm-wellen-ipad.webp`, Deckkraft 75.
+- Quellen in `images/bg/`; Alternativen dort: `elm-nebel.webp`, `elm-ort.webp`. Vorher: Übersicht `/local/bg/bgneu2.webp` (Theme), iPad `/local/bg-ipad3.png`.
+- Neues Bild per Downloader (Unterordner `bg`) holen und `?v=` hochzählen.
+
 ## Zeilen und Schrift
 
 - Zeile wie Wetterstation: graue Box `rgba(118,118,128,.12)`, Radius 10, Höhe 44 px, Icon frei (ohne Kreis) in 40-px-Spalte.
