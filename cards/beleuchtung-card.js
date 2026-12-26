@@ -1,3 +1,4 @@
+// beleuchtung-card v2.9 (26.12.2026): Raum-Status 'LED-Kerzen an', wenn im Raum nur die LED-Kerzen brennen (light.led_kerzen*).
 // beleuchtung-card v2.8 (11.12.2026): Lampen-Option menu: [{name, service, data, stil}] – Tippen auf den Lampennamen klappt darunter Pillen auf (z. B. An/Aus/Flackern fuer IR-Kerzen) statt das HA-Fenster zu oeffnen; stil gruen/gelb/rot/grau.
 // beleuchtung-card v2.7 (11.12.2026): Lampen-Option farbe_auswahl (input_select) zeigt eingeschaltet eine Farbauswahl-Leiste statt Helligkeit (Farben aus Option farben oder Standardliste); show_brightness_control: false blendet den Helligkeitsbalken aus; kein Balken mehr bei Lampen ohne Helligkeitswert.
 // beleuchtung-card v2.6 (04.12.2026): Kategorie-Symbole koennen svg:NAME sein (eigene Datei aus /local/icons, z. B. svg:loewe-tw).
@@ -188,8 +189,8 @@
       const anyOn = this._c.rooms.some((r) => this._lights(r).some((id) => { const x = this._st(id); return x && x.state === 'on'; }));
       if (this._c.title !== false) out.push(`<div class="hd"><span>${esc(this._c.title || 'Beleuchtung')}</span><span class="hb">${anyOn ? '<button class="off" data-alloff="1" aria-label="Alle Lichter ausschalten"><ha-icon icon="mdi:lightbulb-group-off-outline"></ha-icon>Alle ausschalten</button>' : ''}</span></div>`);
       const rows = this._c.rooms.map((r, i) => {
-        const on = this._lights(r).filter((id) => { const x = this._st(id); return x && x.state === 'on'; }).length;
-        const txt = on === 0 ? 'alle aus' : on === 1 ? '1 Licht an' : `${on} Lichter an`;
+        const an = this._lights(r).filter((id) => { const x = this._st(id); return x && x.state === 'on'; }), on = an.length;
+        const txt = on === 0 ? 'alle aus' : an.every((id) => id.startsWith('light.led_kerzen')) ? 'LED-Kerzen an' : on === 1 ? '1 Licht an' : `${on} Lichter an`;
         return `<div class="room${this._open[i] ? ' open' : ''}"><div class="r" data-i="${i}"><div class="bd">${svgIc(r.icon || 'mdi:lightbulb-group', 24)}</div>
           <div class="nm">${esc(r.name)}</div><div class="st" style="color:${on ? C.yellow : 'var(--secondary-text-color)'}">${txt}</div>
           <div class="pc"><ha-icon class="p" icon="mdi:plus-circle-outline"></ha-icon><ha-icon class="m" icon="mdi:minus-circle-outline"></ha-icon></div></div>
