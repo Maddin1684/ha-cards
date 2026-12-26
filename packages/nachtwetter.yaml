@@ -17,12 +17,14 @@ shell_command:
     ls $d/nacht_"$2"_*.jpg | sort -r | tail -n +3 | while read f; do rm -f "$f"; done; ls $d' _
     {{ id | string | regex_replace('[^A-Za-z0-9_]', '') }} {{ art | string | regex_replace('[^A-Za-z]', '') }} {{ stempel | string | regex_replace('[^0-9-]', '') }}
 
-  # data: id (Runde TTMM_HHMM), art (Nebel | keinNebel | weg = nur altes Beispiel dieser Runde entfernen)
+  # data: id (Runde TTMM_HHMM), art (Nebel | keinNebel | weg = nur altes Beispiel dieser Runde entfernen), datei (Tga_1120), zeit (Unix).
+  # Die Bildnamen wiederholen sich (2 Tage, 20-Min-Raster) – nur nehmen, wenn das Bild höchstens 5 Min neben der Runde entstand.
   wetter_ref_tag: >-
     sh -c 'd=/media/wetter_ref; mkdir -p $d; rm -f $d/tag_*_"$1".jpg; [ "$2" = weg ] && exit 0;
-    for v in gie him gar; do q=/media/sonnen_cam/"$1"_$v.jpg; [ -s "$q" ] || continue;
-    rm -f $d/tag_"$v"_"$2"_*.jpg; cp "$q" $d/tag_"$v"_"$2"_"$1".jpg; done; ls $d' _
+    for v in gie him gar; do q=/media/sonnen_cam/"$3"_$v.jpg; [ -s "$q" ] || continue;
+    a=$(( $(stat -c %Y "$q") - $4 )); [ $a -gt -300 ] && [ $a -lt 300 ] || continue; rm -f $d/tag_"$v"_"$2"_*.jpg; cp "$q" $d/tag_"$v"_"$2"_"$1".jpg; done; ls $d' _
     {{ id | string | regex_replace('[^A-Za-z0-9_]', '') }} {{ art | string | regex_replace('[^A-Za-z]', '') }}
+    {{ datei | string | regex_replace('[^A-Za-z0-9_]', '') }} {{ zeit | int(0) }}
 
   # Dateinamen der Vergleichsbilder, eine Zeile je Bild
   wetter_ref_liste: ls /media/wetter_ref 2>/dev/null; true
