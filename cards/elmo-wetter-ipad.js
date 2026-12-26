@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v2.03 (26.12.2026): Nebel neu live; Studio - Nebel am Kohlewald als weicher Dunst mit schraegen Fetzen.
 // elmo-wetter-ipad v2.02 (26.12.2026): Studio - Nebel neu (huellt alles ein).
 // elmo-wetter-ipad v2.01 (26.12.2026): Studio - Nebelschwaden am Kohlewald deutlicher.
 // elmo-wetter-ipad v2.00 (26.12.2026): Studio - Nebel am Kohlewald transparenter, kuehler im Ton.
@@ -1626,26 +1627,24 @@ window.__ELMO_IPAD = {
       + `@keyframes hangZieh{0%{transform:translate(calc(var(--hw) * -1), 0) scale(1, 0.92) rotate(var(--hr)) skewX(-3deg)}25%{transform:translate(calc(var(--hw) * -0.3), -2.5%) scale(1.05, 1.06) rotate(var(--hr)) skewX(2deg)}50%{transform:translate(calc(var(--hw) * 0.25), 2%) scale(0.98, 0.96) rotate(var(--hr)) skewX(5deg)}75%{transform:translate(calc(var(--hw) * 0.6), -1.5%) scale(1.06, 1.12) rotate(var(--hr)) skewX(0deg)}100%{transform:translate(var(--hw), 1.5%) scale(1.01, 0.97) rotate(var(--hr)) skewX(-4deg)}}`
       + `@keyframes hangAtem{0%{opacity:calc(var(--ho) * 0.55)}35%{opacity:var(--ho)}65%{opacity:calc(var(--ho) * 0.72)}100%{opacity:calc(var(--ho) * 1.05)}}`
       + `@media (prefers-reduced-motion:reduce){.hang-schwade{animation:none}}</style><div class="hang-rahmen" style="top:${T0}%; height:${H0}%;${rund === 'weich' ? ' mask-image:linear-gradient(to right, transparent 0, rgba(0,0,0,.5) 9%, #000 24%, #000 76%, rgba(0,0,0,.5) 91%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 26%, #000 82%, rgba(0,0,0,.45) 92%, transparent 100%); -webkit-mask-composite:source-in; mask-composite:intersect;' : rund ? ' -webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%, #000 48%, transparent 100%); mask-image:radial-gradient(ellipse 50% 50% at 50% 50%, #000 48%, transparent 100%);' : ''}">`
-      + teile.map(([img, l, t, w, h, o, d, weg], i) => { const a = 7 + i * 1.7, p = (x, y) => (x / y * 100).toFixed(1);
-        return `<div class="hang-schwade" style="left:${p(l - L0, W0)}%; top:${p(t - T0, H0)}%; width:${p(w, W0)}%; height:${p(h, H0)}%; --ho:${(dunkel ? o * 0.5 : o).toFixed(2)}; --hw:${weg}px; --hr:${[0, -5, 5, 7, -7][i] || 0}deg; background-image:url('${img}'); animation-duration:${d}s, ${a.toFixed(1)}s; animation-delay:${(-(nowSec % (d * 2))).toFixed(1)}s, ${(-(nowSec % (a * 2))).toFixed(1)}s;"></div>`; }).join('') + '</div>';
+      + teile.map(([img, l, t, w, h, o, d, weg, dreh], i) => { const a = 7 + i * 1.7, p = (x, y) => (x / y * 100).toFixed(1);
+        return `<div class="hang-schwade" style="left:${p(l - L0, W0)}%; top:${p(t - T0, H0)}%; width:${p(w, W0)}%; height:${p(h, H0)}%; --ho:${(dunkel ? o * 0.5 : o).toFixed(2)}; --hw:${weg}px; --hr:${dreh != null ? dreh : ([0, -5, 5, 7, -7][i] || 0)}deg; background-image:url('${img}'); animation-duration:${d}s, ${a.toFixed(1)}s; animation-delay:${(-(nowSec % (d * 2))).toFixed(1)}s, ${(-(nowSec % (a * 2))).toFixed(1)}s;"></div>`; }).join('') + '</div>';
     };
-    return { DUNST, SCHLEIER, SCHWADE, FETZEN, rahmen };
+    const RAUCH = (s) => bild(s, 0.0072, 0.0165, 3.8, 1.6, 4.2); // weiche, rundliche Fetzen (keine Streifen)
+    return { DUNST, RAUCH, SCHLEIER, SCHWADE, FETZEN, rahmen };
   };
-  const hangHtml = !hangArt ? '' : (() => {
-    const dicht = hangArt === 'kamm', { SCHLEIER, SCHWADE, FETZEN, rahmen } = nebelBau();
-    // [Bild, links, oben, Breite, Hoehe (alles % der Hausbox), Deckkraft, Dauer s, Weg px]
-    const teile = dicht
-      ? [[SCHLEIER(3), -9, 16, 114, 40, 0.34, 22, 5], [SCHWADE(7), -9, 21, 66, 28, 0.74, 15, 6], [SCHWADE(36), 44, 20, 61, 28, 0.74, 18, -6], [FETZEN(12), 58, 35, 46, 18, 0.62, 13, 5], [FETZEN(23), -8, 34, 40, 17, 0.62, 12, 6]]
-      : [[SCHLEIER(3), -9, 20, 114, 30, 0.12, 22, 5], [SCHWADE(7), -9, 22, 58, 22, 0.62, 15, 6], [SCHWADE(36), 50, 22, 55, 22, 0.62, 18, -6], [FETZEN(12), 62, 36, 42, 15, 0.56, 12, 6], [FETZEN(23), -8, 36, 36, 14, 0.52, 14, -5]];
-    return rahmen(teile, 0, 62);
-  })();
-  // Voller Nebel neu (26.12.2026, Martin: alter Nebel sass nur unten): huellt Himmel, Dach und Haus ein, unten am dichtesten. Bisher nur Studio (nebelneu).
-  const nebelNeu = !!TEST.nebelneu;
+  // Kohlewald: Dunst rund ums Dach + schraege Fetzen, ein Hauch davon VOR dem Dach - so ist es Nebel und kein Wolkenband (Martin)
+  const hangHtml = !hangArt ? '' : (() => { const { DUNST, RAUCH, rahmen } = nebelBau(), q = hangArt === 'kamm' ? 1 : 0.62;
+    return rahmen([[DUNST(6), -20, 8, 74, 56, 0.72 * q, 20, 5, 0], [DUNST(17), 46, 8, 76, 56, 0.72 * q, 23, -5, 0], [RAUCH(7), -12, 14, 52, 36, 0.6, 14, 6, -24], [RAUCH(31), 58, 14, 54, 36, 0.6, 17, -6, 24], [RAUCH(22), -8, 34, 40, 26, 0.45, 12, -5, -14], [RAUCH(3), 66, 34, 42, 26, 0.45, 13, 5, 16]], 0, 72, 'weich'); })();
+  const hangVorn = !hangArt ? '' : (() => { const { DUNST, RAUCH, rahmen } = nebelBau(), q = hangArt === 'kamm' ? 1 : 0.65;
+    return rahmen([[DUNST(4), 2, 10, 98, 46, 0.42 * q, 21, 4, 0], [RAUCH(12), 14, 18, 52, 30, 0.34 * q, 15, 6, -12], [RAUCH(19), 42, 22, 50, 30, 0.34 * q, 18, -6, 14]], 0, 64, 'weich'); })();
+  // Voller Nebel neu (26.12.2026, Martin: alter Nebel sass nur unten): huellt Himmel, Dach und Haus ein, unten am dichtesten. Live seit 26.12.2026; Bodennebel (klare Nacht) bleibt der alte unten, Studio-Chip nebel = alte Fassung zum Vergleich.
+  const nebelNeu = TEST.nebelneu || (showFog && !TEST.nebel && !TEST.bodennebel && fogSky !== 'bodennebel');
   const nebelHinten = !nebelNeu ? '' : (() => { const { DUNST, SCHLEIER, SCHWADE, rahmen } = nebelBau(); return rahmen([[DUNST(6), -16, -20, 136, 140, 0.95, 30, 4], [SCHLEIER(9), -14, 10, 130, 90, 0.5, 31, -5], [SCHWADE(7), -9, 0, 74, 34, 0.38, 19, 6], [SCHWADE(36), 38, 8, 70, 34, 0.38, 23, -6]], -16, 132, true); })();
   const nebelVorn = !nebelNeu ? '' : (() => { const { DUNST, SCHLEIER, SCHWADE, rahmen } = nebelBau(); return rahmen([[DUNST(17), -30, -6, 164, 128, 0.62, 27, -4], [DUNST(4), -30, 40, 164, 92, 0.6, 23, 5], [SCHLEIER(14), -14, 34, 130, 70, 0.35, 24, 5], [SCHWADE(15), -9, 28, 80, 34, 0.24, 17, 6], [SCHWADE(2), -9, 62, 90, 36, 0.34, 16, -6], [SCHWADE(41), 34, 58, 78, 34, 0.3, 20, -6]], -10, 116, 'weich'); })();
 
   const fogBandCount = 5;
-  const fogHtml = nebelNeu ? nebelVorn : showFog ? Array.from({ length: fogBandCount }, (_, i) => {
+  const fogHtml = nebelNeu ? nebelVorn : hangVorn ? hangVorn : showFog ? Array.from({ length: fogBandCount }, (_, i) => {
     const seed = i + 90200;
     const top = (44 + i * 8 + seededRandom(seed) * 4).toFixed(1);
     const height = (18 + seededRandom(seed + 5) * 8).toFixed(1);
