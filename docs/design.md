@@ -27,9 +27,10 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 
 ## Hintergrund (seit 26.12.2026)
 
-- „Wellen“ (Elm mit Windrädern zwischen Lichtwellen), gesetzt im Dashboard auf oberster Ebene (`background.image`), nicht im Theme `ios26`; gilt so für alle Ansichten.
-- Übersicht: `/local/bg/elm-wellen.webp`, Deckkraft 100. iPad: eigene Hochformat-Fassung 3:4 `/local/bg/elm-wellen-ipad.webp`, Deckkraft 75.
-- Quellen in `images/bg/`; Alternativen dort: `elm-nebel.webp`, `elm-ort.webp`. Vorher: Übersicht `/local/bg/bgneu2.webp` (Theme), iPad `/local/bg-ipad3.png`.
+- Gesetzt im Dashboard auf oberster Ebene (`background.image`), nicht im Theme `ios26`; gilt so für alle Ansichten.
+- Übersicht: „Wellen“ (Elm mit Windrädern zwischen Lichtwellen) `/local/bg/elm-wellen.webp`, Deckkraft 100. Vorher `/local/bg/bgneu2.webp` (Theme).
+- iPad: bleibt bewusst beim eigenen Bild `/local/bg-ipad3.png`, Deckkraft 75 (Martin wollte „Wellen“ dort nicht).
+- Quellen in `images/bg/`; nicht genutzte Alternativen: `elm-nebel.webp`, `elm-ort.webp`, `elm-wellen-ipad.webp`.
 - Neues Bild per Downloader (Unterordner `bg`) holen und `?v=` hochzählen.
 
 ## Zeilen und Schrift
