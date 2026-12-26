@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.94 (26.12.2026): Nebel neu dichter (live); Studio - Nebel am Kohlewald sitzt hoeher (um den First).
 // elmo-wetter-card v4.93 (26.12.2026): Nebel neu LIVE (Lage 'nebel' huellt Himmel, Dach und Haus ein; Bodennebel in klarer Nacht wie bisher unten). Studio - Nebel am Kohlewald umgebaut: weicher Dunst mit schraegen Fetzen um das Dach, auch davor, keine Wolkenbaender mehr.
 // elmo-wetter-card v4.92 (26.12.2026): Studio - 'Nebel neu' huellt Himmel, Dach und Haus ein (bisheriger Nebel sass nur in der unteren Haelfte); live noch der alte.
 // elmo-wetter-card v4.91 (26.12.2026): Studio - Nebelschwaden am Kohlewald deutlicher (mehr Kontur, weniger Schleier, klar unter den Wolken).
@@ -1855,13 +1856,13 @@ window.__ELMO_IPAD = {
   };
   // Kohlewald: Dunst rund ums Dach + schraege Fetzen, ein Hauch davon VOR dem Dach - so ist es Nebel und kein Wolkenband (Martin)
   const hangHtml = !hangArt ? '' : (() => { const { DUNST, RAUCH, rahmen } = nebelBau(), q = hangArt === 'kamm' ? 1 : 0.62;
-    return rahmen([[DUNST(6), -20, 8, 74, 56, 0.72 * q, 20, 5, 0], [DUNST(17), 46, 8, 76, 56, 0.72 * q, 23, -5, 0], [RAUCH(7), -12, 14, 52, 36, 0.6, 14, 6, -24], [RAUCH(31), 58, 14, 54, 36, 0.6, 17, -6, 24], [RAUCH(22), -8, 34, 40, 26, 0.45, 12, -5, -14], [RAUCH(3), 66, 34, 42, 26, 0.45, 13, 5, 16]], 0, 72, 'weich'); })();
+    return rahmen([[DUNST(6), -20, 4, 74, 50, 0.6 * q, 20, 5, 0], [DUNST(17), 46, 4, 76, 50, 0.6 * q, 23, -5, 0], [RAUCH(7), -12, 9, 52, 33, 0.58, 14, 6, -24], [RAUCH(31), 58, 9, 54, 33, 0.58, 17, -6, 24], [RAUCH(22), -8, 26, 40, 23, 0.45, 12, -5, -14], [RAUCH(3), 66, 26, 42, 23, 0.45, 13, 5, 16]], -3, 64, 'weich'); })();
   const hangVorn = !hangArt ? '' : (() => { const { DUNST, RAUCH, rahmen } = nebelBau(), q = hangArt === 'kamm' ? 1 : 0.65;
-    return rahmen([[DUNST(4), 2, 10, 98, 46, 0.42 * q, 21, 4, 0], [RAUCH(12), 14, 18, 52, 30, 0.34 * q, 15, 6, -12], [RAUCH(19), 42, 22, 50, 30, 0.34 * q, 18, -6, 14]], 0, 64, 'weich'); })();
+    return rahmen([[DUNST(4), 2, 5, 98, 44, 0.45 * q, 21, 4, 0], [RAUCH(12), 14, 12, 52, 29, 0.36 * q, 15, 6, -12], [RAUCH(19), 42, 15, 50, 29, 0.36 * q, 18, -6, 14]], -6, 62, 'weich'); })();
   // Voller Nebel neu (26.12.2026, Martin: alter Nebel sass nur unten): huellt Himmel, Dach und Haus ein, unten am dichtesten. Live seit 26.12.2026; Bodennebel (klare Nacht) bleibt der alte unten, Studio-Chip nebel = alte Fassung zum Vergleich.
   const nebelNeu = TEST.nebelneu || (showFog && !TEST.nebel && !TEST.bodennebel && fogSky !== 'bodennebel');
   const nebelHinten = !nebelNeu ? '' : (() => { const { DUNST, SCHLEIER, SCHWADE, rahmen } = nebelBau(); return rahmen([[DUNST(6), -16, -20, 136, 140, 0.95, 30, 4], [SCHLEIER(9), -14, 10, 130, 90, 0.5, 31, -5], [SCHWADE(7), -9, 0, 74, 34, 0.38, 19, 6], [SCHWADE(36), 38, 8, 70, 34, 0.38, 23, -6]], -16, 132, true); })();
-  const nebelVorn = !nebelNeu ? '' : (() => { const { DUNST, SCHLEIER, SCHWADE, rahmen } = nebelBau(); return rahmen([[DUNST(17), -30, -6, 164, 128, 0.62, 27, -4], [DUNST(4), -30, 40, 164, 92, 0.6, 23, 5], [SCHLEIER(14), -14, 34, 130, 70, 0.35, 24, 5], [SCHWADE(15), -9, 28, 80, 34, 0.24, 17, 6], [SCHWADE(2), -9, 62, 90, 36, 0.34, 16, -6], [SCHWADE(41), 34, 58, 78, 34, 0.3, 20, -6]], -10, 116, 'weich'); })();
+  const nebelVorn = !nebelNeu ? '' : (() => { const { DUNST, SCHLEIER, SCHWADE, rahmen } = nebelBau(); return rahmen([[DUNST(17), -30, -14, 164, 136, 0.88, 27, -4], [DUNST(4), -30, 30, 164, 104, 0.88, 23, 5], [SCHLEIER(14), -14, 26, 130, 78, 0.5, 24, 5], [SCHWADE(15), -9, 24, 80, 34, 0.26, 17, 6], [SCHWADE(2), -9, 60, 90, 36, 0.36, 16, -6], [SCHWADE(41), 34, 54, 78, 34, 0.32, 20, -6]], -10, 116, 'weich'); })();
 
   const fogBandCount = 5;
   const fogHtml = nebelNeu ? nebelVorn : hangVorn ? hangVorn : showFog ? Array.from({ length: fogBandCount }, (_, i) => {
@@ -4586,13 +4587,13 @@ window.__ELMO_IPAD = {
   };
   // Kohlewald: Dunst rund ums Dach + schraege Fetzen, ein Hauch davon VOR dem Dach - so ist es Nebel und kein Wolkenband (Martin)
   const hangHtml = !hangArt ? '' : (() => { const { DUNST, RAUCH, rahmen } = nebelBau(), q = hangArt === 'kamm' ? 1 : 0.62;
-    return rahmen([[DUNST(6), -20, 8, 74, 56, 0.72 * q, 20, 5, 0], [DUNST(17), 46, 8, 76, 56, 0.72 * q, 23, -5, 0], [RAUCH(7), -12, 14, 52, 36, 0.6, 14, 6, -24], [RAUCH(31), 58, 14, 54, 36, 0.6, 17, -6, 24], [RAUCH(22), -8, 34, 40, 26, 0.45, 12, -5, -14], [RAUCH(3), 66, 34, 42, 26, 0.45, 13, 5, 16]], 0, 72, 'weich'); })();
+    return rahmen([[DUNST(6), -20, 4, 74, 50, 0.6 * q, 20, 5, 0], [DUNST(17), 46, 4, 76, 50, 0.6 * q, 23, -5, 0], [RAUCH(7), -12, 9, 52, 33, 0.58, 14, 6, -24], [RAUCH(31), 58, 9, 54, 33, 0.58, 17, -6, 24], [RAUCH(22), -8, 26, 40, 23, 0.45, 12, -5, -14], [RAUCH(3), 66, 26, 42, 23, 0.45, 13, 5, 16]], -3, 64, 'weich'); })();
   const hangVorn = !hangArt ? '' : (() => { const { DUNST, RAUCH, rahmen } = nebelBau(), q = hangArt === 'kamm' ? 1 : 0.65;
-    return rahmen([[DUNST(4), 2, 10, 98, 46, 0.42 * q, 21, 4, 0], [RAUCH(12), 14, 18, 52, 30, 0.34 * q, 15, 6, -12], [RAUCH(19), 42, 22, 50, 30, 0.34 * q, 18, -6, 14]], 0, 64, 'weich'); })();
+    return rahmen([[DUNST(4), 2, 5, 98, 44, 0.45 * q, 21, 4, 0], [RAUCH(12), 14, 12, 52, 29, 0.36 * q, 15, 6, -12], [RAUCH(19), 42, 15, 50, 29, 0.36 * q, 18, -6, 14]], -6, 62, 'weich'); })();
   // Voller Nebel neu (26.12.2026, Martin: alter Nebel sass nur unten): huellt Himmel, Dach und Haus ein, unten am dichtesten. Live seit 26.12.2026; Bodennebel (klare Nacht) bleibt der alte unten, Studio-Chip nebel = alte Fassung zum Vergleich.
   const nebelNeu = TEST.nebelneu || (showFog && !TEST.nebel && !TEST.bodennebel && fogSky !== 'bodennebel');
   const nebelHinten = !nebelNeu ? '' : (() => { const { DUNST, SCHLEIER, SCHWADE, rahmen } = nebelBau(); return rahmen([[DUNST(6), -16, -20, 136, 140, 0.95, 30, 4], [SCHLEIER(9), -14, 10, 130, 90, 0.5, 31, -5], [SCHWADE(7), -9, 0, 74, 34, 0.38, 19, 6], [SCHWADE(36), 38, 8, 70, 34, 0.38, 23, -6]], -16, 132, true); })();
-  const nebelVorn = !nebelNeu ? '' : (() => { const { DUNST, SCHLEIER, SCHWADE, rahmen } = nebelBau(); return rahmen([[DUNST(17), -30, -6, 164, 128, 0.62, 27, -4], [DUNST(4), -30, 40, 164, 92, 0.6, 23, 5], [SCHLEIER(14), -14, 34, 130, 70, 0.35, 24, 5], [SCHWADE(15), -9, 28, 80, 34, 0.24, 17, 6], [SCHWADE(2), -9, 62, 90, 36, 0.34, 16, -6], [SCHWADE(41), 34, 58, 78, 34, 0.3, 20, -6]], -10, 116, 'weich'); })();
+  const nebelVorn = !nebelNeu ? '' : (() => { const { DUNST, SCHLEIER, SCHWADE, rahmen } = nebelBau(); return rahmen([[DUNST(17), -30, -14, 164, 136, 0.88, 27, -4], [DUNST(4), -30, 30, 164, 104, 0.88, 23, 5], [SCHLEIER(14), -14, 26, 130, 78, 0.5, 24, 5], [SCHWADE(15), -9, 24, 80, 34, 0.26, 17, 6], [SCHWADE(2), -9, 60, 90, 36, 0.36, 16, -6], [SCHWADE(41), 34, 54, 78, 34, 0.32, 20, -6]], -10, 116, 'weich'); })();
 
   const fogBandCount = 5;
   const fogHtml = nebelNeu ? nebelVorn : hangVorn ? hangVorn : showFog ? Array.from({ length: fogBandCount }, (_, i) => {
