@@ -1,12 +1,32 @@
-# Nachtwetter (Niesel/Nebel) – Stand 26.12.2026 (4: nur Hof-Bilder, Verlauf der Checks)
+# Nachtwetter (Niesel/Nebel) – Stand 26.12.2026 (5: bewertete Bilder als Vergleichsbilder für die KI)
 # Kommt per shell_command.paket_holen (name: nachtwetter) nach /config/packages/, danach shell_command + template neu laden.
 # script.nachtwetter_check legt mit shell_command.nachtwetter_bilder die neuesten Zeitraffer-Bilder (22–8 Uhr, höchstens
 # 12 Min alt) bzw. abends die eigenen Bilder aus /media/zeitraffer/check/ als bild1 bis bild3 (nur Hof, neuestes zuerst) bereit,
 # lässt die KI schauen und feuert das Ereignis nachtwetter_ergebnis. Ergebnis: sensor.nachtwetter_kamera.
 # Kopien je Check für die Wetter-Kamera-Karte: /media/sonnen_cam/Nwa|Nwb_HHMM_hof.jpg (2 Tage im Wechsel).
 # Korrektur aus der Karte: script.nachtwetter_bewertung -> Ereignis nachtwetter_korrektur -> Attribut korrekturen (letzte 8, Lernbeispiele).
+# Vergleichsbilder (/media/wetter_ref): Bewertet Martin einen Check, wird das Bild aufgehoben und der KI bei jedem Check mitgeschickt.
+#   nacht_<Niesel|Nebel|nichts>_<JJJJMMTT-HHMM>_<Kennung>.jpg – die 2 neuesten je Art (script.nachtwetter_bewertung)
+#   tag_<gie|him|gar>_<Nebel|keinNebel>_<Runde>.jpg – das neueste je Kamera (script.sonnen_cam_bewertung)
 
 shell_command:
+  # data: id (Nwa_0005), art, stempel (JJJJMMTT-HHMM). Neue Bewertung desselben Checks ersetzt die alte.
+  wetter_ref_nacht: >-
+    sh -c 'd=/media/wetter_ref; mkdir -p $d; q=/media/sonnen_cam/"$1"_hof.jpg; [ -s "$q" ] || { echo kein Bild; exit 0; };
+    rm -f $d/nacht_*_"$3"_"$1".jpg; cp "$q" $d/nacht_"$2"_"$3"_"$1".jpg;
+    ls $d/nacht_"$2"_*.jpg | sort -r | tail -n +3 | while read f; do rm -f "$f"; done; ls $d' _
+    {{ id | string | regex_replace('[^A-Za-z0-9_]', '') }} {{ art | string | regex_replace('[^A-Za-z]', '') }} {{ stempel | string | regex_replace('[^0-9-]', '') }}
+
+  # data: id (Runde TTMM_HHMM), art (Nebel | keinNebel | weg = nur altes Beispiel dieser Runde entfernen)
+  wetter_ref_tag: >-
+    sh -c 'd=/media/wetter_ref; mkdir -p $d; rm -f $d/tag_*_"$1".jpg; [ "$2" = weg ] && exit 0;
+    for v in gie him gar; do q=/media/sonnen_cam/"$1"_$v.jpg; [ -s "$q" ] || continue;
+    rm -f $d/tag_"$v"_"$2"_*.jpg; cp "$q" $d/tag_"$v"_"$2"_"$1".jpg; done; ls $d' _
+    {{ id | string | regex_replace('[^A-Za-z0-9_]', '') }} {{ art | string | regex_replace('[^A-Za-z]', '') }}
+
+  # Dateinamen der Vergleichsbilder, eine Zeile je Bild
+  wetter_ref_liste: ls /media/wetter_ref 2>/dev/null; true
+
   # Ausgabe: "<Anzahl Hof-Bilder> 0 <Kennung>" – Garten entfällt seit 26.12.2026 (Blick steil nach unten, Niesel/Nebel dort kaum zu sehen)
   nachtwetter_bilder: >-
     mkdir -p /media/zeitraffer/check /media/sonnen_cam;
@@ -52,4 +72,4 @@ template:
           korrekturen: >-
             {% set k = this.attributes.get('korrekturen') or [] %}
             {% set k = k if k is list else [] %}
-            {{ k if trigger.id != 'korrektur' else ((k + [trigger.event.data.wann ~ ': du sagtest ' ~ trigger.event.data.ki ~ ', richtig war ' ~ trigger.event.data.art])[-8:]) }}
+            {{ k if trigger.id != 'korrektur' else ((k + [trigger.event.data.wann ~ ': du sagtest ' ~ trigger.event.data.ki ~ (', das stimmte' if trigger.event.data.ki == trigger.event.data.art else ', richtig war ' ~ trigger.event.data.art)])[-8:]) }}
