@@ -696,7 +696,7 @@
 	   `nowcastRain` (identisches 10-Min-Fenster) `showRain = true`, und Nebel
 	   prüft dort `!showRain`, deckt den Fall also schon ab. #}
 	{# 13.12.2026: Hysterese – stand Nebel schon im Text, gelten weichere Grenzen (sonst springt der Satz im Minutentakt rein und raus) #}
-	{% set nebel_vorher = 'nebel' in wt_vorher or 'neblig' in wt_vorher %}
+	{% set nebel_vorher = ('nebel' in wt_vorher or 'neblig' in wt_vorher) and 'kohlewald' not in wt_vorher | lower %}{# Nebel nur am Kohlewald zählt nicht #}
 	{# 25.12.2026 (Martin): Hohe Feuchte allein ist kein Nebel - am 25.12. stand den ganzen Tag 'Nebel liegt über Elm',
 	   obwohl alle Kamera-Runden 'Bewölkt' meldeten und die Sichtweite über 10 km lag. Neu:
 	   - am Tag entscheidet die Kamera (Klasse 'Nebel', Runde höchstens 60 Min alt)
@@ -709,8 +709,11 @@
 	{% set nebel_aktuell_bedingung = nebel_trocken and ((nebel_kamera_gilt and cam_r[1] == 'Nebel') or nw_art == 'Nebel') %}{# nw_art: Nacht-Check auf den Zeitraffer-Bildern #}
 	{% set nebel_station = not nebel_kamera_gilt and nebel_feucht and nw_art not in ['Niesel', 'nichts'] and niesel_text == '' %}
 	{% set nebel_moeglich_bedingung = not nebel_kamera_gilt and nw_art not in ['Niesel', 'nichts'] and niesel_text == '' and (humidity_now >= 96 or (nebel_vorher and humidity_now >= 94)) and (wind_45min < 10 or (nebel_vorher and wind_45min < 13)) and nebel_trocken and nebel_trend_plausibel and not nebel_regen_karenz_aktiv %}
+	{# 26.12.2026 (Martin): Nebel nur oben am Kohlewald – die Gartenkamera schaut in jeder Tagesrunde dorthin (Feld 19: kein/fetzen/kamm/dicht).
+	   In Elm selbst ist die Sicht frei, deshalb eigene Sätze und eigene Lage 'hangnebel' (Bild ohne vollflächigen Nebel). #}
+	{% set hang = cam_r[19] if nebel_kamera_gilt and cam_r | count >= 20 and cam_r[19] in ['fetzen', 'kamm', 'dicht'] and not nebel_aktuell_bedingung and nebel_trocken and niesel_text == '' else '' %}
 	{# Lage für das ELMO-Bild (Attribut lage): Karte zeigt Niesel/Nebel genau dann, wenn der Text es sagt #}
-	{% set meta.lage = 'nebel' if nebel_aktuell_bedingung else ('regen' if niesel_text != '' and nw_rate > 3 else ('niesel' if niesel_text != '' else ('nebel_moeglich' if nebel_station or nebel_moeglich_bedingung else ''))) %}
+	{% set meta.lage = 'nebel' if nebel_aktuell_bedingung else ('regen' if niesel_text != '' and nw_rate > 3 else ('niesel' if niesel_text != '' else ('hangnebel' if hang != '' else ('nebel_moeglich' if nebel_station or nebel_moeglich_bedingung else '')))) %}
 	{% set nebel_text = '' %}
 	{% if nebel_aktuell_bedingung %}
 	  {% set nebel_opts = [
@@ -721,6 +724,21 @@
 	      'Elm steckt gerade im Nebel',
 	      'Nebel hüllt Elm derzeit ein',
 	      'Nebel trübt im Moment die Sicht über Elm'
+	  ] %}
+	  {% set nebel_text = nebel_opts[sd.l[81] % (nebel_opts | count)] %}
+	{% elif hang != '' %}
+	  {% set nebel_opts = [
+	      'Nebelschwaden ziehen über den Kohlewald',
+	      'Am Waldrand des Kohlewalds hängen Nebelfetzen',
+	      'Über dem Kohlewald hängen Nebelschwaden',
+	      'Nebelfetzen hängen am Kohlewald',
+	      'Am Kohlewald hängt stellenweise Nebel'
+	  ] if hang == 'fetzen' else [
+	      'Oben am Kohlewald hängt Nebel',
+	      'Der Kohlewald steckt oben im Nebel',
+	      'Nebel verhüllt den oberen Kohlewald',
+	      'Der Kohlewald verschwindet oben im Nebel',
+	      'Tiefe Wolken hüllen den oberen Kohlewald ein'
 	  ] %}
 	  {% set nebel_text = nebel_opts[sd.l[81] % (nebel_opts | count)] %}
 	{% elif nebel_station %}
@@ -792,8 +810,8 @@
 	{% set bw = namespace(l=[]) %}
 	{% set bw_grau = solar_text != '' and h < 18 and not aktuell_teilweise %}
 	{% if bw_grau %}{% set bw.l = bw.l + ['himmel'] %}{% endif %}
-	{% set nebel_nur_moeglich = nebel_text != '' and not nebel_aktuell_bedingung %}
-	{% if nebel_nur_moeglich %}{% set windstille_text = '' %}{% endif %}
+	{% set nebel_nur_moeglich = nebel_text != '' and not nebel_aktuell_bedingung and hang == '' %}
+	{% if nebel_nur_moeglich or hang != '' %}{% set windstille_text = '' %}{% endif %}
 	{% if windstille_text != '' or feucht_text != '' or nebel_nur_moeglich %}{% set bw.l = bw.l + ['luft'] %}{% endif %}
 	{% if druck_hoch_text != '' %}{% set bw.l = bw.l + ['druck'] %}{% endif %}
 	{% if sauna_text != '' and 6 <= h < 18 %}{% set bw.l = bw.l + ['sauna'] %}{% endif %}
