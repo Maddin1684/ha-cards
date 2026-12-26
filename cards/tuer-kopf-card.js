@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.18 (26.12.2026): Tippen auf 'Geschlossen' der Haustür zeigt Abschließen/Aufschließen (öffnet die Tür nicht); offenes Schloss tagsüber nur noch zart ohne Kreis.
 // tuer-kopf-card v4.17 (26.12.2026): Türschloss als kleines Abzeichen am Tür-Symbol, 'Geschlossen' wieder überall bündig, Hinweis ohne zweites Schloss.
 // tuer-kopf-card v4.16 (26.12.2026): Türschloss-Symbol liegt nicht mehr über 'Geschlossen', Haustür-Zeile wieder normal hoch.
 // tuer-kopf-card v4.15 (26.12.2026): tueren-karte-card – Option schloss: Schloss-Symbol und Hinweis in der Haustür-Zeile (abgeschlossen grün, Problem gelb, offen rot, tagsüber weiß).
@@ -313,8 +314,13 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       if (offen) { col = R; ic = 'mdi:lock-open-variant'; if (aktiv && da) t = 'Schließt ab, sobald die Tür zu ist'; }
       else if (zu) t = aktiv ? `Abgeschlossen bis ${S.bis || '11:00'}&nbsp;Uhr` : 'Abgeschlossen';
       else if (v === 'jammed') { col = Y; ic = 'mdi:lock-alert'; t = 'Schloss klemmt'; u = 'bitte von Hand prüfen'; }
+      else if (aktiv && da && v === 'unlocked' && Date.now() - Date.parse(so.last_changed) < 130000 && Date.parse(so.last_changed) > Math.max(Date.parse((to || so).last_changed) || 0, Date.parse(ao.last_changed) || 0)) t = 'Schließt gleich wieder ab';
       else if (aktiv && da && (v === 'locking' || frisch)) t = 'Wird abgeschlossen …';
       else if (aktiv && da) { col = Y; ic = 'mdi:lock-alert'; t = 'Nicht abgeschlossen'; u = weg ? 'Schloss nicht erreichbar' : 'bitte von Hand abschließen'; }
+      // v4.18: von Hand auf-/abschliessen – laufender Befehl und Ergebnis
+      const L = this._sl || (this._sl = {});
+      if (L.ziel) { if (v === L.ziel) L.ziel = null; else if (Date.now() > L.bis) { L.ziel = null; L.fehler = Date.now() + 10000; setTimeout(() => this._schloss(), 10100); } else { t = L.ziel === 'locked' ? 'Wird abgeschlossen …' : 'Wird aufgeschlossen …'; u = ''; if (!offen) { col = W; ic = zu ? 'mdi:lock' : 'mdi:lock-open-variant'; } } }
+      if (L.fehler && !L.ziel) { if (Date.now() < L.fehler) { col = Y; ic = 'mdi:lock-alert'; t = 'Hat nicht geklappt'; u = weg ? 'Schloss nicht erreichbar' : 'bitte noch einmal versuchen'; } else L.fehler = 0; }
       const idx = (this._c.entities || []).findIndex((x) => (typeof x === 'string' ? x : x && x.entity) === S.tuer);
       const sr = this._e && this._e.shadowRoot, div = sr ? [...sr.querySelectorAll('#states > div')][idx] : null;
       if (!div) { clearTimeout(this._sct); this._sct = setTimeout(() => this._schloss(), 500); return; }
@@ -324,13 +330,33 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       let sy = div.querySelector('.ss');
       if (!sy) { sy = document.createElement('span'); sy.className = 'ss'; sy.style.cssText = 'position:absolute;left:31px;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;pointer-events:none;visibility:hidden'; sy.innerHTML = '<ha-icon style="--mdc-icon-size:11px;display:flex"></ha-icon>'; div.appendChild(sy); }
       const si = sy.firstElementChild; if (si.getAttribute('icon') !== ic) { si.setAttribute('icon', ic); si.icon = ic; }
-      sy.style.background = col === W ? '#6a6b82' : col; si.style.color = col === G || col === Y ? '#1c1c1e' : '#ffffff';
-      const lage = (n) => { const hr = row.offsetHeight; if (hr > 20) { const tp = Math.round(row.offsetTop + hr / 2 + 2) + 'px'; if (sy.style.top !== tp) sy.style.top = tp; sy.style.visibility = ''; } else if (n) setTimeout(() => lage(n - 1), 250); };
+      sy.style.background = col === W ? 'none' : col; sy.style.left = col === W ? '36px' : '31px'; si.style.color = col === W ? 'rgba(235,235,245,.6)' : col === R ? '#ffffff' : '#1c1c1e'; // v4.18: Normalzustand ohne Kreis
+      const lage = (n) => { const hr = row.offsetHeight; if (hr > 20) { const tp = Math.round(row.offsetTop + hr / 2 + 2) + 'px'; if (sy.style.top !== tp) sy.style.top = tp; sy.style.visibility = ''; const tb = div.querySelector('.st'); if (tb) tb.style.height = row.offsetTop + hr + 'px'; } else if (n) setTimeout(() => lage(n - 1), 250); };
       requestAnimationFrame(() => lage(12));
+      // unsichtbare Tippflaeche ueber 'Geschlossen' (eigenes Element, damit das Info-Fenster der Zeile nicht mit aufgeht)
+      if (!div.querySelector('.st')) { const b = document.createElement('button'); b.className = 'st'; b.type = 'button'; b.setAttribute('aria-label', 'Haustür auf- oder abschließen');
+        b.style.cssText = 'position:absolute;right:0;top:0;width:112px;height:44px;margin:0;padding:0;border:0;background:none;box-shadow:none;outline:none;cursor:pointer;z-index:1;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none';
+        b.addEventListener('click', (ev) => { ev.stopPropagation(); if (L.ziel) return; L.auf = !L.auf; this._schloss(); }); div.appendChild(b); }
+      this._schlossTasten(div, S, L, { offen, zu, weg });
       let ln = div.querySelector('.sl'); if (!t) { if (ln) ln.remove(); return; }
-      if (!ln) { ln = document.createElement('div'); ln.className = 'sl'; ln.style.cssText = 'padding:0 4px 8px 56px;margin-top:-2px;font-size:12px;line-height:1.35'; div.appendChild(ln); }
+      if (!ln) { ln = document.createElement('div'); ln.className = 'sl'; ln.style.cssText = 'padding:0 4px 8px 56px;margin-top:-2px;font-size:12px;line-height:1.35'; div.insertBefore(ln, div.querySelector('.sa')); }
       const hh = `<b style="font-weight:500;display:block">${t}</b>${u ? `<small style="display:block;opacity:.85">${u}</small>` : ''}`;
       ln.style.color = col; if (ln.dataset.h !== hh) { ln.innerHTML = hh; ln.dataset.h = hh; }
+    }
+    // v4.18: Tasten unter der Haustür-Zeile – erst der zweite Tipp schaltet, nach 6 s wieder zu; oeffnet die Tuer nie (nur lock/unlock)
+    _schlossTasten(div, S, L, z) {
+      let el = div.querySelector('.sa'); const zuMachen = () => { clearTimeout(L.tm); L.auf = false; this._schloss(); };
+      if (!L.auf) { clearTimeout(L.tm); if (el) el.remove(); return; }
+      const art = z.weg ? 'weg' : z.zu ? 'unlock' : z.offen ? 'offen' : 'lock';
+      if (el && el.dataset.a === art) return;
+      if (!el) { el = document.createElement('div'); el.className = 'sa'; el.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:2px 4px 8px 56px;font-size:12px;line-height:1.35;color:var(--secondary-text-color)'; div.appendChild(el); }
+      el.dataset.a = art; el.replaceChildren(); clearTimeout(L.tm); L.tm = setTimeout(zuMachen, 6000);
+      if (art === 'weg' || art === 'offen') { el.textContent = art === 'weg' ? 'Schloss gerade nicht erreichbar' : 'Zum Abschließen erst die Tür schließen'; return; }
+      const taste = (txt, bg, fg, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.style.cssText = `height:30px;border:0;border-radius:15px;margin:0;padding:0 14px;font:500 13px/1 inherit;font-family:inherit;background:${bg};color:${fg};cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none`; b.addEventListener('click', (ev) => { ev.stopPropagation(); fn(); }); el.appendChild(b); };
+      const los = () => { L.ziel = art === 'lock' ? 'locked' : 'unlocked'; L.bis = Date.now() + 25000; L.fehler = 0; setTimeout(() => this._schloss(), 25200);
+        Promise.resolve(this._hass.callService('lock', art, { entity_id: S.entity })).catch(() => { L.bis = 0; this._schloss(); }); zuMachen(); };
+      if (art === 'lock') taste('Abschließen', '#30d158', '#1c1c1e', los); else taste('Aufschließen', 'rgba(255,69,58,.2)', '#ff453a', los);
+      taste('Abbrechen', 'rgba(118,118,128,.3)', '#ffffff', zuMachen);
     }
     async _build() {
       const c = this._c, sig = JSON.stringify(c); if (sig === this._sig) return; this._sig = sig; this._built = true;
