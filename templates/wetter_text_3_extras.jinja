@@ -749,16 +749,17 @@
 	   Schwelle bewusst eng bei <3 km/h, damit wirklich nur "kaum spürbarer
 	   Wind" gemeldet wird, nicht schon jede leichte Brise. ─────────────── #}
 	{% set windstille_text = '' %}
-	{% if wind_45min < 3 and not flags.windstille_in_frost %}
+	{# 26.12.2026: 45-Min-Mittel allein reicht nicht (2,6 km/h, während es mit 5,8 und Böen 20 schon wehte) – auch jetzt und ohne Böen #}
+	{% if wind_45min < 3 and (states('sensor.gw1100a_windgeschwindigkeit_10min') | float(0)) < 3 and (states('sensor.gw1100a_windboen_p90_30min') | float(0)) < 10 and not flags.windstille_in_frost %}
 	  {% set windstille_opts = [
 	      'Es ist angenehm windstill',
 	      'Kaum ein Lüftchen weht',
 	      'Die Luft steht nahezu still',
 	      'Es weht praktisch kein Wind',
-	      'Die Luft ist gerade völlig ruhig',
+	      'Es weht gerade kaum Wind',
 	      'Vom Wind ist nichts zu spüren',
 	      'Der Wind macht gerade Pause',
-	      'Draußen ist es ganz still',
+	      'Der Windmesser steht fast still',
 	      'Es ist bemerkenswert windstill'
 	  ] %}
 	  {% set windstille_text = windstille_opts[sd.l[83] % (windstille_opts | count)] %}
@@ -768,7 +769,7 @@
 	{% set feucht_text = '' %}
 	{% if nebel_text == '' and niesel_text == '' and temp_now < 15 and humidity_now >= 96 and dewpoint_spread <= 0.8 and nebel_trocken %}
 	  {% if windstille_text != '' %}
-	    {% set feucht_opts = ['Die Luft ist sehr feucht und steht fast still', 'Feuchte Luft liegt über Elm, kein Lüftchen regt sich', 'Es ist feucht und windstill', 'Draußen ist es feucht und vollkommen ruhig', 'Feuchte, stille Luft liegt über Elm'] %}
+	    {% set feucht_opts = ['Die Luft ist sehr feucht und steht fast still', 'Feuchte Luft liegt über Elm, kein Lüftchen regt sich', 'Es ist feucht und windstill', 'Draußen ist es feucht und fast windstill', 'Feuchte Luft liegt über Elm, es ist windstill'] %}
 	    {% set windstille_text = '' %}
 	  {% else %}
 	    {% set feucht_opts = ['Die Luft ist sehr feucht', 'Es ist feucht draußen', 'Feuchte Luft liegt über Elm', 'Draußen fühlt es sich klamm an', 'Die Luft ist mit Feuchtigkeit gesättigt'] %}
