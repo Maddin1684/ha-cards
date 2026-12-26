@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.16 (26.12.2026): Türschloss-Symbol liegt nicht mehr über 'Geschlossen', Haustür-Zeile wieder normal hoch.
 // tuer-kopf-card v4.15 (26.12.2026): tueren-karte-card – Option schloss: Schloss-Symbol und Hinweis in der Haustür-Zeile (abgeschlossen grün, Problem gelb, offen rot, tagsüber weiß).
 // tuer-kopf-card v4.14 (22.12.2026): abfall-karte-card – Hinweis 'heute Abend rausstellen' rot hinter dem Datum statt Kasten, danach gruen 'steht draußen'; Fix: 'Rausgestellt' speichert wieder in HA (_hass fehlte), Tippen auf Tonne oeffnet den Abfallkalender.
 // tuer-kopf-card v4.13 (22.12.2026): Wisch-Pille 'Haustür öffnen' zeigt auch auf schmaler Karte 'Wischen zum Öffnen' (11 px, 156 px breit) statt nur 'Öffnen'.
@@ -317,7 +318,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       const sr = this._e && this._e.shadowRoot, div = sr ? [...sr.querySelectorAll('#states > div')][idx] : null;
       if (!div) { clearTimeout(this._sct); this._sct = setTimeout(() => this._schloss(), 500); return; }
       const bg = offen ? 'rgba(255,69,58,.18)' : ''; if (div.dataset.bg !== bg) { div.style.background = bg; div.dataset.bg = bg; }
-      div.style.position = 'relative'; const row = div.firstElementChild; if (row && !row.classList.contains('sl')) row.style.paddingRight = '26px';
+      div.style.position = 'relative'; const row = div.firstElementChild; if (row && !row.classList.contains('sl')) { row.style.display = 'block'; row.style.paddingRight = '26px'; } // v4.16: HA-Zeile ist inline, Abstand greift sonst nicht
       let sy = div.querySelector('.ss');
       if (!sy) { sy = document.createElement('ha-icon'); sy.className = 'ss'; sy.style.cssText = '--mdc-icon-size:20px;position:absolute;right:8px;top:2px;height:40px;display:flex;align-items:center;pointer-events:none'; div.appendChild(sy); }
       if (sy.getAttribute('icon') !== ic) { sy.setAttribute('icon', ic); sy.icon = ic; } sy.style.color = col;
