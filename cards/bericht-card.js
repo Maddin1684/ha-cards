@@ -1,3 +1,4 @@
+// bericht-card v0.35 (27.12.2026): 4 Sekunden je Schritt
 // bericht-card v0.34 (27.12.2026): Summen als eigene Schritte; Balken im Knopf läuft von selbst weiter
 // bericht-card v0.33 (27.12.2026): Symbole im Ablauf bewegen sich passend zum Rekord
 // bericht-card v0.32 (27.12.2026): Schritt „in Zahlen“ entfernt
@@ -541,7 +542,7 @@
     .wk button { border:0; font:inherit; cursor:pointer; color:inherit; }
     .weiter { min-width:180px; height:44px; border-radius:22px; background:rgba(120,120,128,.36); font-size:16px !important; font-weight:600; }
     .weiter { position:relative; overflow:hidden; } .weiter span { position:relative; }
-    .weiter i { position:absolute; left:0; top:0; bottom:0; width:100%; background:rgba(255,255,255,.22); transform-origin:left; animation:lauf 5s linear both; } @keyframes lauf { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+    .weiter i { position:absolute; left:0; top:0; bottom:0; width:100%; background:rgba(255,255,255,.22); transform-origin:left; animation:lauf 4s linear both; } @keyframes lauf { from { transform:scaleX(0); } to { transform:scaleX(1); } }
     .an-dreh { animation:aDreh 2.2s cubic-bezier(.5,0,.3,1) infinite; } @keyframes aDreh { 0% { transform:rotate(0); } 60%,100% { transform:rotate(360deg); } }
     .ueber { background:none; font-size:13px !important; opacity:.5; padding:4px 10px; }
     .gest .tile { animation:hein .8s cubic-bezier(.2,.9,.25,1) both; }
@@ -598,7 +599,7 @@
       const zahl = (x, tag) => `<${tag} class="zahl" style="color:${x.farbe}" data-w="${x.wert}" data-n="${x.n}" data-e="${x.einheit}">${nf(0, x.n)}${x.einheit}</${tag}>`;
       for (const x of [...introRekorde(D, z), ...introSummen(D, z, this._art)]) {
         buehne(`<div class="held"><ha-icon class="an-${x.an}" icon="${x.icon.includes(':') ? x.icon : 'mdi:' + x.icon}" style="color:${x.farbe}"></ha-icon>${zahl(x, 'div')}<h3>${x.titel}</h3><p>${x.wann}</p></div>`);
-        await warten(5000); if (!aktiv()) return;
+        await warten(4000); if (!aktiv()) return;
       }
       const rek = rekorde(D, z);
       if (rek) {
