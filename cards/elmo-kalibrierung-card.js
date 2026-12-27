@@ -1,3 +1,4 @@
+// elmo-kalibrierung-card v3.1 (27.12.2026): Lichtwert fest (Start 80), Anzeige 'passt' bzw. seit wie vielen Tagen ein anderer Wert klar besser trifft; Verschiebungen mit Trefferquote. Ohne kurz: true zeigt die Karte noch die alte Rechenregel - nicht mehr verwenden.
 // elmo-kalibrierung-card v3.0 (27.12.2026): kurz: true zeigt nur noch Schwelle, Lernschritte mit Grund (Protokoll input_text.sonnen_letzte_lernaenderung), 'Heute entschieden' und Schattenzeiten.
 // elmo-kalibrierung-card v2.9 (27.12.2026): Option kurz: true - nur Schwelle, Trefferquote, Protokoll und Schatten (Station entscheidet nur noch bei Kamera-Ausfall).
 // elmo-kalibrierung-card v2.8 (22.12.2026): Schwelle ausgewogen - Sonne-Punkte und truebe Punkte zaehlen gleich viel (Trefferquote je Gruppe, gemittelt), gleiche Regel wie sensor.sonnen_stufengrenzen.
@@ -190,31 +191,24 @@ class ElmoKalibrierungCard extends HTMLElement {
     return ivs;
   }
 
-  /* v3.0: Lernschritte aus dem Protokoll 'TTMMHHMM:alt>neu:Messpunkt:verdraengt:Zusatz' (neueste zuerst), schreibt automation.sonnen_feedback_verarbeiten */
+  /* v3.1: input_text.sonnen_letzte_lernaenderung = 'P:Richtung:Tage:TTMM' + Verschiebungen 'TTMMHHMM:alt>neu:Treffer alt:Treffer bester:bester Wert' (neueste zuerst),
+     schreibt automation.sonnen_feedback_verarbeiten; den gueltigen Wert liest sensor.sonnen_stufengrenzen daraus */
   _schritte() {
     const heute = String(new Date().getDate()).padStart(2, '0') + String(new Date().getMonth() + 1).padStart(2, '0');
-    const wort = (x) => { const m = /^(\d+)([JN])/.exec(x || ''); return m ? { v: +m[1], j: m[2] === 'J' } : null; };
-    return this._s('input_text.sonnen_letzte_lernaenderung').split(';').map((x) => /^(\d{4})(\d{2})(\d{2}):(\d+)>(\d+):([^:]*):([^:]*):(\w*)$/.exec(x)).filter(Boolean).map((m) => {
-      const p = wort(m[6]), w = wort(m[7]);
-      let g;
-      if (m[8] === 'r') g = 'Neue Regel: Messungen mit Sonne bleiben jetzt gespeichert, auch wenn viele trübe folgen.';
-      else {
-        const teile = [];
-        if (p) teile.push('Neue Messung ' + (p.j ? 'mit' : 'ohne') + ' Sonne bei ' + p.v + '.');
-        if (w) teile.push('Dafür fiel eine alte ' + (w.j ? 'mit' : 'ohne') + ' Sonne (' + w.v + ') heraus.');
-        if (m[8] === 's') teile.push('Es blieben weniger als vier, deshalb gilt der Startwert.');
-        if (m[8] === 'a') teile.push('Damit waren es wieder genug zum Rechnen.');
-        g = teile.join(' ') || 'Neu berechnet.';
-      }
-      return { t: (m[1] === heute ? 'Heute' : m[1].slice(0, 2) + '.' + m[1].slice(2) + '.') + ' ' + m[2] + ':' + m[3], a: m[4], n: m[5], g: g };
-    });
+    return this._s('input_text.sonnen_letzte_lernaenderung').split(';').map((x) => /^(\d{4})(\d{2})(\d{2}):(\d+)>(\d+):(\d+):(\d+):(\d+)$/.exec(x)).filter(Boolean).map((m) => ({
+      t: (m[1] === heute ? 'Heute' : m[1].slice(0, 2) + '.' + m[1].slice(2) + '.') + ' ' + m[2] + ':' + m[3], a: m[4], n: m[5],
+      g: 'An 3 Tagen traf ein Wert um ' + m[8] + ' klar besser: ' + m[7] + ' statt ' + m[6] + ' % richtig.'
+    }));
   }
 
   _kurz(S, iv, chips, meldM, heuteDM) {
-    const P = this._punkte(), ok = P.filter((p) => (p.v >= S) === p.j).length, nJ = P.filter((p) => p.j).length;
+    const P = this._punkte(), ok = P.filter((p) => (p.v >= S) === p.j).length;
     const zeile = (zeit, kopf, text) => '<div class="ls"><span class="lz">' + zeit + '</span><div><b>' + kopf + '</b><span class="sek">' + text + '</span></div></div>';
     const L = this._schritte().slice(0, 4);
-    const lern = L.length ? L.map((x) => zeile(x.t, x.a + ' → ' + x.n, this._esc(x.g))).join('') : '<span class="sek">Noch nichts verschoben.</span>';
+    const st = /^P:(-?\d):(\d+):/.exec(this._s('input_text.sonnen_letzte_lernaenderung')), tage = st ? +st[2] : 0;
+    const chip = tage ? ['wird geprüft', '#ffd60a'] : ['passt', '#30d158'];
+    const pruef = tage ? 'Seit ' + tage + (tage === 1 ? ' Tag' : ' Tagen') + ' trifft ein ' + (st[1] === '-1' ? 'niedrigerer' : 'höherer') + ' Wert klar besser. Ab 3 Tagen wird verschoben.' : 'Kein anderer Wert trifft klar besser. Verschoben wird erst, wenn das an 3 Tagen so ist.';
+    const lern = L.length ? '<div class="box"><b>Verschoben</b>' + L.map((x) => zeile(x.t, x.a + ' → ' + x.n, this._esc(x.g))).join('') + '</div>' : '';
     let ent = '';
     const e = this._ent, tot = e ? e.Kamera + e.Station + e.Vorhersage + e.Du : 0;
     if (tot >= 60000) {
@@ -237,12 +231,12 @@ class ElmoKalibrierungCard extends HTMLElement {
     const schatten = meldM ? zeile((meldM[1] + '.' + meldM[2] === heuteDM ? 'Heute' : meldM[1] + '.' + meldM[2] + '.') + ' ' + meldM[3], ohne ? 'Nichts geändert' : 'Letzte Meldung', this._esc(meldM[4])) : '';
     this.shadowRoot.innerHTML = '<style>:host{display:block}ha-card{padding:14px 16px;display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:1.45;color:var(--primary-text-color)}'
       + '.sek{font-size:12.5px;color:var(--secondary-text-color);line-height:1.45}.box{background:rgba(118,118,128,.14);border-radius:12px;padding:11px 12px;display:flex;flex-direction:column;gap:8px}b{font-weight:600}'
-      + '.zz{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.str{position:relative;display:flex;height:16px;border-radius:5px;overflow:hidden}.str span{height:100%}.fr{background:rgba(255,214,10,.55)}.abs{position:absolute;top:0;background:#6f5a8a}.jz{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--primary-text-color)}'
+      + '.zz{display:flex;justify-content:space-between;align-items:center;gap:10px}.cp{font-size:12px;font-weight:600;padding:4px 10px;border-radius:12px;white-space:nowrap}.str{position:relative;display:flex;height:16px;border-radius:5px;overflow:hidden}.str span{height:100%}.fr{background:rgba(255,214,10,.55)}.abs{position:absolute;top:0;background:#6f5a8a}.jz{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--primary-text-color)}'
       + '.ends{display:flex;justify-content:space-between;font-size:11.5px;color:var(--secondary-text-color);margin-top:-4px}.lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--secondary-text-color)}.lg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}'
       + '.ls{display:grid;grid-template-columns:82px minmax(0,1fr);gap:10px;padding-top:8px;border-top:1px solid rgba(127,127,127,.22)}.ls>div{display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.lz{font-size:12.5px;color:var(--secondary-text-color);padding-top:1px}'
       + '.skcs{display:flex;flex-wrap:wrap;gap:6px}.skc{display:inline-flex;align-items:center;gap:6px;padding:5px 11px 5px 8px;border-radius:999px;font-size:12.5px;font-weight:600}.skc small{font-weight:400;opacity:.75}.sks{background:rgba(111,90,138,.35)}.skf{background:rgba(255,214,10,.18)}</style><ha-card>'
-      + '<div class="box"><div class="zz"><b>Sonne ab Lichtwert ' + Math.round(S * 100) + '</b><span class="sek">' + ok + ' von ' + P.length + ' richtig</span></div><span class="sek">80 ist so hell wie bei blauem Himmel. Es zählt der hellste Wert der letzten 20 Min. Gelernt aus ' + nJ + ' Messungen mit und ' + (P.length - nJ) + ' ohne Sonne.</span></div>'
-      + '<div class="box"><b>Was die Station gelernt hat</b>' + lern + '</div>' + ent
+      + '<div class="box"><div class="zz"><b>Sonne ab Lichtwert ' + Math.round(S * 100) + '</b><span class="cp" style="background:' + chip[1] + '2e;color:' + chip[1] + '">' + chip[0] + '</span></div><span>' + ok + ' von ' + P.length + ' Messungen richtig</span><span class="sek">' + pruef + '</span><span class="sek">80 ist so hell wie bei blauem Himmel. Es zählt der hellste Wert der letzten 20 Min.</span></div>'
+      + lern + ent
       + '<div class="box"><div class="zz"><b>Station im Schatten heute</b></div>' + balken + '<div class="lg"><span><i style="background:#6f5a8a"></i>Schatten ' + zeiten + '</span><span><i style="background:rgba(255,214,10,.55)"></i>Station misst</span></div>' + schatten
       + (chips ? '<span class="sek">Wartet auf einen zweiten Tag:</span><div class="skcs">' + chips + '</div>' : '') + '</div></ha-card>';
   }
