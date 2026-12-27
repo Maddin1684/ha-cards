@@ -1,3 +1,4 @@
+// bericht-card v0.28 (27.12.2026): Wechsel zum Nachtbericht ohne Hüpfen
 // bericht-card v0.27 (27.12.2026): kein Sprung am Ende (iPad); Zeitraum unter dem Titel
 // bericht-card v0.26 (27.12.2026): unten angekommen ist die große Ansicht beendet
 // bericht-card v0.25 (27.12.2026): Symbole wie in den anderen Karten; Himmel-Kacheln in einem Raster
@@ -535,7 +536,7 @@
       r.addEventListener('click', (e) => {
         const p = e.composedPath();
         const b = p.find((x) => x.dataset && (x.dataset.art || x.dataset.n));
-        if (b && b.dataset.art === 'nacht') { const n = window.nachtbericht; if (n) { if (this.onZu) this.onZu(); n.oeffnen(this._hass); } return; }
+        if (b && b.dataset.art === 'nacht') { const n = window.nachtbericht; if (n) { if (this.onZu) this.onZu(); n.oeffnen(this._hass, !!this.onZu); } return; }
         if (b) { this._gross = false; if (b.dataset.art) { this._art = b.dataset.art; this._ab = -1; } else this._ab = Math.min(-1, this._ab + +b.dataset.n); this._render(); return; }
         this._zeige(p.find((x) => x.classList && x.classList.contains('bar')));
       });
@@ -868,6 +869,8 @@
   // Fenster wie beim Nachtbericht: Blatt von unten, runder X-Knopf
   const WCSS = `
     .top h2 #zr { display:block; font-size:13px; font-weight:400; letter-spacing:0; color:rgba(235,235,245,.6); margin-top:1px; }
+    .sh { height:calc(100% - 64px - env(safe-area-inset-top)); } @media (min-width:700px) { .sh { height:calc(100% - 80px); } }
+    .sofort .sh, .sofort .dim { transition:none !important; }
     .top h2 .ob { display:block; margin:0 0 1px; font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:rgba(235,235,245,.55); }
     .tsym { display:inline-block; width:1em; height:1em; vertical-align:-0.1em; margin-left:.35em; overflow:visible; }
     .tb { transform-box:fill-box; transform-origin:bottom; animation:tb 3s ease-in-out infinite; } @keyframes tb { 0%,100% { transform:scaleY(.35); } 40%,75% { transform:scaleY(1); } }
@@ -893,7 +896,7 @@
     .x, .re { cursor:pointer; flex:none; width:32px; height:32px; border-radius:50%; border:0; padding:0; background:rgba(120,120,128,.32); color:rgba(235,235,245,.75); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:inset 0 .5px 0 rgba(255,255,255,.25); }
     .x ha-icon { --mdc-icon-size:18px; display:flex; }
   `;
-  function oeffnen(H, art, gross) {
+  function oeffnen(H, art, gross, wechsel) {
     const ha = document.querySelector('home-assistant'); H = (ha && ha.hass) || H; if (!H) return;
     const host = document.createElement('div'), r = host.attachShadow({ mode: 'open' });
     r.innerHTML = `<style>${WCSS}</style><div class="w"><div class="dim"></div><div class="sh" role="dialog" aria-label="Bericht"><div class="gr"></div>
@@ -902,15 +905,17 @@
     const k = document.createElement('bericht-card'); k.setConfig({ art, fenster: true, gross: !!gross });
     k.onTitel = (a, zeit) => { r.getElementById('zr').textContent = zeit || ''; const h = r.getElementById('h'); if (h.dataset.a === a) return; h.dataset.a = a; h.innerHTML = ARTEN[a][1] + TSYM[a]; };
     bd.appendChild(k); k.hass = H;
+    const weg = () => { document.removeEventListener('keydown', taste); window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: false } })); host.remove(); };
     const zu = () => { wrap.classList.remove('on'); document.removeEventListener('keydown', taste); window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: false } })); setTimeout(() => { try { if (host.hidePopover) host.hidePopover(); } catch (e) {} host.remove(); }, 450); };
     const taste = (e) => { if (e.key === 'Escape') zu(); };
     r.querySelector('.x').addEventListener('click', zu); r.querySelector('.dim').addEventListener('click', zu); document.addEventListener('keydown', taste);
-    k.onZu = zu;
+    k.onZu = weg;
     r.querySelector('.re').addEventListener('click', () => k.nochmal());
     window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: true } }));
     host.style.cssText = 'position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:visible;z-index:2147483000;color:#fff';
     document.body.appendChild(host); if (host.showPopover) { try { host.setAttribute('popover', 'manual'); host.showPopover(); } catch (e) {} }
-    requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('on')));
+    if (wechsel) { wrap.classList.add('sofort', 'on'); requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.remove('sofort'))); }
+    else requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('on')));
   }
   window.bericht = { oeffnen };
   // wie beim Nachtbericht: gleich nach dem Laden der Ressource vorladen, dann alle 10 Min. (nur wenn sichtbar)
