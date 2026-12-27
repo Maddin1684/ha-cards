@@ -1,3 +1,4 @@
+// nachtbericht-card v0.50 (27.12.2026): letzter Stand wird auf dem Gerät gemerkt
 // nachtbericht-card v0.49 (27.12.2026): Überzeile „Berichte“ im Fenster
 // nachtbericht-card v0.48 (27.12.2026): Reiter Nacht/Woche/Monat/Jahr im Fenster
 // nachtbericht-card v0.47 (23.12.2026): „Nachts brannte Licht“ lässt die Flur-Kerzen aus (brennen gewollt von Sonnenuntergang bis Sonnenaufgang).
@@ -216,9 +217,24 @@
     window.__nbVid = { z: Date.now(), p }; return p; };
 
   // v0.34: Daten der Nacht im Hintergrund (Stand bleibt in window.__nachtbericht.d, bis der neue fertig ist)
+  // v0.50: letzten Stand auf dem Gerät merken (je Benutzer), damit er nach einem App-Neustart sofort da ist
+  const nbAblage = (art, fn) => new Promise((ok) => { try {
+    const o = indexedDB.open('nachtbericht-card', 1);
+    o.onupgradeneeded = () => o.result.createObjectStore('s'); o.onerror = () => ok(null);
+    o.onsuccess = () => { const db = o.result; try { const t = db.transaction('s', art), a = fn(t.objectStore('s'));
+      t.oncomplete = () => { db.close(); ok(a.result); }; t.onerror = t.onabort = () => { db.close(); ok(null); }; } catch (e) { db.close(); ok(null); } };
+  } catch (e) { ok(null); } });
+  const nbWer = (H) => (H && H.user && H.user.id) || 'alle';
+  let nbGemerkt = null;
+  const nbErinnern = (H) => nbGemerkt || (nbGemerkt = nbAblage('readonly', (st) => st.get(nbWer(H))).then((d) => {
+    if (!d || !d.nacht || Date.now() - new Date(d.nacht) > 56 * 3600e3) return;   // nur die letzte Nacht (Datum = Abend, also bis zum übernächsten Morgen)
+    const c = window.__nachtbericht;
+    if (!c) window.__nachtbericht = { zeit: 0, p: Promise.resolve(d), d }; else if (!c.d) c.d = d;
+  }));
+
   const nbLaden = (H, k) => { const alt = window.__nachtbericht; if (!k) { k = document.createElement(TAG); k.setConfig({}); k._hass = H; }
     const p = k._ladeDaten().catch(() => null); const e = { zeit: Date.now(), p, d: alt && alt.d }; window.__nachtbericht = e;
-    p.then((d) => { if (d) e.d = d; }); return p; };
+    p.then((d) => { if (d) { e.d = d; nbAblage('readwrite', (st) => st.put(d, nbWer(H))); } }); return p; };
 
   class NachtberichtCard extends HTMLElement {
     setConfig(c) { this._c = Object.assign({}, D, c || {}); if (this._c.fenster) this.setAttribute('fenster', ''); this._kam = this._c.kamera || 'garten'; this._langsam = this._c.langsam !== false; this._beide = this._c.zusammen !== false; /* v0.35: Standard (zusammen: false = alte Einzelansicht) */ this._d = null; this._last = 0; }
@@ -285,7 +301,9 @@
 
     async _laden() {
       if (this._beide) vidHolen(this._hass).then((v) => this._vorab(v));   // v0.33: Videos sofort zeigen
-      const k = '__nachtbericht', c = window[k];
+      const k = '__nachtbericht';
+      if (!window[k] || !window[k].d) await nbErinnern(this._hass);
+      const c = window[k];
       if (c && c.d && c.d !== this._d) await this._zeigen(c.d);   // v0.34: sofort mit dem vorgeladenen Stand
       if (!c || Date.now() - c.zeit > 4.5 * 60e3) nbLaden(this._hass, this);
       const d = await window[k].p; if (d && d !== this._d) await this._zeigen(d);
@@ -590,9 +608,9 @@
   // v0.34: gleich nach dem Laden der Ressource vorladen, dann alle 10 Min. (nur wenn die App sichtbar ist)
   const vorladen = (n) => { const ha = document.querySelector('home-assistant'), H = ha && ha.hass;
     if (!H || !H.connection) { if ((n || 0) < 40) setTimeout(() => vorladen((n || 0) + 1), 1500); return; }
-    const c = window.__nachtbericht; if (!c || Date.now() - c.zeit > 4.5 * 60e3) nbLaden(H);
+    nbErinnern(H).then(() => { const c = window.__nachtbericht; if (!c || Date.now() - c.zeit > 4.5 * 60e3) nbLaden(H); });
     vidHolen(H).then((v) => Object.values(v.vid).forEach((x) => { if (x.poster) { const i = new Image(); i.src = x.poster; } })).catch(() => {}); };
-  setTimeout(vorladen, 1500);
+  setTimeout(vorladen, 500);
   setInterval(() => { if (!document.hidden) vorladen(); }, 10 * 60e3);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { const c = window.__nachtbericht; if (!c || Date.now() - c.zeit > 10 * 60e3) vorladen(); } });
   window.customCards = window.customCards || [];
