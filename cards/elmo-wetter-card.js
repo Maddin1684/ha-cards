@@ -1,3 +1,4 @@
+// elmo-wetter-card v4.96 (27.12.2026): Teilweise am Tag - Wolken deckender (je Stufe x1,7/1,9/2,1, hoechstens 0,78), Nacht/Regen/Schnee unveraendert; iPad-Variante v2.06.
 // elmo-wetter-card v4.95 (26.12.2026): Nebel am Kohlewald LIVE - Lage 'hangnebel' aus dem Wettertext, Staerke aus Feld 19 der Kamera-Runde (fetzen = duenn, kamm/dicht = dichter).
 // elmo-wetter-card v4.94 (26.12.2026): Nebel neu dichter (live); Studio - Nebel am Kohlewald sitzt hoeher (um den First).
 // elmo-wetter-card v4.93 (26.12.2026): Nebel neu LIVE (Lage 'nebel' huellt Himmel, Dach und Haus ein; Bodennebel in klarer Nacht wie bisher unten). Studio - Nebel am Kohlewald umgebaut: weicher Dunst mit schraegen Fetzen um das Dach, auch davor, keine Wolkenbaender mehr.
@@ -2063,6 +2064,7 @@ window.__ELMO_IPAD = {
       }
       const startLeft = -10;
       const endLeft = 130 - width;
+      const opBasis = Number(opacity);
       const rainShades = ['150,148,145', '120,118,116', '95,93,91', '165,162,158'];
       const isGoldenHourClouds = condition === 'partlycloudy' && sunElevationNow < 12 && sun !== 'below_horizon';
       const isNightClouds = sun === 'below_horizon';
@@ -2118,6 +2120,10 @@ window.__ELMO_IPAD = {
           cloudRgb = (i === darkIndex ? '175,172,168' : '255,255,255');
         }
       }
+
+      // Teilweise am Tag deckender (27.12.2026, Martin: wirkte wie leichte Sommerbewoelkung) - je Stufe x1,7/1,9/2,1, Fernwolken bleiben zarter;
+      // angestrahlte Wolken der goldenen Stunde behalten ihre eigene Deckkraft, falls sie hoeher ist
+      if (isPartly && sun !== 'below_horizon' && !showRain && !showSnow) opacity = Math.max(Number(opacity), Math.min(0.78, opBasis * (bewGrad <= 50 ? 1.7 : bewGrad <= 70 ? 1.9 : 2.1))).toFixed(2);
 
       const isFlashingCloud = i === flashCloudIndex;
       const cloudClass = isFlashingCloud ? 'cloud cloud-lightning' : 'cloud';
@@ -4826,6 +4832,7 @@ window.__ELMO_IPAD = {
       }
       const startLeft = -10;
       const endLeft = 115 - width;
+      const opBasis = Number(opacity);
       const rainShades = ['150,148,145', '120,118,116', '95,93,91', '165,162,158'];
       const isGoldenHourClouds = condition === 'partlycloudy' && sunElevationNow < 12 && sun !== 'below_horizon';
       const isNightClouds = sun === 'below_horizon';
@@ -4882,6 +4889,10 @@ window.__ELMO_IPAD = {
           cloudRgb = (i === darkIndex ? '175,172,168' : '255,255,255');
         }
       }
+
+      // Teilweise am Tag deckender (27.12.2026, Martin: wirkte wie leichte Sommerbewoelkung) - je Stufe x1,7/1,9/2,1, Fernwolken bleiben zarter;
+      // angestrahlte Wolken der goldenen Stunde behalten ihre eigene Deckkraft, falls sie hoeher ist
+      if (isPartly && sun !== 'below_horizon' && !showRain && !showSnow) opacity = Math.max(Number(opacity), Math.min(0.78, opBasis * (bewGrad <= 50 ? 1.7 : bewGrad <= 70 ? 1.9 : 2.1))).toFixed(2);
 
       const isFlashingCloud = i === flashCloudIndex;
       const cloudClass = isFlashingCloud ? 'cloud cloud-lightning' : 'cloud';

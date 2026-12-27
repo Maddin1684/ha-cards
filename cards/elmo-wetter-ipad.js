@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v2.06 (27.12.2026): Teilweise am Tag - Wolken deckender (wie Desktop v4.96).
 // elmo-wetter-ipad v2.05 (26.12.2026): Nebel am Kohlewald live.
 // elmo-wetter-ipad v2.04 (26.12.2026): Nebel neu dichter; Nebel am Kohlewald hoeher.
 // elmo-wetter-ipad v2.03 (26.12.2026): Nebel neu live; Studio - Nebel am Kohlewald als weicher Dunst mit schraegen Fetzen.
@@ -1843,6 +1844,7 @@ window.__ELMO_IPAD = {
       }
       const startLeft = -10;
       const endLeft = 130 - width;
+      const opBasis = Number(opacity);
       const rainShades = ['150,148,145', '120,118,116', '95,93,91', '165,162,158'];
       const isGoldenHourClouds = condition === 'partlycloudy' && sunElevationNow < 12 && sun !== 'below_horizon';
       const isNightClouds = sun === 'below_horizon';
@@ -1898,6 +1900,10 @@ window.__ELMO_IPAD = {
           cloudRgb = (i === darkIndex ? '175,172,168' : '255,255,255');
         }
       }
+
+      // Teilweise am Tag deckender (27.12.2026, Martin: wirkte wie leichte Sommerbewoelkung) - je Stufe x1,7/1,9/2,1, Fernwolken bleiben zarter;
+      // angestrahlte Wolken der goldenen Stunde behalten ihre eigene Deckkraft, falls sie hoeher ist
+      if (isPartly && sun !== 'below_horizon' && !showRain && !showSnow) opacity = Math.max(Number(opacity), Math.min(0.78, opBasis * (bewGrad <= 50 ? 1.7 : bewGrad <= 70 ? 1.9 : 2.1))).toFixed(2);
 
       const isFlashingCloud = i === flashCloudIndex;
       const cloudClass = isFlashingCloud ? 'cloud cloud-lightning' : 'cloud';
