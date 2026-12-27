@@ -1,3 +1,4 @@
+// kamera-live-card v3.97 (27.12.2026): Pille waehrend der Himmel-Runde heisst 'Wetter-Check' statt 'KI-Kamerafahrt' (auf einen Blick verstaendlich); Symbol und Farbverlauf unveraendert.
 // kamera-live-card v3.96 (21.12.2026): Home-Mitte bestaetigt in vollem Apple-Gruen (#30d158).
 // kamera-live-card v3.95 (21.12.2026): Steuerkreuz – Mitte zeigt Home (ptz.home), 0,6 s halten faehrt die Standardposition an (Ring laeuft voll, dann gruen); Pfeile weiter nach aussen.
 // kamera-live-card v3.94 (21.12.2026): HA-Kamerafenster – Platzhalter (letztes Livebild der Karte bzw. HD-Standbild) bis der Stream laeuft, dann weich ausgeblendet.
@@ -1588,7 +1589,7 @@
         const last = dets.map((d) => [d, this._ts(d.ts)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1])[0];
         m.tile.querySelector('.l').innerHTML = last ? `<ha-icon icon="${last[0].icon}"></ha-icon>${this._rel(last[1])}` : '';
 
-        this._chips(m, this._kiFahrt() ? act.concat([{ entity: '__ki_fahrt', icon: 'mdi:camera-switch-outline', label: 'KI-Kamerafahrt', ki: true }]) : act);
+        this._chips(m, this._kiFahrt() ? act.concat([{ entity: '__ki_fahrt', icon: 'mdi:camera-switch-outline', label: 'Wetter-Check', ki: true }]) : act);
 
         // v3.88: Haustuer-Knopf atmet rot, solange im Bild eine Person erkannt ist (Test: tuer_schimmer_test: true)
         if (m.tuerB) m.tuerB.classList.toggle('per', this._c.tuer_schimmer_test === true || act.some((d) => !this._ani(d)));
