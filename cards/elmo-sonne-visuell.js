@@ -1,3 +1,4 @@
+// elmo-sonne-visuell v2.0 (27.12.2026): Jetzt-Karte neu - Kette mit 7 Gliedern (Station statt Kein Moment/Messung), 'Station im Hintergrund' (Licht seit Foto, direkte Sonne, Schatten), Sonnenbahn; Lichtskala und Sonnenmoment-Erklaerung entfallen. Feedback-Karte: Option teil: melden | verlauf.
 // elmo-sonne-visuell v1.26 (22.12.2026): Reihenfolge der Kette wie sensor.sonnen_entscheidung - Regen erst nach Du und Kamera (letzte Kamera-Runde gilt in der Regenpause weiter).
 // elmo-sonne-visuell v1.25 (03.12.2026): Aufklapp-Bereich waechst nicht mehr bei jedem Update (min-height inkl. Innenabstand).
 // ELMO Sonne visuell v1.24 (23.11.2026: Nacht als erstes Glied der Kette - 8 Kreise, nachts leuchtet jetzt einer)
@@ -19,7 +20,7 @@ const EV_NAMEN = ['Bewölkt', 'Teilweise bewölkt, etwas Sonne', 'Sonnig'];
 const EV_ZONE = ['#55555b', '#77714f', '#9a8714'];
 const STREIF = 'repeating-linear-gradient(135deg,#0a84ffd9 0 3px,#0a84ff40 3px 6px)';
 const SPERR = 'repeating-linear-gradient(135deg,rgba(127,127,127,.42) 0 4px,rgba(127,127,127,.14) 4px 8px)';
-const LILA = '#bf5af2', BLAU = '#32ade6', GRUEN = '#30d158', ORANGE = '#ff9f0a', NEBEL = '#a08cc8', GRAU = '#8e8e93', SCHATTEN = '#6f5a8a';
+const LILA = '#bf5af2', BLAU = '#32ade6', GRUEN = '#30d158', ORANGE = '#ff9f0a', NEBEL = '#a08cc8', GRAU = '#8e8e93', GELB = '#ffd60a', SCHATTEN = '#6f5a8a';
 const IC = {
   du: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
   kamera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
@@ -27,6 +28,7 @@ const IC = {
   nebel: '<path d="M3 9h18M5 13h14M3 17h18"/>',
   wechsel: '<path d="M2 12c2.5-5 5-5 7.5 0s5 5 7.5 0 3.5-3 5-2"/>',
   keinmoment: '<path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z"/>',
+  station: '<path d="M3 17l5-5 4 3 8-8"/>',
   messung: '<path d="M3 17l5-5 4 3 8-8"/>',
   sonne: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   teilweise: '<circle cx="9" cy="9" r="3"/><path d="M9 2v1.5M3.5 9H2M4.8 4.8l1 1M13 6l1-1"/><path d="M9 19h9a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.5 1.3A2.9 2.9 0 0 0 9 19z"/>',
@@ -73,9 +75,7 @@ class EvBasis extends HTMLElement {
     if (e.startsWith('Kamera')) return 'kamera';
     if (e.startsWith('Vorhersage')) return 'vorhersage';
     if (e.includes('Nebel')) return 'nebel';
-    if (e.includes('Wechsel')) return 'wechsel';
-    if (e.includes('kein Sonnenmoment')) return 'keinmoment';
-    return 'messung';
+    return 'station';
   }
   _cam() {
     const cam = this._s('input_text.sonnen_cam_letzte_runde').split('|');
@@ -97,30 +97,22 @@ class EvBasis extends HTMLElement {
 }
 
 // ---------- 1 · Jetzt-Kopf ----------
-const KETTE = [['nacht', 'Nacht', '#5e5ce6'], ['du', 'Du', GRUEN], ['kamera', 'Kamera', LILA], ['regen', 'Regen', '#0a84ff'], ['vorhersage', 'Schatten', SCHATTEN], ['nebel', 'Nebel', NEBEL], ['keinmoment', 'Kein Moment', BLAU], ['messung', 'Messung', '#e5e5ea']];
-const KETTE_SATZ = {
-  regen: 'Regen-Nowcast aktiv – ELMO zeigt Regen; Kamera-Runden, Messpunkte und Meldungen pausieren.',
-  du: 'Deine Meldung gilt – sie ist Realität.',
-  kamera: 'Das Kamerabild gilt – es ist Realität und gewinnt gegen die Station.',
-  vorhersage: 'Die Station steht im Schatten, ohne frische Kamera-Runde gilt die Vorhersage.',
-  nebel: 'Feuchte und Taupunkt zeigen Nebel.',
-  wechsel: 'Wolken ziehen vor der Sonne durch – nur „Teilweise“ oder „Sonnig“.',
-  keinmoment: 'Kein Sonnenmoment in 20 Min – deshalb „Bewölkt“.',
-  messung: 'Die Station misst Sonnenmomente – Sonne kommt und geht: „Teilweise“, Sonne durchgehend bei ruhigem Licht: „Sonnig“.',
-  nacht: 'Sonne unter dem Horizont – keine Einstufung, Meldungen und Kamera-Runden ruhen.'
-};
+// v2.0 (27.12.2026): 'Kein Moment' und 'Messung' sind ein Kreis 'Station'
+const KETTE = [['nacht', 'Nacht', '#5e5ce6'], ['du', 'Du', GRUEN], ['kamera', 'Kamera', LILA], ['regen', 'Regen', '#0a84ff'], ['vorhersage', 'Schatten', '#a08cc8'], ['nebel', 'Nebel', '#aeaeb2'], ['station', 'Station', GELB]];
 class ElmoJetztCard extends EvBasis {
   set hass(h) {
     this._hass = h;
-    const k = ['sensor.sonnenklassifikation_heute', 'sensor.sonnen_entscheidung', 'sensor.sonnen_index_10min', 'sensor.sonnen_spitzenindex_20min', 'sensor.sonnen_stufengrenzen', 'input_text.sonnen_cam_letzte_runde', 'input_text.sonnen_cam_letzte_gueltige_runde', 'sensor.sonnen_schattengrenze', 'sensor.sonnen_qualitaet', 'input_datetime.sonnen_cam_extra_runde_zuletzt', 'binary_sensor.sonnen_regen_nowcast'].map((e) => this._s(e)).join('|') + '|' + Math.round(this._el() * 10) + '|' + Math.floor(Date.now() / 60000);
+    const k = ['sensor.sonnenklassifikation_heute', 'sensor.sonnen_entscheidung', 'sensor.sonnen_index_10min', 'sensor.sonnen_spitzenindex_20min', 'sensor.sonnen_stufengrenzen', 'input_text.sonnen_cam_letzte_runde', 'input_text.sonnen_cam_letzte_gueltige_runde', 'sensor.sonnen_schattengrenze', 'sensor.sonnen_qualitaet', 'input_datetime.sonnen_cam_extra_runde_zuletzt', 'binary_sensor.sonnen_regen_nowcast', 'binary_sensor.sonnen_licht_geaendert', 'input_text.sonnen_bestaetigt'].map((e) => this._s(e)).join('|') + '|' + (this._hass.states['automation.sonnen_cam_abgleich'] || { attributes: {} }).attributes.current + '|' + Math.round(this._el() * 10) + '|' + Math.floor(Date.now() / 60000);
     if (k !== this._key) { this._key = k; this._render(); }
   }
   connectedCallback() { if (!this._tick) this._tick = setInterval(() => { this._key = ''; if (this._hass) this.hass = this._hass; }, 60000); }
   disconnectedCallback() { clearInterval(this._tick); this._tick = null; }
   _css() {
-    return '.kette{position:relative;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}.kette .ln{position:absolute;left:6%;right:6%;top:15px;height:2px;background:rgba(127,127,127,.3)}'
+    return '.kette{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}.kette .ln{position:absolute;left:7%;right:7%;top:15px;height:2px;background:rgba(127,127,127,.3)}'
       + '.kn{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;opacity:.38;min-width:0}.kn.an{opacity:1}.kn b{width:30px;height:30px;border-radius:50%;background:var(--card-background-color,#1c1c1e);border:1.5px solid rgba(127,127,127,.35);display:flex;align-items:center;justify-content:center}'
-      + '.kn span{font-size:10.5px;text-align:center;line-height:1.15;white-space:nowrap}.kn.an span{font-weight:500}@container (max-width:640px){.kette{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:10px}.kette .ln{display:none}}'
+      + '.kn span{font-size:10.5px;text-align:center;line-height:1.15;white-space:nowrap}.kn.an span{font-weight:500}'
+      + '.h2{font-size:16px;font-weight:600}.zeile{background:rgba(118,118,128,.12);border-radius:10px;padding:9px 12px;display:flex;flex-direction:column;gap:2px}.zeile .z{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:600}.gruppe{display:flex;flex-direction:column;gap:8px}.p2{font-size:12px;font-weight:600;padding:5px 11px;border-radius:15px;white-space:nowrap}'
+      + '.lb{position:relative;height:10px;border-radius:5px;background:rgba(118,118,128,.35);margin:9px 0 5px}.lb .ok{position:absolute;top:0;bottom:0;left:25%;right:25%;background:rgba(48,209,88,.35);border-radius:5px}.lb .pt{position:absolute;top:-4px;width:4px;height:18px;margin-left:-2px;border-radius:2px}.lt{position:relative;height:16px}.lt span{position:absolute;transform:translateX(-50%);white-space:nowrap}'
       + '.skala{position:relative;height:56px}.bar{position:absolute;left:0;right:0;top:20px;height:14px;border-radius:7px;overflow:hidden;display:flex}'
       + '.mk{position:absolute;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:11.5px;white-space:nowrap}'
       + '.mom{position:absolute;top:14px;height:26px;border-left:2px dashed ' + BLAU + '}'
@@ -129,86 +121,68 @@ class ElmoJetztCard extends EvBasis {
       + '.zwei{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@container (max-width:560px){.zwei{grid-template-columns:1fr}}'
       + '.cam{display:flex;gap:12px;align-items:center}';
   }
+  // Licht jetzt gegen das letzte gueltige Foto - gleiche Regeln wie binary_sensor.sonnen_licht_geaendert, der Ausloeser 'extra' in
+  // automation.sonnen_cam_abgleich und _lichtJetzt() in elmo-sonnen-cam-card
+  _licht(el, gr) {
+    const c = this._s('input_text.sonnen_cam_letzte_gueltige_runde').split('|'), m = (c[14] || '').split(':').map(parseFloat), foto = Date.parse(c[0]);
+    const rad = this._f('sensor.gw1100a_solar_radiation_mittel_10min', NaN);
+    const hc = (e) => { const q = Math.sin(Math.max(e, 0.5) * Math.PI / 180); return 1098 * q * Math.exp(-0.057 / q); };
+    const r0 = m.length === 2 && !m.some(isNaN) ? m[0] / hc(m[1]) : 0;
+    if (el <= 3 || isNaN(rad) || isNaN(foto) || r0 <= 0.01 || Date.now() - foto > 5400000) return null;
+    const lim = el >= gr ? 35 : 50, d = Math.round((rad / hc(el) / r0 - 1) * 100);
+    const frei = el >= gr || (el >= 8 && m[1] < parseFloat(c[20])), mel = this._hass.states['binary_sensor.sonnen_licht_geaendert'];
+    let ab = null;
+    if (mel && mel.state === 'on') {
+      const lr = Date.parse(this._s('input_text.sonnen_cam_letzte_runde').split('|')[0]), lx = Date.parse(this._s('input_datetime.sonnen_cam_extra_runde_zuletzt').replace(' ', 'T'));
+      ab = Math.max(Date.parse(mel.last_changed) + 300000, isNaN(lr) ? 0 : lr + 600000, isNaN(lx) ? 0 : lx + 1200000);
+    }
+    return { d: d, lim: lim, frei: frei, ab: ab, foto: foto };
+  }
+  // naechste regulaere Runde wie automation.sonnen_cam_abgleich (:00 immer, :20/:40 bei tiefer Sonne, Schatten oder wechselhaftem Licht)
+  _naechste(el, gr) {
+    const t = new Date(); t.setSeconds(0, 0); t.setMinutes(Math.floor(t.getMinutes() / 20) * 20 + 20);
+    if (!(el < 20 || el < gr + 2 || this._s('binary_sensor.sonnenstrahlung_wechselhaft') === 'on') && t.getMinutes() !== 0) t.setHours(t.getHours() + 1, 0, 0, 0);
+    return t.getTime();
+  }
   _render() {
     if (!this._hass) return;
     const el = this._el(), gr = this._f('sensor.sonnen_schattengrenze', 8), st = this._s('sensor.sonnenklassifikation_heute');
-    const ent = this._ent(), wer = el <= 0 ? 'nacht' : this._wer(ent), g = this._grenzen();
-    const idx = this._f('sensor.sonnen_index_10min', 0), spx = this._f('sensor.sonnen_spitzenindex_20min', 0);
-    const farbe = EV_FARBE[st] || GRAU;
-    // v1.3: Halte-Fenster - solange das Licht innerhalb +-35 % vom Bezugswert bleibt, gilt Kamera/Meldung (wie sensor.sonnenklassifikation_heute)
-    let halt = null;
-    const bst = this._s('input_text.sonnen_bestaetigt').split('|'), bstOk = bst.length >= 4 && new Date(bst[1]).getTime() > Date.now();
-    const hc = (e) => { const s = Math.sin(Math.max(e, 0.5) * Math.PI / 180); return 1098 * s * Math.exp(-0.057 / s); };
-    if (el > 0 && bstOk && (wer === 'du' || ent.startsWith('Kamera-Widerspruch'))) {
-      const ref = parseFloat(bst[2]);
-      halt = { du: bst[3] === 'Du', rest: (new Date(bst[1]).getTime() - Date.now()) / 60000, ref: ref > 0.05 ? ref : null, basis: bst[3] === 'Du' ? 'bei deiner Meldung' : 'beim Foto', kw: bst[3] !== 'Du', cam: bst[3] !== 'Du' ? this._cam() : null };
-    } else if (el > 0 && wer === 'kamera') {
-      const c = this._cam(), m = (c.r[14] || '').split(':').map(parseFloat);
-      let ref = null;
-      if (m.length === 2 && !m.some(isNaN)) { const r0 = m[0] / hc(m[1]), r1 = this._f('sensor.gw1100a_solar_radiation_mittel_10min', 0) / hc(el); if (r0 > 0.01 && r1 > 0) ref = idx / (r1 / r0); }
-      halt = { du: false, rest: c.lim - c.alter, ref: ref, basis: 'beim Foto', cam: c };
+    const ent = this._ent(), wer = this._wer(ent), regen = this._regen(), farbe = EV_FARBE[st] || GRAU;
+    const au = this._hass.states['automation.sonnen_cam_abgleich'], laeuft = !!(au && au.attributes && au.attributes.current > 0);
+    const c = this._cam(), pz = c.r[18] !== undefined && c.r[18] !== '' ? Math.round(parseFloat(c.r[18])) : null;
+    const L = wer === 'nacht' ? null : this._licht(el, gr);
+    const weiter = regen ? 'Im Regen pausieren die Runden, danach startet gleich eine neue.' : (laeuft ? 'Eine Runde läuft gerade.' : (el > 0 ? 'Nächste Runde um ' + uhr(this._naechste(el, gr)) + ' Uhr.' : ''));
+    const bild = isFinite(c.t) ? 'Die Kamera hat um ' + uhr(c.t) + ' Uhr ' + (pz !== null && !isNaN(pz) ? pz + '&nbsp;% Wolken' : esc(c.r[1])) + ' gesehen. ' : '';
+    const bst = this._s('input_text.sonnen_bestaetigt').split('|');
+    let satz;
+    if (wer === 'nacht') satz = 'Die Kameras sehen nur noch Infrarot. Nachts gilt die Vorhersage von Weather Fusion.';
+    else if (wer === 'du') satz = 'Deine Meldung gilt bis ' + uhr(bst[1]) + ' Uhr und geht vor der Kamera.';
+    else if (wer === 'kamera' && L && L.ab !== null && !regen) satz = 'Das Licht hat sich stark geändert. Das Foto von ' + uhr(L.foto) + ' Uhr gilt weiter, bis die Extra-Runde ' + (laeuft ? 'fertig ist, sie läuft gerade.' : (L.ab > Date.now() + 30000 ? 'um ' + uhr(L.ab) + ' Uhr' : 'gleich') + ' ein neues bringt.');
+    else if (wer === 'kamera') satz = bild + weiter;
+    else if (wer === 'regen') satz = 'Es regnet, und das letzte Foto ist zu alt. ' + weiter;
+    else if (wer === 'vorhersage') satz = 'Es gibt kein aktuelles Foto, und die Station steht im Schatten. Deshalb gilt die Vorhersage. ' + weiter;
+    else if (wer === 'nebel') satz = 'Es gibt kein aktuelles Foto. Feuchte und Taupunkt der Station sprechen für Nebel. ' + weiter;
+    else satz = 'Es gibt kein aktuelles Foto. Bis wieder eins da ist, entscheidet die Station. ' + weiter;
+    const icon = st === 'Sonnig' ? 'sonne' : (st.startsWith('Teilweise') ? 'teilweise' : (st === 'Nebel' ? 'nebel' : (st === 'Nacht' ? 'nacht' : 'keinmoment')));
+    let h = '<div class="kopf"><span class="h">Jetzt</span><span class="pill" style="background:' + farbe + '2e;color:' + (st === 'Nacht' ? 'var(--primary-text-color)' : farbe) + '">' + ico(icon, 'currentColor') + esc(EV_KURZ[st] || st || '–') + '</span></div>';
+    h += '<div class="gruppe"><span class="lab">Wer entscheidet</span><div class="kette"><div class="ln"></div>'
+      + KETTE.map(([id, n, f]) => '<div class="kn' + (id === wer ? ' an' : '') + '"><b' + (id === wer ? ' style="background:' + f + ';border-color:' + f + ';box-shadow:0 0 0 4px ' + f + '40"' : '') + '>' + ico(id, id === wer ? (id === 'station' || id === 'nebel' ? '#1c1c1e' : '#fff') : f, 14) + '</b><span' + (id === wer ? ' style="color:' + f + '"' : '') + '>' + n + '</span></div>').join('')
+      + '</div><span style="font-size:14px;line-height:1.45">' + satz + '</span></div>';
+    // Station im Hintergrund
+    if (el > 3) {
+      const schatten = el < gr, spx = this._f('sensor.sonnen_spitzenindex_20min', 0), S = this._grenzen()[2];
+      const pill = wer === 'station' || wer === 'nebel' ? ['entscheidet', GELB] : (regen ? ['Pause im Regen', ''] : (L && L.ab !== null ? ['Extra-Runde kommt', GELB] : ['wacht mit', '']));
+      h += '<div class="gruppe"><div class="kopf"><span class="h2">Station im Hintergrund</span><span class="p2" style="background:' + (pill[1] ? pill[1] + '33' : 'rgba(118,118,128,.3)') + (pill[1] ? ';color:' + pill[1] : '') + '">' + pill[0] + '</span></div>';
+      if (L) {
+        const x = Math.max(2, Math.min(98, 50 + L.d / L.lim * 25)), f = Math.abs(L.d) > L.lim && L.frei ? GELB : 'var(--primary-text-color)';
+        h += '<div class="zeile"><div class="z"><span>Licht seit Foto ' + uhr(L.foto) + '</span><span>' + (L.d > 0 ? '+' : (L.d < 0 ? '−' : '±')) + Math.abs(L.d) + '&nbsp;%</span></div><div class="lb"><div class="ok"></div><div class="pt" style="left:' + x.toFixed(1) + '%;background:' + f + '"></div></div>'
+          + '<div class="sek lt"><span style="left:25%">−' + L.lim + ' %</span><span style="left:50%">Foto passt</span><span style="left:75%">+' + L.lim + ' %</span></div><span class="sek">'
+          + (regen ? 'Im Regen keine Extra-Runden' : (!L.frei ? 'Keine Extra-Runde: Die Station ist seit dem Foto in den Schatten gekommen oder die Sonne steht unter 8°' : (L.ab !== null ? 'Extra-Runde ' + (L.ab > Date.now() + 30000 ? 'um ' + uhr(L.ab) + ' Uhr, wenn es so bleibt' : 'startet gleich') : 'Extra-Runde ab ±' + L.lim + ' %, wenn es 5 Min so bleibt'))) + '</span></div>';
+      } else h += '<div class="zeile"><div class="z"><span>Licht seit Foto</span><span>–</span></div><span class="sek">Kein aktuelles Foto zum Vergleichen</span></div>';
+      h += '<div class="zeile"><div class="z"><span>Direkte Sonne</span><span>' + (schatten ? 'nicht messbar' : (spx >= S ? 'ja' : 'nein')) + '</span></div><span class="sek">' + (schatten ? 'Station steht im Schatten, das beurteilt die Kamera' : 'in den letzten 20 Min · bestätigt der Kamera, dass wirklich die Sonne scheint') + '</span></div>'
+        + '<div class="zeile"><div class="z"><span>Station im Schatten</span><span>' + (schatten ? 'ja' : 'nein') + '</span></div><span class="sek">' + (schatten ? 'Extra-Runde deshalb erst ab ±50 %' : 'im Schatten: Extra-Runde erst ab ±50 %') + '</span></div></div>';
     }
-    if (halt) {
-      halt.rest = Math.max(0, Math.round(halt.rest));
-      halt.satz = (halt.du ? 'Deine Meldung gilt' : 'Das Kamerabild gilt') + ' – <b>noch ' + halt.rest + ' Min</b>.';
-      if (halt.ref) { halt.lo = halt.ref * 0.65; halt.hi = halt.ref * 1.35; }
-    }
-    // v1.4: Kamera-Runde noch jung, aber Licht hat sich stark geaendert -> ausgesetzt, Station rechnet
-    let ausg = null;
-    if (!halt && !this._regen() && el > 0 && el >= this._f('sensor.sonnen_schattengrenze', 8) && this._s('binary_sensor.sonnen_licht_geaendert') === 'on') {
-      const c = this._cam(), m = (c.r[14] || '').split(':').map(parseFloat);
-      if (c.alter <= c.lim && ['einig', 'einzeln'].includes(c.r[2]) && m.length === 2 && !m.some(isNaN)) { const r0 = m[0] / hc(m[1]), r1 = this._f('sensor.gw1100a_solar_radiation_mittel_10min', 0) / hc(el); if (r0 > 0.01 && r1 > 0) { const ref = idx / (r1 / r0); ausg = { c: c, ref: ref, lo: ref * 0.65, hi: ref * 1.35, dif: Math.round((r1 / r0 - 1) * 100) }; } }
-    }
-    const icon = st === 'Sonnig' ? 'sonne' : (st.startsWith('Teilweise') ? 'teilweise' : (st === 'Nebel' ? 'nebel' : (st === 'Nacht' || el <= 0 ? 'nacht' : 'keinmoment')));
-    let h = '<div class="kopf"><span class="h">Jetzt</span><span class="pill" style="background:' + farbe + '2e;color:' + farbe + '">' + ico(icon, farbe) + esc(EV_KURZ[st] || st || '–') + '</span></div>';
-    const rg = this._regen() && el > 0;
-    if (rg) h += this._regenBox();
-    // Kette: wer entscheidet
-    h += '<div style="display:flex;flex-direction:column;gap:8px"><span class="lab">Wer entscheidet</span><div class="kette"><div class="ln"></div>'
-      + KETTE.map(([id, n, c]) => '<div class="kn' + (id === wer ? ' an' : '') + '"><b' + (id === wer ? ' style="background:' + c + ';border-color:' + c + ';box-shadow:0 0 0 4px ' + c + '40"' : '') + '>' + ico(id, id === wer ? (id === 'messung' ? '#1c1c1e' : '#fff') : c, 14) + '</b><span' + (id === wer ? ' style="color:' + c + '"' : '') + '>' + n + '</span></div>').join('')
-      + '</div><span class="sek">' + (halt ? halt.satz : KETTE_SATZ[wer]) + '</span></div>';
-    if (rg) h += '<div style="opacity:.45;display:flex;flex-direction:column;gap:16px">';
-    // Lichtskala + Sonnenmoment
-    if (el > 0 && el < gr) h += '<div class="box sm" style="padding:10px 12px">' + ico('schatten', SCHATTEN, 18) + '<span style="font-size:12.5px;line-height:1.4"><b>Keine Licht-Werte unter ' + Math.round(gr) + '°</b> – die Sonne steht unter der Schattengrenze. Dort misst die Station nur Streulicht, und weil der Vergleichswert „blauer Himmel“ bei tiefer Sonne sehr klein ist, kämen unsinnige Prozente heraus (über 100 %). Hier entscheiden Kamera bzw. Vorhersage.</span></div>';
-    if (el >= gr) {
-      const schatten = el < gr;
-      const p = (v) => Math.max(0, Math.min(100, v / 1.0 * 100)); /* v1.23: Skala bis 125 % von blauem Himmel, damit die Sonnenmoment-Linie (gelernt, z. B. 106 %) sichtbar bleibt */
-      /* v1.23 (23.11.2026, Modell 3.0): Bewoelkt haengt nur am Sonnenmoment (Spitze), Sonnig = Mittel ab t1 und ruhiges Licht */
-      const z0 = 0, z1 = p(g[1]), zm = p(g[2]);
-      const stNr = spx < g[2] ? 0 : ((idx >= g[1] && spx <= idx * 1.2) ? 2 : 1);
-      const moment = spx >= g[2];
-      h += '<div style="display:flex;flex-direction:column;gap:6px' + (schatten ? ';opacity:.45' : '') + '"><div class="kopf"><span class="lab">Licht · % von blauem Himmel</span><span class="sek">' + (schatten ? 'Station im Schatten – zählt nicht' : 'Station allein sagt <b style="color:' + EV_FARBE[EV_NAMEN[stNr]] + '">' + EV_KURZ[EV_NAMEN[stNr]] + '</b>') + '</span></div>'
-        + '<div class="skala"><div class="bar"><div style="width:' + z0 + '%;background:' + EV_ZONE[0] + '"></div><div style="width:' + (z1 - z0) + '%;background:' + (moment ? EV_ZONE[1] : SPERR) + '"></div><div style="flex:1;background:' + (moment ? EV_ZONE[2] : SPERR) + '"></div></div>'
-        + (halt && halt.lo !== undefined && !schatten ? '<div style="position:absolute;top:15px;height:24px;left:' + p(halt.lo) + '%;width:' + Math.max(1, p(halt.hi) - p(halt.lo)) + '%;border:2px solid ' + LILA + ';border-radius:6px;box-sizing:border-box;background:#bf5af21a"></div>' : '')
-        + (ausg ? '<div style="position:absolute;top:15px;height:24px;left:' + p(ausg.lo) + '%;width:' + Math.max(1, p(ausg.hi) - p(ausg.lo)) + '%;border:2px dashed ' + LILA + ';border-radius:6px;box-sizing:border-box;opacity:.7"></div>' : '')
-        + '<div class="mom" style="left:' + zm + '%"></div>'
-        + '<div class="mk" style="left:' + p(idx) + '%;top:0"><b>' + this._pct(idx) + ' %</b><span style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:7px solid var(--primary-text-color)"></span></div>'
-        + '<div class="mk" style="left:' + p(spx) + '%;top:36px;color:' + BLAU + '"><span style="width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:6px solid ' + BLAU + '"></span>Spitze ' + this._pct(spx) + ' %</div></div>'
-        + '<div class="zn" style="grid-template-columns:' + (z1 - z0) + 'fr ' + (100 - z1) + 'fr"><span' + (moment ? '' : ' style="opacity:.45;text-decoration:line-through"') + '>Teilweise</span><span' + (moment ? '' : ' style="opacity:.45;text-decoration:line-through"') + '>Sonnig</span></div>'
-        + '<div class="leg" style="margin-top:2px"><span><i style="width:0;height:0;border-radius:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--primary-text-color)"></i><b style="color:var(--primary-text-color);white-space:nowrap">' + this._pct(idx) + ' %</b>&nbsp;= Licht jetzt: Mittel der letzten 10 Min, verglichen mit wolkenlosem Himmel bei dieser Sonnenhöhe (100 %)</span><span><i style="width:0;height:0;border-radius:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:7px solid ' + BLAU + '"></i>Spitze = hellster Wert der letzten 20 Min</span><span><i style="width:0;height:12px;border-radius:0;border-left:2px dashed ' + BLAU + '"></i>Sonnenmoment-Linie</span>' + (ausg ? '<span><i style="width:16px;height:10px;border-radius:3px;border:2px dashed ' + LILA + ';box-sizing:border-box"></i>Bereich des Kamerabilds – verlassen</span>' : '') + (halt && halt.lo !== undefined && !schatten ? '<span><i style="width:16px;height:10px;border-radius:3px;border:2px solid ' + LILA + ';box-sizing:border-box"></i>' + (halt.du ? 'deine Meldung' : 'Kamerabild') + ' gilt, solange der Pfeil hier bleibt</span>' : '') + '</div>'
-        + (halt && !schatten ? (() => { const c = halt.cam; let ex = ''; if (c && isFinite(c.t) && !this._regen()) { const lx = new Date(this._s('input_datetime.sonnen_cam_extra_runde_zuletzt').replace(' ', 'T')).getTime(); const ab = Math.max(c.t + 600000, isNaN(lx) ? 0 : lx + 1200000, Date.now()); ex = '<span>' + ico('kamera', ORANGE, 14) + ' Ändert sich das Licht so stark und bleibt 5 Min so, macht die Kamera eine <b>Extra-Runde</b> – ' + (ab <= Date.now() + 30000 ? 'ab sofort möglich' : 'frühestens ' + uhr(ab)) + '.</span>'; } return '<div class="box" style="display:flex;flex-direction:column;gap:7px;font-size:12.5px;line-height:1.4;border:1px solid #bf5af255"><b style="font-size:13px">Wann übernimmt die Station wieder?</b><span>⏱ Nach Ablauf: <b>in ' + halt.rest + ' Min</b>' + (halt.du ? ' (Meldung gilt 30 Min)' : (halt.kw ? ' (Kamera-Widerspruch gilt 25 Min)' : ' (jede Runde gilt 30 Min)')) + '.</span>' + (halt.lo !== undefined ? '<span>↕ Früher, wenn das Licht mehr als 35 % vom Wert ' + halt.basis + ' (' + this._pct(halt.ref) + ' %) abweicht: <b>unter ' + this._pct(halt.lo) + ' %</b> oder <b>über ' + this._pct(halt.hi) + ' %</b>. Jetzt: ' + this._pct(idx) + ' %.</span>' : '') + ex + '</div>'; })() : '')
-        + (ausg ? (() => { const lx = new Date(this._s('input_datetime.sonnen_cam_extra_runde_zuletzt').replace(' ', 'T')).getTime(); const ab = Math.max(ausg.c.t + 600000, isNaN(lx) ? 0 : lx + 1200000, Date.now()); return '<div class="box" style="display:flex;flex-direction:column;gap:7px;font-size:12.5px;line-height:1.4;border:1px dashed #bf5af280"><b style="font-size:13px">Kamerabild von ' + uhr(ausg.c.t) + ' ausgesetzt – die Station rechnet wieder</b><span>↕ Der Pfeil hat den gestrichelten Rahmen verlassen: Das Licht ist ' + (ausg.dif < 0 ? 'um ' + (-ausg.dif) + ' % dunkler' : 'um ' + ausg.dif + ' % heller') + ' als beim Foto (' + this._pct(ausg.ref) + ' % → jetzt ' + this._pct(idx) + ' %; erlaubt sind ' + this._pct(ausg.lo) + '–' + this._pct(ausg.hi) + ' %).</span><span>' + ico('kamera', ORANGE, 14) + ' Bleibt das 5 Min so, macht die Kamera eine <b>Extra-Runde</b> – ' + (ab <= Date.now() + 30000 ? 'ab sofort möglich' : 'frühestens ' + uhr(ab)) + ' (mind. 10 Min nach der letzten Runde, 20 Min nach der letzten Extra-Runde). Sonst kommt die nächste Runde im normalen 20-Min-Takt.</span></div>'; })() : '')
-        + (moment || schatten ? '' : '<div class="box sm" style="padding:10px 12px"><i style="flex:none;width:22px;height:14px;border-radius:3px;margin-top:2px;background:' + SPERR + '"></i><span style="font-size:12.5px;line-height:1.4"><b>Teilweise und Sonnig sind ausgegraut</b>, weil es in den letzten 20 Min keinen Sonnenmoment gab (Spitze ' + this._pct(spx) + ' % – nötig sind ' + this._pct(g[2]) + ' %). Solange sagt die Station „Bewölkt“, egal wo der weiße Pfeil steht: helles, aber gleichmäßiges Licht kommt von einer hellen Wolkendecke, nicht von der Sonne. Sobald die Spitze die Linie erreicht, werden die Bereiche wieder farbig.</span></div>')
-        + '<div class="box sm">' + ico('info', BLAU, 18) + '<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;line-height:1.4"><b>Sonnenmoment</b> = die Sonne war in den letzten 20 Minuten mindestens einmal richtig da – der hellste Wert (blauer Pfeil) hat die gestrichelte Linie bei ' + this._pct(g[2]) + ' % erreicht. Ohne Sonnenmoment bleibt es „Bewölkt“, auch wenn eine helle Wolkendecke viel Licht durchlässt.</span>'
-        + '<span><span class="chip" style="background:' + (moment ? '#30d15826;color:#7ee29a' : '#32ade626;color:#9fd3ff') + '">' + ico(moment ? 'ok' : 'x', 'currentColor', 13) + (moment ? 'Sonnenmoment da' : 'kein Sonnenmoment') + ' · Spitze ' + this._pct(spx) + ' %</span></span></div></div></div>';
-    }
-    if (rg) h += '</div>';
-    // Kamera + Sonnenbogen
-    const c = this._cam();
-    let camH = '<span class="sek">Noch keine Kamera-Runde.</span>';
-    if (c.r.length >= 4 && isFinite(c.alter)) {
-      const a = Math.min(c.alter, c.lim), u = 2 * Math.PI * 21;
-      const aus = el >= gr && this._s('binary_sensor.sonnen_licht_geaendert') === 'on', rest = Math.max(0, Math.round(c.lim - c.alter)), gilt = c.ok && !aus && rest > 0;
-      const rc = gilt ? LILA : GRAU, kf = EV_FARBE[c.r[1]] || GRAU;
-      const zus = { treffer: 'bestätigt die Station', widerspruch: 'widerspricht – gewinnt', ausfall: 'KI nicht erreichbar', unklar: 'unklar', farbe: 'nur Himmelsfarbe' }[c.neu[3]] || c.neu[3] || '';
-      camH = '<div class="cam"><svg width="52" height="52" viewBox="0 0 52 52" role="img" aria-label="' + (gilt ? 'Kamerabild gilt noch ' + rest + ' Minuten' : 'Kamerabild gilt nicht') + '"><circle cx="26" cy="26" r="21" fill="none" stroke="rgba(127,127,127,.3)" stroke-width="5"/>'
-        + (c.alter <= c.lim ? '<circle cx="26" cy="26" r="21" fill="none" stroke="' + rc + '"' + (gilt ? '' : ' stroke-opacity=".5"') + ' stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (u * (1 - a / c.lim)).toFixed(1) + ' ' + u.toFixed(1) + '" transform="rotate(-90 26 26)"/>' : '')
-        + (gilt ? '<text x="26" y="27" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">' + rest + '</text><text x="26" y="38" text-anchor="middle" font-size="8.5" fill="currentColor" opacity=".75">Min</text>' : '<text x="26" y="30" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor" opacity=".6">–</text>') + '</svg>'
-        + '<div style="display:flex;flex-direction:column;gap:3px;min-width:0"><span style="font-size:15px;font-weight:600;color:' + kf + '">' + esc(EV_KURZ[c.r[1]] || c.r[1]) + '</span>'
-        + '<span class="sek">Foto ' + uhr(c.t) + ' (vor ' + Math.round(c.alter) + ' Min)' + (c.extra ? ' · Extra-Runde' : '') + ' · ' + (c.r[2] === 'einzeln' ? 'ein Bild' : '2 Bilder einig') + '</span>'
-        + '<span class="sek">' + (c.alter > c.lim ? 'älter als ' + c.lim + ' Min – gilt nicht mehr' : (aus ? '<b style="color:var(--primary-text-color)">ausgesetzt</b> – Licht hat sich stark geändert' : 'Ring = Restzeit: gilt noch <b style="color:var(--primary-text-color)">' + rest + ' Min</b> · ' + esc(zus))) + '</span></div></div>';
-    }
-    h += '<div class="zwei"><div class="box">' + camH + '</div><div class="box" style="padding:8px 12px">' + this._bogen(el, gr) + '</div></div>';
+    h += '<div class="gruppe"><span class="h2">Sonnenbahn und Schatten</span><div>' + this._bogen(el, gr) + '</div></div>';
     this._zeigen(h);
   }
   // v1.11 (19.11.2026, Wunsch Martin): Panorama statt Zeitbogen - waagerecht die Himmelsrichtung wie beim Blick von der Station nach
@@ -436,7 +410,9 @@ class ElmoFeedbackCard extends EvBasis {
     const bst = this._s('input_text.sonnen_bestaetigt').split('|');
     const bstOk = bst.length >= 4 && new Date(bst[1]).getTime() > Date.now();
     const duSt = bstOk && bst[3] === 'Du' ? bst[0] : '';
-    let h = '<div class="kopf"><span class="h">Wie ist der Himmel?</span>' + (tag && tag !== 'unknown' ? '<span class="sek">Tag bisher: <b style="color:' + (EV_FARBE[tag] || GRAU) + '">' + esc(EV_KURZ[tag] || tag) + '</b></span>' : '') + '</div>';
+    const teil = (this._cfg || {}).teil || ''; // v2.0: 'melden' oder 'verlauf', leer = beides
+    let h = teil === 'verlauf' ? '' : '<div class="kopf"><span class="h"' + (teil ? ' style="font-size:16px"' : '') + '>Wie ist der Himmel?</span>' + (tag && tag !== 'unknown' ? '<span class="sek">Tag bisher: <b style="color:' + (EV_FARBE[tag] || GRAU) + '">' + esc(EV_KURZ[tag] || tag) + '</b></span>' : '') + '</div>';
+    if (teil !== 'verlauf') {
     if (this._regen() && el > 0) h += this._regenBox();
     h += '<div class="kn3">' + KNOPF.map(([opt, n, ic, c], u) => {
       const w = (el <= 0 || this._regen()) ? ['sperre'] : this._wirkung(u), d = WIRK[w[0]];
@@ -450,25 +426,26 @@ class ElmoFeedbackCard extends EvBasis {
     if (bstOk) h += '<span class="sek">' + ico(bst[3] === 'Du' ? 'du' : 'kamera', bst[3] === 'Du' ? GRUEN : LILA, 13) + ' ' + (bst[3] === 'Du' ? 'Deine Meldung' : 'Kamera') + ' „' + esc(EV_KURZ[bst[0]] || bst[0]) + '“ gilt noch ' + Math.max(0, Math.round((new Date(bst[1]).getTime() - Date.now()) / 60000)) + ' Min. Jede Meldung gilt sofort für 30 Min.</span>';
     else if (el <= 0) h += '<span class="sek">' + ico('nacht', GRAU, 13) + ' Nachts gesperrt – ohne Sonne gibt es nichts zu melden.</span>';
     else if (!this._regen()) h += '<span class="sek">Jede Meldung gilt sofort für 30 Minuten (früher vorbei, wenn sich das Licht stark ändert).</span>';
+    }
     // Zeitleiste 3 h
-    const t0 = Date.now() - 3 * 3600000, H = this._hist;
+    const t0 = Date.now() - 3 * 3600000, H = teil === 'melden' ? undefined : this._hist;
     if (H) {
-      const werF = (s) => ({ regen: '#0a84ff', du: GRUEN, kamera: LILA, vorhersage: SCHATTEN, nebel: NEBEL, wechsel: ORANGE, keinmoment: BLAU, messung: BLAU, nacht: 'rgba(127,127,127,.25)' }[this._wer(s)]);
+      const werF = (s) => ({ regen: '#0a84ff', du: GRUEN, kamera: LILA, vorhersage: SCHATTEN, nebel: NEBEL, station: GELB, nacht: 'rgba(127,127,127,.25)' }[this._wer(s)]);
       const runden = (H['input_text.sonnen_cam_letzte_runde'] || []).map((x) => { const f = (x.s || '').split('|'); return { t: new Date(f[0]).getTime(), ok: ['einig', 'einzeln'].includes(f[2]) }; }).filter((x) => !isNaN(x.t) && x.t >= t0);
       const extra = (H['input_datetime.sonnen_cam_extra_runde_zuletzt'] || []).map((x) => new Date((x.s || '').replace(' ', 'T')).getTime()).filter((t) => !isNaN(t));
       const T = Date.now() - t0;
       const cp = runden.map((r) => { const ex = extra.some((e) => Math.abs(e - r.t) < 120000); return '<i class="' + (ex ? 'x' : '') + '" style="left:' + ((r.t - t0) / T * 100).toFixed(2) + '%;background:' + (ex ? ORANGE : (r.ok ? LILA : GRAU)) + '" title="' + uhr(r.t) + (ex ? ' Extra-Runde' : ' Kamera-Runde') + '"></i>'; }).join('');
       const tl = (ms) => uhr(Date.now() - ms);
-      h += '<div style="display:flex;flex-direction:column;gap:8px"><span class="lab">Letzte 3 Stunden</span><div class="zl">'
+      h += '<div style="display:flex;flex-direction:column;gap:8px">' + (teil ? '<span style="font-size:16px;font-weight:600">Letzte 3 Stunden</span>' : '<span class="lab">Letzte 3 Stunden</span>') + '<div class="zl">'
         + '<div class="zr"><span>Anzeige</span><div class="sp">' + this._spur(H['sensor.sonnenklassifikation_heute'], (s) => EV_FARBE[s] || 'rgba(127,127,127,.3)', t0) + this._spur(H['binary_sensor.sonnen_regen_nowcast'], (s) => s === 'on' ? STREIF : 'transparent', t0) + '</div></div>'
         + '<div class="zr"><span>Wer</span><div class="sp">' + this._spur(H['sensor.sonnen_entscheidung'], werF, t0) + '</div></div>'
         + '<div class="zr"><span>Kamera</span><div class="cp">' + cp + '</div></div>'
         + '<div class="zr"><span></span><div class="ti"><span>' + tl(3 * 3600000) + '</span><span>' + tl(2 * 3600000) + '</span><span>' + tl(3600000) + '</span><span>jetzt</span></div></div></div>'
         + '<div class="leg"><b style="width:52px">Anzeige</b>' + [['Bewölkt', 'keinmoment'], ['Teilweise bewölkt, etwas Sonne', 'teilweise'], ['Sonnig', 'sonne'], ['Nebel', 'nebel'], ['Nacht', 'nacht']].map((x) => '<span>' + ico(x[1], EV_FARBE[x[0]] === '#3a3a40' ? '#8e8e93' : EV_FARBE[x[0]], 13) + EV_KURZ[x[0]] + '</span>').join('') + '<span><i style="background:' + STREIF + '"></i>Regen-Nowcast</span></div>'
-        + '<div class="leg"><b style="width:52px">Wer</b><span><i style="background:' + LILA + '"></i>Kamera</span><span><i style="background:' + BLAU + '"></i>Station</span><span><i style="background:' + GRUEN + '"></i>du</span><span><i style="background:' + ORANGE + '"></i>Wechsel</span><span><i style="background:' + SCHATTEN + '"></i>Schatten</span><span><i style="background:' + ORANGE + ';transform:rotate(45deg);border-radius:2px;width:9px;height:9px"></i>Extra-Runde</span>' + ((H['binary_sensor.sonnen_regen_nowcast'] || []).some((x) => x.s === 'on') ? '<span><i style="background:#0a84ff"></i>Regen-Nowcast (keine Runden)</span>' : '') + '</div></div>';
+        + '<div class="leg"><b style="width:52px">Wer</b><span><i style="background:' + LILA + '"></i>Kamera</span><span><i style="background:' + GELB + '"></i>Station</span><span><i style="background:' + GRUEN + '"></i>du</span><span><i style="background:' + SCHATTEN + '"></i>Vorhersage im Schatten</span><span><i style="background:' + ORANGE + ';transform:rotate(45deg);border-radius:2px;width:9px;height:9px"></i>Extra-Runde</span>' + ((H['binary_sensor.sonnen_regen_nowcast'] || []).some((x) => x.s === 'on') ? '<span><i style="background:#0a84ff"></i>Regen-Nowcast (keine Runden)</span>' : '') + '</div></div>';
     } else if (H === null) h += '<span class="sek">Verlauf konnte nicht geladen werden.</span>';
     // Mini-Anzeigen (v1.9: nur ueber der Schattengrenze - darunter waeren die Prozente unsinnig)
-    if (el > 0 && el >= this._f('sensor.sonnen_schattengrenze', 8)) {
+    if (!teil && el > 0 && el >= this._f('sensor.sonnen_schattengrenze', 8)) {
       const g = this._grenzen(), idx = this._f('sensor.sonnen_index_10min', 0), spx = this._f('sensor.sonnen_spitzenindex_20min', 0);
       const q = this._s('sensor.sonnen_qualitaet'), qn = { 'keine Sonne': 0, 'diesig': 1, 'normal': 2, 'klar': 3, 'sehr klar': 4 }[q];
       const zf = spx < g[2] ? GRAU : (idx >= g[1] ? '#ffd60a' : '#d1cba0');
