@@ -1,3 +1,4 @@
+// bericht-card v0.43 (27.12.2026): schimmerndes Symbol in „Aktuell“ an Berichtstagen (custom:bericht-badge)
 // bericht-card v0.41 (27.12.2026): „in Zahlen“ in Kästen mit Verlauf
 // bericht-card v0.40 (27.12.2026): große Zahlen mit Verlauf und Glanz
 // bericht-card v0.39 (27.12.2026): Kalender mit Rahmen und Monatsname
@@ -987,6 +988,25 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) vorladen(); });
   // Knopf/Symbol im Dashboard: tap_action fire-dom-event mit bericht: woche | monat | jahr
   window.addEventListener('ll-custom', (e) => { const a = e.detail && e.detail.bericht; if (a) oeffnen(null, ARTEN[a] ? a : 'woche'); });
+  // Symbol in der Überschrift „Aktuell“: nur an Tagen mit neuem Bericht, schimmert, Antippen öffnet ihn
+  const BALKEN = 'url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTIyLDIxSDJWM0g0VjE5SDZWMTBIMTBWMTlIMTJWNkgxNlYxOUgxOFYxNEgyMlYyMVoiLz48L3N2Zz4=) center / contain no-repeat';
+  class BerichtBadge extends HTMLElement {
+    setConfig() {
+      if (this.shadowRoot) return;
+      this.attachShadow({ mode: 'open' }).innerHTML = `<style>:host { display:block; } button { display:flex; align-items:center; justify-content:center; width:30px; height:26px; margin:0; padding:0; border:0; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+        span { width:19px; height:19px; background:linear-gradient(105deg, #0a84ff 38%, #fff 50%, #0a84ff 62%) 100% 0 / 260% 100%; -webkit-mask:${BALKEN}; mask:${BALKEN}; }
+        button { animation:leuchten 2.4s ease-in-out infinite; } span { animation:schimmer 2.4s ease-in-out infinite; }
+        @keyframes schimmer { 0% { background-position:100% 0; } 60%, 100% { background-position:0 0; } } @keyframes leuchten { 0%, 100% { filter:drop-shadow(0 0 1px rgba(10,132,255,.3)); } 45% { filter:drop-shadow(0 0 6px rgba(10,132,255,.95)); } }
+        @media (prefers-reduced-motion:reduce) { button, span { animation:none; } }</style><button aria-label="Neuen Bericht öffnen"><span></span></button>`;
+      this.shadowRoot.querySelector('button').addEventListener('click', (e) => { e.stopPropagation(); const f = faellig()[0]; oeffnen(null, f ? f.art : 'woche'); });
+    }
+    set hass(h) { this._zeigen(); }
+    connectedCallback() { this._zeigen(); this._t = setInterval(() => this._zeigen(), 60e3); }
+    disconnectedCallback() { clearInterval(this._t); }
+    // die Hülle von HA mit ausblenden, sonst bliebe eine Lücke in der Zeile
+    _zeigen() { const an = faellig().length > 0; this.hidden = !an; this.style.display = an ? '' : 'none';
+      const h = this.parentElement; if (h && h.localName === 'hui-heading-badge') h.style.display = an ? '' : 'none'; }
+  }
   class BerichtBanner extends HTMLElement {
     setConfig(c) { this._c = c || {}; }
     getCardSize() { return 1; }
@@ -1040,6 +1060,7 @@
   if (!customElements.get('bericht-card')) {
     customElements.define('bericht-card', BerichtCard);
     customElements.define('bericht-banner-card', BerichtBanner);
+    customElements.define('bericht-badge', BerichtBadge);
     window.customCards = window.customCards || [];
     window.customCards.push({ type: 'bericht-card', name: 'Bericht', description: 'Wochen-, Monats- und Jahresbericht' }, { type: 'bericht-banner-card', name: 'Bericht-Banner', description: 'Hinweis auf den neuen Bericht' });
     console.info(`bericht-card v${V}`);
