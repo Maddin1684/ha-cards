@@ -1,3 +1,4 @@
+// bericht-card v0.49 (27.12.2026): „Bericht“ mit demselben Baustein wie die anderen Überschrift-Einträge
 // bericht-card v0.48 (27.12.2026): Text „Bericht“ neben dem Symbol in „Aktuell“
 // bericht-card v0.47 (27.12.2026): Symbol in Farbe und Größe wie die weißen Überschrift-Icons
 // bericht-card v0.46 (27.12.2026): Balken weiß, grauer Schimmer
@@ -998,12 +999,13 @@
   class BerichtBadge extends HTMLElement {
     setConfig() {
       if (this.shadowRoot) return;
-      this.attachShadow({ mode: 'open' }).innerHTML = `<style>:host { display:block; } button { display:flex; align-items:center; justify-content:center; gap:6px; height:26px; margin:0; padding:0; border:0; background:none; cursor:pointer; color:#fff; font:inherit; font-size:var(--ha-heading-badge-font-size, 14px); font-weight:500; white-space:nowrap; -webkit-tap-highlight-color:transparent; }
-        span { width:var(--ha-heading-badge-icon-size, 14px); height:var(--ha-heading-badge-icon-size, 14px); background:linear-gradient(105deg, #ffffff 36%, #636366 50%, #ffffff 64%) 100% 0 / 260% 100%; -webkit-mask:${BALKEN}; mask:${BALKEN}; }
-        button:focus { outline:none; } span { animation:schimmer 2.4s ease-in-out infinite; }
+      // derselbe Baustein wie die Nachbarn (ha-heading-badge): Textgröße, -stärke und -farbe kommen von HA bzw. vom Theme
+      this.attachShadow({ mode: 'open' }).innerHTML = `<style>:host { display:block; cursor:pointer; -webkit-tap-highlight-color:transparent; } ha-heading-badge:focus { outline:none; }
+        ha-heading-badge:not(:defined) { display:inline-flex; align-items:center; gap:3px; color:var(--secondary-text-color); font-size:14px; }
+        .sym { display:inline-block; width:14px; height:14px; background:linear-gradient(105deg, #ffffff 36%, #636366 50%, #ffffff 64%) 100% 0 / 260% 100%; -webkit-mask:${BALKEN}; mask:${BALKEN}; animation:schimmer 2.4s ease-in-out infinite; }
         @keyframes schimmer { 0% { background-position:100% 0; } 60%, 100% { background-position:0 0; } }
-        @media (prefers-reduced-motion:reduce) { span { animation:none; } }</style><button aria-label="Neuen Bericht öffnen"><span></span>Bericht</button>`;
-      this.shadowRoot.querySelector('button').addEventListener('click', (e) => { e.stopPropagation(); const f = faellig()[0]; oeffnen(null, f ? f.art : 'woche'); });
+        @media (prefers-reduced-motion:reduce) { .sym { animation:none; } }</style><ha-heading-badge role="button" tabindex="0" aria-label="Neuen Bericht öffnen"><span slot="icon" class="sym"></span>Bericht</ha-heading-badge>`;
+      this.shadowRoot.querySelector('ha-heading-badge').addEventListener('click', (e) => { e.stopPropagation(); const f = faellig()[0]; oeffnen(null, f ? f.art : 'woche'); });
     }
     set hass(h) { this._zeigen(); }
     connectedCallback() { this._zeigen(); this._t = setInterval(() => this._zeigen(), 60e3); }
