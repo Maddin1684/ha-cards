@@ -1,3 +1,4 @@
+// bericht-card v0.23 (27.12.2026): Knopf spielt die Animationen erneut ab; Flugzeug-Hinweis
 // bericht-card v0.22 (27.12.2026): Überzeile „Berichte“ und bewegte Titel-Symbole
 // bericht-card v0.21 (27.12.2026): Highlights ruhiger und ohne seitliches Scrollen; UV/Polarlicht auch bei 0
 // bericht-card v0.20 (27.12.2026): Banner KW 51 heute noch einmal zeigen
@@ -434,6 +435,7 @@
       sek('Energie &amp; Wasser', balken('Netzbezug', D.strom, z, { farbe: C.red, einheit: 'kWh', gut: -1 }) + bk('solar', 'Solar', D.solar, z, { farbe: C.yellow, einheit: 'kWh', n: 1, gut: 1 }) + balken('Wasser', D.wasser, z, { farbe: C.blue, einheit: 'm³', n: 2, gut: -1 })) +
       sek('Himmel', (D.uv && maxi(D.uv, z.tage, 'v') > 0 ? balken('UV-Index höchster Wert', D.uv, z, { farbe: uvF, einheit: '', agg: maxi, f: 'v' }) : '') +
         (summe(D.flug, z.tage) != null ? balken(`Flugzeuge über Elm${seit(D.flug, z)}`, D.flug, z, { farbe: C.cyan, einheit: '' }) : '') +
+        (summe(D.flug, z.tage) == null && Object.keys(D.flug || {}).length ? `<div class="grid">${kachel('airplane', C.cyan, '–', 'Flugzeuge über Elm · gezählt seit 27.12.')}</div>` : '') +
         (summe(D.blitz, z.tage) > 0 ? balken('Blitze', D.blitz, z, { farbe: C.yellow, einheit: '' }) : '') +
         raster((D.uv && maxi(D.uv, z.tage, 'v') === 0 ? kachel('white-balance-sunny', C.green, '0', 'Höchster UV-Index') : '') + (summe(D.blitz, z.tage) === 0 ? kachel('lightning-bolt', C.yellow, '0', 'Blitze') : '') +
           (summe(D.polar, z.tage) != null ? kachel('aurora', C.purple, nf(summe(D.polar, z.tage)), `Polarlicht-Nächte${seit(D.polar, z)}`) : ''))) +
@@ -556,6 +558,13 @@
       this._ro = new ResizeObserver(() => { if (!this._gross) return; messen(); malen(); });
       this._ro.observe(sc); l.forEach((e) => this._ro.observe(e.querySelector('.gk')));
       messen(); malen();
+    }
+    // Knopf im Fenster: große Ansicht samt Animationen noch einmal von vorn
+    nochmal() {
+      if (!this._d) return;
+      this._gross = true; this._stand = null;
+      if (this.parentElement) this.parentElement.scrollTop = 0;
+      this._render();
     }
     _zeige(g) {
       if (!g) return;
@@ -834,14 +843,14 @@
     .top { flex:none; display:flex; align-items:center; gap:10px; padding:10px 16px 8px; }
     .top h2 { flex:1; margin:0; font-size:22px; font-weight:700; letter-spacing:-.02em; line-height:1.2; }
     .top h2 small { display:block; font-size:12px; font-weight:400; letter-spacing:0; color:rgba(235,235,245,.6); }
-    .x { flex:none; width:32px; height:32px; border-radius:50%; border:0; padding:0; background:rgba(120,120,128,.32); color:rgba(235,235,245,.75); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:inset 0 .5px 0 rgba(255,255,255,.25); }
+    .x, .re { cursor:pointer; flex:none; width:32px; height:32px; border-radius:50%; border:0; padding:0; background:rgba(120,120,128,.32); color:rgba(235,235,245,.75); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:inset 0 .5px 0 rgba(255,255,255,.25); }
     .x ha-icon { --mdc-icon-size:18px; display:flex; }
   `;
   function oeffnen(H, art, gross) {
     const ha = document.querySelector('home-assistant'); H = (ha && ha.hass) || H; if (!H) return;
     const host = document.createElement('div'), r = host.attachShadow({ mode: 'open' });
     r.innerHTML = `<style>${WCSS}</style><div class="w"><div class="dim"></div><div class="sh" role="dialog" aria-label="Bericht"><div class="gr"></div>
-      <div class="top"><h2><small class="ob">Berichte</small><span id="h"></span></h2><button class="x" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="bd"></div></div></div>`;
+      <div class="top"><h2><small class="ob">Berichte</small><span id="h"></span></h2><button class="re" aria-label="Animationen erneut abspielen"><ha-icon icon="mdi:replay"></ha-icon></button><button class="x" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="bd"></div></div></div>`;
     const wrap = r.querySelector('.w'), bd = r.querySelector('.bd');
     const k = document.createElement('bericht-card'); k.setConfig({ art, fenster: true, gross: !!gross });
     k.onTitel = (a) => { const h = r.getElementById('h'); if (h.dataset.a === a) return; h.dataset.a = a; h.innerHTML = ARTEN[a][1] + TSYM[a]; };
@@ -850,6 +859,7 @@
     const taste = (e) => { if (e.key === 'Escape') zu(); };
     r.querySelector('.x').addEventListener('click', zu); r.querySelector('.dim').addEventListener('click', zu); document.addEventListener('keydown', taste);
     k.onZu = zu;
+    r.querySelector('.re').addEventListener('click', () => k.nochmal());
     window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: true } }));
     host.style.cssText = 'position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:visible;z-index:2147483000;color:#fff';
     document.body.appendChild(host); if (host.showPopover) { try { host.setAttribute('popover', 'manual'); host.showPopover(); } catch (e) {} }
