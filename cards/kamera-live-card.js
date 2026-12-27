@@ -1,3 +1,4 @@
+// kamera-live-card v3.98 (27.12.2026): 'Wetter-Check' mit Wetter-Symbol; Pille bleibt ausgefahren, bis die Kameras zurueck sind (Rueckfahr-Befehl + 12 s), rollt dann ein; wartet die Runde auf eine Person, erscheint sie erst beim Schwenk.
 // kamera-live-card v3.97 (27.12.2026): Pille waehrend der Himmel-Runde heisst 'Wetter-Check' statt 'KI-Kamerafahrt' (auf einen Blick verstaendlich); Symbol und Farbverlauf unveraendert.
 // kamera-live-card v3.96 (21.12.2026): Home-Mitte bestaetigt in vollem Apple-Gruen (#30d158).
 // kamera-live-card v3.95 (21.12.2026): Steuerkreuz – Mitte zeigt Home (ptz.home), 0,6 s halten faehrt die Standardposition an (Ring laeuft voll, dann gruen); Pfeile weiter nach aussen.
@@ -1488,32 +1489,51 @@
           Object.values(S).forEach((o) => { if (o !== k) o.el.classList.remove('open'); });
           el.classList.add('open');
         }, at - now));
-        k.t.push(setTimeout(() => el.classList.remove('open'), at - now + (Number(this._c.chip_text_s) || 4) * 1000));
+        // v3.98: 'Wetter-Check' bleibt ausgefahren, bis die Kamera zurueck ist; Person/Tier klappt den Text kurz weg, danach kommt er wieder
+        if (!k.ki) k.t.push(setTimeout(() => { el.classList.remove('open'); Object.values(S).forEach((o) => { if (o.ki) o.el.classList.add('open'); }); }, at - now + (Number(this._c.chip_text_s) || 4) * 1000));
       });
       const gone = Object.keys(S).filter((e) => !keys.includes(e));
       if (!gone.length) return;
       const last = gone.length === Object.keys(S).length;
+      const roll = last && gone.some((e) => S[e].ki); // v3.98: erst Text einrollen, dann ausblenden
       gone.forEach((e) => {
         const k = S[e]; delete S[e];
         k.t.forEach(clearTimeout);
-        if (!last) k.el.classList.remove('open', 'in');
-        setTimeout(() => k.el.remove(), last ? 400 : 550);
+        if (!last) k.el.classList.remove('open', 'in'); else if (roll) k.el.classList.remove('open');
+        setTimeout(() => k.el.remove(), roll ? 1000 : last ? 400 : 550);
       });
+      if (!last) Object.values(S).forEach((o) => { if (o.ki) o.el.classList.add('open'); });
       if (last) {
         m.kOn = false; m.kBusy = 0;
-        C.classList.remove('show');
+        if (roll) { clearTimeout(m.kHide); m.kHide = setTimeout(() => C.classList.remove('show'), 600); } else C.classList.remove('show');
       } else if (C.classList.contains('red') || C.classList.contains('yel') || C.classList.contains('cyan')) tone();
     }
 
-    // v3.54: KI-Kamerafahrt – die Sonnen-Kamera-Runde schwenkt die Kameras (Hof -> Giebel/Himmel, Garten -> Himmel) und zurueck.
-    // Aktiv, solange die Automation laeuft und ihr Start hoechstens ki_fahrt_s (Std. 45 s) her ist. Option ki_fahrt: false schaltet ab.
+    // Wetter-Check (v3.54, neu v3.98): solange die Himmel-Runde die Kameras schwenkt (Hof -> Giebel/Himmel, Garten -> Himmel) und zurueck.
+    // Start: Ausloesung der Automation; war da jemand im Bild, wartet sie - dann erst 20 s, nachdem das Bild frei ist.
+    // Ende: Rueckfahr-Befehl (Zeitstempel von button.garten_gehe_zu_startposition, gilt fuer beide Kameras) + ki_rueck_s (Std. 12 s) Fahrzeit;
+    // ohne diesen Befehl (Garten im Infrarot) ki_fahrt_s (Std. 40 s) nach dem Start. Option ki_fahrt: false schaltet ab.
     _kiFahrt() {
       if (this._c.ki_fahrt === false) return false;
-      const st = this._hass && this._hass.states[this._c.ki_fahrt_entity || 'automation.sonnen_cam_abgleich'];
-      if (!st || !(st.attributes.current > 0) || !st.attributes.last_triggered) return false;
-      const ms = (Number(this._c.ki_fahrt_s) || 45) * 1000, rest = ms - (Date.now() - Date.parse(st.attributes.last_triggered));
-      if (rest <= 0) return false;
-      clearTimeout(this._kiT); this._kiT = setTimeout(() => { try { if (this._hass && this._built) this._update(); } catch (e) { /* naechstes Update */ } }, rest + 200);
+      const H = this._hass && this._hass.states, st = H && H[this._c.ki_fahrt_entity || 'automation.sonnen_cam_abgleich'];
+      const lt = st ? Date.parse(st.attributes.last_triggered) : NaN;
+      if (isNaN(lt)) return false;
+      const jetzt = Date.now(), an = st.attributes.current > 0;
+      const wieder = (ms) => { clearTimeout(this._kiT); this._kiT = setTimeout(() => { try { if (this._hass && this._built) this._update(); } catch (e) { /* naechstes Update */ } }, ms); };
+      const pers = ['binary_sensor.reolink_trackmix_poe_person', 'binary_sensor.garten_person_2'].map((e) => H[e]).filter(Boolean);
+      if (!this._kiW || this._kiW.lt !== lt) this._kiW = { lt, wartet: false, t0: lt };
+      const W = this._kiW;
+      if (an && pers.some((x) => x.state === 'on' && Date.parse(x.last_changed) <= lt)) { W.wartet = true; wieder(2000); return false; }
+      if (W.wartet) {
+        if (an && pers.some((x) => x.state === 'on') && W.t0 === lt) { wieder(2000); return false; }
+        if (W.t0 === lt) W.t0 = Math.max(lt, ...pers.map((x) => Date.parse(x.last_changed))) + 20000;
+      }
+      if (jetzt < W.t0 - 1500 && W.wartet) { wieder(W.t0 - jetzt); return false; }
+      const zb = H[this._c.ki_rueck_entity || 'button.garten_gehe_zu_startposition'], z = zb ? Date.parse(zb.state) : NaN;
+      const zurueck = !isNaN(z) && z >= W.t0;
+      const rest = (zurueck ? z + (Number(this._c.ki_rueck_s) || 12) * 1000 : W.t0 + (Number(this._c.ki_fahrt_s) || 40) * 1000) - jetzt;
+      if (rest <= 0 || (!an && !zurueck)) return false;
+      wieder(rest + 200);
       return true;
     }
     _ani(d) { return /pet|tier|animal/i.test(String(d.icon || '') + ' ' + String(d.label || '')); }
@@ -1589,7 +1609,7 @@
         const last = dets.map((d) => [d, this._ts(d.ts)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1])[0];
         m.tile.querySelector('.l').innerHTML = last ? `<ha-icon icon="${last[0].icon}"></ha-icon>${this._rel(last[1])}` : '';
 
-        this._chips(m, this._kiFahrt() ? act.concat([{ entity: '__ki_fahrt', icon: 'mdi:camera-switch-outline', label: 'Wetter-Check', ki: true }]) : act);
+        this._chips(m, this._kiFahrt() ? act.concat([{ entity: '__ki_fahrt', icon: 'mdi:weather-partly-cloudy', label: 'Wetter-Check', ki: true }]) : act);
 
         // v3.88: Haustuer-Knopf atmet rot, solange im Bild eine Person erkannt ist (Test: tuer_schimmer_test: true)
         if (m.tuerB) m.tuerB.classList.toggle('per', this._c.tuer_schimmer_test === true || act.some((d) => !this._ani(d)));
