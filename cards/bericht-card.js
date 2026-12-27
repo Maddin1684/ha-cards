@@ -1,3 +1,4 @@
+// bericht-card v0.29 (27.12.2026): Ablauf von selbst statt beim Scrollen – Rekorde, Kacheln, Werte, fertiger Bericht
 // bericht-card v0.28 (27.12.2026): Wechsel zum Nachtbericht ohne Hüpfen
 // bericht-card v0.27 (27.12.2026): kein Sprung am Ende (iPad); Zeitraum unter dem Titel
 // bericht-card v0.26 (27.12.2026): unten angekommen ist die große Ansicht beendet
@@ -400,25 +401,34 @@
     const wg = summe(D.wasch, t); if (wg) add('kg', 'tshirt-crew-outline', C.blue, `≈ ${nf(wg * 6)} kg`, 'Wäsche gewaschen (6 kg je Gang)');
     return f.sort((a, b) => a[0] - b[0]).slice(0, 6).map((x) => x[1]).join('');
   }
-  // Große Ansicht (nur über das Banner): Highlights erst groß, beim Wischen werden sie zur normalen Kachel
-  function highlights(D, z, art) {
-    const t = z.tage, l = [], wort = art === 'woche' ? 'Woche' : art === 'monat' ? 'Monat' : 'Jahr', der = art === 'woche' ? 'Die Woche' : art === 'monat' ? 'Der Monat' : 'Das Jahr';
-    const teil = (id, icon, farbe, wert, n, einheit, titel, text, html) => { if (html && wert != null) l.push({ id, icon, farbe, wert, n, einheit, titel, text, html }); };
-    const warm = extrem(D.temp, t, 'max'), kalt = extrem(D.temp, t, 'min', 'min'), rek = rekorde(D, z);
-    if (warm && kalt) teil('rekorde', 'trophy', C.yellow, warm[1], 1, '°', `Rekorde: ${wort}`, `So warm war es am ${am(warm[0])} Am kältesten war es am ${am(kalt[0])} mit ${nf(kalt[1], 1)}°.`, `<div class="grid">${rek}</div>`);
-    const re = summe(D.regen, t), nass = extrem(D.regen, t, 'v');
-    if (re > 0) teil('regen', 'weather-pouring', C.blue, re, 1, ' mm', 'Regen', `${der} brachte Wasser von oben. Am meisten am ${am(nass[0])} mit ${nf(nass[1], 1)} mm.`, balken('Regen', D.regen, z, { farbe: C.blue, einheit: 'mm', n: 1 }));
-    const so = summe(D.solar, t), best = extrem(D.solar, t, 'v');
-    if (so > 0) teil('solar', 'solar-power-variant', C.yellow, so, 0, ' kWh', 'Solar', `Dein Dach hat geliefert. Der beste Tag war ${am(best[0])} mit ${nf(best[1], 1)} kWh.`, balken('Solar', D.solar, z, { farbe: C.yellow, einheit: 'kWh', n: 1, gut: 1 }));
-    const km = summe(D.km, t), weit = extrem(D.km, t, 'v');
-    if (km > 0) teil('km', 'car-electric', C.cyan, km, 0, ' km', 'Enyaq', `So weit ging es. Die weiteste Fahrt war am ${am(weit[0])} mit ${nf(weit[1])} km.`, balken('Gefahren', D.km, z, { farbe: C.cyan, einheit: 'km' }));
-    const pe = (summe(D.hofP, t) || 0) + (summe(D.gartenP, t) || 0), ti = (summe(D.hofT, t) || 0) + (summe(D.gartenT, t) || 0);
-    if (pe + ti > 0) teil('kamera', 'cctv', C.red, pe + ti, 0, '', 'Besuch vor der Kamera', `${nf(pe)} × Person und ${nf(ti)} × Tier in Hof und Garten.`, kameraTeil(D, z));
+  // Ablauf über das Banner (läuft von selbst, hängt nicht am Scrollen): Rekorde groß, Rekord-Kacheln, alle Werte groß
+  function introRekorde(D, z) {
+    const t = z.tage, l = [];
+    const add = (e, icon, farbe, n, einheit, titel) => { if (e && e[1] != null) l.push({ icon, farbe: typeof farbe === 'function' ? farbe(e[1]) : farbe, wert: e[1], n, einheit, titel, wann: am(e[0]) }); };
+    add(extrem(D.temp, t, 'max'), 'thermometer-chevron-up', tc, 1, '°', 'Wärmster Tag');
+    add(extrem(D.temp, t, 'min', 'min'), 'thermometer-chevron-down', tc, 1, '°', 'Kältester Tag');
+    const nass = extrem(D.regen, t, 'v'); if (nass && nass[1] >= .1) add(nass, 'weather-pouring', C.blue, 1, ' mm', 'Nassester Tag');
+    add(extrem(D.boe, t, 'max'), 'windsock', C.orange, 0, ' km/h', 'Stärkste Böe');
+    add(extrem(D.solar, t, 'v'), 'solar-power-variant', C.yellow, 1, ' kWh', 'Bester Solartag');
+    const km = extrem(D.km, t, 'v'); if (km && km[1] > 0) add(km, 'car-electric', C.cyan, 0, ' km', 'Weiteste Fahrt');
     return l;
   }
-  const grossHtml = (l) => l.map((x, i) => `<section class="gz" data-i="${i}"><div class="gs">
-    <div class="held"><ha-icon icon="mdi:${x.icon}" style="color:${x.farbe}"></ha-icon><div class="zahl" style="color:${x.farbe}" data-w="${x.wert}" data-n="${x.n}" data-e="${x.einheit}">${nf(x.wert, x.n)}${x.einheit}</div><h3>${x.titel}</h3><p>${x.text}</p>${i ? '' : '<small>Nach oben wischen</small>'}</div>
-    <div class="gk">${x.html}</div></div></section>`).join('');
+  function introWerte(D, z) {
+    const t = z.tage, l = [];
+    const add = (icon, farbe, wert, n, einheit, titel) => { if (wert != null) l.push({ icon: icon.includes(':') ? icon : 'mdi:' + icon, farbe, wert, n, einheit, titel }); };
+    const lo = mini(D.temp, t), hi = maxi(D.temp, t);
+    if (lo != null && hi != null) l.push({ icon: 'mdi:thermometer', farbe: tc(hi), text: `${nf(lo, 1)}° / ${nf(hi, 1)}°`, titel: 'Tiefst / Höchst' });
+    add('weather-pouring', C.blue, summe(D.regen, t), 1, ' mm', 'Regen');
+    add('windsock', C.orange, maxi(D.boe, t), 0, ' km/h', 'Stärkste Böe');
+    add('solar-power-variant', C.yellow, summe(D.solar, t), 0, ' kWh', 'Solar');
+    add('transmission-tower-import', C.red, summe(D.strom, t), 0, ' kWh', 'Netzbezug');
+    add('water', C.blue, summe(D.wasser, t), 2, ' m³', 'Wasser');
+    add('car-electric', C.cyan, summe(D.km, t), 0, ' km', 'Gefahren');
+    const pe = (summe(D.hofP, t) || 0) + (summe(D.gartenP, t) || 0), ti = (summe(D.hofT, t) || 0) + (summe(D.gartenT, t) || 0);
+    if (pe) add('phu:camera-person', C.red, pe, 0, '', 'Personen');
+    if (ti) add('phu:camera-pet', C.yellow, ti, 0, '', 'Tiere');
+    return l;
+  }
   // Temperaturtage: nur Kacheln, die im Zeitraum vorkommen (Winter: Frost/Eis, Sommer: Wärme)
   function tempTage(D, z) {
     const t = D.temp || {}, n = (fn) => z.tage.filter((k) => t[k] && t[k].min != null && t[k].max != null && fn(t[k])).length;
@@ -432,8 +442,7 @@
       k(n((x) => x.min >= 20), 'weather-night', C.purple, 'Tropennacht', 'Tropennächte', 'nie unter 20°') +
       (welle > 1 ? kachel('fire', C.orange, `${nf(welle)} Tage`, 'Längste Hitzewelle · ab 30° am Stück') : '');
   }
-  function inhalt({ D }, z, art, wurf, gross) {
-    const hl = gross ? highlights(D, z, art) : [], oben = (id) => hl.some((x) => x.id === id);
+  function inhalt({ D }, z, art, wurf) {
     const sek = (titel, h) => (h ? `<div class="sek">${titel}</div>${h}` : '');
     const raster = (h) => (h ? `<div class="grid${h.split('class="tile"').length === 5 ? ' vier' : ''}">${h}</div>` : '');
     const boeF = (v) => (v >= 140 ? C.purple : v >= 105 ? C.red : v >= 65 ? C.orange : '#e5e5ea');
@@ -446,8 +455,8 @@
       sk = kachel('thermometer-chevron-up', C.red, `${nf(heiss[1])} °C`, `Höchstwert · ${am(heiss[0])}`);
       if (art !== 'woche') sk += kachel('phu:sauna-bucket', C.orange, nf(z.tage.filter((k) => D.sauna[k] && D.sauna[k].max >= 60).length), `Saunatage${seit(D.sauna, z)}`);
     }
-    const bk = (id, ...a) => (oben(id) ? '' : balken(...a));
-    return grossHtml(hl) + (oben('rekorde') ? '' : sek('Rekorde', raster(rekorde(D, z)))) +
+    const bk = (id, ...a) => balken(...a);
+    return sek('Rekorde', raster(rekorde(D, z))) +
       sek('Wetter', temperatur(D.temp, z) + bk('regen', 'Regen', D.regen, z, { farbe: C.blue, einheit: 'mm', n: 1 }) + balken('Stärkste Böen', D.boe, z, { farbe: boeF, einheit: 'km/h', agg: maxi, f: 'max' })) +
       sek('Temperaturtage', raster(tempTage(D, z))) +
       sek('Energie &amp; Wasser', balken('Netzbezug', D.strom, z, { farbe: C.red, einheit: 'kWh', gut: -1 }) + bk('solar', 'Solar', D.solar, z, { farbe: C.yellow, einheit: 'kWh', n: 1, gut: 1 }) + balken('Wasser', D.wasser, z, { farbe: C.blue, einheit: 'm³', n: 2, gut: -1 })) +
@@ -458,7 +467,7 @@
           (summe(D.polar, z.tage) != null ? kachel('creation', C.purple, nf(summe(D.polar, z.tage)), `Polarlicht-Nächte${seit(D.polar, z)}`) : ''))) +
       (maxi(D.puffer, z.tage) != null ? sek('Solar-Puffer', balken('Höchste Temperatur', D.puffer, z, { farbe: C.orange, einheit: '°C', n: 1, agg: maxi, f: 'max' })) : '') +
       sek('Enyaq', bk('km', 'Gefahren', D.km, z, { farbe: C.cyan, einheit: 'km' })) +
-      (oben('kamera') ? '' : `<div id="kam">${sek('Kamera', kameraTeil(D, z))}</div>`) +
+      `<div id="kam">${sek('Kamera', kameraTeil(D, z))}</div>` +
       sek('Wäsche', raster((wasch != null ? kachel('washing-machine', C.blue, nf(wasch), `Waschgänge${seit(D.wasch, z)}`) : '') + (trock != null ? kachel('tumble-dryer', C.blue, nf(trock), `Trockner-Ladungen${seit(D.trockner, z)}`) : ''))) +
       sek('Sauna', raster(sk)) + sek(`Fun Facts <small>${z.titel}</small>`, raster(funfacts(D, z, wurf + art + z.titel)));
   }
@@ -504,14 +513,18 @@
     .inf.on { color:var(--primary-text-color); }
     .leg { display:flex; gap:12px; justify-content:center; font-size:10px; color:var(--secondary-text-color); margin-top:4px; }
     .leg i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:4px; }
-    .gz { position:relative; overflow-x:clip; }
-    .gs { position:sticky; top:0; }
-    .held { position:absolute; left:0; right:0; top:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 14px; will-change:transform,opacity; pointer-events:none; }
+    .iv { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; cursor:pointer; position:relative; }
+    .held { display:flex; flex-direction:column; align-items:center; animation:hein .45s cubic-bezier(.2,.9,.25,1) both; }
     .held ha-icon { --mdc-icon-size:58px; margin-bottom:8px; } .held .zahl { font-variant-numeric:tabular-nums; font-size:62px; font-weight:700; letter-spacing:-.035em; line-height:1.05; white-space:nowrap; }
-    .held h3 { font-size:24px; margin:10px 0 0; } .held p { font-size:16px; line-height:1.45; color:var(--secondary-text-color); margin:8px 0 0; } .held small { font-size:12px; opacity:.45; margin-top:20px; }
-    .gz.fertig .gs { position:static; } .gz.fertig .gk { opacity:1; padding-top:0; margin-bottom:8px; }
-    .gk { opacity:0; will-change:transform,opacity; padding-top:6px; } .gk .box { margin-bottom:0; }
-    @media (prefers-reduced-motion:reduce) { .held { display:none; } .gk { opacity:1; } }
+    .held h3 { font-size:24px; margin:10px 0 0; } .held p { font-size:16px; color:var(--secondary-text-color); margin:6px 0 0; }
+    .iv > small { position:absolute; bottom:14px; font-size:12px; opacity:.4; }
+    .iv h3.sh3 { font-size:24px; margin:0 0 18px; }
+    .sg { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 10px; width:100%; }
+    .sg > div { display:flex; flex-direction:column; align-items:center; animation:hein .5s cubic-bezier(.2,.9,.25,1) both; }
+    .sg ha-icon { --mdc-icon-size:28px; margin-bottom:4px; } .sg b { font-size:30px; letter-spacing:-.02em; font-variant-numeric:tabular-nums; white-space:nowrap; } .sg span { font-size:12px; color:var(--secondary-text-color); }
+    .gest .tile { animation:hein .5s cubic-bezier(.2,.9,.25,1) both; }
+    .ein { animation:ein .7s ease both; }
+    @keyframes hein { from { opacity:0; transform:translateY(22px) scale(.94); } to { opacity:1; transform:none; } } @keyframes ein { from { opacity:0; } to { opacity:1; } }
     .lade { padding:24px; text-align:center; color:var(--secondary-text-color); font-size:13px; }
     @media (prefers-reduced-motion:reduce) { .bar { transform:none; } .box.go .bar { animation:none; } }
   `;
@@ -537,80 +550,48 @@
         const p = e.composedPath();
         const b = p.find((x) => x.dataset && (x.dataset.art || x.dataset.n));
         if (b && b.dataset.art === 'nacht') { const n = window.nachtbericht; if (n) { if (this.onZu) this.onZu(); n.oeffnen(this._hass, !!this.onZu); } return; }
-        if (b) { this._gross = false; if (b.dataset.art) { this._art = b.dataset.art; this._ab = -1; } else this._ab = Math.min(-1, this._ab + +b.dataset.n); this._render(); return; }
+        if (!b && this._laeuft) { if (this._weiter) this._weiter(); return; }
+        if (b) { this._abbruch(); this._gross = false; if (b.dataset.art) { this._art = b.dataset.art; this._ab = -1; } else this._ab = Math.min(-1, this._ab + +b.dataset.n); this._render(); return; }
         this._zeige(p.find((x) => x.classList && x.classList.contains('bar')));
       });
       r.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { const g = e.composedPath()[0]; if (g.classList && g.classList.contains('bar')) { e.preventDefault(); this._zeige(g); } } });
       // Balken bauen sich erst auf, wenn die Grafik im Bild ist
       this._io = new IntersectionObserver((l) => l.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('go'); this._io.unobserve(x.target); } }), { threshold: .2 });
     }
-    // Höhen setzen und beim Wischen mitrechnen: Held schrumpft weg, Kachel rückt ein, Balken bauen sich auf
-    _grossStart() {
-      const sc = this.parentElement, l = [...this.shadowRoot.querySelectorAll('.gz')];
-      if (!sc || !l.length) return;
-      const kl = (x) => Math.max(0, Math.min(1, x)), w = (x) => x * x * (3 - 2 * x);
-      let H = 0, mass = [];
-      const messen = () => {   // Höhen nur beim Aufbau und bei Größenänderung setzen, sonst ruckelt das Wischen
-        H = sc.clientHeight;
-        mass = l.map((e) => {
-          const k = e.querySelector('.gk'), kh = k.offsetHeight, L = Math.round(Math.max(H * .7, H * .95 - kh));
-          e.querySelector('.gs').style.height = kh + 'px'; e.style.height = kh + L + 'px'; e.querySelector('.held').style.height = Math.round(H * .72) + 'px';
-          return { e, k, L, held: e.querySelector('.held'), zahl: e.querySelector('.zahl') };
-        });
-      };
-      const malen = () => {
-        const oben = sc.getBoundingClientRect().top;
-        mass.forEach(({ e, k, L, held, zahl }) => {
-          const r = e.getBoundingClientRect().top - oben, rein = kl((H * .85 - r) / (H * .7)), m = w(kl((-r / L - .15) / .6));
-          const text = nf(+zahl.dataset.w * w(rein), +zahl.dataset.n) + zahl.dataset.e;
-          if (zahl.textContent !== text) zahl.textContent = text;
-          held.style.opacity = w(kl(rein * 1.4)) * (1 - kl(m * 1.7)); held.style.transform = `translate3d(0,${-m * H * .2}px,0) scale(${1 - m * .4})`;
-          k.style.opacity = kl((m - .35) * 2); k.style.transform = `translate3d(0,${(1 - m) * H * .12}px,0) scale(${.94 + .06 * m})`;
-          if (m > .55) k.querySelectorAll('.box').forEach((b) => b.classList.add('go'));
-        });
-      };
-      // ganz unten angekommen und zur Ruhe gekommen: Animation ist durch und läuft beim Zurückwischen nicht noch einmal
-      const pruefen = () => {
-        if (!this._gross || this._durch) return;
-        if (this._finger) { this._ende = setTimeout(pruefen, 300); return; }
-        const unten = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 24;
-        if (unten && l[l.length - 1].getBoundingClientRect().bottom <= sc.getBoundingClientRect().top) { this._durch = true; this._fertig(); }
-      };
-      if (!sc._finger) { sc._finger = true;
-        sc.addEventListener('touchstart', () => { this._finger = true; }, { passive: true });
-        for (const n of ['touchend', 'touchcancel']) sc.addEventListener(n, () => { this._finger = false; }, { passive: true }); }
-      if (this._scroll) sc.removeEventListener('scroll', this._scroll);
-      this._scroll = () => {
-        if (!this._gross || this._durch) return;
-        malen();
-        clearTimeout(this._ende); this._ende = setTimeout(pruefen, 450);
-      };
-      sc.addEventListener('scroll', this._scroll, { passive: true });
-      if (this._ro) this._ro.disconnect();
-      this._ro = new ResizeObserver(() => { if (!this._gross || this._durch) return; messen(); malen(); });
-      this._ro.observe(sc); l.forEach((e) => this._ro.observe(e.querySelector('.gk')));
-      messen(); malen();
+    // Ablauf: Antippen springt weiter; Reiterwechsel oder ↻ brechen ab
+    async _intro(D, z) {
+      const id = this._laeuft = (this._nr = (this._nr || 0) + 1), r = this.shadowRoot, el = r.getElementById('in'), sc = this.parentElement;
+      const aktiv = () => this._laeuft === id && this.isConnected;
+      const warten = (ms) => new Promise((ok) => { const t = setTimeout(ok, ms); this._weiter = () => { clearTimeout(t); ok(); }; });
+      const zaehlen = () => el.querySelectorAll('[data-w]').forEach((x) => { const a = performance.now(); const f = (t) => { const p = Math.min(1, (t - a) / 800), q = 1 - (1 - p) ** 3;
+        x.textContent = nf(+x.dataset.w * q, +x.dataset.n) + x.dataset.e; if (p < 1 && x.isConnected) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      if (sc) sc.scrollTop = 0;
+      const H = Math.max(340, (sc ? sc.clientHeight : 600) - el.offsetTop - 20);
+      const buehne = (h) => { el.innerHTML = `<div class="iv" style="height:${H}px">${h}<small>Tippen zum Weiter</small></div>`; zaehlen(); };
+      const zahl = (x, tag) => `<${tag} class="zahl" style="color:${x.farbe}" data-w="${x.wert}" data-n="${x.n}" data-e="${x.einheit}">${nf(0, x.n)}${x.einheit}</${tag}>`;
+      for (const x of introRekorde(D, z)) {
+        buehne(`<div class="held"><ha-icon icon="mdi:${x.icon}" style="color:${x.farbe}"></ha-icon>${zahl(x, 'div')}<h3>${x.titel}</h3><p>${x.wann}</p></div>`);
+        await warten(1400); if (!aktiv()) return;
+      }
+      const rek = rekorde(D, z);
+      if (rek) {
+        el.innerHTML = `<div class="sek">Rekorde</div><div class="grid gest" style="min-height:${H - 60}px;align-content:start">${rek}</div>`;
+        el.querySelectorAll('.tile').forEach((t, i) => { t.style.animationDelay = i * .12 + 's'; });
+        await warten(2600); if (!aktiv()) return;
+      }
+      const werte = introWerte(D, z);
+      if (werte.length) {
+        buehne(`<h3 class="sh3">${this._art === 'woche' ? 'Die Woche' : this._art === 'monat' ? 'Der Monat' : 'Das Jahr'} in Zahlen</h3><div class="sg">${werte.map((x, i) => `<div style="animation-delay:${i * .18}s"><ha-icon icon="${x.icon}" style="color:${x.farbe}"></ha-icon>${x.text ? `<b style="color:${x.farbe}">${x.text}</b>` : zahl(x, 'b').replace('class="zahl" ', '')}<span>${x.titel}</span></div>`).join('')}</div>`);
+        await warten(5000); if (!aktiv()) return;
+      }
+      this._laeuft = 0; this._stand = null; this._render();
+      el.classList.remove('ein'); void el.offsetWidth; el.classList.add('ein');
     }
-    // Große Ansicht auflösen: nur noch die Kacheln, ohne dass das Bild springt
-    _fertig() {
-      const sc = this.parentElement, l = [...this.shadowRoot.querySelectorAll('.gz')];
-      if (!sc || !l.length) return;
-      if (this._ro) this._ro.disconnect();
-      // alles Entfernte liegt oberhalb des Bildes: Position um genau diese Höhe zurücksetzen
-      const oben = sc.scrollTop, hoch = sc.scrollHeight;
-      l.forEach((e) => {
-        const k = e.querySelector('.gk'), held = e.querySelector('.held');
-        if (held) held.remove();
-        e.classList.add('fertig'); e.style.height = ''; e.querySelector('.gs').style.height = ''; k.style.opacity = ''; k.style.transform = '';
-        k.querySelectorAll('.box').forEach((x) => x.classList.add('go'));
-      });
-      sc.scrollTop = Math.max(0, oben - (hoch - sc.scrollHeight));
-    }
-    // Knopf im Fenster: große Ansicht samt Animationen noch einmal von vorn
+    _abbruch() { this._laeuft = 0; if (this._weiter) this._weiter(); }
+    // Knopf im Fenster: Ablauf noch einmal von vorn
     nochmal() {
       if (!this._d) return;
-      this._gross = true; this._durch = false; this._stand = null;
-      if (this.parentElement) this.parentElement.scrollTop = 0;
+      this._abbruch(); this._gross = true; this._stand = null;
       this._render();
     }
     _zeige(g) {
@@ -641,8 +622,9 @@
       // Woche und Monat: Kamera aus den Aufnahmen nachladen
       const cl = this._art !== 'jahr' && darf(this._hass, 'sicherheit_kamera') ? clips(this._hass, z) : null;
       const D = erlaubt(this._hass, cl && cl.daten ? { ...this._d.D, ...cl.daten } : this._d.D);
-      const gross = this._gross && !matchMedia('(prefers-reduced-motion:reduce)').matches;
-      const html = inhalt({ D }, z, this._art, this._wurf, gross);
+      if (this._laeuft) return;   // während des Ablaufs nichts überschreiben
+      if (this._gross && !matchMedia('(prefers-reduced-motion:reduce)').matches) { this._gross = false; this._intro(D, z); return; }
+      const html = inhalt({ D }, z, this._art, this._wurf);
       if (cl && !cl.daten) cl.p.then((k) => { const el = r.getElementById('kam'), jetzt = zeitraum(this._art, this._ab);
         if (!el || jetzt.titel !== z.titel) return;
         const t = kameraTeil(k, z); el.innerHTML = t ? `<div class="sek">Kamera</div>${t}` : '';
@@ -650,10 +632,8 @@
       const stand = this._art + this._ab + html.replace(/bt[a-z0-9]{6}/g, '');
       if (still && this._stand === stand) return;   // beim Nachladen nichts neu aufbauen
       this._stand = stand;
-      const sc = this.parentElement, y = sc ? sc.scrollTop : 0;
       r.getElementById('in').innerHTML = html;
-      this._io.disconnect(); r.querySelectorAll('.box').forEach((b) => { if (!b.closest('.gk')) this._io.observe(b); });
-      if (gross) { if (this._durch) { this._fertig(); if (sc) sc.scrollTop = y; } else requestAnimationFrame(() => { this._grossStart(); if (y && sc) sc.scrollTop = y; }); }
+      this._io.disconnect(); r.querySelectorAll('.box').forEach((b) => this._io.observe(b));
     }
   }
 
