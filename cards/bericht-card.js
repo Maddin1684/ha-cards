@@ -1,3 +1,4 @@
+// bericht-card v0.38 (27.12.2026): kleiner Kalender auf den Rekordseiten
 // bericht-card v0.37 (27.12.2026): Rekordseiten und Rekord-Kacheln 3 s, Werte-Seite 7 s
 // bericht-card v0.36 (27.12.2026): alle Werte samt Sauna und Himmel auf einer Seite
 // bericht-card v0.35 (27.12.2026): 4 Sekunden je Schritt
@@ -418,7 +419,7 @@
   // Ablauf über das Banner (läuft von selbst, hängt nicht am Scrollen): Rekorde groß, dann Rekord-Kacheln
   function introRekorde(D, z) {
     const t = z.tage, l = [];
-    const add = (e, icon, farbe, n, einheit, titel, an) => { if (e && e[1] != null) l.push({ an, icon, farbe: typeof farbe === 'function' ? farbe(e[1]) : farbe, wert: e[1], n, einheit, titel, wann: am(e[0]) }); };
+    const add = (e, icon, farbe, n, einheit, titel, an) => { if (e && e[1] != null) l.push({ an, icon, farbe: typeof farbe === 'function' ? farbe(e[1]) : farbe, wert: e[1], n, einheit, titel, wann: am(e[0]), tag: e[0] }); };
     add(extrem(D.temp, t, 'max'), 'thermometer-chevron-up', tc, 1, '°', 'Wärmster Tag', 'warm');
     add(extrem(D.temp, t, 'min', 'min'), 'thermometer-chevron-down', tc, 1, '°', 'Kältester Tag', 'kalt');
     const nass = extrem(D.regen, t, 'v'); if (nass && nass[1] >= .1) add(nass, 'weather-pouring', C.blue, 1, ' mm', 'Nassester Tag', 'regen');
@@ -426,6 +427,15 @@
     add(extrem(D.solar, t, 'v'), 'solar-power-variant', C.yellow, 1, ' kWh', 'Bester Solartag', 'sonne');
     const km = extrem(D.km, t, 'v'); if (km && km[1] > 0) add(km, 'car-electric', C.cyan, 0, ' km', 'Weiteste Fahrt', 'auto');
     return l;
+  }
+  // kleiner Kalender im Ablauf: Woche als Streifen, Monat als Blatt, Jahr als Blatt plus Monatsleiste
+  function kalender(k, tage, farbe) {
+    if (!k) return '';
+    const d = new Date(k + 'T12:00'), wt = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+    if (tage.length <= 7) return `<div class="kal wo" style="--f:${farbe}">${wt.map((w, i) => { const x = plus(d, i - (d.getDay() + 6) % 7); return `<${key(x) === k ? 'b' : 'span'}><small>${w}</small>${x.getDate()}</${key(x) === k ? 'b' : 'span'}>`; }).join('')}</div>`;
+    const erst = (new Date(d.getFullYear(), d.getMonth(), 1).getDay() + 6) % 7, len = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    const blatt = `<div class="kal" style="--f:${farbe}">${wt.map((w) => `<i>${w}</i>`).join('')}${'<span></span>'.repeat(erst)}${Array.from({ length: len }, (_, i) => (i + 1 === d.getDate() ? `<b>${i + 1}</b>` : `<span>${i + 1}</span>`)).join('')}</div>`;
+    return tage.length <= 31 ? blatt : `${blatt}<div class="kmo" style="--f:${farbe}">${'JFMAMJJASOND'.split('').map((m, i) => `<span class="${i === d.getMonth() ? 'on' : ''}">${m}</span>`).join('')}</div>`;
   }
   // Summen als eigene Schritte im Ablauf (nur was Daten hat und erlaubt ist)
   function introSummen(D, z, art) {
@@ -556,6 +566,15 @@
     .sg { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 4px; width:100%; margin-bottom:70px; }
     .sg > div { display:flex; flex-direction:column; align-items:center; min-width:0; animation:hein .5s cubic-bezier(.2,.9,.25,1) both; }
     .sg ha-icon { --mdc-icon-size:24px; margin-bottom:2px; } .sg b { font-size:21px; letter-spacing:-.02em; font-variant-numeric:tabular-nums; white-space:nowrap; } .sg span { font-size:11px; line-height:14px; color:var(--secondary-text-color); }
+    .kal { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; width:200px; margin:12px auto 0; font-size:11px; color:var(--secondary-text-color); }
+    .kal > * { height:17px; display:flex; align-items:center; justify-content:center; border-radius:6px; font-style:normal; }
+    .kal i { font-size:10px; opacity:.6; } .kal b { background:var(--f); color:#000; animation:kpop 1.6s ease-in-out infinite; }
+    .kal.wo { width:220px; } .kal.wo > * { height:34px; flex-direction:column; line-height:13px; background:rgba(118,118,128,.18); } .kal.wo b { background:var(--f); } .kal.wo small { font-size:9px; }
+    .held { margin-bottom:84px; } .held:has(.kal) ha-icon { --mdc-icon-size:48px; } .held:has(.kal) .zahl { font-size:52px; }
+    @media (max-height:800px) { .held:has(.kal) ha-icon { display:none; } .held:has(.kal) .zahl { font-size:44px; } .held:has(.kal) h3 { font-size:20px; margin-top:4px; } .held:has(.kal) p { margin-top:2px; } }
+    .kmo { display:grid; grid-template-columns:repeat(12,1fr); gap:2px; width:200px; margin:6px auto 0; font-size:9px; color:var(--secondary-text-color); text-align:center; }
+    .kmo span { border-top:2px solid rgba(118,118,128,.3); padding-top:2px; } .kmo .on { border-color:var(--f); color:var(--f); }
+    @keyframes kpop { 50% { transform:scale(1.18); } } @media (prefers-reduced-motion:reduce) { .kal b { animation:none; } }
     .ueber { background:none; font-size:13px !important; opacity:.5; padding:4px 10px; }
     .gest .tile { animation:hein .8s cubic-bezier(.2,.9,.25,1) both; }
     .ein { animation:ein .7s ease both; }
@@ -610,7 +629,7 @@
       const buehne = (h, text = 'Weiter') => { el.innerHTML = `<div class="iv" style="height:${H}px">${h}${knopf(text)}</div>`; zaehlen(); };
       const zahl = (x, tag) => `<${tag} class="zahl" style="color:${x.farbe}" data-w="${x.wert}" data-n="${x.n}" data-e="${x.einheit}">${nf(0, x.n)}${x.einheit}</${tag}>`;
       for (const x of introRekorde(D, z)) {
-        buehne(`<div class="held"><ha-icon class="an-${x.an}" icon="${x.icon.includes(':') ? x.icon : 'mdi:' + x.icon}" style="color:${x.farbe}"></ha-icon>${zahl(x, 'div')}<h3>${x.titel}</h3><p>${x.wann}</p></div>`);
+        buehne(`<div class="held"><ha-icon class="an-${x.an}" icon="${x.icon.includes(':') ? x.icon : 'mdi:' + x.icon}" style="color:${x.farbe}"></ha-icon>${zahl(x, 'div')}<h3>${x.titel}</h3><p>${x.wann}</p>${kalender(x.tag, z.tage, x.farbe)}</div>`);
         await warten(3000); if (!aktiv()) return;
       }
       // alle Werte auf einer Seite, kurz nacheinander
