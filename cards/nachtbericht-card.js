@@ -1,3 +1,4 @@
+// nachtbericht-card v0.52 (27.12.2026): Zahlen im Fenster zählen beim Erscheinen kurz hoch
 // nachtbericht-card v0.51 (27.12.2026): feste Fensterhöhe, Wechsel zu den Berichten ohne Hüpfen
 // nachtbericht-card v0.50 (27.12.2026): letzter Stand wird auf dem Gerät gemerkt
 // nachtbericht-card v0.49 (27.12.2026): Überzeile „Berichte“ im Fenster
@@ -242,7 +243,7 @@
     getCardSize() { return 8; }
     set hass(h) { this._hass = h; if (!this.shadowRoot) this._build(); if (Date.now() - this._last > 5 * 60e3) { this._last = Date.now(); this._laden(); } }
     connectedCallback() { if (this._hass && Date.now() - this._last > 5 * 60e3) { this._last = Date.now(); this._laden(); } }
-    disconnectedCallback() { cancelAnimationFrame(this._raf); this._raf = 0; (this._vs || []).forEach((v) => v.pause()); if (this._io) { this._io.disconnect(); this._io = null; } clearTimeout(this._sicht); }
+    disconnectedCallback() { cancelAnimationFrame(this._raf); this._raf = 0; (this._vs || []).forEach((v) => v.pause()); if (this._io) { this._io.disconnect(); this._io = null; } if (this._zio) this._zio.disconnect(); clearTimeout(this._sicht); }
     // 3 s im Bild = gesehen (nur die echte Karte, nicht das Banner)
     _beobachten() {
       if (this._io || this.localName !== TAG || !('IntersectionObserver' in window)) return;
@@ -517,6 +518,29 @@
       if (d.licht != null || d.mondText) K.splice(4, 0, [{ bild: d.mondFoto }, '', 'Mond', d.licht != null ? `${z(d.licht * 100, 0)} %` : '', [d.mond, d.mondText].filter(Boolean).join(' · ')]);
       $('kp').innerHTML = K.map(([ic, f, n, w, u]) => `<div class="row"><span class="ic">${typeof ic === 'object' ? ic.bild : `<ha-icon icon="${ic}" style="color:${f}"></ha-icon>`}</span><span class="tx">${n}${u ? `<small>${esc(u)}</small>` : ''}</span><span class="wt">${w}</span></div>`).join('');
       const auto = this._beide && this._c.autoplay !== false && !this._autoDa; if (auto) this._autoDa = true; this._ladeVideo(auto, auto ? 0 : undefined);
+      this._zaehle();
+    }
+
+    // Im Fenster zählen die Zahlen kurz hoch, sobald sie ins Bild kommen; neue Daten setzen den Lauf nicht zurück.
+    _zaehle() {
+      if (!this._c.fenster || !window.IntersectionObserver || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+      const t0 = this._t0 || (this._t0 = {}), DAUER = 900;
+      if (this._zio) this._zio.disconnect();
+      const lauf = (el) => {
+        const key = el.dataset.z, text = el.dataset.soll, m = text.match(/\d+(,\d+)?/); if (!m) return;
+        const ziel = parseFloat(m[0].replace(',', '.')), n = m[1] ? m[1].length - 1 : 0;
+        if (!t0[key]) t0[key] = performance.now();
+        const schritt = () => { if (!el.isConnected) return; const p = Math.min(1, (performance.now() - t0[key]) / DAUER);
+          el.textContent = p < 1 ? text.replace(m[0], (ziel * (1 - Math.pow(1 - p, 3))).toFixed(n).replace('.', ',')) : text;
+          if (p < 1) requestAnimationFrame(schritt); };
+        schritt();
+      };
+      this._zio = new IntersectionObserver((l) => l.forEach((e) => { if (e.isIntersecting) { this._zio.unobserve(e.target); lauf(e.target); } }), { threshold: .6 });
+      this.shadowRoot.querySelectorAll('#kp .row, #bes .row').forEach((row) => {
+        const el = row.querySelector('.wt'); if (!el || el.querySelector('*') || !/\d/.test(el.textContent)) return;
+        el.dataset.soll = el.textContent; el.dataset.z = row.querySelector('.tx').firstChild.textContent;
+        if (t0[el.dataset.z]) lauf(el); else this._zio.observe(el);
+      });
     }
 
     _vorab(v) { if (this._d || !v || !this.$) return; KAM.forEach(([k], i) => { const el = this._vs[i], x = v.vid[k]; if (!x || el.dataset.u === x.url) return;
