@@ -1,3 +1,4 @@
+// bericht-card v0.8 (27.12.2026): Wochen-Banner immer mit Wettereffekt (sonst nach Jahreszeit)
 // bericht-card v0.7 (27.12.2026): jeder sieht nur, wozu er berechtigt ist (input_select.zugriff_*)
 // bericht-card v0.6 (27.12.2026): einmalig heute schon Banner für KW 51
 // bericht-card v0.5 (27.12.2026): Vorjahr nur in der Jahresansicht; Fenster wie Nachtbericht (runder X-Knopf); Aufruf per fire-dom-event {bericht: woche} statt Zeile
@@ -513,8 +514,8 @@
     if (maxi(D.boe, t) >= 65) return 'sturm';
     if (mini(D.temp, t) != null && mini(D.temp, t) < 0) return 'schnee';
     if (maxi(D.temp, t) >= 27) return 'sonne';
-    if (summe(D.regen, t) >= 15) return 'regen';
-    return 'balken';
+    if (summe(D.regen, t) >= 8) return 'regen';
+    return null;   // unauffällig: Effekt nach Jahreszeit
   }
   const ICON = {
     woche: `<svg viewBox="0 0 24 24"><g fill="currentColor"><rect class="b b1" x="2" y="11" width="4" height="11" rx="1.5"/><rect class="b b2" x="7.3" y="6" width="4" height="16" rx="1.5"/><rect class="b b3" x="12.6" y="13" width="4" height="9" rx="1.5"/><rect class="b b4" x="18" y="3" width="4" height="19" rx="1.5"/></g></svg>`,
@@ -630,14 +631,15 @@
       this._f = f;
       if (!this.shadowRoot) this.attachShadow({ mode: 'open' }).addEventListener('click', () => this._tipp());
       const m = zeitraum('monat', -1).a.getMonth();
-      this._male(f, this._c.szene || (f.art === 'jahr' ? 'feuerwerk' : f.art === 'monat' ? JAHRESZEIT[m] : 'balken'));
+      const jz = JAHRESZEIT[zeitraum('woche', -1).a.getMonth()];
+      this._male(f, this._c.szene || (f.art === 'jahr' ? 'feuerwerk' : f.art === 'monat' ? JAHRESZEIT[m] : jz), !this._c.szene);
       this._zeig(true);
-      if (f.art === 'woche' && !this._c.szene) laden(this._hass).then(({ D }) => { if (this._f === f) this._male(f, wochenSzene(D)); }).catch(() => {});
+      if (f.art === 'woche' && !this._c.szene) laden(this._hass).then(({ D }) => { const sz = wochenSzene(D); if (this._f === f && sz) this._male(f, sz); }).catch(() => {});
     }
-    _male(f, sz) {
+    _male(f, sz, deko) {   // deko: Jahreszeit-Effekt ohne passenden Wettersatz
       const n = [...f.id].reduce((a, c) => a + c.charCodeAt(0), 0), farbe = FARBE[f.art];
       const titel = f.art === 'woche' ? 'Wie war deine Woche?' : f.art === 'monat' ? `Wie war der ${MON[zeitraum('monat', -1).a.getMonth()]}?` : 'Frohes neues Jahr!';
-      const saetze = f.art === 'woche' && SZSATZ[sz] ? SZSATZ[sz] : POOL[f.art];
+      const saetze = f.art === 'woche' && !deko && SZSATZ[sz] ? SZSATZ[sz] : POOL[f.art];
       this.shadowRoot.innerHTML = `<style>${BCSS}</style><ha-card><button class="${f.art}"><span class="sz">${szeneHtml(sz, farbe, this.clientWidth || 420)}</span><span class="ic" style="color:${farbe}">${ICON[f.art]}</span><span class="tx">${titel}<small>${saetze[n % saetze.length]}</small></span><ha-icon icon="mdi:chevron-right"></ha-icon></button></ha-card>`;
       if (this._stop) { this._stop(); this._stop = null; }
       this._feuer();
