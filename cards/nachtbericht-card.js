@@ -765,6 +765,7 @@
     .gr { width:36px; height:5px; border-radius:3px; background:rgba(235,235,245,.28); margin:7px auto 0; }
     .seg { flex:none; display:flex; margin:11px 16px 8px; padding:2px; border-radius:9px; background:rgba(118,118,128,.24); }
     .seg button { flex:1; height:28px; border:0; border-radius:7px; background:none; color:#fff; font:inherit; font-size:13px; cursor:pointer; } .seg button.on { background:#636366; font-weight:600; }
+    @media (min-width:700px) { .sh .seg { margin-top:9px; } }
     .sh { height:calc(100% - 64px - env(safe-area-inset-top)); } @media (min-width:700px) { .sh { height:calc(100% - 80px); } }
     .sofort .sh, .sofort .dim { transition:none !important; }
     .top h2 #nt { display:block; min-height:1.25em; }
