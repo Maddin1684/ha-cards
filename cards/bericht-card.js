@@ -1,3 +1,4 @@
+// bericht-card v0.56 (28.12.2026): Wochenbericht sonntags erst ab 18 Uhr
 // bericht-card v0.55 (28.12.2026): Symbol bei „Bericht“ auf gleicher Höhe wie die Nachbarn
 // bericht-card v0.54 (28.12.2026): Wochenbericht sonntags (laufende Woche), Monatsbericht am Monatsletzten (laufender Monat)
 // bericht-card v0.53 (28.12.2026): Eintrag „Bericht“ morgens (5–11 Uhr) mit Mond und zzz für den Nachtbericht; Woche/Monat/Jahr gehen ganztägig vor
@@ -226,12 +227,13 @@
     return p;
   }
 
-  // ---------- Zeiträume (nur fertige: ab = -1 ist der letzte; die Woche gilt ab Sonntag als fertig, der Monat am Monatsletzten) ----------
+  // ---------- Zeiträume (nur fertige: ab = -1 ist der letzte; die Woche gilt ab Sonntag 18 Uhr als fertig, der Monat am Monatsletzten) ----------
   const monatsende = (d) => plus(d, 1).getDate() === 1;
+  const wochenende = (j = new Date()) => j.getDay() === 0 && j.getHours() >= 18;   // Wochenbericht ab Sonntag 18 Uhr
   function zeitraum(art, ab) {
     const h = tag0(new Date());
     let a, b;
-    if (art === 'woche') { a = plus(h, -((h.getDay() + 6) % 7) + (ab + (h.getDay() === 0 ? 1 : 0)) * 7); b = plus(a, 6); }
+    if (art === 'woche') { a = plus(h, -((h.getDay() + 6) % 7) + (ab + (wochenende() ? 1 : 0)) * 7); b = plus(a, 6); }
     else if (art === 'monat') { a = new Date(h.getFullYear(), h.getMonth() + ab + (monatsende(h) ? 1 : 0), 1); b = new Date(a.getFullYear(), a.getMonth() + 1, 0); }
     else { const j = new Date(), silvester = j.getMonth() === 11 && j.getDate() === 31 && j.getHours() >= 9;   // an Silvester gilt das Jahr als fertig
       // das laufende Jahr zählt bis zum letzten abgeschlossenen Monat (im Januar: das ganze Vorjahr)
@@ -935,7 +937,7 @@
     if (j.getMonth() === 11 && j.getDate() === 31 && j.getHours() >= 9) l.push({ art: 'jahr', id: `j${j.getFullYear()}` });
     if (j.getDate() === 1 && j.getMonth() === 0) l.push({ art: 'jahr', id: `j${j.getFullYear() - 1}` });
     if (monatsende(j)) l.push({ art: 'monat', id: `m${j.getFullYear()}-${j.getMonth() + 1}` });
-    if (j.getDay() === 0) l.push({ art: 'woche', id: `w${key(plus(j, -6))}` });
+    if (wochenende(j)) l.push({ art: 'woche', id: `w${key(plus(j, -6))}` });
     return l;
   }
   const gesehen = async (H) => { try { const r = await H.connection.sendMessagePromise({ type: 'frontend/get_user_data', key: 'bericht_gesehen' }); return (r && r.value) || ''; } catch (e) { return ''; } };
