@@ -1,3 +1,4 @@
+// bericht-card v0.16 (27.12.2026): Jahresreiter zeigt das laufende Jahr bis zum letzten abgeschlossenen Monat
 // bericht-card v0.15 (27.12.2026): UV (ohne kurze Ausreißer) und Polarlicht-Nächte
 // bericht-card v0.14 (27.12.2026): Zeitraum bei den Fun Facts
 // bericht-card v0.13 (27.12.2026): Kamera ohne Fehlalarme (KI-Auswertung wie Kamera-Karte)
@@ -169,7 +170,9 @@
     if (art === 'woche') { a = plus(h, -((h.getDay() + 6) % 7) + ab * 7); b = plus(a, 6); }
     else if (art === 'monat') { a = new Date(h.getFullYear(), h.getMonth() + ab, 1); b = new Date(a.getFullYear(), a.getMonth() + 1, 0); }
     else { const j = new Date(), silvester = j.getMonth() === 11 && j.getDate() === 31 && j.getHours() >= 9;   // an Silvester gilt das Jahr als fertig
-      a = new Date(h.getFullYear() + ab + (silvester ? 1 : 0), 0, 1); b = new Date(a.getFullYear(), 11, 31); }
+      // das laufende Jahr zählt bis zum letzten abgeschlossenen Monat (im Januar: das ganze Vorjahr)
+      a = new Date(h.getFullYear() + ab + (silvester || h.getMonth() > 0 ? 1 : 0), 0, 1);
+      b = a.getFullYear() === h.getFullYear() && !silvester ? new Date(h.getFullYear(), h.getMonth(), 0) : new Date(a.getFullYear(), 11, 31); }
     const tage = (x, y) => { const l = []; for (let d = x; d <= y; d = plus(d, 1)) l.push(key(d)); return l; };
     const Y = a.getFullYear(), M = a.getMonth();
     let vergleich, balken;
@@ -186,10 +189,10 @@
         balken.push({ x: `${t}.–${e}.`, name: `${t}.–${e}.${M + 1}.`, tage: tage(new Date(Y, M, t), new Date(Y, M, e)), vgl: vergleich.map((v) => teil(v[1])) }); }
     } else {
       const monat = (y, m) => tage(new Date(y, m, 1), new Date(y, m + 1, 0));
-      vergleich = [[String(Y - 1), tage(new Date(Y - 1, 0, 1), new Date(Y - 1, 11, 31))]];
-      balken = MON.map((n, m) => ({ x: n[0], name: n, tage: monat(Y, m), vgl: [monat(Y - 1, m)] }));
+      vergleich = [[String(Y - 1), tage(new Date(Y - 1, 0, 1), new Date(Y - 1, b.getMonth() + 1, 0))]];
+      balken = MON.slice(0, b.getMonth() + 1).map((n, m) => ({ x: n[0], name: n, tage: monat(Y, m), vgl: [monat(Y - 1, m)] }));
     }
-    const titel = art === 'woche' ? `KW ${kw(a)} · ${kurz(a)}–${kurz(b)}` : art === 'monat' ? `${MON[M]} ${Y}` : String(Y);
+    const titel = art === 'woche' ? `KW ${kw(a)} · ${kurz(a)}–${kurz(b)}` : art === 'monat' ? `${MON[M]} ${Y}` : b.getMonth() < 11 ? `${Y} · Jan–${MON[b.getMonth()].slice(0, 3)}` : String(Y);
     return { a, b, tage: tage(a, b), vgl: vergleich.map(([n, t]) => ({ n, tage: t })), balken, titel };
   }
   const werte = (o, tage, f = 'v') => tage.map((k) => o[k] && o[k][f]).filter((v) => v != null);
