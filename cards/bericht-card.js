@@ -1,3 +1,4 @@
+// bericht-card v0.50 (27.12.2026): Ablauf vollflächig mit Fortschrittsstrichen, Bericht danach im Popup
 // bericht-card v0.49 (27.12.2026): „Bericht“ mit demselben Baustein wie die anderen Überschrift-Einträge
 // bericht-card v0.48 (27.12.2026): Text „Bericht“ neben dem Symbol in „Aktuell“
 // bericht-card v0.47 (27.12.2026): Symbol in Farbe und Größe wie die weißen Überschrift-Icons
@@ -452,7 +453,7 @@
   // Summen als eigene Schritte im Ablauf (nur was Daten hat und erlaubt ist)
   function introSummen(D, z, art) {
     const t = z.tage, l = [], in_ = art === 'woche' ? 'in dieser Woche' : art === 'monat' ? 'in diesem Monat' : 'in diesem Jahr';
-    const add = (wert, icon, farbe, n, einheit, titel, an) => { if (wert > 0) l.push({ icon, farbe, wert, n, einheit, titel, an, wann: in_ }); };
+    const add = (wert, icon, farbe, n, einheit, titel, an) => { if (wert > 0) l.push({ icon, farbe, wert, n: wert >= 100 ? 0 : n, einheit, titel, an, wann: in_ }); };
     add(summe(D.solar, t), 'solar-power-variant', C.yellow, 0, ' kWh', 'Solarstrom', 'sonne');
     add(summe(D.strom, t), 'transmission-tower-import', C.red, 0, ' kWh', 'Netzbezug', 'warm');
     add(summe(D.regen, t), 'weather-pouring', C.blue, 1, ' mm', 'Regen gesamt', 'regen');
@@ -460,8 +461,8 @@
     add(summe(D.km, t), 'car-electric', C.cyan, 0, ' km', 'Gefahren', 'auto');
     add(summe(D.wasch, t), 'washing-machine', C.blue, 0, '', 'Waschgänge', 'dreh');
     add(summe(D.trockner, t), 'tumble-dryer', C.blue, 0, '', 'Trockner', 'dreh');
-    add((summe(D.hofP, t) || 0) + (summe(D.gartenP, t) || 0), 'phu:camera-person', C.red, 0, '', 'Personen vor der Kamera', 'warm');
-    add((summe(D.hofT, t) || 0) + (summe(D.gartenT, t) || 0), 'phu:camera-pet', C.yellow, 0, '', 'Tiere vor der Kamera', 'kalt');
+    add((summe(D.hofP, t) || 0) + (summe(D.gartenP, t) || 0), 'phu:camera-person', C.red, 0, '', 'Personen', 'warm');
+    add((summe(D.hofT, t) || 0) + (summe(D.gartenT, t) || 0), 'phu:camera-pet', C.yellow, 0, '', 'Tiere', 'kalt');
     add(summe(D.tuer, t), 'door-open', C.green, 0, ' ×', 'Haustür auf', 'kalt');
     const heiss = extrem(D.sauna, t, 'max'); if (heiss && heiss[1] >= 50) add(heiss[1], 'phu:sauna-bucket', C.orange, 0, ' °C', 'Sauna maximal', 'warm');
     // Himmel: auch eine Null ist eine Aussage
@@ -575,8 +576,9 @@
     .wk { display:flex; flex-direction:column; align-items:center; gap:6px; margin-top:12px; }
     .wk button { border:0; font:inherit; cursor:pointer; color:inherit; }
     .weiter { min-width:180px; height:44px; border-radius:22px; background:rgba(120,120,128,.36); font-size:16px !important; font-weight:600; }
-    .weiter { position:relative; overflow:hidden; } .weiter span { position:relative; }
-    .weiter i { position:absolute; left:0; top:0; bottom:0; width:100%; background:rgba(255,255,255,.22); transform-origin:left; animation:lauf 4s linear both; } @keyframes lauf { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+    :host([voll]) .hd, :host([voll]) .seg, :host([voll]) .nav { display:none !important; }
+    .prog { display:flex; gap:4px; margin:0 44px 24px 0; height:3px; } .prog b { flex:1; border-radius:2px; overflow:hidden; background:rgba(255,255,255,.22); }
+    .prog i { display:block; height:100%; width:100%; background:#fff; transform-origin:left; transform:scaleX(0); } .prog .d i { transform:none; } .prog .a i { animation:lauf 3s linear both; } @keyframes lauf { from { transform:scaleX(0); } to { transform:scaleX(1); } }
     .an-dreh { animation:aDreh 2.2s cubic-bezier(.5,0,.3,1) infinite; } @keyframes aDreh { 0% { transform:rotate(0); } 60%,100% { transform:rotate(360deg); } }
     .iv h3.sh3 { font-size:20px; margin:0 0 10px; }
     /* „in Zahlen“: Kästen wie bei Apple, die ersten zwei groß, die letzte Reihe füllt die Breite */
@@ -588,6 +590,7 @@
     .sg b { font-size:21px; line-height:1.2; letter-spacing:-.02em; font-variant-numeric:tabular-nums; white-space:nowrap; padding:0 3px; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
       background-image:linear-gradient(180deg, color-mix(in srgb, var(--f) 35%, #fff) 0%, var(--f) 52%, color-mix(in srgb, var(--f) 62%, #000) 100%); }
     .sg > div.gr2 b { font-size:32px; }
+    .sg > div.lang b { font-size:18px; } .sg > div.gr2.lang b { font-size:25px; }
     @media (max-height:700px) { .iv h3.sh3 { display:none; } .sg { gap:4px; } .sg > div { padding:4px 2px; border-radius:12px; } .sg > div.gr2 { padding:6px 2px; } .sg b { font-size:18px; } .sg > div.gr2 b { font-size:26px; } }
     .kal { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; width:200px; margin:0 auto; font-size:11px; color:var(--secondary-text-color); }
     .kal > * { height:17px; display:flex; align-items:center; justify-content:center; border-radius:6px; font-style:normal; }
@@ -601,6 +604,9 @@
     .kmo { display:grid; grid-template-columns:repeat(12,1fr); gap:2px; width:200px; margin:6px auto 0; font-size:9px; color:var(--secondary-text-color); text-align:center; }
     .kmo span { border-top:2px solid rgba(118,118,128,.3); padding-top:2px; } .kmo .on { border-color:var(--f); color:var(--f); }
     @keyframes kpop { 50% { transform:scale(1.18); } } @media (prefers-reduced-motion:reduce) { .kal b { animation:none; } }
+    :host([voll]) .held:not(:has(.kt)) ha-icon { --mdc-icon-size:80px; } :host([voll]) .held:not(:has(.kt)) .zahl { font-size:88px; } :host([voll]) .held h3 { font-size:28px; }
+    :host([voll]) .kal.wo { width:266px; } :host([voll]) .kal.wo > * { height:42px; }
+    @media (min-width:700px) and (min-height:700px) { :host([voll]) .iv > .held, :host([voll]) .iv > .sg, :host([voll]) .iv > .sh3 { zoom:1.6; } }
     .ueber { background:none; font-size:13px !important; opacity:.5; padding:4px 10px; }
     .gest .tile { animation:hein .8s cubic-bezier(.2,.9,.25,1) both; }
     .ein { animation:ein .7s ease both; }
@@ -642,37 +648,42 @@
     async _intro(D, z) {
       const id = this._laeuft = (this._nr = (this._nr || 0) + 1), r = this.shadowRoot, el = r.getElementById('in'), sc = this.parentElement;
       const aktiv = () => this._laeuft === id && this.isConnected;
-      const ende = () => { this._laeuft = 0; this._stand = null; this._render(); el.classList.remove('ein'); void el.offsetWidth; el.classList.add('ein'); if (sc) sc.scrollTop = 0; };
+      const ende = () => { this._voll(false); this._laeuft = 0; this._stand = null; this._render(); el.classList.remove('ein'); void el.offsetWidth; el.classList.add('ein'); if (sc) sc.scrollTop = 0; };
       this._ueber = () => { ende(); if (this._weiter) this._weiter(); };
       // der Balken im Knopf läuft ab, dann geht es von selbst weiter (Antippen sofort)
-      const warten = (ms) => new Promise((ok) => { const f = el.querySelector('.weiter i'); if (f) f.style.animationDuration = ms + 'ms';
+      const warten = (ms) => new Promise((ok) => { const f = el.querySelector('.prog .a i'); if (f) f.style.animationDuration = ms + 'ms';
         const t = setTimeout(ok, ms); this._weiter = () => { clearTimeout(t); ok(); }; });
-      const knopf = (text) => `<div class="wk"><button class="weiter"><i></i><span>${text}</span></button><button class="ueber">Überspringen</button></div>`;
+      const knopf = (text) => `<div class="wk"><button class="weiter">${text}</button><button class="ueber">Überspringen</button></div>`;
       const zaehlen = () => el.querySelectorAll('[data-w]').forEach((x) => { const a = performance.now(); const f = (t) => { const p = Math.min(1, (t - a) / 1500), q = 1 - (1 - p) ** 3;
         x.textContent = nf(+x.dataset.w * q, +x.dataset.n) + x.dataset.e; if (p < 1 && x.isConnected) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      const rekL = introRekorde(D, z), sum = introSummen(D, z, this._art), rek = rekorde(D, z);
+      // vollflächig: ohne Kopf und Reiter, Fortschritt als Striche oben
+      this._voll(true);
       if (sc) sc.scrollTop = 0;
-      const H = Math.max(340, (sc ? sc.clientHeight : 600) - el.offsetTop - 20);
-      const buehne = (h, text = 'Weiter') => { el.innerHTML = `<div class="iv" style="height:${H}px">${h}${knopf(text)}</div>`; zaehlen(); };
+      const H = Math.max(340, (sc ? sc.clientHeight : 600) - el.offsetTop - 44);
+      const seiten = rekL.length + (sum.length ? 1 : 0) + (rek ? 1 : 0); let seite = 0;
+      const striche = () => `<div class="prog">${Array.from({ length: seiten }, (_, i) => `<b class="${i < seite ? 'd' : i === seite ? 'a' : ''}"><i></i></b>`).join('')}</div>`;
+      const buehne = (h, farbe) => { this._glut(farbe); el.innerHTML = `${striche()}<div class="iv" style="height:${H}px">${h}${knopf('Weiter')}</div>`; seite++; zaehlen(); };
       const zahl = (x, tag) => `<${tag} class="zahl" style="color:${x.farbe}" data-w="${x.wert}" data-n="${x.n}" data-e="${x.einheit}">${nf(0, x.n)}${x.einheit}</${tag}>`;
-      for (const x of introRekorde(D, z)) {
-        buehne(`<div class="held" style="--f:${x.farbe}"><ha-icon class="an-${x.an}" icon="${x.icon.includes(':') ? x.icon : 'mdi:' + x.icon}" style="color:${x.farbe}"></ha-icon>${zahl(x, 'div')}<h3>${x.titel}</h3><p>${x.wann}</p>${kalender(x.tag, z.tage, x.farbe)}</div>`);
+      for (const x of rekL) {
+        buehne(`<div class="held" style="--f:${x.farbe}"><ha-icon class="an-${x.an}" icon="${x.icon.includes(':') ? x.icon : 'mdi:' + x.icon}" style="color:${x.farbe}"></ha-icon>${zahl(x, 'div')}<h3>${x.titel}</h3><p>${x.wann}</p>${kalender(x.tag, z.tage, x.farbe)}</div>`, x.farbe);
         await warten(3000); if (!aktiv()) return;
       }
       // alle Werte auf einer Seite, kurz nacheinander
-      const sum = introSummen(D, z, this._art);
       if (sum.length) {
-        buehne(`<h3 class="sh3">${this._art === 'woche' ? 'Die Woche' : this._art === 'monat' ? 'Der Monat' : 'Das Jahr'} in Zahlen</h3><div class="sg">${sum.map((x, i) => `<div class="${kasten(i, sum.length)}" style="--f:${x.farbe};animation-delay:${i * .16}s">${zahl(x, 'b').replace('class="zahl" ', '')}<span><ha-icon icon="${x.icon.includes(':') ? x.icon : 'mdi:' + x.icon}" style="color:${x.farbe}"></ha-icon>${x.titel}</span></div>`).join('')}</div>`);
+        buehne(`<h3 class="sh3">${this._art === 'woche' ? 'Die Woche' : this._art === 'monat' ? 'Der Monat' : 'Das Jahr'} in Zahlen</h3><div class="sg">${sum.map((x, i) => `<div class="${kasten(i, sum.length)}${(nf(x.wert, x.n) + x.einheit).length > 7 ? ' lang' : ''}" style="--f:${x.farbe};animation-delay:${i * .16}s">${zahl(x, 'b').replace('class="zahl" ', '')}<span><ha-icon icon="${x.icon.includes(':') ? x.icon : 'mdi:' + x.icon}" style="color:${x.farbe}"></ha-icon>${x.titel}</span></div>`).join('')}</div>`, '#0a84ff');
         await warten(7000); if (!aktiv()) return;
       }
-      const rek = rekorde(D, z);
       if (rek) {
-        el.innerHTML = `<div class="sek">Rekorde</div><div class="grid gest" style="min-height:${H - 100}px;align-content:start">${rek}</div>${knopf('Zum Bericht')}`;
+        this._glut('#8e8e93'); el.innerHTML = `${striche()}<div class="sek">Rekorde</div><div class="grid gest" style="min-height:${H - 100}px;align-content:start">${rek}</div>${knopf('Zum Bericht')}`;
         el.querySelectorAll('.tile').forEach((t, i) => { t.style.animationDelay = i * .22 + 's'; });
         await warten(3000); if (!aktiv()) return;
       }
       ende();
     }
-    _abbruch() { this._laeuft = 0; if (this._weiter) this._weiter(); }
+    _voll(an) { this.toggleAttribute('voll', an); if (this.onVoll) this.onVoll(an); }
+    _glut(farbe) { if (this.onGlut) this.onGlut(farbe); }
+    _abbruch() { if (this._laeuft) this._voll(false); this._laeuft = 0; if (this._weiter) this._weiter(); }
     // Knopf im Fenster: Ablauf noch einmal von vorn
     nochmal() {
       if (!this._d) return;
@@ -936,6 +947,12 @@
     .top h2 #zr { display:block; font-size:13px; font-weight:400; letter-spacing:0; color:rgba(235,235,245,.6); margin-top:1px; }
     .sh { height:calc(100% - 64px - env(safe-area-inset-top)); } @media (min-width:700px) { .sh { height:calc(100% - 80px); } }
     .sofort .sh, .sofort .dim { transition:none !important; }
+    /* Ablauf vollflächig: nur ✕ oben rechts, Schein in der Farbe der Seite */
+    .w .sh.voll { left:0; right:0; top:0; bottom:0; width:auto; height:auto; max-height:none; border-radius:0; transform:none; transition:none; background:radial-gradient(120% 70% at 50% 32%, color-mix(in srgb, var(--g, #0a84ff) 24%, #000) 0%, #000 72%); }
+    .sh.voll .gr, .sh.voll h2, .sh.voll .re { display:none; }
+    .sh.voll .top { position:absolute; right:0; left:auto; top:env(safe-area-inset-top); z-index:2; }
+    .sh.voll .bd { padding:calc(20px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); }
+    .sh.voll bericht-card { display:block; max-width:520px; margin:0 auto; }
     .top h2 .ob { display:block; margin:0 0 1px; font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:rgba(235,235,245,.55); }
     .tsym { display:inline-block; width:1em; height:1em; vertical-align:-0.1em; margin-left:.35em; overflow:visible; }
     .tb { transform-box:fill-box; transform-origin:bottom; animation:tb 3s ease-in-out infinite; } @keyframes tb { 0%,100% { transform:scaleY(.35); } 40%,75% { transform:scaleY(1); } }
@@ -975,6 +992,9 @@
     const taste = (e) => { if (e.key === 'Escape') zu(); };
     r.querySelector('.x').addEventListener('click', zu); r.querySelector('.dim').addEventListener('click', zu); document.addEventListener('keydown', taste);
     k.onZu = weg;
+    const sh = r.querySelector('.sh');
+    k.onVoll = (an) => sh.classList.toggle('voll', an);
+    k.onGlut = (f) => sh.style.setProperty('--g', f);
     r.querySelector('.re').addEventListener('click', () => k.nochmal());
     window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: true } }));
     host.style.cssText = 'position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:visible;z-index:2147483000;color:#fff';
