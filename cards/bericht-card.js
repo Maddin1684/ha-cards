@@ -1,3 +1,4 @@
+// bericht-card v0.40 (27.12.2026): große Zahlen mit Verlauf und Glanz
 // bericht-card v0.39 (27.12.2026): Kalender mit Rahmen und Monatsname
 // bericht-card v0.38 (27.12.2026): kleiner Kalender auf den Rekordseiten
 // bericht-card v0.37 (27.12.2026): Rekordseiten und Rekord-Kacheln 3 s, Werte-Seite 7 s
@@ -556,6 +557,10 @@
     .an-sonne { animation:aSonne 2.6s ease-in-out infinite; } @keyframes aSonne { 0%,100% { transform:rotate(-6deg) scale(1); filter:drop-shadow(0 0 0 transparent); } 50% { transform:rotate(6deg) scale(1.1); filter:drop-shadow(0 0 16px currentColor); } }
     .an-auto { animation:aAuto 2.8s cubic-bezier(.4,0,.2,1) infinite; } @keyframes aAuto { 0% { transform:translateX(-46px); opacity:0; } 25%,70% { transform:translateX(0); opacity:1; } 100% { transform:translateX(46px); opacity:0; } }
     @media (prefers-reduced-motion:reduce) { .held ha-icon { animation:none; } }
+    /* große Zahl: Verlauf in der Rekordfarbe, nach dem Hochzählen läuft einmal ein Glanz darüber */
+    .held .zahl { padding:0 6px; color:transparent !important; -webkit-text-fill-color:transparent; -webkit-background-clip:text; background-clip:text; background-repeat:no-repeat; background-size:250% 100%, 100% 100%; background-position:100% 0, 0 0;
+      background-image:linear-gradient(105deg, transparent 40%, rgba(255,255,255,.95) 50%, transparent 60%), linear-gradient(180deg, color-mix(in srgb, var(--f) 35%, #fff) 0%, var(--f) 52%, color-mix(in srgb, var(--f) 62%, #000) 100%); animation:glanz 1.2s ease-in-out 1.4s forwards; }
+    @keyframes glanz { to { background-position:0 0, 0 0; } } @media (prefers-reduced-motion:reduce) { .held .zahl { animation:none; } }
     .held h3 { font-size:24px; margin:10px 0 0; } .held p { font-size:16px; color:var(--secondary-text-color); margin:6px 0 0; }
     .iv > .wk { position:absolute; left:0; right:0; bottom:0; }
     .wk { display:flex; flex-direction:column; align-items:center; gap:6px; margin-top:12px; }
@@ -574,8 +579,8 @@
     .kt { font-size:12px; font-weight:600; margin-bottom:4px; }
     .kal i { font-size:10px; opacity:.6; border-bottom:1px solid rgba(118,118,128,.32); border-radius:0; } .kal b { background:var(--f); color:#000; animation:kpop 1.6s ease-in-out infinite; }
     .kal.wo { width:220px; } .kal.wo > * { height:34px; flex-direction:column; line-height:13px; background:rgba(118,118,128,.18); } .kal.wo b { background:var(--f); } .kal.wo small { font-size:9px; }
-    .held { margin-bottom:84px; } .held:has(.kal) ha-icon { --mdc-icon-size:48px; } .held:has(.kal) .zahl { font-size:52px; }
-    @media (max-height:800px) { .held:has(.kal) ha-icon { display:none; } .held:has(.kal) .zahl { font-size:44px; } .held:has(.kal) h3 { font-size:20px; margin-top:4px; } .held:has(.kal) p { margin-top:2px; } }
+    .held { margin-bottom:84px; } .held:has(.kt) ha-icon { --mdc-icon-size:48px; } .held:has(.kt) .zahl { font-size:52px; }
+    @media (max-height:780px) { .held:has(.kt) ha-icon { display:none; } .held:has(.kt) .zahl { font-size:52px; } .held:has(.kt) h3 { font-size:20px; margin-top:4px; } .held:has(.kt) p { margin-top:2px; } }
     @media (max-height:700px) { .kal > * { height:15px; } .kr { margin-top:6px; padding:5px 10px; } }
     .kmo { display:grid; grid-template-columns:repeat(12,1fr); gap:2px; width:200px; margin:6px auto 0; font-size:9px; color:var(--secondary-text-color); text-align:center; }
     .kmo span { border-top:2px solid rgba(118,118,128,.3); padding-top:2px; } .kmo .on { border-color:var(--f); color:var(--f); }
@@ -634,7 +639,7 @@
       const buehne = (h, text = 'Weiter') => { el.innerHTML = `<div class="iv" style="height:${H}px">${h}${knopf(text)}</div>`; zaehlen(); };
       const zahl = (x, tag) => `<${tag} class="zahl" style="color:${x.farbe}" data-w="${x.wert}" data-n="${x.n}" data-e="${x.einheit}">${nf(0, x.n)}${x.einheit}</${tag}>`;
       for (const x of introRekorde(D, z)) {
-        buehne(`<div class="held"><ha-icon class="an-${x.an}" icon="${x.icon.includes(':') ? x.icon : 'mdi:' + x.icon}" style="color:${x.farbe}"></ha-icon>${zahl(x, 'div')}<h3>${x.titel}</h3><p>${x.wann}</p>${kalender(x.tag, z.tage, x.farbe)}</div>`);
+        buehne(`<div class="held" style="--f:${x.farbe}"><ha-icon class="an-${x.an}" icon="${x.icon.includes(':') ? x.icon : 'mdi:' + x.icon}" style="color:${x.farbe}"></ha-icon>${zahl(x, 'div')}<h3>${x.titel}</h3><p>${x.wann}</p>${kalender(x.tag, z.tage, x.farbe)}</div>`);
         await warten(3000); if (!aktiv()) return;
       }
       // alle Werte auf einer Seite, kurz nacheinander
