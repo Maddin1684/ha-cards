@@ -63,6 +63,7 @@ shell_command:
   # Kontrollbogen zum Nachsehen: Bilder ab Nr. "ab" (0 = erstes) eines Videos als Kachelbild (8 x 8) nach /media/zeitraffer/check/kontrolle.jpg
   # data: video (z. B. 20261226_garten), ab (Zahl)
   zeitraffer_kontrolle: >-
-    ffmpeg -y -loglevel error -i /media/zeitraffer/videos/{{ video | string | regex_replace('[^a-z0-9_]', '') }}.mp4
-    -vf "select=gte(n\,{{ ab | int(0) }}),scale=240:-2,tile=8x8" -frames:v 1 -q:v 4 /media/zeitraffer/check/kontrolle.jpg;
-    tr -d '\n' < /media/zeitraffer/videos/{{ video | string | regex_replace('[^a-z0-9_]', '') }}.json
+    sh -c 'd=/media/zeitraffer; mkdir -p $d/check;
+    ffmpeg -y -loglevel error -i "$d/videos/$1.mp4" -vf "select=gte(n\,$2),scale=240:-2,tile=8x8" -frames:v 1 -q:v 4 $d/check/kontrolle.jpg;
+    cat "$d/videos/$1.json"' _
+    {{ video | string | regex_replace('[^a-z0-9_]', '') }} {{ ab | int(0) }}
