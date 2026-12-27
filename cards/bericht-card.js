@@ -1,3 +1,4 @@
+// bericht-card v0.27 (27.12.2026): kein Sprung am Ende (iPad); Zeitraum unter dem Titel
 // bericht-card v0.26 (27.12.2026): unten angekommen ist die große Ansicht beendet
 // bericht-card v0.25 (27.12.2026): Symbole wie in den anderen Karten; Himmel-Kacheln in einem Raster
 // bericht-card v0.24 (27.12.2026): Block „Temperaturtage“
@@ -567,12 +568,21 @@
           if (m > .55) k.querySelectorAll('.box').forEach((b) => b.classList.add('go'));
         });
       };
+      // ganz unten angekommen und zur Ruhe gekommen: Animation ist durch und läuft beim Zurückwischen nicht noch einmal
+      const pruefen = () => {
+        if (!this._gross || this._durch) return;
+        if (this._finger) { this._ende = setTimeout(pruefen, 300); return; }
+        const unten = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 24;
+        if (unten && l[l.length - 1].getBoundingClientRect().bottom <= sc.getBoundingClientRect().top) { this._durch = true; this._fertig(); }
+      };
+      if (!sc._finger) { sc._finger = true;
+        sc.addEventListener('touchstart', () => { this._finger = true; }, { passive: true });
+        for (const n of ['touchend', 'touchcancel']) sc.addEventListener(n, () => { this._finger = false; }, { passive: true }); }
       if (this._scroll) sc.removeEventListener('scroll', this._scroll);
       this._scroll = () => {
         if (!this._gross || this._durch) return;
-        // ganz unten angekommen: Animation ist durch und läuft beim Zurückwischen nicht noch einmal
-        if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 24) { this._durch = true; this._fertig(); return; }
         malen();
+        clearTimeout(this._ende); this._ende = setTimeout(pruefen, 450);
       };
       sc.addEventListener('scroll', this._scroll, { passive: true });
       if (this._ro) this._ro.disconnect();
@@ -585,14 +595,15 @@
       const sc = this.parentElement, l = [...this.shadowRoot.querySelectorAll('.gz')];
       if (!sc || !l.length) return;
       if (this._ro) this._ro.disconnect();
-      const anker = l[l.length - 1].nextElementSibling, vor = anker ? anker.getBoundingClientRect().top : 0;
+      // alles Entfernte liegt oberhalb des Bildes: Position um genau diese Höhe zurücksetzen
+      const oben = sc.scrollTop, hoch = sc.scrollHeight;
       l.forEach((e) => {
         const k = e.querySelector('.gk'), held = e.querySelector('.held');
         if (held) held.remove();
         e.classList.add('fertig'); e.style.height = ''; e.querySelector('.gs').style.height = ''; k.style.opacity = ''; k.style.transform = '';
-        k.querySelectorAll('.box').forEach((b) => b.classList.add('go'));
+        k.querySelectorAll('.box').forEach((x) => x.classList.add('go'));
       });
-      if (anker) sc.scrollTop += anker.getBoundingClientRect().top - vor;
+      sc.scrollTop = Math.max(0, oben - (hoch - sc.scrollHeight));
     }
     // Knopf im Fenster: große Ansicht samt Animationen noch einmal von vorn
     nochmal() {
@@ -856,6 +867,7 @@
   };
   // Fenster wie beim Nachtbericht: Blatt von unten, runder X-Knopf
   const WCSS = `
+    .top h2 #zr { display:block; font-size:13px; font-weight:400; letter-spacing:0; color:rgba(235,235,245,.6); margin-top:1px; }
     .top h2 .ob { display:block; margin:0 0 1px; font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:rgba(235,235,245,.55); }
     .tsym { display:inline-block; width:1em; height:1em; vertical-align:-0.1em; margin-left:.35em; overflow:visible; }
     .tb { transform-box:fill-box; transform-origin:bottom; animation:tb 3s ease-in-out infinite; } @keyframes tb { 0%,100% { transform:scaleY(.35); } 40%,75% { transform:scaleY(1); } }
@@ -885,10 +897,10 @@
     const ha = document.querySelector('home-assistant'); H = (ha && ha.hass) || H; if (!H) return;
     const host = document.createElement('div'), r = host.attachShadow({ mode: 'open' });
     r.innerHTML = `<style>${WCSS}</style><div class="w"><div class="dim"></div><div class="sh" role="dialog" aria-label="Bericht"><div class="gr"></div>
-      <div class="top"><h2><small class="ob">Berichte</small><span id="h"></span></h2><button class="re" aria-label="Animationen erneut abspielen"><ha-icon icon="mdi:replay"></ha-icon></button><button class="x" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="bd"></div></div></div>`;
+      <div class="top"><h2><small class="ob">Berichte</small><span id="h"></span><small id="zr"></small></h2><button class="re" aria-label="Animationen erneut abspielen"><ha-icon icon="mdi:replay"></ha-icon></button><button class="x" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="bd"></div></div></div>`;
     const wrap = r.querySelector('.w'), bd = r.querySelector('.bd');
     const k = document.createElement('bericht-card'); k.setConfig({ art, fenster: true, gross: !!gross });
-    k.onTitel = (a) => { const h = r.getElementById('h'); if (h.dataset.a === a) return; h.dataset.a = a; h.innerHTML = ARTEN[a][1] + TSYM[a]; };
+    k.onTitel = (a, zeit) => { r.getElementById('zr').textContent = zeit || ''; const h = r.getElementById('h'); if (h.dataset.a === a) return; h.dataset.a = a; h.innerHTML = ARTEN[a][1] + TSYM[a]; };
     bd.appendChild(k); k.hass = H;
     const zu = () => { wrap.classList.remove('on'); document.removeEventListener('keydown', taste); window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: false } })); setTimeout(() => { try { if (host.hidePopover) host.hidePopover(); } catch (e) {} host.remove(); }, 450); };
     const taste = (e) => { if (e.key === 'Escape') zu(); };
