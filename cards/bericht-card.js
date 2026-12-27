@@ -1,3 +1,4 @@
+// bericht-card v0.33 (27.12.2026): Symbole im Ablauf bewegen sich passend zum Rekord
 // bericht-card v0.32 (27.12.2026): Schritt „in Zahlen“ entfernt
 // bericht-card v0.31 (27.12.2026): Ablauf mit „Weiter“-Knopf, etwas langsamer
 // bericht-card v0.30 (27.12.2026): Polarlicht-Nächte mit Datum
@@ -413,13 +414,13 @@
   // Ablauf über das Banner (läuft von selbst, hängt nicht am Scrollen): Rekorde groß, dann Rekord-Kacheln
   function introRekorde(D, z) {
     const t = z.tage, l = [];
-    const add = (e, icon, farbe, n, einheit, titel) => { if (e && e[1] != null) l.push({ icon, farbe: typeof farbe === 'function' ? farbe(e[1]) : farbe, wert: e[1], n, einheit, titel, wann: am(e[0]) }); };
-    add(extrem(D.temp, t, 'max'), 'thermometer-chevron-up', tc, 1, '°', 'Wärmster Tag');
-    add(extrem(D.temp, t, 'min', 'min'), 'thermometer-chevron-down', tc, 1, '°', 'Kältester Tag');
-    const nass = extrem(D.regen, t, 'v'); if (nass && nass[1] >= .1) add(nass, 'weather-pouring', C.blue, 1, ' mm', 'Nassester Tag');
-    add(extrem(D.boe, t, 'max'), 'windsock', C.orange, 0, ' km/h', 'Stärkste Böe');
-    add(extrem(D.solar, t, 'v'), 'solar-power-variant', C.yellow, 1, ' kWh', 'Bester Solartag');
-    const km = extrem(D.km, t, 'v'); if (km && km[1] > 0) add(km, 'car-electric', C.cyan, 0, ' km', 'Weiteste Fahrt');
+    const add = (e, icon, farbe, n, einheit, titel, an) => { if (e && e[1] != null) l.push({ an, icon, farbe: typeof farbe === 'function' ? farbe(e[1]) : farbe, wert: e[1], n, einheit, titel, wann: am(e[0]) }); };
+    add(extrem(D.temp, t, 'max'), 'thermometer-chevron-up', tc, 1, '°', 'Wärmster Tag', 'warm');
+    add(extrem(D.temp, t, 'min', 'min'), 'thermometer-chevron-down', tc, 1, '°', 'Kältester Tag', 'kalt');
+    const nass = extrem(D.regen, t, 'v'); if (nass && nass[1] >= .1) add(nass, 'weather-pouring', C.blue, 1, ' mm', 'Nassester Tag', 'regen');
+    add(extrem(D.boe, t, 'max'), 'windsock', C.orange, 0, ' km/h', 'Stärkste Böe', 'wind');
+    add(extrem(D.solar, t, 'v'), 'solar-power-variant', C.yellow, 1, ' kWh', 'Bester Solartag', 'sonne');
+    const km = extrem(D.km, t, 'v'); if (km && km[1] > 0) add(km, 'car-electric', C.cyan, 0, ' km', 'Weiteste Fahrt', 'auto');
     return l;
   }
   // Temperaturtage: nur Kacheln, die im Zeitraum vorkommen (Winter: Frost/Eis, Sommer: Wärme)
@@ -509,6 +510,13 @@
     .iv { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; cursor:pointer; position:relative; }
     .held { display:flex; flex-direction:column; align-items:center; animation:hein .8s cubic-bezier(.2,.9,.25,1) both; }
     .held ha-icon { --mdc-icon-size:58px; margin-bottom:8px; } .held .zahl { font-variant-numeric:tabular-nums; font-size:62px; font-weight:700; letter-spacing:-.035em; line-height:1.05; white-space:nowrap; }
+    .an-warm { animation:aWarm 1.8s ease-in-out infinite; } @keyframes aWarm { 0%,100% { transform:scale(1); filter:drop-shadow(0 0 0 transparent); } 50% { transform:scale(1.14); filter:drop-shadow(0 0 14px currentColor); } }
+    .an-kalt { animation:aKalt 2.4s ease-in-out infinite; } @keyframes aKalt { 0%,55%,100% { transform:rotate(0); } 62% { transform:rotate(-9deg); } 69% { transform:rotate(9deg); } 76% { transform:rotate(-7deg); } 83% { transform:rotate(6deg); } 90% { transform:rotate(0); } }
+    .an-regen { animation:aRegen 1.5s ease-in-out infinite; } @keyframes aRegen { 0%,100% { transform:translateY(-4px); } 50% { transform:translateY(5px); } }
+    .an-wind { transform-origin:20% 90%; animation:aWind 1.6s ease-in-out infinite; } @keyframes aWind { 0%,100% { transform:skewX(0); } 40% { transform:skewX(-12deg) translateX(5px); } 70% { transform:skewX(5deg); } }
+    .an-sonne { animation:aSonne 2.6s ease-in-out infinite; } @keyframes aSonne { 0%,100% { transform:rotate(-6deg) scale(1); filter:drop-shadow(0 0 0 transparent); } 50% { transform:rotate(6deg) scale(1.1); filter:drop-shadow(0 0 16px currentColor); } }
+    .an-auto { animation:aAuto 2.8s cubic-bezier(.4,0,.2,1) infinite; } @keyframes aAuto { 0% { transform:translateX(-46px); opacity:0; } 25%,70% { transform:translateX(0); opacity:1; } 100% { transform:translateX(46px); opacity:0; } }
+    @media (prefers-reduced-motion:reduce) { .held ha-icon { animation:none; } }
     .held h3 { font-size:24px; margin:10px 0 0; } .held p { font-size:16px; color:var(--secondary-text-color); margin:6px 0 0; }
     .iv > .wk { position:absolute; left:0; right:0; bottom:0; }
     .wk { display:flex; flex-direction:column; align-items:center; gap:6px; margin-top:12px; }
@@ -566,7 +574,7 @@
       const buehne = (h, text = 'Weiter') => { el.innerHTML = `<div class="iv" style="height:${H}px">${h}${knopf(text)}</div>`; zaehlen(); };
       const zahl = (x, tag) => `<${tag} class="zahl" style="color:${x.farbe}" data-w="${x.wert}" data-n="${x.n}" data-e="${x.einheit}">${nf(0, x.n)}${x.einheit}</${tag}>`;
       for (const x of introRekorde(D, z)) {
-        buehne(`<div class="held"><ha-icon icon="mdi:${x.icon}" style="color:${x.farbe}"></ha-icon>${zahl(x, 'div')}<h3>${x.titel}</h3><p>${x.wann}</p></div>`);
+        buehne(`<div class="held"><ha-icon class="an-${x.an}" icon="mdi:${x.icon}" style="color:${x.farbe}"></ha-icon>${zahl(x, 'div')}<h3>${x.titel}</h3><p>${x.wann}</p></div>`);
         await warten(); if (!aktiv()) return;
       }
       const rek = rekorde(D, z);
