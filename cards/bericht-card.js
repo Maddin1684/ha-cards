@@ -1,3 +1,4 @@
+// bericht-card v0.19 (27.12.2026): Reiter „Nacht“ öffnet den Nachtbericht
 // bericht-card v0.18 (27.12.2026): über das Banner große Highlights, die beim Wischen zur Kachel werden
 // bericht-card v0.17 (27.12.2026): letzter Stand bleibt auf dem Gerät; Abfragen gleichzeitig
 // bericht-card v0.16 (27.12.2026): Jahresreiter zeigt das laufende Jahr bis zum letzten abgeschlossenen Monat
@@ -498,12 +499,13 @@
       const T = this._c.fenster ? 'div' : 'ha-card';
       if (this._c.fenster) this.setAttribute('fenster', '');
       r.innerHTML = `<style>${CSS}</style><${T} class="karte"><div class="hd">Bericht</div>
-        <div class="seg">${Object.entries(ARTEN).map(([k, v]) => `<button data-art="${k}">${v[0]}</button>`).join('')}</div>
+        <div class="seg"><button data-art="nacht">Nacht</button>${Object.entries(ARTEN).map(([k, v]) => `<button data-art="${k}">${v[0]}</button>`).join('')}</div>
         <div class="nav"><button data-n="-1" aria-label="zurück">‹</button><span id="t"></span><button data-n="1" aria-label="weiter">›</button></div>
         <div id="in"><div class="lade">Lade Daten …</div></div></${T}>`;
       r.addEventListener('click', (e) => {
         const p = e.composedPath();
         const b = p.find((x) => x.dataset && (x.dataset.art || x.dataset.n));
+        if (b && b.dataset.art === 'nacht') { const n = window.nachtbericht; if (n) { if (this.onZu) this.onZu(); n.oeffnen(this._hass); } return; }
         if (b) { this._gross = false; if (b.dataset.art) { this._art = b.dataset.art; this._ab = -1; } else this._ab = Math.min(-1, this._ab + +b.dataset.n); this._render(); return; }
         this._zeige(p.find((x) => x.classList && x.classList.contains('bar')));
       });
@@ -810,6 +812,7 @@
     const zu = () => { wrap.classList.remove('on'); document.removeEventListener('keydown', taste); window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: false } })); setTimeout(() => { try { if (host.hidePopover) host.hidePopover(); } catch (e) {} host.remove(); }, 450); };
     const taste = (e) => { if (e.key === 'Escape') zu(); };
     r.querySelector('.x').addEventListener('click', zu); r.querySelector('.dim').addEventListener('click', zu); document.addEventListener('keydown', taste);
+    k.onZu = zu;
     window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: true } }));
     host.style.cssText = 'position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:visible;z-index:2147483000;color:#fff';
     document.body.appendChild(host); if (host.showPopover) { try { host.setAttribute('popover', 'manual'); host.showPopover(); } catch (e) {} }
