@@ -42,6 +42,14 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Schriften: System-Stack (`-apple-system, BlinkMacSystemFont`), Überschriften Space Grotesk Variable. Theming über UIX (`ios26.yaml`), nicht card_mod.
 - Icons: die schon genutzten verwenden; keine Pulsier-Effekte bei Geräten. Eigenes Icon-Set `mein:` (`cards/mein-icons.js`, Quellen von Iconify) bzw. `svg:NAME` aus `/local/icons`; kein hass-fontawesome.
 
+## Bewegung (seit 28.12.2026, `cards/bewegung.js`, beide Dashboards)
+
+- Druckgefühl: Alles Antippbare gibt beim Drücken leicht nach (`scale`, je größer desto weniger) und federt zurück; dazu ein kurzer Haptik-Tick, wenn die Karte nicht selbst einen auslöst. Regler, Wisch-Knöpfe und große Flächen ausgenommen. Neue Karten brauchen dafür nichts – `cursor:pointer` bzw. `button` genügt.
+- Werte rollen: Nur geänderte Ziffern gleiten weich weiter, nur reine Werte (Zahl + Einheit), keine Uhrzeiten/Dauern. In Karten: `const r = window.__rolle && window.__rolle(el); … Inhalt setzen … r && r();`.
+- Symbolwechsel (Türen/Fenster, Schloss): altes Symbol zieht sich zusammen, neues federt auf, Zeile färbt sich in 0,45 s. `window.__wechsel(el, art)`.
+- Bewegt wird nur beim Tippen oder bei Wertänderung, nur sichtbare Elemente, nie dauernd; „Bewegung reduzieren“ schaltet alles ab.
+- Im Test (`test-bereich`): Innenkästen mit Rundung 18 statt 10 (`formen-test-card`), Alarm-Schalter als gleitende Kapsel in voller Farbe (`alarm-kompakt-card` Option `kapsel: true`, `demo: true` schaltet nichts). Schriften bleiben wie bisher.
+
 ## Aktionspillen (oben rechts)
 
 - Nur für Aktionen (erforderlich oder möglich), dynamisch eingeblendet – nie Status.

@@ -1,3 +1,4 @@
+// luftqualitaet-card v1.29 (28.12.2026): geaenderte Messwerte rollen Ziffer fuer Ziffer (bewegung.js)
 // luftqualitaet-card v1.28 (14.12.2026): 'seit' beim Wassertank: misslingt die Verlaufsabfrage nach einem HA-Neustart, wird erneut gefragt statt die Neustart-Zeit zu zeigen.
 // luftqualitaet-card v1.27 (06.12.2026): Hinweis 'Bitte lüften!' mit Symbol mdi:arrow-expand-horizontal.
 // luftqualitaet-card v1.26 (06.12.2026): kein Dauerblinken mehr ab 1600 ppm (Luefte-Hinweis und CO2-Symbol).
@@ -161,7 +162,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
           root.querySelector('ha-card').addEventListener('click', (ev) => this._click(ev));
         }
         const html = this._html();
-        if (html !== this._last) { const t = document.createElement('template'); t.innerHTML = html; morph(root.querySelector('ha-card'), t.content); this._last = html; }
+        if (html !== this._last) { const t = document.createElement('template'); t.innerHTML = html; const hc = root.querySelector('ha-card'), rz = window.__rolle ? window.__rolle(hc) : null; morph(hc, t.content); this._last = html; if (rz) rz(); }
         root.querySelectorAll('ha-switch[data-on]').forEach((w) => { const on = w.dataset.on === '1'; if (w.checked !== on) w.checked = on; });
       } catch (e) {
         console.error(TAG, e);

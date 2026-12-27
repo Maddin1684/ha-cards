@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.79 (28.12.2026): geaenderte Messwerte rollen Ziffer fuer Ziffer (bewegung.js)
 // wetterstation-liste-card v2.78 (16.12.2026): Mond aus sensor.mondphase_elm (Phase nach tatsaechlicher Beleuchtung, gleich wie ELMO/Windrose/Wetterkarte/Wettertext).
 // wetterstation-liste-card v2.77 (16.12.2026): Luftdruck-Pfeile kleiner (passend zu den anderen Listen-Icons).
 // wetterstation-liste-card v2.76 (16.12.2026): Luftdrucktendenz mit denselben Pfeilen wie neben den Temperaturen (3 Winkel mit Thermometer-Animation, stark = grosser Pfeil, Apple-Farben).
@@ -448,7 +449,7 @@
             hc.addEventListener('pointerleave', (ev) => { if (this._rbEl && ev.pointerType === 'mouse') this._rainScrub(ev, true); }); }
         }
         const html = this._html();
-        if (html !== this._last) { const t = document.createElement('template'); t.innerHTML = html; morph(root.querySelector('ha-card'), t.content); this._last = html; }
+        if (html !== this._last) { const t = document.createElement('template'); t.innerHTML = html; const hc = root.querySelector('ha-card'), rz = window.__rolle ? window.__rolle(hc) : null; morph(hc, t.content); this._last = html; if (rz) rz(); }
       } catch (e) {
         console.error(TAG, e);
         (this.shadowRoot || this.attachShadow({ mode: 'open' })).innerHTML = `<ha-card style="padding:12px;color:#ff453a">${TAG} Fehler: ${esc(e && e.message || e)}</ha-card>`;

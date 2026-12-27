@@ -1,3 +1,4 @@
+// energie-karte-card v10.56 (28.12.2026): Leistungswerte rollen Ziffer fuer Ziffer (bewegung.js)
 // energie-karte-card v10.55 (16.12.2026): Enyaq-Kachel heisst unten 'Batterie' statt 'Akku'.
 // energie-karte-card v10.54 (12.12.2026): Ruhe-Pause - Animationen (Fluss, Akku-Welle, Leuchten) halten ausserhalb des Bildschirms und bei Safari im Hintergrund an.
 // energie-karte-card v10.53 (08.12.2026): bei Eisregen nie Schnee-Hofbild, auch wenn die Kamera Schnee liegen sah - wie ELMO.
@@ -125,6 +126,7 @@
   };
   const num = (v, d = 0) => { const n = parseFloat(v); return isNaN(n) ? d : n; };
   const dc = (v, d = 1) => Number(v).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const ROLLT = /^(v-|sd$|sg$|hp$)/; // v10.56: diese Werte rollen (bewegung.js)
   const fmtW = (w) => Math.abs(w) >= 1000 ? dc(Math.abs(w) / 1000, 1) + ' kW' : Math.round(Math.abs(w)) + ' W';
   const ic = (k, col) => `<svg viewBox="0 0 24 24" fill="${col}"><path d="${ICON[k]}"/></svg>`;
   const socCol = (p) => p < 20 ? C.red : p < 40 ? C.yellow : C.green;
@@ -441,7 +443,7 @@
       if (this._k === k) return; this._k = k;
       tf.style.transform = `scale(${k})`; tf.style.marginLeft = Math.max(0, (cw - Wd * k) / 2) + 'px'; fw.style.height = (this._g.VH * k + 6) + 'px';
     }
-    _set(id, prop, val) { const key = id + '|' + prop; if (this._last[key] === val) return; this._last[key] = val; const e = this._root.getElementById(id); if (!e) return; if (prop === 'html') e.innerHTML = val; else if (prop === 'cls') e.className = val; else if (prop === 'icon') e.setAttribute('icon', val); else if (prop === 'src') e.setAttribute('src', val); else if (prop.startsWith('--')) e.style.setProperty(prop, val); else e.style[prop] = val; }
+    _set(id, prop, val) { const key = id + '|' + prop; if (this._last[key] === val) return; this._last[key] = val; const e = this._root.getElementById(id); if (!e) return; if (prop === 'html') { const rz = ROLLT.test(id) && window.__rolle ? window.__rolle(e) : null; e.innerHTML = val; if (rz) rz(); } else if (prop === 'cls') e.className = val; else if (prop === 'icon') e.setAttribute('icon', val); else if (prop === 'src') e.setAttribute('src', val); else if (prop.startsWith('--')) e.style.setProperty(prop, val); else e.style[prop] = val; }
     // Enyaq vom Haus: aus / linien / kabel (true = linien)
     _evm() { const v = this._c.enyaq_vom_haus; return v === 'kabel' ? 'kabel' : v === true || v === 'linien' ? 'linien' : false; }
     _st(id) { const s = id && this._hass && this._hass.states[id]; return s ? s.state : undefined; }

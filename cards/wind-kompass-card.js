@@ -1,3 +1,4 @@
+// wind-kompass-card v1.33 (28.12.2026): Windgeschwindigkeit in der Mitte rollt (bewegung.js)
 // wind-kompass-card v1.32 (16.12.2026): Mondphase aus sensor.mondphase_elm (Attribut index) - gleich wie ELMO/Wetterstation/Wetterkarte/Wettertext.
 // wind-kompass-card v1.31 (10.12.2026): Wind-/Boeen-Segmente auf der Windrose transparenter (Deckkraft 0,6 statt 0,9).
 // wind-kompass-card v1.30 (04.12.2026): Zusammenfassung abwechslungsreicher – mehrere Formulierungen je Lage (wechselt stuendlich), Verlauf (frischte auf / flaute ab) und Wind im Moment.
@@ -143,7 +144,7 @@
       this._last = {};
       this._render(true);
     }
-    _set(id, html) { if (this._last[id] === html) return; this._last[id] = html; const e = this._root.getElementById(id); if (e) e.innerHTML = html; }
+    _set(id, html) { if (this._last[id] === html) return; this._last[id] = html; const e = this._root.getElementById(id); if (e) { const rz = id === 'ctr' && window.__rolle ? window.__rolle(e) : null; e.innerHTML = html; if (rz) rz(); } }
 
     /* ---------- Verlauf fuer die Windrose ---------- */
     async _load() {

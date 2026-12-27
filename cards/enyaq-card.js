@@ -1,3 +1,4 @@
+// enyaq-card v1.15 (28.12.2026): geaenderte Werte rollen Ziffer fuer Ziffer (bewegung.js)
 // enyaq-card v1.14 (09.12.2026): Ladekabel als normale Statuszeile – eingesteckt = rot mit Hinweis (wie offene Türen), sonst grün 'Nicht eingesteckt'; kompakt: eingesteckt als eigene rote Zeile über der Zusammenfassung.
 // enyaq-card v1.13 (09.12.2026): Ladekabel-Zeile wieder grün (Cyan gilt nur fürs Kabel am Enyaq-Bild); 'Kabel eingesteckt' in der Zusammenfassung bleibt rot.
 // enyaq-card v1.12 (09.12.2026): in der kompakten Zusammenfassung 'Kabel eingesteckt' rot.
@@ -242,7 +243,7 @@
           const [h, m] = this._f.zeit.split(':').map(Number), st = new Date(); st.setHours(h, m - this._vl(), 0, 0); const k = this.shadowRoot.getElementById('kab'); if (k) k.textContent = hm(st); } };
         r.querySelector('ha-card').addEventListener('input', tz); r.querySelector('ha-card').addEventListener('change', tz);
       }
-      const r = this.shadowRoot, set = (sel, html) => { const e = r.querySelector(sel); if (e && e.innerHTML !== html) e.innerHTML = html; };
+      const r = this.shadowRoot, set = (sel, html) => { const e = r.querySelector(sel); if (e && e._h !== html) { const rz = window.__rolle ? window.__rolle(e) : null; e.innerHTML = html; e._h = html; if (rz) rz(); } };
       const d = this._b === 'klima' ? this._klima() : this._b === 'laden' ? this._laden() : this._b === 'kosten' ? this._kosten() : this._zustand();
       set('.ttl', esc(this._c.title || TITEL[this._b])); set('.pls', d.pills); set('.rows', d.rows);
       if (d.pkey !== undefined) { if (this._pk !== d.pkey) { this._pk = d.pkey; const x = r.querySelector('.pnx'); if (x) x.innerHTML = d.panel; } }

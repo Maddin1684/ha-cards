@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.24 (28.12.2026): Tueren/Fenster und Schloss – Symbole wechseln weich, Zeile faerbt sich weich; Raumklima-Werte rollen (bewegung.js)
 // tuer-kopf-card v4.23 (27.12.2026): Haustür – Countdown 'Schließt in 45 Sek. ab' statt 'Wird abgeschlossen', solange die Automation noch wartet.
 // tuer-kopf-card v4.22 (27.12.2026): Haustür – auch Tür-/Schloss-Symbol öffnet die Tasten, Aufschließen mit Rückfrage, Hinweis 'Aufgeschlossen: Rauchmelder / Feuerwehreinsatz' (Option schloss.grund).
 // tuer-kopf-card v4.21 (26.12.2026): Türschloss aufgeschlossen wieder zart grau statt grün (Normalzustand soll nicht auffallen).
@@ -270,7 +271,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
   const ZK = '\n#states { gap: 0 !important; row-gap: 0 !important; }\n#states > div { background: rgba(118,118,128,.12); border-radius: 10px; margin: 0 -8px !important; padding: 2px 8px; }\n#states > div + div { margin-top: 4px !important; }\n#states > div:has(> [hidden]) { display: none !important; }\n#states { padding-top: 0 !important; }\nha-card { background: none !important; border: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }\n';
   const STD = (o) => Object.assign({ color: 'none', secondary_info: 'last-changed' }, o, o.uix ? {} : { uix: { style: { 'hui-generic-entity-row': { $: ".text-content:not(.info) {\n  color: {% if is_state(config.entity, 'off') %} white {% else %} #FF453A {% endif %};\n}\n:host {\n  {% if is_state(config.entity, 'off') %} --state-icon-color: white; {% else %} --state-icon-color: #FF453A; {% endif %}\n}\n", '.': ".state.entity {\n  color: {% if is_state(config.entity, 'off') %} white {% else %} #FF453A {% endif %};\n}\n" } } } });
   // v1.1 (30.11.2026): offene Tuer/Fenster -> ganze Zeile rot hinterlegt (wie Hinweis in der Abfall-Karte), auch bei Zeilen mit eigenem Stil
-  const ROT = "\n:host {\n{% if not is_state(config.entity, 'off') %} background: rgba(255,69,58,.16); border-radius: 10px; margin: -2px -8px; padding: 2px 8px; {% endif %}\n}\n";
+  const ROT = "\n:host {\n transition: background-color .45s ease; border-radius: 10px; margin: -2px -8px; padding: 2px 8px;\n{% if not is_state(config.entity, 'off') %} background-color: rgba(255,69,58,.16); {% endif %}\n}\n";
   const HELL = (o) => { const u = JSON.parse(JSON.stringify(o.uix || {})); u.style = u.style && typeof u.style === 'object' ? u.style : (u.style ? { '.': u.style } : {});
     const g = u.style['hui-generic-entity-row']; if (g && typeof g === 'object') g.$ = (g.$ || '') + ROT; else if (typeof g === 'string') u.style['hui-generic-entity-row'] = g + ROT; else u.style['hui-generic-entity-row'] = { $: ROT };
     return Object.assign({}, o, { uix: u }); };
@@ -283,7 +284,18 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     getCardSize() { return 2 + (this._c ? this._c.entities.length : 0); }
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
     connectedCallback() { if (this._c && !this._built) this._build(); }
-    set hass(h) { this._hass = h; if (!this._built && this._c) this._build(); if (this._k) this._k.hass = h; if (this._e) this._e.hass = h; this._bad(); this._schloss(); }
+    set hass(h) { this._wechsel(h); this._hass = h; if (!this._built && this._c) this._build(); if (this._k) this._k.hass = h; if (this._e) this._e.hass = h; this._bad(); this._schloss(); }
+    // v4.24: Tuer/Fenster auf oder zu -> Symbol wechselt weich, Text blendet ein, Kaestchen faerbt sich weich (bewegung.js)
+    _wechsel(h) {
+      const alt = this._hass, sr = this._e && this._e.shadowRoot; if (!alt || !sr || !h || !this._c) return;
+      const AZ = ['on', 'off'], divs = [...sr.querySelectorAll('#states > div')];
+      this._c.entities.map((x) => (typeof x === 'string' ? x : x && x.entity)).filter(Boolean).forEach((id, i) => {
+        const a = alt.states[id], b = h.states[id], div = divs[i]; if (!a || !b || !div || a.state === b.state || !AZ.includes(a.state) || !AZ.includes(b.state)) return;
+        div.style.transition = 'background-color .45s ease'; if (!window.__wechsel) return;
+        const row = div.firstElementChild, g = row && row.shadowRoot && row.shadowRoot.querySelector('hui-generic-entity-row'), gs = g && g.shadowRoot; if (!gs) return;
+        window.__wechsel(gs.querySelector('state-badge')); window.__wechsel(gs.querySelector('.text-content:not(.info)') || g.firstElementChild, 'text');
+      });
+    }
     // v1.2 (30.11.2026): Bad-Hinweise wie in der Abfall-Karte – 'Badfenster schliessen' (rot, wenn die Benachrichtigung ansteht) und hohe Luftfeuchte (gelb: bitte lueften / wird gelueftet)
     _bad() {
       const B = this._c && this._c.bad, H = this._hass, r = this.shadowRoot, el = r && r.getElementById('h'); if (!B || !H || !el) return;
@@ -343,7 +355,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       div.style.position = 'relative'; const row = div.firstElementChild; if (!row) return; row.style.display = 'block';
       let sy = div.querySelector('.ss');
       if (!sy) { sy = document.createElement('span'); sy.className = 'ss'; sy.style.cssText = 'position:absolute;left:31px;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;pointer-events:none;visibility:hidden'; sy.innerHTML = '<ha-icon style="--mdc-icon-size:11px;display:flex"></ha-icon>'; div.appendChild(sy); }
-      const si = sy.firstElementChild; if (si.getAttribute('icon') !== ic) { si.setAttribute('icon', ic); si.icon = ic; }
+      const si = sy.firstElementChild; if (si.getAttribute('icon') !== ic) { const war = si.getAttribute('icon'); si.setAttribute('icon', ic); si.icon = ic; if (war && window.__wechsel) window.__wechsel(si, 'neu'); }
       const kreis = ic === 'mdi:lock-alert'; sy.style.background = kreis ? col : 'none'; sy.style.left = kreis ? '31px' : '36px'; si.style.setProperty('--mdc-icon-size', kreis ? '11px' : '13px'); si.style.color = kreis ? '#412402' : col === W ? 'rgba(235,235,245,.6)' : col; // v4.21: ohne Kreis – aufgeschlossen zart grau, abgeschlossen rot, nachts offen gelb; Kreis nur bei Problem
       const lage = (n) => { const hr = row.offsetHeight; if (hr > 20) { const tp = Math.round(row.offsetTop + hr / 2 + 2) + 'px'; if (sy.style.top !== tp) sy.style.top = tp; sy.style.visibility = ''; div.querySelectorAll('.st').forEach((tb) => { tb.style.height = row.offsetTop + hr + 'px'; }); } else if (n) setTimeout(() => lage(n - 1), 250); };
       requestAnimationFrame(() => lage(12));
@@ -899,7 +911,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       // Geruest (Symbol, Name) nur einmal bauen – danach nur die Werte tauschen (kein Flackern der Symbole)
       const card = this.shadowRoot.querySelector('ha-card'), gs = JSON.stringify([C.title, C.raeume.map((r) => [r.name, r.icon, r.temperatur, r.feuchte])]);
       if (this._gs !== gs) { this._gs = gs; card.innerHTML = (C.title ? `<div class="hd">${esc(C.title)}</div>` : '') + '<div class="w">' + C.raeume.map((r) => `<div class="rw" data-e="${esc(r.temperatur || r.feuchte)}"><div class="tp"><span class="ic">${svgIc(r.icon || 'mdi:home-thermometer', 20)}</span><span class="nm">${esc(r.name || '')}</span></div><span class="dy"></span></div>`).join('') + '</div>'; this._dy = []; }
-      card.querySelectorAll('.dy').forEach((d, i) => { if (this._dy[i] !== rows[i]) { d.innerHTML = rows[i]; this._dy[i] = rows[i]; } });
+      card.querySelectorAll('.dy').forEach((d, i) => { if (this._dy[i] !== rows[i]) { const rz = window.__rolle ? window.__rolle(d.parentElement) : null; d.innerHTML = rows[i]; this._dy[i] = rows[i]; if (rz) rz(); } });
     }
   }
   customElements.define(TAG, K);

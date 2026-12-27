@@ -1,3 +1,4 @@
+// wetter-karte-card v2.79 (28.12.2026): aktuelle Temperatur rollt Ziffer fuer Ziffer (bewegung.js)
 // wetter-karte-card v2.78 (23.12.2026): Regenstriche kuerzer (10-14 px, hinten 7-10 px) und duenner (1 px, tropfen: fein 0,5 px), dafuer etwas deckender; halbe Breite per Skalierung, weil 0,5 px auf 1 px aufgerundet wurde.
 // wetter-karte-card v2.77 (23.12.2026): Regen (effekte: neu) als laengere, blauere Striche (14-21 px, hinten 10-15 px, ohne weisse Spitze) – die kurzen hellen Tropfen sahen aus wie Schnee.
 // wetter-karte-card v2.76 (23.12.2026): Regen im Kopf faellt rund 30 % schneller (0,46-0,54 s statt 0,66-0,78 s, Starkregen/Gewitter 0,32-0,40 s statt 0,46-0,58 s).
@@ -807,7 +808,7 @@
         this._segUpd();
       });
     }
-    _set(id, html) { if (this._last[id] === html) return; this._last[id] = html; const e = this._root.getElementById(id); if (e) { e.innerHTML = html; this._hydrate(e); } }
+    _set(id, html) { if (this._last[id] === html) return; this._last[id] = html; const e = this._root.getElementById(id); if (e) { const rz = id === 'tmp' && window.__rolle ? window.__rolle(e) : null; e.innerHTML = html; this._hydrate(e); if (rz) rz(); } }
     // Wettersymbole als eingebettetes SVG (fluessige Animation), sonst MDI-Ersatz
     _hydrate(root) {
       root.querySelectorAll('.si:not([data-ok])').forEach((el) => {

@@ -1,3 +1,4 @@
+// sauna-card v2.81 (28.12.2026): geaenderte Messwerte rollen Ziffer fuer Ziffer (bewegung.js)
 // sauna-card v2.80 (22.12.2026): Temperaturkurve (Jetzt und Rueckblick) mit dem Finger abfahren wie die Aussentemperatur – Uhrzeit, Temperatur, Abschnitt mit Minute (Aufheizen/Gang/Pause) und Anstieg pro Minute.
 // sauna-card v2.79 (22.12.2026): Rueckblick-Kurve beginnt erst 5 min vor dem echten Aufheizen – langsames Erwaermen ueber den Tag zaehlt nicht mehr als Beginn (auch 'aufgeheizt in' und Ablauf).
 // sauna-card v2.78 (21.12.2026): v2.77 zurueckgenommen – Verlauf wieder nur 8 h (auf Wunsch).
@@ -402,7 +403,7 @@
         if (this._chartOpen() || ok(this._v('ablauf')) || this._on('session')) this._hist();
         this._stats(); this._tbLaden();
         const html = this._html();
-        if (html !== this._last) { const t = document.createElement('template'); t.innerHTML = html; morph(root.querySelector('ha-card'), t.content); this._last = html; }
+        if (html !== this._last) { const t = document.createElement('template'); t.innerHTML = html; const hc = root.querySelector('ha-card'), rz = window.__rolle ? window.__rolle(hc) : null; morph(hc, t.content); this._last = html; if (rz) rz(); }
         if (root.querySelector('.rg .tm') && !this._tk) this._tk = setInterval(() => this._tick(), 1000); // v2.16
       } catch (e) { console.error(TAG, e); (this.shadowRoot || this.attachShadow({ mode: 'open' })).innerHTML = `<ha-card style="padding:12px;color:#ff453a">${TAG} Fehler: ${esc(e && e.message || e)}</ha-card>`; }
     }

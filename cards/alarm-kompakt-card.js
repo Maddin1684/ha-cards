@@ -1,3 +1,4 @@
+// alarm-kompakt-card v1.19 (28.12.2026): Option kapsel: true – gewaehlter Modus als gleitende Kapsel in voller Farbe (auch ziehbar), Option demo: true schaltet nichts
 // alarm-kompakt-card v1.18 (22.12.2026): 'Uhr' in der seit-Zeile faellt weg, wenn es nicht mehr in die Zeile passt (iPad), statt allein umzubrechen; sehr schmal: Wochentag kurz (Do), dann ohne 'seit'.
 // alarm-kompakt-card v1.17 (17.12.2026): Dauer hinter der Uhrzeit wieder raus (Stand v1.15: nur "seit 11:58 Uhr").
 // alarm-kompakt-card v1.15 (17.12.2026): 'seit …' wieder mit 'Uhr' wie die anderen Karten; Ausgeloest-Dauer ab 60 Min. als 'x Std. y Min.'.
@@ -65,6 +66,10 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .sg { display:flex; align-items:center; justify-content:center; gap:5px; font:inherit; font-size:14px; line-height:18px; padding:7px 0; border:0; border-radius:7px; background:transparent; color:var(--secondary-text-color); white-space:nowrap; cursor:pointer; transition:background .25s, color .25s; }
     .sg ha-icon { --mdc-icon-size:16px; display:flex; }
     .sg.pend { box-shadow:inset 0 0 0 1px rgba(255,255,255,.35); color:var(--primary-text-color); }
+    /* v1.19: Option kapsel – volle Farbe wie bisher, aber als gleitende Kapsel */
+    .seg.kap { position:relative; border-radius:20px; touch-action:pan-y; } .seg.kap .sg { position:relative; border-radius:18px; background:none !important; padding:9px 0; }
+    .kp { position:absolute; top:2px; bottom:2px; left:2px; width:calc((100% - 8px) / 3); border-radius:18px; box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 2px 8px rgba(0,0,0,.28); transition:transform .5s cubic-bezier(.3,1.35,.5,1), background-color .35s, opacity .2s; }
+    @media (prefers-reduced-motion: reduce) { .kp { transition:none; } }
     .cf { display:grid; grid-template-rows:0fr; transition:grid-template-rows .25s; }
     .cf.on { grid-template-rows:1fr; }
     .cf > div { overflow:hidden; }
@@ -89,19 +94,23 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     getCardSize() { return 2; }
     getGridOptions() { return { columns: 12, rows: 'auto' }; }
     static getStubConfig() { return { entity: 'alarm_control_panel.alarmo' }; }
-    set hass(h) { this._hass = h; if (!this._root) this._build(); this._render(); }
+    set hass(h) { this._hass = this._c.demo ? this._demoHass() : h; if (!this._root) this._build(); this._render(); }
+    // v1.19: demo: true – schaltet nichts, nur zum Ausprobieren
+    _demoHass() { if (this._dh) return this._dh; const e = this._c.entity, setz = (s) => { this._dh.states = { [e]: { state: s, last_changed: new Date().toISOString(), attributes: {} } }; };
+      this._dh = { callService: (d, svc) => { setz({ alarm_disarm: 'disarmed', alarm_arm_away: 'armed_away', alarm_arm_night: 'armed_night' }[svc]); this._render(); } }; setz('armed_night'); return this._dh; }
     disconnectedCallback() { clearTimeout(this._tm); clearInterval(this._iv); }
     connectedCallback() { if (this._root && this._hass) { this._sig = ''; this._render(); } }
 
     _build() {
       const r = this.shadowRoot || this.attachShadow({ mode: 'open' }); this._root = r; this._sig = '';
       r.innerHTML = `<style>${CSS}</style><ha-card id="card"><div class="hd" id="hd"><span class="ft"><ha-icon id="ic"></ha-icon></span><span class="lbl">${this._c.name}</span><span class="st"><span id="st"></span><small id="se"></small></span></div>
-        <div class="seg" id="seg">${MODES.map((m) => `<button class="sg" data-k="${m.k}"><ha-icon icon="${m.icon}"></ha-icon>${m.n}</button>`).join('')}</div>
+        <div class="seg${this._c.kapsel ? ' kap' : ''}" id="seg">${this._c.kapsel ? '<i class="kp" id="kp"></i>' : ''}${MODES.map((m) => `<button class="sg" data-k="${m.k}"><ha-icon icon="${m.icon}"></ha-icon>${m.n}</button>`).join('')}</div>
         <div id="al"><div class="pl" id="pl"></div><div class="sl" id="sl"><i class="fl"></i><span class="kn"><ha-icon icon="mdi:chevron-double-right"></ha-icon></span><span class="tx">Zum Beenden schieben</span></div></div>
         <div class="cf" id="cf"><div><div class="cfi"><span id="cft"></span><button class="cb" data-no="1">Abbrechen</button><button class="cb" id="yes" data-yes="1"></button></div></div></div></ha-card>`;
-      this._slide(r.getElementById('sl'));
+      this._slide(r.getElementById('sl')); if (this._c.kapsel) this._ziehen(r.getElementById('seg'), r.getElementById('kp'));
       r.getElementById('card').addEventListener('click', (ev) => {
-        if (ev.target.closest('#hd')) { this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: this._c.entity }, bubbles: true, composed: true })); return; }
+        if (this._zog) { this._zog = false; return; }
+        if (ev.target.closest('#hd')) { if (this._c.demo) return; this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: this._c.entity }, bubbles: true, composed: true })); return; }
         if (ev.target.closest('[data-no]')) { this._ask(null); return; }
         if (ev.target.closest('[data-yes]')) { const m = this._pend; this._ask(null); if (m) this._hass.callService('alarm_control_panel', m.svc, { entity_id: this._c.entity }); return; }
         const b = ev.target.closest('[data-k]'); if (!b) return;
@@ -121,6 +130,14 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
         else { sl.classList.add('zur'); set(0); } dx = 0; };
       kn.addEventListener('pointerup', end); kn.addEventListener('pointercancel', end);
       kn.addEventListener('click', (e) => e.stopPropagation());
+    }
+    // v1.19: Kapsel mit dem Finger ziehen – Loslassen fragt wie beim Tippen erst nach, die Kapsel gleitet erst nach der Bestaetigung
+    _ziehen(seg, kp) {
+      let x0 = null, i0 = 0, p = 0, zog = false; const lage = (i) => { kp.style.transform = `translateX(calc(${i * 100}% + ${i * 2}px))`; };
+      seg.addEventListener('pointerdown', (e) => { i0 = MODES.findIndex((m) => m.k === this._mode()); this._zog = false; if (i0 < 0) return; x0 = e.clientX; zog = false; });
+      seg.addEventListener('pointermove', (e) => { if (x0 == null) return; const d = e.clientX - x0; if (!zog) { if (Math.abs(d) < 8) return; zog = true; kp.style.transition = 'none'; try { seg.setPointerCapture(e.pointerId); } catch (er) {} } p = Math.max(0, Math.min(2, i0 + d / (kp.offsetWidth || 1))); lage(p); });
+      const end = (ev) => { if (x0 == null) return; x0 = null; if (!zog) return; kp.style.transition = ''; void kp.offsetWidth; lage(i0); if (ev.type === 'pointercancel') return; this._zog = true; setTimeout(() => { this._zog = false; }, 80); const z = Math.round(p); this._ask(z !== i0 ? MODES[z] : null); };
+      seg.addEventListener('pointerup', end); seg.addEventListener('pointercancel', end);
     }
     _resetSlide() { const sl = this._root.getElementById('sl'); if (!sl) return; sl.classList.remove('ok', 'zur'); sl.querySelector('.kn').style.transform = ''; sl.querySelector('.fl').style.width = ''; const t = sl.querySelector('.tx'); t.textContent = 'Zum Beenden schieben'; t.style.opacity = ''; }
     _state() { const s = this._hass && this._hass.states[this._c.entity]; return s ? s.state : 'unavailable'; }
@@ -161,10 +178,11 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       const st$ = r.getElementById('st'); st$.textContent = txt; st$.style.color = col;
       // v1.8: 'seit …' grau darunter (nur deaktiviert / scharf); Zeit aus dem Verlauf, damit ein HA-Neustart sie nicht zuruecksetzt
       const ruhig = st === 'disarmed' || st === 'armed_away' || st === 'armed_night';
-      const sz = ruhig ? SEIT_TXT(window.__echtSeit(this._hass, this._c.entity, () => { this._sig = ''; this._render(); })) : '';
+      const sz = ruhig && this._c.demo ? 'seit 22:30 Uhr' : ruhig ? SEIT_TXT(window.__echtSeit(this._hass, this._c.entity, () => { this._sig = ''; this._render(); })) : '';
       r.getElementById('se').innerHTML = sz ? `<b>${sz.replace(/ Uhr$/, '').replace(/^seit /, '<span class="s">seit </span>').replace(/([A-Z][a-z])([a-z]+) /, '$1<span class="l">$2</span> ')}</b> Uhr` : '';
       const ic = r.getElementById('ic'); ic.setAttribute('icon', ICON[st] || 'mdi:shield-off'); ic.style.color = col;
-      const mode = this._mode();
+      const mode = this._mode(), kp = r.getElementById('kp');
+      if (kp) { const i = MODES.findIndex((m) => m.k === mode); kp.style.opacity = i < 0 ? '0' : '1'; if (i >= 0) { kp.style.transform = `translateX(calc(${i * 100}% + ${i * 2}px))`; kp.style.backgroundColor = mode === 'aus' ? AUS : st === 'arming' ? OR : AN; } }
       r.querySelectorAll('.sg').forEach((b) => { const k = b.dataset.k;
         if (trig && k === 'aus') { b.style.background = AN; b.style.color = '#fff'; }
         else if (k === mode) { const c = k === 'aus' ? AUS : (st === 'arming' ? OR : AN); b.style.background = c; b.style.color = '#fff'; }
