@@ -1,3 +1,4 @@
+// bericht-card v0.39 (27.12.2026): Kalender mit Rahmen und Monatsname
 // bericht-card v0.38 (27.12.2026): kleiner Kalender auf den Rekordseiten
 // bericht-card v0.37 (27.12.2026): Rekordseiten und Rekord-Kacheln 3 s, Werte-Seite 7 s
 // bericht-card v0.36 (27.12.2026): alle Werte samt Sauna und Himmel auf einer Seite
@@ -432,10 +433,11 @@
   function kalender(k, tage, farbe) {
     if (!k) return '';
     const d = new Date(k + 'T12:00'), wt = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-    if (tage.length <= 7) return `<div class="kal wo" style="--f:${farbe}">${wt.map((w, i) => { const x = plus(d, i - (d.getDay() + 6) % 7); return `<${key(x) === k ? 'b' : 'span'}><small>${w}</small>${x.getDate()}</${key(x) === k ? 'b' : 'span'}>`; }).join('')}</div>`;
+    if (tage.length <= 7) return `<div class="kr"><div class="kal wo" style="--f:${farbe}">${wt.map((w, i) => { const x = plus(d, i - (d.getDay() + 6) % 7); return `<${key(x) === k ? 'b' : 'span'}><small>${w}</small>${x.getDate()}</${key(x) === k ? 'b' : 'span'}>`; }).join('')}</div></div>`;
     const erst = (new Date(d.getFullYear(), d.getMonth(), 1).getDay() + 6) % 7, len = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
     const blatt = `<div class="kal" style="--f:${farbe}">${wt.map((w) => `<i>${w}</i>`).join('')}${'<span></span>'.repeat(erst)}${Array.from({ length: len }, (_, i) => (i + 1 === d.getDate() ? `<b>${i + 1}</b>` : `<span>${i + 1}</span>`)).join('')}</div>`;
-    return tage.length <= 31 ? blatt : `${blatt}<div class="kmo" style="--f:${farbe}">${'JFMAMJJASOND'.split('').map((m, i) => `<span class="${i === d.getMonth() ? 'on' : ''}">${m}</span>`).join('')}</div>`;
+    const leist = tage.length <= 31 ? '' : `<div class="kmo" style="--f:${farbe}">${'JFMAMJJASOND'.split('').map((m, i) => `<span class="${i === d.getMonth() ? 'on' : ''}">${m}</span>`).join('')}</div>`;
+    return `<div class="kr"><div class="kt">${d.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}</div>${blatt}${leist}</div>`;
   }
   // Summen als eigene Schritte im Ablauf (nur was Daten hat und erlaubt ist)
   function introSummen(D, z, art) {
@@ -566,12 +568,15 @@
     .sg { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 4px; width:100%; margin-bottom:70px; }
     .sg > div { display:flex; flex-direction:column; align-items:center; min-width:0; animation:hein .5s cubic-bezier(.2,.9,.25,1) both; }
     .sg ha-icon { --mdc-icon-size:24px; margin-bottom:2px; } .sg b { font-size:21px; letter-spacing:-.02em; font-variant-numeric:tabular-nums; white-space:nowrap; } .sg span { font-size:11px; line-height:14px; color:var(--secondary-text-color); }
-    .kal { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; width:200px; margin:12px auto 0; font-size:11px; color:var(--secondary-text-color); }
+    .kal { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; width:200px; margin:0 auto; font-size:11px; color:var(--secondary-text-color); }
     .kal > * { height:17px; display:flex; align-items:center; justify-content:center; border-radius:6px; font-style:normal; }
-    .kal i { font-size:10px; opacity:.6; } .kal b { background:var(--f); color:#000; animation:kpop 1.6s ease-in-out infinite; }
+    .kr { margin-top:12px; padding:8px 10px; border-radius:16px; background:rgba(118,118,128,.14); border:1px solid rgba(118,118,128,.32); }
+    .kt { font-size:12px; font-weight:600; margin-bottom:4px; }
+    .kal i { font-size:10px; opacity:.6; border-bottom:1px solid rgba(118,118,128,.32); border-radius:0; } .kal b { background:var(--f); color:#000; animation:kpop 1.6s ease-in-out infinite; }
     .kal.wo { width:220px; } .kal.wo > * { height:34px; flex-direction:column; line-height:13px; background:rgba(118,118,128,.18); } .kal.wo b { background:var(--f); } .kal.wo small { font-size:9px; }
     .held { margin-bottom:84px; } .held:has(.kal) ha-icon { --mdc-icon-size:48px; } .held:has(.kal) .zahl { font-size:52px; }
     @media (max-height:800px) { .held:has(.kal) ha-icon { display:none; } .held:has(.kal) .zahl { font-size:44px; } .held:has(.kal) h3 { font-size:20px; margin-top:4px; } .held:has(.kal) p { margin-top:2px; } }
+    @media (max-height:700px) { .kal > * { height:15px; } .kr { margin-top:6px; padding:5px 10px; } }
     .kmo { display:grid; grid-template-columns:repeat(12,1fr); gap:2px; width:200px; margin:6px auto 0; font-size:9px; color:var(--secondary-text-color); text-align:center; }
     .kmo span { border-top:2px solid rgba(118,118,128,.3); padding-top:2px; } .kmo .on { border-color:var(--f); color:var(--f); }
     @keyframes kpop { 50% { transform:scale(1.18); } } @media (prefers-reduced-motion:reduce) { .kal b { animation:none; } }
