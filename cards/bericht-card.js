@@ -1,3 +1,4 @@
+// bericht-card v0.41 (27.12.2026): „in Zahlen“ in Kästen mit Verlauf
 // bericht-card v0.40 (27.12.2026): große Zahlen mit Verlauf und Glanz
 // bericht-card v0.39 (27.12.2026): Kalender mit Rahmen und Monatsname
 // bericht-card v0.38 (27.12.2026): kleiner Kalender auf den Rekordseiten
@@ -440,17 +441,18 @@
     const leist = tage.length <= 31 ? '' : `<div class="kmo" style="--f:${farbe}">${'JFMAMJJASOND'.split('').map((m, i) => `<span class="${i === d.getMonth() ? 'on' : ''}">${m}</span>`).join('')}</div>`;
     return `<div class="kr"><div class="kt">${d.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}</div>${blatt}${leist}</div>`;
   }
+  const kasten = (i, n) => { if (i < 2) return n > 1 ? 'g3 gr2' : 'g6 gr2'; const rest = (n - 2) % 3; return rest === 1 && i === n - 1 ? 'g6' : rest === 2 && i >= n - 2 ? 'g3' : ''; };
   // Summen als eigene Schritte im Ablauf (nur was Daten hat und erlaubt ist)
   function introSummen(D, z, art) {
     const t = z.tage, l = [], in_ = art === 'woche' ? 'in dieser Woche' : art === 'monat' ? 'in diesem Monat' : 'in diesem Jahr';
     const add = (wert, icon, farbe, n, einheit, titel, an) => { if (wert > 0) l.push({ icon, farbe, wert, n, einheit, titel, an, wann: in_ }); };
-    add(summe(D.regen, t), 'weather-pouring', C.blue, 1, ' mm', 'Regen gesamt', 'regen');
     add(summe(D.solar, t), 'solar-power-variant', C.yellow, 0, ' kWh', 'Solarstrom', 'sonne');
     add(summe(D.strom, t), 'transmission-tower-import', C.red, 0, ' kWh', 'Netzbezug', 'warm');
+    add(summe(D.regen, t), 'weather-pouring', C.blue, 1, ' mm', 'Regen gesamt', 'regen');
     add(summe(D.wasser, t), 'water', C.blue, 2, ' m³', 'Wasser', 'regen');
     add(summe(D.km, t), 'car-electric', C.cyan, 0, ' km', 'Gefahren', 'auto');
     add(summe(D.wasch, t), 'washing-machine', C.blue, 0, '', 'Waschgänge', 'dreh');
-    add(summe(D.trockner, t), 'tumble-dryer', C.blue, 0, '', 'Trockner-Ladungen', 'dreh');
+    add(summe(D.trockner, t), 'tumble-dryer', C.blue, 0, '', 'Trockner', 'dreh');
     add((summe(D.hofP, t) || 0) + (summe(D.gartenP, t) || 0), 'phu:camera-person', C.red, 0, '', 'Personen vor der Kamera', 'warm');
     add((summe(D.hofT, t) || 0) + (summe(D.gartenT, t) || 0), 'phu:camera-pet', C.yellow, 0, '', 'Tiere vor der Kamera', 'kalt');
     add(summe(D.tuer, t), 'door-open', C.green, 0, ' ×', 'Haustür auf', 'kalt');
@@ -569,10 +571,17 @@
     .weiter { position:relative; overflow:hidden; } .weiter span { position:relative; }
     .weiter i { position:absolute; left:0; top:0; bottom:0; width:100%; background:rgba(255,255,255,.22); transform-origin:left; animation:lauf 4s linear both; } @keyframes lauf { from { transform:scaleX(0); } to { transform:scaleX(1); } }
     .an-dreh { animation:aDreh 2.2s cubic-bezier(.5,0,.3,1) infinite; } @keyframes aDreh { 0% { transform:rotate(0); } 60%,100% { transform:rotate(360deg); } }
-    .iv h3.sh3 { font-size:22px; margin:0 0 14px; }
-    .sg { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 4px; width:100%; margin-bottom:70px; }
-    .sg > div { display:flex; flex-direction:column; align-items:center; min-width:0; animation:hein .5s cubic-bezier(.2,.9,.25,1) both; }
-    .sg ha-icon { --mdc-icon-size:24px; margin-bottom:2px; } .sg b { font-size:21px; letter-spacing:-.02em; font-variant-numeric:tabular-nums; white-space:nowrap; } .sg span { font-size:11px; line-height:14px; color:var(--secondary-text-color); }
+    .iv h3.sh3 { font-size:20px; margin:0 0 10px; }
+    /* „in Zahlen“: Kästen wie bei Apple, die ersten zwei groß, die letzte Reihe füllt die Breite */
+    .sg { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; width:100%; margin-bottom:58px; }
+    .sg > div { grid-column:span 2; display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0; padding:7px 2px; border-radius:16px; background:rgba(118,118,128,.18); animation:hein .5s cubic-bezier(.2,.9,.25,1) both; }
+    .sg > div.g3 { grid-column:span 3; } .sg > div.g6 { grid-column:span 6; } .sg > div.gr2 { padding:11px 2px; }
+    .sg span { display:flex; align-items:center; justify-content:center; gap:3px; max-width:100%; font-size:11px; line-height:14px; white-space:nowrap; color:var(--secondary-text-color); }
+    .sg ha-icon { --mdc-icon-size:13px; display:inline-flex; flex:none; width:13px; height:13px; }
+    .sg b { font-size:21px; line-height:1.2; letter-spacing:-.02em; font-variant-numeric:tabular-nums; white-space:nowrap; padding:0 3px; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+      background-image:linear-gradient(180deg, color-mix(in srgb, var(--f) 35%, #fff) 0%, var(--f) 52%, color-mix(in srgb, var(--f) 62%, #000) 100%); }
+    .sg > div.gr2 b { font-size:32px; }
+    @media (max-height:700px) { .iv h3.sh3 { display:none; } .sg { gap:4px; } .sg > div { padding:4px 2px; border-radius:12px; } .sg > div.gr2 { padding:6px 2px; } .sg b { font-size:18px; } .sg > div.gr2 b { font-size:26px; } }
     .kal { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; width:200px; margin:0 auto; font-size:11px; color:var(--secondary-text-color); }
     .kal > * { height:17px; display:flex; align-items:center; justify-content:center; border-radius:6px; font-style:normal; }
     .kr { margin-top:12px; padding:8px 10px; border-radius:16px; background:rgba(118,118,128,.14); border:1px solid rgba(118,118,128,.32); }
@@ -645,7 +654,7 @@
       // alle Werte auf einer Seite, kurz nacheinander
       const sum = introSummen(D, z, this._art);
       if (sum.length) {
-        buehne(`<h3 class="sh3">${this._art === 'woche' ? 'Die Woche' : this._art === 'monat' ? 'Der Monat' : 'Das Jahr'} in Zahlen</h3><div class="sg">${sum.map((x, i) => `<div style="animation-delay:${i * .16}s"><ha-icon icon="${x.icon.includes(':') ? x.icon : 'mdi:' + x.icon}" style="color:${x.farbe}"></ha-icon>${zahl(x, 'b').replace('class="zahl" ', '')}<span>${x.titel}</span></div>`).join('')}</div>`);
+        buehne(`<h3 class="sh3">${this._art === 'woche' ? 'Die Woche' : this._art === 'monat' ? 'Der Monat' : 'Das Jahr'} in Zahlen</h3><div class="sg">${sum.map((x, i) => `<div class="${kasten(i, sum.length)}" style="--f:${x.farbe};animation-delay:${i * .16}s">${zahl(x, 'b').replace('class="zahl" ', '')}<span><ha-icon icon="${x.icon.includes(':') ? x.icon : 'mdi:' + x.icon}" style="color:${x.farbe}"></ha-icon>${x.titel}</span></div>`).join('')}</div>`);
         await warten(7000); if (!aktiv()) return;
       }
       const rek = rekorde(D, z);
