@@ -1,3 +1,4 @@
+// bericht-card v0.21 (27.12.2026): Highlights ruhiger und ohne seitliches Scrollen; UV/Polarlicht auch bei 0
 // bericht-card v0.20 (27.12.2026): Banner KW 51 heute noch einmal zeigen
 // bericht-card v0.19 (27.12.2026): Reiter „Nacht“ öffnet den Nachtbericht
 // bericht-card v0.18 (27.12.2026): über das Banner große Highlights, die beim Wischen zur Kachel werden
@@ -132,12 +133,13 @@
       const stat = (statistic_ids, period, types, units) => H.callWS({ type: 'recorder/statistics_during_period', start_time: von.toISOString(), statistic_ids, period, types, ...(units ? { units } : {}) });
       const verlauf = (start, entity_ids) => H.callWS({ type: 'history/history_during_period', start_time: start.toISOString(), entity_ids, minimal_response: true, no_attributes: true, significant_changes_only: false });
       const SCHNEE = ['input_datetime.schneefall_beginn', 'input_datetime.schneefall_ende'], nie = () => null;
-      const [roh, u, b, hv, hs] = await Promise.all([
+      const [roh, u, b, hv, hs, kp] = await Promise.all([
         stat(ids, 'day', ['change', 'min', 'max', 'mean'], { energy: 'kWh', volume: 'm³', temperature: '°C' }),
         stat(['sensor.gw1100a_v2_2_5_uv_index'], 'hour', ['mean']).catch(nie),
         stat(['sensor.bericht_uv'], 'day', ['max']).catch(nie),
         verlauf(plus(tag0(jetzt), -6), Object.values(HIST).map((x) => x[0])).catch(nie),
-        verlauf(plus(tag0(jetzt), -40), SCHNEE).catch(nie)]);
+        verlauf(plus(tag0(jetzt), -40), SCHNEE).catch(nie),
+        stat(['sensor.polarlicht_kp_aktuell'], 'hour', ['max']).catch(nie)]);
       const D = {};   // D[name][tag] = { v, min, max, mean }
       for (const [n, liste] of Object.entries(S)) {
         const o = (D[n] = {});
@@ -150,12 +152,19 @@
           if (r.min != null) e.min = r.min; if (r.max != null) e.max = r.max; if (r.mean != null) e.mean = r.mean;
         }
       }
+      // Polarlicht-Nächte vor dem Zähler: Nacht (18–6 Uhr) zählt, wenn Kp mind. 6 erreicht
+      if (D.polar && kp) {
+        const n = {};
+        for (const x of kp['sensor.polarlicht_kp_aktuell'] || []) { const d = new Date(x.start), h = d.getHours(); if (x.max == null || (h >= 6 && h < 18)) continue;
+          const k = key(h < 6 ? plus(tag0(d), -1) : d); n[k] = Math.max(n[k] || 0, x.max >= 6 ? 1 : 0); }
+        for (const [k, v] of Object.entries(n)) { if (!D.polar[k]) D.polar[k] = { v }; else D.polar[k].v = Math.max(D.polar[k].v || 0, v); }
+      }
       // UV: nur Werte, die mind. 5 Min. gehalten wurden (sensor.bericht_uv); ältere Tage aus dem höchsten Stundenmittel
-      if (u && b) try {
+      if (u) try {
         const o = (D.uv = {});
         for (const x of u['sensor.gw1100a_v2_2_5_uv_index'] || []) { if (x.mean == null) continue; const k = key(new Date(x.start)); o[k] = { v: Math.max((o[k] && o[k].v) || 0, Math.floor(x.mean + .3)) }; }
         // erster Tag des neuen Sensors ist nur teilweise erfasst – dort gilt der höhere der beiden Werte
-        (b['sensor.bericht_uv'] || []).forEach((x, i) => { if (x.max == null) return; const k = key(new Date(x.start)); o[k] = { v: i === 0 && o[k] ? Math.max(o[k].v, x.max) : x.max }; });
+        ((b && b['sensor.bericht_uv']) || []).forEach((x, i) => { if (x.max == null) return; const k = key(new Date(x.start)); o[k] = { v: i === 0 && o[k] ? Math.max(o[k].v, x.max) : x.max }; });
       } catch (e) {}
       if (hv) try {
         const h = hv;
@@ -422,10 +431,10 @@
     return grossHtml(hl) + (oben('rekorde') ? '' : sek('Rekorde', raster(rekorde(D, z)))) +
       sek('Wetter', temperatur(D.temp, z) + bk('regen', 'Regen', D.regen, z, { farbe: C.blue, einheit: 'mm', n: 1 }) + balken('Stärkste Böen', D.boe, z, { farbe: boeF, einheit: 'km/h', agg: maxi, f: 'max' })) +
       sek('Energie &amp; Wasser', balken('Netzbezug', D.strom, z, { farbe: C.red, einheit: 'kWh', gut: -1 }) + bk('solar', 'Solar', D.solar, z, { farbe: C.yellow, einheit: 'kWh', n: 1, gut: 1 }) + balken('Wasser', D.wasser, z, { farbe: C.blue, einheit: 'm³', n: 2, gut: -1 })) +
-      sek('Himmel', (D.uv && maxi(D.uv, z.tage, 'v') != null ? balken('UV-Index höchster Wert', D.uv, z, { farbe: uvF, einheit: '', agg: maxi, f: 'v' }) : '') +
+      sek('Himmel', (D.uv && maxi(D.uv, z.tage, 'v') > 0 ? balken('UV-Index höchster Wert', D.uv, z, { farbe: uvF, einheit: '', agg: maxi, f: 'v' }) : '') +
         (summe(D.flug, z.tage) != null ? balken(`Flugzeuge über Elm${seit(D.flug, z)}`, D.flug, z, { farbe: C.cyan, einheit: '' }) : '') +
         (summe(D.blitz, z.tage) > 0 ? balken('Blitze', D.blitz, z, { farbe: C.yellow, einheit: '' }) : '') +
-        raster((summe(D.blitz, z.tage) === 0 ? kachel('lightning-bolt', C.yellow, '0', 'Blitze') : '') +
+        raster((D.uv && maxi(D.uv, z.tage, 'v') === 0 ? kachel('white-balance-sunny', C.green, '0', 'Höchster UV-Index') : '') + (summe(D.blitz, z.tage) === 0 ? kachel('lightning-bolt', C.yellow, '0', 'Blitze') : '') +
           (summe(D.polar, z.tage) != null ? kachel('aurora', C.purple, nf(summe(D.polar, z.tage)), `Polarlicht-Nächte${seit(D.polar, z)}`) : ''))) +
       (maxi(D.puffer, z.tage) != null ? sek('Solar-Puffer', balken('Höchste Temperatur', D.puffer, z, { farbe: C.orange, einheit: '°C', n: 1, agg: maxi, f: 'max' })) : '') +
       sek('Enyaq', bk('km', 'Gefahren', D.km, z, { farbe: C.cyan, einheit: 'km' })) +
@@ -475,10 +484,10 @@
     .inf.on { color:var(--primary-text-color); }
     .leg { display:flex; gap:12px; justify-content:center; font-size:10px; color:var(--secondary-text-color); margin-top:4px; }
     .leg i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:4px; }
-    .gz { position:relative; }
+    .gz { position:relative; overflow-x:clip; }
     .gs { position:sticky; top:0; }
     .held { position:absolute; left:0; right:0; top:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 14px; will-change:transform,opacity; pointer-events:none; }
-    .held ha-icon { --mdc-icon-size:58px; margin-bottom:8px; } .held .zahl { font-size:62px; font-weight:700; letter-spacing:-.035em; line-height:1.05; white-space:nowrap; }
+    .held ha-icon { --mdc-icon-size:58px; margin-bottom:8px; } .held .zahl { font-variant-numeric:tabular-nums; font-size:62px; font-weight:700; letter-spacing:-.035em; line-height:1.05; white-space:nowrap; }
     .held h3 { font-size:24px; margin:10px 0 0; } .held p { font-size:16px; line-height:1.45; color:var(--secondary-text-color); margin:8px 0 0; } .held small { font-size:12px; opacity:.45; margin-top:20px; }
     .gk { opacity:0; will-change:transform,opacity; padding-top:6px; } .gk .box { margin-bottom:0; }
     @media (prefers-reduced-motion:reduce) { .held { display:none; } .gk { opacity:1; } }
@@ -519,24 +528,33 @@
       const sc = this.parentElement, l = [...this.shadowRoot.querySelectorAll('.gz')];
       if (!sc || !l.length) return;
       const kl = (x) => Math.max(0, Math.min(1, x)), w = (x) => x * x * (3 - 2 * x);
+      let H = 0, mass = [];
+      const messen = () => {   // Höhen nur beim Aufbau und bei Größenänderung setzen, sonst ruckelt das Wischen
+        H = sc.clientHeight;
+        mass = l.map((e) => {
+          const k = e.querySelector('.gk'), kh = k.offsetHeight, L = Math.round(Math.max(H * .7, H * .95 - kh));
+          e.querySelector('.gs').style.height = kh + 'px'; e.style.height = kh + L + 'px'; e.querySelector('.held').style.height = Math.round(H * .72) + 'px';
+          return { e, k, L, held: e.querySelector('.held'), zahl: e.querySelector('.zahl') };
+        });
+      };
       const malen = () => {
-        const H = sc.clientHeight, oben = sc.getBoundingClientRect().top;
-        l.forEach((e) => {
-          const k = e.querySelector('.gk'), gs = e.querySelector('.gs'), held = e.querySelector('.held'), zahl = held.querySelector('.zahl');
-          const kh = k.offsetHeight, L = Math.max(H * .7, H * .95 - kh);
-          gs.style.height = kh + 'px'; e.style.height = kh + L + 'px'; held.style.height = H * .72 + 'px';
-          const r = e.getBoundingClientRect().top - oben, rein = kl((H * .85 - r) / (H * .7)), lauf = kl(-r / L), m = w(kl((lauf - .15) / .6));
-          zahl.textContent = nf(+zahl.dataset.w * w(rein), +zahl.dataset.n) + zahl.dataset.e;
-          held.style.opacity = w(kl(rein * 1.4)) * (1 - kl(m * 1.7)); held.style.transform = `translateY(${-m * H * .22}px) scale(${1 - m * .5})`;
-          k.style.opacity = kl((m - .35) * 2); k.style.transform = `translateY(${(1 - m) * H * .18}px) scale(${1.08 - .08 * m})`;
+        const oben = sc.getBoundingClientRect().top;
+        mass.forEach(({ e, k, L, held, zahl }) => {
+          const r = e.getBoundingClientRect().top - oben, rein = kl((H * .85 - r) / (H * .7)), m = w(kl((-r / L - .15) / .6));
+          const text = nf(+zahl.dataset.w * w(rein), +zahl.dataset.n) + zahl.dataset.e;
+          if (zahl.textContent !== text) zahl.textContent = text;
+          held.style.opacity = w(kl(rein * 1.4)) * (1 - kl(m * 1.7)); held.style.transform = `translate3d(0,${-m * H * .2}px,0) scale(${1 - m * .4})`;
+          k.style.opacity = kl((m - .35) * 2); k.style.transform = `translate3d(0,${(1 - m) * H * .12}px,0) scale(${.94 + .06 * m})`;
           if (m > .55) k.querySelectorAll('.box').forEach((b) => b.classList.add('go'));
         });
       };
-      if (this._ab_) sc.removeEventListener('scroll', this._ab_);
-      let warte = false;
-      this._ab_ = () => { if (warte) return; warte = true; requestAnimationFrame(() => { warte = false; if (this._gross) malen(); }); };
-      sc.addEventListener('scroll', this._ab_, { passive: true });
-      malen(); setTimeout(malen, 500);
+      if (this._scroll) sc.removeEventListener('scroll', this._scroll);
+      this._scroll = () => { if (this._gross) malen(); };
+      sc.addEventListener('scroll', this._scroll, { passive: true });
+      if (this._ro) this._ro.disconnect();
+      this._ro = new ResizeObserver(() => { if (!this._gross) return; messen(); malen(); });
+      this._ro.observe(sc); l.forEach((e) => this._ro.observe(e.querySelector('.gk')));
+      messen(); malen();
     }
     _zeige(g) {
       if (!g) return;
@@ -575,9 +593,10 @@
       const stand = this._art + this._ab + html.replace(/bt[a-z0-9]{6}/g, '');
       if (still && this._stand === stand) return;   // beim Nachladen nichts neu aufbauen
       this._stand = stand;
+      const sc = this.parentElement, y = sc ? sc.scrollTop : 0;
       r.getElementById('in').innerHTML = html;
       this._io.disconnect(); r.querySelectorAll('.box').forEach((b) => { if (!b.closest('.gk')) this._io.observe(b); });
-      if (gross) requestAnimationFrame(() => this._grossStart());
+      if (gross) requestAnimationFrame(() => { this._grossStart(); if (y && sc) sc.scrollTop = y; });
     }
   }
 
@@ -789,7 +808,7 @@
     .sh { position:absolute; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); max-height:calc(100% - 64px - env(safe-area-inset-top)); display:flex; flex-direction:column; overflow:hidden;
       border-radius:34px; box-sizing:border-box; background:rgba(30,30,34,.72); -webkit-backdrop-filter:blur(40px) saturate(1.6); backdrop-filter:blur(40px) saturate(1.6);
       box-shadow:inset 0 .5px 0 rgba(255,255,255,.28), inset 0 0 0 .5px rgba(255,255,255,.1), 0 20px 60px rgba(0,0,0,.5); transform:translateY(calc(100% + 20px)); transition:transform .45s cubic-bezier(.2,.9,.25,1); }
-    .bd { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; padding:4px 16px 24px; -webkit-overflow-scrolling:touch; }
+    .bd { flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; touch-action:pan-y; overscroll-behavior:contain; scrollbar-width:none; padding:4px 16px 24px; -webkit-overflow-scrolling:touch; }
     .bd::-webkit-scrollbar { display:none; }
     .on .dim { opacity:1; } .on .sh { transform:none; }
     @media (min-width:700px) { .sh { left:50%; right:auto; width:520px; bottom:auto; top:50%; max-height:calc(100% - 80px); transform:translate(-50%,-46%); opacity:0; transition:transform .35s cubic-bezier(.2,.9,.25,1), opacity .25s; }
