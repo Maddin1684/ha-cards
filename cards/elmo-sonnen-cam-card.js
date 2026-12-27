@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.87 (27.12.2026): Kopf 'Himmel' zeigt laufend 'Licht +xx % seit Foto' und wann die Station eine Extra-Runde ausloest (ab ±35 %, 5 Min lang; gesperrt nur beim Wechsel in den Hausschatten und unter 8 Grad im Schatten).
 // elmo-sonnen-cam-card v1.86 (27.12.2026): Runden, die die Station wegen geaendertem Licht ausgeloest hat (Logbuch xr), stehen direkt in der Zeitleiste: 'Station ausgelöst · Licht +xx %' (gegen die letzte gueltige Runde davor), bei Gruppen 'x-mal Station ausgelöst'.
 // elmo-sonnen-cam-card v1.85 (26.12.2026): Nacht-Checks - Knopf 'Stimmt' neben 'Korrigieren'; bestaetigte und korrigierte Bilder dienen der KI als Vergleichsbilder.
 // elmo-sonnen-cam-card v1.84 (25.12.2026): Nacht-Checks einsortiert - Niesel (und ohne Ergebnis) bei Niederschlag, Nebel bei Himmel; eigene Spalte und Filter 'Nacht' entfallen, das Mond-Schild 'Nacht' bleibt im Verlauf.
@@ -196,6 +197,8 @@ class ElmoSonnenCamCard extends HTMLElement {
       hh += ch(/Tagmodus/.test(p[0]) ? 'mdi:weather-night' : 'mdi:timer-sand', p[0].replace(/^nächste /, 'nächste Runde '), nacht || p[1] ? '' : '#30d158');
       if (p[1]) { hh += ch('mdi:account-alert', p[1], '#ff9f0a'); hs = ['wartet', '#ff9f0a', true]; }
       if (nacht) hs = ['Nacht', '', false];
+      const lj = nacht ? null : this._lichtJetzt(); // v1.87
+      if (lj) hh += ch('mdi:brightness-6', lj[0], lj[1]);
     } else { nacht = true; hs = ['Nacht', '', false]; }
     const nk = this._nkChips(ch);
     // v1.75: ruhende Spalte eingeklappt und ausgegraut, Antippen klappt auf (this._kolAuf); aktive mit Rahmen in der Statusfarbe
@@ -440,6 +443,27 @@ class ElmoSonnenCamCard extends HTMLElement {
     const vor = (this._rounds || []).find((x) => x.t < r.t && x.s !== 'unklar' && x.s !== 'ausfall');
     const a = norm(vor), b = norm(r);
     return a === null || b === null || a <= 0.01 ? null : Math.round((b / a - 1) * 100);
+  }
+
+  // v1.87: Licht jetzt gegen das letzte gueltige Foto; Regeln wie binary_sensor.sonnen_licht_geaendert (Feld 21 der Runde = Schattengrenze
+  // beim Foto) und wie der Ausloeser 'extra' in automation.sonnen_cam_abgleich. Ergebnis [Text, Farbe] oder null.
+  _lichtJetzt() {
+    const c = this._st('input_text.sonnen_cam_letzte_gueltige_runde').split('|'), m = (c[14] || '').split(':').map(parseFloat);
+    const sun = this._hass.states['sun.sun'], el = sun ? parseFloat(sun.attributes.elevation) : NaN;
+    const rad = parseFloat(this._st('sensor.gw1100a_solar_radiation_mittel_10min')), foto = Date.parse(c[0]);
+    if (m.length !== 2 || m.some(isNaN) || isNaN(el) || el <= 3 || isNaN(rad) || isNaN(foto)) return null;
+    const hc = (e) => { const s = Math.sin(Math.max(e, 0.5) * Math.PI / 180); return 1098 * s * Math.exp(-0.057 / s); };
+    const r0 = m[0] / hc(m[1]);
+    if (r0 <= 0.01) return null;
+    const d = Math.round((rad / hc(el) / r0 - 1) * 100);
+    const kopf = 'Licht ' + (d > 0 ? '+' : (d < 0 ? '−' : '±')) + Math.abs(d) + ' % seit Foto ' + this._zeit(foto);
+    const g = parseFloat(this._st('sensor.sonnen_schattengrenze')), gr = isNaN(g) ? 8 : g, gf = parseFloat(c[20]);
+    if (!(el >= gr || (el >= 8 && m[1] < gf))) return [kopf + ' (Extra-Runde gesperrt, Station im Schatten)', ''];
+    const mel = this._hass.states['binary_sensor.sonnen_licht_geaendert'];
+    if (!mel || mel.state !== 'on') return [kopf + ' (Extra-Runde ab ±35 %)', ''];
+    const lr = Date.parse(this._st(SCC_ENTITY).split('|')[0]), lx = Date.parse(this._st('input_datetime.sonnen_cam_extra_runde_zuletzt').replace(' ', 'T'));
+    const ab = Math.max(Date.parse(mel.last_changed) + 300000, isNaN(lr) ? 0 : lr + 600000, isNaN(lx) ? 0 : lx + 1200000);
+    return [kopf + ' (Extra-Runde ' + (ab > Date.now() ? 'um ' + this._zeit(ab) + ', wenn es so bleibt' : 'startet gleich') + ')', '#ffd60a'];
   }
 
   _ausloeser(r) {
