@@ -1,3 +1,4 @@
+// bericht-card v0.30 (27.12.2026): Polarlicht-Nächte mit Datum
 // bericht-card v0.29 (27.12.2026): Ablauf von selbst statt beim Scrollen – Rekorde, Kacheln, Werte, fertiger Bericht
 // bericht-card v0.28 (27.12.2026): Wechsel zum Nachtbericht ohne Hüpfen
 // bericht-card v0.27 (27.12.2026): kein Sprung am Ende (iPad); Zeitraum unter dem Titel
@@ -362,6 +363,12 @@
     return o.join('');
   }
   const seit = (o, z) => { const e = Object.keys(o).filter((k) => z.tage.includes(k)).sort()[0]; return e && e > z.tage[0] ? ` · seit ${kurz(new Date(e + 'T12:00'))}` : ''; };
+  // welche Nächte: „19./20.12.“ (Abend/Morgen), höchstens acht, dann „+ n frühere“
+  const naechte = (o, z) => {
+    const l = z.tage.filter((k) => o[k] && o[k].v > 0).map((k) => { const a = new Date(k + 'T12:00'), b = plus(a, 1);
+      return a.getMonth() === b.getMonth() ? `${a.getDate()}./${kurz(b)}` : `${kurz(a)}/${kurz(b)}`; });
+    return l.length ? ` · ${l.slice(-8).join(', ')}${l.length > 8 ? ` + ${l.length - 8} frühere` : ''}` : '';
+  };
   // Fun Facts: großer Vorrat, je Öffnen zufällig 6 davon
   const zufall = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };
   function funfacts(D, z, wurf) {
@@ -464,7 +471,7 @@
         (summe(D.flug, z.tage) != null ? balken(`Flugzeuge über Elm${seit(D.flug, z)}`, D.flug, z, { farbe: C.cyan, einheit: '' }) : '') +
         (summe(D.blitz, z.tage) > 0 ? balken('Blitze', D.blitz, z, { farbe: C.yellow, einheit: '' }) : '') +
         raster((summe(D.flug, z.tage) == null && Object.keys(D.flug || {}).length ? kachel('airplane', C.cyan, '–', 'Flugzeuge · ab 27.12.') : '') + (D.uv && maxi(D.uv, z.tage, 'v') === 0 ? kachel('sun-wireless', C.green, '0', 'Höchster UV-Index') : '') + (summe(D.blitz, z.tage) === 0 ? kachel('weather-lightning', C.yellow, '0', 'Blitze') : '') +
-          (summe(D.polar, z.tage) != null ? kachel('creation', C.purple, nf(summe(D.polar, z.tage)), `Polarlicht-Nächte${seit(D.polar, z)}`) : ''))) +
+          (summe(D.polar, z.tage) != null ? kachel('creation', C.purple, nf(summe(D.polar, z.tage)), `${summe(D.polar, z.tage) === 1 ? 'Polarlicht-Nacht' : 'Polarlicht-Nächte'}${naechte(D.polar, z)}${seit(D.polar, z)}`) : ''))) +
       (maxi(D.puffer, z.tage) != null ? sek('Solar-Puffer', balken('Höchste Temperatur', D.puffer, z, { farbe: C.orange, einheit: '°C', n: 1, agg: maxi, f: 'max' })) : '') +
       sek('Enyaq', bk('km', 'Gefahren', D.km, z, { farbe: C.cyan, einheit: 'km' })) +
       `<div id="kam">${sek('Kamera', kameraTeil(D, z))}</div>` +
