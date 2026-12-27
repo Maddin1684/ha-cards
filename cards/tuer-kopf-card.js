@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.23 (27.12.2026): Haustür – Countdown 'Schließt in 45 Sek. ab' statt 'Wird abgeschlossen', solange die Automation noch wartet.
 // tuer-kopf-card v4.22 (27.12.2026): Haustür – auch Tür-/Schloss-Symbol öffnet die Tasten, Aufschließen mit Rückfrage, Hinweis 'Aufgeschlossen: Rauchmelder / Feuerwehreinsatz' (Option schloss.grund).
 // tuer-kopf-card v4.21 (26.12.2026): Türschloss aufgeschlossen wieder zart grau statt grün (Normalzustand soll nicht auffallen).
 // tuer-kopf-card v4.20 (26.12.2026): Türschloss klein ohne Kreis – aufgeschlossen grün, abgeschlossen rot, nachts Tür offen gelb; Kreis nur noch bei Problemen.
@@ -314,11 +315,15 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       const offen = !!to && to.state === 'on', aktiv = !!ao && ao.state === 'on', da = !(S.personen || []).length || S.personen.some((p) => H.states[p] && H.states[p].state === 'home');
       const seit = Math.max(...[to, ao, v === 'unlocked' ? so : null, ...(S.personen || []).map((p) => H.states[p])].map((o) => (o ? Date.parse(o.last_changed) || 0 : 0))), frisch = Date.now() - seit < 6 * 60000; // so lange darf das Abschliessen dauern
       const Y = '#ffd60a', R = '#ff453a', W = '#ffffff', zu = v === 'locked', weg = v === 'unavailable' || v === 'unknown';
+      // v4.23: Wartezeit bis zum Abschliessen wie in der Automation 'Haustür abschließen (Nacht)': Tuer zu 1 Min., aufgeschlossen 2 Min., heimgekommen 5 Min. – der naechste Zeitpunkt zaehlt
+      const faellig = [[to, 60], [v === 'unlocked' ? so : null, 120], ...(S.personen || []).map((p) => [H.states[p] && H.states[p].state === 'home' ? H.states[p] : null, 300])].map(([o, sek]) => (o ? (Date.parse(o.last_changed) || 0) + sek * 1000 - Date.now() : 0)).filter((ms) => ms > 0);
+      const rest = faellig.length ? Math.ceil(Math.min(...faellig) / 1000) : 0;
+      clearTimeout(this._cd); if (aktiv && da && !offen && v === 'unlocked' && rest > 0 && this.isConnected) this._cd = setTimeout(() => this._schloss(), 1000);
       let ic = zu ? 'mdi:lock' : 'mdi:lock-open-variant', col = zu ? R : W, t = '', u = ''; // v4.19: abgeschlossen rot wie der scharfe Alarm
       if (offen) { col = zu ? R : W; if (aktiv && da) { if (!zu) col = Y; t = 'Schließt ab, sobald die Tür zu ist'; } } // Zeile selbst bleibt rot
       else if (zu) t = aktiv ? `Abgeschlossen bis ${S.bis || '11:00'}&nbsp;Uhr` : 'Abgeschlossen';
       else if (v === 'jammed') { col = Y; ic = 'mdi:lock-alert'; t = 'Schloss klemmt'; u = 'bitte von Hand prüfen'; }
-      else if (aktiv && da && v === 'unlocked' && Date.now() - Date.parse(so.last_changed) < 130000 && Date.parse(so.last_changed) > Math.max(Date.parse((to || so).last_changed) || 0, Date.parse(ao.last_changed) || 0)) t = 'Schließt gleich wieder ab';
+      else if (aktiv && da && v === 'unlocked' && rest > 0) t = 'Schließt in ' + (rest > 60 ? `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}&nbsp;Min.` : `${rest}&nbsp;Sek.`) + ' ab';
       else if (aktiv && da && (v === 'locking' || frisch)) t = 'Wird abgeschlossen …';
       else if (aktiv && da) { col = Y; ic = 'mdi:lock-alert'; t = 'Nicht abgeschlossen'; u = weg ? 'Schloss nicht erreichbar' : 'bitte von Hand abschließen'; }
       // v4.22: automatisch aufgeschlossen (Rauchmelder / Feuerwehreinsatz) – Helfer grund: 'Rauchmelder|02:13' bzw. 'Einsatz|02:13'
@@ -349,7 +354,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
         b.addEventListener('click', (ev) => { ev.stopPropagation(); if (L.ziel) return; L.auf = !L.auf; L.sicher = 0; this._schloss(); }); div.appendChild(b); });
       this._schlossTasten(div, S, L, { offen, zu, weg });
       let ln = div.querySelector('.sl'); if (!t) { if (ln) ln.remove(); return; }
-      if (!ln) { ln = document.createElement('div'); ln.className = 'sl'; ln.style.cssText = 'padding:0 4px 8px 56px;margin-top:-2px;font-size:12px;line-height:1.35'; div.insertBefore(ln, div.querySelector('.sa')); }
+      if (!ln) { ln = document.createElement('div'); ln.className = 'sl'; ln.style.cssText = 'padding:0 4px 8px 56px;margin-top:-2px;font-size:12px;line-height:1.35;font-variant-numeric:tabular-nums'; div.insertBefore(ln, div.querySelector('.sa')); }
       const hh = `<b style="font-weight:500;display:block">${t}</b>${u ? `<small style="display:block;opacity:.85">${u}</small>` : ''}`;
       ln.style.color = col === Y ? Y : 'var(--secondary-text-color)'; if (ln.dataset.h !== hh) { ln.innerHTML = hh; ln.dataset.h = hh; }
     }
