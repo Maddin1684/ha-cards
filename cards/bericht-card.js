@@ -1,3 +1,4 @@
+// bericht-card v0.31 (27.12.2026): Ablauf mit „Weiter“-Knopf, etwas langsamer
 // bericht-card v0.30 (27.12.2026): Polarlicht-Nächte mit Datum
 // bericht-card v0.29 (27.12.2026): Ablauf von selbst statt beim Scrollen – Rekorde, Kacheln, Werte, fertiger Bericht
 // bericht-card v0.28 (27.12.2026): Wechsel zum Nachtbericht ohne Hüpfen
@@ -521,15 +522,19 @@
     .leg { display:flex; gap:12px; justify-content:center; font-size:10px; color:var(--secondary-text-color); margin-top:4px; }
     .leg i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:4px; }
     .iv { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; cursor:pointer; position:relative; }
-    .held { display:flex; flex-direction:column; align-items:center; animation:hein .45s cubic-bezier(.2,.9,.25,1) both; }
+    .held { display:flex; flex-direction:column; align-items:center; animation:hein .8s cubic-bezier(.2,.9,.25,1) both; }
     .held ha-icon { --mdc-icon-size:58px; margin-bottom:8px; } .held .zahl { font-variant-numeric:tabular-nums; font-size:62px; font-weight:700; letter-spacing:-.035em; line-height:1.05; white-space:nowrap; }
     .held h3 { font-size:24px; margin:10px 0 0; } .held p { font-size:16px; color:var(--secondary-text-color); margin:6px 0 0; }
-    .iv > small { position:absolute; bottom:14px; font-size:12px; opacity:.4; }
+    .iv > .wk { position:absolute; left:0; right:0; bottom:0; }
+    .wk { display:flex; flex-direction:column; align-items:center; gap:6px; margin-top:12px; }
+    .wk button { border:0; font:inherit; cursor:pointer; color:inherit; }
+    .weiter { min-width:180px; height:44px; border-radius:22px; background:rgba(120,120,128,.36); font-size:16px !important; font-weight:600; }
+    .ueber { background:none; font-size:13px !important; opacity:.5; padding:4px 10px; }
     .iv h3.sh3 { font-size:24px; margin:0 0 18px; }
     .sg { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 10px; width:100%; }
-    .sg > div { display:flex; flex-direction:column; align-items:center; animation:hein .5s cubic-bezier(.2,.9,.25,1) both; }
+    .sg > div { display:flex; flex-direction:column; align-items:center; animation:hein .8s cubic-bezier(.2,.9,.25,1) both; }
     .sg ha-icon { --mdc-icon-size:28px; margin-bottom:4px; } .sg b { font-size:30px; letter-spacing:-.02em; font-variant-numeric:tabular-nums; white-space:nowrap; } .sg span { font-size:12px; color:var(--secondary-text-color); }
-    .gest .tile { animation:hein .5s cubic-bezier(.2,.9,.25,1) both; }
+    .gest .tile { animation:hein .8s cubic-bezier(.2,.9,.25,1) both; }
     .ein { animation:ein .7s ease both; }
     @keyframes hein { from { opacity:0; transform:translateY(22px) scale(.94); } to { opacity:1; transform:none; } } @keyframes ein { from { opacity:0; } to { opacity:1; } }
     .lade { padding:24px; text-align:center; color:var(--secondary-text-color); font-size:13px; }
@@ -557,7 +562,7 @@
         const p = e.composedPath();
         const b = p.find((x) => x.dataset && (x.dataset.art || x.dataset.n));
         if (b && b.dataset.art === 'nacht') { const n = window.nachtbericht; if (n) { if (this.onZu) this.onZu(); n.oeffnen(this._hass, !!this.onZu); } return; }
-        if (!b && this._laeuft) { if (this._weiter) this._weiter(); return; }
+        if (!b && this._laeuft) { if (p.some((x) => x.classList && x.classList.contains('ueber'))) this._ueber(); else if (this._weiter) this._weiter(); return; }
         if (b) { this._abbruch(); this._gross = false; if (b.dataset.art) { this._art = b.dataset.art; this._ab = -1; } else this._ab = Math.min(-1, this._ab + +b.dataset.n); this._render(); return; }
         this._zeige(p.find((x) => x.classList && x.classList.contains('bar')));
       });
@@ -569,30 +574,32 @@
     async _intro(D, z) {
       const id = this._laeuft = (this._nr = (this._nr || 0) + 1), r = this.shadowRoot, el = r.getElementById('in'), sc = this.parentElement;
       const aktiv = () => this._laeuft === id && this.isConnected;
-      const warten = (ms) => new Promise((ok) => { const t = setTimeout(ok, ms); this._weiter = () => { clearTimeout(t); ok(); }; });
-      const zaehlen = () => el.querySelectorAll('[data-w]').forEach((x) => { const a = performance.now(); const f = (t) => { const p = Math.min(1, (t - a) / 800), q = 1 - (1 - p) ** 3;
+      const ende = () => { this._laeuft = 0; this._stand = null; this._render(); el.classList.remove('ein'); void el.offsetWidth; el.classList.add('ein'); if (sc) sc.scrollTop = 0; };
+      this._ueber = () => { ende(); if (this._weiter) this._weiter(); };
+      const warten = () => new Promise((ok) => { this._weiter = ok; });   // weiter erst auf Knopf bzw. Antippen
+      const knopf = (text) => `<div class="wk"><button class="weiter">${text}</button><button class="ueber">Überspringen</button></div>`;
+      const zaehlen = () => el.querySelectorAll('[data-w]').forEach((x) => { const a = performance.now(); const f = (t) => { const p = Math.min(1, (t - a) / 1500), q = 1 - (1 - p) ** 3;
         x.textContent = nf(+x.dataset.w * q, +x.dataset.n) + x.dataset.e; if (p < 1 && x.isConnected) requestAnimationFrame(f); }; requestAnimationFrame(f); });
       if (sc) sc.scrollTop = 0;
       const H = Math.max(340, (sc ? sc.clientHeight : 600) - el.offsetTop - 20);
-      const buehne = (h) => { el.innerHTML = `<div class="iv" style="height:${H}px">${h}<small>Tippen zum Weiter</small></div>`; zaehlen(); };
+      const buehne = (h, text = 'Weiter') => { el.innerHTML = `<div class="iv" style="height:${H}px">${h}${knopf(text)}</div>`; zaehlen(); };
       const zahl = (x, tag) => `<${tag} class="zahl" style="color:${x.farbe}" data-w="${x.wert}" data-n="${x.n}" data-e="${x.einheit}">${nf(0, x.n)}${x.einheit}</${tag}>`;
       for (const x of introRekorde(D, z)) {
         buehne(`<div class="held"><ha-icon icon="mdi:${x.icon}" style="color:${x.farbe}"></ha-icon>${zahl(x, 'div')}<h3>${x.titel}</h3><p>${x.wann}</p></div>`);
-        await warten(1400); if (!aktiv()) return;
+        await warten(); if (!aktiv()) return;
       }
       const rek = rekorde(D, z);
       if (rek) {
-        el.innerHTML = `<div class="sek">Rekorde</div><div class="grid gest" style="min-height:${H - 60}px;align-content:start">${rek}</div>`;
-        el.querySelectorAll('.tile').forEach((t, i) => { t.style.animationDelay = i * .12 + 's'; });
-        await warten(2600); if (!aktiv()) return;
+        el.innerHTML = `<div class="sek">Rekorde</div><div class="grid gest" style="min-height:${H - 100}px;align-content:start">${rek}</div>${knopf('Weiter')}`;
+        el.querySelectorAll('.tile').forEach((t, i) => { t.style.animationDelay = i * .22 + 's'; });
+        await warten(); if (!aktiv()) return;
       }
       const werte = introWerte(D, z);
       if (werte.length) {
-        buehne(`<h3 class="sh3">${this._art === 'woche' ? 'Die Woche' : this._art === 'monat' ? 'Der Monat' : 'Das Jahr'} in Zahlen</h3><div class="sg">${werte.map((x, i) => `<div style="animation-delay:${i * .18}s"><ha-icon icon="${x.icon}" style="color:${x.farbe}"></ha-icon>${x.text ? `<b style="color:${x.farbe}">${x.text}</b>` : zahl(x, 'b').replace('class="zahl" ', '')}<span>${x.titel}</span></div>`).join('')}</div>`);
-        await warten(5000); if (!aktiv()) return;
+        buehne(`<h3 class="sh3">${this._art === 'woche' ? 'Die Woche' : this._art === 'monat' ? 'Der Monat' : 'Das Jahr'} in Zahlen</h3><div class="sg">${werte.map((x, i) => `<div style="animation-delay:${i * .3}s"><ha-icon icon="${x.icon}" style="color:${x.farbe}"></ha-icon>${x.text ? `<b style="color:${x.farbe}">${x.text}</b>` : zahl(x, 'b').replace('class="zahl" ', '')}<span>${x.titel}</span></div>`).join('')}</div>`, 'Zum Bericht');
+        await warten(); if (!aktiv()) return;
       }
-      this._laeuft = 0; this._stand = null; this._render();
-      el.classList.remove('ein'); void el.offsetWidth; el.classList.add('ein');
+      ende();
     }
     _abbruch() { this._laeuft = 0; if (this._weiter) this._weiter(); }
     // Knopf im Fenster: Ablauf noch einmal von vorn
