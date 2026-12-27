@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.86 (27.12.2026): Runden, die die Station wegen geaendertem Licht ausgeloest hat (Logbuch xr), stehen direkt in der Zeitleiste: 'Station ausgelöst · Licht +xx %' (gegen die letzte gueltige Runde davor), bei Gruppen 'x-mal Station ausgelöst'.
 // elmo-sonnen-cam-card v1.85 (26.12.2026): Nacht-Checks - Knopf 'Stimmt' neben 'Korrigieren'; bestaetigte und korrigierte Bilder dienen der KI als Vergleichsbilder.
 // elmo-sonnen-cam-card v1.84 (25.12.2026): Nacht-Checks einsortiert - Niesel (und ohne Ergebnis) bei Niederschlag, Nebel bei Himmel; eigene Spalte und Filter 'Nacht' entfallen, das Mond-Schild 'Nacht' bleibt im Verlauf.
 // elmo-sonnen-cam-card v1.83 (25.12.2026): Niesel-Symbol ohne Sonne (Regenwolke).
@@ -427,9 +428,29 @@ class ElmoSonnenCamCard extends HTMLElement {
     return e;
   }
 
+  // v1.86: Lichtaenderung in % beim Start einer Extra-Runde, gerechnet wie binary_sensor.sonnen_licht_geaendert
+  // (Strahlung 10-Min-Mittel, normiert auf Klarhimmel, gegen die letzte gueltige Runde davor); null = nicht berechenbar
+  _lichtDiff(r) {
+    const norm = (x) => {
+      const rad = x && x.kx ? parseFloat(x.kx.rad) : NaN, el = x ? parseFloat(x.el) : NaN;
+      if (isNaN(rad) || isNaN(el)) return null;
+      const s = Math.sin(Math.max(el, 0.5) * Math.PI / 180);
+      return rad / (1098 * s * Math.exp(-0.057 / s));
+    };
+    const vor = (this._rounds || []).find((x) => x.t < r.t && x.s !== 'unklar' && x.s !== 'ausfall');
+    const a = norm(vor), b = norm(r);
+    return a === null || b === null || a <= 0.01 ? null : Math.round((b / a - 1) * 100);
+  }
+
+  _ausloeser(r) {
+    if (!r.xr) return '';
+    const d = this._lichtDiff(r);
+    return 'Station ausgelöst' + (d === null ? '' : ' · Licht ' + (d > 0 ? '+' : (d < 0 ? '−' : '±')) + Math.abs(d) + '&nbsp;%');
+  }
+
   _kam(r) {
     const k = r.k === 'unklar' ? 'unklar' : r.k.toLowerCase();
-    return 'Kamera ' + k + (r.m !== null && r.m !== undefined && r.k !== 'unklar' ? ' · ' + r.m + ' % Wolken' : '') + (r.ez ? ' · ein Bild' : '') + (r.xr ? ' · Extra-Runde' : '');
+    return 'Kamera ' + k + (r.m !== null && r.m !== undefined && r.k !== 'unklar' ? ' · ' + r.m + ' % Wolken' : '') + (r.ez ? ' · ein Bild' : '') + (r.xr ? ' · Extra-Runde (Station)' : '');
   }
 
   _wirkung(r) {
@@ -804,11 +825,12 @@ class ElmoSonnenCamCard extends HTMLElement {
     };
     const titel = (r) => r.s === 'farbe' ? 'Dämmerung' : this._wetterName(r, u[r.id]) || label0(r);
     const abends = (r) => (r.kx && typeof r.kx.auf === 'boolean' ? !r.kx.auf : new Date(r.t).getHours() >= 12);
-    const unter = (r, si, n) => [
+    const unter = (r, si, n, grp) => [
       r.s === 'farbe' ? (r.gl && r.gl !== 'keine' ? label0(r) : (abends(r) ? 'kein Abendrot' : 'kein Morgenrot')) : '',
       r.m != null && r.s !== 'farbe' && !this._ausfall(r) ? Math.round(r.m) + '&nbsp;% Wolken' : '',
       si !== null ? this._siSpan(si, '') : '',
       n > 1 ? '×' + n : '',
+      grp && grp.length > 1 ? (grp.some((x) => x.xr) ? grp.filter((x) => x.xr).length + '-mal Station ausgelöst' : '') : this._ausloeser(r), // v1.86
       !u[r.id] && r.m >= 85 && String(r.k || '').startsWith('Teilweise') ? 'Station meldet Sonne' : '',
       // Eingriffe unterscheiden sich im Wortlaut (gelernt, uebernommen, notiert ...) - der steht deshalb dabei
       this._wetterName(r, u[r.id]) && (u[r.id] || r.s === 'widerspruch') ? label0(r) : '',
@@ -873,7 +895,7 @@ class ElmoSonnenCamCard extends HTMLElement {
         const offen = n > 1 && this._gx.has(r0.id);
         const istSel = g.r.some((r) => r.id === this._sel);
         const sq = r0.s === 'farbe' ? null : this._sicherGrp(g.r);
-        const zusatz = unter(rN, sq, n);
+        const zusatz = unter(rN, sq, n, g.r);
         const einzelAuf = n === 1 && istSel && this._auf;
         html += '<div class="vr' + (istSel && !offen ? ' an' : '') + '" data-act="' + (n > 1 ? 'grp' : 'pt') + '" data-id="' + (n > 1 ? r0.id : rN.id) + '"><span class="vz">' + this._zeit(rN.t) + (n > 1 ? '<small>ab ' + this._zeit(r0.t) + '</small>' : '') + '</span>' + band(rN) + '<span class="vt"><span class="vt1 vw">' + titel(rN) + '</span>' + (zusatz ? '<span class="vt2">' + zusatz + '</span>' : '') + (rN.m != null && rN.s !== 'farbe' && !this._ausfall(rN) ? this._wolkenSkala(rN.m, this._wetterName(rN, u[rN.id])) : '') + '</span>' + wer(rN) + '<ha-icon class="vch" icon="mdi:chevron-' + ((offen || einzelAuf) ? 'up' : 'down') + '"></ha-icon></div>';
         if (offen) {
@@ -966,7 +988,7 @@ class ElmoSonnenCamCard extends HTMLElement {
         if (r.wt && SCC_TON[r.wt]) extra.push(this._farbChip(SCC_TON[r.wt], 'Wolken ' + r.wt + (r.wd ? ' · ' + r.wd + ' dunkel' : '')));
         if (r.gf && /^#[0-9a-f]{6}$/i.test(r.gf)) extra.push(this._farbChip(r.gf, 'Glutfarbe ' + r.gf.toLowerCase()));
         if (r.ez) extra.push(this._farbChip('#8e8e93', 'nur ein Himmelsbild'));
-        if (r.xr) extra.push('<span class="kc" style="background:#64d2ff2e;color:#64d2ff"><ha-icon icon="mdi:camera-flip-outline"></ha-icon>Extra-Runde: Licht geändert</span>');
+        if (r.xr) extra.push('<span class="kc" style="background:#64d2ff2e;color:#64d2ff"><ha-icon icon="mdi:camera-flip-outline"></ha-icon>Extra-Runde: ' + this._ausloeser(r) + '</span>');
         if (r.sf === true) extra.push('<span class="kc" style="background:#81d4fa2e;color:#4fa3e0"><ha-icon icon="mdi:weather-snowy-heavy"></ha-icon>Schneefall</span>');
         // Schleier (v1.46): hohe duenne Cirren, durch die die Sonne scheint - Merkmal, keine Stufe
         if (r.sl === 'leicht' || r.sl === 'dicht') extra.push('<span class="kc" style="background:#e6ecf52e;color:#dfe8f5" title="Hohe, dünne Schleierwolken (Cirren)' + (r.sq ? ' – dazu Quellwolken' : '') + '"><ha-icon icon="mdi:weather-hazy"></ha-icon>Schleier' + (r.sl === 'dicht' ? ' dicht' : '') + (r.sq ? ' + Wolken' : '') + '</span>');
