@@ -1,3 +1,4 @@
+// bericht-card v0.44 (27.12.2026): Symbol in „Aktuell“ weiß/grau (Info) statt blau
 // bericht-card v0.43 (27.12.2026): schimmerndes Symbol in „Aktuell“ an Berichtstagen (custom:bericht-badge)
 // bericht-card v0.41 (27.12.2026): „in Zahlen“ in Kästen mit Verlauf
 // bericht-card v0.40 (27.12.2026): große Zahlen mit Verlauf und Glanz
@@ -994,9 +995,9 @@
     setConfig() {
       if (this.shadowRoot) return;
       this.attachShadow({ mode: 'open' }).innerHTML = `<style>:host { display:block; } button { display:flex; align-items:center; justify-content:center; width:30px; height:26px; margin:0; padding:0; border:0; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-        span { width:19px; height:19px; background:linear-gradient(105deg, #0a84ff 38%, #fff 50%, #0a84ff 62%) 100% 0 / 260% 100%; -webkit-mask:${BALKEN}; mask:${BALKEN}; }
+        span { width:19px; height:19px; background:linear-gradient(105deg, #98989f 38%, #fff 50%, #98989f 62%) 100% 0 / 260% 100%; -webkit-mask:${BALKEN}; mask:${BALKEN}; }
         button { animation:leuchten 2.4s ease-in-out infinite; } span { animation:schimmer 2.4s ease-in-out infinite; }
-        @keyframes schimmer { 0% { background-position:100% 0; } 60%, 100% { background-position:0 0; } } @keyframes leuchten { 0%, 100% { filter:drop-shadow(0 0 1px rgba(10,132,255,.3)); } 45% { filter:drop-shadow(0 0 6px rgba(10,132,255,.95)); } }
+        @keyframes schimmer { 0% { background-position:100% 0; } 60%, 100% { background-position:0 0; } } @keyframes leuchten { 0%, 100% { filter:drop-shadow(0 0 1px rgba(255,255,255,.2)); } 45% { filter:drop-shadow(0 0 6px rgba(255,255,255,.85)); } }
         @media (prefers-reduced-motion:reduce) { button, span { animation:none; } }</style><button aria-label="Neuen Bericht öffnen"><span></span></button>`;
       this.shadowRoot.querySelector('button').addEventListener('click', (e) => { e.stopPropagation(); const f = faellig()[0]; oeffnen(null, f ? f.art : 'woche'); });
     }
