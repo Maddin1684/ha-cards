@@ -1,3 +1,4 @@
+// bericht-card v0.17 (27.12.2026): letzter Stand bleibt auf dem Gerät; Abfragen gleichzeitig
 // bericht-card v0.16 (27.12.2026): Jahresreiter zeigt das laufende Jahr bis zum letzten abgeschlossenen Monat
 // bericht-card v0.15 (27.12.2026): UV (ohne kurze Ausreißer) und Polarlicht-Nächte
 // bericht-card v0.14 (27.12.2026): Zeitraum bei den Fun Facts
@@ -105,13 +106,35 @@
   const kameraTeil = (D, z) => kamera(`Hof${seit(D.hofP, z)}`, D.hofP, D.hofT, z) + kamera(`Garten${seit(D.gartenP, z)}`, D.gartenP, D.gartenT, z);
 
   // ---------- Daten ----------
+  // letzter Stand bleibt auf dem Gerät (IndexedDB) – nach dem Neuladen der App sofort da
+  const ablage = (art, fn) => new Promise((ok) => { try {
+    const o = indexedDB.open('bericht-card', 1);
+    o.onupgradeneeded = () => o.result.createObjectStore('s'); o.onerror = () => ok(null);
+    o.onsuccess = () => { const db = o.result, t = db.transaction('s', art), a = fn(t.objectStore('s')); t.oncomplete = () => { db.close(); ok(a.result); }; t.onerror = t.onabort = () => { db.close(); ok(null); }; };
+  } catch (e) { ok(null); } });
+  const merken = (d) => ablage('readwrite', (st) => st.put({ D: d.D, schneeTage: d.schneeTage, ab: Object.fromEntries(Object.entries(d.D).map(([n, o]) => [n, o._ab || null])) }, 'daten'));
+  let gemerkt = null;
+  const erinnern = () => gemerkt || (gemerkt = ablage('readonly', (st) => st.get('daten')).then((g) => {
+    if (!g || !g.D) return null;
+    for (const [n, o] of Object.entries(g.D)) Object.defineProperty(o, '_ab', { value: (g.ab && g.ab[n]) || null });
+    const d = { D: g.D, schneeTage: g.schneeTage || [] }, c = window.__bericht || (window.__bericht = { zeit: 0, p: null });
+    if (!c.daten) c.daten = d;
+    return c.daten; }));
   async function laden(H) {
     const c = window.__bericht;
     if (c && c.p && Date.now() - c.zeit < 10 * 60e3) return c.p;
     const p = (async () => {
       const jetzt = new Date(), von = new Date(jetzt.getFullYear() - 3, 0, 1);
       const ids = [].concat(...Object.values(S));
-      const roh = await H.callWS({ type: 'recorder/statistics_during_period', start_time: von.toISOString(), statistic_ids: ids, period: 'day', types: ['change', 'min', 'max', 'mean'], units: { energy: 'kWh', volume: 'm³', temperature: '°C' } });
+      const stat = (statistic_ids, period, types, units) => H.callWS({ type: 'recorder/statistics_during_period', start_time: von.toISOString(), statistic_ids, period, types, ...(units ? { units } : {}) });
+      const verlauf = (start, entity_ids) => H.callWS({ type: 'history/history_during_period', start_time: start.toISOString(), entity_ids, minimal_response: true, no_attributes: true, significant_changes_only: false });
+      const SCHNEE = ['input_datetime.schneefall_beginn', 'input_datetime.schneefall_ende'], nie = () => null;
+      const [roh, u, b, hv, hs] = await Promise.all([
+        stat(ids, 'day', ['change', 'min', 'max', 'mean'], { energy: 'kWh', volume: 'm³', temperature: '°C' }),
+        stat(['sensor.gw1100a_v2_2_5_uv_index'], 'hour', ['mean']).catch(nie),
+        stat(['sensor.bericht_uv'], 'day', ['max']).catch(nie),
+        verlauf(plus(tag0(jetzt), -6), Object.values(HIST).map((x) => x[0])).catch(nie),
+        verlauf(plus(tag0(jetzt), -40), SCHNEE).catch(nie)]);
       const D = {};   // D[name][tag] = { v, min, max, mean }
       for (const [n, liste] of Object.entries(S)) {
         const o = (D[n] = {});
@@ -125,17 +148,14 @@
         }
       }
       // UV: nur Werte, die mind. 5 Min. gehalten wurden (sensor.bericht_uv); ältere Tage aus dem höchsten Stundenmittel
-      try {
-        const u = await H.callWS({ type: 'recorder/statistics_during_period', start_time: von.toISOString(), statistic_ids: ['sensor.gw1100a_v2_2_5_uv_index'], period: 'hour', types: ['mean'] });
-        const b = await H.callWS({ type: 'recorder/statistics_during_period', start_time: von.toISOString(), statistic_ids: ['sensor.bericht_uv'], period: 'day', types: ['max'] });
+      if (u && b) try {
         const o = (D.uv = {});
         for (const x of u['sensor.gw1100a_v2_2_5_uv_index'] || []) { if (x.mean == null) continue; const k = key(new Date(x.start)); o[k] = { v: Math.max((o[k] && o[k].v) || 0, Math.floor(x.mean + .3)) }; }
         // erster Tag des neuen Sensors ist nur teilweise erfasst – dort gilt der höhere der beiden Werte
         (b['sensor.bericht_uv'] || []).forEach((x, i) => { if (x.max == null) return; const k = key(new Date(x.start)); o[k] = { v: i === 0 && o[k] ? Math.max(o[k].v, x.max) : x.max }; });
       } catch (e) {}
-      try {
-        const start = plus(tag0(jetzt), -6);
-        const h = await H.callWS({ type: 'history/history_during_period', start_time: start.toISOString(), entity_ids: Object.values(HIST).map((x) => x[0]), minimal_response: true, no_attributes: true, significant_changes_only: false });
+      if (hv) try {
+        const h = hv;
         for (const [n, [id, regel]] of Object.entries(HIST)) {
           const z = {}; let alt = null;
           for (const s of h[id] || []) {
@@ -151,15 +171,13 @@
       } catch (e) {}
       // echter Schneefall (nicht nur Frost): Tage aus den Schneefall-Helfern
       const schneeTage = [];
-      try {
-        const ids = ['input_datetime.schneefall_beginn', 'input_datetime.schneefall_ende'];
-        const h = await H.callWS({ type: 'history/history_during_period', start_time: plus(tag0(jetzt), -40).toISOString(), entity_ids: ids, minimal_response: true, no_attributes: true, significant_changes_only: false });
-        for (const id of ids) for (const x of [...(h[id] || []), { s: H.states[id] && H.states[id].state }]) { const k = String(x.s || '').slice(0, 10); if (/^\d{4}-\d\d-\d\d$/.test(k)) schneeTage.push(k); }
+      if (hs) try {
+        for (const id of SCHNEE) for (const x of [...(hs[id] || []), { s: H.states[id] && H.states[id].state }]) { const k = String(x.s || '').slice(0, 10); if (/^\d{4}-\d\d-\d\d$/.test(k)) schneeTage.push(k); }
       } catch (e) {}
       return { D, schneeTage };
     })();
     window.__bericht = { zeit: Date.now(), p, daten: c && c.daten };
-    p.then((d) => { if (window.__bericht && window.__bericht.p === p) window.__bericht.daten = d; }).catch(() => { window.__bericht = c ? { zeit: 0, daten: c.daten } : null; });
+    p.then((d) => { if (window.__bericht && window.__bericht.p === p) window.__bericht.daten = d; merken(d); }).catch(() => { window.__bericht = c ? { zeit: 0, daten: c.daten } : null; });
     return p;
   }
 
@@ -474,8 +492,12 @@
     async _lade() {
       this._zeit = Date.now();
       const c = window.__bericht;
-      if (!this._d && c && c.daten) { this._d = c.daten; this._render(true); }   // letzter Stand sofort
-      try { this._d = await laden(this._hass); this._render(true); }
+      let frisch = false;
+      if (!this._d) {   // letzter Stand sofort, frische Daten im Hintergrund
+        if (c && c.daten) { this._d = c.daten; this._render(true); }
+        else erinnern().then((d) => { if (d && !frisch && !this._d) { this._d = d; this._render(true); } });
+      }
+      try { const d = await laden(this._hass); frisch = true; this._d = d; this._render(true); }
       catch (e) { this.shadowRoot.getElementById('in').innerHTML = `<div class="lade">Daten konnten nicht geladen werden.</div>`; this._zeit = 0; }
     }
     _render(still) {
@@ -493,7 +515,7 @@
         if (!el || jetzt.titel !== z.titel) return;
         const t = kameraTeil(k, z); el.innerHTML = t ? `<div class="sek">Kamera</div>${t}` : '';
         el.querySelectorAll('.box').forEach((b) => this._io.observe(b)); }).catch(() => {});
-      const stand = this._art + this._ab + z.titel;
+      const stand = this._art + this._ab + html.replace(/bt[a-z0-9]{6}/g, '');
       if (still && this._stand === stand) return;   // beim Nachladen nichts neu aufbauen
       this._stand = stand;
       r.getElementById('in').innerHTML = html;
@@ -744,7 +766,8 @@
     if (!H || !H.connection) { if ((n || 0) < 40) setTimeout(() => vorladen((n || 0) + 1), 1500); return; }
     laden(H).catch(() => {});
     if (darf(H, 'sicherheit_kamera')) clips(H, zeitraum('woche', -1)).p.catch(() => {}); };
-  setTimeout(vorladen, 1500);
+  erinnern();
+  setTimeout(vorladen, 500);
   setInterval(() => { if (!document.hidden) vorladen(); }, 10 * 60e3);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) vorladen(); });
   // Knopf/Symbol im Dashboard: tap_action fire-dom-event mit bericht: woche | monat | jahr
