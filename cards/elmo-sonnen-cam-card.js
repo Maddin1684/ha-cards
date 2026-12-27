@@ -1,3 +1,4 @@
+// elmo-sonnen-cam-card v1.88 (27.12.2026): Extra-Runde im Schatten erst ab ±50 % (ausserhalb weiter ±35 %), Anzeige im Kopf passend.
 // elmo-sonnen-cam-card v1.87 (27.12.2026): Kopf 'Himmel' zeigt laufend 'Licht +xx % seit Foto' und wann die Station eine Extra-Runde ausloest (ab ±35 %, 5 Min lang; gesperrt nur beim Wechsel in den Hausschatten und unter 8 Grad im Schatten).
 // elmo-sonnen-cam-card v1.86 (27.12.2026): Runden, die die Station wegen geaendertem Licht ausgeloest hat (Logbuch xr), stehen direkt in der Zeitleiste: 'Station ausgelöst · Licht +xx %' (gegen die letzte gueltige Runde davor), bei Gruppen 'x-mal Station ausgelöst'.
 // elmo-sonnen-cam-card v1.85 (26.12.2026): Nacht-Checks - Knopf 'Stimmt' neben 'Korrigieren'; bestaetigte und korrigierte Bilder dienen der KI als Vergleichsbilder.
@@ -460,7 +461,7 @@ class ElmoSonnenCamCard extends HTMLElement {
     const g = parseFloat(this._st('sensor.sonnen_schattengrenze')), gr = isNaN(g) ? 8 : g, gf = parseFloat(c[20]);
     if (!(el >= gr || (el >= 8 && m[1] < gf))) return [kopf + ' (Extra-Runde gesperrt, Station im Schatten)', ''];
     const mel = this._hass.states['binary_sensor.sonnen_licht_geaendert'];
-    if (!mel || mel.state !== 'on') return [kopf + ' (Extra-Runde ab ±35 %)', ''];
+    if (!mel || mel.state !== 'on') return [kopf + ' (Extra-Runde ab ±' + (el >= gr ? 35 : 50) + ' %)', ''];
     const lr = Date.parse(this._st(SCC_ENTITY).split('|')[0]), lx = Date.parse(this._st('input_datetime.sonnen_cam_extra_runde_zuletzt').replace(' ', 'T'));
     const ab = Math.max(Date.parse(mel.last_changed) + 300000, isNaN(lr) ? 0 : lr + 600000, isNaN(lx) ? 0 : lx + 1200000);
     return [kopf + ' (Extra-Runde ' + (ab > Date.now() ? 'um ' + this._zeit(ab) + ', wenn es so bleibt' : 'startet gleich') + ')', '#ffd60a'];
