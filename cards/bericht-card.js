@@ -1,3 +1,4 @@
+// bericht-card v0.37 (27.12.2026): Rekordseiten und Rekord-Kacheln 3 s, Werte-Seite 7 s
 // bericht-card v0.36 (27.12.2026): alle Werte samt Sauna und Himmel auf einer Seite
 // bericht-card v0.35 (27.12.2026): 4 Sekunden je Schritt
 // bericht-card v0.34 (27.12.2026): Summen als eigene Schritte; Balken im Knopf läuft von selbst weiter
@@ -610,7 +611,7 @@
       const zahl = (x, tag) => `<${tag} class="zahl" style="color:${x.farbe}" data-w="${x.wert}" data-n="${x.n}" data-e="${x.einheit}">${nf(0, x.n)}${x.einheit}</${tag}>`;
       for (const x of introRekorde(D, z)) {
         buehne(`<div class="held"><ha-icon class="an-${x.an}" icon="${x.icon.includes(':') ? x.icon : 'mdi:' + x.icon}" style="color:${x.farbe}"></ha-icon>${zahl(x, 'div')}<h3>${x.titel}</h3><p>${x.wann}</p></div>`);
-        await warten(4000); if (!aktiv()) return;
+        await warten(3000); if (!aktiv()) return;
       }
       // alle Werte auf einer Seite, kurz nacheinander
       const sum = introSummen(D, z, this._art);
@@ -622,7 +623,7 @@
       if (rek) {
         el.innerHTML = `<div class="sek">Rekorde</div><div class="grid gest" style="min-height:${H - 100}px;align-content:start">${rek}</div>${knopf('Zum Bericht')}`;
         el.querySelectorAll('.tile').forEach((t, i) => { t.style.animationDelay = i * .22 + 's'; });
-        await warten(8000); if (!aktiv()) return;
+        await warten(3000); if (!aktiv()) return;
       }
       ende();
     }
