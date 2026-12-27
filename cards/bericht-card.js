@@ -1,3 +1,4 @@
+// bericht-card v0.20 (27.12.2026): Banner KW 51 heute noch einmal zeigen
 // bericht-card v0.19 (27.12.2026): Reiter „Nacht“ öffnet den Nachtbericht
 // bericht-card v0.18 (27.12.2026): über das Banner große Highlights, die beim Wischen zur Kachel werden
 // bericht-card v0.17 (27.12.2026): letzter Stand bleibt auf dem Gerät; Abfragen gleichzeitig
@@ -776,7 +777,7 @@
     if (j.getDate() === 1 && j.getMonth() === 0) l.push({ art: 'jahr', id: `j${j.getFullYear() - 1}` });
     if (j.getDate() === 1) l.push({ art: 'monat', id: `m${vm.getFullYear()}-${vm.getMonth() + 1}` });
     if (j.getDay() === 1) l.push({ art: 'woche', id: `w${key(plus(j, -7))}` });
-    if (key(j) === '2026-12-27') l.push({ art: 'woche', id: 'w2026-12-14' });   // einmalig: letzte Woche schon heute
+    if (key(j) === '2026-12-27') l.push({ art: 'woche', id: 'w2026-12-14b' });   // einmalig: letzte Woche schon heute (erneut)
     return l;
   }
   const gesehen = async (H) => { try { const r = await H.connection.sendMessagePromise({ type: 'frontend/get_user_data', key: 'bericht_gesehen' }); return (r && r.value) || ''; } catch (e) { return ''; } };
