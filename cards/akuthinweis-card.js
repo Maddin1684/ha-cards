@@ -1,3 +1,4 @@
+// akuthinweis-card v1.38 (27.12.2026): Rauchalarm über das ganze Dashboard (alle Ansichten, alle Nutzer) mit „Verkleinern“ → Banner; neuer Melder = wieder volle Fläche; verschwindet erst, wenn alle Melder aus sind. Simulation im test-bereich.
 // akuthinweis-card v1.37 (25.12.2026): Tür offen, Badfenster, Sauger und Wäsche neustartfest – „seit“ und Gesehen-Merker aus dem Verlauf statt aus last_changed.
 // akuthinweis-card v1.36 (25.12.2026): Person/Tier nach HA-Neustart nicht mehr fälschlich – letzte Erkennung kommt aus input_datetime.kamera_*_zuletzt statt aus last_changed (springt beim Neustart auf „jetzt“).
 // akuthinweis-card v1.35 (25.12.2026): „Enyaq fertig geladen“/„Laden abgebrochen“ nach HA-Neustart nicht mehr fälschlich (zählt ab echtem Ladeende statt ab Neustart).
@@ -58,7 +59,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.37';
+const V = '1.38';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0, tier: 0, person_hof: 0, person_garten: 0, animal_hof: 0, animal_garten: 0, tuer: 1 };
@@ -68,6 +69,7 @@ const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158'
 // Simulierte Meldungen (nur Test). g = Gruppe im Test-Panel, kurz = Text in der Pille,
 // sheet = Entscheidung per Knopf, sprung = Antippen springt zur Karte (gilt als gesehen), dauer = s bis weg
 const SZ = [
+  { g: 'Alarm', k: 'rauch', n: 'Rauchalarm', kurz: 'Rauch', c: C.rot, i: 'phu:smoke-detector', t: 'Rauchmelder ausgelöst!', s: '' },
   // bisherige Akuthinweise (Zustand)
   { g: 'Bisher', k: 'tuer', n: 'Tür offen', kurz: 'Tür', c: C.rot, i: 'mdi:door-open', t: 'Haustür offen', s: 'seit 22:01 Uhr', sprung: 'Türen und Fenster' },
   { g: 'Bisher', k: 'person', n: 'Person', kurz: 'Hof', c: C.rot, i: 'mdi:walk', t: 'Person im Hof', s: 'Hof-Kamera · gerade eben', bild: 'hof' },
@@ -566,7 +568,8 @@ class AkuthinweisCard extends HTMLElement {
       </div></ha-card>`;
     this.shadowRoot.querySelectorAll('.seg button').forEach(b => b.onclick = () => { this._pos = b.dataset.p; this._render(); this.connectedCallback(); if (this._akt) this._zeig(this._akt, true); });
     this.shadowRoot.querySelectorAll('.p button').forEach(b => b.onclick = () => {
-      if (b.dataset.k) { const m = SZ.find(s => s.k === b.dataset.k), r = this._ruhe(m);
+      if (b.dataset.k === 'rauch') { this._weg(); if (window.rauchWaechter) window.rauchWaechter.demo(); }
+      else if (b.dataset.k) { const m = SZ.find(s => s.k === b.dataset.k), r = this._ruhe(m);
         if (r) { const h = RUHE[m.k] ?? RUHE_STD; this._hinweis(`Schon gesehen – kommt frühestens in ${r > 3600e3 ? Math.ceil(r / 3600e3) + ' Std.' : Math.ceil(r / 60e3) + ' Min.'} wieder (Ruhe ${h < 1 ? h * 60 + ' Min.' : h + ' Std.'})`); }
         else this._zeig(m, true); }
       else if (b.dataset.a === 'reset') { this._seen = {}; this._hinweis('Gesehen-Liste geleert'); }
@@ -719,6 +722,115 @@ class AkuthinweisCard extends HTMLElement {
     this._tt = setTimeout(() => { if (this._c.demo) this._zeig(SZ.find(s => s.k === 'wind'), true); else { this._sperre = false; this._weg(); this._pruefe(); } }, 1800);
   }
 }
+// ---------- v1.38: Rauchalarm über das ganze Dashboard (A2) ----------
+// Eigenständig: liest hass direkt aus <home-assistant>, läuft deshalb auf jeder Ansicht und jedem Dashboard, unabhängig davon, ob dort eine akuthinweis-card steckt.
+// Volle Fläche; „Verkleinern“ → Banner über den Karten. Jeder weitere Melder holt die volle Fläche zurück. Weg erst, wenn alle Melder wieder „off“ melden
+// (fällt ein ausgelöster Melder aus – nicht verfügbar –, bleibt der Alarm stehen).
+// Melder und Raumnamen kommen aus HA (Gruppe, sonst alle Sensoren der Klasse „smoke“) – keine Namen hier im öffentlichen Repo
+const RAUCH_GRUPPE = 'binary_sensor.rauchmelder';
+let RAUCH_L = [];
+function rauchMelder(h) {
+  const g = ((st(h, RAUCH_GRUPPE) || {}).attributes || {}).entity_id;
+  const L = Array.isArray(g) && g.length ? g : Object.keys(h.states).filter((e) => e.startsWith('binary_sensor.') && (h.states[e].attributes || {}).device_class === 'smoke');
+  if (L.length) RAUCH_L = L; return RAUCH_L;
+}
+const rauchName = (h, e) => (String(((st(h, e) || {}).attributes || {}).friendly_name || '').replace(/^Rauchmelder\s+|\s+(Smoke|Alarm)[ -]?Status$/gi, '').trim() || 'Rauchmelder').replace(/[<>&"]/g, '');
+const CSS_RAUCH = `
+:host{all:initial}
+*{box-sizing:border-box}
+.a{position:fixed;pointer-events:auto;overflow:hidden;color:#fff;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:contain}
+.a::before{content:'';position:absolute;inset:0;background:#ff453a;opacity:0;animation:puls 1.4s ease-in-out infinite;pointer-events:none}
+@keyframes puls{50%{opacity:.24}}
+.in{position:relative}
+.i{display:grid;place-items:center;background:#ff453a;color:#000;flex:none}
+.i ha-icon{display:flex}
+.t{font-weight:600;color:#ff7b73;line-height:1.25}
+.s{color:#ffd0cc;line-height:1.4;font-variant-numeric:tabular-nums}
+.r{display:flex;flex-wrap:wrap;gap:6px}
+.r span{background:rgba(255,69,58,.38);font-weight:600}
+button{font:inherit;color:#fff;border:0;cursor:pointer;background:rgba(118,118,128,.55)}
+button:focus-visible,.klein:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.gross{inset:0;background:rgba(50,20,24,.96);display:flex;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 20px) 20px calc(env(safe-area-inset-bottom,0px) + 20px)}
+.gross .in{margin:auto;max-width:620px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.gross .i{width:112px;height:112px;border-radius:30px;margin-bottom:26px}
+.gross .i ha-icon{--mdc-icon-size:66px}
+.gross .t{font-size:30px}
+.gross .s{font-size:17px;margin-top:8px}
+.gross .r{justify-content:center;margin-top:20px;gap:8px}
+.gross .r span{font-size:20px;padding:7px 16px;border-radius:18px}
+.gross button{margin-top:40px;font-size:17px;min-height:50px;padding:0 30px;border-radius:25px}
+.klein{border-radius:18px;border:1px solid rgba(255,69,58,.8);background:rgba(58,28,33,.96);box-shadow:0 10px 28px rgba(0,0,0,.4);padding:11px 14px;cursor:pointer}
+.klein .in{display:flex;gap:12px;align-items:center}
+.klein .i{width:44px;height:44px;border-radius:12px}
+.klein .i ha-icon{--mdc-icon-size:27px}
+.klein .t{font-size:16px}
+.klein .s{font-size:12px;margin-top:1px}
+.klein .r{margin-top:6px}
+.klein .r span{font-size:12px;padding:2px 9px;border-radius:10px}
+.klein button{display:none}
+@media (max-height:480px){.gross .i{width:64px;height:64px;border-radius:18px;margin-bottom:10px}.gross .i ha-icon{--mdc-icon-size:38px}.gross .t{font-size:24px}.gross .r{margin-top:10px}.gross button{margin-top:14px}}
+@media (prefers-reduced-motion:reduce){.a::before{animation:none;opacity:.12}}
+`;
+class RauchWaechter {
+  constructor() { this.an = new Set(); this.klein = false; this.sig = ''; this.hilf = Object.create(AkuthinweisCard.prototype);
+    this.tick = this.tick.bind(this); setInterval(this.tick, 1000);
+    document.addEventListener('visibilitychange', this.tick); window.addEventListener('resize', () => this.lage()); this.tick(); }
+  hass() { const ha = document.querySelector('home-assistant'); return ha && ha.hass; }
+  tick() { try { this.pruefe(); } catch (e) { console.warn('rauchalarm', e); } }
+  pruefe() {
+    const h = this.hass(); if (!h || !h.states) return;
+    let neu = false;
+    for (const e of rauchMelder(h)) { const z = v(h, e); if (z === 'on') { if (!this.an.has(e)) { this.an.add(e); neu = true; } } else if (z === 'off') this.an.delete(e); }
+    if (this.an.size) this.sim = null;
+    if (this.sim && Date.now() > this.sim.bis) this.sim = null;
+    if (!this.an.size && !this.sim) { if (this.host) this.weg(); return; }
+    if (neu) this.klein = false;
+    const liste = this.an.size ? [...this.an] : [];
+    const raeume = this.sim ? this.sim.raeume : liste.map((e) => rauchName(h, e));
+    let ab = this.sim ? this.sim.t : Infinity;
+    for (const e of liste) { if (v(h, e) !== 'on') continue; const t = echtMs(h, e); ab = Math.min(ab, t === null ? Date.parse(lc(h, e)) : t); }
+    if (isFinite(ab)) this.ab = ab;
+    const tz = v(h, Object.keys(h.states).find((e) => e.startsWith('lock.'))), tuer = this.sim ? '' : ['unlocked', 'open'].includes(tz) ? 'Haustür aufgeschlossen' : tz === 'unlocking' ? 'Haustür wird aufgeschlossen' : ['locked', 'locking', 'jammed'].includes(tz) ? 'Haustür noch abgeschlossen' : '';
+    // Offenes HA-Fenster (modal) sperrt alles dahinter – dann nur Banner, volle Fläche kommt nach dem Schließen
+    this.zeig({ raeume, text: [this.sim ? 'Simulation' : '', this.ab ? `seit ${uhr(this.ab)} Uhr` : '', tuer].filter(Boolean).join(' · '), klein: this.klein || this.modal(), neu });
+  }
+  modal() {
+    const ha = document.querySelector('home-assistant'), sr = ha && ha.shadowRoot; if (!sr) return false;
+    const q = [...sr.children].filter((x) => x.localName !== 'home-assistant-main'); let i = 0;
+    while (q.length && i++ < 1500) { const el = q.shift(); if (el.localName === 'dialog' && el.matches(':modal')) return true; if (el.shadowRoot) q.push(...el.shadowRoot.children); q.push(...el.children); }
+    return false;
+  }
+  zeig(m) {
+    if (!this.host) { const d = this.host = document.createElement('div'); d.setAttribute('data-rauchalarm', V);
+      d.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none;z-index:2147483600';
+      if ('popover' in HTMLElement.prototype) d.setAttribute('popover', 'manual');
+      d.attachShadow({ mode: 'open' }).innerHTML = `<style>${CSS_RAUCH}</style><div class="a" role="alert"></div>`;
+      this.el = d.shadowRoot.querySelector('.a'); document.body.appendChild(d); this.sig = ''; this.war = null;
+      this.el.addEventListener('click', (e) => { if (e.target.closest('button')) { this.klein = true; this.tick(); } else if (this.el.classList.contains('klein')) this.tipp(); });
+      this.el.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === this.el) { e.preventDefault(); this.tipp(); } }); }
+    document.querySelectorAll('[data-akuthinweis]').forEach((x) => { x.style.visibility = 'hidden'; });   // andere Meldungen warten
+    const sig = m.raeume.join() + '|' + m.text;
+    if (sig !== this.sig) { this.sig = sig;
+      this.el.innerHTML = `<div class="in"><div class="i"><ha-icon icon="phu:smoke-detector"></ha-icon></div><div><div class="t">Rauchmelder ausgelöst!</div><div class="s">${m.text}</div><div class="r">${m.raeume.map((x) => `<span>${x}</span>`).join('')}</div></div><button type="button">Verkleinern</button></div>`; }
+    if (m.klein !== this.war || m.neu) { this.war = m.klein; this.el.className = 'a ' + (m.klein ? 'klein' : 'gross'); this.el.tabIndex = m.klein ? 0 : -1;
+      try { if (this.host.matches(':popover-open')) this.host.hidePopover(); this.host.showPopover(); } catch (e) { /* ohne Popover reicht z-index */ } }
+    this.lage();
+  }
+  lage() {
+    if (!this.el) return; const s = this.el.style;
+    if (!this.war) { s.left = s.top = s.width = ''; return; }
+    const w = Math.min(560, window.innerWidth - 20), p = this.hilf._personen();
+    Object.assign(s, { width: w + 'px', left: (window.innerWidth - w) / 2 + 'px', top: (p ? p.bottom + 14 : this.hilf._kopfUnten() + 8) + 'px' });
+  }
+  tipp() {   // Banner antippen: zum roten Kasten unter „Sicherheit“; gibt es ihn hier nicht, wieder volle Fläche
+    if (this.sim) { this.sim = null; this.tick(); return; }
+    const el = this.hilf._finde('rauchmelder-alarm-card');
+    if (el && el.getBoundingClientRect().height > 0) { const z = this.hilf._karteVon(el) || el; z.style.scrollMarginTop = (this.el.getBoundingClientRect().bottom + 10) + 'px'; z.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    this.klein = false; this.tick();
+  }
+  demo() { this.klein = false; this.sim = { raeume: ['Raum 1', 'Raum 2'], t: Date.now(), bis: Date.now() + 60e3 }; this.tick(); }
+  weg() { this.host.remove(); this.host = this.el = null; this.ab = 0; this.klein = false; document.querySelectorAll('[data-akuthinweis]').forEach((x) => { x.style.visibility = ''; }); }
+}
 // v1.14: Haustür-Regler fürs HA-Kamerafenster – erst „Haustür öffnen“ tippen, dann roter Schieberegler (ganz nach rechts = öffnen)
 class AkutTuer extends HTMLElement {
   static alle = new Set();
@@ -797,6 +909,7 @@ button ha-icon{--mdc-icon-size:22px;display:flex}
 }
 if (!customElements.get('akut-tuer')) customElements.define('akut-tuer', AkutTuer);
 if (!customElements.get('akuthinweis-card')) customElements.define('akuthinweis-card', AkuthinweisCard);
+if (!window.rauchWaechter) window.rauchWaechter = new RauchWaechter();
 window.customCards = window.customCards || [];
 window.customCards.push({ type: 'akuthinweis-card', name: 'Akuthinweis', description: 'Akuthinweis-Banner oben/unten mit Entscheidungs-Sheet' });
 })();
