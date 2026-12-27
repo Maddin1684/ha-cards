@@ -1,3 +1,4 @@
+// bericht-card v0.53 (28.12.2026): Eintrag „Bericht“ morgens (5–11 Uhr) mit Mond und zzz für den Nachtbericht; Woche/Monat/Jahr gehen ganztägig vor
 // bericht-card v0.52 (27.12.2026): wieder Popup, nur der Ablauf vollflächig
 // bericht-card v0.51 (27.12.2026): Fenster vollflächig
 // bericht-card v0.50 (27.12.2026): Ablauf vollflächig mit Fortschrittsstrichen, Bericht danach im Popup
@@ -1026,15 +1027,39 @@
         ha-heading-badge:not(:defined) { display:inline-flex; align-items:center; gap:3px; color:var(--secondary-text-color); font-size:14px; }
         .sym { display:inline-block; width:14px; height:14px; background:linear-gradient(105deg, #ffffff 36%, #636366 50%, #ffffff 64%) 100% 0 / 260% 100%; -webkit-mask:${BALKEN}; mask:${BALKEN}; animation:schimmer 2.4s ease-in-out infinite; }
         @keyframes schimmer { 0% { background-position:100% 0; } 60%, 100% { background-position:0 0; } }
-        @media (prefers-reduced-motion:reduce) { .sym { animation:none; } }</style><ha-heading-badge role="button" tabindex="0" aria-label="Neuen Bericht öffnen"><span slot="icon" class="sym"></span>Bericht</ha-heading-badge>`;
-      this.shadowRoot.querySelector('ha-heading-badge').addEventListener('click', (e) => { e.stopPropagation(); const f = faellig()[0]; oeffnen(null, f ? f.art : 'woche'); });
+        .mond { display:none; position:relative; width:19px; height:14px; color:#ffffff; }
+        .mond ha-icon { position:absolute; left:0; top:0; display:flex; --mdc-icon-size:14px; }
+        .mond b { position:absolute; font:500 7px/1 sans-serif; opacity:0; animation:zzz 2.8s ease-in-out infinite; }
+        .mond b:nth-of-type(1) { left:11px; top:5px; } .mond b:nth-of-type(2) { left:14px; top:1px; animation-delay:.5s; } .mond b:nth-of-type(3) { left:17px; top:-4px; animation-delay:1s; }
+        @keyframes zzz { 0% { opacity:0; transform:translateY(3px); } 40% { opacity:1; } 100% { opacity:0; transform:translateY(-4px); } }
+        .nacht .sym { display:none; } .nacht .mond { display:inline-block; }
+        @media (prefers-reduced-motion:reduce) { .sym, .mond b { animation:none; } .mond b { opacity:1; } }</style><ha-heading-badge role="button" tabindex="0" aria-label="Neuen Bericht öffnen"><span slot="icon"><span class="sym"></span><span class="mond"><ha-icon icon="mdi:weather-night"></ha-icon><b>z</b><b>z</b><b>z</b></span></span>Bericht</ha-heading-badge>`;
+      this.shadowRoot.querySelector('ha-heading-badge').addEventListener('click', (e) => { e.stopPropagation(); const f = faellig()[0];
+        if (!f && this._istNacht() && window.nachtbericht) window.nachtbericht.oeffnen(this._hass); else oeffnen(null, f ? f.art : 'woche'); });
+      this._zeigen();
     }
-    set hass(h) { this._zeigen(); }
+    set hass(h) { this._hass = h; this._zeigen(); }
     connectedCallback() { this._zeigen(); this._t = setInterval(() => this._zeigen(), 60e3); }
     disconnectedCallback() { clearInterval(this._t); }
-    // die Hülle von HA mit ausblenden, sonst bliebe eine Lücke in der Zeile
-    _zeigen() { const an = faellig().length > 0; this.hidden = !an; this.style.display = an ? '' : 'none';
-      const h = this.parentElement; if (h && h.localName === 'hui-heading-badge') h.style.display = an ? '' : 'none'; }
+    // Nacht: 5 bis 11 Uhr und nur, wenn der Nachtbericht der letzten Nacht da ist
+    _istNacht() { const h = new Date().getHours(), g = new Date(); g.setDate(g.getDate() - 1);
+      return h >= 5 && h < 11 && !!this._N && this._N === key(g).replace(/-/g, ''); }
+    _nachtSuchen() {   // höchstens alle 5 Minuten nachsehen
+      const h = new Date().getHours();
+      if (h < 5 || h >= 11 || !this._hass || !window.nachtbericht || Date.now() - (this._gesucht || 0) < 300e3) return;
+      this._gesucht = Date.now();
+      window.nachtbericht.status(this._hass).then((st) => { this._N = st && st.N; this._zeigen(); }).catch(() => {});
+    }
+    // Woche/Monat/Jahr gehen vor (ganztägig); sonst morgens der Mond. Die Hülle von HA mit ausblenden, sonst bliebe eine Lücke in der Zeile
+    _zeigen() {
+      const bericht = faellig().length > 0;
+      if (!bericht) this._nachtSuchen();
+      const nacht = !bericht && this._istNacht(), an = bericht || nacht;
+      this.hidden = !an; this.style.display = an ? '' : 'none';
+      const h = this.parentElement; if (h && h.localName === 'hui-heading-badge') h.style.display = an ? '' : 'none';
+      const b = this.shadowRoot && this.shadowRoot.querySelector('ha-heading-badge');
+      if (b) { b.classList.toggle('nacht', nacht); b.setAttribute('aria-label', nacht ? 'Nachtbericht öffnen' : 'Neuen Bericht öffnen'); }
+    }
   }
   class BerichtBanner extends HTMLElement {
     setConfig(c) { this._c = c || {}; }
