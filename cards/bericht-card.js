@@ -1,3 +1,4 @@
+// bericht-card v0.18 (27.12.2026): über das Banner große Highlights, die beim Wischen zur Kachel werden
 // bericht-card v0.17 (27.12.2026): letzter Stand bleibt auf dem Gerät; Abfragen gleichzeitig
 // bericht-card v0.16 (27.12.2026): Jahresreiter zeigt das laufende Jahr bis zum letzten abgeschlossenen Monat
 // bericht-card v0.15 (27.12.2026): UV (ohne kurze Ausreißer) und Polarlicht-Nächte
@@ -382,7 +383,27 @@
     const wg = summe(D.wasch, t); if (wg) add('kg', 'tshirt-crew-outline', C.blue, `≈ ${nf(wg * 6)} kg`, 'Wäsche gewaschen (6 kg je Gang)');
     return f.sort((a, b) => a[0] - b[0]).slice(0, 6).map((x) => x[1]).join('');
   }
-  function inhalt({ D }, z, art, wurf) {
+  // Große Ansicht (nur über das Banner): Highlights erst groß, beim Wischen werden sie zur normalen Kachel
+  function highlights(D, z, art) {
+    const t = z.tage, l = [], wort = art === 'woche' ? 'Woche' : art === 'monat' ? 'Monat' : 'Jahr', der = art === 'woche' ? 'Die Woche' : art === 'monat' ? 'Der Monat' : 'Das Jahr';
+    const teil = (id, icon, farbe, wert, n, einheit, titel, text, html) => { if (html && wert != null) l.push({ id, icon, farbe, wert, n, einheit, titel, text, html }); };
+    const warm = extrem(D.temp, t, 'max'), kalt = extrem(D.temp, t, 'min', 'min'), rek = rekorde(D, z);
+    if (warm && kalt) teil('rekorde', 'trophy', C.yellow, warm[1], 1, '°', `Rekorde: ${wort}`, `So warm war es am ${am(warm[0])} Am kältesten war es am ${am(kalt[0])} mit ${nf(kalt[1], 1)}°.`, `<div class="grid">${rek}</div>`);
+    const re = summe(D.regen, t), nass = extrem(D.regen, t, 'v');
+    if (re > 0) teil('regen', 'weather-pouring', C.blue, re, 1, ' mm', 'Regen', `${der} brachte Wasser von oben. Am meisten am ${am(nass[0])} mit ${nf(nass[1], 1)} mm.`, balken('Regen', D.regen, z, { farbe: C.blue, einheit: 'mm', n: 1 }));
+    const so = summe(D.solar, t), best = extrem(D.solar, t, 'v');
+    if (so > 0) teil('solar', 'solar-power', C.yellow, so, 0, ' kWh', 'Solar', `Dein Dach hat geliefert. Der beste Tag war ${am(best[0])} mit ${nf(best[1], 1)} kWh.`, balken('Solar', D.solar, z, { farbe: C.yellow, einheit: 'kWh', n: 1, gut: 1 }));
+    const km = summe(D.km, t), weit = extrem(D.km, t, 'v');
+    if (km > 0) teil('km', 'car-electric', C.cyan, km, 0, ' km', 'Enyaq', `So weit ging es. Die weiteste Fahrt war am ${am(weit[0])} mit ${nf(weit[1])} km.`, balken('Gefahren', D.km, z, { farbe: C.cyan, einheit: 'km' }));
+    const pe = (summe(D.hofP, t) || 0) + (summe(D.gartenP, t) || 0), ti = (summe(D.hofT, t) || 0) + (summe(D.gartenT, t) || 0);
+    if (pe + ti > 0) teil('kamera', 'cctv', C.red, pe + ti, 0, '', 'Besuch vor der Kamera', `${nf(pe)} × Person und ${nf(ti)} × Tier in Hof und Garten.`, kameraTeil(D, z));
+    return l;
+  }
+  const grossHtml = (l) => l.map((x, i) => `<section class="gz" data-i="${i}"><div class="gs">
+    <div class="held"><ha-icon icon="mdi:${x.icon}" style="color:${x.farbe}"></ha-icon><div class="zahl" style="color:${x.farbe}" data-w="${x.wert}" data-n="${x.n}" data-e="${x.einheit}">${nf(x.wert, x.n)}${x.einheit}</div><h3>${x.titel}</h3><p>${x.text}</p>${i ? '' : '<small>Nach oben wischen</small>'}</div>
+    <div class="gk">${x.html}</div></div></section>`).join('');
+  function inhalt({ D }, z, art, wurf, gross) {
+    const hl = gross ? highlights(D, z, art) : [], oben = (id) => hl.some((x) => x.id === id);
     const sek = (titel, h) => (h ? `<div class="sek">${titel}</div>${h}` : '');
     const raster = (h) => (h ? `<div class="grid">${h}</div>` : '');
     const boeF = (v) => (v >= 140 ? C.purple : v >= 105 ? C.red : v >= 65 ? C.orange : '#e5e5ea');
@@ -395,17 +416,18 @@
       sk = kachel('thermometer-high', C.red, `${nf(heiss[1])} °C`, `Höchstwert · ${am(heiss[0])}`);
       if (art !== 'woche') sk += kachel('fire', C.orange, nf(z.tage.filter((k) => D.sauna[k] && D.sauna[k].max >= 60).length), `Saunatage${seit(D.sauna, z)}`);
     }
-    return sek('Rekorde', raster(rekorde(D, z))) +
-      sek('Wetter', temperatur(D.temp, z) + balken('Regen', D.regen, z, { farbe: C.blue, einheit: 'mm', n: 1 }) + balken('Stärkste Böen', D.boe, z, { farbe: boeF, einheit: 'km/h', agg: maxi, f: 'max' })) +
-      sek('Energie &amp; Wasser', balken('Netzbezug', D.strom, z, { farbe: C.red, einheit: 'kWh', gut: -1 }) + balken('Solar', D.solar, z, { farbe: C.yellow, einheit: 'kWh', n: 1, gut: 1 }) + balken('Wasser', D.wasser, z, { farbe: C.blue, einheit: 'm³', n: 2, gut: -1 })) +
+    const bk = (id, ...a) => (oben(id) ? '' : balken(...a));
+    return grossHtml(hl) + (oben('rekorde') ? '' : sek('Rekorde', raster(rekorde(D, z)))) +
+      sek('Wetter', temperatur(D.temp, z) + bk('regen', 'Regen', D.regen, z, { farbe: C.blue, einheit: 'mm', n: 1 }) + balken('Stärkste Böen', D.boe, z, { farbe: boeF, einheit: 'km/h', agg: maxi, f: 'max' })) +
+      sek('Energie &amp; Wasser', balken('Netzbezug', D.strom, z, { farbe: C.red, einheit: 'kWh', gut: -1 }) + bk('solar', 'Solar', D.solar, z, { farbe: C.yellow, einheit: 'kWh', n: 1, gut: 1 }) + balken('Wasser', D.wasser, z, { farbe: C.blue, einheit: 'm³', n: 2, gut: -1 })) +
       sek('Himmel', (D.uv && maxi(D.uv, z.tage, 'v') != null ? balken('UV-Index höchster Wert', D.uv, z, { farbe: uvF, einheit: '', agg: maxi, f: 'v' }) : '') +
         (summe(D.flug, z.tage) != null ? balken(`Flugzeuge über Elm${seit(D.flug, z)}`, D.flug, z, { farbe: C.cyan, einheit: '' }) : '') +
         (summe(D.blitz, z.tage) > 0 ? balken('Blitze', D.blitz, z, { farbe: C.yellow, einheit: '' }) : '') +
         raster((summe(D.blitz, z.tage) === 0 ? kachel('lightning-bolt', C.yellow, '0', 'Blitze') : '') +
           (summe(D.polar, z.tage) != null ? kachel('aurora', C.purple, nf(summe(D.polar, z.tage)), `Polarlicht-Nächte${seit(D.polar, z)}`) : ''))) +
       (maxi(D.puffer, z.tage) != null ? sek('Solar-Puffer', balken('Höchste Temperatur', D.puffer, z, { farbe: C.orange, einheit: '°C', n: 1, agg: maxi, f: 'max' })) : '') +
-      sek('Enyaq', balken('Gefahren', D.km, z, { farbe: C.cyan, einheit: 'km' })) +
-      `<div id="kam">${sek('Kamera', kameraTeil(D, z))}</div>` +
+      sek('Enyaq', bk('km', 'Gefahren', D.km, z, { farbe: C.cyan, einheit: 'km' })) +
+      (oben('kamera') ? '' : `<div id="kam">${sek('Kamera', kameraTeil(D, z))}</div>`) +
       sek('Wäsche', raster((wasch != null ? kachel('washing-machine', C.blue, nf(wasch), `Waschgänge${seit(D.wasch, z)}`) : '') + (trock != null ? kachel('tumble-dryer', C.blue, nf(trock), `Trockner-Ladungen${seit(D.trockner, z)}`) : ''))) +
       sek('Sauna', raster(sk)) + sek(`Fun Facts <small>${z.titel}</small>`, raster(funfacts(D, z, wurf + art + z.titel)));
   }
@@ -451,12 +473,19 @@
     .inf.on { color:var(--primary-text-color); }
     .leg { display:flex; gap:12px; justify-content:center; font-size:10px; color:var(--secondary-text-color); margin-top:4px; }
     .leg i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:4px; }
+    .gz { position:relative; }
+    .gs { position:sticky; top:0; }
+    .held { position:absolute; left:0; right:0; top:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 14px; will-change:transform,opacity; pointer-events:none; }
+    .held ha-icon { --mdc-icon-size:58px; margin-bottom:8px; } .held .zahl { font-size:62px; font-weight:700; letter-spacing:-.035em; line-height:1.05; white-space:nowrap; }
+    .held h3 { font-size:24px; margin:10px 0 0; } .held p { font-size:16px; line-height:1.45; color:var(--secondary-text-color); margin:8px 0 0; } .held small { font-size:12px; opacity:.45; margin-top:20px; }
+    .gk { opacity:0; will-change:transform,opacity; padding-top:6px; } .gk .box { margin-bottom:0; }
+    @media (prefers-reduced-motion:reduce) { .held { display:none; } .gk { opacity:1; } }
     .lade { padding:24px; text-align:center; color:var(--secondary-text-color); font-size:13px; }
     @media (prefers-reduced-motion:reduce) { .bar { transform:none; } .box.go .bar { animation:none; } }
   `;
 
   class BerichtCard extends HTMLElement {
-    setConfig(c) { this._c = c || {}; this._wurf = String(Math.random()); this._art = ARTEN[this._c.art] ? this._c.art : 'woche'; this._ab = -1; }
+    setConfig(c) { this._c = c || {}; this._wurf = String(Math.random()); this._art = ARTEN[this._c.art] ? this._c.art : 'woche'; this._ab = -1; this._gross = !!this._c.gross; }
     getCardSize() { return 12; }
     getGridOptions() { return { columns: 'full', rows: 'auto' }; }
     set hass(h) {
@@ -475,12 +504,36 @@
       r.addEventListener('click', (e) => {
         const p = e.composedPath();
         const b = p.find((x) => x.dataset && (x.dataset.art || x.dataset.n));
-        if (b) { if (b.dataset.art) { this._art = b.dataset.art; this._ab = -1; } else this._ab = Math.min(-1, this._ab + +b.dataset.n); this._render(); return; }
+        if (b) { this._gross = false; if (b.dataset.art) { this._art = b.dataset.art; this._ab = -1; } else this._ab = Math.min(-1, this._ab + +b.dataset.n); this._render(); return; }
         this._zeige(p.find((x) => x.classList && x.classList.contains('bar')));
       });
       r.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { const g = e.composedPath()[0]; if (g.classList && g.classList.contains('bar')) { e.preventDefault(); this._zeige(g); } } });
       // Balken bauen sich erst auf, wenn die Grafik im Bild ist
       this._io = new IntersectionObserver((l) => l.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('go'); this._io.unobserve(x.target); } }), { threshold: .2 });
+    }
+    // Höhen setzen und beim Wischen mitrechnen: Held schrumpft weg, Kachel rückt ein, Balken bauen sich auf
+    _grossStart() {
+      const sc = this.parentElement, l = [...this.shadowRoot.querySelectorAll('.gz')];
+      if (!sc || !l.length) return;
+      const kl = (x) => Math.max(0, Math.min(1, x)), w = (x) => x * x * (3 - 2 * x);
+      const malen = () => {
+        const H = sc.clientHeight, oben = sc.getBoundingClientRect().top;
+        l.forEach((e) => {
+          const k = e.querySelector('.gk'), gs = e.querySelector('.gs'), held = e.querySelector('.held'), zahl = held.querySelector('.zahl');
+          const kh = k.offsetHeight, L = Math.max(H * .7, H * .95 - kh);
+          gs.style.height = kh + 'px'; e.style.height = kh + L + 'px'; held.style.height = H * .72 + 'px';
+          const r = e.getBoundingClientRect().top - oben, rein = kl((H * .85 - r) / (H * .7)), lauf = kl(-r / L), m = w(kl((lauf - .15) / .6));
+          zahl.textContent = nf(+zahl.dataset.w * w(rein), +zahl.dataset.n) + zahl.dataset.e;
+          held.style.opacity = w(kl(rein * 1.4)) * (1 - kl(m * 1.7)); held.style.transform = `translateY(${-m * H * .22}px) scale(${1 - m * .5})`;
+          k.style.opacity = kl((m - .35) * 2); k.style.transform = `translateY(${(1 - m) * H * .18}px) scale(${1.08 - .08 * m})`;
+          if (m > .55) k.querySelectorAll('.box').forEach((b) => b.classList.add('go'));
+        });
+      };
+      if (this._ab_) sc.removeEventListener('scroll', this._ab_);
+      let warte = false;
+      this._ab_ = () => { if (warte) return; warte = true; requestAnimationFrame(() => { warte = false; if (this._gross) malen(); }); };
+      sc.addEventListener('scroll', this._ab_, { passive: true });
+      malen(); setTimeout(malen, 500);
     }
     _zeige(g) {
       if (!g) return;
@@ -510,7 +563,8 @@
       // Woche und Monat: Kamera aus den Aufnahmen nachladen
       const cl = this._art !== 'jahr' && darf(this._hass, 'sicherheit_kamera') ? clips(this._hass, z) : null;
       const D = erlaubt(this._hass, cl && cl.daten ? { ...this._d.D, ...cl.daten } : this._d.D);
-      const html = inhalt({ D }, z, this._art, this._wurf);
+      const gross = this._gross && !matchMedia('(prefers-reduced-motion:reduce)').matches;
+      const html = inhalt({ D }, z, this._art, this._wurf, gross);
       if (cl && !cl.daten) cl.p.then((k) => { const el = r.getElementById('kam'), jetzt = zeitraum(this._art, this._ab);
         if (!el || jetzt.titel !== z.titel) return;
         const t = kameraTeil(k, z); el.innerHTML = t ? `<div class="sek">Kamera</div>${t}` : '';
@@ -519,7 +573,8 @@
       if (still && this._stand === stand) return;   // beim Nachladen nichts neu aufbauen
       this._stand = stand;
       r.getElementById('in').innerHTML = html;
-      this._io.disconnect(); r.querySelectorAll('.box').forEach((b) => this._io.observe(b));
+      this._io.disconnect(); r.querySelectorAll('.box').forEach((b) => { if (!b.closest('.gk')) this._io.observe(b); });
+      if (gross) requestAnimationFrame(() => this._grossStart());
     }
   }
 
@@ -743,13 +798,13 @@
     .x { flex:none; width:32px; height:32px; border-radius:50%; border:0; padding:0; background:rgba(120,120,128,.32); color:rgba(235,235,245,.75); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:inset 0 .5px 0 rgba(255,255,255,.25); }
     .x ha-icon { --mdc-icon-size:18px; display:flex; }
   `;
-  function oeffnen(H, art) {
+  function oeffnen(H, art, gross) {
     const ha = document.querySelector('home-assistant'); H = (ha && ha.hass) || H; if (!H) return;
     const host = document.createElement('div'), r = host.attachShadow({ mode: 'open' });
     r.innerHTML = `<style>${WCSS}</style><div class="w"><div class="dim"></div><div class="sh" role="dialog" aria-label="Bericht"><div class="gr"></div>
       <div class="top"><h2><span id="h"></span></h2><button class="x" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="bd"></div></div></div>`;
     const wrap = r.querySelector('.w'), bd = r.querySelector('.bd');
-    const k = document.createElement('bericht-card'); k.setConfig({ art, fenster: true });
+    const k = document.createElement('bericht-card'); k.setConfig({ art, fenster: true, gross: !!gross });
     k.onTitel = (a) => { r.getElementById('h').textContent = ARTEN[a][1]; };
     bd.appendChild(k); k.hass = H;
     const zu = () => { wrap.classList.remove('on'); document.removeEventListener('keydown', taste); window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: false } })); setTimeout(() => { try { if (host.hidePopover) host.hidePopover(); } catch (e) {} host.remove(); }, 450); };
@@ -815,7 +870,7 @@
     }
     async _tipp() {
       const f = this._f; if (!f) return;
-      oeffnen(this._hass, f.art);
+      oeffnen(this._hass, f.art, true);
       if (this._c.immer) return;
       const alt = (await gesehen(this._hass)).split(',').filter(Boolean).slice(-6);
       try { await this._hass.connection.sendMessagePromise({ type: 'frontend/set_user_data', key: 'bericht_gesehen', value: [...alt, f.id].join(',') }); } catch (e) {}
