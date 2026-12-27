@@ -1,8 +1,9 @@
+// bewegung.js v1.1 (28.12.2026): formen-test-card mit drei Stufen 10 / 14 / 18 zum Vergleichen
 // bewegung.js v1.0 (28.12.2026): gemeinsame Apple-Bewegungen fuer alle Karten – Druckgefuehl + Haptik (B), Symbolwechsel (E), rollende Ziffern (F); formen-test-card (C, nur Test-Bereich).
 // Eine Datei fuer alle Karten: Die Karten rufen window.__rolle / window.__wechsel nur auf, wenn es sie gibt – ohne diese Ressource laeuft alles wie vorher.
 // Bewegt wird nur beim Tippen oder wenn sich ein Wert aendert, nur transform/opacity, nie ausserhalb des Bildschirms; 'Bewegung reduzieren' schaltet alles ab.
 (() => {
-  if (window.__bewegung) return; window.__bewegung = '1.0';
+  if (window.__bewegung) return; window.__bewegung = '1.1';
   const ruhe = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   const WEICH = 'cubic-bezier(.32,.72,0,1)';
   const FEDER = window.CSS && CSS.supports && CSS.supports('transition-timing-function', 'linear(0,1)')
@@ -87,17 +88,17 @@
   };
 
   // ---------- C (nur Test-Bereich): dieselbe Karte mit runderen Innenkaesten, umschaltbar ----------
-  // type: custom:formen-test-card · radius: 18 · card: { … beliebige eigene Karte … }
+  // type: custom:formen-test-card · card: { … beliebige eigene Karte … }
   const TAG = 'formen-test-card'; if (customElements.get(TAG)) return;
   class F extends HTMLElement {
-    setConfig(c) { if (!c || !c.card) throw new Error('card fehlt'); this._c = c; this._neu = true; this._k = null; this._bau(); }
+    setConfig(c) { if (!c || !c.card) throw new Error('card fehlt'); this._c = c; this._w = [10, 14, 18]; this._neu = 14; this._k = null; this._bau(); }
     set hass(h) { this._h = h; if (this._k) this._k.hass = h; }
     getCardSize() { return 6; } getGridOptions() { return { columns: 12, rows: 'auto' }; }
     connectedCallback() { clearInterval(this._iv); this._iv = setInterval(() => this._rund(), 1200); } disconnectedCallback() { clearInterval(this._iv); }
     async _bau() {
       const c = this._c, r = this.shadowRoot || this.attachShadow({ mode: 'open' });
-      r.innerHTML = `<style>:host{display:block}.s{position:relative;display:grid;grid-template-columns:1fr 1fr;height:32px;margin:0 0 8px;padding:2px;border-radius:9px;background:rgba(118,118,128,.24)}.s i{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:7px;background:#636366;transition:transform .4s ${WEICH}}.s.n i{transform:translateX(100%)}.s button{position:relative;border:0;background:none;color:#fff;font:inherit;font-size:13px;cursor:pointer;-webkit-tap-highlight-color:transparent}</style><div class="s n"><i></i><button>Bisher (10)</button><button>Runder (${+c.radius || 18})</button></div><div id="k"></div>`;
-      r.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { this._neu = !!i; r.querySelector('.s').classList.toggle('n', this._neu); this._rund(); }));
+      r.innerHTML = `<style>:host{display:block}.s{position:relative;display:grid;grid-template-columns:repeat(3,1fr);height:32px;margin:0 0 8px;padding:2px;border-radius:9px;background:rgba(118,118,128,.24)}.s i{position:absolute;top:2px;bottom:2px;left:2px;width:calc((100% - 4px) / 3);border-radius:7px;background:#636366;transition:transform .4s ${WEICH}}.s button{position:relative;border:0;background:none;color:#fff;font:inherit;font-size:13px;cursor:pointer;-webkit-tap-highlight-color:transparent}</style><div class="s"><i style="transform:translateX(100%)"></i>${this._w.map((x) => `<button>${x === 10 ? 'Bisher 10' : x}</button>`).join('')}</div><div id="k"></div>`;
+      r.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { this._neu = i ? this._w[i] : 0; r.querySelector('.s i').style.transform = `translateX(${i * 100}%)`; this._rund(); }));
       const H = window.loadCardHelpers ? await window.loadCardHelpers() : null; if (!H || this._c !== c) return;
       const k = H.createCardElement(c.card); this._k = k; if (this._h) k.hass = this._h; r.getElementById('k').replaceChildren(k); [80, 400].forEach((t) => setTimeout(() => this._rund(), t));
     }
@@ -105,7 +106,7 @@
     _rund() {
       const sr = this._k && this._k.shadowRoot; if (!sr) return; let st = sr.querySelector('style[data-form]'); if (!st) { st = document.createElement('style'); st.dataset.form = '1'; sr.appendChild(st); this._kl = new Set(); }
       if (this._neu) sr.querySelectorAll('ha-card div[class]').forEach((e) => { const n = e.classList[0]; if (!this._kl.has(n) && e.offsetWidth > 180 && getComputedStyle(e).borderTopLeftRadius === '10px') this._kl.add(n); });
-      const css = this._neu && this._kl.size ? [...this._kl].map((n) => `ha-card .${CSS.escape(n)}`).join(',') + `{border-radius:${+this._c.radius || 18}px!important}` : ''; if (st.textContent !== css) st.textContent = css;
+      const css = this._neu && this._kl.size ? [...this._kl].map((n) => `ha-card .${CSS.escape(n)}`).join(',') + `{border-radius:${this._neu}px!important}` : ''; if (st.textContent !== css) st.textContent = css;
     }
   }
   customElements.define(TAG, F);
