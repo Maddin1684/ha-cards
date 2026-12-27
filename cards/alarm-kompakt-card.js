@@ -1,3 +1,4 @@
+// alarm-kompakt-card v1.20 (28.12.2026): Kapsel gleitet beim Antippen sofort mit (grau bis bestaetigt), Rueckfrage als zwei gleich breite Knoepfe, 'Abwesend' mit mehr Luft auf schmalen Karten
 // alarm-kompakt-card v1.19 (28.12.2026): Option kapsel: true – gewaehlter Modus als gleitende Kapsel in voller Farbe (auch ziehbar), Option demo: true schaltet nichts
 // alarm-kompakt-card v1.18 (22.12.2026): 'Uhr' in der seit-Zeile faellt weg, wenn es nicht mehr in die Zeile passt (iPad), statt allein umzubrechen; sehr schmal: Wochentag kurz (Do), dann ohne 'seit'.
 // alarm-kompakt-card v1.17 (17.12.2026): Dauer hinter der Uhrzeit wieder raus (Stand v1.15: nur "seit 11:58 Uhr").
@@ -67,8 +68,11 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .sg ha-icon { --mdc-icon-size:16px; display:flex; }
     .sg.pend { box-shadow:inset 0 0 0 1px rgba(255,255,255,.35); color:var(--primary-text-color); }
     /* v1.19: Option kapsel – volle Farbe wie bisher, aber als gleitende Kapsel */
-    .seg.kap { position:relative; border-radius:20px; touch-action:pan-y; } .seg.kap .sg { position:relative; border-radius:18px; background:none !important; padding:9px 0; }
-    .kp { position:absolute; top:2px; bottom:2px; left:2px; width:calc((100% - 8px) / 3); border-radius:18px; box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 2px 8px rgba(0,0,0,.28); transition:transform .5s cubic-bezier(.3,1.35,.5,1), background-color .35s, opacity .2s; }
+    .seg.kap { grid-template-columns:minmax(0,1fr) minmax(0,1.62fr) minmax(0,1.24fr); position:relative; border-radius:20px; touch-action:pan-y; } .seg.kap .sg { position:relative; border-radius:18px; background:none !important; padding:9px 0; }
+    .kp { position:absolute; top:2px; bottom:2px; left:0; width:0; border-radius:18px; box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 2px 8px rgba(0,0,0,.28); transition:transform .45s cubic-bezier(.3,1.25,.5,1), width .45s cubic-bezier(.3,1.25,.5,1), background-color .35s, opacity .2s; }
+    .seg.kap .sg.pend { box-shadow:none; } .seg.kap .sg.vor { color:#fff; } .seg.kap .sg.war { color:var(--secondary-text-color) !important; }
+    .seg.kap + #al + .cf .cfi { gap:8px; } .seg.kap + #al + .cf #cft { display:none; } .seg.kap + #al + .cf .cb { flex:1 1 0; min-width:0; height:34px; border-radius:17px; font-size:14px; }
+    @container (max-width: 330px) { .seg.kap .sg { font-size:13px; gap:4px; } .seg.kap .sg ha-icon { --mdc-icon-size:14px; } }
     @media (prefers-reduced-motion: reduce) { .kp { transition:none; } }
     .cf { display:grid; grid-template-rows:0fr; transition:grid-template-rows .25s; }
     .cf.on { grid-template-rows:1fr; }
@@ -98,7 +102,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     // v1.19: demo: true – schaltet nichts, nur zum Ausprobieren
     _demoHass() { if (this._dh) return this._dh; const e = this._c.entity, setz = (s) => { this._dh.states = { [e]: { state: s, last_changed: new Date().toISOString(), attributes: {} } }; };
       this._dh = { callService: (d, svc) => { setz({ alarm_disarm: 'disarmed', alarm_arm_away: 'armed_away', alarm_arm_night: 'armed_night' }[svc]); this._render(); } }; setz('armed_night'); return this._dh; }
-    disconnectedCallback() { clearTimeout(this._tm); clearInterval(this._iv); }
+    disconnectedCallback() { clearTimeout(this._tm); clearTimeout(this._wt); this._wart = null; clearInterval(this._iv); }
     connectedCallback() { if (this._root && this._hass) { this._sig = ''; this._render(); } }
 
     _build() {
@@ -112,7 +116,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
         if (this._zog) { this._zog = false; return; }
         if (ev.target.closest('#hd')) { if (this._c.demo) return; this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: this._c.entity }, bubbles: true, composed: true })); return; }
         if (ev.target.closest('[data-no]')) { this._ask(null); return; }
-        if (ev.target.closest('[data-yes]')) { const m = this._pend; this._ask(null); if (m) this._hass.callService('alarm_control_panel', m.svc, { entity_id: this._c.entity }); return; }
+        if (ev.target.closest('[data-yes]')) { const m = this._pend; if (m && this._c.kapsel) { this._wart = m.k; clearTimeout(this._wt); this._wt = setTimeout(() => { this._wart = null; this._kap(); }, 6000); } this._ask(null); if (m) this._hass.callService('alarm_control_panel', m.svc, { entity_id: this._c.entity }); return; }
         const b = ev.target.closest('[data-k]'); if (!b) return;
         const m = MODES.find((x) => x.k === b.dataset.k), cur = this._mode();
         if (m.k === cur && this._state() !== 'triggered') { this._ask(null); return; }
@@ -133,10 +137,13 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     }
     // v1.19: Kapsel mit dem Finger ziehen – Loslassen fragt wie beim Tippen erst nach, die Kapsel gleitet erst nach der Bestaetigung
     _ziehen(seg, kp) {
-      let x0 = null, i0 = 0, p = 0, zog = false; const lage = (i) => { kp.style.transform = `translateX(calc(${i * 100}% + ${i * 2}px))`; };
-      seg.addEventListener('pointerdown', (e) => { i0 = MODES.findIndex((m) => m.k === this._mode()); this._zog = false; if (i0 < 0) return; x0 = e.clientX; zog = false; });
-      seg.addEventListener('pointermove', (e) => { if (x0 == null) return; const d = e.clientX - x0; if (!zog) { if (Math.abs(d) < 8) return; zog = true; kp.style.transition = 'none'; try { seg.setPointerCapture(e.pointerId); } catch (er) {} } p = Math.max(0, Math.min(2, i0 + d / (kp.offsetWidth || 1))); lage(p); });
-      const end = (ev) => { if (x0 == null) return; x0 = null; if (!zog) return; kp.style.transition = ''; void kp.offsetWidth; lage(i0); if (ev.type === 'pointercancel') return; this._zog = true; setTimeout(() => { this._zog = false; }, 80); const z = Math.round(p); this._ask(z !== i0 ? MODES[z] : null); };
+      let x0 = null, i0 = 0, p = 0, zog = false, L = [], W = [];
+      const lage = (d) => { const x = Math.max(L[0], Math.min(L[2], L[i0] + d)), j = x < L[1] ? 0 : 1, t = (x - L[j]) / ((L[j + 1] - L[j]) || 1); p = j + t; kp.style.transform = `translateX(${x}px)`; kp.style.width = W[j] + (W[j + 1] - W[j]) * t + 'px'; };
+      seg.addEventListener('pointerdown', (e) => { i0 = this._kapIdx(); this._zog = false; if (i0 < 0) return; const B = [...seg.querySelectorAll('.sg')]; L = B.map((b) => b.offsetLeft); W = B.map((b) => b.offsetWidth); x0 = e.clientX; zog = false; });
+      seg.addEventListener('pointermove', (e) => { if (x0 == null) return; const d = e.clientX - x0; if (!zog) { if (Math.abs(d) < 8) return; zog = true; kp.style.transition = 'none'; try { seg.setPointerCapture(e.pointerId); } catch (er) {} } lage(d); });
+      // Breite geaendert (erste Anzeige, Drehen): Kapsel ohne Bewegung setzen
+      if (window.ResizeObserver) new ResizeObserver(() => { if (zog && x0 != null) return; kp.style.transition = 'none'; this._kap(); void kp.offsetWidth; kp.style.transition = ''; }).observe(seg);
+      const end = (ev) => { if (x0 == null) return; x0 = null; if (!zog) return; kp.style.transition = ''; void kp.offsetWidth; this._kap(); if (ev.type === 'pointercancel') return; this._zog = true; setTimeout(() => { this._zog = false; }, 80); const z = Math.round(p); if (z !== i0) this._ask(MODES[z].k === this._mode() ? null : MODES[z]); };
       seg.addEventListener('pointerup', end); seg.addEventListener('pointercancel', end);
     }
     _resetSlide() { const sl = this._root.getElementById('sl'); if (!sl) return; sl.classList.remove('ok', 'zur'); sl.querySelector('.kn').style.transform = ''; sl.querySelector('.fl').style.width = ''; const t = sl.querySelector('.tx'); t.textContent = 'Zum Beenden schieben'; t.style.opacity = ''; }
@@ -144,11 +151,19 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     // aktiver Schalter: Aus bei deaktiviert, sonst der (kommende) Modus
     _mode() { const s = this._hass.states[this._c.entity], st = s ? s.state : ''; if (st === 'armed_away' || st === 'armed_night') return st;
       if (st === 'arming' || st === 'pending' || st === 'triggered') { const a = s.attributes.arm_mode; return a === 'armed_away' || a === 'armed_night' ? a : ''; } return st === 'disarmed' ? 'aus' : ''; }
+    // v1.20: Kapsel gleitet schon beim Antippen zum gewaehlten Modus (grau = noch nicht bestaetigt), Farbe erst mit dem echten Zustand; Abbrechen = zurueck
+    _kapIdx() { const k = (this._pend && this._pend.k) || this._wart || this._mode(); return MODES.findIndex((m) => m.k === k); }
+    _kap() {
+      const r = this._root, kp = r && r.getElementById('kp'); if (!kp) return; const i = this._kapIdx(), mode = this._mode(), offen = !!(this._pend || this._wart), st = this._state();
+      kp.style.opacity = i < 0 ? '0' : '1'; const b0 = r.querySelectorAll('.sg')[i]; if (b0 && b0.offsetWidth) { kp.style.transform = `translateX(${b0.offsetLeft}px)`; kp.style.width = b0.offsetWidth + 'px'; }
+      kp.style.backgroundColor = offen ? '#636366' : mode === 'aus' ? this._c.farbe_aus : st === 'arming' || st === 'pending' ? '#f56300' : this._c.farbe_an;
+      r.querySelectorAll('.sg').forEach((b, j) => { b.classList.toggle('vor', offen && j === i); b.classList.toggle('war', offen && j !== i); });
+    }
     _ask(m) {
       this._pend = m; clearTimeout(this._tm); const r = this._root;
       r.getElementById('cf').classList.toggle('on', !!m);
       r.querySelectorAll('.sg').forEach((b) => b.classList.toggle('pend', !!m && b.dataset.k === m.k));
-      if (!m) return;
+      this._kap(); if (!m) return;
       const aus = m.k === 'aus', col = aus ? this._c.farbe_aus : this._c.farbe_an;
       r.getElementById('cft').textContent = aus ? 'Deaktivieren?' : `Aktivieren · ${m.n}?`;
       const y = r.getElementById('yes'); y.textContent = aus ? 'Deaktivieren' : 'Aktivieren'; y.style.background = col; y.style.color = '#fff';
@@ -181,13 +196,12 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       const sz = ruhig && this._c.demo ? 'seit 22:30 Uhr' : ruhig ? SEIT_TXT(window.__echtSeit(this._hass, this._c.entity, () => { this._sig = ''; this._render(); })) : '';
       r.getElementById('se').innerHTML = sz ? `<b>${sz.replace(/ Uhr$/, '').replace(/^seit /, '<span class="s">seit </span>').replace(/([A-Z][a-z])([a-z]+) /, '$1<span class="l">$2</span> ')}</b> Uhr` : '';
       const ic = r.getElementById('ic'); ic.setAttribute('icon', ICON[st] || 'mdi:shield-off'); ic.style.color = col;
-      const mode = this._mode(), kp = r.getElementById('kp');
-      if (kp) { const i = MODES.findIndex((m) => m.k === mode); kp.style.opacity = i < 0 ? '0' : '1'; if (i >= 0) { kp.style.transform = `translateX(calc(${i * 100}% + ${i * 2}px))`; kp.style.backgroundColor = mode === 'aus' ? AUS : st === 'arming' ? OR : AN; } }
+      const mode = this._mode(); if (this._wart === mode) this._wart = null;
       r.querySelectorAll('.sg').forEach((b) => { const k = b.dataset.k;
         if (trig && k === 'aus') { b.style.background = AN; b.style.color = '#fff'; }
         else if (k === mode) { const c = k === 'aus' ? AUS : (st === 'arming' ? OR : AN); b.style.background = c; b.style.color = '#fff'; }
         else { b.style.background = ''; b.style.color = ''; } });
-      if (this._pend) this._ask(null);
+      if (this._pend) this._ask(null); else this._kap();
     }
   }
   customElements.define(TAG, AlarmKompaktCard);
