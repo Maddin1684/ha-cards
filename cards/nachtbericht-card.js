@@ -1,3 +1,4 @@
+// nachtbericht-card v0.53 (27.12.2026): Hochzählen langsamer (1,8 s)
 // nachtbericht-card v0.52 (27.12.2026): Zahlen im Fenster zählen beim Erscheinen kurz hoch
 // nachtbericht-card v0.51 (27.12.2026): feste Fensterhöhe, Wechsel zu den Berichten ohne Hüpfen
 // nachtbericht-card v0.50 (27.12.2026): letzter Stand wird auf dem Gerät gemerkt
@@ -524,7 +525,7 @@
     // Im Fenster zählen die Zahlen kurz hoch, sobald sie ins Bild kommen; neue Daten setzen den Lauf nicht zurück.
     _zaehle() {
       if (!this._c.fenster || !window.IntersectionObserver || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-      const t0 = this._t0 || (this._t0 = {}), DAUER = 900;
+      const t0 = this._t0 || (this._t0 = {}), DAUER = 1800;
       if (this._zio) this._zio.disconnect();
       const lauf = (el) => {
         const key = el.dataset.z, text = el.dataset.soll, m = text.match(/\d+(,\d+)?/); if (!m) return;
