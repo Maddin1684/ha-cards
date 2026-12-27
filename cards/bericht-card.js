@@ -1,3 +1,4 @@
+// bericht-card v0.25 (27.12.2026): Symbole wie in den anderen Karten; Himmel-Kacheln in einem Raster
 // bericht-card v0.24 (27.12.2026): Block „Temperaturtage“
 // bericht-card v0.23 (27.12.2026): Knopf spielt die Animationen erneut ab; Flugzeug-Hinweis
 // bericht-card v0.22 (27.12.2026): Überzeile „Berichte“ und bewegte Titel-Symbole
@@ -325,7 +326,7 @@
       return gruppe(i, s, vp[i] == null && vt[i] == null ? `${b.name}: keine Daten` : `${b.name}: ${nf(vp[i] || 0)} × Person · ${nf(vt[i] || 0)} × Tier`, rund(i * s + s * .14, H_ - hp, s * .34, hp, C.red) + rund(i * s + s * .52, H_ - ht, s * .34, ht, C.yellow)); }).join('');
     return karte(titel, `<span style="color:${C.red}">${nf(p || 0)}</span> <small>Person</small> · <span style="color:${C.yellow}">${nf(t || 0)}</span> <small>Tier</small>`, '', svg(g + achse(z)), leg(C.red, 'Person') + leg(C.yellow, 'Tier'));
   }
-  const kachel = (icon, farbe, wert, text) => `<div class="tile"><ha-icon icon="mdi:${icon}" style="color:${farbe}"></ha-icon><b>${wert}</b><span>${text}</span></div>`;
+  const kachel = (icon, farbe, wert, text) => `<div class="tile"><ha-icon icon="${icon.includes(':') ? icon : 'mdi:' + icon}" style="color:${farbe}"></ha-icon><b>${wert}</b><span>${text}</span></div>`;
   function extrem(o, tage, f, wie) { let best = null; for (const k of tage) { const v = o[k] && o[k][f]; if (v != null && (!best || (wie === 'min' ? v < best[1] : v > best[1]))) best = [k, v]; } return best; }
   const am = (k) => { const d = new Date(k + 'T12:00'); return `${WT[d.getDay()]} ${kurz(d)}`; };
   // Leiste unter dem Rekord: Woche Mo–So, Monat alle Tage, Jahr Jan–Dez; der Treffer in der Rekordfarbe
@@ -341,19 +342,19 @@
     const t = z.tage, o = [];
     const r = (e, icon, farbe, wert, label) => { if (e) o.push(kachel(icon, farbe(e[1]), wert(e[1]), `${label} · ${am(e[0])}`).replace(/<\/div>$/, leiste(e[0], t, farbe(e[1])) + '</div>')); };
     const fest = (f) => () => f;
-    r(extrem(D.temp, t, 'max'), 'thermometer-high', tc, (v) => `${nf(v, 1)}°`, 'Wärmster Tag');
-    r(extrem(D.temp, t, 'min', 'min'), 'thermometer-low', tc, (v) => `${nf(v, 1)}°`, 'Kältester Tag');
+    r(extrem(D.temp, t, 'max'), 'thermometer-chevron-up', tc, (v) => `${nf(v, 1)}°`, 'Wärmster Tag');
+    r(extrem(D.temp, t, 'min', 'min'), 'thermometer-chevron-down', tc, (v) => `${nf(v, 1)}°`, 'Kältester Tag');
     const nass = extrem(D.regen, t, 'v'); if (nass && nass[1] >= .1) r(nass, 'weather-pouring', fest(C.blue), (v) => `${nf(v, 1)} mm`, 'Nassester Tag');
-    r(extrem(D.boe, t, 'max'), 'weather-windy', (v) => (v >= 140 ? C.purple : v >= 105 ? C.red : v >= 65 ? C.orange : '#e5e5ea'), (v) => `${nf(v)} km/h`, 'Stärkste Böe');
-    r(extrem(D.strom, t, 'v'), 'transmission-tower', fest(C.red), (v) => `${nf(v, 1)} kWh`, 'Meister Netzbezug');
-    r(extrem(D.solar, t, 'v'), 'solar-power', fest(C.yellow), (v) => `${nf(v, 1)} kWh`, 'Bester Solartag');
-    r(extrem(D.puffer, t, 'max'), 'storage-tank', fest(C.orange), (v) => `${nf(v, 1)}°`, 'Puffer maximal');
+    r(extrem(D.boe, t, 'max'), 'windsock', (v) => (v >= 140 ? C.purple : v >= 105 ? C.red : v >= 65 ? C.orange : '#e5e5ea'), (v) => `${nf(v)} km/h`, 'Stärkste Böe');
+    r(extrem(D.strom, t, 'v'), 'transmission-tower-import', fest(C.red), (v) => `${nf(v, 1)} kWh`, 'Meister Netzbezug');
+    r(extrem(D.solar, t, 'v'), 'solar-power-variant', fest(C.yellow), (v) => `${nf(v, 1)} kWh`, 'Bester Solartag');
+    r(extrem(D.puffer, t, 'max'), 'water-boiler', fest(C.orange), (v) => `${nf(v, 1)}°`, 'Puffer maximal');
     const km = extrem(D.km, t, 'v'); if (km && km[1] > 0) r(km, 'car-electric', fest(C.cyan), (v) => `${nf(v)} km`, 'Weiteste Fahrt');
     let lang = 0, lauf = 0; for (const k of t) { const v = D.regen[k] && D.regen[k].v; lauf = v != null && v < .2 ? lauf + 1 : 0; lang = Math.max(lang, lauf); }
-    if (lang > 1) o.push(kachel('water-off', C.yellow, `${lang} Tage`, 'Längste Trockenphase'));
+    if (lang > 1) o.push(kachel('water-off-outline', C.yellow, `${lang} Tage`, 'Längste Trockenphase'));
     const zahl = (bed) => t.filter((k) => D.temp[k] && bed(D.temp[k])).length;
     const heiss = zahl((e) => e.max >= 30);
-    if (heiss) o.push(kachel('sun-thermometer', C.red, String(heiss), 'Tage ab 30°'));
+    if (heiss) o.push(kachel('thermometer-chevron-up', C.red, String(heiss), 'Tage ab 30°'));
     return o.join('');
   }
   const seit = (o, z) => { const e = Object.keys(o).filter((k) => z.tage.includes(k)).sort()[0]; return e && e > z.tage[0] ? ` · seit ${kurz(new Date(e + 'T12:00'))}` : ''; };
@@ -392,7 +393,7 @@
       if (sa >= 261) add('tennis', 'tennis', C.green, nf(sa / 261, 1), 'Tennisplätze hat der Sauger gereinigt'); }
     const lo = mini(D.temp, t), hi = maxi(D.temp, t); if (lo != null && hi != null) add('spanne', 'swap-vertical', tc(hi), `${nf(hi - lo, 1)}°`, 'lagen zwischen kältestem und wärmstem Moment');
     const boe = maxi(D.boe, t); if (boe) add('boe', 'weather-windy-variant', C.orange, `${nf(boe / 3.6)} m/s`, 'so schnell war die stärkste Böe');
-    const tier = (summe(D.hofT, t) || 0) + (summe(D.gartenT, t) || 0); if (tier) add('tier', 'paw', C.yellow, `${nf(tier)} ×`, 'Tierbesuch vor der Kamera');
+    const tier = (summe(D.hofT, t) || 0) + (summe(D.gartenT, t) || 0); if (tier) add('tier', 'phu:camera-pet', C.yellow, `${nf(tier)} ×`, 'Tierbesuch vor der Kamera');
     const wg = summe(D.wasch, t); if (wg) add('kg', 'tshirt-crew-outline', C.blue, `≈ ${nf(wg * 6)} kg`, 'Wäsche gewaschen (6 kg je Gang)');
     return f.sort((a, b) => a[0] - b[0]).slice(0, 6).map((x) => x[1]).join('');
   }
@@ -405,7 +406,7 @@
     const re = summe(D.regen, t), nass = extrem(D.regen, t, 'v');
     if (re > 0) teil('regen', 'weather-pouring', C.blue, re, 1, ' mm', 'Regen', `${der} brachte Wasser von oben. Am meisten am ${am(nass[0])} mit ${nf(nass[1], 1)} mm.`, balken('Regen', D.regen, z, { farbe: C.blue, einheit: 'mm', n: 1 }));
     const so = summe(D.solar, t), best = extrem(D.solar, t, 'v');
-    if (so > 0) teil('solar', 'solar-power', C.yellow, so, 0, ' kWh', 'Solar', `Dein Dach hat geliefert. Der beste Tag war ${am(best[0])} mit ${nf(best[1], 1)} kWh.`, balken('Solar', D.solar, z, { farbe: C.yellow, einheit: 'kWh', n: 1, gut: 1 }));
+    if (so > 0) teil('solar', 'solar-power-variant', C.yellow, so, 0, ' kWh', 'Solar', `Dein Dach hat geliefert. Der beste Tag war ${am(best[0])} mit ${nf(best[1], 1)} kWh.`, balken('Solar', D.solar, z, { farbe: C.yellow, einheit: 'kWh', n: 1, gut: 1 }));
     const km = summe(D.km, t), weit = extrem(D.km, t, 'v');
     if (km > 0) teil('km', 'car-electric', C.cyan, km, 0, ' km', 'Enyaq', `So weit ging es. Die weiteste Fahrt war am ${am(weit[0])} mit ${nf(weit[1])} km.`, balken('Gefahren', D.km, z, { farbe: C.cyan, einheit: 'km' }));
     const pe = (summe(D.hofP, t) || 0) + (summe(D.gartenP, t) || 0), ti = (summe(D.hofT, t) || 0) + (summe(D.gartenT, t) || 0);
@@ -424,14 +425,14 @@
     return k(n((x) => x.min < 0), 'snowflake', C.blue, 'Frosttag', 'Frosttage', 'unter 0°') +
       k(n((x) => x.max < 0), 'snowflake-alert', C.cyan, 'Eistag', 'Eistage', 'ganztags unter 0°') +
       k(n((x) => x.max >= 25), 'white-balance-sunny', C.orange, 'Sommertag', 'Sommertage', 'ab 25°') +
-      k(n((x) => x.max >= 30), 'thermometer-high', C.red, 'Hitzetag', 'Hitzetage', 'ab 30°') +
+      k(n((x) => x.max >= 30), 'thermometer-chevron-up', C.red, 'Hitzetag', 'Hitzetage', 'ab 30°') +
       k(n((x) => x.min >= 20), 'weather-night', C.purple, 'Tropennacht', 'Tropennächte', 'nie unter 20°') +
       (welle > 1 ? kachel('fire', C.orange, `${nf(welle)} Tage`, 'Längste Hitzewelle · ab 30° am Stück') : '');
   }
   function inhalt({ D }, z, art, wurf, gross) {
     const hl = gross ? highlights(D, z, art) : [], oben = (id) => hl.some((x) => x.id === id);
     const sek = (titel, h) => (h ? `<div class="sek">${titel}</div>${h}` : '');
-    const raster = (h) => (h ? `<div class="grid">${h}</div>` : '');
+    const raster = (h) => (h ? `<div class="grid${h.split('class="tile"').length === 5 ? ' vier' : ''}">${h}</div>` : '');
     const boeF = (v) => (v >= 140 ? C.purple : v >= 105 ? C.red : v >= 65 ? C.orange : '#e5e5ea');
     const uvF = (v) => (v >= 11 ? C.purple : v >= 8 ? C.red : v >= 6 ? C.orange : v >= 3 ? C.yellow : C.green);   // Stufen wie Wetterstation
     const wasch = summe(D.wasch, z.tage), trock = summe(D.trockner, z.tage);
@@ -439,8 +440,8 @@
     let sk = '';
     const heiss = extrem(D.sauna, z.tage, 'max');
     if (heiss && heiss[1] >= 50) {
-      sk = kachel('thermometer-high', C.red, `${nf(heiss[1])} °C`, `Höchstwert · ${am(heiss[0])}`);
-      if (art !== 'woche') sk += kachel('fire', C.orange, nf(z.tage.filter((k) => D.sauna[k] && D.sauna[k].max >= 60).length), `Saunatage${seit(D.sauna, z)}`);
+      sk = kachel('thermometer-chevron-up', C.red, `${nf(heiss[1])} °C`, `Höchstwert · ${am(heiss[0])}`);
+      if (art !== 'woche') sk += kachel('phu:sauna-bucket', C.orange, nf(z.tage.filter((k) => D.sauna[k] && D.sauna[k].max >= 60).length), `Saunatage${seit(D.sauna, z)}`);
     }
     const bk = (id, ...a) => (oben(id) ? '' : balken(...a));
     return grossHtml(hl) + (oben('rekorde') ? '' : sek('Rekorde', raster(rekorde(D, z)))) +
@@ -449,10 +450,9 @@
       sek('Energie &amp; Wasser', balken('Netzbezug', D.strom, z, { farbe: C.red, einheit: 'kWh', gut: -1 }) + bk('solar', 'Solar', D.solar, z, { farbe: C.yellow, einheit: 'kWh', n: 1, gut: 1 }) + balken('Wasser', D.wasser, z, { farbe: C.blue, einheit: 'm³', n: 2, gut: -1 })) +
       sek('Himmel', (D.uv && maxi(D.uv, z.tage, 'v') > 0 ? balken('UV-Index höchster Wert', D.uv, z, { farbe: uvF, einheit: '', agg: maxi, f: 'v' }) : '') +
         (summe(D.flug, z.tage) != null ? balken(`Flugzeuge über Elm${seit(D.flug, z)}`, D.flug, z, { farbe: C.cyan, einheit: '' }) : '') +
-        (summe(D.flug, z.tage) == null && Object.keys(D.flug || {}).length ? `<div class="grid">${kachel('airplane', C.cyan, '–', 'Flugzeuge über Elm · gezählt seit 27.12.')}</div>` : '') +
         (summe(D.blitz, z.tage) > 0 ? balken('Blitze', D.blitz, z, { farbe: C.yellow, einheit: '' }) : '') +
-        raster((D.uv && maxi(D.uv, z.tage, 'v') === 0 ? kachel('white-balance-sunny', C.green, '0', 'Höchster UV-Index') : '') + (summe(D.blitz, z.tage) === 0 ? kachel('lightning-bolt', C.yellow, '0', 'Blitze') : '') +
-          (summe(D.polar, z.tage) != null ? kachel('aurora', C.purple, nf(summe(D.polar, z.tage)), `Polarlicht-Nächte${seit(D.polar, z)}`) : ''))) +
+        raster((summe(D.flug, z.tage) == null && Object.keys(D.flug || {}).length ? kachel('airplane', C.cyan, '–', 'Flugzeuge · ab 27.12.') : '') + (D.uv && maxi(D.uv, z.tage, 'v') === 0 ? kachel('sun-wireless', C.green, '0', 'Höchster UV-Index') : '') + (summe(D.blitz, z.tage) === 0 ? kachel('weather-lightning', C.yellow, '0', 'Blitze') : '') +
+          (summe(D.polar, z.tage) != null ? kachel('creation', C.purple, nf(summe(D.polar, z.tage)), `Polarlicht-Nächte${seit(D.polar, z)}`) : ''))) +
       (maxi(D.puffer, z.tage) != null ? sek('Solar-Puffer', balken('Höchste Temperatur', D.puffer, z, { farbe: C.orange, einheit: '°C', n: 1, agg: maxi, f: 'max' })) : '') +
       sek('Enyaq', bk('km', 'Gefahren', D.km, z, { farbe: C.cyan, einheit: 'km' })) +
       (oben('kamera') ? '' : `<div id="kam">${sek('Kamera', kameraTeil(D, z))}</div>`) +
@@ -475,7 +475,7 @@
     .seg button.on { background:#636366; color:#fff; font-weight:600; }
     .sek { font-size:15px; font-weight:600; margin:18px 4px 6px; }
     .sek small { font-size:12px; font-weight:400; color:var(--secondary-text-color); margin-left:4px; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:6px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:6px; } .grid.vier { grid-template-columns:repeat(2,1fr); }
     .tile, .box { background:rgba(118,118,128,.12); border-radius:10px; }
     .tile { padding:10px; display:flex; flex-direction:column; gap:2px; min-width:0; }
     .tile ha-icon { --mdc-icon-size:20px; } .tile b { font-size:17px; overflow-wrap:anywhere; } .tile span { font-size:11px; color:var(--secondary-text-color); line-height:14px; }
