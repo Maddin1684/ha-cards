@@ -1,3 +1,4 @@
+// bericht-card v0.51 (27.12.2026): Fenster vollflächig
 // bericht-card v0.50 (27.12.2026): Ablauf vollflächig mit Fortschrittsstrichen, Bericht danach im Popup
 // bericht-card v0.49 (27.12.2026): „Bericht“ mit demselben Baustein wie die anderen Überschrift-Einträge
 // bericht-card v0.48 (27.12.2026): Text „Bericht“ neben dem Symbol in „Aktuell“
@@ -948,7 +949,7 @@
     .sh { height:calc(100% - 64px - env(safe-area-inset-top)); } @media (min-width:700px) { .sh { height:calc(100% - 80px); } }
     .sofort .sh, .sofort .dim { transition:none !important; }
     /* Ablauf vollflächig: nur ✕ oben rechts, Schein in der Farbe der Seite */
-    .w .sh.voll { left:0; right:0; top:0; bottom:0; width:auto; height:auto; max-height:none; border-radius:0; transform:none; transition:none; background:radial-gradient(120% 70% at 50% 32%, color-mix(in srgb, var(--g, #0a84ff) 24%, #000) 0%, #000 72%); }
+    .w .sh.voll { left:0; right:0; top:0; bottom:0; width:auto; height:auto; max-height:none; border-radius:0; transform:none; transition:none; padding:0; background:radial-gradient(120% 70% at 50% 32%, color-mix(in srgb, var(--g, #0a84ff) 24%, #000) 0%, #000 72%); }
     .sh.voll .gr, .sh.voll h2, .sh.voll .re { display:none; }
     .sh.voll .top { position:absolute; right:0; left:auto; top:env(safe-area-inset-top); z-index:2; }
     .sh.voll .bd { padding:calc(20px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); }
@@ -977,6 +978,11 @@
     .top h2 small { display:block; font-size:12px; font-weight:400; letter-spacing:0; color:rgba(235,235,245,.6); }
     .x, .re { cursor:pointer; flex:none; width:32px; height:32px; border-radius:50%; border:0; padding:0; background:rgba(120,120,128,.32); color:rgba(235,235,245,.75); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:inset 0 .5px 0 rgba(255,255,255,.25); }
     .x ha-icon { --mdc-icon-size:18px; display:flex; }
+    /* Fenster immer vollflächig (auch iPad): Inhalt mittig, höchstens 640 px breit */
+    .w .sh { left:0; right:0; top:0; bottom:0; width:auto; height:auto; max-height:none; border-radius:0; box-sizing:border-box; opacity:1; transform:translateY(100%); background:#151518; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none;
+      padding:env(safe-area-inset-top) max(0px, calc((100% - 640px) / 2)) 0; }
+    .w.on .sh { transform:none; }
+    .w .gr { display:block; visibility:hidden; }
   `;
   function oeffnen(H, art, gross, wechsel) {
     const ha = document.querySelector('home-assistant'); H = (ha && ha.hass) || H; if (!H) return;
