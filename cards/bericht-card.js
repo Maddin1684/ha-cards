@@ -1,3 +1,4 @@
+// bericht-card v0.36 (27.12.2026): alle Werte samt Sauna und Himmel auf einer Seite
 // bericht-card v0.35 (27.12.2026): 4 Sekunden je Schritt
 // bericht-card v0.34 (27.12.2026): Summen als eigene Schritte; Balken im Knopf läuft von selbst weiter
 // bericht-card v0.33 (27.12.2026): Symbole im Ablauf bewegen sich passend zum Rekord
@@ -439,7 +440,13 @@
     add((summe(D.hofP, t) || 0) + (summe(D.gartenP, t) || 0), 'phu:camera-person', C.red, 0, '', 'Personen vor der Kamera', 'warm');
     add((summe(D.hofT, t) || 0) + (summe(D.gartenT, t) || 0), 'phu:camera-pet', C.yellow, 0, '', 'Tiere vor der Kamera', 'kalt');
     add(summe(D.tuer, t), 'door-open', C.green, 0, ' ×', 'Haustür auf', 'kalt');
-    add(summe(D.flug, t), 'airplane', C.cyan, 0, '', 'Flugzeuge über Elm', 'auto');
+    const heiss = extrem(D.sauna, t, 'max'); if (heiss && heiss[1] >= 50) add(heiss[1], 'phu:sauna-bucket', C.orange, 0, ' °C', 'Sauna maximal', 'warm');
+    // Himmel: auch eine Null ist eine Aussage
+    const himmel = (wert, icon, farbe, titel) => { if (wert != null) l.push({ icon, farbe, wert, n: 0, einheit: '', titel }); };
+    himmel(summe(D.flug, t), 'airplane', C.cyan, 'Flugzeuge');
+    himmel(D.uv ? maxi(D.uv, t, 'v') : null, 'sun-wireless', C.green, 'UV-Index max.');
+    himmel(summe(D.blitz, t), 'weather-lightning', C.yellow, 'Blitze');
+    himmel(summe(D.polar, t), 'creation', C.purple, 'Polarlicht');
     return l;
   }
   // Temperaturtage: nur Kacheln, die im Zeitraum vorkommen (Winter: Frost/Eis, Sommer: Wärme)
@@ -544,6 +551,10 @@
     .weiter { position:relative; overflow:hidden; } .weiter span { position:relative; }
     .weiter i { position:absolute; left:0; top:0; bottom:0; width:100%; background:rgba(255,255,255,.22); transform-origin:left; animation:lauf 4s linear both; } @keyframes lauf { from { transform:scaleX(0); } to { transform:scaleX(1); } }
     .an-dreh { animation:aDreh 2.2s cubic-bezier(.5,0,.3,1) infinite; } @keyframes aDreh { 0% { transform:rotate(0); } 60%,100% { transform:rotate(360deg); } }
+    .iv h3.sh3 { font-size:22px; margin:0 0 14px; }
+    .sg { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 4px; width:100%; margin-bottom:70px; }
+    .sg > div { display:flex; flex-direction:column; align-items:center; min-width:0; animation:hein .5s cubic-bezier(.2,.9,.25,1) both; }
+    .sg ha-icon { --mdc-icon-size:24px; margin-bottom:2px; } .sg b { font-size:21px; letter-spacing:-.02em; font-variant-numeric:tabular-nums; white-space:nowrap; } .sg span { font-size:11px; line-height:14px; color:var(--secondary-text-color); }
     .ueber { background:none; font-size:13px !important; opacity:.5; padding:4px 10px; }
     .gest .tile { animation:hein .8s cubic-bezier(.2,.9,.25,1) both; }
     .ein { animation:ein .7s ease both; }
@@ -597,9 +608,15 @@
       const H = Math.max(340, (sc ? sc.clientHeight : 600) - el.offsetTop - 20);
       const buehne = (h, text = 'Weiter') => { el.innerHTML = `<div class="iv" style="height:${H}px">${h}${knopf(text)}</div>`; zaehlen(); };
       const zahl = (x, tag) => `<${tag} class="zahl" style="color:${x.farbe}" data-w="${x.wert}" data-n="${x.n}" data-e="${x.einheit}">${nf(0, x.n)}${x.einheit}</${tag}>`;
-      for (const x of [...introRekorde(D, z), ...introSummen(D, z, this._art)]) {
+      for (const x of introRekorde(D, z)) {
         buehne(`<div class="held"><ha-icon class="an-${x.an}" icon="${x.icon.includes(':') ? x.icon : 'mdi:' + x.icon}" style="color:${x.farbe}"></ha-icon>${zahl(x, 'div')}<h3>${x.titel}</h3><p>${x.wann}</p></div>`);
         await warten(4000); if (!aktiv()) return;
+      }
+      // alle Werte auf einer Seite, kurz nacheinander
+      const sum = introSummen(D, z, this._art);
+      if (sum.length) {
+        buehne(`<h3 class="sh3">${this._art === 'woche' ? 'Die Woche' : this._art === 'monat' ? 'Der Monat' : 'Das Jahr'} in Zahlen</h3><div class="sg">${sum.map((x, i) => `<div style="animation-delay:${i * .16}s"><ha-icon icon="${x.icon.includes(':') ? x.icon : 'mdi:' + x.icon}" style="color:${x.farbe}"></ha-icon>${zahl(x, 'b').replace('class="zahl" ', '')}<span>${x.titel}</span></div>`).join('')}</div>`);
+        await warten(7000); if (!aktiv()) return;
       }
       const rek = rekorde(D, z);
       if (rek) {
