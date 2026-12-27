@@ -106,3 +106,41 @@ template:
             {% set alt = this.attributes.get('gesehen', []) %}
             {% set nah = (state_attr('sensor.flightradar24_current_in_area', 'flights') or []) | selectattr('distance', 'defined') | selectattr('distance', 'le', 10) | map(attribute='id') | list %}
             {{ (alt + (nah | reject('in', alt) | unique | list))[-100:] }}
+  # UV nach der Regel der Wetterstation: nur, was mindestens 5 Minuten gehalten wurde (kurze Ausreisser zaehlen nicht)
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    sensor:
+      - name: Bericht UV
+        unique_id: bericht_uv_paket
+        default_entity_id: sensor.bericht_uv
+        icon: mdi:sun-wireless
+        state_class: measurement
+        availability: "{{ is_number(states('sensor.gw1100a_v2_2_5_uv_index')) }}"
+        state: >-
+          {% set w = (this.attributes.get('werte', []) + [states('sensor.gw1100a_v2_2_5_uv_index') | float(0)])[-6:] %}
+          {{ w | min if w | count == 6 else 0 }}
+        attributes:
+          werte: "{{ (this.attributes.get('werte', []) + [states('sensor.gw1100a_v2_2_5_uv_index') | float(0)])[-6:] }}"
+  # Polarlicht-Naechte: je Nacht einmal, wenn Kp >= 6 bei Dunkelheit
+  - triggers:
+      - trigger: state
+        entity_id:
+          - sensor.polarlicht_kp_aktuell
+          - sun.sun
+      - trigger: time_pattern
+        minutes: "/15"
+    sensor:
+      - name: Bericht Polarlicht
+        unique_id: bericht_polarlicht_paket
+        default_entity_id: sensor.bericht_polarlicht
+        icon: mdi:aurora
+        state_class: total_increasing
+        state: >-
+          {% set nacht = (now() - timedelta(hours=12)).date() | string %}
+          {% set neu = states('sensor.polarlicht_kp_aktuell') | float(0) >= 6 and is_state('sun.sun', 'below_horizon') and this.attributes.get('nacht') != nacht %}
+          {{ this.state | int(0) + (1 if neu else 0) }}
+        attributes:
+          nacht: >-
+            {% set nacht = (now() - timedelta(hours=12)).date() | string %}
+            {{ nacht if states('sensor.polarlicht_kp_aktuell') | float(0) >= 6 and is_state('sun.sun', 'below_horizon') else this.attributes.get('nacht') }}

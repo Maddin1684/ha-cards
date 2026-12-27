@@ -1,3 +1,4 @@
+// bericht-card v0.15 (27.12.2026): UV (ohne kurze Ausreißer) und Polarlicht-Nächte
 // bericht-card v0.14 (27.12.2026): Zeitraum bei den Fun Facts
 // bericht-card v0.13 (27.12.2026): Kamera ohne Fehlalarme (KI-Auswertung wie Kamera-Karte)
 // bericht-card v0.12 (27.12.2026): Jahresrückblick an Silvester ab 9 Uhr, ohne Neujahrsgruß
@@ -26,7 +27,7 @@
     strom: ['sensor.bezug_stromnetz'], solar: ['sensor.system_alt_ertrag_gesamt', 'sensor.smart_plug_2212096903668551080548e1e9b26bfc_energy'],
     wasser: ['sensor.watermeter_value'], regen: ['sensor.gw1100a_v2_2_5_total_rain'], km: ['sensor.enyaq_kilometerstand'], sauger: ['sensor.p70_pro_ultra_total_cleaned_area'],
     temp: ['sensor.wohnen_wohnen_wohnen_aussen_temperature'], sauna: ['sensor.saunatemp_sauna'], boe: ['sensor.gw1100a_v2_2_5_wind_gust'],
-    blitz: ['sensor.gw1100a_v2_2_5_lightning_strikes'], flug: ['sensor.bericht_fluege'], puffer: ['sensor.solar_wassertemperatur_2'],
+    blitz: ['sensor.gw1100a_v2_2_5_lightning_strikes'], flug: ['sensor.bericht_fluege'], puffer: ['sensor.solar_wassertemperatur_2'], polar: ['sensor.bericht_polarlicht'],
     tuer: ['sensor.bericht_haustur'], wasch: ['sensor.bericht_waschgange'], trockner: ['sensor.bericht_trockner'],
     hofP: ['sensor.bericht_hof_person'], hofT: ['sensor.bericht_hof_tier'], gartenP: ['sensor.bericht_garten_person'], gartenT: ['sensor.bericht_garten_tier'],
   };
@@ -35,7 +36,7 @@
   const HIST = { tuer: ['binary_sensor.haustur', AN], wasch: ['sensor.waschmaschine', LAUF], trockner: ['sensor.waschetrockner', LAUF],
     hofP: ['binary_sensor.reolink_trackmix_poe_person', AN], hofT: ['binary_sensor.reolink_trackmix_poe_haustier', AN], gartenP: ['binary_sensor.garten_person_2', AN], gartenT: ['binary_sensor.garten_tier_2', AN] };
   // Rechte wie im Dashboard: input_select.zugriff_<bereich> enthält die Anfangsbuchstaben der erlaubten Benutzer
-  const RECHT = { strom: 'energie', solar: 'energie', wasser: 'energie', km: 'enyaq', sauger: 'haussteuerung_sauger', temp: 'wetterdaten', regen: 'wetterdaten', boe: 'wetterdaten', blitz: 'wetterdaten', flug: 'wetterdaten', puffer: 'haustechnik',
+  const RECHT = { strom: 'energie', solar: 'energie', wasser: 'energie', km: 'enyaq', sauger: 'haussteuerung_sauger', temp: 'wetterdaten', regen: 'wetterdaten', boe: 'wetterdaten', blitz: 'wetterdaten', flug: 'wetterdaten', puffer: 'haustechnik', polar: 'wetterdaten', uv: 'wetterdaten',
     sauna: 'smart_spa', tuer: 'sicherheit_turen', wasch: 'wasche_waschmaschine', trockner: 'wasche_trockner', hofP: 'sicherheit_kamera', hofT: 'sicherheit_kamera', gartenP: 'sicherheit_kamera', gartenT: 'sicherheit_kamera' };
   const darf = (H, bereich) => { const st = H && H.states['input_select.zugriff_' + bereich]; if (!st) return true; const b = String((H.user && H.user.name) || '').trim().charAt(0).toUpperCase();
     return !!b && String(st.state).toUpperCase().split(/[^A-ZÄÖÜ]+/).includes(b); };
@@ -122,6 +123,15 @@
           if (r.min != null) e.min = r.min; if (r.max != null) e.max = r.max; if (r.mean != null) e.mean = r.mean;
         }
       }
+      // UV: nur Werte, die mind. 5 Min. gehalten wurden (sensor.bericht_uv); ältere Tage aus dem höchsten Stundenmittel
+      try {
+        const u = await H.callWS({ type: 'recorder/statistics_during_period', start_time: von.toISOString(), statistic_ids: ['sensor.gw1100a_v2_2_5_uv_index'], period: 'hour', types: ['mean'] });
+        const b = await H.callWS({ type: 'recorder/statistics_during_period', start_time: von.toISOString(), statistic_ids: ['sensor.bericht_uv'], period: 'day', types: ['max'] });
+        const o = (D.uv = {});
+        for (const x of u['sensor.gw1100a_v2_2_5_uv_index'] || []) { if (x.mean == null) continue; const k = key(new Date(x.start)); o[k] = { v: Math.max((o[k] && o[k].v) || 0, Math.floor(x.mean + .3)) }; }
+        // erster Tag des neuen Sensors ist nur teilweise erfasst – dort gilt der höhere der beiden Werte
+        (b['sensor.bericht_uv'] || []).forEach((x, i) => { if (x.max == null) return; const k = key(new Date(x.start)); o[k] = { v: i === 0 && o[k] ? Math.max(o[k].v, x.max) : x.max }; });
+      } catch (e) {}
       try {
         const start = plus(tag0(jetzt), -6);
         const h = await H.callWS({ type: 'history/history_during_period', start_time: start.toISOString(), entity_ids: Object.values(HIST).map((x) => x[0]), minimal_response: true, no_attributes: true, significant_changes_only: false });
@@ -355,6 +365,7 @@
     const sek = (titel, h) => (h ? `<div class="sek">${titel}</div>${h}` : '');
     const raster = (h) => (h ? `<div class="grid">${h}</div>` : '');
     const boeF = (v) => (v >= 140 ? C.purple : v >= 105 ? C.red : v >= 65 ? C.orange : '#e5e5ea');
+    const uvF = (v) => (v >= 11 ? C.purple : v >= 8 ? C.red : v >= 6 ? C.orange : v >= 3 ? C.yellow : C.green);   // Stufen wie Wetterstation
     const wasch = summe(D.wasch, z.tage), trock = summe(D.trockner, z.tage);
     // Sauna: in der Woche nur der Höchstwert
     let sk = '';
@@ -366,8 +377,11 @@
     return sek('Rekorde', raster(rekorde(D, z))) +
       sek('Wetter', temperatur(D.temp, z) + balken('Regen', D.regen, z, { farbe: C.blue, einheit: 'mm', n: 1 }) + balken('Stärkste Böen', D.boe, z, { farbe: boeF, einheit: 'km/h', agg: maxi, f: 'max' })) +
       sek('Energie &amp; Wasser', balken('Netzbezug', D.strom, z, { farbe: C.red, einheit: 'kWh', gut: -1 }) + balken('Solar', D.solar, z, { farbe: C.yellow, einheit: 'kWh', n: 1, gut: 1 }) + balken('Wasser', D.wasser, z, { farbe: C.blue, einheit: 'm³', n: 2, gut: -1 })) +
-      sek('Himmel', (summe(D.flug, z.tage) != null ? balken(`Flugzeuge über Elm${seit(D.flug, z)}`, D.flug, z, { farbe: C.cyan, einheit: '' }) : '') +
-        (summe(D.blitz, z.tage) > 0 ? balken('Blitze', D.blitz, z, { farbe: C.yellow, einheit: '' }) : summe(D.blitz, z.tage) === 0 ? raster(kachel('lightning-bolt', C.yellow, '0', 'Blitze')) : '')) +
+      sek('Himmel', (D.uv && maxi(D.uv, z.tage, 'v') != null ? balken('UV-Index höchster Wert', D.uv, z, { farbe: uvF, einheit: '', agg: maxi, f: 'v' }) : '') +
+        (summe(D.flug, z.tage) != null ? balken(`Flugzeuge über Elm${seit(D.flug, z)}`, D.flug, z, { farbe: C.cyan, einheit: '' }) : '') +
+        (summe(D.blitz, z.tage) > 0 ? balken('Blitze', D.blitz, z, { farbe: C.yellow, einheit: '' }) : '') +
+        raster((summe(D.blitz, z.tage) === 0 ? kachel('lightning-bolt', C.yellow, '0', 'Blitze') : '') +
+          (summe(D.polar, z.tage) != null ? kachel('aurora', C.purple, nf(summe(D.polar, z.tage)), `Polarlicht-Nächte${seit(D.polar, z)}`) : ''))) +
       (maxi(D.puffer, z.tage) != null ? sek('Solar-Puffer', balken('Höchste Temperatur', D.puffer, z, { farbe: C.orange, einheit: '°C', n: 1, agg: maxi, f: 'max' })) : '') +
       sek('Enyaq', balken('Gefahren', D.km, z, { farbe: C.cyan, einheit: 'km' })) +
       `<div id="kam">${sek('Kamera', kameraTeil(D, z))}</div>` +
