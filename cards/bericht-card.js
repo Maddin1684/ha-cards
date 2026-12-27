@@ -1,3 +1,4 @@
+// bericht-card v0.26 (27.12.2026): unten angekommen ist die große Ansicht beendet
 // bericht-card v0.25 (27.12.2026): Symbole wie in den anderen Karten; Himmel-Kacheln in einem Raster
 // bericht-card v0.24 (27.12.2026): Block „Temperaturtage“
 // bericht-card v0.23 (27.12.2026): Knopf spielt die Animationen erneut ab; Flugzeug-Hinweis
@@ -506,6 +507,7 @@
     .held { position:absolute; left:0; right:0; top:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 14px; will-change:transform,opacity; pointer-events:none; }
     .held ha-icon { --mdc-icon-size:58px; margin-bottom:8px; } .held .zahl { font-variant-numeric:tabular-nums; font-size:62px; font-weight:700; letter-spacing:-.035em; line-height:1.05; white-space:nowrap; }
     .held h3 { font-size:24px; margin:10px 0 0; } .held p { font-size:16px; line-height:1.45; color:var(--secondary-text-color); margin:8px 0 0; } .held small { font-size:12px; opacity:.45; margin-top:20px; }
+    .gz.fertig .gs { position:static; } .gz.fertig .gk { opacity:1; padding-top:0; margin-bottom:8px; }
     .gk { opacity:0; will-change:transform,opacity; padding-top:6px; } .gk .box { margin-bottom:0; }
     @media (prefers-reduced-motion:reduce) { .held { display:none; } .gk { opacity:1; } }
     .lade { padding:24px; text-align:center; color:var(--secondary-text-color); font-size:13px; }
@@ -566,17 +568,36 @@
         });
       };
       if (this._scroll) sc.removeEventListener('scroll', this._scroll);
-      this._scroll = () => { if (this._gross) malen(); };
+      this._scroll = () => {
+        if (!this._gross || this._durch) return;
+        // ganz unten angekommen: Animation ist durch und läuft beim Zurückwischen nicht noch einmal
+        if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 24) { this._durch = true; this._fertig(); return; }
+        malen();
+      };
       sc.addEventListener('scroll', this._scroll, { passive: true });
       if (this._ro) this._ro.disconnect();
-      this._ro = new ResizeObserver(() => { if (!this._gross) return; messen(); malen(); });
+      this._ro = new ResizeObserver(() => { if (!this._gross || this._durch) return; messen(); malen(); });
       this._ro.observe(sc); l.forEach((e) => this._ro.observe(e.querySelector('.gk')));
       messen(); malen();
+    }
+    // Große Ansicht auflösen: nur noch die Kacheln, ohne dass das Bild springt
+    _fertig() {
+      const sc = this.parentElement, l = [...this.shadowRoot.querySelectorAll('.gz')];
+      if (!sc || !l.length) return;
+      if (this._ro) this._ro.disconnect();
+      const anker = l[l.length - 1].nextElementSibling, vor = anker ? anker.getBoundingClientRect().top : 0;
+      l.forEach((e) => {
+        const k = e.querySelector('.gk'), held = e.querySelector('.held');
+        if (held) held.remove();
+        e.classList.add('fertig'); e.style.height = ''; e.querySelector('.gs').style.height = ''; k.style.opacity = ''; k.style.transform = '';
+        k.querySelectorAll('.box').forEach((b) => b.classList.add('go'));
+      });
+      if (anker) sc.scrollTop += anker.getBoundingClientRect().top - vor;
     }
     // Knopf im Fenster: große Ansicht samt Animationen noch einmal von vorn
     nochmal() {
       if (!this._d) return;
-      this._gross = true; this._stand = null;
+      this._gross = true; this._durch = false; this._stand = null;
       if (this.parentElement) this.parentElement.scrollTop = 0;
       this._render();
     }
@@ -620,7 +641,7 @@
       const sc = this.parentElement, y = sc ? sc.scrollTop : 0;
       r.getElementById('in').innerHTML = html;
       this._io.disconnect(); r.querySelectorAll('.box').forEach((b) => { if (!b.closest('.gk')) this._io.observe(b); });
-      if (gross) requestAnimationFrame(() => { this._grossStart(); if (y && sc) sc.scrollTop = y; });
+      if (gross) { if (this._durch) { this._fertig(); if (sc) sc.scrollTop = y; } else requestAnimationFrame(() => { this._grossStart(); if (y && sc) sc.scrollTop = y; }); }
     }
   }
 
