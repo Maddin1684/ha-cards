@@ -1,3 +1,4 @@
+// bericht-card v0.55 (28.12.2026): Symbol bei „Bericht“ auf gleicher Höhe wie die Nachbarn
 // bericht-card v0.54 (28.12.2026): Wochenbericht sonntags (laufende Woche), Monatsbericht am Monatsletzten (laufender Monat)
 // bericht-card v0.53 (28.12.2026): Eintrag „Bericht“ morgens (5–11 Uhr) mit Mond und zzz für den Nachtbericht; Woche/Monat/Jahr gehen ganztägig vor
 // bericht-card v0.52 (27.12.2026): wieder Popup, nur der Ablauf vollflächig
@@ -1029,13 +1030,14 @@
         ha-heading-badge:not(:defined) { display:inline-flex; align-items:center; gap:3px; color:var(--secondary-text-color); font-size:14px; }
         .sym { display:inline-block; width:14px; height:14px; background:linear-gradient(105deg, #ffffff 36%, #636366 50%, #ffffff 64%) 100% 0 / 260% 100%; -webkit-mask:${BALKEN}; mask:${BALKEN}; animation:schimmer 2.4s ease-in-out infinite; }
         @keyframes schimmer { 0% { background-position:100% 0; } 60%, 100% { background-position:0 0; } }
+        .ic { display:flex; align-items:center; height:14px; }   /* sonst sitzt das Symbol auf der Textlinie statt mittig wie bei den Nachbarn */
         .mond { display:none; position:relative; width:19px; height:14px; color:#ffffff; }
         .mond ha-icon { position:absolute; left:0; top:0; display:flex; --mdc-icon-size:14px; }
         .mond b { position:absolute; font:500 7px/1 sans-serif; opacity:0; animation:zzz 2.8s ease-in-out infinite; }
         .mond b:nth-of-type(1) { left:11px; top:5px; } .mond b:nth-of-type(2) { left:14px; top:1px; animation-delay:.5s; } .mond b:nth-of-type(3) { left:17px; top:-4px; animation-delay:1s; }
         @keyframes zzz { 0% { opacity:0; transform:translateY(3px); } 40% { opacity:1; } 100% { opacity:0; transform:translateY(-4px); } }
         .nacht .sym { display:none; } .nacht .mond { display:inline-block; }
-        @media (prefers-reduced-motion:reduce) { .sym, .mond b { animation:none; } .mond b { opacity:1; } }</style><ha-heading-badge role="button" tabindex="0" aria-label="Neuen Bericht öffnen"><span slot="icon"><span class="sym"></span><span class="mond"><ha-icon icon="mdi:weather-night"></ha-icon><b>z</b><b>z</b><b>z</b></span></span>Bericht</ha-heading-badge>`;
+        @media (prefers-reduced-motion:reduce) { .sym, .mond b { animation:none; } .mond b { opacity:1; } }</style><ha-heading-badge role="button" tabindex="0" aria-label="Neuen Bericht öffnen"><span slot="icon" class="ic"><span class="sym"></span><span class="mond"><ha-icon icon="mdi:weather-night"></ha-icon><b>z</b><b>z</b><b>z</b></span></span>Bericht</ha-heading-badge>`;
       this.shadowRoot.querySelector('ha-heading-badge').addEventListener('click', (e) => { e.stopPropagation(); const f = faellig()[0];
         if (!f && this._istNacht() && window.nachtbericht) window.nachtbericht.oeffnen(this._hass); else oeffnen(null, f ? f.art : 'woche'); });
       this._zeigen();
