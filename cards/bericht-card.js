@@ -1,7 +1,8 @@
+// bericht-card v0.3 (27.12.2026): Fun Facts zufällig aus großem Vorrat, window.bericht.oeffnen(hass, art)
 // bericht-card v0.2 (27.12.2026): nur abgeschlossene Zeiträume, Abweichung je Balken mit echten Pfeilen, Sauna = Höchstwert, Banner mit Wetter-/Jahreszeit-Szenen und Silvester-Feuerwerk
 // bericht-card v0.1 (27.12.2026): Wochen-, Monats- und Jahresbericht (Test) + bericht-banner-card
 (() => {
-  const V = '0.2';
+  const V = '0.3';
   const C = { green: '#30d158', yellow: '#ffd60a', orange: '#f56300', red: '#ff453a', purple: '#bf5af2', blue: '#0a84ff', cyan: 'rgb(64,200,224)', gray: '#8e8e93' };
   // Skala der Außentemperatur wie wetter-karte-card
   const TH = [[-5, [140, 52, 253]], [-2, [94, 92, 230]], [1, [10, 132, 255]], [6, [100, 210, 255]], [14, [48, 209, 88]], [19, [255, 214, 10]], [25, [255, 159, 10]], [30, [245, 99, 0]], [35, [255, 69, 58]]];
@@ -220,19 +221,46 @@
     return o.join('');
   }
   const seit = (o, z) => { const e = Object.keys(o).filter((k) => z.tage.includes(k)).sort()[0]; return e && e > z.tage[0] ? ` · seit ${kurz(new Date(e + 'T12:00'))}` : ''; };
-  function funfacts(D, z) {
-    const f = [], t = z.tage;
-    const tuer = summe(D.tuer, t); if (tuer != null) f.push(kachel('door-open', C.green, `${nf(tuer)} ×`, `Haustür auf${seit(D.tuer, z)}`));
-    const sol = summe(D.solar, t); if (sol) f.push(kachel('car-arrow-right', C.yellow, `≈ ${nf(sol / .19)} km`, 'so weit reicht der Solarstrom im Enyaq'));
-    const km = summe(D.km, t); if (km) f.push(kachel('map-marker-distance', C.cyan, km >= 585 ? `${nf(km / 585, 1)} ×` : `${nf(km / 585 * 100)} %`, 'der Strecke Berlin–München gefahren'));
-    const wa = summe(D.wasser, t); if (wa) f.push(kachel('bathtub-outline', C.blue, nf(wa * 1000 / 150), 'volle Badewannen Wasser'));
-    const re = summe(D.regen, t); if (re) f.push(kachel('water', C.blue, `${nf(re * 100)} l`, 'Regen auf 100 m² Fläche'));
-    const str = summe(D.strom, t); if (str) f.push(kachel('currency-eur', C.red, `≈ ${nf(str * .28)} €`, 'Netzstrom ohne Grundpreis'));
-    const sa = summe(D.sauger, t); if (sa) f.push(kachel('robot-vacuum', C.green, `${nf(sa)} m²`, sa >= 261 ? `gesaugt – ${nf(sa / 261, 1)} Tennisplätze` : 'gesaugt'));
-    const tr = t.filter((k) => D.regen[k] && D.regen[k].v < .2).length; if (tr) f.push(kachel('umbrella-closed', C.yellow, `${tr} von ${t.length}`, 'Tage ohne Regen'));
-    return f.join('');
+  // Fun Facts: großer Vorrat, je Öffnen zufällig 6 davon
+  const zufall = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };
+  function funfacts(D, z, wurf) {
+    const f = [], t = z.tage, n = t.length;
+    const add = (id, icon, farbe, wert, text) => f.push([zufall(wurf + id), kachel(icon, farbe, wert, text)]);
+    const tuer = summe(D.tuer, t);
+    if (tuer) { add('tuer', 'door-open', C.green, `${nf(tuer)} ×`, `Haustür auf${seit(D.tuer, z)}`);
+      add('tuertag', 'door-sliding', C.green, nf(tuer / werte(D.tuer, t).length, 1), 'mal am Tag ging die Haustür auf'); }
+    const sol = summe(D.solar, t);
+    if (sol) { add('solkm', 'car-arrow-right', C.yellow, `≈ ${nf(sol / .19)} km`, 'so weit reicht der Solarstrom im Enyaq');
+      add('solkaffee', 'coffee', C.yellow, `≈ ${nf(sol * 40)}`, 'Tassen Kaffee aus eigenem Solarstrom');
+      add('solwasch', 'washing-machine', C.yellow, `≈ ${nf(sol / .8)}`, 'Waschgänge aus Solarstrom möglich');
+      add('soltv', 'television', C.yellow, `≈ ${nf(sol / .1)} h`, 'Fernsehen mit Sonnenstrom');
+      add('soleur', 'piggy-bank-outline', C.green, `≈ ${nf(sol * .28)} €`, 'ist der Solarstrom wert'); }
+    const km = summe(D.km, t);
+    if (km) { add('bm', 'map-marker-distance', C.cyan, km >= 585 ? `${nf(km / 585, 1)} ×` : `${nf(km / 585 * 100)} %`, 'der Strecke Berlin–München gefahren');
+      add('feld', 'soccer-field', C.cyan, `≈ ${nf(km * 1000 / 105)}`, 'Fußballfelder lang ist die gefahrene Strecke');
+      add('kmtag', 'speedometer', C.cyan, `${nf(km / n)} km`, 'im Schnitt pro Tag gefahren');
+      add('erde', 'earth', C.cyan, `${nf(km / 40075 * 100, km < 4000 ? 2 : 1)} %`, 'einer Erdumrundung im Enyaq'); }
+    const wa = summe(D.wasser, t);
+    if (wa) { add('wanne', 'bathtub-outline', C.blue, nf(wa * 1000 / 150), 'volle Badewannen Wasser');
+      add('kisten', 'bottle-soda-outline', C.blue, `≈ ${nf(wa * 1000 / 8.4)}`, 'Kisten Sprudel entsprechen dem Wasser');
+      add('watag', 'water-pump', C.blue, `${nf(wa * 1000 / werte(D.wasser, t).length)} l`, 'Wasser im Schnitt pro Tag'); }
+    const re = summe(D.regen, t);
+    if (re) { add('regen', 'water', C.blue, `${nf(re * 100)} l`, 'Regen auf 100 m² Fläche');
+      add('eimer', 'pail-outline', C.blue, nf(re * 100 / 10), 'volle Eimer Regen von 100 m²'); }
+    const tr = t.filter((k) => D.regen[k] && D.regen[k].v < .2).length; if (tr) add('trocken', 'umbrella-closed', C.yellow, `${tr} von ${n}`, 'Tage ohne Regen');
+    const str = summe(D.strom, t);
+    if (str) { add('eur', 'currency-eur', C.red, `≈ ${nf(str * .28)} €`, 'Netzstrom ohne Grundpreis');
+      add('strtag', 'flash', C.red, `${nf(str / werte(D.strom, t).length, 1)} kWh`, 'Netzstrom im Schnitt pro Tag'); }
+    const sa = summe(D.sauger, t);
+    if (sa) { add('sauger', 'robot-vacuum', C.green, `${nf(sa)} m²`, 'vom Sauger geschafft');
+      if (sa >= 261) add('tennis', 'tennis', C.green, nf(sa / 261, 1), 'Tennisplätze hat der Sauger gereinigt'); }
+    const lo = mini(D.temp, t), hi = maxi(D.temp, t); if (lo != null && hi != null) add('spanne', 'swap-vertical', tc(hi), `${nf(hi - lo, 1)}°`, 'lagen zwischen kältestem und wärmstem Moment');
+    const boe = maxi(D.boe, t); if (boe) add('boe', 'weather-windy-variant', C.orange, `${nf(boe / 3.6)} m/s`, 'so schnell war die stärkste Böe');
+    const tier = (summe(D.hofT, t) || 0) + (summe(D.gartenT, t) || 0); if (tier) add('tier', 'paw', C.yellow, `${nf(tier)} ×`, 'Tierbesuch vor der Kamera');
+    const wg = summe(D.wasch, t); if (wg) add('kg', 'tshirt-crew-outline', C.blue, `≈ ${nf(wg * 6)} kg`, 'Wäsche gewaschen (6 kg je Gang)');
+    return f.sort((a, b) => a[0] - b[0]).slice(0, 6).map((x) => x[1]).join('');
   }
-  function inhalt({ D }, z, art) {
+  function inhalt({ D }, z, art, wurf) {
     const sek = (titel, h) => (h ? `<div class="sek">${titel}</div>${h}` : '');
     const raster = (h) => (h ? `<div class="grid">${h}</div>` : '');
     const boeF = (v) => (v >= 140 ? C.purple : v >= 105 ? C.red : v >= 65 ? C.orange : '#e5e5ea');
@@ -250,7 +278,7 @@
       sek('Enyaq', balken('Gefahren', D.km, z, { farbe: C.cyan, einheit: 'km' })) +
       sek('Kamera', kamera(`Hof${seit(D.hofP, z)}`, D.hofP, D.hofT, z) + kamera(`Garten${seit(D.gartenP, z)}`, D.gartenP, D.gartenT, z)) +
       sek('Wäsche', raster((wasch != null ? kachel('washing-machine', C.blue, nf(wasch), `Waschgänge${seit(D.wasch, z)}`) : '') + (trock != null ? kachel('tumble-dryer', C.blue, nf(trock), `Trockner-Ladungen${seit(D.trockner, z)}`) : ''))) +
-      sek('Sauna', raster(sk)) + sek('Fun Facts', raster(funfacts(D, z)));
+      sek('Sauna', raster(sk)) + sek('Fun Facts', raster(funfacts(D, z, wurf + art + z.titel)));
   }
 
   const CSS = `
@@ -291,7 +319,7 @@
   `;
 
   class BerichtCard extends HTMLElement {
-    setConfig(c) { this._c = c || {}; this._art = ARTEN[this._c.art] ? this._c.art : 'woche'; this._ab = -1; }
+    setConfig(c) { this._c = c || {}; this._wurf = String(Math.random()); this._art = ARTEN[this._c.art] ? this._c.art : 'woche'; this._ab = -1; }
     getCardSize() { return 12; }
     getGridOptions() { return { columns: 'full', rows: 'auto' }; }
     set hass(h) {
@@ -333,7 +361,7 @@
       r.getElementById('t').textContent = z.titel;
       r.querySelector('[data-n="1"]').disabled = this._ab >= -1;
       if (!this._d) return;
-      const html = inhalt(this._d, z, this._art);
+      const html = inhalt(this._d, z, this._art, this._wurf);
       const stand = this._art + this._ab + z.titel;
       if (still && this._stand === stand) return;   // beim Nachladen nichts neu aufbauen
       this._stand = stand;
@@ -451,6 +479,7 @@
     d.showModal();
   }
 
+  window.bericht = { oeffnen };
   class BerichtBanner extends HTMLElement {
     setConfig(c) { this._c = c || {}; }
     getCardSize() { return 1; }
