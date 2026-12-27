@@ -1,3 +1,4 @@
+// bericht-card v0.13 (27.12.2026): Kamera ohne Fehlalarme (KI-Auswertung wie Kamera-Karte)
 // bericht-card v0.12 (27.12.2026): Jahresrückblick an Silvester ab 9 Uhr, ohne Neujahrsgruß
 // bericht-card v0.11 (27.12.2026): Kamera aus den Aufnahmen, Flugzeuge über Elm, Blitze, Solar-Puffer
 // bericht-card v0.10 (27.12.2026): Leiste unter den Rekorden (Wochentag / Monatstag / Monat)
@@ -56,11 +57,17 @@
     if (clipCache[id] && Date.now() - clipCache[id].zeit < 30 * 60e3) return clipCache[id];
     const e = { zeit: Date.now(), daten: null };
     e.p = (async () => {
+      let todo = 'todo.kamera_ki';
       const kams = [], sam = (o) => { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(sam);
+        if (o.type === 'custom:kamera-live-card' && !kams.length) todo = o.ki_todo || todo;
         if (o.type === 'custom:kamera-live-card' && !kams.length) (o.cameras || []).forEach((m) => m && m.media && kams.push({ name: m.name, ...m.media, res: o.clip_resolution || 'sub', gap: o.merge_gap_s, gapT: o.merge_gap_tier_s }));
         Object.values(o).forEach(sam); };
       sam(await H.callWS({ type: 'lovelace/config', url_path: null }));
       const browse = (x) => H.callWS({ type: 'media_source/browse_media', media_content_id: `media-source://reolink/${x}` });
+      // KI-Texte zu den Aufnahmen: Fehlalarme raus, erkannte Fehldeutungen korrigieren (wie Kamera-Karte)
+      let ki = [];
+      try { const li = await H.callWS({ type: 'todo/item/list', entity_id: todo });
+        ki = (li.items || []).map((i) => { const p = String(i.summary || '').split('|'); return { cam: p[0], ts: Number(p[1]) || 0, text: String(i.description || '') }; }).filter((k) => k.ts && k.text); } catch (e) {}
       const D = {};
       for (const m of kams) {
         const n = m.name.toLowerCase(), P = (D[n + 'P'] = {}), T = (D[n + 'T'] = {}), pfad = `${m.entry}|${m.channel || 0}|${m.res}`;
@@ -76,6 +83,14 @@
           for (const c of l) { const q = M[M.length - 1], gap = q ? c.t0 - (q.t0 + q.dur) : 0;
             if (q && (gap <= (m.gap != null ? +m.gap : 30) || (tierNur(q) && tierNur(c) && gap <= (m.gapT != null ? +m.gapT : 300)))) { q.dur = Math.max(q.dur, c.t0 + c.dur - q.t0); q.types.push(...c.types); }
             else M.push({ ...c, types: c.types.slice() }); }
+          const basis = new Date(y, mo - 1, d).getTime() / 1000, echt = M.filter((c) => {
+            const t0 = basis + c.t0; let best = null, bd = 1e9;
+            for (const q of ki) { if (q.cam !== m.name) continue; const dd = q.ts - t0; if ((dd < -20 || dd > c.dur + 60) && (dd < -75 || dd > 20)) continue; if (Math.abs(dd) < bd) { bd = Math.abs(dd); best = q; } }
+            if (!best) return true;
+            if (/^(✓\s*)?fehlalarm/i.test(best.text)) return false;
+            if (c.types.includes('Animal') && /Person|Kind/i.test(best.text) && !/Katze|Hund|Tier|Fuchs|Igel|Vogel|Vögel|Marder|Waschbär|Reh|Hase|Maus|Eichhörnchen/i.test(best.text)) { c.types = c.types.filter((x) => x !== 'Animal'); if (!c.types.includes('Person')) c.types.push('Person'); }
+            return true; });
+          M.length = 0; M.push(...echt);
           P[k].v = M.filter((c) => c.types.includes('Person')).length; T[k].v = M.filter((c) => c.types.includes('Animal')).length;
         }
       }
