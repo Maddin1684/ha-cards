@@ -1,3 +1,4 @@
+// bericht-card v0.22 (27.12.2026): Überzeile „Berichte“ und bewegte Titel-Symbole
 // bericht-card v0.21 (27.12.2026): Highlights ruhiger und ohne seitliches Scrollen; UV/Polarlicht auch bei 0
 // bericht-card v0.20 (27.12.2026): Banner KW 51 heute noch einmal zeigen
 // bericht-card v0.19 (27.12.2026): Reiter „Nacht“ öffnet den Nachtbericht
@@ -800,8 +801,24 @@
     return l;
   }
   const gesehen = async (H) => { try { const r = await H.connection.sendMessagePromise({ type: 'frontend/get_user_data', key: 'bericht_gesehen' }); return (r && r.value) || ''; } catch (e) { return ''; } };
+  // Titel-Symbole (wie der Mond beim Nachtbericht): Balken wachsen, Kalendertage füllen sich, Pokal wackelt und funkelt
+  const tsym = (inhalt) => `<svg class="tsym" viewBox="0 0 24 24" aria-hidden="true">${inhalt}</svg>`;
+  const TSYM = {
+    woche: tsym([[3, 10], [10, 16], [17, 13]].map(([x, h], i) => `<rect class="tb" style="animation-delay:${i * .35}s" x="${x}" y="${21 - h}" width="4.5" height="${h}" rx="1.5" fill="${FARBE.woche}"/>`).join('')),
+    monat: tsym(`<rect x="3" y="4" width="18" height="17" rx="3.5" fill="none" stroke="${FARBE.monat}" stroke-width="1.8"/><path d="M3 9h18M8 2v4M16 2v4" stroke="${FARBE.monat}" stroke-width="1.8" stroke-linecap="round"/>` +
+      [0, 1, 2, 3, 4, 5].map((i) => `<rect class="td" style="animation-delay:${i * .3}s" x="${6 + (i % 3) * 4.6}" y="${11.3 + Math.floor(i / 3) * 4.2}" width="2.8" height="2.8" rx=".8" fill="${FARBE.monat}"/>`).join('')),
+    jahr: tsym(`<g class="tp" fill="${FARBE.jahr}"><path d="M7 3h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4v1.500A4 4 0 0 0 7.500 10M17 5h3v1.500A4 4 0 0 1 16.500 10" fill="none" stroke="${FARBE.jahr}" stroke-width="1.6"/><path d="M10.800 12.500h2.400v4h-2.400zM7.500 20.500c0-5.300 9-5.300 9 0z"/></g>` +
+      [[2.5, 14], [21.5, 13], [20, 2]].map(([x, y], i) => `<circle class="tf" style="animation-delay:${i * .8}s" cx="${x}" cy="${y}" r="1.3" fill="#fff"/>`).join('')),
+  };
   // Fenster wie beim Nachtbericht: Blatt von unten, runder X-Knopf
   const WCSS = `
+    .top h2 .ob { display:block; margin:0 0 1px; font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:rgba(235,235,245,.55); }
+    .tsym { display:inline-block; width:1em; height:1em; vertical-align:-0.1em; margin-left:.35em; overflow:visible; }
+    .tb { transform-box:fill-box; transform-origin:bottom; animation:tb 3s ease-in-out infinite; } @keyframes tb { 0%,100% { transform:scaleY(.35); } 40%,75% { transform:scaleY(1); } }
+    .td { animation:td 3s ease-in-out infinite; } @keyframes td { 0%,100% { opacity:.15; } 40%,75% { opacity:1; } }
+    .tp { transform-origin:12px 20px; animation:tp 3s ease-in-out infinite; } @keyframes tp { 0%,60%,100% { transform:rotate(0); } 68% { transform:rotate(-10deg); } 76% { transform:rotate(9deg); } 84% { transform:rotate(-5deg); } }
+    .tf { animation:tf 2.4s ease-in-out infinite; } @keyframes tf { 0%,100% { opacity:0; } 50% { opacity:1; } }
+    @media (prefers-reduced-motion:reduce) { .tsym * { animation:none !important; } }
     :host { position:fixed; inset:0; font-family:var(--paper-font-body1_-_font-family, -apple-system, system-ui, sans-serif); color:#fff; -webkit-font-smoothing:antialiased; }
     .w { position:absolute; inset:0; }
     .dim { position:absolute; inset:0; background:rgba(0,0,0,.35); opacity:0; transition:opacity .3s; }
@@ -824,10 +841,10 @@
     const ha = document.querySelector('home-assistant'); H = (ha && ha.hass) || H; if (!H) return;
     const host = document.createElement('div'), r = host.attachShadow({ mode: 'open' });
     r.innerHTML = `<style>${WCSS}</style><div class="w"><div class="dim"></div><div class="sh" role="dialog" aria-label="Bericht"><div class="gr"></div>
-      <div class="top"><h2><span id="h"></span></h2><button class="x" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="bd"></div></div></div>`;
+      <div class="top"><h2><small class="ob">Berichte</small><span id="h"></span></h2><button class="x" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="bd"></div></div></div>`;
     const wrap = r.querySelector('.w'), bd = r.querySelector('.bd');
     const k = document.createElement('bericht-card'); k.setConfig({ art, fenster: true, gross: !!gross });
-    k.onTitel = (a) => { r.getElementById('h').textContent = ARTEN[a][1]; };
+    k.onTitel = (a) => { const h = r.getElementById('h'); if (h.dataset.a === a) return; h.dataset.a = a; h.innerHTML = ARTEN[a][1] + TSYM[a]; };
     bd.appendChild(k); k.hass = H;
     const zu = () => { wrap.classList.remove('on'); document.removeEventListener('keydown', taste); window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: false } })); setTimeout(() => { try { if (host.hidePopover) host.hidePopover(); } catch (e) {} host.remove(); }, 450); };
     const taste = (e) => { if (e.key === 'Escape') zu(); };
