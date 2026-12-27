@@ -1,3 +1,4 @@
+// bericht-card v0.7 (27.12.2026): jeder sieht nur, wozu er berechtigt ist (input_select.zugriff_*)
 // bericht-card v0.6 (27.12.2026): einmalig heute schon Banner für KW 51
 // bericht-card v0.5 (27.12.2026): Vorjahr nur in der Jahresansicht; Fenster wie Nachtbericht (runder X-Knopf); Aufruf per fire-dom-event {bericht: woche} statt Zeile
 // bericht-card v0.4 (27.12.2026): Vergleich nur, wenn damals alle Zähler liefen (Solar); Banner-Grafiken wie Wetterkarte (Wolken, Regen, Schnee, Sonne, Blätter, Blüten), Feuerwerk auf Canvas; bericht-zeile-card
@@ -25,6 +26,12 @@
   const AN = { von: ['off'], zu: 'on' }, LAUF = { von: ['off', 'on', 'programmed', 'waiting_to_start', 'program_ended'], zu: 'in_use' };
   const HIST = { tuer: ['binary_sensor.haustur', AN], wasch: ['sensor.waschmaschine', LAUF], trockner: ['sensor.waschetrockner', LAUF],
     hofP: ['binary_sensor.reolink_trackmix_poe_person', AN], hofT: ['binary_sensor.reolink_trackmix_poe_haustier', AN], gartenP: ['binary_sensor.garten_person_2', AN], gartenT: ['binary_sensor.garten_tier_2', AN] };
+  // Rechte wie im Dashboard: input_select.zugriff_<bereich> enthält die Anfangsbuchstaben der erlaubten Benutzer
+  const RECHT = { strom: 'energie', solar: 'energie', wasser: 'energie', km: 'enyaq', sauger: 'haussteuerung_sauger', temp: 'wetterdaten', regen: 'wetterdaten', boe: 'wetterdaten',
+    sauna: 'smart_spa', tuer: 'sicherheit_turen', wasch: 'wasche_waschmaschine', trockner: 'wasche_trockner', hofP: 'sicherheit_kamera', hofT: 'sicherheit_kamera', gartenP: 'sicherheit_kamera', gartenT: 'sicherheit_kamera' };
+  const darf = (H, bereich) => { const st = H && H.states['input_select.zugriff_' + bereich]; if (!st) return true; const b = String((H.user && H.user.name) || '').trim().charAt(0).toUpperCase();
+    return !!b && String(st.state).toUpperCase().split(/[^A-ZÄÖÜ]+/).includes(b); };
+  const erlaubt = (H, D) => Object.fromEntries(Object.entries(D).map(([n, o]) => [n, darf(H, RECHT[n]) ? o : {}]));
   const ARTEN = { woche: ['Woche', 'Wochenbericht'], monat: ['Monat', 'Monatsbericht'], jahr: ['Jahr', 'Jahresbericht'] };
   const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
   const WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -372,7 +379,7 @@
       if (this.onTitel) this.onTitel(this._art, z.titel);
       r.querySelector('[data-n="1"]').disabled = this._ab >= -1;
       if (!this._d) return;
-      const html = inhalt(this._d, z, this._art, this._wurf);
+      const html = inhalt({ D: erlaubt(this._hass, this._d.D) }, z, this._art, this._wurf);
       const stand = this._art + this._ab + z.titel;
       if (still && this._stand === stand) return;   // beim Nachladen nichts neu aufbauen
       this._stand = stand;
