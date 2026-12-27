@@ -87,3 +87,22 @@ template:
         icon: mdi:paw
         state_class: total_increasing
         state: "{{ this.state | int(0) + 1 }}"
+  # Flugzeuge ueber Elm: jedes Flugzeug (Flightradar24) einmal, sobald es naeher als 10 km ist
+  - triggers:
+      - trigger: state
+        entity_id: sensor.flightradar24_current_in_area
+    sensor:
+      - name: Bericht Fluege
+        unique_id: bericht_fluege_paket
+        default_entity_id: sensor.bericht_fluege
+        icon: mdi:airplane
+        state_class: total_increasing
+        state: >-
+          {% set alt = this.attributes.get('gesehen', []) %}
+          {% set nah = (state_attr('sensor.flightradar24_current_in_area', 'flights') or []) | selectattr('distance', 'defined') | selectattr('distance', 'le', 10) | map(attribute='id') | list %}
+          {{ this.state | int(0) + (nah | reject('in', alt) | unique | list | count) }}
+        attributes:
+          gesehen: >-
+            {% set alt = this.attributes.get('gesehen', []) %}
+            {% set nah = (state_attr('sensor.flightradar24_current_in_area', 'flights') or []) | selectattr('distance', 'defined') | selectattr('distance', 'le', 10) | map(attribute='id') | list %}
+            {{ (alt + (nah | reject('in', alt) | unique | list))[-100:] }}

@@ -1,3 +1,4 @@
+// bericht-card v0.11 (27.12.2026): Kamera aus den Aufnahmen, Flugzeuge über Elm, Blitze, Solar-Puffer
 // bericht-card v0.10 (27.12.2026): Leiste unter den Rekorden (Wochentag / Monatstag / Monat)
 // bericht-card v0.9 (27.12.2026): Banner-Effekt nach echtem Wetter (Schnee nur bei Schneefall); Daten werden vorgeladen
 // bericht-card v0.8 (27.12.2026): Wochen-Banner immer mit Wettereffekt (sonst nach Jahreszeit)
@@ -22,6 +23,7 @@
     strom: ['sensor.bezug_stromnetz'], solar: ['sensor.system_alt_ertrag_gesamt', 'sensor.smart_plug_2212096903668551080548e1e9b26bfc_energy'],
     wasser: ['sensor.watermeter_value'], regen: ['sensor.gw1100a_v2_2_5_total_rain'], km: ['sensor.enyaq_kilometerstand'], sauger: ['sensor.p70_pro_ultra_total_cleaned_area'],
     temp: ['sensor.wohnen_wohnen_wohnen_aussen_temperature'], sauna: ['sensor.saunatemp_sauna'], boe: ['sensor.gw1100a_v2_2_5_wind_gust'],
+    blitz: ['sensor.gw1100a_v2_2_5_lightning_strikes'], flug: ['sensor.bericht_fluege'], puffer: ['sensor.solar_wassertemperatur_2'],
     tuer: ['sensor.bericht_haustur'], wasch: ['sensor.bericht_waschgange'], trockner: ['sensor.bericht_trockner'],
     hofP: ['sensor.bericht_hof_person'], hofT: ['sensor.bericht_hof_tier'], gartenP: ['sensor.bericht_garten_person'], gartenT: ['sensor.bericht_garten_tier'],
   };
@@ -30,7 +32,7 @@
   const HIST = { tuer: ['binary_sensor.haustur', AN], wasch: ['sensor.waschmaschine', LAUF], trockner: ['sensor.waschetrockner', LAUF],
     hofP: ['binary_sensor.reolink_trackmix_poe_person', AN], hofT: ['binary_sensor.reolink_trackmix_poe_haustier', AN], gartenP: ['binary_sensor.garten_person_2', AN], gartenT: ['binary_sensor.garten_tier_2', AN] };
   // Rechte wie im Dashboard: input_select.zugriff_<bereich> enthält die Anfangsbuchstaben der erlaubten Benutzer
-  const RECHT = { strom: 'energie', solar: 'energie', wasser: 'energie', km: 'enyaq', sauger: 'haussteuerung_sauger', temp: 'wetterdaten', regen: 'wetterdaten', boe: 'wetterdaten',
+  const RECHT = { strom: 'energie', solar: 'energie', wasser: 'energie', km: 'enyaq', sauger: 'haussteuerung_sauger', temp: 'wetterdaten', regen: 'wetterdaten', boe: 'wetterdaten', blitz: 'wetterdaten', flug: 'wetterdaten', puffer: 'haustechnik',
     sauna: 'smart_spa', tuer: 'sicherheit_turen', wasch: 'wasche_waschmaschine', trockner: 'wasche_trockner', hofP: 'sicherheit_kamera', hofT: 'sicherheit_kamera', gartenP: 'sicherheit_kamera', gartenT: 'sicherheit_kamera' };
   const darf = (H, bereich) => { const st = H && H.states['input_select.zugriff_' + bereich]; if (!st) return true; const b = String((H.user && H.user.name) || '').trim().charAt(0).toUpperCase();
     return !!b && String(st.state).toUpperCase().split(/[^A-ZÄÖÜ]+/).includes(b); };
@@ -45,6 +47,43 @@
   const kw = (d) => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7)); return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); };
   const nf = (v, n = 0) => v == null || !isFinite(v) ? '–' : v.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n }).replace('-', '−');
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // Kamera-Zahlen aus den Reolink-Aufnahmen (wie Kamera-Karte, gleich zusammengefasst) – reichen weiter zurück als die Zähler
+  const clipCache = {};
+  function clips(H, z) {
+    const id = z.tage[0] + z.tage.length;
+    if (clipCache[id] && Date.now() - clipCache[id].zeit < 30 * 60e3) return clipCache[id];
+    const e = { zeit: Date.now(), daten: null };
+    e.p = (async () => {
+      const kams = [], sam = (o) => { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(sam);
+        if (o.type === 'custom:kamera-live-card' && !kams.length) (o.cameras || []).forEach((m) => m && m.media && kams.push({ name: m.name, ...m.media, res: o.clip_resolution || 'sub', gap: o.merge_gap_s, gapT: o.merge_gap_tier_s }));
+        Object.values(o).forEach(sam); };
+      sam(await H.callWS({ type: 'lovelace/config', url_path: null }));
+      const browse = (x) => H.callWS({ type: 'media_source/browse_media', media_content_id: `media-source://reolink/${x}` });
+      const D = {};
+      for (const m of kams) {
+        const n = m.name.toLowerCase(), P = (D[n + 'P'] = {}), T = (D[n + 'T'] = {}), pfad = `${m.entry}|${m.channel || 0}|${m.res}`;
+        const vorhanden = ((await browse(`RES|${pfad}`)).children || []).map((c) => { const p = String(c.title).split('/').map(Number); return key(new Date(p[0], p[1] - 1, p[2])); }).sort();
+        for (const k of z.tage) {
+          if (!vorhanden.length || k < vorhanden[0]) continue;
+          P[k] = { v: 0 }; T[k] = { v: 0 };
+          if (!vorhanden.includes(k)) continue;
+          const [y, mo, d] = k.split('-').map(Number), r = await browse(`DAY|${pfad}|${y}|${mo}|${d}`), l = [];
+          for (const c of r.children || []) { const t = /^(\d\d):(\d\d):(\d\d)\s+(\d+):(\d\d):(\d\d)\s*(.*)$/.exec(c.title || ''); if (t) l.push({ t0: +t[1] * 3600 + +t[2] * 60 + +t[3], dur: +t[4] * 3600 + +t[5] * 60 + +t[6], types: (t[7] || '').split(/\s+/) }); }
+          l.sort((a, b) => a.t0 - b.t0);
+          const tierNur = (x) => x.types.includes('Animal') && !x.types.includes('Person') && !x.types.includes('Vehicle'), M = [];
+          for (const c of l) { const q = M[M.length - 1], gap = q ? c.t0 - (q.t0 + q.dur) : 0;
+            if (q && (gap <= (m.gap != null ? +m.gap : 30) || (tierNur(q) && tierNur(c) && gap <= (m.gapT != null ? +m.gapT : 300)))) { q.dur = Math.max(q.dur, c.t0 + c.dur - q.t0); q.types.push(...c.types); }
+            else M.push({ ...c, types: c.types.slice() }); }
+          P[k].v = M.filter((c) => c.types.includes('Person')).length; T[k].v = M.filter((c) => c.types.includes('Animal')).length;
+        }
+      }
+      return (e.daten = { hofP: D.hofP || {}, hofT: D.hofT || {}, gartenP: D.gartenP || {}, gartenT: D.gartenT || {} });
+    })();
+    e.p.catch(() => { delete clipCache[id]; });
+    return (clipCache[id] = e);
+  }
+  const kameraTeil = (D, z) => kamera(`Hof${seit(D.hofP, z)}`, D.hofP, D.hofT, z) + kamera(`Garten${seit(D.gartenP, z)}`, D.gartenP, D.gartenT, z);
 
   // ---------- Daten ----------
   async function laden(H) {
@@ -244,6 +283,7 @@
     r(extrem(D.boe, t, 'max'), 'weather-windy', (v) => (v >= 140 ? C.purple : v >= 105 ? C.red : v >= 65 ? C.orange : '#e5e5ea'), (v) => `${nf(v)} km/h`, 'Stärkste Böe');
     r(extrem(D.strom, t, 'v'), 'transmission-tower', fest(C.red), (v) => `${nf(v, 1)} kWh`, 'Meister Netzbezug');
     r(extrem(D.solar, t, 'v'), 'solar-power', fest(C.yellow), (v) => `${nf(v, 1)} kWh`, 'Bester Solartag');
+    r(extrem(D.puffer, t, 'max'), 'storage-tank', fest(C.orange), (v) => `${nf(v, 1)}°`, 'Puffer maximal');
     const km = extrem(D.km, t, 'v'); if (km && km[1] > 0) r(km, 'car-electric', fest(C.cyan), (v) => `${nf(v)} km`, 'Weiteste Fahrt');
     let lang = 0, lauf = 0; for (const k of t) { const v = D.regen[k] && D.regen[k].v; lauf = v != null && v < .2 ? lauf + 1 : 0; lang = Math.max(lang, lauf); }
     if (lang > 1) o.push(kachel('water-off', C.yellow, `${lang} Tage`, 'Längste Trockenphase'));
@@ -308,8 +348,11 @@
     return sek('Rekorde', raster(rekorde(D, z))) +
       sek('Wetter', temperatur(D.temp, z) + balken('Regen', D.regen, z, { farbe: C.blue, einheit: 'mm', n: 1 }) + balken('Stärkste Böen', D.boe, z, { farbe: boeF, einheit: 'km/h', agg: maxi, f: 'max' })) +
       sek('Energie &amp; Wasser', balken('Netzbezug', D.strom, z, { farbe: C.red, einheit: 'kWh', gut: -1 }) + balken('Solar', D.solar, z, { farbe: C.yellow, einheit: 'kWh', n: 1, gut: 1 }) + balken('Wasser', D.wasser, z, { farbe: C.blue, einheit: 'm³', n: 2, gut: -1 })) +
+      sek('Himmel', (summe(D.flug, z.tage) != null ? balken(`Flugzeuge über Elm${seit(D.flug, z)}`, D.flug, z, { farbe: C.cyan, einheit: '' }) : '') +
+        (summe(D.blitz, z.tage) > 0 ? balken('Blitze', D.blitz, z, { farbe: C.yellow, einheit: '' }) : summe(D.blitz, z.tage) === 0 ? raster(kachel('lightning-bolt', C.yellow, '0', 'Blitze')) : '')) +
+      (maxi(D.puffer, z.tage) != null ? sek('Solar-Puffer', balken('Höchste Temperatur', D.puffer, z, { farbe: C.orange, einheit: '°C', n: 1, agg: maxi, f: 'max' })) : '') +
       sek('Enyaq', balken('Gefahren', D.km, z, { farbe: C.cyan, einheit: 'km' })) +
-      sek('Kamera', kamera(`Hof${seit(D.hofP, z)}`, D.hofP, D.hofT, z) + kamera(`Garten${seit(D.gartenP, z)}`, D.gartenP, D.gartenT, z)) +
+      `<div id="kam">${sek('Kamera', kameraTeil(D, z))}</div>` +
       sek('Wäsche', raster((wasch != null ? kachel('washing-machine', C.blue, nf(wasch), `Waschgänge${seit(D.wasch, z)}`) : '') + (trock != null ? kachel('tumble-dryer', C.blue, nf(trock), `Trockner-Ladungen${seit(D.trockner, z)}`) : ''))) +
       sek('Sauna', raster(sk)) + sek('Fun Facts', raster(funfacts(D, z, wurf + art + z.titel)));
   }
@@ -406,7 +449,14 @@
       if (this.onTitel) this.onTitel(this._art, z.titel);
       r.querySelector('[data-n="1"]').disabled = this._ab >= -1;
       if (!this._d) return;
-      const html = inhalt({ D: erlaubt(this._hass, this._d.D) }, z, this._art, this._wurf);
+      // Woche und Monat: Kamera aus den Aufnahmen nachladen
+      const cl = this._art !== 'jahr' && darf(this._hass, 'sicherheit_kamera') ? clips(this._hass, z) : null;
+      const D = erlaubt(this._hass, cl && cl.daten ? { ...this._d.D, ...cl.daten } : this._d.D);
+      const html = inhalt({ D }, z, this._art, this._wurf);
+      if (cl && !cl.daten) cl.p.then((k) => { const el = r.getElementById('kam'), jetzt = zeitraum(this._art, this._ab);
+        if (!el || jetzt.titel !== z.titel) return;
+        const t = kameraTeil(k, z); el.innerHTML = t ? `<div class="sek">Kamera</div>${t}` : '';
+        el.querySelectorAll('.box').forEach((b) => this._io.observe(b)); }).catch(() => {});
       const stand = this._art + this._ab + z.titel;
       if (still && this._stand === stand) return;   // beim Nachladen nichts neu aufbauen
       this._stand = stand;
@@ -654,7 +704,8 @@
   // wie beim Nachtbericht: gleich nach dem Laden der Ressource vorladen, dann alle 10 Min. (nur wenn sichtbar)
   const vorladen = (n) => { const ha = document.querySelector('home-assistant'), H = ha && ha.hass;
     if (!H || !H.connection) { if ((n || 0) < 40) setTimeout(() => vorladen((n || 0) + 1), 1500); return; }
-    laden(H).catch(() => {}); };
+    laden(H).catch(() => {});
+    if (darf(H, 'sicherheit_kamera')) clips(H, zeitraum('woche', -1)).p.catch(() => {}); };
   setTimeout(vorladen, 1500);
   setInterval(() => { if (!document.hidden) vorladen(); }, 10 * 60e3);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) vorladen(); });
