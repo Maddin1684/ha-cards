@@ -1,9 +1,10 @@
+// bericht-card v0.5 (27.12.2026): Vorjahr nur in der Jahresansicht; Fenster wie Nachtbericht (runder X-Knopf); Aufruf per fire-dom-event {bericht: woche} statt Zeile
 // bericht-card v0.4 (27.12.2026): Vergleich nur, wenn damals alle Zähler liefen (Solar); Banner-Grafiken wie Wetterkarte (Wolken, Regen, Schnee, Sonne, Blätter, Blüten), Feuerwerk auf Canvas; bericht-zeile-card
 // bericht-card v0.3 (27.12.2026): Fun Facts zufällig aus großem Vorrat, window.bericht.oeffnen(hass, art)
 // bericht-card v0.2 (27.12.2026): nur abgeschlossene Zeiträume, Abweichung je Balken mit echten Pfeilen, Sauna = Höchstwert, Banner mit Wetter-/Jahreszeit-Szenen und Silvester-Feuerwerk
 // bericht-card v0.1 (27.12.2026): Wochen-, Monats- und Jahresbericht (Test) + bericht-banner-card
 (() => {
-  const V = '0.4';
+  const V = '0.5';
   const C = { green: '#30d158', yellow: '#ffd60a', orange: '#f56300', red: '#ff453a', purple: '#bf5af2', blue: '#0a84ff', cyan: 'rgb(64,200,224)', gray: '#8e8e93' };
   // Skala der Außentemperatur wie wetter-karte-card
   const TH = [[-5, [140, 52, 253]], [-2, [94, 92, 230]], [1, [10, 132, 255]], [6, [100, 210, 255]], [14, [48, 209, 88]], [19, [255, 214, 10]], [25, [255, 159, 10]], [30, [245, 99, 0]], [35, [255, 69, 58]]];
@@ -87,12 +88,12 @@
     const Y = a.getFullYear(), M = a.getMonth();
     let vergleich, balken;
     if (art === 'woche') {
-      vergleich = [['Vorwoche', tage(plus(a, -7), plus(b, -7))], ['Vorjahr', tage(plus(a, -364), plus(b, -364))]];
+      vergleich = [['Vorwoche', tage(plus(a, -7), plus(b, -7))]];
       balken = [0, 1, 2, 3, 4, 5, 6].map((i) => { const d = plus(a, i);
-        return { x: WT[d.getDay()], name: `${WT[d.getDay()]} ${kurz(d)}`, tage: [key(d)], vgl: [[key(plus(d, -7))], [key(plus(d, -364))]] }; });
+        return { x: WT[d.getDay()], name: `${WT[d.getDay()]} ${kurz(d)}`, tage: [key(d)], vgl: [[key(plus(d, -7))]] }; });
     } else if (art === 'monat') {
       const monat = (y, m) => tage(new Date(y, m, 1), new Date(y, m + 1, 0));
-      vergleich = [['Vorjahr', monat(Y - 1, M)], ['Vormonat', monat(Y, M - 1)]];
+      vergleich = [['Vormonat', monat(Y, M - 1)]];
       balken = [];   // je 7 Tage ein Balken
       for (let t = 1; t <= b.getDate(); t += 7) { const e = Math.min(t + 6, b.getDate());
         const teil = (liste) => liste.slice(t - 1, t + 6);
@@ -288,6 +289,8 @@
   const CSS = `
     :host { display:block; }
     ha-card { padding:0 12px 14px; overflow:hidden; }
+    :host([fenster]) .box, :host([fenster]) .tile { background:rgba(118,118,128,.18); }
+    :host([fenster]) .karte { padding:0; } :host([fenster]) .hd { display:none; }
     .hd { display:flex; align-items:center; gap:10px; font-size:var(--ha-card-header-font-size,24px); line-height:48px; padding:12px 4px 0; letter-spacing:-.012em; }
     .nav { display:flex; align-items:center; justify-content:space-between; margin:8px 0 2px; }
     .nav button { border:0; background:rgba(118,118,128,.24); color:inherit; width:30px; height:30px; border-radius:15px; cursor:pointer; font-size:18px; line-height:30px; padding:0; }
@@ -333,10 +336,12 @@
     }
     _build() {
       const r = this.attachShadow({ mode: 'open' });
-      r.innerHTML = `<style>${CSS}</style><ha-card><div class="hd">Bericht</div>
+      const T = this._c.fenster ? 'div' : 'ha-card';
+      if (this._c.fenster) this.setAttribute('fenster', '');
+      r.innerHTML = `<style>${CSS}</style><${T} class="karte"><div class="hd">Bericht</div>
         <div class="seg">${Object.entries(ARTEN).map(([k, v]) => `<button data-art="${k}">${v[0]}</button>`).join('')}</div>
         <div class="nav"><button data-n="-1" aria-label="zurück">‹</button><span id="t"></span><button data-n="1" aria-label="weiter">›</button></div>
-        <div id="in"><div class="lade">Lade Daten …</div></div></ha-card>`;
+        <div id="in"><div class="lade">Lade Daten …</div></div></${T}>`;
       r.addEventListener('click', (e) => {
         const p = e.composedPath();
         const b = p.find((x) => x.dataset && (x.dataset.art || x.dataset.n));
@@ -363,6 +368,7 @@
       const r = this.shadowRoot, z = zeitraum(this._art, this._ab);
       r.querySelectorAll('.seg button').forEach((b) => b.classList.toggle('on', b.dataset.art === this._art));
       r.getElementById('t').textContent = z.titel;
+      if (this.onTitel) this.onTitel(this._art, z.titel);
       r.querySelector('[data-n="1"]').disabled = this._ab >= -1;
       if (!this._d) return;
       const html = inhalt(this._d, z, this._art, this._wurf);
@@ -552,33 +558,46 @@
     return l;
   }
   const gesehen = async (H) => { try { const r = await H.connection.sendMessagePromise({ type: 'frontend/get_user_data', key: 'bericht_gesehen' }); return (r && r.value) || ''; } catch (e) { return ''; } };
+  // Fenster wie beim Nachtbericht: Blatt von unten, runder X-Knopf
+  const WCSS = `
+    :host { position:fixed; inset:0; font-family:var(--paper-font-body1_-_font-family, -apple-system, system-ui, sans-serif); color:#fff; -webkit-font-smoothing:antialiased; }
+    .w { position:absolute; inset:0; }
+    .dim { position:absolute; inset:0; background:rgba(0,0,0,.35); opacity:0; transition:opacity .3s; }
+    .sh { position:absolute; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); max-height:calc(100% - 64px - env(safe-area-inset-top)); display:flex; flex-direction:column; overflow:hidden;
+      border-radius:34px; box-sizing:border-box; background:rgba(30,30,34,.72); -webkit-backdrop-filter:blur(40px) saturate(1.6); backdrop-filter:blur(40px) saturate(1.6);
+      box-shadow:inset 0 .5px 0 rgba(255,255,255,.28), inset 0 0 0 .5px rgba(255,255,255,.1), 0 20px 60px rgba(0,0,0,.5); transform:translateY(calc(100% + 20px)); transition:transform .45s cubic-bezier(.2,.9,.25,1); }
+    .bd { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; padding:4px 16px 24px; -webkit-overflow-scrolling:touch; }
+    .bd::-webkit-scrollbar { display:none; }
+    .on .dim { opacity:1; } .on .sh { transform:none; }
+    @media (min-width:700px) { .sh { left:50%; right:auto; width:520px; bottom:auto; top:50%; max-height:calc(100% - 80px); transform:translate(-50%,-46%); opacity:0; transition:transform .35s cubic-bezier(.2,.9,.25,1), opacity .25s; }
+      .on .sh { transform:translate(-50%,-50%); opacity:1; } .gr { visibility:hidden; } }
+    .gr { width:36px; height:5px; border-radius:3px; background:rgba(235,235,245,.28); margin:7px auto 0; }
+    .top { flex:none; display:flex; align-items:center; gap:10px; padding:10px 16px 8px; }
+    .top h2 { flex:1; margin:0; font-size:22px; font-weight:700; letter-spacing:-.02em; line-height:1.2; }
+    .top h2 small { display:block; font-size:12px; font-weight:400; letter-spacing:0; color:rgba(235,235,245,.6); }
+    .x { flex:none; width:32px; height:32px; border-radius:50%; border:0; padding:0; background:rgba(120,120,128,.32); color:rgba(235,235,245,.75); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:inset 0 .5px 0 rgba(255,255,255,.25); }
+    .x ha-icon { --mdc-icon-size:18px; display:flex; }
+  `;
   function oeffnen(H, art) {
-    const d = document.createElement('dialog');
-    d.style.cssText = 'border:0;padding:0;background:transparent;width:min(520px,100vw);max-height:92vh;color:var(--primary-text-color)';
-    const x = document.createElement('button'); x.textContent = 'Schließen';
-    x.style.cssText = 'display:block;margin:0 auto 8px;border:0;border-radius:15px;height:30px;padding:0 18px;background:rgba(255,69,58,.85);color:#fff;font:inherit;cursor:pointer';
-    const k = document.createElement('bericht-card'); k.setConfig({ art }); k.hass = H;
-    k.style.cssText = '--ha-card-background:var(--card-background-color,#1c1c1e)';
-    d.append(x, k); (document.querySelector('home-assistant').shadowRoot).append(d);
-    const zu = () => { d.close(); d.remove(); };
-    x.addEventListener('click', zu); d.addEventListener('click', (e) => { if (e.target === d) zu(); }); d.addEventListener('close', () => d.remove());
-    d.showModal();
+    const ha = document.querySelector('home-assistant'); H = (ha && ha.hass) || H; if (!H) return;
+    const host = document.createElement('div'), r = host.attachShadow({ mode: 'open' });
+    r.innerHTML = `<style>${WCSS}</style><div class="w"><div class="dim"></div><div class="sh" role="dialog" aria-label="Bericht"><div class="gr"></div>
+      <div class="top"><h2><span id="h"></span></h2><button class="x" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="bd"></div></div></div>`;
+    const wrap = r.querySelector('.w'), bd = r.querySelector('.bd');
+    const k = document.createElement('bericht-card'); k.setConfig({ art, fenster: true });
+    k.onTitel = (a) => { r.getElementById('h').textContent = ARTEN[a][1]; };
+    bd.appendChild(k); k.hass = H;
+    const zu = () => { wrap.classList.remove('on'); document.removeEventListener('keydown', taste); window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: false } })); setTimeout(() => { try { if (host.hidePopover) host.hidePopover(); } catch (e) {} host.remove(); }, 450); };
+    const taste = (e) => { if (e.key === 'Escape') zu(); };
+    r.querySelector('.x').addEventListener('click', zu); r.querySelector('.dim').addEventListener('click', zu); document.addEventListener('keydown', taste);
+    window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: true } }));
+    host.style.cssText = 'position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:visible;z-index:2147483000;color:#fff';
+    document.body.appendChild(host); if (host.showPopover) { try { host.setAttribute('popover', 'manual'); host.showPopover(); } catch (e) {} }
+    requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('on')));
   }
-
   window.bericht = { oeffnen };
-  // schmale Zeile zum Aufrufen, wenn das Banner weg ist
-  class BerichtZeile extends HTMLElement {
-    setConfig() {}
-    getCardSize() { return 1; }
-    getGridOptions() { return { columns: 'full', rows: 'auto' }; }
-    set hass(h) {
-      this._hass = h; if (this.shadowRoot) return;
-      const r = this.attachShadow({ mode: 'open' }), m = MON[zeitraum('monat', -1).a.getMonth()], j = zeitraum('jahr', -1).titel;
-      r.innerHTML = `<style>:host{display:block} .z{display:flex;align-items:center;gap:8px;min-height:44px;border-radius:10px;background:rgba(118,118,128,.12);padding:0 8px 0 12px;font-size:14px} ha-icon{--mdc-icon-size:18px;color:var(--secondary-text-color)} .t{flex:1} button{border:0;height:30px;border-radius:15px;padding:0 11px;font:inherit;font-size:12px;background:rgba(118,118,128,.3);color:var(--primary-text-color);cursor:pointer}</style>
-        <div class="z"><ha-icon icon="mdi:chart-bar"></ha-icon><span class="t">Rückblick</span><button data-a="woche">Woche</button><button data-a="monat">${m}</button><button data-a="jahr">${j}</button></div>`;
-      r.addEventListener('click', (e) => { const a = e.target.dataset && e.target.dataset.a; if (a) oeffnen(this._hass, a); });
-    }
-  }
+  // Knopf/Symbol im Dashboard: tap_action fire-dom-event mit bericht: woche | monat | jahr
+  window.addEventListener('ll-custom', (e) => { const a = e.detail && e.detail.bericht; if (a) oeffnen(null, ARTEN[a] ? a : 'woche'); });
   class BerichtBanner extends HTMLElement {
     setConfig(c) { this._c = c || {}; }
     getCardSize() { return 1; }
@@ -630,7 +649,6 @@
   if (!customElements.get('bericht-card')) {
     customElements.define('bericht-card', BerichtCard);
     customElements.define('bericht-banner-card', BerichtBanner);
-    customElements.define('bericht-zeile-card', BerichtZeile);
     window.customCards = window.customCards || [];
     window.customCards.push({ type: 'bericht-card', name: 'Bericht', description: 'Wochen-, Monats- und Jahresbericht' }, { type: 'bericht-banner-card', name: 'Bericht-Banner', description: 'Hinweis auf den neuen Bericht' });
     console.info(`bericht-card v${V}`);
