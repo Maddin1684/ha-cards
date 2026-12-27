@@ -1,3 +1,4 @@
+// bericht-card v0.10 (27.12.2026): Leiste unter den Rekorden (Wochentag / Monatstag / Monat)
 // bericht-card v0.9 (27.12.2026): Banner-Effekt nach echtem Wetter (Schnee nur bei Schneefall); Daten werden vorgeladen
 // bericht-card v0.8 (27.12.2026): Wochen-Banner immer mit Wettereffekt (sonst nach Jahreszeit)
 // bericht-card v0.7 (27.12.2026): jeder sieht nur, wozu er berechtigt ist (input_select.zugriff_*)
@@ -224,9 +225,18 @@
   const kachel = (icon, farbe, wert, text) => `<div class="tile"><ha-icon icon="mdi:${icon}" style="color:${farbe}"></ha-icon><b>${wert}</b><span>${text}</span></div>`;
   function extrem(o, tage, f, wie) { let best = null; for (const k of tage) { const v = o[k] && o[k][f]; if (v != null && (!best || (wie === 'min' ? v < best[1] : v > best[1]))) best = [k, v]; } return best; }
   const am = (k) => { const d = new Date(k + 'T12:00'); return `${WT[d.getDay()]} ${kurz(d)}`; };
+  // Leiste unter dem Rekord: Woche Mo–So, Monat alle Tage, Jahr Jan–Dez; der Treffer in der Rekordfarbe
+  function leiste(k, tage, farbe) {
+    const d = new Date(k + 'T12:00'), n = tage.length;
+    let anzahl, an, txt;
+    if (n <= 7) { anzahl = 7; an = (d.getDay() + 6) % 7; txt = (i) => ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][i]; }
+    else if (n <= 31) { anzahl = n; an = d.getDate() - 1; txt = (i) => (i === 0 || i === 9 || i === 19 || i === n - 1 ? i + 1 : ''); }
+    else { anzahl = 12; an = d.getMonth(); txt = (i) => MON[i][0]; }
+    return `<div class="ls${anzahl > 12 ? ' eng' : ''}">${Array.from({ length: anzahl }, (_, i) => `<i class="${i === an ? 'an' : ''}"><u${i === an ? ` style="background:${farbe}"` : ''}></u><s>${txt(i)}</s></i>`).join('')}</div>`;
+  }
   function rekorde(D, z) {
     const t = z.tage, o = [];
-    const r = (e, icon, farbe, wert, label) => { if (e) o.push(kachel(icon, farbe(e[1]), wert(e[1]), `${label} · ${am(e[0])}`)); };
+    const r = (e, icon, farbe, wert, label) => { if (e) o.push(kachel(icon, farbe(e[1]), wert(e[1]), `${label} · ${am(e[0])}`).replace(/<\/div>$/, leiste(e[0], t, farbe(e[1])) + '</div>')); };
     const fest = (f) => () => f;
     r(extrem(D.temp, t, 'max'), 'thermometer-high', tc, (v) => `${nf(v, 1)}°`, 'Wärmster Tag');
     r(extrem(D.temp, t, 'min', 'min'), 'thermometer-low', tc, (v) => `${nf(v, 1)}°`, 'Kältester Tag');
@@ -322,6 +332,11 @@
     .tile, .box { background:rgba(118,118,128,.12); border-radius:10px; }
     .tile { padding:10px; display:flex; flex-direction:column; gap:2px; min-width:0; }
     .tile ha-icon { --mdc-icon-size:20px; } .tile b { font-size:17px; overflow-wrap:anywhere; } .tile span { font-size:11px; color:var(--secondary-text-color); line-height:14px; }
+    .tile .ls { display:flex; gap:3px; margin-top:auto; padding-top:8px; } .tile .ls.eng { gap:1px; }
+    .ls i { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; font-style:normal; }
+    .ls u { width:100%; height:4px; border-radius:2px; background:rgba(118,118,128,.35); text-decoration:none; }
+    .ls s { text-decoration:none; font-size:9px; line-height:13px; height:13px; white-space:nowrap; color:var(--secondary-text-color); }
+    .ls i.an s { color:var(--primary-text-color); font-weight:600; }
     .box { padding:10px 10px 8px; margin-bottom:6px; }
     .bk { display:flex; justify-content:space-between; gap:8px; align-items:baseline; font-size:14px; } .bk b { font-size:15px; text-align:right; } .bk small { font-weight:400; font-size:11px; color:var(--secondary-text-color); }
     .chips { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
