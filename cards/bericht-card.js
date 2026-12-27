@@ -1,3 +1,4 @@
+// bericht-card v0.6 (27.12.2026): einmalig heute schon Banner für KW 51
 // bericht-card v0.5 (27.12.2026): Vorjahr nur in der Jahresansicht; Fenster wie Nachtbericht (runder X-Knopf); Aufruf per fire-dom-event {bericht: woche} statt Zeile
 // bericht-card v0.4 (27.12.2026): Vergleich nur, wenn damals alle Zähler liefen (Solar); Banner-Grafiken wie Wetterkarte (Wolken, Regen, Schnee, Sonne, Blätter, Blüten), Feuerwerk auf Canvas; bericht-zeile-card
 // bericht-card v0.3 (27.12.2026): Fun Facts zufällig aus großem Vorrat, window.bericht.oeffnen(hass, art)
@@ -555,6 +556,7 @@
     if (j.getDate() === 1 && j.getMonth() === 0) l.push({ art: 'jahr', id: `j${j.getFullYear() - 1}` });
     if (j.getDate() === 1) l.push({ art: 'monat', id: `m${vm.getFullYear()}-${vm.getMonth() + 1}` });
     if (j.getDay() === 1) l.push({ art: 'woche', id: `w${key(plus(j, -7))}` });
+    if (key(j) === '2026-12-27') l.push({ art: 'woche', id: 'w2026-12-14' });   // einmalig: letzte Woche schon heute
     return l;
   }
   const gesehen = async (H) => { try { const r = await H.connection.sendMessagePromise({ type: 'frontend/get_user_data', key: 'bericht_gesehen' }); return (r && r.value) || ''; } catch (e) { return ''; } };
