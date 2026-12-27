@@ -1,3 +1,4 @@
+// elmo-sonne-visuell v2.1 (27.12.2026): Jetzt-Karte mit Countdown und Fortschrittsbalken bis zur naechsten (Extra-)Runde, 'Runde laeuft', 'Pause im Regen'.
 // elmo-sonne-visuell v2.0 (27.12.2026): Jetzt-Karte neu - Kette mit 7 Gliedern (Station statt Kein Moment/Messung), 'Station im Hintergrund' (Licht seit Foto, direkte Sonne, Schatten), Sonnenbahn; Lichtskala und Sonnenmoment-Erklaerung entfallen. Feedback-Karte: Option teil: melden | verlauf.
 // elmo-sonne-visuell v1.26 (22.12.2026): Reihenfolge der Kette wie sensor.sonnen_entscheidung - Regen erst nach Du und Kamera (letzte Kamera-Runde gilt in der Regenpause weiter).
 // elmo-sonne-visuell v1.25 (03.12.2026): Aufklapp-Bereich waechst nicht mehr bei jedem Update (min-height inkl. Innenabstand).
@@ -105,10 +106,10 @@ class ElmoJetztCard extends EvBasis {
     const k = ['sensor.sonnenklassifikation_heute', 'sensor.sonnen_entscheidung', 'sensor.sonnen_index_10min', 'sensor.sonnen_spitzenindex_20min', 'sensor.sonnen_stufengrenzen', 'input_text.sonnen_cam_letzte_runde', 'input_text.sonnen_cam_letzte_gueltige_runde', 'sensor.sonnen_schattengrenze', 'sensor.sonnen_qualitaet', 'input_datetime.sonnen_cam_extra_runde_zuletzt', 'binary_sensor.sonnen_regen_nowcast', 'binary_sensor.sonnen_licht_geaendert', 'input_text.sonnen_bestaetigt'].map((e) => this._s(e)).join('|') + '|' + (this._hass.states['automation.sonnen_cam_abgleich'] || { attributes: {} }).attributes.current + '|' + Math.round(this._el() * 10) + '|' + Math.floor(Date.now() / 60000);
     if (k !== this._key) { this._key = k; this._render(); }
   }
-  connectedCallback() { if (!this._tick) this._tick = setInterval(() => { this._key = ''; if (this._hass) this.hass = this._hass; }, 60000); }
-  disconnectedCallback() { clearInterval(this._tick); this._tick = null; }
+  connectedCallback() { if (!this._tick) this._tick = setInterval(() => { this._key = ''; if (this._hass) this.hass = this._hass; }, 60000); if (!this._sek) this._sek = setInterval(() => this._zaehl(), 1000); }
+  disconnectedCallback() { clearInterval(this._tick); this._tick = null; clearInterval(this._sek); this._sek = null; }
   _css() {
-    return '.kette{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}.kette .ln{position:absolute;left:7%;right:7%;top:15px;height:2px;background:rgba(127,127,127,.3)}'
+    return '.cdb{background:rgba(118,118,128,.12);border-radius:12px;padding:11px 12px;display:flex;flex-direction:column;gap:8px}.cdb .z{display:flex;justify-content:space-between;align-items:center;gap:10px}.cdt{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}.cdl{height:8px;border-radius:4px;background:rgba(118,118,128,.35);overflow:hidden;position:relative}.cdl i{position:absolute;inset:0;background:linear-gradient(90deg,#ff453a,#ffd60a 50%,#30d158)}.cdl.l i{right:auto;width:35%;border-radius:4px;background:#bf5af2;animation:cdl 1.6s ease-in-out infinite alternate}@keyframes cdl{to{transform:translateX(186%)}}.kette{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}.kette .ln{position:absolute;left:7%;right:7%;top:15px;height:2px;background:rgba(127,127,127,.3)}'
       + '.kn{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;opacity:.38;min-width:0}.kn.an{opacity:1}.kn b{width:30px;height:30px;border-radius:50%;background:var(--card-background-color,#1c1c1e);border:1.5px solid rgba(127,127,127,.35);display:flex;align-items:center;justify-content:center}'
       + '.kn span{font-size:10.5px;text-align:center;line-height:1.15;white-space:nowrap}.kn.an span{font-weight:500}'
       + '.h2{font-size:16px;font-weight:600}.zeile{background:rgba(118,118,128,.12);border-radius:10px;padding:9px 12px;display:flex;flex-direction:column;gap:2px}.zeile .z{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:600}.gruppe{display:flex;flex-direction:column;gap:8px}.p2{font-size:12px;font-weight:600;padding:5px 11px;border-radius:15px;white-space:nowrap}'
@@ -144,6 +145,29 @@ class ElmoJetztCard extends EvBasis {
     if (!(el < 20 || el < gr + 2 || this._s('binary_sensor.sonnenstrahlung_wechselhaft') === 'on') && t.getMinutes() !== 0) t.setHours(t.getHours() + 1, 0, 0, 0);
     return t.getTime();
   }
+  // Kasten 'Naechste Runde' (v2.1): Restzeit und Balken laufen im Sekundentakt in _zaehl(), ohne die Karte neu zu bauen
+  _runde(el, gr, L, regen, laeuft) {
+    this._cd = null;
+    const au = this._hass.states['automation.sonnen_cam_abgleich'];
+    const kasten = (t, u, balken) => '<div class="cdb"><div class="z"><span class="h2">' + t + '</span>' + (balken === 1 ? '<span class="cdt"></span>' : '') + '</div>' + (balken === 1 ? '<div class="cdl"><i></i></div>' : (balken === 2 ? '<div class="cdl l"><i></i></div>' : '')) + '<div class="z sek">' + u + '</div></div>';
+    if (au && au.state === 'off') return kasten('Runden sind ausgeschaltet', '<span>Automation „Sonnen-Cam-Abgleich“ ist aus</span>', 0);
+    if (laeuft) return kasten('Runde läuft', '<span>Kameras fotografieren den Himmel</span>', 2);
+    if (el <= 0) return '';
+    if (regen) return kasten('Pause im Regen', '<span>Danach startet gleich eine neue Runde</span>', 0);
+    const n = this._naechste(el, gr), extra = !!(L && L.ab !== null && L.ab < n), ziel = extra ? L.ab : n;
+    const letzte = Date.parse(this._s('input_text.sonnen_cam_letzte_runde').split('|')[0]), mel = this._hass.states['binary_sensor.sonnen_licht_geaendert'];
+    let ab = extra ? Date.parse(mel.last_changed) : letzte;
+    if (isNaN(ab) || ab >= ziel || ziel - ab > 4200000) ab = ziel - 1200000;
+    this._cd = { ab: ab, ziel: ziel };
+    return kasten(extra ? 'Extra-Runde' : 'Nächste Runde', '<span>' + uhr(ab) + '</span><span>' + uhr(ziel) + '</span>', 1);
+  }
+  _zaehl() {
+    const c = this._cd, r = this.shadowRoot, z = c && r && r.querySelector('.cdt');
+    if (!z) return;
+    const s = Math.max(0, Math.round((c.ziel - Date.now()) / 1000)), i = r.querySelector('.cdl i');
+    z.textContent = s > 0 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : 'gleich';
+    i.style.clipPath = 'inset(0 ' + (100 - Math.max(0, Math.min(100, (Date.now() - c.ab) / (c.ziel - c.ab) * 100))).toFixed(2) + '% 0 0 round 4px)';
+  }
   _render() {
     if (!this._hass) return;
     const el = this._el(), gr = this._f('sensor.sonnen_schattengrenze', 8), st = this._s('sensor.sonnenklassifikation_heute');
@@ -151,23 +175,22 @@ class ElmoJetztCard extends EvBasis {
     const au = this._hass.states['automation.sonnen_cam_abgleich'], laeuft = !!(au && au.attributes && au.attributes.current > 0);
     const c = this._cam(), pz = c.r[18] !== undefined && c.r[18] !== '' ? Math.round(parseFloat(c.r[18])) : null;
     const L = wer === 'nacht' ? null : this._licht(el, gr);
-    const weiter = regen ? 'Im Regen pausieren die Runden, danach startet gleich eine neue.' : (laeuft ? 'Eine Runde läuft gerade.' : (el > 0 ? 'Nächste Runde um ' + uhr(this._naechste(el, gr)) + ' Uhr.' : ''));
     const bild = isFinite(c.t) ? 'Die Kamera hat um ' + uhr(c.t) + ' Uhr ' + (pz !== null && !isNaN(pz) ? pz + '&nbsp;% Wolken' : esc(c.r[1])) + ' gesehen. ' : '';
     const bst = this._s('input_text.sonnen_bestaetigt').split('|');
     let satz;
     if (wer === 'nacht') satz = 'Die Kameras sehen nur noch Infrarot. Nachts gilt die Vorhersage von Weather Fusion.';
     else if (wer === 'du') satz = 'Deine Meldung gilt bis ' + uhr(bst[1]) + ' Uhr und geht vor der Kamera.';
-    else if (wer === 'kamera' && L && L.ab !== null && !regen) satz = 'Das Licht hat sich stark geändert. Das Foto von ' + uhr(L.foto) + ' Uhr gilt weiter, bis die Extra-Runde ' + (laeuft ? 'fertig ist, sie läuft gerade.' : (L.ab > Date.now() + 30000 ? 'um ' + uhr(L.ab) + ' Uhr' : 'gleich') + ' ein neues bringt.');
-    else if (wer === 'kamera') satz = bild + weiter;
-    else if (wer === 'regen') satz = 'Es regnet, und das letzte Foto ist zu alt. ' + weiter;
-    else if (wer === 'vorhersage') satz = 'Es gibt kein aktuelles Foto, und die Station steht im Schatten. Deshalb gilt die Vorhersage. ' + weiter;
-    else if (wer === 'nebel') satz = 'Es gibt kein aktuelles Foto. Feuchte und Taupunkt der Station sprechen für Nebel. ' + weiter;
-    else satz = 'Es gibt kein aktuelles Foto. Bis wieder eins da ist, entscheidet die Station. ' + weiter;
+    else if (wer === 'kamera' && L && L.ab !== null && !regen) satz = 'Das Licht hat sich stark geändert. Das Foto von ' + uhr(L.foto) + ' Uhr gilt weiter, bis die Extra-Runde ein neues bringt.';
+    else if (wer === 'kamera') satz = bild || 'Das letzte Foto der Kamera gilt.';
+    else if (wer === 'regen') satz = 'Es regnet, und das letzte Foto ist zu alt.';
+    else if (wer === 'vorhersage') satz = 'Es gibt kein aktuelles Foto, und die Station steht im Schatten. Deshalb gilt die Vorhersage.';
+    else if (wer === 'nebel') satz = 'Es gibt kein aktuelles Foto. Feuchte und Taupunkt der Station sprechen für Nebel.';
+    else satz = 'Es gibt kein aktuelles Foto. Bis wieder eins da ist, entscheidet die Station.';
     const icon = st === 'Sonnig' ? 'sonne' : (st.startsWith('Teilweise') ? 'teilweise' : (st === 'Nebel' ? 'nebel' : (st === 'Nacht' ? 'nacht' : 'keinmoment')));
     let h = '<div class="kopf"><span class="h">Jetzt</span><span class="pill" style="background:' + farbe + '2e;color:' + (st === 'Nacht' ? 'var(--primary-text-color)' : farbe) + '">' + ico(icon, 'currentColor') + esc(EV_KURZ[st] || st || '–') + '</span></div>';
     h += '<div class="gruppe"><span class="lab">Wer entscheidet</span><div class="kette"><div class="ln"></div>'
       + KETTE.map(([id, n, f]) => '<div class="kn' + (id === wer ? ' an' : '') + '"><b' + (id === wer ? ' style="background:' + f + ';border-color:' + f + ';box-shadow:0 0 0 4px ' + f + '40"' : '') + '>' + ico(id, id === wer ? (id === 'station' || id === 'nebel' ? '#1c1c1e' : '#fff') : f, 14) + '</b><span' + (id === wer ? ' style="color:' + f + '"' : '') + '>' + n + '</span></div>').join('')
-      + '</div><span style="font-size:14px;line-height:1.45">' + satz + '</span></div>';
+      + '</div><span style="font-size:14px;line-height:1.45">' + satz + '</span></div>' + this._runde(el, gr, L, regen, laeuft);
     // Station im Hintergrund
     if (el > 3) {
       const schatten = el < gr, spx = this._f('sensor.sonnen_spitzenindex_20min', 0), S = this._grenzen()[2];
@@ -184,6 +207,7 @@ class ElmoJetztCard extends EvBasis {
     }
     h += '<div class="gruppe"><span class="h2">Sonnenbahn und Schatten</span><div>' + this._bogen(el, gr) + '</div></div>';
     this._zeigen(h);
+    this._zaehl();
   }
   // v1.11 (19.11.2026, Wunsch Martin): Panorama statt Zeitbogen - waagerecht die Himmelsrichtung wie beim Blick von der Station nach
   // Sueden, Silhouette = Haeuser und Baeume aus der Schattenkarte (je Richtung, nicht eine Zahl fuer den ganzen Tag), schraffiert = unter 8°

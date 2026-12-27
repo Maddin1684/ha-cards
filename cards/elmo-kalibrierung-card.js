@@ -1,3 +1,4 @@
+// elmo-kalibrierung-card v3.0 (27.12.2026): kurz: true zeigt nur noch Schwelle, Lernschritte mit Grund (Protokoll input_text.sonnen_letzte_lernaenderung), 'Heute entschieden' und Schattenzeiten.
 // elmo-kalibrierung-card v2.9 (27.12.2026): Option kurz: true - nur Schwelle, Trefferquote, Protokoll und Schatten (Station entscheidet nur noch bei Kamera-Ausfall).
 // elmo-kalibrierung-card v2.8 (22.12.2026): Schwelle ausgewogen - Sonne-Punkte und truebe Punkte zaehlen gleich viel (Trefferquote je Gruppe, gemittelt), gleiche Regel wie sensor.sonnen_stufengrenzen.
 // elmo-kalibrierung-card v2.7 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
@@ -187,6 +188,63 @@ class ElmoKalibrierungCard extends HTMLElement {
     }
     if (cur) ivs.push(cur);
     return ivs;
+  }
+
+  /* v3.0: Lernschritte aus dem Protokoll 'TTMMHHMM:alt>neu:Messpunkt:verdraengt:Zusatz' (neueste zuerst), schreibt automation.sonnen_feedback_verarbeiten */
+  _schritte() {
+    const heute = String(new Date().getDate()).padStart(2, '0') + String(new Date().getMonth() + 1).padStart(2, '0');
+    const wort = (x) => { const m = /^(\d+)([JN])/.exec(x || ''); return m ? { v: +m[1], j: m[2] === 'J' } : null; };
+    return this._s('input_text.sonnen_letzte_lernaenderung').split(';').map((x) => /^(\d{4})(\d{2})(\d{2}):(\d+)>(\d+):([^:]*):([^:]*):(\w*)$/.exec(x)).filter(Boolean).map((m) => {
+      const p = wort(m[6]), w = wort(m[7]);
+      let g;
+      if (m[8] === 'r') g = 'Neue Regel: Messungen mit Sonne bleiben jetzt gespeichert, auch wenn viele trübe folgen.';
+      else {
+        const teile = [];
+        if (p) teile.push('Neue Messung ' + (p.j ? 'mit' : 'ohne') + ' Sonne bei ' + p.v + '.');
+        if (w) teile.push('Dafür fiel eine alte ' + (w.j ? 'mit' : 'ohne') + ' Sonne (' + w.v + ') heraus.');
+        if (m[8] === 's') teile.push('Es blieben weniger als vier, deshalb gilt der Startwert.');
+        if (m[8] === 'a') teile.push('Damit waren es wieder genug zum Rechnen.');
+        g = teile.join(' ') || 'Neu berechnet.';
+      }
+      return { t: (m[1] === heute ? 'Heute' : m[1].slice(0, 2) + '.' + m[1].slice(2) + '.') + ' ' + m[2] + ':' + m[3], a: m[4], n: m[5], g: g };
+    });
+  }
+
+  _kurz(S, iv, chips, meldM, heuteDM) {
+    const P = this._punkte(), ok = P.filter((p) => (p.v >= S) === p.j).length, nJ = P.filter((p) => p.j).length;
+    const zeile = (zeit, kopf, text) => '<div class="ls"><span class="lz">' + zeit + '</span><div><b>' + kopf + '</b><span class="sek">' + text + '</span></div></div>';
+    const L = this._schritte().slice(0, 4);
+    const lern = L.length ? L.map((x) => zeile(x.t, x.a + ' → ' + x.n, this._esc(x.g))).join('') : '<span class="sek">Noch nichts verschoben.</span>';
+    let ent = '';
+    const e = this._ent, tot = e ? e.Kamera + e.Station + e.Vorhersage + e.Du : 0;
+    if (tot >= 60000) {
+      const teil = [['Kamera', e.Kamera, '#bf5af2'], ['Schatten', e.Vorhersage, '#a08cc8'], ['Station', e.Station, '#ffd60a'], ['Du', e.Du, '#30d158']].filter((x) => x[1] > 0);
+      const pc = (v) => { const q = v / tot * 100; return q < 1 ? '&lt;1' : Math.round(q); };
+      ent = '<div class="box"><b>Heute entschieden</b><div class="str">' + teil.map((x) => '<span style="width:' + (x[1] / tot * 100).toFixed(1) + '%;background:' + x[2] + '"></span>').join('') + '</div><div class="lg">' + teil.map((x) => '<span><i style="background:' + x[2] + '"></i>' + x[0] + ' ' + pc(x[1]) + ' %</span>').join('') + '</div></div>';
+    }
+    const sun = (this._hass.states['sun.sun'] || { attributes: {} }).attributes;
+    let sa = Date.parse(sun.next_rising), su = Date.parse(sun.next_setting), balken = '';
+    if (!isNaN(sa) && !isNaN(su)) {
+      if (sa > su) sa -= 86400000;
+      if (su - sa > 86400000) su -= 86400000;
+      const zt = (h) => { const d = new Date(sa), q = h.split(':'); d.setHours(+q[0], +q[1], 0, 0); return d.getTime(); };
+      const pos = (x) => Math.max(0, Math.min(100, (x - sa) / (su - sa) * 100)), n = Date.now(), hm = (x) => new Date(x).toTimeString().slice(0, 5);
+      balken = '<div class="str fr">' + iv.map((x) => { const a = pos(x.abSA ? sa : zt(x.von)), b = pos(x.bisSU ? su : zt(x.bis)); return '<span class="abs" style="left:' + a.toFixed(1) + '%;width:' + Math.max(0.8, b - a).toFixed(1) + '%"></span>'; }).join('')
+        + (n > sa && n < su ? '<i class="jz" style="left:' + pos(n).toFixed(1) + '%"></i>' : '') + '</div><div class="ends"><span>' + hm(sa) + '</span><span>' + hm(su) + '</span></div>';
+    }
+    const zeiten = iv.length ? iv.map((x) => (x.abSA ? 'bis ' + x.bis : (x.bisSU ? 'ab ' + x.von : x.von + '–' + x.bis))).join(', ') + ' Uhr' : 'keine';
+    const ohne = meldM && /verworfen/.test(meldM[4]);
+    const schatten = meldM ? zeile((meldM[1] + '.' + meldM[2] === heuteDM ? 'Heute' : meldM[1] + '.' + meldM[2] + '.') + ' ' + meldM[3], ohne ? 'Nichts geändert' : 'Letzte Meldung', this._esc(meldM[4])) : '';
+    this.shadowRoot.innerHTML = '<style>:host{display:block}ha-card{padding:14px 16px;display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:1.45;color:var(--primary-text-color)}'
+      + '.sek{font-size:12.5px;color:var(--secondary-text-color);line-height:1.45}.box{background:rgba(118,118,128,.14);border-radius:12px;padding:11px 12px;display:flex;flex-direction:column;gap:8px}b{font-weight:600}'
+      + '.zz{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.str{position:relative;display:flex;height:16px;border-radius:5px;overflow:hidden}.str span{height:100%}.fr{background:rgba(255,214,10,.55)}.abs{position:absolute;top:0;background:#6f5a8a}.jz{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--primary-text-color)}'
+      + '.ends{display:flex;justify-content:space-between;font-size:11.5px;color:var(--secondary-text-color);margin-top:-4px}.lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--secondary-text-color)}.lg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}'
+      + '.ls{display:grid;grid-template-columns:82px minmax(0,1fr);gap:10px;padding-top:8px;border-top:1px solid rgba(127,127,127,.22)}.ls>div{display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.lz{font-size:12.5px;color:var(--secondary-text-color);padding-top:1px}'
+      + '.skcs{display:flex;flex-wrap:wrap;gap:6px}.skc{display:inline-flex;align-items:center;gap:6px;padding:5px 11px 5px 8px;border-radius:999px;font-size:12.5px;font-weight:600}.skc small{font-weight:400;opacity:.75}.sks{background:rgba(111,90,138,.35)}.skf{background:rgba(255,214,10,.18)}</style><ha-card>'
+      + '<div class="box"><div class="zz"><b>Sonne ab Lichtwert ' + Math.round(S * 100) + '</b><span class="sek">' + ok + ' von ' + P.length + ' richtig</span></div><span class="sek">80 ist so hell wie bei blauem Himmel. Es zählt der hellste Wert der letzten 20 Min. Gelernt aus ' + nJ + ' Messungen mit und ' + (P.length - nJ) + ' ohne Sonne.</span></div>'
+      + '<div class="box"><b>Was die Station gelernt hat</b>' + lern + '</div>' + ent
+      + '<div class="box"><div class="zz"><b>Station im Schatten heute</b></div>' + balken + '<div class="lg"><span><i style="background:#6f5a8a"></i>Schatten ' + zeiten + '</span><span><i style="background:rgba(255,214,10,.55)"></i>Station misst</span></div>' + schatten
+      + (chips ? '<span class="sek">Wartet auf einen zweiten Tag:</span><div class="skcs">' + chips + '</div>' : '') + '</div></ha-card>';
   }
 
   async _ladeLog() {
@@ -436,6 +494,7 @@ class ElmoKalibrierungCard extends HTMLElement {
 
     /* Hoehe 1,5 s halten - beim Neuaufbau sprang die Seite (iOS-App hat keinen Scroll-Anker, v1.8) */
     try { const hh = this.getBoundingClientRect().height; if (hh > 0) { this.style.minHeight = Math.ceil(hh) + 'px'; clearTimeout(this._haltT); this._haltT = setTimeout(() => { this.style.minHeight = ''; }, 1500); } } catch (e) { /* egal */ }
+    if (this._cfg && this._cfg.kurz) { this._kurz(S, iv, chips, meldM, heuteDM); return; }
     this.shadowRoot.innerHTML = '<style>'
       + ':host{display:block}ha-card{padding:16px 18px;display:flex;flex-direction:column;gap:16px}'
       + 'h3{margin:0;font-size:16px;font-weight:600}.sek{font-size:12.5px;color:var(--secondary-text-color);line-height:1.45}'

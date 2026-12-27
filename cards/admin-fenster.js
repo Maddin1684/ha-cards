@@ -1,3 +1,4 @@
+// admin-fenster.js v3.33 (27.12.2026): Kachel 'Wettertext & Sonne' geteilt in 'Himmel & Sonne' (Einstufung, Kamera, Station) und 'Wettertext' (aktueller Text, neu wuerfeln, Verlauf).
 // admin-fenster.js v3.32 (24.12.2026): Anlass 'Santa am Himmel' gilt am 24.12. ganztaegig.
 // admin-fenster.js v3.31 (15.12.2026): Anstehend – unklarer KI-Clip verschwand, weil der alte Gesehen-Stempel neuere Clips abdeckte; jetzt nur noch per 'Passt'/'Korrigieren' je Clip weg (48 h).
 // admin-fenster.js v3.30 (15.12.2026): Anstehend – KI-Clips einzeln untereinander mit Vorschaubild, nur noch wenn die KI nichts erkannt hat (unklar/leer); 'Passt' je Clip, KI-Training öffnen = alle durchgesehen.
@@ -424,6 +425,7 @@
         hh.callService('counter', 'increment', { entity_id: 'counter.wettertext_wurf' }).then(() => hh.callWS({ type: 'fire_event', event_type: 'wettertext_neu' })).then(() => new Promise((ok) => setTimeout(ok, 2000))).then(() => {
           const t = (HASS || h).states['sensor.wetter_dashboard_text'] || {}, a = t.attributes || {}, txt = t.state || '';
           info.innerHTML = `<b>${txt === vor ? 'Gleicher Text (Lage lässt kaum Varianten zu)' : 'Neuer Text'}</b> · Block ${esc(a.block || '–')} · ${txt.length}/255<br><span style="opacity:.8">${esc(txt)}</span>`;
+          const wt = r.querySelector('[data-wt]'), wl = r.querySelector('[data-wl]'); if (wt) { wt.textContent = txt; wl.textContent = txt.length + '/255'; info.textContent = (txt === vor ? 'Gleicher Text (Lage lässt kaum Varianten zu)' : 'Neuer Text') + ' · Block ' + (a.block || '–'); }
           nb.textContent = 'Neu gewürfelt ✓'; }).catch(() => { nb.textContent = 'Fehlgeschlagen'; info.textContent = 'Event konnte nicht ausgelöst werden.'; })
           .finally(() => setTimeout(() => { nb.disabled = false; nb.textContent = 'Neuen Satz würfeln'; }, 2500)); } });
     F.beimZu.push(() => Object.values(boxen).forEach((b) => { LIVE.delete(b); (b._unsubs || []).forEach((u) => { try { u(); } catch (e) {} }); }));
@@ -827,9 +829,12 @@
         || ['angezuckert', 'geschlossen'].includes(st('sensor.schneedecke')) || st('input_boolean.schnee_hausbild') === 'on' || st('binary_sensor.schneefall_kamera') === 'on' || w('nw') || w('hb') || w('ra');
       if (jetztW) this._winterBis = Date.now() + 30 * 60000;
       const ruht = !(this._winterBis > Date.now());
+      const kl = st('sensor.sonnenklassifikation_heute') || '–', we = st('sensor.sonnen_entscheidung') || '', kr0 = (we.match(/Runde (\d{1,2}:\d{2})/) || [])[1];
+      const himmel = kl.split(' ')[0].split(',')[0] + (kr0 ? ' · Kamera ' + kr0 : we.startsWith('Deine') ? ' · deine Meldung' : we.startsWith('Station') ? ' · Station' : we.startsWith('Vorhersage') ? ' · Vorhersage' : '');
       return [
         // v3.19: nach Themen sortiert (Wetter, Kamera-KI, Haus), klarere Namen
-        ['kal', 'Wettertext & Sonne', 'mdi:tune-variant', `Text ${len}/255 · Kalibrierung`],
+        ['kal', 'Himmel & Sonne', 'mdi:weather-partly-cloudy', himmel],
+        ['txt', 'Wettertext', 'mdi:text-box-outline', `Text ${len}/255`],
         ['nw', 'Niederschlag · melden', 'mdi:weather-snowy-rainy', nwText(S), w('nw'), ruht],
         ['hb', 'Schnee-Hausbild', 'mdi:home-variant', hbText(S), false, ruht],
         ['ra', 'Radar-Angleichung', 'mdi:radar', raText(this._h), false, ruht],
@@ -862,7 +867,7 @@
         else this._chipsHtml = '';
         const ch = R0.getElementById('ch'); if (ch && this._chips.parentNode !== ch) ch.appendChild(this._chips); }
       if (!neuSig) return;
-      const FARBE = { nw: '#0a84ff', hb: '#bf5af2', ra: '#f56300', elmo: '#3d8bff', ki: '#22d3ee', zu: '#30d158', auf: '#ff9a3c', abf: '#39e58c', kal: '#a78bfa' };
+      const FARBE = { nw: '#0a84ff', hb: '#bf5af2', ra: '#f56300', elmo: '#3d8bff', ki: '#22d3ee', zu: '#30d158', auf: '#ff9a3c', abf: '#39e58c', kal: '#ffd60a', txt: '#a78bfa' };
       morph(R0.getElementById('gr'), K.map(([id, n, ic, s, w, ru]) => `<div class="tile${ru ? ' ruht' : ''}" style="--c:${FARBE[id]}" data-go="${id}" role="button" tabindex="0">${w ? '<span class="pt"></span>' : ''}${ru ? '<span class="sz">nur bei Frost</span>' : ''}<span class="ic"><ha-icon icon="${ic}"></ha-icon></span><div><div class="n">${kiT(n)}</div><div class="s${w ? ' w' : ''}">${esc(s)}</div></div></div>`).join(''));
       const dc = R0.getElementById('dc'); if (dc && !dc.childElementCount) dc.innerHTML = D.map((d, i) => `<div class="doc" data-doc="${i}" role="button" tabindex="0"><ha-icon icon="${esc(d.icon || 'mdi:book-open-variant')}"></ha-icon><span>${esc(d.name)}</span></div>`).join('');
     }
@@ -886,8 +891,10 @@
       else if (id === 'nw') kartenFenster(h, 'Niederschlag · melden und warum', [{ name: 'Warum', karten: [{ type: 'custom:niederschlag-warum-card' }] }], 0);
       else if (id === 'hb') kartenFenster(h, 'Schnee-Hausbild · warum?', [{ name: 'Warum', karten: [{ type: 'custom:hausbild-warum-card' }] }], 0);
       else if (id === 'ra') kartenFenster(h, 'Radar · Angleichung an Elm', [{ name: 'Angleichung', karten: [{ type: 'custom:radar-angleich-card' }] }], 0);
-      else if (id === 'kal') kartenFenster(h, 'Wettertext & Sonne', [{ name: 'Wettertext & Sonne', karten: this._c.kalibrierung || [] }], 0,
-        '<button class="gbtn" data-neu="1" style="margin-top:8px">Neuen Satz würfeln</button><button class="gbtn" data-sensor="1" style="margin-top:8px">Wettertext-Verlauf</button>');
+      else if (id === 'kal') kartenFenster(h, 'Himmel & Sonne', [{ name: 'Himmel & Sonne', karten: this._c.kalibrierung || [] }], 0);
+      else if (id === 'txt') { const x = String((h.states['sensor.wetter_dashboard_text'] || {}).state || '–');
+        kartenFenster(h, 'Wettertext', [{ name: 'Wettertext', karten: [] }], 0,
+          `<div style="background:rgba(118,118,128,.16);border-radius:14px;padding:14px 16px;margin-top:8px;line-height:1.45"><div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:6px"><b>Aktueller Text</b><span data-wl="1" style="opacity:.65;font-size:13px">${x.length}/255</span></div><div data-wt="1">${esc(x)}</div></div><button class="gbtn" data-neu="1" style="margin-top:8px">Neuen Satz würfeln</button><button class="gbtn" data-sensor="1" style="margin-top:8px">Wettertext-Verlauf</button>`); }
     }
   });
 })();
