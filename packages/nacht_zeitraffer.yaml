@@ -59,3 +59,10 @@ shell_command:
     d=/media/zeitraffer;
     for f in $d/bilder/*/*/; do [ -d "$f" ] && echo "$f $(ls "$f" | wc -l) Bilder"; done;
     ls -la $d/videos 2>/dev/null; du -sh $d 2>/dev/null; true
+
+  # Kontrollbogen zum Nachsehen: Bilder ab Nr. "ab" (0 = erstes) eines Videos als Kachelbild (8 x 8) nach /media/zeitraffer/check/kontrolle.jpg
+  # data: video (z. B. 20261226_garten), ab (Zahl)
+  zeitraffer_kontrolle: >-
+    ffmpeg -y -loglevel error -i /media/zeitraffer/videos/{{ video | string | regex_replace('[^a-z0-9_]', '') }}.mp4
+    -vf "select=gte(n\,{{ ab | int(0) }}),scale=240:-2,tile=8x8" -frames:v 1 -q:v 4 /media/zeitraffer/check/kontrolle.jpg;
+    tr -d '\n' < /media/zeitraffer/videos/{{ video | string | regex_replace('[^a-z0-9_]', '') }}.json
