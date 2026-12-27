@@ -1,3 +1,4 @@
+// bericht-card v0.54 (28.12.2026): Wochenbericht sonntags (laufende Woche), Monatsbericht am Monatsletzten (laufender Monat)
 // bericht-card v0.53 (28.12.2026): Eintrag „Bericht“ morgens (5–11 Uhr) mit Mond und zzz für den Nachtbericht; Woche/Monat/Jahr gehen ganztägig vor
 // bericht-card v0.52 (27.12.2026): wieder Popup, nur der Ablauf vollflächig
 // bericht-card v0.51 (27.12.2026): Fenster vollflächig
@@ -224,16 +225,18 @@
     return p;
   }
 
-  // ---------- Zeiträume (nur abgeschlossene: ab = -1 ist der letzte) ----------
+  // ---------- Zeiträume (nur fertige: ab = -1 ist der letzte; die Woche gilt ab Sonntag als fertig, der Monat am Monatsletzten) ----------
+  const monatsende = (d) => plus(d, 1).getDate() === 1;
   function zeitraum(art, ab) {
     const h = tag0(new Date());
     let a, b;
-    if (art === 'woche') { a = plus(h, -((h.getDay() + 6) % 7) + ab * 7); b = plus(a, 6); }
-    else if (art === 'monat') { a = new Date(h.getFullYear(), h.getMonth() + ab, 1); b = new Date(a.getFullYear(), a.getMonth() + 1, 0); }
+    if (art === 'woche') { a = plus(h, -((h.getDay() + 6) % 7) + (ab + (h.getDay() === 0 ? 1 : 0)) * 7); b = plus(a, 6); }
+    else if (art === 'monat') { a = new Date(h.getFullYear(), h.getMonth() + ab + (monatsende(h) ? 1 : 0), 1); b = new Date(a.getFullYear(), a.getMonth() + 1, 0); }
     else { const j = new Date(), silvester = j.getMonth() === 11 && j.getDate() === 31 && j.getHours() >= 9;   // an Silvester gilt das Jahr als fertig
       // das laufende Jahr zählt bis zum letzten abgeschlossenen Monat (im Januar: das ganze Vorjahr)
-      a = new Date(h.getFullYear() + ab + (silvester || h.getMonth() > 0 ? 1 : 0), 0, 1);
-      b = a.getFullYear() === h.getFullYear() && !silvester ? new Date(h.getFullYear(), h.getMonth(), 0) : new Date(a.getFullYear(), 11, 31); }
+      const ende = monatsende(h) ? 1 : 0;
+      a = new Date(h.getFullYear() + ab + (silvester || ende || h.getMonth() > 0 ? 1 : 0), 0, 1);
+      b = a.getFullYear() === h.getFullYear() && !silvester ? new Date(h.getFullYear(), h.getMonth() + ende, 0) : new Date(a.getFullYear(), 11, 31); }
     const tage = (x, y) => { const l = []; for (let d = x; d <= y; d = plus(d, 1)) l.push(key(d)); return l; };
     const Y = a.getFullYear(), M = a.getMonth();
     let vergleich, balken;
@@ -926,13 +929,12 @@
   `;
   // fällig wird ein Bericht erst, wenn der Zeitraum abgelaufen ist: Montag, Monatserster, Neujahr
   function faellig(j = new Date()) {
-    const l = [], vm = new Date(j.getFullYear(), j.getMonth() - 1, 1);
+    const l = [];
     // Jahresrückblick: an Silvester ab 9 Uhr, ungesehen auch noch an Neujahr
     if (j.getMonth() === 11 && j.getDate() === 31 && j.getHours() >= 9) l.push({ art: 'jahr', id: `j${j.getFullYear()}` });
     if (j.getDate() === 1 && j.getMonth() === 0) l.push({ art: 'jahr', id: `j${j.getFullYear() - 1}` });
-    if (j.getDate() === 1) l.push({ art: 'monat', id: `m${vm.getFullYear()}-${vm.getMonth() + 1}` });
-    if (j.getDay() === 1) l.push({ art: 'woche', id: `w${key(plus(j, -7))}` });
-    if (key(j) === '2026-12-27') l.push({ art: 'woche', id: 'w2026-12-14b' });   // einmalig: letzte Woche schon heute (erneut)
+    if (monatsende(j)) l.push({ art: 'monat', id: `m${j.getFullYear()}-${j.getMonth() + 1}` });
+    if (j.getDay() === 0) l.push({ art: 'woche', id: `w${key(plus(j, -6))}` });
     return l;
   }
   const gesehen = async (H) => { try { const r = await H.connection.sendMessagePromise({ type: 'frontend/get_user_data', key: 'bericht_gesehen' }); return (r && r.value) || ''; } catch (e) { return ''; } };
