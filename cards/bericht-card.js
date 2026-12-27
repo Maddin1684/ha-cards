@@ -1,3 +1,4 @@
+// bericht-card v0.14 (27.12.2026): Zeitraum bei den Fun Facts
 // bericht-card v0.13 (27.12.2026): Kamera ohne Fehlalarme (KI-Auswertung wie Kamera-Karte)
 // bericht-card v0.12 (27.12.2026): Jahresrückblick an Silvester ab 9 Uhr, ohne Neujahrsgruß
 // bericht-card v0.11 (27.12.2026): Kamera aus den Aufnahmen, Flugzeuge über Elm, Blitze, Solar-Puffer
@@ -371,7 +372,7 @@
       sek('Enyaq', balken('Gefahren', D.km, z, { farbe: C.cyan, einheit: 'km' })) +
       `<div id="kam">${sek('Kamera', kameraTeil(D, z))}</div>` +
       sek('Wäsche', raster((wasch != null ? kachel('washing-machine', C.blue, nf(wasch), `Waschgänge${seit(D.wasch, z)}`) : '') + (trock != null ? kachel('tumble-dryer', C.blue, nf(trock), `Trockner-Ladungen${seit(D.trockner, z)}`) : ''))) +
-      sek('Sauna', raster(sk)) + sek('Fun Facts', raster(funfacts(D, z, wurf + art + z.titel)));
+      sek('Sauna', raster(sk)) + sek(`Fun Facts <small>${z.titel}</small>`, raster(funfacts(D, z, wurf + art + z.titel)));
   }
 
   const CSS = `
@@ -388,6 +389,7 @@
     .seg button { flex:1; border:0; background:none; color:inherit; font:inherit; font-size:13px; padding:6px 0; border-radius:7px; cursor:pointer; }
     .seg button.on { background:#636366; color:#fff; font-weight:600; }
     .sek { font-size:15px; font-weight:600; margin:18px 4px 6px; }
+    .sek small { font-size:12px; font-weight:400; color:var(--secondary-text-color); margin-left:4px; }
     .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:6px; }
     .tile, .box { background:rgba(118,118,128,.12); border-radius:10px; }
     .tile { padding:10px; display:flex; flex-direction:column; gap:2px; min-width:0; }
