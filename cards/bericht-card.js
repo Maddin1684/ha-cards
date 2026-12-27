@@ -1,3 +1,4 @@
+// bericht-card v0.12 (27.12.2026): Jahresrückblick an Silvester ab 9 Uhr, ohne Neujahrsgruß
 // bericht-card v0.11 (27.12.2026): Kamera aus den Aufnahmen, Flugzeuge über Elm, Blitze, Solar-Puffer
 // bericht-card v0.10 (27.12.2026): Leiste unter den Rekorden (Wochentag / Monatstag / Monat)
 // bericht-card v0.9 (27.12.2026): Banner-Effekt nach echtem Wetter (Schnee nur bei Schneefall); Daten werden vorgeladen
@@ -141,7 +142,8 @@
     let a, b;
     if (art === 'woche') { a = plus(h, -((h.getDay() + 6) % 7) + ab * 7); b = plus(a, 6); }
     else if (art === 'monat') { a = new Date(h.getFullYear(), h.getMonth() + ab, 1); b = new Date(a.getFullYear(), a.getMonth() + 1, 0); }
-    else { a = new Date(h.getFullYear() + ab, 0, 1); b = new Date(a.getFullYear(), 11, 31); }
+    else { const j = new Date(), silvester = j.getMonth() === 11 && j.getDate() === 31 && j.getHours() >= 9;   // an Silvester gilt das Jahr als fertig
+      a = new Date(h.getFullYear() + ab + (silvester ? 1 : 0), 0, 1); b = new Date(a.getFullYear(), 11, 31); }
     const tage = (x, y) => { const l = []; for (let d = x; d <= y; d = plus(d, 1)) l.push(key(d)); return l; };
     const Y = a.getFullYear(), M = a.getMonth();
     let vergleich, balken;
@@ -472,7 +474,7 @@
     monat: ['Ein ganzer Monat, sauber sortiert', 'Wie hat sich der Monat geschlagen?', 'Rekorde, Vergleiche und Fun Facts', 'Der Monat macht Kassensturz', 'Was war diesmal anders als sonst?',
       'Deine Monatsbilanz ist fertig', 'Zurückblättern mit vielen bunten Balken', 'Höchstwerte, Tiefstwerte, alles dabei', 'Neues Kalenderblatt, alter Monat im Blick', 'Ein Blick zurück mit Vergleich'],
     jahr: ['Zwölf Monate auf einen Blick', 'Das war dein Jahr', 'Die großen Rekorde warten', 'Ein Jahr Wetter, Strom und Geschichten', 'Vorhang auf für den Jahresrückblick',
-      'Was bleibt von diesem Jahr?', 'Angestoßen? Dann jetzt zurückschauen', 'Die Bestenliste steht fest', 'Ein Jahr in bunten Balken', 'Mit Vergleich zum Vorjahr'],
+      'Was bleibt von diesem Jahr?', 'Vor dem Anstoßen kurz zurückschauen', 'Die Bestenliste steht fest', 'Ein Jahr in bunten Balken', 'Mit Vergleich zum Vorjahr'],
   };
   const FARBE = { woche: C.blue, monat: C.green, jahr: C.yellow };
   // besondere Sätze, wenn die Szene etwas erzählt
@@ -656,6 +658,8 @@
   // fällig wird ein Bericht erst, wenn der Zeitraum abgelaufen ist: Montag, Monatserster, Neujahr
   function faellig(j = new Date()) {
     const l = [], vm = new Date(j.getFullYear(), j.getMonth() - 1, 1);
+    // Jahresrückblick: an Silvester ab 9 Uhr, ungesehen auch noch an Neujahr
+    if (j.getMonth() === 11 && j.getDate() === 31 && j.getHours() >= 9) l.push({ art: 'jahr', id: `j${j.getFullYear()}` });
     if (j.getDate() === 1 && j.getMonth() === 0) l.push({ art: 'jahr', id: `j${j.getFullYear() - 1}` });
     if (j.getDate() === 1) l.push({ art: 'monat', id: `m${vm.getFullYear()}-${vm.getMonth() + 1}` });
     if (j.getDay() === 1) l.push({ art: 'woche', id: `w${key(plus(j, -7))}` });
@@ -742,7 +746,7 @@
     }
     _male(f, sz, deko) {   // deko: Jahreszeit-Effekt ohne passenden Wettersatz
       const n = [...f.id].reduce((a, c) => a + c.charCodeAt(0), 0), farbe = FARBE[f.art];
-      const titel = f.art === 'woche' ? 'Wie war deine Woche?' : f.art === 'monat' ? `Wie war der ${MON[zeitraum('monat', -1).a.getMonth()]}?` : 'Frohes neues Jahr!';
+      const titel = f.art === 'woche' ? 'Wie war deine Woche?' : f.art === 'monat' ? `Wie war der ${MON[zeitraum('monat', -1).a.getMonth()]}?` : `Wie war dein Jahr ${zeitraum('jahr', -1).a.getFullYear()}?`;
       const saetze = f.art === 'woche' && !deko && SZSATZ[sz] ? SZSATZ[sz] : POOL[f.art];
       this.shadowRoot.innerHTML = `<style>${BCSS}</style><ha-card><button class="${f.art}"><span class="sz">${szeneHtml(sz, farbe, this.clientWidth || 420)}</span><span class="ic" style="color:${farbe}">${ICON[f.art]}</span><span class="tx">${titel}<small>${saetze[n % saetze.length]}</small></span><ha-icon icon="mdi:chevron-right"></ha-icon></button></ha-card>`;
       if (this._stop) { this._stop(); this._stop = null; }
