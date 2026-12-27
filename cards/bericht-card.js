@@ -1,3 +1,4 @@
+// bericht-card v0.34 (27.12.2026): Summen als eigene Schritte; Balken im Knopf läuft von selbst weiter
 // bericht-card v0.33 (27.12.2026): Symbole im Ablauf bewegen sich passend zum Rekord
 // bericht-card v0.32 (27.12.2026): Schritt „in Zahlen“ entfernt
 // bericht-card v0.31 (27.12.2026): Ablauf mit „Weiter“-Knopf, etwas langsamer
@@ -423,6 +424,23 @@
     const km = extrem(D.km, t, 'v'); if (km && km[1] > 0) add(km, 'car-electric', C.cyan, 0, ' km', 'Weiteste Fahrt', 'auto');
     return l;
   }
+  // Summen als eigene Schritte im Ablauf (nur was Daten hat und erlaubt ist)
+  function introSummen(D, z, art) {
+    const t = z.tage, l = [], in_ = art === 'woche' ? 'in dieser Woche' : art === 'monat' ? 'in diesem Monat' : 'in diesem Jahr';
+    const add = (wert, icon, farbe, n, einheit, titel, an) => { if (wert > 0) l.push({ icon, farbe, wert, n, einheit, titel, an, wann: in_ }); };
+    add(summe(D.regen, t), 'weather-pouring', C.blue, 1, ' mm', 'Regen gesamt', 'regen');
+    add(summe(D.solar, t), 'solar-power-variant', C.yellow, 0, ' kWh', 'Solarstrom', 'sonne');
+    add(summe(D.strom, t), 'transmission-tower-import', C.red, 0, ' kWh', 'Netzbezug', 'warm');
+    add(summe(D.wasser, t), 'water', C.blue, 2, ' m³', 'Wasser', 'regen');
+    add(summe(D.km, t), 'car-electric', C.cyan, 0, ' km', 'Gefahren', 'auto');
+    add(summe(D.wasch, t), 'washing-machine', C.blue, 0, '', 'Waschgänge', 'dreh');
+    add(summe(D.trockner, t), 'tumble-dryer', C.blue, 0, '', 'Trockner-Ladungen', 'dreh');
+    add((summe(D.hofP, t) || 0) + (summe(D.gartenP, t) || 0), 'phu:camera-person', C.red, 0, '', 'Personen vor der Kamera', 'warm');
+    add((summe(D.hofT, t) || 0) + (summe(D.gartenT, t) || 0), 'phu:camera-pet', C.yellow, 0, '', 'Tiere vor der Kamera', 'kalt');
+    add(summe(D.tuer, t), 'door-open', C.green, 0, ' ×', 'Haustür auf', 'kalt');
+    add(summe(D.flug, t), 'airplane', C.cyan, 0, '', 'Flugzeuge über Elm', 'auto');
+    return l;
+  }
   // Temperaturtage: nur Kacheln, die im Zeitraum vorkommen (Winter: Frost/Eis, Sommer: Wärme)
   function tempTage(D, z) {
     const t = D.temp || {}, n = (fn) => z.tage.filter((k) => t[k] && t[k].min != null && t[k].max != null && fn(t[k])).length;
@@ -522,6 +540,9 @@
     .wk { display:flex; flex-direction:column; align-items:center; gap:6px; margin-top:12px; }
     .wk button { border:0; font:inherit; cursor:pointer; color:inherit; }
     .weiter { min-width:180px; height:44px; border-radius:22px; background:rgba(120,120,128,.36); font-size:16px !important; font-weight:600; }
+    .weiter { position:relative; overflow:hidden; } .weiter span { position:relative; }
+    .weiter i { position:absolute; left:0; top:0; bottom:0; width:100%; background:rgba(255,255,255,.22); transform-origin:left; animation:lauf 5s linear both; } @keyframes lauf { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+    .an-dreh { animation:aDreh 2.2s cubic-bezier(.5,0,.3,1) infinite; } @keyframes aDreh { 0% { transform:rotate(0); } 60%,100% { transform:rotate(360deg); } }
     .ueber { background:none; font-size:13px !important; opacity:.5; padding:4px 10px; }
     .gest .tile { animation:hein .8s cubic-bezier(.2,.9,.25,1) both; }
     .ein { animation:ein .7s ease both; }
@@ -565,23 +586,25 @@
       const aktiv = () => this._laeuft === id && this.isConnected;
       const ende = () => { this._laeuft = 0; this._stand = null; this._render(); el.classList.remove('ein'); void el.offsetWidth; el.classList.add('ein'); if (sc) sc.scrollTop = 0; };
       this._ueber = () => { ende(); if (this._weiter) this._weiter(); };
-      const warten = () => new Promise((ok) => { this._weiter = ok; });   // weiter erst auf Knopf bzw. Antippen
-      const knopf = (text) => `<div class="wk"><button class="weiter">${text}</button><button class="ueber">Überspringen</button></div>`;
+      // der Balken im Knopf läuft ab, dann geht es von selbst weiter (Antippen sofort)
+      const warten = (ms) => new Promise((ok) => { const f = el.querySelector('.weiter i'); if (f) f.style.animationDuration = ms + 'ms';
+        const t = setTimeout(ok, ms); this._weiter = () => { clearTimeout(t); ok(); }; });
+      const knopf = (text) => `<div class="wk"><button class="weiter"><i></i><span>${text}</span></button><button class="ueber">Überspringen</button></div>`;
       const zaehlen = () => el.querySelectorAll('[data-w]').forEach((x) => { const a = performance.now(); const f = (t) => { const p = Math.min(1, (t - a) / 1500), q = 1 - (1 - p) ** 3;
         x.textContent = nf(+x.dataset.w * q, +x.dataset.n) + x.dataset.e; if (p < 1 && x.isConnected) requestAnimationFrame(f); }; requestAnimationFrame(f); });
       if (sc) sc.scrollTop = 0;
       const H = Math.max(340, (sc ? sc.clientHeight : 600) - el.offsetTop - 20);
       const buehne = (h, text = 'Weiter') => { el.innerHTML = `<div class="iv" style="height:${H}px">${h}${knopf(text)}</div>`; zaehlen(); };
       const zahl = (x, tag) => `<${tag} class="zahl" style="color:${x.farbe}" data-w="${x.wert}" data-n="${x.n}" data-e="${x.einheit}">${nf(0, x.n)}${x.einheit}</${tag}>`;
-      for (const x of introRekorde(D, z)) {
-        buehne(`<div class="held"><ha-icon class="an-${x.an}" icon="mdi:${x.icon}" style="color:${x.farbe}"></ha-icon>${zahl(x, 'div')}<h3>${x.titel}</h3><p>${x.wann}</p></div>`);
-        await warten(); if (!aktiv()) return;
+      for (const x of [...introRekorde(D, z), ...introSummen(D, z, this._art)]) {
+        buehne(`<div class="held"><ha-icon class="an-${x.an}" icon="${x.icon.includes(':') ? x.icon : 'mdi:' + x.icon}" style="color:${x.farbe}"></ha-icon>${zahl(x, 'div')}<h3>${x.titel}</h3><p>${x.wann}</p></div>`);
+        await warten(5000); if (!aktiv()) return;
       }
       const rek = rekorde(D, z);
       if (rek) {
         el.innerHTML = `<div class="sek">Rekorde</div><div class="grid gest" style="min-height:${H - 100}px;align-content:start">${rek}</div>${knopf('Zum Bericht')}`;
         el.querySelectorAll('.tile').forEach((t, i) => { t.style.animationDelay = i * .22 + 's'; });
-        await warten(); if (!aktiv()) return;
+        await warten(8000); if (!aktiv()) return;
       }
       ende();
     }
