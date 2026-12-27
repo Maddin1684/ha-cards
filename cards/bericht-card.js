@@ -1,3 +1,4 @@
+// bericht-card v0.52 (27.12.2026): wieder Popup, nur der Ablauf vollflächig
 // bericht-card v0.51 (27.12.2026): Fenster vollflächig
 // bericht-card v0.50 (27.12.2026): Ablauf vollflächig mit Fortschrittsstrichen, Bericht danach im Popup
 // bericht-card v0.49 (27.12.2026): „Bericht“ mit demselben Baustein wie die anderen Überschrift-Einträge
@@ -978,11 +979,6 @@
     .top h2 small { display:block; font-size:12px; font-weight:400; letter-spacing:0; color:rgba(235,235,245,.6); }
     .x, .re { cursor:pointer; flex:none; width:32px; height:32px; border-radius:50%; border:0; padding:0; background:rgba(120,120,128,.32); color:rgba(235,235,245,.75); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:inset 0 .5px 0 rgba(255,255,255,.25); }
     .x ha-icon { --mdc-icon-size:18px; display:flex; }
-    /* Fenster immer vollflächig (auch iPad): Inhalt mittig, höchstens 640 px breit */
-    .w .sh { left:0; right:0; top:0; bottom:0; width:auto; height:auto; max-height:none; border-radius:0; box-sizing:border-box; opacity:1; transform:translateY(100%); background:#151518; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none;
-      padding:env(safe-area-inset-top) max(0px, calc((100% - 640px) / 2)) 0; }
-    .w.on .sh { transform:none; }
-    .w .gr { display:block; visibility:hidden; }
   `;
   function oeffnen(H, art, gross, wechsel) {
     const ha = document.querySelector('home-assistant'); H = (ha && ha.hass) || H; if (!H) return;
