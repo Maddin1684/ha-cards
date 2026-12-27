@@ -1,3 +1,4 @@
+// kamera-live-card v3.99 (27.12.2026): Wetter-Check - Symbol nach Lage (sonnig, teilweise, bewoelkt, Nebel; Daemmerung morgens Sonnenaufgang, abends Sonnenuntergang).
 // kamera-live-card v3.98 (27.12.2026): 'Wetter-Check' mit Wetter-Symbol; Pille bleibt ausgefahren, bis die Kameras zurueck sind (Rueckfahr-Befehl + 12 s), rollt dann ein; wartet die Runde auf eine Person, erscheint sie erst beim Schwenk.
 // kamera-live-card v3.97 (27.12.2026): Pille waehrend der Himmel-Runde heisst 'Wetter-Check' statt 'KI-Kamerafahrt' (auf einen Blick verstaendlich); Symbol und Farbverlauf unveraendert.
 // kamera-live-card v3.96 (21.12.2026): Home-Mitte bestaetigt in vollem Apple-Gruen (#30d158).
@@ -1509,6 +1510,14 @@
       } else if (C.classList.contains('red') || C.classList.contains('yel') || C.classList.contains('cyan')) tone();
     }
 
+    // v3.99: Symbol des Wetter-Checks nach Lage VOR dem Check (Sonnenklassifikation wie ELMO), wird nur beim Einblenden gesetzt.
+    // Daemmerung (Sonne unter 1 Grad, gleiche Grenze wie die Daemmerungsrunden der Wetter-Kamera): morgens Auf-, abends Untergang.
+    _kiIcon() {
+      const H = this._hass.states, sun = H['sun.sun'], el = sun ? parseFloat(sun.attributes.elevation) : NaN;
+      if (el < 1) return sun.attributes.rising ? 'mdi:weather-sunset-up' : 'mdi:weather-sunset-down';
+      const k = (H['sensor.sonnenklassifikation_heute'] || {}).state || '';
+      return k === 'Sonnig' ? 'mdi:weather-sunny' : k === 'Bewölkt' ? 'mdi:weather-cloudy' : k === 'Nebel' ? 'mdi:weather-fog' : 'mdi:weather-partly-cloudy';
+    }
     // Wetter-Check (v3.54, neu v3.98): solange die Himmel-Runde die Kameras schwenkt (Hof -> Giebel/Himmel, Garten -> Himmel) und zurueck.
     // Start: Ausloesung der Automation; war da jemand im Bild, wartet sie - dann erst 20 s, nachdem das Bild frei ist.
     // Ende: Rueckfahr-Befehl (Zeitstempel von button.garten_gehe_zu_startposition, gilt fuer beide Kameras) + ki_rueck_s (Std. 12 s) Fahrzeit;
@@ -1609,7 +1618,7 @@
         const last = dets.map((d) => [d, this._ts(d.ts)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1])[0];
         m.tile.querySelector('.l').innerHTML = last ? `<ha-icon icon="${last[0].icon}"></ha-icon>${this._rel(last[1])}` : '';
 
-        this._chips(m, this._kiFahrt() ? act.concat([{ entity: '__ki_fahrt', icon: 'mdi:weather-partly-cloudy', label: 'Wetter-Check', ki: true }]) : act);
+        this._chips(m, this._kiFahrt() ? act.concat([{ entity: '__ki_fahrt', icon: this._kiIcon(), label: 'Wetter-Check', ki: true }]) : act);
 
         // v3.88: Haustuer-Knopf atmet rot, solange im Bild eine Person erkannt ist (Test: tuer_schimmer_test: true)
         if (m.tuerB) m.tuerB.classList.toggle('per', this._c.tuer_schimmer_test === true || act.some((d) => !this._ani(d)));
