@@ -1,8 +1,9 @@
+// bericht-card v0.4 (27.12.2026): Vergleich nur, wenn damals alle Zähler liefen (Solar); Banner-Grafiken wie Wetterkarte (Wolken, Regen, Schnee, Sonne, Blätter, Blüten), Feuerwerk auf Canvas; bericht-zeile-card
 // bericht-card v0.3 (27.12.2026): Fun Facts zufällig aus großem Vorrat, window.bericht.oeffnen(hass, art)
 // bericht-card v0.2 (27.12.2026): nur abgeschlossene Zeiträume, Abweichung je Balken mit echten Pfeilen, Sauna = Höchstwert, Banner mit Wetter-/Jahreszeit-Szenen und Silvester-Feuerwerk
 // bericht-card v0.1 (27.12.2026): Wochen-, Monats- und Jahresbericht (Test) + bericht-banner-card
 (() => {
-  const V = '0.3';
+  const V = '0.4';
   const C = { green: '#30d158', yellow: '#ffd60a', orange: '#f56300', red: '#ff453a', purple: '#bf5af2', blue: '#0a84ff', cyan: 'rgb(64,200,224)', gray: '#8e8e93' };
   // Skala der Außentemperatur wie wetter-karte-card
   const TH = [[-5, [140, 52, 253]], [-2, [94, 92, 230]], [1, [10, 132, 255]], [6, [100, 210, 255]], [14, [48, 209, 88]], [19, [255, 214, 10]], [25, [255, 159, 10]], [30, [245, 99, 0]], [35, [255, 69, 58]]];
@@ -44,6 +45,9 @@
       const D = {};   // D[name][tag] = { v, min, max, mean }
       for (const [n, liste] of Object.entries(S)) {
         const o = (D[n] = {});
+        // ab wann alle Zähler der Gruppe liefen (sonst wird z. B. Solar ohne Solarbank verglichen)
+        const ab = liste.map((id) => (roh[id] || [])[0]).filter(Boolean).map((r) => key(new Date(r.start))).sort().pop();
+        Object.defineProperty(o, '_ab', { value: liste.length > 1 ? ab : null });
         for (const id of liste) for (const r of roh[id] || []) {
           const k = key(new Date(r.start)), e = o[k] || (o[k] = {});
           if (r.change != null) e.v = (e.v || 0) + Math.max(0, r.change);
@@ -106,7 +110,7 @@
   const maxi = (o, tage, f = 'max') => { const w = werte(o, tage, f); return w.length ? Math.max(...w) : null; };
   const mini = (o, tage, f = 'min') => { const w = werte(o, tage, f); return w.length ? Math.min(...w) : null; };
   const mittel = (o, tage) => { const w = werte(o, tage, 'mean'); return w.length ? w.reduce((a, b) => a + b, 0) / w.length : null; };
-  const genug = (o, tage, f) => tage.length && werte(o, tage, f).length >= tage.length * 0.8;
+  const genug = (o, tage, f) => tage.length && !(o._ab && tage[0] < o._ab) && werte(o, tage, f).length >= tage.length * 0.8;
 
   // ---------- Darstellung ----------
   // echter Pfeil (Schaft + Spitze): 1 hoch, -1 runter, 0 gleich
@@ -160,7 +164,7 @@
         // ungleich lange Abschnitte (Monatsende) je Tag vergleichen
         const je = agg === summe ? b.vgl[vi].length / b.tage.length : 1;
         const p = Math.round((cur[i] * je - alt[i]) / Math.abs(alt[i]) * 100);
-        tag = etikett(i * s + s / 2, H_ - Math.max(hv, ha), Math.sign(p), Math.abs(p) > 999 ? '>999' : `${nf(Math.abs(p))}%`, TON(p, gut), s < 36);
+        tag = etikett(i * s + s / 2, H_ - Math.max(hv, ha), Math.sign(p), p > 300 ? `×${nf(p / 100 + 1)}` : `${nf(Math.abs(p))}%`, TON(p, gut), s < 36);
       }
       return gruppe(i, s, text, (hatAlt ? rund(x, H_ - ha, bw, ha, 'rgba(142,142,147,.45)') : '') + rund(x + (hatAlt ? bw + 1.5 : 0), H_ - hv, bw, hv, typeof farbe === 'function' ? farbe(cur[i]) : farbe) + tag);
     }).join('');
@@ -388,19 +392,106 @@
     sonne: ['Heiße Tage, klare Zahlen', 'Die Sonne hat geliefert', 'Sommerwoche im Rückblick'],
   };
   const JAHRESZEIT = ['schnee', 'schnee', 'fruehling', 'fruehling', 'fruehling', 'sonne', 'sonne', 'sonne', 'herbst', 'herbst', 'herbst', 'schnee'];
-  const teil = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
-  // feste Streuung, damit nichts springt
-  const x_ = (i, n) => (8 + ((i * 37) % n) * 84 / n).toFixed(1);
-  function szeneHtml(sz, farbe) {
-    if (sz === 'regen') return teil(16, (i) => `<i class="tr" style="left:${x_(i, 16)}%;animation-delay:-${(i * .17).toFixed(2)}s"></i>`);
-    if (sz === 'schnee') return teil(14, (i) => `<i class="fl" style="left:${x_(i, 14)}%;width:${3 + i % 3}px;height:${3 + i % 3}px;animation-delay:-${(i * .53).toFixed(2)}s"></i>`);
-    if (sz === 'sturm') return teil(7, (i) => `<i class="wi" style="top:${10 + (i * 23) % 76}%;width:${24 + (i % 3) * 16}px;animation-delay:-${(i * .41).toFixed(2)}s"></i>`);
-    if (sz === 'fruehling' || sz === 'herbst') { const f = sz === 'herbst' ? [C.orange, '#ff9f0a', C.red] : ['#ff9ac1', '#ffd1e0', '#ff7fb0'];
-      return teil(11, (i) => `<i class="bl" style="left:${x_(i, 11)}%;background:${f[i % 3]};animation-delay:-${(i * .61).toFixed(2)}s"></i>`); }
-    if (sz === 'sonne') return `<span class="so"><span class="st">${teil(8, (i) => `<i style="transform:rotate(${i * 45}deg) translateY(-22px)"></i>`)}</span><em></em></span>`;
-    if (sz === 'feuerwerk') { const R = [[48, 34, C.yellow, 0], [66, 62, '#ff453a', .7], [80, 30, '#30d158', 1.4], [90, 66, '#0a84ff', 2.1], [33, 68, '#bf5af2', 1.05]];
-      return R.map(([x, y, c, d]) => `<span class="fw" style="left:${x}%;top:${y}%"><u style="background:${c};animation-delay:${d}s"></u>${teil(12, (i) => `<b style="transform:rotate(${i * 30}deg)"><i style="background:${c};animation-delay:${d}s"></i></b>`)}</span>`).join(''); }
+  // ---------- Banner-Szenen (Wolken, Regen, Schnee, Sonne wie wetter-karte-card) ----------
+  const wuerfel = (saat) => { let sd = saat; return () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }; };
+  // Haufenwolke aus runden Ballen (wie wetter-karte-card)
+  function wolkeBg(rgb, R) {
+    const c = rgb.split(',').map(Number), A = 1.5, mx = (b, f) => c.map((v, j) => Math.round(v + (b[j] - v) * f)).join(',');
+    const sh = mx([80, 88, 110], 0.38), hi = mx([255, 255, 255], 0.6);
+    const ST_W = [[1, 0], [0.9, 30], [0.66, 52], [0.38, 70], [0.14, 86], [0, 100]], ST_F = [[1, 0], [0.95, 40], [0.8, 62], [0.45, 80], [0.12, 92], [0, 100]];
+    const g = (rw, x, y, col, a, sq = 1, fest = false) => `radial-gradient(${rw.toFixed(1)}% ${(rw * A * sq).toFixed(1)}% at ${x.toFixed(1)}% ${y.toFixed(1)}%, ${(fest ? ST_F : ST_W).map(([f, p]) => `rgba(${col},${(a * f).toFixed(2)}) ${p}%`).join(', ')})`;
+    const P = [[15, 28, 68], [17, 45, 62], [16, 62, 63], [13, 76, 69], [11, 16, 73], [10, 85, 73], [13, 40, 42], [12, 56, 38]].map(([rw, x, y]) => {
+      rw *= 0.92 + R() * 0.16; x += (R() - 0.5) * 4; y += (R() - 0.5) * 4; return [Math.min(rw, x, 100 - x, y / A, (100 - y) / A), x, y]; });
+    const L = [g(24, 34, Math.min(...P.map((p) => p[2])) + 8, hi, 0.42, 0.55, true), g(26, 64, 82, sh, 0.4, 0.3), g(40, 50, 84, sh, 0.45, 0.16), g(28, 50, 58, rgb, 0.5)];
+    for (const [rw, x, y] of P) L.push(g(rw, x, y, rgb, 0.66 * Math.min(1, rw / 14), 1, y < 70));
+    L.push(g(38, 50, 76, rgb, 0.6, 0.22));
+    return L.join(', ');
+  }
+  function wolken(R, W, n, farben, deck, tempo) {
+    let h = '';
+    for (let i = 0; i < n; i++) {
+      const fern = i % 2 === 1, b = (fern ? 80 : 130) + R() * 50, op = (deck + R() * 0.2) * (fern ? 0.6 : 1), d = (22 + R() * 12) * (fern ? 1.7 : 1) / tempo;
+      const weg = Math.round(W + b * 1.2), kn = `bw${weg}o${Math.round(op * 100)}`;
+      h += `<style>@keyframes ${kn}{0%{transform:translate3d(0,0,0);opacity:0}14%{opacity:${op.toFixed(2)}}90%{opacity:${op.toFixed(2)}}100%{transform:translate3d(${weg}px,0,0);opacity:0}}</style>` +
+        `<i class="wk" style="left:-${Math.round(b * 0.8)}px;top:${Math.round(-b * 0.28 + R() * 22)}px;width:${Math.round(b)}px;background:${wolkeBg(farben[i % farben.length], R)};animation:${kn} ${d.toFixed(1)}s linear -${((i + R()) * d / n).toFixed(1)}s infinite"></i>`;
+    }
+    return h;
+  }
+  function regen(R, H, n, schraeg, tempo = 1) {
+    let h = `<style>@keyframes br${H}s${schraeg}{0%{transform:translate(0,0) rotate(${schraeg}deg);opacity:0}10%{opacity:.95}90%{opacity:.85}100%{transform:translate(${-Math.round(Math.tan(schraeg * Math.PI / 180) * (H + 16))}px,${H + 16}px) rotate(${schraeg}deg);opacity:0}}</style>`;
+    for (let i = 0; i < n; i++) { const fern = i % 3 === 0, d = (0.55 + R() * 0.12) * (fern ? 1.35 : 1) / tempo;
+      h += `<i class="tr" style="left:${((i + R()) * 110 / n - 4).toFixed(1)}%;height:${(fern ? 8 : 12) + Math.round(R() * 3)}px;opacity:${fern ? 0.5 : 0.95};animation:br${H}s${schraeg} ${d.toFixed(2)}s linear -${(R() * d).toFixed(2)}s infinite"></i>`; }
+    return h;
+  }
+  function schnee(R, H, n) {
+    const RH = [[8, -6], [-7, 5], [11, -9], [5, -4]];
+    let h = `<style>${RH.map(([m, e], k) => `@keyframes bs${H}_${k}{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}50%{transform:translate(${m}px,${H / 2}px)}100%{transform:translate(${e}px,${H}px);opacity:.2}}`).join('')}</style>`;
+    for (let i = 0; i < n; i++) { const fern = i % 3 === 0, g = ((1.6 + R() * 2.2) * (fern ? 0.6 : 1)).toFixed(1), d = (4.5 + R() * 2.5) * (fern ? 1.35 : 1);
+      h += `<i class="fl" style="left:${((i + R()) * 102 / n).toFixed(1)}%;width:${g}px;height:${g}px;animation:bs${H}_${Math.floor(R() * 4)} ${d.toFixed(1)}s linear -${(R() * d).toFixed(1)}s infinite"></i>`; }
+    return h;
+  }
+  const sonne = () => '<i class="sli"></i><i class="sray"></i><i class="ssw"></i><i class="sgl"></i>';
+  // Blätter und Blüten: taumeln räumlich beim Fallen
+  const BLATT = ['M10 1C15 3 19 8 17 13 15 17 11 18 10 19 9 18 5 17 3 13 1 8 5 3 10 1Z', 'M10 1l2 5 5-2-1 5 4 2-5 3 1 4-5-2-1 3-1-3-5 2 1-4-5-3 4-2-1-5 5 2Z'];
+  const ADER = 'M10 3V22M10 9l4-3M10 9L6 6M10 14l5-3M10 14l-5-3';
+  const BLUETE = 'M10 2C14 2 18 7 16 12 14 16 11 18 10 18 9 18 6 16 4 12 2 7 6 2 10 2 10 4 10 5 10 5 10 5 10 4 10 2Z';
+  function fallend(R, H, n, art) {
+    const F = art === 'blatt' ? [['#ffb340', '#c4520a'], ['#ff7a2f', '#9c2a0c'], ['#e8c23a', '#a5650d'], ['#c4572b', '#6e2410']] : [['#ffe3ee', '#ff9ac1'], ['#ffffff', '#ffc2d9'], ['#ffd0e2', '#f573a8']];
+    let h = `<style>${[0, 1, 2].map((k) => { const dx = [26, -18, 40][k], sp = [1, -1, 1][k];
+      return `@keyframes bf${H}_${k}{0%{transform:translate3d(0,-20px,0) rotate3d(1,1,0,0deg) rotate(0deg);opacity:0}8%{opacity:1}33%{transform:translate3d(${dx}px,${Math.round(H * .3)}px,0) rotate3d(1,.3,0,${160 * sp}deg) rotate(${60 * sp}deg)}66%{transform:translate3d(${Math.round(-dx / 3)}px,${Math.round(H * .66)}px,0) rotate3d(.4,1,0,${300 * sp}deg) rotate(${130 * sp}deg)}92%{opacity:.9}100%{transform:translate3d(${Math.round(dx / 2)}px,${H + 8}px,0) rotate3d(1,1,0,${440 * sp}deg) rotate(${220 * sp}deg);opacity:0}}`; }).join('')}</style>` +
+      `<svg width="0" height="0" style="position:absolute"><defs>${F.map(([a, b], i) => `<linearGradient id="bg${art}${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`).join('')}</defs></svg>`;
+    for (let i = 0; i < n; i++) { const fern = i % 3 === 0, g = Math.round((art === 'blatt' ? 13 + R() * 7 : 8 + R() * 5) * (fern ? 0.65 : 1)), d = (5 + R() * 3) * (fern ? 1.4 : 1), f = i % F.length;
+      h += `<svg class="bl" viewBox="0 0 20 23" style="left:${((i + R()) * 98 / n).toFixed(1)}%;width:${g}px;height:${Math.round(g * 1.15)}px;opacity:${fern ? 0.6 : 1};animation:bf${H}_${i % 3} ${d.toFixed(1)}s linear -${(R() * d).toFixed(1)}s infinite">` +
+        (art === 'blatt' ? `<path d="${BLATT[i % 2]}" fill="url(#bgblatt${f})"/><path d="${ADER}" fill="none" stroke="rgba(70,25,0,.55)" stroke-width=".8" stroke-linecap="round"/>` : `<path d="${BLUETE}" fill="url(#bgbluete${f})"/>`) + '</svg>'; }
+    return h;
+  }
+  function szeneHtml(sz, farbe, W) {
+    const R = wuerfel(4711 + sz.length * 97), H = 80;
+    if (sz === 'regen') return wolken(R, W, 6, ['150,155,170', '122,128,145', '176,180,192'], 0.6, 1) + regen(R, H, 34, 8);
+    if (sz === 'sturm') return wolken(R, W, 7, ['104,108,124', '86,90,106', '128,133,148'], 0.65, 3.2) + regen(R, H, 28, 32, 1.4) + fallend(R, H, 4, 'blatt');
+    if (sz === 'schnee') return wolken(R, W, 4, ['200,204,212', '165,170,182'], 0.45, 0.7) + schnee(R, H, 34);
+    if (sz === 'sonne') return sonne() + wolken(R, W, 2, ['255,255,255'], 0.28, 0.6);
+    if (sz === 'herbst') return wolken(R, W, 3, ['165,170,182', '200,190,180'], 0.35, 1) + fallend(R, H, 11, 'blatt');
+    if (sz === 'fruehling') return '<i class="sli"></i><i class="sgl"></i>' + wolken(R, W, 3, ['255,255,255'], 0.3, 0.7) + fallend(R, H, 14, 'bluete');
+    if (sz === 'feuerwerk') return '<canvas class="fwk"></canvas>';
     return `<span class="hg">${[18, 30, 22, 40, 26, 46, 34].map((h, i) => `<i style="height:${h}px;background:${farbe};animation-delay:${i * .25}s"></i>`).join('')}</span>`;
+  }
+  // Feuerwerk: Raketen mit Schweif, Explosion mit Schwerkraft, Luftwiderstand, Nachglühen und Funkeln
+  function feuerwerk(cv, host) {
+    const x = cv.getContext('2d'); if (!x) return () => {};
+    const T = [[255, 200, 80], [255, 90, 80], [90, 230, 130], [90, 170, 255], [200, 120, 255], [255, 240, 220]];
+    let raketen = [], funken = [], sterne = null, alt = 0, naechste = 0.1, id = 0, W = 0, H = 0;
+    const zuf = (a, b) => a + Math.random() * (b - a);
+    const knall = (r) => {
+      const ring = Math.random() < 0.25, n = ring ? 46 : 90, c2 = Math.random() < 0.35 ? T[Math.floor(zuf(0, T.length))] : r.c, v0 = zuf(75, 120);
+      for (let i = 0; i < n; i++) { const w = ring ? i / n * 6.283 : zuf(0, 6.283), v = ring ? v0 : v0 * Math.sqrt(Math.random());
+        funken.push({ x: r.x, y: r.y, p: [], vx: Math.cos(w) * v, vy: Math.sin(w) * v * (ring ? .6 : 1), t: 0, l: zuf(.9, 1.7), c: i % 2 ? c2 : r.c }); }
+      funken.push({ blitz: true, x: r.x, y: r.y, t: 0, l: .22, c: r.c });
+    };
+    const bild = (ms) => {
+      id = requestAnimationFrame(bild);
+      if (host.hasAttribute('data-ruhe') || document.hidden) { alt = 0; return; }
+      const dt = alt ? Math.min(.05, (ms - alt) / 1000) : .016; alt = ms;
+      const w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+      if (w !== W || h !== H) { W = w; H = h; const d = window.devicePixelRatio || 1; cv.width = w * d; cv.height = h * d; x.setTransform(d, 0, 0, d, 0, 0); sterne = Array.from({ length: 26 }, () => [zuf(0, w), zuf(0, h * .8), zuf(.4, 1), zuf(0, 6)]); }
+      x.clearRect(0, 0, W, H); x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';
+      // Schweif aus den letzten Positionen, nach hinten dünner und blasser
+      const schweif = (p, farbe, a, dicke) => { for (let k = 1; k < p.length; k++) { const q = k / (p.length - 1); x.strokeStyle = `rgba(${farbe},${(a * q * q).toFixed(3)})`; x.lineWidth = .3 + dicke * q; x.beginPath(); x.moveTo(p[k - 1][0], p[k - 1][1]); x.lineTo(p[k][0], p[k][1]); x.stroke(); } };
+      for (const s of sterne) { x.fillStyle = `rgba(220,230,255,${(.04 + .05 * Math.sin(ms / 600 + s[3])) * s[2]})`; x.fillRect(s[0], s[1], 1.2, 1.2); }
+      if ((naechste -= dt) <= 0) { naechste = zuf(.35, .9); const sx = zuf(W * .4, W * .94), ziel = zuf(H * .18, H * .5);
+        raketen.push({ x: sx, y: H + 4, vx: zuf(-8, 8), vy: -Math.sqrt(2 * 90 * (H - ziel)), p: [], c: T[Math.floor(zuf(0, T.length))] }); }
+      raketen = raketen.filter((r) => { r.vy += 90 * dt; r.x += r.vx * dt; r.y += r.vy * dt; r.p.push([r.x, r.y]); if (r.p.length > 12) r.p.shift();
+        schweif(r.p, '255,210,150', .85, 1.2);
+        if (r.vy >= -8) { knall(r); return false; } return true; });
+      funken = funken.filter((f) => { f.t += dt; if (f.t > f.l) return false; const a = 1 - f.t / f.l, [cr, cg, cb] = f.c;
+        if (f.blitz) { const g = x.createRadialGradient(f.x, f.y, 0, f.x, f.y, 46); g.addColorStop(0, `rgba(${cr},${cg},${cb},${.4 * a})`); g.addColorStop(1, `rgba(${cr},${cg},${cb},0)`); x.fillStyle = g; x.fillRect(f.x - 46, f.y - 46, 92, 92); return true; }
+        const br = Math.pow(.1, dt); f.vx *= br; f.vy = f.vy * br + 34 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.p.push([f.x, f.y]); if (f.p.length > 11) f.p.shift();
+        const funkeln = a < .4 && Math.random() < .45 ? .15 : 1, weiss = f.t < .12 ? .8 : 0;
+        schweif(f.p, `${Math.round(cr + (255 - cr) * weiss)},${Math.round(cg + (255 - cg) * weiss)},${Math.round(cb + (255 - cb) * weiss)}`, Math.min(1, a * 1.5) * funkeln, a * 1.5);
+        x.fillStyle = `rgba(255,255,255,${a * a * funkeln})`; x.fillRect(f.x - .6, f.y - .6, 1.2, 1.2); return true; });
+    };
+    id = requestAnimationFrame(bild);
+    return () => cancelAnimationFrame(id);
   }
   // Szene der Woche aus dem Wetter der letzten Woche
   function wochenSzene(D) {
@@ -423,26 +514,20 @@
     .ic { flex:none; width:40px; display:grid; place-items:center; position:relative; z-index:2; } .ic svg { width:28px; height:28px; overflow:visible; }
     .tx { flex:1; min-width:0; font-size:15px; line-height:20px; position:relative; z-index:2; } .tx small { display:block; font-size:13px; line-height:17px; color:var(--secondary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     ha-icon { flex:none; color:var(--secondary-text-color); --mdc-icon-size:20px; position:relative; z-index:2; }
-    .sz { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
-    button.jahr { min-height:92px; }
-    .tr, .fl, .wi, .bl { position:absolute; display:block; }
-    .tr { top:0; width:1.5px; height:11px; border-radius:1px; background:#0a84ff; opacity:.55; animation:fall 1.1s linear infinite; }
-    .fl { top:0; border-radius:50%; background:#fff; opacity:.6; animation:flocke 5s linear infinite; }
-    .wi { left:0; height:2px; border-radius:1px; background:#f56300; opacity:0; animation:wind 2.6s ease-in infinite; }
-    .bl { top:0; width:7px; height:5px; border-radius:7px 1px 7px 1px; opacity:.75; animation:blatt 6s linear infinite; }
-    .so { position:absolute; right:52px; top:50%; width:0; height:0; } .so .st { position:absolute; animation:dreh 14s linear infinite; }
-    .so i { position:absolute; left:-1.5px; top:-4px; width:3px; height:8px; border-radius:2px; background:#ffd60a; opacity:.7; }
-    .so em { position:absolute; left:-12px; top:-12px; width:24px; height:24px; border-radius:50%; background:#ffd60a; opacity:.75; animation:puls 3s ease-in-out infinite; }
-    .fw { position:absolute; width:0; height:0; } .fw b { position:absolute; left:0; top:0; }
-    .fw i { position:absolute; left:0; top:-1px; width:6px; height:2.5px; border-radius:2px; opacity:0; animation:funken 2.8s ease-out infinite; }
-    .fw u { position:absolute; left:-1px; top:0; width:2px; height:14px; border-radius:2px; opacity:0; animation:rakete 2.8s ease-out infinite; }
-    @keyframes fall { from { transform:translateY(-14px) rotate(8deg); } to { transform:translateY(96px) rotate(8deg); } }
-    @keyframes flocke { 0% { transform:translate(0,-8px); } 25% { transform:translate(6px,16px); } 50% { transform:translate(-3px,38px); } 75% { transform:translate(5px,60px); } 100% { transform:translate(0,82px); } }
-    @keyframes wind { 0% { transform:translateX(0); opacity:0; } 40% { opacity:.6; } 100% { transform:translateX(460px); opacity:0; } }
-    @keyframes blatt { 0% { transform:translate(0,-8px) rotate(0); } 50% { transform:translate(14px,36px) rotate(200deg); } 100% { transform:translate(-4px,82px) rotate(400deg); } }
-    @keyframes dreh { to { transform:rotate(360deg); } } @keyframes puls { 50% { transform:scale(1.15); opacity:.55; } }
-    @keyframes rakete { 0% { transform:translateY(34px); opacity:0; } 8% { opacity:.9; } 24% { transform:translateY(0); opacity:0; } 100% { opacity:0; } }
-    @keyframes funken { 0%,22% { transform:translateX(2px) scaleX(.4); opacity:0; } 26% { opacity:1; } 60% { transform:translateX(22px) scaleX(1); opacity:.8; } 85%,100% { transform:translateX(28px) scaleX(.5); opacity:0; } }
+    .sz { position:absolute; inset:0; overflow:hidden; pointer-events:none; border-radius:inherit; }
+    button { min-height:76px; } button.jahr { min-height:108px; }
+    .tx { text-shadow:0 1px 4px rgba(0,0,0,.75); }
+    .wk { position:absolute; display:block; aspect-ratio:1.5/1; opacity:0; }
+    .tr { position:absolute; top:-12px; display:block; width:1.2px; border-radius:1px; background:linear-gradient(to bottom, rgba(120,190,255,0), rgba(120,190,255,1) 45%, rgba(170,215,255,1)); }
+    .fl { position:absolute; top:-6px; display:block; border-radius:50%; background:radial-gradient(circle, rgba(255,255,255,.95) 35%, rgba(255,255,255,.45)); box-shadow:0 0 2px rgba(190,215,255,.45); }
+    svg.bl { position:absolute; top:0; overflow:visible; filter:drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+    .sgl { position:absolute; right:56px; top:50%; margin-top:-8px; width:16px; height:16px; border-radius:50%; background:radial-gradient(circle, #fffdf6 0%, #fff2cf 55%, #ffe6a8 100%); box-shadow:0 0 5px 1px rgba(255,255,255,.95), 0 0 8px 4px rgba(255,205,100,.6), 0 0 14px 7px rgba(255,170,60,.32), 0 0 24px 10px rgba(255,150,40,.15); animation:puls 2.6s ease-in-out infinite; }
+    .sli { position:absolute; right:-86px; top:50%; margin-top:-150px; width:300px; height:300px; border-radius:50%; background:radial-gradient(closest-side, rgba(255,214,120,.3), rgba(255,214,120,.1) 45%, rgba(255,214,120,0)); }
+    .sray { position:absolute; right:-136px; top:50%; margin-top:-200px; width:400px; height:400px; border-radius:50%; background:repeating-conic-gradient(from 0deg, rgba(255,226,160,.22) 0deg 3.5deg, rgba(255,226,160,0) 3.5deg 15deg); -webkit-mask-image:radial-gradient(circle, transparent 5%, #000 9%, rgba(0,0,0,.65) 30%, transparent 62%); mask-image:radial-gradient(circle, transparent 5%, #000 9%, rgba(0,0,0,.65) 30%, transparent 62%); animation:dreh 90s linear infinite; }
+    .ssw { position:absolute; top:-30%; height:160%; left:0; width:30%; background:linear-gradient(90deg, rgba(255,240,200,0), rgba(255,240,200,.12), rgba(255,240,200,0)); animation:sweep 14s linear infinite; }
+    .fwk { position:absolute; inset:0; width:100%; height:100%; }
+    @keyframes puls { 50% { transform:scale(1.1); opacity:.92; } } @keyframes dreh { to { transform:rotate(360deg); } }
+    @keyframes sweep { 0% { transform:translateX(-130%) skewX(-25deg); } 45%, 100% { transform:translateX(420%) skewX(-25deg); } }
     .hg { position:absolute; right:34px; bottom:0; display:flex; align-items:flex-end; gap:5px; height:100%; pointer-events:none; }
     .hg i { width:5px; border-radius:3px 3px 0 0; transform-origin:bottom; opacity:.16; animation:welle 3.6s ease-in-out infinite; }
     .b { transform-box:fill-box; transform-origin:bottom; animation:wachs 3.6s ease-in-out infinite; } .b2 { animation-delay:.2s; } .b3 { animation-delay:.4s; } .b4 { animation-delay:.6s; }
@@ -455,6 +540,7 @@
     @keyframes wink { 0%,70%,100% { transform:rotate(0); } 76% { transform:rotate(-9deg); } 84% { transform:rotate(8deg); } 90% { transform:rotate(-4deg); } }
     @keyframes funk { 0%,100% { opacity:0; transform:scale(.4); } 50% { opacity:1; transform:scale(1.1); } }
     :host([data-ruhe]) * { animation-play-state:paused !important; }
+    @media (prefers-reduced-motion:reduce) { .wk, .tr, .fl, svg.bl, .fwk { display:none; } }
     @media (prefers-reduced-motion:reduce) { * { animation:none !important; } }
   `;
   // fällig wird ein Bericht erst, wenn der Zeitraum abgelaufen ist: Montag, Monatserster, Neujahr
@@ -480,6 +566,19 @@
   }
 
   window.bericht = { oeffnen };
+  // schmale Zeile zum Aufrufen, wenn das Banner weg ist
+  class BerichtZeile extends HTMLElement {
+    setConfig() {}
+    getCardSize() { return 1; }
+    getGridOptions() { return { columns: 'full', rows: 'auto' }; }
+    set hass(h) {
+      this._hass = h; if (this.shadowRoot) return;
+      const r = this.attachShadow({ mode: 'open' }), m = MON[zeitraum('monat', -1).a.getMonth()], j = zeitraum('jahr', -1).titel;
+      r.innerHTML = `<style>:host{display:block} .z{display:flex;align-items:center;gap:8px;min-height:44px;border-radius:10px;background:rgba(118,118,128,.12);padding:0 8px 0 12px;font-size:14px} ha-icon{--mdc-icon-size:18px;color:var(--secondary-text-color)} .t{flex:1} button{border:0;height:30px;border-radius:15px;padding:0 11px;font:inherit;font-size:12px;background:rgba(118,118,128,.3);color:var(--primary-text-color);cursor:pointer}</style>
+        <div class="z"><ha-icon icon="mdi:chart-bar"></ha-icon><span class="t">Rückblick</span><button data-a="woche">Woche</button><button data-a="monat">${m}</button><button data-a="jahr">${j}</button></div>`;
+      r.addEventListener('click', (e) => { const a = e.target.dataset && e.target.dataset.a; if (a) oeffnen(this._hass, a); });
+    }
+  }
   class BerichtBanner extends HTMLElement {
     setConfig(c) { this._c = c || {}; }
     getCardSize() { return 1; }
@@ -488,8 +587,9 @@
       this._iv = setInterval(() => this._pruefen(), 60e3);
       this._io = this._io || new IntersectionObserver((l) => this.toggleAttribute('data-ruhe', !l[l.length - 1].isIntersecting));
       this._io.observe(this);
+      this._feuer();
     }
-    disconnectedCallback() { clearInterval(this._iv); if (this._io) this._io.disconnect(); }
+    disconnectedCallback() { clearInterval(this._iv); if (this._io) this._io.disconnect(); if (this._stop) { this._stop(); this._stop = null; } }
     set hass(h) { const erst = !this._hass; this._hass = h; if (erst) this._pruefen(); }
     _zeig(an) { if (this.hidden === !an && this._gemeldet) return; this._gemeldet = true; this.hidden = !an; this.dispatchEvent(new Event('card-visibility-changed', { bubbles: true, composed: true })); }
     async _pruefen() {
@@ -510,7 +610,13 @@
       const n = [...f.id].reduce((a, c) => a + c.charCodeAt(0), 0), farbe = FARBE[f.art];
       const titel = f.art === 'woche' ? 'Wie war deine Woche?' : f.art === 'monat' ? `Wie war der ${MON[zeitraum('monat', -1).a.getMonth()]}?` : 'Frohes neues Jahr!';
       const saetze = f.art === 'woche' && SZSATZ[sz] ? SZSATZ[sz] : POOL[f.art];
-      this.shadowRoot.innerHTML = `<style>${BCSS}</style><ha-card><button class="${f.art}"><span class="sz">${szeneHtml(sz, farbe)}</span><span class="ic" style="color:${farbe}">${ICON[f.art]}</span><span class="tx">${titel}<small>${saetze[n % saetze.length]}</small></span><ha-icon icon="mdi:chevron-right"></ha-icon></button></ha-card>`;
+      this.shadowRoot.innerHTML = `<style>${BCSS}</style><ha-card><button class="${f.art}"><span class="sz">${szeneHtml(sz, farbe, this.clientWidth || 420)}</span><span class="ic" style="color:${farbe}">${ICON[f.art]}</span><span class="tx">${titel}<small>${saetze[n % saetze.length]}</small></span><ha-icon icon="mdi:chevron-right"></ha-icon></button></ha-card>`;
+      if (this._stop) { this._stop(); this._stop = null; }
+      this._feuer();
+    }
+    _feuer() {
+      const cv = this.shadowRoot && this.shadowRoot.querySelector('.fwk');
+      if (cv && !this._stop && !matchMedia('(prefers-reduced-motion:reduce)').matches) this._stop = feuerwerk(cv, this);
     }
     async _tipp() {
       const f = this._f; if (!f) return;
@@ -524,6 +630,7 @@
   if (!customElements.get('bericht-card')) {
     customElements.define('bericht-card', BerichtCard);
     customElements.define('bericht-banner-card', BerichtBanner);
+    customElements.define('bericht-zeile-card', BerichtZeile);
     window.customCards = window.customCards || [];
     window.customCards.push({ type: 'bericht-card', name: 'Bericht', description: 'Wochen-, Monats- und Jahresbericht' }, { type: 'bericht-banner-card', name: 'Bericht-Banner', description: 'Hinweis auf den neuen Bericht' });
     console.info(`bericht-card v${V}`);
