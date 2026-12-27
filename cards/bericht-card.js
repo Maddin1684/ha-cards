@@ -1,3 +1,4 @@
+// bericht-card v0.24 (27.12.2026): Block „Temperaturtage“
 // bericht-card v0.23 (27.12.2026): Knopf spielt die Animationen erneut ab; Flugzeug-Hinweis
 // bericht-card v0.22 (27.12.2026): Überzeile „Berichte“ und bewegte Titel-Symbole
 // bericht-card v0.21 (27.12.2026): Highlights ruhiger und ohne seitliches Scrollen; UV/Polarlicht auch bei 0
@@ -351,9 +352,8 @@
     let lang = 0, lauf = 0; for (const k of t) { const v = D.regen[k] && D.regen[k].v; lauf = v != null && v < .2 ? lauf + 1 : 0; lang = Math.max(lang, lauf); }
     if (lang > 1) o.push(kachel('water-off', C.yellow, `${lang} Tage`, 'Längste Trockenphase'));
     const zahl = (bed) => t.filter((k) => D.temp[k] && bed(D.temp[k])).length;
-    const heiss = zahl((e) => e.max >= 30), frost = zahl((e) => e.min < 0);
+    const heiss = zahl((e) => e.max >= 30);
     if (heiss) o.push(kachel('sun-thermometer', C.red, String(heiss), 'Tage ab 30°'));
-    if (frost) o.push(kachel('snowflake', C.blue, String(frost), frost === 1 ? 'Frosttag' : 'Frosttage'));
     return o.join('');
   }
   const seit = (o, z) => { const e = Object.keys(o).filter((k) => z.tage.includes(k)).sort()[0]; return e && e > z.tage[0] ? ` · seit ${kurz(new Date(e + 'T12:00'))}` : ''; };
@@ -415,6 +415,19 @@
   const grossHtml = (l) => l.map((x, i) => `<section class="gz" data-i="${i}"><div class="gs">
     <div class="held"><ha-icon icon="mdi:${x.icon}" style="color:${x.farbe}"></ha-icon><div class="zahl" style="color:${x.farbe}" data-w="${x.wert}" data-n="${x.n}" data-e="${x.einheit}">${nf(x.wert, x.n)}${x.einheit}</div><h3>${x.titel}</h3><p>${x.text}</p>${i ? '' : '<small>Nach oben wischen</small>'}</div>
     <div class="gk">${x.html}</div></div></section>`).join('');
+  // Temperaturtage: nur Kacheln, die im Zeitraum vorkommen (Winter: Frost/Eis, Sommer: Wärme)
+  function tempTage(D, z) {
+    const t = D.temp || {}, n = (fn) => z.tage.filter((k) => t[k] && t[k].min != null && t[k].max != null && fn(t[k])).length;
+    let lauf = 0, welle = 0;
+    for (const k of z.tage) { lauf = t[k] && t[k].max >= 30 ? lauf + 1 : 0; welle = Math.max(welle, lauf); }
+    const k = (anzahl, icon, farbe, einzahl, mehrzahl, wann) => (anzahl ? kachel(icon, farbe, nf(anzahl), `${anzahl === 1 ? einzahl : mehrzahl} · ${wann}`) : '');
+    return k(n((x) => x.min < 0), 'snowflake', C.blue, 'Frosttag', 'Frosttage', 'unter 0°') +
+      k(n((x) => x.max < 0), 'snowflake-alert', C.cyan, 'Eistag', 'Eistage', 'ganztags unter 0°') +
+      k(n((x) => x.max >= 25), 'white-balance-sunny', C.orange, 'Sommertag', 'Sommertage', 'ab 25°') +
+      k(n((x) => x.max >= 30), 'thermometer-high', C.red, 'Hitzetag', 'Hitzetage', 'ab 30°') +
+      k(n((x) => x.min >= 20), 'weather-night', C.purple, 'Tropennacht', 'Tropennächte', 'nie unter 20°') +
+      (welle > 1 ? kachel('fire', C.orange, `${nf(welle)} Tage`, 'Längste Hitzewelle · ab 30° am Stück') : '');
+  }
   function inhalt({ D }, z, art, wurf, gross) {
     const hl = gross ? highlights(D, z, art) : [], oben = (id) => hl.some((x) => x.id === id);
     const sek = (titel, h) => (h ? `<div class="sek">${titel}</div>${h}` : '');
@@ -432,6 +445,7 @@
     const bk = (id, ...a) => (oben(id) ? '' : balken(...a));
     return grossHtml(hl) + (oben('rekorde') ? '' : sek('Rekorde', raster(rekorde(D, z)))) +
       sek('Wetter', temperatur(D.temp, z) + bk('regen', 'Regen', D.regen, z, { farbe: C.blue, einheit: 'mm', n: 1 }) + balken('Stärkste Böen', D.boe, z, { farbe: boeF, einheit: 'km/h', agg: maxi, f: 'max' })) +
+      sek('Temperaturtage', raster(tempTage(D, z))) +
       sek('Energie &amp; Wasser', balken('Netzbezug', D.strom, z, { farbe: C.red, einheit: 'kWh', gut: -1 }) + bk('solar', 'Solar', D.solar, z, { farbe: C.yellow, einheit: 'kWh', n: 1, gut: 1 }) + balken('Wasser', D.wasser, z, { farbe: C.blue, einheit: 'm³', n: 2, gut: -1 })) +
       sek('Himmel', (D.uv && maxi(D.uv, z.tage, 'v') > 0 ? balken('UV-Index höchster Wert', D.uv, z, { farbe: uvF, einheit: '', agg: maxi, f: 'v' }) : '') +
         (summe(D.flug, z.tage) != null ? balken(`Flugzeuge über Elm${seit(D.flug, z)}`, D.flug, z, { farbe: C.cyan, einheit: '' }) : '') +
