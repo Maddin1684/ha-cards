@@ -1,0 +1,89 @@
+# Zaehler fuer Wochen-/Monats-/Jahresbericht (bericht-card) - Stand 27.12.2026
+# Kommt per shell_command.paket_holen (name: bericht_zaehler) nach /config/packages/, danach template neu laden.
+# total_increasing = HA fuehrt Langzeit-Statistik, die Karte liest die Zunahme je Tag.
+
+template:
+  - triggers:
+      - trigger: state
+        entity_id: binary_sensor.haustur
+        from: "off"
+        to: "on"
+    sensor:
+      - name: Bericht Haustuer
+        unique_id: bericht_haustur_paket
+        default_entity_id: sensor.bericht_haustur
+        icon: mdi:door-open
+        state_class: total_increasing
+        state: "{{ this.state | int(0) + 1 }}"
+  - triggers:
+      - trigger: state
+        entity_id: sensor.waschmaschine
+        from: ["off", "on", "programmed", "waiting_to_start", "program_ended"]
+        to: "in_use"
+    sensor:
+      - name: Bericht Waschgaenge
+        unique_id: bericht_waschgange_paket
+        default_entity_id: sensor.bericht_waschgange
+        icon: mdi:washing-machine
+        state_class: total_increasing
+        state: "{{ this.state | int(0) + 1 }}"
+  - triggers:
+      - trigger: state
+        entity_id: sensor.waschetrockner
+        from: ["off", "on", "programmed", "waiting_to_start", "program_ended"]
+        to: "in_use"
+    sensor:
+      - name: Bericht Trockner
+        unique_id: bericht_trockner_paket
+        default_entity_id: sensor.bericht_trockner
+        icon: mdi:tumble-dryer
+        state_class: total_increasing
+        state: "{{ this.state | int(0) + 1 }}"
+  - triggers:
+      - trigger: state
+        entity_id: binary_sensor.reolink_trackmix_poe_person
+        from: "off"
+        to: "on"
+    sensor:
+      - name: Bericht Hof Person
+        unique_id: bericht_hof_person_paket
+        default_entity_id: sensor.bericht_hof_person
+        icon: mdi:walk
+        state_class: total_increasing
+        state: "{{ this.state | int(0) + 1 }}"
+  - triggers:
+      - trigger: state
+        entity_id: binary_sensor.reolink_trackmix_poe_haustier
+        from: "off"
+        to: "on"
+    sensor:
+      - name: Bericht Hof Tier
+        unique_id: bericht_hof_tier_paket
+        default_entity_id: sensor.bericht_hof_tier
+        icon: mdi:paw
+        state_class: total_increasing
+        state: "{{ this.state | int(0) + 1 }}"
+  - triggers:
+      - trigger: state
+        entity_id: binary_sensor.garten_person_2
+        from: "off"
+        to: "on"
+    sensor:
+      - name: Bericht Garten Person
+        unique_id: bericht_garten_person_paket
+        default_entity_id: sensor.bericht_garten_person
+        icon: mdi:walk
+        state_class: total_increasing
+        state: "{{ this.state | int(0) + 1 }}"
+  - triggers:
+      - trigger: state
+        entity_id: binary_sensor.garten_tier_2
+        from: "off"
+        to: "on"
+    sensor:
+      - name: Bericht Garten Tier
+        unique_id: bericht_garten_tier_paket
+        default_entity_id: sensor.bericht_garten_tier
+        icon: mdi:paw
+        state_class: total_increasing
+        state: "{{ this.state | int(0) + 1 }}"
