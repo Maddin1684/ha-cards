@@ -1,3 +1,4 @@
+// personen-fenster v1.1 (28.12.2026): Karte ohne Weg-Linien (HA verbindet nur einzelne GPS-Punkte gerade, das passte nicht zur Strasse)
 // personen-fenster v1.0 (28.12.2026): Tipp auf ein Personenbild (personen-leiste-card, in der Kopf-Kapsel) schiebt ein Glas-Fenster aus der Person auf: Status, HA-Karte mit heutigem Weg, heutiger Verlauf.
 // Faengt nur den Tipp auf das Bild ab; langes Druecken oeffnet weiter die HA-Details. Datei entfernt = alles wie vorher.
 // Daten: person.* (Zustand, Lage), zone.*, Verlauf aus dem Recorder. Karte: eingebaute HA-Karte (type: map) ueber loadCardHelpers.
@@ -111,8 +112,8 @@
 
     // ---- Karte: die eingebaute von HA ----
     async _kartenbau() { const n = this._lauf, id = this.id_, h = hass(), s = h && h.states[id]; if (!s || !window.loadCardHelpers) return; if (!lage(s)) { this._or.textContent = 'Kein Standort gemeldet'; return; }
-      try { const H = await window.loadCardHelpers(); if (n !== this._lauf) return; const heim = s.state === 'home', std = Math.floor((Date.now() - mitternacht()) / 36e5), zonen = heim ? ['zone.home'] : ['zone.home', ...Object.keys(h.states).filter((z) => z.startsWith('zone.') && z !== 'zone.home' && h.states[z].attributes.friendly_name === s.state)];
-        const k = H.createCardElement({ type: 'map', entities: [{ entity: id }, ...zonen.map((entity) => ({ entity }))], theme_mode: 'dark', default_zoom: heim ? 16 : 14, ...(std > 0 ? { hours_to_show: std } : {}) }); k.layout = 'grid'; k.hass = h; this._hk = k; this._kt.replaceChildren(k); requestAnimationFrame(() => this._kt.classList.add('da')); }
+      try { const H = await window.loadCardHelpers(); if (n !== this._lauf) return; const heim = s.state === 'home', zonen = heim ? ['zone.home'] : ['zone.home', ...Object.keys(h.states).filter((z) => z.startsWith('zone.') && z !== 'zone.home' && h.states[z].attributes.friendly_name === s.state)];
+        const k = H.createCardElement({ type: 'map', entities: [{ entity: id }, ...zonen.map((entity) => ({ entity }))], theme_mode: 'dark', default_zoom: heim ? 16 : 14 }); k.layout = 'grid'; k.hass = h; this._hk = k; this._kt.replaceChildren(k); requestAnimationFrame(() => this._kt.classList.add('da')); }
       catch (e) { console.warn('personen-fenster: Karte', e); } }
     _gross() { const g = this._ma.classList.toggle('gr'); this._gxZeichen(); if (g) this._in.scrollTo({ top: 0, behavior: 'smooth' }); }
     _gxZeichen() { const g = this._ma.classList.contains('gr'); this._gx.firstChild.icon = g ? 'mdi:arrow-collapse' : 'mdi:arrow-expand'; this._gx.setAttribute('aria-label', g ? 'Karte verkleinern' : 'Karte vergrößern'); }
