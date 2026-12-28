@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.31 (28.12.2026): personen-leiste-card – Status-Symbole ragen nicht mehr aus der Glas-Kapsel
 // tuer-kopf-card v4.30 (28.12.2026): personen-leiste-card – Glas-Kapsel leuchtet auf dem iPad leise in der Farbe des Akuthinweises (Ereignis akut-licht)
 // tuer-kopf-card v4.29 (28.12.2026): personen-leiste-card – stil 'innen' fuer die Kopfleiste (iPhone: Personen in derselben Kapsel wie die Seiten)
 // tuer-kopf-card v4.28 (28.12.2026): personen-leiste-card – Bilder mit Abstand in einer Glas-Kapsel, Status-Symbole wie bisher (stil: alt = frueher)
@@ -1173,10 +1174,11 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .bd { position:absolute; top:-3px; right:-3px; width:16px; height:16px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
     .bd ha-icon { --mdc-icon-size:12px; color:black; display:flex; }
     /* v4.28: Glas-Kapsel (46 px, mittig in der 60-px-Kopfzeile), Bilder mit Abstand; stil: 'alt' = wie frueher */
-    .gk { display:flex; align-items:center; gap:9px; height:46px; margin-top:5px; padding:0 9px; box-sizing:border-box; border-radius:23px; background:rgba(70,60,110,.5); -webkit-backdrop-filter:blur(18px) saturate(1.5); backdrop-filter:blur(18px) saturate(1.5); box-shadow:inset 0 .5px 0 rgba(255,255,255,.35), 0 6px 20px rgba(0,0,0,.25); }
+    .gk { display:flex; align-items:center; gap:9px; height:46px; margin-top:5px; padding:0 13px 0 11px; box-sizing:border-box; border-radius:23px; background:rgba(70,60,110,.5); -webkit-backdrop-filter:blur(18px) saturate(1.5); backdrop-filter:blur(18px) saturate(1.5); box-shadow:inset 0 .5px 0 rgba(255,255,255,.35), 0 6px 20px rgba(0,0,0,.25); }
     .gk { position:relative; } .gk::before { content:''; position:absolute; z-index:-1; inset:0; border-radius:23px; background:color-mix(in srgb, var(--akut, transparent) 45%, transparent); box-shadow:0 0 9px 1px var(--akut, transparent); opacity:0; transition:opacity .6s; pointer-events:none; } :host([akut]) .gk:not(.innen)::before { opacity:var(--akut-st, .6); animation:akutAtem 4s ease-in-out infinite; } @keyframes akutAtem { 50% { opacity:calc(var(--akut-st, .6) * .55); } } @media (prefers-reduced-motion:reduce) { .gk::before { animation:none !important; } }
     .gk.innen { height:46px; margin:0; padding:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none; }
     .gk .pc { width:35px; padding:0; } .gk .sl:not(:last-child) .pc { margin-right:0; } .gk .av { width:35px; height:35px; }
+    .gk .bd { top:-1px; }
     .gk .rg, .gk .rg img { width:32px; height:32px; }
   `;
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
