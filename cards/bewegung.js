@@ -1,3 +1,4 @@
+// bewegung.js v1.5 (28.12.2026): kein seitliches Wackeln mehr beim Aufklappen; Umschalter in allen Karten gleiten wie beim Alarm (auch ziehbar)
 // bewegung.js v1.4 (28.12.2026): Werte rollen weicher (Ziffern laufen als Walze durch, laenger, sanfter An-/Auslauf); Rundung der Kaesten zentral als --kasten-rundung
 // bewegung.js v1.3 (28.12.2026): Aufklapper in allen Karten gleiten weich auf, Zeilen kommen kurz nacheinander (G); Plus/Minus bleiben
 // bewegung.js v1.2 (28.12.2026): formen-test-card wieder raus (Rundung der Kaesten bleibt 10)
@@ -6,7 +7,7 @@
 // Eine Datei fuer alle Karten: Die Karten rufen window.__rolle / window.__wechsel nur auf, wenn es sie gibt – ohne diese Ressource laeuft alles wie vorher.
 // Bewegt wird nur beim Tippen oder wenn sich ein Wert aendert, nur transform/opacity, nie ausserhalb des Bildschirms; 'Bewegung reduzieren' schaltet alles ab.
 (() => {
-  if (window.__bewegung) return; window.__bewegung = '1.4';
+  if (window.__bewegung) return; window.__bewegung = '1.5';
   // Rundung aller Kaesten in den Karten – nur hier aendern (Karten nutzen var(--kasten-rundung, 18px))
   document.documentElement.style.setProperty('--kasten-rundung', '18px');
   const ruhe = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
@@ -29,16 +30,18 @@
     return c && /^(auto|manipulation)$/.test(getComputedStyle(c).touchAction) ? c : null; // Regler und Wisch-Knoepfe (touch-action none/pan-y) bleiben unberuehrt
   };
   const mass = (r) => (r.height > 170 || !r.width ? 0 : r.width <= 56 ? 0.88 : Math.max(0.93, 1 - 9 / r.width));
-  let dr = null;
+  let dr = null, frei = null; // frei: laufende Loslass-Bewegung
   const los = (mitFeder) => {
     const d = dr; if (!d) return; dr = null; clearTimeout(d.t); if (!d.an && !mitFeder) return;
     if (d.an) d.an.cancel(); if (!d.e.isConnected) return;
     // Karten mit eigenem :active-Zoom: der sitzt schon auf dem Element – dann nur die Feder beim Loslassen
-    try { d.e.animate([{ transform: `scale(${d.s})` }, { transform: 'scale(1)' }], { duration: mitFeder ? 480 : 220, easing: mitFeder ? FEDER : WEICH, composite: 'add' }); } catch (x) {}
+    // v1.5: breite Zeilen ohne Ueberschwingen – sonst wackelt ihr Inhalt seitlich
+    const breit = d.e.offsetWidth > 160, f = mitFeder && !breit;
+    try { frei = { e: d.e, an: d.e.animate([{ transform: `scale(${d.s})` }, { transform: 'scale(1)' }], { duration: f ? 480 : 220, easing: f ? FEDER : WEICH, composite: 'add' }) }; } catch (x) {}
   };
   addEventListener('pointerdown', (ev) => {
     los(false); if (ruhe.matches || !ev.isPrimary || ev.button) return;
-    const e = ziel(ev), s = e && mass(e.getBoundingClientRect()); if (!s) return;
+    if (segVon(ev)) return; const e = ziel(ev), s = e && mass(e.getBoundingClientRect()); if (!s) return;
     const d = dr = { e, s, an: null, t: 0 };
     d.t = setTimeout(() => { if (dr !== d || !e.isConnected) return; let m = null; try { m = new DOMMatrix(getComputedStyle(e).transform); } catch (x) {}
       if (m && m.a < 0.995 && m.a > 0.7 && !m.b) return; // eigener :active-Zoom
@@ -48,17 +51,21 @@
   addEventListener('pointercancel', () => los(false), { capture: true, passive: true });
   // Haptik: ein kurzer Tick je Tipp – nur, wenn die Karte (oder HA) nicht selbst schon einen ausloest
   let hz = 0; addEventListener('haptic', () => { hz = Date.now(); });
-  addEventListener('click', (ev) => { if (!ev.isTrusted || !ziel(ev)) return; const t = Date.now();
+  addEventListener('click', (ev) => { if (!ev.isTrusted || !(segVon(ev) || ziel(ev))) return; const t = Date.now();
     setTimeout(() => { if (hz < t) dispatchEvent(new CustomEvent('haptic', { detail: 'light' })); }, 40); }, { capture: true, passive: true });
 
   // ---------- G: Aufklapper gleiten, Zeilen kommen kurz nacheinander ----------
   // Greift nach jedem Tipp von aussen: laeuft in der Karte ein Aufklapper (grid-template-rows) an, bekommt er die weiche Kurve;
   // zeichnet die Karte sich dabei neu (Beleuchtung, Abfallkalender) und springt, wird die Hoehe nachgeholt. Plus/Minus der Karten bleiben.
   const KLAPP = '.fb,.ex,.og,.pn,.ds,.pm,.sm,.am,.im,.det', NEU = '.kal,.lp';
+  // Teile, deren Inhalt sich an einem aeusseren Kasten ausrichtet (position:absolute), nur einblenden – ein transform wuerde sie kurz verschieben
+  const haengt = (c) => { const L = c.querySelectorAll('*'); for (let i = 0; i < L.length && i < 160; i++) { const o = L[i].offsetParent; if (o && o !== c && !c.contains(o) && getComputedStyle(L[i]).position === 'absolute') return true; } return false; };
   const gestaffelt = (el) => {
+    if (frei && frei.e.contains(el)) { frei.an.cancel(); frei = null; } // Zeile nicht mehr skalieren, wenn ihr Innenbereich aufgeht
     let k = el, n = 0; while (k.children.length === 1 && n++ < 4) k = k.firstElementChild;
     [...k.children].filter((c) => c.localName !== 'style' && c.offsetHeight > 0).forEach((c, i) => {
-      try { c.animate([{ transform: 'translateY(-10px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 460, delay: 50 + Math.min(i, 9) * 38, easing: WEICH, fill: 'backwards' }); } catch (x) {} });
+      const nurB = getComputedStyle(c).position === 'static' && haengt(c);
+      try { c.animate(nurB ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translateY(-10px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 460, delay: 50 + Math.min(i, 9) * 38, easing: WEICH, fill: 'backwards' }); } catch (x) {} });
   };
   const hoehe = (el, von, bis) => { try { const cl = { overflow: 'hidden', minHeight: '0px' }; el.animate([{ ...cl, height: von + 'px' }, { ...cl, height: bis + 'px' }], { duration: bis > von ? 460 : 320, easing: WEICH }); } catch (x) {} };
   addEventListener('click', (ev) => {
@@ -77,6 +84,46 @@
     });
     requestAnimationFrame(() => { pruef(false); requestAnimationFrame(() => pruef(true)); });
   }, { capture: true, passive: true });
+
+  // ---------- D: Umschalter – gewaehlter Teil gleitet zur neuen Stelle, auch ziehbar ----------
+  // Gilt fuer .seg/.sg/.pm/.fl/.ic mit position:relative und einem Kind mit Klasse on (oder a). Die Karten brauchen keinen Code dafuer:
+  // Ablegen/Tippen loest den normalen Klick aus; bis HA den neuen Zustand meldet, bleibt die Pille schon an der neuen Stelle (hoechstens 6 s).
+  const SEG = '.seg,.sg,.pm,.fl,.ic', GLEIT = 'cubic-bezier(.3,1.2,.5,1)';
+  const segInfo = (C) => { if (!C || C.classList.contains('kap')) return null; const K = [...C.children].filter((k) => /^(button|span)$/.test(k.localName)), S = K.findIndex((k) => k.classList.contains('on') || k.classList.contains('a'));
+    return K.length > 1 && S >= 0 && getComputedStyle(C).position === 'relative' ? { C, K, S } : null; };
+  function segVon(ev) { for (const n of ev.composedPath()) { if (n.nodeType !== 1) { if (n.nodeType === 11) return null; continue; } if (n.matches(SEG)) { const f = segInfo(n); if (f) return f; } } return null; }
+  const lageVon = (k) => ({ x: k.offsetLeft, w: k.offsetWidth });
+  const pille = (f) => { const S = f.K[f.S], cs = getComputedStyle(S), p = document.createElement('rz-p');
+    p.style.cssText = `position:absolute;left:0;top:${S.offsetTop}px;height:${S.offsetHeight}px;width:${S.offsetWidth}px;border-radius:${cs.borderTopLeftRadius};background:${f.bg || cs.backgroundColor};z-index:-1;pointer-events:none;transform:translateX(${S.offsetLeft}px)`; f.C.append(p); return p; };
+  let lauf = null;
+  const stumm = (m, el, kf) => { if (!m.has(el)) m.set(el, el.animate([kf, kf], { duration: 1e6 })); };
+  const stopp = () => { if (!lauf) return; const l = lauf; lauf = null; cancelAnimationFrame(l.r); if (l.p) l.p.remove(); l.m.forEach((a) => a.cancel()); };
+  const gleite = (root, idx, ti, von, bg) => {
+    stopp(); const l = lauf = { r: 0, p: null, m: new Map(), t: performance.now() }, HELL = '#fff';
+    const bild = () => { if (lauf !== l) return; const f = segInfo(root.querySelectorAll(SEG)[idx]), dt = performance.now() - l.t; if (!f || !f.K[ti]) return stopp();
+      const da = f.S === ti; if ((da && dt > 460) || dt > 6000) return stopp();
+      if (!l.p || l.p.parentNode !== f.C) { f.bg = bg; if (l.p) l.p.remove(); l.p = pille(f); const z = lageVon(f.K[ti]); l.p.style.transform = `translateX(${z.x}px)`; l.p.style.width = z.w + 'px';
+        const a = l.p.animate([{ transform: `translateX(${von.x}px)`, width: von.w + 'px' }, { transform: `translateX(${z.x}px)`, width: z.w + 'px' }], { duration: 440, easing: GLEIT }); a.currentTime = Math.min(440, dt); }
+      stumm(l.m, f.K[ti], { backgroundColor: 'transparent', color: HELL }); if (!da) stumm(l.m, f.K[f.S], { backgroundColor: 'transparent', color: getComputedStyle(f.K.find((k, i) => i !== f.S && i !== ti) || f.K[ti]).color });
+      l.r = requestAnimationFrame(bild); };
+    bild();
+  };
+  const segStart = (f, ti, von) => { const root = f.C.getRootNode(), idx = [...root.querySelectorAll(SEG)].indexOf(f.C), bg = getComputedStyle(f.K[f.S]).backgroundColor; requestAnimationFrame(() => gleite(root, idx, ti, von, bg)); };
+  let zieh = null, sperre = 0;
+  addEventListener('click', (ev) => {
+    if (ev.isTrusted && Date.now() < sperre) { sperre = 0; ev.stopImmediatePropagation(); ev.preventDefault(); return; } // Klick nach dem Ziehen gehoert keinem Element
+    if (!ev.isTrusted || ruhe.matches) return; const f = segVon(ev); if (!f) return; const P = ev.composedPath(), ti = f.K.findIndex((k) => P.includes(k)); if (ti < 0 || ti === f.S) return;
+    if (!lauf) segStart(f, ti, lageVon(f.K[f.S])); else { const p = lauf.p && lauf.p.isConnected ? lauf.p : null, m = p && new DOMMatrix(getComputedStyle(p).transform), von = p ? { x: m.e, w: p.offsetWidth } : lageVon(f.K[f.S]); segStart(f, ti, von); }
+  }, true);
+  addEventListener('pointerdown', (ev) => { zieh = null; if (!ev.isPrimary || ev.button || ruhe.matches) return; const f = segVon(ev); if (f && !lauf) zieh = { f, x: ev.clientX, y: ev.clientY, id: ev.pointerId, p: null, L: f.K.map(lageVon), m: new Map() }; }, { capture: true, passive: true });
+  addEventListener('pointermove', (ev) => { const z = zieh; if (!z || ev.pointerId !== z.id) return; const d = ev.clientX - z.x, f = z.f;
+    if (!z.p) { if (Math.abs(ev.clientY - z.y) > 10) { zieh = null; return; } if (Math.abs(d) < 8) return; if (!f.C.isConnected) { zieh = null; return; } z.p = pille(f); stumm(z.m, f.K[f.S], { backgroundColor: 'transparent' }); try { f.C.setPointerCapture(ev.pointerId); } catch (x) {} }
+    const A = z.L, n = A.length - 1, x = Math.max(A[0].x, Math.min(A[n].x, A[f.S].x + d)); let j = 0; while (j < n - 1 && x > A[j + 1].x) j++; const t = Math.min(1, (x - A[j].x) / ((A[j + 1].x - A[j].x) || 1)), w = A[j].w + (A[j + 1].w - A[j].w) * t;
+    z.i = Math.round(j + t); z.l = { x, w }; z.p.style.transform = `translateX(${x}px)`; z.p.style.width = w + 'px'; }, { capture: true, passive: true });
+  const ablegen = (ev) => { const z = zieh; zieh = null; if (!z || !z.p) return; const f = z.f, weg = ev.type === 'pointercancel', ti = weg ? f.S : z.i; if (!weg) sperre = Date.now() + 350;
+    z.p.remove(); z.m.forEach((a) => a.cancel()); if (!f.C.isConnected) return; segStart(f, ti, z.l);
+    if (ti !== f.S) { dispatchEvent(new CustomEvent('haptic', { detail: 'light' })); f.K[ti].click(); } };
+  addEventListener('pointerup', ablegen, { capture: true, passive: true }); addEventListener('pointercancel', ablegen, { capture: true, passive: true });
 
   // ---------- F: rollende Ziffern ----------
   // const r = window.__rolle && window.__rolle(el); … neuen Inhalt setzen … r && r();

@@ -1,3 +1,4 @@
+// enyaq-card v1.17 (28.12.2026): Umschalter wie beim Alarm – gewaehlter Teil gleitet (bewegung.js), auch ziehbar
 // enyaq-card v1.16 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // enyaq-card v1.15 (28.12.2026): geaenderte Werte rollen Ziffer fuer Ziffer (bewegung.js)
 // enyaq-card v1.14 (09.12.2026): Ladekabel als normale Statuszeile – eingesteckt = rot mit Hinweis (wie offene Türen), sonst grün 'Nicht eingesteckt'; kompakt: eingesteckt als eigene rote Zeile über der Zusammenfassung.
@@ -65,9 +66,9 @@
     .r .nm { flex:1; min-width:0; font-size:14px; line-height:1.3; padding:11px 0 5px; align-self:flex-start; }
     .r .nm small { display:block; font-size:12px; color:var(--secondary-text-color); }
     .r .st { font-size:14px; white-space:nowrap; text-align:right; align-self:flex-start; padding-top:11px; }
-    .sg { display:flex; padding:2px; border-radius:9px; background:rgba(118,118,128,.18); margin:0 -8px 8px; }
-    .sg button { flex:1; border:0; background:none; color:var(--secondary-text-color); font:inherit; font-size:13px; padding:5px 8px; border-radius:7px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-    .sg button.on { background:rgba(118,118,128,.36); color:var(--primary-text-color); font-weight:500; }
+    .sg { position:relative; isolation:isolate; touch-action:pan-y; display:flex; padding:2px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.2); margin:0 -8px 8px; }
+    .sg button { flex:1; border:0; background:none; color:var(--secondary-text-color); font:inherit; font-size:13px; line-height:18px; padding:7px 6px; border-radius:var(--kasten-rundung,18px); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .sg button.on { background:#636366; color:#fff; }
     .pn { display:grid; grid-template-rows:0fr; transition:grid-template-rows .3s ease; } .pn.on { grid-template-rows:1fr; } .pn > div { overflow:hidden; min-height:0; }
     .box { background:rgba(118,118,128,.12); border-radius:var(--kasten-rundung,18px); padding:10px 10px 12px; margin:4px -8px 8px; } .box .sg { margin:0 0 8px; }
     .tm { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }

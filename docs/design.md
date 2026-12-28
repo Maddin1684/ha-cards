@@ -44,7 +44,7 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 
 ## Bewegung (seit 28.12.2026, `cards/bewegung.js`, beide Dashboards)
 
-- Druckgefühl: Alles Antippbare gibt beim Drücken leicht nach (`scale`, je größer desto weniger) und federt zurück; dazu ein kurzer Haptik-Tick, wenn die Karte nicht selbst einen auslöst. Regler, Wisch-Knöpfe und große Flächen ausgenommen. Neue Karten brauchen dafür nichts – `cursor:pointer` bzw. `button` genügt.
+- Druckgefühl: Alles Antippbare gibt beim Drücken leicht nach (`scale`, je größer desto weniger) und federt zurück; dazu ein kurzer Haptik-Tick, wenn die Karte nicht selbst einen auslöst. Regler, Wisch-Knöpfe und große Flächen ausgenommen. Neue Karten brauchen dafür nichts – `cursor:pointer` bzw. `button` genügt. Breite Zeilen federn nicht über (sonst wackelt ihr Inhalt).
 - Werte rollen: Geänderte Ziffern laufen als Walze über die Zwischenziffern (0,8–1,2 s, sanfter An- und Auslauf, oben/unten ausgeblendet; andere Einheit = weich überblenden), nur reine Werte (Zahl + Einheit), keine Uhrzeiten/Dauern. In Karten: `const r = window.__rolle && window.__rolle(el); … Inhalt setzen … r && r();`.
 - Symbolwechsel (Türen/Fenster, Schloss): altes Symbol zieht sich zusammen, neues federt auf, Zeile färbt sich in 0,45 s. `window.__wechsel(el, art)`.
 - Aufklapper gleiten in 0,46 s auf (zu 0,34 s), die Zeilen kommen kurz nacheinander; Plus/Minus bleiben. Greift automatisch bei `grid-template-rows`-Aufklappern und den Klassen in `KLAPP`/`NEU` (`bewegung.js`) – neue Karten mit `.fb` brauchen nichts.
@@ -62,7 +62,7 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 
 - Pillen 30 px, Rundung 15, Text ohne Icon: Bearbeiten/eintragen **gelb getönt** (`rgba(255,214,10,.2)`, Schrift `#ffd60a`), Speichern **grün gefüllt** (`#30d158`, schwarze Schrift, halbfett), Löschen **rot getönt** (`rgba(255,69,58,.2)`, Schrift `#ff453a`), Abbrechen grau (`rgba(118,118,128,.3)`). Kein Blau.
 - Aufklapper kompakt halten: Übersicht als Balken/Raster, Antippen erklärt einen Punkt in einem Satz statt langer Listen; Erklärungen und Änderungen als eingeklappte Zeilen darunter (Vorbild: Zirkulations-Lernplan).
-- Auswahl zwischen zwei, drei Möglichkeiten als iOS-Segment: graue Spur, gewählter Teil `#636366` mit weißer Schrift.
+- Umschalter (iOS-Segment, seit 28.12.2026 überall gleich): Spur `rgba(118,118,128,.2)`, Rundung `var(--kasten-rundung,18px)`, gewählter Teil `#636366` mit weißer Schrift, gleitet zur neuen Stelle und ist ziehbar (`bewegung.js`). Aufbau: Container `.seg`/`.sg`/`.pm`/`.fl`/`.ic` mit `position:relative; isolation:isolate; touch-action:pan-y`, Kinder `button`/`span`, gewählt = Klasse `on` – kein Code in der Karte nötig. Farbig nur beim Alarm (rot/grün), dort flach ohne Glanz und Schatten.
 - Tags (NEU/MEHR/SPART …): getönt mit Alpha .22 in der Bedeutungsfarbe (Orange `#ff9f0a` = mehr, Grün = weniger/spart).
 - Auswahl in Logo-Reihen (Radio-Favoriten): Logo füllt das Kästchen ganz (cover), gewählter Eintrag mit drei kleinen Spielt-Balken in Textfarbe darunter (bewegt nur bei Wiedergabe) – kein farbiger Ring.
 

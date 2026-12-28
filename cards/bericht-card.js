@@ -1,3 +1,4 @@
+// bericht-card v0.58 (28.12.2026): Umschalter wie beim Alarm – gewaehlter Teil gleitet (bewegung.js), auch ziehbar
 // bericht-card v0.57 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // bericht-card v0.56 (28.12.2026): Wochenbericht sonntags erst ab 18 Uhr
 // bericht-card v0.55 (28.12.2026): Symbol bei „Bericht“ auf gleicher Höhe wie die Nachbarn
@@ -536,8 +537,8 @@
     .nav button { border:0; background:rgba(118,118,128,.24); color:inherit; width:30px; height:30px; border-radius:15px; cursor:pointer; font-size:18px; line-height:30px; padding:0; }
     .nav button[disabled] { opacity:.3; cursor:default; }
     .nav span { font-size:14px; font-weight:600; text-align:center; }
-    .seg { display:flex; background:rgba(118,118,128,.24); border-radius:9px; padding:2px; margin-top:4px; }
-    .seg button { flex:1; border:0; background:none; color:inherit; font:inherit; font-size:13px; padding:6px 0; border-radius:7px; cursor:pointer; }
+    .seg { position:relative; isolation:isolate; touch-action:pan-y; display:flex; background:rgba(118,118,128,.24); border-radius:var(--kasten-rundung,18px); padding:2px; margin-top:4px; }
+    .seg button { flex:1; border:0; background:none; color:inherit; font:inherit; font-size:13px; padding:6px 0; border-radius:var(--kasten-rundung,18px); cursor:pointer; }
     .seg button.on { background:#636366; color:#fff; font-weight:600; }
     .sek { font-size:15px; font-weight:600; margin:18px 4px 6px; }
     .sek small { font-size:12px; font-weight:400; color:var(--secondary-text-color); margin-left:4px; }

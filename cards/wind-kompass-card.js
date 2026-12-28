@@ -1,3 +1,4 @@
+// wind-kompass-card v1.35 (28.12.2026): Umschalter wie beim Alarm – gewaehlter Teil gleitet (bewegung.js), auch ziehbar
 // wind-kompass-card v1.34 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // wind-kompass-card v1.33 (28.12.2026): Windgeschwindigkeit in der Mitte rollt (bewegung.js)
 // wind-kompass-card v1.32 (16.12.2026): Mondphase aus sensor.mondphase_elm (Attribut index) - gleich wie ELMO/Wetterstation/Wetterkarte/Wettertext.
@@ -75,9 +76,9 @@
     .vt i.cm { color:#fff; }
     .seg { display:flex; align-items:center; justify-content:space-between; padding:0 16px 6px; } .seg:empty { display:none; }
     .seg .sh { font-size:11px; font-weight:500; letter-spacing:.05em; text-transform:uppercase; color:var(--secondary-text-color); }
-    .seg .ic { display:inline-flex; background:rgba(118,118,128,.2); border-radius:7px; padding:2px; }
-    .seg .ic span { font-size:11px; line-height:14px; padding:3px 9px; border-radius:5px; color:var(--secondary-text-color); cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background .2s, color .2s; }
-    .seg .ic span.on { background:rgba(255,255,255,.18); color:var(--primary-text-color); }
+    .seg .ic { position:relative; isolation:isolate; touch-action:pan-y; display:inline-flex; background:rgba(118,118,128,.2); border-radius:var(--kasten-rundung,18px); padding:2px; }
+    .seg .ic span { font-size:11px; line-height:14px; padding:5px 11px; border-radius:var(--kasten-rundung,18px); color:var(--secondary-text-color); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .seg .ic span.on { background:#636366; color:#fff; }
     .main.now { grid-template-columns:1fr; grid-template-areas:'w'; }
     .main.now .wrap { max-width:280px; }
     .tst { display:flex; gap:6px; padding:0 16px 6px; } .tst:empty { display:none; }

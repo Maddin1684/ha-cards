@@ -1,3 +1,4 @@
+// sauger-karte-card v3.73 (28.12.2026): Umschalter wie beim Alarm – gewaehlter Teil gleitet (bewegung.js), auch ziehbar (Geschoss)
 // sauger-karte-card v3.72 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // sauger-karte-card v3.71 (23.12.2026): Hindernisse des kompletten Durchgangs – die gesammelte Liste (sensor.sauger_hindernisse_liste_<etage>) hat Vorrang vor der Liste des Saugers, der nach einer Stoerung alles davor verwirft; Neues kommt sofort dazu, bis die Automation es gesichert hat.
 // sauger-karte-card v3.70 (18.12.2026): Hindernisfotos auch nach dem Ende der Reinigung – gesicherte Fotos aus /local/sauger/hindernisse/<etage>_<id>.jpg, wenn die Dreame-Karte sie nicht mehr liefert (z. B. nach Fehler/Abbruch).
@@ -136,11 +137,11 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .nm { flex:1; min-width:0; }
     .nm b { display:block; font-size:15px; font-weight:500; color:var(--primary-text-color); }
     .nm span { display:block; font-size:12px; color:var(--secondary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .fl { display:flex; padding:2px; border-radius:9px; background:rgba(118,118,128,.12); margin-bottom:8px; }
+    .fl { position:relative; isolation:isolate; touch-action:pan-y; display:flex; padding:2px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.2); margin-bottom:8px; }
     .fl:empty { display:none; }
-    .fl button { flex:1; border:0; background:none; color:var(--primary-text-color); font:inherit; font-size:13px; padding:4px 8px; border-radius:7px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .fl button { flex:1; border:0; background:none; color:var(--primary-text-color); font:inherit; font-size:13px; line-height:18px; padding:7px 8px; border-radius:var(--kasten-rundung,18px); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .fl button { color:var(--secondary-text-color); }
-    .fl button.on { background:rgba(118,118,128,.26); color:var(--primary-text-color); font-weight:500; }
+    .fl button.on { background:#636366; color:#fff; }
     .md { position:relative; display:flex; align-items:center; gap:8px; height:32px; padding:0 10px; border-radius:9px; background:rgba(118,118,128,.12); margin-bottom:8px; font-size:13px; color:var(--secondary-text-color); }
     .md:empty { display:none; }
     .md ha-icon { --mdc-icon-size:16px; display:flex; flex:none; }

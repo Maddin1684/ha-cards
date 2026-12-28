@@ -1,3 +1,4 @@
+// luftqualitaet-card v1.31 (28.12.2026): Umschalter wie beim Alarm – gewaehlter Teil gleitet (bewegung.js), auch ziehbar
 // luftqualitaet-card v1.30 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // luftqualitaet-card v1.29 (28.12.2026): geaenderte Messwerte rollen Ziffer fuer Ziffer (bewegung.js)
 // luftqualitaet-card v1.28 (14.12.2026): 'seit' beim Wassertank: misslingt die Verlaufsabfrage nach einem HA-Neustart, wird erneut gefragt statt die Neustart-Zeit zu zeigen.
@@ -86,8 +87,8 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       .nm .sec, .sx { font-size:11px; }
       .tk, .lgd { font-size:9px; }
     }
-    .pm { flex:0 0 calc(100% - 56px); display:flex; padding:2px; margin:-6px 0 8px 56px; border-radius:9px; background:rgba(118,118,128,.24); }
-    .pm button { flex:1; border:0; background:none; font:inherit; font-size:12px; padding:5px 0; border-radius:7px; color:var(--secondary-text-color); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .pm { position:relative; isolation:isolate; touch-action:pan-y; flex:0 0 calc(100% - 56px); box-sizing:border-box; display:flex; padding:2px; margin:-6px 0 8px 56px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.2); }
+    .pm button { flex:1; border:0; background:none; font:inherit; font-size:12px; line-height:16px; padding:7px 0; border-radius:var(--kasten-rundung,18px); color:var(--secondary-text-color); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .pm button.on { background:#636366; color:#fff; }
     @keyframes blinker { 50% { opacity:0; } }
     .a-blink { animation:blinker 1s linear infinite; }

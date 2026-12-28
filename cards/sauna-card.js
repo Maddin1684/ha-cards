@@ -1,3 +1,4 @@
+// sauna-card v2.83 (28.12.2026): Umschalter wie beim Alarm – gewaehlter Teil gleitet (bewegung.js), auch ziehbar (Ambiente)
 // sauna-card v2.82 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // sauna-card v2.81 (28.12.2026): geaenderte Messwerte rollen Ziffer fuer Ziffer (bewegung.js)
 // sauna-card v2.80 (22.12.2026): Temperaturkurve (Jetzt und Rueckblick) mit dem Finger abfahren wie die Aussentemperatur – Uhrzeit, Temperatur, Abschnitt mit Minute (Aufheizen/Gang/Pause) und Anstieg pro Minute.
@@ -217,9 +218,9 @@
     .tl button.on { color:var(--primary-text-color); }
     .tl button i ha-icon { --mdc-icon-size:22px; display:flex; height:100%; align-items:center; justify-content:center; color:var(--secondary-text-color); }
     .r > .seg, .r > .pg, .r > .ab, .r > .ex { align-self:stretch; }
-    .seg { flex:0 0 100%; display:flex; padding:2px; border-radius:9px; background:rgba(118,118,128,.12); margin:0 0 10px; }
-    .seg button { flex:1; border:0; background:none; color:var(--secondary-text-color); font:inherit; font-size:12px; padding:5px 2px; border-radius:7px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-    .seg button.on { background:rgba(118,118,128,.26); color:var(--primary-text-color); }
+    .seg { position:relative; isolation:isolate; touch-action:pan-y; flex:0 0 100%; box-sizing:border-box; display:flex; padding:2px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.2); margin:0 0 10px; }
+    .seg button { flex:1; border:0; background:none; color:var(--secondary-text-color); font:inherit; font-size:12px; line-height:16px; padding:7px 2px; border-radius:var(--kasten-rundung,18px); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .seg button.on { background:#636366; color:#fff; }
     .wn { --c:${C.red}; border-radius:var(--kasten-rundung,18px); padding:6px 10px; margin-bottom:4px; font-size:12px; line-height:1.35; display:flex; gap:8px; align-items:center; color:var(--secondary-text-color); background:rgba(255,69,58,.14); } .wn b { font-weight:500; color:var(--c); }
     @keyframes sacup { 0% { transform:translateY(5px); opacity:0; } 50% { opacity:1; } 100% { transform:translateY(0); opacity:1; } }
     .a-up { animation:sacup 1.4s ease-in-out infinite; }

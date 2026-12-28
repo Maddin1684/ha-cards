@@ -1,3 +1,4 @@
+// waschmaschine-plan-card v0.12 (28.12.2026): Umschalter wie beim Alarm – gewaehlter Teil gleitet (bewegung.js), auch ziehbar
 // waschmaschine-plan-card v0.11 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // waschmaschine-plan-card v0.10 (02.12.2026): Symbol auf Hoehe der ersten Zeile, Text oben buendig (wie Wetterstation).
 // waschmaschine-plan-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
@@ -66,9 +67,9 @@
     .pg button { border:0; font:inherit; font-size:13px; padding:6px 11px; border-radius:15px; background:rgba(118,118,128,.24); color:var(--primary-text-color); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .pg button.on { background:${C.orange}; color:#fff; }
     .du .dr { flex:0 0 auto; color:var(--secondary-text-color); } .du .dr b { color:var(--primary-text-color); }
-    .sg { display:flex; padding:2px; border-radius:9px; background:rgba(118,118,128,.18); margin-bottom:8px; }
-    .sg button { flex:1; border:0; background:none; color:var(--secondary-text-color); font:inherit; font-size:13px; padding:5px 8px; border-radius:7px; cursor:pointer; }
-    .sg button.on { background:rgba(118,118,128,.36); color:var(--primary-text-color); font-weight:500; }
+    .sg { position:relative; isolation:isolate; touch-action:pan-y; display:flex; padding:2px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.2); margin-bottom:8px; }
+    .sg button { flex:1; border:0; background:none; color:var(--secondary-text-color); font:inherit; font-size:13px; line-height:18px; padding:7px 6px; border-radius:var(--kasten-rundung,18px); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .sg button.on { background:#636366; color:#fff; }
     .qk { display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap; }
     .qk button { border:0; font:inherit; font-size:13px; padding:5px 11px; border-radius:15px; background:rgba(118,118,128,.24); color:var(--primary-text-color); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .qk button.on { background:rgba(245,99,0,.3); }

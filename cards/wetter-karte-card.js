@@ -1,3 +1,4 @@
+// wetter-karte-card v2.81 (28.12.2026): Umschalter wie beim Alarm – gewaehlter Teil gleitet (bewegung.js), auch ziehbar
 // wetter-karte-card v2.80 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // wetter-karte-card v2.79 (28.12.2026): aktuelle Temperatur rollt Ziffer fuer Ziffer (bewegung.js)
 // wetter-karte-card v2.78 (23.12.2026): Regenstriche kuerzer (10-14 px, hinten 7-10 px) und duenner (1 px, tropfen: fein 0,5 px), dafuer etwas deckender; halbe Breite per Skalierung, weil 0,5 px auf 1 px aufgerundet wurde.
@@ -341,9 +342,9 @@
     .seg { position:relative; z-index:2; display:flex; align-items:center; justify-content:space-between; margin:2px 0 6px; }
     .seg .sh .kz { display:none; } @container (max-width: 380px) { .seg .sh .lg { display:none; } .seg .sh .kz { display:inline; } }
     .seg .sh { font-size:11px; font-weight:500; letter-spacing:.05em; text-transform:uppercase; color:var(--secondary-text-color); }
-    .seg .ic { display:inline-flex; background:rgba(118,118,128,.2); border-radius:7px; padding:2px; }
-    .seg .ic span { font-size:11px; line-height:14px; padding:3px 9px; border-radius:5px; color:var(--secondary-text-color); cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background .2s, color .2s; }
-    .seg .ic span.on { background:rgba(255,255,255,.18); color:var(--primary-text-color); }
+    .seg .ic { position:relative; isolation:isolate; touch-action:pan-y; display:inline-flex; background:rgba(118,118,128,.2); border-radius:var(--kasten-rundung,18px); padding:2px; }
+    .seg .ic span { font-size:11px; line-height:14px; padding:5px 11px; border-radius:var(--kasten-rundung,18px); color:var(--secondary-text-color); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .seg .ic span.on { background:#636366; color:#fff; }
     .hero.s-past .hrs, .hero.s-next .spr { display:none; }
     .hrs { display:flex; }
     .h { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:11px; color:var(--secondary-text-color); min-width:0; }
