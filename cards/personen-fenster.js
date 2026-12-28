@@ -1,3 +1,4 @@
+// personen-fenster v1.7 (28.12.2026): Jetzt-Markierung wie in der Wetterstation (gestrichelte Linie mit „jetzt“ darueber)
 // personen-fenster v1.6 (28.12.2026): Hintergrund wie bei den anderen Fenstern (dunkles Mattglas rgba(30,30,34,.72), Weichzeichner 40, Seite dahinter gleichmaessig 35 % abgedunkelt); die Kopf-Kapsel bleibt hell und antippbar
 // personen-fenster v1.5 (28.12.2026): Jetzt-Markierung auf der Tagesleiste (feiner weisser Strich)
 // personen-fenster v1.4 (28.12.2026): Verlauf schmaler und ruhiger – flache Leiste (10 px) ohne Symbole und Strich, darunter je Abschnitt eine Zeile (Uhrzeit, Symbol, Zuhause/Arbeit/Unterwegs, Dauer rechts)
@@ -32,7 +33,7 @@
     .gx.sat { top:50px; } .gx[hidden] { display:none; }
     .ve { min-height:66px; padding:12px 13px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.2); }
     .ba { position:relative; height:10px; border-radius:5px; overflow:hidden; background:rgba(255,255,255,.1); } .ba i { position:absolute; top:0; bottom:0; border-radius:2px; background:var(--f); transform-origin:0 50%; } .neu .ba i { animation:pf-auf .6s ${WEICH} backwards; } @keyframes pf-auf { from { transform:scaleX(0); } }
-    .lb { position:relative; } .lb u { position:absolute; top:-3px; bottom:-3px; width:3px; margin-left:-1.5px; border-radius:1.5px; background:#fff; box-shadow:0 0 0 1.5px rgba(52,52,57,.95); }
+    .lb { position:relative; margin-top:14px; } .lb u { position:absolute; top:-5px; bottom:-5px; width:0; border-left:1px dashed rgba(255,255,255,.85); text-decoration:none; } .lb b { position:absolute; bottom:100%; left:0; font-size:10px; line-height:12px; font-weight:400; color:#fff; white-space:nowrap; }
     .sk { position:relative; height:14px; margin:5px 0 7px; font-size:11px; line-height:14px; color:#a9a5bd; font-variant-numeric:tabular-nums; } .sk span { position:absolute; transform:translateX(-50%); }
     .er { display:grid; grid-template-columns:38px 18px minmax(0,1fr) auto; gap:10px; align-items:center; height:32px; --mdc-icon-size:18px; font-variant-numeric:tabular-nums; } .er time, .er small { font-size:13px; color:#c9c6d8; white-space:nowrap; } .er .tt { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .er:last-child { margin-bottom:-4px; } .leer { margin-top:4px; color:#c9c6d8; }
     .gf { flex:none; height:26px; display:grid; place-items:center; cursor:grab; touch-action:none; } .gf::before { content:''; width:38px; height:5px; border-radius:3px; background:rgba(255,255,255,.35); }
@@ -114,7 +115,7 @@
       sm.textContent = art(st, this._A) !== l.k ? '' : l.t <= this._ab + MIN ? 'seit über 3 Tagen' : `${seit(l.t)} · ${dauer(jetzt - l.t)}`;
       const H = L.filter((x) => x.e > m), F = { h: GRUEN, a: HELL, u: ROT }, I = { h: 'mdi:home', a: this._zIcon, u: 'mdi:home-export-outline' }, T = { h: 'Zuhause', a: 'Arbeit', u: 'Unterwegs' }, ba = el('div', 'ba');
       H.forEach((x, i) => { const a = Math.max(x.t, m), e = el('i'); e.style.cssText = `left:${((a - m) / lang) * 100}%;width:max(2px, calc(${((x.e - a) / lang) * 100}% - 1.5px));--f:${F[x.k]};animation-delay:${i * 50}ms`; ba.append(e); });
-      const lb = el('div', 'lb'), nu = el('u'); nu.style.left = ((jetzt - m) / lang) * 100 + '%'; lb.append(ba, nu);
+      const lb = el('div', 'lb'), nu = el('u'), np = ((jetzt - m) / lang) * 100, nb = el('b', '', 'jetzt'); nu.style.left = np + '%'; nb.style.transform = np < 6 ? 'translateX(-2px)' : np > 94 ? 'translateX(calc(-100% + 2px))' : 'translateX(-50%)'; nu.append(nb); lb.append(ba, nu);
       const sk = el('div', 'sk'); [6, 12, 18].forEach((t) => { const e = el('span', '', t + ':00'); e.style.left = t / 0.24 + '%'; sk.append(e); }); const Z = [];
       L.forEach((x, i) => { if (!i || x.t < m) return; const z = el('div', 'er'); z.append(el('time', '', uhr(x.t).replace(' Uhr', '')), sym(I[x.k], F[x.k]), el('span', 'tt', T[x.k]), el('small', '', dauer(x.e - x.t))); Z.unshift(z); });
       if (!Z.length) Z.push(el('div', 'leer', { h: 'Heute durchgehend zu Hause', a: 'Heute durchgehend auf der Arbeit', u: 'Heute durchgehend unterwegs' }[l.k]));
