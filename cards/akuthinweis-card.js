@@ -1,3 +1,4 @@
+// akuthinweis-card v1.39 (28.12.2026): „Enyaq vorklimatisieren?“ morgens nur noch bei höchstens 2 °C draußen (Wetterstation).
 // akuthinweis-card v1.38 (27.12.2026): Rauchalarm über das ganze Dashboard (alle Ansichten, alle Nutzer) mit „Verkleinern“ → Banner; neuer Melder = wieder volle Fläche; verschwindet erst, wenn alle Melder aus sind. Simulation im test-bereich.
 // akuthinweis-card v1.37 (25.12.2026): Tür offen, Badfenster, Sauger und Wäsche neustartfest – „seit“ und Gesehen-Merker aus dem Verlauf statt aus last_changed.
 // akuthinweis-card v1.36 (25.12.2026): Person/Tier nach HA-Neustart nicht mehr fälschlich – letzte Erkennung kommt aus input_datetime.kamera_*_zuletzt statt aus last_changed (springt beim Neustart auf „jetzt“).
@@ -59,7 +60,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.38';
+const V = '1.39';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0, tier: 0, person_hof: 0, person_garten: 0, animal_hof: 0, animal_garten: 0, tuer: 1 };
@@ -247,9 +248,9 @@ function liveMeldungen(h) {
   const pu = n(h, E.puffer);
   if (v(h, E.ww) === 'off' && pu < 40) add({ p: 8, k: 'warmwasser', a: heute(), c: C.gelb, i: 'mdi:water-boiler', kurz: `${f0(pu)}°`, t: 'Warmwasser unter 40 °C', s: `Solar-Puffer ${f0(pu)} °C · Warmwasser aus`,
     sheet: { t: 'Warmwasser unter 40 °C', p: `Der Solar-Puffer hat nur noch ${f0(pu)} °C und das Warmwasser ist aus.`, m: 'Solar-Puffer · Heizung', b: [['Warmwasser zuschalten', hh => hh.callService('switch', 'turn_on', { entity_id: E.ww })], ['Nicht nötig']], ok: 'Warmwasser an' }, karte: 'Heizung' });
-  // 8 Enyaq morgens vorklimatisieren (Arbeitstag 6:15–7:15, Enyaq zu Hause, Klima aus)
-  if (an(h, E.arbeitstag) && std >= 6.25 && std < 7.25 && v(h, E.enyaqOrt) === 'home' && v(h, E.enyaqKlima) === 'off') add({ p: 8, k: 'enyaqmorgen', a: heute(), c: C.enyaq, i: 'mdi:car-defrost-front', kurz: 'Klima?', t: 'Enyaq vorklimatisieren?', s: `draußen ${isNaN(tA) ? '–' : tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C · Akku ${f0(n(h, E.enyaqAkku))} %`,
-    sheet: { t: 'Enyaq vorklimatisieren', p: `Draußen ${isNaN(tA) ? '–' : tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C, Akku ${f0(n(h, E.enyaqAkku))} %.`, m: 'Arbeitstag · Enyaq zu Hause', b: [['Klima an', hh => hh.callService('climate', 'turn_on', { entity_id: E.enyaqKlima })], ['Heute nicht']], ok: 'Klima läuft' }, karte: 'Enyaq' });
+  // 8 Enyaq morgens vorklimatisieren (Arbeitstag 6:15–7:15, draußen höchstens 2 °C, Enyaq zu Hause, Klima aus)
+  if (an(h, E.arbeitstag) && std >= 6.25 && std < 7.25 && tA <= 2 && v(h, E.enyaqOrt) === 'home' && v(h, E.enyaqKlima) === 'off') add({ p: 8, k: 'enyaqmorgen', a: heute(), c: C.enyaq, i: 'mdi:car-defrost-front', kurz: 'Klima?', t: 'Enyaq vorklimatisieren?', s: `draußen ${isNaN(tA) ? '–' : tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C · Akku ${f0(n(h, E.enyaqAkku))} %`,
+    sheet: { t: 'Enyaq vorklimatisieren', p: `Draußen ${isNaN(tA) ? '–' : tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C, Akku ${f0(n(h, E.enyaqAkku))} %.`, m: 'Arbeitstag · Enyaq zu Hause · bis 2 °C', b: [['Klima an', hh => hh.callService('climate', 'turn_on', { entity_id: E.enyaqKlima })], ['Heute nicht']], ok: 'Klima läuft' }, karte: 'Enyaq' });
   // 8 Enyaq abends unter 30 % nicht eingesteckt
   if (std >= 20 && v(h, E.enyaqOrt) === 'home' && n(h, E.enyaqAkku) < 30 && v(h, E.enyaqKabel) === 'off') add({ p: 8, k: 'enyaq', a: heute(), c: C.enyaq, i: 'mdi:ev-plug-type2', kurz: `${f0(n(h, E.enyaqAkku))} %`, t: `Enyaq ${f0(n(h, E.enyaqAkku))} % – nicht eingesteckt`, s: 'Ladekabel',
     sheet: { t: 'Enyaq nicht eingesteckt', p: `Akku bei ${f0(n(h, E.enyaqAkku))} %, das Ladekabel steckt nicht.`, m: 'Škoda', b: [['Ok, stecke ich ein']], ok: 'Ok', later: true }, karte: 'Enyaq' });
