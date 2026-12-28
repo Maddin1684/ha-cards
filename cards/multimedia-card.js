@@ -1,3 +1,4 @@
+// multimedia-card v1.62 (28.12.2026): Umschalter Altersmodus wie die anderen (Glas, Rundung 18, gleitet, ziehbar)
 // multimedia-card v1.61 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // multimedia-card v1.60 (13.12.2026): Radio-Favoriten – Logos fuellen das Kaestchen ganz, gewaehlter Sender mit kleinen Spielt-Balken darunter (bewegen sich nur bei Wiedergabe) statt orangem Ring.
 // multimedia-card v1.59 (08.12.2026): Sendungsbild erscheint ohne Seiten-Neuladen – fehlt es, schaut die Karte alle 4 s nach; bei neuer Sendung sofort das bisherige Danach-Bild.
@@ -532,9 +533,9 @@ ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico(
     .ti ha-icon{--mdc-icon-size:18px}
     .ti .rt{margin-left:auto;font-size:13px}
     h4{margin:0 0 6px;font-size:12px;color:var(--secondary-text-color);font-weight:500;letter-spacing:.02em}
-    .sg{display:flex;background:rgba(118,118,128,.24);border-radius:9px;padding:2px}
-    .sg button{background:none;padding:4px 12px;font-size:12px;border-radius:7px}
-    .sg button.on{background:#636366}
+    .sg{position:relative;isolation:isolate;touch-action:pan-y;display:flex;background:rgba(118,118,128,.24);border-radius:var(--kasten-rundung,18px);padding:2px}
+    .sg button{background:none;padding:4px 12px;font-size:12px;border-radius:var(--kasten-rundung,18px)}
+    .sg button.on{background:var(--auswahl-pille,rgba(255,255,255,.2));color:#fff}
     .kv{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
     .kv span:last-child{color:var(--secondary-text-color)}
     .fold{display:flex;align-items:center;gap:6px;font-size:13px;width:100%;background:none;text-align:left}
