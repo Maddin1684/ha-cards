@@ -1,3 +1,4 @@
+// sauna-card v2.84 (28.12.2026): Ambiente-Pille in der Farbe der Auswahl (Afrika orange, Wald gruen, Curacao blau, Berge eisblau, Oman magenta)
 // sauna-card v2.83 (28.12.2026): Umschalter wie beim Alarm – gewaehlter Teil gleitet (bewegung.js), auch ziehbar (Ambiente)
 // sauna-card v2.82 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // sauna-card v2.81 (28.12.2026): geaenderte Messwerte rollen Ziffer fuer Ziffer (bewegung.js)
@@ -109,6 +110,8 @@
 // Licht und Ambiente, Saison (Saunatage, letzte Sauna). Hinweis, wenn der Praesenzmelder ausfaellt.
 // Konfiguration (alles optional): title, ziel (Zieltemperatur, Standard 80), entities: { ... } zum Ueberschreiben der Standard-Entitaeten.
 (() => {
+  // Ambiente-Pille je Auswahl: [Flaeche getoent, Schrift] – unbekannte Namen bleiben Glas
+  const AMB = { Afrika: ['#f563003d', '#ff9a57'], Wald: ['#30d1583d', '#30d158'], Curacao: ['#0a84ff3d', '#6db5ff'], Berge: ['#a5d8ff3d', '#c4e6ff'], Oman: ['#ff2d953d', '#ff6bb5'] };
   const TAG = 'sauna-card';
   if (customElements.get(TAG)) return;
   const C = { green: '#30d158', yellow: '#ffd60a', orange: '#f56300', red: '#ff453a', blue: '#0a84ff', gang: '#ff453a' }; // Gaenge Apple-Rot (v1.14), Orange = Martins Orange #f56300
@@ -220,7 +223,7 @@
     .r > .seg, .r > .pg, .r > .ab, .r > .ex { align-self:stretch; }
     .seg { position:relative; isolation:isolate; touch-action:pan-y; flex:0 0 100%; box-sizing:border-box; display:flex; padding:2px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.2); margin:0 0 10px; }
     .seg button { flex:1; border:0; background:none; color:var(--secondary-text-color); font:inherit; font-size:12px; line-height:16px; padding:7px 2px; border-radius:var(--kasten-rundung,18px); cursor:pointer; -webkit-tap-highlight-color:transparent; }
-    .seg button.on { background:#636366; color:#fff; }
+    .seg button.on { background:var(--pb,var(--auswahl-pille,rgba(255,255,255,.2))); color:var(--pt,#fff); }
     .wn { --c:${C.red}; border-radius:var(--kasten-rundung,18px); padding:6px 10px; margin-bottom:4px; font-size:12px; line-height:1.35; display:flex; gap:8px; align-items:center; color:var(--secondary-text-color); background:rgba(255,69,58,.14); } .wn b { font-weight:500; color:var(--c); }
     @keyframes sacup { 0% { transform:translateY(5px); opacity:0; } 50% { opacity:1; } 100% { transform:translateY(0); opacity:1; } }
     .a-up { animation:sacup 1.4s ease-in-out infinite; }
@@ -764,7 +767,7 @@
         licht += `<div class="r${this._lopen[k] ? ' open' : ''}" data-lx="${k}"><div class="bd" data-toggle="${esc(E[k])}">${ico(ic, lc)}</div><div class="nm">${n}</div><div class="st"${on ? '' : ' style="color:var(--secondary-text-color)"'}>${br}${PM}</div>${ex}</div>`;
       });
       const am = this._s('ambiente');
-      if (am) licht += `<div class="r" data-more="${esc(E.ambiente)}"><div class="bd">${ico('phu:twinkly-spritzer')}</div><div class="nm">Ambiente</div><div class="seg">${(am.attributes.options || []).map((o) => `<button class="${o === am.state ? 'on' : ''}" data-amb="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`;
+      if (am) licht += `<div class="r" data-more="${esc(E.ambiente)}"><div class="bd">${ico('phu:twinkly-spritzer')}</div><div class="nm">Ambiente</div><div class="seg">${(am.attributes.options || []).map((o) => `<button class="${o === am.state ? 'on' : ''}" data-amb="${esc(o)}"${AMB[o] ? ` style="--pb:${AMB[o][0]};--pt:${AMB[o][1]}"` : ''}>${esc(o)}</button>`).join('')}</div></div>`;
       out.push(this._fold('licht', 'Licht und Ambiente', 'mdi:lightbulb-outline', licht));
 
       /* ---------- Saison ---------- */

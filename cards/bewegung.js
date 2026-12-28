@@ -1,3 +1,4 @@
+// bewegung.js v1.7 (28.12.2026): Umschalter in Glas (--auswahl-pille), Pille wechselt beim Gleiten die Farbe, wenn der Knopf eine eigene hat (--pb/--pt)
 // bewegung.js v1.6 (28.12.2026): Zeilen geben beim Antippen ohne Verschieben nach (kurz blasser), aufgeklappte Zeilen blenden nur ein – Symbole bleiben ruhig
 // bewegung.js v1.5 (28.12.2026): kein seitliches Wackeln mehr beim Aufklappen; Umschalter in allen Karten gleiten wie beim Alarm (auch ziehbar)
 // bewegung.js v1.4 (28.12.2026): Werte rollen weicher (Ziffern laufen als Walze durch, laenger, sanfter An-/Auslauf); Rundung der Kaesten zentral als --kasten-rundung
@@ -8,9 +9,10 @@
 // Eine Datei fuer alle Karten: Die Karten rufen window.__rolle / window.__wechsel nur auf, wenn es sie gibt – ohne diese Ressource laeuft alles wie vorher.
 // Bewegt wird nur beim Tippen oder wenn sich ein Wert aendert, nur transform/opacity, nie ausserhalb des Bildschirms; 'Bewegung reduzieren' schaltet alles ab.
 (() => {
-  if (window.__bewegung) return; window.__bewegung = '1.6';
+  if (window.__bewegung) return; window.__bewegung = '1.7';
   // Rundung aller Kaesten in den Karten – nur hier aendern (Karten nutzen var(--kasten-rundung, 18px))
   document.documentElement.style.setProperty('--kasten-rundung', '18px');
+  document.documentElement.style.setProperty('--auswahl-pille', 'rgba(255,255,255,.2)'); // gewaehlter Teil aller Umschalter (Glas)
   const ruhe = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   const WEICH = 'cubic-bezier(.32,.72,0,1)';
   const FEDER = window.CSS && CSS.supports && CSS.supports('transition-timing-function', 'linear(0,1)')
@@ -99,17 +101,18 @@
   let lauf = null;
   const stumm = (m, el, kf) => { if (!m.has(el)) m.set(el, el.animate([kf, kf], { duration: 1e6 })); };
   const stopp = () => { if (!lauf) return; const l = lauf; lauf = null; cancelAnimationFrame(l.r); if (l.p) l.p.remove(); l.m.forEach((a) => a.cancel()); };
+  const GLAS = 'rgba(255,255,255,.2)', eigen = (el, n) => getComputedStyle(el).getPropertyValue(n).trim(); // --pb/--pt am Knopf: eigene Flaeche/Schrift (z. B. Sauna-Ambiente)
   const gleite = (root, idx, ti, von, bg) => {
-    stopp(); const l = lauf = { r: 0, p: null, m: new Map(), t: performance.now() }, HELL = '#fff';
+    stopp(); const l = lauf = { r: 0, p: null, m: new Map(), t: performance.now(), bg };
     const bild = () => { if (lauf !== l) return; const f = segInfo(root.querySelectorAll(SEG)[idx]), dt = performance.now() - l.t; if (!f || !f.K[ti]) return stopp();
       const da = f.S === ti; if ((da && dt > 460) || dt > 6000) return stopp();
-      if (!l.p || l.p.parentNode !== f.C) { f.bg = bg; if (l.p) l.p.remove(); l.p = pille(f); const z = lageVon(f.K[ti]); l.p.style.transform = `translateX(${z.x}px)`; l.p.style.width = z.w + 'px';
-        const a = l.p.animate([{ transform: `translateX(${von.x}px)`, width: von.w + 'px' }, { transform: `translateX(${z.x}px)`, width: z.w + 'px' }], { duration: 440, easing: GLEIT }); a.currentTime = Math.min(440, dt); }
-      stumm(l.m, f.K[ti], { backgroundColor: 'transparent', color: HELL }); if (!da) stumm(l.m, f.K[f.S], { backgroundColor: 'transparent', color: getComputedStyle(f.K.find((k, i) => i !== f.S && i !== ti) || f.K[ti]).color });
+      if (!l.p || l.p.parentNode !== f.C) { const zb = eigen(f.K[ti], '--pb') || (eigen(f.K[f.S], '--pb') ? GLAS : bg); f.bg = l.bg = zb; if (l.p) l.p.remove(); l.p = pille(f); const z = lageVon(f.K[ti]); l.p.style.transform = `translateX(${z.x}px)`; l.p.style.width = z.w + 'px';
+        const a = l.p.animate([{ transform: `translateX(${von.x}px)`, width: von.w + 'px', backgroundColor: bg }, { transform: `translateX(${z.x}px)`, width: z.w + 'px', backgroundColor: zb }], { duration: 440, easing: GLEIT }); a.currentTime = Math.min(440, dt); }
+      stumm(l.m, f.K[ti], { backgroundColor: 'transparent', color: eigen(f.K[ti], '--pt') || '#fff' }); if (!da) stumm(l.m, f.K[f.S], { backgroundColor: 'transparent', color: getComputedStyle(f.K.find((k, i) => i !== f.S && i !== ti) || f.K[ti]).color });
       l.r = requestAnimationFrame(bild); };
     bild();
   };
-  const segStart = (f, ti, von) => { const root = f.C.getRootNode(), idx = [...root.querySelectorAll(SEG)].indexOf(f.C), bg = getComputedStyle(f.K[f.S]).backgroundColor; requestAnimationFrame(() => gleite(root, idx, ti, von, bg)); };
+  const segStart = (f, ti, von) => { const root = f.C.getRootNode(), idx = [...root.querySelectorAll(SEG)].indexOf(f.C), bg = lauf ? lauf.bg : getComputedStyle(f.K[f.S]).backgroundColor; requestAnimationFrame(() => gleite(root, idx, ti, von, bg)); };
   let zieh = null, sperre = 0;
   addEventListener('click', (ev) => {
     if (ev.isTrusted && Date.now() < sperre) { sperre = 0; ev.stopImmediatePropagation(); ev.preventDefault(); return; } // Klick nach dem Ziehen gehoert keinem Element

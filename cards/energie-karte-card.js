@@ -1,3 +1,4 @@
+// energie-karte-card v10.59 (28.12.2026): Auswahl-Pille in Glas statt festem Grau (--auswahl-pille aus bewegung.js)
 // energie-karte-card v10.58 (28.12.2026): Umschalter wie beim Alarm – gewaehlter Teil gleitet (bewegung.js), auch ziehbar
 // energie-karte-card v10.57 (28.12.2026): Kacheln mit gemeinsamer Rundung (--kasten-rundung, 18 statt 16)
 // energie-karte-card v10.56 (28.12.2026): Leistungswerte rollen Ziffer fuer Ziffer (bewegung.js)
@@ -315,7 +316,7 @@
     .vh .t { flex:1 1 auto; min-width:0; line-height:17px; font-weight:500; font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--primary-text-color); }
     .seg { position:relative; isolation:isolate; touch-action:pan-y; display:flex; background:rgba(118,118,128,.2); border-radius:var(--kasten-rundung,18px); padding:2px; flex:none; margin-left:auto; }
     .seg span { text-align:center; font-size:11px; line-height:16px; padding:4px 11px; border-radius:var(--kasten-rundung,18px); color:var(--secondary-text-color); cursor:pointer; user-select:none; -webkit-user-select:none; }
-    .seg span.on { background:#636366; color:#fff; }
+    .seg span.on { background:var(--auswahl-pille,rgba(255,255,255,.2)); color:#fff; }
     .g4 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
     .mt { border-radius:12px; padding:9px 11px 10px; background:linear-gradient(155deg, color-mix(in srgb, var(--c) 16%, rgba(118,118,128,.12)), rgba(118,118,128,.12) 65%); box-shadow:inset 0 0 0 1px rgba(255,255,255,.06); min-width:0; }
     .mt .n { display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:500; color:#fff; }

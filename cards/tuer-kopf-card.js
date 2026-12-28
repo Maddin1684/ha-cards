@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.27 (28.12.2026): Auswahl-Pille in Glas statt festem Grau (--auswahl-pille aus bewegung.js)
 // tuer-kopf-card v4.26 (28.12.2026): Umschalter wie beim Alarm – gewaehlter Teil gleitet (bewegung.js), auch ziehbar
 // tuer-kopf-card v4.25 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // tuer-kopf-card v4.24 (28.12.2026): Tueren/Fenster und Schloss – Symbole wechseln weich, Zeile faerbt sich weich; Raumklima-Werte rollen (bewegung.js)
@@ -963,7 +964,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .sub { margin-left:48px; }
     .seg { position:relative; isolation:isolate; touch-action:pan-y; display:flex; padding:2px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.2); margin:2px 0 6px 48px; }
     .seg button { flex:1; border:0; background:none; font:inherit; font-size:12px; line-height:16px; padding:7px 0; border-radius:var(--kasten-rundung,18px); color:var(--secondary-text-color); cursor:pointer; -webkit-tap-highlight-color:transparent; }
-    .seg button.on { background:#636366; color:#fff; }
+    .seg button.on { background:var(--auswahl-pille,rgba(255,255,255,.2)); color:#fff; }
     .bar { height:6px; border-radius:3px; background:rgba(118,118,128,.3); overflow:hidden; margin:2px 0 6px 48px; }
     .bar i { display:block; height:100%; border-radius:3px; background:linear-gradient(90deg,${R} 0%,${Y} 50%,${G} 80%); transition:width .6s; }
     .kv { display:grid; grid-template-columns:1fr 1fr; gap:3px 14px; margin:0 0 8px 48px; font-size:12px; color:var(--secondary-text-color); }
@@ -1418,7 +1419,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .fm input:focus { box-shadow:0 0 0 1.5px #0a84ff; }
     .fm .sg { display:flex; padding:2px; border-radius:9px; background:rgba(118,118,128,.24); }
     .fm .sg button { flex:1; border:0; background:none; font:inherit; font-size:12px; padding:6px 0; border-radius:7px; color:#aeaeb2; cursor:pointer; }
-    .fm .sg button.on { background:#636366; color:#fff; }
+    .fm .sg button.on { background:var(--auswahl-pille,rgba(255,255,255,.2)); color:#fff; }
     .fm #ft { margin-top:6px; }
     .fm .fe { font-size:12px; color:${R}; min-height:16px; margin:8px 0 6px; }
     .msg { font-size:12px; color:var(--secondary-text-color); padding:8px 2px; }
@@ -1937,7 +1938,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .lp .pl.y { background:rgba(255,214,10,.2); color:#ffd60a; } .lp .pl.r { background:rgba(255,69,58,.2); color:#ff453a; } .lp .pl.f { background:#30d158; color:#000; font-weight:600; }
     .lp .ue { margin:10px 0; padding:10px; border-radius:10px; background:rgba(118,118,128,.16); }
     .lp .uh { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; } .lp .uh ha-icon { --mdc-icon-size:18px; }
-    .lp .sg { position:relative; isolation:isolate; touch-action:pan-y; display:flex; margin-top:10px; padding:2px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.24); } .lp .sg span { flex:1; text-align:center; font-size:12px; font-weight:600; padding:6px 0; border-radius:var(--kasten-rundung,18px); cursor:pointer; -webkit-tap-highlight-color:transparent; } .lp .sg span.a { background:#636366; color:#fff; }
+    .lp .sg { position:relative; isolation:isolate; touch-action:pan-y; display:flex; margin-top:10px; padding:2px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.24); } .lp .sg span { flex:1; text-align:center; font-size:12px; font-weight:600; padding:6px 0; border-radius:var(--kasten-rundung,18px); cursor:pointer; -webkit-tap-highlight-color:transparent; } .lp .sg span.a { background:var(--auswahl-pille,rgba(255,255,255,.2)); color:#fff; }
     .lp .ud { display:flex; gap:8px; margin-top:8px; } .lp .ud label { flex:1; min-width:0; font-size:11px; color:var(--secondary-text-color); }
     .lp .ud input { display:block; box-sizing:border-box; width:100%; margin-top:3px; height:32px; border:0; border-radius:8px; background:rgba(118,118,128,.28); color:var(--primary-text-color); font:14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif; padding:0 8px; color-scheme:dark; -webkit-appearance:none; }
     .lp .un { font-size:11.5px; color:var(--secondary-text-color); margin-top:8px; }

@@ -1,3 +1,4 @@
+// luftqualitaet-card v1.32 (28.12.2026): Auswahl-Pille in Glas statt festem Grau (--auswahl-pille aus bewegung.js)
 // luftqualitaet-card v1.31 (28.12.2026): Umschalter wie beim Alarm – gewaehlter Teil gleitet (bewegung.js), auch ziehbar
 // luftqualitaet-card v1.30 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // luftqualitaet-card v1.29 (28.12.2026): geaenderte Messwerte rollen Ziffer fuer Ziffer (bewegung.js)
@@ -89,7 +90,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     }
     .pm { position:relative; isolation:isolate; touch-action:pan-y; flex:0 0 calc(100% - 56px); box-sizing:border-box; display:flex; padding:2px; margin:-6px 0 8px 56px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.2); }
     .pm button { flex:1; border:0; background:none; font:inherit; font-size:12px; line-height:16px; padding:7px 0; border-radius:var(--kasten-rundung,18px); color:var(--secondary-text-color); cursor:pointer; -webkit-tap-highlight-color:transparent; }
-    .pm button.on { background:#636366; color:#fff; }
+    .pm button.on { background:var(--auswahl-pille,rgba(255,255,255,.2)); color:#fff; }
     @keyframes blinker { 50% { opacity:0; } }
     .a-blink { animation:blinker 1s linear infinite; }
   `;

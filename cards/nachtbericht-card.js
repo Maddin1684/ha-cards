@@ -1,3 +1,4 @@
+// nachtbericht-card v0.58 (28.12.2026): Auswahl-Pille in Glas statt festem Grau (--auswahl-pille aus bewegung.js)
 // nachtbericht-card v0.57 (28.12.2026): Umschalter wie beim Alarm – gewaehlter Teil gleitet (bewegung.js), auch ziehbar
 // nachtbericht-card v0.56 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // nachtbericht-card v0.55 (27.12.2026): Fenster wieder als Popup
@@ -148,7 +149,7 @@
     .fi { overflow:hidden; min-height:0; padding-bottom:4px; }
     .seg { position:relative; isolation:isolate; touch-action:pan-y; display:flex; background:rgba(118,118,128,.24); border-radius:var(--kasten-rundung,18px); padding:2px; margin-bottom:8px; }
     .seg button { flex:1; border:0; background:transparent; color:var(--primary-text-color); font:inherit; font-size:13px; height:28px; border-radius:var(--kasten-rundung,18px); cursor:pointer; }
-    .seg button.on { background:#636366; color:#fff; }
+    .seg button.on { background:var(--auswahl-pille,rgba(255,255,255,.2)); color:#fff; }
     .vid { position:relative; border-radius:12px; overflow:hidden; background:#000; aspect-ratio:16/9; }
     video { display:block; width:100%; height:100%; object-fit:cover; }
     .osd { position:absolute; left:8px; top:6px; font:600 12px/1.2 ui-monospace,Menlo,monospace; color:#fff; text-shadow:0 1px 2px #000; pointer-events:none; }
@@ -793,7 +794,7 @@
       .on .sh { transform:translate(-50%,-50%); opacity:1; } .gr { visibility:hidden; } }
     .gr { width:36px; height:5px; border-radius:3px; background:rgba(235,235,245,.28); margin:7px auto 0; }
     .seg { position:relative; isolation:isolate; touch-action:pan-y; flex:none; display:flex; margin:11px 16px 8px; padding:2px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.24); }
-    .seg button { flex:1; height:28px; border:0; border-radius:var(--kasten-rundung,18px); background:none; color:#fff; font:inherit; font-size:13px; cursor:pointer; } .seg button.on { background:#636366; font-weight:600; }
+    .seg button { flex:1; height:28px; border:0; border-radius:var(--kasten-rundung,18px); background:none; color:#fff; font:inherit; font-size:13px; cursor:pointer; } .seg button.on { background:var(--auswahl-pille,rgba(255,255,255,.2)); font-weight:600; }
     @media (min-width:700px) { .sh .seg { margin-top:9px; } }
     .sh { height:calc(100% - 64px - env(safe-area-inset-top)); } @media (min-width:700px) { .sh { height:calc(100% - 80px); } }
     .sofort .sh, .sofort .dim { transition:none !important; }

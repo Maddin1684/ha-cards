@@ -1,3 +1,4 @@
+// wetter-karte-card v2.83 (28.12.2026): Auswahl-Pille in Glas statt festem Grau (--auswahl-pille aus bewegung.js)
 // wetter-karte-card v2.82 (28.12.2026): eigene animierte Symbole fuer Sonnenaufgang/-untergang (halbe Sonne am Horizont, Pfeil wippt) – bei icon_stil optimiert/weich/flach erschien dort das Unwetter-Dreieck
 // wetter-karte-card v2.81 (28.12.2026): Umschalter wie beim Alarm – gewaehlter Teil gleitet (bewegung.js), auch ziehbar
 // wetter-karte-card v2.80 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
@@ -345,7 +346,7 @@
     .seg .sh { font-size:11px; font-weight:500; letter-spacing:.05em; text-transform:uppercase; color:var(--secondary-text-color); }
     .seg .ic { position:relative; isolation:isolate; touch-action:pan-y; display:inline-flex; background:rgba(118,118,128,.2); border-radius:var(--kasten-rundung,18px); padding:2px; }
     .seg .ic span { font-size:11px; line-height:14px; padding:5px 11px; border-radius:var(--kasten-rundung,18px); color:var(--secondary-text-color); cursor:pointer; -webkit-tap-highlight-color:transparent; }
-    .seg .ic span.on { background:#636366; color:#fff; }
+    .seg .ic span.on { background:var(--auswahl-pille,rgba(255,255,255,.2)); color:#fff; }
     .hero.s-past .hrs, .hero.s-next .spr { display:none; }
     .hrs { display:flex; }
     .h { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:11px; color:var(--secondary-text-color); min-width:0; }
