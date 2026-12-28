@@ -1,3 +1,4 @@
+// bericht-card v0.60 (28.12.2026): Ablauf – Tippen auf jede freie Stelle geht weiter (auch auf die Zahl und am Rand); die Zahl brach ihn ab. Kurz nach dem Ende schließt ein schneller Tipp das Fenster nicht mehr.
 // bericht-card v0.59 (28.12.2026): Auswahl-Pille in Glas statt festem Grau (--auswahl-pille aus bewegung.js)
 // bericht-card v0.58 (28.12.2026): Umschalter wie beim Alarm – gewaehlter Teil gleitet (bewegung.js), auch ziehbar
 // bericht-card v0.57 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
@@ -646,7 +647,8 @@
         <div id="in"><div class="lade">Lade Daten …</div></div></${T}>`;
       r.addEventListener('click', (e) => {
         const p = e.composedPath();
-        const b = p.find((x) => x.dataset && (x.dataset.art || x.dataset.n));
+        const b = p.find((x) => x.tagName === 'BUTTON' && (x.dataset.art || x.dataset.n));   // nur Knöpfe: data-n steht auch an den Zahlen
+        if (!this._laeuft && Date.now() < (this._ruhe || 0)) return;   // schneller Tipp direkt nach dem Ablauf
         if (b && b.dataset.art === 'nacht') { const n = window.nachtbericht; if (n) { if (this.onZu) this.onZu(); n.oeffnen(this._hass, !!this.onZu); } return; }
         if (!b && this._laeuft) { if (p.some((x) => x.classList && x.classList.contains('ueber'))) this._ueber(); else if (this._weiter) this._weiter(); return; }
         if (b) { this._abbruch(); this._gross = false; if (b.dataset.art) { this._art = b.dataset.art; this._ab = -1; } else this._ab = Math.min(-1, this._ab + +b.dataset.n); this._render(); return; }
@@ -660,7 +662,7 @@
     async _intro(D, z) {
       const id = this._laeuft = (this._nr = (this._nr || 0) + 1), r = this.shadowRoot, el = r.getElementById('in'), sc = this.parentElement;
       const aktiv = () => this._laeuft === id && this.isConnected;
-      const ende = () => { this._voll(false); this._laeuft = 0; this._stand = null; this._render(); el.classList.remove('ein'); void el.offsetWidth; el.classList.add('ein'); if (sc) sc.scrollTop = 0; };
+      const ende = () => { this._ruhe = Date.now() + 600; this._voll(false); this._laeuft = 0; this._stand = null; this._render(); el.classList.remove('ein'); void el.offsetWidth; el.classList.add('ein'); if (sc) sc.scrollTop = 0; };
       this._ueber = () => { ende(); if (this._weiter) this._weiter(); };
       // der Balken im Knopf läuft ab, dann geht es von selbst weiter (Antippen sofort)
       const warten = (ms) => new Promise((ok) => { const f = el.querySelector('.prog .a i'); if (f) f.style.animationDuration = ms + 'ms';
@@ -1001,10 +1003,12 @@
     const weg = () => { document.removeEventListener('keydown', taste); window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: false } })); host.remove(); };
     const zu = () => { wrap.classList.remove('on'); document.removeEventListener('keydown', taste); window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: false } })); setTimeout(() => { try { if (host.hidePopover) host.hidePopover(); } catch (e) {} host.remove(); }, 450); };
     const taste = (e) => { if (e.key === 'Escape') zu(); };
-    r.querySelector('.x').addEventListener('click', zu); r.querySelector('.dim').addEventListener('click', zu); document.addEventListener('keydown', taste);
+    r.querySelector('.x').addEventListener('click', zu); r.querySelector('.dim').addEventListener('click', () => { if (Date.now() >= (k._ruhe || 0)) zu(); }); document.addEventListener('keydown', taste);
     k.onZu = weg;
     const sh = r.querySelector('.sh');
     k.onVoll = (an) => sh.classList.toggle('voll', an);
+    // Ablauf: auch der Rand neben der Karte geht weiter
+    sh.addEventListener('click', (e) => { const p = e.composedPath(); if (k._laeuft && k._weiter && !p.includes(k) && !p.some((x) => x.tagName === 'BUTTON')) k._weiter(); });
     k.onGlut = (f) => sh.style.setProperty('--g', f);
     r.querySelector('.re').addEventListener('click', () => k.nochmal());
     window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: true } }));
