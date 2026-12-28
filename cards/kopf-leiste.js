@@ -1,3 +1,4 @@
+// kopf-leiste v3.5 (28.12.2026): iPad/Desktop – Bereichsauswahl der schnellwahl-card (pille_pos: kopf) links in der Kapsel, Raster waechst aus ihr heraus; Glas ueberall dunkler
 // kopf-leiste v3.4 (28.12.2026): Bestaetigen als kleine Pillen linksbuendig (Symbol + Text in einer Zeile, 36 px)
 // kopf-leiste v3.3 (28.12.2026): Bestaetigen mit kleinen runden Symbol-Knoepfen (36 px, Text darunter, Hauptknopf zart gruen); „Erinnern“ klappt die Zeiten auf; liste: true = Zeilen mit vollem Text (Alarm)
 // kopf-leiste v3.2 (28.12.2026): iPad/Desktop wie iPhone – eine Kapsel mittig mit Seiten, Personen und Akuthinweisen (hoechstens 440 px breit); gesehene, noch offene Hinweise (leise) ohne Leuchten und Farbschein; Zeile „Erinnern in“ (erinnern: [Minuten])
@@ -10,8 +11,8 @@
 // Baut nichts von HA um: liest die Reiter aus hui-root, versteckt sie und klickt sie an. Findet es sie nicht (HA-Update) oder ist der Bearbeitungsmodus an, bleibt die normale Kopfzeile.
 (() => {
   if (window.__kopfLeiste) return;
-  const PFADE = /^\/(lovelace|dashboard-ipad)(\/|$)/, HOCH = 46, GLAS = 'background:rgba(70,60,110,.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:inset 0 .5px 0 rgba(255,255,255,.35),0 6px 20px rgba(0,0,0,.25);';
-  const FEDER = 'cubic-bezier(.3,1.25,.4,1)', WEICH = 'cubic-bezier(.32,.72,0,1)', MAX = 440;
+  const PFADE = /^\/(lovelace|dashboard-ipad)(\/|$)/, HOCH = 46, GLAS = 'background:rgba(38,32,70,.62);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:inset 0 .5px 0 rgba(255,255,255,.22),0 6px 20px rgba(0,0,0,.25);';
+  const FEDER = 'cubic-bezier(.3,1.25,.4,1)', WEICH = 'cubic-bezier(.32,.72,0,1)', MAX = 440, MAXA = 620;
   const KOPF = `
     .header.kl { background:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; box-shadow:none !important; border:0 !important; pointer-events:none; }
     .header.kl .toolbar { border-bottom:0 !important; background:none !important; }
@@ -25,9 +26,9 @@
     :host { position:absolute; z-index:1; left:0; right:0; height:${HOCH}px; pointer-events:none; -webkit-tap-highlight-color:transparent; font-family:var(--ha-font-family-body, inherit); color:#fff; }
     :host([hidden]) { display:none; }
     .k { position:absolute; top:0; left:0; height:${HOCH}px; border-radius:${HOCH / 2}px; overflow:hidden; pointer-events:auto; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; transition:width .5s ${FEDER}, height .5s ${FEDER}, left .5s ${FEDER}, background-color .3s; ${GLAS} }
-    .k.start { transition:none; } .k.offen { background-color:rgba(50,42,88,.9); border-radius:28px; }
-    .k.s1 { box-shadow:inset 0 .5px 0 rgba(255,255,255,.35), 0 14px 0 -8px rgba(128,117,184,.78), 0 6px 20px rgba(0,0,0,.25); } .k.s2 { box-shadow:inset 0 .5px 0 rgba(255,255,255,.35), 0 14px 0 -8px rgba(128,117,184,.78), 0 24px 0 -13px rgba(100,89,152,.72), 0 6px 20px rgba(0,0,0,.25); }
-    .k::before { content:''; position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .4s; background:radial-gradient(130% 92px at 0 0, var(--c, transparent), transparent 74%); } .k.mel::before { opacity:.36; }
+    .k.start { transition:none; } .k.offen { background-color:rgba(44,37,80,.93); border-radius:28px; }
+    .k.s1 { box-shadow:inset 0 .5px 0 rgba(255,255,255,.22), 0 14px 0 -8px rgba(128,117,184,.78), 0 6px 20px rgba(0,0,0,.25); } .k.s2 { box-shadow:inset 0 .5px 0 rgba(255,255,255,.22), 0 14px 0 -8px rgba(128,117,184,.78), 0 24px 0 -13px rgba(100,89,152,.72), 0 6px 20px rgba(0,0,0,.25); }
+    .k::before { content:''; position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .4s; background:radial-gradient(130% 92px at var(--hx, 0px) 0, var(--c, transparent), transparent 74%); } .k.mel::before { opacity:.36; }
     .gw { position:absolute; top:0; left:12px; height:${HOCH}px; border-radius:${HOCH / 2}px; background:var(--c, transparent); filter:blur(6px); opacity:0; transition:opacity .6s, width .5s ${FEDER}, left .5s ${FEDER}; pointer-events:none; } .gw.an { opacity:var(--st, .6); animation:kl-atem 4s ease-in-out infinite; } @keyframes kl-atem { 50% { opacity:calc(var(--st, .6) * .55); } }
     .x { position:absolute; top:0; left:0; height:${HOCH}px; display:flex; align-items:center; transform-origin:left center; transition:opacity .25s, filter .25s, transform .4s ${WEICH}; }
     .x.weg { opacity:0; filter:blur(6px); transform:scale(.88); pointer-events:none; visibility:hidden; transition:opacity .2s, filter .2s, transform .3s, visibility 0s .25s; }
@@ -37,6 +38,7 @@
     button:focus-visible { outline:2px solid #fff; outline-offset:-3px; border-radius:20px; }
     .sy button { height:40px; opacity:.78; transition:opacity .3s; } .sy button[aria-current=page] { opacity:1; }
     ha-icon { --mdc-icon-size:22px; width:22px; height:22px; display:flex; flex:none; }
+    .zs { gap:9px; padding:0 13px 0 15px; font-size:15px; font-weight:600; justify-content:flex-start; white-space:nowrap; box-sizing:border-box; } .zs[hidden] { display:none; } .zs ha-icon { --mdc-icon-size:19px; width:19px; height:19px; } .zs span { flex:1; } .zs .pf { --mdc-icon-size:17px; width:17px; height:17px; opacity:.7; transition:transform .4s ${FEDER}; } .zs[aria-expanded=true] .pf { transform:rotate(180deg); } .zs::after { content:''; position:absolute; right:0; top:12px; width:1px; height:22px; background:rgba(255,255,255,.22); }
     .pe { left:auto; right:0; transform-origin:right center; } .tr { width:1px; height:22px; margin:0 8px 0 5px; background:rgba(255,255,255,.22); } .ps { display:flex; margin-right:13px; } .pe.ohne { display:none; }
     .hi { justify-content:flex-start; gap:11px; padding:0 8px 0 12px; } .hi .t { min-width:0; } .hi b, .hi small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; line-height:1.22; } .hi b { font-size:14px; font-weight:600; } .hi small { font-size:12px; color:#d3d3d3; } .hi small:empty { display:none; }
     .hi .s { flex:none; display:grid; place-items:center; width:24px; height:36px; } .hi .s img { width:36px; height:36px; box-sizing:border-box; border-radius:50%; object-fit:cover; border:1.5px solid var(--c); margin-left:-2px; } .hi .s.bild { width:34px; margin-left:-6px; }
@@ -56,9 +58,10 @@
     if (weg && weg !== el) { weg.style.removeProperty('visibility'); weg = null; } if (el && weg !== el) { weg = el; el.style.setProperty('visibility', 'hidden', 'important'); } };
 
   class KopfLeiste extends HTMLElement {
-    constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = `<style>${CSS}</style><div class="gw"></div><div class="k start" role="navigation" aria-label="Seiten"><div class="x ob"><div class="sy"><span class="p"></span></div></div><button class="x hi weg"></button><div class="x pe ohne"><span class="tr"></span><div class="ps"></div></div><div class="x au weg"></div><div class="x mn weg"></div></div>`;
-      const $ = (q) => this.shadowRoot.querySelector(q); this._k = $('.k'); this._gw = $('.gw'); this._ob = $('.ob'); this._sy = $('.sy'); this._p = $('.p'); this._pk = $('.pe'); this._ps = $('.ps'); this._hi = $('.hi'); this._au = $('.au'); this._mn = $('.mn');
-      Object.assign(this, { _sig: '', _n: 0, _i: 0, _w: 0, _alt: 0, _klein: false, _offen: false, _auf: false, _H: [], _hk: '', _ak: '', _fertig: '' });
+    constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = `<style>${CSS}</style><div class="gw"></div><div class="k start" role="navigation" aria-label="Seiten"><button class="x zs" hidden aria-label="Bereich waehlen" aria-expanded="false"><ha-icon></ha-icon><span></span><ha-icon class="pf" icon="mdi:chevron-down"></ha-icon></button><div class="x ob"><div class="sy"><span class="p"></span></div></div><button class="x hi weg"></button><div class="x pe ohne"><span class="tr"></span><div class="ps"></div></div><div class="x au weg"></div><div class="x mn weg"></div></div>`;
+      const $ = (q) => this.shadowRoot.querySelector(q); this._k = $('.k'); this._gw = $('.gw'); this._zs = $('.zs'); this._ob = $('.ob'); this._sy = $('.sy'); this._p = $('.p'); this._pk = $('.pe'); this._ps = $('.ps'); this._hi = $('.hi'); this._au = $('.au'); this._mn = $('.mn');
+      Object.assign(this, { _sig: '', _n: 0, _i: 0, _w: 0, _alt: 0, _klein: false, _offen: false, _auf: false, _H: [], _hk: '', _ak: '', _fertig: '', _zw: 0 });
+      this._zs.addEventListener('click', () => { if (this._weg() || !this._az) return; this._auf = false; this._az.auf(); });
       this._scroll = () => { const y = window.scrollY, a = this._alt; let k = this._klein; if (y < 40) k = false; else if (y > a + 6) k = true; else if (y < a - 40) k = false; if (y > a + 6 || y < a - 40 || y < 40) this._alt = y; if (k !== this._klein) { this._klein = k; this._offen = false; this._zeig(); } };
       this._neu = () => { this._personen(); this._w = 0; this.platz(); };
       this._aussen = (e) => { if ((this._offen || this._auf) && !e.composedPath().includes(this._k)) { this._offen = this._auf = false; this._zeig(); } };
@@ -104,6 +107,13 @@
     hass(h) { this._h = h; if (this._pe && !this._pk.classList.contains('ohne')) this._pe.hass = h; }
 
     // ---- Akuthinweise : {id, c, i, t, s, p, so (sofort), leise (gesehen, noch offen), erinnern: [Min.], kam, bild(), knoepfe: [[Text, Art, Nr, Symbol]], tu(Art, Nr, letzter)} nach Rang ----
+    // Bereichsauswahl (schnellwahl-card): d = {name, icon, namen: [..], auf()} oder null; liefert true, wenn sie in der Kapsel steht
+    auswahl(q, d) { if (!d) { if (this._azq === q) { this._az = this._azq = null; this._rh = 0; this._zsZeig(); } return false; } if (!this.nimmt() || (this._W || 0) < 640) { if (this._az) { this._az = null; this._zsZeig(); } return false; } const neu = !this._az; this._azq = q; this._az = d;
+      const k = d.name + '|' + d.icon + '|' + d.namen.length; if (neu || k !== this._azk) { this._azk = k; this._zsZeig(); } return true; }
+    _zsZeig() { const d = this._az, Z = this._zs, war = this._zw; Z.hidden = !d; if (d) { const cv = this._cv || (this._cv = document.createElement('canvas').getContext('2d')); cv.font = '600 15px ' + getComputedStyle(Z).fontFamily; const b = Math.min(130, Math.max(...d.namen.map((n) => cv.measureText(n).width))); this._zw = Math.ceil(b + 15 + 19 + 9 + 9 + 17 + 13 + 2); Z.style.width = this._zw + 'px'; // feste Breite: springt beim Scrollen nicht
+        const i = Z.querySelector('ha-icon'), t = Z.querySelector('span'); if (i.icon !== d.icon) i.icon = d.icon; if (t.textContent !== d.name) t.textContent = d.name; } else this._zw = 0;
+      for (const e of [this._ob, this._hi]) e.style.left = this._zw + 'px'; this._k.style.setProperty('--hx', this._zw + 'px'); if (war !== this._zw) { this._w = 0; this.platz(); } else this._zeig(); }
+    raster(h, b) { this._rh = h; this._rb = b; this._zs.setAttribute('aria-expanded', !!h); if (h) this._offen = this._auf = false; this._zeig(); const r = this.getBoundingClientRect(); return { oben: Math.round(r.top) + HOCH, mitte: Math.round(r.left + r.width / 2) }; } // Raster der Schnellwahl liegt ueber der aufgewachsenen Kapsel
     nimmt() { return !this.hidden && this.isConnected && this._n > 0 && this._w > 0; }
     hinweise(L, q) { if (this._hq && this._hq !== q && !L.length) return; this._hq = L.length ? q : null; const v = this._vor && L.findIndex((h) => h.id === this._vor); if (v > 0) L = [L[v], ...L.slice(0, v), ...L.slice(v + 1)]; if (!L.length) this._auf = false; if (!L.length && !this._H.length) return; this._H = L; this._zeig(); }
     _text(h) { const f = this._fertig, k = f ? 'f' + f : h.id, H = this._hi; if (k !== this._hk) { const war = this._hk; this._hk = k; const s = el('span', 's'), t = el('span', 't'), src = !f && h.kam && h.bild ? h.bild() : ''; if (src) { const im = el('img'); im.alt = ''; im.src = src; im.onerror = () => { s.className = 's'; s.replaceChildren(bildchen(h.i, h.c)); }; s.classList.add('bild'); s.append(im); } else s.append(bildchen(f ? 'mdi:check' : h.i, f ? '#30d158' : h.c)); t.append(el('b'), el('small')); H.replaceChildren(s, t);
@@ -119,16 +129,16 @@
     // ---- Lage ----
     platz() { const hd = this.parentElement, tb = hd && hd.querySelector('.toolbar'); if (!tb || this.hidden || !this._n) return; const H = hd.getBoundingClientRect(), t = tb.getBoundingClientRect(); if (!t.width) return; this._W = H.width;
       const oben = Math.round(t.top - H.top + (t.height - HOCH) / 2) + 'px'; if (this.style.top !== oben) this.style.top = oben;
-      const rest = Math.min(H.width - 24, MAX) - this._pk.offsetWidth, w = Math.max(28, Math.min(36, Math.floor((rest - 6) / this._n)));
+      const rest = Math.min(H.width - 24, this._zw ? MAXA : MAX) - this._zw - this._pk.offsetWidth, w = Math.max(28, Math.min(36, Math.floor((rest - 6) / this._n)));
       if (w !== this._w) { this._w = w; const kr = this._kr = Math.min(40, w + 4), rd = (HOCH - kr) / 2; this._pad = Math.max(0, rd - (w - kr) / 2); this._r0 = this._pad + (w - kr) / 2; this._sy.style.padding = `0 ${this._pad}px`; [...this._sy.querySelectorAll('button')].forEach((b) => (b.style.width = w + 'px')); this._p.style.width = this._p.style.height = kr + 'px'; this._an(this._i); }
       this._zeig(); }
-    _zeig() { if (!this._n || !this._w) return; const W = this._W || innerWidth, kb = Math.min(W - 24, MAX), f = !!this._fertig, h = this._H[0], ruhig = !f && !!h && !!h.leise; if (!h) this._auf = false; if (!this._auf) this._vor = null; const auf = this._auf && !this._offen, mel = !this._offen && (f || (!!h && (this._klein || auf || !!h.so))), T = (e, z) => e.classList.toggle('weg', !z), K = this._k.classList;
+    _zeig() { if (!this._n || !this._w) return; const W = this._W || innerWidth, zw = this._zw, kb = Math.min(W - 24, zw ? MAXA : MAX), rh = this._rh || 0, f = !!this._fertig, h = this._H[0], ruhig = !f && !!h && !!h.leise; if (!h) this._auf = false; if (!this._auf) this._vor = null; const auf = this._auf && !this._offen, mel = !this._offen && (f || (!!h && (this._klein || auf || !!h.so))), T = (e, z) => e.classList.toggle('weg', !z), K = this._k.classList;
       if (mel) this._text(h); if (auf) { this._au.style.width = kb + 'px'; this._auszug(); } else this._ak = '';
-      this._hi.style.width = kb - this._pk.offsetWidth + 'px'; T(this._ob, !this._offen && !mel); T(this._hi, mel); T(this._pk, !this._offen); T(this._au, auf); T(this._mn, this._offen); if (!mel) this._hk = '';
-      const eng = Math.min(kb, Math.ceil(this._ob.offsetWidth + (this._pk.offsetWidth ? this._pk.offsetWidth + 4 : 0)));
-      const w = this._offen ? 236 : mel ? kb : eng, x = Math.round((W - (mel ? kb : eng)) / 2), hh = this._offen ? this._mn.offsetHeight : auf ? HOCH + this._au.offsetHeight : HOCH; Object.assign(this._k.style, { width: w + 'px', height: hh + 'px', left: x + 'px' });
-      const c = f ? '#30d158' : h ? h.c : '', st = !f && mel && !auf ? this._H.length : 0; for (const e of [this._k, this._gw]) if (c) e.style.setProperty('--c', c); K.toggle('offen', this._offen || auf); K.toggle('mel', mel && !ruhig); K.toggle('s1', st === 2); K.toggle('s2', st > 2);
-      this._gw.style.width = w + 'px'; this._gw.style.left = x + 'px'; this._gw.style.setProperty('--st', /0a84ff/i.test(c) ? '.72' : '.6'); this._gw.classList.toggle('an', !!h && !ruhig && !f && !auf && !this._offen && (!mel || !!h.so)); }
+      this._hi.style.width = kb - zw - this._pk.offsetWidth + 'px'; T(this._zs, !this._offen); T(this._ob, !this._offen && !mel); T(this._hi, mel); T(this._pk, !this._offen); T(this._au, auf); T(this._mn, this._offen); if (!mel) this._hk = '';
+      const eng = Math.min(kb, Math.ceil(zw + (zw ? 6 : 0) + this._ob.offsetWidth + (this._pk.offsetWidth ? this._pk.offsetWidth + 4 : 0)));
+      const gr = rh ? this._rb : mel ? kb : eng, w = this._offen ? 236 : gr, x = Math.round((W - gr) / 2), hh = this._offen ? this._mn.offsetHeight : rh ? HOCH + rh : auf ? HOCH + this._au.offsetHeight : HOCH; Object.assign(this._k.style, { width: w + 'px', height: hh + 'px', left: x + 'px' });
+      const c = f ? '#30d158' : h ? h.c : '', st = !f && mel && !auf && !rh ? this._H.length : 0; for (const e of [this._k, this._gw]) if (c) e.style.setProperty('--c', c); K.toggle('offen', this._offen || auf || !!rh); K.toggle('mel', mel && !ruhig); K.toggle('s1', st === 2); K.toggle('s2', st > 2);
+      this._gw.style.width = w + 'px'; this._gw.style.left = x + 'px'; this._gw.style.setProperty('--st', /0a84ff/i.test(c) ? '.72' : '.68'); this._gw.classList.toggle('an', !!h && !ruhig && !f && !auf && !rh && !this._offen && (!mel || !!h.so)); }
     rechts() { return this.hidden || !this._w || !this.isConnected ? 0 : Math.round(this.getBoundingClientRect().left) + 2; } // Kapsel sitzt mittig: Schnellwahl-Pille (iPad) steht links am Rand
   }
   customElements.define('kopf-leiste', KopfLeiste);
@@ -145,7 +155,7 @@
     hd.classList.add('kl'); hd.classList.toggle('mk', T.length > 0);
   };
   const sicher = (r) => { try { bau(r); } catch (x) { console.warn('kopf-leiste', x); const h = r.shadowRoot && r.shadowRoot.querySelector('.header'); if (h) { h.classList.remove('kl', 'mk'); const e = h.querySelector(':scope > kopf-leiste'); if (e) e.hidden = true; } versteck(null); } };
-  window.__kopfLeiste = { gilt: () => gilt(), nimmt: () => !!akt && akt.nimmt(), hinweise: (L, q) => { if (akt) try { akt.hinweise(L, q); } catch (x) { console.warn('kopf-leiste', x); } }, rechts: () => (akt ? akt.rechts() : 0), hass: (h) => { if (akt && akt.isConnected && !akt.hidden) try { akt.hass(h); } catch (x) { console.warn('kopf-leiste', x); } } };
+  window.__kopfLeiste = { gilt: () => gilt(), nimmt: () => !!akt && akt.nimmt(), hinweise: (L, q) => { if (akt) try { akt.hinweise(L, q); } catch (x) { console.warn('kopf-leiste', x); } }, rechts: () => (akt ? akt.rechts() : 0), auswahl: (q, d) => { try { return !!akt && akt.auswahl(q, d); } catch (x) { console.warn('kopf-leiste', x); return false; } }, raster: (h, b) => (akt ? akt.raster(h, b) : null), hass: (h) => { if (akt && akt.isConnected && !akt.hidden) try { akt.hass(h); } catch (x) { console.warn('kopf-leiste', x); } } };
   customElements.whenDefined('hui-root').then(() => {
     const P = customElements.get('hui-root').prototype, u = P.updated; P.updated = function (c) { if (u) u.call(this, c); sicher(this); };
     const q = [document.querySelector('home-assistant')]; let n = 0; while (q.length && n++ < 4000) { const e = q.shift(); if (!e) continue; if (e.localName === 'hui-root') { sicher(e); break; } if (e.shadowRoot) q.push(...e.shadowRoot.children); q.push(...e.children); } // schon da
