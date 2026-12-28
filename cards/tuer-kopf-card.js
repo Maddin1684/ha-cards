@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.32 (28.12.2026): personen-leiste-card – Leuchten wieder raus (macht jetzt auf allen Geraeten die Kopf-Kapsel)
 // tuer-kopf-card v4.31 (28.12.2026): personen-leiste-card – Status-Symbole ragen nicht mehr aus der Glas-Kapsel
 // tuer-kopf-card v4.30 (28.12.2026): personen-leiste-card – Glas-Kapsel leuchtet auf dem iPad leise in der Farbe des Akuthinweises (Ereignis akut-licht)
 // tuer-kopf-card v4.29 (28.12.2026): personen-leiste-card – stil 'innen' fuer die Kopfleiste (iPhone: Personen in derselben Kapsel wie die Seiten)
@@ -1175,7 +1176,6 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .bd ha-icon { --mdc-icon-size:12px; color:black; display:flex; }
     /* v4.28: Glas-Kapsel (46 px, mittig in der 60-px-Kopfzeile), Bilder mit Abstand; stil: 'alt' = wie frueher */
     .gk { display:flex; align-items:center; gap:9px; height:46px; margin-top:5px; padding:0 13px 0 11px; box-sizing:border-box; border-radius:23px; background:rgba(70,60,110,.5); -webkit-backdrop-filter:blur(18px) saturate(1.5); backdrop-filter:blur(18px) saturate(1.5); box-shadow:inset 0 .5px 0 rgba(255,255,255,.35), 0 6px 20px rgba(0,0,0,.25); }
-    .gk { position:relative; } .gk::before { content:''; position:absolute; z-index:-1; inset:0; border-radius:23px; background:color-mix(in srgb, var(--akut, transparent) 45%, transparent); box-shadow:0 0 9px 1px var(--akut, transparent); opacity:0; transition:opacity .6s; pointer-events:none; } :host([akut]) .gk:not(.innen)::before { opacity:var(--akut-st, .6); animation:akutAtem 4s ease-in-out infinite; } @keyframes akutAtem { 50% { opacity:calc(var(--akut-st, .6) * .55); } } @media (prefers-reduced-motion:reduce) { .gk::before { animation:none !important; } }
     .gk.innen { height:46px; margin:0; padding:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none; }
     .gk .pc { width:35px; padding:0; } .gk .sl:not(:last-child) .pc { margin-right:0; } .gk .av { width:35px; height:35px; }
     .gk .bd { top:-1px; }
@@ -1216,8 +1216,8 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       return hit || url;
     }
     // v3.44: solange die Warnkarte des Tickers offen ist, Leiste weich ausblenden (am iPhone ueberschneiden sie sich)
-    connectedCallback() { if (this._c && this._c.stil === 'innen') return; window.__personenKarte = this; window.dispatchEvent(new CustomEvent('personen-kapsel')); window.__personenKapsel = () => { const g = this.isConnected && this.shadowRoot && this.shadowRoot.querySelector('.gk'); return g ? g.getBoundingClientRect() : null; }; if (!this._wkf) { this._wkf = (e) => { const o = !!(e.detail && e.detail.offen); this.style.transition = 'opacity .25s'; this.style.opacity = o ? '0' : ''; this.style.pointerEvents = o ? 'none' : ''; }; } window.addEventListener('warnkarte-fenster', this._wkf); if (!this._al) this._al = () => { const c = window.__akutLicht || ''; this.toggleAttribute('akut', !!c); if (c) { this.style.setProperty('--akut', c); this.style.setProperty('--akut-st', /0a84ff/i.test(c) ? '.72' : '.6'); } }; window.addEventListener('akut-licht', this._al); this._al(); }
-    disconnectedCallback() { if (window.__personenKarte === this) { window.__personenKarte = null; window.dispatchEvent(new CustomEvent('personen-kapsel')); } if (this._wkf) window.removeEventListener('warnkarte-fenster', this._wkf); if (this._al) window.removeEventListener('akut-licht', this._al); }
+    connectedCallback() { if (this._c && this._c.stil === 'innen') return; window.__personenKarte = this; window.dispatchEvent(new CustomEvent('personen-kapsel')); window.__personenKapsel = () => { const g = this.isConnected && this.shadowRoot && this.shadowRoot.querySelector('.gk'); return g ? g.getBoundingClientRect() : null; }; if (!this._wkf) { this._wkf = (e) => { const o = !!(e.detail && e.detail.offen); this.style.transition = 'opacity .25s'; this.style.opacity = o ? '0' : ''; this.style.pointerEvents = o ? 'none' : ''; }; } window.addEventListener('warnkarte-fenster', this._wkf); }
+    disconnectedCallback() { if (window.__personenKarte === this) { window.__personenKarte = null; window.dispatchEvent(new CustomEvent('personen-kapsel')); } if (this._wkf) window.removeEventListener('warnkarte-fenster', this._wkf); }
     _more(id) { this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true })); }
     _ev(r) {
       let ht = null, held = false;

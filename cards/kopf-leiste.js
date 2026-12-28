@@ -1,3 +1,4 @@
+// kopf-leiste v3.2 (28.12.2026): iPad/Desktop wie iPhone – eine Kapsel mittig mit Seiten, Personen und Akuthinweisen (hoechstens 440 px breit); gesehene, noch offene Hinweise (leise) ohne Leuchten und Farbschein; Zeile „Erinnern in“ (erinnern: [Minuten])
 // kopf-leiste v3.1 (28.12.2026): Symbole enger, Kapsel auf dem iPhone nur so breit wie ihr Inhalt (mittig); fuer einen Hinweis waechst sie auf die volle Breite
 // kopf-leiste v3.0 (28.12.2026): Akuthinweise in der Kapsel statt Live-Werten. iPhone: Kapsel ueber die ganze Breite, Personen immer rechts; ganz oben leuchtet sie leise in der Farbe des Hinweises (Licht dahinter),
 //   beim Runterscrollen (Dringendes sofort) steht der Hinweis links statt der Seiten, weitere schauen als Stapel darunter hervor. Antippen klappt auf (Bestaetigen, Zur Karte, Spaeter), Kamera oeffnet das Livebild. Die Hinweise liefert die akuthinweis-card.
@@ -8,7 +9,7 @@
 (() => {
   if (window.__kopfLeiste) return;
   const PFADE = /^\/(lovelace|dashboard-ipad)(\/|$)/, HOCH = 46, GLAS = 'background:rgba(70,60,110,.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:inset 0 .5px 0 rgba(255,255,255,.35),0 6px 20px rgba(0,0,0,.25);';
-  const FEDER = 'cubic-bezier(.3,1.25,.4,1)', WEICH = 'cubic-bezier(.32,.72,0,1)', BREIT = 801;
+  const FEDER = 'cubic-bezier(.3,1.25,.4,1)', WEICH = 'cubic-bezier(.32,.72,0,1)', MAX = 440;
   const KOPF = `
     .header.kl { background:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; box-shadow:none !important; border:0 !important; pointer-events:none; }
     .header.kl .toolbar { border-bottom:0 !important; background:none !important; }
@@ -39,6 +40,7 @@
     .hi .s { flex:none; display:grid; place-items:center; width:24px; height:36px; } .hi .s img { width:36px; height:36px; box-sizing:border-box; border-radius:50%; object-fit:cover; border:1.5px solid var(--c); margin-left:-2px; } .hi .s.bild { width:34px; margin-left:-6px; }
     .au { top:${HOCH}px; left:0; height:auto; display:block; padding:4px 4px 6px; box-sizing:border-box; max-height:calc(100vh - 190px); overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; } .au p { margin:6px 12px 12px; font-size:14px; line-height:1.4; color:#e4e0f2; } .au p:empty { display:none; }
     .bt { display:flex; flex-wrap:wrap; gap:8px; padding:4px 8px 8px; } .bt button { flex:1 1 auto; min-height:44px; padding:0 14px; border-radius:22px; background:rgba(118,118,128,.36); font-size:15px; font-weight:600; text-align:center; } .bt button.pri { background:#30d158; color:#06210e; }
+    .er { display:flex; align-items:center; gap:6px; padding:0 8px 8px 12px; font-size:14px; color:#d3d3d3; } .er span:first-child { margin-right:auto; } .er button { min-width:46px; height:44px; padding:0 8px; border-radius:22px; background:rgba(118,118,128,.28); font-size:15px; font-weight:600; }
     .we { border-top:1px solid rgba(255,255,255,.14); margin:2px 8px 0; padding-top:3px; } .we button { justify-content:flex-start; gap:12px; width:100%; min-height:48px; padding:0 4px; } .we b, .we small { display:block; font-size:14px; line-height:1.25; font-weight:600; } .we small { font-size:12px; font-weight:400; color:#d3d3d3; }
     .mn { width:236px; height:auto; flex-direction:column; align-items:stretch; padding:7px; box-sizing:border-box; } .mn button { justify-content:flex-start; gap:12px; height:46px; padding:0 12px; border-radius:21px; font-size:15px; } .mn button:active { background:rgba(255,255,255,.16); } .mn u { margin-left:auto; width:10px; height:10px; border-radius:50%; background:#f56300; }
     @media (prefers-reduced-motion:reduce) { .k, .x, .p, .gw { transition-duration:.01s !important; } .gw.an { animation:none; } }`;
@@ -60,7 +62,6 @@
       this._ziehen(); }
     connectedCallback() { addEventListener('scroll', this._scroll, { passive: true }); addEventListener('resize', this._neu); addEventListener('personen-kapsel', this._neu); addEventListener('pointerdown', this._aussen, true); [150, 600, 2000].forEach((t) => setTimeout(() => this.isConnected && this._neu(), t)); setTimeout(() => this._k.classList.remove('start'), 700); }
     disconnectedCallback() { removeEventListener('scroll', this._scroll); removeEventListener('resize', this._neu); removeEventListener('personen-kapsel', this._neu); removeEventListener('pointerdown', this._aussen, true); clearTimeout(this._ft); this._fertig = ''; if (this._mo) { this._mo.disconnect(); this._mb = null; } }
-    get _breit() { return innerWidth >= BREIT; }
     _weg() { const w = this._schluck; this._schluck = false; return w; } // Klick nach Ziehen/langem Druck schlucken
 
     // ---- Seiten ----
@@ -91,38 +92,40 @@
     _meldung() { const m = this._root.shadowRoot.querySelector('.toolbar ha-menu-button'), sr = m && m.shadowRoot, da = () => { this._neues = !!sr && !!sr.querySelector('.dot'); }; if (m !== this._mb) { if (this._mo) this._mo.disconnect(); this._mb = m; if (sr) { this._mo = new MutationObserver(da); this._mo.observe(sr, { childList: true, subtree: true }); } } da(); }
 
     // ---- Personen: auf dem iPhone in der Kapsel, sonst bleibt die eigene Karte stehen ----
-    _personen() { const q = window.__personenKarte, hier = !!(q && q.isConnected && q._c); if (hier) this._pc = q._c; const da = !!this._pc && !this._breit; versteck(hier && da ? q : null); // auf Seiten ohne eigene Personen-Karte bleiben sie in der Kapsel stehen
+    _personen() { const q = window.__personenKarte, hier = !!(q && q.isConnected && q._c); if (hier) this._pc = q._c; const da = !!this._pc; versteck(hier && da ? q : null); // auf Seiten ohne eigene Personen-Karte bleiben sie in der Kapsel stehen
       if (da && customElements.get('personen-leiste-card')) { if (this._pq !== this._pc || !this._pe) { this._pq = this._pc; this._pe = document.createElement('personen-leiste-card'); this._pe.setConfig({ ...this._pc, stil: 'innen', ausrichtung: 'links', abstand_rechts: 0 }); this._ps.replaceChildren(this._pe); } const ha = document.querySelector('home-assistant'), h = (ha && ha.hass) || (hier && q._h); if (h) this._pe.hass = h; }
       this._pk.classList.toggle('ohne', !da); }
 
     _hass() { const h = document.querySelector('home-assistant'); return this._h || (h && h.hass); }
     hass(h) { this._h = h; if (this._pe && !this._pk.classList.contains('ohne')) this._pe.hass = h; }
 
-    // ---- Akuthinweise (nur iPhone-Kapsel): {id, c, i, t, s, p, so, kam, bild(), knoepfe: [[Text, Art, Nr]], tu(Art, Nr, letzter)} nach Rang ----
-    nimmt() { return !this._breit && !this.hidden && this.isConnected && this._n > 0 && this._w > 0; }
+    // ---- Akuthinweise : {id, c, i, t, s, p, so (sofort), leise (gesehen, noch offen), erinnern: [Min.], kam, bild(), knoepfe: [[Text, Art, Nr]], tu(Art, Nr, letzter)} nach Rang ----
+    nimmt() { return !this.hidden && this.isConnected && this._n > 0 && this._w > 0; }
     hinweise(L, q) { if (this._hq && this._hq !== q && !L.length) return; this._hq = L.length ? q : null; const v = this._vor && L.findIndex((h) => h.id === this._vor); if (v > 0) L = [L[v], ...L.slice(0, v), ...L.slice(v + 1)]; if (!L.length) this._auf = false; if (!L.length && !this._H.length) return; this._H = L; this._zeig(); }
     _text(h) { const f = this._fertig, k = f ? 'f' + f : h.id, H = this._hi; if (k !== this._hk) { const war = this._hk; this._hk = k; const s = el('span', 's'), t = el('span', 't'), src = !f && h.kam && h.bild ? h.bild() : ''; if (src) { const im = el('img'); im.alt = ''; im.src = src; im.onerror = () => { s.className = 's'; s.replaceChildren(bildchen(h.i, h.c)); }; s.classList.add('bild'); s.append(im); } else s.append(bildchen(f ? 'mdi:check' : h.i, f ? '#30d158' : h.c)); t.append(el('b'), el('small')); H.replaceChildren(s, t);
         if (war && !this._hi.classList.contains('weg') && !matchMedia('(prefers-reduced-motion:reduce)').matches) [s, t].forEach((x) => x.animate([{ opacity: 0, transform: 'translateY(12px) scale(.94)', filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 420, easing: 'cubic-bezier(.2,1.2,.4,1)' })); }
       const b = H.querySelector('b'), m = H.querySelector('small'), x = f || h.t, y = f ? '' : h.s || ''; if (b.textContent !== x) b.textContent = x; if (m.textContent !== y) m.textContent = y; H.setAttribute('aria-label', f || `Hinweis: ${x}, ${y}${this._H.length > 1 ? `, ${this._H.length} Hinweise` : ''}`); H.setAttribute('aria-expanded', this._auf); }
-    _auszug() { const L = this._H, k = L.map((h) => h.id).join('§'); if (k === this._ak) return; this._ak = k; const h = L[0], A = [el('p', '', h.p || '')], bt = el('div', 'bt');
-      h.knoepfe.forEach(([t, art, nr], i) => { const b = el('button', i ? '' : 'pri', t); b.addEventListener('click', () => { tick('light'); const rest = this._H.filter((x) => x !== h && x.id !== h.id), txt = h.tu(art, nr, !rest.length); this._vor = null; this._H = rest; if (rest.length && this._auf && art !== 'karte') { this._zeig(); return; } this._auf = false; this._fertig = txt || 'Erledigt'; clearTimeout(this._ft); this._ft = setTimeout(() => { this._fertig = ''; this._zeig(); }, 1400); this._zeig(); }); bt.append(b); }); A.push(bt);
+    _auszug() { const L = this._H, k = L.map((h) => h.id + (h.leise ? '~' : '')).join('§'); if (k === this._ak) return; this._ak = k; const h = L[0], A = [el('p', '', h.p || '')], bt = el('div', 'bt');
+      const knopf = (b, art, nr) => { b.addEventListener('click', () => { tick('light'); const rest = this._H.filter((x) => x !== h && x.id !== h.id), neu = rest.some((x) => !x.leise), txt = h.tu(art, nr, !neu); this._vor = null; this._H = rest; if (neu && this._auf && art !== 'karte') { this._zeig(); return; } this._auf = false; this._fertig = txt || 'Erledigt'; clearTimeout(this._ft); this._ft = setTimeout(() => { this._fertig = ''; this._zeig(); }, 1400); this._zeig(); }); return b; };
+      h.knoepfe.forEach(([t, art, nr], i) => bt.append(knopf(el('button', i || h.leise ? '' : 'pri', t), art, nr))); A.push(bt);
+      if (h.erinnern) { const e = el('div', 'er'); e.append(el('span', '', 'Erinnern in')); h.erinnern.forEach((m) => { const b = knopf(el('button', '', String(m)), 'erinnern', m); b.setAttribute('aria-label', `In ${m} Minuten erinnern`); e.append(b); }); e.append(el('span', '', 'Min.')); A.push(e); }
       if (L.length > 1) { const w = el('div', 'we'); L.slice(1).forEach((x) => { const b = el('button'), t = el('span'); t.append(el('b', '', x.t), el('small', '', x.s || '')); b.append(bildchen(x.i, x.c), t); b.addEventListener('click', () => { tick(); if (x.kam) { this._auf = false; x.tu('kam'); return; } this._vor = x.id; this._H = [x, ...this._H.filter((y) => y.id !== x.id)]; this._zeig(); }); w.append(b); }); A.push(w); }
       this._au.replaceChildren(...A); this._au.scrollTop = 0; }
 
     // ---- Lage ----
     platz() { const hd = this.parentElement, tb = hd && hd.querySelector('.toolbar'); if (!tb || this.hidden || !this._n) return; const H = hd.getBoundingClientRect(), t = tb.getBoundingClientRect(); if (!t.width) return; this._W = H.width;
       const oben = Math.round(t.top - H.top + (t.height - HOCH) / 2) + 'px'; if (this.style.top !== oben) this.style.top = oben;
-      const rest = this._breit ? 999 : H.width - 24 - this._pk.offsetWidth, w = Math.max(28, Math.min(this._breit ? 40 : 36, Math.floor((rest - 6) / this._n)));
+      const rest = Math.min(H.width - 24, MAX) - this._pk.offsetWidth, w = Math.max(28, Math.min(36, Math.floor((rest - 6) / this._n)));
       if (w !== this._w) { this._w = w; const kr = this._kr = Math.min(40, w + 4), rd = (HOCH - kr) / 2; this._pad = Math.max(0, rd - (w - kr) / 2); this._r0 = this._pad + (w - kr) / 2; this._sy.style.padding = `0 ${this._pad}px`; [...this._sy.querySelectorAll('button')].forEach((b) => (b.style.width = w + 'px')); this._p.style.width = this._p.style.height = kr + 'px'; this._an(this._i); }
       this._zeig(); }
-    _zeig() { if (!this._n || !this._w) return; const br = this._breit, W = this._W || innerWidth, kb = W - 24, f = !!this._fertig, h = br ? null : this._H[0]; if (br || !h) this._auf = false; const auf = this._auf && !this._offen, mel = !br && !this._offen && (f || (!!h && (this._klein || auf || !!h.so))), T = (e, z) => e.classList.toggle('weg', !z), K = this._k.classList;
+    _zeig() { if (!this._n || !this._w) return; const W = this._W || innerWidth, kb = Math.min(W - 24, MAX), f = !!this._fertig, h = this._H[0], ruhig = !f && !!h && !!h.leise; if (!h) this._auf = false; if (!this._auf) this._vor = null; const auf = this._auf && !this._offen, mel = !this._offen && (f || (!!h && (this._klein || auf || !!h.so))), T = (e, z) => e.classList.toggle('weg', !z), K = this._k.classList;
       if (mel) this._text(h); if (auf) { this._au.style.width = kb + 'px'; this._auszug(); } else this._ak = '';
-      this._hi.style.width = kb - (br ? 0 : this._pk.offsetWidth) + 'px'; T(this._ob, !this._offen && !mel); T(this._hi, mel); T(this._pk, !this._offen); T(this._au, auf); T(this._mn, this._offen); if (!mel) this._hk = '';
+      this._hi.style.width = kb - this._pk.offsetWidth + 'px'; T(this._ob, !this._offen && !mel); T(this._hi, mel); T(this._pk, !this._offen); T(this._au, auf); T(this._mn, this._offen); if (!mel) this._hk = '';
       const eng = Math.min(kb, Math.ceil(this._ob.offsetWidth + (this._pk.offsetWidth ? this._pk.offsetWidth + 4 : 0)));
-      const w = this._offen ? 236 : br ? Math.ceil(this._ob.offsetWidth) : mel ? kb : eng, x = br ? 12 : Math.round((W - (mel ? kb : eng)) / 2), hh = this._offen ? this._mn.offsetHeight : auf ? HOCH + this._au.offsetHeight : HOCH; Object.assign(this._k.style, { width: w + 'px', height: hh + 'px', left: x + 'px' });
-      const c = f ? '#30d158' : h ? h.c : '', st = !f && mel && !auf ? this._H.length : 0; for (const e of [this._k, this._gw]) if (c) e.style.setProperty('--c', c); K.toggle('offen', this._offen || auf); K.toggle('mel', mel); K.toggle('s1', st === 2); K.toggle('s2', st > 2);
-      this._gw.style.width = w + 'px'; this._gw.style.left = x + 'px'; this._gw.style.setProperty('--st', /0a84ff/i.test(c) ? '.72' : '.6'); this._gw.classList.toggle('an', !!h && !f && !auf && !this._offen && (!mel || !!h.so)); }
-    rechts() { return this.hidden || !this._w || !this.isConnected ? 0 : Math.round(this.getBoundingClientRect().left + 12 + this._n * this._w + 2 * this._pad); }
+      const w = this._offen ? 236 : mel ? kb : eng, x = Math.round((W - (mel ? kb : eng)) / 2), hh = this._offen ? this._mn.offsetHeight : auf ? HOCH + this._au.offsetHeight : HOCH; Object.assign(this._k.style, { width: w + 'px', height: hh + 'px', left: x + 'px' });
+      const c = f ? '#30d158' : h ? h.c : '', st = !f && mel && !auf ? this._H.length : 0; for (const e of [this._k, this._gw]) if (c) e.style.setProperty('--c', c); K.toggle('offen', this._offen || auf); K.toggle('mel', mel && !ruhig); K.toggle('s1', st === 2); K.toggle('s2', st > 2);
+      this._gw.style.width = w + 'px'; this._gw.style.left = x + 'px'; this._gw.style.setProperty('--st', /0a84ff/i.test(c) ? '.72' : '.6'); this._gw.classList.toggle('an', !!h && !ruhig && !f && !auf && !this._offen && (!mel || !!h.so)); }
+    rechts() { return this.hidden || !this._w || !this.isConnected ? 0 : Math.round(this.getBoundingClientRect().left) + 2; } // Kapsel sitzt mittig: Schnellwahl-Pille (iPad) steht links am Rand
   }
   customElements.define('kopf-leiste', KopfLeiste);
 
