@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.29 (28.12.2026): personen-leiste-card – stil 'innen' fuer die Kopfleiste (iPhone: Personen in derselben Kapsel wie die Seiten)
 // tuer-kopf-card v4.28 (28.12.2026): personen-leiste-card – Bilder mit Abstand in einer Glas-Kapsel, Status-Symbole wie bisher (stil: alt = frueher)
 // tuer-kopf-card v4.27 (28.12.2026): Auswahl-Pille in Glas statt festem Grau (--auswahl-pille aus bewegung.js)
 // tuer-kopf-card v4.26 (28.12.2026): Umschalter wie beim Alarm – gewaehlter Teil gleitet (bewegung.js), auch ziehbar
@@ -1172,6 +1173,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .bd ha-icon { --mdc-icon-size:12px; color:black; display:flex; }
     /* v4.28: Glas-Kapsel (46 px, mittig in der 60-px-Kopfzeile), Bilder mit Abstand; stil: 'alt' = wie frueher */
     .gk { display:flex; align-items:center; gap:9px; height:46px; margin-top:5px; padding:0 9px; box-sizing:border-box; border-radius:23px; background:rgba(70,60,110,.5); -webkit-backdrop-filter:blur(18px) saturate(1.5); backdrop-filter:blur(18px) saturate(1.5); box-shadow:inset 0 .5px 0 rgba(255,255,255,.35), 0 6px 20px rgba(0,0,0,.25); }
+    .gk.innen { height:46px; margin:0; padding:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none; }
     .gk .pc { width:35px; padding:0; } .gk .sl:not(:last-child) .pc { margin-right:0; } .gk .av { width:35px; height:35px; }
     .gk .rg, .gk .rg img { width:32px; height:32px; }
   `;
@@ -1194,8 +1196,8 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     _r() {
       if (!this._h || !this._c) return;
       if (!this.shadowRoot) { const r = this.attachShadow({ mode: 'open' }); r.innerHTML = `<style>${CSS}</style><div class="row ${this._c.ausrichtung || 'mitte'}" style="padding-right:${+this._c.abstand_rechts || 0}px"></div>`; this._ev(r); }
-      const P = this._c.personen.map((id) => this._av(id)).join(''), html = this._c.stil === 'alt' ? P : `<div class="gk">${P}</div>`;
-      if (html !== this._k) { this.shadowRoot.querySelector('.row').innerHTML = html; this._k = html; window.dispatchEvent(new CustomEvent('personen-kapsel')); }
+      const P = this._c.personen.map((id) => this._av(id)).join(''), html = this._c.stil === 'alt' ? P : `<div class="gk${this._c.stil === 'innen' ? ' innen' : ''}">${P}</div>`;
+      if (html !== this._k) { this.shadowRoot.querySelector('.row').innerHTML = html; this._k = html; if (this._c.stil !== 'innen') window.dispatchEvent(new CustomEvent('personen-kapsel')); }
     }
     // v3.18: Personenbilder als kleine Kopie (108 px, JPEG) im Speicher des Geraets -> beim Neuladen sofort da statt leerer Rahmen;
     // das Original wird im Hintergrund geprueft und die Kopie bei Aenderung erneuert
@@ -1210,8 +1212,8 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       return hit || url;
     }
     // v3.44: solange die Warnkarte des Tickers offen ist, Leiste weich ausblenden (am iPhone ueberschneiden sie sich)
-    connectedCallback() { window.__personenKapsel = () => { const g = this.isConnected && this.shadowRoot && this.shadowRoot.querySelector('.gk'); return g ? g.getBoundingClientRect() : null; }; if (!this._wkf) { this._wkf = (e) => { const o = !!(e.detail && e.detail.offen); this.style.transition = 'opacity .25s'; this.style.opacity = o ? '0' : ''; this.style.pointerEvents = o ? 'none' : ''; }; } window.addEventListener('warnkarte-fenster', this._wkf); }
-    disconnectedCallback() { if (this._wkf) window.removeEventListener('warnkarte-fenster', this._wkf); }
+    connectedCallback() { if (this._c && this._c.stil === 'innen') return; window.__personenKarte = this; window.dispatchEvent(new CustomEvent('personen-kapsel')); window.__personenKapsel = () => { const g = this.isConnected && this.shadowRoot && this.shadowRoot.querySelector('.gk'); return g ? g.getBoundingClientRect() : null; }; if (!this._wkf) { this._wkf = (e) => { const o = !!(e.detail && e.detail.offen); this.style.transition = 'opacity .25s'; this.style.opacity = o ? '0' : ''; this.style.pointerEvents = o ? 'none' : ''; }; } window.addEventListener('warnkarte-fenster', this._wkf); }
+    disconnectedCallback() { if (window.__personenKarte === this) { window.__personenKarte = null; window.dispatchEvent(new CustomEvent('personen-kapsel')); } if (this._wkf) window.removeEventListener('warnkarte-fenster', this._wkf); }
     _more(id) { this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true })); }
     _ev(r) {
       let ht = null, held = false;
@@ -1219,7 +1221,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => r.addEventListener(n, () => clearTimeout(ht)));
       r.addEventListener('click', (e) => {
         const p = e.target.closest('[data-e]'); if (!p || held) return;
-        if (this._tt) { clearTimeout(this._tt); this._tt = null; this.style.display = 'none'; return; } // Doppeltippen: Leiste ausblenden
+        if (this._tt && this._c.stil !== 'innen') { clearTimeout(this._tt); this._tt = null; this.style.display = 'none'; return; } // Doppeltippen: Leiste ausblenden
         this._tt = setTimeout(() => { this._tt = null; this._more(p.dataset.e); }, 250);
       });
     }

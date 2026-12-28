@@ -1,3 +1,4 @@
+// akuthinweis-card v1.41 (28.12.2026): meldet der Kopfleiste, wo die Pille steht (iPad: Live-Werte weichen aus)
 // akuthinweis-card v1.40 (28.12.2026): richtet sich an der Glas-Kapsel der Personen aus
 // akuthinweis-card v1.39 (28.12.2026): „Enyaq vorklimatisieren?“ morgens nur noch bei höchstens 2 °C draußen (Wetterstation).
 // akuthinweis-card v1.38 (27.12.2026): Rauchalarm über das ganze Dashboard (alle Ansichten, alle Nutzer) mit „Verkleinern“ → Banner; neuer Melder = wieder volle Fläche; verschwindet erst, wenn alle Melder aus sind. Simulation im test-bereich.
@@ -513,7 +514,7 @@ class AkuthinweisCard extends HTMLElement {
   }
   _lage(klein) {
     const b = this._b; if (!b) return;
-    const clear = () => { for (const k of ['left', 'right', 'top', 'width', 'height', 'margin']) b.style[k] = ''; this._personenAus(false); };
+    const clear = () => { window.__akutPille = 0; for (const k of ['left', 'right', 'top', 'width', 'height', 'margin']) b.style[k] = ''; this._personenAus(false); };
     if (this._pos !== 'oben') { clear(); return; }
     const r = this._personen(); if (!r) { clear(); if (klein && b.classList.contains('breit')) b.style.width = this._pillW() + 'px'; return; }
     const vw = window.innerWidth, mitte = (r.top + r.bottom) / 2, breit = vw >= 700;
@@ -521,6 +522,7 @@ class AkuthinweisCard extends HTMLElement {
     if (!klein) { W = Math.min(520, vw - 20); H = 56; L = (vw - W) / 2; T = r.bottom + 14; }
     else if (breit) { W = this._pillW(); H = 34; L = r.right + 10; T = mitte - 17; }
     else { W = Math.min(520, vw - 20); H = 56; L = (vw - W) / 2; T = r.bottom + 14; }   // iPhone: bleibt Banner
+    window.__akutPille = klein && breit ? L + W : 0; window.dispatchEvent(new CustomEvent('personen-kapsel'));
     Object.assign(b.style, { left: L + 'px', right: 'auto', margin: '0', top: T + 'px', width: W + 'px', height: H + 'px' });
   }
   _pillW() {   // v1.31: Pille so breit wie Bild/Icon + Kurzwort (statt fest 118 px)
@@ -536,7 +538,7 @@ class AkuthinweisCard extends HTMLElement {
     el.style.transition = 'opacity .35s ease'; el.style.opacity = aus ? '0' : ''; el.style.pointerEvents = aus ? 'none' : '';
   }
   _breit() { if (this._b) this._b.classList.toggle('breit', this._c.breit ?? window.innerWidth >= 700); }
-  disconnectedCallback() { if (this._sicht) { document.removeEventListener('visibilitychange', this._sicht); this._sicht = null; } this._personenAus(false); if (this._resize) { window.removeEventListener('resize', this._resize); this._resize = null; }
+  disconnectedCallback() { window.__akutPille = 0; if (this._sicht) { document.removeEventListener('visibilitychange', this._sicht); this._sicht = null; } this._personenAus(false); if (this._resize) { window.removeEventListener('resize', this._resize); this._resize = null; }
     this._uhren(); this._host && this._host.remove(); this._akt = null; this._sig = ''; if (this._b) this._b.classList.add('weg'); }
   _uhren() { clearTimeout(this._tt); clearTimeout(this._tk); clearTimeout(this._td); clearTimeout(this._ts); }
 
@@ -618,7 +620,7 @@ class AkuthinweisCard extends HTMLElement {
   _gesehenWeg() { if (this._c.demo) { if (this._akt) (this._seen = this._seen || {})[this._akt.k] = Date.now(); } else this._merke(this._akt); this._weg(); }
   _ruhe(s) { let t = this._seen && this._seen[s.k]; if (t && typeof t === 'object') t = t.t; if (!t) return 0; const h = RUHE[s.k] ?? RUHE_STD; const rest = t + h * 3600e3 - Date.now(); return rest > 0 ? rest : 0; }
   _hinweis(txt) { this._sp.innerHTML = `<ha-icon icon="mdi:bell-sleep-outline" style="color:#aeaeb2"></ha-icon>${txt}`; this._sp.classList.add('on'); clearTimeout(this._ts); this._ts = setTimeout(() => this._sp.classList.remove('on'), 2200); }
-  _weg() { this._personenAus(false); this._uhren(); this._akt = null; this._b && this._b.classList.add('weg'); this._zu(); }
+  _weg() { window.__akutPille = 0; this._personenAus(false); this._uhren(); this._akt = null; this._b && this._b.classList.add('weg'); this._zu(); }
   _tap() {
     const s = this._akt; if (!s) return;
     if (this._b.classList.contains('klein') && !(s.bild || s.kam)) {   // Pille → wieder groß (v1.24: bei Person/Tier öffnet auch die Pille direkt den Stream)

@@ -1,3 +1,4 @@
+// schnellwahl-card v4.41 (28.12.2026): Live-Werte je Bereich (live), Laufendes (laeuft) und Zugriff (nutzer) fuer die Kopfleiste (kopf-leiste.js)
 // schnellwahl-card v4.40 (28.12.2026): meldet den aktuellen Bereich an die Glas-Kopfleiste (kopf-leiste.js), iPad-Pille sitzt hinter deren Kapsel
 // schnellwahl-card v4.39 (19.12.2026): Sprung zur Karte, wenn ein Bereich aktiv ist – je Bereich Option ziel: '<karten-tag>' (z. B. sauger-karte-card), Template kann sie mit '|@<karten-tag>' am Ende ueberschreiben; Karte landet direkt unter der Kopfzeile. Nicht aktiv oder Karte nicht da = wie bisher zur Ueberschrift.
 // schnellwahl-card v4.38 (17.12.2026): iPad-Kopf-Pille springt nach dem Neuladen nicht mehr – bleibt unsichtbar, bis ihre Lage 3 Bilder lang steht, und merkt sich die Lage fuers naechste Laden.
@@ -216,7 +217,7 @@
     setConfig(c) { this._c = Object.assign({ abstand: 8 }, c || {}); this._built = false; if (this._P) this._build(); if (this._subd) this._abo(); }
     getCardSize() { return 1; }
     getGridOptions() { return { columns: 'full', rows: 'auto' }; }
-    set hass(h) { this._hass = h; if (!this._built) this._build(); if (!this._subd && this.isConnected) this._abo(); }
+    set hass(h) { this._hass = h; if (window.__kopfLeiste && window.__kopfLeiste.hass) window.__kopfLeiste.hass(h); if (!this._built) this._build(); if (!this._subd && this.isConnected) this._abo(); }
     // v4.12: Templates der Bereiche (aktiv) live abonnieren
     _abo() {
       const I = this._items() || [], c = this._hass && this._hass.connection; if (!c) return;
@@ -250,7 +251,7 @@
       if (this._P && !this._P.isConnected) document.body.appendChild(this._P);
       if (String(this._c && this._c.scrollleiste || '').toLowerCase() === 'aus') setTimeout(() => this._ohneLeiste(), 400);
       if (this._hass && !this._subd) this._abo();
-      this._tg = null; setTimeout(() => { this._hide(); this._update(); }, 300); setTimeout(() => { this._hide(); this._update(); }, 1500);
+      this._act = -2; this._tg = null; setTimeout(() => { this._hide(); this._update(); }, 300); setTimeout(() => { this._hide(); this._update(); }, 1500);
     }
     disconnectedCallback() {
       this._aus();
@@ -276,7 +277,7 @@
     }
     _items() {
       const B = this._c.bereiche;
-      if (Array.isArray(B) && B.length) return B.map((b) => ({ name: b.name || b.heading || '', heading: b.heading, icon: b.icon, aktiv: b.aktiv, farbe: b.farbe, ziel: b.ziel }));
+      if (Array.isArray(B) && B.length) return B.map((b) => ({ name: b.name || b.heading || '', heading: b.heading, icon: b.icon, aktiv: b.aktiv, farbe: b.farbe, ziel: b.ziel, live: b.live }));
       return null; // automatisch aus den Ueberschriften
     }
     _build() {
@@ -555,7 +556,7 @@
         if (kt && kt.textContent !== nm) { kt.textContent = nm; kb.classList.add('neu'); clearTimeout(this._nt); this._nt = setTimeout(() => kb.classList.remove('neu'), 900); }
         if (ki && this._c.knopf_symbol !== 'fest') { const k = it && it.icon ? it.icon : 'mdi:view-grid-outline'; setIco(ki, k); }
         if (pt && pt.textContent !== nm) pt.textContent = nm; if (pi) setIco(pi, ic);
-        window.dispatchEvent(new CustomEvent('schnellwahl-bereich', { detail: { i, name: nm, icon: ic, kopf: this._kopf() } })); }
+        window.dispatchEvent(new CustomEvent('schnellwahl-bereich', { detail: { i, name: nm, icon: ic, kopf: this._kopf(), live: it && it.live, laeuft: this._c.laeuft, nutzer: this._c.nutzer } })); }
       const row = r.getElementById('row'), bs = [...row.querySelectorAll('button')]; bs.forEach((b, k) => b.classList.toggle('on', k === i));
       const b = bs[i], ln = r.getElementById('lens');
       // v2.1: Glas-Linse gleitet unter den aktiven Reiter
