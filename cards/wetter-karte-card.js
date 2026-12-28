@@ -1,3 +1,4 @@
+// wetter-karte-card v2.82 (28.12.2026): eigene animierte Symbole fuer Sonnenaufgang/-untergang (halbe Sonne am Horizont, Pfeil wippt) – bei icon_stil optimiert/weich/flach erschien dort das Unwetter-Dreieck
 // wetter-karte-card v2.81 (28.12.2026): Umschalter wie beim Alarm – gewaehlter Teil gleitet (bewegung.js), auch ziehbar
 // wetter-karte-card v2.80 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // wetter-karte-card v2.79 (28.12.2026): aktuelle Temperatur rollt Ziffer fuer Ziffer (bewegung.js)
@@ -574,6 +575,12 @@
     const g = `<defs><linearGradient id="${id}" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".45" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient></defs>`;
     return big ? g + `<circle cx="32" cy="32" r="10.5" stroke="${c[2]}" stroke-miterlimit="10" stroke-width=".5" fill="url(#${id})"/><path d="M32,15.71V9.5m0,45V48.29M43.52,20.48l4.39-4.39M16.09,47.91l4.39-4.39m0-23-4.39-4.39M47.91,47.91l-4.39-4.39M15.71,32H9.5m45,0H48.29" fill="none" stroke="${c[3]}" stroke-linecap="round" stroke-miterlimit="10" stroke-width="3"><animateTransform attributeName="transform" dur="45s" values="0 32 32; 360 32 32" repeatCount="indefinite" type="rotate"/></path>`
       : g + `<circle cx="19" cy="24" r="5" stroke="${c[2]}" stroke-miterlimit="10" stroke-width=".5" fill="url(#${id})"/><path d="M19,15.67V12.5m0,23V32.33m5.89-14.22,2.24-2.24M10.87,32.13l2.24-2.24m0-11.78-2.24-2.24M27.13,32.13l-2.24-2.24M7.5,24h3.17M30.5,24H27.33" fill="none" stroke="${c[3]}" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2"><animateTransform attributeName="transform" type="rotate" values="0 19 24; 360 19 24" dur="45s" repeatCount="indefinite"/></path>`; };
+  // v2.82: Sonnenauf-/-untergang – halbe Sonne am Horizont, Pfeil wippt nach oben (golden) bzw. unten (Abendrot)
+  const oHoriz = (up) => { const id = 'oh' + (++oN), c = up ? OSUN.normal : OSUN.rot;
+    return `<defs><linearGradient id="${id}" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".45" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient><clipPath id="${id}c"><rect x="0" y="0" width="64" height="37"/></clipPath></defs>` +
+      `<g clip-path="url(#${id}c)"><circle cx="32" cy="37" r="10.5" fill="url(#${id})" stroke="${c[2]}" stroke-width=".5"/><path d="M32 20.5V15.5M43.7 25.3L47.2 21.8M20.3 25.3L16.8 21.8M48.5 35.5H53.5M15.5 35.5H10.5" fill="none" stroke="${c[3]}" stroke-width="3" stroke-linecap="round"/></g>` +
+      `<line x1="10" y1="40" x2="54" y2="40" stroke="#e6effc" stroke-width="3" stroke-linecap="round"/>` +
+      `<path d="${up ? 'M26 54.5L32 48.5L38 54.5' : 'M26 48.5L32 54.5L38 48.5'}" fill="none" stroke="${c[3]}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><animateTransform attributeName="transform" type="translate" values="${up ? '0 1.5;0 -1;0 1.5' : '0 -1;0 1.5;0 -1'}" dur="2.4s" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" repeatCount="indefinite"/></path>`; };
   // Mond (N2): echte Phase, zarte Krater, wiegt langsam (A7); sterne = 2 goldene Funkelsterne (A8)
   let wpN = 0; // v2.43: IDs der Windpfeil-Verlaeufe
   const oMoon = (cx, cy, r, k, zu, sterne) => { const id = 'om' + (++oN); k = Math.max(0, Math.min(1, isNaN(k) ? 0.5 : k));
@@ -595,6 +602,8 @@
       `<defs><linearGradient id="${id}" x1="26.74" y1="37.88" x2="35.76" y2="53.52" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd60a"/><stop offset="1" stop-color="#ff9f0a"/></linearGradient></defs><polygon points="${P}" stroke="#ffb800" stroke-width=".5" fill="url(#${id})" opacity="0"><animate attributeName="opacity" values="0;0;1;.15;1;.6;0;0" ${OKT}/></polygon><polygon points="${P}" fill="#fffbe6" opacity="0"><animate attributeName="opacity" values="0;0;.9;0;.9;0;0;0" ${OKT}/></polygon>`; };
   const oIcon = (c, o) => { let b = '';
     switch (c) {
+      case 'sunrise': b = oHoriz(true); break;
+      case 'sunset': b = oHoriz(false); break;
       case 'sunny': b = oSun(true, o.sonne); break;
       case 'clear-night': b = oMoon(32, 32, 15, o.k, o.zu, true); break;
       case 'partlycloudy': b = oSun(false, o.sonne) + oCloud(false, 0); break;
@@ -842,7 +851,7 @@
     _wo(klein) { const H = this._hass && this._hass.states, m = H && H[this._c.mond_entity || 'sensor.astroweather_moon_phase'], ph = H && H[this._c.mondphase_entity || 'sensor.mondphase_elm'];
       return { klein, flach: this._c.icon_stil === 'flach', dreht: !!this._c.sonne_dreht, k: m ? parseFloat(m.state) / 100 : NaN, zu: ph ? /waxing|first|new/.test((ph.attributes && ph.attributes.phase) || ph.state) : true }; }
     _img(cond) {
-      if (this._c.icon_stil === 'optimiert') return `<span class="si" data-ok="1">${oIcon(cond, this._wo(true))}</span>`;
+      if (this._c.icon_stil === 'optimiert' || (/^(weich|flach)$/.test(this._c.icon_stil || '') && /^sun(rise|set)$/.test(cond))) return `<span class="si" data-ok="1">${oIcon(cond, this._wo(true))}</span>`;
       if (/^(weich|flach)$/.test(this._c.icon_stil || '')) return `<span class="si" data-ok="1">${wIcon(cond, this._wo(true))}</span>`;
       const p = this._c.icons_path;
       if (!p) return ico(MDI[cond] || 'mdi:weather-cloudy');
