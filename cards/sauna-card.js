@@ -1,3 +1,4 @@
+// sauna-card v2.85 (28.12.2026): Ambiente-Pille nur farbig, wenn Bankbeleuchtung oder Lampe an ist, sonst Glas
 // sauna-card v2.84 (28.12.2026): Ambiente-Pille in der Farbe der Auswahl (Afrika orange, Wald gruen, Curacao blau, Berge eisblau, Oman magenta)
 // sauna-card v2.83 (28.12.2026): Umschalter wie beim Alarm – gewaehlter Teil gleitet (bewegung.js), auch ziehbar (Ambiente)
 // sauna-card v2.82 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
@@ -767,7 +768,8 @@
         licht += `<div class="r${this._lopen[k] ? ' open' : ''}" data-lx="${k}"><div class="bd" data-toggle="${esc(E[k])}">${ico(ic, lc)}</div><div class="nm">${n}</div><div class="st"${on ? '' : ' style="color:var(--secondary-text-color)"'}>${br}${PM}</div>${ex}</div>`;
       });
       const am = this._s('ambiente');
-      if (am) licht += `<div class="r" data-more="${esc(E.ambiente)}"><div class="bd">${ico('phu:twinkly-spritzer')}</div><div class="nm">Ambiente</div><div class="seg">${(am.attributes.options || []).map((o) => `<button class="${o === am.state ? 'on' : ''}" data-amb="${esc(o)}"${AMB[o] ? ` style="--pb:${AMB[o][0]};--pt:${AMB[o][1]}"` : ''}>${esc(o)}</button>`).join('')}</div></div>`;
+      const lan = ['bank', 'lampe'].some((k) => (this._s(k) || {}).state === 'on'); // v2.85: Farbe nur bei Licht an, sonst Glas
+      if (am) licht += `<div class="r" data-more="${esc(E.ambiente)}"><div class="bd">${ico('phu:twinkly-spritzer')}</div><div class="nm">Ambiente</div><div class="seg">${(am.attributes.options || []).map((o) => `<button class="${o === am.state ? 'on' : ''}" data-amb="${esc(o)}"${lan && AMB[o] ? ` style="--pb:${AMB[o][0]};--pt:${AMB[o][1]}"` : ''}>${esc(o)}</button>`).join('')}</div></div>`;
       out.push(this._fold('licht', 'Licht und Ambiente', 'mdi:lightbulb-outline', licht));
 
       /* ---------- Saison ---------- */
