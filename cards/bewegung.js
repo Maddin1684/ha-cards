@@ -1,3 +1,4 @@
+// bewegung.js v2.0 (28.12.2026): Zahlenwechsel mit den Kennwerten von iOS 26 (SwiftUI numericText): Federn, Unschaerfe, Verkleinern, Versatz je Zeichen; Rest gleitet an seinen Platz
 // bewegung.js v1.9 (28.12.2026): Zahlenwechsel fliessender – alte und neue Ziffer als eine weiche Bewegung (0,85 s), ohne Nachfedern
 // bewegung.js v1.8 (28.12.2026): Werte wechseln wie bei Apple – nur die geaenderten Ziffern, alte rutscht unscharf weg, neue federt nach (statt Walze ueber alle Zwischenziffern)
 // bewegung.js v1.7 (28.12.2026): Umschalter in Glas (--auswahl-pille), Pille wechselt beim Gleiten die Farbe, wenn der Knopf eine eigene hat (--pb/--pt)
@@ -11,7 +12,7 @@
 // Eine Datei fuer alle Karten: Die Karten rufen window.__rolle / window.__wechsel nur auf, wenn es sie gibt – ohne diese Ressource laeuft alles wie vorher.
 // Bewegt wird nur beim Tippen oder wenn sich ein Wert aendert, nur transform/opacity, nie ausserhalb des Bildschirms; 'Bewegung reduzieren' schaltet alles ab.
 (() => {
-  if (window.__bewegung) return; window.__bewegung = '1.9';
+  if (window.__bewegung) return; window.__bewegung = '2.0';
   // Rundung aller Kaesten in den Karten – nur hier aendern (Karten nutzen var(--kasten-rundung, 18px))
   document.documentElement.style.setProperty('--kasten-rundung', '18px');
   document.documentElement.style.setProperty('--auswahl-pille', 'rgba(255,255,255,.2)'); // gewaehlter Teil aller Umschalter (Glas)
@@ -137,34 +138,42 @@
   const WERT = /^\s*[−-]?\d[\d.,]*(?:[\s\u00a0\u202f]*(?!Uhr|Min|Sek|Std|min|s\b|h\b)[^\d\s:][^\d:]{0,7})?\s*$/, ZAHL = /[−-]?\d[\d.,]*/;
   const wert = (t) => parseFloat(ZAHL.exec(t)[0].replace('−', '-').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || 0;
   const LAUF = new Set();
-  const ende = (l) => { if (!LAUF.delete(l)) return; clearTimeout(l.t); if (l.w.parentNode) l.w.replaceWith(l.n); };
+  const ende = (l) => { if (!LAUF.delete(l)) return; clearTimeout(l.t); l.auf.forEach((f) => f()); if (l.w.parentNode) l.w.replaceWith(l.n); };
   const texte = (el) => { const L = [], W = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeType === 1 ? (/^(svg|style|script|ha-icon|input)$/.test(n.localName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP) : NodeFilter.FILTER_ACCEPT) });
     while (W.nextNode()) L.push(W.currentNode); return L; };
-  // v1.8: wie Apple (numericText) – nur die geaenderte Ziffer wechselt, steigend nach oben, fallend nach unten
-  // v1.9: alte und neue Ziffer laufen als eine Bewegung (gleiche Zeit, gleiche Kurve, sanfter An- und Auslauf, kein Nachfedern), weich ineinander geblendet
-  const FLUSS = 'cubic-bezier(.45,.05,.15,1)';
-  const tausch = (z, g, o, auf, i) => {
-    const h = auf ? 1 : -1, zeit = { duration: 850, delay: i * 50, fill: 'both' }; if (!z.offsetHeight) return 0;
-    const lauf1 = (el, K, bl) => { el.style.willChange = 'transform, opacity, filter'; el.animate(K, { ...zeit, easing: FLUSS }); el.animate(bl, { ...zeit, easing: 'linear' }); };
-    if (o) { const a = document.createElement('rz-a'); a.setAttribute('aria-hidden', 'true'); a.style.cssText = 'position:absolute;left:0;top:0;display:block'; a.textContent = o; z.append(a);
-      lauf1(a, [{ transform: 'translateY(0) scale(1)' }, { transform: `translateY(${-h * 62}%) scale(.88)` }], [{ opacity: 1, filter: 'blur(0px)' }, { opacity: 0.5, filter: 'blur(1.2px)', offset: 0.27 }, { opacity: 0, filter: 'blur(3px)', offset: 0.48 }, { opacity: 0, filter: 'blur(3px)' }]); }
-    g.style.display = 'inline-block';
-    lauf1(g, [{ transform: `translateY(${h * 62}%) scale(.88)` }, { transform: 'translateY(0) scale(1)' }], [{ opacity: 0, filter: 'blur(3px)' }, { opacity: 0, filter: 'blur(3px)', offset: 0.12 }, { opacity: 0.6, filter: 'blur(1.2px)', offset: 0.36 }, { opacity: 1, filter: 'blur(0px)', offset: 0.62 }, { opacity: 1, filter: 'blur(0px)' }]);
-    return 850 + i * 50;
-  };
+  // v2.0: Ablauf und Werte wie SwiftUI numericText in iOS 26 (Kennwerte aus github.com/jeroen-meijer/cupertino_numeric_text, MIT):
+  // gleicher Anfang und gleiches Ende bleiben stehen (und gleiten an ihren neuen Platz), alles dazwischen wechselt, Zeichen fuer Zeichen versetzt
+  const NT = { dauer: 800, gross: 51 / 128, blur: 0.25, weg: 19 / 32, versatz: 119, spanne: 160 };
+  const federn = (m, k, c) => { const w = Math.sqrt(k / m), d = c / (2 * Math.sqrt(k * m)); // Ausschlag 0 -> 1 zur Zeit t (s)
+    if (d > 0.99) return (t) => 1 - (1 + w * t) * Math.exp(-w * t); const wd = w * Math.sqrt(1 - d * d); return (t) => 1 - Math.exp(-d * w * t) * (Math.cos(wd * t) + d * w / wd * Math.sin(wd * t)); };
+  const BLENDE = federn(1, 344, 37), WEG = federn(2, 470, 34), PLATZ = federn(1, 157.91, 25.13), BILDER = Array.from({ length: 33 }, (_, i) => i / 32);
+  const messer = document.createElement('canvas').getContext('2d'), tinte = new Map();
+  const tinteVon = (el) => { const c = getComputedStyle(el), h = el.offsetHeight, f = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`, k = f + h; let t = tinte.get(k); if (t) return t; // Hoehe und Mitte der Ziffern
+    const fs = parseFloat(c.fontSize) || 14; let a = fs * 0.71, mitte = h / 2; try { messer.font = f; const m = messer.measureText('0'); if (m.actualBoundingBoxAscent) { a = m.actualBoundingBoxAscent; mitte = (h - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent - a / 2; } } catch (x) {}
+    t = { h: a, mitte }; if (tinte.size > 60) tinte.clear(); tinte.set(k, t); return t; };
+  const zeichen = (el, kommt, auf, ti, delay) => { const r = auf ? 1 : -1, W = NT.weg * ti.h * r; el.style.transformOrigin = `50% ${ti.mitte}px`; el.style.willChange = 'transform, opacity, filter';
+    el.animate(BILDER.map((u) => { const t = u * NT.dauer / 1000, f = u === 1 ? 1 : Math.min(1, BLENDE(t)), g = u === 1 ? 1 : WEG(t), da = kommt ? f : 1 - f, y = kommt ? W * (1 - g) : -W * g;
+      return { opacity: da, transform: `translateY(${y.toFixed(2)}px) scale(${(NT.gross + (1 - NT.gross) * da).toFixed(4)})`, filter: `blur(${(NT.blur * ti.h * (1 - da)).toFixed(2)}px)` }; }), { duration: NT.dauer, delay, fill: 'both', easing: 'linear' }); };
+  const gleit = (el, dx, art) => { if (Math.abs(dx) < 0.3) return null; return el.animate(BILDER.map((u) => { const v = u === 1 ? 0 : dx * (1 - PLATZ(u * 0.8)); return art === 'left' ? { left: v.toFixed(2) + 'px' } : { transform: `translateX(${v.toFixed(2)}px)` }; }), { duration: 800, easing: 'linear' }); };
+  const neuesEl = (n, css, t) => { const e = document.createElement(n); e.style.cssText = css; if (t != null) e.textContent = t; return e; };
+  const wertW = (t) => wert(t) * (/\dk?[\s\u00a0\u202f]*k[WV]/.test(t) ? 1000 : 1); // 950 W -> 1,2 kW steigt
   const roll = (n, a, b) => {
-    const p = n.parentElement; if (!p || !sichtbar(p)) return;
-    const w = document.createElement('rz-w'), l = { w, n, t: 0 }; w.style.cssText = 'white-space:pre';
-    const nk = (x) => (x.match(/,\d+/) || [''])[0].length;
-    if (nk(a) !== nk(b) || a.replace(ZAHL, '').trim() !== b.replace(ZAHL, '').trim()) { // andere Einheit (W -> kW): ganzer Wert blendet weich ueber
-      w.style.display = 'inline-block'; w.textContent = b; n.replaceWith(w); LAUF.add(l);
-      w.animate([{ opacity: 0, transform: 'translateY(30%)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 480, easing: WEICH }); l.t = setTimeout(() => ende(l), 500); return; }
-    const auf = wert(b) >= wert(a), A = a.trimEnd(), B = b.trimEnd(), off = A.length - B.length, st = [];
-    [...B].forEach((c, i) => { const o = A[i + off] === undefined ? '' : A[i + off]; if (o === c) { w.append(c); return; }
-      const z = document.createElement('rz-z'), g = document.createElement('rz-g'); z.style.cssText = 'display:inline-block;position:relative;white-space:pre'; g.textContent = c; z.append(g); w.append(z); st.push([z, g, o]); });
-    if (!st.length) return;
-    n.replaceWith(w); LAUF.add(l); let m = 0; st.forEach(([z, g, o], i) => { m = Math.max(m, tausch(z, g, o, auf, i)); });
-    l.t = setTimeout(() => ende(l), m + 30);
+    const p = n.parentElement; if (!p || !sichtbar(p)) return; const IB = 'display:inline-block;white-space:pre', A = [...a], B = [...b], auf = wertW(b) >= wertW(a);
+    let v = 0; const kurz = Math.min(A.length, B.length); while (v < kurz && A[v] === B[v]) v++; let e = 0; while (e < kurz - v && A[A.length - 1 - e] === B[B.length - 1 - e]) e++;
+    const w = neuesEl('rz-w', 'white-space:pre'), l = { w, n, t: 0, auf: [] }, nachbarn = [...p.children].filter((x) => x.localName !== 'style').slice(0, 5);
+    const baue = (Z) => { const V = v ? neuesEl('rz-g', IB, Z.slice(0, v).join('')) : null, M = Z.slice(v, Z.length - e).map((c) => neuesEl('rz-g', IB, c)), E = e ? neuesEl('rz-g', IB, Z.slice(Z.length - e).join('')) : null; w.replaceChildren(...[V, ...M, E].filter(Boolean)); return { V, M, E }; };
+    const x = (el) => el.getBoundingClientRect().left;
+    const alt = baue(A); n.replaceWith(w); LAUF.add(l); // kurz der alte Wert, um die alten Plaetze zu messen (wird nie gezeigt)
+    const xV = alt.V && x(alt.V), xE = alt.E && x(alt.E), xM = alt.M.map(x), xN = nachbarn.map(x);
+    const jetzt = baue(B), anker = neuesEl('rz-n', `${IB};position:relative;width:0`, '\u200b'); anker.setAttribute('aria-hidden', 'true'); w.prepend(anker);
+    const x0 = x(anker), ti = tinteVon(anker), versatz = (k) => (k < 2 ? 0 : Math.min(NT.versatz, NT.spanne / (k - 1)));
+    const dV = jetzt.V ? xV - x(jetzt.V) : 0, dE = jetzt.E ? xE - x(jetzt.E) : 0, dN = nachbarn.map((k, i) => xN[i] - x(k));
+    const sG = versatz(alt.M.length), sK = versatz(jetzt.M.length);
+    alt.M.forEach((g, i) => { g.style.cssText = `position:absolute;top:0;left:${(xM[i] - x0).toFixed(2)}px;white-space:pre`; anker.append(g); zeichen(g, false, auf, ti, i * sG); });
+    jetzt.M.forEach((g, i) => zeichen(g, true, auf, ti, i * sK));
+    if (jetzt.V) gleit(jetzt.V, dV); if (jetzt.E) gleit(jetzt.E, dE);
+    nachbarn.forEach((k, i) => { if (Math.abs(dN[i]) < 0.3 || getComputedStyle(k).position !== 'static') return; k.style.position = 'relative'; const an = gleit(k, dN[i], 'left'); l.auf.push(() => { if (an) an.cancel(); k.style.position = ''; }); }); // Einheit daneben rutscht mit statt zu springen
+    l.t = setTimeout(() => ende(l), NT.dauer + NT.spanne + 30);
   };
   window.__rolle = (el) => {
     if (!el) return null; [...LAUF].forEach((l) => { if (!l.w.isConnected || el.contains(l.w)) ende(l); });
