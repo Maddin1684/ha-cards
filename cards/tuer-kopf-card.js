@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.33 (28.12.2026): Haustür – gelber Hinweis, wenn die Tuer geoeffnet wurde, obwohl das Schloss 'abgeschlossen' meldet (Knauf nicht bis zum Anschlag gedreht); Tasten bieten dann Abschliessen an.
 // tuer-kopf-card v4.32 (28.12.2026): personen-leiste-card – Leuchten wieder raus (macht jetzt auf allen Geraeten die Kopf-Kapsel)
 // tuer-kopf-card v4.31 (28.12.2026): personen-leiste-card – Status-Symbole ragen nicht mehr aus der Glas-Kapsel
 // tuer-kopf-card v4.30 (28.12.2026): personen-leiste-card – Glas-Kapsel leuchtet auf dem iPad leise in der Farbe des Akuthinweises (Ereignis akut-licht)
@@ -346,6 +347,15 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       else if (aktiv && da && v === 'unlocked' && rest > 0) t = 'Schließt in ' + (rest > 60 ? `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}&nbsp;Min.` : `${rest}&nbsp;Sek.`) + ' ab';
       else if (aktiv && da && (v === 'locking' || frisch)) t = 'Wird abgeschlossen …';
       else if (aktiv && da) { col = Y; ic = 'mdi:lock-alert'; t = 'Nicht abgeschlossen'; u = weg ? 'Schloss nicht erreichbar' : 'bitte von Hand abschließen'; }
+      // v4.33: Tuer war offen, Schloss meldet trotzdem 'abgeschlossen' -> Anzeige kann nicht stimmen. Bleibt, bis das Schloss einen neuen Zustand meldet.
+      // Zeiten aus dem Verlauf (__echtSeit), damit ein HA-Neustart nichts ausloest; 5 s Luft, weil das Schloss sich oft erst nach der Tuer meldet
+      let falsch = false;
+      if (zu && to && (offen || to.state === 'off')) {
+        const neu = () => this._schloss(), tz = window.__echtSeit(H, S.tuer, neu), sz = window.__echtSeit(H, S.entity, neu);
+        const k = sz + '|' + tz, F = this._ff && (this._ff.k === k || (this._ff.an && this._ff.sz === sz)) ? this._ff : (this._ff = { k, sz, ab: Math.max(tz + 5000, Date.now() + 1500) });
+        if (offen || tz > sz) { const w = F.ab - Date.now(); clearTimeout(this._ft2); if (w > 0) this._ft2 = setTimeout(neu, w + 50); else falsch = F.an = true; }
+      }
+      if (falsch) { col = Y; ic = 'mdi:lock-alert'; t = 'Schloss meldet falsch „Abgeschlossen“'; u = offen ? 'Tür ist offen – bitte Schloss prüfen' : 'Tür wurde geöffnet – bitte Schloss prüfen'; }
       // v4.22: automatisch aufgeschlossen (Rauchmelder / Feuerwehreinsatz) – Helfer grund: 'Rauchmelder|02:13' bzw. 'Einsatz|02:13'
       const gr = S.grund && H.states[S.grund] ? String(H.states[S.grund].state).split('|') : [];
       if (gr.length === 2) { const ein = gr[0] === 'Einsatz', w = ein ? 'Feuerwehreinsatz' : 'Rauchmelder'; col = Y;
@@ -372,7 +382,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       if (!div.querySelector('.st')) ['right:0;width:112px', 'left:0;width:54px'].forEach((lageCss) => { const b = document.createElement('button'); b.className = 'st'; b.type = 'button'; b.setAttribute('aria-label', 'Haustür auf- oder abschließen');
         b.style.cssText = lageCss + ';position:absolute;top:0;height:44px;margin:0;padding:0;border:0;background:none;box-shadow:none;outline:none;cursor:pointer;z-index:1;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none';
         b.addEventListener('click', (ev) => { ev.stopPropagation(); if (L.ziel) return; L.auf = !L.auf; L.sicher = 0; this._schloss(); }); div.appendChild(b); });
-      this._schlossTasten(div, S, L, { offen, zu, weg });
+      this._schlossTasten(div, S, L, { offen, zu: zu && !falsch, weg });
       let ln = div.querySelector('.sl'); if (!t) { if (ln) ln.remove(); return; }
       if (!ln) { ln = document.createElement('div'); ln.className = 'sl'; ln.style.cssText = 'padding:0 4px 8px 56px;margin-top:-2px;font-size:12px;line-height:1.35;font-variant-numeric:tabular-nums'; div.insertBefore(ln, div.querySelector('.sa')); }
       const hh = `<b style="font-weight:500;display:block">${t}</b>${u ? `<small style="display:block;opacity:.85">${u}</small>` : ''}`;
