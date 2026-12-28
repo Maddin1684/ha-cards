@@ -48,7 +48,8 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Werte rollen: Nur geänderte Ziffern gleiten weich weiter, nur reine Werte (Zahl + Einheit), keine Uhrzeiten/Dauern. In Karten: `const r = window.__rolle && window.__rolle(el); … Inhalt setzen … r && r();`.
 - Symbolwechsel (Türen/Fenster, Schloss): altes Symbol zieht sich zusammen, neues federt auf, Zeile färbt sich in 0,45 s. `window.__wechsel(el, art)`.
 - Bewegt wird nur beim Tippen oder bei Wertänderung, nur sichtbare Elemente, nie dauernd; „Bewegung reduzieren“ schaltet alles ab.
-- Im Test (`test-bereich`): Innenkästen mit Rundung 18 statt 10 (`formen-test-card`), Alarm-Schalter als gleitende Kapsel in voller Farbe (`alarm-kompakt-card` Option `kapsel: true`, `demo: true` schaltet nichts). Schriften bleiben wie bisher.
+- Alarm-Schalter (`alarm-kompakt-card`, `kapsel: true`): gewählter Modus als gleitende Pille in voller Farbe (Rundung 10, Spur 12), auch ziehbar. Beim Antippen gleitet sie sofort mit, grau bis zur Bestätigung, Farbe erst mit dem echten Zustand; Rückfrage als zwei gleich breite Knöpfe. `demo: true` schaltet nichts.
+- Rundung der Innenkästen bleibt 10 (14 und 18 geprüft und verworfen am 28.12.2026), Schriften bleiben.
 
 ## Aktionspillen (oben rechts)
 

@@ -1,3 +1,4 @@
+// alarm-kompakt-card v1.21 (28.12.2026): Auswahlpille mit Rundung 10 wie die Kaesten; live in beiden Dashboards (kapsel: true)
 // alarm-kompakt-card v1.20 (28.12.2026): Kapsel gleitet beim Antippen sofort mit (grau bis bestaetigt), Rueckfrage als zwei gleich breite Knoepfe, 'Abwesend' mit mehr Luft auf schmalen Karten
 // alarm-kompakt-card v1.19 (28.12.2026): Option kapsel: true – gewaehlter Modus als gleitende Kapsel in voller Farbe (auch ziehbar), Option demo: true schaltet nichts
 // alarm-kompakt-card v1.18 (22.12.2026): 'Uhr' in der seit-Zeile faellt weg, wenn es nicht mehr in die Zeile passt (iPad), statt allein umzubrechen; sehr schmal: Wochentag kurz (Do), dann ohne 'seit'.
@@ -68,8 +69,8 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .sg ha-icon { --mdc-icon-size:16px; display:flex; }
     .sg.pend { box-shadow:inset 0 0 0 1px rgba(255,255,255,.35); color:var(--primary-text-color); }
     /* v1.19: Option kapsel – volle Farbe wie bisher, aber als gleitende Kapsel */
-    .seg.kap { grid-template-columns:minmax(0,1fr) minmax(0,1.62fr) minmax(0,1.24fr); position:relative; border-radius:20px; touch-action:pan-y; } .seg.kap .sg { position:relative; border-radius:18px; background:none !important; padding:9px 0; }
-    .kp { position:absolute; top:2px; bottom:2px; left:0; width:0; border-radius:18px; box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 2px 8px rgba(0,0,0,.28); transition:transform .45s cubic-bezier(.3,1.25,.5,1), width .45s cubic-bezier(.3,1.25,.5,1), background-color .35s, opacity .2s; }
+    .seg.kap { grid-template-columns:minmax(0,1fr) minmax(0,1.62fr) minmax(0,1.24fr); position:relative; border-radius:12px; touch-action:pan-y; } .seg.kap .sg { position:relative; border-radius:10px; background:none !important; padding:9px 0; }
+    .kp { position:absolute; top:2px; bottom:2px; left:0; width:0; border-radius:10px; box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 2px 8px rgba(0,0,0,.28); transition:transform .45s cubic-bezier(.3,1.25,.5,1), width .45s cubic-bezier(.3,1.25,.5,1), background-color .35s, opacity .2s; }
     .seg.kap .sg.pend { box-shadow:none; } .seg.kap .sg.vor { color:#fff; } .seg.kap .sg.war { color:var(--secondary-text-color) !important; }
     .seg.kap + #al + .cf .cfi { gap:8px; } .seg.kap + #al + .cf #cft { display:none; } .seg.kap + #al + .cf .cb { flex:1 1 0; min-width:0; height:34px; border-radius:17px; font-size:14px; }
     @container (max-width: 330px) { .seg.kap .sg { font-size:13px; gap:4px; } .seg.kap .sg ha-icon { --mdc-icon-size:14px; } }
