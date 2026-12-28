@@ -1,3 +1,4 @@
+// schnellwahl-card v4.45 (28.12.2026): auch auf dem iPhone in der Kopf-Kapsel (modus: pille, pille_pos: kopf; Raster dort 4 Spalten). Daumen-Kapsel archiviert: modus: knopf holt sie unveraendert zurueck
 // schnellwahl-card v4.44 (28.12.2026): „Ganz nach oben“ im breiten Raster so hoch wie die anderen Kacheln
 // schnellwahl-card v4.43 (28.12.2026): Kopf-Pille (pille_pos: kopf) sitzt in der Kopf-Kapsel (kopf-leiste.js), das Raster waechst aus der Kapsel heraus; ohne Kapsel wie bisher eigene Pille
 // schnellwahl-card v4.42 (28.12.2026): Live-Werte wieder raus (live, laeuft, nutzer) – die Kopfleiste zeigt stattdessen Akuthinweise
@@ -147,6 +148,7 @@
     .pa.kopf.warte { opacity:0 !important; pointer-events:none !important; transition:none !important; } /* v4.38: erst zeigen, wenn die Lage steht */
     .pa.inkl { display:none !important; } .dim.inkl { background:none; } /* v4.43 */
     .raster.inkl.glas { background:none; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none; border-radius:0 0 28px 28px; padding:4px 10px 12px; width:min(660px, calc(100vw - 24px)); transition:opacity .15s; } .raster.inkl.oben, .raster.inkl.oben.offen { transform:translateX(-50%); }  .raster.inkl.offen { transition:opacity .25s .12s; }
+    @media (max-width:639px) { .raster.inkl.breit { grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; } .raster.inkl.breit button, .raster.inkl.breit .ob { height:62px; } }
     .raster.breit { grid-template-columns:repeat(7, minmax(0,1fr)); width:min(780px, calc(100vw - 24px)); }
     .raster.breit button { height:68px; font-size:10.5px; }
     .raster button.akt.on::after { bottom:3px; height:2px; } /* v4.27: Strich unter der Statuszeile */
@@ -359,7 +361,7 @@
         new MutationObserver(sync).observe(bar, { attributes: true, attributeFilter: ['class'] }); sync();
         const auf = (wo) => { this._offen = true; this._hov = true; clearTimeout(this._ht); ra.classList.remove('oben', 'rechts'); ra.classList.add(wo);
           if (wo === 'oben') ra.style.top = (this._headerBottom() + (this._kopf() ? 8 : 52)) + 'px'; else ra.style.top = '';
-          const inK = this._inK && wo === 'oben'; ra.classList.toggle('inkl', inK); dim.classList.toggle('inkl', inK); if (inK) { const g = window.__kopfLeiste.raster(ra.offsetHeight, ra.offsetWidth); if (g) { ra.style.top = g.oben + 'px'; ra.style.left = g.mitte + 'px'; } } else ra.style.left = '';
+          const inK = this._inK && wo === 'oben'; ra.classList.toggle('inkl', inK); dim.classList.toggle('inkl', inK); dim.style.top = inK ? this._headerBottom() + 'px' : ''; if (inK) { const g = window.__kopfLeiste.raster(ra.offsetHeight, ra.offsetWidth); if (g) { ra.style.top = g.oben + 'px'; ra.style.left = g.mitte + 'px'; } } else ra.style.left = '';
           if (this._schiene()) ra.style.setProperty('--sw-top', (this._headerBottom() + 10) + 'px');
           this._mark(this._act); [dim, ra, ...fx].forEach((e) => e.classList.add('offen')); window.dispatchEvent(new CustomEvent('haptic', { detail: 'light' })); };
         this._zu = () => { if (!this._offen) return; this._offen = false; [dim, ra, ...fx].forEach((e) => e.classList.remove('offen')); if (this._inK) window.__kopfLeiste.raster(0); this._hov = false; this._update(); };
@@ -374,7 +376,7 @@
     }
     // v4.43: aktuellen Bereich an die Kopf-Kapsel geben; klappt das, entfaellt die eigene Pille
     _anK() { const K = window.__kopfLeiste, r = this._P && this._P.shadowRoot, pa = r && r.getElementById('pa'); if (!pa || !this._kopf() || !this.isConnected || !K || !K.auswahl || !K.gilt()) return;
-      const I = this._items() || [], it = this._act >= 0 ? I[this._act] : null; this._inK = K.auswahl(this, { name: it ? it.name : 'Start', icon: (it && it.icon) || 'mdi:home', namen: ['Start', ...I.map((x) => x.name)], auf: () => this._umK && this._umK() }); pa.classList.toggle('inkl', this._inK); }
+      const I = this._items() || [], it = this._act >= 0 ? I[this._act] : null; this._inK = K.auswahl(this, { name: it ? it.name : 'Start', icon: (it && it.icon) || 'mdi:home', namen: ['Start', ...I.map((x) => x.name)], auf: () => this._umK && this._umK(), zu: () => this._zu && this._zu() }); pa.classList.toggle('inkl', this._inK); }
     _schiene() { return String(this._c.raster || '').toLowerCase() === 'schiene'; }
     _knopf() { return /knopf/.test(String(this._c.modus || '').toLowerCase()); }
     // v4.25: Kopf-Pille direkt rechts neben den Ansichts-Symbolen (Tabs) der HA-Kopfzeile
@@ -468,7 +470,7 @@
       return null; // Fenster
     }
     _safe() { if (this._sa == null) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden'; document.body.appendChild(d); this._sa = d.getBoundingClientRect().height || 0; d.remove(); } return this._sa; }
-    _off() { return this._headerBottom() + (this._pille() ? 6 + 38 : this._knopf() ? 4 : 6 + 44) + (Number(this._c.abstand) || 0); }
+    _off() { return this._headerBottom() + (this._kopf() && window.innerWidth < 640 ? 4 : this._pille() ? 6 + 38 : this._knopf() ? 4 : 6 + 44) + (Number(this._c.abstand) || 0); }
     _go(i, sofort) {
       const T = this._targets(), t = T[i];
       const sc = this._scroller(t && t.el ? t.el : this);
@@ -476,6 +478,7 @@
       const kz = i >= 0 && t && t.el ? this._karte(i, t.el) : null; // v4.39: aktiver Bereich -> direkt zur Karte
       if (i >= 0) { if (!t || !t.el) return; const top = (kz || t.el).getBoundingClientRect().top; y = (sc ? sc.scrollTop - sc.getBoundingClientRect().top : window.scrollY) + top - this._off(); }
       y = Math.max(0, Math.round(y));
+      if (this._inK && window.__kopfLeiste.sprung) window.__kopfLeiste.sprung(i >= 0);
       this._sprung = Date.now(); const bh = sofort ? 'auto' : 'smooth'; if (sc) sc.scrollTo({ top: y, behavior: bh }); else window.scrollTo({ top: y, behavior: bh });
       this._mark(i, true);
       if (i >= 0 && !sofort && !kz && String(this._c.sprung_effekt || '').toLowerCase() !== 'aus') this._leuchten(t.el, sc); // v4.36: per Option abschaltbar
