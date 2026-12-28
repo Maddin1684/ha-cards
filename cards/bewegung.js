@@ -1,3 +1,4 @@
+// bewegung.js v1.8 (28.12.2026): Werte wechseln wie bei Apple – nur die geaenderten Ziffern, alte rutscht unscharf weg, neue federt nach (statt Walze ueber alle Zwischenziffern)
 // bewegung.js v1.7 (28.12.2026): Umschalter in Glas (--auswahl-pille), Pille wechselt beim Gleiten die Farbe, wenn der Knopf eine eigene hat (--pb/--pt)
 // bewegung.js v1.6 (28.12.2026): Zeilen geben beim Antippen ohne Verschieben nach (kurz blasser), aufgeklappte Zeilen blenden nur ein – Symbole bleiben ruhig
 // bewegung.js v1.5 (28.12.2026): kein seitliches Wackeln mehr beim Aufklappen; Umschalter in allen Karten gleiten wie beim Alarm (auch ziehbar)
@@ -9,7 +10,7 @@
 // Eine Datei fuer alle Karten: Die Karten rufen window.__rolle / window.__wechsel nur auf, wenn es sie gibt – ohne diese Ressource laeuft alles wie vorher.
 // Bewegt wird nur beim Tippen oder wenn sich ein Wert aendert, nur transform/opacity, nie ausserhalb des Bildschirms; 'Bewegung reduzieren' schaltet alles ab.
 (() => {
-  if (window.__bewegung) return; window.__bewegung = '1.7';
+  if (window.__bewegung) return; window.__bewegung = '1.8';
   // Rundung aller Kaesten in den Karten – nur hier aendern (Karten nutzen var(--kasten-rundung, 18px))
   document.documentElement.style.setProperty('--kasten-rundung', '18px');
   document.documentElement.style.setProperty('--auswahl-pille', 'rgba(255,255,255,.2)'); // gewaehlter Teil aller Umschalter (Glas)
@@ -138,19 +139,15 @@
   const ende = (l) => { if (!LAUF.delete(l)) return; clearTimeout(l.t); if (l.w.parentNode) l.w.replaceWith(l.n); };
   const texte = (el) => { const L = [], W = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeType === 1 ? (/^(svg|style|script|ha-icon|input)$/.test(n.localName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP) : NodeFilter.FILTER_ACCEPT) });
     while (W.nextNode()) L.push(W.currentNode); return L; };
-  const ROLL = 'cubic-bezier(.4,.05,.12,1)', MASKE = 'linear-gradient(transparent, #000 24%, #000 76%, transparent)', IST = /\d/;
-  // v1.4: jede geaenderte Ziffer laeuft als Walze ueber die Zwischenziffern (steigend nach oben, fallend nach unten), oben/unten weich ausgeblendet
-  const walze = (z, o, c, auf, i) => {
-    const F = [o]; if (IST.test(o) && IST.test(c)) { let d = +o; while (d !== +c) { d = (d + (auf ? 1 : 9)) % 10; F.push(String(d)); } } else F.push(c);
-    const h = z.offsetHeight; if (!h) return 0; const p = Math.round(h * 0.18), D = auf ? F : F.slice().reverse(), n = D.length - 1;
-    const f = document.createElement('rz-f'), s = document.createElement('rz-s');
-    f.style.cssText = `position:absolute;left:-.12em;right:-.12em;top:${-p}px;height:${h + 2 * p}px;overflow:hidden;-webkit-mask-image:${MASKE};mask-image:${MASKE}`;
-    s.style.cssText = `position:absolute;left:0;right:0;top:${p}px;display:block`; f.setAttribute('aria-hidden', 'true');
-    D.forEach((x) => { const e = document.createElement('rz-d'); e.style.cssText = `display:block;height:${h}px;text-align:center`; e.textContent = x || '\u00a0'; s.append(e); });
-    f.append(s); z.append(f);
-    const t = 760 + Math.min(n, 9) * 45, von = auf ? 0 : -n * h, bis = auf ? -n * h : 0;
-    s.animate([{ transform: `translateY(${von}px)` }, { transform: `translateY(${bis}px)` }], { duration: t, delay: i * 45, easing: ROLL, fill: 'both' });
-    return t + i * 45;
+  // v1.8: wie Apple (numericText) – alte Ziffer rutscht unscharf weg, neue federt nach (steigend nach oben, fallend nach unten)
+  const tausch = (z, g, o, auf, i) => {
+    const h = auf ? 1 : -1, d = i * 35; if (!z.offsetHeight) return 0;
+    if (o) { const a = document.createElement('rz-a'); a.setAttribute('aria-hidden', 'true'); a.style.cssText = 'position:absolute;left:0;top:0;display:block'; a.textContent = o; z.append(a);
+      a.animate([{ transform: 'none', opacity: 1, filter: 'blur(0px)' }, { transform: `translateY(${-h * 45}%) scale(.8)`, opacity: 0, filter: 'blur(4px)' }], { duration: 240, delay: d, easing: 'ease-in', fill: 'both' }); }
+    g.style.display = 'inline-block';
+    g.animate([{ transform: `translateY(${h * 55}%) scale(.8)`, filter: 'blur(4px)' }, { transform: 'none', filter: 'blur(0px)' }], { duration: 560, delay: d + 50, easing: FEDER, fill: 'both' });
+    g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: d + 50, easing: 'ease-out', fill: 'both' });
+    return d + 610;
   };
   const roll = (n, a, b) => {
     const p = n.parentElement; if (!p || !sichtbar(p)) return;
@@ -161,9 +158,9 @@
       w.animate([{ opacity: 0, transform: 'translateY(30%)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 480, easing: WEICH }); l.t = setTimeout(() => ende(l), 500); return; }
     const auf = wert(b) >= wert(a), A = a.trimEnd(), B = b.trimEnd(), off = A.length - B.length, st = [];
     [...B].forEach((c, i) => { const o = A[i + off] === undefined ? '' : A[i + off]; if (o === c) { w.append(c); return; }
-      const z = document.createElement('rz-z'), g = document.createElement('rz-g'); z.style.cssText = 'display:inline-block;position:relative;white-space:pre'; g.style.opacity = '0'; g.textContent = c; z.append(g); w.append(z); st.push([z, o, c]); });
+      const z = document.createElement('rz-z'), g = document.createElement('rz-g'); z.style.cssText = 'display:inline-block;position:relative;white-space:pre'; g.textContent = c; z.append(g); w.append(z); st.push([z, g, o]); });
     if (!st.length) return;
-    n.replaceWith(w); LAUF.add(l); let m = 0; st.forEach(([z, o, c], i) => { m = Math.max(m, walze(z, o, c, auf, i)); });
+    n.replaceWith(w); LAUF.add(l); let m = 0; st.forEach(([z, g, o], i) => { m = Math.max(m, tausch(z, g, o, auf, i)); });
     l.t = setTimeout(() => ende(l), m + 30);
   };
   window.__rolle = (el) => {
