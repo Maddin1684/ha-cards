@@ -1,0 +1,131 @@
+// personen-fenster v1.0 (28.12.2026): Tipp auf ein Personenbild (personen-leiste-card, in der Kopf-Kapsel) schiebt ein Glas-Fenster aus der Person auf: Status, HA-Karte mit heutigem Weg, heutiger Verlauf.
+// Faengt nur den Tipp auf das Bild ab; langes Druecken oeffnet weiter die HA-Details. Datei entfernt = alles wie vorher.
+// Daten: person.* (Zustand, Lage), zone.*, Verlauf aus dem Recorder. Karte: eingebaute HA-Karte (type: map) ueber loadCardHelpers.
+(() => {
+  if (window.__personenFenster) return;
+  const GRUEN = '#30d158', ROT = '#ff453a', HELL = '#d5d2e4', WEICH = 'cubic-bezier(.32,.72,0,1)', FEDER = 'cubic-bezier(.3,1.25,.4,1)', MIN = 60000, TAG = 864e5;
+  const CSS = `
+    :host { position:fixed; inset:0; z-index:20; pointer-events:none; color:#fff; font:14px/1.3 var(--ha-font-family-body, -apple-system, BlinkMacSystemFont, sans-serif); -webkit-tap-highlight-color:transparent; }
+    :host([hidden]) { display:none; } * { box-sizing:border-box; min-width:0; }
+    .dim { position:absolute; left:0; right:0; bottom:0; background:rgba(8,5,36,.5); -webkit-mask-image:linear-gradient(transparent, #000 40px); mask-image:linear-gradient(transparent, #000 40px); opacity:0; transition:opacity .35s; touch-action:none; } .dim.an { opacity:1; pointer-events:auto; }
+    .fe { position:absolute; display:flex; flex-direction:column; border-radius:28px; outline:none; pointer-events:auto; background:rgba(50,42,88,.86); -webkit-backdrop-filter:blur(24px) saturate(1.5); backdrop-filter:blur(24px) saturate(1.5); -webkit-user-select:none; user-select:none; }
+    .fe::after { content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; box-shadow:inset 0 .5px 0 rgba(255,255,255,.4); }
+    button { all:unset; box-sizing:border-box; cursor:pointer; transition:scale .25s ${FEDER}; } button:active { scale:.92; } button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+    ha-icon { display:flex; flex:none; }
+    .ko { display:flex; align-items:center; gap:14px; padding:14px 14px 12px; flex:none; }
+    .av { position:relative; width:58px; height:58px; flex:none; transform-origin:0 0; } .av .r { width:100%; height:100%; border-radius:50%; border:2px solid var(--c); overflow:hidden; display:grid; place-items:center; --mdc-icon-size:34px; } .av img { display:block; width:100%; height:100%; object-fit:cover; border-radius:50%; }
+    .av .b { position:absolute; top:-2px; right:-5px; width:22px; height:22px; border-radius:50%; display:grid; place-items:center; background:var(--c); color:#000; --mdc-icon-size:16px; }
+    .n { flex:1; } .n b { display:block; font:600 19px/1.2 'Space Grotesk Variable', -apple-system, sans-serif; } .n span { display:block; color:var(--c); font-weight:600; } .n small { display:block; min-height:16px; margin-top:1px; font-size:12px; color:#c9c6d8; }
+    .zu { position:relative; width:34px; height:34px; border-radius:50%; background:rgba(118,118,128,.36); display:grid; place-items:center; flex:none; --mdc-icon-size:20px; } .zu::before { content:''; position:absolute; inset:-6px; }
+    .in { padding:0 12px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; } .in::-webkit-scrollbar { display:none; }
+    .ma { position:relative; height:200px; margin-bottom:10px; border-radius:var(--kasten-rundung,18px); overflow:hidden; isolation:isolate; background:#262626; transition:height .46s ${WEICH}; } .ma.gr { height:min(56vh, 420px); }
+    .kt { position:absolute; inset:0; opacity:0; transition:opacity .35s; --ha-card-border-radius:0; --ha-card-border-width:0; --ha-card-box-shadow:none; --ha-card-background:transparent; --ha-card-backdrop-filter:none; } .kt.da { opacity:1; } .kt > * { display:block; height:100%; }
+    .or { position:absolute; z-index:2; left:10px; bottom:10px; padding:6px 11px; border-radius:15px; background:rgba(20,18,38,.78); font-size:12px; font-weight:600; pointer-events:none; } .or:empty { display:none; }
+    .gx { position:absolute; z-index:2; right:8px; top:8px; width:34px; height:34px; border-radius:50%; background:rgba(20,18,38,.78); display:grid; place-items:center; --mdc-icon-size:18px; }
+    .ve { min-height:66px; padding:12px 13px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.2); }
+    .ba { position:relative; height:16px; border-radius:8px; overflow:hidden; background:rgba(118,118,128,.22); } .ba i { position:absolute; top:0; bottom:0; border-radius:3px; transform-origin:0 50%; } .neu .ba i { animation:pf-auf .6s ${WEICH} backwards; } @keyframes pf-auf { from { transform:scaleX(0); } }
+    .sk { display:flex; justify-content:space-between; margin-top:5px; font-size:11px; color:#c9c6d8; font-variant-numeric:tabular-nums; }
+    .er { display:flex; align-items:center; gap:10px; min-height:32px; --mdc-icon-size:18px; } .er:first-of-type { margin-top:6px; } .er time { margin-left:auto; white-space:nowrap; color:#c9c6d8; font-variant-numeric:tabular-nums; } .leer { margin-top:8px; color:#c9c6d8; }
+    .gf { flex:none; height:26px; display:grid; place-items:center; cursor:grab; touch-action:none; } .gf::before { content:''; width:38px; height:5px; border-radius:3px; background:rgba(255,255,255,.35); }
+    @media (prefers-reduced-motion:reduce) { *, *::before { animation:none !important; transition:none !important; } }`;
+  const ruhig = matchMedia('(prefers-reduced-motion:reduce)');
+  const ha = () => document.querySelector('home-assistant'), hass = () => { const h = ha(); return h && h.hass; };
+  const el = (t, k, x) => { const e = document.createElement(t); if (k) e.className = k; if (x != null) e.textContent = x; return e; }, sym = (i, c) => { const q = el('ha-icon'); q.icon = i; if (c) q.style.color = c; return q; };
+  const uhr = (t) => new Date(t).toLocaleTimeString('de-DE', { hour: 'numeric', minute: '2-digit' }) + ' Uhr', mitternacht = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return +d; };
+  const dauer = (ms) => { const m = Math.max(0, Math.floor(ms / MIN)), h = Math.floor(m / 60), d = Math.floor(h / 24); return d ? `${d} ${d === 1 ? 'Tag' : 'Tage'}${h % 24 ? ` ${h % 24} Std.` : ''}` : h ? `${h} Std.${m % 60 ? ` ${m % 60} Min.` : ''}` : m ? `${m} Min.` : 'gerade eben'; };
+  const seit = (t) => { const m = mitternacht(); return 'seit ' + (t >= m ? '' : t >= m - TAG ? 'gestern ' : new Date(t).toLocaleDateString('de-DE', { weekday: 'long' }) + ' ') + uhr(t); };
+  const meter = (a, b) => { const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos(((a[0] + b[0]) / 2) * r), y = (b[0] - a[0]) * r; return Math.sqrt(x * x + y * y) * 6371000; };
+  const lage = (s) => (s && s.attributes.latitude != null ? [s.attributes.latitude, s.attributes.longitude] : null);
+
+  // Zustand -> Art: h Zuhause, a Arbeit (nur die Arbeits-Zonen der Person, wie beim Abzeichen), u unterwegs
+  const art = (st, arbeit) => (st === 'home' ? 'h' : arbeit.includes(st) ? 'a' : 'u');
+  // Verlauf [{t, k, z}] glaetten: Aussetzer (unbekannt) und Spruenge unter 2 Min. zaehlen nicht
+  const abschnitte = (roh, arbeit, jetzt) => {
+    const zus = (L) => L.filter((x, i) => !i || x.k !== L[i - 1].k || x.z !== L[i - 1].z);
+    let L = zus(roh.filter((x) => x.s && x.s !== 'unknown' && x.s !== 'unavailable').map((x) => { const k = art(x.s, arbeit); return { t: x.t, k, z: k === 'a' ? x.s : '' }; }));
+    for (let i = 1; i < L.length - 1; i++) if (L[i + 1].t - L[i].t < 2 * MIN) { L.splice(i, 1); L = zus(L); i = Math.max(0, i - 2); }
+    return L.map((x, i) => ({ ...x, e: i < L.length - 1 ? L[i + 1].t : jetzt }));
+  };
+
+  class PersonenFenster extends HTMLElement {
+    constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = `<style>${CSS}</style><div class="dim"></div><section class="fe" role="dialog" tabindex="-1"><div class="ko"><div class="av"><div class="r"></div><div class="b"></div></div><div class="n"><b></b><span></span><small></small></div><button class="zu" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="in"><div class="ma"><div class="kt"></div><div class="or"></div><button class="gx" aria-label="Karte vergrößern"><ha-icon icon="mdi:arrow-expand"></ha-icon></button></div><div class="ve"></div></div><div class="gf"></div></section>`;
+      const $ = (q) => this.shadowRoot.querySelector(q); Object.assign(this, { _dim: $('.dim'), _fe: $('.fe'), _av: $('.av'), _bild: $('.av .r'), _abz: $('.av .b'), _n: $('.n'), _zuK: $('.zu'), _in: $('.in'), _ma: $('.ma'), _kt: $('.kt'), _or: $('.or'), _gx: $('.gx'), _ve: $('.ve'), _gf: $('.gf'), _an: [], _lauf: 0, _roh: {}, id_: null });
+      this._zuK.addEventListener('click', () => this.zu()); this._gx.addEventListener('click', () => this._gross()); this._dim.addEventListener('click', () => this.zu()); this._dim.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+      this.addEventListener('hass-more-info', () => this.weg()); // Tipp auf ein Bild in der Karte: HA-Details, Fenster weg
+      this._taste = (e) => { if (e.key === 'Escape') { e.stopPropagation(); this.zu(); } }; this._seite = () => this.weg(); this._groesse = () => { if (this.id_) this._platz(); };
+      this._griff(); }
+
+    // ---- Bausteine ----
+    _bd(id) { const r = this._karte && this._karte.shadowRoot; return r && r.querySelector(`[data-e="${id || this.id_}"] .av`); }
+    _merk(id) { const r = this._karte && this._karte.shadowRoot; if (!r) return; let s = r.getElementById('pf-weg'); if (!s) { s = el('style'); s.id = 'pf-weg'; r.append(s); } s.textContent = id ? `[data-e="${id}"] .av { visibility:hidden; }` : ''; }
+    _bewege(e, f, o) { const a = e.animate(f, { duration: 500, easing: WEICH, fill: 'both', ...o, ...(ruhig.matches ? { duration: 1, delay: 0 } : {}) }); this._an.push(a); return a; }
+    _halt() { this._an.forEach((a) => a.cancel()); this._an = []; }
+    _teile() { return [this._n, this._zuK, this._ma, this._ve]; }
+    _platz() { const wirt = this._karte.getRootNode().host, k = wirt && wirt.localName === 'kopf-leiste' && wirt.shadowRoot.querySelector('.k'), r = (k || this._bd() || this._karte).getBoundingClientRect(), w = Math.min(innerWidth - 24, 440), o = Math.round(Math.max(r.bottom, 40) + 8);
+      const l = Math.round(Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2))); Object.assign(this._fe.style, { left: l + 'px', top: o + 'px', width: w + 'px', maxHeight: `calc(100% - ${o + 12}px - env(safe-area-inset-bottom, 0px))` }); this._dim.style.top = Math.round(r.bottom) + 'px'; }
+    _von() { const b = this._bd(); if (!b) return null; const q = b.getBoundingClientRect(), f = this._fe.getBoundingClientRect(), a = this._av.getBoundingClientRect(); if (!q.width) return null;
+      return { clip: `inset(${q.top - f.top}px ${f.right - q.right}px ${f.bottom - q.bottom}px ${q.left - f.left}px round 18px)`, flug: `translate(${q.left - a.left}px, ${q.top - a.top}px) scale(${q.width / a.width})` }; }
+
+    // ---- oeffnen, wechseln, schliessen ----
+    auf(id, karte) { const wirt = ha(); if (!wirt || !wirt.shadowRoot || !hass() || !hass().states[id]) return false; if (this.parentNode !== wirt.shadowRoot) wirt.shadowRoot.append(this); // im HA-Baum, damit die Karte Sprache, Theme usw. bekommt
+      if (this.id_ && this._karte === karte) { if (id === this.id_ && !this._schliesst) { this.zu(); return true; } if (id !== this.id_) { this._wechsel(id); return true; } }
+      this._halt(); this._merk(null); const n = ++this._lauf; this._schliesst = false; this._karte = karte; this.id_ = id; this.hidden = false; this._ma.classList.remove('gr'); this._gxZeichen(); this._fe.style.transform = ''; this._fe.style.visibility = ''; this._fuell(true); this._platz(); this._in.scrollTop = 0; this._merk(id);
+      const v = this._von(); this._dim.classList.add('an');
+      const ende = () => { if (n !== this._lauf) return; this._halt(); this._kartenbau(); };
+      if (v) { this._bewege(this._fe, [{ clipPath: v.clip }, { clipPath: 'inset(0px 0px 0px 0px round 28px)' }], { duration: 520 }).onfinish = ende; this._bewege(this._av, [{ transform: v.flug }, { transform: 'none' }], { duration: 480, easing: FEDER }); }
+      else this._bewege(this._fe, [{ opacity: 0 }, { opacity: 1 }], { duration: 250 }).onfinish = ende;
+      this._teile().forEach((e, i) => this._bewege(e, [{ opacity: 0, transform: 'translateY(-14px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 90 + i * 45 }));
+      this._fe.focus({ preventScroll: true }); addEventListener('keydown', this._taste, true); addEventListener('location-changed', this._seite); addEventListener('popstate', this._seite); addEventListener('resize', this._groesse); clearInterval(this._uhr); this._uhr = setInterval(() => this._takt(), 2000); return true; }
+    _wechsel(id) { const L = [...this._karte.shadowRoot.querySelectorAll('[data-e]')].map((e) => e.dataset.e), r = L.indexOf(id) > L.indexOf(this.id_) ? 1 : -1, n = ++this._lauf; this._halt(); this._schliesst = false; this._fe.style.transform = ''; this._dim.classList.add('an'); this.id_ = id; this._fuell(true); this._merk(id); const v = this._von();
+      if (v) this._bewege(this._av, [{ transform: v.flug }, { transform: 'none' }], { duration: 480, easing: FEDER });
+      [this._n, this._ma, this._ve].forEach((e, i) => { const a = this._bewege(e, [{ opacity: 0, transform: `translateX(${r * 36}px)` }, { opacity: 1, transform: 'none' }], { duration: 380, delay: i * 25 }); if (i === 2) a.onfinish = () => { if (n === this._lauf) this._kartenbau(); }; }); }
+    zu() { if (!this.id_ || this._schliesst) return; this._halt(); this._schliesst = true; const n = ++this._lauf, y = this._fe.style.transform; this._fe.style.transform = ''; this._dim.classList.remove('an'); const v = this._von(), ende = () => { if (n === this._lauf) this.weg(); };
+      if (!v) { this._bewege(this._fe, [{ opacity: 1 }, { opacity: 0 }], { duration: 220 }).onfinish = ende; return; }
+      this._teile().forEach((e) => this._bewege(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 180 })); this._bewege(this._av, [{ transform: 'none' }, { transform: v.flug }], { duration: 360 });
+      this._bewege(this._fe, [{ clipPath: 'inset(0px 0px 0px 0px round 28px)', transform: y || 'none' }, { clipPath: v.clip, transform: 'none' }], { duration: 360 }).onfinish = ende; }
+    weg() { if (!this.id_) return; this._lauf++; clearInterval(this._uhr); removeEventListener('keydown', this._taste, true); removeEventListener('location-changed', this._seite); removeEventListener('popstate', this._seite); removeEventListener('resize', this._groesse); this._merk(null); this.hidden = true; this._halt(); this._dim.classList.remove('an'); this._kt.replaceChildren(); this._hk = null; this.id_ = null; this._schliesst = false; }
+    _griff() { const g = this._gf; let y = null, d = 0; g.addEventListener('pointerdown', (e) => { if (this._schliesst) return; y = e.clientY; d = 0; try { g.setPointerCapture(e.pointerId); } catch (x) {} }); g.addEventListener('pointermove', (e) => { if (y === null) return; d = e.clientY - y; this._fe.style.transform = `translateY(${d < 0 ? d * 0.6 : d * 0.12}px)`; });
+      const los = () => { if (y === null) return; y = null; if (d < -50) { this.zu(); return; } const t = this._fe.style.transform; this._fe.style.transform = ''; if (d) this._bewege(this._fe, [{ transform: t }, { transform: 'none' }], { duration: 300, fill: 'none' }); }; g.addEventListener('pointerup', los); g.addEventListener('pointercancel', los); }
+
+    // ---- Inhalt ----
+    _fuell(neu) { const h = hass(), id = this.id_, s = h && h.states[id]; if (!s) return; const A = ((this._karte._c || {}).arbeit || {})[id] || [], st = s.state, k = art(st, A), weiss = st && st !== 'unknown' && st !== 'unavailable', c = !weiss ? '#8e8e93' : k === 'h' ? GRUEN : ROT; this._person = s; this._A = A;
+      const zone = Object.values(h.states).find((z) => z.entity_id.startsWith('zone.') && z.attributes.friendly_name === st), icon = k === 'h' ? 'mdi:home' : k === 'a' ? (zone && zone.attributes.icon) || 'mdi:briefcase' : 'mdi:home-export-outline', name = s.attributes.friendly_name || id;
+      this._zIcon = k === 'a' ? icon : 'mdi:briefcase-outline'; this._fe.style.setProperty('--c', c); this._fe.setAttribute('aria-label', name);
+      const q = this._bd(), im = q && q.querySelector('img'), src = (im && im.src) || s.attributes.entity_picture || ''; if (this._src !== src || !this._bild.firstChild) { this._src = src; if (src) { const b = el('img'); b.alt = ''; b.decoding = 'sync'; b.src = src; this._bild.replaceChildren(b); } else this._bild.replaceChildren(sym('mdi:account')); }
+      this._abz.replaceChildren(sym(icon)); this._abz.hidden = !weiss; this._n.children[0].textContent = name; this._n.children[1].textContent = !weiss ? 'Unbekannt' : k === 'h' ? 'Zuhause' : k === 'a' ? 'Arbeit' : 'Unterwegs';
+      const p = lage(s), zh = lage(h.states['zone.home']), g = Math.round(s.attributes.gps_accuracy || 0); let o = ''; if (p && zh && weiss) { const m = meter(p, zh), w = m < 1000 ? Math.max(50, Math.round(m / 50) * 50) + ' m' : (m < 10000 ? (m / 1000).toFixed(1).replace('.', ',') : Math.round(m / 1000)) + ' km'; o = k === 'h' ? (g ? `Zuhause · auf ${g} m genau` : 'Zuhause') : `${k === 'a' ? st + ' · ' : ''}${w} von zu Hause`; } this._or.textContent = o;
+      if (neu) { this._hk = null; this._kt.classList.remove('da'); this._kt.replaceChildren(); }
+      this._verlauf(neu); this._hole(id); }
+    async _hole(id) { const h = hass(); try { const start = mitternacht() - 3 * TAG, r = await h.callWS({ type: 'history/history_during_period', start_time: new Date(start).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: true });
+        this._roh[id] = ((r && r[id]) || []).map((x) => ({ s: x.s, t: Math.max(start, (x.lc || x.lu) * 1000) })); this._ab = start; if (this.id_ === id) this._verlauf(true); }
+      catch (e) { console.warn('personen-fenster: Verlauf', e); if (this.id_ === id && !this._roh[id]) this._ve.replaceChildren(el('div', 'leer', 'Verlauf gerade nicht verfügbar')); } }
+    _verlauf(neu) { const roh = this._roh[this.id_], sm = this._n.children[2]; if (!roh) { sm.textContent = ''; this._ve.replaceChildren(); return; }
+      const jetzt = Date.now(), m = mitternacht(), nt = new Date(m); nt.setDate(nt.getDate() + 1); const lang = nt - m, L = abschnitte(roh, this._A, jetzt), l = L[L.length - 1]; const st = this._person.state; if (!l) { sm.textContent = ''; this._ve.replaceChildren(el('div', 'leer', 'Heute noch kein Verlauf')); return; }
+      sm.textContent = art(st, this._A) !== l.k ? '' : l.t <= this._ab + MIN ? 'seit über 3 Tagen' : `${seit(l.t)} · ${dauer(jetzt - l.t)}`;
+      const H = L.filter((x) => x.e > m), F = { h: GRUEN, a: HELL, u: ROT }, ba = el('div', 'ba'); H.forEach((x, i) => { const a = Math.max(x.t, m), e = el('i'); e.style.cssText = `left:${((a - m) / lang) * 100}%;width:max(2px, calc(${((x.e - a) / lang) * 100}% - 1px));background:${F[x.k]};animation-delay:${i * 50}ms`; ba.append(e); });
+      const sk = el('div', 'sk'); ['0', '6', '12', '18', '24'].forEach((t) => sk.append(el('span', '', t))); const Z = [];
+      L.forEach((x, i) => { if (!i || x.t < m) return; const v = L[i - 1], z = el('div', 'er'); z.append(sym(x.k === 'h' ? 'mdi:home' : x.k === 'a' ? this._zIcon : 'mdi:home-export-outline', F[x.k]), el('span', '', x.k === 'h' ? 'Zuhause angekommen' : x.k === 'a' ? `${x.z} erreicht` : v.k === 'a' ? `${v.z} verlassen` : 'Losgefahren'), el('time', '', uhr(x.t))); Z.unshift(z); });
+      if (!Z.length) Z.push(el('div', 'leer', { h: 'Heute durchgehend zu Hause', a: 'Heute durchgehend auf der Arbeit', u: 'Heute durchgehend unterwegs' }[l.k]));
+      this._ve.classList.toggle('neu', !!neu); this._ve.replaceChildren(ba, sk, ...Z); }
+    _takt() { const h = hass(); if (!h || !this.id_ || this._schliesst) return; if (!this._karte.isConnected) { this.weg(); return; } const s = h.states[this.id_]; if (s && s !== this._person) this._fuell(false); else if (Date.now() - (this._vt || 0) > 30000) { this._vt = Date.now(); this._verlauf(false); } if (this._hk) this._hk.hass = h; }
+
+    // ---- Karte: die eingebaute von HA ----
+    async _kartenbau() { const n = this._lauf, id = this.id_, h = hass(), s = h && h.states[id]; if (!s || !window.loadCardHelpers) return; if (!lage(s)) { this._or.textContent = 'Kein Standort gemeldet'; return; }
+      try { const H = await window.loadCardHelpers(); if (n !== this._lauf) return; const heim = s.state === 'home', std = Math.floor((Date.now() - mitternacht()) / 36e5), zonen = heim ? ['zone.home'] : ['zone.home', ...Object.keys(h.states).filter((z) => z.startsWith('zone.') && z !== 'zone.home' && h.states[z].attributes.friendly_name === s.state)];
+        const k = H.createCardElement({ type: 'map', entities: [{ entity: id }, ...zonen.map((entity) => ({ entity }))], theme_mode: 'dark', default_zoom: heim ? 16 : 14, ...(std > 0 ? { hours_to_show: std } : {}) }); k.layout = 'grid'; k.hass = h; this._hk = k; this._kt.replaceChildren(k); requestAnimationFrame(() => this._kt.classList.add('da')); }
+      catch (e) { console.warn('personen-fenster: Karte', e); } }
+    _gross() { const g = this._ma.classList.toggle('gr'); this._gxZeichen(); if (g) this._in.scrollTo({ top: 0, behavior: 'smooth' }); }
+    _gxZeichen() { const g = this._ma.classList.contains('gr'); this._gx.firstChild.icon = g ? 'mdi:arrow-collapse' : 'mdi:arrow-expand'; this._gx.setAttribute('aria-label', g ? 'Karte verkleinern' : 'Karte vergrößern'); }
+  }
+  customElements.define('personen-fenster', PersonenFenster);
+  let F = null; const fenster = () => { if (!F) { F = document.createElement('personen-fenster'); F.hidden = true; } return F; };
+  window.__personenFenster = { auf: (id, karte) => fenster().auf(id, karte), zu: () => F && F.zu() };
+
+  // Tipp auf ein Personenbild abfangen (vor der Karte selbst); lange gedrueckt = weiter HA-Details
+  let t0 = 0; addEventListener('pointerdown', () => { t0 = performance.now(); }, true);
+  addEventListener('click', (e) => { const P = e.composedPath(), b = P.find((n) => n.dataset && n.dataset.e && n.dataset.e.startsWith('person.')), k = b && P.find((n) => n.localName === 'personen-leiste-card');
+    if (k) { if (performance.now() - t0 > 480) return; try { if (fenster().auf(b.dataset.e, k)) { e.stopImmediatePropagation(); e.preventDefault(); dispatchEvent(new CustomEvent('haptic', { detail: 'selection' })); } } catch (x) { console.warn('personen-fenster', x); if (F) F.weg(); } return; }
+    if (F && F.id_ && !P.includes(F)) F.zu(); }, true);
+  // Karten-Baustein von HA in Ruhe vorladen, damit das erste Oeffnen nicht wartet
+  setTimeout(() => (window.requestIdleCallback || setTimeout)(async () => { try { if (window.loadCardHelpers) (await window.loadCardHelpers()).createCardElement({ type: 'map', entities: ['zone.home'] }); } catch (e) {} }), 6000);
+})();
