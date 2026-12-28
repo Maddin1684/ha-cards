@@ -1,3 +1,4 @@
+// personen-fenster v1.3 (28.12.2026): Verlauf schoener – Tagesleiste aus einzelnen Kapseln mit Symbol, Jetzt-Strich und Stunden an der richtigen Stelle; Liste als senkrechte Zeitlinie wie im Nachtbericht (Uhrzeit links, Dauer darunter)
 // personen-fenster v1.2 (28.12.2026): Person bleibt in der Kapsel stehen (heller Ring = offen), das Fenster waechst unter ihr heraus; Karte umschaltbar auf Satellit (Esri-Luftbild als Ebene in der HA-Karte, Auswahl je Geraet gemerkt)
 // personen-fenster v1.1 (28.12.2026): Karte ohne Weg-Linien (HA verbindet nur einzelne GPS-Punkte gerade, das passte nicht zur Strasse)
 // personen-fenster v1.0 (28.12.2026): Tipp auf ein Personenbild (personen-leiste-card, in der Kopf-Kapsel) schiebt ein Glas-Fenster aus der Person auf: Status, HA-Karte mit heutigem Weg, heutiger Verlauf.
@@ -26,9 +27,13 @@
     .gx { position:absolute; z-index:2; right:8px; top:8px; width:34px; height:34px; border-radius:50%; background:rgba(20,18,38,.78); display:grid; place-items:center; --mdc-icon-size:18px; }
     .gx.sat { top:50px; } .gx[hidden] { display:none; }
     .ve { min-height:66px; padding:12px 13px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.2); }
-    .ba { position:relative; height:16px; border-radius:8px; overflow:hidden; background:rgba(118,118,128,.22); } .ba i { position:absolute; top:0; bottom:0; border-radius:3px; transform-origin:0 50%; } .neu .ba i { animation:pf-auf .6s ${WEICH} backwards; } @keyframes pf-auf { from { transform:scaleX(0); } }
-    .sk { display:flex; justify-content:space-between; margin-top:5px; font-size:11px; color:#c9c6d8; font-variant-numeric:tabular-nums; }
-    .er { display:flex; align-items:center; gap:10px; min-height:32px; --mdc-icon-size:18px; } .er:first-of-type { margin-top:6px; } .er time { margin-left:auto; white-space:nowrap; color:#c9c6d8; font-variant-numeric:tabular-nums; } .leer { margin-top:8px; color:#c9c6d8; }
+    .ba { position:relative; height:28px; } .ba::before { content:''; position:absolute; inset:9px 0; border-radius:5px; background:rgba(255,255,255,.1); }
+    .ba i { position:absolute; top:0; bottom:0; display:grid; place-items:center; border-radius:9px; background:linear-gradient(rgba(255,255,255,.16), rgba(0,0,0,.1)) var(--f); color:rgba(0,0,0,.62); --mdc-icon-size:16px; overflow:hidden; transform-origin:0 50%; } .ba i.s { border-radius:3px; } .neu .ba i { animation:pf-auf .6s ${WEICH} backwards; } @keyframes pf-auf { from { transform:scaleX(0); } }
+    .ba u { position:absolute; top:-4px; bottom:-4px; width:3px; margin-left:-1.5px; border-radius:2px; background:#fff; box-shadow:0 0 0 2px rgba(50,42,88,.9); }
+    .sk { position:relative; height:15px; margin:9px 0 6px; font-size:11px; line-height:15px; color:#c9c6d8; font-variant-numeric:tabular-nums; } .sk span { position:absolute; transform:translateX(-50%); } .sk span:first-child { transform:none; } .sk span:last-child { transform:translateX(-100%); }
+    .er { display:grid; grid-template-columns:38px 32px minmax(0,1fr); align-items:start; } .er time { padding-top:8px; font-size:13px; line-height:18px; text-align:right; padding-right:4px; color:#c9c6d8; font-variant-numeric:tabular-nums; }
+    .er .tn { position:relative; align-self:stretch; display:flex; justify-content:center; padding-top:7px; min-height:44px; --mdc-icon-size:20px; } .tn::before, .tn::after { content:''; position:absolute; left:50%; width:2px; margin-left:-1px; border-radius:1px; background:rgba(255,255,255,.16); } .tn::before { top:0; height:4px; } .tn::after { top:30px; bottom:0; } .er.erst .tn::before, .er:last-child .tn::after { display:none; }
+    .er .tt { padding:8px 0 10px 6px; line-height:18px; } .er:last-child .tt { padding-bottom:2px; } .er:last-child .tn { min-height:0; } .er small { display:block; font-size:12px; line-height:15px; color:#c9c6d8; } .leer { margin-top:8px; color:#c9c6d8; }
     .gf { flex:none; height:26px; display:grid; place-items:center; cursor:grab; touch-action:none; } .gf::before { content:''; width:38px; height:5px; border-radius:3px; background:rgba(255,255,255,.35); }
     @media (prefers-reduced-motion:reduce) { *, *::before { animation:none !important; transition:none !important; } }`;
   const ruhig = matchMedia('(prefers-reduced-motion:reduce)');
@@ -64,8 +69,8 @@
     _bewege(e, f, o) { const a = e.animate(f, { duration: 500, easing: WEICH, fill: 'both', ...o, ...(ruhig.matches ? { duration: 1, delay: 0 } : {}) }); this._an.push(a); return a; }
     _halt() { this._an.forEach((a) => a.cancel()); this._an = []; }
     _teile() { return [this._av, this._n, this._zuK, this._ma, this._ve]; }
-    _platz() { const wirt = this._karte.getRootNode().host, k = wirt && wirt.localName === 'kopf-leiste' && wirt.shadowRoot.querySelector('.k'), r = (k || this._bd() || this._karte).getBoundingClientRect(), w = Math.min(innerWidth - 24, 440), o = Math.round(Math.max(r.bottom, 40) + 8);
-      const l = Math.round(Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2))); Object.assign(this._fe.style, { left: l + 'px', top: o + 'px', width: w + 'px', maxHeight: `calc(100% - ${o + 12}px - env(safe-area-inset-bottom, 0px))` }); this._dim.style.top = Math.round(r.bottom) + 'px'; }
+    _platz() { const wirt = this._karte.getRootNode().host, k = wirt && wirt.localName === 'kopf-leiste' && wirt.shadowRoot.querySelector('.k'), r = (k || this._bd() || this._karte).getBoundingClientRect(), b = (this._bd() || this._karte).getBoundingClientRect(), u = Math.min(r.bottom, b.bottom + 7), w = Math.min(innerWidth - 24, 440), o = Math.round(Math.max(u, 40) + 8); // u: Unterkante der Kapsel, auch wenn sie gerade aufgeklappt ist
+      const l = Math.round(Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2))); Object.assign(this._fe.style, { left: l + 'px', top: o + 'px', width: w + 'px', maxHeight: `calc(100% - ${o + 12}px - env(safe-area-inset-bottom, 0px))` }); this._dim.style.top = Math.round(u) + 'px'; }
     _von() { const b = this._bd(); if (!b) return null; const q = b.getBoundingClientRect(), f = this._fe.getBoundingClientRect(); if (!q.width) return null; // Start: kleiner Tropfen direkt unter dem Bild
       return `inset(0px ${Math.max(0, f.right - q.right)}px ${f.height - 14}px ${Math.max(0, q.left - f.left)}px round 14px)`; }
 
@@ -104,9 +109,13 @@
     _verlauf(neu) { const roh = this._roh[this.id_], sm = this._n.children[2]; if (!roh) { sm.textContent = ''; this._ve.replaceChildren(); return; }
       const jetzt = Date.now(), m = mitternacht(), nt = new Date(m); nt.setDate(nt.getDate() + 1); const lang = nt - m, L = abschnitte(roh, this._A, jetzt), l = L[L.length - 1]; const st = this._person.state; if (!l) { sm.textContent = ''; this._ve.replaceChildren(el('div', 'leer', 'Heute noch kein Verlauf')); return; }
       sm.textContent = art(st, this._A) !== l.k ? '' : l.t <= this._ab + MIN ? 'seit über 3 Tagen' : `${seit(l.t)} · ${dauer(jetzt - l.t)}`;
-      const H = L.filter((x) => x.e > m), F = { h: GRUEN, a: HELL, u: ROT }, ba = el('div', 'ba'); H.forEach((x, i) => { const a = Math.max(x.t, m), e = el('i'); e.style.cssText = `left:${((a - m) / lang) * 100}%;width:max(2px, calc(${((x.e - a) / lang) * 100}% - 1px));background:${F[x.k]};animation-delay:${i * 50}ms`; ba.append(e); });
-      const sk = el('div', 'sk'); ['0', '6', '12', '18', '24'].forEach((t) => sk.append(el('span', '', t))); const Z = [];
-      L.forEach((x, i) => { if (!i || x.t < m) return; const v = L[i - 1], z = el('div', 'er'); z.append(sym(x.k === 'h' ? 'mdi:home' : x.k === 'a' ? this._zIcon : 'mdi:home-export-outline', F[x.k]), el('span', '', x.k === 'h' ? 'Zuhause angekommen' : x.k === 'a' ? `${x.z} erreicht` : v.k === 'a' ? `${v.z} verlassen` : 'Losgefahren'), el('time', '', uhr(x.t))); Z.unshift(z); });
+      const H = L.filter((x) => x.e > m), F = { h: GRUEN, a: HELL, u: ROT }, I = { h: 'mdi:home', a: this._zIcon, u: 'mdi:home-export-outline' }, ba = el('div', 'ba'), B = Math.max(200, (this._fe.offsetWidth || 340) - 50);
+      H.forEach((x, i) => { const a = Math.max(x.t, m), e = el('i'), w = ((x.e - a) / lang) * B; e.style.cssText = `left:${((a - m) / lang) * 100}%;width:max(3px, calc(${((x.e - a) / lang) * 100}% - 2px));--f:${F[x.k]};animation-delay:${i * 50}ms`; if (w < 18) e.className = 's'; if (w >= 26) e.append(sym(I[x.k])); ba.append(e); });
+      const nu = el('u'); nu.style.left = ((jetzt - m) / lang) * 100 + '%'; ba.append(nu);
+      const sk = el('div', 'sk'); [0, 6, 12, 18, 24].forEach((t) => { const e = el('span', '', t + ':00'); e.style.left = t / 0.24 + '%'; sk.append(e); }); const Z = [];
+      L.forEach((x, i) => { if (!i || x.t < m) return; const v = L[i - 1], z = el('div', 'er'), n = el('span', 'tn'), tt = el('span', 'tt', x.k === 'h' ? 'Zuhause angekommen' : x.k === 'a' ? `${x.z} erreicht` : v.k === 'a' ? `${v.z} verlassen` : 'Losgefahren'), d = dauer(x.e - x.t), da = i === L.length - 1;
+        n.append(sym(I[x.k], F[x.k])); tt.append(el('small', '', da ? (d === 'gerade eben' ? d : `seit ${d.replace('Tage', 'Tagen')}`) : x.k === 'u' ? `${d} unterwegs` : `${d} dort`)); z.append(el('time', '', uhr(x.t).replace(' Uhr', '')), n, tt); Z.unshift(z); });
+      if (Z.length) Z[0].classList.add('erst');
       if (!Z.length) Z.push(el('div', 'leer', { h: 'Heute durchgehend zu Hause', a: 'Heute durchgehend auf der Arbeit', u: 'Heute durchgehend unterwegs' }[l.k]));
       this._ve.classList.toggle('neu', !!neu); this._ve.replaceChildren(ba, sk, ...Z); }
     _takt() { const h = hass(); if (!h || !this.id_ || this._schliesst) return; if (!this._karte.isConnected) { this.weg(); return; } const s = h.states[this.id_]; if (s && s !== this._person) this._fuell(false); else if (Date.now() - (this._vt || 0) > 30000) { this._vt = Date.now(); this._verlauf(false); } if (this._hk) this._hk.hass = h; }
