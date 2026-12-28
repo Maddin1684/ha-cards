@@ -1,3 +1,4 @@
+// elmo-wetter-card v5.00 (28.12.2026): Goldene Stunde - Wolken wieder weniger golden (Fuellung 45/60/75 %, Rand heller, Orange erst unter 0,5 Grad); iPad-Variante v2.10.
 // elmo-wetter-card v4.99 (28.12.2026): Goldene Stunde - Wolken golden statt orange-braun (heller Goldrand, blaugraue Schatten, Fuellung nach Anteil dunkler Wolken); iPad-Variante v2.09.
 // elmo-wetter-card v4.98 (27.12.2026): Teilweise am Tag - Wolken verschieden dicht (je Ebene von x0,72 bis x1,28); iPad-Variante v2.08.
 // elmo-wetter-card v4.97 (27.12.2026): Teilweise am Tag - Wolken wieder etwas transparenter (je Stufe x1,35/1,45/1,6, hoechstens 0,62); iPad-Variante v2.07.
@@ -232,6 +233,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v2.10 (28.12.2026): Goldene Stunde - Wolken wieder weniger golden (wie Desktop v5.00).
 // elmo-wetter-ipad v2.09 (28.12.2026): Goldene Stunde - Wolken golden statt orange-braun (wie Desktop v4.99).
 // elmo-wetter-ipad v2.08 (27.12.2026): Teilweise am Tag - Wolken verschieden dicht (wie Desktop v4.98).
 // elmo-wetter-ipad v2.07 (27.12.2026): Teilweise am Tag - Wolken wieder etwas transparenter (wie Desktop v4.97).
@@ -2101,19 +2103,19 @@ window.__ELMO_IPAD = {
         const camGl = (camAlterMin >= 0 && camAlterMin <= 30) ? camRunde[4] : '';
         goldRand = glutMitKamera(`255,${mixC(198,150)},${mixC(112,60)}`); // v4.14: satteres Gold
         // v2.09 (28.12.2026, Martin): Wolken golden statt orange-braun, nach Kamerabild - heller Goldrand, Schatten blaugrau statt violett, Fuellung nach Anteil
-        // dunkler Wolken (viel 65 %, mittel 75 %, wenig 85 %). Kraeftige Glut bleibt orange; unter 1,5 Grad weich zurueck zum bisherigen Orange (Uebergang ins Abendrot).
+        // dunkler Wolken (viel 45 %, mittel 60 %, wenig 75 %). Kraeftige Glut bleibt orange; unter 0,5 Grad weich zurueck zum bisherigen Orange (Uebergang ins Abendrot).
         const gKraft = camGl === 'kräftig' || TEST.glut_kraeftig;
-        const gGold = gKraft ? 0 : Math.max(0, Math.min(1, sunElevationNow / 1.5));
+        const gGold = gKraft ? 0 : Math.max(0, Math.min(1, sunElevationNow / 0.5));
         const gMix = (a, b, f = gGold) => { const p = String(a).split(',').map(Number), z = String(b).split(',').map(Number); return p.map((v, j) => Math.round(v + (z[j] - v) * f)).join(','); };
-        goldRand = gMix(goldRand, '255,190,90');
-        gSaum = gMix('255,226,160', '255,230,164');
+        goldRand = gMix(goldRand, '250,202,126');
+        gSaum = gMix('255,226,160', '255,236,190');
         gSchatten = gMix('95,85,175', '98,94,124').split(',').map(Number);
         if (camGl === 'keine' && !TEST.goldenestunde) rimF = 0.35; // v4.27: Kamera sieht keine Glut -> nur dezenter warmer Rand (passend zur goldenen tiefen Sonne), Wolke leuchtet nicht
         // v4.11: unter 8 Grad leuchten die Wolken zunehmend ganz (von unten angestrahlt), bei 1 Grad fast komplett; kraeftige Glut = voll
         const eG = Math.max(0, Math.min(12, sunElevationNow));
-        gFill = (goldRand && rimF === 1) ? Math.max(0, Math.min(1, (14 - sunElevationNow) / 10)) * (gKraft ? 1 : 0.85 - 0.1 * gGold * ({ mittel: 1, viel: 2 }[camDunkel] ?? 0)) : 0; // v4.14: ab 12 Grad, kraeftiger
+        gFill = (goldRand && rimF === 1) ? Math.max(0, Math.min(1, (14 - sunElevationNow) / 10)) * (gKraft ? 1 : ({ mittel: 0.6, viel: 0.45 }[camDunkel] ?? 0.75)) : 0; // v4.14: ab 12 Grad, kraeftiger
         gWarm = glutMitKamera(`255,${Math.round(220 - (12 - eG) * 3.5)},${Math.round(156 - (12 - eG) * 4.5)}`); // hell genug, dass es auf dem dunklen Grund golden statt braun wirkt
-        gWarm = gMix(gWarm, '255,196,100', 0.5 * gGold); // v2.09: halb Kamerafarbe, halb Gold
+        gWarm = gMix(gWarm, '250,206,132', 0.5 * gGold); // v2.09: halb Kamerafarbe, halb Gold
         // v4.18: Tiefe - nicht jede Wolke gleich stark angestrahlt; hintere/hoehere Wolken fangen das tiefe Licht staerker, vordere bleiben teils dunkler
         if (gFill > 0) gFill *= Math.max(0.3, Math.min(1, 0.4 + 0.4 * (1 - depth) + 0.4 * seededRandom(seed + 733)));
         if (gFill > 0) opacity = Math.min(0.85, Number(opacity) * (1.25 + 0.55 * gFill)).toFixed(2); // v4.14: angestrahlte Wolken deckender
@@ -2183,7 +2185,7 @@ window.__ELMO_IPAD = {
       const wDiv = (bg, kn) => `<div class="${cloudClass}" style="top:${top}%; z-index:${4 + Math.round(depth * 4)}; width:${width}%; left:${startLeft}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; height:${(Number(width) / 1.5 * fernH).toFixed(1)}%; margin-top:${(9.5 - 0.428 * Number(width)).toFixed(1)}%; background:${bg};${fernBlur} --travel-x:${travelPx}px; animation-name:${kn}; animation-duration:${animDuration}; animation-delay:${animDelay};">${nachtHellHtml}</div>`;
       if (goldRand) {
         // Variante C: Ebene A ohne Rand, Ebene B mit Goldrand; zur Sonne hin blendet B ein (Rand 60 % -> 100 %)
-        const w0 = cloudSunSide > 0 ? 0.5 : 1, w1 = cloudSunSide > 0 ? 1 : 0.5; // Rand auch auf sonnenfernen Wolken (v2.09: 50 %, vorher 60 %)
+        const w0 = cloudSunSide > 0 ? 0.4 : 1, w1 = cloudSunSide > 0 ? 1 : 0.4; // Rand auch auf sonnenfernen Wolken (v2.09: 40 %, vorher 60 %)
         const kf = (n, o0, o1) => `@keyframes ${n}{0%{transform:translateX(0);opacity:0}16%{opacity:${o0.toFixed(3)}}33%{transform:translateX(${(travelPx * (0.33 + jt)).toFixed(1)}%)}66%{transform:translateX(${(travelPx * (0.66 - jt * 0.6)).toFixed(1)}%)}93%{opacity:${o1.toFixed(3)}}100%{transform:translateX(${travelPx}%);opacity:0}}`;
         const nA = kfN + 'ga', nB = kfN + 'gb', op = Number(opacity);
         const bgW = (r) => wolkeBgD(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi, 1.5, r, (r ? 1 : 0.4) * (1 - gFill * 0.7), r ? gFill * 0.45 : gFill, gWarm); // v4.08: Gegenlicht, Ebene ohne Rand schwaecher; v4.11: Ebene vor der Sonne bleibt dunkler mit Rand, sonst leuchtet die Wolke von unten
@@ -4887,19 +4889,19 @@ window.__ELMO_IPAD = {
         const camGl = (camAlterMin >= 0 && camAlterMin <= 30) ? camRunde[4] : '';
         goldRand = glutMitKamera(`255,${mixC(198,150)},${mixC(112,60)}`); // v4.14: satteres Gold
         // v4.99 (28.12.2026, Martin): Wolken golden statt orange-braun, nach Kamerabild - heller Goldrand, Schatten blaugrau statt violett, Fuellung nach Anteil
-        // dunkler Wolken (viel 65 %, mittel 75 %, wenig 85 %). Kraeftige Glut bleibt orange; unter 1,5 Grad weich zurueck zum bisherigen Orange (Uebergang ins Abendrot).
+        // dunkler Wolken (viel 45 %, mittel 60 %, wenig 75 %). Kraeftige Glut bleibt orange; unter 0,5 Grad weich zurueck zum bisherigen Orange (Uebergang ins Abendrot).
         const gKraft = camGl === 'kräftig' || TEST.glut_kraeftig;
-        const gGold = gKraft ? 0 : Math.max(0, Math.min(1, sunElevationNow / 1.5));
+        const gGold = gKraft ? 0 : Math.max(0, Math.min(1, sunElevationNow / 0.5));
         const gMix = (a, b, f = gGold) => { const p = String(a).split(',').map(Number), z = String(b).split(',').map(Number); return p.map((v, j) => Math.round(v + (z[j] - v) * f)).join(','); };
-        goldRand = gMix(goldRand, '255,190,90');
-        gSaum = gMix('255,226,160', '255,230,164');
+        goldRand = gMix(goldRand, '250,202,126');
+        gSaum = gMix('255,226,160', '255,236,190');
         gSchatten = gMix('95,85,175', '98,94,124').split(',').map(Number);
         if (camGl === 'keine' && !TEST.goldenestunde) rimF = 0.35; // v4.27: Kamera sieht keine Glut -> nur dezenter warmer Rand (passend zur goldenen tiefen Sonne), Wolke leuchtet nicht
         // v4.11: unter 8 Grad leuchten die Wolken zunehmend ganz (von unten angestrahlt), bei 1 Grad fast komplett; kraeftige Glut = voll
         const eG = Math.max(0, Math.min(12, sunElevationNow));
-        gFill = (goldRand && rimF === 1) ? Math.max(0, Math.min(1, (14 - sunElevationNow) / 10)) * (gKraft ? 1 : 0.85 - 0.1 * gGold * ({ mittel: 1, viel: 2 }[camDunkel] ?? 0)) : 0; // v4.14: ab 12 Grad, kraeftiger
+        gFill = (goldRand && rimF === 1) ? Math.max(0, Math.min(1, (14 - sunElevationNow) / 10)) * (gKraft ? 1 : ({ mittel: 0.6, viel: 0.45 }[camDunkel] ?? 0.75)) : 0; // v4.14: ab 12 Grad, kraeftiger
         gWarm = glutMitKamera(`255,${Math.round(220 - (12 - eG) * 3.5)},${Math.round(156 - (12 - eG) * 4.5)}`); // hell genug, dass es auf dem dunklen Grund golden statt braun wirkt
-        gWarm = gMix(gWarm, '255,196,100', 0.5 * gGold); // v4.99: halb Kamerafarbe, halb Gold
+        gWarm = gMix(gWarm, '250,206,132', 0.5 * gGold); // v4.99: halb Kamerafarbe, halb Gold
         // v4.18: Tiefe - nicht jede Wolke gleich stark angestrahlt; hintere/hoehere Wolken fangen das tiefe Licht staerker, vordere bleiben teils dunkler
         if (gFill > 0) gFill *= Math.max(0.3, Math.min(1, 0.4 + 0.4 * (1 - depth) + 0.4 * seededRandom(seed + 733)));
         if (gFill > 0) opacity = Math.min(0.85, Number(opacity) * (1.25 + 0.55 * gFill)).toFixed(2); // v4.14: angestrahlte Wolken deckender
@@ -4967,7 +4969,7 @@ window.__ELMO_IPAD = {
       const wDiv = (bg, kn) => `<div class="${cloudClass}" style="top:${top}%; z-index:${4 + Math.round(depth * 4)}; width:${width}%; --cloud-opacity:${opacity}; --cloud-rgb:${cloudRgb}; height:${(Number(width) / 1.5 * fernH).toFixed(1)}%; margin-top:${(9.5 - 0.428 * Number(width)).toFixed(1)}%; background:${bg};${fernBlur} --start-left:${startLeft}%; --end-left:${endLeft}%; animation-name:${isFlashingCloud ? kn + ', cloud-lightning-pulse' : kn}; animation-duration:${animDuration}; animation-delay:${animDelay};">${nachtHellHtml}</div>`;
       if (goldRand) {
         // Variante C: Ebene A ohne Rand, Ebene B mit Goldrand; zur Sonne hin blendet B ein (Rand 60 % -> 100 %)
-        const w0 = cloudSunSide > 0 ? 0.5 : 1, w1 = cloudSunSide > 0 ? 1 : 0.5; // Rand auch auf sonnenfernen Wolken (v4.99: 50 %, vorher 60 %)
+        const w0 = cloudSunSide > 0 ? 0.4 : 1, w1 = cloudSunSide > 0 ? 1 : 0.4; // Rand auch auf sonnenfernen Wolken (v4.99: 40 %, vorher 60 %)
         const kf = (n, o0, o1) => `@keyframes ${n}{0%{left:${startLeft}%;opacity:0}6%{opacity:${o0.toFixed(3)}}33%{left:${lAt(0.33 + jt)}%}66%{left:${lAt(0.66 - jt * 0.6)}%}94%{opacity:${o1.toFixed(3)}}100%{left:${endLeft}%;opacity:0}}`;
         const nA = kfD + 'ga', nB = kfD + 'gb', op = Number(opacity);
         const bgW = (r) => wolkeBgD(cloudRgb, (n) => seededRandom(seed + 500 + n), cloudSunSide, cloudHi, 1.5, r, (r ? 1 : 0.4) * (1 - gFill * 0.7), r ? gFill * 0.45 : gFill, gWarm); // v4.08: Gegenlicht, Ebene ohne Rand schwaecher; v4.11: Ebene vor der Sonne bleibt dunkler mit Rand, sonst leuchtet die Wolke von unten
