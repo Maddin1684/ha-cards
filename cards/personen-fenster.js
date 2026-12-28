@@ -1,3 +1,4 @@
+// personen-fenster v1.2 (28.12.2026): Person bleibt in der Kapsel stehen (heller Ring = offen), das Fenster waechst unter ihr heraus; Karte umschaltbar auf Satellit (Esri-Luftbild als Ebene in der HA-Karte, Auswahl je Geraet gemerkt)
 // personen-fenster v1.1 (28.12.2026): Karte ohne Weg-Linien (HA verbindet nur einzelne GPS-Punkte gerade, das passte nicht zur Strasse)
 // personen-fenster v1.0 (28.12.2026): Tipp auf ein Personenbild (personen-leiste-card, in der Kopf-Kapsel) schiebt ein Glas-Fenster aus der Person auf: Status, HA-Karte mit heutigem Weg, heutiger Verlauf.
 // Faengt nur den Tipp auf das Bild ab; langes Druecken oeffnet weiter die HA-Details. Datei entfernt = alles wie vorher.
@@ -23,6 +24,7 @@
     .kt { position:absolute; inset:0; opacity:0; transition:opacity .35s; --ha-card-border-radius:0; --ha-card-border-width:0; --ha-card-box-shadow:none; --ha-card-background:transparent; --ha-card-backdrop-filter:none; } .kt.da { opacity:1; } .kt > * { display:block; height:100%; }
     .or { position:absolute; z-index:2; left:10px; bottom:10px; padding:6px 11px; border-radius:15px; background:rgba(20,18,38,.78); font-size:12px; font-weight:600; pointer-events:none; } .or:empty { display:none; }
     .gx { position:absolute; z-index:2; right:8px; top:8px; width:34px; height:34px; border-radius:50%; background:rgba(20,18,38,.78); display:grid; place-items:center; --mdc-icon-size:18px; }
+    .gx.sat { top:50px; } .gx[hidden] { display:none; }
     .ve { min-height:66px; padding:12px 13px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.2); }
     .ba { position:relative; height:16px; border-radius:8px; overflow:hidden; background:rgba(118,118,128,.22); } .ba i { position:absolute; top:0; bottom:0; border-radius:3px; transform-origin:0 50%; } .neu .ba i { animation:pf-auf .6s ${WEICH} backwards; } @keyframes pf-auf { from { transform:scaleX(0); } }
     .sk { display:flex; justify-content:space-between; margin-top:5px; font-size:11px; color:#c9c6d8; font-variant-numeric:tabular-nums; }
@@ -49,23 +51,23 @@
   };
 
   class PersonenFenster extends HTMLElement {
-    constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = `<style>${CSS}</style><div class="dim"></div><section class="fe" role="dialog" tabindex="-1"><div class="ko"><div class="av"><div class="r"></div><div class="b"></div></div><div class="n"><b></b><span></span><small></small></div><button class="zu" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="in"><div class="ma"><div class="kt"></div><div class="or"></div><button class="gx" aria-label="Karte vergrößern"><ha-icon icon="mdi:arrow-expand"></ha-icon></button></div><div class="ve"></div></div><div class="gf"></div></section>`;
-      const $ = (q) => this.shadowRoot.querySelector(q); Object.assign(this, { _dim: $('.dim'), _fe: $('.fe'), _av: $('.av'), _bild: $('.av .r'), _abz: $('.av .b'), _n: $('.n'), _zuK: $('.zu'), _in: $('.in'), _ma: $('.ma'), _kt: $('.kt'), _or: $('.or'), _gx: $('.gx'), _ve: $('.ve'), _gf: $('.gf'), _an: [], _lauf: 0, _roh: {}, id_: null });
-      this._zuK.addEventListener('click', () => this.zu()); this._gx.addEventListener('click', () => this._gross()); this._dim.addEventListener('click', () => this.zu()); this._dim.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+    constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = `<style>${CSS}</style><div class="dim"></div><section class="fe" role="dialog" tabindex="-1"><div class="ko"><div class="av"><div class="r"></div><div class="b"></div></div><div class="n"><b></b><span></span><small></small></div><button class="zu" aria-label="Schließen"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="in"><div class="ma"><div class="kt"></div><div class="or"></div><button class="gx" aria-label="Karte vergrößern"><ha-icon icon="mdi:arrow-expand"></ha-icon></button><button class="gx sat" hidden><ha-icon icon="mdi:satellite-variant"></ha-icon></button></div><div class="ve"></div></div><div class="gf"></div></section>`;
+      const $ = (q) => this.shadowRoot.querySelector(q); Object.assign(this, { _dim: $('.dim'), _fe: $('.fe'), _av: $('.av'), _bild: $('.av .r'), _abz: $('.av .b'), _n: $('.n'), _zuK: $('.zu'), _in: $('.in'), _ma: $('.ma'), _kt: $('.kt'), _or: $('.or'), _gx: $('.gx'), _sat: $('.sat'), _ve: $('.ve'), _gf: $('.gf'), _an: [], _lauf: 0, _roh: {}, id_: null });
+      this._zuK.addEventListener('click', () => this.zu()); this._gx.addEventListener('click', () => this._gross()); this._sat.addEventListener('click', () => { const an = !this._satAn(); try { localStorage.setItem('pf-sat', an ? '1' : ''); } catch (e) {} this._satZeig(); }); this._dim.addEventListener('click', () => this.zu()); this._dim.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
       this.addEventListener('hass-more-info', () => this.weg()); // Tipp auf ein Bild in der Karte: HA-Details, Fenster weg
       this._taste = (e) => { if (e.key === 'Escape') { e.stopPropagation(); this.zu(); } }; this._seite = () => this.weg(); this._groesse = () => { if (this.id_) this._platz(); };
       this._griff(); }
 
     // ---- Bausteine ----
     _bd(id) { const r = this._karte && this._karte.shadowRoot; return r && r.querySelector(`[data-e="${id || this.id_}"] .av`); }
-    _merk(id) { const r = this._karte && this._karte.shadowRoot; if (!r) return; let s = r.getElementById('pf-weg'); if (!s) { s = el('style'); s.id = 'pf-weg'; r.append(s); } s.textContent = id ? `[data-e="${id}"] .av { visibility:hidden; }` : ''; }
+    _merk(id) { const r = this._karte && this._karte.shadowRoot; if (!r) return; let s = r.getElementById('pf-offen'); if (!s) { s = el('style'); s.id = 'pf-offen'; r.append(s); } s.textContent = id ? `[data-e="${id}"] .av { border-radius:50%; box-shadow:0 0 0 3.5px rgba(255,255,255,.34); }` : ''; }
     _bewege(e, f, o) { const a = e.animate(f, { duration: 500, easing: WEICH, fill: 'both', ...o, ...(ruhig.matches ? { duration: 1, delay: 0 } : {}) }); this._an.push(a); return a; }
     _halt() { this._an.forEach((a) => a.cancel()); this._an = []; }
-    _teile() { return [this._n, this._zuK, this._ma, this._ve]; }
+    _teile() { return [this._av, this._n, this._zuK, this._ma, this._ve]; }
     _platz() { const wirt = this._karte.getRootNode().host, k = wirt && wirt.localName === 'kopf-leiste' && wirt.shadowRoot.querySelector('.k'), r = (k || this._bd() || this._karte).getBoundingClientRect(), w = Math.min(innerWidth - 24, 440), o = Math.round(Math.max(r.bottom, 40) + 8);
       const l = Math.round(Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2))); Object.assign(this._fe.style, { left: l + 'px', top: o + 'px', width: w + 'px', maxHeight: `calc(100% - ${o + 12}px - env(safe-area-inset-bottom, 0px))` }); this._dim.style.top = Math.round(r.bottom) + 'px'; }
-    _von() { const b = this._bd(); if (!b) return null; const q = b.getBoundingClientRect(), f = this._fe.getBoundingClientRect(), a = this._av.getBoundingClientRect(); if (!q.width) return null;
-      return { clip: `inset(${q.top - f.top}px ${f.right - q.right}px ${f.bottom - q.bottom}px ${q.left - f.left}px round 18px)`, flug: `translate(${q.left - a.left}px, ${q.top - a.top}px) scale(${q.width / a.width})` }; }
+    _von() { const b = this._bd(); if (!b) return null; const q = b.getBoundingClientRect(), f = this._fe.getBoundingClientRect(); if (!q.width) return null; // Start: kleiner Tropfen direkt unter dem Bild
+      return `inset(0px ${Math.max(0, f.right - q.right)}px ${f.height - 14}px ${Math.max(0, q.left - f.left)}px round 14px)`; }
 
     // ---- oeffnen, wechseln, schliessen ----
     auf(id, karte) { const wirt = ha(); if (!wirt || !wirt.shadowRoot || !hass() || !hass().states[id]) return false; if (this.parentNode !== wirt.shadowRoot) wirt.shadowRoot.append(this); // im HA-Baum, damit die Karte Sprache, Theme usw. bekommt
@@ -73,18 +75,17 @@
       this._halt(); this._merk(null); const n = ++this._lauf; this._schliesst = false; this._karte = karte; this.id_ = id; this.hidden = false; this._ma.classList.remove('gr'); this._gxZeichen(); this._fe.style.transform = ''; this._fe.style.visibility = ''; this._fuell(true); this._platz(); this._in.scrollTop = 0; this._merk(id);
       const v = this._von(); this._dim.classList.add('an');
       const ende = () => { if (n !== this._lauf) return; this._halt(); this._kartenbau(); };
-      if (v) { this._bewege(this._fe, [{ clipPath: v.clip }, { clipPath: 'inset(0px 0px 0px 0px round 28px)' }], { duration: 520 }).onfinish = ende; this._bewege(this._av, [{ transform: v.flug }, { transform: 'none' }], { duration: 480, easing: FEDER }); }
+      if (v) { this._bewege(this._fe, [{ clipPath: v, transform: 'translateY(-10px)', opacity: 0 }, { opacity: 1, offset: 0.12 }, { clipPath: 'inset(0px 0px 0px 0px round 28px)', transform: 'none', opacity: 1 }], { duration: 520 }).onfinish = ende; }
       else this._bewege(this._fe, [{ opacity: 0 }, { opacity: 1 }], { duration: 250 }).onfinish = ende;
       this._teile().forEach((e, i) => this._bewege(e, [{ opacity: 0, transform: 'translateY(-14px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 90 + i * 45 }));
       this._fe.focus({ preventScroll: true }); addEventListener('keydown', this._taste, true); addEventListener('location-changed', this._seite); addEventListener('popstate', this._seite); addEventListener('resize', this._groesse); clearInterval(this._uhr); this._uhr = setInterval(() => this._takt(), 2000); return true; }
-    _wechsel(id) { const L = [...this._karte.shadowRoot.querySelectorAll('[data-e]')].map((e) => e.dataset.e), r = L.indexOf(id) > L.indexOf(this.id_) ? 1 : -1, n = ++this._lauf; this._halt(); this._schliesst = false; this._fe.style.transform = ''; this._dim.classList.add('an'); this.id_ = id; this._fuell(true); this._merk(id); const v = this._von();
-      if (v) this._bewege(this._av, [{ transform: v.flug }, { transform: 'none' }], { duration: 480, easing: FEDER });
-      [this._n, this._ma, this._ve].forEach((e, i) => { const a = this._bewege(e, [{ opacity: 0, transform: `translateX(${r * 36}px)` }, { opacity: 1, transform: 'none' }], { duration: 380, delay: i * 25 }); if (i === 2) a.onfinish = () => { if (n === this._lauf) this._kartenbau(); }; }); }
+    _wechsel(id) { const L = [...this._karte.shadowRoot.querySelectorAll('[data-e]')].map((e) => e.dataset.e), r = L.indexOf(id) > L.indexOf(this.id_) ? 1 : -1, n = ++this._lauf; this._halt(); this._schliesst = false; this._fe.style.transform = ''; this._dim.classList.add('an'); this.id_ = id; this._fuell(true); this._merk(id);
+      [this._av, this._n, this._ma, this._ve].forEach((e, i) => { const a = this._bewege(e, [{ opacity: 0, transform: `translateX(${r * 36}px)` }, { opacity: 1, transform: 'none' }], { duration: 380, delay: i * 25 }); if (i === 3) a.onfinish = () => { if (n === this._lauf) this._kartenbau(); }; }); }
     zu() { if (!this.id_ || this._schliesst) return; this._halt(); this._schliesst = true; const n = ++this._lauf, y = this._fe.style.transform; this._fe.style.transform = ''; this._dim.classList.remove('an'); const v = this._von(), ende = () => { if (n === this._lauf) this.weg(); };
       if (!v) { this._bewege(this._fe, [{ opacity: 1 }, { opacity: 0 }], { duration: 220 }).onfinish = ende; return; }
-      this._teile().forEach((e) => this._bewege(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 180 })); this._bewege(this._av, [{ transform: 'none' }, { transform: v.flug }], { duration: 360 });
-      this._bewege(this._fe, [{ clipPath: 'inset(0px 0px 0px 0px round 28px)', transform: y || 'none' }, { clipPath: v.clip, transform: 'none' }], { duration: 360 }).onfinish = ende; }
-    weg() { if (!this.id_) return; this._lauf++; clearInterval(this._uhr); removeEventListener('keydown', this._taste, true); removeEventListener('location-changed', this._seite); removeEventListener('popstate', this._seite); removeEventListener('resize', this._groesse); this._merk(null); this.hidden = true; this._halt(); this._dim.classList.remove('an'); this._kt.replaceChildren(); this._hk = null; this.id_ = null; this._schliesst = false; }
+      this._teile().forEach((e) => this._bewege(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 180 }));
+      this._bewege(this._fe, [{ clipPath: 'inset(0px 0px 0px 0px round 28px)', transform: y || 'none', opacity: 1 }, { opacity: 1, offset: 0.85 }, { clipPath: v, transform: 'translateY(-10px)', opacity: 0 }], { duration: 360 }).onfinish = ende; }
+    weg() { if (!this.id_) return; this._lauf++; clearInterval(this._uhr); removeEventListener('keydown', this._taste, true); removeEventListener('location-changed', this._seite); removeEventListener('popstate', this._seite); removeEventListener('resize', this._groesse); this._merk(null); this.hidden = true; this._halt(); this._dim.classList.remove('an'); this._kt.replaceChildren(); this._hk = this._lm = this._sl = this._hm = null; this.id_ = null; this._schliesst = false; }
     _griff() { const g = this._gf; let y = null, d = 0; g.addEventListener('pointerdown', (e) => { if (this._schliesst) return; y = e.clientY; d = 0; try { g.setPointerCapture(e.pointerId); } catch (x) {} }); g.addEventListener('pointermove', (e) => { if (y === null) return; d = e.clientY - y; this._fe.style.transform = `translateY(${d < 0 ? d * 0.6 : d * 0.12}px)`; });
       const los = () => { if (y === null) return; y = null; if (d < -50) { this.zu(); return; } const t = this._fe.style.transform; this._fe.style.transform = ''; if (d) this._bewege(this._fe, [{ transform: t }, { transform: 'none' }], { duration: 300, fill: 'none' }); }; g.addEventListener('pointerup', los); g.addEventListener('pointercancel', los); }
 
@@ -95,7 +96,7 @@
       const q = this._bd(), im = q && q.querySelector('img'), src = (im && im.src) || s.attributes.entity_picture || ''; if (this._src !== src || !this._bild.firstChild) { this._src = src; if (src) { const b = el('img'); b.alt = ''; b.decoding = 'sync'; b.src = src; this._bild.replaceChildren(b); } else this._bild.replaceChildren(sym('mdi:account')); }
       this._abz.replaceChildren(sym(icon)); this._abz.hidden = !weiss; this._n.children[0].textContent = name; this._n.children[1].textContent = !weiss ? 'Unbekannt' : k === 'h' ? 'Zuhause' : k === 'a' ? 'Arbeit' : 'Unterwegs';
       const p = lage(s), zh = lage(h.states['zone.home']), g = Math.round(s.attributes.gps_accuracy || 0); let o = ''; if (p && zh && weiss) { const m = meter(p, zh), w = m < 1000 ? Math.max(50, Math.round(m / 50) * 50) + ' m' : (m < 10000 ? (m / 1000).toFixed(1).replace('.', ',') : Math.round(m / 1000)) + ' km'; o = k === 'h' ? (g ? `Zuhause · auf ${g} m genau` : 'Zuhause') : `${k === 'a' ? st + ' · ' : ''}${w} von zu Hause`; } this._or.textContent = o;
-      if (neu) { this._hk = null; this._kt.classList.remove('da'); this._kt.replaceChildren(); }
+      if (neu) { this._hk = this._lm = this._sl = null; this._sat.hidden = true; this._kt.classList.remove('da'); this._kt.replaceChildren(); }
       this._verlauf(neu); this._hole(id); }
     async _hole(id) { const h = hass(); try { const start = mitternacht() - 3 * TAG, r = await h.callWS({ type: 'history/history_during_period', start_time: new Date(start).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: true });
         this._roh[id] = ((r && r[id]) || []).map((x) => ({ s: x.s, t: Math.max(start, (x.lc || x.lu) * 1000) })); this._ab = start; if (this.id_ === id) this._verlauf(true); }
@@ -113,9 +114,18 @@
     // ---- Karte: die eingebaute von HA ----
     async _kartenbau() { const n = this._lauf, id = this.id_, h = hass(), s = h && h.states[id]; if (!s || !window.loadCardHelpers) return; if (!lage(s)) { this._or.textContent = 'Kein Standort gemeldet'; return; }
       try { const H = await window.loadCardHelpers(); if (n !== this._lauf) return; const heim = s.state === 'home', zonen = heim ? ['zone.home'] : ['zone.home', ...Object.keys(h.states).filter((z) => z.startsWith('zone.') && z !== 'zone.home' && h.states[z].attributes.friendly_name === s.state)];
-        const k = H.createCardElement({ type: 'map', entities: [{ entity: id }, ...zonen.map((entity) => ({ entity }))], theme_mode: 'dark', default_zoom: heim ? 16 : 14 }); k.layout = 'grid'; k.hass = h; this._hk = k; this._kt.replaceChildren(k); requestAnimationFrame(() => this._kt.classList.add('da')); }
+        const k = H.createCardElement({ type: 'map', entities: [{ entity: id }, ...zonen.map((entity) => ({ entity }))], theme_mode: 'dark', default_zoom: heim ? 16 : 14 }); k.layout = 'grid'; k.hass = h; this._hk = k; this._kt.replaceChildren(k); requestAnimationFrame(() => this._kt.classList.add('da')); this._satSuche(k, n); }
       catch (e) { console.warn('personen-fenster: Karte', e); } }
-    _gross() { const g = this._ma.classList.toggle('gr'); this._gxZeichen(); if (g) this._in.scrollTo({ top: 0, behavior: 'smooth' }); }
+    // Satellit: Luftbild als eigene Ebene in der Leaflet-Karte von HA (ueber der Grundkarte, unter Zonen und Bildern). Findet sich die Karte nicht, bleibt der Knopf weg.
+    async _satSuche(k, n) { for (let i = 0; i < 40 && n === this._lauf; i++) { const m = k.shadowRoot && k.shadowRoot.querySelector('ha-map'), lm = m && m.leafletMap; if (lm && lm.createPane) { this._lm = lm; this._hm = m; this._sat.hidden = false; this._satZeig(); return; } await new Promise((r) => setTimeout(r, 200)); } }
+    _satAn() { try { return !!localStorage.getItem('pf-sat'); } catch (e) { return false; } }
+    async _satZeig() { const an = this._satAn(), lm = this._lm; this._sat.firstChild.icon = an ? 'mdi:map-outline' : 'mdi:satellite-variant'; this._sat.setAttribute('aria-label', an ? 'Normale Karte' : 'Satellit'); if (!lm) return;
+      if (!an) { if (this._sl) { this._sl.remove(); this._sl = null; } return; } if (this._sl) return;
+      try { const L = this._hm.Leaflet || (await import('/local/leaflet/leaflet-src.esm.js')); if (lm !== this._lm || this._sl || !this._satAn()) return;
+        if (!lm.getPane('pf-sat')) { const p = lm.createPane('pf-sat'); p.style.zIndex = 250; p.style.pointerEvents = 'none'; p.style.setProperty('filter', 'none', 'important'); }
+        this._sl = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { pane: 'pf-sat', maxZoom: 20, maxNativeZoom: 19, attribution: 'Bilder &copy; Esri' }).addTo(lm); }
+      catch (e) { console.warn('personen-fenster: Satellit', e); this._sat.hidden = true; } }
+    _gross() { const g = this._ma.classList.toggle('gr'); this._gxZeichen(); setTimeout(() => this._lm && this._lm.invalidateSize(), 480); if (g) this._in.scrollTo({ top: 0, behavior: 'smooth' }); }
     _gxZeichen() { const g = this._ma.classList.contains('gr'); this._gx.firstChild.icon = g ? 'mdi:arrow-collapse' : 'mdi:arrow-expand'; this._gx.setAttribute('aria-label', g ? 'Karte verkleinern' : 'Karte vergrößern'); }
   }
   customElements.define('personen-fenster', PersonenFenster);
