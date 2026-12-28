@@ -1,3 +1,4 @@
+// schnellwahl-card v4.46 (28.12.2026): Raster in der Kopf-Kapsel wird passend zur Kapsel aufgedeckt (kein Ruckeln); Leuchten aktiver Kacheln startet erst danach
 // schnellwahl-card v4.45 (28.12.2026): auch auf dem iPhone in der Kopf-Kapsel (modus: pille, pille_pos: kopf; Raster dort 4 Spalten). Daumen-Kapsel archiviert: modus: knopf holt sie unveraendert zurueck
 // schnellwahl-card v4.44 (28.12.2026): „Ganz nach oben“ im breiten Raster so hoch wie die anderen Kacheln
 // schnellwahl-card v4.43 (28.12.2026): Kopf-Pille (pille_pos: kopf) sitzt in der Kopf-Kapsel (kopf-leiste.js), das Raster waechst aus der Kapsel heraus; ohne Kapsel wie bisher eigene Pille
@@ -147,7 +148,7 @@
     .pa.kopf .pi { background:transparent; }
     .pa.kopf.warte { opacity:0 !important; pointer-events:none !important; transition:none !important; } /* v4.38: erst zeigen, wenn die Lage steht */
     .pa.inkl { display:none !important; } .dim.inkl { background:none; } /* v4.43 */
-    .raster.inkl.glas { background:none; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none; border-radius:0 0 28px 28px; padding:4px 10px 12px; width:min(660px, calc(100vw - 24px)); transition:opacity .15s; } .raster.inkl.oben, .raster.inkl.oben.offen { transform:translateX(-50%); }  .raster.inkl.offen { transition:opacity .25s .12s; }
+    .raster.inkl.glas { background:none; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none; border-radius:0 0 28px 28px; padding:4px 10px 12px; width:min(660px, calc(100vw - 24px)); transition:opacity .15s; } .raster.inkl.oben, .raster.inkl.oben.offen { transform:translateX(-50%); }  .raster.inkl.offen { transition:opacity .2s; } .raster.inkl:not(.steht) button.akt { animation-play-state:paused; } .raster.inkl { will-change:clip-path, opacity; }
     @media (max-width:639px) { .raster.inkl.breit { grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; } .raster.inkl.breit button, .raster.inkl.breit .ob { height:62px; } }
     .raster.breit { grid-template-columns:repeat(7, minmax(0,1fr)); width:min(780px, calc(100vw - 24px)); }
     .raster.breit button { height:68px; font-size:10.5px; }
@@ -361,10 +362,10 @@
         new MutationObserver(sync).observe(bar, { attributes: true, attributeFilter: ['class'] }); sync();
         const auf = (wo) => { this._offen = true; this._hov = true; clearTimeout(this._ht); ra.classList.remove('oben', 'rechts'); ra.classList.add(wo);
           if (wo === 'oben') ra.style.top = (this._headerBottom() + (this._kopf() ? 8 : 52)) + 'px'; else ra.style.top = '';
-          const inK = this._inK && wo === 'oben'; ra.classList.toggle('inkl', inK); dim.classList.toggle('inkl', inK); dim.style.top = inK ? this._headerBottom() + 'px' : ''; if (inK) { const g = window.__kopfLeiste.raster(ra.offsetHeight, ra.offsetWidth); if (g) { ra.style.top = g.oben + 'px'; ra.style.left = g.mitte + 'px'; } } else ra.style.left = '';
+          const inK = this._inK && wo === 'oben'; ra.classList.toggle('inkl', inK); dim.classList.toggle('inkl', inK); dim.style.top = inK ? this._headerBottom() + 'px' : ''; let g = null; if (inK) { g = window.__kopfLeiste.raster(ra.offsetHeight, ra.offsetWidth); if (g) { ra.style.top = g.oben + 'px'; ra.style.left = g.mitte + 'px'; } clearTimeout(this._rt); ra.classList.remove('steht'); this._rt = setTimeout(() => ra.classList.add('steht'), 520); if (!matchMedia('(prefers-reduced-motion:reduce)').matches) ra.animate([{ clipPath: `inset(0px ${(g && g.rand) || 0}px 100% ${(g && g.rand) || 0}px round 0px 0px 28px 28px)` }, { clipPath: 'inset(0px 0px 0% 0px round 0px 0px 28px 28px)' }], { duration: 420, easing: 'cubic-bezier(.32,.72,0,1)' }); } else ra.style.left = '';
           if (this._schiene()) ra.style.setProperty('--sw-top', (this._headerBottom() + 10) + 'px');
           this._mark(this._act); [dim, ra, ...fx].forEach((e) => e.classList.add('offen')); window.dispatchEvent(new CustomEvent('haptic', { detail: 'light' })); };
-        this._zu = () => { if (!this._offen) return; this._offen = false; [dim, ra, ...fx].forEach((e) => e.classList.remove('offen')); if (this._inK) window.__kopfLeiste.raster(0); this._hov = false; this._update(); };
+        this._zu = () => { if (!this._offen) return; this._offen = false; [dim, ra, ...fx].forEach((e) => e.classList.remove('offen')); if (this._inK) { const g = window.__kopfLeiste.raster(0), q = (g && g.rand) || 0; if (ra.classList.contains('inkl') && !matchMedia('(prefers-reduced-motion:reduce)').matches) ra.animate([{ clipPath: 'inset(0px 0px 0% 0px round 0px 0px 28px 28px)' }, { clipPath: `inset(0px ${q}px 100% ${q}px round 0px 0px 28px 28px)` }], { duration: 320, easing: 'cubic-bezier(.32,.72,0,1)' }); } this._hov = false; if (this._inK) { clearTimeout(this._ut2); this._ut2 = setTimeout(() => this._update(), 380); } else this._update(); };
         const kn = r.getElementById('knopf'), pa = r.getElementById('pa');
         if (kn) kn.addEventListener('click', () => (this._offen ? this._zu() : auf('rechts')));
         this._umK = () => (this._offen ? this._zu() : auf('oben')); if (pa) pa.addEventListener('click', this._umK);
