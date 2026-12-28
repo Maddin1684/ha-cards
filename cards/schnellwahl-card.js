@@ -1,3 +1,4 @@
+// schnellwahl-card v4.44 (28.12.2026): „Ganz nach oben“ im breiten Raster so hoch wie die anderen Kacheln
 // schnellwahl-card v4.43 (28.12.2026): Kopf-Pille (pille_pos: kopf) sitzt in der Kopf-Kapsel (kopf-leiste.js), das Raster waechst aus der Kapsel heraus; ohne Kapsel wie bisher eigene Pille
 // schnellwahl-card v4.42 (28.12.2026): Live-Werte wieder raus (live, laeuft, nutzer) – die Kopfleiste zeigt stattdessen Akuthinweise
 // schnellwahl-card v4.41 (28.12.2026): Live-Werte je Bereich (live), Laufendes (laeuft) und Zugriff (nutzer) fuer die Kopfleiste (kopf-leiste.js)
@@ -145,12 +146,12 @@
     .pa.kopf .pi { background:transparent; }
     .pa.kopf.warte { opacity:0 !important; pointer-events:none !important; transition:none !important; } /* v4.38: erst zeigen, wenn die Lage steht */
     .pa.inkl { display:none !important; } .dim.inkl { background:none; } /* v4.43 */
-    .raster.inkl.glas { background:none; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none; border-radius:0 0 28px 28px; padding:4px 10px 12px; width:min(660px, calc(100vw - 24px)); transition:opacity .15s; } .raster.inkl.oben, .raster.inkl.oben.offen { transform:translateX(-50%); }   .raster.inkl .ob { height:68px; } .raster.inkl.offen { transition:opacity .25s .12s; }
+    .raster.inkl.glas { background:none; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none; border-radius:0 0 28px 28px; padding:4px 10px 12px; width:min(660px, calc(100vw - 24px)); transition:opacity .15s; } .raster.inkl.oben, .raster.inkl.oben.offen { transform:translateX(-50%); }  .raster.inkl.offen { transition:opacity .25s .12s; }
     .raster.breit { grid-template-columns:repeat(7, minmax(0,1fr)); width:min(780px, calc(100vw - 24px)); }
     .raster.breit button { height:68px; font-size:10.5px; }
     .raster button.akt.on::after { bottom:3px; height:2px; } /* v4.27: Strich unter der Statuszeile */
     .raster button.akt.on { padding-bottom:9px; }
-    .raster.breit .ob { grid-column:auto; height:62px; flex-direction:column; gap:5px; }
+    .raster.breit .ob { grid-column:auto; height:68px; flex-direction:column; gap:5px; }
     .pa .pi { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(118,118,128,.26); }
     .pa .pi ha-icon { --mdc-icon-size:17px; display:flex; color:rgba(255,255,255,.85); }
     .pa .pv ha-icon { --mdc-icon-size:18px; display:flex; color:rgba(255,255,255,.55); transition:transform .25s; }
