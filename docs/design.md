@@ -50,6 +50,7 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Aufklapper gleiten in 0,46 s auf (zu 0,34 s), die Zeilen blenden kurz nacheinander ein (ohne Verschieben); Plus/Minus bleiben. Greift automatisch bei `grid-template-rows`-Aufklappern und den Klassen in `KLAPP`/`NEU` (`bewegung.js`) – neue Karten mit `.fb` brauchen nichts.
 - Bewegt wird nur beim Tippen oder bei Wertänderung, nur sichtbare Elemente, nie dauernd; „Bewegung reduzieren“ schaltet alles ab.
 - Alarm-Schalter (`alarm-kompakt-card`, `kapsel: true`): gewählter Modus als gleitende Pille, zart getönt (24 %) mit Schrift und Symbol in Rot/Grün (Rundung wie die Kästen), auch ziehbar. Beim Antippen gleitet sie sofort mit, grau bis zur Bestätigung, Farbe erst mit dem echten Zustand; Rückfrage als zwei gleich breite Knöpfe. `demo: true` schaltet nichts.
+- Szenen-Pillen (`szenen-pille.js`): keine Rückfrage. Tippen startet sofort, die Szenenfarbe füllt die Pille 5 s lang, solange steht „Rückgängig“ darin (stellt Lampen, Wohnwand, Kerzen und die vorherige Szene zurück); danach Haken, laufende Szene getönt 24 % wie beim Alarm. „Gute Nacht“ startet erst nach den 5 s (`start: script.gute_nacht_verzoegert`), weil sich Alarm und Geräte nicht sauber zurückstellen lassen.
 - Rundung der Innenkästen (Zeilen, Kacheln, Alarm-Pille) seit 28.12.2026: **18 px**, zentral in `bewegung.js` als `--kasten-rundung`; Karten nutzen `var(--kasten-rundung,18px)`, keine festen Werte. Kästen in Kästen (Hinweise unter einer Zeile) bleiben 10. Schriften bleiben.
 
 ## Aktionspillen (oben rechts)
