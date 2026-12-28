@@ -1,10 +1,11 @@
+// bewegung.js v1.3 (28.12.2026): Aufklapper in allen Karten gleiten weich auf, Zeilen kommen kurz nacheinander (G); Plus/Minus bleiben
 // bewegung.js v1.2 (28.12.2026): formen-test-card wieder raus (Rundung der Kaesten bleibt 10)
 // bewegung.js v1.1 (28.12.2026): formen-test-card mit drei Stufen 10 / 14 / 18 zum Vergleichen
 // bewegung.js v1.0 (28.12.2026): gemeinsame Apple-Bewegungen fuer alle Karten – Druckgefuehl + Haptik (B), Symbolwechsel (E), rollende Ziffern (F).
 // Eine Datei fuer alle Karten: Die Karten rufen window.__rolle / window.__wechsel nur auf, wenn es sie gibt – ohne diese Ressource laeuft alles wie vorher.
 // Bewegt wird nur beim Tippen oder wenn sich ein Wert aendert, nur transform/opacity, nie ausserhalb des Bildschirms; 'Bewegung reduzieren' schaltet alles ab.
 (() => {
-  if (window.__bewegung) return; window.__bewegung = '1.2';
+  if (window.__bewegung) return; window.__bewegung = '1.3';
   const ruhe = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   const WEICH = 'cubic-bezier(.32,.72,0,1)';
   const FEDER = window.CSS && CSS.supports && CSS.supports('transition-timing-function', 'linear(0,1)')
@@ -46,6 +47,33 @@
   let hz = 0; addEventListener('haptic', () => { hz = Date.now(); });
   addEventListener('click', (ev) => { if (!ev.isTrusted || !ziel(ev)) return; const t = Date.now();
     setTimeout(() => { if (hz < t) dispatchEvent(new CustomEvent('haptic', { detail: 'light' })); }, 40); }, { capture: true, passive: true });
+
+  // ---------- G: Aufklapper gleiten, Zeilen kommen kurz nacheinander ----------
+  // Greift nach jedem Tipp von aussen: laeuft in der Karte ein Aufklapper (grid-template-rows) an, bekommt er die weiche Kurve;
+  // zeichnet die Karte sich dabei neu (Beleuchtung, Abfallkalender) und springt, wird die Hoehe nachgeholt. Plus/Minus der Karten bleiben.
+  const KLAPP = '.fb,.ex,.og,.pn,.ds,.pm,.sm,.am,.im,.det', NEU = '.kal,.lp';
+  const gestaffelt = (el) => {
+    let k = el, n = 0; while (k.children.length === 1 && n++ < 4) k = k.firstElementChild;
+    [...k.children].filter((c) => c.localName !== 'style' && c.offsetHeight > 0).forEach((c, i) => {
+      try { c.animate([{ transform: 'translateY(-10px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 460, delay: 50 + Math.min(i, 9) * 38, easing: WEICH, fill: 'backwards' }); } catch (x) {} });
+  };
+  const hoehe = (el, von, bis) => { try { const cl = { overflow: 'hidden', minHeight: '0px' }; el.animate([{ ...cl, height: von + 'px' }, { ...cl, height: bis + 'px' }], { duration: bis > von ? 460 : 320, easing: WEICH }); } catch (x) {} };
+  addEventListener('click', (ev) => {
+    if (ruhe.matches || !Element.prototype.animate) return;
+    const W = [...new Set(ev.composedPath().filter((n) => n.nodeType === 11 && n.host && n.getAnimations && /-(card|row)$/.test(n.host.localName)))].slice(0, 2);
+    const V = W.map((r) => ({ r, L: [...r.querySelectorAll(KLAPP)].map((e) => e.offsetHeight), n: r.querySelectorAll(NEU).length })); if (!V.length) return;
+    const fertig = new WeakSet();
+    const pruef = (letzte) => V.forEach(({ r, L, n }) => {
+      const E = [...r.querySelectorAll(KLAPP)], gleich = E.length === L.length;
+      r.getAnimations().forEach((a) => { const el = a.transitionProperty === 'grid-template-rows' && a.effect && a.effect.target; if (!el || fertig.has(el)) return; fertig.add(el);
+        const i = E.indexOf(el), auf = gleich && i >= 0 ? L[i] < 4 : el.offsetHeight < 4; if (!auf && gleich && i >= 0 && el.offsetHeight < 4 && L[i] > 8) { if (sichtbar(el.parentElement)) hoehe(el, L[i], 0); return; } // Inhalt schon weg (Beleuchtung): Hoehe nachholen
+        try { a.effect.updateTiming({ duration: auf ? 460 : 340, easing: WEICH }); } catch (x) {} if (auf && sichtbar(el.parentElement)) gestaffelt(el); });
+      if (letzte) return;
+      if (gleich) E.forEach((el, i) => { const h = el.offsetHeight; if (fertig.has(el) || Math.abs(h - L[i]) < 8 || (h > 4 && L[i] > 4) || !sichtbar(el.parentElement)) return; fertig.add(el); hoehe(el, L[i], h); if (h > L[i]) gestaffelt(el); });
+      const N = r.querySelectorAll(NEU); if (N.length > n) N.forEach((el) => { if (fertig.has(el)) return; fertig.add(el); hoehe(el, 0, el.offsetHeight); gestaffelt(el); });
+    });
+    requestAnimationFrame(() => { pruef(false); requestAnimationFrame(() => pruef(true)); });
+  }, { capture: true, passive: true });
 
   // ---------- F: rollende Ziffern ----------
   // const r = window.__rolle && window.__rolle(el); … neuen Inhalt setzen … r && r();
