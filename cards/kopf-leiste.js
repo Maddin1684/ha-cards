@@ -1,3 +1,4 @@
+// kopf-leiste v4.2 (29.12.2026): Kapsel erscheint beim Oeffnen erst fertig aufgebaut (mit Personen) und blendet weich ein
 // kopf-leiste v4.1 (28.12.2026): Auf- und Zuklappen (Bereiche, Hinweis, Menue) ohne Ruckeln – eigene Flaeche .pl in Endgroesse, die nur aufgedeckt wird (clip-path), Symbole und Personen gleiten per transform; keine Breiten-/Hoehen-Animation und keine Unschaerfe mehr dabei
 // kopf-leiste v4.0 (28.12.2026): auch auf iPad/Desktop genau so breit wie der Bereichsname, gleiche weiche Bewegung wie am iPhone
 // kopf-leiste v3.9 (28.12.2026): iPhone – Kapsel beim Scrollen genau so breit wie der Bereichsname; Name und Breite wechseln erst, wenn es langsam laeuft oder steht (nicht mitten im Schwung), ohne Weichzeichnen und Nachfedern
@@ -30,7 +31,7 @@
     .header.kl .main-title { flex:0 1 auto; margin-inline-end:auto; padding:0 18px; height:${HOCH}px; line-height:${HOCH}px; border-radius:${HOCH / 2}px; font-size:15px; font-weight:600; ${GLAS} }`;
   const CSS = `
     :host { position:absolute; z-index:1; left:0; right:0; height:${HOCH}px; pointer-events:none; -webkit-tap-highlight-color:transparent; font-family:var(--ha-font-family-body, inherit); color:#fff; }
-    :host([hidden]) { display:none; }
+    :host([hidden]) { display:none; } :host { transition:opacity .3s; } :host(:not([bereit])) { opacity:0; visibility:hidden; }
     .k { position:absolute; top:0; left:0; height:${HOCH}px; border-radius:${HOCH / 2}px; overflow:hidden; pointer-events:auto; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; transition:width .5s ${FEDER}, height .5s ${FEDER}, left .5s ${FEDER}, background-color .3s; ${GLAS} }
     .k { contain:layout style; } .k.sanft { transition:width .42s ${WEICH}, height .42s ${WEICH}, left .42s ${WEICH}, background-color .3s; }
     .k.sanft .zs { transition:width .42s ${WEICH}, left .42s ${WEICH}, opacity .25s, filter .25s, transform .4s ${WEICH}; }
@@ -78,7 +79,7 @@
       this._aussen = (e) => { if ((this._offen || this._auf) && !e.composedPath().includes(this._k)) { this._offen = this._auf = false; this._zeig(); } };
       this._hi.addEventListener('click', () => { if (this._weg()) return; const h = this._H[0]; if (!h || this._fertig) return; tick(); if (h.kam) { h.tu('kam'); return; } this._auf = !this._auf; this._zeig(); });
       this._ziehen(); }
-    connectedCallback() { addEventListener('scroll', this._scroll, { passive: true }); addEventListener('resize', this._neu); addEventListener('personen-kapsel', this._neu); addEventListener('pointerdown', this._aussen, true); [150, 600, 2000].forEach((t) => setTimeout(() => this.isConnected && this._neu(), t)); setTimeout(() => this._k.classList.remove('start'), 700); }
+    connectedCallback() { addEventListener('scroll', this._scroll, { passive: true }); addEventListener('resize', this._neu); addEventListener('personen-kapsel', this._neu); addEventListener('pointerdown', this._aussen, true); [150, 600, 1000, 1550, 2000].forEach((t) => setTimeout(() => this.isConnected && this._neu(), t)); setTimeout(() => this._k.classList.remove('start'), 700); }
     disconnectedCallback() { removeEventListener('scroll', this._scroll); removeEventListener('resize', this._neu); removeEventListener('personen-kapsel', this._neu); removeEventListener('pointerdown', this._aussen, true); clearTimeout(this._ft); this._fertig = ''; if (this._mo) { this._mo.disconnect(); this._mb = null; } }
     _weg() { const w = this._schluck; this._schluck = false; return w; } // Klick nach Ziehen/langem Druck schlucken
 
@@ -153,7 +154,8 @@
       const eng = Math.min(W - 24, Math.ceil((gross && zw ? this._ob.offsetWidth + zw + 2 : (modus === 'voll' ? zw : this._ob.offsetWidth)) + (pk ? pk + 4 : 0)));
       const gr = rh ? this._rb : mel ? kb : eng, w = this._offen ? 236 : gr, x = Math.round((W - gr) / 2), hh = this._offen ? this._mn.offsetHeight : rh ? HOCH + rh : auf ? HOCH + this._au.offsetHeight : HOCH; Object.assign(this._k.style, { width: w + 'px', height: hh + 'px', left: x + 'px' }); if (art || war) this._flaeche({ x, w, h: hh }, !!art, !war);
       const c = f ? '#30d158' : h ? h.c : '', st = !f && mel && !auf && !rh ? this._H.length : 0; for (const e of [this._k, this._gw]) if (c) e.style.setProperty('--c', c); K.toggle('sanft', modus === 'voll' && !rh); K.toggle('offen', this._offen || auf || !!rh); K.toggle('mel', mel && !ruhig); this._pl.classList.toggle('mel', auf && !ruhig); if (c) this._pl.style.setProperty('--c', c); K.toggle('s1', st === 2); K.toggle('s2', st > 2);
-      this._gw.style.width = w + 'px'; this._gw.style.left = x + 'px'; this._gw.style.setProperty('--st', /0a84ff/i.test(c) ? '.72' : '.68'); this._gw.classList.toggle('an', !!h && !ruhig && !f && !auf && !rh && !this._offen && (!mel || !!h.so));
+      this._gw.style.width = w + 'px'; this._gw.style.left = x + 'px'; this._gw.style.setProperty('--st', /0a84ff/i.test(c) ? '.72' : '.68'); if (!this._ber) { const t = Date.now() - (this._geb = this._geb || Date.now()), pda = !this._pk.classList.contains('ohne') && pk > 60; if (!this._gem) { this._gem = true; setTimeout(() => dispatchEvent(new CustomEvent('kopf-bereit')), 0); } if ((pda || t > 1500) && (this._az || t > 140)) { this._ber = true; this.setAttribute('bereit', ''); } } // erst zeigen, wenn die Personen da sind (spaetestens nach 1,5 s)
+      this._gw.classList.toggle('an', !!h && !ruhig && !f && !auf && !rh && !this._offen && (!mel || !!h.so));
       if (alt) { const dau = art ? 420 : 320; M.forEach((e, i) => { const a = alt[i]; if (e.classList.contains('weg')) return; if (!a || (i === 1 && !gross)) { const von = i === 0 && art && this._v0 ? this._v0.x - x : 0; e.animate([{ opacity: 0, transform: `translateX(${von}px)` }, { opacity: 1, transform: 'none' }], { duration: dau, easing: WEICH }); return; } const b = e.getBoundingClientRect(), d = i === 1 ? a.left + a.width / 2 - b.left - b.width / 2 : i === 3 ? a.right - b.right : a.left - b.left; if (Math.abs(d) > .5) e.animate([{ transform: `translateX(${d}px)` }, { transform: 'none' }], { duration: dau, easing: WEICH }); }); } }
     // Flaeche hinter der aufgeklappten Kapsel: liegt sofort in der groesseren der beiden Groessen und wird nur auf- bzw. zugedeckt
     _flaeche(z, offen, neu) { const P = this._pl, v = this._plr && !neu ? this._plr : this._kr0 || z, key = [z.x, z.w, z.h, offen].join(); if (!offen) this._kr0 = null; if (key === this._plk) return; this._plk = key; let von = v; P.classList.remove('steht');

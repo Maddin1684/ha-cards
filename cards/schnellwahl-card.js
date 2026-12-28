@@ -1,3 +1,4 @@
+// schnellwahl-card v4.47 (29.12.2026): eigene Kopf-Pille blitzt beim Oeffnen nicht mehr auf, bevor die Kopf-Kapsel sie ersetzt
 // schnellwahl-card v4.46 (28.12.2026): Raster in der Kopf-Kapsel wird passend zur Kapsel aufgedeckt (kein Ruckeln); Leuchten aktiver Kacheln startet erst danach
 // schnellwahl-card v4.45 (28.12.2026): auch auf dem iPhone in der Kopf-Kapsel (modus: pille, pille_pos: kopf; Raster dort 4 Spalten). Daumen-Kapsel archiviert: modus: knopf holt sie unveraendert zurueck
 // schnellwahl-card v4.44 (28.12.2026): „Ganz nach oben“ im breiten Raster so hoch wie die anderen Kacheln
@@ -254,7 +255,7 @@
 
     connectedCallback() {
       this._onScroll = this._onScroll || (() => { if (this._raf) return; this._raf = requestAnimationFrame(() => { this._raf = 0; this._update(); }); });
-      window.addEventListener('scroll', this._onScroll, { passive: true, capture: true });
+      window.addEventListener('scroll', this._onScroll, { passive: true, capture: true }); this._kb = this._kb || (() => this._anK()); window.addEventListener('kopf-bereit', this._kb);
       window.addEventListener('resize', this._onScroll, { passive: true });
       if (this._P && !this._P.isConnected) document.body.appendChild(this._P);
       if (String(this._c && this._c.scrollleiste || '').toLowerCase() === 'aus') setTimeout(() => this._ohneLeiste(), 400);
@@ -265,7 +266,7 @@
       this._aus(); if (this._zu) this._zu(); if (window.__kopfLeiste && window.__kopfLeiste.auswahl) window.__kopfLeiste.auswahl(this, null); this._inK = false;
       if (this._P) this._P.remove();
       window.removeEventListener('scroll', this._onScroll, { capture: true });
-      window.removeEventListener('resize', this._onScroll);
+      window.removeEventListener('resize', this._onScroll); window.removeEventListener('kopf-bereit', this._kb);
     }
 
     // v1.5: eigene Huelle im Kopfbereich ausblenden (nur Elemente, die ausschliesslich diese Karte enthalten) -> kein Abstand zwischen Chips und Aktuell
@@ -397,7 +398,7 @@
       if (mem) { this._kpFrei(); return mem; }
       return this._kp ? this._kp.s : (this._kpV || `top:6px;left:${l || 180}px;`);
     }
-    _kpFrei() { const pa = this._P && this._P.shadowRoot && this._P.shadowRoot.getElementById('pa'); if (pa && pa.classList.contains('warte')) pa.classList.remove('warte'); }
+    _kpFrei() { const t = Date.now() - (this._k0 = this._k0 || Date.now()); if (t < 4000 && /^\/(lovelace|dashboard-ipad)(\/|$)/.test(location.pathname)) { clearTimeout(this._kt4); this._kt4 = setTimeout(() => this._kpFrei(), 4050 - t); return; } const pa = this._P && this._P.shadowRoot && this._P.shadowRoot.getElementById('pa'); if (pa && pa.classList.contains('warte')) pa.classList.remove('warte'); }
     _kpNochmal() {
       if (this._kpRaf) return; this._kpT = this._kpT || Date.now();
       if (Date.now() - this._kpT > 3000) { this._kpFrei(); return; } // Notbremse: spaetestens nach 3 s zeigen

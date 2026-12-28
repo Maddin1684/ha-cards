@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.34 (29.12.2026): personen-leiste-card bleibt beim Oeffnen unsichtbar, bis die Kopf-Kapsel sie uebernimmt (kein kurzes Aufblitzen); ohne Kapsel erscheint sie nach 4 s
 // tuer-kopf-card v4.33 (28.12.2026): Haustür – gelber Hinweis, wenn die Tuer geoeffnet wurde, obwohl das Schloss 'abgeschlossen' meldet (Knauf nicht bis zum Anschlag gedreht); Tasten bieten dann Abschliessen an.
 // tuer-kopf-card v4.32 (28.12.2026): personen-leiste-card – Leuchten wieder raus (macht jetzt auf allen Geraeten die Kopf-Kapsel)
 // tuer-kopf-card v4.31 (28.12.2026): personen-leiste-card – Status-Symbole ragen nicht mehr aus der Glas-Kapsel
@@ -1172,7 +1173,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
   if (customElements.get(TAG)) return;
   // Layout wie bisher: horizontal-stack (gleich breite Spalten, 8 px Abstand), je Spalte Karte 45 px breit, oben 4 px, die ersten beiden -5,5 px rechts
   const CSS = `
-    :host { display:block; width:100%; }
+    :host { display:block; width:100%; } :host([warte]) { visibility:hidden !important; }
     .row { display:flex; gap:4px; justify-content:center; } /* v1.1: eng zusammen (wie frueher), Ausrichtung per Option */
     .row.rechts { justify-content:flex-end; } .row.links { justify-content:flex-start; }
     .sl { flex:none; }
@@ -1226,7 +1227,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       return hit || url;
     }
     // v3.44: solange die Warnkarte des Tickers offen ist, Leiste weich ausblenden (am iPhone ueberschneiden sie sich)
-    connectedCallback() { if (this._c && this._c.stil === 'innen') return; window.__personenKarte = this; window.dispatchEvent(new CustomEvent('personen-kapsel')); window.__personenKapsel = () => { const g = this.isConnected && this.shadowRoot && this.shadowRoot.querySelector('.gk'); return g ? g.getBoundingClientRect() : null; }; if (!this._wkf) { this._wkf = (e) => { const o = !!(e.detail && e.detail.offen); this.style.transition = 'opacity .25s'; this.style.opacity = o ? '0' : ''; this.style.pointerEvents = o ? 'none' : ''; }; } window.addEventListener('warnkarte-fenster', this._wkf); }
+    connectedCallback() { if (this._c && this._c.stil === 'innen') return; if (/^\/(lovelace|dashboard-ipad)(\/|$)/.test(location.pathname)) { this.setAttribute('warte', ''); clearTimeout(this._wa); this._wa = setTimeout(() => this.removeAttribute('warte'), 4000); } window.__personenKarte = this; window.dispatchEvent(new CustomEvent('personen-kapsel')); window.__personenKapsel = () => { const g = this.isConnected && this.shadowRoot && this.shadowRoot.querySelector('.gk'); return g ? g.getBoundingClientRect() : null; }; if (!this._wkf) { this._wkf = (e) => { const o = !!(e.detail && e.detail.offen); this.style.transition = 'opacity .25s'; this.style.opacity = o ? '0' : ''; this.style.pointerEvents = o ? 'none' : ''; }; } window.addEventListener('warnkarte-fenster', this._wkf); }
     disconnectedCallback() { if (window.__personenKarte === this) { window.__personenKarte = null; window.dispatchEvent(new CustomEvent('personen-kapsel')); } if (this._wkf) window.removeEventListener('warnkarte-fenster', this._wkf); }
     _more(id) { this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true })); }
     _ev(r) {
