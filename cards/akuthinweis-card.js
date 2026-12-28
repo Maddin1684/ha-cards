@@ -1,3 +1,4 @@
+// akuthinweis-card v1.40 (28.12.2026): richtet sich an der Glas-Kapsel der Personen aus
 // akuthinweis-card v1.39 (28.12.2026): „Enyaq vorklimatisieren?“ morgens nur noch bei höchstens 2 °C draußen (Wetterstation).
 // akuthinweis-card v1.38 (27.12.2026): Rauchalarm über das ganze Dashboard (alle Ansichten, alle Nutzer) mit „Verkleinern“ → Banner; neuer Melder = wieder volle Fläche; verschwindet erst, wenn alle Melder aus sind. Simulation im test-bereich.
 // akuthinweis-card v1.37 (25.12.2026): Tür offen, Badfenster, Sauger und Wäsche neustartfest – „seit“ und Gesehen-Merker aus dem Verlauf statt aus last_changed.
@@ -505,7 +506,7 @@ class AkuthinweisCard extends HTMLElement {
     const now = Date.now(); if (this._pr && now - this._prT < 2000) return this._pr;
     let el = this._prEl; if (!el || !el.isConnected) el = this._prEl = this._finde('personen-leiste-card');
     let r = null;
-    if (el && el.shadowRoot) { const av = [...el.shadowRoot.querySelectorAll('.av')].map(a => a.getBoundingClientRect()).filter(q => q.width);
+    if (el && el.shadowRoot) { const gk = el.shadowRoot.querySelector('.gk'), av = (gk ? [gk] : [...el.shadowRoot.querySelectorAll('.av')]).map(a => a.getBoundingClientRect()).filter(q => q.width);
       if (av.length) r = { left: Math.min(...av.map(q => q.left)), right: Math.max(...av.map(q => q.right)), top: Math.min(...av.map(q => q.top)), bottom: Math.max(...av.map(q => q.bottom)) }; }
     if (r && (r.bottom < 0 || r.top > 200)) r = null;   // Leiste nicht oben sichtbar
     this._pr = r; this._prT = now; return r;

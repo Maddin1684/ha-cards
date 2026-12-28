@@ -1,3 +1,4 @@
+// schnellwahl-card v4.40 (28.12.2026): meldet den aktuellen Bereich an die Glas-Kopfleiste (kopf-leiste.js), iPad-Pille sitzt hinter deren Kapsel
 // schnellwahl-card v4.39 (19.12.2026): Sprung zur Karte, wenn ein Bereich aktiv ist – je Bereich Option ziel: '<karten-tag>' (z. B. sauger-karte-card), Template kann sie mit '|@<karten-tag>' am Ende ueberschreiben; Karte landet direkt unter der Kopfzeile. Nicht aktiv oder Karte nicht da = wie bisher zur Ueberschrift.
 // schnellwahl-card v4.38 (17.12.2026): iPad-Kopf-Pille springt nach dem Neuladen nicht mehr – bleibt unsichtbar, bis ihre Lage 3 Bilder lang steht, und merkt sich die Lage fuers naechste Laden.
 // schnellwahl-card v4.37 (16.12.2026): Performance – Mattglas der Daumen-Kapsel blur 18 statt 34 px (optisch gleich, weniger GPU-Last auf dem iPad).
@@ -372,7 +373,7 @@
       const w = window.innerWidth + 'x' + window.innerHeight;
       if (this._kp && this._kp.w === w) { this._kpFrei(); return this._kp.s; }
       // v4.38: Lage erst festschreiben, wenn sie 3 Bilder lang gleich bleibt (Tabs bauen sich nach dem Laden noch auf); bis dahin unsichtbar oder gemerkte Lage vom letzten Mal
-      const key = 'schnellwahl_kp_' + w; let mem = null; try { mem = localStorage.getItem(key); } catch (e) { /* egal */ }
+      const key = 'schnellwahl_kp2_' + w; let mem = null; try { mem = localStorage.getItem(key); } catch (e) { /* egal */ }
       const l = this._kopfLinks();
       if (hb > 20 && l > 0) {
         const s = `top:${Math.round(hb / 2 - 17)}px;left:${l}px;`;
@@ -391,6 +392,7 @@
     }
     _kopfLinks() {
       if (this._c.pille_left != null) return Number(this._c.pille_left) || 0;
+      const kl = window.__kopfLeiste; if (kl && kl.gilt()) { const x = kl.rechts(); if (x) return x + 10; if (Date.now() - (this._klT = this._klT || Date.now()) < 2500) return 0; } // v4.40: hinter der Glas-Kapsel (kopf-leiste.js)
       const root = ancestor(this, ['HUI-ROOT']), sr = root && root.shadowRoot;
       const tb = sr && (sr.querySelector('ha-tab-group') || sr.querySelector('sl-tab-group') || sr.querySelector('paper-tabs') || sr.querySelector('ha-tabs'));
       const q = tb && tb.getBoundingClientRect(); if (q && q.width > 0) {
@@ -552,7 +554,8 @@
         const kt = r.getElementById('kt'), kb = r.getElementById('knopf'), ki = r.getElementById('kicon'), pt = r.getElementById('ptxt'), pi = r.getElementById('pico');
         if (kt && kt.textContent !== nm) { kt.textContent = nm; kb.classList.add('neu'); clearTimeout(this._nt); this._nt = setTimeout(() => kb.classList.remove('neu'), 900); }
         if (ki && this._c.knopf_symbol !== 'fest') { const k = it && it.icon ? it.icon : 'mdi:view-grid-outline'; setIco(ki, k); }
-        if (pt && pt.textContent !== nm) pt.textContent = nm; if (pi) setIco(pi, ic); }
+        if (pt && pt.textContent !== nm) pt.textContent = nm; if (pi) setIco(pi, ic);
+        window.dispatchEvent(new CustomEvent('schnellwahl-bereich', { detail: { i, name: nm, icon: ic, kopf: this._kopf() } })); }
       const row = r.getElementById('row'), bs = [...row.querySelectorAll('button')]; bs.forEach((b, k) => b.classList.toggle('on', k === i));
       const b = bs[i], ln = r.getElementById('lens');
       // v2.1: Glas-Linse gleitet unter den aktiven Reiter
