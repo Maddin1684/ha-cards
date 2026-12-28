@@ -1,3 +1,4 @@
+// bewegung.js v1.6 (28.12.2026): Zeilen geben beim Antippen ohne Verschieben nach (kurz blasser), aufgeklappte Zeilen blenden nur ein – Symbole bleiben ruhig
 // bewegung.js v1.5 (28.12.2026): kein seitliches Wackeln mehr beim Aufklappen; Umschalter in allen Karten gleiten wie beim Alarm (auch ziehbar)
 // bewegung.js v1.4 (28.12.2026): Werte rollen weicher (Ziffern laufen als Walze durch, laenger, sanfter An-/Auslauf); Rundung der Kaesten zentral als --kasten-rundung
 // bewegung.js v1.3 (28.12.2026): Aufklapper in allen Karten gleiten weich auf, Zeilen kommen kurz nacheinander (G); Plus/Minus bleiben
@@ -7,7 +8,7 @@
 // Eine Datei fuer alle Karten: Die Karten rufen window.__rolle / window.__wechsel nur auf, wenn es sie gibt – ohne diese Ressource laeuft alles wie vorher.
 // Bewegt wird nur beim Tippen oder wenn sich ein Wert aendert, nur transform/opacity, nie ausserhalb des Bildschirms; 'Bewegung reduzieren' schaltet alles ab.
 (() => {
-  if (window.__bewegung) return; window.__bewegung = '1.5';
+  if (window.__bewegung) return; window.__bewegung = '1.6';
   // Rundung aller Kaesten in den Karten – nur hier aendern (Karten nutzen var(--kasten-rundung, 18px))
   document.documentElement.style.setProperty('--kasten-rundung', '18px');
   const ruhe = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
@@ -35,15 +36,18 @@
     const d = dr; if (!d) return; dr = null; clearTimeout(d.t); if (!d.an && !mitFeder) return;
     if (d.an) d.an.cancel(); if (!d.e.isConnected) return;
     // Karten mit eigenem :active-Zoom: der sitzt schon auf dem Element – dann nur die Feder beim Loslassen
-    // v1.5: breite Zeilen ohne Ueberschwingen – sonst wackelt ihr Inhalt seitlich
-    const breit = d.e.offsetWidth > 160, f = mitFeder && !breit;
+    // v1.6: breite Zeilen werden nur kurz blasser, nicht kleiner – sonst rutschen Symbole und Text seitlich
+    if (d.breit) { if (d.an || mitFeder) try { d.e.animate([{ opacity: 0.62 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }); } catch (x) {} return; }
+    const f = mitFeder;
     try { frei = { e: d.e, an: d.e.animate([{ transform: `scale(${d.s})` }, { transform: 'scale(1)' }], { duration: f ? 480 : 220, easing: f ? FEDER : WEICH, composite: 'add' }) }; } catch (x) {}
   };
   addEventListener('pointerdown', (ev) => {
     los(false); if (ruhe.matches || !ev.isPrimary || ev.button) return;
     if (segVon(ev)) return; const e = ziel(ev), s = e && mass(e.getBoundingClientRect()); if (!s) return;
-    const d = dr = { e, s, an: null, t: 0 };
-    d.t = setTimeout(() => { if (dr !== d || !e.isConnected) return; let m = null; try { m = new DOMMatrix(getComputedStyle(e).transform); } catch (x) {}
+    const d = dr = { e, s, an: null, t: 0, breit: e.offsetWidth > 160 };
+    d.t = setTimeout(() => { if (dr !== d || !e.isConnected) return;
+      if (d.breit) { try { d.an = e.animate([{ opacity: 1 }, { opacity: 0.62 }], { duration: 110, easing: 'ease-out', fill: 'forwards' }); } catch (x) {} return; }
+      let m = null; try { m = new DOMMatrix(getComputedStyle(e).transform); } catch (x) {}
       if (m && m.a < 0.995 && m.a > 0.7 && !m.b) return; // eigener :active-Zoom
       try { d.an = e.animate([{ transform: 'scale(1)' }, { transform: `scale(${s})` }], { duration: 130, easing: 'ease-out', fill: 'forwards', composite: 'add' }); } catch (x) {} }, 45); // kurz warten: beim Scrollen soll nichts zucken
   }, { capture: true, passive: true });
@@ -58,14 +62,11 @@
   // Greift nach jedem Tipp von aussen: laeuft in der Karte ein Aufklapper (grid-template-rows) an, bekommt er die weiche Kurve;
   // zeichnet die Karte sich dabei neu (Beleuchtung, Abfallkalender) und springt, wird die Hoehe nachgeholt. Plus/Minus der Karten bleiben.
   const KLAPP = '.fb,.ex,.og,.pn,.ds,.pm,.sm,.am,.im,.det', NEU = '.kal,.lp';
-  // Teile, deren Inhalt sich an einem aeusseren Kasten ausrichtet (position:absolute), nur einblenden – ein transform wuerde sie kurz verschieben
-  const haengt = (c) => { const L = c.querySelectorAll('*'); for (let i = 0; i < L.length && i < 160; i++) { const o = L[i].offsetParent; if (o && o !== c && !c.contains(o) && getComputedStyle(L[i]).position === 'absolute') return true; } return false; };
   const gestaffelt = (el) => {
     if (frei && frei.e.contains(el)) { frei.an.cancel(); frei = null; } // Zeile nicht mehr skalieren, wenn ihr Innenbereich aufgeht
     let k = el, n = 0; while (k.children.length === 1 && n++ < 4) k = k.firstElementChild;
     [...k.children].filter((c) => c.localName !== 'style' && c.offsetHeight > 0).forEach((c, i) => {
-      const nurB = getComputedStyle(c).position === 'static' && haengt(c);
-      try { c.animate(nurB ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translateY(-10px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 460, delay: 50 + Math.min(i, 9) * 38, easing: WEICH, fill: 'backwards' }); } catch (x) {} });
+      try { c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 460, delay: 50 + Math.min(i, 9) * 38, easing: WEICH, fill: 'backwards' }); } catch (x) {} });
   };
   const hoehe = (el, von, bis) => { try { const cl = { overflow: 'hidden', minHeight: '0px' }; el.animate([{ ...cl, height: von + 'px' }, { ...cl, height: bis + 'px' }], { duration: bis > von ? 460 : 320, easing: WEICH }); } catch (x) {} };
   addEventListener('click', (ev) => {

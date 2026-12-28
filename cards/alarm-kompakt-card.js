@@ -1,3 +1,4 @@
+// alarm-kompakt-card v1.24 (28.12.2026): Farbkonzept wie im Mockup – Auswahl zart getoent, Schrift und Symbol in Rot/Gruen statt voller Flaeche
 // alarm-kompakt-card v1.23 (28.12.2026): Auswahlpille wieder flach wie frueher (ohne Glanzkante und Schatten, alte Hoehe)
 // alarm-kompakt-card v1.22 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // alarm-kompakt-card v1.21 (28.12.2026): Auswahlpille mit Rundung 10 wie die Kaesten; live in beiden Dashboards (kapsel: true)
@@ -156,10 +157,11 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       if (st === 'arming' || st === 'pending' || st === 'triggered') { const a = s.attributes.arm_mode; return a === 'armed_away' || a === 'armed_night' ? a : ''; } return st === 'disarmed' ? 'aus' : ''; }
     // v1.20: Kapsel gleitet schon beim Antippen zum gewaehlten Modus (grau = noch nicht bestaetigt), Farbe erst mit dem echten Zustand; Abbrechen = zurueck
     _kapIdx() { const k = (this._pend && this._pend.k) || this._wart || this._mode(); return MODES.findIndex((m) => m.k === k); }
+    _ton(c) { return /^#[0-9a-f]{6}$/i.test(c) ? c + '3d' : c; } // v1.24: getoente Flaeche (24 %), Schrift und Symbol tragen die Farbe
     _kap() {
       const r = this._root, kp = r && r.getElementById('kp'); if (!kp) return; const i = this._kapIdx(), mode = this._mode(), offen = !!(this._pend || this._wart), st = this._state();
       kp.style.opacity = i < 0 ? '0' : '1'; const b0 = r.querySelectorAll('.sg')[i]; if (b0 && b0.offsetWidth) { kp.style.transform = `translateX(${b0.offsetLeft}px)`; kp.style.width = b0.offsetWidth + 'px'; }
-      kp.style.backgroundColor = offen ? '#636366' : mode === 'aus' ? this._c.farbe_aus : st === 'arming' || st === 'pending' ? '#f56300' : this._c.farbe_an;
+      kp.style.backgroundColor = offen ? 'rgba(118,118,128,.4)' : this._ton(mode === 'aus' ? this._c.farbe_aus : st === 'arming' || st === 'pending' ? '#f56300' : this._c.farbe_an);
       r.querySelectorAll('.sg').forEach((b, j) => { b.classList.toggle('vor', offen && j === i); b.classList.toggle('war', offen && j !== i); });
     }
     _ask(m) {
@@ -169,7 +171,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       this._kap(); if (!m) return;
       const aus = m.k === 'aus', col = aus ? this._c.farbe_aus : this._c.farbe_an;
       r.getElementById('cft').textContent = aus ? 'Deaktivieren?' : `Aktivieren · ${m.n}?`;
-      const y = r.getElementById('yes'); y.textContent = aus ? 'Deaktivieren' : 'Aktivieren'; y.style.background = col; y.style.color = '#fff';
+      const y = r.getElementById('yes'); y.textContent = aus ? 'Deaktivieren' : 'Aktivieren'; y.style.background = this._c.kapsel ? this._ton(col) : col; y.style.color = this._c.kapsel ? col : '#fff';
       this._tm = setTimeout(() => this._ask(null), 6000);
     }
     _render() {
@@ -202,7 +204,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       const mode = this._mode(); if (this._wart === mode) this._wart = null;
       r.querySelectorAll('.sg').forEach((b) => { const k = b.dataset.k;
         if (trig && k === 'aus') { b.style.background = AN; b.style.color = '#fff'; }
-        else if (k === mode) { const c = k === 'aus' ? AUS : (st === 'arming' ? OR : AN); b.style.background = c; b.style.color = '#fff'; }
+        else if (k === mode) { const c = k === 'aus' ? AUS : (st === 'arming' ? OR : AN); b.style.background = this._c.kapsel ? '' : c; b.style.color = this._c.kapsel ? c : '#fff'; }
         else { b.style.background = ''; b.style.color = ''; } });
       if (this._pend) this._ask(null); else this._kap();
     }
