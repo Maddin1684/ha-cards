@@ -1,3 +1,4 @@
+// wetter-karte-card v2.80 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // wetter-karte-card v2.79 (28.12.2026): aktuelle Temperatur rollt Ziffer fuer Ziffer (bewegung.js)
 // wetter-karte-card v2.78 (23.12.2026): Regenstriche kuerzer (10-14 px, hinten 7-10 px) und duenner (1 px, tropfen: fein 0,5 px), dafuer etwas deckender; halbe Breite per Skalierung, weil 0,5 px auf 1 px aufgerundet wurde.
 // wetter-karte-card v2.77 (23.12.2026): Regen (effekte: neu) als laengere, blauere Striche (14-21 px, hinten 10-15 px, ohne weisse Spitze) – die kurzen hellen Tropfen sahen aus wie Schnee.
@@ -370,7 +371,7 @@
     .fb { display:grid; grid-template-rows:1fr; transition:grid-template-rows .3s ease; }
     .fold.closed .fb { grid-template-rows:0fr; }
     .fi { overflow:hidden; min-height:0; }
-    .w { background:rgba(118,118,128,.12); border-radius:10px; padding:8px 10px; margin-bottom:4px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .w { background:rgba(118,118,128,.12); border-radius:var(--kasten-rundung,18px); padding:8px 10px; margin-bottom:4px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .w:last-child { margin-bottom:8px; }
     .w .row { display:flex; align-items:center; gap:10px; }
     .w .bx { flex:0 0 30px; width:30px; height:30px; border-radius:8px; display:flex; align-items:center; justify-content:center; }
@@ -406,7 +407,7 @@
     @container (max-width: 300px) { .h:nth-child(n+5) { display:none; } .h:nth-child(4) .tb { border-radius:0 2px 2px 0; margin-right:6px; } }
     .h .pa { font-size:11px; line-height:13px; color:var(--secondary-text-color); white-space:nowrap; display:flex; align-items:center; gap:1px; font-variant-numeric:tabular-nums; } .h .pa small { font-size:9px; } .h .pa ha-icon { --mdc-icon-size:9px; width:9px; height:9px; display:flex; }
     .cg .cc.dc { cursor:pointer; border-radius:8px; padding:2px 0; -webkit-tap-highlight-color:transparent; transition:background .2s; } .cg .cc.dc.sel { background:rgba(255,255,255,.1); }
-    .dp { background:rgba(118,118,128,.14); border-radius:10px; padding:8px 4px 8px; margin:0 0 10px; }
+    .dp { background:rgba(118,118,128,.14); border-radius:var(--kasten-rundung,18px); padding:8px 4px 8px; margin:0 0 10px; }
     .dpt { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 6px 6px; font-size:12px; color:var(--secondary-text-color); } .dpt b { font-weight:500; color:var(--primary-text-color); }
     .dpx { display:flex; cursor:pointer; padding:2px; } .dpx ha-icon { --mdc-icon-size:16px; display:flex; }
     .dh { display:flex; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; } .dh::-webkit-scrollbar { display:none; } .dh .h { flex:0 0 48px; display:flex !important; }

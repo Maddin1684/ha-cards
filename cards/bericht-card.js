@@ -1,3 +1,4 @@
+// bericht-card v0.57 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // bericht-card v0.56 (28.12.2026): Wochenbericht sonntags erst ab 18 Uhr
 // bericht-card v0.55 (28.12.2026): Symbol bei „Bericht“ auf gleicher Höhe wie die Nachbarn
 // bericht-card v0.54 (28.12.2026): Wochenbericht sonntags (laufende Woche), Monatsbericht am Monatsletzten (laufender Monat)
@@ -541,7 +542,7 @@
     .sek { font-size:15px; font-weight:600; margin:18px 4px 6px; }
     .sek small { font-size:12px; font-weight:400; color:var(--secondary-text-color); margin-left:4px; }
     .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:6px; } .grid.vier { grid-template-columns:repeat(2,1fr); }
-    .tile, .box { background:rgba(118,118,128,.12); border-radius:10px; }
+    .tile, .box { background:rgba(118,118,128,.12); border-radius:var(--kasten-rundung,18px); }
     .tile { padding:10px; display:flex; flex-direction:column; gap:2px; min-width:0; }
     .tile ha-icon { --mdc-icon-size:20px; } .tile b { font-size:17px; overflow-wrap:anywhere; } .tile span { font-size:11px; color:var(--secondary-text-color); line-height:14px; }
     .tile .ls { display:flex; gap:3px; margin-top:auto; padding-top:8px; } .tile .ls.eng { gap:1px; }

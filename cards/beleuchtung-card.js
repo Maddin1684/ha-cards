@@ -1,3 +1,4 @@
+// beleuchtung-card v2.11 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // beleuchtung-card v2.10 (26.12.2026): Raum-Status heisst 'Kerzen an' statt 'LED-Kerzen an'.
 // beleuchtung-card v2.9 (26.12.2026): Raum-Status 'LED-Kerzen an', wenn im Raum nur die LED-Kerzen brennen (light.led_kerzen*).
 // beleuchtung-card v2.8 (11.12.2026): Lampen-Option menu: [{name, service, data, stil}] – Tippen auf den Lampennamen klappt darunter Pillen auf (z. B. An/Aus/Flackern fuer IR-Kerzen) statt das HA-Fenster zu oeffnen; stil gruen/gelb/rot/grau.
@@ -31,7 +32,7 @@
     .off.none { opacity:.4; cursor:default; }
     .off.none ha-icon { color:var(--secondary-text-color); }
     .body { padding:0 16px 4px; }
-    .room { padding:0 8px 2px; margin:0 -8px 4px; border-radius:10px; background:rgba(118,118,128,.12); }
+    .room { padding:0 8px 2px; margin:0 -8px 4px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.12); }
     .room:last-child { margin-bottom:4px; }
     .r { display:flex; align-items:flex-start; min-height:40px; column-gap:16px; cursor:pointer; -webkit-tap-highlight-color:transparent; user-select:none; }
     .bd { flex:0 0 40px; width:40px; height:40px; display:flex; align-items:center; justify-content:center; }

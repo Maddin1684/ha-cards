@@ -1,3 +1,4 @@
+// waschmaschine-plan-card v0.11 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // waschmaschine-plan-card v0.10 (02.12.2026): Symbol auf Hoehe der ersten Zeile, Text oben buendig (wie Wetterstation).
 // waschmaschine-plan-card (30.11.2026): Kartentitel-Groesse aus dem Theme (--ha-card-header-font-size, wie native Karten z. B. Raumklima)
 // waschmaschine-plan-card v0.8 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
@@ -57,7 +58,7 @@
     .pn { display:grid; grid-template-rows:0fr; transition:grid-template-rows .3s ease; }
     .pn.on { grid-template-rows:1fr; }
     .pn > div { overflow:hidden; min-height:0; }
-    .box { background:rgba(118,118,128,.12); border-radius:10px; padding:10px 10px 12px; margin:4px -8px 8px; }
+    .box { background:rgba(118,118,128,.12); border-radius:var(--kasten-rundung,18px); padding:10px 10px 12px; margin:4px -8px 8px; }
     .du { display:flex; align-items:center; gap:10px; background:rgba(118,118,128,.18); border-radius:10px; padding:8px 10px; margin-bottom:10px; min-height:24px; }
     .du ha-icon { --mdc-icon-size:20px; color:${C.orange}; display:flex; }
     .du span { flex:1; font-size:14px; } .du b { font-weight:500; } .du small { font-size:11px; color:var(--secondary-text-color); }
@@ -84,7 +85,7 @@
     .bt ha-icon { --mdc-icon-size:16px; display:flex; }
     .bt.ok { background:${C.green}; color:#000; } .bt.ok[disabled] { opacity:.35; cursor:default; }
     .bt.del { background:rgba(255,69,58,.2); color:${C.red}; }
-    .r { display:flex; align-items:center; gap:16px; min-height:40px; padding:2px 8px; margin:0 -8px 4px; border-radius:10px; background:rgba(118,118,128,.12); }
+    .r { display:flex; align-items:center; gap:16px; min-height:40px; padding:2px 8px; margin:0 -8px 4px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.12); }
     .r .bd { flex:0 0 40px; height:40px; display:flex; align-items:center; justify-content:center; align-self:flex-start; }
     .r .bd ha-icon { --mdc-icon-size:24px; color:var(--state-icon-color, #44739e); display:flex; }
     .r .nm { flex:1; min-width:0; font-size:14px; line-height:1.3; padding:11px 0 5px; align-self:flex-start; }

@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.25 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // tuer-kopf-card v4.24 (28.12.2026): Tueren/Fenster und Schloss – Symbole wechseln weich, Zeile faerbt sich weich; Raumklima-Werte rollen (bewegung.js)
 // tuer-kopf-card v4.23 (27.12.2026): Haustür – Countdown 'Schließt in 45 Sek. ab' statt 'Wird abgeschlossen', solange die Automation noch wartet.
 // tuer-kopf-card v4.22 (27.12.2026): Haustür – auch Tür-/Schloss-Symbol öffnet die Tasten, Aufschließen mit Rückfrage, Hinweis 'Aufgeschlossen: Rauchmelder / Feuerwehreinsatz' (Option schloss.grund).
@@ -268,10 +269,10 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
   const TAG = 'tueren-karte-card';
   const FLAT = (el, d = 0) => { if (!el || d > 10) return false; const sr = el.shadowRoot; const hc = sr && sr.querySelector('ha-card'); if (hc) { [['background', 'transparent'], ['box-shadow', 'none'], ['border', 'none'], ['border-radius', '0'], ['backdrop-filter', 'none'], ['-webkit-backdrop-filter', 'none']].forEach(([p, v]) => hc.style.setProperty(p, v, 'important')); if (!sr.querySelector('style[data-flach]')) { const st = document.createElement('style'); st.dataset.flach = '1'; st.textContent = 'ha-card::before,ha-card::after{content:none!important}'; sr.appendChild(st); } return true; } let ok = false; [...(sr ? sr.children : []), ...el.children].forEach((x) => { if (x.nodeType === 1 && x.localName !== 'style') ok = FLAT(x, d + 1) || ok; }); return ok; };
   if (customElements.get(TAG)) return;
-  const ZK = '\n#states { gap: 0 !important; row-gap: 0 !important; }\n#states > div { background: rgba(118,118,128,.12); border-radius: 10px; margin: 0 -8px !important; padding: 2px 8px; }\n#states > div + div { margin-top: 4px !important; }\n#states > div:has(> [hidden]) { display: none !important; }\n#states { padding-top: 0 !important; }\nha-card { background: none !important; border: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }\n';
+  const ZK = '\n#states { gap: 0 !important; row-gap: 0 !important; }\n#states > div { background: rgba(118,118,128,.12); border-radius: var(--kasten-rundung,18px); margin: 0 -8px !important; padding: 2px 8px; }\n#states > div + div { margin-top: 4px !important; }\n#states > div:has(> [hidden]) { display: none !important; }\n#states { padding-top: 0 !important; }\nha-card { background: none !important; border: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }\n';
   const STD = (o) => Object.assign({ color: 'none', secondary_info: 'last-changed' }, o, o.uix ? {} : { uix: { style: { 'hui-generic-entity-row': { $: ".text-content:not(.info) {\n  color: {% if is_state(config.entity, 'off') %} white {% else %} #FF453A {% endif %};\n}\n:host {\n  {% if is_state(config.entity, 'off') %} --state-icon-color: white; {% else %} --state-icon-color: #FF453A; {% endif %}\n}\n", '.': ".state.entity {\n  color: {% if is_state(config.entity, 'off') %} white {% else %} #FF453A {% endif %};\n}\n" } } } });
   // v1.1 (30.11.2026): offene Tuer/Fenster -> ganze Zeile rot hinterlegt (wie Hinweis in der Abfall-Karte), auch bei Zeilen mit eigenem Stil
-  const ROT = "\n:host {\n transition: background-color .45s ease; border-radius: 10px; margin: -2px -8px; padding: 2px 8px;\n{% if not is_state(config.entity, 'off') %} background-color: rgba(255,69,58,.16); {% endif %}\n}\n";
+  const ROT = "\n:host {\n transition: background-color .45s ease; border-radius: var(--kasten-rundung,18px); margin: -2px -8px; padding: 2px 8px;\n{% if not is_state(config.entity, 'off') %} background-color: rgba(255,69,58,.16); {% endif %}\n}\n";
   const HELL = (o) => { const u = JSON.parse(JSON.stringify(o.uix || {})); u.style = u.style && typeof u.style === 'object' ? u.style : (u.style ? { '.': u.style } : {});
     const g = u.style['hui-generic-entity-row']; if (g && typeof g === 'object') g.$ = (g.$ || '') + ROT; else if (typeof g === 'string') u.style['hui-generic-entity-row'] = g + ROT; else u.style['hui-generic-entity-row'] = { $: ROT };
     return Object.assign({}, o, { uix: u }); };
@@ -746,7 +747,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .kb { flex:none; display:flex; align-items:center; gap:6px; height:30px; padding:0 12px 0 10px; border:0; border-radius:15px; background:rgba(118,118,128,.24); color:var(--primary-text-color); font:inherit; font-size:13px; line-height:1; letter-spacing:0; cursor:pointer; -webkit-tap-highlight-color:transparent; white-space:nowrap; }
     .kb ha-icon { --mdc-icon-size:16px; display:flex; } .kb:active { opacity:.6; }
     .nm small b { font-weight:500; color:${RED}; } .nm small i { font-style:normal; color:#30d158; } /* v4.14: Hinweis in der Datumszeile */
-    .r { display:flex; align-items:center; gap:16px; min-height:44px; padding:2px 8px; border-radius:10px; background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .r { display:flex; align-items:center; gap:16px; min-height:44px; padding:2px 8px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .ic { flex:0 0 var(--icw, 40px); height:40px; position:relative; display:flex; align-items:center; justify-content:flex-start; padding-left:8px; box-sizing:border-box; } /* v3.48: Spaltenbreite je Karte – bei 2 oder 3 Tonnen an einem Tag fuer alle Zeilen breiter */
     .ic ha-icon { --mdc-icon-size:24px; display:flex; }
     .ic.zwei ha-icon { --mdc-icon-size:24px; flex:none; } /* v3.45: zwei Tonnen gleich gross (24 px) nebeneinander, leicht uebereinander */
@@ -860,7 +861,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     ha-card { padding:0 0 12px; }
     .hd { font-size:var(--ha-card-header-font-size, 24px); font-weight:400; letter-spacing:-.012em; line-height:48px; padding:12px 16px 4px; color:var(--ha-card-header-color, var(--primary-text-color)); }
     .w { padding:0 16px; display:flex; flex-direction:column; gap:4px; }
-    .rw { position:relative; margin:0 -8px; padding:4px 8px 18px; border-radius:10px; background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .rw { position:relative; margin:0 -8px; padding:4px 8px 18px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .tp { display:flex; align-items:center; gap:10px; min-height:26px; }
     .ic { flex:0 0 28px; height:26px; display:flex; align-items:center; justify-content:center; }
     .ic ha-icon { --mdc-icon-size:20px; display:flex; color:var(--state-icon-color, #fff); }
@@ -942,7 +943,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .kb { flex:none; display:flex; align-items:center; gap:6px; height:30px; padding:0 12px 0 10px; border:0; border-radius:15px; background:rgba(118,118,128,.24); color:var(--primary-text-color); font:inherit; font-size:13px; line-height:1; cursor:pointer; -webkit-tap-highlight-color:transparent; white-space:nowrap; }
     .kb ha-icon { --mdc-icon-size:16px; display:flex; }
     .w { display:flex; flex-direction:column; gap:6px; }
-    .box { background:rgba(118,118,128,.12); border-radius:10px; padding:2px 10px; }
+    .box { background:rgba(118,118,128,.12); border-radius:var(--kasten-rundung,18px); padding:2px 10px; }
     .r { display:flex; align-items:center; gap:12px; min-height:44px; }
     /* v3.42: Symbol und erste Zeile oben buendig wie Wetterstation (mehrzeilige Zeilen) */
     .r > .ic { align-self:flex-start; margin-top:4px; } .r > .ic.sm { margin-top:7px; } .r > .wi { align-self:flex-start; height:44px; align-items:center; } .r > .nm { align-self:flex-start; padding:13px 0 5px; }
@@ -1381,7 +1382,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .sum { display:flex; gap:6px; margin-bottom:8px; }
     .sum div { flex:1; min-width:0; background:rgba(118,118,128,.14); border-radius:10px; padding:6px 9px; font-size:11px; color:var(--secondary-text-color); }
     .sum b { display:block; font-size:17px; font-weight:500; color:var(--primary-text-color); }
-    .g { background:rgba(118,118,128,.12); border-radius:10px; padding:0 10px; margin-bottom:6px; }
+    .g { background:rgba(118,118,128,.12); border-radius:var(--kasten-rundung,18px); padding:0 10px; margin-bottom:6px; }
     .gh { display:flex; align-items:center; gap:10px; min-height:40px; font-size:14px; cursor:pointer; user-select:none; -webkit-tap-highlight-color:transparent; }
     .gh > ha-icon { --mdc-icon-size:20px; display:flex; flex:none; }
     .gh .k { flex:1; min-width:0; color:var(--primary-text-color); }
@@ -1772,7 +1773,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .h b { font-weight:500; color:var(--c); } .h small { display:block; font-size:12px; }
     .h button { flex:none; border:0; border-radius:14px; padding:4px 10px; font:inherit; font-size:12px; font-weight:500; background:var(--c); color:#fff; } .h button.dk { color:#1c1c1e; }
     .in { margin-left:44px; }
-    .z { border-radius:10px; padding:0 8px; margin:0 -8px 4px; }
+    .z { border-radius:var(--kasten-rundung,18px); padding:0 8px; margin:0 -8px 4px; }
     .p { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:500; line-height:18px; padding:0 8px; border-radius:9px; margin:0 6px 6px 0; } .p ha-icon { --mdc-icon-size:13px; display:flex; }
   `;
   class M extends HTMLElement {

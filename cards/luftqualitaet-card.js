@@ -1,3 +1,4 @@
+// luftqualitaet-card v1.30 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // luftqualitaet-card v1.29 (28.12.2026): geaenderte Messwerte rollen Ziffer fuer Ziffer (bewegung.js)
 // luftqualitaet-card v1.28 (14.12.2026): 'seit' beim Wassertank: misslingt die Verlaufsabfrage nach einem HA-Neustart, wird erneut gefragt statt die Neustart-Zeit zu zeigen.
 // luftqualitaet-card v1.27 (06.12.2026): Hinweis 'Bitte lüften!' mit Symbol mdi:arrow-expand-horizontal.
@@ -52,7 +53,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .akp { flex:0 0 auto; display:flex; align-items:center; gap:6px; height:30px; padding:0 12px 0 10px; border:0; border-radius:15px; background:rgba(118,118,128,.24); color:var(--primary-text-color); font:inherit; font-size:13px; line-height:1; letter-spacing:0; cursor:pointer; -webkit-tap-highlight-color:transparent; white-space:nowrap; }
     .akp ha-icon { --mdc-icon-size:16px; display:flex; } .akp:active { opacity:.6; }
     .body { padding:0 16px 4px; }
-    .body > .r { padding:2px 8px; margin:0 -8px 4px; border-radius:10px; background:rgba(118,118,128,.12); }
+    .body > .r { padding:2px 8px; margin:0 -8px 4px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.12); }
     .body > .r:last-child { margin-bottom:4px; }
     .body > .r.al { cursor:default; }
     .r { display:flex; flex-wrap:wrap; align-items:flex-start; min-height:40px; column-gap:16px; cursor:pointer; -webkit-tap-highlight-color:transparent; }

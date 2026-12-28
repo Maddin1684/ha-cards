@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.80 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // wetterstation-liste-card v2.79 (28.12.2026): geaenderte Messwerte rollen Ziffer fuer Ziffer (bewegung.js)
 // wetterstation-liste-card v2.78 (16.12.2026): Mond aus sensor.mondphase_elm (Phase nach tatsaechlicher Beleuchtung, gleich wie ELMO/Windrose/Wetterkarte/Wettertext).
 // wetterstation-liste-card v2.77 (16.12.2026): Luftdruck-Pfeile kleiner (passend zu den anderen Listen-Icons).
@@ -125,7 +126,7 @@
     .fb { display:grid; grid-template-rows:1fr; transition:grid-template-rows .3s ease; }
     .fold.closed .fb { grid-template-rows:0fr; }
     .fi { overflow:hidden; min-height:0; margin:0 -8px; }
-    .fi > .r { padding:2px 8px; margin-bottom:4px; border-radius:10px; background:rgba(118,118,128,.12); }
+    .fi > .r { padding:2px 8px; margin-bottom:4px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.12); }
     .fi > .r:last-child { margin-bottom:8px; }
     .fi > .r > .cols, .fi > .r > .sst { padding-bottom:8px; }
     .fi > .r[data-iss] { padding-bottom:3px; }
@@ -259,7 +260,7 @@
     .snx b { color:var(--primary-text-color); font-weight:600; }
     .snx i { width:8px; height:8px; border-radius:4px; margin-left:4px; flex:none; }
     .stl { display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
-    .stc { background:rgba(118,118,128,.12); border-radius:10px; padding:7px 9px 5px; min-width:0; }
+    .stc { background:rgba(118,118,128,.12); border-radius:var(--kasten-rundung,18px); padding:7px 9px 5px; min-width:0; }
     .sth { font-size:11px; letter-spacing:.6px; text-transform:uppercase; color:var(--secondary-text-color); margin-bottom:3px; }
     .ste { display:grid; grid-template-columns:42px 8px 1fr; align-items:center; gap:8px; font-size:13px; color:var(--secondary-text-color); padding:2px 0; }
     .ste b { font-weight:500; color:rgba(235,235,245,.85); font-variant-numeric:tabular-nums; }

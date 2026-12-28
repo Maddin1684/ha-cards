@@ -1,3 +1,4 @@
+// sauger-karte-card v3.72 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // sauger-karte-card v3.71 (23.12.2026): Hindernisse des kompletten Durchgangs – die gesammelte Liste (sensor.sauger_hindernisse_liste_<etage>) hat Vorrang vor der Liste des Saugers, der nach einer Stoerung alles davor verwirft; Neues kommt sofort dazu, bis die Automation es gesichert hat.
 // sauger-karte-card v3.70 (18.12.2026): Hindernisfotos auch nach dem Ende der Reinigung – gesicherte Fotos aus /local/sauger/hindernisse/<etage>_<id>.jpg, wenn die Dreame-Karte sie nicht mehr liefert (z. B. nach Fehler/Abbruch).
 // sauger-karte-card v3.69 (14.12.2026): echtes 'seit' (__echtSeit v2) fragt nach einem HA-Neustart erneut nach, statt die Neustart-Zeit zu merken.
@@ -158,7 +159,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .tile small .ak ha-icon { --mdc-icon-size:14px; display:flex; transform:rotate(90deg); }
     /* v3.46: Layout 'zeilen' */
     .tiles.zl { display:flex; flex-direction:column; gap:4px; }
-    .zr { background:rgba(118,118,128,.12); border-radius:10px; padding:0 8px; }
+    .zr { background:rgba(118,118,128,.12); border-radius:var(--kasten-rundung,18px); padding:0 8px; }
     .zr[data-zm] { cursor:pointer; }
     .zi { display:flex; align-items:center; gap:16px; min-height:44px; }
     .zi > ha-icon { flex:0 0 40px; --mdc-icon-size:22px; display:flex; justify-content:center; align-items:center; height:44px; align-self:flex-start; } /* v3.56: Symbol auf Hoehe der ersten Zeile wie Wetterstation */
@@ -178,11 +179,11 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .zh .zfb { flex:none; border:0; border-radius:14px; padding:4px 10px; font:inherit; font-size:12px; font-weight:500; color:#1c1c1e; background:#ffd60a; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .zt { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:4px; align-items:center; } .zt span { font-size:11px; color:var(--secondary-text-color); margin-right:2px; }
     .zt button { border:0; border-radius:12px; padding:4px 9px; font:inherit; font-size:11px; background:rgba(118,118,128,.24); color:var(--primary-text-color); cursor:pointer; } .zt button.on { background:#f56300; color:#fff; }
-    :host([zl]) .md { height:44px; gap:16px; padding:0 8px; border-radius:10px; font-size:14px; color:var(--primary-text-color); }
+    :host([zl]) .md { height:44px; gap:16px; padding:0 8px; border-radius:var(--kasten-rundung,18px); font-size:14px; color:var(--primary-text-color); }
     :host([zl]) .md .mi { flex:0 0 40px; --mdc-icon-size:22px; justify-content:center; }
     :host([zl]) .md b { font-size:14px; }
     .tiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-bottom:8px; }
-    .tile { background:rgba(118,118,128,.12); border-radius:10px; padding:6px 9px; min-width:0; }
+    .tile { background:rgba(118,118,128,.12); border-radius:var(--kasten-rundung,18px); padding:6px 9px; min-width:0; }
     .tile.w { grid-column:1 / -1; }
     .tile small { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--secondary-text-color); }
     .tile small ha-icon { --mdc-icon-size:14px; display:flex; }

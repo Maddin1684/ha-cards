@@ -1,3 +1,4 @@
+// elmo-fragen-card v3.15 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // elmo-fragen-card v3.14 (22.12.2026): Zirkulation nennt an Urlaubs-/Home-Office-Tagen den Urlaubsplan (ohne Fixzeit) statt der Arbeitstag-Zeiten.
 // elmo-fragen-card v3.13 (19.12.2026): 'Wie war die Nacht?' liefert zusätzlich den Knopf 'Nachtbericht öffnen' (Feld knopf, wenn nachtbericht-card.js geladen ist).
 // elmo-fragen-card v3.12 (17.12.2026): gemessener Höchst-/Tiefstwert heute/gestern bei "war"; 'Wann war der höchste Wasserverbrauch?' (kam Temperatur) – Tag mit dem meisten Wasser aus der Statistik der Wasseruhr (Jahr/Monat/Woche, heute/gestern je Stunde); Höchstwert-Satz nur noch für Temperatur.
@@ -774,7 +775,7 @@ FRAGE: ${frage}`;
     .hd ha-icon { --mdc-icon-size:18px; color:var(--secondary-text-color); display:flex; }
     .elmo { font-weight:600; background:linear-gradient(90deg,#2196f3 0%,#2f7dff 30%,#30d158 62%,#00e5ff 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
     .hd small { margin-left:auto; font-size:11px; font-weight:400; color:var(--secondary-text-color); }
-    .ask { display:flex; align-items:center; gap:8px; height:44px; border-radius:10px; background:rgba(118,118,128,.12); padding:0 6px 0 12px; }
+    .ask { display:flex; align-items:center; gap:8px; height:44px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.12); padding:0 6px 0 12px; }
     .ask input { flex:1; min-width:0; border:0; outline:none; background:none; color:var(--primary-text-color); font:14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif; }
     .ask input::placeholder { color:var(--secondary-text-color); }
     .go { flex:0 0 auto; width:32px; height:32px; border:0; border-radius:16px; background:rgba(118,118,128,.3); color:var(--primary-text-color); display:grid; place-items:center; cursor:pointer; padding:0; }

@@ -1,3 +1,4 @@
+// sauna-card v2.82 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // sauna-card v2.81 (28.12.2026): geaenderte Messwerte rollen Ziffer fuer Ziffer (bewegung.js)
 // sauna-card v2.80 (22.12.2026): Temperaturkurve (Jetzt und Rueckblick) mit dem Finger abfahren wie die Aussentemperatur – Uhrzeit, Temperatur, Abschnitt mit Minute (Aufheizen/Gang/Pause) und Anstieg pro Minute.
 // sauna-card v2.79 (22.12.2026): Rueckblick-Kurve beginnt erst 5 min vor dem echten Aufheizen – langsames Erwaermen ueber den Tag zaehlt nicht mehr als Beginn (auch 'aufgeheizt in' und Ablauf).
@@ -146,7 +147,7 @@
     .fb { display:grid; grid-template-rows:1fr; transition:grid-template-rows .3s ease; }
     .fold.closed .fb { grid-template-rows:0fr; }
     .fi { overflow:hidden; min-height:0; margin:0 -8px; }
-    .r { display:flex; flex-wrap:wrap; align-items:flex-start; min-height:40px; column-gap:16px; padding:0 8px; margin-bottom:4px; border-radius:10px; background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .r { display:flex; flex-wrap:wrap; align-items:flex-start; min-height:40px; column-gap:16px; padding:0 8px; margin-bottom:4px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .fi > .r:last-child, .fi > .wn:last-child { margin-bottom:8px; }
     .bd { flex:0 0 28px; width:28px; height:40px; display:flex; align-items:center; justify-content:center; }
     .bd ha-icon { --mdc-icon-size:24px; color:var(--state-icon-color, var(--paper-item-icon-color, #44739e)); display:inline-flex; }
@@ -219,7 +220,7 @@
     .seg { flex:0 0 100%; display:flex; padding:2px; border-radius:9px; background:rgba(118,118,128,.12); margin:0 0 10px; }
     .seg button { flex:1; border:0; background:none; color:var(--secondary-text-color); font:inherit; font-size:12px; padding:5px 2px; border-radius:7px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .seg button.on { background:rgba(118,118,128,.26); color:var(--primary-text-color); }
-    .wn { --c:${C.red}; border-radius:10px; padding:6px 10px; margin-bottom:4px; font-size:12px; line-height:1.35; display:flex; gap:8px; align-items:center; color:var(--secondary-text-color); background:rgba(255,69,58,.14); } .wn b { font-weight:500; color:var(--c); }
+    .wn { --c:${C.red}; border-radius:var(--kasten-rundung,18px); padding:6px 10px; margin-bottom:4px; font-size:12px; line-height:1.35; display:flex; gap:8px; align-items:center; color:var(--secondary-text-color); background:rgba(255,69,58,.14); } .wn b { font-weight:500; color:var(--c); }
     @keyframes sacup { 0% { transform:translateY(5px); opacity:0; } 50% { opacity:1; } 100% { transform:translateY(0); opacity:1; } }
     .a-up { animation:sacup 1.4s ease-in-out infinite; }
     @keyframes sacfill { 0% { clip-path:inset(100% 0 0 0); } 60%, 100% { clip-path:inset(0 0 0 0); } }

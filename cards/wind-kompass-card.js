@@ -1,3 +1,4 @@
+// wind-kompass-card v1.34 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // wind-kompass-card v1.33 (28.12.2026): Windgeschwindigkeit in der Mitte rollt (bewegung.js)
 // wind-kompass-card v1.32 (16.12.2026): Mondphase aus sensor.mondphase_elm (Attribut index) - gleich wie ELMO/Wetterstation/Wetterkarte/Wettertext.
 // wind-kompass-card v1.31 (10.12.2026): Wind-/Boeen-Segmente auf der Windrose transparenter (Deckkraft 0,6 statt 0,9).
@@ -96,7 +97,7 @@
     .sky .sd { display:block; width:100%; height:100%; border-radius:50%; background:radial-gradient(circle at 40% 38%, #fffbe8 0%, #ffe38a 38%, #ffc23d 72%, #ff9f0a 100%);
       box-shadow:0 0 6px 2px rgba(255,214,10,.55), 0 0 16px 6px rgba(255,159,10,.28); animation:wkk-sun 3s ease-in-out infinite; }
     @keyframes wkk-sun { 0%, 100% { box-shadow:0 0 6px 2px rgba(255,214,10,.55), 0 0 16px 6px rgba(255,159,10,.28); } 50% { box-shadow:0 0 8px 3px rgba(255,214,10,.7), 0 0 22px 9px rgba(255,159,10,.35); } }
-    .sum { display:flex; align-items:flex-start; gap:7px; margin:10px 16px 0; padding:7px 10px; border-radius:10px; background:rgba(118,118,128,.16); font-size:10px; line-height:1.45; color:var(--secondary-text-color); } .sum:empty { display:none; } .sum ha-icon { --mdc-icon-size:14px; display:flex; flex:none; align-items:center; height:14.5px; color:var(--secondary-text-color); } .sum b { font-weight:500; color:var(--primary-text-color); }
+    .sum { display:flex; align-items:flex-start; gap:7px; margin:10px 16px 0; padding:7px 10px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.16); font-size:10px; line-height:1.45; color:var(--secondary-text-color); } .sum:empty { display:none; } .sum ha-icon { --mdc-icon-size:14px; display:flex; flex:none; align-items:center; height:14.5px; color:var(--secondary-text-color); } .sum b { font-weight:500; color:var(--primary-text-color); }
     .pills { display:flex; margin:12px 16px 0; background:rgba(118,118,128,.2); border-radius:8px; padding:2px; }
     .pills:empty { display:none; }
     .pills span { flex:1; text-align:center; font-size:12px; line-height:16px; padding:4px 0; border-radius:6px; color:var(--secondary-text-color); cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background .2s, color .2s; }

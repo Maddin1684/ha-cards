@@ -1,3 +1,4 @@
+// nachtbericht-card v0.56 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // nachtbericht-card v0.55 (27.12.2026): Fenster wieder als Popup
 // nachtbericht-card v0.54 (27.12.2026): Fenster vollflächig wie die Berichte
 // nachtbericht-card v0.53 (27.12.2026): Hochzählen langsamer (1,8 s)
@@ -193,7 +194,7 @@
     .tl.rand .tt { font-size:12px; color:var(--secondary-text-color); }
     .tt small { display:block; font-size:12px; line-height:15px; color:var(--secondary-text-color); }
     .tl:not(.still):active .tt { opacity:.6; }
-    .row { display:flex; align-items:center; min-height:44px; border-radius:10px; background:rgba(118,118,128,.12); padding:4px 10px 4px 0; cursor:pointer; border:0; font:inherit; color:inherit; text-align:left; width:100%; }
+    .row { display:flex; align-items:center; min-height:44px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.12); padding:4px 10px 4px 0; cursor:pointer; border:0; font:inherit; color:inherit; text-align:left; width:100%; }
     .row.still { cursor:default; }
     .row .ic { flex:none; width:40px; display:grid; place-items:center; } .row .ic ha-icon { --mdc-icon-size:20px; }
     .row .tx { flex:1; min-width:0; font-size:14px; line-height:18px; }
@@ -654,7 +655,7 @@
     .ban .tx { flex:1; min-width:0; font-size:14px; line-height:18px; }
     .ban .tx small { display:block; font-size:12px; line-height:16px; color:var(--secondary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .ban .ch { flex:none; color:var(--secondary-text-color); --mdc-icon-size:20px; }
-    .a { min-height:52px; border-radius:10px; background:rgba(118,118,128,.12); padding:6px 8px 6px 0; }
+    .a { min-height:52px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.12); padding:6px 8px 6px 0; }
     .b { min-height:60px; border-radius:16px; background:rgba(48,46,66,.58); -webkit-backdrop-filter:blur(18px) saturate(1.5); backdrop-filter:blur(18px) saturate(1.5); padding:8px 10px 8px 2px; box-shadow:0 6px 18px rgba(0,0,0,.25); }
     .b::before { content:""; position:absolute; inset:0; background:linear-gradient(90deg,rgba(94,92,230,.45),rgba(94,92,230,0) 55%); pointer-events:none; }
     .b > * { position:relative; }

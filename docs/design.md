@@ -35,7 +35,7 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 
 ## Zeilen und Schrift
 
-- Zeile wie Wetterstation: graue Box `rgba(118,118,128,.12)`, Radius 10, Höhe 44 px, Icon frei (ohne Kreis) in 40-px-Spalte.
+- Zeile wie Wetterstation: graue Box `rgba(118,118,128,.12)`, Radius `var(--kasten-rundung,18px)`, Höhe 44 px, Icon frei (ohne Kreis) in 40-px-Spalte.
 - Wert/Status in der ersten Zeile neben dem Namen (nicht mittig), Untertext darunter über volle Breite.
 - Zusatzangaben grau mit Trennpunkt „·“ (z. B. „6,5 kWh heute · 57 %“); Klammern nur direkt neben einem großen Wert.
 - Schriftgrößen: Werte/Titel 14 px · Zweittext 12 px grau · Labels 11 px. Kartentitel aus dem Theme (`--ha-card-header-font-size`).
@@ -45,12 +45,12 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 ## Bewegung (seit 28.12.2026, `cards/bewegung.js`, beide Dashboards)
 
 - Druckgefühl: Alles Antippbare gibt beim Drücken leicht nach (`scale`, je größer desto weniger) und federt zurück; dazu ein kurzer Haptik-Tick, wenn die Karte nicht selbst einen auslöst. Regler, Wisch-Knöpfe und große Flächen ausgenommen. Neue Karten brauchen dafür nichts – `cursor:pointer` bzw. `button` genügt.
-- Werte rollen: Nur geänderte Ziffern gleiten weich weiter, nur reine Werte (Zahl + Einheit), keine Uhrzeiten/Dauern. In Karten: `const r = window.__rolle && window.__rolle(el); … Inhalt setzen … r && r();`.
+- Werte rollen: Geänderte Ziffern laufen als Walze über die Zwischenziffern (0,8–1,2 s, sanfter An- und Auslauf, oben/unten ausgeblendet; andere Einheit = weich überblenden), nur reine Werte (Zahl + Einheit), keine Uhrzeiten/Dauern. In Karten: `const r = window.__rolle && window.__rolle(el); … Inhalt setzen … r && r();`.
 - Symbolwechsel (Türen/Fenster, Schloss): altes Symbol zieht sich zusammen, neues federt auf, Zeile färbt sich in 0,45 s. `window.__wechsel(el, art)`.
 - Aufklapper gleiten in 0,46 s auf (zu 0,34 s), die Zeilen kommen kurz nacheinander; Plus/Minus bleiben. Greift automatisch bei `grid-template-rows`-Aufklappern und den Klassen in `KLAPP`/`NEU` (`bewegung.js`) – neue Karten mit `.fb` brauchen nichts.
 - Bewegt wird nur beim Tippen oder bei Wertänderung, nur sichtbare Elemente, nie dauernd; „Bewegung reduzieren“ schaltet alles ab.
-- Alarm-Schalter (`alarm-kompakt-card`, `kapsel: true`): gewählter Modus als gleitende Pille in voller Farbe (Rundung 10, Spur 12), auch ziehbar. Beim Antippen gleitet sie sofort mit, grau bis zur Bestätigung, Farbe erst mit dem echten Zustand; Rückfrage als zwei gleich breite Knöpfe. `demo: true` schaltet nichts.
-- Rundung der Innenkästen bleibt 10 (14 und 18 geprüft und verworfen am 28.12.2026), Schriften bleiben.
+- Alarm-Schalter (`alarm-kompakt-card`, `kapsel: true`): gewählter Modus als gleitende Pille in voller Farbe (Rundung wie die Kästen), auch ziehbar. Beim Antippen gleitet sie sofort mit, grau bis zur Bestätigung, Farbe erst mit dem echten Zustand; Rückfrage als zwei gleich breite Knöpfe. `demo: true` schaltet nichts.
+- Rundung der Innenkästen (Zeilen, Kacheln, Alarm-Pille) seit 28.12.2026: **18 px**, zentral in `bewegung.js` als `--kasten-rundung`; Karten nutzen `var(--kasten-rundung,18px)`, keine festen Werte. Kästen in Kästen (Hinweise unter einer Zeile) bleiben 10. Schriften bleiben.
 
 ## Aktionspillen (oben rechts)
 

@@ -1,3 +1,4 @@
+// multimedia-card v1.61 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // multimedia-card v1.60 (13.12.2026): Radio-Favoriten – Logos fuellen das Kaestchen ganz, gewaehlter Sender mit kleinen Spielt-Balken darunter (bewegen sich nur bei Wiedergabe) statt orangem Ring.
 // multimedia-card v1.59 (08.12.2026): Sendungsbild erscheint ohne Seiten-Neuladen – fehlt es, schaut die Karte alle 4 s nach; bei neuer Sendung sofort das bisherige Danach-Bild.
 // multimedia-card v1.58 (08.12.2026): Laeuft-Pille kleiner ('Läuft' statt Grossbuchstaben), Punkt pulsiert; Danach-Bild 62x40 passend zu den zwei Zeilen.
@@ -76,7 +77,7 @@
     .chev ha-icon { --mdc-icon-size:13px; display:flex; }
     .chev .m, .dev.open .chev .p { display:none !important; }
     .dev.open .chev .m { display:flex !important; }
-    .body > .dev { padding:2px 8px 2px; margin:0 -8px 4px; border-radius:10px; background:rgba(118,118,128,.12); }
+    .body > .dev { padding:2px 8px 2px; margin:0 -8px 4px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.12); }
     .ex { margin:2px 0 10px 56px; display:flex; flex-direction:column; gap:10px; }
     .rad { display:flex; justify-content:space-between; align-items:center; gap:4px; padding-bottom:8px; }
     .rad button { position:relative; width:30px; height:30px; border-radius:8px; border:0; padding:0; background:rgba(255,255,255,.1); cursor:pointer; display:flex; align-items:center; justify-content:center; flex:0 0 30px; -webkit-tap-highlight-color:transparent; }
@@ -496,7 +497,7 @@ ${act ? `<button class="off" data-off="${esc(d.entity)}" aria-label="Aus">${ico(
   const CSS = `
     :host{display:block}
     .w{display:flex;flex-direction:column;gap:10px;color:var(--primary-text-color)}
-    .box{background:rgba(118,118,128,.12);border-radius:10px;padding:10px 12px}
+    .box{background:rgba(118,118,128,.12);border-radius:var(--kasten-rundung,18px);padding:10px 12px}
     .np{display:flex;gap:12px;align-items:center}
     .np img{width:64px;height:64px;object-fit:contain;flex:0 0 64px}
     .np .ph{width:64px;height:64px;flex:0 0 64px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:rgba(255,255,255,.06)}

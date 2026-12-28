@@ -1,3 +1,4 @@
+// energie-karte-card v10.57 (28.12.2026): Kacheln mit gemeinsamer Rundung (--kasten-rundung, 18 statt 16)
 // energie-karte-card v10.56 (28.12.2026): Leistungswerte rollen Ziffer fuer Ziffer (bewegung.js)
 // energie-karte-card v10.55 (16.12.2026): Enyaq-Kachel heisst unten 'Batterie' statt 'Akku'.
 // energie-karte-card v10.54 (12.12.2026): Ruhe-Pause - Animationen (Fluss, Akku-Welle, Leuchten) halten ausserhalb des Bildschirms und bei Safari im Hintergrund an.
@@ -249,7 +250,7 @@
     @keyframes comet { from { stroke-dashoffset:100; } to { stroke-dashoffset:0; } }
     @keyframes welle { from { stroke-dashoffset:140; } to { stroke-dashoffset:0; } }
     @keyframes breath { 0%,100% { stroke-opacity:.4; } 50% { stroke-opacity:.65; } }
-    .tk { position:absolute; border-radius:16px; padding:9px 10px 8px; overflow:hidden; background:rgba(118,118,128,.12); box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
+    .tk { position:absolute; border-radius:var(--kasten-rundung,18px); padding:9px 10px 8px; overflow:hidden; background:rgba(118,118,128,.12); box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
       display:flex; flex-direction:column; transition:background .4s, box-shadow .4s; cursor:pointer; box-sizing:border-box; color:#fff; }
     .tk.on { background:linear-gradient(155deg, color-mix(in srgb, var(--c) 22%, rgba(118,118,128,.12)) 0%, rgba(118,118,128,.12) 65%); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent); }
     .tk.hs { background:linear-gradient(155deg, rgba(255,255,255,.14), rgba(118,118,128,.12) 65%); box-shadow:inset 0 0 0 1px rgba(255,255,255,.18); }

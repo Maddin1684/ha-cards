@@ -1,3 +1,4 @@
+// enyaq-card v1.16 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // enyaq-card v1.15 (28.12.2026): geaenderte Werte rollen Ziffer fuer Ziffer (bewegung.js)
 // enyaq-card v1.14 (09.12.2026): Ladekabel als normale Statuszeile – eingesteckt = rot mit Hinweis (wie offene Türen), sonst grün 'Nicht eingesteckt'; kompakt: eingesteckt als eigene rote Zeile über der Zusammenfassung.
 // enyaq-card v1.13 (09.12.2026): Ladekabel-Zeile wieder grün (Cyan gilt nur fürs Kabel am Enyaq-Bild); 'Kabel eingesteckt' in der Zusammenfassung bleibt rot.
@@ -58,7 +59,7 @@
     .pl:active { opacity:.6; } .pl.busy { opacity:.5; pointer-events:none; }
     .r .wn { flex:0 0 calc(100% - 56px); box-sizing:border-box; margin:-3px 0 8px 56px; border-radius:10px; padding:6px 10px; font-size:12px; line-height:1.35; display:flex; gap:8px; align-items:center; color:var(--secondary-text-color); }
     .r .wn ha-icon { --mdc-icon-size:16px; flex:0 0 16px; display:flex; color:var(--c); } .r .wn b { font-weight:500; color:var(--c); }
-    .r { display:flex; flex-wrap:wrap; align-items:center; column-gap:16px; min-height:40px; padding:2px 8px; margin:0 -8px 4px; border-radius:10px; background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .r { display:flex; flex-wrap:wrap; align-items:center; column-gap:16px; min-height:40px; padding:2px 8px; margin:0 -8px 4px; border-radius:var(--kasten-rundung,18px); background:rgba(118,118,128,.12); cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .r .bd { flex:0 0 40px; height:40px; display:flex; align-items:center; justify-content:center; align-self:flex-start; }
     .r .bd ha-icon { --mdc-icon-size:24px; color:var(--state-icon-color, #44739e); display:flex; }
     .r .nm { flex:1; min-width:0; font-size:14px; line-height:1.3; padding:11px 0 5px; align-self:flex-start; }
@@ -68,7 +69,7 @@
     .sg button { flex:1; border:0; background:none; color:var(--secondary-text-color); font:inherit; font-size:13px; padding:5px 8px; border-radius:7px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .sg button.on { background:rgba(118,118,128,.36); color:var(--primary-text-color); font-weight:500; }
     .pn { display:grid; grid-template-rows:0fr; transition:grid-template-rows .3s ease; } .pn.on { grid-template-rows:1fr; } .pn > div { overflow:hidden; min-height:0; }
-    .box { background:rgba(118,118,128,.12); border-radius:10px; padding:10px 10px 12px; margin:4px -8px 8px; } .box .sg { margin:0 0 8px; }
+    .box { background:rgba(118,118,128,.12); border-radius:var(--kasten-rundung,18px); padding:10px 10px 12px; margin:4px -8px 8px; } .box .sg { margin:0 0 8px; }
     .tm { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
     .tm label, .cv { display:block; border-radius:10px; padding:6px 10px; } .tm label { background:rgba(118,118,128,.18); } .cv { background:rgba(118,118,128,.1); }
     .tm span { display:block; font-size:11px; color:var(--secondary-text-color); }
