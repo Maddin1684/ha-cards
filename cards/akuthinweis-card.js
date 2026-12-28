@@ -1,3 +1,4 @@
+// akuthinweis-card v1.44 (28.12.2026): Knöpfe in der Kopf-Kapsel als Symbole mit kurzem Text (SYMBOL); „Alarm nicht scharf“ behält Zeilen mit vollem Text
 // akuthinweis-card v1.43 (28.12.2026): iPad/Desktop wie iPhone in der Kopf-Kapsel (Banner/Pille nur noch als Rückfall, z. B. im Bearbeitungsmodus). „Gesehen“ bei Dingen, die jemand erledigen muss (ZU_TUN): leuchtet nicht mehr, bleibt aber
 //   beim Scrollen ruhig stehen, bis es wirklich erledigt ist; noch einmal antippen → „Ausblenden“. Fenster, Tür, Wasser leuchten nach 30 Min. wieder; eigene Zeit wählbar (ERINNERN). Wetter kommt wieder, wenn die Stufe steigt.
 // akuthinweis-card v1.42 (28.12.2026): iPhone – alle Hinweise gehen an die Kopf-Kapsel (kopf-leiste.js), kein Banner mehr; Dringendes (dringend()) sofort als Text, sonst leuchtet die Kapsel. iPad: Personen-Kapsel leuchtet, Unwichtiges kommt gleich als Pille,
@@ -66,7 +67,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.43';
+const V = '1.44';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0, tier: 0, person_hof: 0, person_garten: 0, animal_hof: 0, animal_garten: 0, tuer: 1 };
@@ -226,6 +227,10 @@ const KURZ = { enyaqmorgen: 'Enyaq vorheizen?', sauger: 'Sauger braucht Hilfe', 
 const ZU_TUN = new Set(['waesche', 'waescheliegt', 'badfenster', 'gewitterfenster', 'regen', 'sturmfenster', 'tuer', 'enyaq', 'sauger', 'wasser', 'tonne', 'ladenab', 'strom']);
 const NOCHMAL = new Set(['badfenster', 'gewitterfenster', 'regen', 'sturmfenster', 'tuer', 'wasser']);   // leuchten nach 30 Min. wieder
 const ERINNERN = { badfenster: [10, 20, 30, 60], gewitterfenster: [10, 20, 30, 60], regen: [10, 20, 30, 60], sturmfenster: [10, 20, 30, 60], tuer: [10, 20, 30, 60], wasser: [15, 30, 60], waesche: [30, 60, 120], waescheliegt: [30, 60, 120] };
+// v1.44: Knopf-Text → [kurzer Text, Symbol] fuer die Kapsel
+const SYMBOL = { 'Gesehen': ['Gesehen', 'mdi:check'], 'Ok': ['Ok', 'mdi:check'], 'Ok, mache ich zu': ['Mache ich zu', 'mdi:check'], 'Ok, stecke ich ein': ['Stecke ich ein', 'mdi:ev-plug-type2'], 'Ist gewollt': ['Ist gewollt', 'mdi:check'], 'Prüfe ich': ['Prüfe ich', 'mdi:magnify'],
+  'Klima an': ['Klima an', 'mdi:car-defrost-front'], 'Heute nicht': ['Heute nicht', 'mdi:close'], 'Warmwasser zuschalten': ['Zuschalten', 'mdi:water-boiler'], 'Nicht nötig': ['Nicht nötig', 'mdi:close'], 'Licht aus': ['Licht aus', 'mdi:lightbulb-off-outline'], 'Passt so': ['Passt so', 'mdi:check'],
+  'Trotzdem scharf schalten': [null, 'mdi:shield-lock'], 'Warten, bis die Tür zu ist': [null, 'mdi:door-closed'], 'Zur Karte': ['Zur Karte', 'mdi:arrow-top-right'], 'Zum Kalender': ['Kalender', 'mdi:calendar-month'], 'Später': ['Später', 'mdi:clock-outline'], 'Ausblenden': ['Ausblenden', 'mdi:eye-off-outline'] };
 const schluessel = (m) => m.sk || m.k;
 const stufe = (m) => (WETTER.test(m.k) || m.k === 'sturmfenster' || m.k === 'gewitterfenster' ? [C.gelb, C.wetter, C.rot, C.lila].indexOf(m.c) + 1 : 0);
 function zweizeilig(m) { const t = KURZ[m.k] || m.t, r = KURZ[m.k] ? null : t.match(/^(.+?)(?: · | – )(.+)$/) || t.match(/^(.+?) (seit .+)$/) || t.match(/^(.+?) (unter \S+ °C|ohne Empfang|\d+ km\/h)$/); return r ? [r[1], r[2], m.s] : [t, m.s, String(m.s || '').length > 24 ? m.s : '']; }
@@ -499,7 +504,7 @@ class AkuthinweisCard extends HTMLElement {
   }
   _fuerKapsel(m, leise) { const [t, s, rest] = zweizeilig(m), x = m.sheet, ziel = m.sprung || m.karte, er = ERINNERN[m.k], kn = leise ? [['Ausblenden', 'aus']] : x ? x.b.map((q, j) => [q[0], 'knopf', j]) : [['Gesehen', 'gesehen']];
     if (ziel && (leise || !x)) kn.push([ziel === 'abfall' ? 'Zum Kalender' : 'Zur Karte', 'karte']); if (!leise && !er) kn.push(['Später', 'spaeter']);
-    return { id: m.k + '|' + m.a, c: m.c, i: m.i, t, s, p: x ? x.p : rest, so: !leise && dringend(m), leise: !!leise, erinnern: er, kam: !!m.kam, bild: m.kam ? () => this._bildId(m.kam) : null, knoepfe: kn, tu: (art, j, letzter) => this._tuKapsel(m, art, j, letzter) }; }
+    return { id: m.k + '|' + m.a, c: m.c, i: m.i, t, s, p: x ? x.p : rest, so: !leise && dringend(m), leise: !!leise, liste: m.k === 'alarm', erinnern: er, kam: !!m.kam, bild: m.kam ? () => this._bildId(m.kam) : null, knoepfe: kn.map(([q, art, j]) => { const y = SYMBOL[q] || []; return [y[0] || q, art, j, y[1]]; }), tu: (art, j, letzter) => this._tuKapsel(m, art, j, letzter) }; }
   _tuKapsel(m, art, j, letzter) {
     const danach = () => setTimeout(() => this._pruefe(), 60), gesehen = ZU_TUN.has(m.k) ? { l: 1, e: NOCHMAL.has(m.k) ? Date.now() + 30 * 60e3 : undefined } : {};
     if (art === 'kam') { this._stream(m); danach(); return ''; }
