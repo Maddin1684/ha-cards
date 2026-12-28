@@ -1,3 +1,4 @@
+// schnellwahl-card v4.42 (28.12.2026): Live-Werte wieder raus (live, laeuft, nutzer) – die Kopfleiste zeigt stattdessen Akuthinweise
 // schnellwahl-card v4.41 (28.12.2026): Live-Werte je Bereich (live), Laufendes (laeuft) und Zugriff (nutzer) fuer die Kopfleiste (kopf-leiste.js)
 // schnellwahl-card v4.40 (28.12.2026): meldet den aktuellen Bereich an die Glas-Kopfleiste (kopf-leiste.js), iPad-Pille sitzt hinter deren Kapsel
 // schnellwahl-card v4.39 (19.12.2026): Sprung zur Karte, wenn ein Bereich aktiv ist – je Bereich Option ziel: '<karten-tag>' (z. B. sauger-karte-card), Template kann sie mit '|@<karten-tag>' am Ende ueberschreiben; Karte landet direkt unter der Kopfzeile. Nicht aktiv oder Karte nicht da = wie bisher zur Ueberschrift.
@@ -555,8 +556,7 @@
         const kt = r.getElementById('kt'), kb = r.getElementById('knopf'), ki = r.getElementById('kicon'), pt = r.getElementById('ptxt'), pi = r.getElementById('pico');
         if (kt && kt.textContent !== nm) { kt.textContent = nm; kb.classList.add('neu'); clearTimeout(this._nt); this._nt = setTimeout(() => kb.classList.remove('neu'), 900); }
         if (ki && this._c.knopf_symbol !== 'fest') { const k = it && it.icon ? it.icon : 'mdi:view-grid-outline'; setIco(ki, k); }
-        if (pt && pt.textContent !== nm) pt.textContent = nm; if (pi) setIco(pi, ic);
-        window.dispatchEvent(new CustomEvent('schnellwahl-bereich', { detail: { i, name: nm, icon: ic, kopf: this._kopf(), live: it && it.live, laeuft: this._c.laeuft, nutzer: this._c.nutzer } })); }
+        if (pt && pt.textContent !== nm) pt.textContent = nm; if (pi) setIco(pi, ic); }
       const row = r.getElementById('row'), bs = [...row.querySelectorAll('button')]; bs.forEach((b, k) => b.classList.toggle('on', k === i));
       const b = bs[i], ln = r.getElementById('lens');
       // v2.1: Glas-Linse gleitet unter den aktiven Reiter

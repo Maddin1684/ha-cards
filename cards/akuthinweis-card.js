@@ -1,3 +1,5 @@
+// akuthinweis-card v1.42 (28.12.2026): iPhone – alle Hinweise gehen an die Kopf-Kapsel (kopf-leiste.js), kein Banner mehr; Dringendes (dringend()) sofort als Text, sonst leuchtet die Kapsel. iPad: Personen-Kapsel leuchtet, Unwichtiges kommt gleich als Pille,
+//   weitere Hinweise als Stapel darunter; hochwischen verkleinert nur noch. Gewitter gelb/orange/rot nach Entfernung (bis 30/15/5 km), UV ab 11 lila. „Später“ kommt jetzt wirklich beim nächsten Öffnen der App wieder (war nur nach Neuladen so).
 // akuthinweis-card v1.41 (28.12.2026): meldet der Kopfleiste, wo die Pille steht (iPad: Live-Werte weichen aus)
 // akuthinweis-card v1.40 (28.12.2026): richtet sich an der Glas-Kapsel der Personen aus
 // akuthinweis-card v1.39 (28.12.2026): „Enyaq vorklimatisieren?“ morgens nur noch bei höchstens 2 °C draußen (Wetterstation).
@@ -62,7 +64,7 @@
 // akuthinweis-card v0.2 (17.12.2026): Martins Auswahl – Einsatz, Alarm 1:00 + Tür offen, Wasser 45 Min., Fenster offen bei Regen/Gewitter/Sturm, Enyaq < 30 % nicht eingesteckt, alle weg + Licht/Fenster; bisherige Hinweise ohne Pfeil.
 // akuthinweis-card v0.1 (17.12.2026): Test – Akuthinweis als Banner oben (aus der Dynamic Island) oder unten, Antippen öffnet Entscheidungs-Sheet von unten, Fristlinie für geparkte Entscheidungen. Nur Simulation (demo: true), schaltet nichts.
 (() => {
-const V = '1.39';
+const V = '1.42';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
 const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0, tier: 0, person_hof: 0, person_garten: 0, animal_hof: 0, animal_garten: 0, tuer: 1 };
@@ -212,6 +214,13 @@ function besuch(h, e, feedAn) {
   if (!b || z - b.last > HALTE) { if (jetzt - z > HALTE) return null; b = BESUCH[e] = { start: new Date(z).toISOString(), last: z }; }
   b.on = false; b.last = Math.max(b.last, z); return jetzt - b.last <= HALTE ? b : null;
 }
+const blitzFarbe = (km) => (isNaN(km) ? C.wetter : km <= 5 ? C.rot : km <= 15 ? C.wetter : C.gelb);   // v1.42: Gewitter nach Entfernung
+// v1.42: Dringendes steht sofort als Text in der Kapsel (iPad: zuerst als Banner) – dazu alles vom Wetter ab Rot
+const SOFORT = /^(einsatz|tuer|alarm|strom|regen|gewitterfenster|sturmfenster|wasser)$|^(person|animal)_/, WETTER = /^(boe|wind|uv|blitz|gewitterkommt|pegel)$/;
+const dringend = (m) => SOFORT.test(m.k) || (WETTER.test(m.k) && (m.c === C.rot || m.c === C.lila));
+// v1.42: zwei kurze Zeilen fuer die Kapsel (Platz fuer etwa 20 Zeichen)
+const KURZ = { enyaqmorgen: 'Enyaq vorheizen?', sauger: 'Sauger braucht Hilfe', zigbee: 'Zigbee neu gestartet' };
+function zweizeilig(m) { const t = KURZ[m.k] || m.t, r = KURZ[m.k] ? null : t.match(/^(.+?)(?: · | – )(.+)$/) || t.match(/^(.+?) (seit .+)$/) || t.match(/^(.+?) (unter \S+ °C|ohne Empfang|\d+ km\/h)$/); return r ? [r[1], r[2], m.s] : [t, m.s, String(m.s || '').length > 24 ? m.s : '']; }
 function liveMeldungen(h) {
   const L = [], add = (m) => L.push(m), std = new Date().getHours() + new Date().getMinutes() / 60;
   const feed = v(h, E.feed);
@@ -240,10 +249,10 @@ function liveMeldungen(h) {
   if (bb !== null && bs >= 10 * 60e3 && tA < 8) add({ p: 5, k: 'badfenster', a: new Date(bb).toISOString(), c: C.blau, i: 'mdi:window-open-variant', kurz: 'Bad', t: 'Badfenster schließen', s: `${dauer(bs)} offen · draußen ${tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C`,
     sheet: { t: 'Badfenster schließen', p: `Das Badfenster ist ${dauer(bs)} offen, draußen sind es ${tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C.`, m: 'Badfenster · unter 8 °C', b: [['Ok, mache ich zu']], ok: 'Ok' }, karte: 'Türen und Fenster' });
   const offen = [[E.bad, 'Badfenster'], [E.balkon, 'Balkontür']].filter(x => an(h, x[0]));
-  if (feed === 'lightning' && offen.length) add({ p: 5, k: 'gewitterfenster', a: heute() + Math.floor(std), c: C.wetter, i: 'mdi:weather-lightning', kurz: 'Fenster', t: `Gewitter – ${offen.map(x => x[1]).join(' und ')} offen`, s: `Blitz${isNaN(n(h, E.blitzKm)) ? '' : ' · ca. ' + f0(n(h, E.blitzKm)) + ' km'}`,
+  if (feed === 'lightning' && offen.length) add({ p: 5, k: 'gewitterfenster', a: heute() + Math.floor(std), c: blitzFarbe(n(h, E.blitzKm)), i: 'mdi:weather-lightning', kurz: 'Fenster', t: `Gewitter – ${offen.map(x => x[1]).join(' und ')} offen`, s: `Blitz${isNaN(n(h, E.blitzKm)) ? '' : ' · ca. ' + f0(n(h, E.blitzKm)) + ' km'}`,
     sheet: { t: 'Gewitter in der Nähe', p: `${offen.map(x => x[1]).join(' und ')} ${offen.length > 1 ? 'sind' : 'ist'} offen.`, m: 'Blitzsensor · Fenster', b: [['Ok, mache ich zu']], ok: 'Ok' }, karte: 'Türen und Fenster' });
   // 6/7 Blitz, Böen, Wind (bisherige Logik)
-  if (feed === 'lightning' && !offen.length) add({ p: 6, k: 'blitz', a: heute() + Math.floor(std), c: C.wetter, i: 'mdi:weather-lightning', kurz: 'Blitz', t: 'Blitze erkannt', s: `gerade eben${isNaN(n(h, E.blitzKm)) ? '' : ' · ' + f0(n(h, E.blitzKm)) + ' km entfernt'}`, sprung: 'ELMO' });
+  if (feed === 'lightning' && !offen.length) add({ p: 6, k: 'blitz', a: heute() + Math.floor(std), c: blitzFarbe(n(h, E.blitzKm)), i: 'mdi:weather-lightning', kurz: 'Blitz', t: 'Blitze erkannt', s: `gerade eben${isNaN(n(h, E.blitzKm)) ? '' : ' · ' + f0(n(h, E.blitzKm)) + ' km entfernt'}`, sprung: 'ELMO' });
   if (feed === 'gust') { const g = n(h, E.boe); add({ p: 7, k: 'boe', a: heute() + Math.floor(std / 3), c: g >= 140 ? C.lila : g >= 105 ? C.rot : C.wetter, i: 'mdi:weather-dust', kurz: f0(g), t: `${g >= 140 ? 'Extreme Orkanböen' : g >= 120 ? 'Orkanböen' : g >= 105 ? 'Orkanartige Böen' : g >= 90 ? 'Schwere Sturmböen' : 'Sturmböen'} ${f0(g)} km/h`, s: 'Wetterstation', sprung: 'Wetterstation' }); }
   if (feed === 'wind') { const w = n(h, E.wind); add({ p: 7, k: 'wind', a: heute() + Math.floor(std / 3), c: w >= 118 ? C.lila : w >= 89 ? C.rot : C.wetter, i: 'mdi:windsock', kurz: f0(w), t: `${w >= 118 ? 'Orkan' : w >= 103 ? 'Orkanartiger Sturm' : w >= 89 ? 'Schwerer Sturm' : 'Sturm'} ${f0(w)} km/h`, s: 'Wetterstation', sprung: 'Wetterstation' }); }
   // 8 Warmwasser unter 40 °C bei Warmwasser aus
@@ -271,7 +280,7 @@ function liveMeldungen(h) {
   // 12 Himmel & Wetter
   if (an(h, E.iss)) add({ p: 12, k: 'iss', a: v(h, E.issTxt) + heute(), c: C.gelb, i: 'mdi:space-station', kurz: 'ISS', t: 'ISS gleich sichtbar', s: String(v(h, E.issTxt) || ''), sprung: 'Wetterstation' });
   const kp = n(h, E.kp); if (kp >= 6 && v(h, E.sonne) === 'below_horizon') add({ p: 12, k: 'polar', a: heute(), c: C.lila, i: 'mdi:creation', kurz: `Kp ${f0(kp)}`, t: 'Polarlicht möglich', s: `Kp ${kp.toLocaleString('de-DE', { maximumFractionDigits: 1 })} · Blick nach Norden`, sprung: 'Wetterstation' });
-  const uv = n(h, E.uv); if (uv >= 6) add({ p: 12, k: 'uv', a: heute(), c: uv >= 8 ? C.rot : C.wetter, i: 'mdi:weather-sunny-alert', kurz: `UV ${f0(uv)}`, t: `UV-Index ${f0(uv)} · jetzt ${uv >= 8 ? 'sehr hoch' : 'hoch'}`, s: 'Wetterstation · Mittel 15 Min.', sprung: 'Wetterstation' });
+  const uv = n(h, E.uv); if (uv >= 6) add({ p: 12, k: 'uv', a: heute(), c: uv >= 11 ? C.lila : uv >= 8 ? C.rot : C.wetter, i: 'mdi:weather-sunny-alert', kurz: `UV ${f0(uv)}`, t: `UV-Index ${f0(uv)} · jetzt ${uv >= 8 ? 'sehr hoch' : 'hoch'}`, s: 'Wetterstation · Mittel 15 Min.', sprung: 'Wetterstation' });
   const si = n(h, E.sicht); if (si < 0.2) add({ p: 12, k: 'nebel', a: heute() + (std < 12 ? 'v' : 'n'), c: C.info, i: 'mdi:weather-fog', kurz: 'Nebel', t: 'Dichter Nebel', s: `Sicht ca. ${f0(si * 1000)} m`, sprung: 'Wetter' });
   // 13 PV-Überschuss
   const es = n(h, E.einsp); if (es > 1500) add({ p: 13, k: 'pv', a: heute(), c: C.gelb, i: 'mdi:solar-power-variant', kurz: `${kw(es)} kW`, t: `PV-Überschuss ${kw(es)} kW`, s: 'Solar liefert mehr, als das Haus braucht', sprung: 'Energie' });
@@ -297,11 +306,11 @@ function liveMeldungen(h) {
     if (regnet || reg) { const min = reg ? Math.max(0, Math.round((new Date(reg.datetime).getTime() - jetztMs) / 60e3)) : 0;
       add({ p: 5, k: 'regen', a: heute() + Math.floor(std), c: C.blau, i: 'mdi:window-open-variant', kurz: 'Fenster', t: `${regnet || min < 2 ? 'Es regnet' : `Regen in ${min} Min.`} – ${wer} offen`, s: regnet ? 'Regenmesser' : 'Nowcast',
         sheet: { t: regnet || min < 2 ? 'Es regnet' : `Regen in ${min} Min.`, p: `${wer} ${sind} offen.`, m: 'Nowcast · Fenster', b: [['Ok, mache ich zu']], ok: 'Ok' }, karte: 'Türen und Fenster' }); }
-    const bo = n(h, E.boe); if (bo >= 65) add({ p: 5, k: 'sturmfenster', a: heute() + Math.floor(std / 3), c: bo >= 105 ? C.rot : C.wetter, i: 'mdi:weather-windy', kurz: 'Fenster', t: `Böen ${f0(bo)} km/h – ${wer} offen`, s: 'Wetterstation',
+    const bo = n(h, E.boe); if (bo >= 65) add({ p: 5, k: 'sturmfenster', a: heute() + Math.floor(std / 3), c: bo >= 140 ? C.lila : bo >= 105 ? C.rot : C.wetter, i: 'mdi:weather-windy', kurz: 'Fenster', t: `Böen ${f0(bo)} km/h – ${wer} offen`, s: 'Wetterstation',
       sheet: { t: `Böen ${f0(bo)} km/h`, p: `${wer} ${sind} offen.`, m: 'Wetterstation · Fenster', b: [['Ok, mache ich zu']], ok: 'Ok' }, karte: 'Türen und Fenster' });
   }
   // 6 Gewitter zieht auf (Blitz kommt näher, bis 30 km)
-  const gt = st(h, E.gewTrend); if (gt && gt.state === 'naeher' && seit(h, E.gewTrend) < 15 * 60e3 && parseFloat(gt.attributes.km) <= 30 && feed !== 'lightning') add({ p: 6, k: 'gewitterkommt', a: heute() + Math.floor(std), c: C.wetter, i: 'mdi:weather-lightning-rainy', kurz: `${f0(parseFloat(gt.attributes.km))} km`, t: 'Gewitter zieht auf', s: `Blitz in ${f0(parseFloat(gt.attributes.km))} km · kommt näher`, sprung: 'ELMO' });
+  const gt = st(h, E.gewTrend); if (gt && gt.state === 'naeher' && seit(h, E.gewTrend) < 15 * 60e3 && parseFloat(gt.attributes.km) <= 30 && feed !== 'lightning') add({ p: 6, k: 'gewitterkommt', a: heute() + Math.floor(std), c: blitzFarbe(parseFloat(gt.attributes.km)), i: 'mdi:weather-lightning-rainy', kurz: `${f0(parseFloat(gt.attributes.km))} km`, t: 'Gewitter zieht auf', s: `Blitz in ${f0(parseFloat(gt.attributes.km))} km · kommt näher`, sprung: 'ELMO' });
   // 6 Laden abgebrochen / 12 Laden fertig
   // v1.35: echter Zeitpunkt aus dem Attribut „zeit“ – last_changed springt bei jedem HA-Neustart auf „jetzt“
   const le = st(h, E.ladenEnde), leZ = (le && le.attributes.zeit) || 0, leVor = Date.now() - new Date(leZ).getTime();
@@ -376,6 +385,7 @@ const CSS_BANNER = `
 .b.klein.rund{padding:0;gap:0}
 .b.klein.rund .k{display:none}
 .b.klein.oben{box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.b.klein.oben.st1{box-shadow:0 8px 0 -4px rgba(128,117,184,.78),0 6px 16px rgba(0,0,0,.3)}.b.klein.oben.st2{box-shadow:0 8px 0 -4px rgba(128,117,184,.78),0 15px 0 -8px rgba(100,89,152,.72),0 6px 16px rgba(0,0,0,.3)}
 /* Breite Bildschirme (iPad, Desktop, ab 700 px): keine Dynamic Island, Personenbilder oben mittig –
    Banner mittig unter der Kopfleiste, Pille rechts neben den Personenbildern in der Kopfleiste */
 .b.breit.oben{left:calc(50% - 260px);right:auto;margin:0;width:520px;top:calc(env(safe-area-inset-top,0px) + var(--header-height,56px) + 8px);
@@ -450,7 +460,16 @@ class AkuthinweisCard extends HTMLElement {
     // v1.17: erst wenn die Gesehen-Liste geladen ist und die App ein paar Sekunden steht – sonst blitzten beim Öffnen schon gesehene/kurzzeitige Meldungen auf
     if (!this._seenOk) return;
     const ruhe = (this._t0 || 0) + 3000 - Date.now(); if (ruhe > 0) { clearTimeout(this._tw); this._tw = setTimeout(() => this._pruefe(), ruhe + 50); return; }
-    let m = null; try { m = liveMeldungen(this._hass).find(x => this._frei(x)); } catch (e) { console.warn('akuthinweis', e); }
+    let A = []; try { A = liveMeldungen(this._hass).filter(x => this._frei(x)); } catch (e) { console.warn('akuthinweis', e); }
+    // v1.42: iPhone – alles in die Kopf-Kapsel (kopf-leiste.js); jede Meldung muss 2 s anstehen, Person/Tier sofort
+    const K = window.__kopfLeiste, inK = !!(K && K.nimmt && K.nimmt());
+    if (inK) { if (this._akt) this._weg(); this._licht(null); this._kand = null; const D = this._da || {}, jetzt = Date.now(), N = {}; let warten = false;
+      A.forEach(x => { const q = x.k + '|' + x.a; N[q] = D[q] || jetzt; }); this._da = N;
+      const L = A.filter(x => { const ok = x.kam || jetzt - N[x.k + '|' + x.a] >= 2000; if (!ok) warten = true; return ok; });
+      if (warten) { clearTimeout(this._tw); this._tw = setTimeout(() => this._pruefe(), 2100); }
+      K.hinweise(L.map(x => this._fuerKapsel(x)), this); return; }
+    if (K && K.hinweise) K.hinweise([], this);
+    const m = A[0] || null; this._mehr = A.length - 1; this._licht(m); if (this._b) { this._b.classList.toggle('st1', this._mehr === 1); this._b.classList.toggle('st2', this._mehr > 1); }
     if (!m) { this._kand = null; if (this._akt) this._weg(); return; }
     const sig = m.k + '|' + m.t + '|' + m.s;
     if (this._akt && this._akt.k === m.k) { if (sig !== this._sig) { this._sig = sig; this._aktualisiere(m); } return; }
@@ -460,13 +479,28 @@ class AkuthinweisCard extends HTMLElement {
     if (!sofort && this._kand && Date.now() - this._kand.t < 2000) { clearTimeout(this._tw); this._tw = setTimeout(() => this._pruefe(), 2100 - (Date.now() - this._kand.t)); return; }
     this._sig = sig; this._zeig(m, true);
   }
+  _licht(m) { const c = m && window.innerWidth >= 700 ? m.c : ''; if (c === this._lc) return; this._lc = c; window.__akutLicht = c; window.dispatchEvent(new CustomEvent('akut-licht')); }   // iPad: Personen-Kapsel (personen-leiste-card) leuchtet
+  _fuerKapsel(m) { const [t, s, rest] = zweizeilig(m), x = m.sheet, kn = x ? x.b.map((q, j) => [q[0], 'knopf', j]) : [['Gesehen', 'gesehen']];
+    if (!x && m.sprung) kn.push([m.sprung === 'abfall' ? 'Zum Kalender' : 'Zur Karte', 'karte']); kn.push(['Später', 'spaeter']);
+    return { id: m.k + '|' + m.a, c: m.c, i: m.i, t, s, p: x ? x.p : rest, so: dringend(m), kam: !!m.kam, bild: m.kam ? () => this._bildId(m.kam) : null, knoepfe: kn, tu: (art, j, letzter) => this._tuKapsel(m, art, j, letzter) }; }
+  _tuKapsel(m, art, j, letzter) {
+    const danach = () => setTimeout(() => this._pruefe(), 60);
+    if (art === 'kam') { this._stream(m); danach(); return ''; }
+    if (art === 'spaeter') { (this._spaeter = this._spaeter || new Set()).add(m.k + '|' + m.a); danach(); return 'Kommt später wieder'; }
+    this._merke(m); danach();
+    if (art === 'karte') { this._springeLive(m); return 'Gesehen'; }
+    if (art !== 'knopf') return 'Gesehen';
+    const f = m.sheet.b[j][1]; if (typeof f === 'function') { try { f(this._hass); } catch (e) { console.warn('akuthinweis', e); } }
+    if (m.karte && letzter) this._springeLive({ sprung: m.karte });   // wie bisher nach dem Bestätigen zur Karte – nur wenn kein weiterer Hinweis wartet
+    return j === 0 ? m.sheet.ok : 'Erledigt';
+  }
   _aktualisiere(m) { this._akt = m; const b = this._b, t = b.querySelector('.t'), s = b.querySelector('.s'), k = b.querySelector('.k');
     b.style.setProperty('--c', m.c); if (t) t.textContent = m.t; if (s) s.textContent = m.s; if (k) k.textContent = m.kurz || ''; if (b.classList.contains('klein')) this._lage(true); }
   getCardSize() { return 6; }
 
   connectedCallback() {
     this._t0 = Date.now();
-    if (!this._sicht) { this._sicht = () => { if (document.visibilityState === 'visible') { this._t0 = Date.now(); this._kand = null; } }; document.addEventListener('visibilitychange', this._sicht); }
+    if (!this._sicht) { this._sicht = () => { if (document.visibilityState !== 'visible') { this._wegSeit = Date.now(); return; } this._t0 = Date.now(); this._kand = null; if (this._wegSeit && Date.now() - this._wegSeit > 20e3 && this._spaeter) this._spaeter.clear(); this._wegSeit = 0; }; document.addEventListener('visibilitychange', this._sicht); }
     if (!this._host) {
       this._host = document.createElement('div');
       this._host.setAttribute('data-akuthinweis', V);
@@ -486,14 +520,11 @@ class AkuthinweisCard extends HTMLElement {
         const r = this._pos === 'oben' ? Math.min(dy, 0) : Math.max(dy, 0); if (Math.abs(r) > 4) this._b.style.transform = `translateY(${r}px)`; });
       const los = e => { if (y0 === null) return; const dy = e.clientY - y0, dx = e.clientX - x0; y0 = null; this._b.style.transition = ''; this._b.style.transform = ''; this._b.style.opacity = '';
         if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) { this._wisch = true; this._verschiebe(dx > 0 ? 1 : -1); return; }   // seitlich = verschieben
-        if ((this._pos === 'oben' && dy < -28) || (this._pos === 'unten' && dy > 28)) { this._wisch = true; this._gesehenWeg(); } };
+        if ((this._pos === 'oben' && dy < -28) || (this._pos === 'unten' && dy > 28)) { this._wisch = true; if (this._pos === 'oben' && window.innerWidth >= 700) { clearTimeout(this._tk); this._klein(true); } else this._gesehenWeg(); } };
       this._b.addEventListener('pointerup', los); this._b.addEventListener('pointercancel', los);
       this._dim.addEventListener('click', () => { this._zu(); setTimeout(() => this._pruefe(), 500); });
     }
     document.body.appendChild(this._host);
-    if (!this._sicht) { this._sicht = () => { if (document.visibilityState === 'hidden') this._wegSeit = Date.now();
-        else if (this._wegSeit && Date.now() - this._wegSeit > 20e3) { this._wegSeit = 0; if (this._spaeter) this._spaeter.clear(); this._akt = null; this._pruefe(); } };
-      document.addEventListener('visibilitychange', this._sicht); }
     try { if (this._host.showPopover && !this._host.matches(':popover-open')) this._host.showPopover(); } catch (e) {}
     this._b.classList.remove('oben', 'unten'); this._b.classList.add(this._pos);
     this._breit();
@@ -538,7 +569,7 @@ class AkuthinweisCard extends HTMLElement {
     el.style.transition = 'opacity .35s ease'; el.style.opacity = aus ? '0' : ''; el.style.pointerEvents = aus ? 'none' : '';
   }
   _breit() { if (this._b) this._b.classList.toggle('breit', this._c.breit ?? window.innerWidth >= 700); }
-  disconnectedCallback() { window.__akutPille = 0; if (this._sicht) { document.removeEventListener('visibilitychange', this._sicht); this._sicht = null; } this._personenAus(false); if (this._resize) { window.removeEventListener('resize', this._resize); this._resize = null; }
+  disconnectedCallback() { window.__akutPille = 0; this._licht(null); if (window.__kopfLeiste && window.__kopfLeiste.hinweise) window.__kopfLeiste.hinweise([], this); if (this._sicht) { document.removeEventListener('visibilitychange', this._sicht); this._sicht = null; } this._personenAus(false); if (this._resize) { window.removeEventListener('resize', this._resize); this._resize = null; }
     this._uhren(); this._host && this._host.remove(); this._akt = null; this._sig = ''; if (this._b) this._b.classList.add('weg'); }
   _uhren() { clearTimeout(this._tt); clearTimeout(this._tk); clearTimeout(this._td); clearTimeout(this._ts); }
 
@@ -607,8 +638,8 @@ class AkuthinweisCard extends HTMLElement {
     const x = b.querySelector('.x'); if (x) x.addEventListener('click', ev => { ev.stopPropagation(); this._gesehenWeg(); });
     b.classList.remove('weg', 'neu', 'klein'); void b.offsetWidth;
     if (neu) b.classList.add('neu');
-    if (s.k) this._tk = setTimeout(() => this._klein(true), KLEIN_NACH);
-    this._lage(false);
+    if (s.k && neu && !this._c.demo && window.innerWidth >= 700 && !dringend(s)) this._klein(true);   // v1.42: Unwichtiges gleich als Pille
+    else { if (s.k) this._tk = setTimeout(() => this._klein(true), KLEIN_NACH); this._lage(false); }
     if (s.dauer) this._td = setTimeout(() => { if (!this._c.demo) this._merke(s); this._weg(); }, s.dauer * 1000);
   }
   _verschiebe(rich) {   // ausblenden bis zum nächsten Öffnen der App (nicht „gesehen“)
