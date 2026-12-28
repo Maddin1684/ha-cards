@@ -1,3 +1,4 @@
+// bewegung.js v1.9 (28.12.2026): Zahlenwechsel fliessender – alte und neue Ziffer als eine weiche Bewegung (0,85 s), ohne Nachfedern
 // bewegung.js v1.8 (28.12.2026): Werte wechseln wie bei Apple – nur die geaenderten Ziffern, alte rutscht unscharf weg, neue federt nach (statt Walze ueber alle Zwischenziffern)
 // bewegung.js v1.7 (28.12.2026): Umschalter in Glas (--auswahl-pille), Pille wechselt beim Gleiten die Farbe, wenn der Knopf eine eigene hat (--pb/--pt)
 // bewegung.js v1.6 (28.12.2026): Zeilen geben beim Antippen ohne Verschieben nach (kurz blasser), aufgeklappte Zeilen blenden nur ein – Symbole bleiben ruhig
@@ -10,7 +11,7 @@
 // Eine Datei fuer alle Karten: Die Karten rufen window.__rolle / window.__wechsel nur auf, wenn es sie gibt – ohne diese Ressource laeuft alles wie vorher.
 // Bewegt wird nur beim Tippen oder wenn sich ein Wert aendert, nur transform/opacity, nie ausserhalb des Bildschirms; 'Bewegung reduzieren' schaltet alles ab.
 (() => {
-  if (window.__bewegung) return; window.__bewegung = '1.8';
+  if (window.__bewegung) return; window.__bewegung = '1.9';
   // Rundung aller Kaesten in den Karten – nur hier aendern (Karten nutzen var(--kasten-rundung, 18px))
   document.documentElement.style.setProperty('--kasten-rundung', '18px');
   document.documentElement.style.setProperty('--auswahl-pille', 'rgba(255,255,255,.2)'); // gewaehlter Teil aller Umschalter (Glas)
@@ -139,15 +140,17 @@
   const ende = (l) => { if (!LAUF.delete(l)) return; clearTimeout(l.t); if (l.w.parentNode) l.w.replaceWith(l.n); };
   const texte = (el) => { const L = [], W = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeType === 1 ? (/^(svg|style|script|ha-icon|input)$/.test(n.localName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP) : NodeFilter.FILTER_ACCEPT) });
     while (W.nextNode()) L.push(W.currentNode); return L; };
-  // v1.8: wie Apple (numericText) – alte Ziffer rutscht unscharf weg, neue federt nach (steigend nach oben, fallend nach unten)
+  // v1.8: wie Apple (numericText) – nur die geaenderte Ziffer wechselt, steigend nach oben, fallend nach unten
+  // v1.9: alte und neue Ziffer laufen als eine Bewegung (gleiche Zeit, gleiche Kurve, sanfter An- und Auslauf, kein Nachfedern), weich ineinander geblendet
+  const FLUSS = 'cubic-bezier(.45,.05,.15,1)';
   const tausch = (z, g, o, auf, i) => {
-    const h = auf ? 1 : -1, d = i * 35; if (!z.offsetHeight) return 0;
+    const h = auf ? 1 : -1, zeit = { duration: 850, delay: i * 50, fill: 'both' }; if (!z.offsetHeight) return 0;
+    const lauf1 = (el, K, bl) => { el.style.willChange = 'transform, opacity, filter'; el.animate(K, { ...zeit, easing: FLUSS }); el.animate(bl, { ...zeit, easing: 'linear' }); };
     if (o) { const a = document.createElement('rz-a'); a.setAttribute('aria-hidden', 'true'); a.style.cssText = 'position:absolute;left:0;top:0;display:block'; a.textContent = o; z.append(a);
-      a.animate([{ transform: 'none', opacity: 1, filter: 'blur(0px)' }, { transform: `translateY(${-h * 45}%) scale(.8)`, opacity: 0, filter: 'blur(4px)' }], { duration: 240, delay: d, easing: 'ease-in', fill: 'both' }); }
+      lauf1(a, [{ transform: 'translateY(0) scale(1)' }, { transform: `translateY(${-h * 62}%) scale(.88)` }], [{ opacity: 1, filter: 'blur(0px)' }, { opacity: 0.5, filter: 'blur(1.2px)', offset: 0.27 }, { opacity: 0, filter: 'blur(3px)', offset: 0.48 }, { opacity: 0, filter: 'blur(3px)' }]); }
     g.style.display = 'inline-block';
-    g.animate([{ transform: `translateY(${h * 55}%) scale(.8)`, filter: 'blur(4px)' }, { transform: 'none', filter: 'blur(0px)' }], { duration: 560, delay: d + 50, easing: FEDER, fill: 'both' });
-    g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: d + 50, easing: 'ease-out', fill: 'both' });
-    return d + 610;
+    lauf1(g, [{ transform: `translateY(${h * 62}%) scale(.88)` }, { transform: 'translateY(0) scale(1)' }], [{ opacity: 0, filter: 'blur(3px)' }, { opacity: 0, filter: 'blur(3px)', offset: 0.12 }, { opacity: 0.6, filter: 'blur(1.2px)', offset: 0.36 }, { opacity: 1, filter: 'blur(0px)', offset: 0.62 }, { opacity: 1, filter: 'blur(0px)' }]);
+    return 850 + i * 50;
   };
   const roll = (n, a, b) => {
     const p = n.parentElement; if (!p || !sichtbar(p)) return;
