@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.37 (29.12.2026): personen-leiste-card – dunkler Hof um Ring und Status-Symbol wieder raus
 // tuer-kopf-card v4.36 (29.12.2026): personen-leiste-card – dunkler Hof um Personenring und Status-Symbol in der Kopf-Kapsel (hebt sich auf Rot ab)
 // tuer-kopf-card v4.35 (29.12.2026): Haustür – Countdown 'Schließt in … ab' auch, wenn das Schloss nach dem Durchdrehen 'open' statt 'unlocked' meldet.
 // tuer-kopf-card v4.34 (29.12.2026): personen-leiste-card bleibt beim Oeffnen unsichtbar, bis die Kopf-Kapsel sie uebernimmt (kein kurzes Aufblitzen); ohne Kapsel erscheint sie nach 4 s
@@ -1193,8 +1194,6 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .gk .pc { width:35px; padding:0; } .gk .sl:not(:last-child) .pc { margin-right:0; } .gk .av { width:35px; height:35px; }
     .gk .bd { top:-1px; }
     .gk .rg, .gk .rg img { width:32px; height:32px; }
-    /* v4.36: dunkler Hof um Ring und Status-Symbol, damit Rot/Gruen auch auf der leuchtenden Kapsel zu sehen ist */
-    .gk.innen .rg { box-shadow:0 0 0 1.5px rgba(22,12,40,.55), 0 1px 7px 1px rgba(12,6,28,.5); } .gk.innen .bd { box-shadow:0 0 0 1.5px rgba(22,12,40,.72), 0 1px 5px rgba(12,6,28,.55); }
   `;
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const ARBEIT = { 'person.martin_alt': ['Arbeit', 'Arbeit Birstein', 'Arbeit Gelnhausen', 'Arbeit Gründau', 'Arbeit Bad Orb', 'Arbeit Freigericht'], 'person.ramona': ['Arbeit Schlüchtern'] };
