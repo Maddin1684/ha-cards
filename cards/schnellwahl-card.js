@@ -1,3 +1,4 @@
+// schnellwahl-card v4.50 (29.12.2026): Bereich „Wetter“ zeigt das Symbol des aktuellen Wetters (gleiche Quelle wie die Wetterkarte, nachts Mond) – in der Kopf-Kapsel und im Raster; wetter_symbol: fest = wie frueher
 // schnellwahl-card v4.49 (29.12.2026): Kopf-Kapsel kann zu einem Bereich springen (geh)
 // schnellwahl-card v4.48 (29.12.2026): Ueberschriften gehen in die Kopf-Kapsel ueber – unter der Kopfzeile blenden sie kleiner werdend aus (nur Umschalten, keine Rechnung je Scrollschritt)
 // schnellwahl-card v4.47 (29.12.2026): eigene Kopf-Pille blitzt beim Oeffnen nicht mehr auf, bevor die Kopf-Kapsel sie ersetzt
@@ -221,6 +222,9 @@
     if (icon.startsWith('svg:')) { const u = `url(/local/icons/${icon.slice(4).replace(/[^\w-]/g, '')}.svg) center/contain no-repeat`; el.removeAttribute('icon');
       el.style.cssText = `display:inline-block;flex:none;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);background:currentColor;-webkit-mask:${u};mask:${u};`; }
     else { el.style.cssText = ''; el.setAttribute('icon', icon); } };
+  // v4.50: Symbol zum aktuellen Wetter (MDI-Zuordnung wie wetter-karte-card), null = unbekannt -> festes Symbol
+  const WX = { 'clear-night': 'night', cloudy: 'cloudy', fog: 'fog', hail: 'hail', lightning: 'lightning', 'lightning-rainy': 'lightning-rainy', partlycloudy: 'partly-cloudy', pouring: 'pouring', rainy: 'rainy', snowy: 'snowy', 'snowy-rainy': 'snowy-rainy', sunny: 'sunny', windy: 'windy', 'windy-variant': 'windy-variant' };
+  const wxSymbol = (h) => { const w = h && h.states && h.states['weather.weather_fusion_ai_elm'], c = w && WX[w.state]; if (!c) return null; const s = h.states['sun.sun'], n = !!s && s.state === 'below_horizon'; return 'mdi:weather-' + (n && c === 'sunny' ? 'night' : n && c === 'partly-cloudy' ? 'night-partly-cloudy' : c); };
   const up = (n) => n.parentNode || (n.getRootNode && n.getRootNode().host) || null;
   const ancestor = (n, tags) => { for (let p = up(n); p; p = up(p)) if (p.tagName && tags.includes(p.tagName)) return p; return null; };
 
@@ -228,7 +232,8 @@
     setConfig(c) { this._c = Object.assign({ abstand: 8 }, c || {}); this._built = false; if (this._P) this._build(); if (this._subd) this._abo(); }
     getCardSize() { return 1; }
     getGridOptions() { return { columns: 'full', rows: 'auto' }; }
-    set hass(h) { this._hass = h; if (window.__kopfLeiste && window.__kopfLeiste.hass) window.__kopfLeiste.hass(h); if (!this._built) this._build(); if (!this._inK) this._anK(); if (!this._subd && this.isConnected) this._abo(); }
+    set hass(h) { this._hass = h; const wx = this._c.wetter_symbol === 'fest' ? null : wxSymbol(h), neuWx = wx !== (this._wx || null); this._wx = wx; if (neuWx && this._built) this._wxNeu(); if (window.__kopfLeiste && window.__kopfLeiste.hass) window.__kopfLeiste.hass(h); if (!this._built) this._build(); if (!this._inK) this._anK(); if (!this._subd && this.isConnected) this._abo(); }
+    _wxNeu() { const r = this._P && this._P.shadowRoot, ra = r && r.getElementById('raster'), I = this._items() || []; if (ra) { I.forEach((x, i) => { const e = ra.querySelector(`button[data-i="${i}"] ha-icon`); if (e && e.dataset.base && x.icon && x.icon !== e.dataset.base) { if (e.dataset.ico === e.dataset.base) setIco(e, x.icon); e.dataset.base = x.icon; } }); } if (I[this._act]) this._mark(this._act); }
     // v4.12: Templates der Bereiche (aktiv) live abonnieren
     _abo() {
       const I = this._items() || [], c = this._hass && this._hass.connection; if (!c) return;
@@ -288,7 +293,7 @@
     }
     _items() {
       const B = this._c.bereiche;
-      if (Array.isArray(B) && B.length) return B.map((b) => ({ name: b.name || b.heading || '', heading: b.heading, icon: b.icon, aktiv: b.aktiv, farbe: b.farbe, ziel: b.ziel, live: b.live }));
+      if (Array.isArray(B) && B.length) return B.map((b) => ({ name: b.name || b.heading || '', heading: b.heading, icon: (this._wx && /^wetter$/i.test(b.name || b.heading || '') && this._wx) || b.icon, fest: b.icon, aktiv: b.aktiv, farbe: b.farbe, ziel: b.ziel, live: b.live }));
       return null; // automatisch aus den Ueberschriften
     }
     _build() {
@@ -440,7 +445,7 @@
       this._hsA = hs.map((h) => h.el); const I = this._items();
       if (!I) return hs.filter((h) => h.heading).map((h) => ({ el: h.el, name: h.heading }));
       return I.map((x) => {
-        const m = hs.find((h) => (x.heading && h.heading.toLowerCase() === String(x.heading).toLowerCase()) || (x.icon && h.icon === x.icon))
+        const m = hs.find((h) => (x.heading && h.heading.toLowerCase() === String(x.heading).toLowerCase()) || ((x.fest || x.icon) && h.icon === (x.fest || x.icon)))
           || hs.find((h) => x.name && h.heading.toLowerCase() === String(x.name).toLowerCase());
         return { el: m ? m.el : null, name: x.name };
       });
