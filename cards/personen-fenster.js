@@ -1,3 +1,4 @@
+// personen-fenster v1.8 (29.12.2026): Karte tagsueber hell, nach Sonnenuntergang dunkel; steht nach dem Schliessen 10 Min. bereit und wird fuer andere Personen nur umgestellt, Karten-Programm wird vorgeladen
 // personen-fenster v1.7 (28.12.2026): Jetzt-Markierung wie in der Wetterstation (gestrichelte Linie mit „jetzt“ darueber)
 // personen-fenster v1.6 (28.12.2026): Hintergrund wie bei den anderen Fenstern (dunkles Mattglas rgba(30,30,34,.72), Weichzeichner 40, Seite dahinter gleichmaessig 35 % abgedunkelt); die Kopf-Kapsel bleibt hell und antippbar
 // personen-fenster v1.5 (28.12.2026): Jetzt-Markierung auf der Tagesleiste (feiner weisser Strich)
@@ -26,7 +27,7 @@
     .n { flex:1; } .n b { display:block; font:600 19px/1.2 'Space Grotesk Variable', -apple-system, sans-serif; } .n span { display:block; color:var(--c); font-weight:600; } .n small { display:block; min-height:16px; margin-top:1px; font-size:12px; color:#c9c6d8; }
     .zu { position:relative; width:34px; height:34px; border-radius:50%; background:rgba(118,118,128,.36); display:grid; place-items:center; flex:none; --mdc-icon-size:20px; } .zu::before { content:''; position:absolute; inset:-6px; }
     .in { padding:0 12px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; } .in::-webkit-scrollbar { display:none; }
-    .ma { position:relative; height:200px; margin-bottom:10px; border-radius:var(--kasten-rundung,18px); overflow:hidden; isolation:isolate; background:#262626; transition:height .46s ${WEICH}; } .ma.gr { height:min(56vh, 420px); }
+    .ma { position:relative; height:200px; margin-bottom:10px; border-radius:var(--kasten-rundung,18px); overflow:hidden; isolation:isolate; background:#262626; transition:height .46s ${WEICH}; } .ma.tag { background:#dfe3e6; } .ma.gr { height:min(56vh, 420px); }
     .kt { position:absolute; inset:0; opacity:0; transition:opacity .35s; --ha-card-border-radius:0; --ha-card-border-width:0; --ha-card-box-shadow:none; --ha-card-background:transparent; --ha-card-backdrop-filter:none; } .kt.da { opacity:1; } .kt > * { display:block; height:100%; }
     .or { position:absolute; z-index:2; left:10px; bottom:10px; padding:6px 11px; border-radius:15px; background:rgba(20,18,38,.78); font-size:12px; font-weight:600; pointer-events:none; } .or:empty { display:none; }
     .gx { position:absolute; z-index:2; right:8px; top:8px; width:34px; height:34px; border-radius:50%; background:rgba(20,18,38,.78); display:grid; place-items:center; --mdc-icon-size:18px; }
@@ -83,9 +84,10 @@
       if (this.id_ && this._karte === karte) { if (id === this.id_ && !this._schliesst) { this.zu(); return true; } if (id !== this.id_) { this._wechsel(id); return true; } }
       this._halt(); this._merk(null); const n = ++this._lauf; this._schliesst = false; this._karte = karte; this.id_ = id; this.hidden = false; this._ma.classList.remove('gr'); this._gxZeichen(); this._fe.style.transform = ''; this._fe.style.visibility = ''; this._fuell(true); this._platz(); this._in.scrollTop = 0; this._merk(id);
       const v = this._von(); this._dunkel(true);
-      const ende = () => { if (n !== this._lauf) return; this._halt(); this._fe.classList.add('da'); this._kartenbau(); };
+      const ende = () => { if (n !== this._lauf) return; this._halt(); this._fe.classList.add('da'); };
       if (v) { this._bewege(this._fe, [{ clipPath: v, transform: 'translateY(-10px)', opacity: 0 }, { opacity: 1, offset: 0.12 }, { clipPath: 'inset(0px 0px 0px 0px round 28px)', transform: 'none', opacity: 1 }], { duration: 520 }).onfinish = ende; }
       else this._bewege(this._fe, [{ opacity: 0 }, { opacity: 1 }], { duration: 250 }).onfinish = ende;
+      setTimeout(() => { if (n === this._lauf) this._kartenbau(); }, v && !ruhig.matches ? 340 : 60); // die letzten Bilder der Bewegung sind fast still
       this._teile().forEach((e, i) => this._bewege(e, [{ opacity: 0, transform: 'translateY(-14px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 90 + i * 45 }));
       this._fe.focus({ preventScroll: true }); addEventListener('keydown', this._taste, true); addEventListener('location-changed', this._seite); addEventListener('popstate', this._seite); addEventListener('resize', this._groesse); clearInterval(this._uhr); this._uhr = setInterval(() => this._takt(), 2000); return true; }
     _wechsel(id) { const L = [...this._karte.shadowRoot.querySelectorAll('[data-e]')].map((e) => e.dataset.e), r = L.indexOf(id) > L.indexOf(this.id_) ? 1 : -1, n = ++this._lauf; this._halt(); this._schliesst = false; this._fe.style.transform = ''; this._dunkel(true); this.id_ = id; this._fuell(true); this._merk(id);
@@ -94,7 +96,9 @@
       if (!v) { this._bewege(this._fe, [{ opacity: 1 }, { opacity: 0 }], { duration: 220 }).onfinish = ende; return; }
       this._teile().forEach((e) => this._bewege(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 180 }));
       this._bewege(this._fe, [{ clipPath: 'inset(0px 0px 0px 0px round 28px)', transform: y || 'none', opacity: 1 }, { opacity: 1, offset: 0.85 }, { clipPath: v, transform: 'translateY(-10px)', opacity: 0 }], { duration: 360 }).onfinish = ende; }
-    weg() { if (!this.id_) return; this._lauf++; clearInterval(this._uhr); removeEventListener('keydown', this._taste, true); removeEventListener('location-changed', this._seite); removeEventListener('popstate', this._seite); removeEventListener('resize', this._groesse); this._merk(null); this.hidden = true; this._halt(); this._dunkel(false); this._kt.replaceChildren(); this._hk = this._lm = this._sl = this._hm = null; this.id_ = null; this._schliesst = false; }
+    weg() { if (!this.id_) return; this._lauf++; clearInterval(this._uhr); removeEventListener('keydown', this._taste, true); removeEventListener('location-changed', this._seite); removeEventListener('popstate', this._seite); removeEventListener('resize', this._groesse); this._merk(null); this.hidden = true; this._halt(); this._dunkel(false); clearTimeout(this._kz); this._kz = setTimeout(() => this._karteWeg(), 10 * MIN); this.id_ = null; this._schliesst = false; }
+    // Karte bleibt nach dem Schliessen 10 Min. fertig stehen (naechstes Oeffnen ohne Warten); verlaesst man die App, wird sie freigegeben
+    _karteWeg() { if (this.id_) return; clearTimeout(this._kz); this._kt.replaceChildren(); this._kt.classList.remove('da'); this._hk = this._lm = this._sl = this._hm = null; this._ks = ''; }
     _griff() { const g = this._gf; let y = null, d = 0; g.addEventListener('pointerdown', (e) => { if (this._schliesst) return; y = e.clientY; d = 0; try { g.setPointerCapture(e.pointerId); } catch (x) {} }); g.addEventListener('pointermove', (e) => { if (y === null) return; d = e.clientY - y; this._fe.style.transform = `translateY(${d < 0 ? d * 0.6 : d * 0.12}px)`; });
       const los = () => { if (y === null) return; y = null; if (d < -50) { this.zu(); return; } const t = this._fe.style.transform; this._fe.style.transform = ''; if (d) this._bewege(this._fe, [{ transform: t }, { transform: 'none' }], { duration: 300, fill: 'none' }); }; g.addEventListener('pointerup', los); g.addEventListener('pointercancel', los); }
 
@@ -105,7 +109,7 @@
       const q = this._bd(), im = q && q.querySelector('img'), src = (im && im.src) || s.attributes.entity_picture || ''; if (this._src !== src || !this._bild.firstChild) { this._src = src; if (src) { const b = el('img'); b.alt = ''; b.decoding = 'sync'; b.src = src; this._bild.replaceChildren(b); } else this._bild.replaceChildren(sym('mdi:account')); }
       this._abz.replaceChildren(sym(icon)); this._abz.hidden = !weiss; this._n.children[0].textContent = name; this._n.children[1].textContent = !weiss ? 'Unbekannt' : k === 'h' ? 'Zuhause' : k === 'a' ? 'Arbeit' : 'Unterwegs';
       const p = lage(s), zh = lage(h.states['zone.home']), g = Math.round(s.attributes.gps_accuracy || 0); let o = ''; if (p && zh && weiss) { const m = meter(p, zh), w = m < 1000 ? Math.max(50, Math.round(m / 50) * 50) + ' m' : (m < 10000 ? (m / 1000).toFixed(1).replace('.', ',') : Math.round(m / 1000)) + ' km'; o = k === 'h' ? (g ? `Zuhause · auf ${g} m genau` : 'Zuhause') : `${k === 'a' ? st + ' · ' : ''}${w} von zu Hause`; } this._or.textContent = o;
-      if (neu) { this._hk = this._lm = this._sl = null; this._sat.hidden = true; this._kt.classList.remove('da'); this._kt.replaceChildren(); }
+      if (neu) { clearTimeout(this._kz); const da = this._hk && this._hk.isConnected && this._ks === this._schl(h, s); if (!da) { this._sat.hidden = true; this._kt.classList.remove('da'); } this._ma.classList.toggle('tag', this._tag(h)); }
       this._verlauf(neu); this._hole(id); }
     async _hole(id) { const h = hass(); try { const start = mitternacht() - 3 * TAG, r = await h.callWS({ type: 'history/history_during_period', start_time: new Date(start).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: true });
         this._roh[id] = ((r && r[id]) || []).map((x) => ({ s: x.s, t: Math.max(start, (x.lc || x.lu) * 1000) })); this._ab = start; if (this.id_ === id) this._verlauf(true); }
@@ -120,12 +124,20 @@
       L.forEach((x, i) => { if (!i || x.t < m) return; const z = el('div', 'er'); z.append(el('time', '', uhr(x.t).replace(' Uhr', '')), sym(I[x.k], F[x.k]), el('span', 'tt', T[x.k]), el('small', '', dauer(x.e - x.t))); Z.unshift(z); });
       if (!Z.length) Z.push(el('div', 'leer', { h: 'Heute durchgehend zu Hause', a: 'Heute durchgehend auf der Arbeit', u: 'Heute durchgehend unterwegs' }[l.k]));
       this._ve.classList.toggle('neu', !!neu); this._ve.replaceChildren(lb, sk, ...Z); }
-    _takt() { const h = hass(); if (!h || !this.id_ || this._schliesst) return; if (!this._karte.isConnected) { this.weg(); return; } this._loch(); const s = h.states[this.id_]; if (s && s !== this._person) this._fuell(false); else if (Date.now() - (this._vt || 0) > 30000) { this._vt = Date.now(); this._verlauf(false); } if (this._hk) this._hk.hass = h; }
+    _takt() { const h = hass(); if (!h || !this.id_ || this._schliesst) return; if (!this._karte.isConnected) { this.weg(); return; } this._loch(); const s = h.states[this.id_]; if (s && s !== this._person) this._fuell(false); else if (Date.now() - (this._vt || 0) > 30000) { this._vt = Date.now(); this._verlauf(false); } if (this._hk) { this._hk.hass = h; if (this._ks && this._ma.classList.contains('tag') !== this._tag(h)) this._kartenbau(); } }
 
     // ---- Karte: die eingebaute von HA ----
-    async _kartenbau() { const n = this._lauf, id = this.id_, h = hass(), s = h && h.states[id]; if (!s || !window.loadCardHelpers) return; if (!lage(s)) { this._or.textContent = 'Kein Standort gemeldet'; return; }
-      try { const H = await window.loadCardHelpers(); if (n !== this._lauf) return; const heim = s.state === 'home', zonen = heim ? ['zone.home'] : ['zone.home', ...Object.keys(h.states).filter((z) => z.startsWith('zone.') && z !== 'zone.home' && h.states[z].attributes.friendly_name === s.state)];
-        const k = H.createCardElement({ type: 'map', entities: [{ entity: id }, ...zonen.map((entity) => ({ entity }))], theme_mode: 'dark', default_zoom: heim ? 16 : 14 }); k.layout = 'grid'; k.hass = h; this._hk = k; this._kt.replaceChildren(k); requestAnimationFrame(() => this._kt.classList.add('da')); this._satSuche(k, n); }
+    // hell, solange die Sonne ueber dem Horizont steht, sonst dunkel
+    _tag(h) { const q = h && h.states['sun.sun']; return !!q && q.state === 'above_horizon'; }
+    _conf(h, s) { const heim = s.state === 'home', zonen = heim ? ['zone.home'] : ['zone.home', ...Object.keys(h.states).filter((z) => z.startsWith('zone.') && z !== 'zone.home' && h.states[z].attributes.friendly_name === s.state)];
+      return { type: 'map', entities: [{ entity: s.entity_id }, ...zonen.map((entity) => ({ entity }))], theme_mode: this._tag(h) ? 'light' : 'dark', default_zoom: heim ? 16 : 14 }; }
+    _schl(h, s) { return JSON.stringify([this._conf(h, s), lage(s)]); }
+    async _kartenbau() { const n = this._lauf, h = hass(), s = h && h.states[this.id_]; if (!s || !window.loadCardHelpers) return; if (!lage(s)) { this._or.textContent = 'Kein Standort gemeldet'; return; }
+      const zeig = () => requestAnimationFrame(() => { if (n === this._lauf) this._kt.classList.add('da'); }), ks = this._schl(h, s), k0 = this._hk; this._ma.classList.toggle('tag', this._tag(h));
+      if (k0 && k0.isConnected) { if (ks === this._ks) { zeig(); this._satSuche(k0, n); return; } // steht noch richtig da
+        try { k0.setConfig(this._conf(h, s)); k0.hass = h; await k0.updateComplete; const m = k0.shadowRoot.querySelector('ha-map'); await m.updateComplete; if (n !== this._lauf) return; if (!this._kt.classList.contains('da')) m._hasFitted = false; m.fitMap({ unpause_autofit: true }); this._ks = ks; setTimeout(zeig, 60); this._satSuche(k0, n); return; }
+        catch (e) { this._kt.replaceChildren(); this._hk = this._lm = this._sl = null; } }
+      try { const H = await window.loadCardHelpers(); if (n !== this._lauf) return; const k = H.createCardElement(this._conf(h, s)); k.layout = 'grid'; k.hass = h; this._hk = k; this._lm = this._sl = null; this._ks = ks; this._kt.replaceChildren(k); zeig(); this._satSuche(k, n); }
       catch (e) { console.warn('personen-fenster: Karte', e); } }
     // Satellit: Luftbild als eigene Ebene in der Leaflet-Karte von HA (ueber der Grundkarte, unter Zonen und Bildern). Findet sich die Karte nicht, bleibt der Knopf weg.
     async _satSuche(k, n) { for (let i = 0; i < 40 && n === this._lauf; i++) { const m = k.shadowRoot && k.shadowRoot.querySelector('ha-map'), lm = m && m.leafletMap; if (lm && lm.createPane) { this._lm = lm; this._hm = m; this._sat.hidden = false; this._satZeig(); return; } await new Promise((r) => setTimeout(r, 200)); } }
@@ -148,6 +160,7 @@
   addEventListener('click', (e) => { const P = e.composedPath(), b = P.find((n) => n.dataset && n.dataset.e && n.dataset.e.startsWith('person.')), k = b && P.find((n) => n.localName === 'personen-leiste-card');
     if (k) { if (performance.now() - t0 > 480) return; try { if (fenster().auf(b.dataset.e, k)) { e.stopImmediatePropagation(); e.preventDefault(); dispatchEvent(new CustomEvent('haptic', { detail: 'selection' })); } } catch (x) { console.warn('personen-fenster', x); if (F) F.weg(); } return; }
     if (F && F.id_ && !P.includes(F)) F.zu(); }, true);
-  // Karten-Baustein von HA in Ruhe vorladen, damit das erste Oeffnen nicht wartet
-  setTimeout(() => (window.requestIdleCallback || setTimeout)(async () => { try { if (window.loadCardHelpers) (await window.loadCardHelpers()).createCardElement({ type: 'map', entities: ['zone.home'] }); } catch (e) {} }), 6000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && F && !F.id_) F._karteWeg(); });
+  // Karten-Baustein und Zeichen-Programm von HA in Ruhe vorladen (nur Dateien, es wird nichts gezeichnet), damit das erste Oeffnen kuerzer wartet
+  setTimeout(() => (window.requestIdleCallback || setTimeout)(async () => { try { if (!window.loadCardHelpers) return; (await window.loadCardHelpers()).createCardElement({ type: 'map', entities: ['zone.home'] }); await customElements.whenDefined('ha-map'); const m = document.createElement('ha-map'); if (m._createEngine) await m._createEngine(); } catch (e) {} }), 4000);
 })();
