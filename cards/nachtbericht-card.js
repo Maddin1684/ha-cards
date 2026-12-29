@@ -1,3 +1,4 @@
+// nachtbericht-card v0.59 (29.12.2026): Neue Zeile „Nachtlänge“ (Sonnenuntergang bis -aufgang, am Standort berechnet), darunter wie viel kürzer/länger als gestern
 // nachtbericht-card v0.58 (28.12.2026): Auswahl-Pille in Glas statt festem Grau (--auswahl-pille aus bewegung.js)
 // nachtbericht-card v0.57 (28.12.2026): Umschalter wie beim Alarm – gewaehlter Teil gleitet (bewegung.js), auch ziehbar
 // nachtbericht-card v0.56 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
@@ -110,6 +111,17 @@
     return g >= 50 && g < 80 ? 'hinter dem Ebertsberg' : g < 105 && g >= 80 ? 'über der Burg Brandenstein' : g >= 105 && g < 130 ? 'mit Blick Richtung Vollmerz' : g >= 130 && g < 170 ? 'über dem Neuberg'
       : g >= 170 && g < 190 ? 'mit Blick Richtung Herolz' : g >= 190 && g < 260 ? 'über dem Giebel' : g >= 260 && g < 280 ? 'mit Blick Richtung Schlüchtern' : g >= 280 && g < 330 ? 'über dem Weinberg'
       : g >= 330 && g < 340 ? 'mit Blick Richtung Distelrasen' : g >= 340 || g < 5 ? 'über dem Berghof' : g >= 5 && g < 25 ? 'mit Blick Richtung Breites Feld' : g >= 25 && g < 40 ? 'mit Blick Richtung Zementwerk' : 'über den Windrädern'; };
+  // Nachtlänge in Minuten: Sonnenuntergang am Tag von t bis Sonnenaufgang am Folgetag (NOAA-Formel, Standort und Höhe aus HA – Höhe/Lichtbrechung wie sun.sun, damit es zur Tageslänge passt)
+  const nachtLaenge = (t, { latitude: lat, longitude: lon, elevation: hoehe }) => { const R = Math.PI / 180;
+    const unter = 16 / 60 + (hoehe > 0 ? Math.acos(6356900 / (6356900 + hoehe)) / R : 0), brech = unter < .575 ? (1735 + 518.2 * unter + 103.4 * unter ** 2 + 12.79 * unter ** 3 + .711 * unter ** 4) / 3600 : 20.774 / Math.tan(unter * R) / 3600, zenit = 90 + unter + brech;
+    const sonne = (tag, auf) => { const mittag = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate() + tag, 12); let ms = mittag;
+      for (let i = 0; i < 3; i++) { const T = (ms / 864e5 + 2440587.5 - 2451545) / 36525, L = 280.46646 + 36000.76983 * T, M = (357.52911 + 35999.05029 * T) * R, e = 0.016708634 - 0.000042037 * T;
+        const lam = (L + 1.914602 * Math.sin(M) + 0.019993 * Math.sin(2 * M) - 0.00569) * R, eps = (23.43929 - 0.0130042 * T) * R, dek = Math.asin(Math.sin(eps) * Math.sin(lam));
+        const y = Math.tan(eps / 2) ** 2, l = L * R, zg = 4 / R * (y * Math.sin(2 * l) - 2 * e * Math.sin(M) + 4 * e * y * Math.sin(M) * Math.cos(2 * l) - y * y / 2 * Math.sin(4 * l) - 1.25 * e * e * Math.sin(2 * M));
+        const c = Math.cos(zenit * R) / (Math.cos(lat * R) * Math.cos(dek)) - Math.tan(lat * R) * Math.tan(dek); if (Math.abs(c) > 1) return NaN;
+        ms = mittag - (4 * lon + zg) * 60e3 + (auf ? -1 : 1) * 4 * Math.acos(c) / R * 60e3; }
+      return ms; };
+    return (sonne(1, true) - sonne(0, false)) / 60e3; };
   // Mondbild in Phase: p = beleuchteter Anteil 0..1, zu = zunehmend (rechts hell)
   const mondBild = (p, zu, px) => { const r = 10, rx = Math.abs(1 - 2 * p) * r, aussen = p > .5 ? 1 : 0;
     const d = `M12 2 A10 10 0 0 1 12 22 A${rx.toFixed(2)} 10 0 0 ${aussen} 12 2 Z`;
@@ -522,6 +534,8 @@
         ['mdi:home-lightning-bolt-outline', 'var(--secondary-text-color)', 'Grundlast', d.grund != null ? `${z(d.grund, 0)} W` : '–', `niedrigster Verbrauch nachts${d.grundSonst != null ? ` · sonst ~${z(d.grundSonst, 0)} W` : ''}`]].filter((k, i) => d.strom !== false || i < 3);
       K.splice(3, 0, ['mdi:weather-night', d.klar >= 2 ? '#c9d2ff' : 'var(--secondary-text-color)', 'Himmel', d.klar ? `${d.klar} Std. sternklar` : 'bewölkt', '']);
       if (d.licht != null || d.mondText) K.splice(4, 0, [{ bild: d.mondFoto }, '', 'Mond', d.licht != null ? `${z(d.licht * 100, 0)} %` : '', [d.mond, d.mondText].filter(Boolean).join(' · ')]);
+      const ort = this._hass.config || {}, nl = nachtLaenge(d.a, ort), nlDiff = Math.round(nl - nachtLaenge(new Date(d.a.getTime() - 864e5), ort)), nlMin = Math.round(nl);
+      if (!isNaN(nl)) K.splice(3, 0, ['mdi:weather-sunset-down', 'var(--secondary-text-color)', 'Nachtlänge', `${Math.floor(nlMin / 60)}:${String(nlMin % 60).padStart(2, '0')} Std.`, nlDiff ? `${Math.abs(nlDiff)} Min. ${nlDiff < 0 ? 'kürzer' : 'länger'} als gestern` : 'so lang wie gestern']);
       $('kp').innerHTML = K.map(([ic, f, n, w, u]) => `<div class="row"><span class="ic">${typeof ic === 'object' ? ic.bild : `<ha-icon icon="${ic}" style="color:${f}"></ha-icon>`}</span><span class="tx">${n}${u ? `<small>${esc(u)}</small>` : ''}</span><span class="wt">${w}</span></div>`).join('');
       const auto = this._beide && this._c.autoplay !== false && !this._autoDa; if (auto) this._autoDa = true; this._ladeVideo(auto, auto ? 0 : undefined);
       this._zaehle();
