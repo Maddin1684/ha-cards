@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v2.15 (29.12.2026): Zeile "Sky-Weather KI" in Apple-Schrift, gross 10 px statt 11 (wie Desktop v5.05).
 // elmo-wetter-ipad v2.14 (29.12.2026): ELMO-Schriftzug so gross wie die Uhr (gross: 12 px, wie Desktop v5.04).
 // elmo-wetter-ipad v2.13 (29.12.2026): Uhr - Sonnenbogen in Tagesfarben, blaue Stunde in der Daemmerung, Sonne glutrot unter dem Horizont (wie Desktop v5.03).
 // elmo-wetter-ipad v2.12 (29.12.2026): Uhr - Sonnenbogen ueber den Ziffern, halbfett, ohne Sekundenlinie (wie Desktop v5.02).
@@ -2621,7 +2622,7 @@ window.__ELMO_IPAD = {
           </span>
           <span class="elmo-glow-sweep" style="animation-delay:${elmoGlowDelay}s; --elmo-delay:${elmoGlowDelay}s;">ELMO</span><span class="elmo-live-dot" style="animation-delay:${elmoDotDelay}s;"></span>${clockHtml}
         </div>
-        <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; max-width:100%; word-spacing:-1px; letter-spacing:-0.2px; opacity:0.75; margin-left:0px; margin-top:0px;">Sky·Weather KI<span style="opacity:0.5; margin:0 1px;">|</span>vor <wetter-ago-badge data-ts="${wetterLastUpdatedMs}"></wetter-ago-badge></span>
+        <span class="elmo-sub" style="font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif; line-height:1.25; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; max-width:100%; opacity:0.75; margin-left:0px; margin-top:-1px; margin-bottom:-0.5px;">Sky·Weather KI<span style="opacity:0.5; margin:0 1px;">|</span>vor <wetter-ago-badge data-ts="${wetterLastUpdatedMs}"></wetter-ago-badge></span>
       </div>
 
     

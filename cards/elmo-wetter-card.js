@@ -1,3 +1,4 @@
+// elmo-wetter-card v5.05 (29.12.2026): Zeile "Sky-Weather KI" in Apple-Schrift statt Monospace (ELMO behaelt den Technik-Look), Buchstaben oben nicht mehr angeschnitten; iPad gross 10 px; 'FRAG MICH'/'NACHTBERICHT' fest so gross wie diese Zeile; iPad-Variante v2.15.
 // elmo-wetter-card v5.04 (29.12.2026): ELMO-Schriftzug 11 px, so gross wie die Uhr (iPad gross 12 px); iPad-Variante v2.14.
 // elmo-wetter-card v5.03 (29.12.2026): Uhr - Sonnenbogen in Tagesfarben (Rosa-Gold-Orange-Lila) bis zur Sonne, in der Daemmerung blaue Stunde ueber den ganzen Bogen, Sonne verglimmt glutrot unter dem Horizont (morgens gespiegelt); iPad-Variante v2.13.
 // elmo-wetter-card v5.02 (29.12.2026): Uhr - Sonnenbogen ueber den Ziffern, 11 px halbfett (wie Wettertext/Gruss), ohne Sekundenlinie, nachts leerer Bogen; iPad-Variante v2.12.
@@ -237,6 +238,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v2.15 (29.12.2026): Zeile "Sky-Weather KI" in Apple-Schrift, gross 10 px statt 11 (wie Desktop v5.05).
 // elmo-wetter-ipad v2.14 (29.12.2026): ELMO-Schriftzug so gross wie die Uhr (gross: 12 px, wie Desktop v5.04).
 // elmo-wetter-ipad v2.13 (29.12.2026): Uhr - Sonnenbogen in Tagesfarben, blaue Stunde in der Daemmerung, Sonne glutrot unter dem Horizont (wie Desktop v5.03).
 // elmo-wetter-ipad v2.12 (29.12.2026): Uhr - Sonnenbogen ueber den Ziffern, halbfett, ohne Sekundenlinie (wie Desktop v5.02).
@@ -2860,7 +2862,7 @@ window.__ELMO_IPAD = {
           </span>
           <span class="elmo-glow-sweep" style="animation-delay:${elmoGlowDelay}s; --elmo-delay:${elmoGlowDelay}s;">ELMO</span><span class="elmo-live-dot" style="animation-delay:${elmoDotDelay}s;"></span>${clockHtml}
         </div>
-        <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; max-width:100%; word-spacing:-1px; letter-spacing:-0.2px; opacity:0.75; margin-left:0px; margin-top:0px;">Sky·Weather KI<span style="opacity:0.5; margin:0 1px;">|</span>vor <wetter-ago-badge data-ts="${wetterLastUpdatedMs}"></wetter-ago-badge></span>
+        <span class="elmo-sub" style="font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif; line-height:1.25; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; max-width:100%; opacity:0.75; margin-left:0px; margin-top:-1px; margin-bottom:-0.5px;">Sky·Weather KI<span style="opacity:0.5; margin:0 1px;">|</span>vor <wetter-ago-badge data-ts="${wetterLastUpdatedMs}"></wetter-ago-badge></span>
       </div>
 
     
@@ -5683,7 +5685,7 @@ let saunaHtml = '';
           </span>
           <span class="elmo-glow-sweep" style="animation-delay:${elmoGlowDelay}s; --elmo-delay:${elmoGlowDelay}s;">ELMO</span><span class="elmo-live-dot" style="animation-delay:${elmoDotDelay}s;"></span>${clockHtml}
         </div>
-        <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; max-width:100%; word-spacing:-1px; letter-spacing:-0.2px; opacity:0.75; margin-left:0px; margin-top:2px; margin-top:-4px;">Sky·Weather KI<span style="opacity:0.5; margin:0 1px;">|</span>vor <wetter-ago-badge data-ts="${wetterLastUpdatedMs}"></wetter-ago-badge></span>
+        <span class="elmo-sub" style="font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif; line-height:1.25; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; max-width:100%; opacity:0.75; margin-left:0px; margin-top:-5px; margin-bottom:-1.25px;">Sky·Weather KI<span style="opacity:0.5; margin:0 1px;">|</span>vor <wetter-ago-badge data-ts="${wetterLastUpdatedMs}"></wetter-ago-badge></span>
       </div>
 
     
@@ -6191,7 +6193,7 @@ let saunaHtml = '';
         html = html.split('clamp(42px, 11vw, 100px)').join(`clamp(42px, ${(11 * f).toFixed(1)}vw, ${px(100)})`)
           .split('clamp(0.65rem, 1.2vw, 11px)').join('14px')   // v3.54: wie Titel in den Karten (docs/design.md)
           .split('clamp(6px, 1.2vw, 10px)').join('12px')     // v3.55: wie Zweittext in den Karten (14 px war zu gross)
-          + `<style>.ki-weather-title{font-size:${Math.round(8 * f)}px !important}.elmo-glow-sweep{font-size:${Math.round((this._c.geraet === 'ipad' ? 9 : 11) * f)}px !important}.elmo-clk,.elmo-clk-h,.ki-inline{zoom:${f}}</style>`; }   // v3.57: Kopfzeile groesser ohne Zoom der ganzen Zeile (Einrueckung bleibt)
+          + `<style>.ki-weather-title{font-size:${Math.round(8 * f)}px !important}.elmo-sub{font-size:10px}.elmo-glow-sweep{font-size:${Math.round((this._c.geraet === 'ipad' ? 9 : 11) * f)}px !important}.elmo-clk,.elmo-clk-h,.ki-inline{zoom:${f}}</style>`; }   // v3.57: Kopfzeile groesser ohne Zoom der ganzen Zeile (Einrueckung bleibt)
       if (html !== this._last) { this._last = html; const oldIm = this._grid.querySelector('.house-image img'); this._grid.innerHTML = html; this._wmSync(); if (this._fr) this._frSync(); if (this._c.fragen) this._tipSync(); this._hausFix(oldIm); this._slClip(); if (this._panelEl) { const hk = this._houseKey(); if (hk !== this._hkLast) { this._hkLast = hk; this._tpanel(); } } if (T2) this._tySync(true); { const im = this._grid.querySelector('.house-image img'); if (im) try { localStorage.setItem('elmo_haus_last', im.dataset.o || im.getAttribute('src')); } catch (e) {} } }
       else if (T2) this._tySync(false);
     }
@@ -6237,7 +6239,7 @@ let saunaHtml = '';
     .elmo-fragmich.an .fm-in { transform:translate3d(0,0,0); opacity:1; }
     .elmo-fragmich.an:not(.still) .fm-in { transition:transform 1.4s cubic-bezier(.45,.05,.25,1), opacity .9s ease .1s; }
     .elmo-fragmich.still .fm-in { transition:none !important; }
-    .elmo-fragmich .fm-t { font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; }
+    .elmo-fragmich .fm-t { padding:2px 0; margin:-2px 0; font-weight:600; background:linear-gradient(90deg,#2f7dff,#30d158); -webkit-background-clip:text; background-clip:text; color:transparent; }
     .elmo-fragmich svg { width:10px; height:10px; margin-left:2px; flex:0 0 auto; position:relative; top:-1px; overflow:visible; }
     .elmo-fragmich .fm-ring { transform-box:view-box; transform-origin:11px 9px; animation:fmring .9s ease-in-out infinite; fill:#30d158; }
     @keyframes fmring { 0%,100% { opacity:.4; transform:scale(.85); fill:#30d158; filter:none; } 50% { opacity:1; transform:scale(1.15); fill:#d9ffe6; filter:drop-shadow(0 0 1.5px #30d158) drop-shadow(0 0 4px rgba(48,209,88,.95)) drop-shadow(0 0 7px rgba(48,209,88,.6)); } }
@@ -6298,7 +6300,7 @@ let saunaHtml = '';
         dot.after(fm);
         if (neu) { const gs = dot.previousElementSibling, ft = fm.querySelector('.fm-t');   // v4.60: Schrift + Buchstabenabstand wie ELMO
           this._fontVon(gs, ft);
-          if (ft) { const fs = parseFloat(getComputedStyle(gs).fontSize) || 9; Object.assign(ft.style, { fontSize: (fs * 0.85).toFixed(2) + 'px', fontWeight: '500', opacity: '.85' }); } }   // v4.64: kleiner, dünner, leicht zurückgenommen (Variante B)
+          if (ft) { Object.assign(ft.style, { fontSize: (this._c.gross ? 10 : 9) + 'px', fontWeight: '500', opacity: '.85' }); } }   // v4.64: kleiner, dünner, leicht zurückgenommen (Variante B)
         // v4.55: Neuaufbau der Karte mitten im Hinweis -> Zustand ohne Animation übernehmen (sonst verschwindet er hart)
         const t = this._tip;
         if (t && t.el && !t.el.isConnected) {
