@@ -103,6 +103,10 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Keine DWD-Warnungen im Banner (stehen im Ticker); UV aus dem eigenen Messwert.
 - Farben: Stromausfall, Person, Tür rot · Tier gelb · Wetter nach Stufe gelb → `#f56300` → rot → lila (Böen ab 65/105/140, Wind ab 62/89/118, UV ab 6/8/11, Gewitter bis 30/15/5 km gelb/orange/rot, Elmbach ab 50 gelb/70 rot); Regen, Frost, Glätte blau · Enyaq Cyan · Polarlicht lila.
 
+### Push und Kapsel nicht doppelt (seit 29.12.2026)
+- Push-Automationen, deren Meldung auch in der Kapsel erscheint, haben `data.data.presentation_options: ['badge']`: bei offener App kein Banner, bei geschlossener App normaler Push.
+- Neue Kapsel-Meldung mit eigenem Push: Zeile dort ergänzen. **Nicht** bei Rauch, Stromausfall, Sturm/Orkan (kritische Töne) und bei allem, was die Kapsel nicht oder erst ab anderer Schwelle zeigt (z. B. Internet-Ausfall, Einspeisung, Polarlicht).
+
 ## Freundliche Hinweise als Karte (seit 21.12.2026)
 
 - Hinweise ohne Dringlichkeit (früher z. B. Nachtbericht-Banner, jetzt in der Kopf-Kapsel) stehen als eigene ha-card mit Theme-Glas, keine eigenen dunklen/grauen Hintergründe; Effekte zurückhaltend (kein Glanz, nur leise Bewegung) – auffällig bleibt nur Wichtiges (Warnungen, Einsatz, Alarm).
