@@ -1,3 +1,4 @@
+// elmo-wetter-card v5.01 (29.12.2026): Begruessung - Verlauf Himmel nach Tageszeit (morgens Rosa-Orange-Gold, mittags Gold, nachmittags Gold-Orange, abends Orange-Pink-Lila, nachts Lavendel); iPad-Variante v2.11.
 // elmo-wetter-card v5.00 (28.12.2026): Goldene Stunde - Wolken wieder weniger golden (Fuellung 45/60/75 %, Rand heller, Orange erst unter 0,5 Grad); iPad-Variante v2.10.
 // elmo-wetter-card v4.99 (28.12.2026): Goldene Stunde - Wolken golden statt orange-braun (heller Goldrand, blaugraue Schatten, Fuellung nach Anteil dunkler Wolken); iPad-Variante v2.09.
 // elmo-wetter-card v4.98 (27.12.2026): Teilweise am Tag - Wolken verschieden dicht (je Ebene von x0,72 bis x1,28); iPad-Variante v2.08.
@@ -233,6 +234,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v2.11 (29.12.2026): Begruessung - Verlauf Himmel nach Tageszeit (wie Desktop v5.01).
 // elmo-wetter-ipad v2.10 (28.12.2026): Goldene Stunde - Wolken wieder weniger golden (wie Desktop v5.00).
 // elmo-wetter-ipad v2.09 (28.12.2026): Goldene Stunde - Wolken golden statt orange-braun (wie Desktop v4.99).
 // elmo-wetter-ipad v2.08 (27.12.2026): Teilweise am Tag - Wolken verschieden dicht (wie Desktop v4.98).
@@ -2456,7 +2458,8 @@ window.__ELMO_IPAD = {
   const elmoSunT = Math.max(0, Math.min(1, sunElevationNow / 12));
   const elmoSunMix = (a, b) => Math.round(a + (b - a) * elmoSunT);
   const elmoSunCol = `rgb(${elmoSunMix(217,255)},${elmoSunMix(54,179)},${elmoSunMix(30,71)})`;
-  const gGrad = `#f56300 0%, #f56300 35%, ${sun === 'below_horizon' ? '#a98bff' : elmoSunCol} 100%`;
+  // Himmel (29.12.2026, Wunsch Martin): Verlauf nach Tageszeit wie der Gruss, auch bei Feiertagsgruessen.
+  const gGrad = { 'Guten Morgen': '#ff6fa5 0%, #f56300 50%, #ffb347 100%', 'Schönen Mittag': '#f56300 0%, #ff9f0a 50%, #ffd60a 100%', 'Schönen Nachmittag': '#ffc14d 0%, #ff8a1f 50%, #f56300 100%', 'Guten Abend': '#f56300 0%, #ff375f 50%, #bf5af2 100%' }[gDaytime] || '#bf5af2 0%, #a98bff 50%, #e2d9ff 100%';
 
   // ==== UHR IN DER TITELZEILE MIT SONNENBOGEN (07.10.2026, iPad-Groessen) ====
   // Ersetzt die schwebende Uhr-Pille oben rechts. Ziffern in Space Grotesk 900,
@@ -5258,7 +5261,8 @@ let saunaHtml = '';
   const elmoSunT = Math.max(0, Math.min(1, sunElevationNow / 12));
   const elmoSunMix = (a, b) => Math.round(a + (b - a) * elmoSunT);
   const elmoSunCol = `rgb(${elmoSunMix(217,255)},${elmoSunMix(54,179)},${elmoSunMix(30,71)})`;
-  const gGrad = `#f56300 0%, #f56300 35%, ${sun === 'below_horizon' ? '#a98bff' : elmoSunCol} 100%`;
+  // Himmel (29.12.2026, Wunsch Martin): Verlauf nach Tageszeit wie der Gruss, auch bei Feiertagsgruessen.
+  const gGrad = { 'Guten Morgen': '#ff6fa5 0%, #f56300 50%, #ffb347 100%', 'Schönen Mittag': '#f56300 0%, #ff9f0a 50%, #ffd60a 100%', 'Schönen Nachmittag': '#ffc14d 0%, #ff8a1f 50%, #f56300 100%', 'Guten Abend': '#f56300 0%, #ff375f 50%, #bf5af2 100%' }[gDaytime] || '#bf5af2 0%, #a98bff 50%, #e2d9ff 100%';
 
   // ==== UHR IN DER TITELZEILE MIT SONNENBOGEN (07.10.2026) ====
   // Ersetzt die schwebende Uhr-Pille oben rechts. Weisse Ziffern (Schrift wie

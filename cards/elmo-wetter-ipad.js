@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v2.11 (29.12.2026): Begruessung - Verlauf Himmel nach Tageszeit (wie Desktop v5.01).
 // elmo-wetter-ipad v2.10 (28.12.2026): Goldene Stunde - Wolken wieder weniger golden (wie Desktop v5.00).
 // elmo-wetter-ipad v2.09 (28.12.2026): Goldene Stunde - Wolken golden statt orange-braun (wie Desktop v4.99).
 // elmo-wetter-ipad v2.08 (27.12.2026): Teilweise am Tag - Wolken verschieden dicht (wie Desktop v4.98).
@@ -2221,7 +2222,8 @@ window.__ELMO_IPAD = {
   const elmoSunT = Math.max(0, Math.min(1, sunElevationNow / 12));
   const elmoSunMix = (a, b) => Math.round(a + (b - a) * elmoSunT);
   const elmoSunCol = `rgb(${elmoSunMix(217,255)},${elmoSunMix(54,179)},${elmoSunMix(30,71)})`;
-  const gGrad = `#f56300 0%, #f56300 35%, ${sun === 'below_horizon' ? '#a98bff' : elmoSunCol} 100%`;
+  // Himmel (29.12.2026, Wunsch Martin): Verlauf nach Tageszeit wie der Gruss, auch bei Feiertagsgruessen.
+  const gGrad = { 'Guten Morgen': '#ff6fa5 0%, #f56300 50%, #ffb347 100%', 'Schönen Mittag': '#f56300 0%, #ff9f0a 50%, #ffd60a 100%', 'Schönen Nachmittag': '#ffc14d 0%, #ff8a1f 50%, #f56300 100%', 'Guten Abend': '#f56300 0%, #ff375f 50%, #bf5af2 100%' }[gDaytime] || '#bf5af2 0%, #a98bff 50%, #e2d9ff 100%';
 
   // ==== UHR IN DER TITELZEILE MIT SONNENBOGEN (07.10.2026, iPad-Groessen) ====
   // Ersetzt die schwebende Uhr-Pille oben rechts. Ziffern in Space Grotesk 900,
