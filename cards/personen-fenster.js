@@ -1,3 +1,4 @@
+// personen-fenster v1.10 (29.12.2026): kein heller Ring mehr um die angetippte Person
 // personen-fenster v1.9 (29.12.2026): Satellit-Knopf wieder da – Luftbild als Ebene auch in der neuen HA-Karte (MapLibre), mit Strassennamen darueber
 // personen-fenster v1.8 (29.12.2026): Karte tagsueber hell, nach Sonnenuntergang dunkel; steht nach dem Schliessen 10 Min. bereit und wird fuer andere Personen nur umgestellt, Karten-Programm wird vorgeladen
 // personen-fenster v1.7 (28.12.2026): Jetzt-Markierung wie in der Wetterstation (gestrichelte Linie mit „jetzt“ darueber)
@@ -69,7 +70,6 @@
 
     // ---- Bausteine ----
     _bd(id) { const r = this._karte && this._karte.shadowRoot; return r && r.querySelector(`[data-e="${id || this.id_}"] .av`); }
-    _merk(id) { const r = this._karte && this._karte.shadowRoot; if (!r) return; let s = r.getElementById('pf-offen'); if (!s) { s = el('style'); s.id = 'pf-offen'; r.append(s); } s.textContent = id ? `[data-e="${id}"] .av { border-radius:50%; box-shadow:0 0 0 3.5px rgba(255,255,255,.34); }` : ''; }
     _bewege(e, f, o) { const a = e.animate(f, { duration: 500, easing: WEICH, fill: 'both', ...o, ...(ruhig.matches ? { duration: 1, delay: 0 } : {}) }); this._an.push(a); return a; }
     _halt() { this._an.forEach((a) => a.cancel()); this._an = []; }
     _teile() { return [this._av, this._n, this._zuK, this._ma, this._ve]; }
@@ -83,7 +83,7 @@
     // ---- oeffnen, wechseln, schliessen ----
     auf(id, karte) { const wirt = ha(); if (!wirt || !wirt.shadowRoot || !hass() || !hass().states[id]) return false; if (this.parentNode !== wirt.shadowRoot) wirt.shadowRoot.append(this); // im HA-Baum, damit die Karte Sprache, Theme usw. bekommt
       if (this.id_ && this._karte === karte) { if (id === this.id_ && !this._schliesst) { this.zu(); return true; } if (id !== this.id_) { this._wechsel(id); return true; } }
-      this._halt(); this._merk(null); const n = ++this._lauf; this._schliesst = false; this._karte = karte; this.id_ = id; this.hidden = false; this._ma.classList.remove('gr'); this._gxZeichen(); this._fe.style.transform = ''; this._fe.style.visibility = ''; this._fuell(true); this._platz(); this._in.scrollTop = 0; this._merk(id);
+      this._halt(); const n = ++this._lauf; this._schliesst = false; this._karte = karte; this.id_ = id; this.hidden = false; this._ma.classList.remove('gr'); this._gxZeichen(); this._fe.style.transform = ''; this._fe.style.visibility = ''; this._fuell(true); this._platz(); this._in.scrollTop = 0;
       const v = this._von(); this._dunkel(true);
       const ende = () => { if (n !== this._lauf) return; this._halt(); this._fe.classList.add('da'); };
       if (v) { this._bewege(this._fe, [{ clipPath: v, transform: 'translateY(-10px)', opacity: 0 }, { opacity: 1, offset: 0.12 }, { clipPath: 'inset(0px 0px 0px 0px round 28px)', transform: 'none', opacity: 1 }], { duration: 520 }).onfinish = ende; }
@@ -91,13 +91,13 @@
       setTimeout(() => { if (n === this._lauf) this._kartenbau(); }, v && !ruhig.matches ? 340 : 60); // die letzten Bilder der Bewegung sind fast still
       this._teile().forEach((e, i) => this._bewege(e, [{ opacity: 0, transform: 'translateY(-14px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 90 + i * 45 }));
       this._fe.focus({ preventScroll: true }); addEventListener('keydown', this._taste, true); addEventListener('location-changed', this._seite); addEventListener('popstate', this._seite); addEventListener('resize', this._groesse); clearInterval(this._uhr); this._uhr = setInterval(() => this._takt(), 2000); return true; }
-    _wechsel(id) { const L = [...this._karte.shadowRoot.querySelectorAll('[data-e]')].map((e) => e.dataset.e), r = L.indexOf(id) > L.indexOf(this.id_) ? 1 : -1, n = ++this._lauf; this._halt(); this._schliesst = false; this._fe.style.transform = ''; this._dunkel(true); this.id_ = id; this._fuell(true); this._merk(id);
+    _wechsel(id) { const L = [...this._karte.shadowRoot.querySelectorAll('[data-e]')].map((e) => e.dataset.e), r = L.indexOf(id) > L.indexOf(this.id_) ? 1 : -1, n = ++this._lauf; this._halt(); this._schliesst = false; this._fe.style.transform = ''; this._dunkel(true); this.id_ = id; this._fuell(true);
       [this._av, this._n, this._ma, this._ve].forEach((e, i) => { const a = this._bewege(e, [{ opacity: 0, transform: `translateX(${r * 36}px)` }, { opacity: 1, transform: 'none' }], { duration: 380, delay: i * 25 }); if (i === 3) a.onfinish = () => { if (n === this._lauf) { this._fe.classList.add('da'); this._kartenbau(); } }; }); }
     zu() { if (!this.id_ || this._schliesst) return; this._halt(); this._schliesst = true; const n = ++this._lauf, y = this._fe.style.transform; this._fe.style.transform = ''; this._dunkel(false); const v = this._von(), ende = () => { if (n === this._lauf) this.weg(); };
       if (!v) { this._bewege(this._fe, [{ opacity: 1 }, { opacity: 0 }], { duration: 220 }).onfinish = ende; return; }
       this._teile().forEach((e) => this._bewege(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 180 }));
       this._bewege(this._fe, [{ clipPath: 'inset(0px 0px 0px 0px round 28px)', transform: y || 'none', opacity: 1 }, { opacity: 1, offset: 0.85 }, { clipPath: v, transform: 'translateY(-10px)', opacity: 0 }], { duration: 360 }).onfinish = ende; }
-    weg() { if (!this.id_) return; this._lauf++; clearInterval(this._uhr); removeEventListener('keydown', this._taste, true); removeEventListener('location-changed', this._seite); removeEventListener('popstate', this._seite); removeEventListener('resize', this._groesse); this._merk(null); this.hidden = true; this._halt(); this._dunkel(false); clearTimeout(this._kz); this._kz = setTimeout(() => this._karteWeg(), 10 * MIN); this.id_ = null; this._schliesst = false; }
+    weg() { if (!this.id_) return; this._lauf++; clearInterval(this._uhr); removeEventListener('keydown', this._taste, true); removeEventListener('location-changed', this._seite); removeEventListener('popstate', this._seite); removeEventListener('resize', this._groesse); this.hidden = true; this._halt(); this._dunkel(false); clearTimeout(this._kz); this._kz = setTimeout(() => this._karteWeg(), 10 * MIN); this.id_ = null; this._schliesst = false; }
     // Karte bleibt nach dem Schliessen 10 Min. fertig stehen (naechstes Oeffnen ohne Warten); verlaesst man die App, wird sie freigegeben
     _karteWeg() { if (this.id_) return; clearTimeout(this._kz); this._kt.replaceChildren(); this._kt.classList.remove('da'); this._hk = this._lm = this._sl = this._hm = null; this._ks = ''; }
     _griff() { const g = this._gf; let y = null, d = 0; g.addEventListener('pointerdown', (e) => { if (this._schliesst) return; y = e.clientY; d = 0; try { g.setPointerCapture(e.pointerId); } catch (x) {} }); g.addEventListener('pointermove', (e) => { if (y === null) return; d = e.clientY - y; this._fe.style.transform = `translateY(${d < 0 ? d * 0.6 : d * 0.12}px)`; });
