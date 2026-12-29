@@ -1,3 +1,4 @@
+// akuthinweis-card v1.45 (29.12.2026): Texte in der Kopf-Kapsel neu – Titel und Zeile passen ohne „…“, nichts steht doppelt (z. B. „Kamera Garten“); aufgeklappt nur noch, was oben nicht schon steht
 // akuthinweis-card v1.44 (28.12.2026): Knöpfe in der Kopf-Kapsel als Symbole mit kurzem Text (SYMBOL); „Alarm nicht scharf“ behält Zeilen mit vollem Text
 // akuthinweis-card v1.43 (28.12.2026): iPad/Desktop wie iPhone in der Kopf-Kapsel (Banner/Pille nur noch als Rückfall, z. B. im Bearbeitungsmodus). „Gesehen“ bei Dingen, die jemand erledigen muss (ZU_TUN): leuchtet nicht mehr, bleibt aber
 //   beim Scrollen ruhig stehen, bis es wirklich erledigt ist; noch einmal antippen → „Ausblenden“. Fenster, Tür, Wasser leuchten nach 30 Min. wieder; eigene Zeit wählbar (ERINNERN). Wetter kommt wieder, wenn die Stufe steigt.
@@ -200,6 +201,8 @@ function echtMs(h, e) {
 }
 const uhr = (d) => new Date(d).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 const dauer = (ms) => { const m = Math.floor(ms / 60e3); return m < 1 ? 'gerade eben' : m < 60 ? `seit ${m} Min.` : `seit ${Math.floor(m / 60)} Std. ${m % 60} Min.`; };
+const dk = (ms) => { const m = Math.floor(ms / 60e3); return m < 60 ? dauer(ms) : `seit ${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} Std.`; };   // v1.45: kurz fuer die Kapsel
+const g1 = (x) => (isNaN(x) ? '–' : x.toLocaleString('de-DE', { maximumFractionDigits: 1 })), offenKurz = (L) => (L.length > 2 ? `${L.length} Türen offen` : `${L.length > 1 ? L.map(x => x[1].replace(/(fenster|tür)$/, '')).join(' + ') : L[0][1]} offen`), offenLang = (L) => (L.length > 1 ? `${L.map(x => x[1]).join(', ').replace(/, ([^,]+)$/, ' und $1')} sind offen.` : '');
 const heute = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const f0 = (x) => Math.round(x).toLocaleString('de-DE');
 const kw = (w) => (w / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 });
@@ -222,7 +225,6 @@ const blitzFarbe = (km) => (isNaN(km) ? C.wetter : km <= 5 ? C.rot : km <= 15 ? 
 const SOFORT = /^(einsatz|tuer|alarm|strom|regen|gewitterfenster|sturmfenster|wasser)$|^(person|animal)_/, WETTER = /^(boe|wind|uv|blitz|gewitterkommt|pegel)$/;
 const dringend = (m) => SOFORT.test(m.k) || (WETTER.test(m.k) && (m.c === C.rot || m.c === C.lila));
 // v1.42: zwei kurze Zeilen fuer die Kapsel (Platz fuer etwa 20 Zeichen)
-const KURZ = { enyaqmorgen: 'Enyaq vorheizen?', sauger: 'Sauger braucht Hilfe', zigbee: 'Zigbee neu gestartet' };
 // v1.43: bleibt nach „Gesehen“ leise stehen, bis der Zustand weg ist
 const ZU_TUN = new Set(['waesche', 'waescheliegt', 'badfenster', 'gewitterfenster', 'regen', 'sturmfenster', 'tuer', 'enyaq', 'sauger', 'wasser', 'tonne', 'ladenab', 'strom']);
 const NOCHMAL = new Set(['badfenster', 'gewitterfenster', 'regen', 'sturmfenster', 'tuer', 'wasser']);   // leuchten nach 30 Min. wieder
@@ -233,82 +235,82 @@ const SYMBOL = { 'Gesehen': ['Gesehen', 'mdi:check'], 'Ok': ['Ok', 'mdi:check'],
   'Trotzdem scharf schalten': [null, 'mdi:shield-lock'], 'Warten, bis die Tür zu ist': [null, 'mdi:door-closed'], 'Zur Karte': ['Zur Karte', 'mdi:arrow-top-right'], 'Zum Kalender': ['Kalender', 'mdi:calendar-month'], 'Später': ['Später', 'mdi:clock-outline'], 'Ausblenden': ['Ausblenden', 'mdi:eye-off-outline'] };
 const schluessel = (m) => m.sk || m.k;
 const stufe = (m) => (WETTER.test(m.k) || m.k === 'sturmfenster' || m.k === 'gewitterfenster' ? [C.gelb, C.wetter, C.rot, C.lila].indexOf(m.c) + 1 : 0);
-function zweizeilig(m) { const t = KURZ[m.k] || m.t, r = KURZ[m.k] ? null : t.match(/^(.+?)(?: · | – )(.+)$/) || t.match(/^(.+?) (seit .+)$/) || t.match(/^(.+?) (unter \S+ °C|ohne Empfang|\d+ km\/h)$/); return r ? [r[1], r[2], m.s] : [t, m.s, String(m.s || '').length > 24 ? m.s : '']; }
+function zweizeilig(m) { return m.z || [m.t, m.s, '']; }   // v1.45: z = [Titel, Zeile, Zusatz] direkt an der Meldung
 function liveMeldungen(h) {
   const L = [], add = (m) => L.push(m), std = new Date().getHours() + new Date().getMinutes() / 60;
   const feed = v(h, E.feed);
   // v1.30: Testmeldung (input_boolean.akut_test) entfernt – erschien als „Test“ statt der echten Person-Meldung
   // 0 Einsatz
-  if (an(h, E.einsatz)) add({ p: 0, k: 'einsatz', a: lc(h, E.einsatz), c: C.rot, i: 'mdi:fire-truck', kurz: 'Einsatz', t: 'Einsatz', s: `Alarm ${uhr(lc(h, E.einsatz))} Uhr`,
+  if (an(h, E.einsatz)) add({ p: 0, k: 'einsatz', z: ['Einsatz', `Alarm ${uhr(lc(h, E.einsatz))} Uhr`, 'Details stehen im Ticker.'], a: lc(h, E.einsatz), c: C.rot, i: 'mdi:fire-truck', kurz: 'Einsatz', t: 'Einsatz', s: `Alarm ${uhr(lc(h, E.einsatz))} Uhr`,
     sheet: { t: 'Einsatz', p: `Alarmierung um ${uhr(lc(h, E.einsatz))} Uhr. Details stehen im Ticker.`, m: 'apager', b: [['Gesehen']], ok: 'Gesehen' } });
   // 1 Stromausfall (bisherige Logik: sensor.smart_feed_state)
-  if (feed === 'stromausfall') add({ p: 1, k: 'strom', a: lc(h, E.ups), c: C.rot, i: 'mdi:flash-off', kurz: 'Strom', t: 'Stromausfall', s: `USV-Akku ${f0(n(h, E.upsAkku))} % · seit ${uhr(lc(h, E.ups))} Uhr` });
+  if (feed === 'stromausfall') add({ p: 1, k: 'strom', z: ['Stromausfall', `USV-Akku ${f0(n(h, E.upsAkku))} %`, `Seit ${uhr(lc(h, E.ups))} Uhr.`], a: lc(h, E.ups), c: C.rot, i: 'mdi:flash-off', kurz: 'Strom', t: 'Stromausfall', s: `USV-Akku ${f0(n(h, E.upsAkku))} % · seit ${uhr(lc(h, E.ups))} Uhr` });
   // 2/3 Person, Tier
   // v1.28: Person/Tier bleiben nach der Erkennung HALTE Min. stehen – unabhängig vom Feed (der sprang nach Sekunden auf „door“/„ok“, das Banner war sofort wieder weg)
   const kams = [['person_hof', E.persH, 'Person im Hof', 'phu:camera-person', C.rot, E.kamH, 'Hof', 2], ['person_garten', E.persG, 'Person im Garten', 'phu:camera-person', C.rot, E.kamG, 'Garten', 2],
     ['animal_hof', E.tierH, 'Tier im Hof', 'phu:camera-pet', C.gelb, E.kamH, 'Hof', 3], ['animal_garten', E.tierG, 'Tier im Garten', 'phu:camera-pet', C.gelb, E.kamG, 'Garten', 3]];
   for (const [k, e, t, i, c, cam, kurz, p] of kams) {
     const ep = besuch(h, e, k === feed); if (!ep) continue;
-    const vor = Date.now() - ep.last, txt = ep.on ? 'gerade eben' : vor < 60e3 ? 'vor weniger als 1 Min.' : `vor ${Math.floor(vor / 60e3)} Min.`;
-    add({ p: p + (ep.on ? 0 : 0.5), k, a: ep.start, c, i, kurz, t, s: `Kamera ${kurz} · ${txt}`, kam: cam });
+    const vor = Date.now() - ep.last, txt = ep.on ? 'gerade eben' : vor < 60e3 ? 'gerade eben' : `vor ${Math.floor(vor / 60e3)} Min.`;
+    add({ p: p + (ep.on ? 0 : 0.5), k, a: ep.start, c, i, kurz, t, s: txt, z: [t, txt, ''], kam: cam });
   }
   // 4 Tür offen
   if (feed === 'door') { const d = an(h, E.haus) ? [E.haus, 'Haustür offen', 'phu:panel-glass-door3-open', 'Tür'] : an(h, E.garage) ? [E.garage, 'Garage offen', 'mdi:garage-open-variant', 'Garage'] : [E.keller, 'Keller offen', 'phu:panel-door-open', 'Keller'];
     const tb = echtMs(h, d[0]), ts = Date.now() - tb;
-    if (tb !== null) add({ p: 4, k: 'tuer', a: new Date(tb).toISOString(), c: C.rot, i: d[2], kurz: d[3], t: d[1], s: ts < 60e3 ? 'gerade geöffnet' : dauer(ts), sprung: 'Türen und Fenster' }); }
+    if (tb !== null) add({ p: 4, k: 'tuer', z: [d[1], ts < 60e3 ? 'gerade geöffnet' : dk(ts), ''], a: new Date(tb).toISOString(), c: C.rot, i: d[2], kurz: d[3], t: d[1], s: ts < 60e3 ? 'gerade geöffnet' : dauer(ts), sprung: 'Türen und Fenster' }); }
   // 5 Fenster: Badfenster 10 Min. bei unter 8 °C (wie Automation) / Fenster offen bei Gewitter
   const tA = n(h, E.aussen);
   const bb = an(h, E.bad) ? echtMs(h, E.bad) : null, bs = Date.now() - bb;
-  if (bb !== null && bs >= 10 * 60e3 && tA < 8) add({ p: 5, k: 'badfenster', a: new Date(bb).toISOString(), c: C.blau, i: 'mdi:window-open-variant', kurz: 'Bad', t: 'Badfenster schließen', s: `${dauer(bs)} offen · draußen ${tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C`,
+  if (bb !== null && bs >= 10 * 60e3 && tA < 8) add({ p: 5, k: 'badfenster', z: ['Badfenster offen', `${dk(bs)} · ${f0(tA)} °C`, ''], a: new Date(bb).toISOString(), c: C.blau, i: 'mdi:window-open-variant', kurz: 'Bad', t: 'Badfenster schließen', s: `${dauer(bs)} offen · draußen ${tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C`,
     sheet: { t: 'Badfenster schließen', p: `Das Badfenster ist ${dauer(bs)} offen, draußen sind es ${tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C.`, m: 'Badfenster · unter 8 °C', b: [['Ok, mache ich zu']], ok: 'Ok' }, karte: 'Türen und Fenster' });
   const offen = [[E.bad, 'Badfenster'], [E.balkon, 'Balkontür']].filter(x => an(h, x[0]));
-  if (feed === 'lightning' && offen.length) add({ p: 5, k: 'gewitterfenster', a: heute() + Math.floor(std), c: blitzFarbe(n(h, E.blitzKm)), i: 'mdi:weather-lightning', kurz: 'Fenster', t: `Gewitter – ${offen.map(x => x[1]).join(' und ')} offen`, s: `Blitz${isNaN(n(h, E.blitzKm)) ? '' : ' · ca. ' + f0(n(h, E.blitzKm)) + ' km'}`,
+  if (feed === 'lightning' && offen.length) add({ p: 5, k: 'gewitterfenster', z: ['Gewitter', offenKurz(offen), [isNaN(n(h, E.blitzKm)) ? '' : `Blitz etwa ${f0(n(h, E.blitzKm))} km entfernt.`, offenLang(offen)].filter(Boolean).join(' ')], a: heute() + Math.floor(std), c: blitzFarbe(n(h, E.blitzKm)), i: 'mdi:weather-lightning', kurz: 'Fenster', t: `Gewitter – ${offen.map(x => x[1]).join(' und ')} offen`, s: `Blitz${isNaN(n(h, E.blitzKm)) ? '' : ' · ca. ' + f0(n(h, E.blitzKm)) + ' km'}`,
     sheet: { t: 'Gewitter in der Nähe', p: `${offen.map(x => x[1]).join(' und ')} ${offen.length > 1 ? 'sind' : 'ist'} offen.`, m: 'Blitzsensor · Fenster', b: [['Ok, mache ich zu']], ok: 'Ok' }, karte: 'Türen und Fenster' });
   // 6/7 Blitz, Böen, Wind (bisherige Logik)
-  if (feed === 'lightning' && !offen.length) add({ p: 6, k: 'blitz', a: heute() + Math.floor(std), c: blitzFarbe(n(h, E.blitzKm)), i: 'mdi:weather-lightning', kurz: 'Blitz', t: 'Blitze erkannt', s: `gerade eben${isNaN(n(h, E.blitzKm)) ? '' : ' · ' + f0(n(h, E.blitzKm)) + ' km entfernt'}`, sprung: 'ELMO' });
-  if (feed === 'gust') { const g = n(h, E.boe); add({ p: 7, k: 'boe', a: heute() + Math.floor(std / 3), c: g >= 140 ? C.lila : g >= 105 ? C.rot : C.wetter, i: 'mdi:weather-dust', kurz: f0(g), t: `${g >= 140 ? 'Extreme Orkanböen' : g >= 120 ? 'Orkanböen' : g >= 105 ? 'Orkanartige Böen' : g >= 90 ? 'Schwere Sturmböen' : 'Sturmböen'} ${f0(g)} km/h`, s: 'Wetterstation', sprung: 'Wetterstation' }); }
-  if (feed === 'wind') { const w = n(h, E.wind); add({ p: 7, k: 'wind', a: heute() + Math.floor(std / 3), c: w >= 118 ? C.lila : w >= 89 ? C.rot : C.wetter, i: 'mdi:windsock', kurz: f0(w), t: `${w >= 118 ? 'Orkan' : w >= 103 ? 'Orkanartiger Sturm' : w >= 89 ? 'Schwerer Sturm' : 'Sturm'} ${f0(w)} km/h`, s: 'Wetterstation', sprung: 'Wetterstation' }); }
+  if (feed === 'lightning' && !offen.length) add({ p: 6, k: 'blitz', z: ['Blitze erkannt', isNaN(n(h, E.blitzKm)) ? 'gerade eben' : `${f0(n(h, E.blitzKm))} km entfernt`, ''], a: heute() + Math.floor(std), c: blitzFarbe(n(h, E.blitzKm)), i: 'mdi:weather-lightning', kurz: 'Blitz', t: 'Blitze erkannt', s: `gerade eben${isNaN(n(h, E.blitzKm)) ? '' : ' · ' + f0(n(h, E.blitzKm)) + ' km entfernt'}`, sprung: 'ELMO' });
+  if (feed === 'gust') { const g = n(h, E.boe); add({ p: 7, k: 'boe', z: [g >= 140 ? 'Extreme Böen' : g >= 120 ? 'Orkanböen' : g >= 105 ? 'Orkanartige Böen' : g >= 90 ? 'Schwere Böen' : 'Sturmböen', `${f0(g)} km/h`, ''], a: heute() + Math.floor(std / 3), c: g >= 140 ? C.lila : g >= 105 ? C.rot : C.wetter, i: 'mdi:weather-dust', kurz: f0(g), t: `${g >= 140 ? 'Extreme Orkanböen' : g >= 120 ? 'Orkanböen' : g >= 105 ? 'Orkanartige Böen' : g >= 90 ? 'Schwere Sturmböen' : 'Sturmböen'} ${f0(g)} km/h`, s: 'Wetterstation', sprung: 'Wetterstation' }); }
+  if (feed === 'wind') { const w = n(h, E.wind); add({ p: 7, k: 'wind', z: [w >= 118 ? 'Orkan' : w >= 103 ? 'Orkanartig' : w >= 89 ? 'Schwerer Sturm' : 'Sturm', `${f0(w)} km/h`, ''], a: heute() + Math.floor(std / 3), c: w >= 118 ? C.lila : w >= 89 ? C.rot : C.wetter, i: 'mdi:windsock', kurz: f0(w), t: `${w >= 118 ? 'Orkan' : w >= 103 ? 'Orkanartiger Sturm' : w >= 89 ? 'Schwerer Sturm' : 'Sturm'} ${f0(w)} km/h`, s: 'Wetterstation', sprung: 'Wetterstation' }); }
   // 8 Warmwasser unter 40 °C bei Warmwasser aus
   const pu = n(h, E.puffer);
-  if (v(h, E.ww) === 'off' && pu < 40) add({ p: 8, k: 'warmwasser', a: heute(), c: C.gelb, i: 'mdi:water-boiler', kurz: `${f0(pu)}°`, t: 'Warmwasser unter 40 °C', s: `Solar-Puffer ${f0(pu)} °C · Warmwasser aus`,
+  if (v(h, E.ww) === 'off' && pu < 40) add({ p: 8, k: 'warmwasser', z: ['Warmwasser aus', `Puffer nur ${f0(pu)} °C`, ''], a: heute(), c: C.gelb, i: 'mdi:water-boiler', kurz: `${f0(pu)}°`, t: 'Warmwasser unter 40 °C', s: `Solar-Puffer ${f0(pu)} °C · Warmwasser aus`,
     sheet: { t: 'Warmwasser unter 40 °C', p: `Der Solar-Puffer hat nur noch ${f0(pu)} °C und das Warmwasser ist aus.`, m: 'Solar-Puffer · Heizung', b: [['Warmwasser zuschalten', hh => hh.callService('switch', 'turn_on', { entity_id: E.ww })], ['Nicht nötig']], ok: 'Warmwasser an' }, karte: 'Heizung' });
   // 8 Enyaq morgens vorklimatisieren (Arbeitstag 6:15–7:15, draußen höchstens 2 °C, Enyaq zu Hause, Klima aus)
-  if (an(h, E.arbeitstag) && std >= 6.25 && std < 7.25 && tA <= 2 && v(h, E.enyaqOrt) === 'home' && v(h, E.enyaqKlima) === 'off') add({ p: 8, k: 'enyaqmorgen', a: heute(), c: C.enyaq, i: 'mdi:car-defrost-front', kurz: 'Klima?', t: 'Enyaq vorklimatisieren?', s: `draußen ${isNaN(tA) ? '–' : tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C · Akku ${f0(n(h, E.enyaqAkku))} %`,
+  if (an(h, E.arbeitstag) && std >= 6.25 && std < 7.25 && tA <= 2 && v(h, E.enyaqOrt) === 'home' && v(h, E.enyaqKlima) === 'off') add({ p: 8, k: 'enyaqmorgen', z: ['Enyaq vorheizen?', `${isNaN(tA) ? '–' : f0(tA)} °C · Akku ${f0(n(h, E.enyaqAkku))} %`, ''], a: heute(), c: C.enyaq, i: 'mdi:car-defrost-front', kurz: 'Klima?', t: 'Enyaq vorklimatisieren?', s: `draußen ${isNaN(tA) ? '–' : tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C · Akku ${f0(n(h, E.enyaqAkku))} %`,
     sheet: { t: 'Enyaq vorklimatisieren', p: `Draußen ${isNaN(tA) ? '–' : tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C, Akku ${f0(n(h, E.enyaqAkku))} %.`, m: 'Arbeitstag · Enyaq zu Hause · bis 2 °C', b: [['Klima an', hh => hh.callService('climate', 'turn_on', { entity_id: E.enyaqKlima })], ['Heute nicht']], ok: 'Klima läuft' }, karte: 'Enyaq' });
   // 8 Enyaq abends unter 30 % nicht eingesteckt
-  if (std >= 20 && v(h, E.enyaqOrt) === 'home' && n(h, E.enyaqAkku) < 30 && v(h, E.enyaqKabel) === 'off') add({ p: 8, k: 'enyaq', a: heute(), c: C.enyaq, i: 'mdi:ev-plug-type2', kurz: `${f0(n(h, E.enyaqAkku))} %`, t: `Enyaq ${f0(n(h, E.enyaqAkku))} % – nicht eingesteckt`, s: 'Ladekabel',
+  if (std >= 20 && v(h, E.enyaqOrt) === 'home' && n(h, E.enyaqAkku) < 30 && v(h, E.enyaqKabel) === 'off') add({ p: 8, k: 'enyaq', z: [`Enyaq ${f0(n(h, E.enyaqAkku))} %`, 'nicht eingesteckt', ''], a: heute(), c: C.enyaq, i: 'mdi:ev-plug-type2', kurz: `${f0(n(h, E.enyaqAkku))} %`, t: `Enyaq ${f0(n(h, E.enyaqAkku))} % – nicht eingesteckt`, s: 'Ladekabel',
     sheet: { t: 'Enyaq nicht eingesteckt', p: `Akku bei ${f0(n(h, E.enyaqAkku))} %, das Ladekabel steckt nicht.`, m: 'Škoda', b: [['Ok, stecke ich ein']], ok: 'Ok', later: true }, karte: 'Enyaq' });
   // 9 Sauger, Pegel
-  const se = v(h, E.sauger); if (se && !['no_error', 'unknown', 'unavailable', 'none', ''].includes(se) && echtMs(h, E.sauger) !== null) add({ p: 9, k: 'sauger', a: new Date(echtMs(h, E.sauger)).toISOString(), c: C.rot, i: 'mdi:robot-vacuum', kurz: 'Sauger', t: 'Saugroboter braucht Hilfe', s: deutsch(h, E.sauger, se), sprung: 'Saugroboter' });
-  const pg = n(h, E.pegel); if (pg >= 50) add({ p: 9, k: 'pegel', a: heute(), c: pg >= 70 ? C.rot : C.gelb, i: 'mdi:waves-arrow-up', kurz: `${f0(pg)} cm`, t: `Elmbach ${f0(pg)} cm`, s: pg >= 70 ? 'Hoher Pegel' : 'Erhöhter Pegel', sprung: 'Wetterstation' });
+  const se = v(h, E.sauger); if (se && !['no_error', 'unknown', 'unavailable', 'none', ''].includes(se) && echtMs(h, E.sauger) !== null) add({ p: 9, k: 'sauger', z: ['Sauger-Störung', deutsch(h, E.sauger, se), deutsch(h, E.sauger, se).length > 18 ? deutsch(h, E.sauger, se) : ''], a: new Date(echtMs(h, E.sauger)).toISOString(), c: C.rot, i: 'mdi:robot-vacuum', kurz: 'Sauger', t: 'Saugroboter braucht Hilfe', s: deutsch(h, E.sauger, se), sprung: 'Saugroboter' });
+  const pg = n(h, E.pegel); if (pg >= 50) add({ p: 9, k: 'pegel', z: [`Elmbach ${f0(pg)} cm`, pg >= 70 ? 'hoher Pegel' : 'erhöhter Pegel', ''], a: heute(), c: pg >= 70 ? C.rot : C.gelb, i: 'mdi:waves-arrow-up', kurz: `${f0(pg)} cm`, t: `Elmbach ${f0(pg)} cm`, s: pg >= 70 ? 'Hoher Pegel' : 'Erhöhter Pegel', sprung: 'Wetterstation' });
   // 10 Netzbezug, Wäsche
-  const bz = n(h, E.bezug); if (bz > 3000) add({ p: 10, k: 'netz', a: heute() + Math.floor(std / 3), c: C.rot, i: 'mdi:transmission-tower-import', kurz: `${kw(bz)} kW`, t: `Hoher Netzbezug · ${kw(bz)} kW`, s: 'Smart Meter', sprung: 'Energie' });
+  const bz = n(h, E.bezug); if (bz > 3000) add({ p: 10, k: 'netz', z: ['Hoher Netzbezug', `${kw(bz)} kW`, ''], a: heute() + Math.floor(std / 3), c: C.rot, i: 'mdi:transmission-tower-import', kurz: `${kw(bz)} kW`, t: `Hoher Netzbezug · ${kw(bz)} kW`, s: 'Smart Meter', sprung: 'Energie' });
   const ws = String(v(h, E.wasch) || ''); if (/end|ende|finish|fertig/i.test(ws)) { const wb = echtMs(h, E.wasch), m = Date.now() - wb, wa = wb === null ? '' : new Date(wb).toISOString();
-    if (wb !== null) add(m >= 60 * 60e3 ? { p: 10, k: 'waescheliegt', sk: 'waesche', a: wa, c: C.gelb, i: 'mdi:washing-machine', kurz: 'Wäsche', t: `Wäsche liegt ${dauer(m).replace('seit', 'seit')} in der Maschine`, s: 'Waschmaschine fertig', sprung: 'Wäsche' }
-      : { p: 10, k: 'waesche', a: wa, c: C.gruen, i: 'mdi:washing-machine', kurz: 'Wäsche', t: 'Waschmaschine fertig', s: dauer(m), sprung: 'Wäsche' }); }
+    if (wb !== null) add(m >= 60 * 60e3 ? { p: 10, k: 'waescheliegt', z: ['Wäsche liegt', `seit ${Math.floor(m / 36e5)} Std. fertig`, ''], sk: 'waesche', a: wa, c: C.gelb, i: 'mdi:washing-machine', kurz: 'Wäsche', t: `Wäsche liegt ${dauer(m).replace('seit', 'seit')} in der Maschine`, s: 'Waschmaschine fertig', sprung: 'Wäsche' }
+      : { p: 10, k: 'waesche', z: ['Wäsche fertig', dauer(m), ''], a: wa, c: C.gruen, i: 'mdi:washing-machine', kurz: 'Wäsche', t: 'Waschmaschine fertig', s: dauer(m), sprung: 'Wäsche' }); }
   // 11 Tonne (morgen ab 15 Uhr, heute bis 9 Uhr), Sauna bereit
   for (const [e, name, ic, col] of TONNEN) { const t = String(v(h, e) || '').toLowerCase();
-    if ((t === 'morgen' && std >= 15) || (t === 'heute' && std < 9)) add({ p: 11, k: 'tonne', sk: 'tonne_' + e, a: heute() + e, c: col, i: ic, kurz: name.split(' ')[0], t: `${t === 'morgen' ? 'Morgen' : 'Heute'} ${name}`, s: t === 'morgen' ? 'heute Abend rausstellen' : 'noch rausstellen?', sprung: 'abfall' }); }
-  const sT = n(h, E.saunaT); if (sT >= 78 && !(n(h, E.saunaGaenge) > 0)) add({ p: 11, k: 'saunabereit', a: heute(), c: C.rot, i: 'mein:sauna-huette', kurz: `${f0(sT)}°`, t: `Sauna bereit · ${f0(sT)} °C`, s: 'Aufguss wählen?', sprung: 'Sauna' });
+    if ((t === 'morgen' && std >= 15) || (t === 'heute' && std < 9)) add({ p: 11, k: 'tonne', z: [name, t === 'morgen' ? 'morgen · rausstellen' : 'heute · schon raus?', ''], sk: 'tonne_' + e, a: heute() + e, c: col, i: ic, kurz: name.split(' ')[0], t: `${t === 'morgen' ? 'Morgen' : 'Heute'} ${name}`, s: t === 'morgen' ? 'heute Abend rausstellen' : 'noch rausstellen?', sprung: 'abfall' }); }
+  const sT = n(h, E.saunaT); if (sT >= 78 && !(n(h, E.saunaGaenge) > 0)) add({ p: 11, k: 'saunabereit', z: ['Sauna bereit', `${f0(sT)} °C`, 'Aufguss wählen?'], a: heute(), c: C.rot, i: 'mein:sauna-huette', kurz: `${f0(sT)}°`, t: `Sauna bereit · ${f0(sT)} °C`, s: 'Aufguss wählen?', sprung: 'Sauna' });
   // 12 Himmel & Wetter
-  if (an(h, E.iss)) add({ p: 12, k: 'iss', a: v(h, E.issTxt) + heute(), c: C.gelb, i: 'mdi:space-station', kurz: 'ISS', t: 'ISS gleich sichtbar', s: String(v(h, E.issTxt) || ''), sprung: 'Wetterstation' });
-  const kp = n(h, E.kp); if (kp >= 6 && v(h, E.sonne) === 'below_horizon') add({ p: 12, k: 'polar', a: heute(), c: C.lila, i: 'mdi:creation', kurz: `Kp ${f0(kp)}`, t: 'Polarlicht möglich', s: `Kp ${kp.toLocaleString('de-DE', { maximumFractionDigits: 1 })} · Blick nach Norden`, sprung: 'Wetterstation' });
-  const uv = n(h, E.uv); if (uv >= 6) add({ p: 12, k: 'uv', a: heute(), c: uv >= 11 ? C.lila : uv >= 8 ? C.rot : C.wetter, i: 'mdi:weather-sunny-alert', kurz: `UV ${f0(uv)}`, t: `UV-Index ${f0(uv)} · jetzt ${uv >= 8 ? 'sehr hoch' : 'hoch'}`, s: 'Wetterstation · Mittel 15 Min.', sprung: 'Wetterstation' });
-  const si = n(h, E.sicht); if (si < 0.2) add({ p: 12, k: 'nebel', a: heute() + (std < 12 ? 'v' : 'n'), c: C.info, i: 'mdi:weather-fog', kurz: 'Nebel', t: 'Dichter Nebel', s: `Sicht ca. ${f0(si * 1000)} m`, sprung: 'Wetter' });
+  if (an(h, E.iss)) add({ p: 12, k: 'iss', z: ['ISS sichtbar', String(v(h, E.issTxt) || 'gleich'), String(v(h, E.issTxt) || '').length > 18 ? String(v(h, E.issTxt)) : ''], a: v(h, E.issTxt) + heute(), c: C.gelb, i: 'mdi:space-station', kurz: 'ISS', t: 'ISS gleich sichtbar', s: String(v(h, E.issTxt) || ''), sprung: 'Wetterstation' });
+  const kp = n(h, E.kp); if (kp >= 6 && v(h, E.sonne) === 'below_horizon') add({ p: 12, k: 'polar', z: ['Polarlicht', `Kp ${g1(kp)} · nach Norden`, 'Möglich bei klarem Himmel.'], a: heute(), c: C.lila, i: 'mdi:creation', kurz: `Kp ${f0(kp)}`, t: 'Polarlicht möglich', s: `Kp ${kp.toLocaleString('de-DE', { maximumFractionDigits: 1 })} · Blick nach Norden`, sprung: 'Wetterstation' });
+  const uv = n(h, E.uv); if (uv >= 6) add({ p: 12, k: 'uv', z: [`UV-Index ${f0(uv)}`, uv >= 8 ? 'jetzt sehr hoch' : 'jetzt hoch', ''], a: heute(), c: uv >= 11 ? C.lila : uv >= 8 ? C.rot : C.wetter, i: 'mdi:weather-sunny-alert', kurz: `UV ${f0(uv)}`, t: `UV-Index ${f0(uv)} · jetzt ${uv >= 8 ? 'sehr hoch' : 'hoch'}`, s: 'Wetterstation · Mittel 15 Min.', sprung: 'Wetterstation' });
+  const si = n(h, E.sicht); if (si < 0.2) add({ p: 12, k: 'nebel', z: ['Dichter Nebel', `Sicht ca. ${f0(si * 1000)} m`, ''], a: heute() + (std < 12 ? 'v' : 'n'), c: C.info, i: 'mdi:weather-fog', kurz: 'Nebel', t: 'Dichter Nebel', s: `Sicht ca. ${f0(si * 1000)} m`, sprung: 'Wetter' });
   // 13 PV-Überschuss
-  const es = n(h, E.einsp); if (es > 1500) add({ p: 13, k: 'pv', a: heute(), c: C.gelb, i: 'mdi:solar-power-variant', kurz: `${kw(es)} kW`, t: `PV-Überschuss ${kw(es)} kW`, s: 'Solar liefert mehr, als das Haus braucht', sprung: 'Energie' });
+  const es = n(h, E.einsp); if (es > 1500) add({ p: 13, k: 'pv', z: ['PV-Überschuss', `${kw(es)} kW übrig`, ''], a: heute(), c: C.gelb, i: 'mdi:solar-power-variant', kurz: `${kw(es)} kW`, t: `PV-Überschuss ${kw(es)} kW`, s: 'Solar liefert mehr, als das Haus braucht', sprung: 'Energie' });
 
   // ---- v1.1 ----
   const tueren = [[E.haus, 'Haustür'], [E.garage, 'Garage'], [E.keller, 'Keller'], [E.balkon, 'Balkontür']].filter(x => an(h, x[0]));
   // 1 Strom wieder da (30 Min.)
-  const sz = st(h, E.stromZurueck); if (sz && Date.now() - new Date(sz.state).getTime() < 30 * 60e3) add({ p: 1, k: 'stromda', a: sz.state, c: C.gruen, i: 'mdi:transmission-tower', kurz: 'Strom', t: 'Strom wieder da', s: `Ausfall ${(sz.attributes || {}).dauer_min ?? '–'} Min. · USV hat überbrückt`, dauer: 60 });
+  const sz = st(h, E.stromZurueck); if (sz && Date.now() - new Date(sz.state).getTime() < 30 * 60e3) add({ p: 1, k: 'stromda', z: ['Strom wieder da', `nach ${(sz.attributes || {}).dauer_min ?? '–'} Min.`, 'Die USV hat überbrückt.'], a: sz.state, c: C.gruen, i: 'mdi:transmission-tower', kurz: 'Strom', t: 'Strom wieder da', s: `Ausfall ${(sz.attributes || {}).dauer_min ?? '–'} Min. · USV hat überbrückt`, dauer: 60 });
   // 1 Alarm 1–5 Uhr nicht scharf, Tür offen
-  if (std >= 1 && std < 5 && v(h, E.alarm) === 'disarmed' && tueren.length && !an(h, E.alarmWarten)) add({ p: 1, k: 'alarm', a: heute(), c: C.rot, i: 'mdi:shield-lock-open-outline', kurz: 'Alarm', t: `Alarm nicht scharf – ${tueren.map(x => x[1]).join(', ')} offen`, s: 'Alarmanlage wartet',
+  if (std >= 1 && std < 5 && v(h, E.alarm) === 'disarmed' && tueren.length && !an(h, E.alarmWarten)) add({ p: 1, k: 'alarm', z: ['Alarm ist aus', offenKurz(tueren), `Um 1:00 Uhr sollte die Alarmanlage scharf schalten. ${offenLang(tueren)}`.trim()], a: heute(), c: C.rot, i: 'mdi:shield-lock-open-outline', kurz: 'Alarm', t: `Alarm nicht scharf – ${tueren.map(x => x[1]).join(', ')} offen`, s: 'Alarmanlage wartet',
     sheet: { t: 'Alarmanlage nicht scharf', p: `Um 1:00 Uhr sollte die Alarmanlage scharf schalten, aber ${tueren.map(x => x[1]).join(', ')} ${tueren.length > 1 ? 'sind' : 'ist'} offen.`, m: 'Alarm Nacht · Tür-Sensoren',
       b: [['Trotzdem scharf schalten', hh => hh.callService('alarmo', 'arm', { entity_id: E.alarm, mode: 'night', force: true }).catch(() => hh.callService('alarm_control_panel', 'alarm_arm_night', { entity_id: E.alarm }))],
           ['Warten, bis die Tür zu ist', hh => hh.callService('input_boolean', 'turn_on', { entity_id: E.alarmWarten })]], ok: 'Alarmanlage scharf' }, karte: 'Alarmanlage' });
   // 5 Wasser 45 Min. am Stück
-  if (an(h, E.wasser)) add({ p: 5, k: 'wasser', a: lc(h, E.wasser), c: C.blau, i: 'mdi:water-alert', kurz: 'Wasser', t: `Wasser läuft ${dauer(seit(h, E.wasser) + 45 * 60e3).replace('seit ', 'seit ')}`, s: `${n(h, E.flow).toLocaleString('de-DE', { maximumFractionDigits: 1 })} L/min am Stück`,
+  if (an(h, E.wasser)) add({ p: 5, k: 'wasser', z: ['Wasser läuft', dk(seit(h, E.wasser) + 45 * 60e3), `Gerade ${g1(n(h, E.flow))} L/min, ohne Pause.`], a: lc(h, E.wasser), c: C.blau, i: 'mdi:water-alert', kurz: 'Wasser', t: `Wasser läuft ${dauer(seit(h, E.wasser) + 45 * 60e3).replace('seit ', 'seit ')}`, s: `${n(h, E.flow).toLocaleString('de-DE', { maximumFractionDigits: 1 })} L/min am Stück`,
     sheet: { t: 'Wasser läuft am Stück', p: `Seit über 45 Min. läuft durchgehend Wasser (gerade ${n(h, E.flow).toLocaleString('de-DE', { maximumFractionDigits: 1 })} L/min).`, m: 'flowIQ · Hinweis über 10 L/min bleibt wie gehabt', b: [['Ist gewollt'], ['Prüfe ich']], ok: 'Vermerkt', later: true }, karte: 'Wasser' });
   // 5 Fenster offen bei Regen (Nowcast/Regenmesser) oder Sturmböen (eigene Messung ab 65 km/h)
   if (offen.length) {
@@ -317,39 +319,39 @@ function liveMeldungen(h) {
     const regnet = n(h, E.regenRate) > 0;
     const wer = offen.map(x => x[1]).join(' und '), sind = offen.length > 1 ? 'sind' : 'ist';
     if (regnet || reg) { const min = reg ? Math.max(0, Math.round((new Date(reg.datetime).getTime() - jetztMs) / 60e3)) : 0;
-      add({ p: 5, k: 'regen', a: heute() + Math.floor(std), c: C.blau, i: 'mdi:window-open-variant', kurz: 'Fenster', t: `${regnet || min < 2 ? 'Es regnet' : `Regen in ${min} Min.`} – ${wer} offen`, s: regnet ? 'Regenmesser' : 'Nowcast',
+      add({ p: 5, k: 'regen', z: [regnet || min < 2 ? 'Es regnet' : `Regen in ${min} Min.`, offenKurz(offen), offenLang(offen)], a: heute() + Math.floor(std), c: C.blau, i: 'mdi:window-open-variant', kurz: 'Fenster', t: `${regnet || min < 2 ? 'Es regnet' : `Regen in ${min} Min.`} – ${wer} offen`, s: regnet ? 'Regenmesser' : 'Nowcast',
         sheet: { t: regnet || min < 2 ? 'Es regnet' : `Regen in ${min} Min.`, p: `${wer} ${sind} offen.`, m: 'Nowcast · Fenster', b: [['Ok, mache ich zu']], ok: 'Ok' }, karte: 'Türen und Fenster' }); }
-    const bo = n(h, E.boe); if (bo >= 65) add({ p: 5, k: 'sturmfenster', a: heute() + Math.floor(std / 3), c: bo >= 140 ? C.lila : bo >= 105 ? C.rot : C.wetter, i: 'mdi:weather-windy', kurz: 'Fenster', t: `Böen ${f0(bo)} km/h – ${wer} offen`, s: 'Wetterstation',
+    const bo = n(h, E.boe); if (bo >= 65) add({ p: 5, k: 'sturmfenster', z: [`Böen ${f0(bo)} km/h`, offenKurz(offen), offenLang(offen)], a: heute() + Math.floor(std / 3), c: bo >= 140 ? C.lila : bo >= 105 ? C.rot : C.wetter, i: 'mdi:weather-windy', kurz: 'Fenster', t: `Böen ${f0(bo)} km/h – ${wer} offen`, s: 'Wetterstation',
       sheet: { t: `Böen ${f0(bo)} km/h`, p: `${wer} ${sind} offen.`, m: 'Wetterstation · Fenster', b: [['Ok, mache ich zu']], ok: 'Ok' }, karte: 'Türen und Fenster' });
   }
   // 6 Gewitter zieht auf (Blitz kommt näher, bis 30 km)
-  const gt = st(h, E.gewTrend); if (gt && gt.state === 'naeher' && seit(h, E.gewTrend) < 15 * 60e3 && parseFloat(gt.attributes.km) <= 30 && feed !== 'lightning') add({ p: 6, k: 'gewitterkommt', a: heute() + Math.floor(std), c: blitzFarbe(parseFloat(gt.attributes.km)), i: 'mdi:weather-lightning-rainy', kurz: `${f0(parseFloat(gt.attributes.km))} km`, t: 'Gewitter zieht auf', s: `Blitz in ${f0(parseFloat(gt.attributes.km))} km · kommt näher`, sprung: 'ELMO' });
+  const gt = st(h, E.gewTrend); if (gt && gt.state === 'naeher' && seit(h, E.gewTrend) < 15 * 60e3 && parseFloat(gt.attributes.km) <= 30 && feed !== 'lightning') add({ p: 6, k: 'gewitterkommt', z: ['Gewitter naht', `noch ${f0(parseFloat(gt.attributes.km))} km entfernt`, ''], a: heute() + Math.floor(std), c: blitzFarbe(parseFloat(gt.attributes.km)), i: 'mdi:weather-lightning-rainy', kurz: `${f0(parseFloat(gt.attributes.km))} km`, t: 'Gewitter zieht auf', s: `Blitz in ${f0(parseFloat(gt.attributes.km))} km · kommt näher`, sprung: 'ELMO' });
   // 6 Laden abgebrochen / 12 Laden fertig
   // v1.35: echter Zeitpunkt aus dem Attribut „zeit“ – last_changed springt bei jedem HA-Neustart auf „jetzt“
   const le = st(h, E.ladenEnde), leZ = (le && le.attributes.zeit) || 0, leVor = Date.now() - new Date(leZ).getTime();
-  if (le && le.state === 'abgebrochen' && leVor < 6 * 3600e3 && an(h, E.enyaqKabel) && !an(h, E.laedt)) add({ p: 6, k: 'ladenab', a: leZ, c: C.rot, i: 'mdi:battery-alert-variant-outline', kurz: 'Laden', t: `Laden abgebrochen · ${le.attributes.akku} %`, s: `seit ${uhr(leZ)} Uhr`, sprung: 'Enyaq' });
-  if (le && le.state === 'fertig' && leVor < 60 * 60e3) add({ p: 12, k: 'ladenfertig', a: leZ, c: C.gruen, i: 'mdi:ev-station', kurz: `${le.attributes.akku} %`, t: `Enyaq fertig geladen · ${le.attributes.akku} %`, s: `${parseFloat(le.attributes.kwh || 0).toLocaleString('de-DE', { maximumFractionDigits: 1 })} kWh · ${uhr(leZ)} Uhr`, sprung: 'Enyaq', dauer: 60 });
+  if (le && le.state === 'abgebrochen' && leVor < 6 * 3600e3 && an(h, E.enyaqKabel) && !an(h, E.laedt)) add({ p: 6, k: 'ladenab', z: ['Laden gestoppt', `${le.attributes.akku} % · seit ${uhr(leZ)}`, 'Das Ladekabel steckt noch.'], a: leZ, c: C.rot, i: 'mdi:battery-alert-variant-outline', kurz: 'Laden', t: `Laden abgebrochen · ${le.attributes.akku} %`, s: `seit ${uhr(leZ)} Uhr`, sprung: 'Enyaq' });
+  if (le && le.state === 'fertig' && leVor < 60 * 60e3) add({ p: 12, k: 'ladenfertig', z: ['Enyaq geladen', `${le.attributes.akku} % · ${g1(parseFloat(le.attributes.kwh || 0))} kWh`, `Fertig um ${uhr(leZ)} Uhr.`], a: leZ, c: C.gruen, i: 'mdi:ev-station', kurz: `${le.attributes.akku} %`, t: `Enyaq fertig geladen · ${le.attributes.akku} %`, s: `${parseFloat(le.attributes.kwh || 0).toLocaleString('de-DE', { maximumFractionDigits: 1 })} kWh · ${uhr(leZ)} Uhr`, sprung: 'Enyaq', dauer: 60 });
   // 7 Glätte (bis 1 °C und Niederschlag)
   const na = String(v(h, E.nArt) || '').toLowerCase();
-  if (tA <= 1 && (/regen|eis/.test(na) || n(h, E.regenRate) > 0)) add({ p: 7, k: 'glaette', a: heute() + (std < 12 ? 'v' : 'n'), c: C.blau, i: 'mdi:car-traction-control', kurz: 'Glatt', t: 'Glätte möglich', s: `${tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C · ${na && na !== 'trocken' ? na : 'nass'} · Treppe vorsichtig`, sprung: 'Wetter' });
+  if (tA <= 1 && (/regen|eis/.test(na) || n(h, E.regenRate) > 0)) add({ p: 7, k: 'glaette', z: ['Glätte möglich', `${g1(tA)} °C · ${/gefrier|eis/.test(na) ? 'gefriert' : na && na !== 'trocken' && na.length < 11 ? na : 'nass'}`, 'Treppe vorsichtig.'], a: heute() + (std < 12 ? 'v' : 'n'), c: C.blau, i: 'mdi:car-traction-control', kurz: 'Glatt', t: 'Glätte möglich', s: `${tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C · ${na && na !== 'trocken' ? na : 'nass'} · Treppe vorsichtig`, sprung: 'Wetter' });
   // 9 Zigbee: mindestens 2 Router ohne Empfang / 13 Watchdog hat neu gestartet
   const zbWeg = ZB_ROUTER.filter(e => v(h, e) === 'unavailable').length;
-  if (zbWeg >= 2) add({ p: 9, k: 'zigbeeweg', a: heute() + Math.floor(std), c: C.rot, i: 'mdi:access-point-network-off', kurz: `${zbWeg} weg`, t: `${zbWeg} Zigbee-Geräte ohne Empfang`, s: 'Watchdog startet nach 5 Min. neu' });
-  const zw = st(h, E.zbWatchdog), zwT = zw && zw.attributes.last_triggered; if (zwT && Date.now() - new Date(zwT).getTime() < 30 * 60e3 && zbWeg < 2) add({ p: 13, k: 'zigbee', a: zwT, c: C.info, i: 'mdi:zigbee', kurz: 'Zigbee', t: 'Zigbee2MQTT neu gestartet', s: `Watchdog · ${uhr(zwT)} Uhr`, dauer: 60 });
+  if (zbWeg >= 2) add({ p: 9, k: 'zigbeeweg', z: [`${zbWeg} Zigbee-Geräte`, 'ohne Empfang', 'Der Watchdog startet nach 5 Min. neu.'], a: heute() + Math.floor(std), c: C.rot, i: 'mdi:access-point-network-off', kurz: `${zbWeg} weg`, t: `${zbWeg} Zigbee-Geräte ohne Empfang`, s: 'Watchdog startet nach 5 Min. neu' });
+  const zw = st(h, E.zbWatchdog), zwT = zw && zw.attributes.last_triggered; if (zwT && Date.now() - new Date(zwT).getTime() < 30 * 60e3 && zbWeg < 2) add({ p: 13, k: 'zigbee', z: ['Zigbee-Neustart', `um ${uhr(zwT)} Uhr`, 'Der Watchdog hat Zigbee2MQTT neu gestartet.'], a: zwT, c: C.info, i: 'mdi:zigbee', kurz: 'Zigbee', t: 'Zigbee2MQTT neu gestartet', s: `Watchdog · ${uhr(zwT)} Uhr`, dauer: 60 });
   // 9 Alle weg, aber Licht an / Fenster offen
   const pers = PERSONEN.map(e => st(h, e)).filter(Boolean);
   if (pers.length && pers.every(p => p.state !== 'home') && Math.min(...pers.map(p => Date.now() - new Date(p.last_changed).getTime())) >= 10 * 60e3) {
     const lichter = Object.entries(h.states).filter(([id, x]) => BEL_LICHTER && BEL_LICHTER.has(id) && !DAUERLICHT.has(id) && x.state === 'on').map(([id, x]) => Object.assign({ entity_id: id }, x));
     if (lichter.length || offen.length) { const was = [lichter.length ? `${lichter.length === 1 ? (lichter[0].attributes.friendly_name || 'Licht') + ' an' : lichter.length + ' Lichter an'}` : '', offen.length ? `${offen.map(x => x[1]).join(', ')} offen` : ''].filter(Boolean).join(' · ');
-      add({ p: 9, k: 'weg', a: heute() + Math.min(...pers.map(p => p.last_changed)).toString(), c: C.gelb, i: 'mdi:home-export-outline', kurz: lichter.length ? 'Licht' : 'Fenster', t: `Alle weg – ${was}`, s: 'niemand zu Hause',
+      add({ p: 9, k: 'weg', z: ['Alle weg', lichter.length ? `${lichter.length} ${lichter.length > 1 ? 'Lichter' : 'Licht'}` + (offen.length ? ' + Fenster' : ' an') : offenKurz(offen), lichter.length === 1 || offen.length > 1 || (lichter.length && offen.length) ? `${was}.` : ''], a: heute() + Math.min(...pers.map(p => p.last_changed)).toString(), c: C.gelb, i: 'mdi:home-export-outline', kurz: lichter.length ? 'Licht' : 'Fenster', t: `Alle weg – ${was}`, s: 'niemand zu Hause',
         sheet: { t: 'Niemand zu Hause', p: `${was}.`, m: 'Personen · Beleuchtung · Fenster', b: lichter.length ? [['Licht aus', hh => hh.callService('light', 'turn_off', { entity_id: lichter.map(x => x.entity_id) })], ['Passt so']] : [['Ok']], ok: lichter.length ? 'Licht aus' : 'Ok' }, karte: lichter.length ? 'Licht' : 'Türen und Fenster' }); }
   }
   // 12 Frost heute Nacht (16–22 Uhr, erster Frost seit 3 Tagen)
   const tn = n(h, E.tiefNacht), lf = st(h, E.letzterFrost), lfAlt = !lf || isNaN(new Date(lf.state).getTime()) || Date.now() - new Date(lf.state).getTime() > 3 * 86400e3;
-  if (std >= 16 && std < 22 && tn < 0 && lfAlt) add({ p: 12, k: 'frostnacht', a: heute(), c: C.blau, i: 'mdi:snowflake-thermometer', kurz: `${f0(tn)}°`, t: `Frost heute Nacht · bis ${tn.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C`, s: 'erster Frost seit Tagen', sprung: 'Wetter' });
+  if (std >= 16 && std < 22 && tn < 0 && lfAlt) add({ p: 12, k: 'frostnacht', z: ['Frost heute Nacht', `bis ${g1(tn)} °C`, 'Erster Frost seit Tagen.'], a: heute(), c: C.blau, i: 'mdi:snowflake-thermometer', kurz: `${f0(tn)}°`, t: `Frost heute Nacht · bis ${tn.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C`, s: 'erster Frost seit Tagen', sprung: 'Wetter' });
   // 12 Regenbogen (Sonne tief im Westen + Regen)
   const sun = st(h, E.sonne) || { attributes: {} }, el = sun.attributes.elevation, az = sun.attributes.azimuth;
-  if (el > 3 && el < 40 && az > 180 && az < 300 && n(h, E.strahlung) > 250 && n(h, E.regenRate) > 0) add({ p: 12, k: 'regenbogen', a: heute() + Math.floor(std), c: C.wetter, i: 'mdi:weather-partly-rainy', kurz: 'Bogen', t: 'Regenbogen möglich', s: 'Sonne im Westen und Regen · Blick nach Osten', sprung: 'Wetter', dauer: 600 });
+  if (el > 3 && el < 40 && az > 180 && az < 300 && n(h, E.strahlung) > 250 && n(h, E.regenRate) > 0) add({ p: 12, k: 'regenbogen', z: ['Regenbogen?', 'Blick nach Osten', 'Sonne im Westen und Regen.'], a: heute() + Math.floor(std), c: C.wetter, i: 'mdi:weather-partly-rainy', kurz: 'Bogen', t: 'Regenbogen möglich', s: 'Sonne im Westen und Regen · Blick nach Osten', sprung: 'Wetter', dauer: 600 });
   return L.sort((a, b) => a.p - b.p);
 }
 
@@ -504,7 +506,7 @@ class AkuthinweisCard extends HTMLElement {
   }
   _fuerKapsel(m, leise) { const [t, s, rest] = zweizeilig(m), x = m.sheet, ziel = m.sprung || m.karte, er = ERINNERN[m.k], kn = leise ? [['Ausblenden', 'aus']] : x ? x.b.map((q, j) => [q[0], 'knopf', j]) : [['Gesehen', 'gesehen']];
     if (ziel && (leise || !x)) kn.push([ziel === 'abfall' ? 'Zum Kalender' : 'Zur Karte', 'karte']); if (!leise && !er) kn.push(['Später', 'spaeter']);
-    return { id: m.k + '|' + m.a, c: m.c, i: m.i, t, s, p: x ? x.p : rest, so: !leise && dringend(m), leise: !!leise, liste: m.k === 'alarm', erinnern: er, kam: !!m.kam, bild: m.kam ? () => this._bildId(m.kam) : null, knoepfe: kn.map(([q, art, j]) => { const y = SYMBOL[q] || []; return [y[0] || q, art, j, y[1]]; }), tu: (art, j, letzter) => this._tuKapsel(m, art, j, letzter) }; }
+    return { id: m.k + '|' + m.a, c: m.c, i: m.i, t, s, p: rest, so: !leise && dringend(m), leise: !!leise, liste: m.k === 'alarm', erinnern: er, kam: !!m.kam, bild: m.kam ? () => this._bildId(m.kam) : null, knoepfe: kn.map(([q, art, j]) => { const y = SYMBOL[q] || []; return [y[0] || q, art, j, y[1]]; }), tu: (art, j, letzter) => this._tuKapsel(m, art, j, letzter) }; }
   _tuKapsel(m, art, j, letzter) {
     const danach = () => setTimeout(() => this._pruefe(), 60), gesehen = ZU_TUN.has(m.k) ? { l: 1, e: NOCHMAL.has(m.k) ? Date.now() + 30 * 60e3 : undefined } : {};
     if (art === 'kam') { this._stream(m); danach(); return ''; }
