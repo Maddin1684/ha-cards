@@ -1,3 +1,4 @@
+// elmo-wetter-card v5.03 (29.12.2026): Uhr - Sonnenbogen in Tagesfarben (Rosa-Gold-Orange-Lila) bis zur Sonne, in der Daemmerung blaue Stunde ueber den ganzen Bogen, Sonne verglimmt glutrot unter dem Horizont (morgens gespiegelt); iPad-Variante v2.13.
 // elmo-wetter-card v5.02 (29.12.2026): Uhr - Sonnenbogen ueber den Ziffern, 11 px halbfett (wie Wettertext/Gruss), ohne Sekundenlinie, nachts leerer Bogen; iPad-Variante v2.12.
 // elmo-wetter-card v5.01 (29.12.2026): Begruessung - Verlauf Himmel nach Tageszeit (morgens Rosa-Orange-Gold, mittags Gold, nachmittags Gold-Orange, abends Orange-Pink-Lila, nachts Lavendel); iPad-Variante v2.11.
 // elmo-wetter-card v5.00 (28.12.2026): Goldene Stunde - Wolken wieder weniger golden (Fuellung 45/60/75 %, Rand heller, Orange erst unter 0,5 Grad); iPad-Variante v2.10.
@@ -235,6 +236,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v2.13 (29.12.2026): Uhr - Sonnenbogen in Tagesfarben, blaue Stunde in der Daemmerung, Sonne glutrot unter dem Horizont (wie Desktop v5.03).
 // elmo-wetter-ipad v2.12 (29.12.2026): Uhr - Sonnenbogen ueber den Ziffern, halbfett, ohne Sekundenlinie (wie Desktop v5.02).
 // elmo-wetter-ipad v2.11 (29.12.2026): Begruessung - Verlauf Himmel nach Tageszeit (wie Desktop v5.01).
 // elmo-wetter-ipad v2.10 (28.12.2026): Goldene Stunde - Wolken wieder weniger golden (wie Desktop v5.00).
@@ -2485,7 +2487,7 @@ window.__ELMO_IPAD = {
   const clkArcY = (clkArcBy - 24 * clkArcF * (1 - clkArcF)).toFixed(2);
   const clkArcPath = `M2 ${clkArcBy} Q ${clkArcW / 2} ${clkArcBy - 12} ${clkArcW - 2} ${clkArcBy}`;
   // Nachts kein Mond und kein Fortschritt auf dem oberen Bogen (07.10.2026).
-  const clkFillColor = clkIsDay ? '#f56300' : 'transparent';
+  const clkFillColor = clkIsDay ? 'url(#elmo-clk-tag)' : 'transparent';
   // Sonnenpunkt: Farbe = elmoSunCol (siehe Gruss-Verlauf, ELMO-Regel 12 Grad -> 0 Grad),
   // Halo immer (0,5), unter 10 Grad bis zum Horizont verstaerkt, heller Kern.
   const clkSunCol = `rgb(${sunCamMix(elmoSunCol.match(/\d+/g).join(','), sunElevationNow)})`;
@@ -2498,19 +2500,35 @@ window.__ELMO_IPAD = {
   const clkSunHtml = `<defs><radialGradient id="elmo-clk-halo-g"><stop offset="0%" stop-color="${clkSunCol}" stop-opacity="0.7"/><stop offset="100%" stop-color="${clkSunCol}" stop-opacity="0"/></radialGradient><radialGradient id="elmo-clk-sun-g"><stop offset="0%" stop-color="rgb(255,250,240)"/><stop offset="50%" stop-color="${clkSunMid}"/><stop offset="100%" stop-color="${clkSunCol}"/></radialGradient><radialGradient id="elmo-clk-corona-g"><stop offset="0%" stop-color="${clkSunMid}" stop-opacity="0.95"/><stop offset="35%" stop-color="${clkSunCol}" stop-opacity="0.6"/><stop offset="65%" stop-color="${clkSunCol}" stop-opacity="0.25"/><stop offset="100%" stop-color="${clkSunCol}" stop-opacity="0"/></radialGradient></defs>`
     + `<circle cx="${clkArcX}" cy="${clkArcY}" r="2.7" fill="url(#elmo-clk-halo-g)" opacity="${clkHaloO.toFixed(2)}"/>`
     + `<g transform="translate(${clkArcX} ${clkArcY})"><g class="elmo-clk-sunpulse" style="animation-delay:${(-(nowSec % 2.2)).toFixed(2)}s;"><circle r="3.2" fill="url(#elmo-clk-corona-g)"/><circle r="1.25" fill="url(#elmo-clk-sun-g)"/></g></g>`;
-  const clkLowX = (clkArcW - 2 - clkArcF * (clkArcW - 4)).toFixed(2);
-  const clkLowY = (clkArcBy + 16 * clkArcF * (1 - clkArcF)).toFixed(2);
-  const clkLowO = Math.max(0.25, Math.min(0.85, 0.85 + (sunElevationNow / 18) * 0.6));
-  // Daemmerungs-Glimmen (07.10.2026): bis -12 Grad glimmt der Horizont an der
-  // Untergangsseite (abends, rechts) bzw. Aufgangsseite (morgens, links) warm nach,
-  // Staerke nimmt mit der Tiefe ab; graue Sonne in gleicher Groesse wie die Tagessonne.
-  const clkTwi = Math.max(0, Math.min(1, 1 + sunElevationNow / 12));
-  const clkTwiX = clkArcF < 0.5 ? clkArcW - 2 : 2;
-  const clkTwiHtml = clkTwi > 0 ? `<defs><radialGradient id="elmo-clk-twi-g"><stop offset="0%" stop-color="#ff8a3d" stop-opacity="${(0.7 * clkTwi).toFixed(2)}"/><stop offset="100%" stop-color="#ff8a3d" stop-opacity="0"/></radialGradient></defs><ellipse cx="${clkTwiX}" cy="${clkArcBy}" rx="3.5" ry="1.8" fill="url(#elmo-clk-twi-g)"/>` : '';
-  // v5.02: Bogen sitzt ueber den Ziffern - graue Nachtsonne unter dem Horizont entfaellt, nur das Daemmerungs-Glimmen bleibt.
-  const clkSunBelowHtml = clkTwiHtml;
+  // ==== TAGESFARBEN + BLAUE STUNDE (v5.03, 29.12.2026, Wunsch Martin) ====
+  // Tags: Weg bis zur Sonne im Verlauf Rosa -> Gold -> Orange -> Pink -> Lila.
+  // Zwischen Sonne am Horizont (-0,83 Grad) und Ende der buergerlichen Daemmerung
+  // (-6 Grad) faerbt sich der ganze Bogen um: gegenueber der Sonne blau, oben lila,
+  // roter Rest an der Sonnenseite (abends rechts, morgens gespiegelt links). Die
+  // Sonne bleibt glutrot knapp unter dem Horizont und verglimmt, danach leerer Bogen.
+  const clkO = [0, 0.22, 0.45, 0.62, 0.78, 0.9, 1];
+  const clkTag = [[255,111,165], [255,138,61], [255,214,10], [245,99,0], [255,55,95], [191,90,242], [143,92,255]];
+  const clkBlau = [[47,98,255], [74,96,255], [106,92,255], [143,90,255], [191,90,242], [224,80,159], [255,90,95]];
+  const clkMix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',');
+  const clkGrad = (id, cols) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="${clkArcW - 2}" y2="0">${clkO.map((o, i) => `<stop offset="${o}" stop-color="rgb(${cols[i]})"/>`).join('')}</linearGradient>`;
+  const clkDt = Math.max(0, Math.min(1, (-sunElevationNow - 0.83) / 5.17)); // 0 = Untergang/Aufgang, 1 = dunkel
+  const clkAbend = clkArcF < 0.5;
+  const clkTagDef = `<defs>${clkGrad('elmo-clk-tag', clkTag.map((c) => c.join(',')))}</defs>`;
+  let clkSunBelowHtml = '';
+  if (!clkIsDay && clkDt < 1) {
+    const k0 = Math.min(1, clkDt / 0.3), k = k0 * k0 * (3 - 2 * k0);
+    const ziel = clkAbend ? clkBlau : [...clkBlau].reverse();
+    const cols = clkO.map((o, i) => (clkAbend ? clkMix(clkTag[i], ziel[i], k) : ziel[i].join(',')));
+    // abends bleibt die Farbe bis 60 % kraeftig; morgens blendet sie auf und kurz vor Aufgang wieder aus (dann waechst der Tagesbogen von links)
+    const op = Math.min(1, (1 - clkDt) / 0.4) * (clkAbend ? 1 : Math.min(1, clkDt / 0.3));
+    const sx = clkAbend ? clkArcW - 2 : 2, sy = (clkArcBy + Math.min(1, clkDt * 3.3) * 1.7).toFixed(2);
+    const glut = clkMix([217,54,30], [150,32,24], clkDt).split(',').map(Number);
+    clkSunBelowHtml = `<defs>${clkGrad('elmo-clk-blau', cols)}<radialGradient id="elmo-clk-glut-g"><stop offset="0" stop-color="rgb(${glut})" stop-opacity="0.9"/><stop offset="1" stop-color="rgb(${glut})" stop-opacity="0"/></radialGradient></defs>`
+      + `<path d="${clkArcPath}" fill="none" stroke="url(#elmo-clk-blau)" stroke-width="1.2" opacity="${op.toFixed(2)}"/>`
+      + `<g opacity="${(1 - 0.85 * clkDt).toFixed(2)}"><circle cx="${sx}" cy="${sy}" r="2.6" fill="url(#elmo-clk-glut-g)"/><circle cx="${sx}" cy="${sy}" r="1.1" fill="rgb(${clkMix(glut, [255,150,90], 0.45)})"/></g>`;
+  }
   const clkBody = clkIsDay
-    ? clkSunHtml
+    ? clkTagDef + clkSunHtml
     : clkSunBelowHtml;
   const clkArcSvg = `<svg width="${clkArcW * 1.1}" height="${8 * 1.1}" viewBox="0 0 ${clkArcW} 8" style="overflow:visible; flex:0 0 auto;"><line x1="0" y1="${clkArcBy}" x2="${clkArcW}" y2="${clkArcBy}" stroke="rgba(255,255,255,0.2)" stroke-width="0.6"/><path d="${clkArcPath}" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="0.9"/><path d="M2 ${clkArcBy} Q ${(2 + (clkArcW / 2 - 2) * clkArcF).toFixed(2)} ${(clkArcBy - 12 * clkArcF).toFixed(2)} ${clkArcX} ${clkArcY}" fill="none" stroke="${clkFillColor}" stroke-width="1.1"/>${clkBody}</svg>`;
   const clkBlinkDelay = (-(nowSec % 1)).toFixed(3);
@@ -5286,7 +5304,7 @@ let saunaHtml = '';
   const clkArcY = (clkArcBy - 26 * clkArcF * (1 - clkArcF)).toFixed(2);
   const clkArcPath = `M2 ${clkArcBy} Q ${clkArcW / 2} ${clkArcBy - 13} ${clkArcW - 2} ${clkArcBy}`;
   // Nachts kein Mond und kein Fortschritt auf dem oberen Bogen (07.10.2026).
-  const clkFillColor = clkIsDay ? '#f56300' : 'transparent';
+  const clkFillColor = clkIsDay ? 'url(#elmo-clk-tag)' : 'transparent';
   // ==== SONNENPUNKT NACH SONNENHOEHE (07.10.2026) ====
   // Ueber dem Horizont immer Orange-Familie: Farbe gleitet mit der echten
   // Sonnenhoehe von tiefem Rotorange (#d9361e, 0 Grad) zu hellem Goldorange
@@ -5305,19 +5323,35 @@ let saunaHtml = '';
   const clkSunHtml = `<defs><radialGradient id="elmo-clk-halo-g"><stop offset="0%" stop-color="${clkSunCol}" stop-opacity="0.7"/><stop offset="100%" stop-color="${clkSunCol}" stop-opacity="0"/></radialGradient><radialGradient id="elmo-clk-sun-g"><stop offset="0%" stop-color="rgb(255,250,240)"/><stop offset="50%" stop-color="${clkSunMid}"/><stop offset="100%" stop-color="${clkSunCol}"/></radialGradient><radialGradient id="elmo-clk-corona-g"><stop offset="0%" stop-color="${clkSunMid}" stop-opacity="0.95"/><stop offset="35%" stop-color="${clkSunCol}" stop-opacity="0.6"/><stop offset="65%" stop-color="${clkSunCol}" stop-opacity="0.25"/><stop offset="100%" stop-color="${clkSunCol}" stop-opacity="0"/></radialGradient></defs>`
     + `<circle cx="${clkArcX}" cy="${clkArcY}" r="3" fill="url(#elmo-clk-halo-g)" opacity="${clkHaloO.toFixed(2)}"/>`
     + `<g transform="translate(${clkArcX} ${clkArcY})"><g class="elmo-clk-sunpulse" style="animation-delay:${(-(nowSec % 2.2)).toFixed(2)}s;"><circle r="3.6" fill="url(#elmo-clk-corona-g)"/><circle r="1.4" fill="url(#elmo-clk-sun-g)" style="filter:drop-shadow(0 0 1.2px ${clkSunCol});"/></g></g>`;
-  const clkLowX = (clkArcW - 2 - clkArcF * (clkArcW - 4)).toFixed(2);
-  const clkLowY = (clkArcBy + 18 * clkArcF * (1 - clkArcF)).toFixed(2);
-  const clkLowO = Math.max(0.25, Math.min(0.85, 0.85 + (sunElevationNow / 18) * 0.6));
-  // Daemmerungs-Glimmen (07.10.2026): bis -12 Grad glimmt der Horizont an der
-  // Untergangsseite (abends, rechts) bzw. Aufgangsseite (morgens, links) warm nach,
-  // Staerke nimmt mit der Tiefe ab; graue Sonne in gleicher Groesse wie die Tagessonne.
-  const clkTwi = Math.max(0, Math.min(1, 1 + sunElevationNow / 12));
-  const clkTwiX = clkArcF < 0.5 ? clkArcW - 2 : 2;
-  const clkTwiHtml = clkTwi > 0 ? `<defs><radialGradient id="elmo-clk-twi-g"><stop offset="0%" stop-color="#ff8a3d" stop-opacity="${(0.7 * clkTwi).toFixed(2)}"/><stop offset="100%" stop-color="#ff8a3d" stop-opacity="0"/></radialGradient></defs><ellipse cx="${clkTwiX}" cy="${clkArcBy}" rx="4" ry="2" fill="url(#elmo-clk-twi-g)"/>` : '';
-  // v5.02: Bogen sitzt ueber den Ziffern - graue Nachtsonne unter dem Horizont entfaellt, nur das Daemmerungs-Glimmen bleibt.
-  const clkSunBelowHtml = clkTwiHtml;
+  // ==== TAGESFARBEN + BLAUE STUNDE (v5.03, 29.12.2026, Wunsch Martin) ====
+  // Tags: Weg bis zur Sonne im Verlauf Rosa -> Gold -> Orange -> Pink -> Lila.
+  // Zwischen Sonne am Horizont (-0,83 Grad) und Ende der buergerlichen Daemmerung
+  // (-6 Grad) faerbt sich der ganze Bogen um: gegenueber der Sonne blau, oben lila,
+  // roter Rest an der Sonnenseite (abends rechts, morgens gespiegelt links). Die
+  // Sonne bleibt glutrot knapp unter dem Horizont und verglimmt, danach leerer Bogen.
+  const clkO = [0, 0.22, 0.45, 0.62, 0.78, 0.9, 1];
+  const clkTag = [[255,111,165], [255,138,61], [255,214,10], [245,99,0], [255,55,95], [191,90,242], [143,92,255]];
+  const clkBlau = [[47,98,255], [74,96,255], [106,92,255], [143,90,255], [191,90,242], [224,80,159], [255,90,95]];
+  const clkMix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',');
+  const clkGrad = (id, cols) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="${clkArcW - 2}" y2="0">${clkO.map((o, i) => `<stop offset="${o}" stop-color="rgb(${cols[i]})"/>`).join('')}</linearGradient>`;
+  const clkDt = Math.max(0, Math.min(1, (-sunElevationNow - 0.83) / 5.17)); // 0 = Untergang/Aufgang, 1 = dunkel
+  const clkAbend = clkArcF < 0.5;
+  const clkTagDef = `<defs>${clkGrad('elmo-clk-tag', clkTag.map((c) => c.join(',')))}</defs>`;
+  let clkSunBelowHtml = '';
+  if (!clkIsDay && clkDt < 1) {
+    const k0 = Math.min(1, clkDt / 0.3), k = k0 * k0 * (3 - 2 * k0);
+    const ziel = clkAbend ? clkBlau : [...clkBlau].reverse();
+    const cols = clkO.map((o, i) => (clkAbend ? clkMix(clkTag[i], ziel[i], k) : ziel[i].join(',')));
+    // abends bleibt die Farbe bis 60 % kraeftig; morgens blendet sie auf und kurz vor Aufgang wieder aus (dann waechst der Tagesbogen von links)
+    const op = Math.min(1, (1 - clkDt) / 0.4) * (clkAbend ? 1 : Math.min(1, clkDt / 0.3));
+    const sx = clkAbend ? clkArcW - 2 : 2, sy = (clkArcBy + Math.min(1, clkDt * 3.3) * 1.7).toFixed(2);
+    const glut = clkMix([217,54,30], [150,32,24], clkDt).split(',').map(Number);
+    clkSunBelowHtml = `<defs>${clkGrad('elmo-clk-blau', cols)}<radialGradient id="elmo-clk-glut-g"><stop offset="0" stop-color="rgb(${glut})" stop-opacity="0.9"/><stop offset="1" stop-color="rgb(${glut})" stop-opacity="0"/></radialGradient></defs>`
+      + `<path d="${clkArcPath}" fill="none" stroke="url(#elmo-clk-blau)" stroke-width="1.2" opacity="${op.toFixed(2)}"/>`
+      + `<g opacity="${(1 - 0.85 * clkDt).toFixed(2)}"><circle cx="${sx}" cy="${sy}" r="2.6" fill="url(#elmo-clk-glut-g)"/><circle cx="${sx}" cy="${sy}" r="1.1" fill="rgb(${clkMix(glut, [255,150,90], 0.45)})"/></g>`;
+  }
   const clkBody = clkIsDay
-    ? clkSunHtml
+    ? clkTagDef + clkSunHtml
     : clkSunBelowHtml;
   const clkArcSvg = `<svg width="${clkArcW * 1.1}" height="${9 * 1.1}" viewBox="0 0 ${clkArcW} 9" style="overflow:visible; flex:0 0 auto;"><line x1="0" y1="${clkArcBy}" x2="${clkArcW}" y2="${clkArcBy}" stroke="rgba(255,255,255,0.2)" stroke-width="0.6"/><path d="${clkArcPath}" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1"/><path d="M2 ${clkArcBy} Q ${(2 + (clkArcW / 2 - 2) * clkArcF).toFixed(2)} ${(clkArcBy - 13 * clkArcF).toFixed(2)} ${clkArcX} ${clkArcY}" fill="none" stroke="${clkFillColor}" stroke-width="1.2"/>${clkBody}</svg>`;
   const clkBlinkDelay = (-(nowSec % 1)).toFixed(3);
