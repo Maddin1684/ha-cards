@@ -1,3 +1,4 @@
+// kopf-leiste v5.10 (29.12.2026): Licht hinter dem Glas etwas schwaecher (75 %)
 // kopf-leiste v5.9 (29.12.2026): Meldungsfarbe scheint nur noch von hinten durchs Glas (Kapsel sonst wie ohne Meldung), Licht beim Hinweis, laeuft weich aus und endet vor den Personen
 // kopf-leiste v5.8 (29.12.2026): Leuchten etwas schwaecher (Schein .5, innen .46, Glas .54), damit sich Ring und Symbol der Personen abheben
 // kopf-leiste v5.7 (29.12.2026): dunkler Hof um das Kamerabild wieder raus
@@ -62,7 +63,7 @@
     .k.licht { background-color:rgba(38,32,70,.4); }
     .k.s1 { box-shadow:inset 0 .5px 0 rgba(255,255,255,.22), 0 14px 0 -8px rgba(128,117,184,.78), 0 6px 20px rgba(0,0,0,.25); } .k.s2 { box-shadow:inset 0 .5px 0 rgba(255,255,255,.22), 0 14px 0 -8px rgba(128,117,184,.78), 0 24px 0 -13px rgba(100,89,152,.72), 0 6px 20px rgba(0,0,0,.25); }
     .k.fest { overflow:visible; } .k::before { content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0; transition:opacity .4s; background:linear-gradient(90deg, rgba(38,32,70,0), rgba(38,32,70,.035) calc(var(--e, 100%) * .42), rgba(38,32,70,.2) calc(var(--e, 100%) * .8), rgba(38,32,70,.367) calc(var(--e, 100%) * 1.06)); } .k.licht::before { opacity:1; }
-    .gw { --l:linear-gradient(90deg, ${LICHT}); position:absolute; top:0; left:12px; height:${HOCH}px; opacity:0; pointer-events:none; transition:opacity .3s, width .5s ${FEDER}, left .5s ${FEDER}; } .gw.an { opacity:1; } .gw.sanft { transition:opacity .4s, width .42s ${WEICH}, left .42s ${WEICH}; } .gw.fest { transition:opacity .16s; }
+    .gw { --l:linear-gradient(90deg, ${LICHT}); position:absolute; top:0; left:12px; height:${HOCH}px; opacity:0; pointer-events:none; transition:opacity .3s, width .5s ${FEDER}, left .5s ${FEDER}; } .gw.an { opacity:.75; } .gw.sanft { transition:opacity .4s, width .42s ${WEICH}, left .42s ${WEICH}; } .gw.fest { transition:opacity .16s; }
     .gw i { position:absolute; inset:0; border-radius:${HOCH / 2}px; background:var(--l); } .gw i:first-child { inset:4px 2px; filter:blur(9px); opacity:.55; transition:opacity .3s; } .gw.innen i:first-child { opacity:0; }
     .ob { transition:left .5s ${FEDER}, opacity .25s, filter .25s, transform .4s ${WEICH} !important; }
     .x { position:absolute; top:0; left:0; height:${HOCH}px; display:flex; align-items:center; transform-origin:left center; transition:opacity .25s, filter .25s, transform .4s ${WEICH}; }
