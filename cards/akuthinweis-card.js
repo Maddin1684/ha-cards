@@ -1,3 +1,4 @@
+// akuthinweis-card v1.50 (29.12.2026): Foto-Ausschnitt nimmt bei Tieren keine fahrenden Autos mehr (Groesse und Lage der Bewegung zaehlen, sonst ganzes Bild); beim Erscheinen steht sofort das zuletzt gemerkte Kamerabild (leicht abgedunkelt), dann Livebild, dann Erkennungsfoto
 // akuthinweis-card v1.49 (29.12.2026): alle Hinweise beachten die Zugriffe des Dashboards (RECHT je Meldung, samt Oberbereich); Einsatz, Rauch, Stromausfall und Wasser-Dauerlauf sehen alle. Ohne Türen-Zugriff zählen offene Fenster nicht mit (Gewitter-Hinweis bleibt), ohne Licht-Zugriff kommt „Alle weg“ ohne Lampen
 // akuthinweis-card v1.48 (29.12.2026): neu CO₂ hoch und Bad lüften (Schwellen wie die Push-Nachrichten, mit Zugriff „Raumdaten“); „Strom wieder da“ ist jetzt ein kurzer Hinweis (kopf-inhalte.js); „Licht aus“ meldet dorthin (Rückgängig)
 // akuthinweis-card v1.47 (29.12.2026): „Alle weg“ nennt aufgeklappt die Lampen je Raum; zweiter Tipp auf die Ueberschrift springt zum Bereich, ohne den Hinweis zu bestaetigen
@@ -166,6 +167,8 @@ const E = {
 // v1.13: Vollbild-Kameras (wie Option „Vollbild“ der kamera-live-card)
 // v1.29: Kamerafenster jetzt in HD (wie Vollbild der Kamerakarte) – keine Umleitung mehr auf die Standardauflösung
 const VOLL = {};
+// v1.50: Standardaufloesung statt HD fuer den kleinen Kreis (laedt viel schneller)
+const KLEIN = { 'camera.reolink_trackmix_poe_klares_objektiv_0': 'camera.reolink_trackmix_poe_fliessendes_objektiv_0', 'camera.garten_hochauflosung': 'camera.garten_standardauflosung' };
 // v1.10: Live-Kameras (Generic-Kamera auf den go2rtc-Restream), wie live_entity in der kamera-live-card
 const LIVE = { 'camera.reolink_trackmix_poe_klares_objektiv_0': 'camera.kamera_hof_live', 'camera.garten_hochauflosung': 'camera.kamera_garten_live' };
 const ZB_ROUTER = ['light.hangelampe_emilian', 'light.beleuchtung_schrank_schlafen', 'select.0xa4c1380e1d4fffff_power_on_behavior', 'number.wandmodul_emilian_delayed_power_on_time'];
@@ -218,15 +221,19 @@ const HALTE = 3 * 60e3, BESUCH = {};
 const ZULETZT = { [E.persH]: 'input_datetime.kamera_hof_person_zuletzt', [E.tierH]: 'input_datetime.kamera_hof_tier_zuletzt', [E.persG]: 'input_datetime.kamera_garten_person_zuletzt', [E.tierG]: 'input_datetime.kamera_garten_tier_zuletzt' };
 // v1.46: Wo bewegt sich etwas? Beide Fotos klein vergleichen (Raster 32 x 18, oben die Kamera-Schrift auslassen), groesster zusammenhaengender Fleck = Ausschnitt.
 // Bewegt sich nichts oder fast alles (Licht, Umschalten auf Infrarot), kommt das ganze Bild. Ergebnis: quadratisches Bild fuer den Kreis.
-function AUSSCHNITT(a, b) {
+// v1.50: tier/person – Autos sind gross und breit und fahren oft gleichzeitig vorbei. Tier: hoechstens 5 x 6 Felder, weiter unten im Bild (naeher) zaehlt mehr, direkt neben etwas Grossem weniger.
+function WAHL(L, tier) { const br = (f) => f.x1 - f.x0 + 1, ho = (f) => f.y1 - f.y0 + 1, gross = (f) => (tier ? br(f) > 5 || ho(f) > 6 : br(f) >= 7 && br(f) > 1.3 * ho(f)), G = L.filter(gross);
+  const neben = (f) => G.some((g) => f.x1 >= g.x0 - 2 && f.x0 <= g.x1 + 2 && f.y1 >= g.y0 - 2 && f.y0 <= g.y1 + 2), punkte = (f) => f.m * (tier ? .3 + (f.y0 + f.y1 + 1) / 36 : 1) * (G.length && neben(f) ? .3 : 1);
+  return L.filter((f) => !gross(f) && f.m >= 8).sort((a, b) => punkte(b) - punkte(a))[0] || null; }
+function AUSSCHNITT(a, b, tier) {
   const GW = 32, GH = 18, F = 6, w = GW * F, h = GH * F, malen = (i) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0, w, h); return x.getImageData(0, 0, w, h).data; };
   const W = a.naturalWidth, H = a.naturalHeight, A = malen(a), B = malen(b), Z = new Float32Array(GW * GH);
   for (let y = Math.ceil(h * 0.09); y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, d = (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2])) / 3; if (d > 24) Z[Math.floor(y / F) * GW + Math.floor(x / F)] += 1; }
-  const an = [...Z].map((z) => z >= 5), n = an.filter(Boolean).length; let cx = W / 2, cy = H / 2, k = H, best = null;
+  const an = [...Z].map((z) => z >= 5), n = an.filter(Boolean).length; let cx = W / 2, cy = H / 2, k = H, best = null; const alle = [];
   if (n && n < GW * GH * 0.3) { const war = new Set(); an.forEach((ja, s0) => { if (!ja || war.has(s0)) return; const Q = [s0], f = { m: 0, x0: 99, x1: 0, y0: 99, y1: 0 }; war.add(s0);
       while (Q.length) { const s = Q.pop(), x = s % GW, y = (s - x) / GW; f.m += Z[s]; f.x0 = Math.min(f.x0, x); f.x1 = Math.max(f.x1, x); f.y0 = Math.min(f.y0, y); f.y1 = Math.max(f.y1, y);
         for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const X = x + dx, Y = y + dy, t = Y * GW + X; if (X >= 0 && X < GW && Y >= 0 && Y < GH && an[t] && !war.has(t)) { war.add(t); Q.push(t); } } }
-      if (!best || f.m > best.m) best = f; }); }
+      alle.push(f); }); best = WAHL(alle, tier); }
   if (best && best.m >= 8) { const sx = W / GW, sy = H / GH; cx = ((best.x0 + best.x1 + 1) / 2) * sx; cy = ((best.y0 + best.y1 + 1) / 2) * sy; k = Math.min(H, Math.max(H * 0.3, 1.35 * Math.max((best.x1 - best.x0 + 1) * sx, (best.y1 - best.y0 + 1) * sy))); }
   const x = Math.max(0, Math.min(W - k, cx - k / 2)), y = Math.max(0, Math.min(H - k, cy - k / 2)), c = document.createElement('canvas'); c.width = c.height = 144; c.getContext('2d').drawImage(a, x, y, k, k, 0, 0, 144, 144);
   return c.toDataURL('image/jpeg', 0.85);
@@ -563,6 +570,7 @@ class AkuthinweisCard extends HTMLElement {
   getCardSize() { return 6; }
 
   connectedCallback() {
+    clearInterval(this._vpT); this._vpT = setInterval(() => this._vorratPflege(), 60e3); setTimeout(() => this._vorratPflege(), 6000);
     this._t0 = Date.now();
     if (!this._sicht) { this._sicht = () => { if (document.visibilityState !== 'visible') { this._wegSeit = Date.now(); return; } this._t0 = Date.now(); this._kand = null; if (this._wegSeit && Date.now() - this._wegSeit > 20e3 && this._spaeter) this._spaeter.clear(); this._wegSeit = 0; if (this._seenOk) this._ladeSeen(); }; document.addEventListener('visibilitychange', this._sicht); }
     if (!this._host) {
@@ -633,7 +641,7 @@ class AkuthinweisCard extends HTMLElement {
     el.style.transition = 'opacity .35s ease'; el.style.opacity = aus ? '0' : ''; el.style.pointerEvents = aus ? 'none' : '';
   }
   _breit() { if (this._b) this._b.classList.toggle('breit', this._c.breit ?? window.innerWidth >= 700); }
-  disconnectedCallback() { window.__akutPille = 0; if (window.__kopfLeiste && window.__kopfLeiste.hinweise) window.__kopfLeiste.hinweise([], this); if (this._sicht) { document.removeEventListener('visibilitychange', this._sicht); this._sicht = null; } this._personenAus(false); if (this._resize) { window.removeEventListener('resize', this._resize); this._resize = null; }
+  disconnectedCallback() { clearInterval(this._vpT); window.__akutPille = 0; if (window.__kopfLeiste && window.__kopfLeiste.hinweise) window.__kopfLeiste.hinweise([], this); if (this._sicht) { document.removeEventListener('visibilitychange', this._sicht); this._sicht = null; } this._personenAus(false); if (this._resize) { window.removeEventListener('resize', this._resize); this._resize = null; }
     this._uhren(); this._host && this._host.remove(); this._akt = null; this._sig = ''; if (this._b) this._b.classList.add('weg'); }
   _uhren() { clearTimeout(this._tt); clearTimeout(this._tk); clearTimeout(this._td); clearTimeout(this._ts); }
 
@@ -685,14 +693,19 @@ class AkuthinweisCard extends HTMLElement {
   // v1.46: Foto vom Moment der Erkennung (Automation „Kamera Erkennung Foto“, zwei Fotos im Abstand von 2 s); bis es da ist, das Livebild
   _erkannt(m, spaeter) {
     const M = this._fotos = this._fotos || new Map(), id = m.k + '|' + m.a, f = M.get(id); if (f && f.url) return f.url;
-    if (f) f.cb = spaeter; else { const n = { cb: spaeter }; M.set(id, n); this._holFoto(m).then((u) => { if (u) { n.url = u; if (n.cb) n.cb(u); } else M.delete(id); }).catch(() => M.delete(id)); if (M.size > 6) M.delete(M.keys().next().value); }
-    return this._bildId(m.kam);
+    if (f) f.cb = spaeter; else { const n = { cb: spaeter }; M.set(id, n); this._holFoto(m).then((u) => { if (u) { n.url = u; if (n.cb) n.cb(u); } else M.delete(id); }).catch(() => M.delete(id)); this._vorrat(m.kam).then((u) => { if (u && !n.url && n.cb) n.cb(u); }); if (M.size > 6) M.delete(M.keys().next().value); }
+    const v = this._vorratAlt(m.kam); return v ? v + '#vor' : this._bildId(m.kam);
   }
+  // v1.50: kleines Kamerabild auf Vorrat (Speicher + localStorage), damit der Kreis nie leer ist; aufgefrischt beim Start und alle 10 Min., solange die App sichtbar ist
+  _vorratAlt(kam) { const V = window.__akutVorrat = window.__akutVorrat || {}; if (!V[kam]) try { V[kam] = JSON.parse(localStorage.getItem('akut:kam:' + kam) || 'null'); } catch (e) {} return V[kam] ? V[kam].u : ''; }
+  async _vorrat(kam) { const V = window.__akutVorrat = window.__akutVorrat || {}, u = this._bildId(KLEIN[kam] || kam) || this._bildId(kam); if (!u) return '';
+    try { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement('canvas'), W = i.naturalWidth, H = i.naturalHeight, k = Math.min(W, H); c.width = c.height = 144; c.getContext('2d').drawImage(i, (W - k) / 2, (H - k) / 2, k, k, 0, 0, 144, 144); V[kam] = { u: c.toDataURL('image/jpeg', .8), t: Date.now() }; try { localStorage.setItem('akut:kam:' + kam, JSON.stringify(V[kam])); } catch (e) {} return V[kam].u; } catch (e) { return ''; } }
+  _vorratPflege() { if (document.hidden || !this._hass || !this.isConnected) return; for (const kam of Object.keys(KLEIN)) { this._vorratAlt(kam); const v = (window.__akutVorrat || {})[kam]; if (duerfen(this._hass, KAMERA) && (!v || Date.now() - v.t > 10 * 60e3)) this._vorrat(kam); } }
   async _holFoto(m) {
     const [art, ort] = m.k.split('_'), basis = `media-source://media_source/local/kamera_ki/erkannt_${ort}_${art === 'person' ? 'person' : 'tier'}_`, ab = new Date(m.a).getTime() - 3000;
     const hol = async (nr) => { const r = await this._hass.callWS({ type: 'media_source/resolve_media', media_content_id: basis + nr + '.jpg', expires: 60 }), a = await fetch(r.url, { cache: 'no-store' }); if (!a.ok) return null;
       const t = Date.parse(a.headers.get('Last-Modified') || ''); if (!(t >= ab)) return null; const u = URL.createObjectURL(await a.blob()); try { const i = new Image(); i.src = u; await i.decode(); return i; } finally { URL.revokeObjectURL(u); } };
-    for (let i = 0; i < 10; i++) { let b = null; try { b = await hol(2); } catch (e) {} if (b) { let a = null; try { a = await hol(1); } catch (e) {} return AUSSCHNITT(a || b, b); } if (Date.now() - ab > 60e3 && i > 1) break; await new Promise((r) => setTimeout(r, 1300)); }
+    for (let i = 0; i < 10; i++) { let b = null; try { b = await hol(2); } catch (e) {} if (b) { let a = null; try { a = await hol(1); } catch (e) {} return AUSSCHNITT(a || b, b, art !== 'person'); } if (Date.now() - ab > 60e3 && i > 1) break; await new Promise((r) => setTimeout(r, 1300)); }
     return null;
   }
   _bildId(id) { const so = this._hass && this._hass.states[id]; const u = so && so.attributes.entity_picture; return u ? u + (u.includes('?') ? '&' : '?') + 't=' + Date.now() : ''; }
