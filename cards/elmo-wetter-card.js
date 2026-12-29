@@ -1,3 +1,4 @@
+// elmo-wetter-card v5.06 (29.12.2026): Zeile "Sky-Weather KI" wieder in Monospace (Technik-Look, Wunsch Martin); Groessen bleiben; iPad-Variante v2.16.
 // elmo-wetter-card v5.05 (29.12.2026): Zeile "Sky-Weather KI" in Apple-Schrift statt Monospace (ELMO behaelt den Technik-Look), Buchstaben oben nicht mehr angeschnitten; iPad gross 10 px; 'FRAG MICH'/'NACHTBERICHT' fest so gross wie diese Zeile; iPad-Variante v2.15.
 // elmo-wetter-card v5.04 (29.12.2026): ELMO-Schriftzug 11 px, so gross wie die Uhr (iPad gross 12 px); iPad-Variante v2.14.
 // elmo-wetter-card v5.03 (29.12.2026): Uhr - Sonnenbogen in Tagesfarben (Rosa-Gold-Orange-Lila) bis zur Sonne, in der Daemmerung blaue Stunde ueber den ganzen Bogen, Sonne verglimmt glutrot unter dem Horizont (morgens gespiegelt); iPad-Variante v2.13.
@@ -238,6 +239,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v2.16 (29.12.2026): Zeile "Sky-Weather KI" wieder in Monospace (wie Desktop v5.06).
 // elmo-wetter-ipad v2.15 (29.12.2026): Zeile "Sky-Weather KI" in Apple-Schrift, gross 10 px statt 11 (wie Desktop v5.05).
 // elmo-wetter-ipad v2.14 (29.12.2026): ELMO-Schriftzug so gross wie die Uhr (gross: 12 px, wie Desktop v5.04).
 // elmo-wetter-ipad v2.13 (29.12.2026): Uhr - Sonnenbogen in Tagesfarben, blaue Stunde in der Daemmerung, Sonne glutrot unter dem Horizont (wie Desktop v5.03).
@@ -2862,7 +2864,7 @@ window.__ELMO_IPAD = {
           </span>
           <span class="elmo-glow-sweep" style="animation-delay:${elmoGlowDelay}s; --elmo-delay:${elmoGlowDelay}s;">ELMO</span><span class="elmo-live-dot" style="animation-delay:${elmoDotDelay}s;"></span>${clockHtml}
         </div>
-        <span class="elmo-sub" style="font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif; line-height:1.25; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; max-width:100%; opacity:0.75; margin-left:0px; margin-top:-1px; margin-bottom:-0.5px;">Sky·Weather KI<span style="opacity:0.5; margin:0 1px;">|</span>vor <wetter-ago-badge data-ts="${wetterLastUpdatedMs}"></wetter-ago-badge></span>
+        <span class="elmo-sub" style="line-height:1.25; word-spacing:-1px; letter-spacing:-0.2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; max-width:100%; opacity:0.75; margin-left:0px; margin-top:-1px; margin-bottom:-0.5px;">Sky·Weather KI<span style="opacity:0.5; margin:0 1px;">|</span>vor <wetter-ago-badge data-ts="${wetterLastUpdatedMs}"></wetter-ago-badge></span>
       </div>
 
     
@@ -5685,7 +5687,7 @@ let saunaHtml = '';
           </span>
           <span class="elmo-glow-sweep" style="animation-delay:${elmoGlowDelay}s; --elmo-delay:${elmoGlowDelay}s;">ELMO</span><span class="elmo-live-dot" style="animation-delay:${elmoDotDelay}s;"></span>${clockHtml}
         </div>
-        <span class="elmo-sub" style="font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif; line-height:1.25; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; max-width:100%; opacity:0.75; margin-left:0px; margin-top:-5px; margin-bottom:-1.25px;">Sky·Weather KI<span style="opacity:0.5; margin:0 1px;">|</span>vor <wetter-ago-badge data-ts="${wetterLastUpdatedMs}"></wetter-ago-badge></span>
+        <span class="elmo-sub" style="line-height:1.25; word-spacing:-1px; letter-spacing:-0.2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; max-width:100%; opacity:0.75; margin-left:0px; margin-top:-5px; margin-bottom:-1.25px;">Sky·Weather KI<span style="opacity:0.5; margin:0 1px;">|</span>vor <wetter-ago-badge data-ts="${wetterLastUpdatedMs}"></wetter-ago-badge></span>
       </div>
 
     
