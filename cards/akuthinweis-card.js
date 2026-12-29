@@ -1,3 +1,4 @@
+// akuthinweis-card v1.48 (29.12.2026): neu CO₂ hoch und Bad lüften (Schwellen wie die Push-Nachrichten, mit Zugriff „Raumdaten“); „Strom wieder da“ ist jetzt ein kurzer Hinweis (kopf-inhalte.js); „Licht aus“ meldet dorthin (Rückgängig)
 // akuthinweis-card v1.47 (29.12.2026): „Alle weg“ nennt aufgeklappt die Lampen je Raum; zweiter Tipp auf die Ueberschrift springt zum Bereich, ohne den Hinweis zu bestaetigen
 // akuthinweis-card v1.46 (29.12.2026): Person/Tier – im Kreis der Kopf-Kapsel steht das Foto vom Moment der Erkennung, auf die Stelle mit der Bewegung herangezoomt (statt Livebild)
 // akuthinweis-card v1.45 (29.12.2026): Texte in der Kopf-Kapsel neu – Titel und Zeile passen ohne „…“, nichts steht doppelt (z. B. „Kamera Garten“); aufgeklappt nur noch, was oben nicht schon steht
@@ -73,7 +74,7 @@
 const V = '1.44';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
-const RUHE = { test: 0, stromda: 1, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0, tier: 0, person_hof: 0, person_garten: 0, animal_hof: 0, animal_garten: 0, tuer: 1 };
+const RUHE = { test: 0, co2: 2, badfeucht: 2, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0, tier: 0, person_hof: 0, person_garten: 0, animal_hof: 0, animal_garten: 0, tuer: 1 };
 const RUHE_STD = 3;
 const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158', gelb: '#ffd60a', lila: '#bf5af2', info: '#aeaeb2', enyaq: 'rgb(64,200,224)' };
 
@@ -136,6 +137,7 @@ const SZ = [
 
 // ---------- Live-Regeln (demo: false) ----------
 const E = {
+  co2: 'sensor.wohnen_co2', badFeuchte: 'sensor.temperature_sensor_humidity_sensor',
   feed: 'sensor.smart_feed_state', einsatz: 'input_boolean.einsatz_feuerwehr',
   ups: 'sensor.ups_status', upsAkku: 'sensor.ups_batterie_ladung',
   persG: 'binary_sensor.garten_person_2', persH: 'binary_sensor.reolink_trackmix_poe_person',
@@ -179,7 +181,7 @@ const TONNEN = [
 // Karte je Sprungziel (Tag-Name im Dashboard); 'abfall' öffnet das Admin-Fenster
 // v1.16: Zustandstext wie in den HA-Kacheln (übersetzt), sonst Rohwert lesbar gemacht
 const deutsch = (h, id, roh) => { try { const so = h.states[id]; if (so && h.formatEntityState) { const t = h.formatEntityState(so); if (t && t !== roh) return t; } } catch (e) { /* egal */ } return String(roh).replace(/_/g, ' '); };
-const KARTEN = { Energie: 'energie-karte-card', Enyaq: 'enyaq-card', Heizung: 'warmwasser-row', 'Wäsche': 'waschmaschine-plan-card', Saugroboter: 'sauger-karte-card',
+const KARTEN = { Energie: 'energie-karte-card', Enyaq: 'enyaq-card', Raumklima: 'raumklima-karte-card', Heizung: 'warmwasser-row', 'Wäsche': 'waschmaschine-plan-card', Saugroboter: 'sauger-karte-card',
   Sauna: 'sauna-card', Wetterstation: 'wetterstation-liste-card', Wetter: 'wetter-karte-card', ELMO: 'elmo-wetter-card', 'Türen und Fenster': 'tueren-karte-card', Alarmanlage: 'alarm-kompakt-card', Licht: 'beleuchtung-card', Wasser: 'energie-karte-card' };
 
 const st = (h, e) => h.states[e];
@@ -243,9 +245,9 @@ const SOFORT = /^(einsatz|tuer|alarm|strom|regen|gewitterfenster|sturmfenster|wa
 const dringend = (m) => SOFORT.test(m.k) || (WETTER.test(m.k) && (m.c === C.rot || m.c === C.lila));
 // v1.42: zwei kurze Zeilen fuer die Kapsel (Platz fuer etwa 20 Zeichen)
 // v1.43: bleibt nach „Gesehen“ leise stehen, bis der Zustand weg ist
-const ZU_TUN = new Set(['waesche', 'waescheliegt', 'badfenster', 'gewitterfenster', 'regen', 'sturmfenster', 'tuer', 'enyaq', 'sauger', 'wasser', 'tonne', 'ladenab', 'strom']);
+const ZU_TUN = new Set(['waesche', 'waescheliegt', 'badfenster', 'gewitterfenster', 'regen', 'sturmfenster', 'tuer', 'enyaq', 'sauger', 'wasser', 'tonne', 'ladenab', 'strom', 'co2', 'badfeucht']);
 const NOCHMAL = new Set(['badfenster', 'gewitterfenster', 'regen', 'sturmfenster', 'tuer', 'wasser']);   // leuchten nach 30 Min. wieder
-const ERINNERN = { badfenster: [10, 20, 30, 60], gewitterfenster: [10, 20, 30, 60], regen: [10, 20, 30, 60], sturmfenster: [10, 20, 30, 60], tuer: [10, 20, 30, 60], wasser: [15, 30, 60], waesche: [30, 60, 120], waescheliegt: [30, 60, 120] };
+const ERINNERN = { badfenster: [10, 20, 30, 60], gewitterfenster: [10, 20, 30, 60], regen: [10, 20, 30, 60], sturmfenster: [10, 20, 30, 60], tuer: [10, 20, 30, 60], wasser: [15, 30, 60], waesche: [30, 60, 120], waescheliegt: [30, 60, 120], co2: [10, 20, 30, 60], badfeucht: [10, 20, 30, 60] };
 // v1.44: Knopf-Text → [kurzer Text, Symbol] fuer die Kapsel
 const SYMBOL = { 'Gesehen': ['Gesehen', 'mdi:check'], 'Ok': ['Ok', 'mdi:check'], 'Ok, mache ich zu': ['Mache ich zu', 'mdi:check'], 'Ok, stecke ich ein': ['Stecke ich ein', 'mdi:ev-plug-type2'], 'Ist gewollt': ['Ist gewollt', 'mdi:check'], 'Prüfe ich': ['Prüfe ich', 'mdi:magnify'],
   'Klima an': ['Klima an', 'mdi:car-defrost-front'], 'Heute nicht': ['Heute nicht', 'mdi:close'], 'Warmwasser zuschalten': ['Zuschalten', 'mdi:water-boiler'], 'Nicht nötig': ['Nicht nötig', 'mdi:close'], 'Licht aus': ['Licht aus', 'mdi:lightbulb-off-outline'], 'Passt so': ['Passt so', 'mdi:check'],
@@ -253,6 +255,8 @@ const SYMBOL = { 'Gesehen': ['Gesehen', 'mdi:check'], 'Ok': ['Ok', 'mdi:check'],
 const schluessel = (m) => m.sk || m.k;
 const stufe = (m) => (WETTER.test(m.k) || m.k === 'sturmfenster' || m.k === 'gewitterfenster' ? [C.gelb, C.wetter, C.rot, C.lila].indexOf(m.c) + 1 : 0);
 function zweizeilig(m) { return m.z || [m.t, m.s, '']; }   // v1.45: z = [Titel, Zeile, Zusatz] direkt an der Meldung
+// v1.48: Zugriffe wie im Dashboard (input_select.zugriff_<bereich>, Anfangsbuchstabe des HA-Benutzers)
+const darf = (h, b) => { const s = v(h, 'input_select.zugriff_' + b); if (s == null) return true; const u = String((h.user && h.user.name) || '').trim().charAt(0).toUpperCase(); return !u || String(s).split('+').includes(u); };
 function liveMeldungen(h) {
   const L = [], add = (m) => L.push(m), std = new Date().getHours() + new Date().getMinutes() / 60;
   const feed = v(h, E.feed);
@@ -287,6 +291,12 @@ function liveMeldungen(h) {
   if (feed === 'lightning' && !offen.length) add({ p: 6, k: 'blitz', z: ['Blitze erkannt', isNaN(n(h, E.blitzKm)) ? 'gerade eben' : `${f0(n(h, E.blitzKm))} km entfernt`, ''], a: heute() + Math.floor(std), c: blitzFarbe(n(h, E.blitzKm)), i: 'mdi:weather-lightning', kurz: 'Blitz', t: 'Blitze erkannt', s: `gerade eben${isNaN(n(h, E.blitzKm)) ? '' : ' · ' + f0(n(h, E.blitzKm)) + ' km entfernt'}`, sprung: 'ELMO' });
   if (feed === 'gust') { const g = n(h, E.boe); add({ p: 7, k: 'boe', z: [g >= 140 ? 'Extreme Böen' : g >= 120 ? 'Orkanböen' : g >= 105 ? 'Orkanartige Böen' : g >= 90 ? 'Schwere Böen' : 'Sturmböen', `${f0(g)} km/h`, ''], a: heute() + Math.floor(std / 3), c: g >= 140 ? C.lila : g >= 105 ? C.rot : C.wetter, i: 'mdi:weather-dust', kurz: f0(g), t: `${g >= 140 ? 'Extreme Orkanböen' : g >= 120 ? 'Orkanböen' : g >= 105 ? 'Orkanartige Böen' : g >= 90 ? 'Schwere Sturmböen' : 'Sturmböen'} ${f0(g)} km/h`, s: 'Wetterstation', sprung: 'Wetterstation' }); }
   if (feed === 'wind') { const w = n(h, E.wind); add({ p: 7, k: 'wind', z: [w >= 118 ? 'Orkan' : w >= 103 ? 'Orkanartig' : w >= 89 ? 'Schwerer Sturm' : 'Sturm', `${f0(w)} km/h`, ''], a: heute() + Math.floor(std / 3), c: w >= 118 ? C.lila : w >= 89 ? C.rot : C.wetter, i: 'mdi:windsock', kurz: f0(w), t: `${w >= 118 ? 'Orkan' : w >= 103 ? 'Orkanartiger Sturm' : w >= 89 ? 'Schwerer Sturm' : 'Sturm'} ${f0(w)} km/h`, s: 'Wetterstation', sprung: 'Wetterstation' }); }
+  // v1.48: 9 Lüften – CO₂ ab 1.100 ppm, Bad ab 75 % Feuchte (nicht, wenn das Fenster schon offen ist)
+  const co2 = n(h, E.co2), bf = n(h, E.badFeuchte);
+  if (darf(h, 'raumdaten') && co2 > 1100) add({ p: 9, k: 'co2', z: ['Bitte lüften', `CO₂ ${f0(co2)} ppm`, 'Wohnzimmer'], a: heute() + Math.floor(std / 3), c: co2 > 2000 ? C.rot : C.gelb, i: 'mdi:molecule-co2', kurz: 'CO₂', t: 'Bitte lüften', s: `CO₂ ${f0(co2)} ppm`,
+    sheet: { t: 'Bitte lüften', p: `Im Wohnzimmer sind es ${f0(co2)} ppm CO₂.`, m: 'Netatmo · ab 1.100 ppm', b: [['Ok']], ok: 'Ok' }, karte: 'Raumklima' });
+  if (darf(h, 'raumdaten') && bf > 75 && !an(h, E.bad)) add({ p: 9, k: 'badfeucht', z: ['Bad lüften', `Feuchte ${f0(bf)} %`, ''], a: heute() + Math.floor(std / 3), c: C.blau, i: 'mdi:water-percent', kurz: 'Bad', t: 'Bad lüften', s: `Luftfeuchte ${f0(bf)} %`,
+    sheet: { t: 'Bad lüften', p: `Die Luftfeuchte im Bad liegt bei ${f0(bf)} %.`, m: 'Bad · ab 75 %', b: [['Ok']], ok: 'Ok' }, karte: 'Raumklima' });
   // 8 Warmwasser unter 40 °C bei Warmwasser aus
   const pu = n(h, E.puffer);
   if (v(h, E.ww) === 'off' && pu < 40) add({ p: 8, k: 'warmwasser', z: ['Warmwasser aus', `Puffer nur ${f0(pu)} °C`, ''], a: heute(), c: C.gelb, i: 'mdi:water-boiler', kurz: `${f0(pu)}°`, t: 'Warmwasser unter 40 °C', s: `Solar-Puffer ${f0(pu)} °C · Warmwasser aus`,
@@ -319,8 +329,6 @@ function liveMeldungen(h) {
 
   // ---- v1.1 ----
   const tueren = [[E.haus, 'Haustür'], [E.garage, 'Garage'], [E.keller, 'Keller'], [E.balkon, 'Balkontür']].filter(x => an(h, x[0]));
-  // 1 Strom wieder da (30 Min.)
-  const sz = st(h, E.stromZurueck); if (sz && Date.now() - new Date(sz.state).getTime() < 30 * 60e3) add({ p: 1, k: 'stromda', z: ['Strom wieder da', `nach ${(sz.attributes || {}).dauer_min ?? '–'} Min.`, 'Die USV hat überbrückt.'], a: sz.state, c: C.gruen, i: 'mdi:transmission-tower', kurz: 'Strom', t: 'Strom wieder da', s: `Ausfall ${(sz.attributes || {}).dauer_min ?? '–'} Min. · USV hat überbrückt`, dauer: 60 });
   // 1 Alarm 1–5 Uhr nicht scharf, Tür offen
   if (std >= 1 && std < 5 && v(h, E.alarm) === 'disarmed' && tueren.length && !an(h, E.alarmWarten)) add({ p: 1, k: 'alarm', z: ['Alarm ist aus', offenKurz(tueren), `Um 1:00 Uhr sollte die Alarmanlage scharf schalten. ${offenLang(tueren)}`.trim()], a: heute(), c: C.rot, i: 'mdi:shield-lock-open-outline', kurz: 'Alarm', t: `Alarm nicht scharf – ${tueren.map(x => x[1]).join(', ')} offen`, s: 'Alarmanlage wartet',
     sheet: { t: 'Alarmanlage nicht scharf', p: `Um 1:00 Uhr sollte die Alarmanlage scharf schalten, aber ${tueren.map(x => x[1]).join(', ')} ${tueren.length > 1 ? 'sind' : 'ist'} offen.`, m: 'Alarm Nacht · Tür-Sensoren',
@@ -364,7 +372,7 @@ function liveMeldungen(h) {
       const raum = new Map(); lichter.forEach(x => { const [r, nm] = (BEL_LICHTER.get && BEL_LICHTER.get(x.entity_id)) || ['', '']; raum.set(r, [...(raum.get(r) || []), nm || x.attributes.friendly_name || 'Licht']); });
       const wo = [...[...raum].map(([r, L]) => (r ? r + ': ' : '') + L.join(', ')), offen.length && (lichter.length || offen.length > 1) ? `Offen: ${offen.map(x => x[1]).join(', ')}` : ''].filter(Boolean).join('\n');
       add({ p: 9, k: 'weg', z: ['Alle weg', lichter.length ? `${lichter.length} ${lichter.length > 1 ? 'Lichter' : 'Licht'}` + (offen.length ? ' + Fenster' : ' an') : offenKurz(offen), wo], a: heute() + Math.min(...pers.map(p => p.last_changed)).toString(), c: C.gelb, i: 'mdi:home-export-outline', kurz: lichter.length ? 'Licht' : 'Fenster', t: `Alle weg – ${was}`, s: 'niemand zu Hause',
-        sheet: { t: 'Niemand zu Hause', p: `${was}.`, m: 'Personen · Beleuchtung · Fenster', b: lichter.length ? [['Licht aus', hh => hh.callService('light', 'turn_off', { entity_id: lichter.map(x => x.entity_id) })], ['Passt so']] : [['Ok']], ok: lichter.length ? 'Licht aus' : 'Ok' }, karte: lichter.length ? 'Licht' : 'Türen und Fenster' }); }
+        sheet: { t: 'Niemand zu Hause', p: `${was}.`, m: 'Personen · Beleuchtung · Fenster', b: lichter.length ? [['Licht aus', hh => { const ids = lichter.map(x => x.entity_id); if (window.__kopfInhalte && window.__kopfInhalte.lichtAus) window.__kopfInhalte.lichtAus(ids); return hh.callService('light', 'turn_off', { entity_id: ids }); }], ['Passt so']] : [['Ok']], ok: lichter.length ? 'Licht aus' : 'Ok' }, karte: lichter.length ? 'Licht' : 'Türen und Fenster' }); }
   }
   // 12 Frost heute Nacht (16–22 Uhr, erster Frost seit 3 Tagen)
   const tn = n(h, E.tiefNacht), lf = st(h, E.letzterFrost), lfAlt = !lf || isNaN(new Date(lf.state).getTime()) || Date.now() - new Date(lf.state).getTime() > 3 * 86400e3;
