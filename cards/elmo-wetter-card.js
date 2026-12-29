@@ -1,3 +1,4 @@
+// elmo-wetter-card v5.08 (29.12.2026): Uhr - Sonnenbogen verschwindet, sobald es dunkel ist (unter -6 Grad, vorher leerer grauer Bogen); die Uhr sitzt dann auf Hoehe des ELMO-Schriftzugs, ab der Morgendaemmerung wieder unter dem Bogen; iPad-Variante v2.17.
 // elmo-wetter-card v5.07 (29.12.2026): Uhr – beim Minutenwechsel laeuft der ELMO-Verlauf einmal kurz von links nach rechts ueber die Ziffern (auch iPad).
 // elmo-wetter-card v5.06 (29.12.2026): Zeile "Sky-Weather KI" wieder in Monospace (Technik-Look, Wunsch Martin); Groessen bleiben; iPad-Variante v2.16.
 // elmo-wetter-card v5.05 (29.12.2026): Zeile "Sky-Weather KI" in Apple-Schrift statt Monospace (ELMO behaelt den Technik-Look), Buchstaben oben nicht mehr angeschnitten; iPad gross 10 px; 'FRAG MICH'/'NACHTBERICHT' fest so gross wie diese Zeile; iPad-Variante v2.15.
@@ -240,6 +241,7 @@
 // Neu zeichnen wie bisher: bei Aenderung der triggers_update-Entitaeten (u. a. sensor.time) und jede Minute.
 // Doppeltipp oeffnet die Wetter-Doku (Option doppeltipp, Standard /wetter-doku/wetter-template).
 /* === IPAD-VARIANTE (eingebaut aus elmo-wetter-ipad.js, tools/bundle-elmo.py) === */
+// elmo-wetter-ipad v2.17 (29.12.2026): Uhr - Sonnenbogen bei Dunkelheit ausgeblendet, Uhr dann auf Hoehe des ELMO-Schriftzugs (wie Desktop v5.08).
 // elmo-wetter-ipad v2.16 (29.12.2026): Zeile "Sky-Weather KI" wieder in Monospace (wie Desktop v5.06).
 // elmo-wetter-ipad v2.15 (29.12.2026): Zeile "Sky-Weather KI" in Apple-Schrift, gross 10 px statt 11 (wie Desktop v5.05).
 // elmo-wetter-ipad v2.14 (29.12.2026): ELMO-Schriftzug so gross wie die Uhr (gross: 12 px, wie Desktop v5.04).
@@ -2537,10 +2539,12 @@ window.__ELMO_IPAD = {
   const clkBody = clkIsDay
     ? clkTagDef + clkSunHtml
     : clkSunBelowHtml;
-  const clkArcSvg = `<svg width="${clkArcW * 1.1}" height="${8 * 1.1}" viewBox="0 0 ${clkArcW} 8" style="overflow:visible; flex:0 0 auto;"><line x1="0" y1="${clkArcBy}" x2="${clkArcW}" y2="${clkArcBy}" stroke="rgba(255,255,255,0.2)" stroke-width="0.6"/><path d="${clkArcPath}" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="0.9"/><path d="M2 ${clkArcBy} Q ${(2 + (clkArcW / 2 - 2) * clkArcF).toFixed(2)} ${(clkArcBy - 12 * clkArcF).toFixed(2)} ${clkArcX} ${clkArcY}" fill="none" stroke="${clkFillColor}" stroke-width="1.1"/>${clkBody}</svg>`;
+  const clkDunkel = !clkIsDay && clkDt >= 1;   // v5.08: alles grau -> kein Bogen, Uhr auf ELMO-Hoehe
+  const clkArcSvg = clkDunkel ? '' : `<svg width="${clkArcW * 1.1}" height="${8 * 1.1}" viewBox="0 0 ${clkArcW} 8" style="overflow:visible; flex:0 0 auto;"><line x1="0" y1="${clkArcBy}" x2="${clkArcW}" y2="${clkArcBy}" stroke="rgba(255,255,255,0.2)" stroke-width="0.6"/><path d="${clkArcPath}" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="0.9"/><path d="M2 ${clkArcBy} Q ${(2 + (clkArcW / 2 - 2) * clkArcF).toFixed(2)} ${(clkArcBy - 12 * clkArcF).toFixed(2)} ${clkArcX} ${clkArcY}" fill="none" stroke="${clkFillColor}" stroke-width="1.1"/>${clkBody}</svg>`;
   const clkBlinkDelay = (-(nowSec % 1)).toFixed(3);
   const clockHtml = `<style>
     .elmo-clk-w{position:absolute; right:-8px; top:-4px; display:flex;}
+    .elmo-clk-w.dunkel{top:0; bottom:0; align-items:center;}
     .elmo-clk{display:inline-flex; flex-direction:column; align-items:center; gap:1px;} /* v5.02: Bogen ueber den Ziffern */
     .elmo-clk-h{flex:0 0 auto; width:0; height:9.9px;} /* haelt die Zeilenhoehe */
     .elmo-clk-t{position:relative; display:inline-flex; flex-direction:column; font-family:Space Grotesk Variable, system-ui, sans-serif; font-size:9px; font-weight:600; color:rgba(255,255,255,0.35); font-variant-numeric:tabular-nums; line-height:1.1;}
@@ -2548,7 +2552,7 @@ window.__ELMO_IPAD = {
     @keyframes elmoClkBlink{0%,49%{opacity:1}50%,100%{opacity:0.15}}
     .elmo-clk-sunpulse{transform-box:fill-box; transform-origin:center; animation:elmoClkPulse 2.2s ease-in-out infinite;}
     @keyframes elmoClkPulse{0%,100%{transform:scale(1); opacity:0.92}50%{transform:scale(1.1); opacity:1}}
-  </style><span class="elmo-clk-w"><span class="elmo-clk">${clkArcSvg}<span class="elmo-clk-t"><span>${hours}<span class="elmo-clk-colon" style="animation-delay:${clkBlinkDelay}s;">:</span>${minutes}</span></span></span></span><span class="elmo-clk-h"></span>`;
+  </style><span class="elmo-clk-w${clkDunkel ? ' dunkel' : ''}"><span class="elmo-clk">${clkArcSvg}<span class="elmo-clk-t"><span>${hours}<span class="elmo-clk-colon" style="animation-delay:${clkBlinkDelay}s;">:</span>${minutes}</span></span></span></span><span class="elmo-clk-h"></span>`;
 
   const testActiveKeys = Object.keys(TEST).filter((k) => TEST[k] && k[0] !== '_');
   const testBadgeHtml = testActiveKeys.length ? `<div style="position:absolute; bottom:1px; left:2px; z-index:6; font-size:8px; line-height:1.2; color:#ff453a; background:rgba(0,0,0,0.55); padding:1px 4px; border-radius:4px; max-width:96%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">TEST: ${testActiveKeys.join(', ')}</div>` : '';
@@ -5360,10 +5364,12 @@ let saunaHtml = '';
   const clkBody = clkIsDay
     ? clkTagDef + clkSunHtml
     : clkSunBelowHtml;
-  const clkArcSvg = `<svg width="${clkArcW * 1.1}" height="${9 * 1.1}" viewBox="0 0 ${clkArcW} 9" style="overflow:visible; flex:0 0 auto;"><line x1="0" y1="${clkArcBy}" x2="${clkArcW}" y2="${clkArcBy}" stroke="rgba(255,255,255,0.2)" stroke-width="0.6"/><path d="${clkArcPath}" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1"/><path d="M2 ${clkArcBy} Q ${(2 + (clkArcW / 2 - 2) * clkArcF).toFixed(2)} ${(clkArcBy - 13 * clkArcF).toFixed(2)} ${clkArcX} ${clkArcY}" fill="none" stroke="${clkFillColor}" stroke-width="1.2"/>${clkBody}</svg>`;
+  const clkDunkel = !clkIsDay && clkDt >= 1;   // v5.08: alles grau -> kein Bogen, Uhr auf ELMO-Hoehe
+  const clkArcSvg = clkDunkel ? '' : `<svg width="${clkArcW * 1.1}" height="${9 * 1.1}" viewBox="0 0 ${clkArcW} 9" style="overflow:visible; flex:0 0 auto;"><line x1="0" y1="${clkArcBy}" x2="${clkArcW}" y2="${clkArcBy}" stroke="rgba(255,255,255,0.2)" stroke-width="0.6"/><path d="${clkArcPath}" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1"/><path d="M2 ${clkArcBy} Q ${(2 + (clkArcW / 2 - 2) * clkArcF).toFixed(2)} ${(clkArcBy - 13 * clkArcF).toFixed(2)} ${clkArcX} ${clkArcY}" fill="none" stroke="${clkFillColor}" stroke-width="1.2"/>${clkBody}</svg>`;
   const clkBlinkDelay = (-(nowSec % 1)).toFixed(3);
   const clockHtml = `<style>
     .elmo-clk-w{position:absolute; right:-8px; top:-4px; display:flex;}
+    .elmo-clk-w.dunkel{top:0; bottom:0; align-items:center;}
     .elmo-clk{display:inline-flex; flex-direction:column; align-items:center; gap:1px;} /* v5.02: Bogen ueber den Ziffern */
     .elmo-clk-h{flex:0 0 auto; width:0; height:11px;} /* haelt die Zeilenhoehe */
     .elmo-clk-t{position:relative; display:inline-flex; flex-direction:column; font-family:Space Grotesk Variable, system-ui, sans-serif; font-size:11px; font-weight:600; color:rgba(255,255,255,0.35); font-variant-numeric:tabular-nums; line-height:1.1;}
@@ -5371,7 +5377,7 @@ let saunaHtml = '';
     @keyframes elmoClkBlink{0%,49%{opacity:1}50%,100%{opacity:0.15}}
     .elmo-clk-sunpulse{transform-box:fill-box; transform-origin:center; animation:elmoClkPulse 2.2s ease-in-out infinite;}
     @keyframes elmoClkPulse{0%,100%{transform:scale(1); opacity:0.92}50%{transform:scale(1.1); opacity:1}}
-  </style><span class="elmo-clk-w"><span class="elmo-clk">${clkArcSvg}<span class="elmo-clk-t"><span>${hours}<span class="elmo-clk-colon" style="animation-delay:${clkBlinkDelay}s;">:</span>${minutes}</span></span></span></span><span class="elmo-clk-h"></span>`;
+  </style><span class="elmo-clk-w${clkDunkel ? ' dunkel' : ''}"><span class="elmo-clk">${clkArcSvg}<span class="elmo-clk-t"><span>${hours}<span class="elmo-clk-colon" style="animation-delay:${clkBlinkDelay}s;">:</span>${minutes}</span></span></span></span><span class="elmo-clk-h"></span>`;
 
   const testActiveKeys = Object.keys(TEST).filter((k) => TEST[k] && k[0] !== '_');
   const testBadgeHtml = testActiveKeys.length ? `<div style="position:absolute; bottom:1px; left:2px; z-index:6; font-size:8px; line-height:1.2; color:#ff453a; background:rgba(0,0,0,0.55); padding:1px 4px; border-radius:4px; max-width:96%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">TEST: ${testActiveKeys.join(', ')}</div>` : '';
