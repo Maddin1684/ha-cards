@@ -1,3 +1,4 @@
+// akuthinweis-card v1.47 (29.12.2026): „Alle weg“ nennt aufgeklappt die Lampen je Raum; zweiter Tipp auf die Ueberschrift springt zum Bereich, ohne den Hinweis zu bestaetigen
 // akuthinweis-card v1.46 (29.12.2026): Person/Tier – im Kreis der Kopf-Kapsel steht das Foto vom Moment der Erkennung, auf die Stelle mit der Bewegung herangezoomt (statt Livebild)
 // akuthinweis-card v1.45 (29.12.2026): Texte in der Kopf-Kapsel neu – Titel und Zeile passen ohne „…“, nichts steht doppelt (z. B. „Kamera Garten“); aufgeklappt nur noch, was oben nicht schon steht
 // akuthinweis-card v1.44 (28.12.2026): Knöpfe in der Kopf-Kapsel als Symbole mit kurzem Text (SYMBOL); „Alarm nicht scharf“ behält Zeilen mit vollem Text
@@ -168,7 +169,7 @@ const ZB_ROUTER = ['light.hangelampe_emilian', 'light.beleuchtung_schrank_schlaf
 const DAUERLICHT = new Set(['light.led_kerzen_flur']);   // v1.34: brennen gewollt die ganze Nacht – kein Licht-Hinweis
 let BEL_LICHTER = null;   // v1.27: Lampen der Beleuchtungs-Karte (rooms[].cards[].entity / rooms[].lights)
 function belSammeln(o, set) { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) { o.forEach(x => belSammeln(x, set)); return; }
-  if (o.type === 'custom:beleuchtung-card') { for (const r of o.rooms || []) { (r.lights || []).forEach(e => e && set.add(e)); (r.cards || []).forEach(k => k && k.entity && set.add(k.entity)); } return; }
+  if (o.type === 'custom:beleuchtung-card') { for (const r of o.rooms || []) { (r.lights || []).forEach(e => e && set.set(e, [r.name || '', ''])); (r.cards || []).forEach(k => k && k.entity && set.set(k.entity, [r.name || '', k.name || ''])); } return; }
   for (const k of Object.keys(o)) if (o[k] && typeof o[k] === 'object') belSammeln(o[k], set); }
 const PERSONEN = ['person.martin_alt', 'person.ramona', 'person.sabine'];
 const TONNEN = [
@@ -359,7 +360,10 @@ function liveMeldungen(h) {
   if (pers.length && pers.every(p => p.state !== 'home') && Math.min(...pers.map(p => Date.now() - new Date(p.last_changed).getTime())) >= 10 * 60e3) {
     const lichter = Object.entries(h.states).filter(([id, x]) => BEL_LICHTER && BEL_LICHTER.has(id) && !DAUERLICHT.has(id) && x.state === 'on').map(([id, x]) => Object.assign({ entity_id: id }, x));
     if (lichter.length || offen.length) { const was = [lichter.length ? `${lichter.length === 1 ? (lichter[0].attributes.friendly_name || 'Licht') + ' an' : lichter.length + ' Lichter an'}` : '', offen.length ? `${offen.map(x => x[1]).join(', ')} offen` : ''].filter(Boolean).join(' · ');
-      add({ p: 9, k: 'weg', z: ['Alle weg', lichter.length ? `${lichter.length} ${lichter.length > 1 ? 'Lichter' : 'Licht'}` + (offen.length ? ' + Fenster' : ' an') : offenKurz(offen), lichter.length === 1 || offen.length > 1 || (lichter.length && offen.length) ? `${was}.` : ''], a: heute() + Math.min(...pers.map(p => p.last_changed)).toString(), c: C.gelb, i: 'mdi:home-export-outline', kurz: lichter.length ? 'Licht' : 'Fenster', t: `Alle weg – ${was}`, s: 'niemand zu Hause',
+      // v1.47: welche Lampen? je Raum eine Zeile (Raum und Name wie in der Beleuchtungs-Karte)
+      const raum = new Map(); lichter.forEach(x => { const [r, nm] = (BEL_LICHTER.get && BEL_LICHTER.get(x.entity_id)) || ['', '']; raum.set(r, [...(raum.get(r) || []), nm || x.attributes.friendly_name || 'Licht']); });
+      const wo = [...[...raum].map(([r, L]) => (r ? r + ': ' : '') + L.join(', ')), offen.length && (lichter.length || offen.length > 1) ? `Offen: ${offen.map(x => x[1]).join(', ')}` : ''].filter(Boolean).join('\n');
+      add({ p: 9, k: 'weg', z: ['Alle weg', lichter.length ? `${lichter.length} ${lichter.length > 1 ? 'Lichter' : 'Licht'}` + (offen.length ? ' + Fenster' : ' an') : offenKurz(offen), wo], a: heute() + Math.min(...pers.map(p => p.last_changed)).toString(), c: C.gelb, i: 'mdi:home-export-outline', kurz: lichter.length ? 'Licht' : 'Fenster', t: `Alle weg – ${was}`, s: 'niemand zu Hause',
         sheet: { t: 'Niemand zu Hause', p: `${was}.`, m: 'Personen · Beleuchtung · Fenster', b: lichter.length ? [['Licht aus', hh => hh.callService('light', 'turn_off', { entity_id: lichter.map(x => x.entity_id) })], ['Passt so']] : [['Ok']], ok: lichter.length ? 'Licht aus' : 'Ok' }, karte: lichter.length ? 'Licht' : 'Türen und Fenster' }); }
   }
   // 12 Frost heute Nacht (16–22 Uhr, erster Frost seit 3 Tagen)
@@ -477,7 +481,7 @@ class AkuthinweisCard extends HTMLElement {
     this._lp = jetzt; this._pruefe();
   }
   async _ladeLichter() { this._belT = Date.now();
-    try { const cfg = await this._hass.connection.sendMessagePromise({ type: 'lovelace/config', url_path: 'lovelace' }); const set = new Set(); belSammeln(cfg, set); if (set.size) BEL_LICHTER = set; } catch (e) { this._belT = Date.now() - 540e3; } }
+    try { const cfg = await this._hass.connection.sendMessagePromise({ type: 'lovelace/config', url_path: 'lovelace' }); const set = new Map(); belSammeln(cfg, set); if (set.size) BEL_LICHTER = set; } catch (e) { this._belT = Date.now() - 540e3; } }
   // gesehen je Benutzer in den HA-Benutzerdaten (gilt auf allen Geräten dieses Benutzers)
   async _ladeSeen() { this._seenGeladen = true;
     try { const r = await this._hass.connection.sendMessagePromise({ type: 'frontend/get_user_data', key: 'akuthinweis_gesehen' }); const S = this._seen || {}, F = (r && r.value) || {}; for (const k of Object.keys(S)) if (!F[k] || (S[k].t || 0) >= (F[k].t || 0)) F[k] = S[k]; this._seen = F; } catch (e) { this._seen = this._seen || {}; }
@@ -522,9 +526,10 @@ class AkuthinweisCard extends HTMLElement {
   }
   _fuerKapsel(m, leise) { const [t, s, rest] = zweizeilig(m), x = m.sheet, ziel = m.sprung || m.karte, er = ERINNERN[m.k], kn = leise ? [['Ausblenden', 'aus']] : x ? x.b.map((q, j) => [q[0], 'knopf', j]) : [['Gesehen', 'gesehen']];
     if (ziel && (leise || !x)) kn.push([ziel === 'abfall' ? 'Zum Kalender' : 'Zur Karte', 'karte']); if (!leise && !er) kn.push(['Später', 'spaeter']);
-    return { id: m.k + '|' + m.a, c: m.c, i: m.i, t, s, p: rest, so: !leise && dringend(m), leise: !!leise, liste: m.k === 'alarm', erinnern: er, kam: !!m.kam, bild: m.kam ? (spaeter) => this._erkannt(m, spaeter) : null, knoepfe: kn.map(([q, art, j]) => { const y = SYMBOL[q] || []; return [y[0] || q, art, j, y[1]]; }), tu: (art, j, letzter) => this._tuKapsel(m, art, j, letzter) }; }
+    return { id: m.k + '|' + m.a, c: m.c, i: m.i, t, s, p: rest, so: !leise && dringend(m), leise: !!leise, liste: m.k === 'alarm', ziel: !!ziel, erinnern: er, kam: !!m.kam, bild: m.kam ? (spaeter) => this._erkannt(m, spaeter) : null, knoepfe: kn.map(([q, art, j]) => { const y = SYMBOL[q] || []; return [y[0] || q, art, j, y[1]]; }), tu: (art, j, letzter) => this._tuKapsel(m, art, j, letzter) }; }
   _tuKapsel(m, art, j, letzter) {
     const danach = () => setTimeout(() => this._pruefe(), 60), gesehen = ZU_TUN.has(m.k) ? { l: 1, e: NOCHMAL.has(m.k) ? Date.now() + 30 * 60e3 : undefined } : {};
+    if (art === 'zeigen') { this._springeLive({ sprung: m.sprung || m.karte }); return ''; }   // v1.47: nur hinspringen, Hinweis bleibt stehen
     if (art === 'kam') { this._stream(m); danach(); return ''; }
     if (art === 'spaeter') { (this._spaeter = this._spaeter || new Map()).set(m.k + '|' + m.a, stufe(m)); danach(); return 'Kommt später wieder'; }
     if (art === 'aus') { this._merke(m, { x: 1 }); danach(); return 'Ausgeblendet'; }
