@@ -1,3 +1,4 @@
+// kopf-leiste v4.6 (29.12.2026): langes Druecken bei offenem Bereichs-Raster klappt das Raster zu und oeffnet dann das Menue (lagen uebereinander)
 // kopf-leiste v4.5 (29.12.2026): Bereichsname, sein Symbol und das Raster-Symbol im selben Ton wie die Seiten-Symbole (Weiss 78 %); reinweiss nur die aktive Seite und Hinweise
 // kopf-leiste v4.4 (29.12.2026): Bereichsname rollt beim Wechsel (alter Name hinaus, neuer nach; Richtung wie das Scrollen), zwei Ebenen .nm im Wechsel; Menue beim langen Druecken mit "Einstellungen" (nur Admin)
 // kopf-leiste v4.3 (29.12.2026): Wechsel Seiten <-> Hinweis beim Scrollen ruhiger – Breite bleibt am iPad stehen, Inhalte blenden nur noch ueber (ohne Unschaerfe, nichts wird abgeschnitten), Raster-Symbol neben dem Hinweis als eigenes Element (.ra), Leuchten atmet ohne var()
@@ -106,7 +107,8 @@
       k.addEventListener('pointerup', los); k.addEventListener('pointercancel', los); k.addEventListener('contextmenu', (e) => { e.preventDefault(); if (e.pointerType === 'mouse' || e.button === 2) { clearTimeout(lt); if (!this._offen && !this._auf) this._menue(); } }); }
 
     // ---- Menue (langer Druck): ersetzt Seitenleisten-Knopf und drei Punkte ----
-    _menue() { const R = this._root, h = this._hass(), L = [], ev = (n) => R.dispatchEvent(new CustomEvent(n, { bubbles: true, composed: true, detail: {} })), fn = (n) => typeof R[n] === 'function';
+    _menue() { if (this._rh && this._az) { this._az.zu(); clearTimeout(this._mw); this._mw = setTimeout(() => { if (this.isConnected && !this._rh && !this._offen) this._menue(); }, 330); return; } // offenes Bereichs-Raster erst zuklappen
+      const R = this._root, h = this._hass(), L = [], ev = (n) => R.dispatchEvent(new CustomEvent(n, { bubbles: true, composed: true, detail: {} })), fn = (n) => typeof R[n] === 'function';
       L.push(['mdi:bell-outline', 'Benachrichtigungen', () => ev('hass-show-notifications'), this._neues], ['mdi:menu', 'Seitenleiste', () => ev('hass-toggle-menu')]);
       if (fn('_showQuickBar')) L.push(['mdi:magnify', 'Suche', () => R._showQuickBar()]);
       if (fn('_showVoiceCommandDialog') && h && h.config && (h.config.components || []).includes('conversation')) L.push(['mdi:comment-processing-outline', 'Assist', () => R._showVoiceCommandDialog()]);
