@@ -1,3 +1,4 @@
+// schnellwahl-card v4.48 (29.12.2026): Ueberschriften gehen in die Kopf-Kapsel ueber – unter der Kopfzeile blenden sie kleiner werdend aus (nur Umschalten, keine Rechnung je Scrollschritt)
 // schnellwahl-card v4.47 (29.12.2026): eigene Kopf-Pille blitzt beim Oeffnen nicht mehr auf, bevor die Kopf-Kapsel sie ersetzt
 // schnellwahl-card v4.46 (28.12.2026): Raster in der Kopf-Kapsel wird passend zur Kapsel aufgedeckt (kein Ruckeln); Leuchten aktiver Kacheln startet erst danach
 // schnellwahl-card v4.45 (28.12.2026): auch auf dem iPhone in der Kopf-Kapsel (modus: pille, pille_pos: kopf; Raster dort 4 Spalten). Daumen-Kapsel archiviert: modus: knopf holt sie unveraendert zurueck
@@ -435,7 +436,7 @@
       const hs = deepAll(view, 'HUI-HEADING-CARD').filter((e) => e.isConnected && e.getClientRects().length).map((e) => {
         const c = e._config || e.config || {}; return { el: e, heading: String(c.heading || '').trim(), icon: c.icon || '' };
       });
-      const I = this._items();
+      this._hsA = hs.map((h) => h.el); const I = this._items();
       if (!I) return hs.filter((h) => h.heading).map((h) => ({ el: h.el, name: h.heading }));
       return I.map((x) => {
         const m = hs.find((h) => (x.heading && h.heading.toLowerCase() === String(x.heading).toLowerCase()) || (x.icon && h.icon === x.icon))
@@ -453,6 +454,10 @@
       }
       return this._tg || [];
     }
+    // v4.48: Ueberschrift ausblenden, sobald sie unter die Kapsel laeuft (deren Name rollt dann schon)
+    _ueb(hb) { const K = window.__kopfLeiste, an = this._inK && !!K && K.nimmt(), L = (this._hsA || []).filter((e) => e.isConnected); if (!hb && an) return;
+      L.map((e) => [e, an ? e.getBoundingClientRect().bottom : 1e9]).forEach(([e, u]) => { const z = u < hb + (e._ueb ? 20 : 14); if (z === !!e._ueb) return; e._ueb = z;
+        if (!e._uebS) { e._uebS = true; e.style.transition = 'opacity .25s, transform .35s cubic-bezier(.32,.72,0,1)'; e.style.transformOrigin = 'left bottom'; } e.style.opacity = z ? '0' : ''; e.style.transform = z ? 'scale(.86)' : ''; }); }
     _headerBottom() {
       const root = ancestor(this, ['HUI-ROOT']); const hd = root && root.shadowRoot && (root.shadowRoot.querySelector('.header') || root.shadowRoot.querySelector('.toolbar'));
       if (!hd) return 0; const b = hd.getBoundingClientRect(); return b.height && b.bottom > 0 ? b.bottom : 0;
@@ -527,7 +532,7 @@
       const r = this._P && this._P.shadowRoot; if (!r) return;
       const bar = r.getElementById('bar'); if (!bar) return;
       if (this._kopf()) this._anK();
-      const hb = this._headerBottom(), vh = ancestor(this, ['HUI-VIEW-HEADER']), vw = ancestor(this, ['HUI-SECTIONS-VIEW', 'HUI-MASONRY-VIEW', 'HUI-VIEW']);
+      const hb = this._headerBottom(); this._ueb(hb); const vh = ancestor(this, ['HUI-VIEW-HEADER']), vw = ancestor(this, ['HUI-SECTIONS-VIEW', 'HUI-MASONRY-VIEW', 'HUI-VIEW']);
       const p = (vh || vw || document.body).getBoundingClientRect();
       // v1.3: einblenden, sobald die Szenen-Chips (Kopfbereich der Ansicht) unter der Kopfzeile verschwunden sind; mittig unter der Kopfzeile
       const show = (vh ? p.bottom < hb + 2 : window.scrollY > 80) && p.width > 0 && !!(this._tg || this._targets()).length && this.isConnected;
