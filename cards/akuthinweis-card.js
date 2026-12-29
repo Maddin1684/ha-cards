@@ -1,3 +1,4 @@
+// akuthinweis-card v1.46 (29.12.2026): Person/Tier – im Kreis der Kopf-Kapsel steht das Foto vom Moment der Erkennung, auf die Stelle mit der Bewegung herangezoomt (statt Livebild)
 // akuthinweis-card v1.45 (29.12.2026): Texte in der Kopf-Kapsel neu – Titel und Zeile passen ohne „…“, nichts steht doppelt (z. B. „Kamera Garten“); aufgeklappt nur noch, was oben nicht schon steht
 // akuthinweis-card v1.44 (28.12.2026): Knöpfe in der Kopf-Kapsel als Symbole mit kurzem Text (SYMBOL); „Alarm nicht scharf“ behält Zeilen mit vollem Text
 // akuthinweis-card v1.43 (28.12.2026): iPad/Desktop wie iPhone in der Kopf-Kapsel (Banner/Pille nur noch als Rückfall, z. B. im Bearbeitungsmodus). „Gesehen“ bei Dingen, die jemand erledigen muss (ZU_TUN): leuchtet nicht mehr, bleibt aber
@@ -211,6 +212,21 @@ const kw = (w) => (w / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 
 const HALTE = 3 * 60e3, BESUCH = {};
 // v1.36: echter Zeitpunkt der letzten Erkennung (automation.kamera_erkennung_zeitstempel_speichern) – übersteht HA-Neustarts
 const ZULETZT = { [E.persH]: 'input_datetime.kamera_hof_person_zuletzt', [E.tierH]: 'input_datetime.kamera_hof_tier_zuletzt', [E.persG]: 'input_datetime.kamera_garten_person_zuletzt', [E.tierG]: 'input_datetime.kamera_garten_tier_zuletzt' };
+// v1.46: Wo bewegt sich etwas? Beide Fotos klein vergleichen (Raster 32 x 18, oben die Kamera-Schrift auslassen), groesster zusammenhaengender Fleck = Ausschnitt.
+// Bewegt sich nichts oder fast alles (Licht, Umschalten auf Infrarot), kommt das ganze Bild. Ergebnis: quadratisches Bild fuer den Kreis.
+function AUSSCHNITT(a, b) {
+  const GW = 32, GH = 18, F = 6, w = GW * F, h = GH * F, malen = (i) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0, w, h); return x.getImageData(0, 0, w, h).data; };
+  const W = a.naturalWidth, H = a.naturalHeight, A = malen(a), B = malen(b), Z = new Float32Array(GW * GH);
+  for (let y = Math.ceil(h * 0.09); y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, d = (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2])) / 3; if (d > 24) Z[Math.floor(y / F) * GW + Math.floor(x / F)] += 1; }
+  const an = [...Z].map((z) => z >= 5), n = an.filter(Boolean).length; let cx = W / 2, cy = H / 2, k = H, best = null;
+  if (n && n < GW * GH * 0.3) { const war = new Set(); an.forEach((ja, s0) => { if (!ja || war.has(s0)) return; const Q = [s0], f = { m: 0, x0: 99, x1: 0, y0: 99, y1: 0 }; war.add(s0);
+      while (Q.length) { const s = Q.pop(), x = s % GW, y = (s - x) / GW; f.m += Z[s]; f.x0 = Math.min(f.x0, x); f.x1 = Math.max(f.x1, x); f.y0 = Math.min(f.y0, y); f.y1 = Math.max(f.y1, y);
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const X = x + dx, Y = y + dy, t = Y * GW + X; if (X >= 0 && X < GW && Y >= 0 && Y < GH && an[t] && !war.has(t)) { war.add(t); Q.push(t); } } }
+      if (!best || f.m > best.m) best = f; }); }
+  if (best && best.m >= 8) { const sx = W / GW, sy = H / GH; cx = ((best.x0 + best.x1 + 1) / 2) * sx; cy = ((best.y0 + best.y1 + 1) / 2) * sy; k = Math.min(H, Math.max(H * 0.3, 1.35 * Math.max((best.x1 - best.x0 + 1) * sx, (best.y1 - best.y0 + 1) * sy))); }
+  const x = Math.max(0, Math.min(W - k, cx - k / 2)), y = Math.max(0, Math.min(H - k, cy - k / 2)), c = document.createElement('canvas'); c.width = c.height = 144; c.getContext('2d').drawImage(a, x, y, k, k, 0, 0, 144, 144);
+  return c.toDataURL('image/jpeg', 0.85);
+}
 function besuch(h, e, feedAn) {
   const s = st(h, e); if (!s) return null; const on = s.state === 'on' || feedAn, jetzt = Date.now();
   const z = (((st(h, ZULETZT[e]) || {}).attributes || {}).timestamp || 0) * 1000;
@@ -506,7 +522,7 @@ class AkuthinweisCard extends HTMLElement {
   }
   _fuerKapsel(m, leise) { const [t, s, rest] = zweizeilig(m), x = m.sheet, ziel = m.sprung || m.karte, er = ERINNERN[m.k], kn = leise ? [['Ausblenden', 'aus']] : x ? x.b.map((q, j) => [q[0], 'knopf', j]) : [['Gesehen', 'gesehen']];
     if (ziel && (leise || !x)) kn.push([ziel === 'abfall' ? 'Zum Kalender' : 'Zur Karte', 'karte']); if (!leise && !er) kn.push(['Später', 'spaeter']);
-    return { id: m.k + '|' + m.a, c: m.c, i: m.i, t, s, p: rest, so: !leise && dringend(m), leise: !!leise, liste: m.k === 'alarm', erinnern: er, kam: !!m.kam, bild: m.kam ? () => this._bildId(m.kam) : null, knoepfe: kn.map(([q, art, j]) => { const y = SYMBOL[q] || []; return [y[0] || q, art, j, y[1]]; }), tu: (art, j, letzter) => this._tuKapsel(m, art, j, letzter) }; }
+    return { id: m.k + '|' + m.a, c: m.c, i: m.i, t, s, p: rest, so: !leise && dringend(m), leise: !!leise, liste: m.k === 'alarm', erinnern: er, kam: !!m.kam, bild: m.kam ? (spaeter) => this._erkannt(m, spaeter) : null, knoepfe: kn.map(([q, art, j]) => { const y = SYMBOL[q] || []; return [y[0] || q, art, j, y[1]]; }), tu: (art, j, letzter) => this._tuKapsel(m, art, j, letzter) }; }
   _tuKapsel(m, art, j, letzter) {
     const danach = () => setTimeout(() => this._pruefe(), 60), gesehen = ZU_TUN.has(m.k) ? { l: 1, e: NOCHMAL.has(m.k) ? Date.now() + 30 * 60e3 : undefined } : {};
     if (art === 'kam') { this._stream(m); danach(); return ''; }
@@ -644,6 +660,19 @@ class AkuthinweisCard extends HTMLElement {
   _kam(wo) {
     const st = this._hass && this._hass.states; if (!st) return '';
     return (this._c.kameras && this._c.kameras[wo]) || Object.keys(st).find(e => e.startsWith('camera.') && e.includes(wo) && st[e].attributes.entity_picture) || '';
+  }
+  // v1.46: Foto vom Moment der Erkennung (Automation „Kamera Erkennung Foto“, zwei Fotos im Abstand von 2 s); bis es da ist, das Livebild
+  _erkannt(m, spaeter) {
+    const M = this._fotos = this._fotos || new Map(), id = m.k + '|' + m.a, f = M.get(id); if (f && f.url) return f.url;
+    if (f) f.cb = spaeter; else { const n = { cb: spaeter }; M.set(id, n); this._holFoto(m).then((u) => { if (u) { n.url = u; if (n.cb) n.cb(u); } else M.delete(id); }).catch(() => M.delete(id)); if (M.size > 6) M.delete(M.keys().next().value); }
+    return this._bildId(m.kam);
+  }
+  async _holFoto(m) {
+    const [art, ort] = m.k.split('_'), basis = `media-source://media_source/local/kamera_ki/erkannt_${ort}_${art === 'person' ? 'person' : 'tier'}_`, ab = new Date(m.a).getTime() - 3000;
+    const hol = async (nr) => { const r = await this._hass.callWS({ type: 'media_source/resolve_media', media_content_id: basis + nr + '.jpg', expires: 60 }), a = await fetch(r.url, { cache: 'no-store' }); if (!a.ok) return null;
+      const t = Date.parse(a.headers.get('Last-Modified') || ''); if (!(t >= ab)) return null; const u = URL.createObjectURL(await a.blob()); try { const i = new Image(); i.src = u; await i.decode(); return i; } finally { URL.revokeObjectURL(u); } };
+    for (let i = 0; i < 10; i++) { let b = null; try { b = await hol(2); } catch (e) {} if (b) { let a = null; try { a = await hol(1); } catch (e) {} return AUSSCHNITT(a || b, b); } if (Date.now() - ab > 60e3 && i > 1) break; await new Promise((r) => setTimeout(r, 1300)); }
+    return null;
   }
   _bildId(id) { const so = this._hass && this._hass.states[id]; const u = so && so.attributes.entity_picture; return u ? u + (u.includes('?') ? '&' : '?') + 't=' + Date.now() : ''; }
   _bild(wo) {   // Live-Standbild der Kamera (entity_picture mit Token), Kamera per Name gesucht
