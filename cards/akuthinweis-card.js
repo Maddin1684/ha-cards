@@ -1,3 +1,4 @@
+// akuthinweis-card v1.49 (29.12.2026): alle Hinweise beachten die Zugriffe des Dashboards (RECHT je Meldung, samt Oberbereich); Einsatz, Rauch, Stromausfall und Wasser-Dauerlauf sehen alle. Ohne Türen-Zugriff zählen offene Fenster nicht mit (Gewitter-Hinweis bleibt), ohne Licht-Zugriff kommt „Alle weg“ ohne Lampen
 // akuthinweis-card v1.48 (29.12.2026): neu CO₂ hoch und Bad lüften (Schwellen wie die Push-Nachrichten, mit Zugriff „Raumdaten“); „Strom wieder da“ ist jetzt ein kurzer Hinweis (kopf-inhalte.js); „Licht aus“ meldet dorthin (Rückgängig)
 // akuthinweis-card v1.47 (29.12.2026): „Alle weg“ nennt aufgeklappt die Lampen je Raum; zweiter Tipp auf die Ueberschrift springt zum Bereich, ohne den Hinweis zu bestaetigen
 // akuthinweis-card v1.46 (29.12.2026): Person/Tier – im Kreis der Kopf-Kapsel steht das Foto vom Moment der Erkennung, auf die Stelle mit der Bewegung herangezoomt (statt Livebild)
@@ -257,8 +258,15 @@ const stufe = (m) => (WETTER.test(m.k) || m.k === 'sturmfenster' || m.k === 'gew
 function zweizeilig(m) { return m.z || [m.t, m.s, '']; }   // v1.45: z = [Titel, Zeile, Zusatz] direkt an der Meldung
 // v1.48: Zugriffe wie im Dashboard (input_select.zugriff_<bereich>, Anfangsbuchstabe des HA-Benutzers)
 const darf = (h, b) => { const s = v(h, 'input_select.zugriff_' + b); if (s == null) return true; const u = String((h.user && h.user.name) || '').trim().charAt(0).toUpperCase(); return !u || String(s).split('+').includes(u); };
+// v1.49: welcher Bereich gehoert zu welcher Meldung (wie die Karte im Dashboard sichtbar ist). Nicht aufgefuehrt = alle sehen es: einsatz, strom, wasser, rauch
+const TUER = ['sicherheit', 'sicherheit_turen'], HIMMEL = ['wetterdaten', 'wetter_elm'], STATION = ['wetterdaten', 'wetter_station'], KAMERA = ['sicherheit', 'sicherheit_kamera'], ENYAQ = ['enyaq'];
+const RECHT = { person_hof: KAMERA, person_garten: KAMERA, animal_hof: KAMERA, animal_garten: KAMERA, tuer: TUER, badfenster: TUER, gewitterfenster: TUER, regen: TUER, sturmfenster: TUER, alarm: ['sicherheit', 'sicherheit_alarm'],
+  blitz: HIMMEL, gewitterkommt: HIMMEL, glaette: HIMMEL, nebel: HIMMEL, frostnacht: HIMMEL, regenbogen: HIMMEL, boe: STATION, wind: STATION, uv: STATION, iss: STATION, polar: STATION, pegel: STATION,
+  co2: ['raumdaten'], badfeucht: ['raumdaten'], warmwasser: ['haustechnik'], zigbee: ['haustechnik'], zigbeeweg: ['haustechnik'], enyaq: ENYAQ, enyaqmorgen: ENYAQ, ladenab: ENYAQ, ladenfertig: ENYAQ, sauger: ['haussteuerung', 'haussteuerung_sauger'],
+  netz: ['energie'], pv: ['energie'], waesche: ['wasche', 'wasche_waschmaschine'], waescheliegt: ['wasche', 'wasche_waschmaschine'], tonne: ['abfall'], saunabereit: ['smart_spa'] };
+const duerfen = (h, L) => (L || []).every(b => darf(h, b));
 function liveMeldungen(h) {
-  const L = [], add = (m) => L.push(m), std = new Date().getHours() + new Date().getMinutes() / 60;
+  const L = [], add = (m) => { if (duerfen(h, RECHT[m.k])) L.push(m); }, tuerOk = duerfen(h, TUER), std = new Date().getHours() + new Date().getMinutes() / 60;
   const feed = v(h, E.feed);
   // v1.30: Testmeldung (input_boolean.akut_test) entfernt – erschien als „Test“ statt der echten Person-Meldung
   // 0 Einsatz
@@ -284,7 +292,7 @@ function liveMeldungen(h) {
   const bb = an(h, E.bad) ? echtMs(h, E.bad) : null, bs = Date.now() - bb;
   if (bb !== null && bs >= 10 * 60e3 && tA < 8) add({ p: 5, k: 'badfenster', z: ['Badfenster offen', `${dk(bs)} · ${f0(tA)} °C`, ''], a: new Date(bb).toISOString(), c: C.blau, i: 'mdi:window-open-variant', kurz: 'Bad', t: 'Badfenster schließen', s: `${dauer(bs)} offen · draußen ${tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C`,
     sheet: { t: 'Badfenster schließen', p: `Das Badfenster ist ${dauer(bs)} offen, draußen sind es ${tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C.`, m: 'Badfenster · unter 8 °C', b: [['Ok, mache ich zu']], ok: 'Ok' }, karte: 'Türen und Fenster' });
-  const offen = [[E.bad, 'Badfenster'], [E.balkon, 'Balkontür']].filter(x => an(h, x[0]));
+  const offen = [[E.bad, 'Badfenster'], [E.balkon, 'Balkontür']].filter(x => tuerOk && an(h, x[0]));
   if (feed === 'lightning' && offen.length) add({ p: 5, k: 'gewitterfenster', z: ['Gewitter', offenKurz(offen), [isNaN(n(h, E.blitzKm)) ? '' : `Blitz etwa ${f0(n(h, E.blitzKm))} km entfernt.`, offenLang(offen)].filter(Boolean).join(' ')], a: heute() + Math.floor(std), c: blitzFarbe(n(h, E.blitzKm)), i: 'mdi:weather-lightning', kurz: 'Fenster', t: `Gewitter – ${offen.map(x => x[1]).join(' und ')} offen`, s: `Blitz${isNaN(n(h, E.blitzKm)) ? '' : ' · ca. ' + f0(n(h, E.blitzKm)) + ' km'}`,
     sheet: { t: 'Gewitter in der Nähe', p: `${offen.map(x => x[1]).join(' und ')} ${offen.length > 1 ? 'sind' : 'ist'} offen.`, m: 'Blitzsensor · Fenster', b: [['Ok, mache ich zu']], ok: 'Ok' }, karte: 'Türen und Fenster' });
   // 6/7 Blitz, Böen, Wind (bisherige Logik)
@@ -293,9 +301,9 @@ function liveMeldungen(h) {
   if (feed === 'wind') { const w = n(h, E.wind); add({ p: 7, k: 'wind', z: [w >= 118 ? 'Orkan' : w >= 103 ? 'Orkanartig' : w >= 89 ? 'Schwerer Sturm' : 'Sturm', `${f0(w)} km/h`, ''], a: heute() + Math.floor(std / 3), c: w >= 118 ? C.lila : w >= 89 ? C.rot : C.wetter, i: 'mdi:windsock', kurz: f0(w), t: `${w >= 118 ? 'Orkan' : w >= 103 ? 'Orkanartiger Sturm' : w >= 89 ? 'Schwerer Sturm' : 'Sturm'} ${f0(w)} km/h`, s: 'Wetterstation', sprung: 'Wetterstation' }); }
   // v1.48: 9 Lüften – CO₂ ab 1.100 ppm, Bad ab 75 % Feuchte (nicht, wenn das Fenster schon offen ist)
   const co2 = n(h, E.co2), bf = n(h, E.badFeuchte);
-  if (darf(h, 'raumdaten') && co2 > 1100) add({ p: 9, k: 'co2', z: ['Bitte lüften', `CO₂ ${f0(co2)} ppm`, 'Wohnzimmer'], a: heute() + Math.floor(std / 3), c: co2 > 2000 ? C.rot : C.gelb, i: 'mdi:molecule-co2', kurz: 'CO₂', t: 'Bitte lüften', s: `CO₂ ${f0(co2)} ppm`,
+  if (co2 > 1100) add({ p: 9, k: 'co2', z: ['Bitte lüften', `CO₂ ${f0(co2)} ppm`, 'Wohnzimmer'], a: heute() + Math.floor(std / 3), c: co2 > 2000 ? C.rot : C.gelb, i: 'mdi:molecule-co2', kurz: 'CO₂', t: 'Bitte lüften', s: `CO₂ ${f0(co2)} ppm`,
     sheet: { t: 'Bitte lüften', p: `Im Wohnzimmer sind es ${f0(co2)} ppm CO₂.`, m: 'Netatmo · ab 1.100 ppm', b: [['Ok']], ok: 'Ok' }, karte: 'Raumklima' });
-  if (darf(h, 'raumdaten') && bf > 75 && !an(h, E.bad)) add({ p: 9, k: 'badfeucht', z: ['Bad lüften', `Feuchte ${f0(bf)} %`, ''], a: heute() + Math.floor(std / 3), c: C.blau, i: 'mdi:water-percent', kurz: 'Bad', t: 'Bad lüften', s: `Luftfeuchte ${f0(bf)} %`,
+  if (bf > 75 && !an(h, E.bad)) add({ p: 9, k: 'badfeucht', z: ['Bad lüften', `Feuchte ${f0(bf)} %`, ''], a: heute() + Math.floor(std / 3), c: C.blau, i: 'mdi:water-percent', kurz: 'Bad', t: 'Bad lüften', s: `Luftfeuchte ${f0(bf)} %`,
     sheet: { t: 'Bad lüften', p: `Die Luftfeuchte im Bad liegt bei ${f0(bf)} %.`, m: 'Bad · ab 75 %', b: [['Ok']], ok: 'Ok' }, karte: 'Raumklima' });
   // 8 Warmwasser unter 40 °C bei Warmwasser aus
   const pu = n(h, E.puffer);
@@ -366,7 +374,7 @@ function liveMeldungen(h) {
   // 9 Alle weg, aber Licht an / Fenster offen
   const pers = PERSONEN.map(e => st(h, e)).filter(Boolean);
   if (pers.length && pers.every(p => p.state !== 'home') && Math.min(...pers.map(p => Date.now() - new Date(p.last_changed).getTime())) >= 10 * 60e3) {
-    const lichter = Object.entries(h.states).filter(([id, x]) => BEL_LICHTER && BEL_LICHTER.has(id) && !DAUERLICHT.has(id) && x.state === 'on').map(([id, x]) => Object.assign({ entity_id: id }, x));
+    const lichter = !darf(h, 'lampen') ? [] : Object.entries(h.states).filter(([id, x]) => BEL_LICHTER && BEL_LICHTER.has(id) && !DAUERLICHT.has(id) && x.state === 'on').map(([id, x]) => Object.assign({ entity_id: id }, x));
     if (lichter.length || offen.length) { const was = [lichter.length ? `${lichter.length === 1 ? (lichter[0].attributes.friendly_name || 'Licht') + ' an' : lichter.length + ' Lichter an'}` : '', offen.length ? `${offen.map(x => x[1]).join(', ')} offen` : ''].filter(Boolean).join(' · ');
       // v1.47: welche Lampen? je Raum eine Zeile (Raum und Name wie in der Beleuchtungs-Karte)
       const raum = new Map(); lichter.forEach(x => { const [r, nm] = (BEL_LICHTER.get && BEL_LICHTER.get(x.entity_id)) || ['', '']; raum.set(r, [...(raum.get(r) || []), nm || x.attributes.friendly_name || 'Licht']); });

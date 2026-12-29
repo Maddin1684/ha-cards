@@ -1,3 +1,4 @@
+// kopf-inhalte v1.4 (29.12.2026): Zugriff auf den Oberbereich (Sicherheit, Wetter) zaehlt mit
 // kopf-inhalte v1.3 (29.12.2026): kurze Hinweise (5 s, ohne Bestaetigen): Haustuer abgeschlossen, Alarm scharf/aus, Temperatur aussen/innen, viel Regen, Sauger startet/fertig, Licht aus mit Rueckgaengig, Verbrauch hoch, Strom/Internet wieder da; mit Zugriffen, nacheinander, Akuthinweise gehen vor
 // kopf-inhalte v1.2 (29.12.2026): Zugriffe wie im Dashboard (input_select.zugriff_*); Haustuer 'schliesst in 45 Sek. ab' (Nachtverriegelung, gleiche Rechnung wie tuer-kopf-card _schloss); Lautstaerke wie in der Multimedia-Karte (1er-Schritte, Skala, Aus neben den Sendern)
 // kopf-inhalte v1.1 (29.12.2026): Sauna in vier Phasen (Aufheizen nur als Punkt, letzte 15 Minuten, Gang mit laufender Zeit, Abkuehlpause), aufgeklappt mit Temperatur, Gaengen und Ablauf; Soundbar-Symbol ohne Senderlogo sichtbar
@@ -18,8 +19,9 @@
   const st = (e) => (H.states[e] ? H.states[e].state : '');
 
   // Zugriffe wie im Dashboard: input_select.zugriff_<bereich>, Buchstabe = erster Buchstabe des HA-Benutzers
-  const darf = (bereich) => { const st = H && H.states['input_select.zugriff_' + bereich]; if (!st) return true; const b = String((H.user && H.user.name) || '').trim().charAt(0).toUpperCase();
+  const darf1 = (bereich) => { const st = H && H.states['input_select.zugriff_' + bereich]; if (!st) return true; const b = String((H.user && H.user.name) || '').trim().charAt(0).toUpperCase();
     return !b || String(st.state).split('+').includes(b); };
+  const OBER = { sicherheit_turen: 'sicherheit', sicherheit_alarm: 'sicherheit', wetter_station: 'wetterdaten' }, darf = (b) => darf1(b) && (!OBER[b] || darf1(OBER[b])); // Oberbereich zaehlt mit
 
   // ---- Soundbar ----
   // Sender (Name, Logo, Automation) stehen in der Multimedia-Karte; von dort lesen, damit es nur eine Liste gibt
