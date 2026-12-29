@@ -1,3 +1,4 @@
+// schnellwahl-card v4.49 (29.12.2026): Kopf-Kapsel kann zu einem Bereich springen (geh)
 // schnellwahl-card v4.48 (29.12.2026): Ueberschriften gehen in die Kopf-Kapsel ueber – unter der Kopfzeile blenden sie kleiner werdend aus (nur Umschalten, keine Rechnung je Scrollschritt)
 // schnellwahl-card v4.47 (29.12.2026): eigene Kopf-Pille blitzt beim Oeffnen nicht mehr auf, bevor die Kopf-Kapsel sie ersetzt
 // schnellwahl-card v4.46 (28.12.2026): Raster in der Kopf-Kapsel wird passend zur Kapsel aufgedeckt (kein Ruckeln); Leuchten aktiver Kacheln startet erst danach
@@ -379,7 +380,7 @@
     }
     // v4.43: aktuellen Bereich an die Kopf-Kapsel geben; klappt das, entfaellt die eigene Pille
     _anK() { const K = window.__kopfLeiste, r = this._P && this._P.shadowRoot, pa = r && r.getElementById('pa'); if (!pa || !this._kopf() || !this.isConnected || !K || !K.auswahl || !K.gilt()) return;
-      const I = this._items() || [], it = this._act >= 0 ? I[this._act] : null; this._inK = K.auswahl(this, { name: it ? it.name : 'Start', icon: (it && it.icon) || 'mdi:home', namen: ['Start', ...I.map((x) => x.name)], auf: () => this._umK && this._umK(), zu: () => this._zu && this._zu() }); pa.classList.toggle('inkl', this._inK); }
+      const I = this._items() || [], it = this._act >= 0 ? I[this._act] : null; this._inK = K.auswahl(this, { name: it ? it.name : 'Start', icon: (it && it.icon) || 'mdi:home', namen: ['Start', ...I.map((x) => x.name)], auf: () => this._umK && this._umK(), zu: () => this._zu && this._zu(), geh: (n) => { const i = (this._items() || []).findIndex((x) => x.name === n); if (i < 0) return false; this._go(i); return true; } }); pa.classList.toggle('inkl', this._inK); }
     _schiene() { return String(this._c.raster || '').toLowerCase() === 'schiene'; }
     _knopf() { return /knopf/.test(String(this._c.modus || '').toLowerCase()); }
     // v4.25: Kopf-Pille direkt rechts neben den Ansichts-Symbolen (Tabs) der HA-Kopfzeile

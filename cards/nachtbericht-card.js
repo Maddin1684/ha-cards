@@ -1,3 +1,4 @@
+// nachtbericht-card v0.60 (29.12.2026): Mond, Sternenhimmel und gesehen() auch fuer die Kopf-Kapsel (ersetzt dort das Banner)
 // nachtbericht-card v0.59 (29.12.2026): Neue Zeile „Nachtlänge“ (Sonnenuntergang bis -aufgang, am Standort berechnet), darunter wie viel kürzer/länger als gestern
 // nachtbericht-card v0.58 (28.12.2026): Auswahl-Pille in Glas statt festem Grau (--auswahl-pille aus bewegung.js)
 // nachtbericht-card v0.57 (28.12.2026): Umschalter wie beim Alarm – gewaehlter Teil gleitet (bewegung.js), auch ziehbar
@@ -846,6 +847,10 @@
       const g = window.__nbGesehen || await gesehenLesen(h), j = new Date(), gestern = new Date(j); gestern.setDate(j.getDate() - 1);
       const letzte = !!N && tagVon(N).toDateString() === gestern.toDateString(); return { N, letzte, neu: letzte && g !== N }; })();
     window.__nbStatus = { z: Date.now(), p }; return p; };
-  window.nachtbericht = { oeffnen, status };
+  // Bausteine des Banners fuer die Kopf-Kapsel (kopf-inhalte.js)
+  const teil = (css, html) => { const e = document.createElement('span'); e.style.cssText = 'position:absolute;inset:0;display:block'; e.attachShadow({ mode: 'open' }).innerHTML = `<style>${BCSS}${css} :host([data-ruhe]) * { animation-play-state:paused !important; }</style>${html}`; return e; };
+  const himmel = () => teil('.d { position:absolute; inset:0 96px 0 0; min-height:0; padding:0; }', '<div class="d"><span class="him"></span><b class="sh g"></b><b class="sh"></b><b class="sh g"></b><b class="sh"></b><b class="sh"></b><b class="sh"></b></div>');
+  const mond = () => teil('.m { position:absolute; inset:0; display:grid; place-items:center; } .bm { width:21px; height:21px; }', `<span class="m">${MOND.replace('class="mond"', 'class="mond bm"')}</span>`);
+  window.nachtbericht = { oeffnen, status, himmel, mond, gesehen: gesehenSetzen };
   window.addEventListener('ll-custom', (e) => { const d = e.detail || {}; if (!d.nachtbericht) return; const ha = document.querySelector('home-assistant'); if (ha && ha.hass) oeffnen(ha.hass); });
 })();

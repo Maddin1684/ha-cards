@@ -1,3 +1,4 @@
+// bericht-card v0.61 (29.12.2026): faelliger Bericht, Wetter-Szene und Symbol auch fuer die Kopf-Kapsel (ersetzt dort das Banner)
 // bericht-card v0.60 (28.12.2026): Ablauf – Tippen auf jede freie Stelle geht weiter (auch auf die Zahl und am Rand); die Zahl brach ihn ab. Kurz nach dem Ende schließt ein schneller Tipp das Fenster nicht mehr.
 // bericht-card v0.59 (28.12.2026): Auswahl-Pille in Glas statt festem Grau (--auswahl-pille aus bewegung.js)
 // bericht-card v0.58 (28.12.2026): Umschalter wie beim Alarm – gewaehlter Teil gleitet (bewegung.js), auch ziehbar
@@ -1124,6 +1125,17 @@
       this._f = null; this._zeig(false);
     }
   }
+  // Bausteine des Banners fuer die Kopf-Kapsel (kopf-inhalte.js)
+  const teil = (css, html) => { const e = document.createElement('span'); e.style.cssText = 'position:absolute;inset:0;display:block'; e.attachShadow({ mode: 'open' }).innerHTML = `<style>${BCSS}${css}</style>${html}`; return e; };
+  const szeneTeil = (H, f) => { const e = teil('.sz { opacity:.75; } .sgl { right:132px; } .sli { right:-10px; } .sray { right:-60px; } .hg { right:150px; }', '<span class="sz"></span>'), z = e.shadowRoot.querySelector('.sz');
+    const m = zeitraum('monat', -1).a.getMonth(), jz = JAHRESZEIT[m] === 'schnee' ? 'frost' : JAHRESZEIT[m], c = window.__bericht, da = c && c.daten, male = (sz) => { if (e._sz === sz) return; e._sz = sz; if (e._feuer) { e._feuer(); e._feuer = null; } z.innerHTML = szeneHtml(sz, FARBE[f.art], 420); const cv = z.querySelector('.fwk'); if (cv && !matchMedia('(prefers-reduced-motion:reduce)').matches) e._feuer = feuerwerk(cv, e); };
+    e._stop = () => { e._aus = true; if (e._feuer) { e._feuer(); e._feuer = null; } };
+    if (f.art === 'jahr') male('feuerwerk'); else { male((da && wetterSzene(da, f.art)) || (f.art === 'woche' ? 'heiter' : jz)); if (!da) laden(H).then((d) => { const sz = wetterSzene(d, f.art); if (sz && !e._aus) male(sz); }).catch(() => {}); }
+    return e; };
+  Object.assign(window.bericht, { farbe: (art) => FARBE[art], monat: () => MON[zeitraum('monat', -1).a.getMonth()], szene: szeneTeil,
+    symbol: (art) => teil('.ic { position:absolute; inset:0; width:auto; } .ic svg { width:20px; height:20px; }', `<span class="ic" style="color:${FARBE[art]}">${ICON[art]}</span>`),
+    neu: async (H) => { const l = faellig(); if (!l.length) return null; const g = (await gesehen(H)).split(','); return l.find((x) => !g.includes(x.id) && !(window.__berichtWeg || []).includes(x.id)) || null; },
+    zeigen: async (H, f) => { (window.__berichtWeg = window.__berichtWeg || []).push(f.id); oeffnen(H, f.art, true); const alt = (await gesehen(H)).split(',').filter(Boolean).slice(-6); try { await H.connection.sendMessagePromise({ type: 'frontend/set_user_data', key: 'bericht_gesehen', value: [...alt, f.id].join(',') }); } catch (e) {} } });
   if (!customElements.get('bericht-card')) {
     customElements.define('bericht-card', BerichtCard);
     customElements.define('bericht-banner-card', BerichtBanner);
