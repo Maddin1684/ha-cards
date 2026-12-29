@@ -1,3 +1,4 @@
+// personen-fenster v1.9 (29.12.2026): Satellit-Knopf wieder da – Luftbild als Ebene auch in der neuen HA-Karte (MapLibre), mit Strassennamen darueber
 // personen-fenster v1.8 (29.12.2026): Karte tagsueber hell, nach Sonnenuntergang dunkel; steht nach dem Schliessen 10 Min. bereit und wird fuer andere Personen nur umgestellt, Karten-Programm wird vorgeladen
 // personen-fenster v1.7 (28.12.2026): Jetzt-Markierung wie in der Wetterstation (gestrichelte Linie mit „jetzt“ darueber)
 // personen-fenster v1.6 (28.12.2026): Hintergrund wie bei den anderen Fenstern (dunkles Mattglas rgba(30,30,34,.72), Weichzeichner 40, Seite dahinter gleichmaessig 35 % abgedunkelt); die Kopf-Kapsel bleibt hell und antippbar
@@ -140,15 +141,24 @@
       try { const H = await window.loadCardHelpers(); if (n !== this._lauf) return; const k = H.createCardElement(this._conf(h, s)); k.layout = 'grid'; k.hass = h; this._hk = k; this._lm = this._sl = null; this._ks = ks; this._kt.replaceChildren(k); zeig(); this._satSuche(k, n); }
       catch (e) { console.warn('personen-fenster: Karte', e); } }
     // Satellit: Luftbild als eigene Ebene in der Leaflet-Karte von HA (ueber der Grundkarte, unter Zonen und Bildern). Findet sich die Karte nicht, bleibt der Knopf weg.
-    async _satSuche(k, n) { for (let i = 0; i < 40 && n === this._lauf; i++) { const m = k.shadowRoot && k.shadowRoot.querySelector('ha-map'), lm = m && m.leafletMap; if (lm && lm.createPane) { this._lm = lm; this._hm = m; this._sat.hidden = false; this._satZeig(); return; } await new Promise((r) => setTimeout(r, 200)); } }
+    async _satSuche(k, n) { for (let i = 0; i < 40 && n === this._lauf; i++) { const m = k.shadowRoot && k.shadowRoot.querySelector('ha-map'), lm = m && (m.leafletMap || (m._engine && (m._engine._map || m._engine.leafletMap))); if (lm && (lm.createPane || (lm.addSource && lm.getStyle && lm.getStyle()))) { this._lm = lm; this._hm = m; this._sat.hidden = false; this._satZeig(); return; } await new Promise((r) => setTimeout(r, 200)); } }
     _satAn() { try { return !!localStorage.getItem('pf-sat'); } catch (e) { return false; } }
     async _satZeig() { const an = this._satAn(), lm = this._lm; this._sat.firstChild.icon = an ? 'mdi:map-outline' : 'mdi:satellite-variant'; this._sat.setAttribute('aria-label', an ? 'Normale Karte' : 'Satellit'); if (!lm) return;
+      if (lm.addSource) { this._satVektor(lm); return; }
       if (!an) { if (this._sl) { this._sl.remove(); this._sl = null; } return; } if (this._sl) return;
       try { const L = this._hm.Leaflet || (await import('/local/leaflet/leaflet-src.esm.js')); if (lm !== this._lm || this._sl || !this._satAn()) return;
         if (!lm.getPane('pf-sat')) { const p = lm.createPane('pf-sat'); p.style.zIndex = 250; p.style.pointerEvents = 'none'; p.style.setProperty('filter', 'none', 'important'); }
         this._sl = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { pane: 'pf-sat', maxZoom: 20, maxNativeZoom: 19, attribution: 'Bilder &copy; Esri' }).addTo(lm); }
       catch (e) { console.warn('personen-fenster: Satellit', e); this._sat.hidden = true; } }
-    _gross() { const g = this._ma.classList.toggle('gr'); this._gxZeichen(); setTimeout(() => this._lm && this._lm.invalidateSize(), 480); if (g) this._in.scrollTo({ top: 0, behavior: 'smooth' }); }
+    // neue HA-Karte (MapLibre, ab 2026.12): Luftbild als Raster-Ebene unter Zonen und Strassennamen; nach einem Wechsel hell/dunkel kommt sie von selbst zurueck
+    _satVektor(lm) { const ID = 'pf-sat'; if (this._sbau) return; this._sbau = true; try { if (!lm.__pfSat) { lm.__pfSat = true; lm.on('styledata', () => { if (this._lm === lm) this._satVektor(lm); }); }
+        const st = lm.getStyle(); if (!st) return; const da = !!lm.getLayer(ID);
+        if (!this._satAn()) { if (da) lm.removeLayer(ID); if (lm.getSource(ID)) lm.removeSource(ID); return; } if (da) return;
+        const eigen = (this._hm && this._hm._engine && this._hm._engine._customLayers) || new Map(), vor = st.layers.find((l) => l.type === 'symbol' || eigen.has(l.id));
+        if (!lm.getSource(ID)) lm.addSource(ID, { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19, attribution: 'Bilder &copy; Esri' });
+        lm.addLayer({ id: ID, type: 'raster', source: ID, paint: { 'raster-fade-duration': 200 } }, vor && vor.id); }
+      catch (e) { console.warn('personen-fenster: Satellit', e); this._sat.hidden = true; } finally { this._sbau = false; } }
+    _gross() { const g = this._ma.classList.toggle('gr'); this._gxZeichen(); setTimeout(() => this._lm && this._lm.invalidateSize && this._lm.invalidateSize(), 480); if (g) this._in.scrollTo({ top: 0, behavior: 'smooth' }); }
     _gxZeichen() { const g = this._ma.classList.contains('gr'); this._gx.firstChild.icon = g ? 'mdi:arrow-collapse' : 'mdi:arrow-expand'; this._gx.setAttribute('aria-label', g ? 'Karte verkleinern' : 'Karte vergrößern'); }
   }
   customElements.define('personen-fenster', PersonenFenster);
