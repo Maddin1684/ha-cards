@@ -1,3 +1,4 @@
+// bericht-card v0.62 (31.12.2026): Ablauf wieder vollflächig – startete mit vorgeladenen Daten, bevor das Fenster stand (iPad: Popup statt Vollbild, Knöpfe im Kalender)
 // bericht-card v0.61 (29.12.2026): faelliger Bericht, Wetter-Szene und Symbol auch fuer die Kopf-Kapsel (ersetzt dort das Banner)
 // bericht-card v0.60 (28.12.2026): Ablauf – Tippen auf jede freie Stelle geht weiter (auch auf die Zahl und am Rand); die Zahl brach ihn ab. Kurz nach dem Ende schließt ein schneller Tipp das Fenster nicht mehr.
 // bericht-card v0.59 (28.12.2026): Auswahl-Pille in Glas statt festem Grau (--auswahl-pille aus bewegung.js)
@@ -1000,7 +1001,6 @@
     const wrap = r.querySelector('.w'), bd = r.querySelector('.bd');
     const k = document.createElement('bericht-card'); k.setConfig({ art, fenster: true, gross: !!gross });
     k.onTitel = (a, zeit) => { r.getElementById('zr').textContent = zeit || ''; const h = r.getElementById('h'); if (h.dataset.a === a) return; h.dataset.a = a; h.innerHTML = ARTEN[a][1] + TSYM[a]; };
-    bd.appendChild(k); k.hass = H;
     const weg = () => { document.removeEventListener('keydown', taste); window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: false } })); host.remove(); };
     const zu = () => { wrap.classList.remove('on'); document.removeEventListener('keydown', taste); window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: false } })); setTimeout(() => { try { if (host.hidePopover) host.hidePopover(); } catch (e) {} host.remove(); }, 450); };
     const taste = (e) => { if (e.key === 'Escape') zu(); };
@@ -1015,6 +1015,8 @@
     window.dispatchEvent(new CustomEvent('warnkarte-fenster', { detail: { offen: true } }));
     host.style.cssText = 'position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:visible;z-index:2147483000;color:#fff';
     document.body.appendChild(host); if (host.showPopover) { try { host.setAttribute('popover', 'manual'); host.showPopover(); } catch (e) {} }
+    // erst jetzt: mit vorgeladenen Daten startet der Ablauf sofort und braucht onVoll/onGlut und die echte Fensterhöhe
+    bd.appendChild(k); k.hass = H;
     if (wechsel) { wrap.classList.add('sofort', 'on'); requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.remove('sofort'))); }
     else requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('on')));
   }
