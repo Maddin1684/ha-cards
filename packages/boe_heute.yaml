@@ -1,0 +1,29 @@
+# Stärkste Böe heute – Stand 30.12.2026
+# Kommt per shell_command.paket_holen (name: boe_heute) nach /config/packages/, danach template neu laden.
+# Tageswert der Wetterstation plus Uhrzeit: die Station meldet nur den Wert, und last_changed springt bei
+# HA-Neustarts oder Ausfällen. Kommt derselbe Wert nach einem Ausfall wieder, bleibt die alte Uhrzeit stehen.
+# Attribute: zeit = Uhrzeit der Böe, tag = Datum. Genutzt vom Wettertext (Füller „stärkste Böe“).
+
+template:
+  - triggers:
+      - trigger: state
+        entity_id: sensor.gw1100a_v2_2_5_max_daily_gust
+        not_to:
+          - unknown
+          - unavailable
+    actions:
+      - variables:
+          neu: "{{ trigger.to_state.state | float(0) }}"
+          gleich: >-
+            {{ this is defined and this.state | float(-1) == trigger.to_state.state | float(0)
+               and this.attributes.get('tag') == now().strftime('%Y-%m-%d') }}
+    sensor:
+      - name: Stärkste Böe heute
+        unique_id: staerkste_boe_heute_paket
+        icon: mdi:weather-windy
+        unit_of_measurement: km/h
+        device_class: wind_speed
+        state: "{{ neu }}"
+        attributes:
+          zeit: "{{ this.attributes.get('zeit') if gleich else now().strftime('%H:%M') }}"
+          tag: "{{ now().strftime('%Y-%m-%d') }}"

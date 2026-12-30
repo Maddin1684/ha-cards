@@ -27,10 +27,10 @@
 	   so ein Paar steht am Ende seiner Gruppe. fest=true: der erste Satz bleibt vorn (Glätte, Gewitter, Starkniederschlag). #}
 	{% macro zeit_klasse(satz) -%}
 	  {%- set s = satz | lower -%}
-	  {%- if s is search('^(gerade|derzeit|aktuell|momentan|im moment|draußen|seit etwa|schon seit|mindestens seit|es nieselt|noch ist|noch liegt|die nacht hält)\\b|setzt sich fort') -%}2
+	  {%- if s is search('^(gerade|derzeit|aktuell|momentan|im moment|draußen|seit etwa|schon seit|mindestens seit|es nieselt|noch ist|noch liegt|die nacht hält)\\b|setzt sich fort|seit dem nachmittag|kaum wärmer|viel wärmer als|seit der nacht (kaum|hat sich)|seit (gut |rund )?(\\d|einer)|minuten.*trocken') -%}2
 	  {%- elif s is search('untergegangen|verschwunden|bereits dunkel|schon dunkel|luftdruck|barometer|^weihnachten (bleibt|ist)|^von weißer|^(schnee gibt es zu|elm hat )|sauna|elmbach') -%}2
 	  {%- elif s is search('mond(sichel)?\\b.*\\b(steht|versteckt|leuchtet)\\b|\\b(steht|versteckt|leuchtet)\\b.*mond(sichel)?\\b') -%}2
-	  {%- elif s is search('hinter uns|\\b(fiel|fielen|gefallen|kam|kamen|zusammen|zusammengekommen|war|waren|wurde|wurden|brachte|brachten|ging|blieb|blieben|ließ|lag|lagen|zeigte|zeigten|schien|verlief|kühlte|sank|nieselte|regnete|startete|gab|gaben|hatte|herrschte|blitzte|bestimmte|bestimmten|prägte|prägten|zog|zogen|schneite|geschneit|geregnet|bisher|bislang|insgesamt|registriert|pendelte|seit mitternacht|seit der nacht|seit dem morgen)\\b|^ein grauer tag|^dauerfrost heute|^unterm strich') -%}1
+	  {%- elif s is search('hinter uns|\\b(fiel|fielen|gefallen|kam|kamen|zusammen|zusammengekommen|war|waren|wurde|wurden|brachte|brachten|ging|blieb|blieben|ließ|lag|lagen|zeigte|zeigten|schien|verlief|kühlte|sank|erreichte|nieselte|regnete|startete|gab|gaben|hatte|herrschte|blitzte|bestimmte|bestimmten|prägte|prägten|zog|zogen|schneite|geschneit|geregnet|bisher|bislang|insgesamt|registriert|pendelte|seit mitternacht|seit der nacht|seit dem morgen)\\b|^ein grauer tag|^dauerfrost heute|^unterm strich') -%}1
 	  {%- elif s is search('\\b(derzeit|gerade|im moment|momentan|aktuell|jetzt)\\b') -%}2
 	  {%- elif s is search('\\b(wird|werden|später|nachmittags?|nacht|abends?|morgen|morgengrauen|kommenden|nächsten|gleich|danach|erwartet|erwarten|bald|kürze|beginnt|tagesverlauf|laufe|verlauf|sollte|dürfte|könnte|kühlt|sinkt|tiefpunkt|sonnenaufgang|sonnenuntergang|mondaufgang|höchsttemperatur|maximal|regenschirm|wettermodelle|dwd|aufgeht|geht|versinkt|bleiben|bleibt|konzentriert|bevor)\\b|tag zeigt|halten die temperatur|\\b(ab|gegen|um|zwischen|von) (etwa |ungefähr )?(\\d+|mitternacht)|am meisten|vor allem|heute regnet|regen spielt|nass geprägt|nassen seite') -%}3
 	  {%- else -%}2{%- endif -%}
@@ -182,7 +182,8 @@
 	    {%- if wind_now_text == '' and wind_text == '' and wind_day_text != '' and wind_night_text == '' -%}{%- set ns_target.list = ns_target.list + [wind_day_text] -%}{%- endif -%}
 	    {%- if boen_text == '' and boe_day_text != '' and boe_night_text == '' -%}{%- set ns_target.list = ns_target.list + [boe_day_text] -%}{%- endif -%}
 	  {%- endif -%}
-	  {%- if h >= 18 -%}
+	  {#- 30.12.2026: ab 22 Uhr kein Rückblick mehr (Tageshöchstwert, Sonne) – Martins Regel vom 13.12. -#}
+	  {%- if h >= 18 and h < 22 -%}
 	    {%- set rb_opts = [
 	        'Der Tag brachte maximal ' ~ (max_temp | round(0) | int) ~ '°C',
 	        'Die Höchsttemperatur heute lag bei ' ~ (max_temp | round(0) | int) ~ '°C',
@@ -193,7 +194,7 @@
 	    ] -%}
 	    {%- set meta.tagesmax = rb_opts[sd.l[62] % (rb_opts | count)] -%}{%- set ns_target.list = ns_target.list + [meta.tagesmax] -%}
 	  {%- endif -%}
-	  {%- if solar_text != '' and include_solar -%}{%- set ns_target.list = ns_target.list + [solar_text] -%}{%- endif -%}
+	  {%- if solar_text != '' and include_solar and h < 22 -%}{%- set ns_target.list = ns_target.list + [solar_text] -%}{%- endif -%}
 	  {%- if h >= 18 and h < 22 -%}
 	    {%- if sonnenstunden_int >= 1 -%}
 	      {%- set sonnenstunden_verb = 'kam' if sonnenstunden_int == 1 else 'kamen' -%}
@@ -286,6 +287,14 @@
 	      'Es bleibt ' ~ wetter ~ '. Die Höchsttemperatur liegt bei etwa ' ~ forecast_max ~ '°C',
 	      'Es bleibt ' ~ wetter ~ '. Die Höchsttemperatur liegt bei ungefähr ' ~ forecast_max ~ '°C'
 	  ] %}
+	  {# 30.12.2026: mehr Auswahl für den bewölkten Tag #}
+	  {% if wetter == 'bewölkt' %}{% set ausblick_opts = ausblick_opts + [
+	      'Die Wolken geben heute nicht nach, bei höchstens ' ~ forecast_max ~ '°C',
+	      'An der Wolkendecke ändert sich wenig, bis zu ' ~ forecast_max ~ '°C sind drin',
+	      'Die Wolken bleiben uns heute erhalten, maximal ' ~ forecast_max ~ '°C',
+	      'Mehr als ' ~ forecast_max ~ '°C werden es unter den Wolken heute nicht',
+	      'Der Himmel bleibt bedeckt, höchstens werden es ' ~ forecast_max ~ '°C'
+	  ] %}{% endif %}
 	{% elif wetter in ['regnerisch', 'stark regnerisch', 'Schneeregen'] %}
 	  {% set ausblick_opts = [
 	      'Der ' ~ precipitation_word ~ ' kann im Tagesverlauf anhalten, maximal ' ~ forecast_max ~ '°C',

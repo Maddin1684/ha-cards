@@ -315,7 +315,7 @@
 	{% set seed_lage = (forecast_max | int) * 3 + (pop | int) + (states('counter.wettertext_wurf') | int(0)) * 31 %}
 	{% set seed_p = [101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157] %}
 	{% set sd = namespace(l=[]) %}
-	{% for k in range(132) %}
+	{% for k in range(146) %}
 	  {% set sd.l = sd.l + [seed_tag * seed_p[k % 12] + seed_slot * seed_p[(k * 5 + 3) % 12] + (seed_lage * 7919 + k * 104729) % 9973] %}
 	{% endfor %}
 	{# ── Schneedecke (01.11.2026, sensor.schneedecke aus den Kamera-Runden) ──
@@ -794,6 +794,15 @@
 	              'Nach Mitternacht um ' ~ sol_next_time_str ~ ' Uhr geht der Mond' ~ richtung_suffix ~ ' auf',
 	              'Erst um ' ~ sol_next_time_str ~ ' Uhr, kurz nach Mitternacht, zeigt sich der Mond' ~ richtung_suffix,
 	              'Bald nach Mitternacht, um ' ~ sol_next_time_str ~ ' Uhr, geht der Mond' ~ richtung_suffix ~ ' auf'
+	          ] %}
+	        {% elif sol_next_dt.hour >= 12 %}
+	          {# 30.12.2026: Aufgang noch vor Mitternacht stand als „am frühen Morgen um 23:46 Uhr“ im Text #}
+	          {% set mondaufgang_spaeter_opts = [
+	              'Der Mond geht um ' ~ sol_next_time_str ~ ' Uhr' ~ richtung_suffix ~ ' auf',
+	              'Um ' ~ sol_next_time_str ~ ' Uhr geht der Mond' ~ richtung_suffix ~ ' auf',
+	              'Gegen ' ~ sol_next_time_str ~ ' Uhr zeigt sich der Mond' ~ richtung_suffix,
+	              'Noch vor Mitternacht, um ' ~ sol_next_time_str ~ ' Uhr, geht der Mond' ~ richtung_suffix ~ ' auf',
+	              'Der Mondaufgang ist um ' ~ sol_next_time_str ~ ' Uhr' ~ (',' if richtung_suffix != '' else '') ~ richtung_suffix
 	          ] %}
 	        {% else %}
 	          {% set mondaufgang_spaeter_opts = [

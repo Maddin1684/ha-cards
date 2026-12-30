@@ -1211,9 +1211,11 @@
 	{% set nc_beg = as_timestamp(states('input_datetime.nowcast_regen_beginn'), 0) %}
 	{% set nc_seit_min = ((now_ts - nc_beg) / 60) if (nc_zul > 0 and nc_beg > 0 and now_ts - nc_zul <= 16 * 60) else 0 %}
 	{% set nc_kurz_ok = nc_seit_min + nc.rain_minutes <= 20 %}
-	{% set nc_von_bis = ('gegen ' ~ nc.rain_start ~ ' Uhr') if nc.rain_start == nc.rain_end else ('von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr') %}
+	{# 30.12.2026: auch „von 14:57 bis 14:58 Uhr“ ist nur ein Zeitpunkt -> „gegen 14:57 Uhr“ #}
+	{% set nc_punkt = nc.rain and nc.rain_minutes <= 3 and (as_timestamp(today_at(nc.rain_end)) - as_timestamp(today_at(nc.rain_start))) % 86400 <= 120 %}
+	{% set nc_von_bis = ('gegen ' ~ nc.rain_start ~ ' Uhr') if nc_punkt else ('von ' ~ nc.rain_start ~ ' bis ' ~ nc.rain_end ~ ' Uhr') %}
 	{# Zeitraum-Wortlaut (10.11.2026): nur eine Minute -> "gegen 23:29 Uhr" statt "zwischen 23:29 und 23:29 Uhr" #}
-	{% set nc_zeitraum = ('gegen ' ~ nc.rain_start ~ ' Uhr') if nc.rain_start == nc.rain_end else ('zwischen ' ~ nc.rain_start ~ ' und ' ~ nc.rain_end ~ ' Uhr') %}
+	{% set nc_zeitraum = ('gegen ' ~ nc.rain_start ~ ' Uhr') if nc_punkt else ('zwischen ' ~ nc.rain_start ~ ' und ' ~ nc.rain_end ~ ' Uhr') %}
 	{% set rain_mode = 'later' %}
 	{% if nc.rain %}
 	  {% set rain_start_ts = as_timestamp(today_at(nc.rain_start)) %}
