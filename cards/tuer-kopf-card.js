@@ -1,3 +1,4 @@
+// tuer-kopf-card v4.38 (30.12.2026): Haustür – Countdown auch, wenn das Schloss das Öffnen nicht gemeldet hat (nachts wird dann trotzdem neu abgeschlossen); gelbe Meldung erst, wenn das nicht klappt.
 // tuer-kopf-card v4.37 (29.12.2026): personen-leiste-card – dunkler Hof um Ring und Status-Symbol wieder raus
 // tuer-kopf-card v4.36 (29.12.2026): personen-leiste-card – dunkler Hof um Personenring und Status-Symbol in der Kopf-Kapsel (hebt sich auf Rot ab)
 // tuer-kopf-card v4.35 (29.12.2026): Haustür – Countdown 'Schließt in … ab' auch, wenn das Schloss nach dem Durchdrehen 'open' statt 'unlocked' meldet.
@@ -356,10 +357,13 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       let falsch = false;
       if (zu && to && (offen || to.state === 'off')) {
         const neu = () => this._schloss(), tz = window.__echtSeit(H, S.tuer, neu), sz = window.__echtSeit(H, S.entity, neu);
-        const k = sz + '|' + tz, F = this._ff && (this._ff.k === k || (this._ff.an && this._ff.sz === sz)) ? this._ff : (this._ff = { k, sz, ab: Math.max(tz + 5000, Date.now() + 1500) });
+        const k = sz + '|' + tz, F = this._ff && (this._ff.k === k || (this._ff.an && this._ff.sz === sz)) ? this._ff : (this._ff = { k, sz, ab: aktiv && da && !offen ? Date.now() + 1500 : Math.max(tz + 5000, Date.now() + 1500) });
         if (offen || tz > sz) { const w = F.ab - Date.now(); clearTimeout(this._ft2); if (w > 0) this._ft2 = setTimeout(neu, w + 50); else falsch = F.an = true; }
       }
-      if (falsch) { col = Y; ic = 'mdi:lock-alert'; t = 'Schloss meldet falsch „Abgeschlossen“'; u = offen ? 'Tür ist offen – bitte Schloss prüfen' : 'Tür wurde geöffnet – bitte Schloss prüfen'; }
+      if (falsch) { col = Y; ic = 'mdi:lock-alert'; t = 'Schloss meldet falsch „Abgeschlossen“'; u = offen ? 'Tür ist offen – bitte Schloss prüfen' : 'Tür wurde geöffnet – bitte Schloss prüfen';
+        // nachts schliesst die Automation 1 Min. nach dem Schliessen der Tuer trotzdem neu ab -> Countdown, danach 20 s Zeit fuer die Rueckmeldung
+        const ms = (Date.parse(to.last_changed) || 0) + 60000 - Date.now(), rs = Math.ceil(ms / 1000);
+        if (aktiv && da && !offen && ms > -20000) { ic = 'mdi:lock-open-variant'; col = W; t = rs > 0 ? `Schließt in ${rs}&nbsp;Sek. ab` : 'Wird abgeschlossen …'; u = ''; clearTimeout(this._cd); if (this.isConnected) this._cd = setTimeout(() => this._schloss(), 1000); } }
       // v4.22: automatisch aufgeschlossen (Rauchmelder / Feuerwehreinsatz) – Helfer grund: 'Rauchmelder|02:13' bzw. 'Einsatz|02:13'
       const gr = S.grund && H.states[S.grund] ? String(H.states[S.grund].state).split('|') : [];
       if (gr.length === 2) { const ein = gr[0] === 'Einsatz', w = ein ? 'Feuerwehreinsatz' : 'Rauchmelder'; col = Y;
