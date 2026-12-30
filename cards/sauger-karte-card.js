@@ -1,3 +1,4 @@
+// sauger-karte-card v3.75 (30.12.2026): Pflege (Wischpad reinigen, Wasser, Staub) gelb statt rot „Fehler“
 // sauger-karte-card v3.74 (28.12.2026): Auswahl-Pille in Glas statt festem Grau (--auswahl-pille aus bewegung.js)
 // sauger-karte-card v3.73 (28.12.2026): Umschalter wie beim Alarm – gewaehlter Teil gleitet (bewegung.js), auch ziehbar (Geschoss)
 // sauger-karte-card v3.72 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
@@ -114,6 +115,8 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
 (() => {
   const TAG = 'sauger-karte-card';
   if (customElements.get(TAG)) return;
+  // Pflege statt Stoerung – gleiche Liste wie in akuthinweis-card.js
+  const saugerPflege = (c) => { if (/pump|block|leak|fault|fail|motor|stuck|not_working/.test(c)) return ''; const L = [[/^clean_mop_pad$/, 'Wischpad reinigen'], [/^box_full$/, 'Staubbehälter leeren'], [/^dust_bag_full$/, 'Staubbeutel wechseln'], [/^dirty_(water_)?tank/, 'Schmutzwasser leeren'], [/^(waterbox_empty|water_tank|clean_(water_)?tank)/, 'Frischwasser füllen'], [/^washboard/, 'Waschbrett reinigen']]; const x = L.find(([r]) => r.test(c)); return x ? x[1] : ''; };
   const C = { green: '#30d158', yellow: '#ffd60a', orange: '#ff9f0a', red: '#ff453a', purple: '#bf5af2', blue: '#0a84ff', teal: '#64d2ff', pink: '#ff375f' };
   const SELC = '#f56300'; // ausgewaehlte Raeume (Martins Orange)
   const ROOMC = [C.green, C.blue, C.yellow, C.teal, C.orange, C.purple, C.pink, C.red]; // nach Reinigungsreihenfolge (order)
@@ -200,6 +203,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
     .tile.ok small, .tile.ok small ha-icon { color:${C.green}; }
     .tile.ok .sx { color:var(--secondary-text-color); }
     .tile.al b, .tile.al small { color:${C.red}; }
+    .tile.al.pf { background:rgba(255,214,10,.14); } .tile.al.pf b, .tile.al.pf small { color:${C.yellow}; }
     .tile.al ha-icon { } /* v3.65: kein Blinken mehr bei Warnung (Gesamtkonzept: rot statt Dauerblinken) */
     @keyframes skbl { 50% { opacity:0; } }
     .mm { position:relative; display:inline-flex; }
@@ -411,7 +415,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
           (on ? `<button class="hw" data-og="1"><ha-icon class="hi" icon="mdi:alert-outline"></ha-icon><b class="hn">${on}</b><span class="ht">Hindernis${on === 1 ? '' : 'se'}</span><ha-icon class="hc" icon="mdi:chevron-${this._og ? 'down' : 'right'}"></ha-icon></button>` : '') +
           (nxt ? `<span class="nx"><ha-icon icon="mdi:calendar-clock" title="nächste Reinigung"></ha-icon><b>${esc(nxt)}</b></span>` : '')); }
       if (ok(lw) && lw.state !== 'no_warning') h += tile('mdi:water-alert', 'Wassertank', fmt(lw), '', 'al w');
-      if (ok(er) && er.state !== 'no_error') { const wo = this._wo(v, V); h += tile('mdi:alert-circle-outline', 'Fehler', fmt(er), wo ? `<span class="sx">${esc(wo)}</span>` : '', 'al w'); }
+      if (ok(er) && er.state !== 'no_error') { const wo = this._wo(v, V); const pf = saugerPflege(er.state); h += pf ? tile('mdi:robot-vacuum-alert', 'Pflege', pf, '', 'al pf w') : tile('mdi:alert-circle-outline', 'Fehler', fmt(er), wo ? `<span class="sx">${esc(wo)}</span>` : '', 'al w'); }
       // v2.9: am Tag einer erfolgreichen Reinigung gruener Kasten mit kurzer Zusammenfassung (aus dem Reinigungsverlauf)
       if (ok(hi) && !this._rn(v)) {
         const L = Object.values(hi.attributes || {}).filter((x) => x && typeof x === 'object' && x.timestamp).sort((a, b) => b.timestamp - a.timestamp)[0];
@@ -459,7 +463,7 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
       const zs = this._st('state'), hi = this._st('cleaning_history'), ar = this._st('cleaned_area'), ct = this._st('cleaning_time');
       const pr = this._st('cleaning_progress'), dp = this._st('drying_progress'), dl = this._st('drying_left'), lw = this._st('low_water_warning'), er = this._st('error');
       const ba = V.battery_level != null ? V.battery_level : V.battery, bcol = ba > 50 ? C.green : ba > 20 ? C.yellow : C.red;
-      const rn = this._rn(v), tr = ok(dp) && +dp.state < 100, fe = ok(er) && er.state !== 'no_error';
+      const rn = this._rn(v), tr = ok(dp) && +dp.state < 100, pf = ok(er) ? saugerPflege(er.state) : '', fe = ok(er) && er.state !== 'no_error' && !pf;
       let h = '';
       // Fehler und Wassertank als Hinweis ganz oben
       // v3.54: Fehler gehoert zum Zustand (Zeile Saugroboter), Wassertank als eingerueckter Hinweis darunter
@@ -474,13 +478,13 @@ if ((window.__echtSeitV || 0) < 2) { window.__echtSeitV = 2; const M = {}, W = {
         // v3.52: Akku immer oben rechts (Symbol + %), Fortschritt als gruenes Wort im Untertext, Balken zeigt was gerade passiert
         let sec = esc([zt, zx2].filter(Boolean).join(' · ')), ex = '';
         // v3.55: Fehler als kleiner eingerueckter Kasten unter der Zeile (wie Hindernisse)
-        const erH = fe ? (() => { const wo = this._wo(v, V); return `<div class="zh zin" style="--c:${C.red};background:${C.red}24"><ha-icon icon="mdi:alert-circle-outline"></ha-icon><span><b>${esc(fmt(er))}</b>${wo ? ' · ' + esc(wo) : ''}</span></div>`; })() : '';
+        const erH = pf ? `<div class="zh zin" style="--c:${C.yellow};background:${C.yellow}24"><ha-icon icon="mdi:robot-vacuum-alert"></ha-icon><span><b>${esc(pf)}</b></span></div>` : fe ? (() => { const wo = this._wo(v, V); return `<div class="zh zin" style="--c:${C.red};background:${C.red}24"><ha-icon icon="mdi:alert-circle-outline"></ha-icon><span><b>${esc(fmt(er))}</b>${wo ? ' · ' + esc(wo) : ''}</span></div>`; })() : '';
         // v3.53: Fortschritt-Text direkt ueber dem Balken
         if (rn && ok(pr)) { if (ok(ar)) sec += ' · ' + esc(ar.state) + ' m²'; ex = `<div class="zbt" style="color:${C.green}">${esc(pr.state)} % geschafft</div>` + gbar(+pr.state); }
         else if (tr) { ex = `<div class="zbt">${ok(dl) ? 'noch ' + esc(dl.state) + ' min' : esc(dp.state) + ' %'}</div>` + gbar(+dp.state); }
         else { const cs = this._st('charging_status'); if (ba != null && ba < 100 && (V.charging || (cs && cs.state === 'charging'))) ex = gbar(ba); }
         const bic = ba == null ? '' : `<ha-icon class="zak" icon="${V.charging ? 'mdi:battery-charging' : ba >= 95 ? 'mdi:battery' : 'mdi:battery-' + Math.max(10, Math.round(ba / 10) * 10)}"></ha-icon>`;
-        h += row('mdi:robot-vacuum', rn ? C.green : fe ? C.red : '', this._c.title || 'Saugroboter', sec, ba != null ? bic + ba + ' %' : '', ba != null ? bcol : '', ex + erH + lwH + (rn ? obsH : ''), this._c.entity); }
+        h += row('mdi:robot-vacuum', rn ? C.green : fe ? C.red : pf ? C.yellow : '', this._c.title || 'Saugroboter', sec, ba != null ? bic + ba + ' %' : '', ba != null ? bcol : '', ex + erH + lwH + (rn ? obsH : ''), this._c.entity); }
       // Letzte Reinigung (mit Erfolg: gruenes Symbol, Zeitraum, CleanGenius, nicht gereinigte Raeume)
       if (!rn) {
         let last = '–', sub = [ok(ar) ? ar.state + ' m²' : '', ok(ct) ? ct.state + ' min' : ''].filter(Boolean).join(' · '), okc = '', d0 = ok(hi) ? new Date(hi.state) : null;

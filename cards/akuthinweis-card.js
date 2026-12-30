@@ -1,3 +1,4 @@
+// akuthinweis-card v1.52 (30.12.2026): saugerPflege – „not_working“ gilt als Stoerung
 // akuthinweis-card v1.51 (30.12.2026): Sauger-Pflege (Wischpad reinigen, Wasser, Staub) gelb mit klarem Text; Rot nur noch bei echter Stoerung
 // akuthinweis-card v1.50 (29.12.2026): Foto-Ausschnitt nimmt bei Tieren keine fahrenden Autos mehr (Groesse und Lage der Bewegung zaehlen, sonst ganzes Bild); beim Erscheinen steht sofort das zuletzt gemerkte Kamerabild (leicht abgedunkelt), dann Livebild, dann Erkennungsfoto
 // akuthinweis-card v1.49 (29.12.2026): alle Hinweise beachten die Zugriffe des Dashboards (RECHT je Meldung, samt Oberbereich); Einsatz, Rauch, Stromausfall und Wasser-Dauerlauf sehen alle. Ohne Türen-Zugriff zählen offene Fenster nicht mit (Gewitter-Hinweis bleibt), ohne Licht-Zugriff kommt „Alle weg“ ohne Lampen
@@ -252,7 +253,7 @@ const blitzFarbe = (km) => (isNaN(km) ? C.wetter : km <= 5 ? C.rot : km <= 15 ? 
 // v1.42: Dringendes steht sofort als Text in der Kapsel (iPad: zuerst als Banner) – dazu alles vom Wetter ab Rot
 const SOFORT = /^(einsatz|tuer|alarm|strom|regen|gewitterfenster|sturmfenster|wasser)$|^(person|animal)_/, WETTER = /^(boe|wind|uv|blitz|gewitterkommt|pegel)$/;
 // Sauger: Pflege (gelb, kurzer Text, was zu tun ist) statt Stoerung (rot); alles Unbekannte bleibt Stoerung
-const saugerPflege = (c, name) => { if (/pump|block|leak|fault|fail|motor|stuck/.test(c)) return ''; const L = [[/^clean_mop_pad$/, 'Wischpad reinigen'], [/^box_full$/, 'Staubbehälter leeren'], [/^dust_bag_full$/, 'Staubbeutel wechseln'], [/^dirty_(water_)?tank/, 'Schmutzwasser leeren'], [/^(waterbox_empty|water_tank|clean_(water_)?tank)/, 'Frischwasser füllen'], [/^washboard/, 'Waschbrett reinigen']]; const x = L.find(([r]) => r.test(c)); return x ? x[1] : ''; };
+const saugerPflege = (c, name) => { if (/pump|block|leak|fault|fail|motor|stuck|not_working/.test(c)) return ''; const L = [[/^clean_mop_pad$/, 'Wischpad reinigen'], [/^box_full$/, 'Staubbehälter leeren'], [/^dust_bag_full$/, 'Staubbeutel wechseln'], [/^dirty_(water_)?tank/, 'Schmutzwasser leeren'], [/^(waterbox_empty|water_tank|clean_(water_)?tank)/, 'Frischwasser füllen'], [/^washboard/, 'Waschbrett reinigen']]; const x = L.find(([r]) => r.test(c)); return x ? x[1] : ''; };
 const dringend = (m) => SOFORT.test(m.k) || (WETTER.test(m.k) && (m.c === C.rot || m.c === C.lila));
 // v1.42: zwei kurze Zeilen fuer die Kapsel (Platz fuer etwa 20 Zeichen)
 // v1.43: bleibt nach „Gesehen“ leise stehen, bis der Zustand weg ist
