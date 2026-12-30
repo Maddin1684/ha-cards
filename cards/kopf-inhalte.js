@@ -1,3 +1,4 @@
+// kopf-inhalte v1.6 (30.12.2026): Nachtbericht verschwindet nach dem Ansehen wieder sofort aus der Kapsel (Code stand seit v1.5 versehentlich im Kommentar)
 // kopf-inhalte v1.5 (29.12.2026): Neuigkeiten beim Oeffnen – nach mind. 30 Min. Pause nur, was noch zaehlt (Sauger fertig, Strom/Internet wieder da, Temperatur/Regen/Verbrauch solange es gilt), bis 24 Std. zurueck; mehrere als Stapel mit der neuesten vorn, Haustuer/Alarm/Sauger startet/jemand da nur noch live
 // kopf-inhalte v1.4 (29.12.2026): Zugriff auf den Oberbereich (Sicherheit, Wetter) zaehlt mit
 // kopf-inhalte v1.3 (29.12.2026): kurze Hinweise (5 s, ohne Bestaetigen): Haustuer abgeschlossen, Alarm scharf/aus, Temperatur aussen/innen, viel Regen, Sauger startet/fertig, Licht aus mit Rueckgaengig, Verbrauch hoch, Strom/Internet wieder da; mit Zugriffen, nacheinander, Akuthinweise gehen vor
@@ -127,6 +128,8 @@
   // ---- Berichte (frueher Banner) ----
   const kw = (id) => { const m = /(\d{4})-?(\d{2})-?(\d{2})$/.exec(id); if (!m) return ''; const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3])); d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7)); return Math.ceil(((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); };
   const suche = async () => { if (!H || document.hidden) return; const h = H, st0 = new Date().getHours(), nb = window.nachtbericht, br = window.bericht; let n = null, b = null;
+    // einmalig am 30.12.2026 je Geraet, nur Martin: Nachtbericht wieder als ungesehen zeigen (danach entfernbar)
+    if (new Date().toDateString() === new Date(2026, 11, 30).toDateString() && /^martin/i.test((h.user && h.user.name) || '')) try { if (!localStorage.getItem('kl_nb3012')) { localStorage.setItem('kl_nb3012', '1'); const m = JSON.parse(localStorage.getItem('kl_weg') || '{}'); for (const q in m) if (q.startsWith('bericht:')) delete m[q]; localStorage.setItem('kl_weg', JSON.stringify(m)); await h.connection.sendMessagePromise({ type: 'frontend/set_user_data', key: 'nachtbericht_gesehen', value: '' }); window.__nbGesehen = ''; window.__nbStatus = null; } } catch (e) {}
     try { if (nb && nb.gesehen && st0 >= 5 && st0 < 11) { const s = await nb.status(h); n = s && s.neu && window.__nbGesehen !== s.N ? s.N : null; } } catch (e) {}
     try { if (br && br.neu) b = await br.neu(h); } catch (e) {}
     if (n !== nacht || (b && b.id) !== (bericht && bericht.id)) { nacht = n; bericht = b; letzte = null; neu(); } };
@@ -138,6 +141,7 @@
     const L = [tuer(), sauna(), zeit(), nachts(), rueck(), musik()].filter(Boolean), k = ((laeuft = L.some((x) => x.live)), L).map((x) => [x.id, x.c, x.t, x.sk || x.s, x.bk, x.pk].join('~')).join('§'); if (k === letzte && neu.k === K.wer()) return; letzte = k; neu.k = K.wer(); K.laufend(L); };
   const hass = (h) => { if (!h || !h.states || !window.__kopfLeiste || (h === H && neu.k === window.__kopfLeiste.wer())) return; const erst = !H; H = h; let a = erst || !neu.k || neu.k !== window.__kopfLeiste.wer(); for (const e of IDS) if (alt[e] !== h.states[e]) { alt[e] = h.states[e]; a = true; } ankunft(); if (erst || QL.some((e) => !vq || vq[e] !== st(e))) pruefe(); if (a) neu(); if (erst) { suche(); [2500, 8000].forEach((t) => setTimeout(suche, t)); } };
   window.__kopfInhalte = { hass, lichtAus };
-  setInterval(() => { if (!document.hidden) da(); suche(); pruefe(); }, 60e3); document.addEventListener('visibilitychange', () => { da(!document.hidden); if (document.hidden) return; suche(); if (lange()) setTimeout(pruefe, 3500); else pruefe(); zug(); }); // nach laengerer Pause erst neu verbinden lassen, sonst zaehlen alte Werte addEventListener('nachtbericht-gesehen', () => { if (nacht) { nacht = null; letzte = null; neu(); } });
+  setInterval(() => { if (!document.hidden) da(); suche(); pruefe(); }, 60e3); document.addEventListener('visibilitychange', () => { da(!document.hidden); if (document.hidden) return; suche(); if (lange()) setTimeout(pruefe, 3500); else pruefe(); zug(); }); // nach laengerer Pause erst neu verbinden lassen, sonst zaehlen alte Werte
+  addEventListener('nachtbericht-gesehen', () => { if (nacht) { nacht = null; letzte = null; neu(); } });
   const start = (n) => { const ha = document.querySelector('home-assistant'); if (ha && ha.hass && window.__kopfLeiste) hass(ha.hass); else if (n < 60) setTimeout(() => start(n + 1), 500); }; start(0);
 })();
