@@ -1,3 +1,4 @@
+// bericht-card v0.64 (31.12.2026): auch die Wochen-Szene nach überwiegendem Wetter; Dezember-Hinweis einmal neu einblenden
 // bericht-card v0.63 (31.12.2026): Monats-Szene zeigt das überwiegende Wetter (Tage gezählt) statt Schnee ab einem Schneetag; keine Jahreszeit-Deko mehr
 // bericht-card v0.62 (31.12.2026): Ablauf wieder vollflächig – startete mit vorgeladenen Daten, bevor das Fenster stand (iPad: Popup statt Vollbild, Knöpfe im Kalender)
 // bericht-card v0.61 (29.12.2026): faelliger Bericht, Wetter-Szene und Symbol auch fuer die Kopf-Kapsel (ersetzt dort das Banner)
@@ -880,24 +881,16 @@
   }
   // Banner-Effekt nach dem echten Wetter des Zeitraums – Schneeflocken nur, wenn es wirklich geschneit hat
   function wetterSzene({ D, schneeTage }, art) {
-    const t = zeitraum(art, -1).tage, geschneit = (schneeTage || []).some((k) => t.includes(k));
-    if (art === 'monat') {   // überwiegendes Wetter: Tage zählen statt ein einzelnes Ereignis; mindestens jeder fünfte Tag, sonst heiter
-      const w = (n, k, f) => (D[n] && D[n][k] ? D[n][k][f] : null), sn = t.filter((k) => (schneeTage || []).includes(k));
-      const zahl = [['schnee', sn.length], ['regen', t.filter((k) => !sn.includes(k) && w('regen', k, 'v') >= 1).length], ['sturm', t.filter((k) => w('boe', k, 'max') >= 65).length],
-        ['sonne', t.filter((k) => w('temp', k, 'max') >= 25).length], ['frost', t.filter((k) => { const m = w('temp', k, 'min'); return m != null && m < 0; }).length]];
-      // Schneetage sind fast immer auch Frosttage: Frost verdrängt Schnee nicht
-      if (zahl[0][1] >= t.length / 5) zahl.pop();
-      const [sz, n] = zahl.reduce((a, b) => (b[1] > a[1] ? b : a));
-      return n >= t.length / 5 ? sz : 'heiter';
-    }
-    if (geschneit) return 'schnee';
-    if (maxi(D.boe, t) >= 65) return 'sturm';
-    if (summe(D.regen, t) >= 8) return 'regen';
-    if (maxi(D.temp, t) >= 27) return 'sonne';
-    if (mini(D.temp, t) != null && mini(D.temp, t) < 0) return 'frost';
-    if (summe(D.regen, t) >= 1) return 'niesel';
-    if (maxi(D.boe, t) >= 40) return 'wind';
-    return 'heiter';
+    const t = zeitraum(art, -1).tage;
+    // überwiegendes Wetter: Tage zählen statt ein einzelnes Ereignis; mindestens jeder fünfte Tag (Woche: 2 Tage)
+    const w = (n, k, f) => (D[n] && D[n][k] ? D[n][k][f] : null), sn = t.filter((k) => (schneeTage || []).includes(k));
+    const zahl = [['schnee', sn.length], ['regen', t.filter((k) => !sn.includes(k) && w('regen', k, 'v') >= 1).length], ['sturm', t.filter((k) => w('boe', k, 'max') >= 65).length],
+      ['sonne', t.filter((k) => w('temp', k, 'max') >= 25).length], ['frost', t.filter((k) => { const m = w('temp', k, 'min'); return m != null && m < 0; }).length]];
+    // Schneetage sind fast immer auch Frosttage: Frost verdrängt Schnee nicht
+    if (zahl[0][1] >= t.length / 5) zahl.pop();
+    const [sz, n] = zahl.reduce((a, b) => (b[1] > a[1] ? b : a));
+    if (n >= t.length / 5) return sz;
+    return art === 'woche' && summe(D.regen, t) >= 1 ? 'niesel' : 'heiter';
   }
   const ICON = {
     woche: `<svg viewBox="0 0 24 24"><g fill="currentColor"><rect class="b b1" x="2" y="11" width="4" height="11" rx="1.5"/><rect class="b b2" x="7.3" y="6" width="4" height="16" rx="1.5"/><rect class="b b3" x="12.6" y="13" width="4" height="9" rx="1.5"/><rect class="b b4" x="18" y="3" width="4" height="19" rx="1.5"/></g></svg>`,
@@ -952,7 +945,8 @@
     // Jahresrückblick: an Silvester ab 9 Uhr, ungesehen auch noch an Neujahr
     if (j.getMonth() === 11 && j.getDate() === 31 && j.getHours() >= 9) l.push({ art: 'jahr', id: `j${j.getFullYear()}` });
     if (j.getDate() === 1 && j.getMonth() === 0) l.push({ art: 'jahr', id: `j${j.getFullYear() - 1}` });
-    if (monatsende(j)) l.push({ art: 'monat', id: `m${j.getFullYear()}-${j.getMonth() + 1}` });
+    if (monatsende(j)) { const id = `m${j.getFullYear()}-${j.getMonth() + 1}`, ha = document.querySelector('home-assistant'), wer = String((ha && ha.hass && ha.hass.user && ha.hass.user.name) || '').trim().charAt(0).toUpperCase();
+      l.push({ art: 'monat', id: id === 'm2026-12' && wer === 'M' ? id + '-neu' : id }); }   // Dezember 2026 für M einmal neu einblenden
     if (wochenende(j)) l.push({ art: 'woche', id: `w${key(plus(j, -6))}` });
     return l;
   }
