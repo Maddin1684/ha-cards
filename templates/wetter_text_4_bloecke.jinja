@@ -370,11 +370,11 @@
 	{# ── Starkniederschlag in Kürze ────────────────────────────────── #}
 	{% elif ns.heavy_precip_soon %}{% set meta.block = 'Starkniederschlag bald' %}
 	
-	  {% set heavy_precip_str = ns.heavy_precip_amount | string | replace('.', ',') %}
+	  {% set heavy_precip_str = ns.heavy_precip_amount | string | regex_replace('\\.0$', '') | replace('.', ',') %}
 	  {% if ns.heavy_precip_type == 'starker Schneefall' %}
-	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['In den nächsten Stunden ist starker Schneefall möglich', 'Zeitweise kann der Schneefall kräftig ausfallen', 'Für die kommenden Stunden wird teils starker Schneefall erwartet', 'Der Schneefall kann vorübergehend intensiv werden'], [', bis zu ' ~ heavy_precip_str ~ ' mm gegen ' ~ ns.heavy_precip_time ~ ' Uhr', ', etwa ' ~ heavy_precip_str ~ ' mm bis ' ~ ns.heavy_precip_time ~ ' Uhr', ' – bis zu ' ~ heavy_precip_str ~ ' mm', ', bis zu ' ~ heavy_precip_str ~ ' mm, vor allem gegen ' ~ ns.heavy_precip_time ~ ' Uhr']]) %}{% set t_opts = kb.l %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['In den nächsten Stunden ist starker Schneefall möglich', 'Zeitweise kann der Schneefall kräftig ausfallen', 'Für die kommenden Stunden wird teils starker Schneefall erwartet', 'Der Schneefall kann vorübergehend intensiv werden'], [', bis zu ' ~ heavy_precip_str ~ ' mm', ' – bis zu ' ~ heavy_precip_str ~ ' mm sind möglich', ', etwa ' ~ heavy_precip_str ~ ' mm können zusammenkommen']]) %}{% set t_opts = kb.l %}
 	  {% else %}
-	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Zeitweise werden kräftige Regenfälle erwartet', 'In den nächsten Stunden sind starke Regenfälle möglich', 'Der Regen kann vorübergehend kräftig ausfallen', 'Es kann zeitweise heftig regnen', 'Örtlich werden starke Regenfälle erwartet'], [', bis zu ' ~ heavy_precip_str ~ ' Liter etwa gegen ' ~ ns.heavy_precip_time ~ ' Uhr', ', bis zu ' ~ heavy_precip_str ~ ' Liter', ' – bis zu ' ~ heavy_precip_str ~ ' Liter, besonders gegen ' ~ ns.heavy_precip_time ~ ' Uhr', ', etwa ' ~ heavy_precip_str ~ ' Liter bis ' ~ ns.heavy_precip_time ~ ' Uhr']]) %}{% set t_opts = kb.l %}
+	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['Zeitweise werden kräftige Regenfälle erwartet', 'In den nächsten Stunden sind starke Regenfälle möglich', 'Der Regen kann vorübergehend kräftig ausfallen', 'Es kann zeitweise heftig regnen', 'Örtlich werden starke Regenfälle erwartet'], [', bis zu ' ~ heavy_precip_str ~ ' Liter', ' – bis zu ' ~ heavy_precip_str ~ ' Liter sind möglich', ', etwa ' ~ heavy_precip_str ~ ' Liter können fallen']]) %}{% set t_opts = kb.l %}
 	  {% endif %}
 	  {% set ns_rb = namespace(list=[]) %}
 	  {% set _ = fill_rueckblick(ns_rb) %}
@@ -574,28 +574,33 @@
 	  {# 09.11.2026: Wortwahl aus der Prognose-Stunde (niederschlag_art), nicht aus temp_now #}
 	  {% set rain_soon_word = ns.rain_soon_art %}
 	
-	  {% if as_timestamp(today_at(ns.rain_time)) <= now_ts %}
-	    {% set t_opts = [
-	        rain_soon_word ~ ' bleibt kurzfristig möglich',
-	        'Noch ist die Luft nicht ganz trocken, ' ~ rain_soon_word ~ ' ist möglich',
-	        'Ganz trocken ist die Lage noch nicht',
-	        'Ein letzter Schauer ist noch nicht ausgeschlossen'
-	    ] %}
-	    {# 30.12.2026: „letzter Schauer“ nur, wenn danach wirklich Ruhe ist (stand vor einer durchgehend nassen Nacht) #}
-	    {% set rs_n = namespace(n=0) %}
-	    {% for x in (hourly or []) %}{% set xts = as_timestamp(x.datetime) %}{% if xts > now_ts and xts <= now_ts + 6 * 3600 and (x.precipitation_probability | float(0)) >= 60 %}{% set rs_n.n = rs_n.n + 1 %}{% endif %}{% endfor %}
-	    {% if rs_n.n >= 3 %}{% set t_opts = [
-	        rain_soon_word ~ ' kann jederzeit einsetzen',
-	        rain_soon_word ~ ' liegt in der Luft',
-	        'Lange trocken bleibt es wohl nicht',
-	        'Mit ' ~ rain_soon_word ~ ' muss man jederzeit rechnen',
-	        rain_soon_word ~ ' ist schon bald möglich'
-	    ] %}{% endif %}
-	  {% else %}
-	    {# ab 17 Uhr nicht mehr 'Tagesverlauf' (stand abends um 21 Uhr) #}
-	    {% set rs_h = ns.rain_time[:2] | int(12) %}{% set rs_wann = 'In der Nacht' if (rs_h >= 22 or rs_h < 6) else ('Im Laufe des Abends' if h >= 17 else 'Im weiteren Tagesverlauf') %}
-	    {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [[rs_wann ~ ' ist ' ~ rain_soon_word ~ ' möglich', 'Später könnte ' ~ rain_soon_word ~ ' aufziehen', 'Die Wettermodelle sehen ' ~ rs_wann[:1] | lower ~ rs_wann[1:] ~ ' ' ~ rain_soon_word, 'Ganz auszuschließen ist ' ~ rain_soon_word ~ ' später nicht', 'Später muss man mit ' ~ rain_soon_word ~ ' rechnen'], [', grob ab ' ~ ns.rain_time ~ ' Uhr', ', etwa ab ' ~ ns.rain_time ~ ' Uhr', ' – ungefähr ab ' ~ ns.rain_time ~ ' Uhr', ', wohl ab ' ~ ns.rain_time ~ ' Uhr']]) %}{% set t_opts = kb.l %}
-	  {% endif %}
+	  {# 30.12.2026 (Martin): keine Uhrzeit aus der Stundenvorhersage, nur die Tageszeit – genaue Regenzeiten kommen allein aus dem Nowcast.
+	     Der Regen liegt hier immer mindestens 90 Minuten voraus; der frühere Zweig „bleibt kurzfristig möglich“ griff nur
+	     fälschlich bei Regen nach Mitternacht (Uhrzeit ohne Datum) und ist entfallen. #}
+	  {% set rs_h = ns.rain_time[:2] | int(12) %}
+	  {% set rs_nacht = rs_h >= 22 or rs_h < 5 %}
+	  {% if rs_nacht %}{% set rs_wann = 'im weiteren Verlauf der Nacht' if h >= 22 else 'in der Nacht' %}
+	  {% elif rs_h < 8 %}{% set rs_wann = 'am frühen Morgen' %}
+	  {% elif rs_h < 11 %}{% set rs_wann = 'später am Vormittag' if 8 <= h < 11 else 'am Vormittag' %}
+	  {% elif rs_h < 14 %}{% set rs_wann = 'gegen Mittag' if h < 11 else 'in den nächsten Stunden' %}
+	  {% elif rs_h < 18 %}{% set rs_wann = 'später am Nachmittag' if h >= 14 else 'am Nachmittag' %}
+	  {% else %}{% set rs_wann = 'später am Abend' if h >= 18 else 'am Abend' %}{% endif %}
+	  {% set rs_W = gross(rs_wann) %}
+	  {% set t_opts = [
+	      rs_W ~ ' ist ' ~ rain_soon_word ~ ' möglich',
+	      rs_W ~ ' kann ' ~ rain_soon_word ~ ' einsetzen',
+	      rs_W ~ ' könnte ' ~ rain_soon_word ~ ' aufziehen',
+	      'Die Wettermodelle sehen ' ~ rs_wann ~ ' ' ~ rain_soon_word,
+	      'Mit ' ~ rain_soon_word ~ ' ist ' ~ rs_wann ~ ' zu rechnen',
+	      rain_soon_word ~ ' wird ' ~ rs_wann ~ ' wahrscheinlicher',
+	      'Ganz auszuschließen ist ' ~ rain_soon_word ~ ' ' ~ rs_wann ~ ' nicht'
+	  ] %}
+	  {# Ab 20 Uhr steht der Nacht-Satz dabei: spricht er selbst vom Regen, wird er zum Hauptsatz (sonst zweimal dasselbe) #}
+	  {% set rs_doppelt = rs_nacht and h >= 20 and (rain_soon_word | lower) in (night_detail.text | lower) %}
+	  {% if rs_doppelt %}{% set t_opts = [gross(night_detail.text)] %}{% endif %}
+	  {# Ausblick mit „Danach“ statt noch einmal derselben Tageszeit #}
+	  {% set rs_aus = namespace(t=ausblick) %}
+	  {% if pop_regen %}{% for z in ab_zeit | default([]) %}{% if ausblick.startswith(z ~ ' ') %}{% set rs_aus.t = ('Auch danach' if z.startswith('Auch') else 'Danach') ~ ausblick[z | length:] %}{% endif %}{% endfor %}{% endif %}
 	  {% set ns_rb = namespace(list=[]) %}
 	  {% set _ = fill_rueckblick(ns_rb) %}
 	  {% set rueckblick = ns_rb.list %}
@@ -621,14 +626,14 @@
 	      {% set extras = extras + [sentence('Danach gilt: ' ~ night_detail.text[:1] | upper ~ night_detail.text[1:])] %}
 	    {% endif %}
 	  {% elif h < 18 %}
-	    {% set extras = extras + [ausblick] %}
+	    {% set extras = extras + [rs_aus.t] %}
 	  {% endif %}
 	  {% if sun_text != '' %}{% set extras = extras + [sun_text] %}{% endif %}
 	  {% if mondaufgang_text != '' %}{% set extras = extras + [mondaufgang_text] %}{% endif %}
 	  {% if aurora_text != '' %}{% set extras = extras + [aurora_text] %}{% endif %}
 	  {% if iss_text != '' %}{% set extras = extras + [iss_text] %}{% endif %}
 	  {% set night_thunder_shown = h >= 20 and ns.night_thunder %}
-	  {% if h >= 20 %}{% set extras = extras + [sentence(night_detail.text)] %}{% endif %}
+	  {% if h >= 20 and not rs_doppelt %}{% set extras = extras + [sentence(night_detail.text)] %}{% endif %}
 	  {% if ns.thunder_soon and not night_thunder_shown %}
 	    {% set thunder_extra_opts = [
 	        'Später sind Gewitter möglich',
@@ -1327,13 +1332,13 @@
 	  {% endfor %}
 	  {% set fn_wort = 'Schnee' if tonight_min <= 1.5 else 'Regen' %}
 	  {# 1) Wann fällt der Niederschlag (nur wenn nicht die ganze Nacht) #}
-	  {% if not fl_abend and fn.nass | count > 0 and (fn.nass | count) < fn.n * 0.8 and 'uhr' not in (fl_low | replace(niesel_text | lower, '') if niesel_text != '' else fl_low) %}
-	    {% set fn_von = fn.nass[0] %}{% set fn_bis = (fn.nass[-1] + 1) % 24 %}
-	    {% if fn.nass | count == 1 %}
-	      {% set fl_o = [fn_wort ~ ' fällt vor allem gegen ' ~ fn_von ~ ' Uhr', 'Am ehesten fällt ' ~ fn_wort ~ ' gegen ' ~ fn_von ~ ' Uhr'] %}
-	    {% else %}
-	      {% set fl_o = [fn_wort ~ ' fällt vor allem zwischen ' ~ fn_von ~ ' und ' ~ fn_bis ~ ' Uhr', 'Am meisten ' ~ fn_wort ~ ' kommt zwischen ' ~ fn_von ~ ' und ' ~ fn_bis ~ ' Uhr', 'Der ' ~ fn_wort ~ ' konzentriert sich auf die Zeit zwischen ' ~ fn_von ~ ' und ' ~ fn_bis ~ ' Uhr'] %}
-	    {% endif %}
+	  {% if not fl_abend and 'trocken' not in fl_low and 'niederschlagsfrei' not in fl_low and fn.nass | count > 0 and (fn.nass | count) < fn.n * 0.8 and 'uhr' not in (fl_low | replace(niesel_text | lower, '') if niesel_text != '' else fl_low) %}
+	    {# 30.12.2026 (Martin): Nachtabschnitt statt Uhrzeit, maßgeblich ist die mittlere nasse Stunde #}
+	    {% set fn_mi = fn.nass[(fn.nass | count) // 2] %}
+	    {% set fn_ab = 1 if (fn_mi >= 18 or fn_mi < 2) else (2 if fn_mi < 5 else 3) %}
+	    {% set fn_jetzt = 1 if (h >= 18 or h < 2) else (2 if h < 5 else 3) %}
+	    {% set fn_w = 'gegen Morgen' if fn_ab == 3 else ('in den nächsten Stunden' if h < 6 and fn_ab == fn_jetzt else ('in der ersten Nachthälfte' if fn_ab == 1 else 'in der zweiten Nachthälfte')) %}
+	    {% set fl_o = [fn_wort ~ ' fällt vor allem ' ~ fn_w, 'Am ehesten fällt ' ~ fn_wort ~ ' ' ~ fn_w, 'Am meisten ' ~ fn_wort ~ ' kommt ' ~ fn_w, 'Vor allem ' ~ fn_w ~ ' ist mit ' ~ fn_wort ~ ' zu rechnen', 'Die größte Chance auf ' ~ fn_wort ~ ' besteht ' ~ fn_w] %}
 	    {% set fl.l = fl.l + [fl_o[sd.l[115] % (fl_o | count)]] %}
 	  {% endif %}
 	  {# 2) Ab wann wird es glatt (nur wenn es noch nicht friert und es nass ist oder war) #}
