@@ -1,3 +1,4 @@
+// bericht-card v0.63 (31.12.2026): Monats-Szene zeigt das überwiegende Wetter (Tage gezählt) statt Schnee ab einem Schneetag; keine Jahreszeit-Deko mehr
 // bericht-card v0.62 (31.12.2026): Ablauf wieder vollflächig – startete mit vorgeladenen Daten, bevor das Fenster stand (iPad: Popup statt Vollbild, Knöpfe im Kalender)
 // bericht-card v0.61 (29.12.2026): faelliger Bericht, Wetter-Szene und Symbol auch fuer die Kopf-Kapsel (ersetzt dort das Banner)
 // bericht-card v0.60 (28.12.2026): Ablauf – Tippen auf jede freie Stelle geht weiter (auch auf die Zahl und am Rand); die Zahl brach ihn ab. Kurz nach dem Ende schließt ein schneller Tipp das Fenster nicht mehr.
@@ -222,9 +223,10 @@
         }
       } catch (e) {}
       // echter Schneefall (nicht nur Frost): Tage aus den Schneefall-Helfern
-      const schneeTage = [];
+      // Schneetage sammeln: der Verlauf reicht nur wenige Tage zurück, ältere kommen aus dem gemerkten Stand
+      const alt = await erinnern().catch(nie), schneeTage = [...new Set([alt, c && c.daten].flatMap((x) => (x && x.schneeTage) || []))].filter((k) => k >= key(plus(tag0(jetzt), -400)));
       if (hs) try {
-        for (const id of SCHNEE) for (const x of [...(hs[id] || []), { s: H.states[id] && H.states[id].state }]) { const k = String(x.s || '').slice(0, 10); if (/^\d{4}-\d\d-\d\d$/.test(k)) schneeTage.push(k); }
+        for (const id of SCHNEE) for (const x of [...(hs[id] || []), { s: H.states[id] && H.states[id].state }]) { const k = String(x.s || '').slice(0, 10); if (/^\d{4}-\d\d-\d\d$/.test(k) && !schneeTage.includes(k)) schneeTage.push(k); }
       } catch (e) {}
       return { D, schneeTage };
     })();
@@ -769,7 +771,6 @@
     wind: ['Es war windig – schau rein', 'Die Woche hatte Zug', 'Ordentlich frische Luft diese Woche'],
     sonne: ['Heiße Tage, klare Zahlen', 'Die Sonne hat geliefert', 'Sommerwoche im Rückblick'],
   };
-  const JAHRESZEIT = ['schnee', 'schnee', 'fruehling', 'fruehling', 'fruehling', 'sonne', 'sonne', 'sonne', 'herbst', 'herbst', 'herbst', 'schnee'];
   // ---------- Banner-Szenen (Wolken, Regen, Schnee, Sonne wie wetter-karte-card) ----------
   const wuerfel = (saat) => { let sd = saat; return () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }; };
   // Haufenwolke aus runden Ballen (wie wetter-karte-card)
@@ -880,7 +881,15 @@
   // Banner-Effekt nach dem echten Wetter des Zeitraums – Schneeflocken nur, wenn es wirklich geschneit hat
   function wetterSzene({ D, schneeTage }, art) {
     const t = zeitraum(art, -1).tage, geschneit = (schneeTage || []).some((k) => t.includes(k));
-    if (art === 'monat') return geschneit ? 'schnee' : null;
+    if (art === 'monat') {   // überwiegendes Wetter: Tage zählen statt ein einzelnes Ereignis; mindestens jeder fünfte Tag, sonst heiter
+      const w = (n, k, f) => (D[n] && D[n][k] ? D[n][k][f] : null), sn = t.filter((k) => (schneeTage || []).includes(k));
+      const zahl = [['schnee', sn.length], ['regen', t.filter((k) => !sn.includes(k) && w('regen', k, 'v') >= 1).length], ['sturm', t.filter((k) => w('boe', k, 'max') >= 65).length],
+        ['sonne', t.filter((k) => w('temp', k, 'max') >= 25).length], ['frost', t.filter((k) => { const m = w('temp', k, 'min'); return m != null && m < 0; }).length]];
+      // Schneetage sind fast immer auch Frosttage: Frost verdrängt Schnee nicht
+      if (zahl[0][1] >= t.length / 5) zahl.pop();
+      const [sz, n] = zahl.reduce((a, b) => (b[1] > a[1] ? b : a));
+      return n >= t.length / 5 ? sz : 'heiter';
+    }
     if (geschneit) return 'schnee';
     if (maxi(D.boe, t) >= 65) return 'sturm';
     if (summe(D.regen, t) >= 8) return 'regen';
@@ -1099,10 +1108,9 @@
       if (this._f && this._f.id === f.id) return;
       this._f = f;
       if (!this.shadowRoot) this.attachShadow({ mode: 'open' }).addEventListener('click', () => this._tipp());
-      const m = zeitraum('monat', -1).a.getMonth(), jz = JAHRESZEIT[m] === 'schnee' ? 'frost' : JAHRESZEIT[m];
       const c = window.__bericht, da = c && c.daten, woche = f.art === 'woche', fest = this._c.szene || (f.art === 'jahr' ? 'feuerwerk' : null);
       const aus = (d) => wetterSzene(d, f.art), sofort = !fest && da ? aus(da) : null;
-      this._male(f, fest || sofort || (woche ? 'heiter' : jz), !fest && !sofort);
+      this._male(f, fest || sofort || (woche ? 'heiter' : 'balken'), !fest && !sofort);
       this._zeig(true);
       if (!fest) laden(this._hass).then((d) => { const sz = aus(d); if (this._f === f && sz && sz !== sofort) this._male(f, sz); }).catch(() => {});
     }
@@ -1130,9 +1138,9 @@
   // Bausteine des Banners fuer die Kopf-Kapsel (kopf-inhalte.js)
   const teil = (css, html) => { const e = document.createElement('span'); e.style.cssText = 'position:absolute;inset:0;display:block'; e.attachShadow({ mode: 'open' }).innerHTML = `<style>${BCSS}${css}</style>${html}`; return e; };
   const szeneTeil = (H, f) => { const e = teil('.sz { opacity:.75; } .sgl { right:132px; } .sli { right:-10px; } .sray { right:-60px; } .hg { right:150px; }', '<span class="sz"></span>'), z = e.shadowRoot.querySelector('.sz');
-    const m = zeitraum('monat', -1).a.getMonth(), jz = JAHRESZEIT[m] === 'schnee' ? 'frost' : JAHRESZEIT[m], c = window.__bericht, da = c && c.daten, male = (sz) => { if (e._sz === sz) return; e._sz = sz; if (e._feuer) { e._feuer(); e._feuer = null; } z.innerHTML = szeneHtml(sz, FARBE[f.art], 420); const cv = z.querySelector('.fwk'); if (cv && !matchMedia('(prefers-reduced-motion:reduce)').matches) e._feuer = feuerwerk(cv, e); };
+    const c = window.__bericht, da = c && c.daten, male = (sz) => { if (e._sz === sz) return; e._sz = sz; if (e._feuer) { e._feuer(); e._feuer = null; } z.innerHTML = szeneHtml(sz, FARBE[f.art], 420); const cv = z.querySelector('.fwk'); if (cv && !matchMedia('(prefers-reduced-motion:reduce)').matches) e._feuer = feuerwerk(cv, e); };
     e._stop = () => { e._aus = true; if (e._feuer) { e._feuer(); e._feuer = null; } };
-    if (f.art === 'jahr') male('feuerwerk'); else { male((da && wetterSzene(da, f.art)) || (f.art === 'woche' ? 'heiter' : jz)); if (!da) laden(H).then((d) => { const sz = wetterSzene(d, f.art); if (sz && !e._aus) male(sz); }).catch(() => {}); }
+    if (f.art === 'jahr') male('feuerwerk'); else { male((da && wetterSzene(da, f.art)) || (f.art === 'woche' ? 'heiter' : 'balken')); if (!da) laden(H).then((d) => { const sz = wetterSzene(d, f.art); if (sz && !e._aus) male(sz); }).catch(() => {}); }
     return e; };
   Object.assign(window.bericht, { farbe: (art) => FARBE[art], monat: () => MON[zeitraum('monat', -1).a.getMonth()], szene: szeneTeil,
     symbol: (art) => teil('.ic { position:absolute; inset:0; width:auto; } .ic svg { width:20px; height:20px; }', `<span class="ic" style="color:${FARBE[art]}">${ICON[art]}</span>`),
