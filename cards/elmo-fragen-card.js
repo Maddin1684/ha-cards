@@ -1,3 +1,4 @@
+// elmo-fragen-card v3.16 (31.12.2026): Zirkulation nennt Feiertage, 24.12. und 31.12. 'Freier Tag' statt Home Office.
 // elmo-fragen-card v3.15 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // elmo-fragen-card v3.14 (22.12.2026): Zirkulation nennt an Urlaubs-/Home-Office-Tagen den Urlaubsplan (ohne Fixzeit) statt der Arbeitstag-Zeiten.
 // elmo-fragen-card v3.13 (19.12.2026): 'Wie war die Nacht?' liefert zusätzlich den Knopf 'Nachtbericht öffnen' (Feld knopf, wenn nachtbericht-card.js geladen ist).
@@ -711,7 +712,7 @@ FRAGE: ${frage}`;
         if (lp && lp.length >= 168) { const arr = lp.slice(md * 24, md * 24 + 24).split('').map((c, h) => { if (urlaub === 'weg') return c === 'a' ? 't' : c; if (!urlaub) return c; const w = lp[120 + h] + lp[144 + h]; return w.includes('a') ? 'a' : w.includes('t') ? 't' : '0'; });
           const an = spannen(arr, 'a'), ab = spannen(arr, 't');
           if (an.length) teile.push((urlaub ? 'an ' : 'laut Lernplan an ') + L.liste(an)); if (ab.length) teile.push('ab und zu ' + L.liste(ab)); }
-        const url = urlaub === 'weg' ? ' Urlaub: läuft sparsamer.' : urlaub ? ' Urlaub zu Hause bzw. Home Office: wie am Wochenende.' : '';
+        const url = urlaub === 'weg' ? ' Urlaub: läuft sparsamer.' : urlaub ? (L.s(H, 'binary_sensor.workday_sensor_de_he') === 'off' ? ' Freier Tag: wie am Wochenende.' : ' Urlaub zu Hause bzw. Home Office: wie am Wochenende.') : '';
         return teile.length && { a: `Zirkulation heute (${LP_TAGE[md]}): ${teile.join(', ')}.${url}`, q: ['Zirkulation Lernplan'] }; } },
     { id: 'muell', re: /müll|muell|tonne|abfall|abholung|gelber sack/, f: (H, q) => { const m = L.a(H, 'calendar.abfall_elm', 'message'), t = L.a(H, 'calendar.abfall_elm', 'start_time');
         { const w = /übermorgen/.test(q) ? 2 : /morgen/.test(q) ? 1 : /heute/.test(q) ? 0 : null;   // v3.9: 'Welche Tonne kommt morgen?' – ehrlich sagen, wenn morgen nichts kommt
