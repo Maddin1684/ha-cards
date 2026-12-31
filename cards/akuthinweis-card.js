@@ -1,3 +1,4 @@
+// akuthinweis-card v1.55 (31.12.2026): Knopf „Zur Karte“ heisst jetzt „Anzeigen“ (klang nach Landkarte)
 // akuthinweis-card v1.54 (31.12.2026): bestaetigt, aber noch nicht erledigt (Fenster/Tuer offen, Wasser, CO₂, Bad, Sauger, Waesche, Tonne, Enyaq, Laden, Strom) = Punkt in der Hinweisfarbe, bis es erledigt ist; per Wischen nachsehen
 // akuthinweis-card v1.53 (31.12.2026): „Ok“/„Gesehen“ blendet den Hinweis gleich ganz aus – kein zweiter Schritt „Ausblenden“ mehr. „Erinnern“ steht direkt daneben; Fenster, Tuer und Wasser melden sich ohne Auswahl nach 30 Min. wieder
 // akuthinweis-card v1.52 (30.12.2026): saugerPflege – „not_working“ gilt als Stoerung
@@ -265,7 +266,7 @@ const ERINNERN = { badfenster: [10, 20, 30, 60], gewitterfenster: [10, 20, 30, 6
 // v1.44: Knopf-Text → [kurzer Text, Symbol] fuer die Kapsel
 const SYMBOL = { 'Gesehen': ['Gesehen', 'mdi:check'], 'Ok': ['Ok', 'mdi:check'], 'Ok, mache ich zu': ['Mache ich zu', 'mdi:check'], 'Ok, stecke ich ein': ['Stecke ich ein', 'mdi:ev-plug-type2'], 'Ist gewollt': ['Ist gewollt', 'mdi:check'], 'Prüfe ich': ['Prüfe ich', 'mdi:magnify'],
   'Klima an': ['Klima an', 'mdi:car-defrost-front'], 'Heute nicht': ['Heute nicht', 'mdi:close'], 'Warmwasser zuschalten': ['Zuschalten', 'mdi:water-boiler'], 'Nicht nötig': ['Nicht nötig', 'mdi:close'], 'Licht aus': ['Licht aus', 'mdi:lightbulb-off-outline'], 'Passt so': ['Passt so', 'mdi:check'],
-  'Trotzdem scharf schalten': [null, 'mdi:shield-lock'], 'Warten, bis die Tür zu ist': [null, 'mdi:door-closed'], 'Zur Karte': ['Zur Karte', 'mdi:arrow-top-right'], 'Zum Kalender': ['Kalender', 'mdi:calendar-month'], 'Später': ['Später', 'mdi:clock-outline'], 'Ausblenden': ['Ausblenden', 'mdi:eye-off-outline'] };
+  'Trotzdem scharf schalten': [null, 'mdi:shield-lock'], 'Warten, bis die Tür zu ist': [null, 'mdi:door-closed'], 'Zur Karte': ['Anzeigen', 'mdi:arrow-top-right'], 'Zum Kalender': ['Kalender', 'mdi:calendar-month'], 'Später': ['Später', 'mdi:clock-outline'], 'Ausblenden': ['Ausblenden', 'mdi:eye-off-outline'] };
 const schluessel = (m) => m.sk || m.k;
 const stufe = (m) => (WETTER.test(m.k) || m.k === 'sturmfenster' || m.k === 'gewitterfenster' ? [C.gelb, C.wetter, C.rot, C.lila].indexOf(m.c) + 1 : 0);
 function zweizeilig(m) { return m.z || [m.t, m.s, '']; }   // v1.45: z = [Titel, Zeile, Zusatz] direkt an der Meldung
