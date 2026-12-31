@@ -1,3 +1,4 @@
+// bericht-card v0.65 (31.12.2026): einmal angesehene Berichte kommen nicht mehr kurz wieder (Lesefehler beim Aufwachen der App zaehlte als ungesehen); Oeffnen ueber jeden Weg zaehlt als gesehen
 // bericht-card v0.64 (31.12.2026): auch die Wochen-Szene nach überwiegendem Wetter; Dezember-Hinweis einmal neu einblenden
 // bericht-card v0.63 (31.12.2026): Monats-Szene zeigt das überwiegende Wetter (Tage gezählt) statt Schnee ab einem Schneetag; keine Jahreszeit-Deko mehr
 // bericht-card v0.62 (31.12.2026): Ablauf wieder vollflächig – startete mit vorgeladenen Daten, bevor das Fenster stand (iPad: Popup statt Vollbild, Knöpfe im Kalender)
@@ -656,7 +657,7 @@
         if (!this._laeuft && Date.now() < (this._ruhe || 0)) return;   // schneller Tipp direkt nach dem Ablauf
         if (b && b.dataset.art === 'nacht') { const n = window.nachtbericht; if (n) { if (this.onZu) this.onZu(); n.oeffnen(this._hass, !!this.onZu); } return; }
         if (!b && this._laeuft) { if (p.some((x) => x.classList && x.classList.contains('ueber'))) this._ueber(); else if (this._weiter) this._weiter(); return; }
-        if (b) { this._abbruch(); this._gross = false; if (b.dataset.art) { this._art = b.dataset.art; this._ab = -1; } else this._ab = Math.min(-1, this._ab + +b.dataset.n); this._render(); return; }
+        if (b) { this._abbruch(); this._gross = false; if (b.dataset.art) { this._art = b.dataset.art; this._ab = -1; artGesehen(this._hass, this._art); } else this._ab = Math.min(-1, this._ab + +b.dataset.n); this._render(); return; }
         this._zeige(p.find((x) => x.classList && x.classList.contains('bar')));
       });
       r.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { const g = e.composedPath()[0]; if (g.classList && g.classList.contains('bar')) { e.preventDefault(); this._zeige(g); } } });
@@ -950,7 +951,18 @@
     if (wochenende(j)) l.push({ art: 'woche', id: `w${key(plus(j, -6))}` });
     return l;
   }
-  const gesehen = async (H) => { try { const r = await H.connection.sendMessagePromise({ type: 'frontend/get_user_data', key: 'bericht_gesehen' }); return (r && r.value) || ''; } catch (e) { return ''; } };
+  // „Gesehen“ je HA-Benutzer (alle Geraete) plus Merkzettel auf dem Geraet. v0.65: Schlaegt das Lesen fehl (App wacht gerade auf), gilt der Merkzettel –
+  // vorher zaehlte das als „ungesehen“, und der Bericht erschien kurz wieder. null = noch nichts bekannt, dann nichts zeigen
+  const gKey = (H) => 'bericht_gesehen_' + ((H && H.user && H.user.id) || '');
+  const gLokal = (H) => { try { return localStorage.getItem(gKey(H)); } catch (e) { return null; } };
+  const gMerk = (H, L) => { try { localStorage.setItem(gKey(H), L.join(',')); } catch (e) {} };
+  const gesehen = async (H) => { const lok = gLokal(H), teile = (t) => String(t || '').split(',').filter(Boolean);
+    try { const r = await H.connection.sendMessagePromise({ type: 'frontend/get_user_data', key: 'bericht_gesehen' }), L = [...new Set([...teile(r && r.value), ...teile(gLokal(H)), ...(window.__berichtWeg || [])])].slice(-12); gMerk(H, L); return L; } catch (e) { return lok == null ? null : [...teile(lok), ...(window.__berichtWeg || [])]; } };
+  const alsGesehen = async (H, ids) => { H = H || (document.querySelector('home-assistant') || {}).hass; if (!H || !ids.length) return; (window.__berichtWeg = window.__berichtWeg || []).push(...ids); gMerk(H, [...new Set([...String(gLokal(H) || '').split(',').filter(Boolean), ...ids])].slice(-12));
+    window.dispatchEvent(new CustomEvent('bericht-gesehen', { detail: ids })); const L = await gesehen(H); if (!L) return;
+    try { await H.connection.sendMessagePromise({ type: 'frontend/set_user_data', key: 'bericht_gesehen', value: [...new Set([...L, ...ids])].slice(-12).join(',') }); } catch (e) {} };
+  const offenVon = async (H) => { const l = faellig(); if (!l.length) return null; const g = await gesehen(H); return g ? l.find((x) => !g.includes(x.id)) || null : null; };
+  const artGesehen = (H, art) => alsGesehen(H, faellig().filter((x) => x.art === art && !(window.__berichtWeg || []).includes(x.id)).map((x) => x.id));   // egal ueber welchen Weg geoeffnet
   // Titel-Symbole (wie der Mond beim Nachtbericht): Balken wachsen, Kalendertage füllen sich, Pokal wackelt und funkelt
   const tsym = (inhalt) => `<svg class="tsym" viewBox="0 0 24 24" aria-hidden="true">${inhalt}</svg>`;
   const TSYM = {
@@ -997,6 +1009,7 @@
     .x ha-icon { --mdc-icon-size:18px; display:flex; }
   `;
   function oeffnen(H, art, gross, wechsel) {
+    artGesehen(H, art);
     const ha = document.querySelector('home-assistant'); H = (ha && ha.hass) || H; if (!H) return;
     const host = document.createElement('div'), r = host.attachShadow({ mode: 'open' });
     r.innerHTML = `<style>${WCSS}</style><div class="w"><div class="dim"></div><div class="sh" role="dialog" aria-label="Bericht"><div class="gr"></div>
@@ -1097,7 +1110,7 @@
       if (!this._hass) return;
       let f = null;
       if (this._c.immer) { const art = ARTEN[this._c.art] ? this._c.art : 'woche'; f = { art, id: `${art}-${this._c.szene || ''}-${key(new Date())}` }; }
-      else { const l = faellig(); if (l.length) { const g = (await gesehen(this._hass)).split(','); f = l.find((x) => !g.includes(x.id)) || null; } }
+      else f = await offenVon(this._hass);
       if (!f) { this._f = null; this._zeig(false); return; }
       if (this._f && this._f.id === f.id) return;
       this._f = f;
@@ -1124,8 +1137,7 @@
       const f = this._f; if (!f) return;
       oeffnen(this._hass, f.art, true);
       if (this._c.immer) return;
-      const alt = (await gesehen(this._hass)).split(',').filter(Boolean).slice(-6);
-      try { await this._hass.connection.sendMessagePromise({ type: 'frontend/set_user_data', key: 'bericht_gesehen', value: [...alt, f.id].join(',') }); } catch (e) {}
+      alsGesehen(this._hass, [f.id]);
       this._f = null; this._zeig(false);
     }
   }
@@ -1138,8 +1150,8 @@
     return e; };
   Object.assign(window.bericht, { farbe: (art) => FARBE[art], monat: () => MON[zeitraum('monat', -1).a.getMonth()], szene: szeneTeil,
     symbol: (art) => teil('.ic { position:absolute; inset:0; width:auto; } .ic svg { width:20px; height:20px; }', `<span class="ic" style="color:${FARBE[art]}">${ICON[art]}</span>`),
-    neu: async (H) => { const l = faellig(); if (!l.length) return null; const g = (await gesehen(H)).split(','); return l.find((x) => !g.includes(x.id) && !(window.__berichtWeg || []).includes(x.id)) || null; },
-    zeigen: async (H, f) => { (window.__berichtWeg = window.__berichtWeg || []).push(f.id); oeffnen(H, f.art, true); const alt = (await gesehen(H)).split(',').filter(Boolean).slice(-6); try { await H.connection.sendMessagePromise({ type: 'frontend/set_user_data', key: 'bericht_gesehen', value: [...alt, f.id].join(',') }); } catch (e) {} } });
+    neu: offenVon,
+    zeigen: (H, f) => { oeffnen(H, f.art, true); alsGesehen(H, [f.id]); } });
   if (!customElements.get('bericht-card')) {
     customElements.define('bericht-card', BerichtCard);
     customElements.define('bericht-banner-card', BerichtBanner);

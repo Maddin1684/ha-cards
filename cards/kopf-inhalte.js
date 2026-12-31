@@ -1,3 +1,4 @@
+// kopf-inhalte v1.15 (31.12.2026): Bericht verschwindet auch, wenn man ihn ueber einen anderen Weg geoeffnet hat
 // kopf-inhalte v1.14 (31.12.2026): „Anzeigen“ springt direkt zur Karte (Waschmaschine, Trockner, Türen und Fenster, Sauna) statt nur zum Bereich
 // kopf-inhalte v1.13 (31.12.2026): Knopf „Zur Karte“ heisst jetzt „Anzeigen“
 // kopf-inhalte v1.12 (31.12.2026): Senderlogo auch bei Harmony (wird nicht im Sender-Helfer gemerkt, jetzt am Titel bzw. Stream erkannt)
@@ -153,6 +154,7 @@
   const hass = (h) => { if (!h || !h.states || !window.__kopfLeiste || (h === H && neu.k === window.__kopfLeiste.wer())) return; const erst = !H; H = h; let a = erst || !neu.k || neu.k !== window.__kopfLeiste.wer(); for (const e of IDS) if (alt[e] !== h.states[e]) { alt[e] = h.states[e]; a = true; } ankunft(); if (erst || QL.some((e) => !vq || vq[e] !== st(e))) pruefe(); if (a) neu(); if (erst) { suche(); [2500, 8000].forEach((t) => setTimeout(suche, t)); } };
   window.__kopfInhalte = { hass, lichtAus, neu: () => neu() };
   setInterval(() => { if (!document.hidden) da(); suche(); pruefe(); }, 60e3); document.addEventListener('visibilitychange', () => { da(!document.hidden); if (document.hidden) return; suche(); if (lange()) setTimeout(pruefe, 3500); else pruefe(); zug(); }); // nach laengerer Pause erst neu verbinden lassen, sonst zaehlen alte Werte
+  addEventListener('bericht-gesehen', (e) => { if (bericht && (e.detail || []).includes(bericht.id)) { bericht = null; letzte = null; neu(); setTimeout(suche, 1500); } });
   addEventListener('nachtbericht-gesehen', () => { if (nacht) { nacht = null; letzte = null; neu(); } });
   const start = (n) => { const ha = document.querySelector('home-assistant'); if (ha && ha.hass && window.__kopfLeiste) hass(ha.hass); else if (n < 60) setTimeout(() => start(n + 1), 500); }; start(0);
 })();

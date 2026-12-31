@@ -1,3 +1,4 @@
+// nachtbericht-card v0.61 (31.12.2026): gesehener Nachtbericht kommt beim Aufwachen der App nicht mehr kurz wieder
 // nachtbericht-card v0.60 (29.12.2026): Mond, Sternenhimmel und gesehen() auch fuer die Kopf-Kapsel (ersetzt dort das Banner)
 // nachtbericht-card v0.59 (29.12.2026): Neue Zeile „Nachtlänge“ (Sonnenuntergang bis -aufgang, am Standort berechnet), darunter wie viel kürzer/länger als gestern
 // nachtbericht-card v0.58 (28.12.2026): Auswahl-Pille in Glas statt festem Grau (--auswahl-pille aus bewegung.js)
@@ -79,8 +80,9 @@
     ['binary_sensor.kellertur', 'Kellertür', 'phu:panel-door-open', true, 'Die Kellertür ging nachts auf'], ['binary_sensor.contact_sensor', 'Balkontür', 'phu:panel-glass-door-open', false, 'Die Balkontür ging nachts auf'],
     ['binary_sensor.contact_sensor_2', 'Badfenster', 'phu:doube-window-r-open', false, 'Das Badfenster ging nachts auf']];
   // „gesehen“ je HA-Benutzer (alle Geräte)
-  const gesehenLesen = async (H) => { try { const r = await H.connection.sendMessagePromise({ type: 'frontend/get_user_data', key: 'nachtbericht_gesehen' }); return (r && r.value) || ''; } catch (e) { return ''; } };
-  const gesehenSetzen = (H, N) => { if (!N || window.__nbGesehen === N) return; window.__nbGesehen = N; window.__nbStatus = null; try { H.connection.sendMessagePromise({ type: 'frontend/set_user_data', key: 'nachtbericht_gesehen', value: N }); } catch (e) {} window.dispatchEvent(new CustomEvent('nachtbericht-gesehen', { detail: N })); };
+  const nbLokal = (H) => { try { return localStorage.getItem('nb_gesehen_' + H.user.id) || ''; } catch (e) { return ''; } };
+  const gesehenLesen = async (H) => { try { const r = await H.connection.sendMessagePromise({ type: 'frontend/get_user_data', key: 'nachtbericht_gesehen' }), v = (r && r.value) || '', l = nbLokal(H); if (l > v) return l; try { localStorage.setItem('nb_gesehen_' + H.user.id, v); } catch (x) {} return v; } catch (e) { return nbLokal(H) || '99999999'; } };   // v0.61: Lesefehler (App wacht auf) zaehlt nicht als ungesehen
+  const gesehenSetzen = (H, N) => { if (!N || window.__nbGesehen === N) return; window.__nbGesehen = N; window.__nbStatus = null; try { localStorage.setItem('nb_gesehen_' + H.user.id, N); } catch (e) {} try { H.connection.sendMessagePromise({ type: 'frontend/set_user_data', key: 'nachtbericht_gesehen', value: N }); } catch (e) {} window.dispatchEvent(new CustomEvent('nachtbericht-gesehen', { detail: N })); };
   // Zugriffe wie im Dashboard: input_select.zugriff_<bereich> enthält die Anfangsbuchstaben der erlaubten Benutzer (z. B. 'M+R')
   const darf = (H, bereich) => { const st = H && H.states['input_select.zugriff_' + bereich]; if (!st) return true; const b = String((H.user && H.user.name) || '').trim().charAt(0).toUpperCase();
     return !b || String(st.state).split('+').includes(b); };
@@ -753,7 +755,7 @@
       const d = this._d; if (!d) return false; if (this._c.immer) return true;
       const j = new Date(), gestern = new Date(j); gestern.setDate(j.getDate() - 1);
       const g = window.__nbGesehen || this._gesehen || '';
-      return !!d.N && tagVon(d.N).toDateString() === gestern.toDateString() && j.getHours() >= 5 && j.getHours() < 11 && g !== d.N;
+      return !!d.N && tagVon(d.N).toDateString() === gestern.toDateString() && j.getHours() >= 5 && j.getHours() < 11 && g < d.N;
     }
     _render() {
       const d = this._d; if (!d) return; this._zeig(this._sichtbar()); if (this.hidden) return;
@@ -844,8 +846,8 @@
   const status = (h) => { const c = window.__nbStatus; if (c && Date.now() - c.z < 5 * 60e3) return c.p;
     const p = (async () => { let br = null; try { br = await h.callWS({ type: 'media_source/browse_media', media_content_id: ORDNER }); } catch (e) {}
       const N = ((br && br.children) || []).map((x) => x.title || '').filter((n) => /^\d{8}_(garten|hof)\.mp4$/.test(n)).map((n) => n.slice(0, 8)).sort().pop() || null;
-      const g = window.__nbGesehen || await gesehenLesen(h), j = new Date(), gestern = new Date(j); gestern.setDate(j.getDate() - 1);
-      const letzte = !!N && tagVon(N).toDateString() === gestern.toDateString(); return { N, letzte, neu: letzte && g !== N }; })();
+      const g = window.__nbGesehen || await gesehenLesen(h), j = new Date(), gestern = new Date(j); gestern.setDate(j.getDate() - 1); if (g === '99999999') window.__nbStatus = null;
+      const letzte = !!N && tagVon(N).toDateString() === gestern.toDateString(); return { N, letzte, neu: letzte && g < N }; })();
     window.__nbStatus = { z: Date.now(), p }; return p; };
   // Bausteine des Banners fuer die Kopf-Kapsel (kopf-inhalte.js)
   const teil = (css, html) => { const e = document.createElement('span'); e.style.cssText = 'position:absolute;inset:0;display:block'; e.attachShadow({ mode: 'open' }).innerHTML = `<style>${BCSS}${css} :host([data-ruhe]) * { animation-play-state:paused !important; }</style>${html}`; return e; };
