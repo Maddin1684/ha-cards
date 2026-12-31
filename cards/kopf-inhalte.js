@@ -1,3 +1,4 @@
+// kopf-inhalte v1.8 (31.12.2026): reicht Silvester-Countdown (letzte Minute) und Neujahrsgruss aus kopf-silvester.js als Laufendes weiter
 // kopf-inhalte v1.7 (30.12.2026): „Sauger fertig“ nur noch einmal je Reinigung (Ende aus dem Reinigungsverlauf statt Zeitstempel, der bei jedem HA-Neustart neu gesetzt wird)
 // kopf-inhalte v1.6 (30.12.2026): Nachtbericht verschwindet nach dem Ansehen wieder sofort aus der Kapsel (Code stand seit v1.5 versehentlich im Kommentar)
 // kopf-inhalte v1.5 (29.12.2026): Neuigkeiten beim Oeffnen – nach mind. 30 Min. Pause nur, was noch zaehlt (Sauger fertig, Strom/Internet wieder da, Temperatur/Regen/Verbrauch solange es gilt), bis 24 Std. zurueck; mehrere als Stapel mit der neuesten vorn, Haustuer/Alarm/Sauger startet/jemand da nur noch live
@@ -139,9 +140,9 @@
     return { id: 'bericht:' + f.id, c: B.farbe(f.art), t: f.art === 'woche' ? 'Deine Woche' : f.art === 'monat' ? `Dein ${B.monat()}` : `Dein Jahr ${jahr}`, s: f.art === 'woche' ? `Wochenbericht${k ? ' KW ' + k : ''}` : f.art === 'monat' ? 'Monatsbericht' : 'Jahresrückblick', bk: f.id, kreis: true, bild: () => B.symbol(f.art), szene: () => B.szene(H, f), tap: () => { bericht = null; letzte = null; B.zeigen(H, f); neu(); } }; };
 
   const neu = () => { const K = window.__kopfLeiste; if (!H || !K || !K.laufend) return; if (!K.nimmt()) { neu.k = null; clearTimeout(neu.t); if (K.gilt()) neu.t = setTimeout(neu, 400); return; }
-    const L = [tuer(), sauna(), zeit(), nachts(), rueck(), musik()].filter(Boolean), k = ((laeuft = L.some((x) => x.live)), L).map((x) => [x.id, x.c, x.t, x.sk || x.s, x.bk, x.pk].join('~')).join('§'); if (k === letzte && neu.k === K.wer()) return; letzte = k; neu.k = K.wer(); K.laufend(L); };
+    const L = [window.kopfSilvester && window.kopfSilvester.laufend(), tuer(), sauna(), zeit(), nachts(), rueck(), musik()].filter(Boolean), k = ((laeuft = L.some((x) => x.live)), L).map((x) => [x.id, x.c, x.t, x.sk || x.s, x.bk, x.pk].join('~')).join('§'); if (k === letzte && neu.k === K.wer()) return; letzte = k; neu.k = K.wer(); K.laufend(L); };
   const hass = (h) => { if (!h || !h.states || !window.__kopfLeiste || (h === H && neu.k === window.__kopfLeiste.wer())) return; const erst = !H; H = h; let a = erst || !neu.k || neu.k !== window.__kopfLeiste.wer(); for (const e of IDS) if (alt[e] !== h.states[e]) { alt[e] = h.states[e]; a = true; } ankunft(); if (erst || QL.some((e) => !vq || vq[e] !== st(e))) pruefe(); if (a) neu(); if (erst) { suche(); [2500, 8000].forEach((t) => setTimeout(suche, t)); } };
-  window.__kopfInhalte = { hass, lichtAus };
+  window.__kopfInhalte = { hass, lichtAus, neu: () => neu() };
   setInterval(() => { if (!document.hidden) da(); suche(); pruefe(); }, 60e3); document.addEventListener('visibilitychange', () => { da(!document.hidden); if (document.hidden) return; suche(); if (lange()) setTimeout(pruefe, 3500); else pruefe(); zug(); }); // nach laengerer Pause erst neu verbinden lassen, sonst zaehlen alte Werte
   addEventListener('nachtbericht-gesehen', () => { if (nacht) { nacht = null; letzte = null; neu(); } });
   const start = (n) => { const ha = document.querySelector('home-assistant'); if (ha && ha.hass && window.__kopfLeiste) hass(ha.hass); else if (n < 60) setTimeout(() => start(n + 1), 500); }; start(0);
