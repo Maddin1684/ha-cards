@@ -1,3 +1,4 @@
+// kopf-silvester v1.1 (31.12.2026): Countdown auch selbst waehlbar – am 31.12. den ganzen Tag per Wischen, bleibt dann stehen (Wunderkerze brennt ueber den Tag herunter); automatisch erscheint er weiter
 // kopf-silvester v1.0 (31.12.2026): Countdown bis Neujahr in der Kopf-Kapsel: rollende Uhr, Wunderkerze, Glücksbringer (Klee, Hufeisen, Marienkäfer, Glückspilz, Schwein), Jahreszahl im Verlauf der Bericht-Zahlen.
 // 31.12.: beim Öffnen und alle 10 Min. für 7 s, letzte Stunde alle 2 Min. (mit kleinen Raketen), letzte Minute bleibt stehen, letzte 10 s groß mit Ring. 1.1. ganztags „Frohes neues Jahr!“ mit Feuerwerk (kopf-inhalte.js reicht es als Laufendes weiter).
 // Kommt jedes Jahr von selbst wieder. Testen: window.__silvesterVersatz = Millisekunden, um die die Uhr vorgeht.
@@ -57,7 +58,7 @@
       if (an && (nG -= dt) <= 0) { nG = L.ph === 'neu' ? 1.7 : 1.1; gi = (gi + 1 + Math.floor(Z() * 2)) % 5; G.push({ i: gi, x: 14 + Z() * (E - 52), y: -9, v: 11 + Z() * 5, r: Z() * .8 - .4, d: (Z() - .5) * .9, s: 12 + Z() * 3, p: Z() * 6 }); }
       G = G.filter((g) => { g.y += g.v * dt; g.r += g.d * dt; if (g.y > H + 10) return false; const im = BILD[g.i], q = g.x + Math.sin(t / 700 + g.p) * 3; if (im.complete && im.naturalWidth) { x.save(); const tx = L.ph === 'neu' ? E : L.rest < 36e5 ? 128 : 166; x.globalAlpha = (.38 + .47 * Math.max(0, Math.min(1, (q - tx) / 14))) * rand(q, 16); x.translate(q, g.y); x.rotate(g.r); x.drawImage(im, -g.s / 2, -g.s / 2, g.s, g.s); x.restore(); } return true; });
       if (L.ph === 'neu') { if (an && (nK -= dt) <= 0) { nK = L.seit < 9e5 ? .32 : .9; knall(18 + Z() * (E - 40), 9 + Z() * 22, 26, 1); } }
-      else if (L.ph) { const p = Math.min(1, dauer ? alter / dauer : 1 - L.rest / 6e4), sx = E - 15, sy = 9 + p * 17; x.globalAlpha = 1; x.lineCap = 'round'; x.lineWidth = 1.6; x.strokeStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.moveTo(sx, 45); x.lineTo(sx, sy); x.stroke();
+      else if (L.ph) { const p = Math.min(1, dauer ? alter / dauer : 1 - L.rest / (L.ph === 'minute' ? 6e4 : 864e5)), sx = E - 15, sy = 9 + p * 17; x.globalAlpha = 1; x.lineCap = 'round'; x.lineWidth = 1.6; x.strokeStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.moveTo(sx, 45); x.lineTo(sx, sy); x.stroke();
         const r = 15 + Math.sin(t / 45) * 2, q = x.createRadialGradient(sx, sy, 0, sx, sy, r); q.addColorStop(0, 'rgba(255,235,170,.95)'); q.addColorStop(.25, 'rgba(255,190,70,.45)'); q.addColorStop(1, 'rgba(255,160,40,0)'); x.fillStyle = q; x.fillRect(sx - r, sy - r, r * 2, r * 2);
         if ((nF -= dt) <= 0) { nF = .03; for (let i = 0; i < 3; i++) { const a = Z() * 6.283, v = 16 + Z() * 39; P.push({ x: sx, y: sy, a: Math.cos(a) * v, b: Math.sin(a) * v, l: 1, z: 2.4 + Z() * 2, g: 30, f: Z() < .35 ? '#fff' : Z() < .5 ? '#ffe9a0' : '#ffb340', r: .7, q: 1 }); } }
         if (L.rest < 36e5 && (nK -= dt) <= 0) { nK = 2; knall(E * .55 + Z() * E * .25, 10 + Z() * 14, 18, .7); } }
@@ -67,10 +68,10 @@
 
   // ---- Wann: Laufendes (letzte Minute, Neujahr) holt sich kopf-inhalte.js, dazwischen kurz eingeschoben ----
   const teil = (id, t, s, dauer) => ({ id, c: GOLD, t, s, bk: id, pk: id, eigen: () => document.createElement('kopf-silvester'), szene: () => szene(dauer) });
-  const laufend = () => { const L = lage(); return L.ph === 'minute' ? teil('silvester:min', `Gleich ist ${L.jahr}`, 'Countdown', 0) : L.ph === 'neu' ? teil('silvester:neu', 'Frohes neues Jahr', String(L.jahr), 0) : null; };
+  const laufend = () => { const L = lage(); return L.ph === 'minute' ? teil('silvester:min', `Gleich ist ${L.jahr}`, 'Countdown', 0) : L.ph === 'neu' ? teil('silvester:neu', 'Frohes neues Jahr', String(L.jahr), 0) : L.ph === 'lauf' ? { ...teil('silvester:tag', `Countdown bis ${L.jahr}`, '', 0), still: true } : null; };
   let zuletzt = 0, auf = Date.now(), ph = null; document.addEventListener('visibilitychange', () => { if (!document.hidden) { auf = Date.now(); if (auf - zuletzt > 6e4) zuletzt = 0; } });
   const takt = () => { const L = lage(), K = window.__kopfLeiste, I = window.__kopfInhalte; if (L.ph !== ph && I && I.neu) { ph = L.ph; I.neu(); } if (L.ph !== 'lauf' || L.rest < 7e4 || document.hidden || !K || !K.frei) return;
-    const j = Date.now(); if (j - auf < 5000 || j - zuletzt < (L.rest < 36e5 ? 12e4 : 6e5) || !K.frei()) return; zuletzt = j; K.blitz({ ...teil('silvester:kurz', `Countdown bis ${L.jahr}`, '', DAUER), schieb: true }, DAUER); };
+    const j = Date.now(); if (j - auf < 5000 || j - zuletzt < (L.rest < 36e5 ? 12e4 : 6e5) || !K.frei()) return; if (K.zeigt && K.zeigt().startsWith('silvester')) { zuletzt = j; return; } zuletzt = j; K.blitz({ ...teil('silvester:kurz', `Countdown bis ${L.jahr}`, '', DAUER), schieb: true }, DAUER); };
   setInterval(takt, 250);
   window.kopfSilvester = { laufend, lage };
 })();
