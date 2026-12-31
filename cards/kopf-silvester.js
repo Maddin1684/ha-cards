@@ -1,14 +1,15 @@
+// kopf-silvester v1.6 (31.12.2026): erscheint gleich beim Oeffnen und dann im Wechsel (8 s da, 10 s weg); weggewischt = 2 Min. Ruhe; Wunderkerze steht auf dem Trennstrich zu den Personen; Huegel und Windraeder in den Farben der Sonnenbahn
 // kopf-silvester v1.5 (31.12.2026): Wunderkerze brennt von 10 Uhr bis Mitternacht durchgehend ganz herunter (vorher bei jedem Erscheinen neu)
 // kopf-silvester v1.4 (31.12.2026): Std./Min./Sek. klein unter den Zahlen; zwei kleine Windraeder auf durchsichtigem Huegel zwischen Jahreszahl und Wunderkerze
 // kopf-silvester v1.3 (31.12.2026): leichtes Feuerwerk tagsueber, nachts Sterne mit feiner Milchstrasse, ab 23:30 grosses Finale (jede Minute 15 s), ab 0:00 Fontaenen und Raketen; Goldverlauf der Jahreszahl kraeftiger, mit Glanz
 // kopf-silvester v1.2 (31.12.2026): ohne Gluecksbringer
 // kopf-silvester v1.1 (31.12.2026): Countdown auch selbst waehlbar – am 31.12. den ganzen Tag per Wischen, bleibt dann stehen (Wunderkerze brennt ueber den Tag herunter); automatisch erscheint er weiter
 // kopf-silvester v1.0 (31.12.2026): Countdown bis Neujahr in der Kopf-Kapsel: rollende Uhr, Wunderkerze, Glücksbringer (Klee, Hufeisen, Marienkäfer, Glückspilz, Schwein), Jahreszahl im Verlauf der Bericht-Zahlen.
-// 31.12.: beim Öffnen und alle 10 Min. für 7 s, letzte Stunde alle 2 Min. (mit kleinen Raketen), letzte Minute bleibt stehen, letzte 10 s groß mit Ring. 1.1. ganztags „Frohes neues Jahr!“ mit Feuerwerk (kopf-inhalte.js reicht es als Laufendes weiter).
+// 31.12.: beim Öffnen und dann im Wechsel 8 s da, 10 s weg (ab 23:30 15 s da), letzte Minute bleibt stehen, letzte 10 s groß mit Ring. 1.1. ganztags „Frohes neues Jahr!“ mit Feuerwerk (kopf-inhalte.js reicht es als Laufendes weiter).
 // Kommt jedes Jahr von selbst wieder. Testen: window.__silvesterVersatz = Millisekunden, um die die Uhr vorgeht.
 (() => {
   if (window.kopfSilvester) return;
-  const jetzt = () => Date.now() + (window.__silvesterVersatz || 0), GOLD = '#ffd60a', DAUER = 7000;
+  const jetzt = () => Date.now() + (window.__silvesterVersatz || 0), GOLD = '#ffd60a';
   const ruhig = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
   // phase: lauf (31.12.), minute (letzte 60 s), neu (1.1.), '' sonst
   const lage = () => { const j = jetzt(), d = new Date(j), y = d.getFullYear(); if (d.getMonth() === 11 && d.getDate() === 31) { const rest = new Date(y + 1, 0, 1) - j; return { ph: rest <= 6e4 ? 'minute' : 'lauf', rest, jahr: y + 1 }; }
@@ -48,7 +49,7 @@
   const finale = (L) => L.ph !== 'neu' && L.rest <= 18e5;
   const FOLGE = { leicht: ['kugel', 'weide', 'ring', 'weide'], finale: ['kugel', 'doppel', 'weide', 'palme', 'kugel', 'knister'], neu: ['kugel', 'doppel', 'palme', 'weide', 'ring'] };
   const szene = () => { const cv = document.createElement('canvas'); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'; const x = cv.getContext('2d'); cv._stop = () => {}; if (!x || ruhig()) return cv;
-    let id = 0, vor = 0, W = 0, D = 0, E = 0, te = 0, tz = 0, eT = 0, t0 = 0, P = [], Q = [], B = [], nF = 0, nK = .5, nB = 0, z = Math.floor(Z() * 4), stark = false, nacht = false, hell = 0;
+    let id = 0, vor = 0, W = 0, D = 0, E = 0, te = 0, tz = 0, kx = 0, strich = null, eT = 0, t0 = 0, P = [], Q = [], B = [], nF = 0, nK = .5, nB = 0, z = Math.floor(Z() * 4), stark = false, nacht = false, hell = 0;
     const S = Array.from({ length: 74 }, (_, i) => { const p = Z(); return i < 30 ? [p, Z() * 40 + 3, Z() * 6, .4 + Z() * .6, .7 + Z() * .7, 1] : [p, 33 - p * 21 + (Z() + Z() - 1) * 9, Z() * 6, .25 + Z() * .25, .5 + Z() * .5, .6]; }); // hinten: feine Milchstrasse
     const add = (px, py, a, b, e) => P.push({ x: px, y: py, a, b, l: 1, z: .8, g: 14, r: 1, o: stark ? .95 : .62, s: .07, ...e }), rund = (n, f) => { for (let i = 0; i < n; i++) f(i, Z() * 6.283); };
     const ART = {
@@ -58,10 +59,11 @@
       weide: (a, b, k) => rund(30, (i, w) => { const v = (10 + Z() * 22) * k; add(a, b, Math.cos(w) * v * 1.35, Math.sin(w) * v * .7 - 4, { f: Z() < .25 ? '#fff3c4' : '#ffc53d', z: .48, g: 17, r: .75, s: .17, w: 1 }); }),
       palme: (a, b, k, f) => rund(27, (i) => { const w = (i % 9) / 9 * 6.283, j = Math.floor(i / 9), v = 36 * k * (1 - j * .1); add(a, b, Math.cos(w) * v, Math.sin(w) * v - 5, { f, g: 20, r: 1.3 - j * .2, s: .16, z: .75 }); }),
       knister: (a, b, k) => rund(26, (i, w) => { const v = (8 + Z() * 30) * k; add(a, b, Math.cos(w) * v, Math.sin(w) * v, { f: '#fff', kn: 1 }); }) };
-    const bild = (t) => { id = requestAnimationFrame(bild); if (cv.hasAttribute('data-ruhe') || document.hidden) { vor = 0; return; } if (!vor) t0 = t; const dt = vor ? Math.min(.05, (t - vor) / 1000) : .016; vor = t; const w = cv.clientWidth, d = devicePixelRatio || 1, H = 46; if (!w) return;
-      if (w !== W || d !== D) { W = w; D = d; cv.width = Math.round(w * d); cv.height = Math.round(H * d); } if (t - eT > 200 || !eT) { eT = t; E = Math.min(w, parseFloat(getComputedStyle(cv).getPropertyValue('--e')) || w); nacht = dunkel(); const T = cv.getRootNode().querySelector('.la > kopf-silvester'), l = T && T.shadowRoot && T.shadowRoot.querySelector('.z > :last-child'); if (l) { const a = T.parentNode; tz = l.getBoundingClientRect().right - a.getBoundingClientRect().left + a.offsetLeft; } te = tz || te || 164; }
+    const zeig = () => { if (strich) strich.style.opacity = ''; }; // solange die Kerze brennt, ersetzt sie den Trennstrich
+    const bild = (t) => { id = requestAnimationFrame(bild); if (cv.hasAttribute('data-ruhe') || document.hidden) { vor = 0; zeig(); return; } if (!vor) t0 = t; const dt = vor ? Math.min(.05, (t - vor) / 1000) : .016; vor = t; const w = cv.clientWidth, d = devicePixelRatio || 1, H = 46; if (!w) return;
+      if (w !== W || d !== D) { W = w; D = d; cv.width = Math.round(w * d); cv.height = Math.round(H * d); } if (t - eT > 200 || !eT) { eT = t; E = Math.min(w, parseFloat(getComputedStyle(cv).getPropertyValue('--e')) || w); nacht = dunkel(); const T = cv.getRootNode().querySelector('.la > kopf-silvester'), l = T && T.shadowRoot && T.shadowRoot.querySelector('.z > :last-child'); if (l) { const a = T.parentNode; tz = l.getBoundingClientRect().right - a.getBoundingClientRect().left + a.offsetLeft; } te = tz || te || 164; const s = cv.getRootNode().querySelector('.pe:not(.ohne) .tr'), q = s && s.getBoundingClientRect(); kx = q && q.width ? q.left + q.width / 2 - cv.getBoundingClientRect().left : E - 15; if (s !== strich) { zeig(); strich = s; } }
       const L = lage(); if (!L.ph) { x.clearRect(0, 0, W * d, H * d); return; } x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, H); x.lineCap = 'round';
-      const neu = L.ph === 'neu', fin = finale(L), alter = t - t0, rand = (p, b) => Math.max(0, Math.min(1, (E + 2 - p) / (b || 16))), blass = (p) => (stark ? .6 + .4 * Math.max(0, Math.min(1, (p - te) / 14)) : 1); stark = neu || fin;
+      const neu = L.ph === 'neu', fin = finale(L), alter = t - t0; if (strich) strich.style.opacity = neu ? '' : '0'; const rand = (p, b) => Math.max(0, Math.min(1, (E + 2 - p) / (b || 16))), blass = (p) => (stark ? .6 + .4 * Math.max(0, Math.min(1, (p - te) / 14)) : 1); stark = neu || fin;
       // Neujahr: in der ersten Viertelstunde dauernd, danach 20 s nach dem Erscheinen und dann alle 5 Min.
       const an = !neu || L.seit < 9e5 || alter % 3e5 < 2e4;
       hell = Math.max(0, Math.min(1, hell + (nacht ? dt : -dt)));
@@ -73,25 +75,29 @@
       B = B.filter((b) => { b.l -= dt * 4; if (b.l <= 0) return false; const G = x.createRadialGradient(b.x, b.y, 0, b.x, b.y, 34); G.addColorStop(0, b.f); G.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = b.l * .36 * rand(b.x); x.fillStyle = G; x.fillRect(b.x - 34, b.y - 34, 68, 68); return true; });
       if (neu && an && (nB -= dt) <= 0) { nB = .028; [.12, .5, .86].forEach((p, i) => { const s = .75 + .25 * Math.sin(t / 500 + i * 2); add(p * E, 47, (Z() - .5) * 22, -(44 + Z() * 26) * s, { f: Z() < .4 ? '#fff' : '#ffcf5a', z: 1.15, g: 78, r: .75, s: .05, o: .9 }); }); }
       // zwei kleine Windraeder auf einem durchsichtigen Huegel in der Luecke hinter dem Text; ist sie zu schmal, bleiben sie weg
-      const re = neu ? E - 2 : E - 24, luecke = re - te; if (luecke > 17) { const mi = (te + re) / 2, ab = Math.min(5.5, luecke / 5), br = neu ? 13 : 18, huegel = (i) => 46.5 - 8.5 * Math.exp(-(((i - mi) / br) ** 2)), fl = .85 + .15 * Math.sin(t / 70) * Math.sin(t / 47), c = neu ? '214,208,245' : '245,210,160', kraft = neu ? 1 : fl;
-        const G = x.createLinearGradient(0, 37, 0, 46); G.addColorStop(0, 'rgba(24,17,58,.34)'); G.addColorStop(1, 'rgba(24,17,58,.12)'); x.globalAlpha = 1; x.fillStyle = G; x.beginPath(); x.moveTo(mi - br * 2.4, 47); for (let i = -br * 2.4; i <= br * 2.4; i += 2) x.lineTo(mi + i, huegel(mi + i)); x.lineTo(mi + br * 2.4, 47); x.fill(); x.strokeStyle = 'rgba(190,180,240,.11)'; x.lineWidth = .7; x.beginPath(); for (let i = -br * 1.5; i <= br * 1.5; i += 2) x.lineTo(mi + i, huegel(mi + i)); x.stroke();
-        [[mi - ab, .5, 0], [mi + ab, .6, 1.3]].forEach(([mx, m, ph]) => { const my = huegel(mx) + .5, oy = my - 22 * m; x.strokeStyle = `rgba(${c},${.4 * kraft})`; x.lineWidth = .8; x.beginPath(); x.moveTo(mx, my); x.lineTo(mx, oy); x.stroke(); x.fillStyle = `rgba(${c},${.5 * kraft})`; for (let k = 0; k < 3; k++) { const a = t / 1900 + ph + k * 2.0944, l = 8.5 * m, sa = Math.sin(a), ca = Math.cos(a); x.beginPath(); x.moveTo(mx - sa * .65, oy + ca * .65); x.lineTo(mx + ca * l, oy + sa * l); x.lineTo(mx + sa * .4, oy - ca * .4); x.fill(); } x.beginPath(); x.arc(mx, oy, .75, 0, 6.283); x.fill();
-          if (nacht) { x.globalAlpha = Math.sin(t / 800) > .2 ? .6 : .06; x.fillStyle = '#ff453a'; x.beginPath(); x.arc(mx, oy - 1.6, .6, 0, 6.283); x.fill(); x.globalAlpha = 1; } }); }
-      if (!neu) { const p = Math.max(0, 1 - L.rest / 504e5), sx = E - 15, sy = 9 + p * 33; // brennt von 10 Uhr bis Mitternacht ganz herunter
+      const re = neu ? E - 2 : kx - 10, luecke = re - te; if (luecke > 17) { const mi = (te + re) / 2, ab = Math.min(5.5, luecke / 5), br = Math.max(12, Math.min(18, luecke * .45)), huegel = (i) => 46.5 - 8.5 * Math.exp(-(((i - mi) / br) ** 2)), weiss = 'rgba(255,255,255,.55)'; // Farben wie die Bergkante und Windraeder der Sonnenbahn (wetterstation-liste-card)
+        const kante = (b) => { for (let i = -br * b; i <= br * b; i += 1.5) x.lineTo(mi + i, huegel(mi + i)); }; x.globalAlpha = 1; x.fillStyle = 'rgba(255,255,255,.14)'; x.beginPath(); x.moveTo(mi - br * 2.4, 47); kante(2.4); x.lineTo(mi + br * 2.4, 47); x.fill(); x.strokeStyle = 'rgba(255,255,255,.45)'; x.lineWidth = .8; x.beginPath(); kante(1.6); x.stroke();
+        [[mi - ab, .5, 0], [mi + ab, .6, 1.3]].forEach(([mx, m, ph]) => { const my = huegel(mx), oy = my - 22 * m; x.strokeStyle = weiss; x.lineWidth = .8; x.beginPath(); x.moveTo(mx, my); x.lineTo(mx, oy); for (let k = 0; k < 3; k++) { const a = t / 1900 + ph + k * 2.0944, l = 8.5 * m; x.moveTo(mx, oy); x.lineTo(mx + Math.cos(a) * l, oy + Math.sin(a) * l); } x.stroke();
+          if (nacht && Math.sin(t / 800) > .2) { x.fillStyle = 'rgba(255,69,58,.3)'; x.beginPath(); x.arc(mx, oy - 1.2, 1.6, 0, 6.283); x.fill(); x.fillStyle = '#ff6b5e'; x.beginPath(); x.arc(mx, oy - 1.2, .65, 0, 6.283); x.fill(); } }); }
+      if (!neu) { const p = Math.max(0, 1 - L.rest / 504e5), sx = kx, sy = 9 + p * 33; // steht auf dem Trennstrich vor den Personen, brennt von 10 Uhr bis Mitternacht ganz herunter
         x.globalAlpha = 1; x.lineWidth = 1.6; x.strokeStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.moveTo(sx, 45); x.lineTo(sx, sy); x.stroke();
         const r = 15 + Math.sin(t / 45) * 2, q = x.createRadialGradient(sx, sy, 0, sx, sy, r); q.addColorStop(0, 'rgba(255,235,170,.95)'); q.addColorStop(.25, 'rgba(255,190,70,.45)'); q.addColorStop(1, 'rgba(255,160,40,0)'); x.fillStyle = q; x.fillRect(sx - r, sy - r, r * 2, r * 2);
         if ((nF -= dt) <= 0) { nF = .03; for (let i = 0; i < 3; i++) { const a = Z() * 6.283, v = 16 + Z() * 39; add(sx, sy, Math.cos(a) * v, Math.sin(a) * v, { z: 2.4 + Z() * 2, g: 30, f: Z() < .35 ? '#fff' : Z() < .5 ? '#ffe9a0' : '#ffb340', r: .7, o: .9, s: .06, q: 1 }); } } }
       P = P.filter((p) => { p.l -= dt * p.z; if (p.l <= 0 || p.y > 56) return false; const br = 1 - (p.w || p.g > 60 ? .8 : 1.6) * dt; p.a *= br; p.b = p.b * br + p.g * dt; p.x += p.a * dt; p.y += p.b * dt;
-        let a = Math.min(1, p.l * 1.3) * p.o * (p.q ? rand(p.x, 8) : rand(p.x) * blass(p.x)); if (p.w && p.l < .45 && Z() < .4) a *= .25; if (p.kn) a *= p.l > .6 ? .35 : Z() < .35 ? 1 : .05;
+        let a = Math.min(1, p.l * 1.3) * p.o * (p.q ? 1 : rand(p.x) * blass(p.x)); if (p.w && p.l < .45 && Z() < .4) a *= .25; if (p.kn) a *= p.l > .6 ? .35 : Z() < .35 ? 1 : .05;
         x.globalAlpha = a; x.strokeStyle = p.f; x.lineWidth = p.kn && p.l <= .6 ? 1.9 : p.r; x.beginPath(); x.moveTo(p.x - p.a * p.s, p.y - p.b * p.s); x.lineTo(p.x, p.y + .01); x.stroke(); return true; }); x.globalAlpha = 1; };
-    id = requestAnimationFrame(bild); cv._stop = () => cancelAnimationFrame(id); return cv; };
+    id = requestAnimationFrame(bild); cv._stop = () => { cancelAnimationFrame(id); zeig(); }; return cv; };
 
   // ---- Wann: Laufendes (letzte Minute, Neujahr) holt sich kopf-inhalte.js, dazwischen kurz eingeschoben ----
   const teil = (id, t, s) => ({ id, c: GOLD, t, s, bk: id, pk: id, eigen: () => document.createElement('kopf-silvester'), szene });
   const laufend = () => { const L = lage(); return L.ph === 'minute' ? teil('silvester:min', `Gleich ist ${L.jahr}`, 'Countdown') : L.ph === 'neu' ? teil('silvester:neu', 'Frohes neues Jahr', String(L.jahr)) : L.ph === 'lauf' ? { ...teil('silvester:tag', `Countdown bis ${L.jahr}`, ''), still: true } : null; };
-  let zuletzt = 0, auf = Date.now(), ph = null; document.addEventListener('visibilitychange', () => { if (!document.hidden) { auf = Date.now(); if (auf - zuletzt > 6e4) zuletzt = 0; } });
-  const takt = () => { const L = lage(), K = window.__kopfLeiste, I = window.__kopfInhalte; if (L.ph !== ph && I && I.neu) { ph = L.ph; I.neu(); } if (L.ph !== 'lauf' || L.rest < 7e4 || document.hidden || !K || !K.frei) return;
-    const f = finale(L), ms = f ? 15e3 : DAUER, j = Date.now(); if (j - auf < 5000 || j - zuletzt < (f ? 6e4 : L.rest < 36e5 ? 12e4 : 6e5) || !K.frei()) return; if (K.zeigt && K.zeigt().startsWith('silvester')) { zuletzt = j; return; } zuletzt = j; K.blitz({ ...teil('silvester:kurz', `Countdown bis ${L.jahr}`, ''), schieb: true }, ms); };
+  // beim Oeffnen sofort, dann im Wechsel: AN sichtbar, AUS weg. Wer ihn wegwischt/antippt, hat 2 Min. Ruhe; wer die Kapsel gerade benutzt, wird nicht gestoert
+  const AN = 8000, AUS = 1e4; let bis = 0, naechste = 0, auf = Date.now(), ph = null; document.addEventListener('visibilitychange', () => { if (!document.hidden) { auf = Date.now(); naechste = 0; } });
+  addEventListener('pointerdown', (e) => { if (e.composedPath().some((q) => q.localName === 'kopf-leiste')) naechste = Math.max(naechste, Date.now() + AN); }, true);
+  const takt = () => { const L = lage(), K = window.__kopfLeiste, I = window.__kopfInhalte; if (L.ph !== ph && I && I.neu) { ph = L.ph; I.neu(); } if (L.ph !== 'lauf' || L.rest < 62e3 || document.hidden || !K || !K.frei) return;
+    const j = Date.now(), da = !!K.zeigt && K.zeigt().startsWith('silvester'); if (bis) { if (!da && j < bis - 600) { naechste = j + 12e4; bis = 0; } else if (j < bis) return; else bis = 0; }
+    if (da) { naechste = j + AUS; return; } if (j - auf < 1200 || j < naechste || !K.frei()) return;
+    const ms = Math.min(finale(L) ? 15e3 : AN, L.rest - 6e4); bis = j + ms; naechste = bis + AUS; K.blitz({ ...teil('silvester:kurz', `Countdown bis ${L.jahr}`, ''), schieb: true }, ms); };
   setInterval(takt, 250);
   window.kopfSilvester = { laufend, lage };
 })();
