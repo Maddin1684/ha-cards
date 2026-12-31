@@ -1,3 +1,4 @@
+// elmo-wetter-ipad v2.18 (31.12.2026): Feuerwerk und Halloween erst ab Sonnenuntergang am 31., Folgetag ohne Luecke bis Sonnenaufgang (wie Desktop v5.09).
 // elmo-wetter-ipad v2.17 (29.12.2026): Uhr - Sonnenbogen bei Dunkelheit ausgeblendet, Uhr dann auf Hoehe des ELMO-Schriftzugs (wie Desktop v5.08).
 // elmo-wetter-ipad v2.16 (29.12.2026): Zeile "Sky-Weather KI" wieder in Monospace (wie Desktop v5.06).
 // elmo-wetter-ipad v2.15 (29.12.2026): Zeile "Sky-Weather KI" in Apple-Schrift, gross 10 px statt 11 (wie Desktop v5.05).
@@ -1491,7 +1492,7 @@ window.__ELMO_IPAD = {
   const isDec31 = nowDate.getMonth() === 11 && nowDate.getDate() === 31;
   const isJan1 = nowDate.getMonth() === 0 && nowDate.getDate() === 1;
   const isJan2 = nowDate.getMonth() === 0 && nowDate.getDate() === 2;
-  const showFireworks = KAL('feuerwerk', (isDec31 && sun === 'below_horizon') || isJan1 || (isJan2 && sun === 'below_horizon' && sunRisingNow)) || TEST.feuerwerk;
+  const showFireworks = KAL('feuerwerk', (isDec31 && sun === 'below_horizon' && nowDate.getHours() >= 12) || isJan1 || (isJan2 && sun === 'below_horizon' && nowDate.getHours() < 12)) || TEST.feuerwerk;
   const fireworkCycle = 6;
   const fireworkCount = 3;
   const fireworkParticles = 26;
@@ -1601,7 +1602,7 @@ window.__ELMO_IPAD = {
   }
   const isOct31 = nowDate.getMonth() === 9 && nowDate.getDate() === 31;
   const isNov1 = nowDate.getMonth() === 10 && nowDate.getDate() === 1;
-  const showHalloween = KAL('halloween', (isOct31 && sun === 'below_horizon') || (isNov1 && sun === 'below_horizon' && sunRisingNow)) || TEST.halloween;
+  const showHalloween = KAL('halloween', (isOct31 && sun === 'below_horizon' && nowDate.getHours() >= 12) || (isNov1 && sun === 'below_horizon' && nowDate.getHours() < 12)) || TEST.halloween;
   const pumpkinHtml = showHalloween ? `<div class="pumpkin"></div>` : '';
   const batCount = 4;
   let batsHtml = '';

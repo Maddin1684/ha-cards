@@ -1,3 +1,4 @@
+// elmo-wetter-card v5.09 (31.12.2026): Feuerwerk und Halloween erst ab Sonnenuntergang am 31. (vorher schon ab Mitternacht davor), am Folgetag ohne Luecke bis Sonnenaufgang; iPad-Variante v2.18.
 // elmo-wetter-card v5.08 (29.12.2026): Uhr - Sonnenbogen verschwindet, sobald es dunkel ist (unter -6 Grad, vorher leerer grauer Bogen); die Uhr sitzt dann auf Hoehe des ELMO-Schriftzugs, ab der Morgendaemmerung wieder unter dem Bogen; iPad-Variante v2.17.
 // elmo-wetter-card v5.07 (29.12.2026): Uhr – beim Minutenwechsel laeuft der ELMO-Verlauf einmal kurz von links nach rechts ueber die Ziffern (auch iPad).
 // elmo-wetter-card v5.06 (29.12.2026): Zeile "Sky-Weather KI" wieder in Monospace (Technik-Look, Wunsch Martin); Groessen bleiben; iPad-Variante v2.16.
@@ -1734,7 +1735,7 @@ window.__ELMO_IPAD = {
   const isDec31 = nowDate.getMonth() === 11 && nowDate.getDate() === 31;
   const isJan1 = nowDate.getMonth() === 0 && nowDate.getDate() === 1;
   const isJan2 = nowDate.getMonth() === 0 && nowDate.getDate() === 2;
-  const showFireworks = KAL('feuerwerk', (isDec31 && sun === 'below_horizon') || isJan1 || (isJan2 && sun === 'below_horizon' && sunRisingNow)) || TEST.feuerwerk;
+  const showFireworks = KAL('feuerwerk', (isDec31 && sun === 'below_horizon' && nowDate.getHours() >= 12) || isJan1 || (isJan2 && sun === 'below_horizon' && nowDate.getHours() < 12)) || TEST.feuerwerk;
   const fireworkCycle = 6;
   const fireworkCount = 3;
   const fireworkParticles = 26;
@@ -1844,7 +1845,7 @@ window.__ELMO_IPAD = {
   }
   const isOct31 = nowDate.getMonth() === 9 && nowDate.getDate() === 31;
   const isNov1 = nowDate.getMonth() === 10 && nowDate.getDate() === 1;
-  const showHalloween = KAL('halloween', (isOct31 && sun === 'below_horizon') || (isNov1 && sun === 'below_horizon' && sunRisingNow)) || TEST.halloween;
+  const showHalloween = KAL('halloween', (isOct31 && sun === 'below_horizon' && nowDate.getHours() >= 12) || (isNov1 && sun === 'below_horizon' && nowDate.getHours() < 12)) || TEST.halloween;
   const pumpkinHtml = showHalloween ? `<div class="pumpkin"></div>` : '';
   const batCount = 4;
   let batsHtml = '';
@@ -4474,7 +4475,7 @@ window.__ELMO_IPAD = {
   const isDec31 = nowDate.getMonth() === 11 && nowDate.getDate() === 31;
   const isJan1 = nowDate.getMonth() === 0 && nowDate.getDate() === 1;
   const isJan2 = nowDate.getMonth() === 0 && nowDate.getDate() === 2;
-  const showFireworks = KAL('feuerwerk', (isDec31 && sun === 'below_horizon') || isJan1 || (isJan2 && sun === 'below_horizon' && sunRisingNow)) || TEST.feuerwerk;
+  const showFireworks = KAL('feuerwerk', (isDec31 && sun === 'below_horizon' && nowDate.getHours() >= 12) || isJan1 || (isJan2 && sun === 'below_horizon' && nowDate.getHours() < 12)) || TEST.feuerwerk;
   const fireworkCycle = 6;
   const fireworkCount = 3;
   const fireworkParticles = 26;
@@ -4607,7 +4608,7 @@ window.__ELMO_IPAD = {
   // damit Abend/Nacht des 01.11. selbst nicht erneut greift).
   const isOct31 = nowDate.getMonth() === 9 && nowDate.getDate() === 31;
   const isNov1 = nowDate.getMonth() === 10 && nowDate.getDate() === 1;
-  const showHalloween = KAL('halloween', (isOct31 && sun === 'below_horizon') || (isNov1 && sun === 'below_horizon' && sunRisingNow)) || TEST.halloween;
+  const showHalloween = KAL('halloween', (isOct31 && sun === 'below_horizon' && nowDate.getHours() >= 12) || (isNov1 && sun === 'below_horizon' && nowDate.getHours() < 12)) || TEST.halloween;
   const pumpkinHtml = showHalloween ? `<div class="pumpkin"></div>` : '';
   const batCount = 4;
   let batsHtml = '';
