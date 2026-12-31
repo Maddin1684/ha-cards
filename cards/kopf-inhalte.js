@@ -1,4 +1,4 @@
-// kopf-inhalte v1.10 (31.12.2026): Berichte bleiben in der Kapsel stehen, bis man sie antippt
+// kopf-inhalte v1.11 (31.12.2026): Berichte bleiben in der Kapsel stehen, bis man sie antippt
 // kopf-inhalte v1.10 (31.12.2026): Soundbar mit kleinen wippenden Balken vor „Soundbar Wohnen“ (bei Pause stehen sie)
 // kopf-inhalte v1.9 (31.12.2026): Silvester-Countdown den ganzen 31.12. zum Hinwischen (still, als Letztes)
 // kopf-inhalte v1.8 (31.12.2026): reicht Silvester-Countdown (letzte Minute) und Neujahrsgruss aus kopf-silvester.js als Laufendes weiter

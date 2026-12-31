@@ -1,4 +1,4 @@
-// kopf-leiste v5.21 (31.12.2026): Laufendes (Musik, Sauna, Waesche, Haustuer) zeigt sich beim Start und beim Oeffnen 8 s und wird dann zum Punkt; hergewischt bleibt es stehen. bleibt: true (Berichte, Neujahr) steht, bis man es antippt – weggewischt kommt es beim naechsten Oeffnen wieder
+// kopf-leiste v5.22 (31.12.2026): Laufendes (Musik, Sauna, Waesche, Haustuer) zeigt sich beim Start und beim Oeffnen 8 s und wird dann zum Punkt; hergewischt bleibt es stehen. bleibt: true (Berichte, Neujahr) steht, bis man es antippt – weggewischt kommt es beim naechsten Oeffnen wieder
 // kopf-leiste v5.21 (31.12.2026): kleine Spielt-Balken vor der zweiten Zeile (Feld eq: 'an' wippt, 'still' steht)
 // kopf-leiste v5.20 (31.12.2026): zeigt() nennt, was gerade in der Kapsel laeuft
 // kopf-leiste v5.19 (31.12.2026): Laufendes darf eigenen Inhalt mitbringen (eigen), kurze Einblendungen koennen seitlich herein- und hinausschieben (schieb); Hintergrund-Animation blendet weich aus

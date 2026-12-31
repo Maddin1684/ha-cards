@@ -1,3 +1,4 @@
+// akuthinweis-card v1.53 (31.12.2026): „Ok“/„Gesehen“ blendet den Hinweis gleich ganz aus – kein zweiter Schritt „Ausblenden“ mehr. „Erinnern“ steht direkt daneben; Fenster, Tuer und Wasser melden sich ohne Auswahl nach 30 Min. wieder
 // akuthinweis-card v1.52 (30.12.2026): saugerPflege – „not_working“ gilt als Stoerung
 // akuthinweis-card v1.51 (30.12.2026): Sauger-Pflege (Wischpad reinigen, Wasser, Staub) gelb mit klarem Text; Rot nur noch bei echter Stoerung
 // akuthinweis-card v1.50 (29.12.2026): Foto-Ausschnitt nimmt bei Tieren keine fahrenden Autos mehr (Groesse und Lage der Bewegung zaehlen, sonst ganzes Bild); beim Erscheinen steht sofort das zuletzt gemerkte Kamerabild (leicht abgedunkelt), dann Livebild, dann Erkennungsfoto
@@ -256,7 +257,7 @@ const SOFORT = /^(einsatz|tuer|alarm|strom|regen|gewitterfenster|sturmfenster|wa
 const saugerPflege = (c, name) => { if (/pump|block|leak|fault|fail|motor|stuck|not_working/.test(c)) return ''; const L = [[/^clean_mop_pad$/, 'Wischpad reinigen'], [/^box_full$/, 'Staubbehälter leeren'], [/^dust_bag_full$/, 'Staubbeutel wechseln'], [/^dirty_(water_)?tank/, 'Schmutzwasser leeren'], [/^(waterbox_empty|water_tank|clean_(water_)?tank)/, 'Frischwasser füllen'], [/^washboard/, 'Waschbrett reinigen']]; const x = L.find(([r]) => r.test(c)); return x ? x[1] : ''; };
 const dringend = (m) => SOFORT.test(m.k) || (WETTER.test(m.k) && (m.c === C.rot || m.c === C.lila));
 // v1.42: zwei kurze Zeilen fuer die Kapsel (Platz fuer etwa 20 Zeichen)
-// v1.43: bleibt nach „Gesehen“ leise stehen, bis der Zustand weg ist
+// Dinge, die jemand erledigen muss: hier wirkt die Erinnerung (seit v1.53 bleibt nach dem Bestaetigen nichts mehr leise stehen)
 const ZU_TUN = new Set(['waesche', 'waescheliegt', 'badfenster', 'gewitterfenster', 'regen', 'sturmfenster', 'tuer', 'enyaq', 'sauger', 'wasser', 'tonne', 'ladenab', 'strom', 'co2', 'badfeucht']);
 const NOCHMAL = new Set(['badfenster', 'gewitterfenster', 'regen', 'sturmfenster', 'tuer', 'wasser']);   // leuchten nach 30 Min. wieder
 const ERINNERN = { badfenster: [10, 20, 30, 60], gewitterfenster: [10, 20, 30, 60], regen: [10, 20, 30, 60], sturmfenster: [10, 20, 30, 60], tuer: [10, 20, 30, 60], wasser: [15, 30, 60], waesche: [30, 60, 120], waescheliegt: [30, 60, 120], co2: [10, 20, 30, 60], badfeucht: [10, 20, 30, 60] };
@@ -523,7 +524,7 @@ class AkuthinweisCard extends HTMLElement {
     if (st && g.s && st > g.s) return 'neu';
     const gleich = g.a === m.a, ruhe = RUHE[m.k] ?? RUHE_STD, ruht = Date.now() - g.t <= (g.x ? Math.max(ruhe, 4) : ruhe) * 3600e3;
     if (!gleich && (!ruht || (m.k === 'tonne' && g.l))) return 'neu';
-    if (g.l && ZU_TUN.has(m.k)) return g.e && Date.now() >= g.e ? 'neu' : 'leise';
+    if (g.l && ZU_TUN.has(m.k) && g.e && Date.now() >= g.e) return 'neu';   // v1.53: bestaetigt = ausgeblendet, nur die Erinnerung holt den Hinweis zurueck
     return 'weg';
   }
   _pruefe() {
@@ -567,7 +568,7 @@ class AkuthinweisCard extends HTMLElement {
     if (art !== 'knopf') return 'Gesehen';
     const f = m.sheet.b[j][1]; if (typeof f === 'function') { try { f(this._hass); } catch (e) { console.warn('akuthinweis', e); } }
     if (m.karte && letzter && !fest) this._springeLive({ sprung: m.karte });   // wie bisher nach dem Bestätigen zur Karte – nur wenn kein neuer Hinweis wartet
-    return j === 0 ? m.sheet.ok : 'Erledigt';
+    return j === 0 && !fest && gesehen.e && typeof f !== 'function' ? 'Erinnert in 30 Min.' : j === 0 ? m.sheet.ok : 'Erledigt';
   }
   _aktualisiere(m) { this._akt = m; const b = this._b, t = b.querySelector('.t'), s = b.querySelector('.s'), k = b.querySelector('.k');
     b.style.setProperty('--c', m.c); if (t) t.textContent = m.t; if (s) s.textContent = m.s; if (k) k.textContent = m.kurz || ''; if (b.classList.contains('klein')) this._lage(true); }
