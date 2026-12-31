@@ -1,3 +1,4 @@
+// akuthinweis-card v1.58 (31.12.2026): nach dem Aufwachen der App keine alten Hinweise mehr; Netzbezug zaehlt nach einer Pause neu (20 s)
 // akuthinweis-card v1.57 (31.12.2026): „Hoher Netzbezug“ zeigt sich 8 s und wird dann zum roten Punkt, bis der Verbrauch wieder unten ist – ohne Bestaetigen; erst ab 20 s, taktende Geraete loesen nicht jedes Mal neu aus
 // akuthinweis-card v1.56 (31.12.2026): „Anzeigen“ springt immer direkt zur passenden Karte – Bitte lüften → Luftqualität Wohnen, Wind/Böen → Windrose, Wäsche → Waschmaschine, Enyaq → Fahrzeug-Seite (Laden bzw. Klima; lief vorher ins Leere)
 // akuthinweis-card v1.55 (31.12.2026): Knopf „Zur Karte“ heisst jetzt „Anzeigen“ (klang nach Landkarte)
@@ -265,7 +266,7 @@ const dringend = (m) => SOFORT.test(m.k) || (WETTER.test(m.k) && (m.c === C.rot 
 // v1.42: zwei kurze Zeilen fuer die Kapsel (Platz fuer etwa 20 Zeichen)
 // Dinge, die jemand erledigen muss: nach dem Bestaetigen bleibt ein Punkt in der Kapsel, bis der Zustand weg ist (v1.54)
 const ZU_TUN = new Set(['waesche', 'waescheliegt', 'badfenster', 'gewitterfenster', 'regen', 'sturmfenster', 'tuer', 'enyaq', 'sauger', 'wasser', 'tonne', 'ladenab', 'strom', 'co2', 'badfeucht']);
-const NETZ = { ab: 0, zu: 0 };
+const NETZ = { ab: 0, zu: 0, z: 0 };
 const KURZ = new Set(['netz']);   // v1.57: braucht kein Bestaetigen – 8 s zeigen, dann Punkt, bis der Zustand vorbei ist
 const NOCHMAL = new Set(['badfenster', 'gewitterfenster', 'regen', 'sturmfenster', 'tuer', 'wasser']);   // leuchten nach 30 Min. wieder
 const ERINNERN = { badfenster: [10, 20, 30, 60], gewitterfenster: [10, 20, 30, 60], regen: [10, 20, 30, 60], sturmfenster: [10, 20, 30, 60], tuer: [10, 20, 30, 60], wasser: [15, 30, 60], waesche: [30, 60, 120], waescheliegt: [30, 60, 120], co2: [10, 20, 30, 60], badfeucht: [10, 20, 30, 60] };
@@ -339,7 +340,7 @@ function liveMeldungen(h) {
   const se = v(h, E.sauger); if (se && !['no_error', 'unknown', 'unavailable', 'none', ''].includes(se) && echtMs(h, E.sauger) !== null) { const pf = saugerPflege(se, deutsch(h, E.sauger, se)); if (pf) add({ p: 9, k: 'sauger', z: [pf, 'Saugroboter', ''], a: new Date(echtMs(h, E.sauger)).toISOString(), c: C.gelb, i: 'mdi:robot-vacuum', kurz: 'Sauger', t: pf, s: 'Saugroboter', sprung: 'Saugroboter' }); else add({ p: 9, k: 'sauger', z: ['Sauger-Störung', deutsch(h, E.sauger, se), deutsch(h, E.sauger, se).length > 18 ? deutsch(h, E.sauger, se) : ''], a: new Date(echtMs(h, E.sauger)).toISOString(), c: C.rot, i: 'mdi:robot-vacuum', kurz: 'Sauger', t: 'Saugroboter braucht Hilfe', s: deutsch(h, E.sauger, se), sprung: 'Saugroboter' }); }
   const pg = n(h, E.pegel); if (pg >= 50) add({ p: 9, k: 'pegel', z: [`Elmbach ${f0(pg)} cm`, pg >= 70 ? 'hoher Pegel' : 'erhöhter Pegel', ''], a: heute(), c: pg >= 70 ? C.rot : C.gelb, i: 'mdi:waves-arrow-up', kurz: `${f0(pg)} cm`, t: `Elmbach ${f0(pg)} cm`, s: pg >= 70 ? 'Hoher Pegel' : 'Erhöhter Pegel', sprung: 'Wetterstation' });
   // 10 Netzbezug, Wäsche
-  const bz = n(h, E.bezug), jz = Date.now(); if (bz > 3000) { if (!NETZ.ab) NETZ.ab = jz; NETZ.zu = jz; } else if (jz - NETZ.zu > 3 * 60e3) NETZ.ab = 0;   // v1.57: erst ab 20 s, kurze Pausen (Herd, Ofen takten) bis 3 Min. ueberbruecken
+  const bz = n(h, E.bezug), jz = Date.now(); if (jz - NETZ.z > 9e4) NETZ.ab = 0; NETZ.z = jz; if (bz > 3000) { if (!NETZ.ab) NETZ.ab = jz; NETZ.zu = jz; } else if (jz - NETZ.zu > 3 * 60e3) NETZ.ab = 0;   // v1.57: erst ab 20 s, kurze Pausen (Herd, Ofen takten) bis 3 Min. ueberbruecken
   if (NETZ.ab && jz - NETZ.ab >= 20e3) add({ p: 10, k: 'netz', z: ['Hoher Netzbezug', `${kw(bz)} kW`, ''], a: heute() + Math.floor(std / 3), c: C.rot, i: 'mdi:transmission-tower-import', kurz: `${kw(bz)} kW`, t: `Hoher Netzbezug · ${kw(bz)} kW`, s: 'Smart Meter', sprung: 'Energie' });
   const ws = String(v(h, E.wasch) || ''); if (/end|ende|finish|fertig/i.test(ws)) { const wb = echtMs(h, E.wasch), m = Date.now() - wb, wa = wb === null ? '' : new Date(wb).toISOString();
     if (wb !== null) add(m >= 60 * 60e3 ? { p: 10, k: 'waescheliegt', z: ['Wäsche liegt', `seit ${Math.floor(m / 36e5)} Std. fertig`, ''], sk: 'waesche', a: wa, c: C.gelb, i: 'mdi:washing-machine', kurz: 'Wäsche', t: `Wäsche liegt ${dauer(m).replace('seit', 'seit')} in der Maschine`, s: 'Waschmaschine fertig', sprung: 'Wäsche' }
@@ -540,6 +541,7 @@ class AkuthinweisCard extends HTMLElement {
     if (!this._hass || !this._b || this._c.demo || this._sh.classList.contains('on') || this._sperre) return;
     // v1.17: erst wenn die Gesehen-Liste geladen ist und die App ein paar Sekunden steht – sonst blitzten beim Öffnen schon gesehene/kurzzeitige Meldungen auf
     if (!this._seenOk) return;
+    { const K = window.__kopfLeiste; if (K && K.frisch && !K.frisch()) { if (!this._frW) { this._frW = true; addEventListener('kopf-frisch', () => { this._frW = false; this._pruefe(); }, { once: true }); } return; } }   // v1.58: App wacht auf – alte Werte nicht auswerten
     const ruhe = (this._t0 || 0) + 3000 - Date.now(); if (ruhe > 0) { clearTimeout(this._tw); this._tw = setTimeout(() => this._pruefe(), ruhe + 50); return; }
     const K0 = window.__kopfLeiste, kapsel = !!(K0 && K0.nimmt && K0.nimmt() && K0.offen), Z = [];
     let A = [], B = []; try { liveMeldungen(this._hass).forEach(x => { if (kapsel && KURZ.has(x.k)) { Z.push(x); return; } const z = this._status(x); if (z === 'neu') A.push(x); else if (z === 'leise') B.push(x); }); } catch (e) { console.warn('akuthinweis', e); }
