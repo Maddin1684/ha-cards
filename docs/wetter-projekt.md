@@ -23,6 +23,7 @@
 ## ELMO-Karte
 
 - Desktop: `cards/elmo-wetter-card.js` · iPad: `cards/elmo-wetter-ipad.js` (eigene, kleinere Effektgrößen!).
+- Anlässe „abends am Tag X bis morgens danach“ (Feuerwerk, Halloween): `below_horizon` immer mit Uhrzeit kombinieren (Tag X ab 12 Uhr, Folgetag vor 12 Uhr) – sonst startet der Effekt schon um Mitternacht davor; `rising` nicht dafür nehmen (wechselt erst gegen 0:25 Uhr).
 - Santa fliegt am 24.12. ganztägig (auch tagsüber) bis Sonnenaufgang am 25.12.
 - Zusatzdateien: `elmo-frost-fx.js`, `elmo-sonne-visuell.js`, `elmo-sonnen-cam-card.js`, `elmo-kalibrierung-card.js`, `elmo-preload.js`.
 - Radar: `leaflet/elmo-radar-card.js` (Nowcast, Wind, Wolken, Blitze, Flugzeuge). Flugzeug-Symbole nach Typcode: heavy/wide/jet, Business-Jet (`biz`, klein, Triebwerke hinten, T-Leitwerk), Propeller p1/p2/p4, Heli, Militär.
