@@ -1,3 +1,4 @@
+// kopf-silvester v1.3 (31.12.2026): leichtes Feuerwerk tagsueber, nachts Sterne mit feiner Milchstrasse, ab 23:30 grosses Finale (jede Minute 15 s), ab 0:00 Fontaenen und Raketen; Goldverlauf der Jahreszahl kraeftiger, mit Glanz
 // kopf-silvester v1.2 (31.12.2026): ohne Gluecksbringer
 // kopf-silvester v1.1 (31.12.2026): Countdown auch selbst waehlbar – am 31.12. den ganzen Tag per Wischen, bleibt dann stehen (Wunderkerze brennt ueber den Tag herunter); automatisch erscheint er weiter
 // kopf-silvester v1.0 (31.12.2026): Countdown bis Neujahr in der Kopf-Kapsel: rollende Uhr, Wunderkerze, Glücksbringer (Klee, Hufeisen, Marienkäfer, Glückspilz, Schwein), Jahreszahl im Verlauf der Bericht-Zahlen.
@@ -16,8 +17,10 @@
   const CSS = `:host { display:block; flex:none; width:206px; max-width:100%; height:46px; color:#fff; } .z { display:flex; align-items:center; gap:10px; height:46px; padding-left:9px; white-space:nowrap; text-shadow:0 1px 3px rgba(0,0,0,.55); }
     .u { display:inline-flex; font-size:22px; font-weight:500; line-height:28px; font-variant-numeric:tabular-nums; } .u span { position:relative; overflow:hidden; width:.62em; height:28px; text-align:center; } .u .p { width:.32em; } .u i { position:absolute; inset:0; font-style:normal; }
     small { display:block; font-size:11px; line-height:13px; color:#d3d3d3; } b { font-size:14px; font-weight:500; }
-    .v { font-weight:600; letter-spacing:-.02em; font-variant-numeric:tabular-nums; text-shadow:none; color:transparent; -webkit-text-fill-color:transparent; -webkit-background-clip:text; background-clip:text; background-image:linear-gradient(180deg, color-mix(in srgb, ${GOLD} 35%, #fff) 0%, ${GOLD} 52%, color-mix(in srgb, ${GOLD} 62%, #000) 100%); }
-    .k .v { display:block; font-size:16px; line-height:18px; } .j { position:relative; height:30px; overflow:hidden; } .j .v { display:block; font-size:24px; line-height:30px; } .j .alt { position:absolute; inset:0; }
+    /* Goldverlauf sitzt auf den Ziffern (nicht auf der Zeile), alle 5 s laeuft ein Glanz darueber */
+    .v { font-weight:600; letter-spacing:-.01em; font-variant-numeric:tabular-nums; text-shadow:none; color:transparent; -webkit-text-fill-color:transparent; -webkit-background-clip:text; background-clip:text; background-repeat:no-repeat; background-size:300% 100%, 100% 100%; background-position:110% 0, 0 0; background-image:linear-gradient(105deg, rgba(255,255,255,0) 44%, #fff 50%, rgba(255,255,255,0) 56%), linear-gradient(180deg, #fffbe6 20%, ${GOLD} 48%, #f08a00 80%); animation:glanz 5s ease-in-out infinite; }
+    @keyframes glanz { 0%, 62% { background-position:110% 0, 0 0; } 88%, 100% { background-position:-10% 0, 0 0; } } @media (prefers-reduced-motion:reduce) { .v { animation:none; } }
+    .k small { line-height:12px; } .k .v { display:block; font-size:19px; line-height:21px; } .j { position:relative; height:30px; overflow:hidden; } .j .v { display:block; font-size:24px; line-height:30px; } .j .alt { position:absolute; inset:0; }
     .r { position:relative; display:grid; place-items:center; width:38px; height:38px; margin-left:-7px; font-size:22px; font-weight:500; font-variant-numeric:tabular-nums; } .r svg { position:absolute; inset:0; transform:rotate(-90deg); } .r circle { fill:none; stroke-width:2.5; stroke:rgba(255,255,255,.18); } .r circle + circle { stroke:${GOLD}; stroke-linecap:round; stroke-dasharray:106.8; }`;
   class Silvester extends HTMLElement {
     connectedCallback() { if (!this.shadowRoot) this.attachShadow({ mode: 'open' }).innerHTML = `<style>${CSS}</style><div class="z"></div>`; clearInterval(this._t); this._t = setInterval(() => { if (!document.hidden) this._mal(); }, 100); this._mal(); }
@@ -36,23 +39,43 @@
   }
   customElements.define('kopf-silvester', Silvester);
 
-  // ---- Effekt hinter dem Text: Wunderkerze bzw. Feuerwerk; endet vor den Personen (--e) ----
-  const FARBEN = [GOLD, '#ff453a', '#30d158', '#0a84ff', '#bf5af2', '#ffffff'], Z = Math.random;
+  // ---- Effekt hinter dem Text; endet vor den Personen (--e) ----
+  // tagsueber kleine Kugeln, Ringe, Goldregen; nachts dazu Sterne mit feiner Milchstrasse; ab 23:30 Finale; am 1.1. Fontaenen und Raketen. Vor Mitternacht immer mit Wunderkerze
+  const FARBEN = [GOLD, '#ff5a50', '#3fe070', '#5aa9ff', '#cf7bff', '#ff8fc8'], Z = Math.random, farbe = () => FARBEN[Math.floor(Z() * 6)];
+  const dunkel = () => { const h = document.querySelector('home-assistant'), s = h && h.hass && h.hass.states['sun.sun']; return !!s && s.state === 'below_horizon'; };
+  const finale = (L) => L.ph !== 'neu' && L.rest <= 18e5;
+  const FOLGE = { leicht: ['kugel', 'weide', 'ring', 'weide'], finale: ['kugel', 'doppel', 'weide', 'palme', 'kugel', 'knister'], neu: ['kugel', 'doppel', 'palme', 'weide', 'ring'] };
   const szene = (dauer) => { const cv = document.createElement('canvas'); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'; const x = cv.getContext('2d'); cv._stop = () => {}; if (!x || ruhig()) return cv;
-    let id = 0, vor = 0, W = 0, D = 0, E = 0, eT = 0, t0 = 0, P = [], nF = 0, nK = 1;
-    const knall = (cx, cy, n, k) => { const f = FARBEN[Math.floor(Z() * FARBEN.length)]; for (let i = 0; i < n; i++) { const a = i / n * 6.283, v = (22 + Z() * 16) * k; P.push({ x: cx, y: cy, a: Math.cos(a) * v, b: Math.sin(a) * v, l: 1, z: .85, g: 16, f: Z() < .2 ? '#fff' : f, r: 1.1 }); } };
+    let id = 0, vor = 0, W = 0, D = 0, E = 0, eT = 0, t0 = 0, P = [], Q = [], B = [], nF = 0, nK = .5, nB = 0, z = Math.floor(Z() * 4), stark = false, nacht = false, hell = 0;
+    const S = Array.from({ length: 74 }, (_, i) => { const p = Z(); return i < 30 ? [p, Z() * 40 + 3, Z() * 6, .4 + Z() * .6, .7 + Z() * .7, 1] : [p, 33 - p * 21 + (Z() + Z() - 1) * 9, Z() * 6, .25 + Z() * .25, .5 + Z() * .5, .6]; }); // hinten: feine Milchstrasse
+    const add = (px, py, a, b, e) => P.push({ x: px, y: py, a, b, l: 1, z: .8, g: 14, r: 1, o: stark ? .95 : .62, s: .07, ...e }), rund = (n, f) => { for (let i = 0; i < n; i++) f(i, Z() * 6.283); };
+    const ART = {
+      kugel: (a, b, k, f, f2) => rund(30, (i, w) => { const v = (10 + Math.sqrt(Z()) * 30) * k; add(a, b, Math.cos(w) * v, Math.sin(w) * v, { f: i % 2 ? f : f2 }); }),
+      ring: (a, b, k, f) => { const n = .55 + Z() * .45; rund(24, (i) => add(a, b, Math.cos(i / 3.82) * 34 * k, Math.sin(i / 3.82) * 34 * k * n, { f, g: 7 })); },
+      doppel: (a, b, k, f, f2) => rund(34, (i) => { const w = i / 17 * 6.283, v = (i < 17 ? 18 : 36) * k; add(a, b, Math.cos(w) * v, Math.sin(w) * v, { f: i < 17 ? f2 : f, g: 8 }); }),
+      weide: (a, b, k) => rund(30, (i, w) => { const v = (10 + Z() * 22) * k; add(a, b, Math.cos(w) * v * 1.35, Math.sin(w) * v * .7 - 4, { f: Z() < .25 ? '#fff3c4' : '#ffc53d', z: .48, g: 17, r: .75, s: .17, w: 1 }); }),
+      palme: (a, b, k, f) => rund(27, (i) => { const w = (i % 9) / 9 * 6.283, j = Math.floor(i / 9), v = 36 * k * (1 - j * .1); add(a, b, Math.cos(w) * v, Math.sin(w) * v - 5, { f, g: 20, r: 1.3 - j * .2, s: .16, z: .75 }); }),
+      knister: (a, b, k) => rund(26, (i, w) => { const v = (8 + Z() * 30) * k; add(a, b, Math.cos(w) * v, Math.sin(w) * v, { f: '#fff', kn: 1 }); }) };
     const bild = (t) => { id = requestAnimationFrame(bild); if (cv.hasAttribute('data-ruhe') || document.hidden) { vor = 0; return; } if (!vor) t0 = t; const dt = vor ? Math.min(.05, (t - vor) / 1000) : .016; vor = t; const w = cv.clientWidth, d = devicePixelRatio || 1, H = 46; if (!w) return;
-      if (w !== W || d !== D) { W = w; D = d; cv.width = Math.round(w * d); cv.height = Math.round(H * d); } if (t - eT > 200 || !eT) { eT = t; E = Math.min(w, parseFloat(getComputedStyle(cv).getPropertyValue('--e')) || w); }
-      x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, H); const L = lage(), alter = t - t0, rand = (p, b) => Math.max(0, Math.min(1, (E + 2 - p) / b));
+      if (w !== W || d !== D) { W = w; D = d; cv.width = Math.round(w * d); cv.height = Math.round(H * d); } if (t - eT > 200 || !eT) { eT = t; E = Math.min(w, parseFloat(getComputedStyle(cv).getPropertyValue('--e')) || w); nacht = dunkel(); }
+      const L = lage(); if (!L.ph) { x.clearRect(0, 0, W * d, H * d); return; } x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, H); x.lineCap = 'round';
+      const neu = L.ph === 'neu', fin = finale(L), alter = t - t0, te = neu ? 205 : fin ? 128 : 164, rand = (p, b) => Math.max(0, Math.min(1, (E + 2 - p) / (b || 16))), blass = (p) => (stark ? .6 + .4 * Math.max(0, Math.min(1, (p - te) / 14)) : 1); stark = neu || fin;
       // Neujahr: in der ersten Viertelstunde dauernd, danach 20 s nach dem Erscheinen und dann alle 5 Min.
-      const an = L.ph !== 'neu' || L.seit < 9e5 || alter % 3e5 < 2e4;
-      if (L.ph === 'neu') { if (an && (nK -= dt) <= 0) { nK = L.seit < 9e5 ? .32 : .9; knall(18 + Z() * (E - 40), 9 + Z() * 22, 26, 1); } }
-      else if (L.ph) { const p = Math.min(1, dauer ? alter / dauer : 1 - L.rest / (L.ph === 'minute' ? 6e4 : 864e5)), sx = E - 15, sy = 9 + p * 17; x.globalAlpha = 1; x.lineCap = 'round'; x.lineWidth = 1.6; x.strokeStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.moveTo(sx, 45); x.lineTo(sx, sy); x.stroke();
+      const an = !neu || L.seit < 9e5 || alter % 3e5 < 2e4;
+      hell = Math.max(0, Math.min(1, hell + (nacht ? dt : -dt)));
+      if (hell) { x.save(); x.translate(E / 2, 22); x.rotate(-.09); const q = x.createLinearGradient(0, -11, 0, 11); q.addColorStop(0, 'rgba(170,160,255,0)'); q.addColorStop(.5, `rgba(195,188,255,${.1 * hell})`); q.addColorStop(1, 'rgba(170,160,255,0)'); x.fillStyle = q; x.fillRect(-E / 2, -11, E, 22); x.restore(); const m = x.createLinearGradient(0, 0, E, 0); m.addColorStop(0, 'rgba(0,0,0,.4)'); m.addColorStop(.3, '#000'); m.addColorStop(.65, '#000'); m.addColorStop(.97, 'rgba(0,0,0,0)'); x.globalCompositeOperation = 'destination-in'; x.fillStyle = m; x.fillRect(0, 0, w, H); x.globalCompositeOperation = 'source-over';
+        x.fillStyle = '#fff'; for (const s of S) { const q = s[0] * E; x.globalAlpha = (.15 + .6 * (.5 + .5 * Math.sin(t / 620 * s[4] + s[2]))) * s[5] * hell * rand(q); x.beginPath(); x.arc(q, s[1], s[3], 0, 6.283); x.fill(); } }
+      if (an && (nK -= dt) <= 0) { nK = fin ? .2 + Z() * .22 : neu ? .6 + Z() * .4 : L.rest < 36e5 ? .9 + Z() * .6 : 1.3 + Z() * .8; const F = FOLGE[neu ? 'neu' : fin ? 'finale' : 'leicht']; Q.push({ x: 18 + Z() * (E - 44), y: 48, zy: 8 + Z() * (stark ? 15 : 10), art: F[z++ % F.length], f: farbe(), f2: Z() < .5 ? '#fff' : farbe(), k: stark ? .85 + Z() * .4 : .5 + Z() * .25, v: stark ? 95 : 70 }); }
+      Q = Q.filter((q) => { q.y -= q.v * dt; const G = x.createLinearGradient(0, q.y, 0, q.y + 11); G.addColorStop(0, 'rgba(255,225,170,.9)'); G.addColorStop(1, 'rgba(255,200,120,0)'); x.globalAlpha = rand(q.x) * (stark ? .8 : .5); x.strokeStyle = G; x.lineWidth = 1; x.beginPath(); x.moveTo(q.x, q.y); x.lineTo(q.x, q.y + 11); x.stroke();
+        if (q.y > q.zy) return true; ART[q.art](q.x, q.y, q.k, q.f, q.f2); if (stark) B.push({ x: q.x, y: q.y, l: 1, f: q.f }); return false; });
+      B = B.filter((b) => { b.l -= dt * 4; if (b.l <= 0) return false; const G = x.createRadialGradient(b.x, b.y, 0, b.x, b.y, 34); G.addColorStop(0, b.f); G.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = b.l * .36 * rand(b.x); x.fillStyle = G; x.fillRect(b.x - 34, b.y - 34, 68, 68); return true; });
+      if (neu && an && (nB -= dt) <= 0) { nB = .028; [.12, .5, .86].forEach((p, i) => { const s = .75 + .25 * Math.sin(t / 500 + i * 2); add(p * E, 47, (Z() - .5) * 22, -(44 + Z() * 26) * s, { f: Z() < .4 ? '#fff' : '#ffcf5a', z: 1.15, g: 78, r: .75, s: .05, o: .9 }); }); }
+      if (!neu) { const p = Math.min(1, dauer ? alter / dauer : 1 - L.rest / (L.ph === 'minute' ? 6e4 : 864e5)), sx = E - 15, sy = 9 + p * 17; x.globalAlpha = 1; x.lineWidth = 1.6; x.strokeStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.moveTo(sx, 45); x.lineTo(sx, sy); x.stroke();
         const r = 15 + Math.sin(t / 45) * 2, q = x.createRadialGradient(sx, sy, 0, sx, sy, r); q.addColorStop(0, 'rgba(255,235,170,.95)'); q.addColorStop(.25, 'rgba(255,190,70,.45)'); q.addColorStop(1, 'rgba(255,160,40,0)'); x.fillStyle = q; x.fillRect(sx - r, sy - r, r * 2, r * 2);
-        if ((nF -= dt) <= 0) { nF = .03; for (let i = 0; i < 3; i++) { const a = Z() * 6.283, v = 16 + Z() * 39; P.push({ x: sx, y: sy, a: Math.cos(a) * v, b: Math.sin(a) * v, l: 1, z: 2.4 + Z() * 2, g: 30, f: Z() < .35 ? '#fff' : Z() < .5 ? '#ffe9a0' : '#ffb340', r: .7, q: 1 }); } }
-        if (L.rest < 36e5 && (nK -= dt) <= 0) { nK = 2; knall(E * .55 + Z() * E * .25, 10 + Z() * 14, 18, .7); } }
-      P = P.filter((p) => { p.l -= dt * p.z; if (p.l <= 0) return false; p.b += p.g * dt; const q = 1 - 1.6 * dt; p.a *= q; p.b *= q; p.x += p.a * dt; p.y += p.b * dt; x.globalAlpha = p.l * .9 * rand(p.x, p.q ? 8 : 16);
-        if (p.q) { x.strokeStyle = p.f; x.lineWidth = p.r; x.beginPath(); x.moveTo(p.x - p.a * .06, p.y - p.b * .06); x.lineTo(p.x, p.y); x.stroke(); } else { x.fillStyle = p.f; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283); x.fill(); } return true; }); x.globalAlpha = 1; };
+        if ((nF -= dt) <= 0) { nF = .03; for (let i = 0; i < 3; i++) { const a = Z() * 6.283, v = 16 + Z() * 39; add(sx, sy, Math.cos(a) * v, Math.sin(a) * v, { z: 2.4 + Z() * 2, g: 30, f: Z() < .35 ? '#fff' : Z() < .5 ? '#ffe9a0' : '#ffb340', r: .7, o: .9, s: .06, q: 1 }); } } }
+      P = P.filter((p) => { p.l -= dt * p.z; if (p.l <= 0 || p.y > 56) return false; const br = 1 - (p.w || p.g > 60 ? .8 : 1.6) * dt; p.a *= br; p.b = p.b * br + p.g * dt; p.x += p.a * dt; p.y += p.b * dt;
+        let a = Math.min(1, p.l * 1.3) * p.o * (p.q ? rand(p.x, 8) : rand(p.x) * blass(p.x)); if (p.w && p.l < .45 && Z() < .4) a *= .25; if (p.kn) a *= p.l > .6 ? .35 : Z() < .35 ? 1 : .05;
+        x.globalAlpha = a; x.strokeStyle = p.f; x.lineWidth = p.kn && p.l <= .6 ? 1.9 : p.r; x.beginPath(); x.moveTo(p.x - p.a * p.s, p.y - p.b * p.s); x.lineTo(p.x, p.y + .01); x.stroke(); return true; }); x.globalAlpha = 1; };
     id = requestAnimationFrame(bild); cv._stop = () => cancelAnimationFrame(id); return cv; };
 
   // ---- Wann: Laufendes (letzte Minute, Neujahr) holt sich kopf-inhalte.js, dazwischen kurz eingeschoben ----
@@ -60,7 +83,7 @@
   const laufend = () => { const L = lage(); return L.ph === 'minute' ? teil('silvester:min', `Gleich ist ${L.jahr}`, 'Countdown', 0) : L.ph === 'neu' ? teil('silvester:neu', 'Frohes neues Jahr', String(L.jahr), 0) : L.ph === 'lauf' ? { ...teil('silvester:tag', `Countdown bis ${L.jahr}`, '', 0), still: true } : null; };
   let zuletzt = 0, auf = Date.now(), ph = null; document.addEventListener('visibilitychange', () => { if (!document.hidden) { auf = Date.now(); if (auf - zuletzt > 6e4) zuletzt = 0; } });
   const takt = () => { const L = lage(), K = window.__kopfLeiste, I = window.__kopfInhalte; if (L.ph !== ph && I && I.neu) { ph = L.ph; I.neu(); } if (L.ph !== 'lauf' || L.rest < 7e4 || document.hidden || !K || !K.frei) return;
-    const j = Date.now(); if (j - auf < 5000 || j - zuletzt < (L.rest < 36e5 ? 12e4 : 6e5) || !K.frei()) return; if (K.zeigt && K.zeigt().startsWith('silvester')) { zuletzt = j; return; } zuletzt = j; K.blitz({ ...teil('silvester:kurz', `Countdown bis ${L.jahr}`, '', DAUER), schieb: true }, DAUER); };
+    const f = finale(L), ms = f ? 15e3 : DAUER, j = Date.now(); if (j - auf < 5000 || j - zuletzt < (f ? 6e4 : L.rest < 36e5 ? 12e4 : 6e5) || !K.frei()) return; if (K.zeigt && K.zeigt().startsWith('silvester')) { zuletzt = j; return; } zuletzt = j; K.blitz({ ...teil('silvester:kurz', `Countdown bis ${L.jahr}`, '', ms), schieb: true }, ms); };
   setInterval(takt, 250);
   window.kopfSilvester = { laufend, lage };
 })();
