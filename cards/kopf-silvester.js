@@ -1,3 +1,4 @@
+// kopf-silvester v1.2 (31.12.2026): ohne Gluecksbringer
 // kopf-silvester v1.1 (31.12.2026): Countdown auch selbst waehlbar – am 31.12. den ganzen Tag per Wischen, bleibt dann stehen (Wunderkerze brennt ueber den Tag herunter); automatisch erscheint er weiter
 // kopf-silvester v1.0 (31.12.2026): Countdown bis Neujahr in der Kopf-Kapsel: rollende Uhr, Wunderkerze, Glücksbringer (Klee, Hufeisen, Marienkäfer, Glückspilz, Schwein), Jahreszahl im Verlauf der Bericht-Zahlen.
 // 31.12.: beim Öffnen und alle 10 Min. für 7 s, letzte Stunde alle 2 Min. (mit kleinen Raketen), letzte Minute bleibt stehen, letzte 10 s groß mit Ring. 1.1. ganztags „Frohes neues Jahr!“ mit Feuerwerk (kopf-inhalte.js reicht es als Laufendes weiter).
@@ -35,28 +36,16 @@
   }
   customElements.define('kopf-silvester', Silvester);
 
-  // ---- Glücksbringer (eigene kleine Zeichnungen) ----
-  const herz = 'M12 12C8.5 9.6 5.6 7.6 5.6 5A2.9 2.9 0 0 1 8.6 2C10.200 2 11.300 2.900 12 4.200 12.700 2.900 13.800 2 15.400 2A2.900 2.900 0 0 1 18.400 5C18.400 7.600 15.500 9.600 12 12Z';
-  const BILD = [
-    `<path d="M12.500 12c.5 4 2 7 5 9.500" fill="none" stroke="#1f9d43" stroke-width="1.800" stroke-linecap="round"/><g fill="#30d158" stroke="#1f9d43" stroke-width=".6">${[45, 135, 225, 315].map((w) => `<path d="${herz}" transform="rotate(${w} 12 12)"/>`).join('')}</g>`,
-    '<path d="M6.500 20.500C2.500 13 4 3.500 12 3.500S21.500 13 17.500 20.500" fill="none" stroke="#ffd60a" stroke-width="4.200" stroke-linecap="round"/><g fill="#8a6a00"><circle cx="5" cy="13" r=".9"/><circle cx="6.500" cy="7.500" r=".9"/><circle cx="12" cy="4" r=".9"/><circle cx="17.500" cy="7.500" r=".9"/><circle cx="19" cy="13" r=".9"/></g>',
-    '<circle cx="12" cy="6" r="4" fill="#26262b"/><circle cx="12" cy="14" r="8" fill="#ff453a"/><path d="M12 6v16" stroke="#26262b" stroke-width="1.300"/><g fill="#26262b"><circle cx="8" cy="11.500" r="1.600"/><circle cx="16" cy="11.500" r="1.600"/><circle cx="8.500" cy="17" r="1.500"/><circle cx="15.500" cy="17" r="1.500"/></g><g fill="#fff"><circle cx="10.300" cy="5" r=".8"/><circle cx="13.700" cy="5" r=".8"/></g>',
-    '<path d="M9 12h6l1 8.500a1.500 1.500 0 0 1-1.500 1.500h-5A1.500 1.500 0 0 1 8 20.500Z" fill="#f5ecd8"/><path d="M2 13C2 6.500 6.500 2 12 2s10 4.500 10 11c0 1-6 1.500-10 1.500S2 14 2 13Z" fill="#ff453a"/><g fill="#fff"><circle cx="12" cy="6" r="1.800"/><circle cx="6.700" cy="9.800" r="1.500"/><circle cx="17.300" cy="9.800" r="1.500"/><circle cx="12" cy="11.500" r="1.100"/></g>',
-    '<path d="M4 3l6 3-5 5ZM20 3l-6 3 5 5Z" fill="#f07ba0"/><circle cx="12" cy="13" r="9" fill="#ff9dbb"/><ellipse cx="12" cy="15.500" rx="4.200" ry="3" fill="#f07ba0"/><g fill="#8c3354"><circle cx="10.500" cy="15.500" r=".9"/><circle cx="13.500" cy="15.500" r=".9"/><circle cx="8.500" cy="10.500" r="1.100"/><circle cx="15.500" cy="10.500" r="1.100"/></g>',
-  ].map((s) => { const i = new Image(); i.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 24 24">${s}</svg>`); return i; });
-
-  // ---- Effekt hinter dem Text: Wunderkerze bzw. Feuerwerk, dazwischen fallen Glücksbringer; endet vor den Personen (--e) ----
+  // ---- Effekt hinter dem Text: Wunderkerze bzw. Feuerwerk; endet vor den Personen (--e) ----
   const FARBEN = [GOLD, '#ff453a', '#30d158', '#0a84ff', '#bf5af2', '#ffffff'], Z = Math.random;
   const szene = (dauer) => { const cv = document.createElement('canvas'); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'; const x = cv.getContext('2d'); cv._stop = () => {}; if (!x || ruhig()) return cv;
-    let id = 0, vor = 0, W = 0, D = 0, E = 0, eT = 0, t0 = 0, P = [], G = [], nF = 0, nK = 1, nG = .2, gi = Math.floor(Z() * 5);
+    let id = 0, vor = 0, W = 0, D = 0, E = 0, eT = 0, t0 = 0, P = [], nF = 0, nK = 1;
     const knall = (cx, cy, n, k) => { const f = FARBEN[Math.floor(Z() * FARBEN.length)]; for (let i = 0; i < n; i++) { const a = i / n * 6.283, v = (22 + Z() * 16) * k; P.push({ x: cx, y: cy, a: Math.cos(a) * v, b: Math.sin(a) * v, l: 1, z: .85, g: 16, f: Z() < .2 ? '#fff' : f, r: 1.1 }); } };
     const bild = (t) => { id = requestAnimationFrame(bild); if (cv.hasAttribute('data-ruhe') || document.hidden) { vor = 0; return; } if (!vor) t0 = t; const dt = vor ? Math.min(.05, (t - vor) / 1000) : .016; vor = t; const w = cv.clientWidth, d = devicePixelRatio || 1, H = 46; if (!w) return;
       if (w !== W || d !== D) { W = w; D = d; cv.width = Math.round(w * d); cv.height = Math.round(H * d); } if (t - eT > 200 || !eT) { eT = t; E = Math.min(w, parseFloat(getComputedStyle(cv).getPropertyValue('--e')) || w); }
       x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, H); const L = lage(), alter = t - t0, rand = (p, b) => Math.max(0, Math.min(1, (E + 2 - p) / b));
       // Neujahr: in der ersten Viertelstunde dauernd, danach 20 s nach dem Erscheinen und dann alle 5 Min.
       const an = L.ph !== 'neu' || L.seit < 9e5 || alter % 3e5 < 2e4;
-      if (an && (nG -= dt) <= 0) { nG = L.ph === 'neu' ? 1.7 : 1.1; gi = (gi + 1 + Math.floor(Z() * 2)) % 5; G.push({ i: gi, x: 14 + Z() * (E - 52), y: -9, v: 11 + Z() * 5, r: Z() * .8 - .4, d: (Z() - .5) * .9, s: 12 + Z() * 3, p: Z() * 6 }); }
-      G = G.filter((g) => { g.y += g.v * dt; g.r += g.d * dt; if (g.y > H + 10) return false; const im = BILD[g.i], q = g.x + Math.sin(t / 700 + g.p) * 3; if (im.complete && im.naturalWidth) { x.save(); const tx = L.ph === 'neu' ? E : L.rest < 36e5 ? 128 : 166; x.globalAlpha = (.38 + .47 * Math.max(0, Math.min(1, (q - tx) / 14))) * rand(q, 16); x.translate(q, g.y); x.rotate(g.r); x.drawImage(im, -g.s / 2, -g.s / 2, g.s, g.s); x.restore(); } return true; });
       if (L.ph === 'neu') { if (an && (nK -= dt) <= 0) { nK = L.seit < 9e5 ? .32 : .9; knall(18 + Z() * (E - 40), 9 + Z() * 22, 26, 1); } }
       else if (L.ph) { const p = Math.min(1, dauer ? alter / dauer : 1 - L.rest / (L.ph === 'minute' ? 6e4 : 864e5)), sx = E - 15, sy = 9 + p * 17; x.globalAlpha = 1; x.lineCap = 'round'; x.lineWidth = 1.6; x.strokeStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.moveTo(sx, 45); x.lineTo(sx, sy); x.stroke();
         const r = 15 + Math.sin(t / 45) * 2, q = x.createRadialGradient(sx, sy, 0, sx, sy, r); q.addColorStop(0, 'rgba(255,235,170,.95)'); q.addColorStop(.25, 'rgba(255,190,70,.45)'); q.addColorStop(1, 'rgba(255,160,40,0)'); x.fillStyle = q; x.fillRect(sx - r, sy - r, r * 2, r * 2);
