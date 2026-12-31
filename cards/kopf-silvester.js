@@ -1,3 +1,4 @@
+// kopf-silvester v1.10 (31.12.2026): goldener Punkt fuellt sich, solange der Countdown zu sehen ist, danach der Punkt der Seiten bis zum naechsten Mal
 // kopf-silvester v1.9 (31.12.2026): letzte Minute und Neujahrsgruss bleiben stehen (bleibt), waehrend anderes Laufendes nach 8 s zum Punkt wird
 // kopf-silvester v1.8 (31.12.2026): Sterne kommen nach Sonnenuntergang einzeln dazu und werden bis gegen 21 Uhr mehr und heller, Milchstrasse erst bei richtiger Dunkelheit (nach Sonnenhoehe)
 // kopf-silvester v1.7 (31.12.2026): mehr Abstand zu den Wischpunkten – sind sie da, rueckt der Inhalt 4 px hoch
@@ -102,7 +103,7 @@
   const takt = () => { const L = lage(), K = window.__kopfLeiste, I = window.__kopfInhalte; if (L.ph !== ph && I && I.neu) { ph = L.ph; I.neu(); } if (L.ph !== 'lauf' || L.rest < 62e3 || document.hidden || !K || !K.frei) return;
     const j = Date.now(), da = !!K.zeigt && K.zeigt().startsWith('silvester'); if (bis) { if (!da && j < bis - 600) { naechste = j + 12e4; bis = 0; } else if (j < bis) return; else bis = 0; }
     if (da) { naechste = j + AUS; return; } if (j - auf < 1200 || j < naechste || !K.frei()) return;
-    const ms = Math.min(finale(L) ? 15e3 : AN, L.rest - 6e4); bis = j + ms; naechste = bis + AUS; K.blitz({ ...teil('silvester:kurz', `Countdown bis ${L.jahr}`, ''), schieb: true }, ms); };
+    const ms = Math.min(finale(L) ? 15e3 : AN, L.rest - 6e4); bis = j + ms; naechste = bis + AUS; K.blitz({ ...teil('silvester:kurz', `Countdown bis ${L.jahr}`, ''), schieb: true, punkt: 'silvester:tag', pause: AUS }, ms); };
   setInterval(takt, 250);
   window.kopfSilvester = { laufend, lage };
 })();
