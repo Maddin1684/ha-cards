@@ -1,3 +1,4 @@
+// kopf-inhalte v1.10 (31.12.2026): Berichte bleiben in der Kapsel stehen, bis man sie antippt
 // kopf-inhalte v1.10 (31.12.2026): Soundbar mit kleinen wippenden Balken vor „Soundbar Wohnen“ (bei Pause stehen sie)
 // kopf-inhalte v1.9 (31.12.2026): Silvester-Countdown den ganzen 31.12. zum Hinwischen (still, als Letztes)
 // kopf-inhalte v1.8 (31.12.2026): reicht Silvester-Countdown (letzte Minute) und Neujahrsgruss aus kopf-silvester.js als Laufendes weiter
@@ -137,9 +138,9 @@
     try { if (nb && nb.gesehen && st0 >= 5 && st0 < 11) { const s = await nb.status(h); n = s && s.neu && window.__nbGesehen !== s.N ? s.N : null; } } catch (e) {}
     try { if (br && br.neu) b = await br.neu(h); } catch (e) {}
     if (n !== nacht || (b && b.id) !== (bericht && bericht.id)) { nacht = n; bericht = b; letzte = null; neu(); } };
-  const nachts = () => (nacht ? { id: 'bericht:' + nacht, c: C.nacht, t: 'Nachtbericht', s: 'Wie war die Nacht?', bk: nacht, kreis: true, bild: window.nachtbericht.mond, szene: window.nachtbericht.himmel, tap: () => { const N = nacht; nacht = null; letzte = null; window.nachtbericht.gesehen(H, N); window.nachtbericht.oeffnen(H); neu(); } } : null);
+  const nachts = () => (nacht ? { id: 'bericht:' + nacht, bleibt: true, c: C.nacht, t: 'Nachtbericht', s: 'Wie war die Nacht?', bk: nacht, kreis: true, bild: window.nachtbericht.mond, szene: window.nachtbericht.himmel, tap: () => { const N = nacht; nacht = null; letzte = null; window.nachtbericht.gesehen(H, N); window.nachtbericht.oeffnen(H); neu(); } } : null);
   const rueck = () => { const f = bericht, B = window.bericht; if (!f) return null; const k = f.art === 'woche' ? kw(f.id) : '', jahr = (/\d{4}/.exec(f.id) || [''])[0];
-    return { id: 'bericht:' + f.id, c: B.farbe(f.art), t: f.art === 'woche' ? 'Deine Woche' : f.art === 'monat' ? `Dein ${B.monat()}` : `Dein Jahr ${jahr}`, s: f.art === 'woche' ? `Wochenbericht${k ? ' KW ' + k : ''}` : f.art === 'monat' ? 'Monatsbericht' : 'Jahresrückblick', bk: f.id, kreis: true, bild: () => B.symbol(f.art), szene: () => B.szene(H, f), tap: () => { bericht = null; letzte = null; B.zeigen(H, f); neu(); } }; };
+    return { id: 'bericht:' + f.id, bleibt: true, c: B.farbe(f.art), t: f.art === 'woche' ? 'Deine Woche' : f.art === 'monat' ? `Dein ${B.monat()}` : `Dein Jahr ${jahr}`, s: f.art === 'woche' ? `Wochenbericht${k ? ' KW ' + k : ''}` : f.art === 'monat' ? 'Monatsbericht' : 'Jahresrückblick', bk: f.id, kreis: true, bild: () => B.symbol(f.art), szene: () => B.szene(H, f), tap: () => { bericht = null; letzte = null; B.zeigen(H, f); neu(); } }; };
 
   const neu = () => { const K = window.__kopfLeiste; if (!H || !K || !K.laufend) return; if (!K.nimmt()) { neu.k = null; clearTimeout(neu.t); if (K.gilt()) neu.t = setTimeout(neu, 400); return; }
     const sv = window.kopfSilvester && window.kopfSilvester.laufend(), L = [sv && !sv.still && sv, tuer(), sauna(), zeit(), nachts(), rueck(), musik(), sv && sv.still && sv].filter(Boolean), k = ((laeuft = L.some((x) => x.live)), L).map((x) => [x.id, x.c, x.t, x.sk || x.s, x.bk, x.pk].join('~')).join('§'); if (k === letzte && neu.k === K.wer()) return; letzte = k; neu.k = K.wer(); K.laufend(L); };

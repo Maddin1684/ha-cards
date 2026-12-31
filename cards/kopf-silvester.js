@@ -1,3 +1,4 @@
+// kopf-silvester v1.9 (31.12.2026): letzte Minute und Neujahrsgruss bleiben stehen (bleibt), waehrend anderes Laufendes nach 8 s zum Punkt wird
 // kopf-silvester v1.8 (31.12.2026): Sterne kommen nach Sonnenuntergang einzeln dazu und werden bis gegen 21 Uhr mehr und heller, Milchstrasse erst bei richtiger Dunkelheit (nach Sonnenhoehe)
 // kopf-silvester v1.7 (31.12.2026): mehr Abstand zu den Wischpunkten – sind sie da, rueckt der Inhalt 4 px hoch
 // kopf-silvester v1.6 (31.12.2026): erscheint gleich beim Oeffnen und dann im Wechsel (8 s da, 10 s weg); weggewischt = 2 Min. Ruhe; Wunderkerze steht auf dem Trennstrich zu den Personen; Huegel und Windraeder in den Farben der Sonnenbahn
@@ -94,7 +95,7 @@
 
   // ---- Wann: Laufendes (letzte Minute, Neujahr) holt sich kopf-inhalte.js, dazwischen kurz eingeschoben ----
   const teil = (id, t, s) => ({ id, c: GOLD, t, s, bk: id, pk: id, eigen: () => document.createElement('kopf-silvester'), szene });
-  const laufend = () => { const L = lage(); return L.ph === 'minute' ? teil('silvester:min', `Gleich ist ${L.jahr}`, 'Countdown') : L.ph === 'neu' ? teil('silvester:neu', 'Frohes neues Jahr', String(L.jahr)) : L.ph === 'lauf' ? { ...teil('silvester:tag', `Countdown bis ${L.jahr}`, ''), still: true } : null; };
+  const laufend = () => { const L = lage(); return L.ph === 'minute' ? { ...teil('silvester:min', `Gleich ist ${L.jahr}`, 'Countdown'), bleibt: true } : L.ph === 'neu' ? { ...teil('silvester:neu', 'Frohes neues Jahr', String(L.jahr)), bleibt: true } : L.ph === 'lauf' ? { ...teil('silvester:tag', `Countdown bis ${L.jahr}`, ''), still: true } : null; };
   // beim Oeffnen sofort, dann im Wechsel: AN sichtbar, AUS weg. Wer ihn wegwischt/antippt, hat 2 Min. Ruhe; wer die Kapsel gerade benutzt, wird nicht gestoert
   const AN = 8000, AUS = 1e4; let bis = 0, naechste = 0, auf = Date.now(), ph = null; document.addEventListener('visibilitychange', () => { if (!document.hidden) { auf = Date.now(); naechste = 0; } });
   addEventListener('pointerdown', (e) => { if (e.composedPath().some((q) => q.localName === 'kopf-leiste')) naechste = Math.max(naechste, Date.now() + AN); }, true);
