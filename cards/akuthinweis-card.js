@@ -1,3 +1,4 @@
+// akuthinweis-card v1.57 (31.12.2026): „Hoher Netzbezug“ zeigt sich 8 s und wird dann zum roten Punkt, bis der Verbrauch wieder unten ist – ohne Bestaetigen; erst ab 20 s, taktende Geraete loesen nicht jedes Mal neu aus
 // akuthinweis-card v1.56 (31.12.2026): „Anzeigen“ springt immer direkt zur passenden Karte – Bitte lüften → Luftqualität Wohnen, Wind/Böen → Windrose, Wäsche → Waschmaschine, Enyaq → Fahrzeug-Seite (Laden bzw. Klima; lief vorher ins Leere)
 // akuthinweis-card v1.55 (31.12.2026): Knopf „Zur Karte“ heisst jetzt „Anzeigen“ (klang nach Landkarte)
 // akuthinweis-card v1.54 (31.12.2026): bestaetigt, aber noch nicht erledigt (Fenster/Tuer offen, Wasser, CO₂, Bad, Sauger, Waesche, Tonne, Enyaq, Laden, Strom) = Punkt in der Hinweisfarbe, bis es erledigt ist; per Wischen nachsehen
@@ -264,6 +265,8 @@ const dringend = (m) => SOFORT.test(m.k) || (WETTER.test(m.k) && (m.c === C.rot 
 // v1.42: zwei kurze Zeilen fuer die Kapsel (Platz fuer etwa 20 Zeichen)
 // Dinge, die jemand erledigen muss: nach dem Bestaetigen bleibt ein Punkt in der Kapsel, bis der Zustand weg ist (v1.54)
 const ZU_TUN = new Set(['waesche', 'waescheliegt', 'badfenster', 'gewitterfenster', 'regen', 'sturmfenster', 'tuer', 'enyaq', 'sauger', 'wasser', 'tonne', 'ladenab', 'strom', 'co2', 'badfeucht']);
+const NETZ = { ab: 0, zu: 0 };
+const KURZ = new Set(['netz']);   // v1.57: braucht kein Bestaetigen – 8 s zeigen, dann Punkt, bis der Zustand vorbei ist
 const NOCHMAL = new Set(['badfenster', 'gewitterfenster', 'regen', 'sturmfenster', 'tuer', 'wasser']);   // leuchten nach 30 Min. wieder
 const ERINNERN = { badfenster: [10, 20, 30, 60], gewitterfenster: [10, 20, 30, 60], regen: [10, 20, 30, 60], sturmfenster: [10, 20, 30, 60], tuer: [10, 20, 30, 60], wasser: [15, 30, 60], waesche: [30, 60, 120], waescheliegt: [30, 60, 120], co2: [10, 20, 30, 60], badfeucht: [10, 20, 30, 60] };
 // v1.44: Knopf-Text → [kurzer Text, Symbol] fuer die Kapsel
@@ -336,7 +339,8 @@ function liveMeldungen(h) {
   const se = v(h, E.sauger); if (se && !['no_error', 'unknown', 'unavailable', 'none', ''].includes(se) && echtMs(h, E.sauger) !== null) { const pf = saugerPflege(se, deutsch(h, E.sauger, se)); if (pf) add({ p: 9, k: 'sauger', z: [pf, 'Saugroboter', ''], a: new Date(echtMs(h, E.sauger)).toISOString(), c: C.gelb, i: 'mdi:robot-vacuum', kurz: 'Sauger', t: pf, s: 'Saugroboter', sprung: 'Saugroboter' }); else add({ p: 9, k: 'sauger', z: ['Sauger-Störung', deutsch(h, E.sauger, se), deutsch(h, E.sauger, se).length > 18 ? deutsch(h, E.sauger, se) : ''], a: new Date(echtMs(h, E.sauger)).toISOString(), c: C.rot, i: 'mdi:robot-vacuum', kurz: 'Sauger', t: 'Saugroboter braucht Hilfe', s: deutsch(h, E.sauger, se), sprung: 'Saugroboter' }); }
   const pg = n(h, E.pegel); if (pg >= 50) add({ p: 9, k: 'pegel', z: [`Elmbach ${f0(pg)} cm`, pg >= 70 ? 'hoher Pegel' : 'erhöhter Pegel', ''], a: heute(), c: pg >= 70 ? C.rot : C.gelb, i: 'mdi:waves-arrow-up', kurz: `${f0(pg)} cm`, t: `Elmbach ${f0(pg)} cm`, s: pg >= 70 ? 'Hoher Pegel' : 'Erhöhter Pegel', sprung: 'Wetterstation' });
   // 10 Netzbezug, Wäsche
-  const bz = n(h, E.bezug); if (bz > 3000) add({ p: 10, k: 'netz', z: ['Hoher Netzbezug', `${kw(bz)} kW`, ''], a: heute() + Math.floor(std / 3), c: C.rot, i: 'mdi:transmission-tower-import', kurz: `${kw(bz)} kW`, t: `Hoher Netzbezug · ${kw(bz)} kW`, s: 'Smart Meter', sprung: 'Energie' });
+  const bz = n(h, E.bezug), jz = Date.now(); if (bz > 3000) { if (!NETZ.ab) NETZ.ab = jz; NETZ.zu = jz; } else if (jz - NETZ.zu > 3 * 60e3) NETZ.ab = 0;   // v1.57: erst ab 20 s, kurze Pausen (Herd, Ofen takten) bis 3 Min. ueberbruecken
+  if (NETZ.ab && jz - NETZ.ab >= 20e3) add({ p: 10, k: 'netz', z: ['Hoher Netzbezug', `${kw(bz)} kW`, ''], a: heute() + Math.floor(std / 3), c: C.rot, i: 'mdi:transmission-tower-import', kurz: `${kw(bz)} kW`, t: `Hoher Netzbezug · ${kw(bz)} kW`, s: 'Smart Meter', sprung: 'Energie' });
   const ws = String(v(h, E.wasch) || ''); if (/end|ende|finish|fertig/i.test(ws)) { const wb = echtMs(h, E.wasch), m = Date.now() - wb, wa = wb === null ? '' : new Date(wb).toISOString();
     if (wb !== null) add(m >= 60 * 60e3 ? { p: 10, k: 'waescheliegt', z: ['Wäsche liegt', `seit ${Math.floor(m / 36e5)} Std. fertig`, ''], sk: 'waesche', a: wa, c: C.gelb, i: 'mdi:washing-machine', kurz: 'Wäsche', t: `Wäsche liegt ${dauer(m).replace('seit', 'seit')} in der Maschine`, s: 'Waschmaschine fertig', sprung: 'Wäsche' }
       : { p: 10, k: 'waesche', z: ['Wäsche fertig', dauer(m), ''], a: wa, c: C.gruen, i: 'mdi:washing-machine', kurz: 'Wäsche', t: 'Waschmaschine fertig', s: dauer(m), sprung: 'Wäsche' }); }
@@ -537,14 +541,15 @@ class AkuthinweisCard extends HTMLElement {
     // v1.17: erst wenn die Gesehen-Liste geladen ist und die App ein paar Sekunden steht – sonst blitzten beim Öffnen schon gesehene/kurzzeitige Meldungen auf
     if (!this._seenOk) return;
     const ruhe = (this._t0 || 0) + 3000 - Date.now(); if (ruhe > 0) { clearTimeout(this._tw); this._tw = setTimeout(() => this._pruefe(), ruhe + 50); return; }
-    let A = [], B = []; try { liveMeldungen(this._hass).forEach(x => { const z = this._status(x); if (z === 'neu') A.push(x); else if (z === 'leise') B.push(x); }); } catch (e) { console.warn('akuthinweis', e); }
+    const K0 = window.__kopfLeiste, kapsel = !!(K0 && K0.nimmt && K0.nimmt() && K0.offen), Z = [];
+    let A = [], B = []; try { liveMeldungen(this._hass).forEach(x => { if (kapsel && KURZ.has(x.k)) { Z.push(x); return; } const z = this._status(x); if (z === 'neu') A.push(x); else if (z === 'leise') B.push(x); }); } catch (e) { console.warn('akuthinweis', e); }
     // v1.42: iPhone – alles in die Kopf-Kapsel (kopf-leiste.js); jede Meldung muss 2 s anstehen, Person/Tier sofort
     const K = window.__kopfLeiste, inK = !!(K && K.nimmt && K.nimmt());
     if (inK) { if (this._akt) this._weg(); this._kand = null; const D = this._da || {}, jetzt = Date.now(), N = {}; let warten = false;
       A.forEach(x => { const q = x.k + '|' + x.a; N[q] = D[q] || jetzt; }); this._da = N;
       const L = A.filter(x => { const ok = x.kam || jetzt - N[x.k + '|' + x.a] >= 2000; if (!ok) warten = true; return ok; });
       if (warten) { clearTimeout(this._tw); this._tw = setTimeout(() => this._pruefe(), 2100); }
-      K.hinweise(L.map(x => this._fuerKapsel(x)), this); if (K.offen) K.offen(B.map(x => this._punkt(x)), this); return; }
+      K.hinweise(L.map(x => this._fuerKapsel(x)), this); if (K.offen) K.offen([...B.map(x => this._punkt(x)), ...Z.map(x => ({ ...this._punkt(x), still: false }))], this); return; }
     if (K && K.gilt && K.gilt() && Date.now() - (this._t0 || 0) < 8000) { clearTimeout(this._tw); this._tw = setTimeout(() => this._pruefe(), 1000); return; }   // Kopf-Kapsel baut sich noch auf
     if (K && K.hinweise) K.hinweise([], this); if (K && K.offen) K.offen([], this);
     const m = A[0] || null; this._mehr = A.length - 1; if (this._b) { this._b.classList.toggle('st1', this._mehr === 1); this._b.classList.toggle('st2', this._mehr > 1); }
