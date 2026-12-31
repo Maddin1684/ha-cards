@@ -1,3 +1,4 @@
+// akuthinweis-card v1.54 (31.12.2026): bestaetigt, aber noch nicht erledigt (Fenster/Tuer offen, Wasser, CO₂, Bad, Sauger, Waesche, Tonne, Enyaq, Laden, Strom) = Punkt in der Hinweisfarbe, bis es erledigt ist; per Wischen nachsehen
 // akuthinweis-card v1.53 (31.12.2026): „Ok“/„Gesehen“ blendet den Hinweis gleich ganz aus – kein zweiter Schritt „Ausblenden“ mehr. „Erinnern“ steht direkt daneben; Fenster, Tuer und Wasser melden sich ohne Auswahl nach 30 Min. wieder
 // akuthinweis-card v1.52 (30.12.2026): saugerPflege – „not_working“ gilt als Stoerung
 // akuthinweis-card v1.51 (30.12.2026): Sauger-Pflege (Wischpad reinigen, Wasser, Staub) gelb mit klarem Text; Rot nur noch bei echter Stoerung
@@ -257,7 +258,7 @@ const SOFORT = /^(einsatz|tuer|alarm|strom|regen|gewitterfenster|sturmfenster|wa
 const saugerPflege = (c, name) => { if (/pump|block|leak|fault|fail|motor|stuck|not_working/.test(c)) return ''; const L = [[/^clean_mop_pad$/, 'Wischpad reinigen'], [/^box_full$/, 'Staubbehälter leeren'], [/^dust_bag_full$/, 'Staubbeutel wechseln'], [/^dirty_(water_)?tank/, 'Schmutzwasser leeren'], [/^(waterbox_empty|water_tank|clean_(water_)?tank)/, 'Frischwasser füllen'], [/^washboard/, 'Waschbrett reinigen']]; const x = L.find(([r]) => r.test(c)); return x ? x[1] : ''; };
 const dringend = (m) => SOFORT.test(m.k) || (WETTER.test(m.k) && (m.c === C.rot || m.c === C.lila));
 // v1.42: zwei kurze Zeilen fuer die Kapsel (Platz fuer etwa 20 Zeichen)
-// Dinge, die jemand erledigen muss: hier wirkt die Erinnerung (seit v1.53 bleibt nach dem Bestaetigen nichts mehr leise stehen)
+// Dinge, die jemand erledigen muss: nach dem Bestaetigen bleibt ein Punkt in der Kapsel, bis der Zustand weg ist (v1.54)
 const ZU_TUN = new Set(['waesche', 'waescheliegt', 'badfenster', 'gewitterfenster', 'regen', 'sturmfenster', 'tuer', 'enyaq', 'sauger', 'wasser', 'tonne', 'ladenab', 'strom', 'co2', 'badfeucht']);
 const NOCHMAL = new Set(['badfenster', 'gewitterfenster', 'regen', 'sturmfenster', 'tuer', 'wasser']);   // leuchten nach 30 Min. wieder
 const ERINNERN = { badfenster: [10, 20, 30, 60], gewitterfenster: [10, 20, 30, 60], regen: [10, 20, 30, 60], sturmfenster: [10, 20, 30, 60], tuer: [10, 20, 30, 60], wasser: [15, 30, 60], waesche: [30, 60, 120], waescheliegt: [30, 60, 120], co2: [10, 20, 30, 60], badfeucht: [10, 20, 30, 60] };
@@ -524,7 +525,7 @@ class AkuthinweisCard extends HTMLElement {
     if (st && g.s && st > g.s) return 'neu';
     const gleich = g.a === m.a, ruhe = RUHE[m.k] ?? RUHE_STD, ruht = Date.now() - g.t <= (g.x ? Math.max(ruhe, 4) : ruhe) * 3600e3;
     if (!gleich && (!ruht || (m.k === 'tonne' && g.l))) return 'neu';
-    if (g.l && ZU_TUN.has(m.k) && g.e && Date.now() >= g.e) return 'neu';   // v1.53: bestaetigt = ausgeblendet, nur die Erinnerung holt den Hinweis zurueck
+    if (g.l && ZU_TUN.has(m.k)) return g.e && Date.now() >= g.e ? 'neu' : 'leise';   // v1.54: bestaetigt, aber noch offen = Punkt in der Kapsel
     return 'weg';
   }
   _pruefe() {
@@ -539,9 +540,9 @@ class AkuthinweisCard extends HTMLElement {
       A.forEach(x => { const q = x.k + '|' + x.a; N[q] = D[q] || jetzt; }); this._da = N;
       const L = A.filter(x => { const ok = x.kam || jetzt - N[x.k + '|' + x.a] >= 2000; if (!ok) warten = true; return ok; });
       if (warten) { clearTimeout(this._tw); this._tw = setTimeout(() => this._pruefe(), 2100); }
-      K.hinweise([...L.map(x => this._fuerKapsel(x)), ...B.map(x => this._fuerKapsel(x, true))], this); return; }
+      K.hinweise(L.map(x => this._fuerKapsel(x)), this); if (K.offen) K.offen(B.map(x => this._punkt(x)), this); return; }
     if (K && K.gilt && K.gilt() && Date.now() - (this._t0 || 0) < 8000) { clearTimeout(this._tw); this._tw = setTimeout(() => this._pruefe(), 1000); return; }   // Kopf-Kapsel baut sich noch auf
-    if (K && K.hinweise) K.hinweise([], this);
+    if (K && K.hinweise) K.hinweise([], this); if (K && K.offen) K.offen([], this);
     const m = A[0] || null; this._mehr = A.length - 1; if (this._b) { this._b.classList.toggle('st1', this._mehr === 1); this._b.classList.toggle('st2', this._mehr > 1); }
     if (!m) { this._kand = null; if (this._akt) this._weg(); return; }
     const sig = m.k + '|' + m.t + '|' + m.s;
@@ -555,6 +556,11 @@ class AkuthinweisCard extends HTMLElement {
   _fuerKapsel(m, leise) { const [t, s, rest] = zweizeilig(m), x = m.sheet, ziel = m.sprung || m.karte, er = ERINNERN[m.k], kn = leise ? [['Ausblenden', 'aus']] : x ? x.b.map((q, j) => [q[0], 'knopf', j]) : [['Gesehen', 'gesehen']];
     if (ziel && (leise || !x)) kn.push([ziel === 'abfall' ? 'Zum Kalender' : 'Zur Karte', 'karte']); if (!leise && !er) kn.push(['Später', 'spaeter']);
     return { id: m.k + '|' + m.a, c: m.c, i: m.i, t, s, p: rest, so: !leise && dringend(m), leise: !!leise, liste: m.k === 'alarm', ziel: !!ziel, erinnern: er, kam: !!m.kam, bild: m.kam ? (spaeter) => this._erkannt(m, spaeter) : null, knoepfe: kn.map(([q, art, j]) => { const y = SYMBOL[q] || []; return [y[0] || q, art, j, y[1]]; }), tu: (art, j, letzter) => this._tuKapsel(m, art, j, letzter) }; }
+  // v1.54: bestaetigt, aber noch nicht erledigt – kleiner Punkt, per Wischen nachsehen; aufgeklappt nur „Erinnern in“ und „Zur Karte“
+  _punkt(m) { const [t, s, rest] = zweizeilig(m), er = ERINNERN[m.k], ziel = m.sprung || m.karte, el = (n, k, x) => { const e = document.createElement(n); if (k) e.className = k; if (x != null) e.textContent = x; return e; }, ic = (i) => { const e = document.createElement('ha-icon'); e.icon = i; return e; };
+    return { id: 'offen:' + m.k, still: true, c: m.c, t, s, bk: m.i + m.c, kreis: true, tn: true, pk: [t, s, rest].join('|'), bild: () => ic(m.i), panel: er || ziel || rest ? (P, zu) => { if (rest) P.append(el('p', '', rest));
+      if (er) { const z = el('div', 'er an'); z.append(el('span', '', 'Erinnern in')); er.forEach((q) => { const b = el('button', '', String(q)); b.setAttribute('aria-label', `In ${q} Minuten erinnern`); b.addEventListener('click', () => { this._tuKapsel(m, 'erinnern', q); zu(); }); z.append(b); }); z.append(el('span', '', 'Min.')); P.append(z); }
+      if (ziel) { const z = el('div', 'bt'), b = el('button'), i = el('i'), y = SYMBOL[ziel === 'abfall' ? 'Zum Kalender' : 'Zur Karte']; i.append(ic(y[1])); b.append(i, el('span', '', y[0])); b.addEventListener('click', () => { zu(); this._tuKapsel(m, 'zeigen'); }); z.append(b); P.append(z); } } : undefined }; }
   _tuKapsel(m, art, j, letzter) {
     const danach = () => setTimeout(() => this._pruefe(), 60), gesehen = ZU_TUN.has(m.k) ? { l: 1, e: NOCHMAL.has(m.k) ? Date.now() + 30 * 60e3 : undefined } : {};
     if (art === 'zeigen') { this._springeLive({ sprung: m.sprung || m.karte }); return ''; }   // v1.47: nur hinspringen, Hinweis bleibt stehen
@@ -646,7 +652,7 @@ class AkuthinweisCard extends HTMLElement {
     el.style.transition = 'opacity .35s ease'; el.style.opacity = aus ? '0' : ''; el.style.pointerEvents = aus ? 'none' : '';
   }
   _breit() { if (this._b) this._b.classList.toggle('breit', this._c.breit ?? window.innerWidth >= 700); }
-  disconnectedCallback() { clearInterval(this._vpT); window.__akutPille = 0; if (window.__kopfLeiste && window.__kopfLeiste.hinweise) window.__kopfLeiste.hinweise([], this); if (this._sicht) { document.removeEventListener('visibilitychange', this._sicht); this._sicht = null; } this._personenAus(false); if (this._resize) { window.removeEventListener('resize', this._resize); this._resize = null; }
+  disconnectedCallback() { clearInterval(this._vpT); window.__akutPille = 0; if (window.__kopfLeiste && window.__kopfLeiste.hinweise) window.__kopfLeiste.hinweise([], this); if (window.__kopfLeiste && window.__kopfLeiste.offen) window.__kopfLeiste.offen([], this); if (this._sicht) { document.removeEventListener('visibilitychange', this._sicht); this._sicht = null; } this._personenAus(false); if (this._resize) { window.removeEventListener('resize', this._resize); this._resize = null; }
     this._uhren(); this._host && this._host.remove(); this._akt = null; this._sig = ''; if (this._b) this._b.classList.add('weg'); }
   _uhren() { clearTimeout(this._tt); clearTimeout(this._tk); clearTimeout(this._td); clearTimeout(this._ts); }
 

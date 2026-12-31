@@ -1,3 +1,4 @@
+// kopf-inhalte v1.12 (31.12.2026): Senderlogo auch bei Harmony (wird nicht im Sender-Helfer gemerkt, jetzt am Titel bzw. Stream erkannt)
 // kopf-inhalte v1.11 (31.12.2026): Berichte bleiben in der Kapsel stehen, bis man sie antippt
 // kopf-inhalte v1.10 (31.12.2026): Soundbar mit kleinen wippenden Balken vor „Soundbar Wohnen“ (bei Pause stehen sie)
 // kopf-inhalte v1.9 (31.12.2026): Silvester-Countdown den ganzen 31.12. zum Hinwischen (still, als Letztes)
@@ -37,7 +38,8 @@
     dev = such(k); letzte = null; neu(); }).catch(() => {}); };
   const ruf = (d, s, x) => H.callService(d, s, x);
   const musik = () => { const s = H.states[SB]; if (!darf('entertainment') || !s || !['playing', 'paused', 'buffering'].includes(s.state)) return null; holeSender();
-    const a = s.attributes, name = st(SENDER), da = name && !['unknown', 'unavailable'].includes(name), R = (dev && dev.radio) || [], r = da ? R.find((x) => x.name === name) : null, max = (dev && dev.volume_max) || 40, pause = s.state === 'paused';
+    const a = s.attributes, name = st(SENDER), da = name && !['unknown', 'unavailable'].includes(name), R = (dev && dev.radio) || [], kl = (q) => String(q || '').toLowerCase().replace(/[^a-z0-9]/g, ''), r = da ? R.find((x) => x.name === name) : R.find((x) => x.station === false && (kl(a.media_title).startsWith(kl(x.name)) || kl(a.media_content_id).includes(kl(x.name)))), // station: false (Harmony) wird nicht gemerkt – am Stream erkennen
+      max = (dev && dev.volume_max) || 40, pause = s.state === 'paused';
     const titel = (da && name) || a.media_title || a.app_name || 'Soundbar', logo = r && r.image, bild = () => { if (!logo) return ic('svg:soundbar'); const i = el('img'); i.alt = ''; i.src = logo; i.onerror = () => i.replaceWith(ic('svg:soundbar')); return i; }, laut = Math.round((a.volume_level || 0) * max);
     return { id: 'musik', c: C.musik, t: titel, s: pause ? 'Pause' : 'Soundbar Wohnen', eq: s.state === 'playing' ? 'an' : 'still', bk: logo || 'x', kreis: !logo, bild, pk: [titel, logo, s.state, laut, R.length].join('|'), panel: (P) => {
       P.style.setProperty('--f', C.musik); const aus = knopf('mdi:power', 'Soundbar aus', () => { tick(); ruf('media_player', 'turn_off', { entity_id: SB }); ruf('input_text', 'set_value', { entity_id: SENDER, value: '' }); }), sr = el('div', 'sr'); aus.className = 'aus';
