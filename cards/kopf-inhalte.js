@@ -1,3 +1,4 @@
+// kopf-inhalte v1.10 (31.12.2026): Soundbar mit kleinen wippenden Balken vor „Soundbar Wohnen“ (bei Pause stehen sie)
 // kopf-inhalte v1.9 (31.12.2026): Silvester-Countdown den ganzen 31.12. zum Hinwischen (still, als Letztes)
 // kopf-inhalte v1.8 (31.12.2026): reicht Silvester-Countdown (letzte Minute) und Neujahrsgruss aus kopf-silvester.js als Laufendes weiter
 // kopf-inhalte v1.7 (30.12.2026): „Sauger fertig“ nur noch einmal je Reinigung (Ende aus dem Reinigungsverlauf statt Zeitstempel, der bei jedem HA-Neustart neu gesetzt wird)
@@ -37,7 +38,7 @@
   const musik = () => { const s = H.states[SB]; if (!darf('entertainment') || !s || !['playing', 'paused', 'buffering'].includes(s.state)) return null; holeSender();
     const a = s.attributes, name = st(SENDER), da = name && !['unknown', 'unavailable'].includes(name), R = (dev && dev.radio) || [], r = da ? R.find((x) => x.name === name) : null, max = (dev && dev.volume_max) || 40, pause = s.state === 'paused';
     const titel = (da && name) || a.media_title || a.app_name || 'Soundbar', logo = r && r.image, bild = () => { if (!logo) return ic('svg:soundbar'); const i = el('img'); i.alt = ''; i.src = logo; i.onerror = () => i.replaceWith(ic('svg:soundbar')); return i; }, laut = Math.round((a.volume_level || 0) * max);
-    return { id: 'musik', c: C.musik, t: titel, s: pause ? 'Pause' : 'Soundbar Wohnen', bk: logo || 'x', kreis: !logo, bild, pk: [titel, logo, pause, laut, R.length].join('|'), panel: (P) => {
+    return { id: 'musik', c: C.musik, t: titel, s: pause ? 'Pause' : 'Soundbar Wohnen', eq: s.state === 'playing' ? 'an' : 'still', bk: logo || 'x', kreis: !logo, bild, pk: [titel, logo, s.state, laut, R.length].join('|'), panel: (P) => {
       P.style.setProperty('--f', C.musik); const aus = knopf('mdi:power', 'Soundbar aus', () => { tick(); ruf('media_player', 'turn_off', { entity_id: SB }); ruf('input_text', 'set_value', { entity_id: SENDER, value: '' }); }), sr = el('div', 'sr'); aus.className = 'aus';
       R.forEach((x) => { const b = el('button'), i = el('img'); i.alt = ''; i.src = x.image; const eq = el('span', 'eq' + (pause ? '' : ' an')); eq.append(el('i'), el('i'), el('i')); b.append(i, eq); b.setAttribute('aria-label', x.name); b.setAttribute('aria-pressed', String(x === r)); b.addEventListener('click', () => { tick(); sr.querySelectorAll('[aria-pressed]').forEach((q) => q.setAttribute('aria-pressed', String(q === b))); if (x.automation) ruf('automation', 'trigger', { entity_id: x.automation }); ruf('input_text', 'set_value', { entity_id: SENDER, value: x.station === false ? '' : x.name }); }); sr.append(b); });
       sr.append(aus); P.append(sr);
