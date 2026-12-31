@@ -1,3 +1,4 @@
+// akuthinweis-card v1.56 (31.12.2026): „Anzeigen“ springt immer direkt zur passenden Karte – Bitte lüften → Luftqualität Wohnen, Wind/Böen → Windrose, Wäsche → Waschmaschine, Enyaq → Fahrzeug-Seite (Laden bzw. Klima; lief vorher ins Leere)
 // akuthinweis-card v1.55 (31.12.2026): Knopf „Zur Karte“ heisst jetzt „Anzeigen“ (klang nach Landkarte)
 // akuthinweis-card v1.54 (31.12.2026): bestaetigt, aber noch nicht erledigt (Fenster/Tuer offen, Wasser, CO₂, Bad, Sauger, Waesche, Tonne, Enyaq, Laden, Strom) = Punkt in der Hinweisfarbe, bis es erledigt ist; per Wischen nachsehen
 // akuthinweis-card v1.53 (31.12.2026): „Ok“/„Gesehen“ blendet den Hinweis gleich ganz aus – kein zweiter Schritt „Ausblenden“ mehr. „Erinnern“ steht direkt daneben; Fenster, Tuer und Wasser melden sich ohne Auswahl nach 30 Min. wieder
@@ -190,8 +191,10 @@ const TONNEN = [
 // Karte je Sprungziel (Tag-Name im Dashboard); 'abfall' öffnet das Admin-Fenster
 // v1.16: Zustandstext wie in den HA-Kacheln (übersetzt), sonst Rohwert lesbar gemacht
 const deutsch = (h, id, roh) => { try { const so = h.states[id]; if (so && h.formatEntityState) { const t = h.formatEntityState(so); if (t && t !== roh) return t; } } catch (e) { /* egal */ } return String(roh).replace(/_/g, ' '); };
-const KARTEN = { Energie: 'energie-karte-card', Enyaq: 'enyaq-card', Raumklima: 'raumklima-karte-card', Heizung: 'warmwasser-row', 'Wäsche': 'waschmaschine-plan-card', Saugroboter: 'sauger-karte-card',
-  Sauna: 'sauna-card', Wetterstation: 'wetterstation-liste-card', Wetter: 'wetter-karte-card', ELMO: 'elmo-wetter-card', 'Türen und Fenster': 'tueren-karte-card', Alarmanlage: 'alarm-kompakt-card', Licht: 'beleuchtung-card', Wasser: 'energie-karte-card' };
+// v1.56: [Karten-Tag, Titel oder Bereich der Karte (falls es den Tag mehrfach gibt), Bereich im Dashboard als Rueckfall, eigene Seite]
+const KARTEN = { Energie: ['energie-karte-card', '', 'Energie'], Wasser: ['energie-karte-card', '', 'Energie'], Enyaq: ['enyaq-card', 'laden', '', 'fahrzeug'], 'Enyaq Klima': ['enyaq-card', 'klima', '', 'fahrzeug'], Raumklima: ['raumklima-karte-card', '', 'Raumklima'], 'Luftqualität Wohnen': ['luftqualitaet-card', '', 'Raumluft'],
+  Heizung: ['warmwasser-row', '', 'Heizung'], 'Wäsche': ['zeilen-karte-card', 'Waschmaschine', 'Wäsche'], Waschmaschine: ['zeilen-karte-card', 'Waschmaschine', 'Wäsche'], Trockner: ['zeilen-karte-card', 'Trockner', 'Wäsche'], Saugroboter: ['sauger-karte-card', '', 'Rollos & Sauger'],
+  Sauna: ['sauna-card', '', 'Sauna'], Wetterstation: ['wetterstation-liste-card', '', 'Wetter'], Wind: ['wind-kompass-card', '', 'Wetter'], Wetter: ['wetter-karte-card', '', 'Wetter'], ELMO: ['elmo-wetter-card', '', 'Aktuell'], 'Türen und Fenster': ['tueren-karte-card', '', 'Sicherheit'], Alarmanlage: ['alarm-kompakt-card', '', 'Sicherheit'], Licht: ['beleuchtung-card', '', 'Licht'] };
 
 const st = (h, e) => h.states[e];
 const v = (h, e) => (h.states[e] || {}).state;
@@ -311,12 +314,12 @@ function liveMeldungen(h) {
     sheet: { t: 'Gewitter in der Nähe', p: `${offen.map(x => x[1]).join(' und ')} ${offen.length > 1 ? 'sind' : 'ist'} offen.`, m: 'Blitzsensor · Fenster', b: [['Ok, mache ich zu']], ok: 'Ok' }, karte: 'Türen und Fenster' });
   // 6/7 Blitz, Böen, Wind (bisherige Logik)
   if (feed === 'lightning' && !offen.length) add({ p: 6, k: 'blitz', z: ['Blitze erkannt', isNaN(n(h, E.blitzKm)) ? 'gerade eben' : `${f0(n(h, E.blitzKm))} km entfernt`, ''], a: heute() + Math.floor(std), c: blitzFarbe(n(h, E.blitzKm)), i: 'mdi:weather-lightning', kurz: 'Blitz', t: 'Blitze erkannt', s: `gerade eben${isNaN(n(h, E.blitzKm)) ? '' : ' · ' + f0(n(h, E.blitzKm)) + ' km entfernt'}`, sprung: 'ELMO' });
-  if (feed === 'gust') { const g = n(h, E.boe); add({ p: 7, k: 'boe', z: [g >= 140 ? 'Extreme Böen' : g >= 120 ? 'Orkanböen' : g >= 105 ? 'Orkanartige Böen' : g >= 90 ? 'Schwere Böen' : 'Sturmböen', `${f0(g)} km/h`, ''], a: heute() + Math.floor(std / 3), c: g >= 140 ? C.lila : g >= 105 ? C.rot : C.wetter, i: 'mdi:weather-dust', kurz: f0(g), t: `${g >= 140 ? 'Extreme Orkanböen' : g >= 120 ? 'Orkanböen' : g >= 105 ? 'Orkanartige Böen' : g >= 90 ? 'Schwere Sturmböen' : 'Sturmböen'} ${f0(g)} km/h`, s: 'Wetterstation', sprung: 'Wetterstation' }); }
-  if (feed === 'wind') { const w = n(h, E.wind); add({ p: 7, k: 'wind', z: [w >= 118 ? 'Orkan' : w >= 103 ? 'Orkanartig' : w >= 89 ? 'Schwerer Sturm' : 'Sturm', `${f0(w)} km/h`, ''], a: heute() + Math.floor(std / 3), c: w >= 118 ? C.lila : w >= 89 ? C.rot : C.wetter, i: 'mdi:windsock', kurz: f0(w), t: `${w >= 118 ? 'Orkan' : w >= 103 ? 'Orkanartiger Sturm' : w >= 89 ? 'Schwerer Sturm' : 'Sturm'} ${f0(w)} km/h`, s: 'Wetterstation', sprung: 'Wetterstation' }); }
+  if (feed === 'gust') { const g = n(h, E.boe); add({ p: 7, k: 'boe', z: [g >= 140 ? 'Extreme Böen' : g >= 120 ? 'Orkanböen' : g >= 105 ? 'Orkanartige Böen' : g >= 90 ? 'Schwere Böen' : 'Sturmböen', `${f0(g)} km/h`, ''], a: heute() + Math.floor(std / 3), c: g >= 140 ? C.lila : g >= 105 ? C.rot : C.wetter, i: 'mdi:weather-dust', kurz: f0(g), t: `${g >= 140 ? 'Extreme Orkanböen' : g >= 120 ? 'Orkanböen' : g >= 105 ? 'Orkanartige Böen' : g >= 90 ? 'Schwere Sturmböen' : 'Sturmböen'} ${f0(g)} km/h`, s: 'Wetterstation', sprung: 'Wind' }); }
+  if (feed === 'wind') { const w = n(h, E.wind); add({ p: 7, k: 'wind', z: [w >= 118 ? 'Orkan' : w >= 103 ? 'Orkanartig' : w >= 89 ? 'Schwerer Sturm' : 'Sturm', `${f0(w)} km/h`, ''], a: heute() + Math.floor(std / 3), c: w >= 118 ? C.lila : w >= 89 ? C.rot : C.wetter, i: 'mdi:windsock', kurz: f0(w), t: `${w >= 118 ? 'Orkan' : w >= 103 ? 'Orkanartiger Sturm' : w >= 89 ? 'Schwerer Sturm' : 'Sturm'} ${f0(w)} km/h`, s: 'Wetterstation', sprung: 'Wind' }); }
   // v1.48: 9 Lüften – CO₂ ab 1.100 ppm, Bad ab 75 % Feuchte (nicht, wenn das Fenster schon offen ist)
   const co2 = n(h, E.co2), bf = n(h, E.badFeuchte);
   if (co2 > 1100) add({ p: 9, k: 'co2', z: ['Bitte lüften', `CO₂ ${f0(co2)} ppm`, 'Wohnzimmer'], a: heute() + Math.floor(std / 3), c: co2 > 2000 ? C.rot : C.gelb, i: 'mdi:molecule-co2', kurz: 'CO₂', t: 'Bitte lüften', s: `CO₂ ${f0(co2)} ppm`,
-    sheet: { t: 'Bitte lüften', p: `Im Wohnzimmer sind es ${f0(co2)} ppm CO₂.`, m: 'Netatmo · ab 1.100 ppm', b: [['Ok']], ok: 'Ok' }, karte: 'Raumklima' });
+    sheet: { t: 'Bitte lüften', p: `Im Wohnzimmer sind es ${f0(co2)} ppm CO₂.`, m: 'Netatmo · ab 1.100 ppm', b: [['Ok']], ok: 'Ok' }, karte: 'Luftqualität Wohnen' });
   if (bf > 75 && !an(h, E.bad)) add({ p: 9, k: 'badfeucht', z: ['Bad lüften', `Feuchte ${f0(bf)} %`, ''], a: heute() + Math.floor(std / 3), c: C.blau, i: 'mdi:water-percent', kurz: 'Bad', t: 'Bad lüften', s: `Luftfeuchte ${f0(bf)} %`,
     sheet: { t: 'Bad lüften', p: `Die Luftfeuchte im Bad liegt bei ${f0(bf)} %.`, m: 'Bad · ab 75 %', b: [['Ok']], ok: 'Ok' }, karte: 'Raumklima' });
   // 8 Warmwasser unter 40 °C bei Warmwasser aus
@@ -325,7 +328,7 @@ function liveMeldungen(h) {
     sheet: { t: 'Warmwasser unter 40 °C', p: `Der Solar-Puffer hat nur noch ${f0(pu)} °C und das Warmwasser ist aus.`, m: 'Solar-Puffer · Heizung', b: [['Warmwasser zuschalten', hh => hh.callService('switch', 'turn_on', { entity_id: E.ww })], ['Nicht nötig']], ok: 'Warmwasser an' }, karte: 'Heizung' });
   // 8 Enyaq morgens vorklimatisieren (Arbeitstag 6:15–7:15, draußen höchstens 2 °C, Enyaq zu Hause, Klima aus)
   if (an(h, E.arbeitstag) && std >= 6.25 && std < 7.25 && tA <= 2 && v(h, E.enyaqOrt) === 'home' && v(h, E.enyaqKlima) === 'off') add({ p: 8, k: 'enyaqmorgen', z: ['Enyaq vorheizen?', `${isNaN(tA) ? '–' : f0(tA)} °C · Akku ${f0(n(h, E.enyaqAkku))} %`, ''], a: heute(), c: C.enyaq, i: 'mdi:car-defrost-front', kurz: 'Klima?', t: 'Enyaq vorklimatisieren?', s: `draußen ${isNaN(tA) ? '–' : tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C · Akku ${f0(n(h, E.enyaqAkku))} %`,
-    sheet: { t: 'Enyaq vorklimatisieren', p: `Draußen ${isNaN(tA) ? '–' : tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C, Akku ${f0(n(h, E.enyaqAkku))} %.`, m: 'Arbeitstag · Enyaq zu Hause · bis 2 °C', b: [['Klima an', hh => hh.callService('climate', 'turn_on', { entity_id: E.enyaqKlima })], ['Heute nicht']], ok: 'Klima läuft' }, karte: 'Enyaq' });
+    sheet: { t: 'Enyaq vorklimatisieren', p: `Draußen ${isNaN(tA) ? '–' : tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C, Akku ${f0(n(h, E.enyaqAkku))} %.`, m: 'Arbeitstag · Enyaq zu Hause · bis 2 °C', b: [['Klima an', hh => hh.callService('climate', 'turn_on', { entity_id: E.enyaqKlima })], ['Heute nicht']], ok: 'Klima läuft' }, karte: 'Enyaq Klima' });
   // 8 Enyaq abends unter 30 % nicht eingesteckt
   if (std >= 20 && v(h, E.enyaqOrt) === 'home' && n(h, E.enyaqAkku) < 30 && v(h, E.enyaqKabel) === 'off') add({ p: 8, k: 'enyaq', z: [`Enyaq ${f0(n(h, E.enyaqAkku))} %`, 'nicht eingesteckt', ''], a: heute(), c: C.enyaq, i: 'mdi:ev-plug-type2', kurz: `${f0(n(h, E.enyaqAkku))} %`, t: `Enyaq ${f0(n(h, E.enyaqAkku))} % – nicht eingesteckt`, s: 'Ladekabel',
     sheet: { t: 'Enyaq nicht eingesteckt', p: `Akku bei ${f0(n(h, E.enyaqAkku))} %, das Ladekabel steckt nicht.`, m: 'Škoda', b: [['Ok, stecke ich ein']], ok: 'Ok', later: true }, karte: 'Enyaq' });
@@ -827,11 +830,19 @@ class AkuthinweisCard extends HTMLElement {
   }
   _springeLive(s) {
     if (s.sprung === 'abfall') { if (window.adminFenster && window.adminFenster.oeffnen) window.adminFenster.oeffnen(this._hass, 'abfall'); }
-    else { const el = this._finde(KARTEN[s.sprung]); if (el) { const ziel = el.closest ? (this._karteVon(el) || el) : el;
-      ziel.style.scrollMarginTop = (this._kopfUnten() + 8) + 'px';   // Oberkante der Karte direkt unter der Kopfleiste
-      ziel.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
+    else this._zuKarte(s.sprung);
     if (s.ok) { this._sp.innerHTML = `<ha-icon icon="mdi:check-circle"></ha-icon>${s.ok}`; this._sp.classList.add('on'); clearTimeout(this._ts); this._ts = setTimeout(() => this._sp.classList.remove('on'), 1500); }
     setTimeout(() => this._pruefe(), 800);
+  }
+  // v1.56: direkt zur Karte; steht sie auf einer eigenen Seite (Enyaq), erst dorthin wechseln. Ist sie gerade ausgeblendet: zum Bereich
+  _zuKarte(name) {
+    const z = KARTEN[name]; if (!z) return false; const [tag, welche, bereich, seite] = z;
+    const such = () => this._finde(tag, (e) => e.getClientRects().length > 0 && (!welche || e._b === welche || (e._c && (e._c.title === welche || e._c.bereich === welche))));
+    const hin = (el) => { const ziel = (el.closest && this._karteVon(el)) || el; ziel.style.scrollMarginTop = (this._kopfUnten() + 8) + 'px'; ziel.scrollIntoView({ behavior: 'smooth', block: 'start' }); };   // Oberkante der Karte direkt unter der Kopfleiste
+    const el = such(); if (el) { hin(el); return true; }
+    if (seite) { const pfad = '/' + location.pathname.split('/')[1] + '/' + seite; if (location.pathname !== pfad) { history.pushState(null, '', pfad); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }
+      let n = 0; const t = setInterval(() => { const e = such(); if (e) { clearInterval(t); setTimeout(() => { const x = such(); if (x) hin(x); }, 500); } else if (++n > 30) clearInterval(t); }, 200); return true; }
+    const K = window.__kopfLeiste; return !!(bereich && K && K.geh && K.geh(bereich));
   }
   _kopfUnten() {   // Unterkante der Kopfleiste (HA-Header), sonst über die Personenbilder geschätzt
     const root = this._finde('hui-root'); const sr = root && root.shadowRoot;
@@ -843,10 +854,10 @@ class AkuthinweisCard extends HTMLElement {
     let x = el; for (let i = 0; i < 6 && x; i++) { if (x.localName === 'hui-card' || x.localName === 'hui-section') return x; x = x.parentNode && x.parentNode.host ? x.parentNode.host : x.parentElement || (x.getRootNode && x.getRootNode().host); }
     return null;
   }
-  _finde(tag) {   // Karte im Dashboard suchen (auch in Shadow-DOMs)
+  _finde(tag, passt) {   // Karte im Dashboard suchen (auch in Shadow-DOMs)
     if (!tag) return null; const start = document.querySelector('home-assistant'); if (!start) return null;
     const q = [start]; let i = 0;
-    while (q.length && i++ < 6000) { const el = q.shift(); if (el.localName === tag) return el;
+    while (q.length && i++ < 6000) { const el = q.shift(); if (el.localName === tag && (!passt || passt(el))) return el;
       if (el.shadowRoot) q.push(...el.shadowRoot.children); q.push(...el.children); }
     return null;
   }
@@ -1046,6 +1057,7 @@ button ha-icon{--mdc-icon-size:22px;display:flex}
 }
 if (!customElements.get('akut-tuer')) customElements.define('akut-tuer', AkutTuer);
 if (!customElements.get('akuthinweis-card')) customElements.define('akuthinweis-card', AkuthinweisCard);
+window.kartenSprung = (name) => { try { return Object.create(AkuthinweisCard.prototype)._zuKarte(name); } catch (e) { console.warn('akuthinweis', e); return false; } };   // auch fuer kopf-inhalte.js
 if (!window.rauchWaechter) window.rauchWaechter = new RauchWaechter();
 window.customCards = window.customCards || [];
 window.customCards.push({ type: 'akuthinweis-card', name: 'Akuthinweis', description: 'Akuthinweis-Banner oben/unten mit Entscheidungs-Sheet' });
