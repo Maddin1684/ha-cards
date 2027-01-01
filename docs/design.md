@@ -36,6 +36,8 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 
 - Reliefkarte (`images/bg/karte-relief.webp`, in HA `/local/bg/`): festes Bild statt Kacheln, Gelände lila (`rgb(50,45,80)` → `rgb(20,17,38)`), Straßen zart hell, Seen blau, läuft unten ins Glas aus. Route 4,5 px mit weichem Leuchten: frei grün, zäh gelb, Stau/Sperrung rot, schon gefahren weiß 28 %; Auto-Nadel `#178a9e`. Umschalter unter der Karte, nie darauf.
 
+- Monatsdiagramme (Fahrzeug-Ansicht, `statistics-graph-chart-card`): immer rollierend die letzten 12 Monate (`hours_to_show: 8760`, kein `graph_start: year` – sonst am 1. Januar leer). Ø-Linie bei den Kosten über `show_average` aus den gezeigten Monaten, blau gestrichelt.
+
 ## Zeilen und Schrift
 
 - Zeile wie Wetterstation: graue Box `rgba(118,118,128,.12)`, Radius `var(--kasten-rundung,18px)`, Höhe 44 px, Icon frei (ohne Kreis) in 40-px-Spalte.
