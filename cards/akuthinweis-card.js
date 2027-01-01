@@ -1,3 +1,4 @@
+// akuthinweis-card v1.59 (01.01.2027): Hinweise, bei denen etwas zu tun ist (tun: true), zeigen sich in der Kapsel bei jedem Stehenbleiben wieder, bis sie bestaetigt sind
 // akuthinweis-card v1.58 (31.12.2026): nach dem Aufwachen der App keine alten Hinweise mehr; Netzbezug zaehlt nach einer Pause neu (20 s)
 // akuthinweis-card v1.57 (31.12.2026): „Hoher Netzbezug“ zeigt sich 8 s und wird dann zum roten Punkt, bis der Verbrauch wieder unten ist – ohne Bestaetigen; erst ab 20 s, taktende Geraete loesen nicht jedes Mal neu aus
 // akuthinweis-card v1.56 (31.12.2026): „Anzeigen“ springt immer direkt zur passenden Karte – Bitte lüften → Luftqualität Wohnen, Wind/Böen → Windrose, Wäsche → Waschmaschine, Enyaq → Fahrzeug-Seite (Laden bzw. Klima; lief vorher ins Leere)
@@ -266,6 +267,7 @@ const dringend = (m) => SOFORT.test(m.k) || (WETTER.test(m.k) && (m.c === C.rot 
 // v1.42: zwei kurze Zeilen fuer die Kapsel (Platz fuer etwa 20 Zeichen)
 // Dinge, die jemand erledigen muss: nach dem Bestaetigen bleibt ein Punkt in der Kapsel, bis der Zustand weg ist (v1.54)
 const ZU_TUN = new Set(['waesche', 'waescheliegt', 'badfenster', 'gewitterfenster', 'regen', 'sturmfenster', 'tuer', 'enyaq', 'sauger', 'wasser', 'tonne', 'ladenab', 'strom', 'co2', 'badfeucht']);
+const TUN = (k) => ZU_TUN.has(k) || ['warmwasser', 'weg', 'enyaqmorgen'].includes(k);
 const NETZ = { ab: 0, zu: 0, z: 0 };
 const KURZ = new Set(['netz']);   // v1.57: braucht kein Bestaetigen – 8 s zeigen, dann Punkt, bis der Zustand vorbei ist
 const NOCHMAL = new Set(['badfenster', 'gewitterfenster', 'regen', 'sturmfenster', 'tuer', 'wasser']);   // leuchten nach 30 Min. wieder
@@ -566,7 +568,7 @@ class AkuthinweisCard extends HTMLElement {
   }
   _fuerKapsel(m, leise) { const [t, s, rest] = zweizeilig(m), x = m.sheet, ziel = m.sprung || m.karte, er = ERINNERN[m.k], kn = leise ? [['Ausblenden', 'aus']] : x ? x.b.map((q, j) => [q[0], 'knopf', j]) : [['Gesehen', 'gesehen']];
     if (ziel && (leise || !x)) kn.push([ziel === 'abfall' ? 'Zum Kalender' : 'Zur Karte', 'karte']); if (!leise && !er) kn.push(['Später', 'spaeter']);
-    return { id: m.k + '|' + m.a, c: m.c, i: m.i, t, s, p: rest, so: !leise && dringend(m), leise: !!leise, liste: m.k === 'alarm', ziel: !!ziel, erinnern: er, kam: !!m.kam, bild: m.kam ? (spaeter) => this._erkannt(m, spaeter) : null, knoepfe: kn.map(([q, art, j]) => { const y = SYMBOL[q] || []; return [y[0] || q, art, j, y[1]]; }), tu: (art, j, letzter) => this._tuKapsel(m, art, j, letzter) }; }
+    return { id: m.k + '|' + m.a, c: m.c, i: m.i, t, s, p: rest, so: !leise && dringend(m), tun: TUN(m.k), leise: !!leise, liste: m.k === 'alarm', ziel: !!ziel, erinnern: er, kam: !!m.kam, bild: m.kam ? (spaeter) => this._erkannt(m, spaeter) : null, knoepfe: kn.map(([q, art, j]) => { const y = SYMBOL[q] || []; return [y[0] || q, art, j, y[1]]; }), tu: (art, j, letzter) => this._tuKapsel(m, art, j, letzter) }; }
   // v1.54: bestaetigt, aber noch nicht erledigt – kleiner Punkt, per Wischen nachsehen; aufgeklappt nur „Erinnern in“ und „Zur Karte“
   _punkt(m) { const [t, s, rest] = zweizeilig(m), er = ERINNERN[m.k], ziel = m.sprung || m.karte, el = (n, k, x) => { const e = document.createElement(n); if (k) e.className = k; if (x != null) e.textContent = x; return e; }, ic = (i) => { const e = document.createElement('ha-icon'); e.icon = i; return e; };
     return { id: 'offen:' + m.k, still: true, c: m.c, t, s, bk: m.i + m.c, kreis: true, tn: true, pk: [t, s, rest].join('|'), bild: () => ic(m.i), panel: er || ziel || rest ? (P, zu) => { if (rest) P.append(el('p', '', rest));
