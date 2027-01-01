@@ -1,3 +1,4 @@
+// elmo-preload v1.7 (01.01.2027): kleine iPhones (unter 400 px) laden nur die Hausbilder der aktuellen Tageszeit vor – weniger Speicher, iOS startet die Seite sonst beim Scrollen neu.
 // elmo-preload v1.6 (06.12.2026): Symbol-Gedaechtnis – einmal gesehene Symbole (SVG-Pfad) werden auf dem Geraet gemerkt und beim Start sofort gezeichnet, ohne Warten auf den Server (ersetzt v1.5 Vorwaermen; siehe Ende der Datei).
 // elmo-preload v1.4 (01.12.2026): Ueberschriften zeigen nur so viele Abzeichen, wie in die Zeile passen (siehe Ende der Datei).
 // elmo-preload v1.3 (01.12.2026): Hoehen-Gedaechtnis – nachladende Karten halten beim Neuladen ihren Platz frei (kein Springen; siehe Ende der Datei).
@@ -31,6 +32,7 @@
     const n = night(), first = n ? NACHT : TAG, rest = n ? TAG : NACHT;
     first.forEach((f) => load(`${B}${f}.webp?v=${V}`, true));
     load(B + (n ? EXTRA[1] : EXTRA[0]), true);
+    if (Math.min(screen.width, screen.height) < 400) return;
     const later = () => { rest.forEach((f) => load(`${B}${f}.webp?v=${V}`, false)); load(B + (n ? EXTRA[0] : EXTRA[1]), false); };
     (window.requestIdleCallback || ((cb) => setTimeout(cb, 3000)))(later, { timeout: 6000 });
   };
