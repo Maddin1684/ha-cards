@@ -1,3 +1,4 @@
+// kopf-silvester v1.17 (01.01.2027): nach dem Stehenbleiben kommt der Gruss sofort, wenn der Wartepunkt voll ist
 // kopf-silvester v1.16 (01.01.2027): passt auf schmale iPhones – reicht der Platz nicht, steht der Gruss zweizeilig (klein ueber der Jahreszahl), der Countdown wird kleiner; kleine iPhones (unter 400 px) schonen: Feuerwerk mit 30 Bildern/s, 2-facher Aufloesung, Pause beim Scrollen, kein Glanz
 // kopf-silvester v1.15 (01.01.2027): 6 s da statt 8 s, 10 s weg
 // kopf-silvester v1.14 (01.01.2027): kurzes Runter- und Hochscrollen zaehlte als weggewischt (2 Min. Ruhe) – jetzt kommt der Gruss nach 3 s wieder; wirklich weggewischt oder angetippt = 30 s Ruhe
@@ -111,7 +112,7 @@
   // beim Oeffnen sofort, dann im Wechsel: AN sichtbar, AUS weg. Wer ihn wegwischt/antippt, hat 2 Min. Ruhe; wer die Kapsel gerade benutzt, wird nicht gestoert
   const AN = 6000, AUS = 1e4; let bis = 0, naechste = 0, griff = 0, auf = Date.now(), ph = null; document.addEventListener('visibilitychange', () => { if (!document.hidden) { auf = Date.now(); naechste = 0; } });
   addEventListener('pointerdown', (e) => { if (e.composedPath().some((q) => q.localName === 'kopf-leiste')) griff = Date.now(), naechste = Math.max(naechste, Date.now() + AN); }, true);
-  const takt = () => { const L = lage(), K = window.__kopfLeiste, I = window.__kopfInhalte, neu = L.ph === 'neu', q = L.ph + (neu && frueh(L) ? '0' : ''); if (q !== ph && I && I.neu) { ph = q; I.neu(); } if (neu ? frueh(L) || L.seit > 86388e3 : L.ph !== 'lauf' || L.rest < 62e3) return; if (document.hidden || !K || !K.frei) return; if (K.unten && K.unten()) { bis = 0; naechste = Date.now() + 1500; return; }
+  const takt = () => { const L = lage(), K = window.__kopfLeiste, I = window.__kopfInhalte, neu = L.ph === 'neu', q = L.ph + (neu && frueh(L) ? '0' : ''); if (q !== ph && I && I.neu) { ph = q; I.neu(); } if (neu ? frueh(L) || L.seit > 86388e3 : L.ph !== 'lauf' || L.rest < 62e3) return; if (document.hidden || !K || !K.frei) return; if (K.unten && K.unten()) { bis = 0; naechste = Date.now(); return; }
     const j = Date.now(), da = !!K.zeigt && K.zeigt().startsWith('silvester'); if (bis) { if (!da && j < bis - 600) { naechste = j + (j - griff < 2500 ? 3e4 : 3000); bis = 0; } else if (j < bis) return; else bis = 0; }
     if (da) { naechste = j + AUS; return; } if (j - auf < 1200 || j < naechste || !K.frei()) return;
     const ms = neu ? AN : Math.min(finale(L) ? 15e3 : AN, L.rest - 6e4); bis = j + ms; naechste = bis + AUS; K.blitz({ ...teil('silvester:kurz', neu ? 'Frohes neues Jahr' : `Countdown bis ${L.jahr}`, neu ? String(L.jahr) : ''), ...(neu ? { szk: 'silvester:neu' } : {}), schieb: true, punkt: neu ? 'silvester:neutag' : 'silvester:tag', pause: AUS }, ms); };
