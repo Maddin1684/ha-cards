@@ -1,4 +1,4 @@
-const ER_VERSION = '5.64.2'; // 5.64.2 (17.12.2026): merkt den sichtbaren Ausschnitt (localStorage er_sicht) - 'ELMO fragen' nennt nur Flugzeuge, die auf dem Radar zu sehen sind; // 5.64.1 (15.12.2026): Hubschrauber nur noch nach Typcode - FR24-Kategorie 'Helicopter' zaehlt nur ohne Typcode (Merlin SW4 kam als Hubschrauber); 5.64.0 (13.12.2026): Business-Jets (Citation, Learjet, Falcon, Gulfstream, Challenger, Phenom, PC-24 usw.) eigenes kleines Symbol - Triebwerke hinten, T-Leitwerk, ~25 % kleiner als A320 (vorher wie Linienjet); 5.63.0 (09.12.2026): Niederschlagsfelder mit runden, glatten Raendern (staerker geglaettet, Kerne nur halb zurueckgeholt) - keine eckigen Kanten mehr; 5.62.0 (09.12.2026): Meldung von Martin (input_select.niederschlag_meldung) hat Vorrang fuer Schneeregen/Eisregen; Schneeregen-Band und Abstaende aus input_number.radar_schneeregen_band; 5.61.0 (09.12.2026): Schneeregen-Angleichung auch wenn gerade nichts faellt (sensor.niederschlagsart_wetterdaten); 5.60.0 (09.12.2026): Schneeregen - Band bis 200 m unter der Schneefallgrenze in Regenfarbe mit Regenstrichen plus lockeren Flocken; Elm folgt sensor.niederschlagsart (Schneeregen); Legende/Countdown 'Schneeregen'; 5.59.0 (09.12.2026): Orte aus HA-Datei places-osm.json (sofort da, auch nach Cache-Leeren); Windspuren-Reinigung verstreut statt als wandernder Streifen (keine Welle mehr); 5.58.0 (09.12.2026): Satellitenbild als ein zusammengesetztes Bild (Canvas-Mosaik) statt Leaflet-Kacheln - keine Querlinie/Gitter mehr an den Kachelkanten; 5.57.0 (09.12.2026): Satellit-Quelle und -Zoom per sat_source (esri/s2) und sat_zoom testbar; 5.56.0 (09.12.2026): Ebenen-Test (layer_test: true) zur Suche nach der Querlinie; 5.55.0 (09.12.2026): Querlinie behoben - Hoehendaten an den Kachelkanten geglaettet (Relief-Licht zeichnete dort einen hell/dunkel-Strich); Boeen-Puls erst ab 50 km/h gelb, darunter weiss; 5.54.0 (09.12.2026): Legenden-Wechsel nur weich ueberblendet (1,2 s, ohne Verschieben); Boeen-Puls der Windpartikel nach Boeen-Stufen gefaerbt (gelb erst ab 50 km/h Boe, wie der Chip); 5.53.0 (09.12.2026): Legende kompakt - bei Boeen-Chip wechselt das Windfeld alle 4 s weich zwischen Wind (0/39/62/89/118, Beaufort) und Boeen (0/50/65/105/140, DWD wie der Chip); 5.52.0 (09.12.2026): Satellitenkacheln 2 px ueberlappend - keine feine Quernaht mehr auf dem iPhone; 5.51.0 (08.12.2026): Regenstriche einen Hauch kraeftiger (Schatten 3,5 statt 3, Strich 1,8 statt 1,6 px) - Variante G; 5.50.0 (08.12.2026): Eisregen-Felder durchsichtiger (Deckkraft wie Regen) - Regenstriche auf Rot wieder sichtbar; 5.49.0 (08.12.2026): Eiskoerner wieder raus - ueber Eisregen-Feldern nur die Regenstriche (Wunsch Martin); 5.48.0 (08.12.2026): Eisregen-Felder zusaetzlich mit kleinen weissen Eiskoernern (wie ELMO Variante C, Groesse wie die Flocken); 5.47.0 (08.12.2026): Legende zeigt Eisregen vor Schnee, wenn in Elm Eisregen faellt; 5.46.0 (08.12.2026): Eisregen - bei sensor.niederschlagsart = Eisregen Regenfelder im Umkreis von Elm rot (weich auslaufend), Legende/Countdown/Symbol 'Eisregen'; 5.45.0 (08.12.2026): 5.45.0 (08.12.2026): Flugzeug-Beschriftungen vorgezeichnet (kleines Bild je Flugzeug), nur noch versetzt - spart Zeichenzeit; 5.44.0 (08.12.2026): Schneeflocken nochmal ~25 % kleiner; 5.43.0 (08.12.2026): Schneeflocken ~25 % kleiner; 5.42.0 (08.12.2026): Sonnenstrahlen wieder wie vor 5.37 (Ursache war Cirrus); Wolken-Stockwerke in den Dashboards aus; 5.41.0 (08.12.2026): Cirrus weicher Schleier statt feiner Streifen (sah aus wie Lichtstrahlen), etwas zarter; 5.40.0 (08.12.2026): feine Linien-Reste der Windspuren werden laufend geloescht (sahen aus wie Lichtstrahlen); 5.39.0 (08.12.2026): Ortsnamen mit weichem Schatten statt hartem schwarzen Rand, Doerfer weiss 75 %; 5.38.0 (08.12.2026): Strahlenfaecher bei Sonne und leichter Bewoelkung (nicht mehr bei aufreissender Bewoelkung), aus bei bedeckt/Niederschlag; 5.37.0 (08.12.2026): Sonnenstrahlen erst ab ~8-14 Grad Sonnenhoehe und kuerzer; Sonnenfleck weichgezeichnet (kein Kastenmuster); 5.36.0 (08.12.2026): Satellitenbild aus Zoom-9-Kacheln - keine Kasten-Muster/Naehte mehr durch einzelne fehlende oder andersfarbige Kacheln; 5.35.0 (08.12.2026): feine Linien zwischen den Satellitenkacheln weg (1 px Ueberlappung, Zoom 9,75); 5.34.0 (08.12.2026): Angleichung gilt ueber die ganze Schleife (vorher kippte es auf Regen), 250 m unter Elm; 'Schnee ab' mit angeglichener Grenze; Legende nach ueberwiegendem Niederschlag; 5.33.0 (08.12.2026): Schneefallgrenze an Elm angeglichen (snow_entity, Standard binary_sensor.niederschlagsart_schnee = Regel des Wettertexts) - Radar und Wettertext sagen dasselbe; 5.32.0 (08.12.2026): Regenstriche wieder wie 5.30 (weicher Schatten), nur etwas heller blau; 5.31.0 (08.12.2026): Regenstriche mit klarem dunklem Rand und weissem Tropfenkopf - auf blauen Feldern sichtbar; 5.30.0 (08.12.2026): Schneeflocken ~20 % kleiner, ~55 % mehr - passend zu den Regenstrichen; 5.29.0 (08.12.2026): leichter Regen (.35/.55) und leichter Schnee (.50) weniger transparent, starke Stufen gleich; 5.28.0 (08.12.2026): Regenstriche ~25 % kuerzer und etwas schmaler - Proportion zu den Schneeflocken; 5.27.0 (08.12.2026): Schein der Schneeflocken kraeftiger (Kern gleich); 5.26.0 (08.12.2026): Schneeflocken wie auf der Wetter-Vorhersage-Karte (Groesse 1,2-2,5 px, weisser Verlauf mit blaeulichem Schein, Tempo/Pendeln gleich); 5.25.0 (08.12.2026): Schneeflocken weich (weisser Kern, hellblauer Schimmer, ~5 px) und etwas schneller - nicht mehr mit Ortspunkten zu verwechseln; 5.24.0 (08.12.2026): Regen dichter, blauer, schneller; Flugzeuge wieder jedes Bild (gleiten, Propeller weich); 5.23.0 (08.12.2026): Regenstriche und Schneeflocken wieder eingebaut (Technik von 5.15.0: eigene Regen-Schleife, kleine Masken, keine CSS-Masken); 5.22.0 (08.12.2026): Flugzeuge 10x/s statt jedes Bild (Beschriftungsbreite gemerkt), Kopfzeile 4x/s - spart ~6 ms pro Bild, Optik gleich; 5.21.1 (08.12.2026): Fehler in der Messanzeige behoben (Karte blieb fuer Admin stehen); 5.21.0 (08.12.2026): Messanzeige perf: true - Rechenzeit je Ebene, Bilder/s, Haenger der Seite (nur zur Diagnose); 5.19.0 (08.12.2026): Countdown-Wort zum Beginn-Zeitpunkt (kein 'Regen in 7 min', wenn erst Schnee kommt); HA-Bilderliste 12 s + zweiter Versuch; 5.18.0 (08.12.2026): zurueck auf den Stand 4.77.0 von heute frueh (Umbauten 4.78-5.17 waren fuers iPhone zu schwer), nur Schneefarbe lila; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
+const ER_VERSION = '5.65.0'; // 5.65.0 (01.01.2027): Nacht neu (night_style 'funkeln', Mockup Nacht 3) - Lichtpunkte und Schein in der echten Form der Orte, feinere Strassen mit kleinen Autolichtern, als Standbild gezeichnet; alter Look per night_style: 'alt'. Tag (Mockup D): Satellitenbild heller, Waelder nicht mehr fast schwarz (day_brightness/day_contrast/day_saturation); map_* gilt nur noch nachts; // 5.64.2 (17.12.2026): merkt den sichtbaren Ausschnitt (localStorage er_sicht) - 'ELMO fragen' nennt nur Flugzeuge, die auf dem Radar zu sehen sind; // 5.64.1 (15.12.2026): Hubschrauber nur noch nach Typcode - FR24-Kategorie 'Helicopter' zaehlt nur ohne Typcode (Merlin SW4 kam als Hubschrauber); 5.64.0 (13.12.2026): Business-Jets (Citation, Learjet, Falcon, Gulfstream, Challenger, Phenom, PC-24 usw.) eigenes kleines Symbol - Triebwerke hinten, T-Leitwerk, ~25 % kleiner als A320 (vorher wie Linienjet); 5.63.0 (09.12.2026): Niederschlagsfelder mit runden, glatten Raendern (staerker geglaettet, Kerne nur halb zurueckgeholt) - keine eckigen Kanten mehr; 5.62.0 (09.12.2026): Meldung von Martin (input_select.niederschlag_meldung) hat Vorrang fuer Schneeregen/Eisregen; Schneeregen-Band und Abstaende aus input_number.radar_schneeregen_band; 5.61.0 (09.12.2026): Schneeregen-Angleichung auch wenn gerade nichts faellt (sensor.niederschlagsart_wetterdaten); 5.60.0 (09.12.2026): Schneeregen - Band bis 200 m unter der Schneefallgrenze in Regenfarbe mit Regenstrichen plus lockeren Flocken; Elm folgt sensor.niederschlagsart (Schneeregen); Legende/Countdown 'Schneeregen'; 5.59.0 (09.12.2026): Orte aus HA-Datei places-osm.json (sofort da, auch nach Cache-Leeren); Windspuren-Reinigung verstreut statt als wandernder Streifen (keine Welle mehr); 5.58.0 (09.12.2026): Satellitenbild als ein zusammengesetztes Bild (Canvas-Mosaik) statt Leaflet-Kacheln - keine Querlinie/Gitter mehr an den Kachelkanten; 5.57.0 (09.12.2026): Satellit-Quelle und -Zoom per sat_source (esri/s2) und sat_zoom testbar; 5.56.0 (09.12.2026): Ebenen-Test (layer_test: true) zur Suche nach der Querlinie; 5.55.0 (09.12.2026): Querlinie behoben - Hoehendaten an den Kachelkanten geglaettet (Relief-Licht zeichnete dort einen hell/dunkel-Strich); Boeen-Puls erst ab 50 km/h gelb, darunter weiss; 5.54.0 (09.12.2026): Legenden-Wechsel nur weich ueberblendet (1,2 s, ohne Verschieben); Boeen-Puls der Windpartikel nach Boeen-Stufen gefaerbt (gelb erst ab 50 km/h Boe, wie der Chip); 5.53.0 (09.12.2026): Legende kompakt - bei Boeen-Chip wechselt das Windfeld alle 4 s weich zwischen Wind (0/39/62/89/118, Beaufort) und Boeen (0/50/65/105/140, DWD wie der Chip); 5.52.0 (09.12.2026): Satellitenkacheln 2 px ueberlappend - keine feine Quernaht mehr auf dem iPhone; 5.51.0 (08.12.2026): Regenstriche einen Hauch kraeftiger (Schatten 3,5 statt 3, Strich 1,8 statt 1,6 px) - Variante G; 5.50.0 (08.12.2026): Eisregen-Felder durchsichtiger (Deckkraft wie Regen) - Regenstriche auf Rot wieder sichtbar; 5.49.0 (08.12.2026): Eiskoerner wieder raus - ueber Eisregen-Feldern nur die Regenstriche (Wunsch Martin); 5.48.0 (08.12.2026): Eisregen-Felder zusaetzlich mit kleinen weissen Eiskoernern (wie ELMO Variante C, Groesse wie die Flocken); 5.47.0 (08.12.2026): Legende zeigt Eisregen vor Schnee, wenn in Elm Eisregen faellt; 5.46.0 (08.12.2026): Eisregen - bei sensor.niederschlagsart = Eisregen Regenfelder im Umkreis von Elm rot (weich auslaufend), Legende/Countdown/Symbol 'Eisregen'; 5.45.0 (08.12.2026): 5.45.0 (08.12.2026): Flugzeug-Beschriftungen vorgezeichnet (kleines Bild je Flugzeug), nur noch versetzt - spart Zeichenzeit; 5.44.0 (08.12.2026): Schneeflocken nochmal ~25 % kleiner; 5.43.0 (08.12.2026): Schneeflocken ~25 % kleiner; 5.42.0 (08.12.2026): Sonnenstrahlen wieder wie vor 5.37 (Ursache war Cirrus); Wolken-Stockwerke in den Dashboards aus; 5.41.0 (08.12.2026): Cirrus weicher Schleier statt feiner Streifen (sah aus wie Lichtstrahlen), etwas zarter; 5.40.0 (08.12.2026): feine Linien-Reste der Windspuren werden laufend geloescht (sahen aus wie Lichtstrahlen); 5.39.0 (08.12.2026): Ortsnamen mit weichem Schatten statt hartem schwarzen Rand, Doerfer weiss 75 %; 5.38.0 (08.12.2026): Strahlenfaecher bei Sonne und leichter Bewoelkung (nicht mehr bei aufreissender Bewoelkung), aus bei bedeckt/Niederschlag; 5.37.0 (08.12.2026): Sonnenstrahlen erst ab ~8-14 Grad Sonnenhoehe und kuerzer; Sonnenfleck weichgezeichnet (kein Kastenmuster); 5.36.0 (08.12.2026): Satellitenbild aus Zoom-9-Kacheln - keine Kasten-Muster/Naehte mehr durch einzelne fehlende oder andersfarbige Kacheln; 5.35.0 (08.12.2026): feine Linien zwischen den Satellitenkacheln weg (1 px Ueberlappung, Zoom 9,75); 5.34.0 (08.12.2026): Angleichung gilt ueber die ganze Schleife (vorher kippte es auf Regen), 250 m unter Elm; 'Schnee ab' mit angeglichener Grenze; Legende nach ueberwiegendem Niederschlag; 5.33.0 (08.12.2026): Schneefallgrenze an Elm angeglichen (snow_entity, Standard binary_sensor.niederschlagsart_schnee = Regel des Wettertexts) - Radar und Wettertext sagen dasselbe; 5.32.0 (08.12.2026): Regenstriche wieder wie 5.30 (weicher Schatten), nur etwas heller blau; 5.31.0 (08.12.2026): Regenstriche mit klarem dunklem Rand und weissem Tropfenkopf - auf blauen Feldern sichtbar; 5.30.0 (08.12.2026): Schneeflocken ~20 % kleiner, ~55 % mehr - passend zu den Regenstrichen; 5.29.0 (08.12.2026): leichter Regen (.35/.55) und leichter Schnee (.50) weniger transparent, starke Stufen gleich; 5.28.0 (08.12.2026): Regenstriche ~25 % kuerzer und etwas schmaler - Proportion zu den Schneeflocken; 5.27.0 (08.12.2026): Schein der Schneeflocken kraeftiger (Kern gleich); 5.26.0 (08.12.2026): Schneeflocken wie auf der Wetter-Vorhersage-Karte (Groesse 1,2-2,5 px, weisser Verlauf mit blaeulichem Schein, Tempo/Pendeln gleich); 5.25.0 (08.12.2026): Schneeflocken weich (weisser Kern, hellblauer Schimmer, ~5 px) und etwas schneller - nicht mehr mit Ortspunkten zu verwechseln; 5.24.0 (08.12.2026): Regen dichter, blauer, schneller; Flugzeuge wieder jedes Bild (gleiten, Propeller weich); 5.23.0 (08.12.2026): Regenstriche und Schneeflocken wieder eingebaut (Technik von 5.15.0: eigene Regen-Schleife, kleine Masken, keine CSS-Masken); 5.22.0 (08.12.2026): Flugzeuge 10x/s statt jedes Bild (Beschriftungsbreite gemerkt), Kopfzeile 4x/s - spart ~6 ms pro Bild, Optik gleich; 5.21.1 (08.12.2026): Fehler in der Messanzeige behoben (Karte blieb fuer Admin stehen); 5.21.0 (08.12.2026): Messanzeige perf: true - Rechenzeit je Ebene, Bilder/s, Haenger der Seite (nur zur Diagnose); 5.19.0 (08.12.2026): Countdown-Wort zum Beginn-Zeitpunkt (kein 'Regen in 7 min', wenn erst Schnee kommt); HA-Bilderliste 12 s + zweiter Versuch; 5.18.0 (08.12.2026): zurueck auf den Stand 4.77.0 von heute frueh (Umbauten 4.78-5.17 waren fuers iPhone zu schwer), nur Schneefarbe lila; 4.77.0 (01.12.2026): Windfarben wie Wetterstation/Kompass – Partikel und Wind-Chip nach Beaufort (gelb ab 39, orange ab 62, rot ab 89, lila ab 118), Boeen-Chip nach DWD (50/65/105/140), Legende mit km/h-Werten; 4.76.0 (29.11.2026): Schnee/Regen-Grenze weich je Zelle statt 6x6-Bloecke und laufend nachgefuehrt statt Sprung pro Sekunde - Schnee wirkt wie Regen, nicht eckig/ruckelig; 4.75.0 (23.11.2026): Elm-Punkt gruen statt weiss, Beschriftung bleibt weiss; 4.74.0 (18.11.2026): Apple-Designsprache – Chips als Kapseln, Kartenecken konzentrisch (16 px)
 const LEAF_JS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js';
 const LEAF_CSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
 const LEAF_LOCAL = '/local/leaflet/';
@@ -178,7 +178,7 @@ const hhmm = t => { if (!t) return ''; const d = new Date(t * 1000); return Stri
 const altTxt = f => f.ground || (f.altM != null && f.altM < 30) ? 'am Boden' : f.altM != null ? (Math.round(f.altM / 10) * 10).toLocaleString('de-DE') + ' m' : '–';
 const ER_DEFAULTS = {
 title: 'Radar Elm', home_label: 'Elm', height: 420, zoom: 9.75, latitude: null, longitude: null,
-map_brightness: 0.6, map_contrast: 1.12, map_saturation: 0.9, radar_opacity: 1, cloud_strength: 0.5, mid_cloud_opacity: 0.6, sun_strength: 1, relief_strength: 1, night_brightness: 0.55, night_town_level: 1, night_road_level: 1,
+map_brightness: 0.6, map_contrast: 1.12, map_saturation: 0.9, radar_opacity: 1, cloud_strength: 0.5, mid_cloud_opacity: 0.6, sun_strength: 1, relief_strength: 1, night_brightness: 0.6, night_town_level: 1.5, night_road_level: 0.3, night_style: 'funkeln', day_brightness: 0.8, day_contrast: 1, day_saturation: 0.9,
 show_wind: true, show_clouds: true, cloud_layers: true, show_fog: true, sun_layer: true, sun_spots: true, sun_rays: true, sun_grade: true, night_lights: true, night_colors: true, night_points: true, night_roads: true, night_glow: true, show_lightning: true, show_places: true, show_legend: true, show_status: true, show_attribution: false,
 forecast_minutes: 120, loop_seconds: 20, hold_seconds: 1.5, fps: 30, particles: 120,
 temperature_entity: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', snow_below: 1.0, snow_entity: 'binary_sensor.niederschlagsart_schnee', ptype_entity: 'sensor.niederschlagsart', freeze_radius_km: 40, warning_entity: 'sensor.stadt_schluchtern_aktuelle_warnstufe',
@@ -202,7 +202,7 @@ const bool = { boolean: {} };
 const L = {
 title: 'Titel (Kartenversion ' + ER_VERSION + ')', home_label: 'Name des Heimatorts', height: 'Kartenhöhe', zoom: 'Zoomstufe', latitude: 'Breitengrad (leer = HA-Standort)', longitude: 'Längengrad (leer = HA-Standort)',
 temperature_entity: 'Temperatursensor (Regen/Schnee)', snow_below: 'Schnee unter', snow_entity: 'Schnee/Regen in Elm (gleicht die Schneefallgrenze an)', ptype_entity: 'Niederschlagsart in Elm (Eisregen = rot)', freeze_radius_km: 'Eisregen-Umkreis um Elm', warning_entity: 'DWD-Warnstufen-Sensor',
-map_brightness: 'Helligkeit Satellitenbild', map_contrast: 'Kontrast Satellitenbild', map_saturation: 'Farbsättigung Satellitenbild',
+map_brightness: 'Nacht: Helligkeit Satellitenbild', map_contrast: 'Nacht: Kontrast Satellitenbild', map_saturation: 'Nacht: Farbsättigung Satellitenbild', day_brightness: 'Tag: Helligkeit Satellitenbild', day_contrast: 'Tag: Kontrast Satellitenbild', day_saturation: 'Tag: Farbsättigung Satellitenbild', night_style: 'Nacht-Stil',
 radar_opacity: 'Deckkraft Regen', cloud_strength: 'Stärke Wolken', mid_cloud_opacity: 'Deckkraft mittelhohe Wolken', sun_strength: 'Stärke Sonnenlicht', relief_strength: 'Stärke Relief-Schatten (0 = aus)', night_brightness: 'Helligkeit Nachtlichter (Satellitenbild)', night_town_level: 'Helligkeit Schein über Orten', night_road_level: 'Helligkeit Straßen',
 show_wind: 'Windpartikel', show_clouds: 'Wolken', cloud_layers: 'Wolken-Stockwerke (Mittelschicht und Cirrus; aus = nur Quellwolken)', show_fog: 'Talnebel', sun_layer: 'Sonnenlicht (alle Sonnen-Effekte)', sun_spots: 'Sonnenflecken und Wolkenschatten', sun_rays: 'Lichtstrahlen', sun_grade: 'Farbstimmung nach Tageszeit', night_lights: 'Nachtlichter', night_colors: 'Nacht: Lichtfarben (Natrium orange, LED weiß)', night_points: 'Nacht: Schein über größeren Orten', night_roads: 'Nacht: Straßenbänder', night_glow: 'Nacht: Lichtglocke und angestrahlte Wolken', show_lightning: 'Blitze',
 show_places: 'Ortsnamen', show_legend: 'Legende', show_status: 'Statuszeile unter dem Titel', show_attribution: 'Quellenhinweis (Copyright)',
@@ -222,6 +222,10 @@ schema: [
 { type: 'grid', name: 'g_pos', flatten: true, schema: [{ name: 'latitude', selector: { number: { step: 0.0001, mode: 'box' } } }, { name: 'longitude', selector: { number: { step: 0.0001, mode: 'box' } } }] }
 ] },
 { type: 'expandable', name: 'g_look', title: 'Helligkeit und Farben', flatten: true, schema: [
+{ name: 'day_brightness', selector: num(0.2, 1.2, 0.05) },
+{ name: 'day_contrast', selector: num(0.8, 1.6, 0.02) },
+{ name: 'day_saturation', selector: num(0, 1.6, 0.05) },
+{ name: 'night_style', selector: { select: { mode: 'dropdown', options: [{ value: 'funkeln', label: 'Lichtpunkte und echte Ortsformen' }, { value: 'alt', label: 'Bisheriger Schein' }] } } },
 { name: 'map_brightness', selector: num(0.2, 1.2, 0.05) },
 { name: 'map_contrast', selector: num(0.8, 1.6, 0.02) },
 { name: 'map_saturation', selector: num(0, 1.6, 0.05) },
@@ -481,9 +485,9 @@ const c = this._cfg;
 this.$('ttl').textContent = c.title;
 this.$('mw').style.height = c.height + 'px';
 const mw = this.$('mw');
-mw.style.setProperty('--er-bright', c.map_brightness);
-mw.style.setProperty('--er-con', c.map_contrast);
-mw.style.setProperty('--er-satu', c.map_saturation);
+mw.style.setProperty('--er-bright', c.day_brightness);
+mw.style.setProperty('--er-con', c.day_contrast);
+mw.style.setProperty('--er-satu', c.day_saturation);
 this.$('lg').style.display = c.show_legend === false ? 'none' : '';
 this.$('cdn').style.display = c.show_status === false ? 'none' : '';
 this.$('fb').style.display = c.show_flights === false ? 'none' : '';
@@ -496,7 +500,7 @@ if (this._cvR) { this._cvR.style.opacity = c.radar_opacity; this._cvR.style.filt
 if (this._map) {
 if (this._lastZoom !== undefined && this._lastZoom !== c.zoom) this._map.setView(this._home(), c.zoom);
 this._cRef = null; this._cPrev = null; this._nAt = 0; this._nK = null; this._nP = null; this._drawPlaces(); this._resize();
-if (this._night) { const on = c.night_lights !== false; if (on && !this._map.hasLayer(this._night)) this._night.addTo(this._map); if (!on && this._map.hasLayer(this._night)) this._map.removeLayer(this._night); }
+if (this._night) { const on = c.night_lights !== false && c.night_style === 'alt'; if (on && !this._map.hasLayer(this._night)) this._night.addTo(this._map); if (!on && this._map.hasLayer(this._night)) this._map.removeLayer(this._night); }
 if (this._lastFc !== undefined && this._lastFc !== c.forecast_minutes) this._loadRadar().catch(() => {});
 if (c.show_places !== false) this._loadPlaces();
 this._loadRoads();
@@ -564,7 +568,7 @@ map.getPane('tilePane').appendChild(sat); map.attributionControl.addAttribution(
 const mk = (name, z) => { const p = map.createPane(name); p.style.zIndex = z; p.style.pointerEvents = 'none'; return p; };
 const ovPane = mk('erOv', 410), labPane = mk('erLab', 440), fxPane = mk('erFx', 460), homePane = mk('erHome', 470);
 this._night = L.tileLayer('https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png', { maxNativeZoom: 8, maxZoom: 18, className: 'er-night', opacity: 0, attribution: 'NASA' });
-if (this._cfg.night_lights !== false) this._night.addTo(map);
+if (this._cfg.night_lights !== false && this._cfg.night_style === 'alt') this._night.addTo(map);
 this._baseLayers = [];
 
 this._lockSetup(el, map);
@@ -896,6 +900,8 @@ return this._nP = { key, z, towns, rpts, lf, mpp };
 /* Nachtlichter wie auf ISS-Nachtaufnahmen: leuchtende Straßenbänder (bernstein), leichter Schein über größeren Orten,
 NASA-Nachtbild als schwache Grundlage; bewusst zurückhaltend */
 _drawNight(now) {
+if (this._cfg.night_style !== 'alt') return this._drawNightF();
+if (this._cvN) this._cvN.style.opacity = '';
 const c = this._cfg, cv = this._cvN, map = this._map; if (!cv || !this._W) return;
 const W = this._W, H = this._H, dpr = this._dpr, nf = this._nf || 0, z = map.getZoom();
 const on = c.night_lights !== false && nf > 0.01 && (c.night_points !== false || c.night_roads !== false || c.night_glow !== false);
@@ -917,6 +923,128 @@ if (c.night_points !== false) { for (const t of N.towns) if (t.s >= 2.5) put(col
 else for (const t of N.towns) put(cols ? spr.warm : spr.yel, t.x, t.y, t.s * 750 / N.mpp, Math.min(0.32, 0.07 + t.s * 0.035) * kt);
 if (c.night_roads !== false) for (const p of N.rpts) put(spr.road, p.x, p.y, 2.6, p.a * kr * 2.2);
 x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+}
+/* 5.65.0: Nacht 'funkeln' - Standbild: Lichtpunkte dort, wo das Satellitenbild nahe einem Ort bebaut ist (echte Ortsform), weicher Schein daraus,
+feine Hauptstrassen mit kleinen Autolichtern. Wird nur neu gezeichnet, wenn sich Ausschnitt oder Daten aendern; Helligkeit laeuft ueber opacity */
+_drawNightF() {
+const c = this._cfg, cv = this._cvN, map = this._map; if (!cv || !this._W) return;
+const nf = this._nf || 0, on = c.night_lights !== false && nf > 0.01;
+const d0 = new Date(), hh = d0.getHours() + d0.getMinutes() / 60, late = hh >= 0.5 && hh < 1.5 ? hh - 0.5 : hh >= 1.5 && hh < 4.5 ? 1 : hh >= 4.5 && hh < 5.5 ? 5.5 - hh : 0;
+cv.style.opacity = on ? Math.min(1, nf * Math.min(1.5, +c.night_brightness / 0.6) * (1 - 0.3 * late)).toFixed(3) : '0';
+if (!on) return;
+const W = this._W, H = this._H, z = map.getZoom(), N = this._nightPts(z), tl = map.containerPointToLayerPoint([0, 0]);
+if (!N) return;
+const org = map.project(map.containerPointToLatLng([0, 0]), z), vk = [z, Math.round(org.x), Math.round(org.y), W, H].join('|');
+const B = this._nB && this._nB.vk === vk ? this._nB : null;
+if (!B) this._builtLoad(vk, z, org, W, H);
+const key = [vk, tl.x, tl.y, cv.width, N.key, B ? 1 : 0, c.night_points, c.night_roads, c.night_glow, c.night_colors, c.night_town_level, c.night_road_level].join('|');
+if (key === this._nK) return;
+this._nK = key; LL.DomUtil.setPosition(cv, tl);
+let sd = 48271; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, nrm = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.2832 * rnd());
+const tk = Math.min(2, +c.night_town_level / 1.5), rk = Math.min(2.5, +c.night_road_level / 0.3), zs = Math.max(0.35, Math.min(2, 116 / N.mpp));
+/* Lichtpunkte [x, y, Staerke, Farbe]: aus der Bebauung, kleine Doerfer ohne erkannte Bebauung aus Lage und Einwohnerzahl */
+const pts = B ? B.pts.slice() : [], cs = 2, gw = Math.ceil(W / cs) + 64, gh = Math.ceil(H / cs) + 64, of = 32;
+const cnt = new Float32Array(Math.ceil(W / 8) * Math.ceil(H / 8)), cw = Math.ceil(W / 8), ch = Math.ceil(H / 8);
+for (const p of pts) cnt[Math.min(ch - 1, p[1] / 8 | 0) * cw + Math.min(cw - 1, p[0] / 8 | 0)]++;
+for (const t of N.towns) {
+const x = t.x - org.x, y = t.y - org.y; if (x < -60 || y < -60 || x > W + 60 || y > H + 60) continue;
+const pop = Math.max(150, Math.min(20000, Math.pow(t.s * 40, 2))), want = Math.sqrt(pop) * 0.75 * Math.min(1.4, Math.max(0.3, zs)), rr = Math.pow(pop, 0.4) * 0.117 * zs;
+let have = 0; const cx = x / 8 | 0, cy = y / 8 | 0, q = Math.max(1, Math.ceil(rr / 6));
+for (let j = cy - q; j <= cy + q; j++) for (let i = cx - q; i <= cx + q; i++) if (i >= 0 && j >= 0 && i < cw && j < ch) have += cnt[j * cw + i];
+const a = rnd() * 3.14;
+for (let k = Math.round(want - have); k > 0; k--) { const u = nrm() * rr * 1.5, v = nrm() * rr * 0.6; pts.push([x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a), 0.5 * Math.exp(nrm() * 0.5), rnd()]); }
+}
+/* weicher Schein auf grobem Raster */
+const G0 = new Float32Array(gw * gh);
+for (const p of pts) { const i = Math.floor(p[0] / cs) + of, j = Math.floor(p[1] / cs) + of; if (i >= 0 && j >= 0 && i < gw && j < gh) G0[j * gw + i] += Math.min(1.6, p[2]); }
+const blur = (src, r) => { let a = src, b = new Float32Array(a.length); const n = 2 * r + 1;
+for (let pass = 0; pass < 3; pass++) {
+const t = new Float32Array(a.length);
+for (let y = 0; y < gh; y++) { let s = 0; for (let x = -r; x < gw; x++) { if (x + r < gw) s += a[y * gw + x + r]; if (x - r - 1 >= 0) s -= a[y * gw + x - r - 1]; if (x >= 0) t[y * gw + x] = s / n; } }
+b = new Float32Array(a.length);
+for (let x = 0; x < gw; x++) { let s = 0; for (let y = -r; y < gh; y++) { if (y + r < gh) s += t[(y + r) * gw + x]; if (y - r - 1 >= 0) s -= t[(y - r - 1) * gw + x]; if (y >= 0) b[y * gw + x] = s / n; } }
+a = b;
+} return a; };
+const g1 = blur(G0, 1), g2 = blur(G0, 2), g3 = blur(G0, 5), g4 = blur(G0, 13);
+const at = (g, x, y) => { const i = Math.round(x / cs) + of, j = Math.round(y / cs) + of; return i < 0 || j < 0 || i >= gw || j >= gh ? 0 : g[j * gw + i]; };
+const x = cv.getContext('2d'), dpr = cv.width / W;
+x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
+x.fillStyle = 'rgb(7,8,13)'; x.fillRect(0, 0, cv.width, cv.height); /* leichte Grundaufhellung (vorher NASA-Bild) */
+x.setTransform(dpr, 0, 0, dpr, 0, 0); x.globalCompositeOperation = 'lighter'; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+if (c.night_glow !== false) {
+const gc = document.createElement('canvas'); gc.width = gw; gc.height = gh; const gx = gc.getContext('2d'), im = gx.createImageData(gw, gh), d = im.data;
+for (let i = 0; i < gw * gh; i++) {
+const near = (g1[i] * 0.20 + g2[i] * 0.20) * tk, far = (g3[i] * 0.30 + g4[i] * 0.24) * tk, v = 0.76 * (1 - Math.exp(-(near + far) * 1.15)); if (v < 0.003) continue;
+const h = Math.pow(Math.max(0, Math.min(1, (v - 0.36) / 0.5)), 1.3), w = near / (near + far + 1e-6), gg = 0.56 + 0.13 * w, bb = 0.21 + 0.07 * w, o = i * 4;
+d[o] = 255 * v; d[o + 1] = 255 * v * (gg + (0.84 - gg) * h); d[o + 2] = 255 * v * (bb + (0.54 - bb) * h); d[o + 3] = 255;
+}
+gx.putImageData(im, 0, 0); x.drawImage(gc, -of * cs, -of * cs, gw * cs, gh * cs);
+}
+const nearT = (px, py) => erSm(0.01, 0.3, at(g3, px, py) + at(g4, px, py));
+if (c.night_roads !== false && this._roads) {
+const rc = document.createElement('canvas'); rc.width = cv.width; rc.height = cv.height; const q = rc.getContext('2d'); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.lineCap = 'round'; q.lineJoin = 'round'; q.globalCompositeOperation = 'lighten';
+const L = Array.from({ length: 8 }, () => new Path2D()), used = new Set(), car = [];
+for (const [cl, f] of this._roads) {
+const cf = cl === 2 ? 1 : cl === 1 ? 0.85 : 0.65; let pv = null;
+for (let i = 0; i < f.length; i += 2) {
+const w = map.project([f[i], f[i + 1]], z), px = w.x - org.x, py = w.y - org.y;
+if (pv && Math.max(px, pv[0]) > -4 && Math.min(px, pv[0]) < W + 4 && Math.max(py, pv[1]) > -4 && Math.min(py, pv[1]) < H + 4) {
+const n = nearT((px + pv[0]) / 2, (py + pv[1]) / 2), b = Math.max(0, Math.min(7, Math.round(cf * (0.3 + 0.7 * n) * 7))); L[b].moveTo(pv[0], pv[1]); L[b].lineTo(px, py); used.add(b);
+const len = Math.hypot(px - pv[0], py - pv[1]); if (rnd() < len * 0.085 * cf * (0.4 + 0.6 * n)) { const t = rnd(); car.push([pv[0] + (px - pv[0]) * t, pv[1] + (py - pv[1]) * t, rnd() < 0.55]); }
+}
+pv = [px, py];
+}
+}
+for (const [wd, al] of [[3.6, 0.10], [2.2, 0.17], [0.9, 0.33]]) for (const b of [...used].sort()) { q.lineWidth = wd * Math.max(0.7, Math.min(1.5, zs)); const a = al * rk * (b / 7); q.strokeStyle = 'rgb(' + [255, 172, 80].map(v => Math.round(Math.min(255, v * a))).join(',') + ')'; q.stroke(L[b]); }
+x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(rc, 0, 0); rc.width = rc.height = 0; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+const cr = Math.min(1, rk) * 0.5; for (const [px, py, w] of car) { x.fillStyle = w ? 'rgba(255,228,178,' + cr + ')' : 'rgba(255,92,48,' + cr + ')'; x.beginPath(); x.arc(px, py, 0.55, 0, 7); x.fill(); }
+}
+if (c.night_points !== false) {
+const S = (this._nSp || (this._nSp = ['255,150,72', '255,178,98', '255,206,140'].map(k => { const s = document.createElement('canvas'); s.width = s.height = 16; const g = s.getContext('2d'), gr = g.createRadialGradient(8, 8, 0, 8, 8, 8); gr.addColorStop(0, 'rgba(' + k + ',1)'); gr.addColorStop(0.3, 'rgba(' + k + ',.6)'); gr.addColorStop(1, 'rgba(' + k + ',0)'); g.fillStyle = gr; g.fillRect(0, 0, 16, 16); return s; })));
+for (const p of pts) { const de = erSm(0.25, 0.9, at(g2, p[0], p[1])); x.globalAlpha = Math.min(0.8, p[2] * 0.5 * (1 - 0.78 * de) * Math.min(1.2, tk)); const r = 0.95 + 0.25 * Math.min(1.5, p[2]), sp = c.night_colors === false ? S[1] : S[p[3] < 0.4 ? 0 : p[3] < 0.75 ? 1 : 2]; x.drawImage(sp, p[0] - r, p[1] - r, 2 * r, 2 * r); }
+}
+x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+if (this._cvNt) this._cvNt.getContext('2d').clearRect(0, 0, this._cvNt.width, this._cvNt.height);
+}
+/* Bebauung aus dem Satellitenbild (Zoom 11): graue, mittelhelle Flaechen in der Naehe eines Ortes. Ergebnis je Ausschnitt einmal berechnet und fuer den
+Standard-Ausschnitt gemerkt (localStorage er_licht), damit die Lichter beim naechsten Oeffnen sofort da sind */
+async _builtLoad(vk, z, org, W, H) {
+if (this._nBl === vk || (this._nBf && this._nBf[0] === vk && Date.now() < this._nBf[1])) return;
+if (z < 9 || !this._places || !this._places.length) return;
+try { const k = JSON.parse(localStorage.getItem('er_licht') || 'null'); if (k && k.v === 1 && k.vk === vk && k.p.length) { const pts = []; for (let i = 0; i < k.p.length; i += 4) pts.push([k.p[i] / 10, k.p[i + 1] / 10, k.p[i + 2] / 100, k.p[i + 3] / 100]); this._nB = { vk, pts }; return; } } catch (e) {}
+this._nBl = vk;
+try {
+const Z = 11, sc = Math.pow(2, Z - z), x0 = Math.floor(org.x * sc / 256), x1 = Math.floor((org.x + W) * sc / 256), y0 = Math.floor(org.y * sc / 256), y1 = Math.floor((org.y + H) * sc / 256);
+const tiles = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) tiles.push([x, y]);
+if (tiles.length > 64) return;
+const w = Math.ceil(W * sc), h = Math.ceil(H * sc), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+const cx = cv.getContext('2d', { willReadFrequently: true }), ox = org.x * sc, oy = org.y * sc; let ok = 0;
+await erPool(tiles, 6, async t => { try { const im = await new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = rej; i.src = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + Z + '/' + t[1] + '/' + t[0]; }); cx.drawImage(im, Math.round(t[0] * 256 - ox), Math.round(t[1] * 256 - oy)); ok++; } catch (e) {} });
+if (ok < tiles.length) { this._nBf = [vk, Date.now() + 120000]; return; }
+const d = cx.getImageData(0, 0, w, h).data; cv.width = cv.height = 0; const n = w * h, m = new Float32Array(n);
+/* Naehe zu einem Ort, grob (Zelle 8 px) */
+const pw = Math.ceil(w / 8), ph = Math.ceil(h / 8), pr = new Float32Array(pw * ph), mpp = 156543.03 * Math.cos(this._home()[0] * Math.PI / 180) / Math.pow(2, Z);
+for (const p of this._places) {
+const q = this._map.project([p.lat, p.lng], Z), px = (q.x - ox) / 8, py = (q.y - oy) / 8, pop = p.pop > 0 ? p.pop : p.r === 3 ? 50000 : p.r === 2 ? 8000 : 500, R = (350 + 26 * Math.sqrt(Math.min(70000, pop))) / mpp / 8;
+for (let y = Math.max(0, Math.floor(py - R)); y <= Math.min(ph - 1, py + R); y++) for (let x = Math.max(0, Math.floor(px - R)); x <= Math.min(pw - 1, px + R); x++) { const v = 1 - erSm(0.65, 1, Math.hypot(x - px, y - py) / R); if (v > pr[y * pw + x]) pr[y * pw + x] = v; }
+}
+for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+const a = pr[(y >> 3) * pw + (x >> 3)]; if (a < 0.02) continue;
+const o = (y * w + x) * 4, k = (c) => (d[o + c] * 2 + d[o + c - 4] + d[o + c + 4] + d[o + c - w * 4] + d[o + c + w * 4]) / 1530;
+const R = k(0), Gr = k(1), Bl = k(2), mx = Math.max(R, Gr, Bl), mn = Math.min(R, Gr, Bl), br = (R + Gr + Bl) / 3, sat = (mx - mn) / (mx + 0.02);
+m[y * w + x] = a * (1 - erSm(0.26, 0.44, sat)) * erSm(0.22, 0.31, br) * (1 - erSm(0.72, 0.9, br));
+}
+/* Dichte grob, Einzelpixel (Felder, Wege) verwerfen */
+const q = 6, qw = Math.ceil(w / q), qh = Math.ceil(h / q), D = new Float32Array(qw * qh);
+for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = m[y * w + x]; if (v) D[(y / q | 0) * qw + (x / q | 0)] += v / (q * q); }
+const den = (x, y) => { let s = 0, c = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const xx = x + i, yy = y + j; if (xx >= 0 && yy >= 0 && xx < qw && yy < qh) { const g = i || j ? 1 : 2; s += D[yy * qw + xx] * g; c += g; } } return s / c; };
+let sd = 99991; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, nrm = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.2832 * rnd());
+const pts = [];
+for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = m[y * w + x]; if (!v) continue; const e = den(x / q | 0, y / q | 0), t = erSm(0.04, 0.16, e), dd = erSm(0.12, 0.5, e);
+if (rnd() < v * t * (0.28 + 0.24 * dd)) pts.push([(x + rnd()) / sc, (y + rnd()) / sc, Math.min(3, 0.72 * Math.exp(nrm() * 0.7) * (0.55 + 0.75 * dd)), rnd()]); }
+this._nB = { vk, pts };
+if (pts.length < 20000 && z === +this._cfg.zoom) try { const f = []; for (const p of pts) f.push(Math.round(p[0] * 10), Math.round(p[1] * 10), Math.round(p[2] * 100), Math.round(p[3] * 100)); localStorage.setItem('er_licht', JSON.stringify({ v: 1, vk, p: f })); } catch (e) {}
+} catch (e) { this._nBf = [vk, Date.now() + 120000]; } finally { this._nBl = null; }
 }
 _satDraw(force) {
 const map = this._map, cv = this._cvSat; if (!map || !cv || !this._W) return;
@@ -968,7 +1096,7 @@ const s = this._map.getSize(), dpr = Math.min(1.5, window.devicePixelRatio || 1)
 this._W = s.x; this._H = s.y; this._dpr = dpr;
 const tl = this._map.containerPointToLayerPoint([0, 0]);
 for (const c of [this._cvS, this._cvG, this._cvN, this._cvNt, this._cvL, this._cvY, this._cvM, this._cvC, this._cvI, this._cvR, this._cvRn, this._cvW, this._cvA, this._cvF, this._cvT]) {
-const wantW = Math.round(s.x * dpr), wantH = Math.round(s.y * dpr);
+const q = c === this._cvN && this._cfg.night_style !== 'alt' ? Math.min(2, window.devicePixelRatio || 1) : dpr, wantW = Math.round(s.x * q), wantH = Math.round(s.y * q);
 if (c.width !== wantW || c.height !== wantH) { c.width = wantW; c.height = wantH; }
 c.style.width = s.x + 'px'; c.style.height = s.y + 'px';
 LL.DomUtil.setPosition(c, tl);
@@ -1779,8 +1907,11 @@ const hm = this._home(), wh = this._wx ? this._wxAt2(hm[0], hm[1], Date.now()) :
 this._ovc = wh ? Math.max(0, Math.min(1, wh.l)) : 0;
 const sunny = c.sun_layer === false || c.sun_spots === false ? 0 : Math.max(0, Math.min(1, (se + 1) / 4)) * (wh && isFinite(wh.sd) ? wh.sd : 1 - this._ovc) * Math.min(1, +c.sun_strength);
 const wo = wh ? Math.max(wh.lo, wh.mi) : 0, cst = c.show_clouds === false ? 0 : Math.min(1, +c.cloud_strength * 1.6), dull = 1 - 0.2 * erSm(0.5, 1, wo) * cst;
-this.$('mw').style.setProperty('--er-bright', (c.map_brightness * (1 - 0.4 * nf) * (1 + 0.12 * sunny) * dull).toFixed(3));
-this.$('mw').style.setProperty('--er-satu', (c.map_saturation * (1 + 0.35 * sunny)).toFixed(3));
+/* 5.65.0: Tagwerte (day_*) gehen mit der Daemmerung weich in die Nachtwerte (map_*) ueber */
+const dn = (a, b) => +a + (+b - +a) * Math.max(0, Math.min(1, (2 - se) / 8));
+this.$('mw').style.setProperty('--er-bright', (dn(c.day_brightness, c.map_brightness * 0.6) * (1 + 0.1 * sunny) * dull).toFixed(3));
+this.$('mw').style.setProperty('--er-con', dn(c.day_contrast, c.map_contrast).toFixed(3));
+this.$('mw').style.setProperty('--er-satu', (dn(c.day_saturation, c.map_saturation) * (1 + 0.08 * sunny)).toFixed(3));
 }
 pm('Vorbereitung');
 this._drawLight(); pm('Lichtebene');
