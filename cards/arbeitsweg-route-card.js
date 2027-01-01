@@ -1,3 +1,4 @@
+// arbeitsweg-route-card v18 (01.01.2027): Zwischenorte dicht neben einer Nadel werden angezeigt, sobald der Punkt frei liegt.
 // arbeitsweg-route-card v17 (01.01.2027): Ansicht „Relief“ (Option relief: {bild, grenzen, orte, zuhause}) – festes Reliefbild, Route leuchtend darueber, Zeit im Bild, Umschalter darunter; liegt die Route ausserhalb des Bildes, erscheint die bisherige Leaflet-Karte.
 // arbeitsweg-route-card (30.11.2026): Groessen/Rundungen vereinheitlicht – Status-Pille Rundung 9.
 // arbeitsweg-route-card v15 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
@@ -523,7 +524,7 @@ text{font-size:11.5px;fill:#e4e0ff;paint-order:stroke;stroke:#231e40;stroke-widt
       const p = [t.lat, t.lon]; let m = 1e9, n = null;
       geo.forEach(q => { const d = distM(p, q); if (d < m) { m = d; n = q; } });
       if (!n || m > (t.naehe || 2000)) return;
-      const q = X(n); if (belegt.some(b => trifft([q[0] - 3, q[1] - 3, 6, 6], b))) return;
+      const q = X(n); if ([hx, wx, ...(frei ? [cx] : [])].some(z => Math.hypot(z[0] - q[0], z[1] - q[1]) < 19) || belegt.slice(frei ? 3 : 2).some(b => trifft([q[0] - 3, q[1] - 3, 6, 6], b))) return;
       if (setze(t.name, q, ORT)) namen += `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="3" fill="#fff"/>`;
     });
     const svg = sr.querySelector('.rt'), bild = sr.querySelector('.bild');
