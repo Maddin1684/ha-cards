@@ -1,0 +1,45 @@
+# Anstieg des Elmbachs in den letzten 12 Stunden – Stand 02.01.2027
+# Kommt per shell_command.paket_holen (name: pegel_anstieg) nach /config/packages/, danach template neu laden.
+# Zustand = aktueller Pegel minus Tiefststand der letzten 12 Stunden (aus der 5-Minuten-Statistik, läuft auch nach einem Neustart sofort).
+# Attribute: seit (letzter Zeitpunkt des Tiefststands), tief, hoch. Genutzt vom Wettertext (pegel_text, Datei 3).
+
+template:
+  - triggers:
+      - trigger: state
+        entity_id: sensor.elm_elmbach_pegelstand
+      - trigger: time_pattern
+        minutes: "/15"
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    conditions:
+      - "{{ is_number(states('sensor.elm_elmbach_pegelstand')) }}"
+    actions:
+      - action: recorder.get_statistics
+        continue_on_error: true
+        data:
+          statistic_ids:
+            - sensor.elm_elmbach_pegelstand
+          start_time: "{{ (now() - timedelta(hours=12)).isoformat() }}"
+          period: 5minute
+          types:
+            - min
+            - max
+        response_variable: stat
+      - variables:
+          werte: "{{ ((stat | default({})).get('statistics', {})).get('sensor.elm_elmbach_pegelstand', []) }}"
+          jetzt: "{{ states('sensor.elm_elmbach_pegelstand') | float(0) }}"
+          tief: "{{ ((werte | map(attribute='min') | list) + [jetzt]) | min }}"
+    sensor:
+      - name: Pegel Elmbach Anstieg
+        unique_id: pegel_elmbach_anstieg_paket
+        default_entity_id: sensor.pegel_elmbach_anstieg
+        icon: mdi:waves-arrow-up
+        unit_of_measurement: cm
+        state_class: measurement
+        state: "{{ (jetzt - tief) | round(0) | int }}"
+        attributes:
+          tief: "{{ tief }}"
+          hoch: "{{ ((werte | map(attribute='max') | list) + [jetzt]) | max }}"
+          seit: "{{ (werte | selectattr('min', 'equalto', tief) | map(attribute='end') | list + [now().isoformat()])[:-1] | last | default(now().isoformat()) }}"

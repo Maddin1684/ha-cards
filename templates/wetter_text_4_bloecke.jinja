@@ -1620,7 +1620,7 @@
 	  {% endif %}
 	{% endif %}
 	{# Elmbach und Feiertag (25.12.2026), falls noch nicht im Text #}
-	{% if pegel_text != '' and not (pg >= 50 or pg_steigt) %}{% set zs.l = zs.l + [pegel_text] %}{% endif %}
+	{% if pegel_text != '' and not (pg >= 50 or pg_steigt or pg_viel) %}{% set zs.l = zs.l + [pegel_text] %}{% endif %}
 	{% if feiertag_text != '' and feiertag_text | lower not in fl_out.text | lower %}{% set zs.l = zs.l + [feiertag_text] %}{% endif %}
 	{# c) Supermond (23.12.2026): kurzer Hinweis auch bei Wolken und in Blöcken ohne mond_text (z. B. Regen in Stunden). Ohne „heute“, gilt auch nach Mitternacht. #}
 	{% if mv_super and bs_unter and is_state('sensor.moon_api', 'up') and (state_attr('sensor.moon_api', 'moon_altitude') | float(-90)) >= 5
@@ -1641,7 +1641,7 @@
 	  {% set fl_o = rg_o %}
 	  {% set pf.l = pf.l + [[fl_o[sd.l[115] % (fl_o | count)], false]] %}
 	{% endif %}
-	{% if pegel_text != '' and (pg >= 50 or pg_steigt) %}{% set pf.l = pf.l + [[pegel_text, true]] %}{% endif %}
+	{% if pegel_text != '' and (pg >= 50 or pg_steigt or pg_viel) %}{% set pf.l = pf.l + [[pegel_text, true]] %}{% endif %}
 	{% for pf_satz, pf_muss in pf.l %}
 	  {% set pe = namespace(saetze=(fl_out.text[:-1] if fl_out.text[-1:] in ['.', '!', '?'] else fl_out.text).split('. ')) %}
 	  {% for bw_satz in [feiertag_text, sauna_text, druck_hoch_text, feucht_text, windstille_text, solar_text] if bw_satz != '' %}

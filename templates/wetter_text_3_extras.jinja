@@ -870,7 +870,24 @@
 	{% set pg = states('sensor.elm_elmbach_pegelstand') | float(0) %}
 	{% set pg_steigt = (states('sensor.pegelstand_statistik') | float(0)) >= 3 %}
 	{% set pg_cm = pg | round(0) | int %}
-	{% if pg >= 70 %}{% set pg_opts = ['Der Elmbach führt Hochwasser, der Pegel steht bei ' ~ pg_cm ~ ' cm'] %}
+	{# Starker Anstieg (02.01.2027, Martin: nicht immer, nur wenn es viel ist): ab 10 cm in höchstens 12 Stunden oder ab 5 cm, wenn er gerade schnell steigt
+	   (5 cm in rund 2 Stunden). Nur solange er nicht wieder fällt. Quelle sensor.pegel_elmbach_anstieg (Paket pegel_anstieg), „seit“ = letzter Tiefststand. #}
+	{% set pg_anst = states('sensor.pegel_elmbach_anstieg') | int(0) %}
+	{% set pg_trend = states('sensor.pegelstand_statistik') | float(0) %}
+	{% set pg_seit = state_attr('sensor.pegel_elmbach_anstieg', 'seit') | as_datetime(none) %}
+	{% set pg_viel = pg_seit is not none and (pg_anst >= 10 or (pg_anst >= 5 and pg_trend >= 5)) and pg_trend >= 0
+	   and pg >= (state_attr('sensor.pegel_elmbach_anstieg', 'hoch') | float(0)) - 1 %}
+	{% if pg_viel %}
+	  {% set pg_t = (pg_seit | as_local) + timedelta(minutes=30) %}
+	  {% set pg_ab = ('gestern ' if pg_t.date() < now().date() else '') ~ pg_t.hour ~ ' Uhr' %}
+	{% endif %}
+	{% if pg >= 70 and pg_viel %}{% set pg_opts = ['Der Elmbach führt Hochwasser, seit ' ~ pg_ab ~ ' ist er um ' ~ pg_anst ~ ' cm auf ' ~ pg_cm ~ ' cm gestiegen'] %}
+	{% elif pg >= 70 %}{% set pg_opts = ['Der Elmbach führt Hochwasser, der Pegel steht bei ' ~ pg_cm ~ ' cm'] %}
+	{% elif pg_viel %}{% set pg_opts = [
+	    'Der Elmbach ist seit ' ~ pg_ab ~ ' um ' ~ pg_anst ~ ' cm gestiegen, der Pegel steht bei ' ~ pg_cm ~ ' cm',
+	    'Der Elmbach ist seit ' ~ pg_ab ~ ' von ' ~ (pg_cm - pg_anst) ~ ' auf ' ~ pg_cm ~ ' cm gestiegen',
+	    'Im Elmbach steht das Wasser ' ~ pg_anst ~ ' cm höher als ' ~ ('gestern' if 'gestern' in pg_ab else 'noch') ~ ' um ' ~ pg_t.hour ~ ' Uhr',
+	    'Viel Wasser im Elmbach, seit ' ~ pg_ab ~ ' ist der Pegel um ' ~ pg_anst ~ ' cm auf ' ~ pg_cm ~ ' cm gestiegen'] %}
 	{% elif pg >= 50 %}{% set pg_opts = ['Der Elmbach ist stark angestiegen, der Pegel steht bei ' ~ pg_cm ~ ' cm', 'Viel Wasser im Elmbach, der Pegel steht bei ' ~ pg_cm ~ ' cm'] %}
 	{% elif pg >= 30 and pg_steigt %}{% set pg_opts = ['Der Elmbach steigt, der Pegel steht bei ' ~ pg_cm ~ ' cm'] %}
 	{% elif pg >= 30 %}{% set pg_opts = ['Der Elmbach führt mehr Wasser als sonst, ' ~ pg_cm ~ ' cm', 'Im Elmbach steht das Wasser höher als sonst, bei ' ~ pg_cm ~ ' cm'] %}
