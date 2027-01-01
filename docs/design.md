@@ -34,6 +34,8 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 - Quellen in `images/bg/`; nicht genutzte Alternativen: `elm-nebel.webp`, `elm-ort.webp`.
 - Neues Bild per Downloader (Unterordner `bg`) holen und `?v=` hochzählen.
 
+- Reliefkarte (`images/bg/karte-relief.webp`, in HA `/local/bg/`): festes Bild statt Kacheln, Gelände lila (`rgb(50,45,80)` → `rgb(20,17,38)`), Straßen zart hell, Seen blau, läuft unten ins Glas aus. Route 4,5 px mit weichem Leuchten: frei grün, zäh gelb, Stau/Sperrung rot, schon gefahren weiß 28 %; Auto-Nadel `#178a9e`. Umschalter unter der Karte, nie darauf.
+
 ## Zeilen und Schrift
 
 - Zeile wie Wetterstation: graue Box `rgba(118,118,128,.12)`, Radius `var(--kasten-rundung,18px)`, Höhe 44 px, Icon frei (ohne Kreis) in 40-px-Spalte.

@@ -1,3 +1,4 @@
+// arbeitsweg-route-card v17 (01.01.2027): Ansicht „Relief“ (Option relief: {bild, grenzen, orte, zuhause}) – festes Reliefbild, Route leuchtend darueber, Zeit im Bild, Umschalter darunter; liegt die Route ausserhalb des Bildes, erscheint die bisherige Leaflet-Karte.
 // arbeitsweg-route-card (30.11.2026): Groessen/Rundungen vereinheitlicht – Status-Pille Rundung 9.
 // arbeitsweg-route-card v15 (29.11.2026): visueller Editor (wichtigste Felder + Weitere Optionen).
 // arbeitsweg-route-card v14 – Option theme: auto|dark|light (Grundkarte erzwungen dunkel/hell)
@@ -8,12 +9,14 @@ const LOCAL = '/local/leaflet/';
 const txt = u => fetch(u).then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status)));
 const loadL = () => _lp || (_lp = import(LOCAL + 'leaflet-src.esm.js').catch(() => import(LJS)).catch(e => { _lp = null; throw e; }));
 const loadCss = () => _cp || (_cp = txt(LOCAL + 'leaflet.css').catch(() => txt(LCSS)).catch(e => { _cp = null; throw e; }));
-loadL().catch(() => {}); loadCss().catch(() => {});   // sofort vorladen, nicht erst beim ersten Kartenaufbau
-const CACHE = {};
+const CACHE = {}, LAUF = {};
 const GREEN = '#30d158', YELLOW = '#ffd60a', ORANGE = '#ff9f0a', RED = '#ff453a', BLUE = '#0a84ff';
 const delayColor = s => s < 120 ? GREEN : s < 480 ? YELLOW : RED;
 const secColor = m => ['#8e8e93', YELLOW, ORANGE, RED, '#b00020'][m] || ORANGE;
 const CAT = { JAM: 'Stau', ROAD_WORK: 'Baustelle', ROAD_CLOSURE: 'Sperrung', OTHER: 'Störung' };
+const PFAD = { haus: 'M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z',
+  arbeit: 'M10,2H14A2,2 0 0,1 16,4V6H20A2,2 0 0,1 22,8V19A2,2 0 0,1 20,21H4C2.89,21 2,20.1 2,19V8C2,6.89 2.89,6 4,6H8V4C8,2.89 8.89,2 10,2M14,6V4H10V6H14Z',
+  auto: 'M5,11L6.5,6.5H17.5L19,11M17.5,16A1.5,1.5 0 0,1 16,14.5A1.5,1.5 0 0,1 17.5,13A1.5,1.5 0 0,1 19,14.5A1.5,1.5 0 0,1 17.5,16M6.5,16A1.5,1.5 0 0,1 5,14.5A1.5,1.5 0 0,1 6.5,13A1.5,1.5 0 0,1 8,14.5A1.5,1.5 0 0,1 6.5,16M18.92,6C18.72,5.42 18.16,5 17.5,5H6.5C5.84,5 5.28,5.42 5.08,6L3,12V20A1,1 0 0,0 4,21H5A1,1 0 0,0 6,20V19H18V20A1,1 0 0,0 19,21H20A1,1 0 0,0 21,20V12L18.92,6Z' };
 const today = () => new Date().toDateString();
 const hhmm = d => d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 const distM = (a, b) => { const dx = (a[1] - b[1]) * 71500, dy = (a[0] - b[0]) * 111320; return Math.sqrt(dx * dx + dy * dy); };
@@ -27,6 +30,7 @@ class ArbeitswegRouteCard extends HTMLElement {
     if (!c || !c.api_key) throw new Error('api_key fehlt');
     this._c = Object.assign({ home: 'zone.home', car: null, start_from_car: true, direction: 'auto',
       switch_hour: 12, refresh: 600, height: 480, map_type: 'map', theme: 'auto' }, c);
+    if (!this._c.relief) { loadL().catch(() => {}); loadCss().catch(() => {}); }   // sofort vorladen, nicht erst beim ersten Kartenaufbau
     this._works = c.works || [{ zone: c.work || 'zone.arbeit', name: 'Arbeit', days: [1, 2, 3, 4, 5] }];
   }
   getCardSize() { return 8; }
@@ -39,6 +43,7 @@ class ArbeitswegRouteCard extends HTMLElement {
   }
   set hass(h) {
     this._hass = h;
+    if (this._c.relief) { this._rHass(); return; }
     if (!this._built) { this._build(); return; }
     const dark = this._isDark(h);
     if (this._map && dark !== this._dark) { this._dark = dark; this._setBase(); }
@@ -67,6 +72,12 @@ class ArbeitswegRouteCard extends HTMLElement {
     }, 2500);
   }
   connectedCallback() {
+    if (this._c && this._c.relief) {
+      if (!this._vis) document.addEventListener('visibilitychange', this._vis = () => { if (!document.hidden && this._built) this._rLoad(false); });
+      if (!this._timer) this._timer = setInterval(() => { if (!document.hidden) this._rLoad(true); }, this._c.refresh * 1000);
+      if (this._built) this._rLoad(false);
+      return;
+    }
     if (this._map) requestAnimationFrame(() => requestAnimationFrame(() => {
       if (!this._map) return;
       this._map.invalidateSize(); this._kickN = 0; this._kick();
@@ -74,7 +85,10 @@ class ArbeitswegRouteCard extends HTMLElement {
     }));
     if (!this._timer && this._c) this._timer = setInterval(() => this._load(true), this._c.refresh * 1000);
   }
-  disconnectedCallback() { clearInterval(this._timer); this._timer = null; }
+  disconnectedCallback() {
+    clearInterval(this._timer); this._timer = null;
+    if (this._vis) { document.removeEventListener('visibilitychange', this._vis); this._vis = null; }
+  }
 
   _pos(id) {
     const s = id && this._hass && this._hass.states[id];
@@ -97,7 +111,7 @@ class ArbeitswegRouteCard extends HTMLElement {
         const a = list[i].a || list[i].attributes || {};
         if (a.latitude != null) {
           const t = list[i].lu ? list[i].lu * 1000 : Date.parse(list[i].last_updated || '') || Date.now();
-          ls.set('carpos', { p: [a.latitude, a.longitude], t }); this._markers(true); return;
+          ls.set('carpos', { p: [a.latitude, a.longitude], t }); if (this._c.relief) this._rDraw(); else this._markers(true); return;
         }
       }
     } catch (e) {}
@@ -258,6 +272,17 @@ button.on{background:#fff;color:#000;font-weight:600}
     if (c) this._carMarker(c).addTo(this._pinLayer);
     else if (cl) this._carMarker(cl.p, true).addTo(this._pinLayer);
   }
+  async _fetchRoute(a, b) {
+    const url = `https://api.tomtom.com/routing/1/calculateRoute/${a[0]},${a[1]}:${b[0]},${b[1]}/json` +
+      `?key=${this._c.api_key}&traffic=true&travelMode=car&routeType=fastest&sectionType=traffic`;
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 15000);
+    let res;
+    try { res = await fetch(url, { signal: ctl.signal, cache: 'no-store' }); }
+    catch (e) { throw new Error(e.name === 'AbortError' ? 'Zeitüberschreitung' : 'Netzwerk: ' + e.message); }
+    finally { clearTimeout(to); }
+    if (!res.ok) { let m = ''; try { m = (await res.json()).detailedError?.message || ''; } catch (e) {} throw new Error('HTTP ' + res.status + (m ? ' – ' + m : '')); }
+    return res.json();
+  }
   async _load(force) {
     if (!this._map) return;
     const seq = this._seq = (this._seq || 0) + 1;
@@ -277,15 +302,7 @@ button.on{background:#fff;color:#000;font-weight:600}
       if (!force && c && Date.now() - c.t < this._c.refresh * 1000) data = c.data;
       else {
         const t = this._info.querySelector('.t'); if (t) t.textContent = 'Aktualisiere…';
-        const url = `https://api.tomtom.com/routing/1/calculateRoute/${a[0]},${a[1]}:${b[0]},${b[1]}/json` +
-          `?key=${this._c.api_key}&traffic=true&travelMode=car&routeType=fastest&sectionType=traffic`;
-        const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 15000);
-        let res;
-        try { res = await fetch(url, { signal: ctl.signal, cache: 'no-store' }); }
-        catch (e) { throw new Error(e.name === 'AbortError' ? 'Zeitüberschreitung' : 'Netzwerk: ' + e.message); }
-        finally { clearTimeout(to); }
-        if (!res.ok) { let m = ''; try { m = (await res.json()).detailedError?.message || ''; } catch (e) {} throw new Error('HTTP ' + res.status + (m ? ' – ' + m : '')); }
-        data = await res.json();
+        data = await this._fetchRoute(a, b);
         CACHE[key] = { t: Date.now(), data };
         this._lastFetch = Date.now();
       }
@@ -332,6 +349,208 @@ button.on{background:#fff;color:#000;font-weight:600}
 <div class="row"><span class="m">${min} min</span><span class="d" style="background:${col}">${dm > 0 ? '+' + dm + ' min' : 'frei'}</span></div>
 <div class="s">${km} km · an ${hhmm(new Date(Date.now() + sm.travelTimeInSeconds * 1000))} · Stand ${hhmm(new Date())}</div>
 ${evs.length ? `<div class="ev">${evs.slice(0, 3).join(' · ')}</div>` : ''}`;
+  }
+  // ---------- Ansicht „Relief“ (seit 01.01.2027) ----------
+  // relief: { bild, grenzen: [x0, y0, x1, y1] in EPSG:3857, zuhause: Name, orte: [{ name, lat, lon }] }
+  _rHass() {
+    if (!this._built) { this._rBuild(); return; }
+    if (this._alt) this._alt.hass = this._hass;
+    const car = this._carPos(), sig = [this._c.home, this._c.car, ...this._works.map(w => w.zone)].map(id => (this._pos(id) || []).join()).join('|') +
+      '|' + this._dirNow() + this._workIdx();
+    if (sig === this._rSig) return;
+    const alt = this._rSig; this._rSig = sig;
+    if (alt == null) return;
+    const o = this._lastOrigin;
+    // neue Richtung/Ziel oder Standort neu bekannt: gleich neu; faehrt das Auto, hoechstens alle 2 Minuten
+    const ziel = this._rR && (this._rR.dir !== this._dirNow() || this._rR.wi !== this._workIdx());
+    if (ziel || (car && o && distM(car, o) > 400 && Date.now() - (this._lastFetch || 0) > 120000)) this._rLoad(!ziel);
+    else this._rDraw();
+  }
+  _rBuild() {
+    this._built = true;
+    const r = this.attachShadow({ mode: 'open' }), esc = this._esc;
+    r.innerHTML = `<style>
+:host{display:block}
+ha-card{overflow:hidden;position:relative;height:${this._c.height}px;display:flex;flex-direction:column;box-sizing:border-box;color:var(--primary-text-color,#fff)}
+.k{position:relative;flex:1;min-height:0;overflow:hidden}
+.k svg{display:block;position:absolute;inset:0;width:100%;height:100%}
+.bild{-webkit-mask-image:linear-gradient(#000 62%,transparent 98%);mask-image:linear-gradient(#000 62%,transparent 98%)}
+text{font-size:11.5px;fill:#e4e0ff;paint-order:stroke;stroke:#231e40;stroke-width:3px;stroke-linejoin:round}
+.in{position:absolute;left:16px;right:16px;bottom:8px}
+.z{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.z>*{min-width:0}.re{text-align:right;flex:0 0 auto;font-size:14px}
+.g{font-size:12px;color:var(--secondary-text-color,rgba(255,255,255,.65));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi{font-size:34px;font-weight:600;line-height:1.1;letter-spacing:-.02em;white-space:nowrap}
+.mi small{font-size:16px;font-weight:500;letter-spacing:0}
+.tg{display:inline-block;padding:3px 9px;border-radius:10px;font-size:12px;font-weight:600;white-space:nowrap;margin-bottom:5px}
+.zl{margin-top:4px}.q{flex:0 0 auto;font-size:10px;opacity:.6}
+.us{display:grid;gap:8px;padding:4px 14px 14px}
+.seg{display:flex;position:relative;isolation:isolate;touch-action:pan-y;background:rgba(118,118,128,.2);border-radius:var(--kasten-rundung,18px)}
+.seg button{flex:1;min-width:0;border:0;background:none;color:var(--secondary-text-color,rgba(255,255,255,.65));font:inherit;font-size:13px;line-height:18px;padding:9px 6px;
+ border-radius:var(--kasten-rundung,18px);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-tap-highlight-color:transparent}
+.seg button.on{background:var(--auswahl-pille,rgba(255,255,255,.2));color:var(--primary-text-color,#fff)}
+</style>
+<ha-card><div class="k"><svg class="bild" aria-hidden="true"></svg><svg class="rt" aria-hidden="true"></svg>
+<div class="in"><div class="z"><div><div class="g t">Lade Route…</div><div class="mi"><span class="mn">–</span> <small>Min.</small></div></div><div class="re"></div></div>
+<div class="z zl"><span class="g li">&nbsp;</span><span class="q">© Esri, TomTom</span></div></div></div>
+<div class="us">${this._works.length > 1 ? `<div class="seg">${this._works.map((w, i) => `<button class="w" data-w="${i}">${esc(w.name)}</button>`).join('')}</div>` : ''}
+<div class="seg"><button class="d" data-d="hin">Zur Arbeit</button><button class="d" data-d="zurueck">Nach Hause</button></div></div></ha-card>`;
+    r.querySelectorAll('.w').forEach(b => b.addEventListener('click', () => { ls.set('work', { day: today(), v: +b.dataset.w }); this._rLoad(false); }));
+    r.querySelectorAll('.d').forEach(b => b.addEventListener('click', () => { ls.set('dir', { day: today(), v: b.dataset.d }); this._rLoad(false); }));
+    new ResizeObserver(() => { const k = r.querySelector('.k'), s = k.offsetWidth + 'x' + k.offsetHeight; if (k.offsetWidth && s !== this._rSize) { this._rSize = s; this._rDraw(); } }).observe(r.querySelector('.k'));
+    this._rHass();
+    this._rLoad(false);
+    this.connectedCallback();
+    this._seedCarPos();
+  }
+  _esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+  async _rLoad(force) {
+    const seq = this._seq = (this._seq || 0) + 1, sr = this.shadowRoot;
+    const dir = this._dirNow(), wi = this._workIdx(), work = this._works[wi];
+    sr.querySelectorAll('.d').forEach(b => b.classList.toggle('on', b.dataset.d === dir));
+    sr.querySelectorAll('.w').forEach(b => b.classList.toggle('on', +b.dataset.w === wi));
+    const h = this._pos(this._c.home), w = this._pos(work.zone), car = this._carPos();
+    if (!h || !w) { this._rErr('Zone Zuhause/Arbeit fehlt'); return; }
+    const b = dir === 'hin' ? w : h, von = dir === 'hin' ? h : w;
+    // steht das Auto schon am Ziel, zaehlt der ganze Weg vom anderen Ende
+    const fromCar = !!(car && this._c.start_from_car && distM(car, b) >= 300), a = fromCar ? car : von;
+    const unterwegs = fromCar && distM(car, von) >= 300;
+    const key = `${wi}_${dir}_${a[0].toFixed(3)},${a[1].toFixed(3)}`, c = CACHE[key];
+    try {
+      let e = c;
+      if (force || !c || Date.now() - c.t >= this._c.refresh * 1000) {
+        if (!c && this._rR && (this._rR.dir !== dir || this._rR.wi !== wi)) sr.querySelector('.t').textContent = 'Lade Route…';
+        this._lastFetch = Date.now();
+        const lz = LAUF[key] || (LAUF[key] = this._fetchRoute(a, b).finally(() => { delete LAUF[key]; }));   // nie doppelt abfragen
+        e = CACHE[key] = { data: await lz, t: Date.now() };
+      }
+      if (seq !== this._seq) return;
+      const route = e.data.routes && e.data.routes[0];
+      if (!route) throw new Error('Keine Route gefunden');
+      this._lastOrigin = a;
+      const pts = route.legs.flatMap(l => l.points.map(p => [p.latitude, p.longitude]));
+      this._rR = { dir, wi, work, a, b, fromCar, unterwegs, route, pts, t: e.t, err: '' };
+        this._rDraw();
+      // ganzer Weg (grau) fuer den schon gefahrenen Teil, einmal je Sitzung und Arbeitsort
+      if (unterwegs) {
+        const gk = 'ganz_' + wi;
+        if (!CACHE[gk]) {
+          CACHE[gk] = { pts: null };
+          const g = await this._fetchRoute(h, w).catch(() => null), gr = g && g.routes && g.routes[0];
+          if (gr) { CACHE[gk].pts = gr.legs.flatMap(l => l.points.map(p => [p.latitude, p.longitude])); this._rDraw(); } else delete CACHE[gk];
+        }
+      }
+    } catch (e) {
+      if (seq === this._seq) this._rErr(e.message || String(e));
+    }
+  }
+  _rErr(m) {
+    const R = this._rR;
+    if (R && R.dir === this._dirNow() && R.wi === this._workIdx()) { R.err = m; this._rDraw(); return; }   // letzte Route stehen lassen
+    this._rR = null; this._rDraw();
+    const q = s => this.shadowRoot.querySelector(s);
+    q('.t').textContent = 'Route nicht verfügbar'; q('.mn').textContent = '–'; q('.re').innerHTML = ''; q('.li').textContent = m;
+  }
+  _rXY(p) { return [p[1] * 111319.49079, 6378137 * Math.log(Math.tan(Math.PI / 4 + p[0] * Math.PI / 360))]; }
+  // Auto ausserhalb des Bildes: bisherige Karte statt Relief
+  _rAlt(an) {
+    const card = this.shadowRoot.querySelector('ha-card');
+    if (an && !this._alt) {
+      this._alt = document.createElement('arbeitsweg-route-card');
+      this._alt.setConfig(Object.assign({}, this._c, { relief: null }));
+      this._alt.hass = this._hass;
+      this.shadowRoot.appendChild(this._alt);
+    } else if (!an && this._alt) { this._alt.remove(); this._alt = null; }
+    card.style.display = an ? 'none' : '';
+  }
+  _rDraw() {
+    const sr = this.shadowRoot; if (!sr) return;
+    const esc = this._esc, k = sr.querySelector('.k'), R = this._rR, o = this._c.relief, g = o.grenzen;
+    const H = this._pos(this._c.home), work = R ? R.work : this._works[this._workIdx()], wp = this._pos(work.zone);
+    if (!H || !wp) return;
+    const car = this._carPos(), cl = !car && this._carLast(), ganz = (R && R.unterwegs && CACHE['ganz_' + R.wi] && CACHE['ganz_' + R.wi].pts) || [];
+    const pts = R ? R.pts : [], alle = [H, wp, ...pts, ...ganz].map(p => this._rXY(p));
+    const xs = alle.map(p => p[0]), ys = alle.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const raus = x0 < g[0] || x1 > g[2] || y0 < g[1] || y1 > g[3];
+    this._rAlt(raus); if (raus) return;
+    const W = k.offsetWidth, Ho = k.offsetHeight; if (!W || !Ho) return;
+    // Route einpassen: oben Platz fuer Namen, unten fuer die Zeit; Bild muss die Flaeche immer fuellen
+    const P = [62, 48, 116, 48], bw = g[2] - g[0], bh = g[3] - g[1], fx = W - P[1] - P[3], fy = Ho - P[0] - P[2];
+    const s = Math.max(Math.min(fx / (x1 - x0 || 1), fy / (y1 - y0 || 1), 1.6 * 980 / bw), W / bw, Ho / bh);
+    let ox = P[3] + fx / 2 - ((x0 + x1) / 2 - g[0]) * s, oy = P[0] + fy / 2 - (g[3] - (y0 + y1) / 2) * s;
+    ox = Math.min(0, Math.max(W - bw * s, ox)); oy = Math.min(0, Math.max(Ho - bh * s, oy));
+    const X = p => { const q = this._rXY(p); return [ox + (q[0] - g[0]) * s, oy + (g[3] - q[1]) * s]; };
+    const weg = a => { let l = null; const d = []; a.forEach((q, i) => { if (!l || i === a.length - 1 || Math.hypot(q[0] - l[0], q[1] - l[1]) > 1.2) { d.push(q[0].toFixed(1) + ' ' + q[1].toFixed(1)); l = q; } }); return 'M' + d.join('L'); };
+    const ln = (d, c, w, x = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
+    const px = pts.map(X), teile = [];
+    let linie = '', glanz = '';
+    if (ganz.length) linie += ln(weg(ganz.map(X)), '#fff', 4.5, 'opacity=".28"');
+    if (R) {
+      const d = weg(px); glanz += ln(d, GREEN, 8.5, 'opacity=".55"'); linie += ln(d, GREEN, 4.5);
+      (R.route.sections || []).filter(x => x.sectionType === 'TRAFFIC').forEach(x => {
+        const seg = px.slice(x.startPointIndex, x.endPointIndex + 1); if (seg.length < 2) return;
+        const zu = x.simpleCategory === 'ROAD_CLOSURE', c = zu || x.magnitudeOfDelay >= 2 ? RED : YELLOW, e = weg(seg);
+        glanz += ln(e, c, 10.5, 'opacity=".8"'); linie += ln(e, c, 5.5, zu ? 'stroke-dasharray="1 9"' : '');
+        teile.push({ n: CAT[x.simpleCategory] || 'Störung', s: x.delayInSeconds || 0, p: pts[Math.round((x.startPointIndex + x.endPointIndex) / 2)] });
+      });
+    }
+    // Nadeln: steht das Auto an einem Ende, ersetzt es dort das Symbol
+    const nd = (p, icon, bg, r = 14, x = '') => `<g ${x}><circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${bg}" stroke="#fff" stroke-width="1.5"/><path fill="#fff" d="${icon}" transform="translate(${p[0] - r * .62} ${p[1] - r * .62}) scale(${r * 1.24 / 24})"/></g>`;
+    const CY = '#178a9e', hx = X(H), wx = X(wp), cp = car || (cl && cl.p), cx = cp && X(cp);
+    const anH = car && distM(car, H) < 300, anW = car && distM(car, wp) < 300, frei = cx && !anH && !anW && cx[0] > 0 && cx[0] < W && cx[1] > 0 && cx[1] < Ho - 90;
+    const pins = nd(hx, anH ? PFAD.auto : PFAD.haus, anH ? CY : '#249c43') + nd(wx, anW ? PFAD.auto : PFAD.arbeit, anW ? CY : '#5c5680')
+      + (frei ? nd(cx, PFAD.auto, CY, 16, car ? '' : 'opacity=".6"') : '');
+    // Ortsnamen: freie Seite suchen
+    const belegt = [[hx[0] - 17, hx[1] - 17, 34, 34], [wx[0] - 17, wx[1] - 17, 34, 34]]; if (frei) belegt.push([cx[0] - 19, cx[1] - 19, 38, 38]);
+    const trifft = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+    const alleX = px.concat(ganz.map(X));
+    let namen = '';
+    const setze = (n, p, lagen) => {
+      const w = n.length * 6.1 + 4; let best = null;
+      lagen.forEach(([dx, dy, an], i) => {
+        const bx = p[0] + dx - (an === 'end' ? w : an === 'middle' ? w / 2 : 0), box = [bx, p[1] + dy - 10, w, 14];
+        if (bx < 4 || bx + w > W - 4 || box[1] < 4 || box[1] > Ho - 100 || belegt.some(b => trifft(box, b))) return;
+        const k = i + alleX.reduce((z, q) => z + (trifft([q[0] - 1, q[1] - 1, 2, 2], box) ? 3 : 0), 0);
+        if (!best || k < best.k) best = { k, box, x: p[0] + dx, y: p[1] + dy, an };
+      });
+      if (!best) return false;
+      belegt.push(best.box); namen += `<text x="${best.x.toFixed(1)}" y="${best.y.toFixed(1)}" text-anchor="${best.an}">${esc(n)}</text>`; return true;
+    };
+    const ENDE = [[0, -21, 'middle'], [0, 31, 'middle'], [21, 4, 'start'], [-21, 4, 'end']], ORT = [[9, 15, 'start'], [-8, -7, 'end'], [9, -7, 'start'], [-8, 15, 'end']];
+    setze(o.zuhause || 'Zuhause', hx, ENDE); setze(work.name, wx, ENDE);
+    const geo = ganz.length ? ganz : pts;
+    (o.orte || []).forEach(t => {
+      const p = [t.lat, t.lon]; let m = 1e9, n = null;
+      geo.forEach(q => { const d = distM(p, q); if (d < m) { m = d; n = q; } });
+      if (!n || m > (t.naehe || 2000)) return;
+      const q = X(n); if (belegt.some(b => trifft([q[0] - 3, q[1] - 3, 6, 6], b))) return;
+      if (setze(t.name, q, ORT)) namen += `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="3" fill="#fff"/>`;
+    });
+    const svg = sr.querySelector('.rt'), bild = sr.querySelector('.bild');
+    bild.setAttribute('viewBox', `0 0 ${W} ${Ho}`);
+    const bs = `<image href="${esc(o.bild)}" x="${ox.toFixed(1)}" y="${oy.toFixed(1)}" width="${(bw * s).toFixed(1)}" height="${(bh * s).toFixed(1)}" preserveAspectRatio="none"/>`;
+    if (this._bs !== bs) { this._bs = bs; bild.innerHTML = bs; }   // Bild nur bei neuem Ausschnitt neu setzen
+    svg.setAttribute('viewBox', `0 0 ${W} ${Ho}`);
+    svg.innerHTML = `<defs><filter id="gl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter></defs>`
+      + `<g filter="url(#gl)">${glanz}</g>${linie}${namen}${pins}`;
+    if (!R) return;
+    // Texte
+    const q = x => sr.querySelector(x), sm = R.route.summary, dm = Math.round((sm.trafficDelayInSeconds || 0) / 60);
+    const sek = sm.travelTimeInSeconds, farbe = delayColor(dm < 1 ? 0 : sm.trafficDelayInSeconds), hell = farbe === RED ? '#ff8a82' : farbe;
+    const von = R.unterwegs ? 'ab Enyaq' : R.dir === 'hin' ? 'ab Zuhause' : 'ab Arbeit';
+    q('.t').textContent = `${R.dir === 'hin' ? 'Nach ' + work.name : 'Nach Hause'} · ${von}`;
+    const mn = q('.mn'), neu = String(Math.round(sek / 60));
+    if (mn.textContent !== neu) { const rl = window.__rolle && window.__rolle(mn); mn.textContent = neu; if (rl) rl(); }
+    q('.re').innerHTML = `<span class="tg" style="background:${farbe}33;color:${hell}">${dm > 0 ? '+' + dm + ' Min.' : 'frei'}</span><div>an ${hhmm(new Date(R.t + sek * 1000))} Uhr</div>`;
+    let lage = 'Keine Störungen';
+    if (teile.length) {
+      const t = teile.sort((a, b) => b.s - a.s)[0];
+      const nah = [...(o.orte || []).map(x => ({ n: x.name, d: distM([x.lat, x.lon], t.p) })), { n: o.zuhause || 'Zuhause', d: distM(H, t.p) }, { n: work.name, d: distM(wp, t.p) }].sort((a, b) => a.d - b.d)[0];
+      lage = t.n + (nah.d < 6000 ? ' bei ' + nah.n : '') + (teile.length > 1 ? ` (+${teile.length - 1})` : '');
+    }
+    if (R.err) lage = `Stand ${hhmm(new Date(R.t))} Uhr, gerade nicht abrufbar`;
+    else if (!car && this._c.car && !teile.length) lage = 'Enyaq-Standort unbekannt';
+    q('.li').textContent = `${(sm.lengthInMeters / 1000).toFixed(1).replace('.', ',')} km · ${lage}`;
   }
 }
 if (!customElements.get('arbeitsweg-route-card')) customElements.define('arbeitsweg-route-card', ArbeitswegRouteCard);
