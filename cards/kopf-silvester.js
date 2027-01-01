@@ -1,3 +1,4 @@
+// kopf-silvester v1.15 (01.01.2027): 6 s da statt 8 s, 10 s weg
 // kopf-silvester v1.14 (01.01.2027): kurzes Runter- und Hochscrollen zaehlte als weggewischt (2 Min. Ruhe) – jetzt kommt der Gruss nach 3 s wieder; wirklich weggewischt oder angetippt = 30 s Ruhe
 // kopf-silvester v1.13 (01.01.2027): beim Runterscrollen schiebt der Gruss sofort weg (Bereichsname steht da, Feuerwerk laeuft weiter), oben kommt er wieder
 // kopf-silvester v1.12 (01.01.2027): Neujahrsgruss schiebt wie der Countdown herein und hinaus (8 s da, 10 s weg; bis 0:15 steht er), das Feuerwerk laeuft dabei hinter den Seiten weiter
@@ -103,7 +104,7 @@
   const frueh = (L) => L.seit < 9e5; // erste Viertelstunde steht der Gruss, danach im Wechsel wie der Countdown
   const laufend = () => { const L = lage(); return L.ph === 'minute' ? { ...teil('silvester:min', `Gleich ist ${L.jahr}`, 'Countdown'), bleibt: true } : L.ph === 'neu' ? { ...teil(frueh(L) ? 'silvester:neu' : 'silvester:neutag', 'Frohes neues Jahr', String(L.jahr)), szk: 'silvester:neu', immer: true, ...(frueh(L) ? { bleibt: true } : { still: true }) } : L.ph === 'lauf' ? { ...teil('silvester:tag', `Countdown bis ${L.jahr}`, ''), still: true } : null; };
   // beim Oeffnen sofort, dann im Wechsel: AN sichtbar, AUS weg. Wer ihn wegwischt/antippt, hat 2 Min. Ruhe; wer die Kapsel gerade benutzt, wird nicht gestoert
-  const AN = 8000, AUS = 1e4; let bis = 0, naechste = 0, griff = 0, auf = Date.now(), ph = null; document.addEventListener('visibilitychange', () => { if (!document.hidden) { auf = Date.now(); naechste = 0; } });
+  const AN = 6000, AUS = 1e4; let bis = 0, naechste = 0, griff = 0, auf = Date.now(), ph = null; document.addEventListener('visibilitychange', () => { if (!document.hidden) { auf = Date.now(); naechste = 0; } });
   addEventListener('pointerdown', (e) => { if (e.composedPath().some((q) => q.localName === 'kopf-leiste')) griff = Date.now(), naechste = Math.max(naechste, Date.now() + AN); }, true);
   const takt = () => { const L = lage(), K = window.__kopfLeiste, I = window.__kopfInhalte, neu = L.ph === 'neu', q = L.ph + (neu && frueh(L) ? '0' : ''); if (q !== ph && I && I.neu) { ph = q; I.neu(); } if (neu ? frueh(L) || L.seit > 86388e3 : L.ph !== 'lauf' || L.rest < 62e3) return; if (document.hidden || !K || !K.frei) return; if (K.unten && K.unten()) { bis = 0; naechste = Date.now() + 1500; return; }
     const j = Date.now(), da = !!K.zeigt && K.zeigt().startsWith('silvester'); if (bis) { if (!da && j < bis - 600) { naechste = j + (j - griff < 2500 ? 3e4 : 3000); bis = 0; } else if (j < bis) return; else bis = 0; }
