@@ -1,3 +1,4 @@
+// nachtbericht-card v0.62 (01.01.2027): Pegel Elmbach – Höchststand und Anstieg bei den Kennzahlen; im Zeitstrahl bei schnellem Anstieg (ab 3 cm/h) und beim Überschreiten von 30/50/70 cm
 // nachtbericht-card v0.61 (31.12.2026): gesehener Nachtbericht kommt beim Aufwachen der App nicht mehr kurz wieder
 // nachtbericht-card v0.60 (29.12.2026): Mond, Sternenhimmel und gesehen() auch fuer die Kopf-Kapsel (ersetzt dort das Banner)
 // nachtbericht-card v0.59 (29.12.2026): Neue Zeile „Nachtlänge“ (Sonnenuntergang bis -aufgang, am Standort berechnet), darunter wie viel kürzer/länger als gestern
@@ -69,7 +70,7 @@
   const ORDNER = 'media-source://media_source/local/zeitraffer/videos';
   const FPS = 15;
   const D = { ki_todo: 'todo.kamera_ki', aussen: 'sensor.wohnen_wohnen_wohnen_aussen_temperature', regen: 'sensor.gw1100a_v2_2_5_total_rain',
-    boe: 'sensor.gw1100a_v2_2_5_wind_gust', wasser: 'sensor.wasseruhr_liter', strom: 'sensor.stromverbrauch', einsatz: 'input_boolean.einsatz_feuerwehr', alarm: 'alarm_control_panel.alarmo', rauch: 'binary_sensor.rauchmelder',
+    boe: 'sensor.gw1100a_v2_2_5_wind_gust', pegel: 'sensor.elm_elmbach_pegelstand', wasser: 'sensor.wasseruhr_liter', strom: 'sensor.stromverbrauch', einsatz: 'input_boolean.einsatz_feuerwehr', alarm: 'alarm_control_panel.alarmo', rauch: 'binary_sensor.rauchmelder',
     mond_auf: 'sensor.sol_moonrise', mond_unter: 'sensor.sol_moonset', mond_az: 'sensor.sol_moon_azimuth', mond_hoehe: 'sensor.sol_moon_elevation', mond_licht: 'sensor.astroweather_moon_phase',
     wolken: 'sensor.astroweather_cloud_cover', mond: 'sensor.mondphase_elm', iss: 'binary_sensor.international_space_station_iss_10_minute_pass_warning',
     blitze: 'sensor.gw1100a_v2_2_5_lightning_strikes', blitz_km: 'sensor.gw1100a_v2_2_5_lightning_strike_distance', kp: 'sensor.polarlicht_kp_aktuell',
@@ -137,6 +138,7 @@
   const tagVon = (s) => new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8));
   const bildZeit = (s) => new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), +s.slice(9, 11), +s.slice(11, 13));
   const art = (t) => /person|mann|frau|kind|leute|jemand|mensch/i.test(t) ? 'person' : /katze|fuchs|hund|reh|igel|tier|vogel|marder|hase|dachs|wildschwein|maus|eichhörnchen/i.test(t) ? 'tier' : 'sonst';
+  const pegF = (v) => (v >= 70 ? '#ff453a' : v >= 50 ? '#ffd60a' : v >= 30 ? '#0a84ff' : '');   // Pegel-Grenzen wie Wetterstation
   const ART = { person: ['phu:camera-person', '#ff453a'], tier: ['phu:camera-pet', '#ffd60a'], sonst: ['mdi:cctv', 'var(--secondary-text-color)'], schnee: ['mdi:weather-snowy', '#bf5af2'], boe: ['mdi:weather-windy', '#f56300'], frost: ['mdi:snowflake-thermometer', '#0a84ff'], tuer: ['phu:panel-glass-door3-open', '#ff453a'], da: ['mdi:home-import-outline', '#30d158'], mond: ['mdi:moon-waxing-crescent', '#f3e9c9'] };
 
   const CSS = `
@@ -373,7 +375,7 @@
       if (SB && !isNaN(SB) && SB >= a && SB < bis) ev.push({ t: SB, art: 'schnee', text: 'Schneefall beginnt' });
       if (SE && !isNaN(SE) && SE >= a && SE < bis && (!SB || SE > SB)) ev.push({ t: SE, art: 'schnee', text: 'Schneefall endet' });
       // 4. Kennzahlen
-      const S = { ...(await this._stat([this._c.aussen, this._c.boe, this._c.blitz_km, this._c.kp, this._c.feuchte, this._c.nebel], a, bis, ['min', 'max', 'mean'])), ...(await this._stat([this._c.regen, this._c.wasser, this._c.blitze], a, bis, ['change'])) };
+      const S = { ...(await this._stat([this._c.aussen, this._c.boe, this._c.pegel, this._c.blitz_km, this._c.kp, this._c.feuchte, this._c.nebel], a, bis, ['min', 'max', 'mean'])), ...(await this._stat([this._c.regen, this._c.wasser, this._c.blitze], a, bis, ['change'])) };
       const T = (S[this._c.aussen] || []).filter((x) => x.min != null); let tief = null; T.forEach((x) => { if (!tief || x.min < tief.min) tief = x; });
       const B = (S[this._c.boe] || []).filter((x) => x.max != null); let boe = null; B.forEach((x) => { if (!boe || x.max > boe.max) boe = x; });
       const RG = (S[this._c.regen] || []).map((x) => ({ t: new Date(x.start), mm: Math.max(0, x.change || 0) }));
@@ -394,6 +396,14 @@
       const polar = kp && kp.max >= 6 ? { kp: kp.max, t: new Date(kp.start), f: kp.max >= 7 ? '#bf5af2' : '#30d158' } : null;
       if (polar) ev.push({ t: polar.t, art: 'boe', ic: 'mdi:aurora', f: polar.f, text: `Polarlicht möglich · Kp ${z(polar.kp, 1)}`, ca: true });
       if (boe && boe.max >= 50) ev.push({ t: new Date(boe.start), art: 'boe', text: `Stärkste Böe ${z(boe.max, 0)} km/h`, ca: true });
+      // Pegel Elmbach: Höchststand, stärkster Anstieg (Stundenhöchstwert zur Stunde davor), neu überschrittene Grenze (30/50/70 cm wie Wetterstation)
+      const PG = (S[this._c.pegel] || []).filter((x) => x.max != null); let pegel = null;
+      if (PG.length) { const hoch = PG.reduce((x, y) => (y.max > x.max ? y : x)); let an = null;
+        for (let i = 1; i < PG.length; i++) { const dP = PG[i].max - PG[i - 1].max; if (dP > 0 && new Date(PG[i].start) - new Date(PG[i - 1].start) === 3600e3 && (!an || dP > an.d)) an = { d: dP, t: new Date(PG[i].start), von: PG[i - 1].max, auf: PG[i].max }; }
+        pegel = { max: hoch.max, t: new Date(hoch.start), diff: PG[PG.length - 1].max - PG[0].max, an, f: pegF(hoch.max) };
+        if (an && an.d >= 3) ev.push({ t: an.t, art: 'boe', ic: 'mdi:waves-arrow-up', f: pegF(an.auf) || '#0a84ff', ca: true, text: `Elmbach steigt schnell · +${z(an.d, 0)} cm in 1 Std. (${z(an.von, 0)} → ${z(an.auf, 0)} cm)` });
+        const g = [70, 50, 30].find((v) => hoch.max >= v && PG[0].max < v), ue = g && PG.find((x) => x.max >= g);
+        if (ue && !(an && an.d >= 3 && +new Date(ue.start) === +an.t)) ev.push({ t: new Date(ue.start), art: 'boe', ic: 'mdi:waves', f: pegF(g), ca: true, text: `Pegel Elmbach erreicht ${g} cm` }); }
       if (tief && tief.min <= 0) ev.push({ t: new Date(tief.start), art: 'frost', text: `Tiefstwert ${z(tief.min)} °C`, ca: true });
       // Temperatursturz / schneller Anstieg: stärkste Änderung der Stundenmittel über 2 Std. (ab 2,5 °C)
       const TM = (S[this._c.aussen] || []).filter((x) => x.mean != null); let ab = null, auf = null;
@@ -500,7 +510,7 @@
       if (gewitter) bes.push({ ic: 'mdi:weather-lightning', f: gewitter.f, satz: 'Nachts gab es ein Gewitter', rang: 4, text: 'Gewitter', sub: `${gewitter.t0.getHours()}–${gewitter.t1.getHours()} Uhr · ${gewitter.n} Blitze${gewitter.km < 99 ? ` · nächster ${z(gewitter.km, 0)} km` : ''}`, wt: `${gewitter.n} ↯`, t: gewitter.t0 });
       if (polar) bes.push({ ic: 'mdi:aurora', f: polar.f, satz: 'Nachts war Polarlicht möglich', rang: 4, text: polar.kp >= 7 ? 'Starkes Polarlicht möglich' : 'Polarlicht möglich', sub: `gegen ${polar.t.getHours()} Uhr · Kp ${z(polar.kp, 1)}`, wt: `Kp ${z(polar.kp, 1)}` });
       ev.sort((x, y) => x.t - y.t);
-      return { mondFoto: foto(24), mondText, licht, mondZu, klar, mond, strom, gewitter, polar, bes, grund, grundSonst, wasSonst, N, nacht, a, bis, vid, ev, tief, boe, regen, wasser, schnee: ev.some((e) => e.art === 'schnee') || (SB && SE && SB < bis && SE > a) };
+      return { pegel, mondFoto: foto(24), mondText, licht, mondZu, klar, mond, strom, gewitter, polar, bes, grund, grundSonst, wasSonst, N, nacht, a, bis, vid, ev, tief, boe, regen, wasser, schnee: ev.some((e) => e.art === 'schnee') || (SB && SE && SB < bis && SE > a) };
     }
 
     _render() {
@@ -539,6 +549,8 @@
       if (d.licht != null || d.mondText) K.splice(4, 0, [{ bild: d.mondFoto }, '', 'Mond', d.licht != null ? `${z(d.licht * 100, 0)} %` : '', [d.mond, d.mondText].filter(Boolean).join(' · ')]);
       const ort = this._hass.config || {}, nl = nachtLaenge(d.a, ort), nlDiff = Math.round(nl - nachtLaenge(new Date(d.a.getTime() - 864e5), ort)), nlMin = Math.round(nl);
       if (!isNaN(nl)) K.splice(3, 0, ['mdi:weather-sunset-down', 'var(--secondary-text-color)', 'Nachtlänge', `${Math.floor(nlMin / 60)}:${String(nlMin % 60).padStart(2, '0')} Std.`, nlDiff ? `${Math.abs(nlDiff)} Min. ${nlDiff < 0 ? 'kürzer' : 'länger'} als gestern` : 'so lang wie gestern']);
+      if (d.pegel) K.splice(2, 0, ['mdi:waves', d.pegel.f || 'var(--secondary-text-color)', 'Pegel Elmbach', `${z(d.pegel.max, 0)} cm`,
+        [d.pegel.diff ? `${d.pegel.diff > 0 ? '+' : '−'}${z(Math.abs(d.pegel.diff), 0)} cm über Nacht` : 'über Nacht gleich', d.pegel.an && d.pegel.an.d >= 2 ? `schnellster Anstieg ${z(d.pegel.an.d, 0)} cm/h gegen ${d.pegel.an.t.getHours()} Uhr` : ''].filter(Boolean).join(' · ')]);
       $('kp').innerHTML = K.map(([ic, f, n, w, u]) => `<div class="row"><span class="ic">${typeof ic === 'object' ? ic.bild : `<ha-icon icon="${ic}" style="color:${f}"></ha-icon>`}</span><span class="tx">${n}${u ? `<small>${esc(u)}</small>` : ''}</span><span class="wt">${w}</span></div>`).join('');
       const auto = this._beide && this._c.autoplay !== false && !this._autoDa; if (auto) this._autoDa = true; this._ladeVideo(auto, auto ? 0 : undefined);
       this._zaehle();

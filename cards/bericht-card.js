@@ -1,3 +1,4 @@
+// bericht-card v0.66 (01.01.2027): Pegel Elmbach – Höchststand je Balken (Farben ab 30/50/70 cm), Rekorde Höchster Pegel und Schnellster Pegelanstieg (cm/h); im Ablauf nur ab 30 cm bzw. ab 5 cm/h
 // bericht-card v0.65 (31.12.2026): einmal angesehene Berichte kommen nicht mehr kurz wieder (Lesefehler beim Aufwachen der App zaehlte als ungesehen); Oeffnen ueber jeden Weg zaehlt als gesehen
 // bericht-card v0.64 (31.12.2026): auch die Wochen-Szene nach überwiegendem Wetter; Dezember-Hinweis einmal neu einblenden
 // bericht-card v0.63 (31.12.2026): Monats-Szene zeigt das überwiegende Wetter (Tage gezählt) statt Schnee ab einem Schneetag; keine Jahreszeit-Deko mehr
@@ -75,7 +76,7 @@
   const S = {
     strom: ['sensor.bezug_stromnetz'], solar: ['sensor.system_alt_ertrag_gesamt', 'sensor.smart_plug_2212096903668551080548e1e9b26bfc_energy'],
     wasser: ['sensor.watermeter_value'], regen: ['sensor.gw1100a_v2_2_5_total_rain'], km: ['sensor.enyaq_kilometerstand'], sauger: ['sensor.p70_pro_ultra_total_cleaned_area'],
-    temp: ['sensor.wohnen_wohnen_wohnen_aussen_temperature'], sauna: ['sensor.saunatemp_sauna'], boe: ['sensor.gw1100a_v2_2_5_wind_gust'],
+    temp: ['sensor.wohnen_wohnen_wohnen_aussen_temperature'], sauna: ['sensor.saunatemp_sauna'], boe: ['sensor.gw1100a_v2_2_5_wind_gust'], pegel: ['sensor.elm_elmbach_pegelstand'],
     blitz: ['sensor.gw1100a_v2_2_5_lightning_strikes'], flug: ['sensor.bericht_fluege'], puffer: ['sensor.solar_wassertemperatur_2'], polar: ['sensor.bericht_polarlicht'],
     tuer: ['sensor.bericht_haustur'], wasch: ['sensor.bericht_waschgange'], trockner: ['sensor.bericht_trockner'],
     hofP: ['sensor.bericht_hof_person'], hofT: ['sensor.bericht_hof_tier'], gartenP: ['sensor.bericht_garten_person'], gartenT: ['sensor.bericht_garten_tier'],
@@ -85,7 +86,7 @@
   const HIST = { tuer: ['binary_sensor.haustur', AN], wasch: ['sensor.waschmaschine', LAUF], trockner: ['sensor.waschetrockner', LAUF],
     hofP: ['binary_sensor.reolink_trackmix_poe_person', AN], hofT: ['binary_sensor.reolink_trackmix_poe_haustier', AN], gartenP: ['binary_sensor.garten_person_2', AN], gartenT: ['binary_sensor.garten_tier_2', AN] };
   // Rechte wie im Dashboard: input_select.zugriff_<bereich> enthält die Anfangsbuchstaben der erlaubten Benutzer
-  const RECHT = { strom: 'energie', solar: 'energie', wasser: 'energie', km: 'enyaq', sauger: 'haussteuerung_sauger', temp: 'wetterdaten', regen: 'wetterdaten', boe: 'wetterdaten', blitz: 'wetterdaten', flug: 'wetterdaten', puffer: 'haustechnik', polar: 'wetterdaten', uv: 'wetterdaten',
+  const RECHT = { strom: 'energie', solar: 'energie', wasser: 'energie', km: 'enyaq', sauger: 'haussteuerung_sauger', temp: 'wetterdaten', regen: 'wetterdaten', boe: 'wetterdaten', pegel: 'wetterdaten', blitz: 'wetterdaten', flug: 'wetterdaten', puffer: 'haustechnik', polar: 'wetterdaten', uv: 'wetterdaten',
     sauna: 'smart_spa', tuer: 'sicherheit_turen', wasch: 'wasche_waschmaschine', trockner: 'wasche_trockner', hofP: 'sicherheit_kamera', hofT: 'sicherheit_kamera', gartenP: 'sicherheit_kamera', gartenT: 'sicherheit_kamera' };
   const darf = (H, bereich) => { const st = H && H.states['input_select.zugriff_' + bereich]; if (!st) return true; const b = String((H.user && H.user.name) || '').trim().charAt(0).toUpperCase();
     return !!b && String(st.state).toUpperCase().split(/[^A-ZÄÖÜ]+/).includes(b); };
@@ -152,6 +153,9 @@
   }
   const kameraTeil = (D, z) => kamera(`Hof${seit(D.hofP, z)}`, D.hofP, D.hofT, z) + kamera(`Garten${seit(D.gartenP, z)}`, D.gartenP, D.gartenT, z);
 
+  // Pegel Elmbach: Grenzen wie Wetterstation (30 blau, 50 gelb, 70 rot)
+  const pegF = (v) => (v >= 70 ? C.red : v >= 50 ? C.yellow : v >= 30 ? C.blue : '#e5e5ea');
+
   // ---------- Daten ----------
   // letzter Stand bleibt auf dem Gerät (IndexedDB) – nach dem Neuladen der App sofort da
   const ablage = (art, fn) => new Promise((ok) => { try {
@@ -176,13 +180,14 @@
       const stat = (statistic_ids, period, types, units) => H.callWS({ type: 'recorder/statistics_during_period', start_time: von.toISOString(), statistic_ids, period, types, ...(units ? { units } : {}) });
       const verlauf = (start, entity_ids) => H.callWS({ type: 'history/history_during_period', start_time: start.toISOString(), entity_ids, minimal_response: true, no_attributes: true, significant_changes_only: false });
       const SCHNEE = ['input_datetime.schneefall_beginn', 'input_datetime.schneefall_ende'], nie = () => null;
-      const [roh, u, b, hv, hs, kp] = await Promise.all([
+      const [roh, u, b, hv, hs, kp, pg] = await Promise.all([
         stat(ids, 'day', ['change', 'min', 'max', 'mean'], { energy: 'kWh', volume: 'm³', temperature: '°C' }),
         stat(['sensor.gw1100a_v2_2_5_uv_index'], 'hour', ['mean']).catch(nie),
         stat(['sensor.bericht_uv'], 'day', ['max']).catch(nie),
         verlauf(plus(tag0(jetzt), -6), Object.values(HIST).map((x) => x[0])).catch(nie),
         verlauf(plus(tag0(jetzt), -40), SCHNEE).catch(nie),
-        stat(['sensor.polarlicht_kp_aktuell'], 'hour', ['max']).catch(nie)]);
+        stat(['sensor.polarlicht_kp_aktuell'], 'hour', ['max']).catch(nie),
+        stat(S.pegel, 'hour', ['max']).catch(nie)]);
       const D = {};   // D[name][tag] = { v, min, max, mean }
       for (const [n, liste] of Object.entries(S)) {
         const o = (D[n] = {});
@@ -202,6 +207,10 @@
           const k = key(h < 6 ? plus(tag0(d), -1) : d); n[k] = Math.max(n[k] || 0, x.max >= 6 ? 1 : 0); }
         for (const [k, v] of Object.entries(n)) { if (!D.polar[k]) D.polar[k] = { v }; else D.polar[k].v = Math.max(D.polar[k].v || 0, v); }
       }
+      // Pegel: stärkster Anstieg je Tag = Zunahme des Stundenhöchstwerts zur Stunde davor (cm/h), nur lückenlose Stunden
+      if (pg) { const l = (pg[S.pegel[0]] || []).filter((x) => x.max != null);
+        for (let i = 1; i < l.length; i++) { const d = l[i].max - l[i - 1].max; if (d <= 0 || new Date(l[i].start) - new Date(l[i - 1].start) !== 3600e3) continue;
+          const t = new Date(l[i].start), k = key(t), e = D.pegel[k] || (D.pegel[k] = {}); if (!(e.st >= d)) { e.st = d; e.sh = t.getHours(); } } }
       // UV: nur Werte, die mind. 5 Min. gehalten wurden (sensor.bericht_uv); ältere Tage aus dem höchsten Stundenmittel
       if (u) try {
         const o = (D.uv = {});
@@ -389,6 +398,9 @@
     r(extrem(D.temp, t, 'min', 'min'), 'thermometer-chevron-down', tc, (v) => `${nf(v, 1)}°`, 'Kältester Tag');
     const nass = extrem(D.regen, t, 'v'); if (nass && nass[1] >= .1) r(nass, 'weather-pouring', fest(C.blue), (v) => `${nf(v, 1)} mm`, 'Nassester Tag');
     r(extrem(D.boe, t, 'max'), 'windsock', (v) => (v >= 140 ? C.purple : v >= 105 ? C.red : v >= 65 ? C.orange : '#e5e5ea'), (v) => `${nf(v)} km/h`, 'Stärkste Böe');
+    const peg = D.pegel || {}, an = extrem(peg, t, 'st');
+    r(extrem(peg, t, 'max'), 'waves', pegF, (v) => `${nf(v)} cm`, 'Höchster Pegel Elmbach');
+    if (an && an[1] >= 2) r(an, 'waves-arrow-up', fest(C.blue), (v) => `+${nf(v)} cm/h`, `Schnellster Pegelanstieg gegen ${peg[an[0]].sh} Uhr`);
     r(extrem(D.strom, t, 'v'), 'transmission-tower-import', fest(C.red), (v) => `${nf(v, 1)} kWh`, 'Meister Netzbezug');
     r(extrem(D.solar, t, 'v'), 'solar-power-variant', fest(C.yellow), (v) => `${nf(v, 1)} kWh`, 'Bester Solartag');
     r(extrem(D.puffer, t, 'max'), 'water-boiler', fest(C.orange), (v) => `${nf(v, 1)}°`, 'Puffer maximal');
@@ -454,6 +466,9 @@
     add(extrem(D.temp, t, 'min', 'min'), 'thermometer-chevron-down', tc, 1, '°', 'Kältester Tag', 'kalt');
     const nass = extrem(D.regen, t, 'v'); if (nass && nass[1] >= .1) add(nass, 'weather-pouring', C.blue, 1, ' mm', 'Nassester Tag', 'regen');
     add(extrem(D.boe, t, 'max'), 'windsock', C.orange, 0, ' km/h', 'Stärkste Böe', 'wind');
+    const peg = extrem(D.pegel || {}, t, 'max'), an = extrem(D.pegel || {}, t, 'st');   // nur, wenn der Bach wirklich hoch stand
+    if (peg && peg[1] >= 30) add(peg, 'waves', pegF, 0, ' cm', 'Höchster Pegel Elmbach', 'regen');
+    if (an && an[1] >= 5) add(an, 'waves-arrow-up', C.blue, 0, ' cm/h', 'Schnellster Pegelanstieg', 'regen');
     add(extrem(D.solar, t, 'v'), 'solar-power-variant', C.yellow, 1, ' kWh', 'Bester Solartag', 'sonne');
     const km = extrem(D.km, t, 'v'); if (km && km[1] > 0) add(km, 'car-electric', C.cyan, 0, ' km', 'Weiteste Fahrt', 'auto');
     return l;
@@ -520,7 +535,7 @@
     }
     const bk = (id, ...a) => balken(...a);
     return sek('Rekorde', raster(rekorde(D, z))) +
-      sek('Wetter', temperatur(D.temp, z) + bk('regen', 'Regen', D.regen, z, { farbe: C.blue, einheit: 'mm', n: 1 }) + balken('Stärkste Böen', D.boe, z, { farbe: boeF, einheit: 'km/h', agg: maxi, f: 'max' })) +
+      sek('Wetter', temperatur(D.temp, z) + bk('regen', 'Regen', D.regen, z, { farbe: C.blue, einheit: 'mm', n: 1 }) + balken(`Höchster Pegel Elmbach${seit(D.pegel || {}, z)}`, D.pegel || {}, z, { farbe: pegF, einheit: 'cm', agg: maxi, f: 'max' }) + balken('Stärkste Böen', D.boe, z, { farbe: boeF, einheit: 'km/h', agg: maxi, f: 'max' })) +
       sek('Temperaturtage', raster(tempTage(D, z))) +
       sek('Energie &amp; Wasser', balken('Netzbezug', D.strom, z, { farbe: C.red, einheit: 'kWh', gut: -1 }) + bk('solar', 'Solar', D.solar, z, { farbe: C.yellow, einheit: 'kWh', n: 1, gut: 1 }) + balken('Wasser', D.wasser, z, { farbe: C.blue, einheit: 'm³', n: 2, gut: -1 })) +
       sek('Himmel', (D.uv && maxi(D.uv, z.tage, 'v') > 0 ? balken('UV-Index höchster Wert', D.uv, z, { farbe: uvF, einheit: '', agg: maxi, f: 'v' }) : '') +
