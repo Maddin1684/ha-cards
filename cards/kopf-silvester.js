@@ -1,3 +1,4 @@
+// kopf-silvester v1.13 (01.01.2027): beim Runterscrollen schiebt der Gruss sofort weg (Bereichsname steht da, Feuerwerk laeuft weiter), oben kommt er wieder
 // kopf-silvester v1.12 (01.01.2027): Neujahrsgruss schiebt wie der Countdown herein und hinaus (8 s da, 10 s weg; bis 0:15 steht er), das Feuerwerk laeuft dabei hinter den Seiten weiter
 // kopf-silvester v1.11 (01.01.2027): am 1.1. laeuft das Feuerwerk durchgehend bis Mitternacht, im Wechsel staerker und schwaecher (vorher nur 20 s alle 5 Min.)
 // kopf-silvester v1.10 (31.12.2026): goldener Punkt fuellt sich, solange der Countdown zu sehen ist, danach der Punkt der Seiten bis zum naechsten Mal
@@ -97,13 +98,13 @@
     id = requestAnimationFrame(bild); cv._stop = () => { cancelAnimationFrame(id); zeig(); }; return cv; };
 
   // ---- Wann: Laufendes (letzte Minute, Neujahr) holt sich kopf-inhalte.js, dazwischen kurz eingeschoben ----
-  const teil = (id, t, s) => ({ id, c: GOLD, t, s, bk: id, pk: id, eigen: () => document.createElement('kopf-silvester'), szene });
+  const teil = (id, t, s) => ({ id, weicht: true, c: GOLD, t, s, bk: id, pk: id, eigen: () => document.createElement('kopf-silvester'), szene });
   const frueh = (L) => L.seit < 9e5; // erste Viertelstunde steht der Gruss, danach im Wechsel wie der Countdown
   const laufend = () => { const L = lage(); return L.ph === 'minute' ? { ...teil('silvester:min', `Gleich ist ${L.jahr}`, 'Countdown'), bleibt: true } : L.ph === 'neu' ? { ...teil(frueh(L) ? 'silvester:neu' : 'silvester:neutag', 'Frohes neues Jahr', String(L.jahr)), szk: 'silvester:neu', immer: true, ...(frueh(L) ? { bleibt: true } : { still: true }) } : L.ph === 'lauf' ? { ...teil('silvester:tag', `Countdown bis ${L.jahr}`, ''), still: true } : null; };
   // beim Oeffnen sofort, dann im Wechsel: AN sichtbar, AUS weg. Wer ihn wegwischt/antippt, hat 2 Min. Ruhe; wer die Kapsel gerade benutzt, wird nicht gestoert
   const AN = 8000, AUS = 1e4; let bis = 0, naechste = 0, auf = Date.now(), ph = null; document.addEventListener('visibilitychange', () => { if (!document.hidden) { auf = Date.now(); naechste = 0; } });
   addEventListener('pointerdown', (e) => { if (e.composedPath().some((q) => q.localName === 'kopf-leiste')) naechste = Math.max(naechste, Date.now() + AN); }, true);
-  const takt = () => { const L = lage(), K = window.__kopfLeiste, I = window.__kopfInhalte, neu = L.ph === 'neu', q = L.ph + (neu && frueh(L) ? '0' : ''); if (q !== ph && I && I.neu) { ph = q; I.neu(); } if (neu ? frueh(L) || L.seit > 86388e3 : L.ph !== 'lauf' || L.rest < 62e3) return; if (document.hidden || !K || !K.frei) return;
+  const takt = () => { const L = lage(), K = window.__kopfLeiste, I = window.__kopfInhalte, neu = L.ph === 'neu', q = L.ph + (neu && frueh(L) ? '0' : ''); if (q !== ph && I && I.neu) { ph = q; I.neu(); } if (neu ? frueh(L) || L.seit > 86388e3 : L.ph !== 'lauf' || L.rest < 62e3) return; if (document.hidden || !K || !K.frei) return; if (K.unten && K.unten()) { bis = 0; naechste = Date.now() + 1500; return; }
     const j = Date.now(), da = !!K.zeigt && K.zeigt().startsWith('silvester'); if (bis) { if (!da && j < bis - 600) { naechste = j + 12e4; bis = 0; } else if (j < bis) return; else bis = 0; }
     if (da) { naechste = j + AUS; return; } if (j - auf < 1200 || j < naechste || !K.frei()) return;
     const ms = neu ? AN : Math.min(finale(L) ? 15e3 : AN, L.rest - 6e4); bis = j + ms; naechste = bis + AUS; K.blitz({ ...teil('silvester:kurz', neu ? 'Frohes neues Jahr' : `Countdown bis ${L.jahr}`, neu ? String(L.jahr) : ''), ...(neu ? { szk: 'silvester:neu' } : {}), schieb: true, punkt: neu ? 'silvester:neutag' : 'silvester:tag', pause: AUS }, ms); };
