@@ -139,6 +139,13 @@
 	{% else %}
 	  {% set gl_opts = [] %}
 	{% endif %}
+	{# 01.01.2027: Darf bei 0 bis 2 Grad von Reif/Bodenfrost die Rede sein? Nur trocken, kein Regen in Sicht, wenig Wind.
+	   Bis 17 Uhr muss die Nacht kalt genug gewesen sein (Tmin heute <= 1 Grad), ab 11 Uhr zusaetzlich Sonne ("im Schatten"). #}
+	{% set nf_nass = states('sensor.niederschlagsart') not in ['trocken', 'unknown', 'unavailable'] or is_snow or rain_today >= 0.3 %}
+	{% set nf_tmin = states('input_number.aussentemperatur_min_heute') | float(99) %}
+	{% set reif_passt = not nf_nass and not gl.bald and wind_45min < 10
+	                    and (h >= 17 or nf_tmin <= 1)
+	                    and (h < 11 or h >= 17 or states('sensor.sonnenklassifikation_heute') in ['Sonnig', 'Teilweise bewölkt']) %}
 	{% set glaette_text = gl_opts[sd.l[13] % (gl_opts | count)] if gl_opts else '' %}
 	{# Platzierung (10.11.2026, Martin): aktuelle Gefahr (jetzt/Nässe) ganz vorne, künftige (bald) direkt nach dem Hauptsatz #}
 	{% set glaette_vorne   = '' if (gl_regen_bald or gl_eis_bald) else glaette_text %}
@@ -336,6 +343,22 @@
 	          'Bei Frost kann sich auf Wegen und Oberflächen bald Reif bilden'
 	      ] %}
 	    {% endif %}
+	  {% endif %}
+	{% elif near_frost and not reif_passt %}
+	  {# 01.01.2027 (Martin): ueber 0 Grad kein Reif/"noch weiss", wenn es nass, windig oder nachts frostfrei war #}
+	  {% set nf_t = temp_now | round(0) | int %}
+	  {% if nf_nass %}
+	    {% set muggy_opts = [
+	        'Bei ' ~ nf_t ~ '°C ist es nasskalt und ungemütlich',
+	        'Es bleibt nasskalt bei ' ~ nf_t ~ '°C',
+	        'Mit nur ' ~ nf_t ~ '°C fühlt es sich draußen nasskalt an'
+	    ] %}
+	  {% else %}
+	    {% set muggy_opts = [
+	        'Es bleibt kalt bei ' ~ nf_t ~ '°C',
+	        'Kalt, aber frostfrei bei ' ~ nf_t ~ '°C',
+	        'Mit nur ' ~ nf_t ~ '°C ist es draußen winterlich kalt'
+	    ] %}
 	  {% endif %}
 	{% elif near_frost and temp_now > 1.2 %}
 	  {# 11.12.2026 (Anlass Martin: "knapp ueber 0" bei 1,9 Grad): ab 1,3 Grad nicht mehr "knapp ueber null", sondern die Temperatur nennen #}
