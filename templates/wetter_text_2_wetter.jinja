@@ -145,7 +145,7 @@
 	{% set nf_tmin = states('input_number.aussentemperatur_min_heute') | float(99) %}
 	{% set reif_passt = not nf_nass and not gl.bald and wind_45min < 10
 	                    and (h >= 17 or nf_tmin <= 1)
-	                    and (h < 11 or h >= 17 or states('sensor.sonnenklassifikation_heute') in ['Sonnig', 'Teilweise bewölkt']) %}
+	                    and (h < 11 or h >= 17 or states('sensor.sonnenklassifikation_heute').startswith(('Sonnig', 'Teilweise'))) %}
 	{% set glaette_text = gl_opts[sd.l[13] % (gl_opts | count)] if gl_opts else '' %}
 	{# Platzierung (10.11.2026, Martin): aktuelle Gefahr (jetzt/Nässe) ganz vorne, künftige (bald) direkt nach dem Hauptsatz #}
 	{% set glaette_vorne   = '' if (gl_regen_bald or gl_eis_bald) else glaette_text %}
