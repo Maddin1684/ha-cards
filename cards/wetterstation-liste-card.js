@@ -1,3 +1,4 @@
+// wetterstation-liste-card v2.81 (01.01.2027): Ring der Regenwahrscheinlichkeit duenner (2,5 statt 4)
 // wetterstation-liste-card v2.80 (28.12.2026): Rundung der Kaesten 18 statt 10 (gemeinsame Variable --kasten-rundung aus bewegung.js)
 // wetterstation-liste-card v2.79 (28.12.2026): geaenderte Messwerte rollen Ziffer fuer Ziffer (bewegung.js)
 // wetterstation-liste-card v2.78 (16.12.2026): Mond aus sensor.mondphase_elm (Phase nach tatsaechlicher Beleuchtung, gleich wie ELMO/Windrose/Wetterkarte/Wettertext).
@@ -523,9 +524,9 @@
         <div class="fb"><div class="fi">${rows}</div></div></div>`;
     }
     _ring(pct, color) {
-      const r = 15, c = 2 * Math.PI * r;
-      return `<svg width="38" height="38" viewBox="0 0 38 38" style="flex:0 0 38px"><circle cx="19" cy="19" r="${r}" fill="none" stroke="rgba(128,128,128,.3)" stroke-width="4"/>
-        <circle cx="19" cy="19" r="${r}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${c * Math.max(0, Math.min(100, pct)) / 100} ${c}" transform="rotate(-90 19 19)"/>
+      const r = 15.75, c = 2 * Math.PI * r;
+      return `<svg width="38" height="38" viewBox="0 0 38 38" style="flex:0 0 38px"><circle cx="19" cy="19" r="${r}" fill="none" stroke="rgba(128,128,128,.3)" stroke-width="2.5"/>
+        <circle cx="19" cy="19" r="${r}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="${c * Math.max(0, Math.min(100, pct)) / 100} ${c}" transform="rotate(-90 19 19)"/>
         <text x="19" y="22.5" text-anchor="middle" fill="var(--primary-text-color)" font-size="10" font-weight="600">${Math.round(pct)}%</text></svg>`;
     }
     // v2.30: Regen je Stunde der letzten 24 h aus dem Tageszaehler der Station (positive Zuwaechse je Stunde, Ruecksetzen um Mitternacht beachtet)
