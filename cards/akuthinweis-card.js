@@ -1,3 +1,4 @@
+// akuthinweis-card v1.61 (02.01.2027): neu „DG ohne Strom“ (binary_sensor.akut_dachgeschoss_ohne_strom: Rollos und Zigbee im Dachgeschoss gleichzeitig weg, vermutlich FI); „Zigbee-Geräte ohne Empfang“ entfällt solange
 // akuthinweis-card v1.60 (02.01.2027): Rauchalarm – „Haustür von Hand aufschließen“ statt „noch abgeschlossen“ (wird nicht mehr automatisch aufgeschlossen)
 // akuthinweis-card v1.59 (01.01.2027): Hinweise, bei denen etwas zu tun ist (tun: true), zeigen sich in der Kapsel bei jedem Stehenbleiben wieder, bis sie bestaetigt sind
 // akuthinweis-card v1.58 (31.12.2026): nach dem Aufwachen der App keine alten Hinweise mehr; Netzbezug zaehlt nach einer Pause neu (20 s)
@@ -86,7 +87,7 @@
 const V = '1.44';
 const KLEIN_NACH = 8000;   // ms bis das Banner zur Pille schrumpft
 // Ruhezeit nach „gesehen“ (Std.): die Meldung kommt frühestens danach wieder – und nur, wenn der Anlass neu entsteht
-const RUHE = { test: 0, co2: 2, badfeucht: 2, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0, tier: 0, person_hof: 0, person_garten: 0, animal_hof: 0, animal_garten: 0, tuer: 1 };
+const RUHE = { test: 0, co2: 2, badfeucht: 2, alarm: 4, wasser: 2, regen: 1, sturmfenster: 3, ladenab: 6, ladenfertig: 1, zigbeeweg: 1, dgstrom: 1, glaette: 6, weg: 6, strom: 0.5, blitz: 1, boe: 3, badfenster: 1, waesche: 1, saunabereit: 12, sauger: 1, einsatz: 1, gewitterfenster: 1, gewitterkommt: 1, uv: 24, iss: 12, polar: 6, frostnacht: 24, nebel: 12, regenbogen: 6, tonne: 12, wind: 3, pv: 24, netz: 3, waescheliegt: 2, person: 0, tier: 0, person_hof: 0, person_garten: 0, animal_hof: 0, animal_garten: 0, tuer: 1 };
 const RUHE_STD = 3;
 const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158', gelb: '#ffd60a', lila: '#bf5af2', info: '#aeaeb2', enyaq: 'rgb(64,200,224)' };
 
@@ -95,6 +96,7 @@ const C = { rot: '#ff453a', wetter: '#f56300', blau: '#0a84ff', gruen: '#30d158'
 const SZ = [
   { g: 'Alarm', k: 'rauch', n: 'Rauchalarm', kurz: 'Rauch', c: C.rot, i: 'phu:smoke-detector', t: 'Rauchmelder ausgelöst!', s: '' },
   // bisherige Akuthinweise (Zustand)
+  { g: 'Alarm', k: 'dgstrom', n: 'DG ohne Strom', kurz: 'DG', c: C.rot, i: 'mdi:flash-off', t: 'Dachgeschoss ohne Strom', s: 'FI prüfen · seit 11:43 Uhr' },
   { g: 'Bisher', k: 'tuer', n: 'Tür offen', kurz: 'Tür', c: C.rot, i: 'mdi:door-open', t: 'Haustür offen', s: 'seit 22:01 Uhr', sprung: 'Türen und Fenster' },
   { g: 'Bisher', k: 'person', n: 'Person', kurz: 'Hof', c: C.rot, i: 'mdi:walk', t: 'Person im Hof', s: 'Hof-Kamera · gerade eben', bild: 'hof' },
   { g: 'Bisher', k: 'tier', n: 'Tier', kurz: 'Garten', c: C.gelb, i: 'mdi:paw', t: 'Tier im Garten', s: 'Garten-Kamera · Katze', bild: 'garten' },
@@ -172,6 +174,7 @@ const E = {
   ladenEnde: 'sensor.akut_laden_ende', laedt: 'switch.enyaq_wird_geladen', stromZurueck: 'sensor.akut_strom_zuruck', gewTrend: 'sensor.akut_gewitter_trend',
   letzterFrost: 'sensor.akut_letzter_frost', tiefNacht: 'sensor.akut_tiefstwert_nacht', nArt: 'sensor.niederschlagsart', strahlung: 'sensor.gw1100a_v2_2_5_solar_radiation',
   tuerAuf: 'script.haustur_offnen_2',
+  dgStrom: 'binary_sensor.akut_dachgeschoss_ohne_strom', dgSeit: 'cover.shellyswitch25_483fda824538',
   zbWatchdog: 'automation.zigbee_watchdog_slzb_06u_zigbee2mqtt', saunaT: 'sensor.saunatemp_sauna', saunaGaenge: 'counter.sauna_gange_heute',
 };
 // v1.13: Vollbild-Kameras (wie Option „Vollbild“ der kamera-live-card)
@@ -261,13 +264,13 @@ function besuch(h, e, feedAn) {
 }
 const blitzFarbe = (km) => (isNaN(km) ? C.wetter : km <= 5 ? C.rot : km <= 15 ? C.wetter : C.gelb);   // v1.42: Gewitter nach Entfernung
 // v1.42: Dringendes steht sofort als Text in der Kapsel (iPad: zuerst als Banner) – dazu alles vom Wetter ab Rot
-const SOFORT = /^(einsatz|tuer|alarm|strom|regen|gewitterfenster|sturmfenster|wasser)$|^(person|animal)_/, WETTER = /^(boe|wind|uv|blitz|gewitterkommt|pegel)$/;
+const SOFORT = /^(einsatz|tuer|alarm|strom|dgstrom|regen|gewitterfenster|sturmfenster|wasser)$|^(person|animal)_/, WETTER = /^(boe|wind|uv|blitz|gewitterkommt|pegel)$/;
 // Sauger: Pflege (gelb, kurzer Text, was zu tun ist) statt Stoerung (rot); alles Unbekannte bleibt Stoerung
 const saugerPflege = (c, name) => { if (/pump|block|leak|fault|fail|motor|stuck|not_working/.test(c)) return ''; const L = [[/^clean_mop_pad$/, 'Wischpad reinigen'], [/^box_full$/, 'Staubbehälter leeren'], [/^dust_bag_full$/, 'Staubbeutel wechseln'], [/^dirty_(water_)?tank/, 'Schmutzwasser leeren'], [/^(waterbox_empty|water_tank|clean_(water_)?tank)/, 'Frischwasser füllen'], [/^washboard/, 'Waschbrett reinigen']]; const x = L.find(([r]) => r.test(c)); return x ? x[1] : ''; };
 const dringend = (m) => SOFORT.test(m.k) || (WETTER.test(m.k) && (m.c === C.rot || m.c === C.lila));
 // v1.42: zwei kurze Zeilen fuer die Kapsel (Platz fuer etwa 20 Zeichen)
 // Dinge, die jemand erledigen muss: nach dem Bestaetigen bleibt ein Punkt in der Kapsel, bis der Zustand weg ist (v1.54)
-const ZU_TUN = new Set(['waesche', 'waescheliegt', 'badfenster', 'gewitterfenster', 'regen', 'sturmfenster', 'tuer', 'enyaq', 'sauger', 'wasser', 'tonne', 'ladenab', 'strom', 'co2', 'badfeucht']);
+const ZU_TUN = new Set(['waesche', 'waescheliegt', 'badfenster', 'gewitterfenster', 'regen', 'sturmfenster', 'tuer', 'enyaq', 'sauger', 'wasser', 'tonne', 'ladenab', 'strom', 'dgstrom', 'co2', 'badfeucht']);
 const TUN = (k) => ZU_TUN.has(k) || ['warmwasser', 'weg', 'enyaqmorgen'].includes(k);
 const NETZ = { ab: 0, zu: 0, z: 0 };
 const KURZ = new Set(['netz']);   // v1.57: braucht kein Bestaetigen – 8 s zeigen, dann Punkt, bis der Zustand vorbei ist
@@ -282,7 +285,7 @@ const stufe = (m) => (WETTER.test(m.k) || m.k === 'sturmfenster' || m.k === 'gew
 function zweizeilig(m) { return m.z || [m.t, m.s, '']; }   // v1.45: z = [Titel, Zeile, Zusatz] direkt an der Meldung
 // v1.48: Zugriffe wie im Dashboard (input_select.zugriff_<bereich>, Anfangsbuchstabe des HA-Benutzers)
 const darf = (h, b) => { const s = v(h, 'input_select.zugriff_' + b); if (s == null) return true; const u = String((h.user && h.user.name) || '').trim().charAt(0).toUpperCase(); return !u || String(s).split('+').includes(u); };
-// v1.49: welcher Bereich gehoert zu welcher Meldung (wie die Karte im Dashboard sichtbar ist). Nicht aufgefuehrt = alle sehen es: einsatz, strom, wasser, rauch
+// v1.49: welcher Bereich gehoert zu welcher Meldung (wie die Karte im Dashboard sichtbar ist). Nicht aufgefuehrt = alle sehen es: einsatz, strom, dgstrom, wasser, rauch
 const TUER = ['sicherheit', 'sicherheit_turen'], HIMMEL = ['wetterdaten', 'wetter_elm'], STATION = ['wetterdaten', 'wetter_station'], KAMERA = ['sicherheit', 'sicherheit_kamera'], ENYAQ = ['enyaq'];
 const RECHT = { person_hof: KAMERA, person_garten: KAMERA, animal_hof: KAMERA, animal_garten: KAMERA, tuer: TUER, badfenster: TUER, gewitterfenster: TUER, regen: TUER, sturmfenster: TUER, alarm: ['sicherheit', 'sicherheit_alarm'],
   blitz: HIMMEL, gewitterkommt: HIMMEL, glaette: HIMMEL, nebel: HIMMEL, frostnacht: HIMMEL, regenbogen: HIMMEL, boe: STATION, wind: STATION, uv: STATION, iss: STATION, polar: STATION, pegel: STATION,
@@ -298,6 +301,9 @@ function liveMeldungen(h) {
     sheet: { t: 'Einsatz', p: `Alarmierung um ${uhr(lc(h, E.einsatz))} Uhr. Details stehen im Ticker.`, m: 'apager', b: [['Gesehen']], ok: 'Gesehen' } });
   // 1 Stromausfall (bisherige Logik: sensor.smart_feed_state)
   if (feed === 'stromausfall') add({ p: 1, k: 'strom', z: ['Stromausfall', `USV-Akku ${f0(n(h, E.upsAkku))} %`, `Seit ${uhr(lc(h, E.ups))} Uhr.`], a: lc(h, E.ups), c: C.rot, i: 'mdi:flash-off', kurz: 'Strom', t: 'Stromausfall', s: `USV-Akku ${f0(n(h, E.upsAkku))} % · seit ${uhr(lc(h, E.ups))} Uhr` });
+  // v1.61: 1 Dachgeschoss ohne Strom (Shelly-Rollos und Zigbee dort gleichzeitig weg) – Beginn = Ausfall des Rollos Bad DG
+  if (an(h, E.dgStrom)) { const db = echtMs(h, v(h, E.dgSeit) === 'unavailable' ? E.dgSeit : E.dgStrom);
+    if (db !== null) add({ p: 1, k: 'dgstrom', z: ['DG ohne Strom', `FI prüfen · ${uhr(db)}`, 'Rollos, Zigbee und WLAN im Dachgeschoss sind gleichzeitig ausgefallen – vermutlich ist der FI-Schalter raus.'], a: new Date(db).toISOString(), c: C.rot, i: 'mdi:flash-off', kurz: 'DG', t: 'Dachgeschoss ohne Strom', s: `FI prüfen · seit ${uhr(db)} Uhr` }); }
   // 2/3 Person, Tier
   // v1.28: Person/Tier bleiben nach der Erkennung HALTE Min. stehen – unabhängig vom Feed (der sprang nach Sekunden auf „door“/„ok“, das Banner war sofort wieder weg)
   const kams = [['person_hof', E.persH, 'Person im Hof', 'phu:camera-person', C.rot, E.kamH, 'Hof', 2], ['person_garten', E.persG, 'Person im Garten', 'phu:camera-person', C.rot, E.kamG, 'Garten', 2],
@@ -394,7 +400,7 @@ function liveMeldungen(h) {
   if (tA <= 1 && (/regen|eis/.test(na) || n(h, E.regenRate) > 0)) add({ p: 7, k: 'glaette', z: ['Glätte möglich', `${g1(tA)} °C · ${/gefrier|eis/.test(na) ? 'gefriert' : na && na !== 'trocken' && na.length < 11 ? na : 'nass'}`, 'Treppe vorsichtig.'], a: heute() + (std < 12 ? 'v' : 'n'), c: C.blau, i: 'mdi:car-traction-control', kurz: 'Glatt', t: 'Glätte möglich', s: `${tA.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C · ${na && na !== 'trocken' ? na : 'nass'} · Treppe vorsichtig`, sprung: 'Wetter' });
   // 9 Zigbee: mindestens 2 Router ohne Empfang / 13 Watchdog hat neu gestartet
   const zbWeg = ZB_ROUTER.filter(e => v(h, e) === 'unavailable').length;
-  if (zbWeg >= 2) add({ p: 9, k: 'zigbeeweg', z: [`${zbWeg} Zigbee-Geräte`, 'ohne Empfang', 'Der Watchdog startet nach 5 Min. neu.'], a: heute() + Math.floor(std), c: C.rot, i: 'mdi:access-point-network-off', kurz: `${zbWeg} weg`, t: `${zbWeg} Zigbee-Geräte ohne Empfang`, s: 'Watchdog startet nach 5 Min. neu' });
+  if (zbWeg >= 2 && !an(h, E.dgStrom)) add({ p: 9, k: 'zigbeeweg', z: [`${zbWeg} Zigbee-Geräte`, 'ohne Empfang', 'Der Watchdog startet nach 5 Min. neu.'], a: heute() + Math.floor(std), c: C.rot, i: 'mdi:access-point-network-off', kurz: `${zbWeg} weg`, t: `${zbWeg} Zigbee-Geräte ohne Empfang`, s: 'Watchdog startet nach 5 Min. neu' });
   const zw = st(h, E.zbWatchdog), zwT = zw && zw.attributes.last_triggered; if (zwT && Date.now() - new Date(zwT).getTime() < 30 * 60e3 && zbWeg < 2) add({ p: 13, k: 'zigbee', z: ['Zigbee-Neustart', `um ${uhr(zwT)} Uhr`, 'Der Watchdog hat Zigbee2MQTT neu gestartet.'], a: zwT, c: C.info, i: 'mdi:zigbee', kurz: 'Zigbee', t: 'Zigbee2MQTT neu gestartet', s: `Watchdog · ${uhr(zwT)} Uhr`, dauer: 60 });
   // 9 Alle weg, aber Licht an / Fenster offen
   const pers = PERSONEN.map(e => st(h, e)).filter(Boolean);

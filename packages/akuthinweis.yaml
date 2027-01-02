@@ -19,6 +19,21 @@ template:
         delay_on: "00:45:00"
         delay_off: "00:02:00"
 
+  # Dachgeschoss ohne Strom (FI raus): Shelly-Rollos (WLAN) UND Zigbee-Router dort gleichzeitig weg.
+  # Zwei Funkwege, damit ein Ausfall von nur WLAN oder nur Zigbee nicht zählt; bei Stromausfall im ganzen Haus (USV auf Batterie) still.
+  - binary_sensor:
+      - name: Akut Dachgeschoss ohne Strom
+        unique_id: akut_dachgeschoss_ohne_strom
+        icon: mdi:flash-off
+        state: >-
+          {% set rollos = ['cover.shellyswitch25_483fda8242ad', 'cover.shellyswitch25_98cdac24ccdf', 'cover.shellyswitch25_483fda828e23', 'cover.shellyswitch25_483fda828e5e', 'cover.shellyswitch25_483fda824538'] %}
+          {% set zigbee = ['light.hangelampe_emilian', 'light.beleuchtung_schrank_schlafen', 'select.0xa4c1380e1d4fffff_power_on_behavior', 'number.wandmodul_emilian_delayed_power_on_time'] %}
+          {{ rollos | select('is_state', 'unavailable') | list | count >= 4
+             and zigbee | select('is_state', 'unavailable') | list | count >= 2
+             and 'battery' not in states('sensor.ups_status') | lower }}
+        delay_on: "00:02:00"
+        delay_off: "00:01:00"
+
   # Ende eines Ladevorgangs: fertig oder abgebrochen
   - trigger:
       - trigger: state

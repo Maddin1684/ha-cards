@@ -92,6 +92,7 @@ Grundsatz: Alles sieht einheitlich aus – gleiche Bausteine auf allen Karten, A
 ## Akuthinweis-Banner (seit 17.12.2026, `akuthinweis-card`)
 
 - Zugriffe (seit 29.12.2026): Jeder sieht nur Hinweise zu Bereichen, die er im Dashboard sehen darf (`RECHT` in der Karte, `input_select.zugriff_*` samt Oberbereich). Ausnahmen für alle: Einsatz, Rauch, Stromausfall, Wasser-Dauerlauf. Neue Meldung → `RECHT` ergänzen.
+- „DG ohne Strom“ (seit 02.01.2027, `dgstrom`, rot, dringend, für alle sichtbar): `binary_sensor.akut_dachgeschoss_ohne_strom` (Paket `akuthinweis`) – mindestens 4 von 5 Shelly-Rollos und 2 von 4 Zigbee-Routern im Dachgeschoss 2 Min. gleichzeitig weg, vermutlich FI. Solange kein „Zigbee-Geräte ohne Empfang“. Push bei Ausfall und Rückkehr: Automation „Dachgeschoss ohne Strom“.
 - Ersetzt die Footer-Kachel. Banner oben, wächst aus der Dynamic Island und leuchtet dabei kurz in der Meldungsfarbe nach außen auf (0,2 s nach Start, 0,6 s); auf iPad/Desktop nach 8 s Pille (Icon + Kurzwort), Tippen klappt auf.
 - Aussehen wie bisher: Mattglas `rgba(48,46,66,.58)`, Blur 18 + Sättigung 1.5, Farbschein von links in der Meldungsfarbe, Icon ohne Kreis, Titel 14 px + graue Zeile 12 px; oben mit weichem Schatten.
 - Pille (iPad/Desktop): linksbündig, genau so breit wie Inhalt, keine feste Breite. Mit Kamerabild: Bild 26 px ganz links (4 px Rand), Text 6 px dahinter, rechts 13 px. Mit Icon: 10 px links, Icon 17 px, 6 px Abstand, rechts 12 px.
