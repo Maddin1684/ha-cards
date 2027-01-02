@@ -1,0 +1,158 @@
+# Nacht-Rückblick für den Wettertext – Stand 02.01.2027
+# Kommt per shell_command.paket_holen (name: nacht_rueckblick) nach /config/packages/, danach template neu laden.
+# 1) sensor.niederschlag_heute_art: was heute (seit Mitternacht) wirklich fiel, aus sensor.niederschlagsart.
+#    Attribute regen/schneeregen/schnee/eisregen = Minuten, tag = Datum. Zählt beim Ende jeder Phase;
+#    eine noch laufende Phase rechnet der Wettertext selbst dazu.
+# 2) binary_sensor.windphase_*: zusammenhängende Böen-/Wind-Phase über Mitternacht hinweg.
+#    Ab 5 Min „an“; Pausen unter 7 h gehören zur selben Phase. Attribute beginn/ende = Zeitstempel (übersteht Neustarts).
+# Event „nacht_rueckblick_setzen“ (data: ziel, Werte) trägt Werte von Hand nach.
+
+template:
+  - triggers:
+      - trigger: state
+        entity_id: sensor.niederschlagsart
+        from: [Regen, Schneeregen, Schnee, Eisregen]
+        id: wechsel
+      - trigger: time
+        at: "00:00:00"
+        id: reset
+      - trigger: event
+        event_type: nacht_rueckblick_setzen
+        event_data:
+          ziel: niederschlag
+        id: setzen
+    sensor:
+      - name: Niederschlag heute Art
+        unique_id: niederschlag_heute_art_paket
+        icon: mdi:weather-snowy-rainy
+        state: "{{ now().strftime('%Y-%m-%d %H:%M') }}"
+        attributes:
+          tag: "{{ now().strftime('%Y-%m-%d') }}"
+          regen: >-
+            {% if trigger.id == 'setzen' %}{{ trigger.event.data.get('regen', 0) | float(0) }}
+            {% elif trigger.id == 'reset' %}0
+            {% else %}
+              {% set alt = this.attributes.get('regen', 0) | float(0) if this.attributes.get('tag') | string == now().strftime('%Y-%m-%d') else 0 %}
+              {% set ab = [as_timestamp(trigger.from_state.last_changed), as_timestamp(today_at('00:00'))] | max %}
+              {{ (alt + ((as_timestamp(now()) - ab) / 60 if trigger.from_state.state == 'Regen' else 0)) | round(1) }}
+            {% endif %}
+          schneeregen: >-
+            {% if trigger.id == 'setzen' %}{{ trigger.event.data.get('schneeregen', 0) | float(0) }}
+            {% elif trigger.id == 'reset' %}0
+            {% else %}
+              {% set alt = this.attributes.get('schneeregen', 0) | float(0) if this.attributes.get('tag') | string == now().strftime('%Y-%m-%d') else 0 %}
+              {% set ab = [as_timestamp(trigger.from_state.last_changed), as_timestamp(today_at('00:00'))] | max %}
+              {{ (alt + ((as_timestamp(now()) - ab) / 60 if trigger.from_state.state == 'Schneeregen' else 0)) | round(1) }}
+            {% endif %}
+          schnee: >-
+            {% if trigger.id == 'setzen' %}{{ trigger.event.data.get('schnee', 0) | float(0) }}
+            {% elif trigger.id == 'reset' %}0
+            {% else %}
+              {% set alt = this.attributes.get('schnee', 0) | float(0) if this.attributes.get('tag') | string == now().strftime('%Y-%m-%d') else 0 %}
+              {% set ab = [as_timestamp(trigger.from_state.last_changed), as_timestamp(today_at('00:00'))] | max %}
+              {{ (alt + ((as_timestamp(now()) - ab) / 60 if trigger.from_state.state == 'Schnee' else 0)) | round(1) }}
+            {% endif %}
+          eisregen: >-
+            {% if trigger.id == 'setzen' %}{{ trigger.event.data.get('eisregen', 0) | float(0) }}
+            {% elif trigger.id == 'reset' %}0
+            {% else %}
+              {% set alt = this.attributes.get('eisregen', 0) | float(0) if this.attributes.get('tag') | string == now().strftime('%Y-%m-%d') else 0 %}
+              {% set ab = [as_timestamp(trigger.from_state.last_changed), as_timestamp(today_at('00:00'))] | max %}
+              {{ (alt + ((as_timestamp(now()) - ab) / 60 if trigger.from_state.state == 'Eisregen' else 0)) | round(1) }}
+            {% endif %}
+
+  - triggers:
+      - trigger: state
+        entity_id: binary_sensor.gw1100a_boe_kraeftig
+        to: "on"
+        for: "00:05:00"
+        id: an
+      - trigger: state
+        entity_id: binary_sensor.gw1100a_boe_kraeftig
+        to: "off"
+        id: aus
+      - trigger: event
+        event_type: nacht_rueckblick_setzen
+        event_data:
+          ziel: boe_kraeftig
+        id: setzen
+    binary_sensor:
+      - name: Windphase Böe kräftig
+        unique_id: windphase_boe_kraeftig_paket
+        default_entity_id: binary_sensor.windphase_boe_kraeftig
+        icon: mdi:weather-windy
+        state: "{{ trigger.id == 'an' }}"
+        attributes:
+          beginn: >-
+            {% set b = this.attributes.get('beginn', 0) | float(0) %}
+            {% if trigger.id == 'setzen' %}{{ trigger.event.data.beginn | float(0) }}
+            {% elif trigger.id == 'an' and not (b > 0 and (this.state == 'on' or as_timestamp(trigger.to_state.last_changed) - this.attributes.get('ende', 0) | float(0) < 25200)) %}{{ as_timestamp(trigger.to_state.last_changed) | round(0) }}
+            {% else %}{{ b }}{% endif %}
+          ende: >-
+            {% if trigger.id == 'setzen' %}{{ trigger.event.data.ende | float(0) }}
+            {% elif trigger.id == 'aus' and this.state == 'on' %}{{ as_timestamp(now()) | round(0) }}
+            {% else %}{{ this.attributes.get('ende', 0) | float(0) }}{% endif %}
+
+  - triggers:
+      - trigger: state
+        entity_id: binary_sensor.gw1100a_boe_stuermisch
+        to: "on"
+        for: "00:05:00"
+        id: an
+      - trigger: state
+        entity_id: binary_sensor.gw1100a_boe_stuermisch
+        to: "off"
+        id: aus
+      - trigger: event
+        event_type: nacht_rueckblick_setzen
+        event_data:
+          ziel: boe_stuermisch
+        id: setzen
+    binary_sensor:
+      - name: Windphase Böe stürmisch
+        unique_id: windphase_boe_stuermisch_paket
+        default_entity_id: binary_sensor.windphase_boe_stuermisch
+        icon: mdi:weather-windy
+        state: "{{ trigger.id == 'an' }}"
+        attributes:
+          beginn: >-
+            {% set b = this.attributes.get('beginn', 0) | float(0) %}
+            {% if trigger.id == 'setzen' %}{{ trigger.event.data.beginn | float(0) }}
+            {% elif trigger.id == 'an' and not (b > 0 and (this.state == 'on' or as_timestamp(trigger.to_state.last_changed) - this.attributes.get('ende', 0) | float(0) < 25200)) %}{{ as_timestamp(trigger.to_state.last_changed) | round(0) }}
+            {% else %}{{ b }}{% endif %}
+          ende: >-
+            {% if trigger.id == 'setzen' %}{{ trigger.event.data.ende | float(0) }}
+            {% elif trigger.id == 'aus' and this.state == 'on' %}{{ as_timestamp(now()) | round(0) }}
+            {% else %}{{ this.attributes.get('ende', 0) | float(0) }}{% endif %}
+
+  - triggers:
+      - trigger: state
+        entity_id: binary_sensor.gw1100a_wind_spuerbar
+        to: "on"
+        for: "00:05:00"
+        id: an
+      - trigger: state
+        entity_id: binary_sensor.gw1100a_wind_spuerbar
+        to: "off"
+        id: aus
+      - trigger: event
+        event_type: nacht_rueckblick_setzen
+        event_data:
+          ziel: wind_spuerbar
+        id: setzen
+    binary_sensor:
+      - name: Windphase Wind spürbar
+        unique_id: windphase_wind_spuerbar_paket
+        default_entity_id: binary_sensor.windphase_wind_spuerbar
+        icon: mdi:weather-windy
+        state: "{{ trigger.id == 'an' }}"
+        attributes:
+          beginn: >-
+            {% set b = this.attributes.get('beginn', 0) | float(0) %}
+            {% if trigger.id == 'setzen' %}{{ trigger.event.data.beginn | float(0) }}
+            {% elif trigger.id == 'an' and not (b > 0 and (this.state == 'on' or as_timestamp(trigger.to_state.last_changed) - this.attributes.get('ende', 0) | float(0) < 25200)) %}{{ as_timestamp(trigger.to_state.last_changed) | round(0) }}
+            {% else %}{{ b }}{% endif %}
+          ende: >-
+            {% if trigger.id == 'setzen' %}{{ trigger.event.data.ende | float(0) }}
+            {% elif trigger.id == 'aus' and this.state == 'on' %}{{ as_timestamp(now()) | round(0) }}
+            {% else %}{{ this.attributes.get('ende', 0) | float(0) }}{% endif %}

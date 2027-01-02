@@ -203,7 +203,20 @@
 	{# 09.12.2026: warme Schicht oben ab +0,5 Grad (sensor.hoehe_warmschicht) -> Flocken tauen an, kein reiner Schnee, Wort 'Schneeregen' - wie binary_sensor.niederschlagsart_schnee. #}
 	{% set oben_taut = (states('sensor.hoehe_warmschicht') | float(-99)) >= (states('input_number.grenze_tauschicht_oben') | float(0.5)) %}
 	{% set is_snow   = (ov_art == 'Schnee') if ov_ok else (is_state('binary_sensor.schneefall_kamera', 'on') or (snow_temp_jetzt and not cam_sn_regen and not fc_warm.v and not eisregen_lage and not oben_taut)) %}
-	{% set precipitation_word = ov_art if ov_ok else ('Schnee' if is_snow else ('Eisregen' if eisregen_lage else ('Schneeregen' if snow_temp_jetzt and oben_taut else 'Regen'))) %}
+	{# 02.01.2027 (Martin): gleiche Art wie Radar/ELMO – sensor.niederschlagsart (wenn nass), sonst die Wetterdaten-Regel. Vorher hieß Schneeregen ohne warme Schicht oben hier „Regen“. #}
+	{% set na_jetzt = states('sensor.niederschlagsart') %}
+	{% set na_ref = na_jetzt if na_jetzt in ['Regen', 'Schneeregen', 'Schnee', 'Eisregen'] else states('sensor.niederschlagsart_wetterdaten') %}
+	{% set precipitation_word = ov_art if ov_ok else ('Schnee' if is_snow else ('Eisregen' if eisregen_lage else ('Schneeregen' if (snow_temp_jetzt and oben_taut) or na_ref == 'Schneeregen' else 'Regen'))) %}
+	{# Rückblick-Wort (02.01.2027): was heute wirklich fiel (sensor.niederschlag_heute_art, Minuten je Art, ab 5 Min) statt der Art von jetzt #}
+	{% set nh = namespace(l=[]) %}
+	{% set nh_ok = state_attr('sensor.niederschlag_heute_art', 'tag') | string == now().strftime('%Y-%m-%d') %}
+	{% set nh_lauf = ((as_timestamp(now()) - [as_timestamp(states.sensor.niederschlagsart.last_changed), as_timestamp(today_at('00:00'))] | max) / 60) if na_jetzt in ['Regen', 'Schneeregen', 'Schnee', 'Eisregen'] else 0 %}
+	{% for a in ['Regen', 'Schneeregen', 'Schnee', 'Eisregen'] %}
+	  {% set nh_min = ((state_attr('sensor.niederschlag_heute_art', a | lower) | float(0)) if nh_ok else 0) + (nh_lauf if na_jetzt == a else 0) %}
+	  {% if nh_min >= 5 %}{% set nh.l = nh.l + [a] %}{% endif %}
+	{% endfor %}
+	{% if 'Regen' in nh.l and 'Schnee' in nh.l %}{% set nh.l = nh.l | reject('eq', 'Schneeregen') | list %}{% endif %}
+	{% set rueck_wort = nh.l[:2] | join(' und ') if nh.l | count > 0 else precipitation_word %}
 	
 	{% set flags = namespace(skip_temp_trend=false, suppress_solar=false, windstille_in_frost=false) %}
 	{% set meta = namespace(block='keine Daten', haupt='', bausteine='', lage='', tagesmax='', sonnenstunden='', gewitter_spaeter='', regen_rb='', gewitter_rb='') %}

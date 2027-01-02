@@ -1429,56 +1429,56 @@
 	{% set night_temp_avg  = (ns.night_temp_sum / ns.night_count) | round(0) | int if ns.night_count > 0 else forecast_min %}
 	{% if rain_night and rain_morning and rain_forenoon %}
 	  {% set rtt_opts = [
-	      'In der Nacht, am Morgen und am Vormittag fiel bereits ' ~ precipitation_word,
-	      'Seit der Nacht fällt ' ~ precipitation_word ~ ', auch am Morgen und Vormittag',
-	      'Die Nacht, der Morgen und der Vormittag brachten bereits ' ~ precipitation_word
+	      'In der Nacht, am Morgen und am Vormittag fiel bereits ' ~ rueck_wort,
+	      'Seit der Nacht fällt ' ~ rueck_wort ~ ', auch am Morgen und Vormittag',
+	      'Die Nacht, der Morgen und der Vormittag brachten bereits ' ~ rueck_wort
 	  ] %}
 	{% elif rain_night and rain_morning %}
 	  {% set rtt_opts = [
-	      'In der Nacht und am Morgen fiel bereits ' ~ precipitation_word,
-	      'Heute Nacht und am Morgen fiel bereits ' ~ precipitation_word,
-	      'Seit der Nacht fiel ' ~ precipitation_word ~ ', auch am Morgen',
-	      'Die vergangene Nacht und der Morgen brachten bereits ' ~ precipitation_word
+	      'In der Nacht und am Morgen fiel bereits ' ~ rueck_wort,
+	      'Heute Nacht und am Morgen fiel bereits ' ~ rueck_wort,
+	      'Seit der Nacht fiel ' ~ rueck_wort ~ ', auch am Morgen',
+	      'Die vergangene Nacht und der Morgen brachten bereits ' ~ rueck_wort
 	  ] %}
 	{% elif rain_night and rain_forenoon %}
 	  {% set rtt_opts = [
-	      'In der Nacht sowie am Vormittag fiel bereits ' ~ precipitation_word,
-	      'Heute Nacht sowie am Vormittag fiel bereits ' ~ precipitation_word,
-	      'Sowohl in der Nacht als auch am Vormittag gab es ' ~ precipitation_word,
-	      'Die Nacht und der Vormittag brachten bereits ' ~ precipitation_word
+	      'In der Nacht sowie am Vormittag fiel bereits ' ~ rueck_wort,
+	      'Heute Nacht sowie am Vormittag fiel bereits ' ~ rueck_wort,
+	      'Sowohl in der Nacht als auch am Vormittag gab es ' ~ rueck_wort,
+	      'Die Nacht und der Vormittag brachten bereits ' ~ rueck_wort
 	  ] %}
 	{% elif rain_morning and rain_forenoon %}
 	  {% set rtt_opts = [
-	      'Am Morgen und Vormittag fiel bereits ' ~ precipitation_word,
-	      'Seit dem Morgen ist ' ~ precipitation_word ~ ' gefallen, auch am Vormittag',
-	      'Morgen und Vormittag brachten bereits ' ~ precipitation_word
+	      'Am Morgen und Vormittag fiel bereits ' ~ rueck_wort,
+	      'Seit dem Morgen ist ' ~ rueck_wort ~ ' gefallen, auch am Vormittag',
+	      'Morgen und Vormittag brachten bereits ' ~ rueck_wort
 	  ] %}
 	{% elif rain_night %}
 	  {% set rtt_opts = [
-	      'In der Nacht fiel bereits ' ~ precipitation_word,
-	      'Heute Nacht fiel bereits ' ~ precipitation_word,
-	      'Über Nacht gab es ' ~ precipitation_word,
-	      'Die vergangene Nacht brachte bereits ' ~ precipitation_word
+	      'In der Nacht fiel bereits ' ~ rueck_wort,
+	      'Heute Nacht fiel bereits ' ~ rueck_wort,
+	      'Über Nacht gab es ' ~ rueck_wort,
+	      'Die vergangene Nacht brachte bereits ' ~ rueck_wort
 	  ] %}
 	{% elif rain_morning %}
 	  {% set rtt_opts = [
-	      'Am Morgen ist bereits ' ~ precipitation_word ~ ' gefallen',
-	      'Heute Morgen ist bereits ' ~ precipitation_word ~ ' gefallen',
-	      'Der Morgen startete mit ' ~ precipitation_word,
-	      'Heute Morgen fiel bereits ' ~ precipitation_word,
-	      'Am Morgen fiel bereits ' ~ precipitation_word
+	      'Am Morgen ist bereits ' ~ rueck_wort ~ ' gefallen',
+	      'Heute Morgen ist bereits ' ~ rueck_wort ~ ' gefallen',
+	      'Der Morgen startete mit ' ~ rueck_wort,
+	      'Heute Morgen fiel bereits ' ~ rueck_wort,
+	      'Am Morgen fiel bereits ' ~ rueck_wort
 	  ] %}
 	{% elif rain_forenoon %}
 	  {% set rtt_opts = [
-	      'Am Vormittag ist bereits ' ~ precipitation_word ~ ' gefallen',
-	      'Im Laufe des Vormittags gab es ' ~ precipitation_word,
-	      'Der Vormittag brachte bereits ' ~ precipitation_word
+	      'Am Vormittag ist bereits ' ~ rueck_wort ~ ' gefallen',
+	      'Im Laufe des Vormittags gab es ' ~ rueck_wort,
+	      'Der Vormittag brachte bereits ' ~ rueck_wort
 	  ] %}
 	{% else %}
 	  {% set rtt_opts = [
-	      'Heute ist bereits ' ~ precipitation_word ~ ' gefallen',
-	      'Es fiel heute bereits ' ~ precipitation_word,
-	      'Der Tag brachte bereits ' ~ precipitation_word
+	      'Heute ist bereits ' ~ rueck_wort ~ ' gefallen',
+	      'Es fiel heute bereits ' ~ rueck_wort,
+	      'Der Tag brachte bereits ' ~ rueck_wort
 	  ] %}
 	{% endif %}
 	{% set rain_time_text = rtt_opts[sd.l[27] % (rtt_opts | count)] %}
@@ -2400,17 +2400,17 @@
 	  {% if rain_today > 0 %}
 	    {% if thunder_recently or last_strike_time_str == '' %}
 	      {% set tnt_opts = [
-	          'In der Nacht gab es sowohl ' ~ precipitation_word ~ ' als auch Gewitteraktivität',
-	          'Heute Nacht gab es sowohl ' ~ precipitation_word ~ ' als auch Gewitteraktivität',
-	          'Die Nacht brachte ' ~ precipitation_word ~ ' und Gewitter',
-	          'Gewitteraktivität begleitete den nächtlichen ' ~ precipitation_word
+	          'In der Nacht gab es sowohl ' ~ rueck_wort ~ ' als auch Gewitteraktivität',
+	          'Heute Nacht gab es sowohl ' ~ rueck_wort ~ ' als auch Gewitteraktivität',
+	          'Die Nacht brachte ' ~ rueck_wort ~ ' und Gewitter',
+	          'Gewitteraktivität begleitete die Nacht, dazu fiel ' ~ rueck_wort
 	      ] %}
 	    {% else %}
 	      {% set tnt_opts = [
-	          'In der Nacht gab es ' ~ precipitation_word ~ ' und Gewitter, der letzte Blitz gegen ' ~ last_strike_time_str ~ ' Uhr',
-	          'Heute Nacht gab es ' ~ precipitation_word ~ ' und Gewitter, der letzte Blitz gegen ' ~ last_strike_time_str ~ ' Uhr',
-	          'Gewitter und ' ~ precipitation_word ~ ' prägten die Nacht, zuletzt schlug es gegen ' ~ last_strike_time_str ~ ' Uhr ein',
-	          'Die Nacht brachte ' ~ precipitation_word ~ ' und Gewitter, der letzte Blitz war gegen ' ~ last_strike_time_str ~ ' Uhr'
+	          'In der Nacht gab es ' ~ rueck_wort ~ ' und Gewitter, der letzte Blitz gegen ' ~ last_strike_time_str ~ ' Uhr',
+	          'Heute Nacht gab es ' ~ rueck_wort ~ ' und Gewitter, der letzte Blitz gegen ' ~ last_strike_time_str ~ ' Uhr',
+	          'Gewitter und ' ~ rueck_wort ~ ' prägten die Nacht, zuletzt schlug es gegen ' ~ last_strike_time_str ~ ' Uhr ein',
+	          'Die Nacht brachte ' ~ rueck_wort ~ ' und Gewitter, der letzte Blitz war gegen ' ~ last_strike_time_str ~ ' Uhr'
 	      ] %}
 	    {% endif %}
 	  {% else %}
@@ -2585,6 +2585,49 @@
 	  {% set wind_boe_night_text = komb_opts[sd.l[61] % (komb_opts | count)] %}
 	  {% if wind_nacht_richtung != '' %}
 	    {% set wind_boe_night_text = wind_boe_night_text ~ ', überwiegend aus ' ~ wind_nacht_richtung %}
+	  {% endif %}
+	{% endif %}
+	
+	{# ── Wind-Phase reicht schon in den Vortag zurück (02.01.2027, Martin) ──
+	   Die Stufen-Helfer zählen erst ab Mitternacht – war es schon gestern stürmisch/böig, sagt der Satz das,
+	   statt „kamen auf, ab 00:21 Uhr“. binary_sensor.windphase_* (Paket nacht_rueckblick): Pausen unter 7 h
+	   gehören zur selben Phase. #}
+	{% if boe_night_text != '' or wind_night_text != '' %}
+	  {% set wp_nur_wind = boe_night_text == '' %}
+	  {% set wp_ent = 'wind_spuerbar' if wp_nur_wind else ('boe_kraeftig' if boe_nacht_stufe == 1 else 'boe_stuermisch') %}
+	  {% set wp_st = wind_nacht_stufe if wp_nur_wind else boe_nacht_stufe %}
+	  {% set wp_zeit = wind_nacht_zeit if wp_nur_wind else boe_nacht_zeit %}
+	  {% set wp_0 = as_timestamp(today_at('00:00')) %}
+	  {% set wp_b = state_attr('binary_sensor.windphase_' ~ wp_ent, 'beginn') | float(0) %}
+	  {% set wp_e = now_ts if is_state('binary_sensor.windphase_' ~ wp_ent, 'on') else state_attr('binary_sensor.windphase_' ~ wp_ent, 'ende') | float(0) %}
+	  {% set wp_kb = state_attr('binary_sensor.windphase_boe_kraeftig', 'beginn') | float(0) %}
+	  {% set wp_ke = now_ts if is_state('binary_sensor.windphase_boe_kraeftig', 'on') else state_attr('binary_sensor.windphase_boe_kraeftig', 'ende') | float(0) %}
+	  {% set wp_max = 1 if wp_nur_wind else 2 %}
+	  {% if wp_b > 0 and wp_b < wp_0 and wp_e >= wp_0 and (wp_st <= wp_max or wp_zeit == '00:00') %}
+	    {% set wp_h = wp_b | timestamp_custom('%H', true) | int %}
+	    {% set wp_seit = ('gestern früh' if wp_h < 9 else ('gestern Vormittag' if wp_h < 12 else ('gestern Mittag' if wp_h < 14 else ('gestern Nachmittag' if wp_h < 18 else 'gestern Abend')))) if wp_b >= as_timestamp(today_at('00:00') - timedelta(days=1)) else 'mehr als einem Tag' %}
+	    {% set wp_adj = ('stürmisch' if wp_st >= 3 else 'windig') if wp_nur_wind else ('stürmisch' if wp_st >= 2 else 'böig') %}
+	    {% set wp_opts = [
+	        'Schon seit ' ~ wp_seit ~ ' war es immer wieder ' ~ wp_adj ~ ', auch in der Nacht',
+	        'Auch in der Nacht war es ' ~ wp_adj ~ ', wie schon seit ' ~ wp_seit,
+	        'Wie schon gestern blieb es auch in der Nacht ' ~ wp_adj
+	    ] %}
+	    {% if not wp_nur_wind %}{% set wp_opts = wp_opts + [
+	        'Die ' ~ ('schweren Sturmböen' if wp_st >= 3 else ('stürmischen Böen' if wp_st == 2 else 'kräftigen Böen')) ~ ' von gestern hielten auch in der Nacht an',
+	        'Seit ' ~ wp_seit ~ ' gab es immer wieder ' ~ boe_noun ~ ', auch in der Nacht'
+	    ] %}{% endif %}
+	  {% elif not wp_nur_wind and wp_st >= 2 and wp_kb > 0 and wp_kb < wp_0 and wp_ke >= wp_0 %}
+	    {# gestern schon böig, stärker erst nach Mitternacht #}
+	    {% set wp_opts = [
+	        'Schon gestern war es böig, in der Nacht kamen ' ~ boe_noun ~ ' dazu, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr',
+	        'Nach einem böigen Tag ' ~ boe_clause.split(' ')[0] ~ ' in der Nacht ' ~ boe_noun ~ ' auf, ab etwa ' ~ boe_nacht_zeit ~ ' Uhr'
+	    ] %}
+	  {% else %}
+	    {% set wp_opts = [] %}
+	  {% endif %}
+	  {% if wp_opts | count > 0 %}
+	    {% set wp_satz = wp_opts[sd.l[61] % (wp_opts | count)] ~ (', überwiegend aus ' ~ wind_nacht_richtung if wind_night_text != '' and wind_nacht_richtung != '' else '') %}
+	    {% if wp_nur_wind %}{% set wind_night_text = wp_satz %}{% else %}{% set boe_night_text = wp_satz %}{% set wind_boe_night_text = wp_satz %}{% endif %}
 	  {% endif %}
 	{% endif %}
 	

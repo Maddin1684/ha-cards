@@ -447,23 +447,25 @@
 	    {% set hauptsatz_hat_gewitter = true %}
 	    {% if h < 10 %}
 	      {% set t_opts = [
-	          'Eine unruhige Nacht mit ' ~ precipitation_word ~ ' und Gewitter liegt hinter uns',
-	          'Die Nacht brachte ' ~ precipitation_word ~ ' und Gewitteraktivität',
+	          'Eine unruhige Nacht mit ' ~ rueck_wort ~ ' und Gewitter liegt hinter uns',
+	          'Die Nacht brachte ' ~ rueck_wort ~ ' und Gewitteraktivität',
 	          rain_time_text ~ ', Gewitter begleiteten die Nacht',
 	          'Nach einem gewitterreichen Abend startet der neue Tag'
 	      ] %}
 	    {% else %}
 	      {% set t_opts = [
-	          'Gewitter und ' ~ precipitation_word ~ ' prägten die vergangene Nacht',
-	          'Die Nacht war unruhig, mit ' ~ precipitation_word ~ ' und Gewitteraktivität',
+	          'Gewitter und ' ~ rueck_wort ~ ' prägten die vergangene Nacht',
+	          'Die Nacht war unruhig, mit ' ~ rueck_wort ~ ' und Gewitteraktivität',
 	          rain_time_text ~ ', dazu gab es nächtliche Gewitter',
-	          'Ein unruhiger Nachtbeginn liegt hinter uns, Gewitter und ' ~ precipitation_word ~ ' inklusive'
+	          'Ein unruhiger Nachtbeginn liegt hinter uns, Gewitter und ' ~ rueck_wort ~ ' inklusive'
 	      ] %}
 	    {% endif %}
 	  {% elif show_rain_amount %}
 	    {# Regenmenge abgestuft (15.12.2026, Martin): unter 1 l nur Tropfen/Niesel, unter 3 l leichter Regen, erst ab 3 l 'nasse Nacht' #}
-	    {% if h < 10 and rain_today < 1 %}
+	    {% if h < 10 and rain_today < 1 and rueck_wort == 'Regen' %}
 	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['In der Nacht fielen nur ein paar Tropfen', 'Die Nacht brachte etwas Niesel', 'Über Nacht gab es nur ein paar Tropfen', 'In der Nacht nieselte es kurz'], [', ' ~ rain_str ~ ' Liter', ' – gerade mal ' ~ rain_str ~ ' Liter', ', der Regenmesser zeigt ' ~ rain_str ~ ' Liter']]) %}{% set t_opts = kb.l %}
+	    {% elif h < 10 and rain_today < 3 and rueck_wort != 'Regen' %}{# 02.01.2027: Schneeregen/gemischt beim Namen nennen #}
+	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['In der Nacht fiel etwas ' ~ rueck_wort, 'Die Nacht brachte etwas ' ~ rueck_wort, 'Über Nacht gab es etwas ' ~ rueck_wort], [', ' ~ rain_str ~ ' Liter kamen zusammen', ', insgesamt ' ~ rain_str ~ ' Liter', ', der Regenmesser zeigt ' ~ rain_str ~ ' Liter']]) %}{% set t_opts = kb.l %}
 	    {% elif h < 10 and rain_today < 3 %}
 	      {% set kb = namespace(l=[]) %}{% set _ = kombi(kb, [['In der Nacht regnete es etwas', 'Leichter Regen in der Nacht', 'Die Nacht brachte leichten Regen', 'Über Nacht fiel etwas Regen'], [', ' ~ rain_str ~ ' Liter kamen zusammen', ', insgesamt ' ~ rain_str ~ ' Liter', ', der Regenmesser zeigt ' ~ rain_str ~ ' Liter']]) %}{% set t_opts = kb.l %}
 	    {% elif h < 10 %}
