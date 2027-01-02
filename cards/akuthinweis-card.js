@@ -1,3 +1,4 @@
+// akuthinweis-card v1.60 (02.01.2027): Rauchalarm – „Haustür von Hand aufschließen“ statt „noch abgeschlossen“ (wird nicht mehr automatisch aufgeschlossen)
 // akuthinweis-card v1.59 (01.01.2027): Hinweise, bei denen etwas zu tun ist (tun: true), zeigen sich in der Kapsel bei jedem Stehenbleiben wieder, bis sie bestaetigt sind
 // akuthinweis-card v1.58 (31.12.2026): nach dem Aufwachen der App keine alten Hinweise mehr; Netzbezug zaehlt nach einer Pause neu (20 s)
 // akuthinweis-card v1.57 (31.12.2026): „Hoher Netzbezug“ zeigt sich 8 s und wird dann zum roten Punkt, bis der Verbrauch wieder unten ist – ohne Bestaetigen; erst ab 20 s, taktende Geraete loesen nicht jedes Mal neu aus
@@ -947,7 +948,7 @@ class RauchWaechter {
     let ab = this.sim ? this.sim.t : Infinity;
     for (const e of liste) { if (v(h, e) !== 'on') continue; const t = echtMs(h, e); ab = Math.min(ab, t === null ? Date.parse(lc(h, e)) : t); }
     if (isFinite(ab)) this.ab = ab;
-    const tz = v(h, Object.keys(h.states).find((e) => e.startsWith('lock.'))), tuer = this.sim ? '' : ['unlocked', 'open'].includes(tz) ? 'Haustür aufgeschlossen' : tz === 'unlocking' ? 'Haustür wird aufgeschlossen' : ['locked', 'locking', 'jammed'].includes(tz) ? 'Haustür noch abgeschlossen' : '';
+    const tz = v(h, Object.keys(h.states).find((e) => e.startsWith('lock.'))), tuer = this.sim ? '' : ['unlocked', 'open'].includes(tz) ? 'Haustür aufgeschlossen' : tz === 'unlocking' ? 'Haustür wird aufgeschlossen' : ['locked', 'locking', 'jammed'].includes(tz) ? 'Haustür von Hand aufschließen' : '';
     // Offenes HA-Fenster (modal) sperrt alles dahinter – dann nur Banner, volle Fläche kommt nach dem Schließen
     this.zeig({ raeume, text: [this.sim ? 'Simulation' : '', this.ab ? `seit ${uhr(this.ab)} Uhr` : '', tuer].filter(Boolean).join(' · '), klein: this.klein || this.modal(), neu });
   }
